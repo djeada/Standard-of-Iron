@@ -120,6 +120,7 @@ private:
   float m_breath_phase{0.0F};
   float m_idle_presence{1.0F};
   float m_terrain_lift{0.0F};
+  float m_wagon_lift{0.0F};
   float m_fov_current{75.0F};
   float m_aim_blend{0.0F};
   float m_hit_impact_kick{0.0F};

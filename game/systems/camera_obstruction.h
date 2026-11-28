@@ -2,6 +2,7 @@
 
 #include <QVector3D>
 
+#include <optional>
 #include <span>
 
 #include "game/core/entity_id.h"
@@ -27,7 +28,18 @@ struct CameraObstructionField {
 
   float radius{0.0F};
   const Engine::Core::World* world{nullptr};
+  // Supply wagons are lower than the camera: a rig that rises over them (see
+  // wagon_boom_top) sets this so the boom does not also retract into the
+  // commander's head when a wagon stands behind him.
+  bool lift_over_wagons{false};
 };
+
+// Highest wagon top under the boom from `pivot` to `eye`, or nullopt when the
+// boom crosses no wagon. A camera above that height sees over the horse.
+[[nodiscard]] auto wagon_boom_top(const Engine::Core::World* world,
+                                  const QVector3D& pivot,
+                                  const QVector3D& eye,
+                                  float radius) -> std::optional<float>;
 
 [[nodiscard]] auto
 first_wagon_intersection_fraction(const Engine::Core::World* world,

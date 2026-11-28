@@ -150,6 +150,13 @@ auto Pathfinding::cell_value(int x, int y) const -> CellValue {
   return m_navigation_grid.get(x, y);
 }
 
+auto Pathfinding::is_world_prop_cell(int x, int y) const -> bool {
+  if (x < 0 || x >= m_width || y < 0 || y >= m_height) {
+    return false;
+  }
+  return m_world_prop_cells.contains(to_index(x, y));
+}
+
 auto Pathfinding::is_terrain_walkable(int x, int y) const -> bool {
   if (x < 0 || x >= m_width || y < 0 || y >= m_height) {
     return false;

@@ -44,14 +44,14 @@
         "label": "Road patrol",
         "convoy_checkpoint": "arch",
         "timing": 14,
-        "entry_point": { "x": 27, "z": 53 },
+        "entry_point": { "x": 4, "z": 53 },
         "composition": [{ "type": "swordsman" }, { "type": "healer" }]
       },
       {
         "label": "Beacon Post reserve",
         "convoy_checkpoint": "terraces",
         "timing": 17,
-        "entry_point": { "x": 76, "z": 44 },
+        "entry_point": { "x": 107, "z": 35 },
         "composition": [{ "type": "spearman" }, { "type": "archer" }]
       }
     ]

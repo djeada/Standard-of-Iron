@@ -98,6 +98,10 @@ constexpr float k_camera_terrain_clearance = 0.55F;
 
 constexpr int k_camera_terrain_samples = 8;
 constexpr float k_camera_terrain_max_lift = 2.5F;
+// The camera rises over a supply wagon behind the commander instead of pulling
+// into his head: the horse is shoulder high, the boom only has to clear it.
+constexpr float k_camera_wagon_clearance = 0.45F;
+constexpr float k_camera_wagon_max_lift = 1.6F;
 
 auto smooth_alpha(float rate, float dt) -> float {
   return 1.0F - std::exp(-rate * std::max(dt, 0.0F));
@@ -171,6 +175,7 @@ void CommanderCameraRig::reset() {
   m_breath_phase = 0.0F;
   m_idle_presence = 1.0F;
   m_terrain_lift = 0.0F;
+  m_wagon_lift = 0.0F;
   m_fov_current = 75.0F;
   m_aim_blend = 0.0F;
   m_hit_impact_kick = 0.0F;
@@ -367,7 +372,8 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
       .terrain = inputs.terrain,
       .shut_gates = inputs.shut_gates,
       .radius = k_camera_body_radius,
-      .world = inputs.world};
+      .world = inputs.world,
+      .lift_over_wagons = true};
 
   float const shoulder_side =
       m_framing_current.side * (1.0F - (k_crowd_side_tuck * crowd));
@@ -584,7 +590,8 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
         .terrain = inputs.terrain,
         .shut_gates = inputs.shut_gates,
         .radius = k_camera_body_radius + k_camera_depenetration_margin,
-        .world = inputs.world};
+        .world = inputs.world,
+        .lift_over_wagons = true};
     QVector3D const pushed =
         Game::Systems::camera_depenetrated_point(escape, eye_desired);
     float const planar_before =
@@ -630,6 +637,18 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
       std::max(terrain_lift, m_terrain_lift * std::exp(-6.0F * std::max(dt, 0.0F)));
   eye_desired.setY(eye_desired.y() + m_terrain_lift);
   terrain_lift = m_terrain_lift;
+
+  float wagon_lift = 0.0F;
+  if (auto const top = Game::Systems::wagon_boom_top(
+          inputs.world, pivot, eye_desired, k_camera_body_radius);
+      top.has_value()) {
+    wagon_lift = std::clamp((*top + k_camera_wagon_clearance) - eye_desired.y(),
+                            0.0F,
+                            k_camera_wagon_max_lift);
+  }
+  m_wagon_lift =
+      std::max(wagon_lift, m_wagon_lift * std::exp(-4.0F * std::max(dt, 0.0F)));
+  eye_desired.setY(eye_desired.y() + m_wagon_lift);
 
   target_desired += eye_desired - eye_unconstrained;
 

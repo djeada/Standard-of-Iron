@@ -2,9 +2,22 @@
 
 #include <QVector3D>
 
+namespace Game::Map {
+class TerrainService;
+}
+
 namespace Game::Systems {
 
 class BuildingCollisionRegistry;
+
+// True when the ground between two people does not rise above the sight line
+// from an eye at `eye_height` over `start` to a chest at `chest_height` over
+// `end`. Only the x/z of the points are used; heights come from the terrain.
+[[nodiscard]] auto has_clear_terrain_los(const Game::Map::TerrainService& terrain,
+                                         const QVector3D& start,
+                                         const QVector3D& end,
+                                         float eye_height = 1.5F,
+                                         float chest_height = 1.0F) -> bool;
 
 [[nodiscard]] auto
 first_building_intersection_fraction(const BuildingCollisionRegistry& buildings,

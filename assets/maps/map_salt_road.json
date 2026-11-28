@@ -3,6 +3,7 @@
   "description": "An old road cuts between quarried ridges and olive terraces before climbing to the fires of Beacon Post.",
   "coord_system": "grid",
   "skirmish_hidden": true,
+  "hill_rockfall_caches": false,
   "max_troops_per_player": 300,
   "grid": {
     "width": 112,
@@ -315,8 +316,8 @@
     {
       "id": "marcellus",
       "type": "roman_field_commander",
-      "x": 13.0,
-      "z": 57.0,
+      "x": 30.0,
+      "z": 47.5,
       "rotation": 116,
       "player_id": 1,
       "team_id": 1,

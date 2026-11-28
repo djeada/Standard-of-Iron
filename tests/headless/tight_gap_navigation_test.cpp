@@ -30,6 +30,7 @@
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
+#include "game/systems/navigation/walkability.h"
 #include "game/systems/navigation/wall_network_service.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/runtime_system_registry.h"
@@ -526,6 +527,39 @@ TEST_F(FormationMovementRegressionTest, FormationDoesNotSqueezeAlongASingleWall)
 
   EXPECT_FALSE(squeezed) << "a wall on only one side was mistaken for a tight corridor";
   EXPECT_GT(position_of(id).x(), world_of(38, k_wall_z + 2).x());
+}
+
+TEST_F(TightGapNavigationTest, ACommanderBodyStopsAtTentsAndRuins) {
+  open_field();
+  // The commander trades grid padding for a facade test against buildings;
+  // authored props have no facade, so their cells must stay shut to him or he
+  // walks through canvas and stone (Salt Road, 2026-11-28).
+  Game::Systems::BodyProfile commander;
+  commander.radius = Game::Systems::k_person_body_radius;
+  commander.stops_at_building_facade = true;
+  Game::Systems::BodyProfile soldier;
+  soldier.radius = Game::Systems::k_person_body_radius;
+
+  const std::array<std::pair<Game::Map::WorldProp::Type, Point>, 2> props{
+      {{Game::Map::WorldProp::Type::Tent, Point(16, 24)},
+       {Game::Map::WorldProp::Type::Ruins, Point(34, 24)}}};
+  for (const auto& [type, cell] : props) {
+    Game::Map::WorldProp prop;
+    prop.type = type;
+    prop.scale = 1.0F;
+    const auto at = world_of(cell.x, cell.y);
+    ASSERT_NE(m_session->terrain().add_world_prop_at_world(prop, at.x(), at.z()), 0U);
+  }
+  refresh_grid();
+
+  for (const auto& [type, cell] : props) {
+    const auto centre = world_of(cell.x, cell.y);
+    EXPECT_FALSE(Game::Systems::Walkability::can_stand(centre, commander))
+        << "the commander stood inside a " << static_cast<int>(type) << " prop";
+    EXPECT_FALSE(Game::Systems::Walkability::can_stand(centre, soldier));
+    const auto beside = world_of(cell.x, cell.y + 7);
+    EXPECT_TRUE(Game::Systems::Walkability::can_stand(beside, commander));
+  }
 }
 
 TEST_F(TightGapNavigationTest, ADiagonalWallOneCellThickIsStillAWall) {

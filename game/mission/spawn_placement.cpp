@@ -155,6 +155,10 @@ constexpr float k_allied_arrival_clearance = 32.0F;
 constexpr float k_arrival_search_step = 3.0F;
 constexpr float k_arrival_search_reach = 66.0F;
 constexpr float k_degrees = 0.017453292519943295F;
+// An entry this close to the map's border is already out of the world: troops
+// authored there walk in from beyond the edge, so they keep their road or
+// pass instead of being sent around the map to find a blind spot.
+constexpr float k_map_edge_entry_cells = 4.0F;
 constexpr std::array<float, 13> k_arrival_bearings = {0.0F,
                                                       20.0F,
                                                       -20.0F,
@@ -237,6 +241,18 @@ auto find_hidden_arrival(Engine::Core::World& world,
   }
 
   auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();
+  if (pathfinder != nullptr) {
+    Game::Systems::Point const cell =
+        Game::Systems::NavGrid::world_to_grid(entry.x(), entry.z());
+    float const edge_distance =
+        static_cast<float>(std::min({cell.x,
+                                     cell.y,
+                                     pathfinder->grid_width() - 1 - cell.x,
+                                     pathfinder->grid_height() - 1 - cell.y}));
+    if (edge_distance <= k_map_edge_entry_cells) {
+      return entry;
+    }
+  }
   Game::Systems::Point const entry_cell =
       Game::Systems::NavGrid::world_to_grid(entry.x(), entry.z());
   float back_x = entry.x() - destination.x();

@@ -185,11 +185,10 @@ auto displayed_clip_mix(const HumanoidAnimationSelection& selection) noexcept
   float const lower_out =
       transitioning ? std::clamp(outgoing.lower_body_weight, 0.0F, 1.0F) : 0.0F;
   float const blend = blend_weight_of(selection.full_body_blend);
-  float const overlay_w =
-      selection.upper_body_overlay.mode ==
-              Render::Creature::PlaybackLayerMode::UpperBodyOverlay
-          ? blend_weight_of(selection.upper_body_overlay)
-          : 0.0F;
+  float const overlay_w = selection.upper_body_overlay.mode ==
+                                  Render::Creature::PlaybackLayerMode::UpperBodyOverlay
+                              ? blend_weight_of(selection.upper_body_overlay)
+                              : 0.0F;
   float const base_upper_scale = 1.0F - overlay_w;
   add({.state = selection.state,
        .clip_id = selection.clip_id.value_or(Animation::k_unmapped_clip),

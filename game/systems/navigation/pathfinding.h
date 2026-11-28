@@ -81,6 +81,8 @@ public:
   auto get_grid_offset_z() const -> float { return m_grid_offset_z; }
 
   [[nodiscard]] auto grid_cell_size() const -> float { return m_grid_cell_size; }
+  [[nodiscard]] auto grid_width() const -> int { return m_width; }
+  [[nodiscard]] auto grid_height() const -> int { return m_height; }
 
   auto world_to_grid(float world_x, float world_z) const -> Point;
   auto grid_to_world(const Point& grid_pos) const -> QVector3D;
@@ -99,6 +101,10 @@ public:
   auto is_boulder(int x, int y) const -> bool;
   auto is_iron_ore(int x, int y) const -> bool;
   auto cell_value(int x, int y) const -> CellValue;
+  // True when an authored solid world prop (tent, ruin, statue, cart...)
+  // claims the cell. Such cells read as Blocked like building padding does,
+  // but unlike padding no facade test stands in for them.
+  [[nodiscard]] auto is_world_prop_cell(int x, int y) const -> bool;
 
   [[nodiscard]] auto is_terrain_walkable(int x, int y) const -> bool;
 

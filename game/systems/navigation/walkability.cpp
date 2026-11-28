@@ -113,6 +113,12 @@ auto cell_is_open(const Pathfinding& pathfinder,
       value == CellValue::IronOre || value == CellValue::Forest) {
     return false;
   }
+  // A solid prop (tent, ruin, statue, cart) has no facade body of its own, so
+  // a body that trades grid padding for facade collision must still stop at
+  // its cells or it walks straight through the canvas and stone.
+  if (value == CellValue::Blocked && pathfinder.is_world_prop_cell(grid_x, grid_z)) {
+    return false;
+  }
   return padding_covers_cell(pathfinder, grid_x, grid_z);
 }
 

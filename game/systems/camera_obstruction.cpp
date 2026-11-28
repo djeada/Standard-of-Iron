@@ -389,6 +389,21 @@ auto first_wagon_intersection_fraction(const Engine::Core::World* world,
   return clear;
 }
 
+auto wagon_boom_top(const Engine::Core::World* world,
+                    const QVector3D& pivot,
+                    const QVector3D& eye,
+                    float radius) -> std::optional<float> {
+  std::optional<float> top;
+  for_each_wagon(world, pivot, eye, radius, [&](const PropOccluder& wagon) {
+    PropOccluder footprint = wagon;
+    footprint.top_y = std::numeric_limits<float>::max();
+    if (prop_entry_fraction(footprint, pivot, eye, radius) < 1.0F) {
+      top = std::max(top.value_or(wagon.top_y), wagon.top_y);
+    }
+  });
+  return top;
+}
+
 auto depenetrate_wagon_bodies(const Engine::Core::World* world,
                               const QVector3D& point,
                               float radius) -> QVector3D {
@@ -449,8 +464,11 @@ auto camera_boom_clear_fraction(const CameraObstructionField& field,
     clear = first_building_body_intersection_fraction(
         *field.buildings, pivot, eye, field.radius, 0, crest_limited);
   }
-  clear = std::min(
-      clear, first_wagon_intersection_fraction(field.world, pivot, eye, field.radius));
+  if (!field.lift_over_wagons) {
+    clear = std::min(
+        clear,
+        first_wagon_intersection_fraction(field.world, pivot, eye, field.radius));
+  }
   if (clear <= 0.0F) {
     return 0.0F;
   }
@@ -506,7 +524,9 @@ auto camera_body_clearance(const CameraObstructionField& field,
     }
     clearance = std::min(clearance, distance);
   };
-  for_each_wagon(field.world, point, point, field.radius, measure);
+  if (!field.lift_over_wagons) {
+    for_each_wagon(field.world, point, point, field.radius, measure);
+  }
   if (crest_limited) {
     for_each_wall_crest(field, point.x(), point.x(), point.z(), point.z(), measure);
     auto const& index = prop_occluders(*field.terrain);
@@ -553,8 +573,10 @@ auto camera_depenetrated_point(const CameraObstructionField& field,
       prop_occluders(*field.terrain)
           .for_each_near(probe.x(), probe.x(), probe.z(), probe.z(), push_out);
     }
-    const QVector3D probe = resolved;
-    for_each_wagon(field.world, probe, probe, field.radius, push_out);
+    if (!field.lift_over_wagons) {
+      const QVector3D probe = resolved;
+      for_each_wagon(field.world, probe, probe, field.radius, push_out);
+    }
 
     if ((resolved - before).lengthSquared() <= 1.0e-8F) {
       break;

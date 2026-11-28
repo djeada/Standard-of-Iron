@@ -45,6 +45,17 @@ auto buildings_of(const Engine::Core::World& world)
   return Game::Session::session_for(world).building_collision();
 }
 
+// A lock needs the commander to see the man: no building and no hill crest in
+// between. Without the terrain test Tab picked slingers behind a ridge and the
+// bow emptied its quiver into the slope.
+auto has_clear_sight(const Engine::Core::World& world,
+                     const QVector3D& origin,
+                     const QVector3D& target) -> bool {
+  return Game::Systems::has_clear_building_los(buildings_of(world), origin, target) &&
+         Game::Systems::has_clear_terrain_los(
+             Game::Session::session_for(world).terrain(), origin, target);
+}
+
 struct LockCandidate {
   Engine::Core::EntityID id = 0;
   std::uint16_t soldier_slot{CommanderTargeting::k_no_slot};
@@ -75,8 +86,7 @@ auto best_soldier_in_reach(Engine::Core::World& world,
     const float angle_diff =
         signed_angle_delta(std::atan2(dx, dz) * k_radians_to_degrees, view_yaw);
     if (std::abs(angle_diff) > k_lock_max_angle_degrees ||
-        !Game::Systems::has_clear_building_los(
-            buildings_of(world), origin, soldier.position)) {
+        !has_clear_sight(world, origin, soldier.position)) {
       continue;
     }
     LockCandidate const resolved{
@@ -355,8 +365,7 @@ auto CommanderTargeting::switch_lock(Engine::Core::World& world,
       if (score >= best_score) {
         continue;
       }
-      if (!Game::Systems::has_clear_building_los(
-              buildings_of(world), origin, soldier.position)) {
+      if (!has_clear_sight(world, origin, soldier.position)) {
         continue;
       }
       best_id = candidate->get_id();
@@ -393,8 +402,7 @@ auto CommanderTargeting::measure_lock(Engine::Core::World& world,
   geometry.dx = target_sample->position.x() - body.position.x;
   geometry.dz = target_sample->position.z() - body.position.z;
   const QVector3D origin(body.position.x, 0.0F, body.position.z);
-  geometry.visible = Game::Systems::has_clear_building_los(
-      buildings_of(world), origin, target_sample->position);
+  geometry.visible = has_clear_sight(world, origin, target_sample->position);
   geometry.yaw_error = signed_angle_delta(
       std::atan2(geometry.dx, geometry.dz) * k_radians_to_degrees, view_yaw);
   return geometry;
