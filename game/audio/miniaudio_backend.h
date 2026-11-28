@@ -102,7 +102,7 @@ public:
     return m_decoder.analyses_computed();
   }
   auto is_track_decode_pending(const QString& id) const -> bool;
-  [[nodiscard]] auto has_pending_decodes() const -> bool;
+  [[nodiscard]] auto has_awaited_decodes() const -> bool;
 
   void on_audio(float* output, unsigned frames);
   void set_offline_render(bool enabled) { m_offline_render = enabled; }

@@ -947,7 +947,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "mountain",
         "variant": "pass"
@@ -964,7 +964,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "plains",
         "variant": "primary"
@@ -981,7 +981,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "forest",
         "variant": "primary"
@@ -998,7 +998,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "river",
         "variant": "primary"
@@ -1015,7 +1015,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "camp",
         "faction": "roman",
@@ -1033,7 +1033,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "camp",
         "faction": "roman",
@@ -1051,7 +1051,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "mountain",
         "variant": "camp"
@@ -1085,7 +1085,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "battlefield",
         "variant": "primary"
@@ -1102,7 +1102,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "battlefield",
         "variant": "alternate"
@@ -1119,7 +1119,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "camp",
         "faction": "carthage",
@@ -1137,7 +1137,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "camp",
         "faction": "carthage",
@@ -1155,7 +1155,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "plains",
         "faction": "carthage",
@@ -1173,7 +1173,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "plains",
         "faction": "roman",
@@ -1192,7 +1192,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "camp",
         "context": "siege",
@@ -1210,7 +1210,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "village",
         "variant": "aftermath"
@@ -1227,7 +1227,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "harbor",
         "variant": "primary"
@@ -1244,7 +1244,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city",
         "variant": "market"
@@ -1261,7 +1261,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city",
         "variant": "street_day",
@@ -1279,7 +1279,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city_zone",
         "zone": "street_night",
@@ -1297,7 +1297,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city_zone",
         "zone": "square_crowd",
@@ -1315,7 +1315,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city_zone",
         "zone": "garden_day",
@@ -1333,7 +1333,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city_zone",
         "zone": "garden_dusk",
@@ -1351,7 +1351,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city_zone",
         "zone": "arena_interior",
@@ -1369,7 +1369,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city_zone",
         "zone": "stone_tunnel",
@@ -1387,7 +1387,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city_zone",
         "zone": "livestock_market",
@@ -1405,7 +1405,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city_zone",
         "zone": "temple_precinct",
@@ -1423,7 +1423,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city_zone",
         "zone": "quay_work",
@@ -1441,7 +1441,7 @@
       "volume": 0.35,
       "priority": 1,
       "max_instances": 1,
-      "load_policy": "mission",
+      "load_policy": "lazy",
       "tags": {
         "biome": "city_zone",
         "zone": "drill_field",

@@ -1711,7 +1711,7 @@ auto GameEngine::mission_startup_pending_components() const -> QStringList {
   if (m_renderer && m_renderer->has_pending_template_prewarm()) {
     pending << QStringLiteral("unit templates");
   }
-  if (AudioSystem::get_instance().has_pending_mission_decodes()) {
+  if (AudioSystem::get_instance().has_awaited_decodes()) {
     pending << QStringLiteral("mission audio");
   }
   if (m_loading_overlay.awaits_initial_ai() && m_world != nullptr &&

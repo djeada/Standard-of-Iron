@@ -132,7 +132,7 @@ public:
   void register_alias(const std::string& alias_id, const std::string& resource_id);
   auto has_resource(const std::string& resource_id) const -> bool;
   [[nodiscard]] auto is_resource_ready(const std::string& resource_id) const -> bool;
-  [[nodiscard]] auto has_pending_mission_decodes() const -> bool;
+  [[nodiscard]] auto has_awaited_decodes() const -> bool;
   [[nodiscard]] auto resource_cooldown_ms(const std::string& resource_id) const -> int;
   void reset_playback_throttles();
   void unload_sound(const std::string& sound_id);
@@ -148,6 +148,10 @@ public:
   auto get_music_volume() const -> float { return music_volume; }
   auto get_voice_volume() const -> float { return voice_volume; }
   auto get_ambience_volume() const -> float { return ambience_volume; }
+
+  // Returns once the audio thread has handled everything queued before the
+  // call. Playback requests are only accepted or refused there.
+  void wait_until_idle() const;
 
 private:
   AudioSystem();
@@ -195,6 +199,7 @@ private:
 
   std::thread audio_thread;
   std::queue<AudioEvent> event_queue;
+  bool m_handling_event{false};
   mutable std::mutex queue_mutex;
   std::condition_variable queue_condition;
   std::atomic<bool> is_running;

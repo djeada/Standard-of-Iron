@@ -54,7 +54,13 @@ public:
   void wait_for_all();
 
   [[nodiscard]] auto is_pending(int slot) const -> bool;
-  [[nodiscard]] auto has_pending() const -> bool;
+
+  // A pending track that something now wants to hear jumps the long-track queue
+  // and joins the decodes a loading screen waits for.
+  void demand(int slot);
+  // Short sounds, plus any demanded track. Unplayed beds and music do not count.
+  [[nodiscard]] auto has_awaited() const -> bool;
+  [[nodiscard]] auto has_deferred_loop(int slot) const -> bool;
 
   auto defer_if_pending(int slot, bool loop, const DeferredLoop& deferred) -> bool;
   void discard_deferred(int slot);
@@ -75,6 +81,7 @@ private:
   std::deque<DecodeJob> m_jobs;
   std::deque<DecodeJob> m_bulk_jobs;
   QSet<int> m_pending_slots;
+  QSet<int> m_awaited_slots;
   QHash<int, DeferredLoop> m_deferred_loops;
   std::thread m_thread;
   bool m_running{false};

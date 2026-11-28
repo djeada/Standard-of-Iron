@@ -2,6 +2,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QString>
 
 #include <algorithm>
@@ -11,7 +14,10 @@
 #include <numbers>
 #include <vector>
 
+#include "app/audio/city_soundscape.h"
+#include "game/audio/audio_system.h"
 #include "game/audio/miniaudio_backend.h"
+#include "game/map/map_definition.h"
 
 namespace {
 
@@ -78,6 +84,66 @@ protected:
     }
   }
 };
+
+// Preloading every map's beds made each mission decode some 140 MB it never
+// played and held the loading screen while it did.
+TEST(AmbienceLoadingTest, NoBedIsPreloadedForEveryMission) {
+  QFile file(QStringLiteral("assets/audio/audio_manifest.json"));
+  ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+  const auto tracks = QJsonDocument::fromJson(file.readAll())
+                          .object()
+                          .value(QStringLiteral("tracks"))
+                          .toArray();
+  ASSERT_FALSE(tracks.isEmpty());
+  int beds = 0;
+  for (const auto& value : tracks) {
+    const auto track = value.toObject();
+    if (track.value(QStringLiteral("category")).toString() !=
+        QStringLiteral("ambience")) {
+      continue;
+    }
+    ++beds;
+    EXPECT_EQ(track.value(QStringLiteral("load_policy")).toString(),
+              QStringLiteral("lazy"))
+        << track.value(QStringLiteral("id")).toString().toStdString();
+  }
+  EXPECT_GT(beds, 0);
+}
+
+TEST(AmbienceLoadingTest, ASoundscapePreparesItsOwnMapsBedsAndNoOthers) {
+  qputenv("SOI_AUDIO_OFFLINE", "1");
+  auto& audio = AudioSystem::get_instance();
+  audio.shutdown();
+  if (!audio.initialize()) {
+    GTEST_SKIP() << "Audio backend unavailable";
+  }
+
+  Game::Map::MapDefinition map;
+  Game::Map::AmbienceZone zone;
+  zone.id = QStringLiteral("quay");
+  zone.bed = QStringLiteral("ambient.quay_work");
+  zone.night_bed = QStringLiteral("ambient.mediterranean_harbor");
+  zone.radius = 20.0F;
+  map.ambience_zones.push_back(zone);
+
+  Game::Audio::CitySoundscape soundscape;
+  soundscape.configure(
+      &map, QStringLiteral("ambient.river_crossing"), QStringLiteral("roman"));
+
+  for (const char* wanted : {"ambient.river_crossing",
+                             "ambient.quay_work",
+                             "ambient.mediterranean_harbor"}) {
+    EXPECT_TRUE(audio.has_resource(wanted)) << wanted;
+  }
+  for (const char* unused : {"ambient.arena_interior",
+                             "ambient.temple_precinct",
+                             "ambient.alpine_mountain_pass"}) {
+    EXPECT_FALSE(audio.has_resource(unused)) << unused;
+  }
+
+  soundscape.stop();
+  audio.shutdown();
+}
 
 TEST_F(AmbienceAssetsTest, EveryBedIsStoredAtTheMixerSampleRate) {
   const QStringList files = ambience_files();

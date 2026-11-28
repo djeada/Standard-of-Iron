@@ -33,6 +33,7 @@ void DecodeWorker::stop() {
     m_running = false;
     m_jobs.clear();
     m_bulk_jobs.clear();
+    m_awaited_slots.clear();
     m_ready.wakeAll();
   }
   if (m_thread.joinable()) {
@@ -94,33 +95,28 @@ void DecodeWorker::finish_job(const DecodeJob& job, bool decoded) {
     m_store.release_slot(job.track);
   }
 
-  std::optional<DeferredLoop> deferred;
-  {
-    QMutexLocker const locker(&m_mutex);
-    m_pending_slots.remove(job.track);
-    if (const auto held = m_deferred_loops.constFind(job.track);
-        held != m_deferred_loops.constEnd()) {
-      if (decoded) {
-        deferred = held.value();
-      }
-      m_deferred_loops.remove(job.track);
-    }
-  }
-
-  if (deferred.has_value()) {
-    AudioCommand command;
-    command.type = AudioCommand::Type::PlaySound;
-    command.track = static_cast<std::int16_t>(job.track);
-    command.volume = deferred->volume;
-    command.pan =
-        std::isfinite(deferred->pan) ? std::clamp(deferred->pan, -1.0F, 1.0F) : 0.0F;
-    command.mix_bus = deferred->mix_bus;
-    command.priority = deferred->priority;
-    command.loop = true;
-    m_submit(command);
-  }
-
+  // The held loop is submitted under the lock. A stop discards it under the same
+  // lock first, so a stop can never be queued ahead of the play it cancels.
   QMutexLocker const locker(&m_mutex);
+  m_pending_slots.remove(job.track);
+  m_awaited_slots.remove(job.track);
+  if (const auto held = m_deferred_loops.constFind(job.track);
+      held != m_deferred_loops.constEnd()) {
+    if (decoded) {
+      const DeferredLoop deferred = held.value();
+      AudioCommand command;
+      command.type = AudioCommand::Type::PlaySound;
+      command.track = static_cast<std::int16_t>(job.track);
+      command.volume = deferred.volume;
+      command.pan =
+          std::isfinite(deferred.pan) ? std::clamp(deferred.pan, -1.0F, 1.0F) : 0.0F;
+      command.mix_bus = deferred.mix_bus;
+      command.priority = deferred.priority;
+      command.loop = true;
+      m_submit(command);
+    }
+    m_deferred_loops.remove(job.track);
+  }
   --m_in_flight;
   m_idle.wakeAll();
 }
@@ -137,6 +133,7 @@ auto DecodeWorker::request(DecodeJob job) -> bool {
   if (is_bed) {
     m_bulk_jobs.push_back(std::move(job));
   } else {
+    m_awaited_slots.insert(job.track);
     m_jobs.push_back(std::move(job));
   }
   m_ready.wakeOne();
@@ -159,6 +156,7 @@ void DecodeWorker::cancel(int slot) {
     return;
   }
   m_pending_slots.remove(slot);
+  m_awaited_slots.remove(slot);
   m_deferred_loops.remove(slot);
   m_idle.wakeAll();
 }
@@ -182,9 +180,31 @@ auto DecodeWorker::is_pending(int slot) const -> bool {
   return m_pending_slots.contains(slot);
 }
 
-auto DecodeWorker::has_pending() const -> bool {
+void DecodeWorker::demand(int slot) {
   QMutexLocker const locker(&m_mutex);
-  return !m_pending_slots.isEmpty();
+  if (!m_pending_slots.contains(slot)) {
+    return;
+  }
+  m_awaited_slots.insert(slot);
+  const auto queued =
+      std::find_if(m_bulk_jobs.begin(),
+                   m_bulk_jobs.end(),
+                   [slot](const DecodeJob& job) { return job.track == slot; });
+  if (queued == m_bulk_jobs.end()) {
+    return;
+  }
+  m_jobs.push_front(std::move(*queued));
+  m_bulk_jobs.erase(queued);
+}
+
+auto DecodeWorker::has_awaited() const -> bool {
+  QMutexLocker const locker(&m_mutex);
+  return !m_awaited_slots.isEmpty();
+}
+
+auto DecodeWorker::has_deferred_loop(int slot) const -> bool {
+  QMutexLocker const locker(&m_mutex);
+  return m_deferred_loops.contains(slot);
 }
 
 auto DecodeWorker::defer_if_pending(int slot,

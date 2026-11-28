@@ -4,10 +4,12 @@
 #include <QTemporaryDir>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <numbers>
+#include <thread>
 #include <vector>
 
 #include "game/audio/miniaudio_backend.h"
@@ -184,6 +186,81 @@ TEST_F(AudioBackendTest, MusicStartsOnceItsDecodeLands) {
   m_backend.stop(0, 0);
   render(1024);
   EXPECT_FALSE(m_backend.any_channel_playing());
+}
+
+class AudioDecodeQueueTest : public AudioBackendTest {
+protected:
+  static constexpr int k_queued_beds = 6;
+  static constexpr int k_long_bed_frames = SAMPLE_RATE * 20;
+
+  static auto bed_id(int index) -> QString {
+    return QStringLiteral("long_bed_%1").arg(index);
+  }
+
+  // Long enough that the worker cannot reach the end of the queue while the
+  // test is still asking about it.
+  void queue_long_beds() {
+    const QString path = m_directory.filePath("long_bed.wav");
+    ASSERT_TRUE(write_unclosed_bed_wav(path, k_long_bed_frames, 0.4F));
+    for (int index = 0; index < k_queued_beds; ++index) {
+      ASSERT_TRUE(
+          m_backend.request_track(bed_id(index), path, Mastering::Material::Ambience));
+    }
+  }
+};
+
+TEST_F(AudioDecodeQueueTest, ALoadingScreenDoesNotWaitForBedsNobodyIsPlaying) {
+  queue_long_beds();
+  EXPECT_FALSE(m_backend.has_awaited_decodes());
+}
+
+TEST_F(AudioDecodeQueueTest, ALoadingScreenWaitsForShortSounds) {
+  queue_long_beds();
+  ASSERT_TRUE(m_backend.request_track(
+      QStringLiteral("tone"), m_path, Mastering::Material::Effect));
+  EXPECT_TRUE(m_backend.has_awaited_decodes());
+  m_backend.wait_for_decodes();
+  EXPECT_FALSE(m_backend.has_awaited_decodes());
+}
+
+TEST_F(AudioDecodeQueueTest, PlayingAQueuedBedMovesItAheadAndMakesItAwaited) {
+  queue_long_beds();
+  const QString wanted = bed_id(k_queued_beds - 1);
+
+  m_backend.play_sound(wanted, 1.0F, true);
+  EXPECT_TRUE(m_backend.has_awaited_decodes());
+  EXPECT_TRUE(m_backend.is_sound_active(wanted))
+      << "a held loop must count as playing or a second copy gets started";
+
+  while (m_backend.has_awaited_decodes()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  EXPECT_TRUE(m_backend.is_track_ready(wanted));
+  EXPECT_FALSE(m_backend.is_track_ready(bed_id(k_queued_beds - 2)))
+      << "the bed being played waited its turn behind beds nobody asked for";
+  EXPECT_GT(peak_of(render(1024)), 0.01F);
+  m_backend.wait_for_decodes();
+}
+
+TEST_F(AudioDecodeQueueTest, StoppingABedStillDecodingKeepsItSilent) {
+  queue_long_beds();
+  const QString wanted = bed_id(k_queued_beds - 1);
+
+  m_backend.play_sound(wanted, 1.0F, true);
+  m_backend.stop_sound(wanted);
+  m_backend.wait_for_decodes();
+
+  render(1024);
+  EXPECT_LT(peak_of(render(1024)), 1e-6F);
+  EXPECT_FALSE(m_backend.is_sound_active(wanted));
+}
+
+TEST_F(AudioDecodeQueueTest, PlayingQueuedMusicMakesItAwaited) {
+  queue_long_beds();
+  m_backend.play(0, bed_id(k_queued_beds - 1), 1.0F, true, 0);
+  EXPECT_TRUE(m_backend.has_awaited_decodes());
+  m_backend.wait_for_decodes();
+  EXPECT_GT(peak_of(render(1024)), 0.01F);
 }
 
 TEST_F(AudioBackendTest, UnloadingAReferencedTrackIsSafe) {

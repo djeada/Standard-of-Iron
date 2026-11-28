@@ -90,6 +90,7 @@ private:
     float cooldown = 0.0F;
   };
 
+  void prefetch_zone_beds() const;
   void build_derived_zones(const Game::Map::MapDefinition& map_def);
   void build_static_emitters(const Game::Map::MapDefinition& map_def);
   void update_beds(float dt, float lx, float lz, bool is_night);

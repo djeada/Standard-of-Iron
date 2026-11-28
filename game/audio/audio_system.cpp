@@ -147,6 +147,18 @@ void AudioSystem::shutdown() {
   }
 }
 
+void AudioSystem::wait_until_idle() const {
+  while (is_running) {
+    {
+      std::lock_guard<std::mutex> const lock(queue_mutex);
+      if (event_queue.empty() && !m_handling_event) {
+        return;
+      }
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+}
+
 void AudioSystem::enqueue(AudioEvent&& event) {
 
   if (!is_running) {
@@ -417,10 +429,10 @@ auto AudioSystem::is_resource_ready(const std::string& resource_id) const -> boo
          get_active_instance_count_locked(resolved_id) < config.max_instances;
 }
 
-auto AudioSystem::has_pending_mission_decodes() const -> bool {
+auto AudioSystem::has_awaited_decodes() const -> bool {
   const MiniaudioBackend* backend =
       (m_music_player != nullptr) ? m_music_player->get_backend() : nullptr;
-  return backend != nullptr && backend->has_pending_decodes();
+  return backend != nullptr && backend->has_awaited_decodes();
 }
 
 auto AudioSystem::resource_cooldown_ms(const std::string& resource_id) const -> int {
@@ -476,6 +488,7 @@ void AudioSystem::audio_thread_func() {
     while (!event_queue.empty()) {
       AudioEvent const event = event_queue.front();
       event_queue.pop();
+      m_handling_event = true;
       lock.unlock();
 
       process_event(event);
@@ -487,6 +500,7 @@ void AudioSystem::audio_thread_func() {
       }
 
       lock.lock();
+      m_handling_event = false;
     }
   }
   m_audio_thread_done.store(true, std::memory_order_release);

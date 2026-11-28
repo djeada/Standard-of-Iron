@@ -12,7 +12,6 @@
 #include <numbers>
 #include <set>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include "app/audio/audio_coordinator.h"
@@ -508,6 +507,8 @@ TEST_F(CitySoundscapeTest,
       Game::Audio::Cue::k_wildlife_cricket,
   };
 
+  AudioSystem::get_instance().wait_until_idle();
+
   std::uint64_t total_requests = 0;
   std::uint64_t total_accepted = 0;
   for (const char* cue_id : k_emitter_cues) {
@@ -632,14 +633,7 @@ TEST_F(CitySoundscapeTest, FootstepSurfacesAndFpvMeleeSwingPlayDistinctCues) {
   Game::Systems::Combat::process_authored_combat_action(
       &world, *commander, nullptr, 0.45F);
 
-  for (int attempt = 0; attempt < 60; ++attempt) {
-    if (CueTrace::instance()
-            .record_for(Game::Audio::Cue::k_combat_melee_swing)
-            .accepted > 0U) {
-      break;
-    }
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
-  }
+  AudioSystem::get_instance().wait_until_idle();
   EXPECT_GT(
       CueTrace::instance().record_for(Game::Audio::Cue::k_combat_melee_swing).accepted,
       0U);

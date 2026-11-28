@@ -237,6 +237,19 @@ void CitySoundscape::configure(const Game::Map::MapDefinition* map_def,
         m_base_day_bed, 1.0F, true, 1, AudioCategory::AMBIENCE);
     m_beds[m_base_day_bed] =
         BedChannel{.current_gain = 1.0F, .target_gain = 1.0F, .playing = true};
+    prefetch_zone_beds();
+  }
+}
+
+// Only this map's beds are decoded. They queue behind everything the match
+// waits for, so each is normally ready before the listener walks into its zone.
+void CitySoundscape::prefetch_zone_beds() const {
+  for (const auto& zone : m_zones) {
+    for (const auto* bed : {&zone.day_bed, &zone.night_bed}) {
+      if (!bed->empty()) {
+        AudioResourceLoader::ensure_audio_resource_loaded(QString::fromStdString(*bed));
+      }
+    }
   }
 }
 

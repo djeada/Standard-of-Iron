@@ -206,8 +206,8 @@ auto MiniaudioBackend::is_track_decode_pending(const QString& id) const -> bool 
   return m_worker.is_pending(slot);
 }
 
-auto MiniaudioBackend::has_pending_decodes() const -> bool {
-  return m_worker.has_pending();
+auto MiniaudioBackend::has_awaited_decodes() const -> bool {
+  return m_worker.has_awaited();
 }
 
 auto MiniaudioBackend::request_track(const QString& id,
@@ -297,6 +297,10 @@ void MiniaudioBackend::play(
   command.volume = sanitize_backend_volume(volume);
   command.loop = loop;
   command.fade_samples = fade_samples_for(fade_ms);
+  m_worker.demand(slot);
+  if (m_offline_render && is_track_decode_pending(id)) {
+    wait_for_track(id);
+  }
   submit(command);
 }
 
@@ -364,6 +368,7 @@ void MiniaudioBackend::play_sound(const QString& id,
                                   Game::Audio::MixBus bus,
                                   int priority) {
   if (m_offline_render && is_track_decode_pending(id)) {
+    m_worker.demand(m_tracks.find_slot(id));
     wait_for_track(id);
   }
   const int slot = m_tracks.find_slot(id);
@@ -372,6 +377,7 @@ void MiniaudioBackend::play_sound(const QString& id,
     return;
   }
   if (m_tracks.track(static_cast<std::size_t>(slot)) == nullptr) {
+    m_worker.demand(slot);
     const Game::Audio::DeferredLoop deferred{
         sanitize_backend_volume(volume), pan, bus, priority};
     if (m_worker.defer_if_pending(slot, loop, deferred)) {
@@ -431,7 +437,9 @@ auto MiniaudioBackend::is_sound_active(const QString& id) const -> bool {
       return true;
     }
   }
-  return false;
+  // A loop waiting on its decode is playing as far as its caller is concerned;
+  // otherwise its record is dropped and a second copy can be started.
+  return m_worker.has_deferred_loop(slot);
 }
 
 namespace {
