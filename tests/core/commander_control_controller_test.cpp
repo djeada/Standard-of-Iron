@@ -968,7 +968,8 @@ TEST_F(CommanderControlControllerTest,
 TEST_F(CommanderControlControllerTest, PrimaryActionUsesBowActionForRangedCommander) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);
-  auto* enemy = create_enemy(world, 0.0F, 2.0F);
+  // Out of sword reach: a man inside it is cut instead (the test below).
+  auto* enemy = create_enemy(world, 0.0F, 5.0F);
   ASSERT_NE(commander, nullptr);
   ASSERT_NE(enemy, nullptr);
 

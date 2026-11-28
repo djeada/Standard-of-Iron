@@ -2883,7 +2883,9 @@ TEST(AnimationCoreAttackPoseManifest, CombatSwordVariantOwnsReachAndBodyDrive) {
   EXPECT_GT(sample.shoulder_r_z_delta, 0.0F);
   EXPECT_GT(sample.pelvis_z_delta, 0.0F);
   EXPECT_LT(sample.pelvis_y_delta, 0.0F);
-  EXPECT_NE(sample.foot_l_z_delta, 0.0F);
+  // The rear foot drives by pivoting on its planted ball, not by sliding back.
+  EXPECT_LT(sample.foot_pitch_l_delta, 0.0F);
+  EXPECT_EQ(sample.foot_l_z_delta, 0.0F);
 }
 
 TEST(AnimationCoreAttackPoseManifest, CombatSwordSpendsLateCycleInFollowThrough) {

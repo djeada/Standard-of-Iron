@@ -866,7 +866,10 @@ TEST_F(CommanderCameraCollisionTest, AStatueAtHisBackIsSeenOverNotRetractedInto)
   auto statue = prop_at(Game::Map::WorldProp::Type::Statue, 0.0F, 1.1F);
   statue.scale = 0.8F;
   load_flat_ground_with_props({statue});
-  auto const trace = settled_trace(looking_south(QVector3D(0.0F, 0.0F, 0.0F), true));
+  // Standing on the ground, as in play: the pivot height decides what is low.
+  float const ground = Game::Map::TerrainService::instance().resolve_surface_world_y(
+      0.0F, 0.0F, 0.0F, 0.0F);
+  auto const trace = settled_trace(looking_south(QVector3D(0.0F, ground, 0.0F), true));
   EXPECT_GE(trace.boom_resolved, trace.boom_unconstrained - 0.05F)
       << "the boom retracted into the commander instead of rising over the statue";
   EXPECT_GT(

@@ -153,7 +153,7 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
   case HumanoidReactionKind::Evade: {
     float const env = reaction_out_and_back(q, 0.38F);
     sample.envelope = env;
-    sample.crouch = 0.32F * env;
+    sample.crouch = 0.34F * env;
     sample.torso_forward = 0.22F * env;
     sample.torso_side = 0.095F * env;
     sample.torso_twist = -0.24F * env;
