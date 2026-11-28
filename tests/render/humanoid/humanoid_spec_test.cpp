@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "render/creature/gpu/rigged_mesh_bake.h"
+#include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/runtime/skeleton_evaluator.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
@@ -600,6 +601,26 @@ TEST(HumanoidSpecTest, LimbSurfacesStayRigidWhenTheNextJointBendsOrTwists) {
         }
         EXPECT_GT(checked, 0) << "missing limb " << static_cast<int>(anchor);
       }
+    }
+  }
+}
+
+TEST(HumanoidSpecTest, SlingerHeadAndFaceKeepTheirFitAcrossLods) {
+  using namespace Render::Humanoid;
+  auto const* slinger = humanoid_creature_spec_for_body_variant(
+      static_cast<std::uint8_t>(HumanoidBodyVariant::BalearicSlinger));
+  ASSERT_NE(slinger, nullptr);
+  auto const& base = humanoid_creature_spec();
+  for (auto lod : {&CreatureSpec::lod_full, &CreatureSpec::lod_minimal}) {
+    for (const auto& source : (base.*lod).primitives) {
+      auto const* part = find_primitive((slinger->*lod).primitives, source.debug_name);
+      ASSERT_NE(part, nullptr) << source.debug_name;
+      float const scale =
+          source.params.anchor_bone == static_cast<std::uint16_t>(HumanoidBone::Head)
+              ? k_slinger_head_scale
+              : 1.0F;
+      EXPECT_EQ(part->params.half_extents, source.params.half_extents * scale);
+      EXPECT_EQ(part->params.head_offset, source.params.head_offset * scale);
     }
   }
 }

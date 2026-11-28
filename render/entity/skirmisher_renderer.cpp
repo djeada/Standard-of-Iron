@@ -9,6 +9,7 @@
 
 #include "animation/clip_manifest.h"
 #include "render/creature/archetype_registry.h"
+#include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/skeleton_evaluator.h"
@@ -94,10 +95,10 @@ auto slinger_headband() -> const RenderArchetype& {
   static const auto value = [] {
     // The hair and wrap share the brow contour so the wrap sits on the head.
     static const auto hair = make_garment_shell({{0.26F, 0.94F, 1.04F},
-                                                 {0.58F, 0.83F, 0.93F, -0.025F},
-                                                 {0.91F, 0.60F, 0.68F, -0.04F},
-                                                 {1.15F, 0.24F, 0.29F, -0.05F},
-                                                 {1.19F, 0.04F, 0.05F, -0.05F}},
+                                                 {0.58F, 0.855F, 0.95F, -0.012F},
+                                                 {0.91F, 0.65F, 0.73F, -0.015F},
+                                                 {1.15F, 0.29F, 0.33F, -0.015F},
+                                                 {1.21F, 0.04F, 0.05F, -0.015F}},
                                                 24,
                                                 2,
                                                 true);
@@ -324,7 +325,7 @@ auto make_spec(bool velites) -> Render::Creature::Pipeline::UnitVisualSpec {
   auto const& bind = Render::Humanoid::humanoid_bind_body_frames();
   QMatrix4x4 head = attachment_frame_transform(bind.head);
 
-  head.scale(0.168F);
+  head.scale(0.168F * (velites ? 1.0F : Render::Humanoid::k_slinger_head_scale));
   std::vector<StaticAttachmentSpec> attachments{
       gear_attachment(
           velites ? wolf_pelt() : slinger_headband(), HumanoidBone::Head, head),
@@ -357,7 +358,10 @@ auto make_spec(bool velites) -> Render::Creature::Pipeline::UnitVisualSpec {
       spec.debug_name,
       spec.kind,
       attachments,
-      velites ? fill_gear_colors<true> : fill_gear_colors<false>);
+      velites ? fill_gear_colors<true> : fill_gear_colors<false>,
+      static_cast<std::uint8_t>(
+          velites ? Render::Humanoid::HumanoidBodyVariant::Clean
+                  : Render::Humanoid::HumanoidBodyVariant::BalearicSlinger));
   spec.animation_manifest.ranged_clip_override =
       velites ? Animation::k_humanoid_javelin_throw_clip
               : Animation::k_humanoid_sling_throw_clip;
