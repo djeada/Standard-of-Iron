@@ -75,16 +75,27 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
     sample.head_y_delta = -0.01F + 0.004F * hold_cycle;
     break;
   case HumanoidHeldPoseKind::BowRest: {
-
-    float const breath =
-        std::sin(inputs.cycle_phase * (2.0F * std::numbers::pi_v<float>));
-    sample.right_hand = {0.18F, shoulder_y - 0.36F + 0.006F * breath, 0.24F};
-    sample.left_hand = {-0.17F, shoulder_y - 0.44F + 0.005F * breath, 0.12F};
-    sample.shoulder_r_z_delta = 0.025F;
-    sample.shoulder_l_z_delta = 0.010F;
-    sample.shoulder_r_y_delta = -0.012F;
-    sample.neck_z_delta = 0.015F;
-    sample.head_y_delta = -0.008F;
+    float const phase_rad = inputs.cycle_phase * (2.0F * std::numbers::pi_v<float>);
+    float const breath = std::sin(phase_rad);
+    float const sway = std::cos(phase_rad);
+    sample.right_hand = {
+        0.23F + 0.005F * sway,
+        shoulder_y - 0.31F + 0.008F * breath,
+        0.29F + 0.006F * breath,
+    };
+    sample.left_hand = {
+        -0.20F - 0.004F * sway,
+        shoulder_y - 0.41F + 0.005F * breath,
+        0.16F - 0.005F * sway,
+    };
+    sample.shoulder_r_x_delta = 0.018F;
+    sample.shoulder_r_z_delta = 0.042F;
+    sample.shoulder_l_z_delta = -0.010F;
+    sample.shoulder_r_y_delta = -0.016F;
+    sample.shoulder_l_y_delta = -0.006F;
+    sample.neck_z_delta = 0.024F;
+    sample.head_z_delta = 0.016F;
+    sample.head_y_delta = -0.006F + 0.003F * breath;
     break;
   }
   case HumanoidHeldPoseKind::BowCarry: {

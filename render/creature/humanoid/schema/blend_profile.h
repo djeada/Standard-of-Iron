@@ -7,6 +7,7 @@ namespace Render::Humanoid {
 
 inline constexpr Render::Creature::BoneMask k_upper_body_bones =
     Render::Creature::BoneMask::of({
+        static_cast<std::size_t>(HumanoidBone::Spine),
         static_cast<std::size_t>(HumanoidBone::Chest),
         static_cast<std::size_t>(HumanoidBone::Neck),
         static_cast<std::size_t>(HumanoidBone::Head),

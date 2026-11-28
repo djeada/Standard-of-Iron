@@ -1945,10 +1945,9 @@ TEST(HumanoidPrepare, FormationGuardDoesNotInheritTheStrikeCarriersAuthoredClip)
   auto const requests = prep.bodies.requests();
   ASSERT_EQ(requests.size(), 2U);
   EXPECT_NE(requests[0].clip_id, anim.authored_action_clip);
-  EXPECT_NE(requests[1].clip_id, anim.authored_action_clip);
-  EXPECT_EQ(requests[1].upper_body_overlay.clip_id, anim.authored_action_clip);
-  EXPECT_NEAR(
-      requests[1].upper_body_overlay.phase, anim.authored_action_phase, 1.0e-4F);
+  EXPECT_EQ(requests[1].clip_id, anim.authored_action_clip);
+  EXPECT_NEAR(requests[1].phase, anim.authored_action_phase, 1.0e-4F);
+  EXPECT_FALSE(requests[1].upper_body_overlay.active());
 }
 
 TEST(HumanoidPrepare, BuilderConstructionPlaybackUsesWorkClip) {
@@ -6319,17 +6318,16 @@ TEST(HumanoidPrepare, HeldBowCombatPlaysTheKneelingDrawClip) {
   EXPECT_FALSE(selection.upper_body_overlay.active());
 }
 
-TEST(HumanoidPrepare, FormationMeleeKeepsLowerBodyOnRootedBaseLayer) {
+TEST(HumanoidPrepare, PlantedFormationMeleePlaysFullBodyStrikeFromReadyStance) {
   using Render::Creature::AnimationStateId;
   using Render::Creature::ArchetypeRegistry;
   using Render::Creature::CombatVisualTransactionPhase;
-  using Render::Creature::PlaybackLayerMode;
   using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
   using Render::Creature::Pipeline::UnitVisualSpec;
 
   UnitVisualSpec spec{};
   spec.kind = Render::Creature::Pipeline::CreatureKind::Humanoid;
-  spec.debug_name = "tests/rooted_formation_melee";
+  spec.debug_name = "tests/planted_formation_melee";
   spec.archetype_id = ArchetypeRegistry::k_humanoid_base;
 
   Render::GL::HumanoidAnimationContext anim{};
@@ -6348,11 +6346,8 @@ TEST(HumanoidPrepare, FormationMeleeKeepsLowerBodyOnRootedBaseLayer) {
 
   auto const selection = resolve_humanoid_animation_selection(spec, anim, 41U);
 
-  EXPECT_EQ(selection.state, AnimationStateId::Idle);
-  ASSERT_TRUE(selection.upper_body_overlay.active());
-  EXPECT_EQ(selection.upper_body_overlay.mode, PlaybackLayerMode::UpperBodyOverlay);
-  EXPECT_EQ(selection.upper_body_overlay.state, AnimationStateId::AttackSpear);
-  EXPECT_FALSE(selection.full_body_blend.active());
+  EXPECT_EQ(selection.state, AnimationStateId::AttackSpear);
+  EXPECT_FALSE(selection.upper_body_overlay.active());
 }
 
 TEST(HumanoidPrepare, AStrikingSoldierWhoIsShovedWalksUnderHisSwing) {
@@ -7281,7 +7276,7 @@ TEST(HumanoidPrepare, BuiltInArchersAndHealersPickTheirOwnMeleeFamily) {
             Animation::k_humanoid_unarmed_hook_clip);
 }
 
-TEST(HumanoidPrepare, ArcherCommanderFightsInMeleeWithTheBowHeCarries) {
+TEST(HumanoidPrepare, ArcherCommanderDrawsSidearmBladeInMeleeAndKeepsBowForRanged) {
   using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
 
   Render::GL::EntityRendererRegistry registry;
@@ -7289,14 +7284,14 @@ TEST(HumanoidPrepare, ArcherCommanderFightsInMeleeWithTheBowHeCarries) {
   auto const* commander = dynamic_cast<const Render::GL::HumanoidRendererBase*>(
       registry.get_preparer(registry.get_handle("troops/roman/commanders/marcellus")));
   ASSERT_NE(commander, nullptr);
-  EXPECT_EQ(
-      Render::GL::Nation::resolve_equipment_loadout("troops/roman/commanders/marcellus")
-          .sword_handle,
-      Render::GL::k_invalid_equipment_handle)
-      << "Marcellus carries a bow; a sword in his hand is a weapon he does not own";
-  auto const& bow = commander->visual_spec();
-  ASSERT_NE(bow.animation_manifest.melee_clip_for_variant, nullptr);
+  auto const loadout = Render::GL::Nation::resolve_equipment_loadout(
+      "troops/roman/commanders/marcellus");
+  EXPECT_NE(loadout.bow_handle, Render::GL::k_invalid_equipment_handle);
+  EXPECT_NE(loadout.sword_handle, Render::GL::k_invalid_equipment_handle)
+      << "Marcellus carries both his bow and a sidearm blade for close quarters";
+  ASSERT_NE(commander->secondary_visual_spec(), nullptr);
 
+  Render::GL::DrawContext ctx{};
   Render::GL::HumanoidAnimationContext anim{};
   anim.inputs.is_attacking = true;
   anim.inputs.is_melee = true;
@@ -7306,23 +7301,27 @@ TEST(HumanoidPrepare, ArcherCommanderFightsInMeleeWithTheBowHeCarries) {
   anim.inputs.authored_action_phase = 0.4F;
   anim.attack_phase = 0.9F;
 
+  auto const& blade = commander->visual_spec_for_context(ctx, anim.inputs);
+  EXPECT_EQ(blade.animation_manifest.melee_clip_for_variant, nullptr);
+
   std::set<std::uint16_t> strikes;
   for (auto const step : {Animation::SwordAttackAnimation::RpgSlashLeft,
                           Animation::SwordAttackAnimation::RpgSlashRight,
                           Animation::SwordAttackAnimation::RpgThrust}) {
     anim.inputs.sword_attack_animation = step;
-    auto const selection = resolve_humanoid_animation_selection(bow, anim, 5U);
+    auto const selection = resolve_humanoid_animation_selection(blade, anim, 5U);
     ASSERT_TRUE(selection.clip_id.has_value());
-    EXPECT_TRUE(*selection.clip_id == Animation::k_humanoid_archer_melee_clip ||
-                *selection.clip_id == Animation::k_humanoid_archer_melee_sweep_clip ||
-                *selection.clip_id == Animation::k_humanoid_archer_melee_chop_clip)
-        << "combo step " << int(step) << " must strike with the bow, not a sword clip";
+    EXPECT_TRUE(*selection.clip_id == Animation::k_humanoid_rpg_sword_slash_left_clip ||
+                *selection.clip_id ==
+                    Animation::k_humanoid_rpg_sword_slash_right_clip ||
+                *selection.clip_id == Animation::k_humanoid_rpg_sword_thrust_clip)
+        << "combo step " << int(step) << " must swing the drawn sidearm sword";
     EXPECT_FLOAT_EQ(selection.phase, 0.4F)
-        << "the commander's own action timeline drives the bow strike";
+        << "the commander's own action timeline drives the blade strike";
     strikes.insert(*selection.clip_id);
   }
   EXPECT_EQ(strikes.size(), 3U)
-      << "slash left, slash right and thrust read as sweep, chop and ram";
+      << "slash left, slash right and thrust read as distinct sword strikes";
 }
 
 namespace {
@@ -7348,23 +7347,32 @@ auto held_weapon_name(HeldWeapon weapon) -> const char* {
   return "nothing";
 }
 
-auto weapon_in_hand(std::string_view renderer_id) -> HeldWeapon {
+auto weapon_in_hand_for_context(std::string_view renderer_id,
+                                const Render::GL::HumanoidRendererBase& preparer,
+                                Engine::Core::Entity& entity) -> HeldWeapon {
   auto const loadout = Render::GL::Nation::resolve_equipment_loadout(renderer_id);
-  int carried = 0;
-  HeldWeapon weapon = HeldWeapon::None;
-  if (loadout.sword_handle != Render::GL::k_invalid_equipment_handle) {
-    ++carried;
-    weapon = HeldWeapon::Sword;
-  }
-  if (loadout.spear_handle != Render::GL::k_invalid_equipment_handle) {
-    ++carried;
-    weapon = HeldWeapon::Spear;
+  Render::GL::DrawContext ctx{};
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  ctx.force_single_soldier = true;
+  ctx.entity = &entity;
+  auto const anim = Render::GL::sample_anim_state(ctx);
+  auto const& active_spec = preparer.visual_spec_for_context(ctx, anim);
+  if (preparer.secondary_visual_spec() != nullptr &&
+      &active_spec == preparer.secondary_visual_spec()) {
+    return loadout.sword_handle != Render::GL::k_invalid_equipment_handle
+               ? HeldWeapon::Sword
+               : HeldWeapon::None;
   }
   if (loadout.bow_handle != Render::GL::k_invalid_equipment_handle) {
-    ++carried;
-    weapon = HeldWeapon::Bow;
+    return HeldWeapon::Bow;
   }
-  return carried == 1 ? weapon : HeldWeapon::None;
+  if (loadout.spear_handle != Render::GL::k_invalid_equipment_handle) {
+    return HeldWeapon::Spear;
+  }
+  if (loadout.sword_handle != Render::GL::k_invalid_equipment_handle) {
+    return HeldWeapon::Sword;
+  }
+  return HeldWeapon::None;
 }
 
 auto weapon_a_clip_swings(std::uint16_t clip) -> HeldWeapon {
@@ -7508,9 +7516,12 @@ TEST(HumanoidPrepare, EveryCommanderFightsWithTheWeaponHeCarries) {
       renderer_id = troop_class->visuals.renderer_id;
     }
     SCOPED_TRACE(renderer_id);
-    HeldWeapon const carried = weapon_in_hand(renderer_id);
-    ASSERT_NE(carried, HeldWeapon::None)
-        << "a commander's model carries exactly one weapon";
+    auto const loadout = Render::GL::Nation::resolve_equipment_loadout(renderer_id);
+    bool const has_any_weapon =
+        loadout.sword_handle != Render::GL::k_invalid_equipment_handle ||
+        loadout.spear_handle != Render::GL::k_invalid_equipment_handle ||
+        loadout.bow_handle != Render::GL::k_invalid_equipment_handle;
+    ASSERT_TRUE(has_any_weapon) << "a commander's model carries at least one weapon";
     auto const* preparer = dynamic_cast<const Render::GL::HumanoidRendererBase*>(
         registry.get_preparer(registry.get_handle(renderer_id)));
     ASSERT_NE(preparer, nullptr);
@@ -7552,6 +7563,9 @@ TEST(HumanoidPrepare, EveryCommanderFightsWithTheWeaponHeCarries) {
           action->action_running = true;
           action->normalized_action_time = 0.45F;
 
+          HeldWeapon const carried =
+              weapon_in_hand_for_context(renderer_id, *preparer, entity);
+          ASSERT_NE(carried, HeldWeapon::None);
           std::uint16_t const swing = clip_a_commander_swings(*preparer, entity);
           EXPECT_EQ(weapon_a_clip_swings(swing), carried)
               << (player_controlled ? "player" : "AI") << " action " << int(action_id)
@@ -7582,6 +7596,9 @@ TEST(HumanoidPrepare, EveryCommanderFightsWithTheWeaponHeCarries) {
         combat_state->state_duration =
             Engine::Core::CombatStateComponent::k_strike_duration;
 
+        HeldWeapon const carried =
+            weapon_in_hand_for_context(renderer_id, *preparer, entity);
+        ASSERT_NE(carried, HeldWeapon::None);
         std::uint16_t const swing = clip_a_commander_swings(*preparer, entity);
         EXPECT_EQ(weapon_a_clip_swings(swing), carried)
             << "RTS melee swing " << int(variant) << " plays clip " << swing << " ("

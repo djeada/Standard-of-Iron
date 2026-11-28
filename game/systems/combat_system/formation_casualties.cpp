@@ -172,7 +172,9 @@ void publish_formation_hit(Engine::Core::Entity& target,
                            Engine::Core::EntityID attacker_id,
                            std::optional<std::uint16_t> slot,
                            Engine::Core::HitReactionKind kind,
-                           Engine::Core::World* world) {
+                           Engine::Core::World* world,
+                           std::optional<QVector3D> contact_point,
+                           float intensity_override) {
   if (!slot.has_value()) {
     return;
   }
@@ -181,29 +183,85 @@ void publish_formation_hit(Engine::Core::Entity& target,
   if (hit == nullptr) {
     return;
   }
-  hit->attacker_id = attacker_id;
-  hit->soldier_slot = *slot;
-  hit->duration = Engine::Core::hit_reaction_duration(kind);
-  hit->remaining = hit->duration;
-  hit->intensity = kind == Engine::Core::HitReactionKind::Stagger ? 1.2F : 0.85F;
-  hit->reaction_kind = kind;
-  hit->hit_direction_x = 0.0F;
-  hit->hit_direction_z = 0.0F;
+  float const duration = Engine::Core::hit_reaction_duration(kind);
+  float const intensity =
+      intensity_override > 0.0F
+          ? intensity_override
+          : (kind == Engine::Core::HitReactionKind::Stagger ? 1.2F : 0.85F);
+  float dir_x = 0.0F;
+  float dir_z = 0.0F;
   if (world != nullptr && attacker_id != 0) {
     auto const* attacker_transform =
         world->try_get<Engine::Core::TransformComponent>(attacker_id);
     auto const* target_transform =
-        target.get_component<Engine::Core::TransformComponent>();
+        world->try_get<Engine::Core::TransformComponent>(target.get_id());
+    float soldier_x = target_transform != nullptr ? target_transform->position.x : 0.0F;
+    float soldier_z = target_transform != nullptr ? target_transform->position.z : 0.0F;
+    if (auto const* presentation =
+            world->try_get<Engine::Core::FormationPresentationComponent>(
+                target.get_id());
+        presentation != nullptr && *slot < presentation->soldiers.size() &&
+        presentation->soldiers[*slot].world_motion_valid) {
+      soldier_x = presentation->soldiers[*slot].world_x;
+      soldier_z = presentation->soldiers[*slot].world_z;
+    }
     if (attacker_transform != nullptr && target_transform != nullptr) {
-      float const dx = target_transform->position.x - attacker_transform->position.x;
-      float const dz = target_transform->position.z - attacker_transform->position.z;
-      float const dist = std::hypot(dx, dz);
+      float const from_x = contact_point.has_value() ? contact_point->x()
+                                                     : attacker_transform->position.x;
+      float const from_z = contact_point.has_value() ? contact_point->z()
+                                                     : attacker_transform->position.z;
+      float dx = soldier_x - from_x;
+      float dz = soldier_z - from_z;
+      float dist = std::hypot(dx, dz);
+      if (dist <= 0.001F) {
+        dx = soldier_x - attacker_transform->position.x;
+        dz = soldier_z - attacker_transform->position.z;
+        dist = std::hypot(dx, dz);
+      }
       if (dist > 0.001F) {
-        hit->hit_direction_x = dx / dist;
-        hit->hit_direction_z = dz / dist;
+        dir_x = dx / dist;
+        dir_z = dz / dist;
       }
     }
   }
+
+  hit->attacker_id = attacker_id;
+  hit->soldier_slot = *slot;
+  hit->duration = duration;
+  hit->remaining = duration;
+  hit->intensity = intensity;
+  hit->reaction_kind = kind;
+  hit->hit_direction_x = dir_x;
+  hit->hit_direction_z = dir_z;
+
+  std::size_t write_idx = hit->slot_hit_count;
+  for (std::size_t i = 0; i < hit->slot_hit_count; ++i) {
+    if (hit->slot_hits[i].soldier_slot == *slot) {
+      write_idx = i;
+      break;
+    }
+  }
+  if (write_idx >= Engine::Core::FormationHitPresentationComponent::k_max_slot_hits) {
+    write_idx = 0U;
+    float shortest = hit->slot_hits[0].remaining;
+    for (std::size_t i = 1; i < hit->slot_hits.size(); ++i) {
+      if (hit->slot_hits[i].remaining < shortest) {
+        shortest = hit->slot_hits[i].remaining;
+        write_idx = i;
+      }
+    }
+  } else if (write_idx == hit->slot_hit_count) {
+    ++hit->slot_hit_count;
+  }
+  hit->slot_hits[write_idx] = {
+      .soldier_slot = *slot,
+      .remaining = duration,
+      .duration = duration,
+      .intensity = intensity,
+      .reaction_kind = kind,
+      .hit_direction_x = dir_x,
+      .hit_direction_z = dir_z,
+  };
   ++hit->revision;
 }
 

@@ -34,6 +34,19 @@ is_running_locomotion(const HumanoidAnimationContext& anim_ctx) noexcept -> bool
          anim_ctx.gait.run_blend > 0.5F;
 }
 
+void apply_hip_yaw_twist(HumanoidPose& pose, float hip_twist) {
+  if (std::abs(hip_twist) <= 1.0e-5F) {
+    return;
+  }
+  using HP = HumanProportions;
+  float const clamped = std::clamp(hip_twist, -0.65F, 0.65F);
+  float const cos_a = std::cos(clamped) - 1.0F;
+  float const sin_a = std::sin(clamped);
+  float const half_span = HP::HIP_LATERAL_OFFSET;
+  pose.hip_r_delta += QVector3D(half_span * cos_a, 0.0F, half_span * sin_a);
+  pose.hip_l_delta += QVector3D(-half_span * cos_a, 0.0F, -half_span * sin_a);
+}
+
 void apply_weapon_attack_body_deltas(
     HumanoidPose& pose, const Animation::HumanoidWeaponAttackPoseSample& sample) {
   pose.shoulder_l.setX(pose.shoulder_l.x() + sample.shoulder_l_x_delta);
@@ -46,12 +59,20 @@ void apply_weapon_attack_body_deltas(
   pose.neck_base.setZ(pose.neck_base.z() + sample.neck_z_delta);
   pose.head_pos.setY(pose.head_pos.y() + sample.head_y_delta);
   pose.head_pos.setZ(pose.head_pos.z() + sample.head_z_delta);
+  pose.pelvis_pos.setX(pose.pelvis_pos.x() + sample.pelvis_x_delta);
   pose.pelvis_pos.setY(pose.pelvis_pos.y() + sample.pelvis_y_delta);
   pose.pelvis_pos.setZ(pose.pelvis_pos.z() + sample.pelvis_z_delta);
+  apply_hip_yaw_twist(pose, sample.hip_twist);
+  pose.foot_l.setX(pose.foot_l.x() + sample.foot_l_x_delta);
+  pose.foot_l.setY(pose.foot_l.y() + sample.foot_l_y_delta);
   pose.foot_l.setZ(pose.foot_l.z() + sample.foot_l_z_delta);
   pose.knee_l.setZ(pose.knee_l.z() + sample.knee_l_z_delta);
+  pose.foot_r.setX(pose.foot_r.x() + sample.foot_r_x_delta);
+  pose.foot_r.setY(pose.foot_r.y() + sample.foot_r_y_delta);
   pose.foot_r.setZ(pose.foot_r.z() + sample.foot_r_z_delta);
   pose.knee_r.setZ(pose.knee_r.z() + sample.knee_r_z_delta);
+  pose.foot_pitch_l += sample.foot_pitch_l_delta;
+  pose.foot_pitch_r += sample.foot_pitch_r_delta;
 }
 
 void apply_bow_draw_body_deltas(HumanoidPose& pose,
@@ -800,8 +821,25 @@ void HumanoidPoseController::combat_ready_stance(float phase,
       sample.shield_raise > 0.0F) {
     raise_shield_guard(sample.shield_raise);
   }
+  QVector3D const spine(m_pose.pelvis_pos.x(), 0.0F, m_pose.pelvis_pos.z());
+  if (std::abs(sample.torso_twist) > 1.0e-5F) {
+    for (QVector3D* joint : {&m_pose.shoulder_l,
+                             &m_pose.shoulder_r,
+                             &m_pose.neck_base,
+                             &m_pose.head_pos,
+                             &m_pose.hand_l,
+                             &m_pose.hand_r}) {
+      *joint = rotate_about_spine(*joint, spine, sample.torso_twist);
+    }
+  }
+  apply_hip_yaw_twist(m_pose, sample.hip_twist);
+  m_pose.foot_l += to_qvec(sample.foot_l_delta);
+  m_pose.foot_r += to_qvec(sample.foot_r_delta);
   tilt_torso(sample.torso_side, sample.torso_forward);
   m_pose.pelvis_pos.setX(m_pose.pelvis_pos.x() + sample.sway_x);
+  m_pose.pelvis_pos.setZ(m_pose.pelvis_pos.z() + sample.sway_z);
+  place_hand_at(Side::Left, m_pose.hand_l);
+  place_hand_at(Side::Right, m_pose.hand_r);
   crouch(sample.crouch);
 }
 
@@ -825,20 +863,49 @@ void HumanoidPoseController::melee_reaction(Animation::HumanoidReactionKind kind
   if (sample.flinch > 0.0F) {
     hit_flinch(sample.flinch);
   }
-  tilt_torso(sample.torso_side, sample.torso_forward);
-  if (sample.head_back > 0.0F) {
-    Animation::HumanoidPostureDeltaSample head{};
-    head.head_z_delta = -sample.head_back;
-    head.neck_z_delta = -sample.head_back * 0.5F;
-    head.head_frame_origin_delta = {0.0F, 0.0F, -sample.head_back};
-    apply_posture_delta_sample(m_pose, head);
-  }
+
   QVector3D const right_axis = compute_right_axis();
   QVector3D const forward_axis = m_anim_ctx.heading_forward();
   auto const to_world = [&](const Animation::PoseVec3& delta) {
     return right_axis * delta.x + QVector3D(0.0F, delta.y, 0.0F) +
            forward_axis * delta.z;
   };
+
+  QVector3D const pelvis_shift = to_world(sample.pelvis_delta);
+  m_pose.pelvis_pos += pelvis_shift;
+  m_pose.shoulder_l += pelvis_shift * 0.85F;
+  m_pose.shoulder_r += pelvis_shift * 0.85F;
+  m_pose.neck_base += pelvis_shift * 0.85F;
+  m_pose.head_pos += pelvis_shift * 0.85F;
+  m_pose.hand_l += pelvis_shift * 0.75F;
+  m_pose.hand_r += pelvis_shift * 0.75F;
+
+  m_pose.foot_l += to_world(sample.foot_l_delta);
+  m_pose.foot_r += to_world(sample.foot_r_delta);
+  m_pose.foot_pitch_l += sample.foot_pitch_l;
+  m_pose.foot_pitch_r += sample.foot_pitch_r;
+  apply_hip_yaw_twist(m_pose, sample.hip_twist);
+
+  if (std::abs(sample.torso_twist) > 1.0e-5F) {
+    QVector3D const spine(m_pose.pelvis_pos.x(), 0.0F, m_pose.pelvis_pos.z());
+    for (QVector3D* joint : {&m_pose.shoulder_l,
+                             &m_pose.shoulder_r,
+                             &m_pose.neck_base,
+                             &m_pose.head_pos,
+                             &m_pose.hand_l,
+                             &m_pose.hand_r}) {
+      *joint = rotate_about_spine(*joint, spine, sample.torso_twist);
+    }
+  }
+
+  tilt_torso(sample.torso_side, sample.torso_forward);
+  if (std::abs(sample.head_back) > 1.0e-5F) {
+    Animation::HumanoidPostureDeltaSample head{};
+    head.head_z_delta = -sample.head_back;
+    head.neck_z_delta = -sample.head_back * 0.5F;
+    head.head_frame_origin_delta = {0.0F, 0.0F, -sample.head_back};
+    apply_posture_delta_sample(m_pose, head);
+  }
   QVector3D const hand_l = m_pose.hand_l + to_world(sample.hand_l_delta);
   QVector3D const hand_r = m_pose.hand_r + to_world(sample.hand_r_delta);
   place_hand_at(Side::Left, hand_l);

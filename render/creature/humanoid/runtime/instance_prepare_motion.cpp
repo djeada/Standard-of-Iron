@@ -614,9 +614,9 @@ auto resolve_soldier_root_motion(const SoldierScope& sc,
                                  const SoldierReaction& reaction)
     -> Animation::CombatRootMotionSample {
   const AnimationInputs& a = reaction.anim;
-  bool const combat_root_eligible =
-      !p.casualty_body && !sc.unit.is_mounted_spawn && !a.has_authored_action_phase &&
-      !a.has_authored_action_clip && !a.is_in_hold_mode && !a.is_constructing;
+  bool const combat_root_eligible = !p.casualty_body && !sc.unit.is_mounted_spawn &&
+                                    !a.has_authored_action_clip && !a.is_in_hold_mode &&
+                                    !a.is_constructing;
   if (!combat_root_eligible) {
     return {};
   }

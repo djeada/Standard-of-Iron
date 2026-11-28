@@ -1,3 +1,5 @@
+#include <numbers>
+
 #include "render/creature/humanoid/pipeline/humanoid_animation_selection_internal.h"
 
 namespace Render::Creature::Pipeline {
@@ -296,6 +298,41 @@ void keep_weapon_ready_while_stepping(HumanoidAnimationSelection& selection,
       ready, 1.0F, Render::Creature::PlaybackLayerMode::UpperBodyOverlay);
 }
 
+void apply_hit_reaction_while_moving_or_mounted(
+    HumanoidAnimationSelection& selection,
+    const Render::GL::HumanoidAnimationContext& anim) noexcept {
+  if (!anim.inputs.is_hit_reacting || anim.inputs.is_attacking ||
+      anim.inputs.is_dying || anim.inputs.is_dead || anim.inputs.is_in_hold_mode ||
+      anim.inputs.is_exiting_hold || anim.inputs.is_defensive_layout_locked ||
+      anim.inputs.has_showcase_clip) {
+    return;
+  }
+  if (!anim.inputs.is_mounted && !steps_over_ground(anim)) {
+    return;
+  }
+  auto const clip = Animation::humanoid_reaction_clip(
+      static_cast<std::uint8_t>(anim.inputs.hit_reaction_kind));
+  if (clip == Animation::k_unmapped_clip || selection.clip_id == clip) {
+    return;
+  }
+  float const progress = std::clamp(anim.inputs.hit_reaction_progress, 0.0F, 1.0F);
+  float const bell = std::sin(std::numbers::pi_v<float> * progress);
+  float const peak_weight =
+      anim.inputs.is_mounted
+          ? std::clamp(anim.inputs.hit_reaction_intensity * 0.95F, 0.45F, 0.78F)
+          : 0.85F;
+  float const weight = bell * peak_weight;
+  if (weight <= 0.01F) {
+    return;
+  }
+  HumanoidAnimationSelection reaction = selection;
+  reaction.clip_id = clip;
+  reaction.clip_variant = 0U;
+  reaction.phase = progress;
+  selection.upper_body_overlay = playback_layer_from_selection(
+      reaction, weight, Render::Creature::PlaybackLayerMode::UpperBodyOverlay);
+}
+
 auto resolve_action_layers(const UnitVisualSpec& spec,
                            const Render::GL::HumanoidAnimationContext& anim,
                            std::uint32_t seed,
@@ -309,6 +346,7 @@ auto resolve_selection_layers(const UnitVisualSpec& spec,
     -> HumanoidAnimationSelection {
   HumanoidAnimationSelection selection =
       resolve_action_layers(spec, anim, seed, variant);
+  apply_hit_reaction_while_moving_or_mounted(selection, anim);
   keep_weapon_ready_while_stepping(selection, anim, seed);
   return selection;
 }
@@ -462,7 +500,7 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
       .moving = moving,
       .forced_displacement = anim.inputs.visual_movement.forced_displacement,
       .preserve_base_stance = anim.inputs.is_in_hold_mode && !action_keeps_hold_stance,
-      .rooted_action = anim.inputs.is_in_melee_lock || steps_over_ground(anim),
+      .rooted_action = steps_over_ground(anim),
       .action_state_differs_from_base = action_selection.state != base_selection.state,
       .selection_state_differs_from_base = selection.state != base_selection.state,
       .action_state_differs_from_selection = action_selection.state != selection.state,

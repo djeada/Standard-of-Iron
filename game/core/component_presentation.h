@@ -223,6 +223,18 @@ public:
 
 class FormationHitPresentationComponent {
 public:
+  struct SlotHit {
+    std::uint16_t soldier_slot{0};
+    float remaining{0.0F};
+    float duration{0.0F};
+    float intensity{0.0F};
+    HitReactionKind reaction_kind{HitReactionKind::Flinch};
+    float hit_direction_x{0.0F};
+    float hit_direction_z{0.0F};
+  };
+
+  static constexpr std::size_t k_max_slot_hits = 8U;
+
   FormationHitPresentationComponent() = default;
 
   EntityID attacker_id{0};
@@ -234,6 +246,8 @@ public:
   float hit_direction_x{0.0F};
   float hit_direction_z{0.0F};
   std::uint32_t revision{0};
+  std::uint8_t slot_hit_count{0};
+  std::array<SlotHit, k_max_slot_hits> slot_hits{};
 };
 
 class FormationPresentationComponent {

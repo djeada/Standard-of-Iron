@@ -802,7 +802,10 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       clip.riding_type == BakerRidingType::None &&
       clip.showcase_type == BakerShowcaseType::None) {
 
-    restore_leg_lengths(pose, is_rpg_sword_clip(clip) || is_rpg_spear_clip(clip));
+    restore_leg_lengths(pose,
+                        is_rpg_sword_clip(clip) || is_rpg_spear_clip(clip) ||
+                            clip.attack_type != BakerAttackType::None ||
+                            clip.combat_pose_type != BakerCombatPoseType::None);
   }
 
   bool const shield_axis_applied = hold_shield_upright(profile, pose);

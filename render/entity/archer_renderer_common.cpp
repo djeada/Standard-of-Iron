@@ -5,7 +5,11 @@
 #include <string>
 #include <unordered_map>
 
+#include "game/core/component.h"
+#include "game/core/entity.h"
+#include "game/core/world.h"
 #include "render/creature/archetype_registry.h"
+#include "render/creature/humanoid/animation/animation_inputs.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/creature/humanoid_clip_ids.h"
@@ -115,8 +119,49 @@ public:
       , m_renderer_key(renderer_key)
       , m_style_key(style_key)
       , m_creature_asset_id(creature_asset_id)
-      , m_pose_policy(pose_policy) {
+      , m_pose_policy(pose_policy)
+      , m_base_archetype(archer_base_archetype(profile)) {
     set_visual_spec(build_visual_spec());
+    build_melee_visual_spec();
+  }
+
+  [[nodiscard]] auto secondary_visual_spec() const noexcept
+      -> const Render::Creature::Pipeline::UnitVisualSpec* override {
+    return m_has_melee_visual_spec ? &m_melee_visual_spec : nullptr;
+  }
+
+  [[nodiscard]] auto visual_spec_for_context(const DrawContext& ctx,
+                                             const AnimationInputs& anim) const noexcept
+      -> const Render::Creature::Pipeline::UnitVisualSpec& override {
+    if (!m_has_melee_visual_spec) {
+      return visual_spec();
+    }
+    if (anim.is_attacking) {
+      return anim.is_melee ? m_melee_visual_spec : visual_spec();
+    }
+    if (ctx.entity != nullptr && ctx.entity->registry() != nullptr) {
+      auto const* reg = ctx.entity->registry();
+      auto const id = ctx.entity->get_id();
+      if (auto const* aim = reg->try_get<Engine::Core::RpgCommanderAimComponent>(id);
+          aim != nullptr && aim->stance_resolved) {
+        return aim->stance == Engine::Core::FpvWeaponStance::Melee ? m_melee_visual_spec
+                                                                   : visual_spec();
+      }
+      if (auto const* guard = reg->try_get<Engine::Core::CommanderGuardComponent>(id);
+          guard != nullptr && guard->active) {
+        return m_melee_visual_spec;
+      }
+      if (auto const* attack = reg->try_get<Engine::Core::AttackComponent>(id);
+          attack != nullptr &&
+          (attack->in_melee_lock ||
+           attack->current_mode == Engine::Core::AttackComponent::CombatMode::Melee)) {
+        return m_melee_visual_spec;
+      }
+    }
+    if (anim.is_melee || anim.is_guarding || anim.is_in_melee_lock) {
+      return m_melee_visual_spec;
+    }
+    return visual_spec();
   }
 
   void adjust_variation(const DrawContext&,
@@ -134,10 +179,6 @@ public:
 
   auto build_visual_spec() const -> Render::Creature::Pipeline::UnitVisualSpec {
     using namespace Render::Creature::Pipeline;
-
-    if (m_base_archetype == Render::Creature::k_invalid_archetype) {
-      m_base_archetype = archer_base_archetype(m_profile);
-    }
 
     const auto loadout = Render::GL::Nation::resolve_equipment_loadout(m_renderer_key);
     std::array<EquipmentHandle, 7> handles{};
@@ -204,8 +245,45 @@ private:
   Render::Creature::Pipeline::CreatureAssetId m_creature_asset_id;
   Render::Humanoid::HumanoidPosePolicy m_pose_policy{
       Render::Humanoid::HumanoidPosePolicy::None};
-  mutable Render::Creature::ArchetypeId m_base_archetype{
-      Render::Creature::k_invalid_archetype};
+  Render::Creature::ArchetypeId m_base_archetype{Render::Creature::k_invalid_archetype};
+  std::string m_melee_debug_name;
+  Render::Creature::Pipeline::UnitVisualSpec m_melee_visual_spec{};
+  bool m_has_melee_visual_spec{false};
+
+  void build_melee_visual_spec() {
+    using namespace Render::Creature::Pipeline;
+
+    const auto loadout = Render::GL::Nation::resolve_equipment_loadout(m_renderer_key);
+    if (loadout.sword_handle == k_invalid_equipment_handle) {
+      return;
+    }
+
+    std::array<EquipmentHandle, 7> handles{};
+    for (std::size_t i = 0; i < m_profile.loadout_slot_count; ++i) {
+      const auto slot = m_profile.loadout_slots[i];
+      handles[i] = slot == ArcherLoadoutSlot::Bow
+                       ? loadout.sword_handle
+                       : loadout_handle_for_slot(loadout, slot);
+    }
+
+    m_melee_debug_name = std::string(m_renderer_key) + "/blade";
+    UnitVisualSpec spec{};
+    spec.kind = CreatureKind::Humanoid;
+    spec.debug_name = m_melee_debug_name;
+    spec.scaling = m_profile.proportion_profile.as_pipeline_scaling();
+    spec.archetype_id = resolve_humanoid_equipment_archetype(
+        m_melee_debug_name,
+        Render::Creature::ArchetypeRegistry::k_humanoid_base,
+        std::span<const EquipmentHandle>(handles.data(), m_profile.loadout_slot_count));
+    spec.creature_asset_id = m_creature_asset_id == k_skeleton_humanoid_asset
+                                 ? m_creature_asset_id
+                                 : k_humanoid_sword_asset;
+    spec.capabilities =
+        Render::Humanoid::resolve_humanoid_capabilities(spec.archetype_id);
+    spec.animation_manifest.pose_policy = m_pose_policy;
+    m_melee_visual_spec = std::move(spec);
+    m_has_melee_visual_spec = true;
+  }
 
   void apply_palette_overrides(const ArcherStyleConfig& style,
                                const QVector3D& team_tint,

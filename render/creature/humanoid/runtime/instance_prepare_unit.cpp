@@ -219,10 +219,11 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
     }
   }
   seed_missing_humanoid_wear(variant, seed);
-  const auto visual_spec = Render::Creature::Pipeline::resolve_unit_visual_spec(
-      owner.visual_spec(), variant);
+  const auto& base_visual_spec = owner.visual_spec_for_context(ctx, anim);
+  const auto visual_spec =
+      Render::Creature::Pipeline::resolve_unit_visual_spec(base_visual_spec, variant);
 
-  const QVector3D prop_scale = owner.visual_spec().scaling.as_vector();
+  const QVector3D prop_scale = base_visual_spec.scaling.as_vector();
   const float height_scale = prop_scale.y();
   const bool needs_height_scaling = std::abs(height_scale - 1.0F) > 0.001F;
 

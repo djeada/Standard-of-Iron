@@ -82,35 +82,38 @@ void MountedPoseController::apply_sword_strike(const MountedAttachmentFrame& mou
       (mount.seat_up * 0.82F + mount.seat_forward * 0.50F + mount.seat_right * 0.26F)
           .normalized();
   QVector3D const chamber_axis =
-      (mount.seat_up * 0.52F + mount.seat_right * 0.66F + mount.seat_forward * 0.54F)
+      (mount.seat_up * 0.78F + mount.seat_right * 0.52F + mount.seat_forward * 0.34F)
+          .normalized();
+  QVector3D const apex_axis =
+      (mount.seat_up * 0.74F + mount.seat_right * 0.54F + mount.seat_forward * 0.40F)
           .normalized();
   QVector3D const slash_axis =
-      (mount.seat_forward * 0.72F + mount.seat_right * 0.58F - mount.seat_up * 0.38F)
+      (mount.seat_forward * 0.82F + mount.seat_right * 0.46F - mount.seat_up * 0.34F)
           .normalized();
   auto const smooth01 = [](float v) {
     v = std::clamp(v, 0.0F, 1.0F);
     return v * v * (3.0F - 2.0F * v);
   };
   QVector3D grip_dir = swing_axis;
-  if (attack_phase < 0.18F) {
-    float const t = smooth01(attack_phase / 0.18F);
+  if (attack_phase < 0.22F) {
+    float const t = smooth01(attack_phase / 0.22F);
     grip_dir = (ready_axis * (1.0F - t) + chamber_axis * t).normalized();
-  } else if (attack_phase < 0.28F) {
-    float const t = smooth01((attack_phase - 0.18F) / 0.10F);
-    grip_dir = (chamber_axis * (1.0F - t) + slash_axis * t).normalized();
-  } else if (attack_phase < 0.48F) {
-    float const t = smooth01((attack_phase - 0.28F) / 0.20F);
-    QVector3D const active_swing =
-        (slash_axis * 0.65F + swing_axis * 0.35F).normalized();
-    grip_dir = (slash_axis * (1.0F - t) + active_swing * t).normalized();
-  } else if (attack_phase < 0.76F) {
-    float const t = smooth01((attack_phase - 0.48F) / 0.28F);
-    QVector3D const active_swing =
-        (slash_axis * 0.65F + swing_axis * 0.35F).normalized();
-    grip_dir = (active_swing * (1.0F - t) + swing_axis * t).normalized();
+  } else if (attack_phase < 0.42F) {
+    float const t = smooth01((attack_phase - 0.22F) / 0.20F);
+    grip_dir = (chamber_axis * (1.0F - t) + apex_axis * t).normalized();
+  } else if (attack_phase < 0.68F) {
+    float const t = smooth01((attack_phase - 0.42F) / 0.26F);
+    grip_dir = (apex_axis * (1.0F - t) + slash_axis * t).normalized();
+  } else if (attack_phase < 0.84F) {
+    float const t = smooth01((attack_phase - 0.68F) / 0.16F);
+    QVector3D const follow_axis =
+        (slash_axis * 0.70F + swing_axis * 0.30F).normalized();
+    grip_dir = (slash_axis * (1.0F - t) + follow_axis * t).normalized();
   } else {
-    float const t = smooth01((attack_phase - 0.76F) / 0.24F);
-    grip_dir = (swing_axis * (1.0F - t) + ready_axis * t).normalized();
+    float const t = smooth01((attack_phase - 0.84F) / 0.16F);
+    QVector3D const follow_axis =
+        (slash_axis * 0.70F + swing_axis * 0.30F).normalized();
+    grip_dir = (follow_axis * (1.0F - t) + ready_axis * t).normalized();
   }
   m_pose.grip_axis_r = grip_dir;
 }

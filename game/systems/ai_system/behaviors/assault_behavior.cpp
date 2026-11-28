@@ -18,7 +18,9 @@ namespace Game::Systems::AI {
 namespace {
 
 constexpr float k_assault_update_interval = 1.0F;
-constexpr float k_engage_radius = 14.0F;
+constexpr float k_engage_radius = 18.0F;
+constexpr float k_engage_keep_radius = 28.0F;
+constexpr float k_march_arrival_radius = 6.0F;
 constexpr float k_formation_spread = 2.4F;
 
 constexpr float k_wall_half_extent = 2.5F;
@@ -413,9 +415,8 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
   const float attack_point_x = target != nullptr ? target->pos_x : objective_x;
   const float attack_point_z = target != nullptr ? target->pos_z : objective_z;
 
-  const bool has_authored_march = marching != assault_units.end();
-  float approach_x = has_authored_march ? advance_goal_x : attack_point_x;
-  float approach_z = has_authored_march ? advance_goal_z : attack_point_z;
+  float approach_x = target != nullptr ? attack_point_x : advance_goal_x;
+  float approach_z = target != nullptr ? attack_point_z : advance_goal_z;
   float lateral_x = 0.0F;
   float lateral_z = 0.0F;
   if (breaching) {
@@ -437,19 +438,43 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
 
   const float engage_radius = breaching ? k_breach_engage_radius : k_engage_radius;
   const float engage_radius_sq = engage_radius * engage_radius;
+  const float engage_keep_sq = k_engage_keep_radius * k_engage_keep_radius;
+  const float march_arrival_sq = k_march_arrival_radius * k_march_arrival_radius;
 
   for (std::size_t index = 0; index < assault_units.size(); ++index) {
     const auto* unit = assault_units[index];
     const float distance_to_target_sq = distance_squared(
         unit->pos_x, 0.0F, unit->pos_z, attack_point_x, 0.0F, attack_point_z);
+    bool const already_fighting_quarry =
+        unit->attack_target_id != 0 &&
+        std::any_of(snapshot.visible_enemies.begin(),
+                    snapshot.visible_enemies.end(),
+                    [unit, engage_keep_sq](const ContactSnapshot& enemy) {
+                      return enemy.id == unit->attack_target_id && !enemy.is_building &&
+                             is_wave_quarry(enemy) &&
+                             distance_squared(unit->pos_x,
+                                              0.0F,
+                                              unit->pos_z,
+                                              enemy.pos_x,
+                                              0.0F,
+                                              enemy.pos_z) <= engage_keep_sq;
+                    });
 
-    if (target != nullptr &&
-        (distance_to_target_sq <= engage_radius_sq || hostile_gate_ahead)) {
+    if (target != nullptr && (distance_to_target_sq <= engage_radius_sq ||
+                              already_fighting_quarry || hostile_gate_ahead)) {
       engaging.push_back(unit);
       continue;
     }
 
-    if (has_authored_march && unit->movement.has_target && !breaching) {
+    bool const still_on_authored_march =
+        unit->has_march_target && unit->movement.has_target &&
+        distance_squared(unit->pos_x,
+                         0.0F,
+                         unit->pos_z,
+                         unit->march_target_x,
+                         0.0F,
+                         unit->march_target_z) > march_arrival_sq;
+    if (still_on_authored_march && !breaching) {
       continue;
     }
 

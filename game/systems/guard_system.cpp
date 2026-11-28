@@ -32,7 +32,7 @@ constexpr float k_follow_lead_near = 4.0F;
 constexpr float k_follow_lead_far = 10.0F;
 constexpr float k_follow_pace_engage_distance = 4.0F;
 constexpr float k_follow_pace_release_distance = 7.0F;
-constexpr float k_follow_lead_tolerance = 1.35F;
+constexpr float k_follow_lead_tolerance = 1.85F;
 constexpr float k_follow_lead_tolerance_per_metre = 0.25F;
 constexpr float k_guarded_velocity_smoothing = 0.4F;
 
@@ -198,7 +198,10 @@ void GuardSystem::run(Engine::Core::SystemContext& context) {
         // and then turn back.
         float const gap = std::hypot(post->x() - transform_ref.position.x,
                                      post->z() - transform_ref.position.z);
-        if (gap <= threshold) {
+        float const halt_settle_radius =
+            guarding_a_wagon ? std::max(threshold, k_follow_lead_seconds * 1.5F + 1.0F)
+                             : threshold;
+        if (gap <= halt_settle_radius) {
           OrderService::reset_movement(entity);
           guard_mode->returning_to_guard_position = false;
           continue;

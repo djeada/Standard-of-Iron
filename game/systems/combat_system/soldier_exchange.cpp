@@ -26,7 +26,7 @@ using Engine::Core::HitReactionKind;
 constexpr float k_tempo_spread = 0.24F;
 constexpr float k_block_share = 0.34F;
 constexpr float k_evade_share = 0.12F;
-constexpr float k_attacker_recoil_seconds = 0.26F;
+constexpr float k_attacker_recoil_seconds = 0.28F;
 
 enum Salt : std::uint32_t {
   Tempo = 0x51A7U,
@@ -35,6 +35,68 @@ enum Salt : std::uint32_t {
   Offset = 0x0FF5U,
   Outcome = 0x0C0EU,
 };
+
+struct DefenseProfile {
+  float block_share{k_block_share};
+  float evade_share{k_evade_share};
+  float stagger_scale{1.0F};
+};
+
+auto defense_profile_for(const Engine::Core::World& world,
+                         Engine::Core::EntityID id,
+                         const Engine::Core::UnitComponent& unit) noexcept
+    -> DefenseProfile {
+  using Game::Units::SpawnType;
+  if (world.has<Engine::Core::StaggerComponent>(id)) {
+    return {.block_share = 0.0F, .evade_share = 0.0F, .stagger_scale = 1.35F};
+  }
+  if (Game::Units::combat_role(unit.spawn_type) ==
+      Game::Units::CombatRole::Noncombatant) {
+    return {.block_share = 0.0F, .evade_share = 0.22F, .stagger_scale = 1.45F};
+  }
+
+  DefenseProfile profile{};
+  switch (unit.spawn_type) {
+  case SpawnType::Swordsman:
+  case SpawnType::MountedSwordsman:
+  case SpawnType::RomanVeteranConsul:
+  case SpawnType::CarthageSwordCommander:
+  case SpawnType::SkeletonSwordsman:
+    profile = {.block_share = 0.46F, .evade_share = 0.08F, .stagger_scale = 0.78F};
+    break;
+  case SpawnType::Spearman:
+  case SpawnType::HorseSpearman:
+  case SpawnType::RomanLegionOrganizer:
+  case SpawnType::CarthageSpearCommander:
+    profile = {.block_share = 0.34F, .evade_share = 0.13F, .stagger_scale = 0.90F};
+    break;
+  case SpawnType::Velites:
+  case SpawnType::RomanFieldCommander:
+  case SpawnType::CarthageBowCommander:
+    profile = {.block_share = 0.24F, .evade_share = 0.22F, .stagger_scale = 1.05F};
+    break;
+  case SpawnType::Slinger:
+  case SpawnType::Archer:
+  case SpawnType::HorseArcher:
+  case SpawnType::SkeletonArcher:
+    profile = {.block_share = 0.06F, .evade_share = 0.28F, .stagger_scale = 1.30F};
+    break;
+  default:
+    break;
+  }
+
+  if (auto const* hold = world.try_get<Engine::Core::HoldModeComponent>(id);
+      hold != nullptr && hold->active) {
+    profile.block_share = std::min(0.68F, profile.block_share + 0.18F);
+    profile.evade_share *= 0.5F;
+    profile.stagger_scale *= 0.70F;
+  }
+  if (auto const* guard = world.try_get<Engine::Core::GuardModeComponent>(id);
+      guard != nullptr && guard->active && !guard->has_guard_target) {
+    profile.block_share = std::min(0.68F, profile.block_share + 0.12F);
+  }
+  return profile;
+}
 
 auto soldier_seed(std::uint32_t formation_seed,
                   std::uint16_t slot) noexcept -> std::uint32_t {
@@ -46,6 +108,32 @@ auto roll(std::uint32_t seed,
           std::int64_t beat = 0) noexcept -> float {
   return hash_to_unit_open(seed ^ (salt * 0x85EBCA6BU) ^
                            (static_cast<std::uint32_t>(beat) * 0xC2B2AE35U));
+}
+
+auto resolve_exchange_outcome(std::uint32_t seed,
+                              std::uint32_t salt,
+                              std::uint32_t sequence,
+                              const StrikeTiming& attacker_timing,
+                              const DefenseProfile& target_defense,
+                              FormationSoldierCombatRole target_role) noexcept
+    -> HitReactionKind {
+  float const r = roll(seed, salt, sequence);
+  float block = target_defense.block_share;
+  if (target_role == FormationSoldierCombatRole::Guard && block > 0.0F) {
+    block = std::min(0.72F, block + 0.16F);
+  }
+  if (r < block) {
+    return HitReactionKind::Block;
+  }
+  if (r < block + target_defense.evade_share) {
+    return HitReactionKind::Evade;
+  }
+  float const stagger = std::clamp(
+      attacker_timing.stagger_share * target_defense.stagger_scale, 0.04F, 0.55F);
+  if (r >= 1.0F - stagger) {
+    return HitReactionKind::Stagger;
+  }
+  return HitReactionKind::Flinch;
 }
 
 struct SoldierTempo {
@@ -88,7 +176,7 @@ struct Fighter {
   Engine::Core::EntityID id{0};
   Engine::Core::FormationPresentationComponent* presentation{nullptr};
   StrikeTiming timing;
-  bool can_block{true};
+  DefenseProfile defense;
 };
 
 auto find_soldier(Engine::Core::FormationPresentationComponent& presentation,
@@ -267,9 +355,7 @@ void exchange_soldier_blows(Engine::Core::World& world) {
     fighters.push_back({.id = id,
                         .presentation = &presentation,
                         .timing = strike_timing_for(*unit, family),
-                        .can_block = Game::Units::combat_role(unit->spawn_type) !=
-                                         Game::Units::CombatRole::Noncombatant &&
-                                     !world.has<Engine::Core::StaggerComponent>(id)});
+                        .defense = defense_profile_for(world, id, *unit)});
   }
 
   for (auto const& fighter : fighters) {
@@ -318,11 +404,13 @@ void exchange_soldier_blows(Engine::Core::World& world) {
         if (now < impact) {
           continue;
         }
-        auto const kind = strike_outcome(seed,
-                                         soldier.slot_index,
-                                         strike->sequence,
-                                         fighter.timing,
-                                         target_fighter.can_block);
+        auto const attacker_seed = soldier_seed(seed, soldier.slot_index);
+        auto const kind = resolve_exchange_outcome(attacker_seed,
+                                                   Outcome,
+                                                   strike->sequence,
+                                                   fighter.timing,
+                                                   target_fighter.defense,
+                                                   target->combat_role);
         float const since = now - impact;
 
         // A man struck after he began his own blow loses that blow. The two
