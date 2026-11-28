@@ -820,7 +820,8 @@ void advance_soldier_overlay(const SoldierScope& sc,
   if (persistent.animation == nullptr) {
     return;
   }
-  auto& overlay = graph_output.humanoid_selection->upper_body_overlay;
+  auto& selection = *graph_output.humanoid_selection;
+  auto& overlay = selection.upper_body_overlay;
   Render::Creature::PlaybackLayerRequest target{};
   if (overlay.active() && overlay.clip_id.has_value()) {
     target = {.archetype = overlay.archetype,
@@ -830,6 +831,23 @@ void advance_soldier_overlay(const SoldierScope& sc,
               .clip_variant = overlay.clip_variant,
               .clip_id = *overlay.clip_id,
               .mode = overlay.mode};
+  }
+  auto& overlay_mem = persistent.animation->overlay;
+  if (!overlay_mem.shown.active() && target.active() && selection.transition.active()) {
+    for (auto const& src : selection.transition.sources) {
+      if (src.clip_id == target.clip_id && src.upper_body_share >= 0.5F) {
+        overlay_mem.shown = target;
+        overlay_mem.shown_combat = true;
+        selection.transition.upper_body_weight = 0.0F;
+        break;
+      }
+    }
+  } else if (overlay_mem.shown.active() && !target.active() &&
+             selection.clip_id.has_value() &&
+             *selection.clip_id == overlay_mem.shown.clip_id) {
+    overlay_mem.shown = {};
+    overlay_mem.weight_velocity = 0.0F;
+    overlay_mem.shown_combat = false;
   }
   auto const& in = anim_ctx.inputs;
   bool const combat_pose = in.is_attacking || in.is_guarding || in.is_hit_reacting;
