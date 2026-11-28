@@ -16,6 +16,7 @@
 #include "game/core/component.h"
 #include "game/core/simulation_timing.h"
 #include "game/core/world.h"
+#include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/building_line_of_sight.h"
@@ -45,6 +46,39 @@ auto buildings_of(const Engine::Core::World& world)
   return Game::Session::session_for(world).building_collision();
 }
 
+// True when the ground between the commander's eye and a man's chest does not
+// rise above the line joining them. Only x/z of the points are used.
+auto has_clear_terrain_los(const Game::Map::TerrainService& terrain,
+                           const QVector3D& start,
+                           const QVector3D& end) -> bool {
+  if (!terrain.is_initialized()) {
+    return true;
+  }
+  constexpr float k_eye_height = 1.5F;
+  constexpr float k_chest_height = 1.0F;
+  constexpr float k_probe_step = 0.5F;
+  constexpr float k_end_margin = 0.75F;
+  constexpr float k_grazing_tolerance = 0.15F;
+  float const dx = end.x() - start.x();
+  float const dz = end.z() - start.z();
+  float const length = std::hypot(dx, dz);
+  if (length <= 2.0F * k_end_margin) {
+    return true;
+  }
+  float const from_y = terrain.get_terrain_height(start.x(), start.z()) + k_eye_height;
+  float const to_y = terrain.get_terrain_height(end.x(), end.z()) + k_chest_height;
+  for (float along = k_end_margin; along <= length - k_end_margin;
+       along += k_probe_step) {
+    float const t = along / length;
+    float const ground =
+        terrain.get_terrain_height(start.x() + (dx * t), start.z() + (dz * t));
+    if (ground > from_y + ((to_y - from_y) * t) + k_grazing_tolerance) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // A lock needs the commander to see the man: no building and no hill crest in
 // between. Without the terrain test Tab picked slingers behind a ridge and the
 // bow emptied its quiver into the slope.
@@ -52,7 +86,7 @@ auto has_clear_sight(const Engine::Core::World& world,
                      const QVector3D& origin,
                      const QVector3D& target) -> bool {
   return Game::Systems::has_clear_building_los(buildings_of(world), origin, target) &&
-         Game::Systems::has_clear_terrain_los(
+         has_clear_terrain_los(
              Game::Session::session_for(world).terrain(), origin, target);
 }
 

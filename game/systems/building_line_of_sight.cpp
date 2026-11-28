@@ -5,42 +5,10 @@
 #include <limits>
 #include <utility>
 
-#include "../map/terrain_service.h"
 #include "../util/planar_math.h"
 #include "building_collision_registry.h"
 
 namespace Game::Systems {
-
-auto has_clear_terrain_los(const Game::Map::TerrainService& terrain,
-                           const QVector3D& start,
-                           const QVector3D& end,
-                           float eye_height,
-                           float chest_height) -> bool {
-  if (!terrain.is_initialized()) {
-    return true;
-  }
-  constexpr float k_probe_step = 0.5F;
-  constexpr float k_end_margin = 0.75F;
-  constexpr float k_grazing_tolerance = 0.15F;
-  float const dx = end.x() - start.x();
-  float const dz = end.z() - start.z();
-  float const length = std::hypot(dx, dz);
-  if (length <= 2.0F * k_end_margin) {
-    return true;
-  }
-  float const from_y = terrain.get_terrain_height(start.x(), start.z()) + eye_height;
-  float const to_y = terrain.get_terrain_height(end.x(), end.z()) + chest_height;
-  for (float along = k_end_margin; along <= length - k_end_margin;
-       along += k_probe_step) {
-    float const t = along / length;
-    float const ground =
-        terrain.get_terrain_height(start.x() + (dx * t), start.z() + (dz * t));
-    if (ground > from_y + ((to_y - from_y) * t) + k_grazing_tolerance) {
-      return false;
-    }
-  }
-  return true;
-}
 
 auto first_building_intersection_fraction(const BuildingCollisionRegistry& registry,
                                           const QVector3D& start,
