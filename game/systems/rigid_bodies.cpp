@@ -16,6 +16,11 @@ namespace {
 constexpr float k_query_padding = 3.4F;
 constexpr float k_skin = 0.015F;
 constexpr int k_depenetration_passes = 4;
+// Walking straight into a face leaves no motion along it to slide with; below
+// this share of the step the body slips round the nearer end of the face at
+// this share of its speed, as a person steps round a cart in his way.
+constexpr float k_head_on_tangent_share = 0.2F;
+constexpr float k_head_on_slip_share = 0.75F;
 
 auto is_live_body(const Engine::Core::World& world,
                   Engine::Core::EntityID id,
@@ -193,6 +198,7 @@ auto slide_along_rigid_bodies(const Engine::Core::World* world,
 
   float hit = 1.0F;
   QVector3D normal;
+  QVector3D face;
   for (auto const& box : rigid_bodies_near(world, from, to, radius)) {
     float const entry = entry_fraction(box, from, to, radius);
     if (entry >= hit) {
@@ -202,15 +208,23 @@ auto slide_along_rigid_bodies(const Engine::Core::World* world,
     LocalPoint const contact = to_local(box, from + motion * hit);
     float const side_gap = std::abs(std::abs(contact.x) - box.half_x - radius);
     float const end_gap = std::abs(std::abs(contact.z) - box.half_z - radius);
-    normal = side_gap <= end_gap ? QVector3D(box.cosine, 0.0F, box.sine)
-                                 : QVector3D(-box.sine, 0.0F, box.cosine);
+    QVector3D const across(box.cosine, 0.0F, box.sine);
+    QVector3D const lengthwise(-box.sine, 0.0F, box.cosine);
+    bool const on_side = side_gap <= end_gap;
+    normal = on_side ? across : lengthwise;
+    // Along the face, towards its nearer end.
+    float const offset = on_side ? contact.z : contact.x;
+    face = (on_side ? lengthwise : across) * (offset < 0.0F ? -1.0F : 1.0F);
   }
   if (hit >= 1.0F) {
     return to;
   }
 
   QVector3D const near = from + motion * std::max(0.0F, hit - k_skin / distance);
-  QVector3D const tangent = motion - normal * QVector3D::dotProduct(motion, normal);
+  QVector3D tangent = motion - normal * QVector3D::dotProduct(motion, normal);
+  if (tangent.length() < distance * k_head_on_tangent_share) {
+    tangent = face * (distance * k_head_on_slip_share);
+  }
   QVector3D const along = near + tangent * (1.0F - hit);
   if (first_rigid_body_intersection_fraction(world, near, along, radius) >= 1.0F) {
     return along;

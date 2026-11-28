@@ -81,24 +81,32 @@ auto best_soldier_in_reach(Engine::Core::World& world,
   return best_soldier;
 }
 
-auto collect_lock_candidates(Engine::Core::World& world,
-                             Engine::Core::EntityID commander_id,
-                             int local_owner_id,
-                             const QVector3D& origin,
-                             float view_yaw) -> std::vector<LockCandidate> {
+// Every unit the commander may lock on to whose men can stand within lock
+// range of `origin`: a troop's centre may be a formation's depth further out.
+// Taking, cycling and switching a lock all choose from this one set.
+template <typename Visit>
+void for_each_lockable_unit(Engine::Core::World& world,
+                            Engine::Core::EntityID commander_id,
+                            int local_owner_id,
+                            const QVector3D& origin,
+                            Visit&& visit) {
+  constexpr float k_formation_reach = 14.0F;
   auto& owners = Game::Session::session_for(world).owners();
-  std::vector<LockCandidate> candidates;
-
-  for (auto* candidate : world.collect_entities_with<Engine::Core::UnitComponent>()) {
-    if (candidate == nullptr || candidate->get_id() == commander_id) {
-      continue;
-    }
-    auto* u = candidate->get_component<Engine::Core::UnitComponent>();
-    auto* t = candidate->get_component<Engine::Core::TransformComponent>();
-    if (u == nullptr || t == nullptr) {
-      continue;
-    }
-    if (Game::Systems::Combat::evaluate_target(
+  std::vector<Engine::Core::EntityID> nearby;
+  world.spatial_index().refresh(world);
+  world.spatial_index().for_each_in_radius(
+      origin.x(),
+      origin.z(),
+      k_lock_range + k_formation_reach,
+      [&nearby, commander_id](const Engine::Core::WorldSpatialIndex::Entry& entry) {
+        if (entry.id != commander_id) {
+          nearby.push_back(entry.id);
+        }
+      });
+  for (Engine::Core::EntityID const candidate_id : nearby) {
+    auto* candidate = world.get_entity(candidate_id);
+    if (candidate == nullptr ||
+        Game::Systems::Combat::evaluate_target(
             owners,
             local_owner_id,
             candidate,
@@ -106,11 +114,27 @@ auto collect_lock_candidates(Engine::Core::World& world,
              .allow_buildings = true}) != Game::Systems::Combat::TargetRefusal::None) {
       continue;
     }
-    if (auto best = best_soldier_in_reach(world, *candidate, origin, view_yaw);
-        best.has_value()) {
-      candidates.push_back(*best);
-    }
+    visit(*candidate);
   }
+}
+
+auto collect_lock_candidates(Engine::Core::World& world,
+                             Engine::Core::EntityID commander_id,
+                             int local_owner_id,
+                             const QVector3D& origin,
+                             float view_yaw) -> std::vector<LockCandidate> {
+  std::vector<LockCandidate> candidates;
+  for_each_lockable_unit(
+      world,
+      commander_id,
+      local_owner_id,
+      origin,
+      [&](Engine::Core::Entity& candidate) {
+        if (auto best = best_soldier_in_reach(world, candidate, origin, view_yaw);
+            best.has_value()) {
+          candidates.push_back(*best);
+        }
+      });
   return candidates;
 }
 
@@ -286,76 +310,53 @@ auto CommanderTargeting::switch_lock(Engine::Core::World& world,
   constexpr float k_switch_arc_degrees = 110.0F;
   constexpr float k_switch_degrees_per_metre = 8.0F;
 
-  constexpr float k_formation_reach = 14.0F;
   float const locked_distance =
       std::hypot(locked->x() - origin.x(), locked->z() - origin.z());
 
-  auto& owners = Game::Session::session_for(world).owners();
   Engine::Core::EntityID best_id = 0;
   std::uint16_t best_slot = k_no_slot;
   float best_score = std::numeric_limits<float>::max();
-  std::vector<Engine::Core::EntityID> nearby;
-  world.spatial_index().refresh(world);
-  world.spatial_index().for_each_in_radius(
-      origin.x(),
-      origin.z(),
-      k_lock_range + k_formation_reach,
-      [&nearby, commander_id](const Engine::Core::WorldSpatialIndex::Entry& entry) {
-        if (entry.id != commander_id) {
-          nearby.push_back(entry.id);
+  for_each_lockable_unit(
+      world, commander_id, local_owner_id, origin, [&](Engine::Core::Entity& unit) {
+        auto* candidate = &unit;
+        for (auto const& soldier :
+             Game::Systems::RpgCombat::live_soldier_targets(*candidate)) {
+          if (candidate->get_id() == m_locked_target_id &&
+              soldier.soldier_slot == m_locked_target_slot) {
+            continue;
+          }
+          float const dx = soldier.position.x() - origin.x();
+          float const dz = soldier.position.z() - origin.z();
+          float const distance_sq = (dx * dx) + (dz * dz);
+          if (distance_sq > k_lock_range_sq) {
+            continue;
+          }
+          float const offset = signed_angle_delta(
+              std::atan2(dx, dz) * k_radians_to_degrees, locked_bearing);
+
+          bool const on_side = direction > 0 ? offset < -k_same_bearing_degrees
+                                             : offset > k_same_bearing_degrees;
+          if (!on_side) {
+            continue;
+          }
+          float const magnitude = std::abs(offset);
+          if (magnitude > k_switch_arc_degrees) {
+            continue;
+          }
+
+          float const deeper = std::max(0.0F, std::sqrt(distance_sq) - locked_distance);
+          float const score = magnitude + (deeper * k_switch_degrees_per_metre);
+          if (score >= best_score) {
+            continue;
+          }
+          if (!has_clear_sight(world, origin, soldier.position, candidate->get_id())) {
+            continue;
+          }
+          best_id = candidate->get_id();
+          best_slot = soldier.soldier_slot;
+          best_score = score;
         }
       });
-  for (Engine::Core::EntityID const candidate_id : nearby) {
-    auto* candidate = world.get_entity(candidate_id);
-    if (candidate == nullptr) {
-      continue;
-    }
-    if (Game::Systems::Combat::evaluate_target(
-            owners,
-            local_owner_id,
-            candidate,
-            {.intent = Game::Systems::Combat::EngagementIntent::AutoAcquired,
-             .allow_buildings = true}) != Game::Systems::Combat::TargetRefusal::None) {
-      continue;
-    }
-    for (auto const& soldier :
-         Game::Systems::RpgCombat::live_soldier_targets(*candidate)) {
-      if (candidate->get_id() == m_locked_target_id &&
-          soldier.soldier_slot == m_locked_target_slot) {
-        continue;
-      }
-      float const dx = soldier.position.x() - origin.x();
-      float const dz = soldier.position.z() - origin.z();
-      float const distance_sq = (dx * dx) + (dz * dz);
-      if (distance_sq > k_lock_range_sq) {
-        continue;
-      }
-      float const offset =
-          signed_angle_delta(std::atan2(dx, dz) * k_radians_to_degrees, locked_bearing);
-
-      bool const on_side = direction > 0 ? offset < -k_same_bearing_degrees
-                                         : offset > k_same_bearing_degrees;
-      if (!on_side) {
-        continue;
-      }
-      float const magnitude = std::abs(offset);
-      if (magnitude > k_switch_arc_degrees) {
-        continue;
-      }
-
-      float const deeper = std::max(0.0F, std::sqrt(distance_sq) - locked_distance);
-      float const score = magnitude + (deeper * k_switch_degrees_per_metre);
-      if (score >= best_score) {
-        continue;
-      }
-      if (!has_clear_sight(world, origin, soldier.position, candidate->get_id())) {
-        continue;
-      }
-      best_id = candidate->get_id();
-      best_slot = soldier.soldier_slot;
-      best_score = score;
-    }
-  }
   if (best_id == 0) {
     return false;
   }

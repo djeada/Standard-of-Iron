@@ -624,6 +624,41 @@ TEST_F(CommanderControlControllerTest,
       << "a strike aims at what is in front of the commander; it does not lock on";
 }
 
+TEST_F(CommanderControlControllerTest, ABowCommanderCutsAManInsideSwordReach) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  auto* enemy = create_enemy(world, 0.0F, 1.2F);
+  ASSERT_NE(commander, nullptr);
+  ASSERT_NE(enemy, nullptr);
+  commander->get_component<Engine::Core::UnitComponent>()->spawn_type =
+      Game::Units::SpawnType::RomanFieldCommander;
+  commander->get_component<Engine::Core::CommanderComponent>()->fpv_controlled = true;
+  auto* attack = commander->add_component<Engine::Core::AttackComponent>();
+  ASSERT_NE(attack, nullptr);
+  attack->can_melee = true;
+  attack->can_ranged = true;
+  attack->range = 12.0F;
+  attack->damage = 80;
+  attack->melee_damage = 30;
+  attack->melee_range = 1.8F;
+  auto* aim =
+      Engine::Core::get_or_add_component<Engine::Core::RpgCommanderAimComponent>(
+          commander);
+  ASSERT_NE(aim, nullptr);
+  aim->stance = Engine::Core::FpvWeaponStance::Bow;
+  aim->stance_resolved = true;
+
+  CommanderControlController controller;
+  ASSERT_TRUE(press_primary(controller, world, commander->get_id()));
+
+  EXPECT_EQ(aim->stance, Engine::Core::FpvWeaponStance::Melee)
+      << "a swordsman at arm's length is cut, not shot";
+  auto* action = commander->get_component<Engine::Core::RpgCommanderActionComponent>();
+  ASSERT_NE(action, nullptr);
+  EXPECT_EQ(action->phase, Engine::Core::RpgCommanderActionPhase::Strike);
+  EXPECT_EQ(action->active_target_id, enemy->get_id());
+}
+
 TEST_F(CommanderControlControllerTest, ASwingAfterAPauseOpensFromTheGuardAgain) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);

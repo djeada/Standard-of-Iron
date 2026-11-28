@@ -15,6 +15,7 @@
 #include "game/systems/combat_system/damage_application.h"
 #include "game/systems/combat_system/damage_processor.h"
 #include "game/systems/duel_spacing.h"
+#include "game/systems/rpg_combat_system/rpg_bow_aim.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 
 namespace Game::Commander {
@@ -199,8 +200,19 @@ auto CommanderStrike::request_primary(const PrimaryRequestContext& context,
   }
 
   auto const* aim = commander->get_component<Engine::Core::RpgCommanderAimComponent>();
-  bool const shooting =
-      aim != nullptr && aim->stance == Engine::Core::FpvWeaponStance::Bow;
+  bool shooting = aim != nullptr && aim->stance == Engine::Core::FpvWeaponStance::Bow;
+  // A man already inside sword reach is cut, not shot: drawing on him only
+  // gets the archer killed. The swap shows on the HUD as BLADE DRAWN and X
+  // takes the bow back.
+  if (shooting &&
+      targeting.find_primary_target(context.world,
+                                    context.commander_id,
+                                    context.local_owner_id,
+                                    context.view_yaw,
+                                    0.0F) != 0 &&
+      Game::Systems::RpgCombat::toggle_weapon_stance(*commander)) {
+    shooting = false;
+  }
 
   auto const* queued =
       commander->get_component<Engine::Core::CombatIntentQueueComponent>();

@@ -185,6 +185,24 @@ TEST_F(CommanderMotorTest, ARigidUnitBodyBlocksTheCommanderAndLiftsTheCamera) {
             1.0F);
 }
 
+TEST_F(CommanderMotorTest, WalkingStraightAtARigidBodySlipsRoundItsNearerEnd) {
+  using namespace Engine::Core;
+  World world;
+  auto* wagon = world.create_entity();
+  wagon->add_component<TransformComponent>();
+  wagon->add_component<UnitComponent>()->spawn_type =
+      Game::Units::SpawnType::SupplyWagon;
+  world.spatial_index().rebuild(world);
+
+  // Square on to the wagon's side, a little towards its front: a head-on step
+  // has no motion along the face, so the body must pick the nearer end.
+  const QVector3D from(2.0F, 0.0F, 1.5F);
+  const QVector3D into(0.0F, 0.0F, 1.5F);
+  const auto slide = Game::Systems::slide_along_rigid_bodies(&world, from, into, 0.23F);
+  EXPECT_GT(slide.z(), from.z() + 0.1F) << "stopped dead against the wagon";
+  EXPECT_GT(slide.x(), 0.82F + 0.23F - 0.05F) << "slid into the wagon";
+}
+
 TEST_F(CommanderMotorTest, SettledSpeedMatchesTheConfiguredSpeed) {
   const auto run = drive(1.0F / 60.0F, 3.0F, 1, 0);
 
