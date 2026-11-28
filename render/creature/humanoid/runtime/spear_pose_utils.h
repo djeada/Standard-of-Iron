@@ -52,6 +52,8 @@ inline auto compute_offhand_spear_grip(const HumanoidPose& pose,
                                        float along_offset,
                                        float y_drop = 0.05F,
                                        float lateral_offset = 0.05F) -> QVector3D {
+  (void)y_drop;
+  (void)lateral_offset;
   QVector3D spear_dir = spear_qvec_from_pose(spear_direction);
   if (spear_dir.lengthSquared() > 1.0e-6F) {
     spear_dir.normalize();
@@ -59,19 +61,35 @@ inline auto compute_offhand_spear_grip(const HumanoidPose& pose,
     spear_dir = QVector3D(0.05F, 0.55F, 0.85F).normalized();
   }
 
-  QVector3D offhand = main_hand_pos + spear_dir * along_offset;
-
   QVector3D const right_axis =
       Render::Humanoid::PosePrimitives::compute_right_axis(pose);
+  QVector3D const palm_offset =
+      ((main_side == Side::Left) ? right_axis : -right_axis) * 0.018F;
+  QVector3D const shaft_origin = main_hand_pos + palm_offset;
+  QVector3D const offhand_shoulder =
+      (main_side == Side::Left) ? pose.shoulder_r : pose.shoulder_l;
 
-  offhand += ((main_side == Side::Left) ? right_axis : -right_axis) * lateral_offset;
-  offhand.setY(offhand.y() - y_drop);
+  float const max_reach = Render::Humanoid::PosePrimitives::humanoid_arm_reach_limit(
+      1.0F, Render::Humanoid::PosePrimitives::k_braced_arm_reach_fraction);
+  float s = std::clamp(along_offset, -0.26F, 1.05F);
+  QVector3D const rel = shaft_origin - offhand_shoulder;
+  float const b = QVector3D::dotProduct(rel, spear_dir);
+  float const c = QVector3D::dotProduct(rel, rel) - (max_reach * max_reach);
+  float const disc = (b * b) - c;
+  if (disc >= 0.0F) {
+    float const root = std::sqrt(disc);
+    float const s_min = std::max(-0.26F, -b - root);
+    float const s_max = std::min(1.05F, -b + root);
+    if (s_min <= s_max) {
+      s = std::clamp(s, s_min, s_max);
+    } else {
+      s = std::clamp(-b, -0.26F, 1.05F);
+    }
+  } else {
+    s = std::clamp(-b, -0.26F, 1.05F);
+  }
 
-  QVector3D torso_center = (pose.shoulder_l + pose.shoulder_r) * 0.5F;
-  torso_center.setY(offhand.y());
-  offhand = offhand * 0.65F + torso_center * 0.35F;
-
-  return offhand;
+  return shaft_origin + spear_dir * s;
 }
 
 } // namespace Render::GL

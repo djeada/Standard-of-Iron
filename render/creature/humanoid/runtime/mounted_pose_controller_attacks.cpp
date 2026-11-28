@@ -59,16 +59,7 @@ void MountedPoseController::apply_sword_strike(const MountedAttachmentFrame& mou
     get_hand(Side::Left) = hand_l_target;
   }
 
-  const QVector3D right_outward = compute_outward_dir(Side::Right);
-  get_elbow(Side::Right) = solve_elbow_ik(Side::Right,
-                                          get_shoulder(Side::Right),
-                                          hand_r_target,
-                                          right_outward,
-                                          0.42F,
-                                          0.15F,
-                                          0.0F,
-                                          1.0F);
-
+  enforce_arm_reach(Side::Right);
   if (!keep_left_hand) {
     const QVector3D left_outward = compute_outward_dir(Side::Left);
     get_elbow(Side::Left) = solve_elbow_ik(Side::Left,
@@ -80,6 +71,48 @@ void MountedPoseController::apply_sword_strike(const MountedAttachmentFrame& mou
                                            -0.08F,
                                            1.0F);
   }
+
+  QVector3D swing_axis = m_pose.hand_r - m_pose.elbow_r;
+  if (swing_axis.lengthSquared() > 1.0e-6F) {
+    swing_axis.normalize();
+  } else {
+    swing_axis = mount.seat_forward;
+  }
+  QVector3D const ready_axis =
+      (mount.seat_up * 0.82F + mount.seat_forward * 0.50F + mount.seat_right * 0.26F)
+          .normalized();
+  QVector3D const chamber_axis =
+      (mount.seat_up * 0.52F + mount.seat_right * 0.66F + mount.seat_forward * 0.54F)
+          .normalized();
+  QVector3D const slash_axis =
+      (mount.seat_forward * 0.72F + mount.seat_right * 0.58F - mount.seat_up * 0.38F)
+          .normalized();
+  auto const smooth01 = [](float v) {
+    v = std::clamp(v, 0.0F, 1.0F);
+    return v * v * (3.0F - 2.0F * v);
+  };
+  QVector3D grip_dir = swing_axis;
+  if (attack_phase < 0.18F) {
+    float const t = smooth01(attack_phase / 0.18F);
+    grip_dir = (ready_axis * (1.0F - t) + chamber_axis * t).normalized();
+  } else if (attack_phase < 0.28F) {
+    float const t = smooth01((attack_phase - 0.18F) / 0.10F);
+    grip_dir = (chamber_axis * (1.0F - t) + slash_axis * t).normalized();
+  } else if (attack_phase < 0.48F) {
+    float const t = smooth01((attack_phase - 0.28F) / 0.20F);
+    QVector3D const active_swing =
+        (slash_axis * 0.65F + swing_axis * 0.35F).normalized();
+    grip_dir = (slash_axis * (1.0F - t) + active_swing * t).normalized();
+  } else if (attack_phase < 0.76F) {
+    float const t = smooth01((attack_phase - 0.48F) / 0.28F);
+    QVector3D const active_swing =
+        (slash_axis * 0.65F + swing_axis * 0.35F).normalized();
+    grip_dir = (active_swing * (1.0F - t) + swing_axis * t).normalized();
+  } else {
+    float const t = smooth01((attack_phase - 0.76F) / 0.24F);
+    grip_dir = (swing_axis * (1.0F - t) + ready_axis * t).normalized();
+  }
+  m_pose.grip_axis_r = grip_dir;
 }
 
 void MountedPoseController::apply_spear_thrust(const MountedAttachmentFrame& mount,
@@ -206,6 +239,13 @@ void MountedPoseController::apply_bow_draw(const MountedAttachmentFrame& mount,
                                           0.12F,
                                           -0.08F,
                                           1.0F);
+
+  QVector3D const bow_wanted =
+      mount.seat_up * 0.95F + mount.seat_right * 0.18F + mount.seat_forward * 0.22F;
+  if (bow_wanted.lengthSquared() > 1.0e-6F) {
+    m_pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
+        bow_wanted.normalized(), QVector3D(0.0F, 1.0F, 0.0F), true);
+  }
 
   update_head_hierarchy(mount, 0.0F, 0.0F, sample.debug_label);
 }
@@ -338,53 +378,50 @@ void MountedPoseController::calculate_riding_knees(
   } else {
     seat_forward.normalize();
   }
+  QVector3D seat_up = mount.seat_up;
+  if (seat_up.lengthSquared() < 1e-6F) {
+    seat_up = QVector3D(0.0F, 1.0F, 0.0F);
+  } else {
+    seat_up.normalize();
+  }
 
   float const height_scale = m_anim_ctx.variation.height_scale;
   float const stirrup_half_spread =
       0.5F * std::abs(QVector3D::dotProduct(
                  mount.stirrup_bottom_right - mount.stirrup_bottom_left, seat_right));
-  float const hip_spread = std::max({HP::HIP_LATERAL_OFFSET * height_scale * 2.35F,
-                                     0.18F * height_scale,
-                                     stirrup_half_spread * 0.82F});
-  QVector3D const hip_offset =
-      mount.seat_up * (-0.06F * height_scale) - seat_forward * (-0.02F * height_scale);
-  QVector3D const hip_left = m_pose.pelvis_pos - seat_right * hip_spread + hip_offset;
-  QVector3D const hip_right = m_pose.pelvis_pos + seat_right * hip_spread + hip_offset;
+  float const desired_hip_spread = std::clamp(stirrup_half_spread * 0.80F,
+                                              HP::HIP_LATERAL_OFFSET * height_scale,
+                                              0.34F * height_scale);
 
+  QVector3D const base_hip_l =
+      Render::Humanoid::PosePrimitives::hip_position(m_pose.pelvis_pos, Side::Left);
+  QVector3D const base_hip_r =
+      Render::Humanoid::PosePrimitives::hip_position(m_pose.pelvis_pos, Side::Right);
+  QVector3D const desired_hip_l = m_pose.pelvis_pos - seat_right * desired_hip_spread -
+                                  seat_up * (0.04F * height_scale);
+  QVector3D const desired_hip_r = m_pose.pelvis_pos + seat_right * desired_hip_spread -
+                                  seat_up * (0.04F * height_scale);
+  m_pose.hip_l_delta = desired_hip_l - base_hip_l;
+  m_pose.hip_r_delta = desired_hip_r - base_hip_r;
+
+  float const knee_floor = HP::GROUND_Y + m_pose.foot_y_offset * 0.5F;
   auto solve_mounted_knee =
       [&](Side side, const QVector3D& hip, const QVector3D& foot) {
-        QVector3D knee = solve_knee_ik(side, hip, foot, height_scale);
         QVector3D const outward = (side == Side::Left) ? -seat_right : seat_right;
-        float const foot_out = QVector3D::dotProduct(foot - m_pose.pelvis_pos, outward);
-        float const minimum_knee_out =
-            std::max(hip_spread + 0.02F * height_scale, stirrup_half_spread * 0.88F);
-        float const target_knee_out = std::clamp(foot_out - 0.005F * height_scale,
-                                                 minimum_knee_out,
-                                                 foot_out + 0.03F * height_scale);
-        float const knee_out = QVector3D::dotProduct(knee - m_pose.pelvis_pos, outward);
-        if (std::abs(knee_out - target_knee_out) > 1.0e-4F) {
-          knee += outward * (target_knee_out - knee_out);
-        }
-
-        float const foot_forward = QVector3D::dotProduct(foot - hip, seat_forward);
-        float const knee_forward = QVector3D::dotProduct(knee - hip, seat_forward);
-        float const minimum_knee_forward = foot_forward + 0.10F * height_scale;
-        if (knee_forward < minimum_knee_forward) {
-          knee += seat_forward * (minimum_knee_forward - knee_forward);
-        }
-
-        float const knee_floor = HP::GROUND_Y + m_pose.foot_y_offset * 0.5F;
-        if (knee.y() < knee_floor) {
-          knee.setY(knee_floor);
-        }
-        if (knee.y() > hip.y()) {
-          knee.setY(hip.y());
-        }
-        return knee;
+        QVector3D const bend_pref =
+            outward * 0.14F + seat_forward * 0.95F + seat_up * 0.24F;
+        return Render::Humanoid::PosePrimitives::solve_knee_ik(
+            hip,
+            foot,
+            {.upper_leg_len = HP::UPPER_LEG_LEN * height_scale,
+             .lower_leg_len = HP::LOWER_LEG_LEN * height_scale,
+             .knee_floor = knee_floor,
+             .bend_preference = bend_pref,
+             .clamp_to_hip_height = true});
       };
 
-  m_pose.knee_l = solve_mounted_knee(Side::Left, hip_left, m_pose.foot_l);
-  m_pose.knee_r = solve_mounted_knee(Side::Right, hip_right, m_pose.foot_r);
+  m_pose.knee_l = solve_mounted_knee(Side::Left, desired_hip_l, m_pose.foot_l);
+  m_pose.knee_r = solve_mounted_knee(Side::Right, desired_hip_r, m_pose.foot_r);
 }
 
 auto MountedPoseController::solve_elbow_ik(Side,

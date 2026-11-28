@@ -8613,6 +8613,14 @@ to see preview</source>
         <source>%1 joined the escort.</source>
         <translation>Отряд «%1» присоединился к эскорту.</translation>
     </message>
+    <message>
+        <source>%1 to the %2.</source>
+        <translation>%1 — с %2.</translation>
+    </message>
+    <message>
+        <source>The road is clear. The wagons are moving.</source>
+        <translation>Дорога свободна. Повозки движутся.</translation>
+    </message>
 </context>
 <context>
     <name>Missions</name>
@@ -12730,6 +12738,22 @@ Right-click to cancel.</source>
         <source>Supply convoy</source>
         <translation>Обоз снабжения</translation>
     </message>
+    <message>
+        <source>S</source>
+        <translation>Ю</translation>
+    </message>
+    <message>
+        <source>E</source>
+        <translation>В</translation>
+    </message>
+    <message>
+        <source>N</source>
+        <translation>С</translation>
+    </message>
+    <message>
+        <source>W</source>
+        <translation>З</translation>
+    </message>
 </context>
 <context>
     <name>RpgFinaleOverlay</name>
@@ -12887,6 +12911,10 @@ Right-click to cancel.</source>
     <message>
         <source>Stamina</source>
         <translation>Выносливость</translation>
+    </message>
+    <message>
+        <source>Lock on</source>
+        <translation>Захват цели</translation>
     </message>
 </context>
 <context>

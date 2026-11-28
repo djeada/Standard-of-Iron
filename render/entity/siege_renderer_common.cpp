@@ -133,9 +133,10 @@ void draw_siege_wheel(ISubmitter& out,
   auto wheel = model;
   wheel.translate(hub);
   wheel.rotate(roll * 180.0F / std::numbers::pi_v<float>, 1.0F, 0.0F, 0.0F);
+  auto* cylinder_mesh = get_unit_cylinder(12);
   const auto cylinder =
       [&](const QVector3D& a, const QVector3D& b, float r, const QVector3D& color) {
-        out.mesh(get_unit_cylinder(12),
+        out.mesh(cylinder_mesh,
                  wheel * Render::Geom::cylinder_between(a, b, r),
                  color,
                  white,

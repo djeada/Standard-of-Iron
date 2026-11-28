@@ -62,6 +62,18 @@ auto archer_base_archetype(const ArcherRendererProfile& profile)
   desc.debug_name = debug_name;
   desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::Idle)] =
       Render::Creature::k_humanoid_idle_bow_rest_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::Walk)] =
+      Render::Creature::k_humanoid_walk_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::Run)] =
+      Render::Creature::k_humanoid_run_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::WalkStrafeLeft)] =
+      Render::Creature::k_humanoid_walk_strafe_left_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::WalkStrafeRight)] =
+      Render::Creature::k_humanoid_walk_strafe_right_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::RunStrafeLeft)] =
+      Render::Creature::k_humanoid_run_strafe_left_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::RunStrafeRight)] =
+      Render::Creature::k_humanoid_run_strafe_right_bow_clip;
   desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::Hold)] =
       Render::Creature::k_humanoid_hold_bow_clip;
   desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::AttackRanged)] =

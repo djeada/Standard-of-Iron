@@ -12,6 +12,7 @@ using EntityID = std::uint64_t;
 namespace Game::Commander {
 
 class CommanderMotor;
+class CommanderTargeting;
 
 struct CommanderAbilityRequest {
   bool shield_bash{false};
@@ -31,8 +32,7 @@ struct CommanderAbilityContext {
   float view_yaw{0.0F};
   bool dodging{false};
   bool airborne{false};
-  Engine::Core::EntityID locked_target_id{0};
-  Engine::Core::EntityID soft_target_id{0};
+  const CommanderTargeting* targeting{nullptr};
   CommanderMotor* motor{nullptr};
 };
 
@@ -58,9 +58,6 @@ public:
   }
 
 private:
-  [[nodiscard]] auto resolve_target(const CommanderAbilityContext& context,
-                                    float max_range) const -> Engine::Core::EntityID;
-
   auto try_shield_bash(const CommanderAbilityContext& context) -> bool;
   auto try_vanguard_rush(const CommanderAbilityContext& context) -> bool;
   auto try_second_wind(const CommanderAbilityContext& context) -> bool;

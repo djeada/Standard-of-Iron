@@ -161,16 +161,18 @@ lerp(MountedSeatOffset a, MountedSeatOffset b, float t) noexcept -> MountedSeatO
         lerp(add(contact_rear, {0.0F, 0.01F, 0.04F}), start_rear, recover);
   }
 
-  float const forward_commit = 0.13F * drive - 0.03F * chamber;
-  float const rear_shoulder_drive = 0.07F * drive - 0.03F * chamber;
+  float const forward_commit = 0.14F * drive - 0.04F * chamber;
+  float const rear_shoulder_drive = 0.085F * drive - 0.045F * chamber;
   sample.shoulder_r_z_delta += forward_commit + rear_shoulder_drive;
-  sample.shoulder_l_z_delta += forward_commit - rear_shoulder_drive * 0.5F;
-  sample.neck_z_delta += forward_commit * 0.75F;
-  sample.head_z_delta += forward_commit * 0.65F;
-  sample.pelvis_z_delta += forward_commit * 0.70F;
-  sample.pelvis_y_delta -= 0.025F * drive;
-  sample.foot_r_z_delta += 0.16F * drive;
-  sample.knee_r_z_delta += 0.10F * drive;
+  sample.shoulder_l_z_delta += forward_commit - rear_shoulder_drive * 0.55F;
+  sample.neck_z_delta += forward_commit * 0.78F;
+  sample.head_z_delta += forward_commit * 0.68F;
+  sample.pelvis_z_delta += forward_commit * 0.72F;
+  sample.pelvis_y_delta -= 0.030F * drive + 0.010F * chamber;
+  sample.foot_r_z_delta += 0.18F * drive - 0.03F * chamber;
+  sample.knee_r_z_delta += 0.11F * drive - 0.02F * chamber;
+  sample.foot_l_z_delta -= 0.05F * drive;
+  sample.knee_l_z_delta -= 0.03F * drive;
 
   if (crouch > 0.001F || crouch < -0.001F) {
     float const sink = crouch * drive;

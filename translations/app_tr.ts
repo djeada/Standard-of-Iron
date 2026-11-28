@@ -8603,6 +8603,14 @@ bir harita seç</translation>
         <source>%1 joined the escort.</source>
         <translation>%1 muhafızlara katıldı.</translation>
     </message>
+    <message>
+        <source>%1 to the %2.</source>
+        <translation>%2 yönünde: %1.</translation>
+    </message>
+    <message>
+        <source>The road is clear. The wagons are moving.</source>
+        <translation>Yol açık. Arabalar ilerliyor.</translation>
+    </message>
 </context>
 <context>
     <name>Missions</name>
@@ -12720,6 +12728,22 @@ Right-click to cancel.</source>
         <source>Supply convoy</source>
         <translation>İkmal kafilesi</translation>
     </message>
+    <message>
+        <source>S</source>
+        <translation>G</translation>
+    </message>
+    <message>
+        <source>E</source>
+        <translation>D</translation>
+    </message>
+    <message>
+        <source>N</source>
+        <translation>K</translation>
+    </message>
+    <message>
+        <source>W</source>
+        <translation>B</translation>
+    </message>
 </context>
 <context>
     <name>RpgFinaleOverlay</name>
@@ -12877,6 +12901,10 @@ Right-click to cancel.</source>
     <message>
         <source>Stamina</source>
         <translation>Dayanıklılık</translation>
+    </message>
+    <message>
+        <source>Lock on</source>
+        <translation>Hedefe kilitlen</translation>
     </message>
 </context>
 <context>

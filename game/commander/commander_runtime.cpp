@@ -496,8 +496,7 @@ void CommanderRuntime::activate_abilities(Engine::Core::World& world,
   context.view_yaw = m_view_yaw;
   context.dodging = m_locomotion.dodge_state() != DodgeState::None;
   context.airborne = m_locomotion.jump_airborne();
-  context.locked_target_id = m_targeting.locked_id();
-  context.soft_target_id = m_targeting.soft_id();
+  context.targeting = &m_targeting;
   context.motor = &m_motor;
   static_cast<void>(m_abilities.activate(request, context));
 }

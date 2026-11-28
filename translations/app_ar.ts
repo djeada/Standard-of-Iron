@@ -8628,6 +8628,14 @@ to see preview</source>
         <source>%1 joined the escort.</source>
         <translation>انضم %1 إلى الحرس.</translation>
     </message>
+    <message>
+        <source>%1 to the %2.</source>
+        <translation>%1 في %2.</translation>
+    </message>
+    <message>
+        <source>The road is clear. The wagons are moving.</source>
+        <translation>الطريق سالك. العربات تتحرك.</translation>
+    </message>
 </context>
 <context>
     <name>Missions</name>
@@ -12745,6 +12753,22 @@ Right-click to cancel.</source>
         <source>Supply convoy</source>
         <translation>قافلة الإمداد</translation>
     </message>
+    <message>
+        <source>S</source>
+        <translation>ج</translation>
+    </message>
+    <message>
+        <source>E</source>
+        <translation>ق</translation>
+    </message>
+    <message>
+        <source>N</source>
+        <translation>ش</translation>
+    </message>
+    <message>
+        <source>W</source>
+        <translation>غ</translation>
+    </message>
 </context>
 <context>
     <name>RpgFinaleOverlay</name>
@@ -12902,6 +12926,10 @@ Right-click to cancel.</source>
     <message>
         <source>Stamina</source>
         <translation>التحمل</translation>
+    </message>
+    <message>
+        <source>Lock on</source>
+        <translation>تثبيت الهدف</translation>
     </message>
 </context>
 <context>

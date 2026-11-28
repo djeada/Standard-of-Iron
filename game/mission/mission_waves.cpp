@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QDebug>
+#include <QLocale>
 #include <QSet>
 #include <QVariantMap>
 #include <QtGlobal>
@@ -225,8 +226,15 @@ auto wave_display_name(const PendingMissionWave& wave) -> QString {
 }
 
 auto wave_direction(const PendingMissionWave& wave) -> QString {
-  return classify_wave_direction(wave.entry_world_position -
-                                 wave.defense_reference_world_position);
+  QStringList directions;
+  for (const auto& entry : wave.entry_positions()) {
+    const auto direction =
+        classify_wave_direction(entry - wave.defense_reference_world_position);
+    if (!directions.contains(direction)) {
+      directions.append(direction);
+    }
+  }
+  return QLocale().createSeparatedList(directions);
 }
 
 void order_wave_advance(Engine::Core::World& world,
@@ -266,6 +274,10 @@ void order_wave_advance(Engine::Core::World& world,
 } // namespace
 
 auto wave_incoming_announcement(const PendingMissionWave& wave) -> QString {
+  if (!wave.convoy_checkpoint.isEmpty()) {
+    return QCoreApplication::translate("MissionSetupCoordinator", "%1 to the %2.")
+        .arg(wave_display_name(wave), wave_direction(wave));
+  }
   return QCoreApplication::translate(
              "MissionSetupCoordinator",
              "Wave %1/%2 forming to the %3: %4, roughly %5 troops. Brace.")
@@ -276,6 +288,10 @@ auto wave_incoming_announcement(const PendingMissionWave& wave) -> QString {
 }
 
 auto wave_cleared_announcement(const PendingMissionWave& wave) -> QString {
+  if (!wave.convoy_checkpoint.isEmpty()) {
+    return QCoreApplication::translate("MissionSetupCoordinator",
+                                       "The road is clear. The wagons are moving.");
+  }
   return QCoreApplication::translate("MissionSetupCoordinator",
                                      "Wave %1/%2 broken. The line holds.")
       .arg(wave.phase_index)
@@ -438,6 +454,9 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
 
     order_wave_advance(ctx.world, wave, effects.spawned_entity_ids);
 
+    if (!wave.convoy_checkpoint.isEmpty()) {
+      return effects;
+    }
     const QString announcement =
         QCoreApplication::translate("MissionSetupCoordinator",
                                     "Assault phase %1/%2: %3 from the %4 (%5 units)")

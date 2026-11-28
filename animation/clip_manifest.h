@@ -274,7 +274,18 @@ inline constexpr std::uint8_t k_humanoid_gesture_clip_count = 11U;
 inline constexpr std::uint16_t k_humanoid_archer_melee_sweep_clip = 101U;
 inline constexpr std::uint16_t k_humanoid_archer_melee_chop_clip = 102U;
 inline constexpr std::uint8_t k_humanoid_archer_melee_variant_count = 3U;
-inline constexpr std::uint16_t k_humanoid_clip_count = 103U;
+
+inline constexpr std::uint16_t k_humanoid_walk_bow_clip = 103U;
+inline constexpr std::uint16_t k_humanoid_run_bow_clip = 104U;
+inline constexpr std::uint16_t k_humanoid_walk_strafe_left_bow_clip = 105U;
+inline constexpr std::uint16_t k_humanoid_walk_strafe_right_bow_clip = 106U;
+inline constexpr std::uint16_t k_humanoid_run_strafe_left_bow_clip = 107U;
+inline constexpr std::uint16_t k_humanoid_run_strafe_right_bow_clip = 108U;
+inline constexpr std::uint16_t k_humanoid_riding_idle_bow_clip = 109U;
+inline constexpr std::uint16_t k_humanoid_riding_charge_bow_clip = 110U;
+inline constexpr std::uint16_t k_humanoid_riding_reining_bow_clip = 111U;
+
+inline constexpr std::uint16_t k_humanoid_clip_count = 112U;
 
 [[nodiscard]] constexpr auto
 humanoid_archer_melee_clip(std::uint8_t variant) noexcept -> std::uint16_t {

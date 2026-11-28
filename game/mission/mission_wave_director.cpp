@@ -314,7 +314,9 @@ auto MissionWaveDirector::advance() -> Effects {
         std::find_if(m_waves->rbegin(), m_waves->rend(), [](const auto& wave) {
           return !wave.reinforcement;
         });
-    effects.announcements.append(all_waves_cleared_announcement(*last));
+    if (last->convoy_checkpoint.isEmpty()) {
+      effects.announcements.append(all_waves_cleared_announcement(*last));
+    }
     effects.status_changed = true;
   }
 

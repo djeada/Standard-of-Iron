@@ -314,7 +314,15 @@ TEST_F(MissionStartupTest, SaltRoadCheckpointsAndReliefSurviveASaveRoundTrip) {
   const auto& definition = *m_campaign.current_mission_definition();
   ASSERT_TRUE(definition.start_in_commander_mode);
   ASSERT_TRUE(definition.convoy.has_value());
-  EXPECT_EQ(wagon_ids().size(), 3U);
+  const auto wagons = wagon_ids();
+  ASSERT_EQ(wagons.size(), 3U);
+  for (const auto wagon : wagons) {
+    int guards = 0;
+    for (auto [id, guard] : m_world.view<const GuardModeComponent>()) {
+      guards += guard.active && guard.guarded_entity_id == wagon;
+    }
+    EXPECT_EQ(guards, 1) << "each wagon should leave camp with an escort";
+  }
   EXPECT_EQ(m_waves.director().total_wave_count(), 3);
 
   const auto world_position = Game::Mission::make_mission_position_to_world(m_level);

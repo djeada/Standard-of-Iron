@@ -12,6 +12,7 @@ enum class HumanoidHeldPoseKind : std::uint8_t {
   SpearBrace,
   BowReady,
   BowRest,
+  BowCarry,
   SwordShieldCarry,
   CasterChannel,
   StaveCarry,

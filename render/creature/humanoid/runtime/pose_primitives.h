@@ -55,7 +55,8 @@ arm_reach_limit(float upper_arm_len,
                                   float along_frac,
                                   float lateral_offset,
                                   float y_bias,
-                                  float outward_sign) -> QVector3D;
+                                  float outward_sign,
+                                  float height_scale = 1.0F) -> QVector3D;
 
 [[nodiscard]] auto solve_knee_ik(const QVector3D& hip,
                                  const QVector3D& foot,

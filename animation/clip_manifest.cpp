@@ -545,8 +545,22 @@ auto authored_humanoid_clip_markers(
   case k_humanoid_idle_plant_flag_clip:
   case k_humanoid_walk_clip:
   case k_humanoid_run_clip:
+  case k_humanoid_walk_strafe_left_clip:
+  case k_humanoid_walk_strafe_right_clip:
+  case k_humanoid_run_strafe_left_clip:
+  case k_humanoid_run_strafe_right_clip:
+  case k_humanoid_walk_bow_clip:
+  case k_humanoid_run_bow_clip:
+  case k_humanoid_walk_strafe_left_bow_clip:
+  case k_humanoid_walk_strafe_right_bow_clip:
+  case k_humanoid_run_strafe_left_bow_clip:
+  case k_humanoid_run_strafe_right_bow_clip:
   case k_humanoid_riding_idle_clip:
   case k_humanoid_riding_charge_clip:
+  case k_humanoid_riding_reining_clip:
+  case k_humanoid_riding_idle_bow_clip:
+  case k_humanoid_riding_charge_bow_clip:
+  case k_humanoid_riding_reining_bow_clip:
     return locomotion_markers();
   case k_humanoid_showcase_spear_throw_clip:
     return ClipMarkers{0.16F, 0.58F, 0.58F, 0.72F, 0.92F};

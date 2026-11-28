@@ -55,7 +55,7 @@ private:
   [[nodiscard]] auto last_travel_distance() const -> float;
   [[nodiscard]] auto wagon_health(const Wagon& wagon) const -> int;
   [[nodiscard]] auto
-  nearest_wagon(const QVector3D& from) const -> Engine::Core::EntityID;
+  wagon_for_escort(const QVector3D& from) const -> Engine::Core::EntityID;
   void place_wagon(Engine::Core::EntityID id, float distance);
   void reassign_stranded_escorts() const;
 

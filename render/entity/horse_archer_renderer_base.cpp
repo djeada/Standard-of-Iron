@@ -12,6 +12,7 @@
 #include "render/creature/humanoid/runtime/humanoid_math.h"
 #include "render/creature/humanoid/runtime/mounted_swordsman_pose.h"
 #include "render/creature/humanoid/schema/humanoid_proportion_profiles.h"
+#include "render/creature/humanoid_clip_ids.h"
 #include "render/equipment/equipment_registry.h"
 #include "render/equipment/horse_equipment_archetype.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
@@ -24,7 +25,45 @@ namespace {
 
 constexpr auto k_profile = Render::GL::Humanoid::k_mounted_rider_proportion_profile;
 
+auto horse_archer_rider_base_archetype() -> Render::Creature::ArchetypeId {
+  using Render::Creature::AnimationStateId;
+  using Render::Creature::ArchetypeDescriptor;
+  using Render::Creature::ArchetypeRegistry;
+
+  static Render::Creature::ArchetypeId cached = Render::Creature::k_invalid_archetype;
+  if (cached != Render::Creature::k_invalid_archetype) {
+    return cached;
+  }
+
+  auto& registry = ArchetypeRegistry::instance();
+  auto const* base_desc = registry.get(ArchetypeRegistry::k_rider_base);
+  if (base_desc == nullptr) {
+    return ArchetypeRegistry::k_rider_base;
+  }
+
+  ArchetypeDescriptor desc = *base_desc;
+  desc.debug_name = "horse_archer_rider_base";
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::Idle)] =
+      Render::Creature::k_humanoid_riding_idle_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::Walk)] =
+      Render::Creature::k_humanoid_riding_idle_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::Hold)] =
+      Render::Creature::k_humanoid_riding_idle_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::RidingIdle)] =
+      Render::Creature::k_humanoid_riding_idle_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::Run)] =
+      Render::Creature::k_humanoid_riding_charge_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::AttackMelee)] =
+      Render::Creature::k_humanoid_riding_charge_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::RidingCharge)] =
+      Render::Creature::k_humanoid_riding_charge_bow_clip;
+  desc.bpat_clip[static_cast<std::size_t>(AnimationStateId::RidingReining)] =
+      Render::Creature::k_humanoid_riding_reining_bow_clip;
+  cached = registry.register_archetype(desc);
+  return cached;
 }
+
+} // namespace
 
 HorseArcherRendererBase::HorseArcherRendererBase(HorseArcherRendererConfig config)
     : m_config(std::move(config))
@@ -107,7 +146,7 @@ void HorseArcherRendererBase::build_visual_spec() {
   const Render::Creature::ArchetypeId base_rider_id =
       (m_config.rider_archetype_id != Render::Creature::k_invalid_archetype)
           ? m_config.rider_archetype_id
-          : Render::Creature::ArchetypeRegistry::k_rider_base;
+          : horse_archer_rider_base_archetype();
   const std::array<EquipmentHandle, 5> handles{
       m_helmet_handle,
       m_armor_handle,

@@ -8608,6 +8608,14 @@ to see preview</translation>
         <source>%1 joined the escort.</source>
         <translation>%1 joined the escort.</translation>
     </message>
+    <message>
+        <source>%1 to the %2.</source>
+        <translation>%1 to the %2.</translation>
+    </message>
+    <message>
+        <source>The road is clear. The wagons are moving.</source>
+        <translation>The road is clear. The wagons are moving.</translation>
+    </message>
 </context>
 <context>
     <name>Missions</name>
@@ -12725,6 +12733,22 @@ Right-click to cancel.</translation>
         <source>Supply convoy</source>
         <translation>Supply convoy</translation>
     </message>
+    <message>
+        <source>S</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <source>E</source>
+        <translation>E</translation>
+    </message>
+    <message>
+        <source>N</source>
+        <translation>N</translation>
+    </message>
+    <message>
+        <source>W</source>
+        <translation>W</translation>
+    </message>
 </context>
 <context>
     <name>RpgFinaleOverlay</name>
@@ -12882,6 +12906,10 @@ Right-click to cancel.</translation>
     <message>
         <source>Stamina</source>
         <translation>Stamina</translation>
+    </message>
+    <message>
+        <source>Lock on</source>
+        <translation>Lock on</translation>
     </message>
 </context>
 <context>

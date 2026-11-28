@@ -91,7 +91,8 @@ void draw_wagon(const DrawContext& ctx, ISubmitter& out, WagonAnimationState& st
     auto part = model;
     part.translate(position);
     part.rotate(roll, 0.0F, 0.0F, 1.0F);
-    part.scale(size);
+    // The cube spans [-1, 1]. Wagon boards and cargo use full dimensions.
+    part.scale(size * 0.5F);
     out.mesh(cube, part, tint(color), white, 1.0F);
   };
   const auto beam = [&](const QVector3D& a,
@@ -129,7 +130,7 @@ void draw_wagon(const DrawContext& ctx, ISubmitter& out, WagonAnimationState& st
                      model,
                      {side * k_half_track, k_wheel_radius, k_axle_z},
                      k_wheel_radius,
-                     side > 0.0F ? -motion.left_roll : -motion.right_roll,
+                     side > 0.0F ? motion.right_roll : motion.left_roll,
                      tint(oak * 1.13F),
                      tint(iron),
                      tint(brass));

@@ -81,7 +81,7 @@
           "convoy_checkpoint": "terraces",
           "timing": 4,
           "warning_seconds": 4,
-          "entry_point": { "x": 63, "z": 32 },
+          "entry_point": { "x": 68, "z": 37 },
           "composition": [{ "type": "slinger" }, { "type": "swordsman" }]
         },
         {

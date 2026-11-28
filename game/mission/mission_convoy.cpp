@@ -8,6 +8,7 @@
 #include <iterator>
 #include <limits>
 #include <numbers>
+#include <unordered_map>
 
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
@@ -169,9 +170,20 @@ auto MissionConvoy::available_wagons() const -> int {
       }));
 }
 
-auto MissionConvoy::nearest_wagon(const QVector3D& from) const
+auto MissionConvoy::wagon_for_escort(const QVector3D& from) const
     -> Engine::Core::EntityID {
   Engine::Core::EntityID best = 0;
+  // Fill gaps in the column first. When coverage is even, use the nearer wagon.
+  std::unordered_map<Engine::Core::EntityID, int> coverage;
+  for (auto [id, unit, guard] :
+       m_world->view<const Engine::Core::UnitComponent,
+                     const Engine::Core::GuardModeComponent>()) {
+    if (unit.owner_id == m_owner_id && unit.health > 0 && guard.active &&
+        guard.has_guard_target) {
+      ++coverage[guard.guarded_entity_id];
+    }
+  }
+  int fewest = std::numeric_limits<int>::max();
   float nearest = std::numeric_limits<float>::infinity();
   for (const auto& wagon : m_wagons) {
     if (wagon.delivered || wagon_health(wagon) <= 0) {
@@ -183,7 +195,9 @@ auto MissionConvoy::nearest_wagon(const QVector3D& from) const
       continue;
     }
     const float distance = (as_world_position(*transform) - from).lengthSquared();
-    if (distance < nearest) {
+    const int escorts = coverage[wagon.id];
+    if (escorts < fewest || (escorts == fewest && distance < nearest)) {
+      fewest = escorts;
       best = wagon.id;
       nearest = distance;
     }
@@ -201,7 +215,7 @@ void MissionConvoy::assign_escort(Engine::Core::EntityID escort_id) const {
   if (escort == nullptr || transform == nullptr) {
     return;
   }
-  const auto wagon_id = nearest_wagon(as_world_position(*transform));
+  const auto wagon_id = wagon_for_escort(as_world_position(*transform));
   const auto* anchor = m_world->try_get<TransformComponent>(wagon_id);
   if (anchor == nullptr) {
     return;

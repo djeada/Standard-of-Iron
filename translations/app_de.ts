@@ -8608,6 +8608,14 @@ um die Vorschau zu sehen</translation>
         <source>%1 joined the escort.</source>
         <translation>%1 hat sich der Eskorte angeschlossen.</translation>
     </message>
+    <message>
+        <source>%1 to the %2.</source>
+        <translation>%1 im %2.</translation>
+    </message>
+    <message>
+        <source>The road is clear. The wagons are moving.</source>
+        <translation>Die Straße ist frei. Die Wagen setzen sich in Bewegung.</translation>
+    </message>
 </context>
 <context>
     <name>Missions</name>
@@ -12725,6 +12733,22 @@ Rechtsklick zum Abbrechen.</translation>
         <source>Supply convoy</source>
         <translation>Versorgungszug</translation>
     </message>
+    <message>
+        <source>S</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <source>E</source>
+        <translation>O</translation>
+    </message>
+    <message>
+        <source>N</source>
+        <translation>N</translation>
+    </message>
+    <message>
+        <source>W</source>
+        <translation>W</translation>
+    </message>
 </context>
 <context>
     <name>RpgFinaleOverlay</name>
@@ -12882,6 +12906,10 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Stamina</source>
         <translation>Ausdauer</translation>
+    </message>
+    <message>
+        <source>Lock on</source>
+        <translation>Ziel erfassen</translation>
     </message>
 </context>
 <context>

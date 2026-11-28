@@ -140,6 +140,30 @@
       "radius": 8
     }
   ],
+  "wildlife": {
+    "enabled": true,
+    "seed": 84621,
+    "sheep": {
+      "enabled": true,
+      "groups": 1,
+      "group_size_min": 4,
+      "group_size_max": 6,
+      "roam_radius": 5.0,
+      "respawn": false,
+      "spawn_areas": [
+        {
+          "x": 25,
+          "z": 60,
+          "radius": 3.0
+        }
+      ]
+    },
+    "birds": {
+      "enabled": true,
+      "flyover_interval_min": 38.0,
+      "flyover_interval_max": 65.0
+    }
+  },
   "roads": [
     {
       "id": "salt_road",

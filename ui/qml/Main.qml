@@ -468,7 +468,7 @@ ApplicationWindow {
         anchors.rightMargin: Design.Metrics.space16
         maxHeight: hud.visible && hud.commander_rpg_mode ? Math.max(0, hud.height - hud.bottom_reserved_height - anchors.topMargin - Design.Metrics.space8) : -1
         z: 12
-        visible: mainWindow.game_started && !mainWindow.menu_visible
+        visible: mainWindow.game_started && !mainWindow.menu_visible && game.victory_state === ""
 
         opacity: hud.visible && hud.commander_finale ? 0.0 : 1.0
 

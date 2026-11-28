@@ -377,10 +377,10 @@ Item {
             delegate: Rectangle {
                 required property int modelData
 
-                anchors.left: modelData < 0 ? parent.left : undefined
-                anchors.right: modelData > 0 ? parent.right : undefined
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
+                anchors.left: modelData < 0 ? combatFrame.left : undefined
+                anchors.right: modelData > 0 ? combatFrame.right : undefined
+                anchors.top: combatFrame.top
+                anchors.bottom: combatFrame.bottom
                 width: root.scaled(96)
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -436,11 +436,11 @@ Item {
             delegate: Rectangle {
                 required property int modelData
 
-                anchors.left: modelData < 0 ? parent.left : undefined
-                anchors.right: modelData > 0 ? parent.right : undefined
+                anchors.left: modelData < 0 ? dodgeTrail.left : undefined
+                anchors.right: modelData > 0 ? dodgeTrail.right : undefined
                 anchors.leftMargin: root.scaled(72)
                 anchors.rightMargin: root.scaled(72)
-                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenter: dodgeTrail.verticalCenter
                 width: root.scaled(180)
                 height: Math.max(2, root.scaled(6))
                 radius: height / 2
@@ -482,11 +482,11 @@ Item {
             required property var modelData
 
             objectName: modelData.name
-            anchors.left: modelData.side === "left" ? parent.left : undefined
-            anchors.right: modelData.side === "right" ? parent.right : undefined
+            anchors.left: modelData.side === "left" ? root.left : undefined
+            anchors.right: modelData.side === "right" ? root.right : undefined
             anchors.leftMargin: root.scaled(22)
             anchors.rightMargin: root.scaled(22)
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenter: root.verticalCenter
             width: root.scaled(14)
             height: root.scaled(46)
             visible: root.skirmishContext && root.status_value(modelData.flag, false) === true
@@ -956,7 +956,7 @@ Item {
             var controls = [[movement, qsTr("Move")], [root.key_for("commander.primary_action"), root.bowStance ? qsTr("Draw, release to shoot") : qsTr("Strike")], [root.key_for("commander.secondary_action"), qsTr("Guard")]];
             if (!root.bowStance)
                 controls.push([root.key_for("commander.heavy_action"), qsTr("Heavy")]);
-            controls.push([root.key_for("commander.dodge"), qsTr("Dodge")], [root.key_for("commander.toggle_weapon"), qsTr("Swap weapon")], [root.key_for("global.toggle_control_mode"), qsTr("Army view")], [root.key_for("commander.pause"), qsTr("Pause")]);
+            controls.push([root.key_for("commander.cycle_lock_on"), qsTr("Lock on")], [root.key_for("commander.dodge"), qsTr("Dodge")], [root.key_for("commander.toggle_weapon"), qsTr("Swap weapon")], [root.key_for("global.toggle_control_mode"), qsTr("Army view")], [root.key_for("commander.pause"), qsTr("Pause")]);
             return controls;
         }
 
