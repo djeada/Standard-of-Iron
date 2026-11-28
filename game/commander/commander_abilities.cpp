@@ -9,15 +9,18 @@
 #include "game/audio/cue_ids.h"
 #include "game/commander/commander_entity_access.h"
 #include "game/commander/commander_motor.h"
+#include "game/commander/commander_targeting.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/building_line_of_sight.h"
+#include "game/systems/camera_obstruction.h"
 #include "game/systems/combat_system/mounted_charge_processor.h"
 #include "game/systems/combat_system/target_rules.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/rpg_combat_system/rpg_commander_damage.h"
+#include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "game/units/spawn_type.h"
 
 namespace Game::Commander {
@@ -48,6 +51,42 @@ constexpr float k_second_wind_guard_window = 0.35F;
 auto buildings_of(const Engine::Core::World& world)
     -> const Game::Systems::BuildingCollisionRegistry& {
   return Game::Session::session_for(world).building_collision();
+}
+
+auto rush_target(const CommanderAbilityContext& context, const QVector3D& origin)
+    -> std::optional<Game::Systems::RpgCombat::SoldierTarget> {
+  const auto* targeting = context.targeting;
+  if (targeting == nullptr) {
+    return std::nullopt;
+  }
+  auto& world = *context.world;
+  const auto& owners = Game::Session::session_for(world).owners();
+  for (const auto [id, slot] :
+       {std::pair{targeting->locked_id(), targeting->locked_slot()},
+        std::pair{targeting->soft_id(), targeting->soft_slot()}}) {
+    auto* entity = world.get_entity(id);
+    if (entity == nullptr ||
+        Game::Systems::Combat::evaluate_target(
+            owners,
+            context.local_owner_id,
+            entity,
+            {.intent = Game::Systems::Combat::EngagementIntent::AutoAcquired,
+             .allow_buildings = true}) != Game::Systems::Combat::TargetRefusal::None) {
+      continue;
+    }
+    const auto soldier =
+        Game::Systems::RpgCombat::resolve_soldier_target(*entity, slot);
+    if (soldier &&
+        Game::Systems::RpgCombat::horizontal_distance(origin, soldier->position) <=
+            k_rush_max_range &&
+        Game::Systems::has_clear_building_los(
+            buildings_of(world), origin, soldier->position) &&
+        Game::Systems::first_wagon_intersection_fraction(
+            &world, origin, soldier->position, 0.0F, id) >= 1.0F) {
+      return soldier;
+    }
+  }
+  return std::nullopt;
 }
 
 void apply_stagger(Engine::Core::Entity& entity, float duration) {
@@ -102,54 +141,6 @@ auto CommanderAbilities::activate(const CommanderAbilityRequest& request,
     static_cast<void>(try_second_wind(context));
   }
   return outcome;
-}
-
-auto CommanderAbilities::resolve_target(const CommanderAbilityContext& context,
-                                        float max_range) const
-    -> Engine::Core::EntityID {
-  auto& world = *context.world;
-  auto* transform =
-      context.commander->get_component<Engine::Core::TransformComponent>();
-  if (transform == nullptr) {
-    return 0;
-  }
-
-  const QVector3D origin(transform->position.x, 0.0F, transform->position.z);
-  const float max_range_sq = max_range * max_range;
-  auto& owners = Game::Session::session_for(world).owners();
-
-  auto qualifies = [&](Engine::Core::EntityID candidate_id) -> bool {
-    auto* candidate = world.get_entity(candidate_id);
-    auto* candidate_unit = (candidate != nullptr)
-                               ? candidate->get_component<Engine::Core::UnitComponent>()
-                               : nullptr;
-    auto* candidate_transform =
-        (candidate != nullptr)
-            ? candidate->get_component<Engine::Core::TransformComponent>()
-            : nullptr;
-    if (candidate_unit == nullptr || candidate_transform == nullptr ||
-        Game::Systems::Combat::evaluate_target(
-            owners,
-            context.local_owner_id,
-            candidate,
-            {.intent = Game::Systems::Combat::EngagementIntent::AutoAcquired,
-             .allow_buildings = true}) != Game::Systems::Combat::TargetRefusal::None) {
-      return false;
-    }
-
-    const QVector3D target(
-        candidate_transform->position.x, 0.0F, candidate_transform->position.z);
-    return (target - origin).lengthSquared() <= max_range_sq &&
-           Game::Systems::has_clear_building_los(buildings_of(world), origin, target);
-  };
-
-  if (context.locked_target_id != 0 && qualifies(context.locked_target_id)) {
-    return context.locked_target_id;
-  }
-  if (context.soft_target_id != 0 && qualifies(context.soft_target_id)) {
-    return context.soft_target_id;
-  }
-  return 0;
 }
 
 auto CommanderAbilities::try_shield_bash(const CommanderAbilityContext& context)
@@ -247,25 +238,16 @@ auto CommanderAbilities::try_vanguard_rush(const CommanderAbilityContext& contex
     return true;
   }
 
-  Engine::Core::Entity* target = nullptr;
-  const auto target_id = resolve_target(context, k_rush_max_range);
-  if (target_id != 0) {
-    target = world.get_entity(target_id);
-    auto* target_transform =
-        (target != nullptr) ? target->get_component<Engine::Core::TransformComponent>()
-                            : nullptr;
-    if (target_transform != nullptr) {
-      QVector3D const to_target(target_transform->position.x - start.x(),
-                                0.0F,
-                                target_transform->position.z - start.z());
-      if (to_target.lengthSquared() > 0.0001F) {
-        const float target_distance = std::sqrt(to_target.lengthSquared());
-        rush_direction = to_target / target_distance;
-        rush_distance = std::clamp(target_distance - k_rush_stop_distance,
-                                   1.4F,
-                                   k_rush_default_distance + 0.4F);
-      }
+  const auto target = rush_target(context, start);
+  if (target) {
+    QVector3D toward = target->position - start;
+    toward.setY(0.0F);
+    const float distance = toward.length();
+    if (distance > 0.0001F) {
+      rush_direction = toward / distance;
     }
+    rush_distance = std::clamp(
+        distance - k_rush_stop_distance, 0.0F, k_rush_default_distance + 0.4F);
   }
 
   const QVector3D desired = start + rush_direction * rush_distance;
@@ -284,24 +266,26 @@ auto CommanderAbilities::try_vanguard_rush(const CommanderAbilityContext& contex
                                   rush_direction.z() * k_rush_launch_speed);
   }
 
-  if (target != nullptr) {
-    auto* target_unit = target->get_component<Engine::Core::UnitComponent>();
-    auto* target_transform = target->get_component<Engine::Core::TransformComponent>();
-    if (target_unit != nullptr && target_transform != nullptr &&
-        target_unit->health > 0) {
-      const QVector3D target_pos(target_transform->position.x,
-                                 target_transform->position.y,
-                                 target_transform->position.z);
-      if ((target_pos - resolved).length() <= k_rush_contact_range &&
-          Game::Systems::has_clear_building_los(
-              buildings_of(world), resolved, target_pos)) {
-        Game::Systems::RpgCombat::deal_commander_attack_damage(
-            &world, target, k_rush_damage, context.commander_id);
-        if (target_unit->health > 0) {
-          apply_stagger(*target, k_rush_stagger_duration);
-          open_punish_window(*target, k_rush_punish_window);
-        }
-      }
+  if (target && (target->position - resolved).length() <= k_rush_contact_range &&
+      Game::Systems::has_clear_building_los(
+          buildings_of(world), resolved, target->position) &&
+      Game::Systems::first_wagon_intersection_fraction(
+          &world, resolved, target->position, 0.0F, target->entity_id) >= 1.0F) {
+    const auto chest =
+        resolved +
+        QVector3D(0.0F, Game::Systems::RpgCombat::k_hurt_body_chest_height, 0.0F);
+    const auto hit = Game::Systems::RpgCombat::deal_commander_attack_damage(
+        &world,
+        target->entity,
+        k_rush_damage,
+        context.commander_id,
+        {},
+        target->soldier_slot,
+        Game::Systems::RpgCombat::hurt_body_contact_point(*target, chest),
+        k_rush_launch_speed);
+    if (hit.effective_damage > 0 && !hit.blocked && !hit.killed) {
+      apply_stagger(*target->entity, k_rush_stagger_duration);
+      open_punish_window(*target->entity, k_rush_punish_window);
     }
   }
 

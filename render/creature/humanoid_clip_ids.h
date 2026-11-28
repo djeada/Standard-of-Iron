@@ -123,4 +123,23 @@ inline constexpr std::uint16_t k_humanoid_taunt_dismissive_clip =
 inline constexpr std::uint16_t k_humanoid_taunt_cynical_clip =
     Animation::k_humanoid_taunt_cynical_clip;
 
+inline constexpr std::uint16_t k_humanoid_walk_bow_clip =
+    Animation::k_humanoid_walk_bow_clip;
+inline constexpr std::uint16_t k_humanoid_run_bow_clip =
+    Animation::k_humanoid_run_bow_clip;
+inline constexpr std::uint16_t k_humanoid_walk_strafe_left_bow_clip =
+    Animation::k_humanoid_walk_strafe_left_bow_clip;
+inline constexpr std::uint16_t k_humanoid_walk_strafe_right_bow_clip =
+    Animation::k_humanoid_walk_strafe_right_bow_clip;
+inline constexpr std::uint16_t k_humanoid_run_strafe_left_bow_clip =
+    Animation::k_humanoid_run_strafe_left_bow_clip;
+inline constexpr std::uint16_t k_humanoid_run_strafe_right_bow_clip =
+    Animation::k_humanoid_run_strafe_right_bow_clip;
+inline constexpr std::uint16_t k_humanoid_riding_idle_bow_clip =
+    Animation::k_humanoid_riding_idle_bow_clip;
+inline constexpr std::uint16_t k_humanoid_riding_charge_bow_clip =
+    Animation::k_humanoid_riding_charge_bow_clip;
+inline constexpr std::uint16_t k_humanoid_riding_reining_bow_clip =
+    Animation::k_humanoid_riding_reining_bow_clip;
+
 } // namespace Render::Creature

@@ -130,11 +130,16 @@ auto apply_ground_stance_for_profile(Render::GL::HumanoidPoseController& ctrl,
 
 void restore_leg_lengths(Render::GL::HumanoidPose& pose, bool knees_over_toes) {
   using HP = Render::GL::HumanProportions;
-  constexpr float k_length_tolerance = 0.03F;
-  auto restore = [&](QVector3D& knee, const QVector3D& foot, float lateral_sign) {
-    QVector3D const hip = Render::Humanoid::PosePrimitives::hip_position(
-        pose.pelvis_pos,
-        lateral_sign < 0.0F ? Render::GL::Side::Left : Render::GL::Side::Right);
+  constexpr float k_length_tolerance = 0.002F;
+  auto restore = [&](QVector3D& knee,
+                     const QVector3D& foot,
+                     const QVector3D& hip_delta,
+                     float lateral_sign) {
+    QVector3D const hip =
+        Render::Humanoid::PosePrimitives::hip_position(
+            pose.pelvis_pos,
+            lateral_sign < 0.0F ? Render::GL::Side::Left : Render::GL::Side::Right) +
+        hip_delta;
     auto lengths_hold = [&]() {
       float const thigh = (knee - hip).length() / HP::UPPER_LEG_LEN;
       float const shin = (foot - knee).length() / HP::LOWER_LEG_LEN;
@@ -181,8 +186,8 @@ void restore_leg_lengths(Render::GL::HumanoidPose& pose, bool knees_over_toes) {
          .knee_floor = HP::GROUND_Y + pose.foot_y_offset * 0.5F,
          .bend_preference = bend});
   };
-  restore(pose.knee_l, pose.foot_l, -1.0F);
-  restore(pose.knee_r, pose.foot_r, 1.0F);
+  restore(pose.knee_l, pose.foot_l, pose.hip_l_delta, -1.0F);
+  restore(pose.knee_r, pose.foot_r, pose.hip_r_delta, 1.0F);
 }
 
 auto shield_raised_to_front(BakeProfile profile, const HumanoidClipSpec& clip) -> bool {
@@ -218,6 +223,71 @@ auto hold_shield_upright(BakeProfile profile, Render::GL::HumanoidPose& pose) ->
   pose.grip_axis_l = (right * -0.10F + torso_up * 0.98F + forward * 0.17F).normalized();
   return true;
 }
+
+namespace {
+
+void bake_sling_throw(Render::GL::HumanoidPoseController& ctrl,
+                      float phase,
+                      Render::GL::HumanoidPose& pose) {
+  constexpr float k_pi = std::numbers::pi_v<float>;
+  auto const ramp = [phase](float begin, float end) {
+    float const t = std::clamp((phase - begin) / (end - begin), 0.0F, 1.0F);
+    return t * t * (3.0F - 2.0F * t);
+  };
+  auto const mix = [](const QVector3D& from, const QVector3D& to, float t) {
+    return from * (1.0F - t) + to * t;
+  };
+
+  auto const markers =
+      Animation::authored_humanoid_clip_markers(Animation::k_humanoid_sling_throw_clip);
+  float const release_phase = markers.weapon_release;
+  float const load = ramp(0.0F, 0.13F);
+  float const raise = ramp(0.12F, 0.24F);
+  float const throw_forward = ramp(0.35F, release_phase);
+  float const follow_through = ramp(release_phase, 0.64F);
+  float const reset = ramp(0.65F, 1.0F);
+  float const coil = std::clamp((phase - 0.19F) / (release_phase - 0.19F), 0.0F, 1.0F);
+  float const angle = (coil * 2.0F - 0.72F) * k_pi;
+  QVector3D const upright_hand = pose.hand_r - pose.shoulder_r;
+  QVector3D const upright_offhand = pose.hand_l - pose.shoulder_l;
+  QVector3D const resting_sling = -pose.grip_axis_r;
+
+  // Plant the lead foot before the cast and let the loaded hip drive the
+  // follow-through.
+  float const plant = ramp(0.07F, 0.27F);
+  float const step_back = ramp(0.70F, 0.98F);
+  pose.foot_l +=
+      QVector3D(-0.035F * (plant - step_back),
+                0.035F * (std::sin(k_pi * plant) + std::sin(k_pi * step_back)),
+                0.17F * (plant - step_back));
+  ctrl.crouch((0.040F * load + 0.025F * follow_through) * (1.0F - reset));
+  ctrl.tilt_torso(0.14F * (raise - 2.0F * follow_through) * (1.0F - reset),
+                  (0.22F * throw_forward - 0.13F * raise) * (1.0F - reset));
+
+  QVector3D right = mix(upright_hand, {0.12F, -0.34F, 0.24F}, load);
+  right =
+      mix(right,
+          {0.17F + 0.08F * std::cos(angle), 0.27F, -0.09F + 0.11F * std::sin(angle)},
+          raise);
+  right = mix(right, {0.07F, 0.14F, 0.51F}, throw_forward);
+  right = mix(right, {-0.23F, -0.27F, 0.29F}, follow_through);
+  ctrl.place_hand_at(Render::GL::Side::Right,
+                     pose.shoulder_r + mix(right, upright_hand, reset));
+
+  QVector3D left = mix(upright_offhand, {0.31F, -0.31F, 0.29F}, load);
+  left = mix(left, {-0.14F, -0.13F, 0.36F}, raise);
+  left = mix(left, {-0.20F, -0.30F, 0.13F}, follow_through);
+  ctrl.place_hand_at(Render::GL::Side::Left,
+                     pose.shoulder_l + mix(left, upright_offhand, reset));
+
+  QVector3D direction = mix(resting_sling, {0.10F, -0.94F, 0.26F}, load);
+  direction = mix(direction, {std::cos(angle), 0.13F, std::sin(angle)}, raise);
+  direction = mix(direction, {0.08F, 0.03F, 1.0F}, throw_forward);
+  direction = mix(direction, {-0.38F, -0.90F, 0.21F}, follow_through);
+  pose.grip_axis_r = -mix(direction, resting_sling, reset).normalized();
+}
+
+} // namespace
 
 void bake_humanoid_clip_frame(BakeProfile profile,
                               const HumanoidClipSpec& clip,
@@ -298,33 +368,54 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       }
       break;
     case BakerAttackType::Sling:
+      bake_sling_throw(ctrl, phase, pose);
+      break;
     case BakerAttackType::Javelin: {
+      constexpr float k_pi = std::numbers::pi_v<float>;
+      auto const smooth01 = [](float v) {
+        v = std::clamp(v, 0.0F, 1.0F);
+        return v * v * (3.0F - 2.0F * v);
+      };
+      float const windup = smooth01(phase / 0.34F);
+      float const release = smooth01((phase - 0.34F) / 0.12F);
+      float const follow = smooth01((phase - 0.46F) / 0.16F);
+      float const recover = smooth01((phase - 0.62F) / 0.38F);
 
-      bool const sling = clip.attack_type == BakerAttackType::Sling;
-      float const windup = std::clamp(phase / 0.36F, 0.0F, 1.0F);
-      float const release = std::clamp((phase - 0.36F) / 0.10F, 0.0F, 1.0F);
-      float const recover = std::clamp((phase - 0.60F) / 0.40F, 0.0F, 1.0F);
-      float const angle = windup * 4.0F * std::numbers::pi_v<float>;
-      QVector3D const rest(0.10F, -0.30F, 0.18F);
-      QVector3D const loaded = sling ? QVector3D(0.20F + 0.12F * std::cos(angle),
-                                                 0.20F,
-                                                 0.12F * std::sin(angle))
-                                     : QVector3D(0.13F, 0.15F, -0.30F);
-      QVector3D const extended(0.02F, 0.02F, 0.48F);
-      QVector3D const cocked = rest * (1.0F - windup) + loaded * windup;
-      QVector3D const thrown = cocked * (1.0F - release) + extended * release;
-      pose.hand_r = pose.shoulder_r + thrown * (1.0F - recover) + rest * recover;
-      pose.elbow_r = pose.shoulder_r +
-                     QVector3D(0.23F, 0.02F, -0.06F) * (windup * (1.0F - recover)) +
-                     QVector3D(0.08F, -0.18F, 0.10F);
-      pose.hand_l = pose.shoulder_l + QVector3D(-0.04F, -0.22F, 0.27F);
-      pose.elbow_l = pose.shoulder_l + QVector3D(-0.12F, -0.17F, 0.10F);
-      pose.grip_axis_r =
-          sling ? QVector3D(std::cos(angle), 0.12F, std::sin(angle)).normalized()
-                : QVector3D(0.0F, 0.20F - release * 0.15F, 1.0F).normalized();
+      float const plant = smooth01((phase - 0.06F) / 0.24F) * (1.0F - recover);
+      pose.foot_l += QVector3D(-0.03F * plant,
+                               0.025F * std::sin(k_pi * smooth01(phase / 0.28F)),
+                               0.18F * plant);
+      pose.foot_r += QVector3D(0.02F * plant, 0.0F, -0.06F * plant);
+      ctrl.crouch((0.035F * windup + 0.030F * follow) * (1.0F - recover));
+      ctrl.tilt_torso((-0.11F * windup + 0.14F * release) * (1.0F - recover),
+                      (-0.14F * windup + 0.28F * release) * (1.0F - recover));
+
+      QVector3D const rest_r(0.16F, -0.28F, 0.18F);
+      QVector3D const loaded_r(0.20F, 0.18F, -0.32F);
+      QVector3D const release_r(0.06F, 0.14F, 0.46F);
+      QVector3D const follow_r(-0.08F, -0.16F, 0.38F);
+      QVector3D rel_r = rest_r * (1.0F - windup) + loaded_r * windup;
+      rel_r = rel_r * (1.0F - release) + release_r * release;
+      rel_r = rel_r * (1.0F - follow) + follow_r * follow;
+      rel_r = rel_r * (1.0F - recover) + rest_r * recover;
+      ctrl.place_hand_at(Render::GL::Side::Right, pose.shoulder_r + rel_r);
+
+      QVector3D const rest_l(-0.08F, -0.26F, 0.20F);
+      QVector3D const aim_l(-0.02F, 0.04F, 0.42F);
+      QVector3D const pull_l(-0.18F, -0.22F, 0.06F);
+      QVector3D rel_l = rest_l * (1.0F - windup) + aim_l * windup;
+      rel_l = rel_l * (1.0F - release) + pull_l * release;
+      rel_l = rel_l * (1.0F - recover) + rest_l * recover;
+      ctrl.place_hand_at(Render::GL::Side::Left, pose.shoulder_l + rel_l);
+
+      QVector3D const jav_dir =
+          QVector3D(-0.04F * release, 0.26F - 0.22F * release - 0.18F * follow, 1.0F)
+              .normalized();
+      pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
+          jav_dir,
+          Render::GL::resolve_spear_direction(Render::GL::AnimationInputs{}),
+          true);
       pose.grip_axis_l = QVector3D(0.0F, 1.0F, 0.0F);
-      ctrl.tilt_torso(-0.10F * windup * (1.0F - recover),
-                      (0.16F * windup - 0.30F * release) * (1.0F - recover));
       break;
     }
     case BakerAttackType::Bow:
@@ -425,9 +516,24 @@ void bake_humanoid_clip_frame(BakeProfile profile,
     auto mount = Render::GL::compute_mount_frame(horse_profile);
     Render::GL::tune_mounted_swordsman_frame(horse_profile.dims, mount);
 
+    bool const is_gait_riding = clip.riding_type == BakerRidingType::Charge ||
+                                clip.riding_type == BakerRidingType::Reining ||
+                                clip.riding_type == BakerRidingType::ChargeBow ||
+                                clip.riding_type == BakerRidingType::ReiningBow;
+    if (is_gait_riding) {
+      float const stride_angle = phase * 2.0F * std::numbers::pi_v<float>;
+      float const post_up = std::sin(stride_angle) * 0.018F;
+      float const surge_fwd = std::sin(stride_angle - 0.9F) * 0.012F;
+      mount.seat_position += mount.seat_up * post_up + mount.seat_forward * surge_fwd;
+    }
+
+    bool const is_bow_riding = clip.riding_type == BakerRidingType::IdleBow ||
+                               clip.riding_type == BakerRidingType::ChargeBow ||
+                               clip.riding_type == BakerRidingType::ReiningBow;
+
     Render::GL::MountedPoseController ctrl(pose, anim_ctx_r);
     if ((profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) &&
-        clip.riding_type != BakerRidingType::BowShot &&
+        !is_bow_riding && clip.riding_type != BakerRidingType::BowShot &&
         clip.riding_type != BakerRidingType::SwordStrike &&
         clip.riding_type != BakerRidingType::SpearThrust) {
       Render::GL::MountedPoseController::MountedRiderPoseRequest request{};
@@ -466,12 +572,15 @@ void bake_humanoid_clip_frame(BakeProfile profile,
 
       switch (clip.riding_type) {
       case BakerRidingType::Idle:
+      case BakerRidingType::IdleBow:
         ctrl.riding_idle(mount);
         break;
       case BakerRidingType::Charge:
+      case BakerRidingType::ChargeBow:
         ctrl.riding_charging(mount, 1.0F);
         break;
       case BakerRidingType::Reining:
+      case BakerRidingType::ReiningBow:
         ctrl.riding_reining(mount, 0.7F, 0.7F);
         break;
       case BakerRidingType::BowShot:
@@ -487,7 +596,43 @@ void bake_humanoid_clip_frame(BakeProfile profile,
         break;
       }
 
-      if (profile == BakeProfile::SpearReady) {
+      if (is_bow_riding) {
+        float const rein_tension =
+            clip.riding_type == BakerRidingType::ReiningBow
+                ? 0.75F
+                : (clip.riding_type == BakerRidingType::ChargeBow ? 0.55F : 0.25F);
+        float const rein_slack =
+            clip.riding_type == BakerRidingType::IdleBow ? 0.40F : 0.18F;
+        ctrl.hold_reins(mount, rein_slack, rein_slack, rein_tension, rein_tension);
+        float const forward_carry =
+            clip.riding_type == BakerRidingType::ChargeBow ? 0.26F : 0.20F;
+        QVector3D const bow_hand = mount.seat_position +
+                                   mount.seat_forward * forward_carry +
+                                   mount.seat_right * 0.26F + mount.seat_up * 0.24F;
+        QVector3D const clamped_bow_hand =
+            Render::Humanoid::PosePrimitives::clamp_to_reach(
+                pose.shoulder_r,
+                bow_hand,
+                Render::Humanoid::PosePrimitives::humanoid_arm_reach_limit(
+                    1.0F,
+                    Render::Humanoid::PosePrimitives::k_seated_arm_reach_fraction));
+        pose.hand_r = clamped_bow_hand;
+        pose.elbow_r = Render::Humanoid::PosePrimitives::solve_elbow_ik(
+            pose.shoulder_r,
+            pose.hand_r,
+            Render::Humanoid::PosePrimitives::compute_outward_dir(
+                pose, Render::GL::Side::Right),
+            0.46F,
+            0.16F,
+            -0.06F,
+            1.0F);
+        QVector3D const bow_dir = (mount.seat_up * 0.82F + mount.seat_forward * 0.48F -
+                                   mount.seat_right * 0.30F)
+                                      .normalized();
+        pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
+            bow_dir, QVector3D(0.0F, 1.0F, 0.0F), true);
+        grip_oriented_by_stance = true;
+      } else if (profile == BakeProfile::SpearReady) {
         switch (clip.riding_type) {
         case BakerRidingType::Idle:
         case BakerRidingType::Reining:
@@ -503,7 +648,8 @@ void bake_humanoid_clip_frame(BakeProfile profile,
         }
       }
     }
-    if (clip.riding_type == BakerRidingType::Idle) {
+    if (clip.riding_type == BakerRidingType::Idle ||
+        clip.riding_type == BakerRidingType::IdleBow) {
 
       Render::GL::HumanoidPoseController breath_ctrl(pose, anim_ctx_r);
       breath_ctrl.apply_idle_breath(phase, true);
@@ -638,8 +784,12 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       Render::GL::HumanoidPoseController ctrl(pose, anim_ctx);
       grip_oriented_by_stance = apply_ground_stance_for_profile(
           ctrl, profile, clip.state != Render::GL::HumanoidMotionState::Idle);
-      if (std::string_view{clip.name} == "idle_bow_rest") {
+      std::string_view const clip_name{clip.name};
+      if (clip_name == "idle_bow_rest") {
         ctrl.rest_bow_idle(phase);
+        grip_oriented_by_stance = true;
+      } else if (profile == BakeProfile::Default && clip_name.ends_with("_bow")) {
+        ctrl.carry_bow();
         grip_oriented_by_stance = true;
       }
       if (clip.state == Render::GL::HumanoidMotionState::Idle) {
@@ -675,8 +825,14 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       clip.attack_type == BakerAttackType::Javelin ||
       clip.hold_type == BakerHoldType::Spear || clip.hold_type == BakerHoldType::Bow ||
       clip.hold_type == BakerHoldType::Wade ||
+      clip.riding_type == BakerRidingType::BowShot ||
+      clip.riding_type == BakerRidingType::IdleBow ||
+      clip.riding_type == BakerRidingType::ChargeBow ||
+      clip.riding_type == BakerRidingType::ReiningBow ||
       clip.riding_type == BakerRidingType::SwordStrike ||
-      clip.riding_type == BakerRidingType::SpearThrust) {
+      clip.riding_type == BakerRidingType::SpearThrust ||
+      ((profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) &&
+       clip.riding_type != BakerRidingType::None)) {
     Render::Humanoid::rebuild_humanoid_frames(pose, QVector3D(1.0F, 1.0F, 1.0F), 1.0F);
   }
 

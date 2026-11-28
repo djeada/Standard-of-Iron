@@ -81,6 +81,8 @@ void HumanoidRendererBase::compute_locomotion_pose(uint32_t seed,
   pose.hand_r = to_qvec(base_pose.hand_r);
   pose.foot_pitch_l = 0.0F;
   pose.foot_pitch_r = 0.0F;
+  pose.hip_l_delta = QVector3D();
+  pose.hip_r_delta = QVector3D();
 
   QVector3D hip_delta_l;
   QVector3D hip_delta_r;
@@ -128,6 +130,8 @@ void HumanoidRendererBase::compute_locomotion_pose(uint32_t seed,
       pose.hand_r += to_qvec(locomotion_pose.hand_r_delta);
       hip_delta_l = to_qvec(locomotion_pose.hip_l_delta);
       hip_delta_r = to_qvec(locomotion_pose.hip_r_delta);
+      pose.hip_l_delta = hip_delta_l;
+      pose.hip_r_delta = hip_delta_r;
     }
 
     float const max_reach =
@@ -190,7 +194,8 @@ void HumanoidRendererBase::compute_locomotion_pose(uint32_t seed,
                                                        0.45F - elbow_along_bias,
                                                        elbow_lateral_l,
                                                        elbow_height_l,
-                                                       +1.0F);
+                                                       +1.0F,
+                                                       h_scale);
   pose.elbow_r =
       Render::Humanoid::PosePrimitives::solve_elbow_ik(pose.shoulder_r,
                                                        pose.hand_r,
@@ -198,7 +203,8 @@ void HumanoidRendererBase::compute_locomotion_pose(uint32_t seed,
                                                        0.45F - elbow_along_bias,
                                                        elbow_lateral_r,
                                                        elbow_height_r,
-                                                       +1.0F);
+                                                       +1.0F,
+                                                       h_scale);
 }
 
 void HumanoidRendererBase::compute_locomotion_pose(uint32_t seed,

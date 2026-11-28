@@ -127,12 +127,14 @@ With more than one resource, `CueRegistry` avoids the last `pool / 2` picks, pre
 
 ## Loading
 
-| Policy    | Loaded                                                                                                         | Unloaded         |
-| --------- | -------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `startup` | At engine composition, before the menu                                                                         | Never            |
-| `screen`  | When the audio event handler starts, and whenever frontend music is applied                                    | Never            |
-| `mission` | When a mission or skirmish starts, and when a save is loaded                                                   | Mission teardown |
-| `lazy`    | Only on demand, through `AudioResourceLoader::ensure_audio_resource_loaded` (most music, some voices and beds) | Mission teardown |
+| Policy    | Loaded                                                                                                          | Unloaded         |
+| --------- | --------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `startup` | At engine composition, before the menu                                                                          | Never            |
+| `screen`  | When the audio event handler starts, and whenever frontend music is applied                                     | Never            |
+| `mission` | When a mission or skirmish starts, and when a save is loaded                                                    | Mission teardown |
+| `lazy`    | Only on demand, through `AudioResourceLoader::ensure_audio_resource_loaded` (most music, some voices, all beds) | Mission teardown |
+
+A map pays only for its own ambience: every ambience bed is `lazy`, and `CitySoundscape::configure` asks for the base beds and the beds of the map's zones. Short sound effects stay `mission` even when their names say `city`, because barracks, farms and wildlife raise them on any map and a one-shot that is not decoded is lost.
 
 Loading only queues a decode; the decode worker does the work (see [Decode-time mastering](https://github.com/djeada/Standard-of-Iron/blob/main/docs/AUDIO_SYSTEM.md#decode-time-mastering)). A one-shot asked for before its decode lands is skipped, and a looping bed is held and starts the moment it lands. `AudioSystem::is_resource_ready` does not mean decoded: it only says the resource is loaded, off cooldown and under its instance limit.
 
@@ -141,6 +143,8 @@ Resident decoded PCM is tracked against a budget (`SOI_AUDIO_PCM_BUDGET_MB` over
 Tracks are held as 32-bit float stereo at the device rate, so a minute of music costs about 22 MB at 48 kHz and twice that at 96 kHz. The two four-minute `peaceful` beds (`music.base.echoes_ancient_outpost`, `music.base.ancient_peak_fires`) are 88 MB each, and the `startup` and `mission` sets add roughly 20 MB more, which is why a mission that rotates onto its second long bed sits near 200 MB. The budget is a diagnostic: raise it (or shorten the long beds) rather than expecting the backend to evict anything.
 
 ### Waiting on a decode
+
+There is one decode worker with two queues: short sounds go first, music and ambience beds after them. The loading overlay waits only for short sounds and for long tracks something has already asked to play (`AudioSystem::has_awaited_decodes`). Asking to play a queued track moves it to the front and makes it awaited, so what is about to be heard is waited for and everything else decodes behind the battle. A loop held for its decode counts as playing, and it is submitted under the worker's lock so that a stop cannot be queued ahead of it.
 
 There is one decode worker, and a scripted launch reaches the mission preload while the
 startup set (about a hundred tracks) is still queued on it. `MiniaudioBackend::unload`

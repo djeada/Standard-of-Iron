@@ -48,7 +48,7 @@ auto killer_is_contender(int killer_owner_id) -> bool {
   const auto* nations = Game::Session::ambient_services().nations;
   const auto* nation =
       nations != nullptr ? nations->get_nation_for_player(killer_owner_id) : nullptr;
-  return nation == nullptr || nation->has_economy;
+  return nation == nullptr || nation->id != NationID::IronSepulcher;
 }
 
 } // namespace

@@ -49,6 +49,8 @@ Item {
             return Design.Icons.defense;
         case "rally":
             return Design.Icons.rally;
+        case "convoy":
+            return Design.Icons.deliver;
         default:
             return Design.Icons.attack;
         }
@@ -60,6 +62,7 @@ Item {
         case "enemy":
             return root.ember;
         case "army":
+        case "convoy":
             return root.bronze;
         default:
             return root.bone;
@@ -75,6 +78,8 @@ Item {
             return qsTr("Your army") + "  ·  " + metres;
         case "rally":
             return qsTr("Rally flag") + "  ·  " + metres;
+        case "convoy":
+            return qsTr("Supply convoy") + "  ·  " + metres;
         default:
             return qsTr("Enemy") + "  ·  " + metres;
         }
@@ -107,6 +112,7 @@ Item {
 
                 readonly property real off: -root.wrap(index * 15 - root.viewYaw)
                 readonly property bool major: index % 3 === 0
+                readonly property bool cardinal: index % 6 === 0
 
                 visible: Math.abs(off) <= root.halfSpanDegrees
                 x: dial.width * 0.5 + off * root.pixelsPerDegree - width * 0.5
@@ -114,7 +120,18 @@ Item {
                 width: Math.max(2, Math.round(2 * root.unit))
                 height: Math.round((major ? 14 : 8) * root.unit)
                 radius: width / 2
-                color: Qt.rgba(root.bone.r, root.bone.g, root.bone.b, major ? 0.6 : 0.36)
+                color: cardinal ? "transparent" : Qt.rgba(root.bone.r, root.bone.g, root.bone.b, major ? 0.6 : 0.36)
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: parent.cardinal
+                    // Commander yaw starts at +Z (south) and increases toward +X (east).
+                    text: [qsTr("S"), qsTr("E"), qsTr("N"), qsTr("W")][Math.floor(parent.index / 6)]
+                    color: root.bone
+                    font.family: Design.Typography.family
+                    font.pixelSize: root.fontPixels
+                    font.weight: Design.Typography.bold
+                }
             }
         }
     }
@@ -144,7 +161,7 @@ Item {
             objectName: "rpgBearingMark"
 
             x: root.width * 0.5 + shown * root.pixelsPerDegree - width * 0.5
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenter: root.verticalCenter
             width: Math.round((chief ? 34 : 27) * root.unit)
             height: width
             z: chief ? 3 : (modelData.kind === "enemy" ? 2 : 1)

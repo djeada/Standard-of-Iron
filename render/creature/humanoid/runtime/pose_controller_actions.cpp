@@ -325,7 +325,28 @@ void HumanoidPoseController::rest_bow_idle(float cycle_phase) {
       .cycle_phase = cycle_phase,
   });
   apply_held_pose_sample(*this, m_pose, sample);
-  aim_held_weapon(m_pose, QVector3D(-0.10F, 0.86F, 0.50F), k_baked_bow_axis);
+  aim_held_weapon(
+      m_pose, QVector3D(-0.26F, 0.84F, 0.47F).normalized(), k_baked_bow_axis);
+}
+
+void HumanoidPoseController::carry_bow() {
+  using HP = HumanProportions;
+
+  bool const running = is_running_locomotion(m_anim_ctx);
+  auto const sample = Animation::resolve_humanoid_held_pose({
+      .kind = Animation::HumanoidHeldPoseKind::BowCarry,
+      .shoulder_y = HP::SHOULDER_Y,
+      .moving =
+          Render::Creature::is_moving_animation(m_anim_ctx.inputs.movement_state) ||
+          m_anim_ctx.gait.speed > 0.1F,
+      .running = running,
+      .sample_time = m_anim_ctx.inputs.time,
+      .cycle_phase = m_anim_ctx.gait.cycle_phase,
+  });
+  apply_held_pose_sample(*this, m_pose, sample);
+  QVector3D const bow_dir = running ? QVector3D(-0.48F, 0.68F, 0.55F).normalized()
+                                    : QVector3D(-0.40F, 0.77F, 0.50F).normalized();
+  aim_held_weapon(m_pose, bow_dir, k_baked_bow_axis);
 }
 
 void HumanoidPoseController::guard_sword_and_shield_for_defense() {

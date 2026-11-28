@@ -1144,6 +1144,31 @@ TEST_F(CommanderControlControllerTest, VanguardRushClosesDistanceAndStaggersTarg
   EXPECT_TRUE(enemy->has_component<Engine::Core::StaggerComponent>());
 }
 
+TEST_F(CommanderControlControllerTest, VanguardRushHitsTheLockedSoldierOnTheFlank) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  auto* enemy = create_enemy(world, 8.0F, 4.8F);
+  enemy->get_component<Engine::Core::UnitComponent>()
+      ->render_individuals_per_unit_override = 2;
+  auto* formation =
+      enemy->add_component<Engine::Core::FormationPresentationComponent>();
+  formation->soldiers.push_back({.slot_index = 1, .local_x = -8.0F, .alive = true});
+
+  CommanderControlController controller;
+  controller.cycle_lock_on_target(world, commander->get_id(), 1);
+  const auto* targets =
+      commander->get_component<Engine::Core::RpgCommanderTargetComponent>();
+  ASSERT_NE(targets, nullptr);
+  ASSERT_EQ(targets->explicit_lock_soldier_slot, 1);
+  controller.request_vanguard_rush();
+
+  Render::GL::Camera camera;
+  ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 0.016F));
+  EXPECT_EQ(targets->recent_hit_target_id, enemy->get_id());
+  EXPECT_EQ(targets->recent_hit_soldier_slot, 1);
+  EXPECT_LT(enemy->get_component<Engine::Core::UnitComponent>()->health, 100);
+}
+
 TEST_F(CommanderControlControllerTest, MountedVanguardInputRequestsAuthoredCharge) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);

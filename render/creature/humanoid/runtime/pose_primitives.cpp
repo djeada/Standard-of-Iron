@@ -93,7 +93,8 @@ auto solve_elbow_ik(const QVector3D& shoulder,
                     float along_frac,
                     float lateral_offset,
                     float y_bias,
-                    float outward_sign) -> QVector3D {
+                    float outward_sign,
+                    float height_scale) -> QVector3D {
   (void)along_frac;
 
   QVector3D outward = outward_dir * outward_sign;
@@ -103,6 +104,7 @@ auto solve_elbow_ik(const QVector3D& shoulder,
     outward.normalize();
   }
 
+  float const scale = std::max(0.25F, height_scale);
   float const lateral_weight =
       std::clamp(std::abs(lateral_offset) * 4.0F, 0.22F, 0.72F);
   QVector3D const pole =
@@ -110,8 +112,8 @@ auto solve_elbow_ik(const QVector3D& shoulder,
 
   return solve_arm_ik(shoulder,
                       hand,
-                      {.upper_arm_len = HP::UPPER_ARM_LEN,
-                       .fore_arm_len = HP::FORE_ARM_LEN,
+                      {.upper_arm_len = HP::UPPER_ARM_LEN * scale,
+                       .fore_arm_len = HP::FORE_ARM_LEN * scale,
                        .bend_preference = pole});
 }
 
@@ -155,15 +157,38 @@ auto solve_knee_ik(const QVector3D& hip,
   }
   bend_axis.normalize();
 
-  QVector3D knee = hip + dir * (cos_theta * params.upper_leg_len) +
-                   bend_axis * (sin_theta * params.upper_leg_len);
+  QVector3D const center = hip + dir * (cos_theta * params.upper_leg_len);
+  float const radius = sin_theta * params.upper_leg_len;
+  QVector3D knee = center + bend_axis * radius;
+
+  auto clamp_knee_height_on_circle = [&](float target_y) {
+    if (radius <= 1.0e-5F) {
+      return;
+    }
+    QVector3D const up_perp = QVector3D(0.0F, 1.0F, 0.0F) - dir * dir.y();
+    float const up_perp_len = up_perp.length();
+    if (up_perp_len <= 1.0e-5F) {
+      return;
+    }
+    QVector3D const e_up = up_perp / up_perp_len;
+    QVector3D side_vec = bend_axis - e_up * QVector3D::dotProduct(bend_axis, e_up);
+    if (side_vec.lengthSquared() <= 1.0e-6F) {
+      side_vec = QVector3D::crossProduct(dir, e_up);
+    }
+    side_vec.normalize();
+    float const sin_phi =
+        std::clamp((target_y - center.y()) / (radius * e_up.y()), -1.0F, 1.0F);
+    float const cos_phi = std::sqrt(std::max(0.0F, 1.0F - (sin_phi * sin_phi)));
+    bend_axis = side_vec * cos_phi + e_up * sin_phi;
+    knee = center + bend_axis * radius;
+  };
 
   if (knee.y() < params.knee_floor) {
-    knee.setY(params.knee_floor);
+    clamp_knee_height_on_circle(params.knee_floor);
   }
 
   if (params.clamp_to_hip_height && knee.y() > hip.y()) {
-    knee.setY(hip.y());
+    clamp_knee_height_on_circle(hip.y());
   }
 
   return knee;

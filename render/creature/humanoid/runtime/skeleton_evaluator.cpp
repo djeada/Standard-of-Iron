@@ -26,6 +26,8 @@ struct HumanoidProviderContext {
   QVector3D spine_tail;
   QVector3D hip_l;
   QVector3D hip_r;
+  QVector3D pelvis_right;
+  QVector3D chest_right;
   QVector3D body_up;
 };
 
@@ -104,19 +106,31 @@ auto humanoid_provider(void* user,
     r.kind = Creature::BoneBasisKind::FromRootUp;
     r.head = ctx->pelvis;
     break;
-  case HumanoidBone::Pelvis:
-    r.kind = Creature::BoneBasisKind::FromParent;
+  case HumanoidBone::Pelvis: {
+    QVector3D pelvis_up = QVector3D(0.0F, 1.0F, 0.0F) -
+                          ctx->pelvis_right * (ctx->pelvis_right.y() * 0.65F);
+    if (pelvis_up.lengthSquared() < 1.0e-6F) {
+      pelvis_up = QVector3D(0.0F, 1.0F, 0.0F);
+    } else {
+      pelvis_up.normalize();
+    }
+    r.kind = Creature::BoneBasisKind::FromHeadTail;
     r.head = ctx->pelvis;
+    r.tail = ctx->pelvis + pelvis_up * 0.10F;
+    r.right_hint = ctx->pelvis_right;
     break;
+  }
   case HumanoidBone::Spine:
     r.kind = Creature::BoneBasisKind::FromHeadTail;
     r.head = ctx->pelvis;
     r.tail = ctx->spine_tail;
+    r.right_hint = ctx->pelvis_right + ctx->chest_right;
     break;
   case HumanoidBone::Chest:
     r.kind = Creature::BoneBasisKind::FromHeadTail;
     r.head = ctx->spine_tail;
     r.tail = ctx->neck_base;
+    r.right_hint = ctx->chest_right;
     break;
   case HumanoidBone::Neck:
     r.kind = Creature::BoneBasisKind::FromHeadTail;
@@ -172,6 +186,7 @@ auto humanoid_provider(void* user,
     r.kind = Creature::BoneBasisKind::FromHeadTail;
     r.head = ctx->hip_l;
     r.tail = p->knee_l;
+    r.right_hint = ctx->pelvis_right;
     break;
   case HumanoidBone::KneeL:
     r.kind = Creature::BoneBasisKind::FromHeadTail;
@@ -187,6 +202,7 @@ auto humanoid_provider(void* user,
     r.kind = Creature::BoneBasisKind::FromHeadTail;
     r.head = ctx->hip_r;
     r.tail = p->knee_r;
+    r.right_hint = ctx->pelvis_right;
     break;
   case HumanoidBone::KneeR:
     r.kind = Creature::BoneBasisKind::FromHeadTail;
@@ -222,8 +238,27 @@ void evaluate_skeleton(const Render::GL::HumanoidPose& pose,
     ctx.body_up.normalize();
   }
 
-  ctx.hip_l = PosePrimitives::hip_position(ctx.pelvis, Render::GL::Side::Left);
-  ctx.hip_r = PosePrimitives::hip_position(ctx.pelvis, Render::GL::Side::Right);
+  ctx.hip_l = PosePrimitives::hip_position(ctx.pelvis, Render::GL::Side::Left) +
+              pose.hip_l_delta;
+  ctx.hip_r = PosePrimitives::hip_position(ctx.pelvis, Render::GL::Side::Right) +
+              pose.hip_r_delta;
+
+  QVector3D base_right = right_axis;
+  if (base_right.lengthSquared() < 1.0e-6F) {
+    base_right = QVector3D(1.0F, 0.0F, 0.0F);
+  } else {
+    base_right.normalize();
+  }
+
+  QVector3D const hip_span =
+      base_right * (2.0F * Render::GL::HumanProportions::HIP_LATERAL_OFFSET) +
+      (pose.hip_r_delta - pose.hip_l_delta);
+  ctx.pelvis_right =
+      hip_span.lengthSquared() > 1.0e-6F ? hip_span.normalized() : base_right;
+
+  QVector3D const shoulder_span = pose.shoulder_r - pose.shoulder_l;
+  ctx.chest_right =
+      shoulder_span.lengthSquared() > 1.0e-6F ? shoulder_span.normalized() : base_right;
 
   Creature::evaluate_skeleton(
       humanoid_topology(),

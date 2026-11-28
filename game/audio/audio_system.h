@@ -32,6 +32,7 @@ enum class AudioEventType {
   STOP_SOUND,
   STOP_ALL_SOUNDS,
   SET_SOUND_LEVEL,
+  REFRESH_VOLUMES,
   STOP_MUSIC,
   SHUTDOWN,
   UNLOAD_RESOURCE
@@ -131,7 +132,7 @@ public:
   void register_alias(const std::string& alias_id, const std::string& resource_id);
   auto has_resource(const std::string& resource_id) const -> bool;
   [[nodiscard]] auto is_resource_ready(const std::string& resource_id) const -> bool;
-  [[nodiscard]] auto has_pending_mission_decodes() const -> bool;
+  [[nodiscard]] auto has_awaited_decodes() const -> bool;
   [[nodiscard]] auto resource_cooldown_ms(const std::string& resource_id) const -> int;
   void reset_playback_throttles();
   void unload_sound(const std::string& sound_id);
@@ -147,6 +148,10 @@ public:
   auto get_music_volume() const -> float { return music_volume; }
   auto get_voice_volume() const -> float { return voice_volume; }
   auto get_ambience_volume() const -> float { return ambience_volume; }
+
+  // Returns once the audio thread has handled everything queued before the
+  // call. Playback requests are only accepted or refused there.
+  void wait_until_idle() const;
 
 private:
   AudioSystem();
@@ -194,6 +199,7 @@ private:
 
   std::thread audio_thread;
   std::queue<AudioEvent> event_queue;
+  bool m_handling_event{false};
   mutable std::mutex queue_mutex;
   std::condition_variable queue_condition;
   std::atomic<bool> is_running;
@@ -205,6 +211,9 @@ private:
   std::atomic<float> music_volume;
   std::atomic<float> voice_volume;
   std::atomic<float> ambience_volume;
+
+  std::string m_current_music_id;
+  std::atomic<float> m_current_music_requested_volume{AudioConstants::DEFAULT_VOLUME};
 
   static constexpr size_t max_channels = AudioConstants::DEFAULT_MAX_CHANNELS;
 
@@ -219,6 +228,8 @@ private:
     bool loop;
     AudioCategory category;
     std::chrono::steady_clock::time_point start_time;
+    float requested_volume{AudioConstants::DEFAULT_VOLUME};
+    float spatial_scale{1.0F};
   };
   std::vector<ActiveSound> active_sounds;
   mutable std::mutex active_sounds_mutex;

@@ -88,8 +88,10 @@ auto EconomyReadModel::build_owner_info(Game::Session::SessionContext& session,
             ? QString::fromStdString(
                   Game::Systems::nation_id_to_string(owner_nation->id))
             : QString();
-    owner_map["is_contender"] = owner.type != Game::Systems::OwnerType::Neutral &&
-                                (owner_nation == nullptr || owner_nation->has_economy);
+    owner_map["is_contender"] =
+        owner.type != Game::Systems::OwnerType::Neutral &&
+        (owner_nation == nullptr ||
+         owner_nation->id != Game::Systems::NationID::IronSepulcher);
     owner_map["state"] = build_player_state(session, owner.owner_id, manpower_cap);
 
     result.append(owner_map);

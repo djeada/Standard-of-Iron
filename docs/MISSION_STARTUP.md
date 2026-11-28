@@ -250,10 +250,10 @@ would bake synchronously inside a draw; draining first is what makes
 
 ### Mission audio
 
-Reported when `AudioSystem::has_pending_mission_decodes()` is true: the decode worker
-still has queued or in-flight tracks. Music and ambience beds queue behind effects, and a
-bed that is still decoding when the battle starts plays late and competes with the first
-frames for CPU.
+Reported when `AudioSystem::has_awaited_decodes()` is true: a short sound, or a bed or
+music track that has already been asked to play, is still queued or decoding. Other
+long tracks do not hold the overlay. They keep decoding after the battle starts, and
+one that is asked for moves to the front of the queue.
 
 ## Loading-overlay maximum wait
 

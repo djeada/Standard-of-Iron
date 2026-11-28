@@ -190,6 +190,14 @@ TEST_F(BattleStatsTest, AKillByARivalArmyIsNotAWildLoss) {
   EXPECT_EQ(stats(k_rome).losses_to_wild, 0);
 }
 
+TEST_F(BattleStatsTest, IberianRaidersCountAsARivalArmy) {
+  session.nations().set_player_nation(k_carthage, NationID::Iberians);
+  const auto legion = squad(k_rome);
+  die(legion, k_rome, k_carthage);
+  EXPECT_EQ(stats(k_rome).losses_to_wild, 0);
+  EXPECT_EQ(stats(k_carthage).enemies_killed, men(legion));
+}
+
 TEST_F(BattleStatsTest, FriendlyFireEarnsNoKill) {
   session.owners().set_owner_team(k_carthage, 1);
   const auto legion = squad(k_rome);

@@ -47,9 +47,9 @@ constexpr float k_min_cadence_speed = 0.35F;
 
 constexpr float k_run_bob_phase_advance = 0.07F;
 
-constexpr float k_stance_reach_limit = 0.995F;
+constexpr float k_stance_reach_limit = 0.985F;
 
-constexpr float k_walk_stance_extension = 0.990F;
+constexpr float k_walk_stance_extension = 0.972F;
 
 constexpr float k_unsupported_leg_slack = 0.40F;
 
@@ -217,31 +217,31 @@ struct LocomotionPoseProfile {
   LocomotionPoseProfile profile{};
   profile.planted_fraction = k_walk_planted_fraction;
   profile.stance_forward_fraction = 0.46F;
-  profile.track_ratio = 0.48F;
+  profile.track_ratio = 0.50F;
   profile.swing_lift_advance = 0.28F;
   profile.stride_length = k_walk_stance_travel * inputs.walk_speed_multiplier *
                           (0.90F + 0.10F * speed_factor);
-  profile.step_height = 0.075F * (0.92F + 0.10F * speed_factor);
-  profile.vertical_bob = 0.020F * speed_factor;
-  profile.hip_sway = 0.024F * inputs.stance_width;
-  profile.shoulder_sway = 0.016F;
-  profile.shoulder_twist = 0.044F;
-  profile.pelvis_twist = 0.034F;
-  profile.forward_lean = 0.020F + (speed_factor - 1.0F) * 0.010F;
+  profile.step_height = 0.082F * (0.92F + 0.10F * speed_factor);
+  profile.vertical_bob = 0.022F * speed_factor;
+  profile.hip_sway = 0.026F * inputs.stance_width;
+  profile.shoulder_sway = 0.015F;
+  profile.shoulder_twist = 0.052F;
+  profile.pelvis_twist = 0.038F;
+  profile.forward_lean = 0.034F + (speed_factor - 1.0F) * 0.014F;
   profile.lateral_foot_shift = 0.008F;
-  profile.arm_swing = 0.195F * inputs.arm_swing_amplitude;
-  profile.max_arm_displacement = 0.215F;
-  profile.elbow_flex = 0.060F;
-  profile.arm_counter_shift = 0.12F;
-  profile.weight_shift = 0.013F;
-  profile.pelvis_drop = 0.015F;
-  profile.head_stabilization = 0.74F;
-  profile.contact_lift = 0.002F;
-  profile.knee_drive = 0.016F;
+  profile.arm_swing = 0.205F * inputs.arm_swing_amplitude;
+  profile.max_arm_displacement = 0.225F;
+  profile.elbow_flex = 0.092F;
+  profile.arm_counter_shift = 0.14F;
+  profile.weight_shift = 0.015F;
+  profile.pelvis_drop = 0.018F;
+  profile.head_stabilization = 0.78F;
+  profile.contact_lift = 0.0025F;
+  profile.knee_drive = 0.020F;
 
   profile.heel_strike_pitch = 0.28F;
-  profile.toe_off_pitch = -0.42F;
-  profile.swing_clearance_pitch = 0.12F;
+  profile.toe_off_pitch = -0.44F;
+  profile.swing_clearance_pitch = 0.13F;
   return profile;
 }
 
@@ -251,32 +251,32 @@ struct LocomotionPoseProfile {
   LocomotionPoseProfile profile{};
   profile.planted_fraction = k_run_planted_fraction;
   profile.stance_forward_fraction = 0.36F;
-  profile.track_ratio = 0.30F;
+  profile.track_ratio = 0.32F;
   profile.swing_lift_advance = 0.78F;
   profile.stride_length = k_run_stance_travel * inputs.walk_speed_multiplier *
                           (0.90F + 0.10F * speed_factor);
-  profile.step_height = 0.170F * (0.90F + 0.15F * speed_factor);
+  profile.step_height = 0.172F * (0.90F + 0.15F * speed_factor);
   profile.vertical_bob = 0.058F * speed_factor;
-  profile.hip_sway = 0.007F * inputs.stance_width;
-  profile.shoulder_sway = 0.005F;
-  profile.shoulder_twist = 0.100F;
-  profile.pelvis_twist = 0.074F;
-  profile.forward_lean = 0.215F + (speed_factor - 1.0F) * 0.040F;
+  profile.hip_sway = 0.009F * inputs.stance_width;
+  profile.shoulder_sway = 0.006F;
+  profile.shoulder_twist = 0.108F;
+  profile.pelvis_twist = 0.078F;
+  profile.forward_lean = 0.222F + (speed_factor - 1.0F) * 0.042F;
   profile.lateral_foot_shift = 0.004F;
-  profile.arm_swing = 0.320F * inputs.arm_swing_amplitude;
-  profile.max_arm_displacement = 0.340F;
-  profile.elbow_flex = 0.340F;
-  profile.arm_counter_shift = 0.18F;
-  profile.weight_shift = 0.003F;
-  profile.pelvis_drop = 0.040F;
+  profile.arm_swing = 0.325F * inputs.arm_swing_amplitude;
+  profile.max_arm_displacement = 0.345F;
+  profile.elbow_flex = 0.345F;
+  profile.arm_counter_shift = 0.19F;
+  profile.weight_shift = 0.005F;
+  profile.pelvis_drop = 0.042F;
   profile.head_stabilization = 0.90F;
   profile.contact_lift = 0.010F;
-  profile.knee_drive = 0.065F;
-  profile.heel_recovery = 0.17F;
+  profile.knee_drive = 0.068F;
+  profile.heel_recovery = 0.175F;
 
-  profile.heel_strike_pitch = -0.06F;
+  profile.heel_strike_pitch = -0.05F;
   profile.toe_off_pitch = -0.66F;
-  profile.swing_clearance_pitch = 0.23F;
+  profile.swing_clearance_pitch = 0.24F;
   return profile;
 }
 
@@ -358,6 +358,7 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
                                            float stride_scale,
                                            float step_scale,
                                            float locomotion_blend,
+                                           float run_blend,
                                            float stride_distance_scale_factor,
                                            float acceleration_push,
                                            float braking,
@@ -369,6 +370,7 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
                                            PoseVec3 base_foot,
                                            float& out_pitch) noexcept -> PoseVec3 {
   float z_pos = 0.0F;
+  float lateral_unit = 0.0F;
   float pitch = 0.0F;
   float foot_y = inputs.ground_y + inputs.foot_y_offset;
   float const foot_turn_scale = 1.0F - turn_amount * lateral_sign * 0.45F;
@@ -387,6 +389,7 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
     float const toe_off = smooth_pulse(t, 0.72F, 0.88F, 1.0F);
     z_pos =
         foot_stride_length * (profile.stance_forward_fraction - t + mid_stance * 0.03F);
+    lateral_unit = 0.5F - t;
     foot_y += (heel_settle * 0.55F + toe_off) * profile.contact_lift * stride_scale;
     foot_y -= mid_stance * 0.0018F * stride_scale;
 
@@ -400,13 +403,14 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
                                    std::max(1.0e-4F, 1.0F - planted_fraction),
                                0.0F,
                                1.0F);
-    float const travel = swing_travel(t, planted_fraction);
+    float const travel_curve = swing_travel(t, planted_fraction);
 
     float const lift_time = t * (1.0F + profile.swing_lift_advance * (1.0F - t));
     float const lift_curve = std::sin(lift_time * std::numbers::pi_v<float>);
     float const landing_soften = smooth_pulse(t, 0.72F, 0.90F, 1.0F);
     z_pos = -foot_stride_length * (1.0F - profile.stance_forward_fraction) +
-            (foot_stride_length * 1.00F) * travel;
+            (foot_stride_length * 1.00F) * travel_curve;
+    lateral_unit = -0.5F + travel_curve;
     foot_y +=
 
         smooth_pulse(t, 0.0F, 0.30F, 0.80F) * profile.heel_recovery * step_scale +
@@ -427,8 +431,9 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
       turn_amount * lateral_sign * (0.014F + 0.006F * locomotion_blend);
 
   float const lateral_share = std::abs(travel.lateral);
+  float const lateral_stride = foot_stride_length * lerp(0.68F, 0.50F, run_blend);
   float const lateral_stance_widen =
-      lateral_sign * lateral_share * foot_stride_length * 0.40F;
+      lateral_sign * lateral_share * (0.045F + lateral_stride * 0.52F);
 
   float const track_x = base_foot.x * profile.track_ratio;
   float const target_x =
@@ -436,7 +441,7 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
       lateral_sign * std::abs(std::sin(phase * 2.0F * std::numbers::pi_v<float>)) *
           profile.lateral_foot_shift * stride_scale +
       turn_step_bias * lateral_sign + stance_turn_bias + weight_shift * lateral_sign +
-      (z_pos * travel.lateral) + lateral_stance_widen;
+      (lateral_unit * lateral_stride * travel.lateral) + lateral_stance_widen;
   float const target_z = z_pos * travel.forward * locomotion_blend +
                          base_foot.z * (1.0F - locomotion_blend);
 
@@ -873,15 +878,15 @@ auto resolve_humanoid_locomotion_pose(
       torso_basis * profile.shoulder_twist * stride_scale * twist_travel_scale;
   float const pelvis_twist =
       -torso_basis * profile.pelvis_twist * stride_scale * twist_travel_scale;
-  float const acceleration_lean = acceleration * 0.006F;
-  float const braking_sink = braking * 0.010F * locomotion_blend;
+  float const acceleration_lean = acceleration * 0.014F;
+  float const braking_sink = braking * 0.018F * locomotion_blend;
   float const forward_lean =
       profile.forward_lean * stride_scale * travel_alignment + acceleration_lean;
 
   float const lateral_lean =
       profile.forward_lean * stride_scale * travel.lateral * 0.70F;
-  float const turn_lean = turn_amount * (0.010F + 0.012F * locomotion_blend);
-  float const turn_twist = turn_amount * (0.008F + 0.010F * locomotion_blend);
+  float const turn_lean = turn_amount * (0.012F + 0.014F * locomotion_blend);
+  float const turn_twist = turn_amount * (0.009F + 0.012F * locomotion_blend);
   float const turn_step_bias = turn_amount * 0.018F * stride_scale;
 
   auto support_amount = [planted_fraction](float phase) {
@@ -891,6 +896,13 @@ auto resolve_humanoid_locomotion_pose(
     }
     float const t = (phase - planted_fraction) / (1.0F - planted_fraction);
     return smooth_pulse(t, 0.82F, 0.94F, 1.0F) * 0.18F;
+  };
+  auto loading_yield = [planted_fraction](float phase) {
+    if (phase >= planted_fraction || planted_fraction <= 1.0e-4F) {
+      return 0.0F;
+    }
+    float const t = phase / planted_fraction;
+    return smooth_pulse(t, 0.02F, 0.14F, 0.34F) * 0.012F;
   };
   auto flight_amount = [planted_fraction](float phase) {
     float const half = std::fmod(phase, 0.5F);
@@ -924,6 +936,7 @@ auto resolve_humanoid_locomotion_pose(
                                           stride_scale,
                                           step_scale,
                                           locomotion_blend,
+                                          run_blend,
                                           stride_distance_scale_factor,
                                           acceleration_push,
                                           braking,
@@ -942,6 +955,7 @@ auto resolve_humanoid_locomotion_pose(
                                           stride_scale,
                                           step_scale,
                                           locomotion_blend,
+                                          run_blend,
                                           stride_distance_scale_factor,
                                           acceleration_push,
                                           braking,
@@ -953,35 +967,62 @@ auto resolve_humanoid_locomotion_pose(
                                           inputs.base_foot_r,
                                           sample.foot_pitch_r);
 
-  float const authored_pelvis_y = vertical_bob + flight_lift - pelvis_drop;
+  float const pelvis_lateral = hip_sway + weight_shift;
+  float const torso_lateral = shoulder_sway + weight_shift * 0.45F;
+  float const head_lateral = pelvis_lateral * (1.0F - profile.head_stabilization);
+  float const pelvis_x_shift =
+      pelvis_lateral + turn_lean * 0.55F + lateral_lean * 0.35F;
+  float const pelvis_z_shift = forward_lean * 0.20F;
+
+  sample.hip_l_delta.z += pelvis_twist;
+  sample.hip_r_delta.z -= pelvis_twist;
+  float const hip_list = profile.pelvis_drop * 0.90F * step_scale;
+  sample.hip_l_delta.y -= support_shift * hip_list * 0.5F;
+  sample.hip_r_delta.y += support_shift * hip_list * 0.5F;
+
+  sample.foot_l.y += flight_lift;
+  sample.foot_r.y += flight_lift;
+
+  float const authored_pelvis_y =
+      vertical_bob + flight_lift - pelvis_drop - braking_sink;
   float hip_adjust = 0.0F;
   if (inputs.leg_length > 1.0e-3F && inputs.pelvis_y > 1.0e-3F) {
     float const hip_y = inputs.pelvis_y + inputs.hip_vertical_offset;
-    auto hip_height_for = [&](const PoseVec3& foot, float lateral_sign, float ext) {
+    auto hip_height_for = [&](const PoseVec3& foot,
+                              float lateral_sign,
+                              const PoseVec3& hip_delta,
+                              float ext) {
       float const reach = inputs.leg_length * ext;
-      float const dx = foot.x - (lateral_sign * inputs.hip_lateral_offset);
-      float const dz = foot.z;
+      float const dx =
+          foot.x -
+          (pelvis_x_shift + lateral_sign * inputs.hip_lateral_offset + hip_delta.x);
+      float const dz = foot.z - (pelvis_z_shift + hip_delta.z);
       float const horizontal_sq = (dx * dx) + (dz * dz);
       if (horizontal_sq >= reach * reach) {
-        return foot.y;
+        return foot.y - hip_delta.y;
       }
-      return foot.y + std::sqrt((reach * reach) - horizontal_sq);
+      return foot.y + std::sqrt((reach * reach) - horizontal_sq) - hip_delta.y;
     };
     float const reach_cap =
-        std::min(hip_height_for(sample.foot_l, -1.0F, k_stance_reach_limit),
-                 hip_height_for(sample.foot_r, 1.0F, k_stance_reach_limit)) -
+        std::min(hip_height_for(
+                     sample.foot_l, -1.0F, sample.hip_l_delta, k_stance_reach_limit),
+                 hip_height_for(
+                     sample.foot_r, 1.0F, sample.hip_r_delta, k_stance_reach_limit)) -
         hip_y;
 
-    float const sunk = authored_pelvis_y + std::min(0.0F, reach_cap);
+    float const sunk =
+        authored_pelvis_y + std::min(0.0F, reach_cap - authored_pelvis_y);
     float const lift_weight =
         locomotion_blend * (1.0F - run_blend) * std::clamp(1.0F - braking, 0.0F, 1.0F);
     float offset = sunk;
     if (lift_weight > 0.0F) {
+      float const left_ext = k_walk_stance_extension - loading_yield(left_phase);
+      float const right_ext = k_walk_stance_extension - loading_yield(right_phase);
       float const left_target =
-          hip_height_for(sample.foot_l, -1.0F, k_walk_stance_extension) +
+          hip_height_for(sample.foot_l, -1.0F, sample.hip_l_delta, left_ext) +
           (1.0F - left_support) * k_unsupported_leg_slack;
       float const right_target =
-          hip_height_for(sample.foot_r, 1.0F, k_walk_stance_extension) +
+          hip_height_for(sample.foot_r, 1.0F, sample.hip_r_delta, right_ext) +
           (1.0F - right_support) * k_unsupported_leg_slack;
       float const extended =
           std::min(std::min(left_target, right_target) - hip_y, reach_cap);
@@ -990,7 +1031,7 @@ auto resolve_humanoid_locomotion_pose(
     hip_adjust = offset - authored_pelvis_y;
   }
 
-  sample.pelvis_delta.y += authored_pelvis_y - braking_sink + hip_adjust;
+  sample.pelvis_delta.y += authored_pelvis_y + hip_adjust;
   sample.shoulder_l_delta.y += shoulder_bob * 0.45F + flight_lift -
                                braking_sink * 0.20F - torso_support_drop + hip_adjust;
   sample.shoulder_r_delta.y += shoulder_bob * 0.45F + flight_lift -
@@ -1000,30 +1041,18 @@ auto resolve_humanoid_locomotion_pose(
   sample.head_delta.y += head_bob * 0.18F + flight_lift +
                          acceleration_push * 0.003F * locomotion_blend +
                          head_counter_bob - torso_support_drop * 0.68F + hip_adjust;
-  sample.foot_l.y += flight_lift;
-  sample.foot_r.y += flight_lift;
 
-  float const pelvis_lateral = hip_sway + weight_shift;
-  float const torso_lateral = shoulder_sway + weight_shift * 0.45F;
-  float const head_lateral = pelvis_lateral * (1.0F - profile.head_stabilization);
-
-  sample.pelvis_delta.x += pelvis_lateral + turn_lean * 0.55F + lateral_lean * 0.35F;
+  sample.pelvis_delta.x += pelvis_x_shift;
   sample.shoulder_l_delta.x += torso_lateral + turn_lean + lateral_lean;
   sample.shoulder_r_delta.x += torso_lateral + turn_lean + lateral_lean;
   sample.neck_delta.x += lerp(torso_lateral, head_lateral, 0.55F);
   sample.head_delta.x += head_lateral + turn_lean * 0.40F;
 
-  sample.pelvis_delta.z += forward_lean * 0.20F;
+  sample.pelvis_delta.z += pelvis_z_shift;
   sample.shoulder_l_delta.z += forward_lean + shoulder_twist + turn_twist;
   sample.shoulder_r_delta.z += forward_lean - shoulder_twist - turn_twist;
   sample.neck_delta.z += forward_lean * 0.78F;
   sample.head_delta.z += forward_lean * 0.68F - braking * 0.004F * locomotion_blend;
-
-  sample.hip_l_delta.z += pelvis_twist;
-  sample.hip_r_delta.z -= pelvis_twist;
-  float const hip_list = profile.pelvis_drop * 0.90F * step_scale;
-  sample.hip_l_delta.y -= support_shift * hip_list * 0.5F;
-  sample.hip_r_delta.y += support_shift * hip_list * 0.5F;
 
   float const arm_length = std::max(0.20F, inputs.arm_pendulum_length);
   float const arm_swing_travel_scale = lerp(0.35F, 1.0F, travel.forward);

@@ -65,6 +65,8 @@ struct HumanoidPose {
   bool shield_faces_outward{false};
 
   QVector3D pelvis_pos;
+  QVector3D hip_l_delta;
+  QVector3D hip_r_delta;
   QVector3D knee_l, knee_r;
 
   float foot_y_offset{};

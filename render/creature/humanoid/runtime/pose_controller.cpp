@@ -142,6 +142,26 @@ void apply_ambient_pose_sample(HumanoidPose& pose,
 
 void apply_posture_delta_sample(HumanoidPose& pose,
                                 const Animation::HumanoidPostureDeltaSample& sample) {
+  bool const upper_limb_moved = std::abs(sample.shoulder_l_x_delta) > 1.0e-6F ||
+                                std::abs(sample.shoulder_l_y_delta) > 1.0e-6F ||
+                                std::abs(sample.shoulder_l_z_delta) > 1.0e-6F ||
+                                std::abs(sample.shoulder_r_x_delta) > 1.0e-6F ||
+                                std::abs(sample.shoulder_r_y_delta) > 1.0e-6F ||
+                                std::abs(sample.shoulder_r_z_delta) > 1.0e-6F ||
+                                std::abs(sample.hand_l_y_delta) > 1.0e-6F ||
+                                std::abs(sample.hand_l_z_delta) > 1.0e-6F ||
+                                std::abs(sample.hand_r_y_delta) > 1.0e-6F ||
+                                std::abs(sample.hand_r_z_delta) > 1.0e-6F;
+
+  QVector3D const pole_l = pose.elbow_l - (pose.shoulder_l + pose.hand_l) * 0.5F;
+  QVector3D const pole_r = pose.elbow_r - (pose.shoulder_r + pose.hand_r) * 0.5F;
+  bool const has_elbow_l = pose.shoulder_l.lengthSquared() > 1.0e-5F &&
+                           pose.elbow_l.lengthSquared() > 1.0e-5F &&
+                           pose.hand_l.lengthSquared() > 1.0e-5F;
+  bool const has_elbow_r = pose.shoulder_r.lengthSquared() > 1.0e-5F &&
+                           pose.elbow_r.lengthSquared() > 1.0e-5F &&
+                           pose.hand_r.lengthSquared() > 1.0e-5F;
+
   pose.pelvis_pos.setX(pose.pelvis_pos.x() + sample.pelvis_x_delta);
   pose.pelvis_pos.setY(pose.pelvis_pos.y() + sample.pelvis_y_delta);
   pose.pelvis_pos.setZ(pose.pelvis_pos.z() + sample.pelvis_z_delta);
@@ -168,6 +188,36 @@ void apply_posture_delta_sample(HumanoidPose& pose,
   pose.foot_r.setZ(pose.foot_r.z() + sample.foot_r_z_delta);
   pose.body_frames.torso.origin += to_qvec(sample.torso_frame_origin_delta);
   pose.body_frames.head.origin += to_qvec(sample.head_frame_origin_delta);
+
+  if (upper_limb_moved) {
+    using HP = HumanProportions;
+    float const max_reach =
+        Render::Humanoid::PosePrimitives::humanoid_arm_reach_limit();
+    if (has_elbow_l) {
+      pose.hand_l = Render::Humanoid::PosePrimitives::clamp_to_reach(
+          pose.shoulder_l, pose.hand_l, max_reach);
+      pose.elbow_l = Render::Humanoid::PosePrimitives::solve_arm_ik(
+          pose.shoulder_l,
+          pose.hand_l,
+          {.upper_arm_len = HP::UPPER_ARM_LEN,
+           .fore_arm_len = HP::FORE_ARM_LEN,
+           .bend_preference = pole_l.lengthSquared() > 1.0e-6F
+                                  ? pole_l
+                                  : QVector3D(-0.3F, -0.8F, -0.2F)});
+    }
+    if (has_elbow_r) {
+      pose.hand_r = Render::Humanoid::PosePrimitives::clamp_to_reach(
+          pose.shoulder_r, pose.hand_r, max_reach);
+      pose.elbow_r = Render::Humanoid::PosePrimitives::solve_arm_ik(
+          pose.shoulder_r,
+          pose.hand_r,
+          {.upper_arm_len = HP::UPPER_ARM_LEN,
+           .fore_arm_len = HP::FORE_ARM_LEN,
+           .bend_preference = pole_r.lengthSquared() > 1.0e-6F
+                                  ? pole_r
+                                  : QVector3D(0.3F, -0.8F, -0.2F)});
+    }
+  }
 }
 
 auto weapon_attack_pose_inputs(Animation::HumanoidWeaponAttackKind kind,
@@ -218,6 +268,10 @@ void apply_spear_attack_sample(
     HumanoidPose& pose,
     const Animation::HumanoidWeaponAttackPoseSample& sample) {
   apply_weapon_attack_body_deltas(pose, sample);
+  if (sample.use_offhand_spear_grip) {
+    pose.shoulder_l.setX(pose.shoulder_l.x() + 0.075F);
+    pose.shoulder_l.setZ(pose.shoulder_l.z() + 0.055F);
+  }
 
   auto clamp_to_arm_reach = [](const QVector3D& shoulder, const QVector3D& target) {
     return Render::Humanoid::PosePrimitives::clamp_to_reach(
@@ -247,14 +301,22 @@ void apply_spear_attack_sample(
 void apply_held_pose_sample(HumanoidPoseController& controller,
                             HumanoidPose& pose,
                             const Animation::HumanoidHeldPoseSample& sample) {
+  apply_held_pose_body_deltas(pose, sample);
+  if (sample.use_offhand_spear_grip) {
+    pose.shoulder_l.setX(pose.shoulder_l.x() + 0.075F);
+    pose.shoulder_l.setZ(pose.shoulder_l.z() + 0.055F);
+  }
+
   QVector3D const hand_r_target = to_qvec(sample.right_hand);
   QVector3D hand_l_target = to_qvec(sample.left_hand);
   if (sample.use_offhand_spear_grip) {
+    float const effective_along =
+        sample.offhand_along_offset + sample.left_hand_z_delta * 0.90F;
     hand_l_target = compute_offhand_spear_grip(pose,
                                                sample.offhand_spear_direction,
                                                hand_r_target,
                                                Side::Right,
-                                               sample.offhand_along_offset,
+                                               effective_along,
                                                sample.offhand_y_drop,
                                                sample.offhand_lateral_offset);
     if (sample.clamp_left_hand_x_min) {
@@ -263,10 +325,6 @@ void apply_held_pose_sample(HumanoidPoseController& controller,
     if (sample.clamp_left_hand_y_max) {
       hand_l_target.setY(std::min(sample.left_hand_y_max, hand_l_target.y()));
     }
-    hand_l_target.setZ(hand_l_target.z() + sample.left_hand_z_delta);
-  }
-
-  if (sample.use_offhand_spear_grip) {
     hand_l_target = Render::Humanoid::PosePrimitives::clamp_to_reach(
         pose.shoulder_l,
         hand_l_target,
@@ -274,7 +332,6 @@ void apply_held_pose_sample(HumanoidPoseController& controller,
             1.0F, Render::Humanoid::PosePrimitives::k_braced_arm_reach_fraction));
   }
 
-  apply_held_pose_body_deltas(pose, sample);
   controller.place_hand_at(Side::Right, hand_r_target);
   controller.place_hand_at(Side::Left, hand_l_target);
   if (sample.has_blade_direction) {
@@ -678,13 +735,13 @@ void HumanoidPoseController::crouch(float depth) {
   drop.torso_frame_origin_delta = {0.0F, -depth, 0.0F};
   drop.head_frame_origin_delta = {0.0F, -depth, 0.0F};
   apply_posture_delta_sample(m_pose, drop);
-  m_pose.elbow_l.setY(m_pose.elbow_l.y() - depth);
-  m_pose.elbow_r.setY(m_pose.elbow_r.y() - depth);
 
   QVector3D const hip_l =
-      Render::Humanoid::PosePrimitives::hip_position(m_pose.pelvis_pos, Side::Left);
+      Render::Humanoid::PosePrimitives::hip_position(m_pose.pelvis_pos, Side::Left) +
+      m_pose.hip_l_delta;
   QVector3D const hip_r =
-      Render::Humanoid::PosePrimitives::hip_position(m_pose.pelvis_pos, Side::Right);
+      Render::Humanoid::PosePrimitives::hip_position(m_pose.pelvis_pos, Side::Right) +
+      m_pose.hip_r_delta;
   m_pose.knee_l = solve_knee_ik(Side::Left, hip_l, m_pose.foot_l, 1.0F);
   m_pose.knee_r = solve_knee_ik(Side::Right, hip_r, m_pose.foot_r, 1.0F);
 }
@@ -720,12 +777,15 @@ void HumanoidPoseController::raise_shield_guard(float amount) {
     return;
   }
   QVector3D const target = to_qvec(sample.left_hand);
-  place_hand_at(Side::Left,
-                m_pose.hand_l + (target - m_pose.hand_l) * sample.blend_amount);
+  QVector3D const blended_left =
+      m_pose.hand_l + (target - m_pose.hand_l) * sample.blend_amount;
+  QVector3D const preserved_right = m_pose.hand_r;
   m_pose.shoulder_l += to_qvec(sample.shoulder_l_delta);
   m_pose.shoulder_r += to_qvec(sample.shoulder_r_delta) * 0.5F;
   m_pose.neck_base += to_qvec(sample.neck_delta) * 0.6F;
   m_pose.head_pos += to_qvec(sample.head_delta) * 0.6F;
+  place_hand_at(Side::Left, blended_left);
+  place_hand_at(Side::Right, preserved_right);
 }
 
 void HumanoidPoseController::combat_ready_stance(float phase,

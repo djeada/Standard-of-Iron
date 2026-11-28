@@ -4,10 +4,12 @@
 #include <QTemporaryDir>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <numbers>
+#include <thread>
 #include <vector>
 
 #include "game/audio/miniaudio_backend.h"
@@ -184,6 +186,81 @@ TEST_F(AudioBackendTest, MusicStartsOnceItsDecodeLands) {
   m_backend.stop(0, 0);
   render(1024);
   EXPECT_FALSE(m_backend.any_channel_playing());
+}
+
+class AudioDecodeQueueTest : public AudioBackendTest {
+protected:
+  static constexpr int k_queued_beds = 6;
+  static constexpr int k_long_bed_frames = SAMPLE_RATE * 20;
+
+  static auto bed_id(int index) -> QString {
+    return QStringLiteral("long_bed_%1").arg(index);
+  }
+
+  // Long enough that the worker cannot reach the end of the queue while the
+  // test is still asking about it.
+  void queue_long_beds() {
+    const QString path = m_directory.filePath("long_bed.wav");
+    ASSERT_TRUE(write_unclosed_bed_wav(path, k_long_bed_frames, 0.4F));
+    for (int index = 0; index < k_queued_beds; ++index) {
+      ASSERT_TRUE(
+          m_backend.request_track(bed_id(index), path, Mastering::Material::Ambience));
+    }
+  }
+};
+
+TEST_F(AudioDecodeQueueTest, ALoadingScreenDoesNotWaitForBedsNobodyIsPlaying) {
+  queue_long_beds();
+  EXPECT_FALSE(m_backend.has_awaited_decodes());
+}
+
+TEST_F(AudioDecodeQueueTest, ALoadingScreenWaitsForShortSounds) {
+  queue_long_beds();
+  ASSERT_TRUE(m_backend.request_track(
+      QStringLiteral("tone"), m_path, Mastering::Material::Effect));
+  EXPECT_TRUE(m_backend.has_awaited_decodes());
+  m_backend.wait_for_decodes();
+  EXPECT_FALSE(m_backend.has_awaited_decodes());
+}
+
+TEST_F(AudioDecodeQueueTest, PlayingAQueuedBedMovesItAheadAndMakesItAwaited) {
+  queue_long_beds();
+  const QString wanted = bed_id(k_queued_beds - 1);
+
+  m_backend.play_sound(wanted, 1.0F, true);
+  EXPECT_TRUE(m_backend.has_awaited_decodes());
+  EXPECT_TRUE(m_backend.is_sound_active(wanted))
+      << "a held loop must count as playing or a second copy gets started";
+
+  while (m_backend.has_awaited_decodes()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  EXPECT_TRUE(m_backend.is_track_ready(wanted));
+  EXPECT_FALSE(m_backend.is_track_ready(bed_id(k_queued_beds - 2)))
+      << "the bed being played waited its turn behind beds nobody asked for";
+  EXPECT_GT(peak_of(render(1024)), 0.01F);
+  m_backend.wait_for_decodes();
+}
+
+TEST_F(AudioDecodeQueueTest, StoppingABedStillDecodingKeepsItSilent) {
+  queue_long_beds();
+  const QString wanted = bed_id(k_queued_beds - 1);
+
+  m_backend.play_sound(wanted, 1.0F, true);
+  m_backend.stop_sound(wanted);
+  m_backend.wait_for_decodes();
+
+  render(1024);
+  EXPECT_LT(peak_of(render(1024)), 1e-6F);
+  EXPECT_FALSE(m_backend.is_sound_active(wanted));
+}
+
+TEST_F(AudioDecodeQueueTest, PlayingQueuedMusicMakesItAwaited) {
+  queue_long_beds();
+  m_backend.play(0, bed_id(k_queued_beds - 1), 1.0F, true, 0);
+  EXPECT_TRUE(m_backend.has_awaited_decodes());
+  m_backend.wait_for_decodes();
+  EXPECT_GT(peak_of(render(1024)), 0.01F);
 }
 
 TEST_F(AudioBackendTest, UnloadingAReferencedTrackIsSafe) {
@@ -455,4 +532,74 @@ TEST_F(AudioBackendTest, MutedCriticalVoicesDoNotDuckTheBattle) {
   m_backend.play_sound(QStringLiteral("voice"), 0.0F, true, 0.0F, MixBus::Voice, 9);
   render(SAMPLE_RATE);
   EXPECT_NEAR(looped_peak(), baseline, 0.001F);
+}
+
+TEST_F(AudioBackendTest, StoppingASoundFadesSmoothlyWithoutAClick) {
+  m_backend.set_listening_preset(Game::Audio::ListeningPreset::Headphones);
+  ASSERT_TRUE(m_backend.request_track(
+      QStringLiteral("tone"), m_path, Mastering::Material::Effect));
+  m_backend.wait_for_decodes();
+
+  m_backend.play_sound(QStringLiteral("tone"), 1.0F, true);
+  const std::vector<float> steady = render(1024);
+  float steady_step = 0.0F;
+  for (std::size_t frame = 128; frame < 1024; ++frame) {
+    steady_step =
+        std::max(steady_step,
+                 std::abs(steady[frame * CHANNELS] - steady[(frame - 1) * CHANNELS]));
+  }
+  ASSERT_GT(steady_step, 0.005F);
+
+  m_backend.stop_sound(QStringLiteral("tone"));
+  const std::vector<float> tail = render(256);
+  float stop_step = 0.0F;
+  for (std::size_t frame = 1; frame < 256; ++frame) {
+    stop_step = std::max(
+        stop_step, std::abs(tail[frame * CHANNELS] - tail[(frame - 1) * CHANNELS]));
+  }
+  EXPECT_LT(stop_step, steady_step * 1.35F);
+  EXPECT_FALSE(m_backend.is_sound_active(QStringLiteral("tone")));
+  EXPECT_LT(peak_of(render(256)), 1e-6F);
+}
+
+TEST_F(AudioBackendTest, MusicCrossfadeUsesEqualPowerCurve) {
+  m_backend.set_listening_preset(Game::Audio::ListeningPreset::Headphones);
+  ASSERT_TRUE(m_backend.request_track(
+      QStringLiteral("bed"), m_path, Mastering::Material::Effect));
+  m_backend.wait_for_decodes();
+
+  m_backend.play(0, QStringLiteral("bed"), 1.0F, true, 0);
+  render(2048);
+  const float single_peak = looped_peak();
+  ASSERT_GT(single_peak, 0.05F);
+
+  m_backend.stop(0, 1000);
+  m_backend.play(1, QStringLiteral("bed"), 1.0F, true, 1000);
+
+  // Advance to the exact 500 ms midpoint of the 1000 ms crossfade.
+  render(SAMPLE_RATE / 2 - 512);
+  const float mid_peak = peak_of(render(1024));
+  // Equal-power fade yields ~sin(pi/4)+cos(pi/4) = ~1.414x in-phase sum vs ~1.0x
+  // linear.
+  EXPECT_GT(mid_peak, single_peak * 1.25F);
+}
+
+TEST_F(AudioBackendTest, HigherPrioritySoundEvictsLowestPrioritySlotWhenFull) {
+  ASSERT_TRUE(m_backend.request_track(
+      QStringLiteral("low"), m_path, Mastering::Material::Effect));
+  ASSERT_TRUE(m_backend.request_track(
+      QStringLiteral("high"), m_path, Mastering::Material::Effect));
+  m_backend.wait_for_decodes();
+
+  for (int i = 0; i < MiniaudioBackend::DEFAULT_SOUND_EFFECT_SLOTS; ++i) {
+    m_backend.play_sound(
+        QStringLiteral("low"), 0.5F, true, 0.0F, Game::Audio::MixBus::Combat, 1);
+  }
+  render(256);
+  EXPECT_TRUE(m_backend.is_sound_active(QStringLiteral("low")));
+
+  m_backend.play_sound(
+      QStringLiteral("high"), 0.8F, true, 0.0F, Game::Audio::MixBus::Alert, 9);
+  render(256);
+  EXPECT_TRUE(m_backend.is_sound_active(QStringLiteral("high")));
 }

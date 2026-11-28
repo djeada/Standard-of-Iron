@@ -78,13 +78,34 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
 
     float const breath =
         std::sin(inputs.cycle_phase * (2.0F * std::numbers::pi_v<float>));
-    sample.right_hand = {0.13F, shoulder_y - 0.40F + 0.006F * breath, 0.30F};
-    sample.left_hand = {0.06F, shoulder_y - 0.36F + 0.006F * breath, 0.20F};
-    sample.shoulder_r_z_delta = 0.02F;
-    sample.shoulder_l_z_delta = 0.03F;
-    sample.shoulder_l_x_delta = 0.02F;
+    sample.right_hand = {0.18F, shoulder_y - 0.36F + 0.006F * breath, 0.24F};
+    sample.left_hand = {-0.17F, shoulder_y - 0.44F + 0.005F * breath, 0.12F};
+    sample.shoulder_r_z_delta = 0.025F;
+    sample.shoulder_l_z_delta = 0.010F;
+    sample.shoulder_r_y_delta = -0.012F;
     sample.neck_z_delta = 0.015F;
     sample.head_y_delta = -0.008F;
+    break;
+  }
+  case HumanoidHeldPoseKind::BowCarry: {
+    sample.right_hand = {
+        0.22F - 0.025F * run_mix,
+        shoulder_y - 0.27F - 0.035F * run_mix,
+        0.20F + 0.09F * run_mix,
+    };
+    sample.left_hand = {
+        -0.21F + 0.020F * run_mix,
+        shoulder_y - 0.34F + 0.055F * run_mix,
+        0.13F + 0.08F * run_mix,
+    };
+    sample.shoulder_r_x_delta = 0.015F;
+    sample.shoulder_r_y_delta = -0.018F * run_mix;
+    sample.shoulder_l_y_delta = -0.012F * run_mix;
+    sample.shoulder_r_z_delta = 0.025F + 0.035F * run_mix;
+    sample.shoulder_l_z_delta = 0.015F + 0.035F * run_mix;
+    sample.neck_z_delta = 0.015F + 0.028F * run_mix;
+    sample.head_y_delta = -0.008F - 0.008F * run_mix;
+    sample.head_z_delta = 0.012F + 0.024F * run_mix;
     break;
   }
   case HumanoidHeldPoseKind::CasterChannel: {
@@ -241,6 +262,12 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
       sample.right_hand.z -= 0.035F * sway;
       sample.right_hand.y -= 0.008F * settle;
       break;
+    case HumanoidHeldPoseKind::BowCarry:
+      sample.right_hand.z -= 0.038F * sway;
+      sample.right_hand.y -= 0.009F * settle;
+      sample.left_hand.z += 0.075F * sway;
+      sample.left_hand.y += 0.018F * std::abs(sway);
+      break;
     default:
       break;
     }
@@ -263,6 +290,12 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
     case HumanoidHeldPoseKind::SpearIdle:
       sample.right_hand.z -= 0.045F * pump;
       sample.right_hand.y += bounce;
+      break;
+    case HumanoidHeldPoseKind::BowCarry:
+      sample.right_hand.z -= 0.055F * pump;
+      sample.right_hand.y += bounce * 0.85F;
+      sample.left_hand.z += 0.105F * pump;
+      sample.left_hand.y += bounce + 0.030F * pump;
       break;
     case HumanoidHeldPoseKind::CasterChannel:
     case HumanoidHeldPoseKind::StaveCarry:

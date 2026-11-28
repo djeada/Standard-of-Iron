@@ -126,25 +126,28 @@ auto resolve_humanoid_idle_breath_pose(
 
   float const chest_lift = breath * 0.0115F * torso_scale;
   float const breath_torso_z = breath * 0.0048F * torso_scale;
-  float const lateral = sway * 0.0165F * lower_scale;
-  float const weight_dip = -std::abs(sway) * 0.0052F * lower_scale;
+  float const lateral = sway * 0.0180F * lower_scale;
+  float const weight_dip = (-0.010F - std::abs(sway) * 0.0055F) * lower_scale;
+  float const stance_stagger = 0.040F * lower_scale;
 
   HumanoidPostureDeltaSample sample{};
-  sample.shoulder_l_y_delta += chest_lift;
-  sample.shoulder_r_y_delta += chest_lift;
-  sample.neck_y_delta += chest_lift * 0.75F;
-  sample.head_y_delta += chest_lift * 0.55F;
+  sample.shoulder_l_y_delta += chest_lift - 0.008F * lower_scale;
+  sample.shoulder_r_y_delta += chest_lift - 0.008F * lower_scale;
+  sample.neck_y_delta += chest_lift * 0.75F - 0.008F * lower_scale;
+  sample.head_y_delta += chest_lift * 0.55F - 0.008F * lower_scale;
   sample.shoulder_l_z_delta -= breath_torso_z;
   sample.shoulder_r_z_delta -= breath_torso_z;
   sample.pelvis_x_delta += lateral;
   sample.pelvis_y_delta += weight_dip;
-  sample.shoulder_l_x_delta += lateral * 0.40F;
-  sample.shoulder_r_x_delta += lateral * 0.40F;
+  sample.shoulder_l_x_delta += lateral * 0.42F;
+  sample.shoulder_r_x_delta += lateral * 0.42F;
   sample.neck_x_delta += lateral * 0.30F;
   sample.head_x_delta += lateral * 0.25F + head_yaw * 0.0135F * torso_scale;
   sample.head_z_delta += head_nod * 0.0058F * torso_scale;
-  sample.hand_l_y_delta += arm_drift * 0.0088F * torso_scale;
-  sample.hand_r_y_delta += arm_drift * 0.0075F * torso_scale;
+  sample.hand_l_y_delta += arm_drift * 0.0088F * torso_scale - 0.006F * lower_scale;
+  sample.hand_r_y_delta += arm_drift * 0.0075F * torso_scale - 0.006F * lower_scale;
+  sample.foot_l_z_delta += stance_stagger;
+  sample.foot_r_z_delta -= stance_stagger;
   return sample;
 }
 

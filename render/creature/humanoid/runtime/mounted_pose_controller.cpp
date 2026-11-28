@@ -159,6 +159,8 @@ void MountedPoseController::dismount() {
 
   using HP = HumanProportions;
   m_pose.pelvis_pos = QVector3D(0.0F, HP::WAIST_Y, 0.0F);
+  m_pose.hip_l_delta = {};
+  m_pose.hip_r_delta = {};
   m_pose.foot_l = QVector3D(-0.14F, HP::GROUND_Y + m_pose.foot_y_offset, 0.06F);
   m_pose.foot_r = QVector3D(0.14F, HP::GROUND_Y + m_pose.foot_y_offset, -0.06F);
 }
@@ -473,6 +475,13 @@ void MountedPoseController::apply_shield_defense(const MountedAttachmentFrame& m
                                           -0.08F,
                                           1.0F);
 
+  QVector3D const shield_axis = mount.seat_up * 0.94F +
+                                mount.seat_forward * (raised ? 0.28F : 0.18F) -
+                                mount.seat_right * 0.14F;
+  if (shield_axis.lengthSquared() > 1.0e-6F) {
+    m_pose.grip_axis_l = shield_axis.normalized();
+  }
+
   update_head_hierarchy(mount, 0.0F, 0.0F, sample.debug_label);
 }
 
@@ -499,6 +508,13 @@ void MountedPoseController::apply_sword_idle_pose(const MountedAttachmentFrame& 
       .saddle_thickness = dims.saddle_thickness,
   });
   apply_mounted_hand_target(mount, Side::Right, sample.right);
+
+  QVector3D const blade_wanted =
+      mount.seat_up * 0.85F + mount.seat_forward * 0.48F + mount.seat_right * 0.20F;
+  if (blade_wanted.lengthSquared() > 1.0e-6F) {
+    m_pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
+        blade_wanted.normalized(), baked_sword_direction(), true);
+  }
 
   update_head_hierarchy(mount, 0.0F, 0.0F, sample.debug_label);
 }
