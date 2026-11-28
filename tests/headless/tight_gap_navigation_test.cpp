@@ -531,9 +531,8 @@ TEST_F(FormationMovementRegressionTest, FormationDoesNotSqueezeAlongASingleWall)
 
 TEST_F(TightGapNavigationTest, ACommanderBodyStopsAtTentsAndRuins) {
   open_field();
-  // The commander trades grid padding for a facade test against buildings;
-  // authored props have no facade, so their cells must stay shut to him or he
-  // walks through canvas and stone (Salt Road, 2026-11-28).
+  // Turned props are where the footprint once disagreed with the drawing: the
+  // shaders turn a model by +rotation and the footprint was turned by -rotation.
   Game::Systems::BodyProfile commander;
   commander.radius = Game::Systems::k_person_body_radius;
   commander.stops_at_building_facade = true;
@@ -543,10 +542,12 @@ TEST_F(TightGapNavigationTest, ACommanderBodyStopsAtTentsAndRuins) {
   const std::array<std::pair<Game::Map::WorldProp::Type, Point>, 2> props{
       {{Game::Map::WorldProp::Type::Tent, Point(16, 24)},
        {Game::Map::WorldProp::Type::Ruins, Point(34, 24)}}};
+  constexpr float k_eighth_turn = 0.7853982F;
   for (const auto& [type, cell] : props) {
     Game::Map::WorldProp prop;
     prop.type = type;
     prop.scale = 1.0F;
+    prop.rotation = k_eighth_turn;
     const auto at = world_of(cell.x, cell.y);
     ASSERT_NE(m_session->terrain().add_world_prop_at_world(prop, at.x(), at.z()), 0U);
   }
@@ -560,6 +561,24 @@ TEST_F(TightGapNavigationTest, ACommanderBodyStopsAtTentsAndRuins) {
     const auto beside = world_of(cell.x, cell.y + 7);
     EXPECT_TRUE(Game::Systems::Walkability::can_stand(beside, commander));
   }
+
+  // The footprint turns with the drawn model: a point on the model's long
+  // axis, carried into the world the way the prop shaders carry it
+  // (world = [[c, s], [-s, c]] * local), lies inside the prop.
+  const auto extents = Game::Map::world_prop_ground_half_extents(
+      Game::Map::WorldProp::Type::Ruins, 1.0F);
+  const float along = extents.x * 0.9F;
+  const float c = std::cos(k_eighth_turn);
+  const float s = std::sin(k_eighth_turn);
+  EXPECT_GT(Game::Map::world_prop_overlap_depth(Game::Map::WorldProp::Type::Ruins,
+                                                1.0F,
+                                                0.0F,
+                                                0.0F,
+                                                k_eighth_turn,
+                                                c * along,
+                                                -s * along,
+                                                0.0F),
+            0.0F);
 }
 
 TEST_F(TightGapNavigationTest, ADiagonalWallOneCellThickIsStillAWall) {

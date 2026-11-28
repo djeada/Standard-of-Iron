@@ -1,0 +1,234 @@
+#include "rigid_bodies.h"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+
+#include "game/core/component.h"
+#include "game/core/world.h"
+#include "game/units/rigid_body.h"
+#include "game/util/planar_math.h"
+
+namespace Game::Systems {
+
+namespace {
+
+constexpr float k_query_padding = 3.4F;
+constexpr float k_skin = 0.015F;
+constexpr int k_depenetration_passes = 4;
+
+auto is_live_body(const Engine::Core::World& world,
+                  Engine::Core::EntityID id,
+                  const Engine::Core::UnitComponent& unit) -> bool {
+  return unit.health > 0 && !world.has<Engine::Core::PendingRemovalComponent>(id);
+}
+
+struct LocalPoint {
+  float x{0.0F};
+  float z{0.0F};
+};
+
+auto to_local(const RigidBodyBox& box, const QVector3D& point) -> LocalPoint {
+  float const offset_x = point.x() - box.x;
+  float const offset_z = point.z() - box.z;
+  return {.x = (box.cosine * offset_x) + (box.sine * offset_z),
+          .z = (-box.sine * offset_x) + (box.cosine * offset_z)};
+}
+
+auto to_local_delta(const RigidBodyBox& box, const QVector3D& delta) -> LocalPoint {
+  return {.x = (box.cosine * delta.x()) + (box.sine * delta.z()),
+          .z = (-box.sine * delta.x()) + (box.cosine * delta.z())};
+}
+
+// Fraction of start->end at which a body of `radius` enters the box below its
+// top, or 1 when it never does. `ignore_height` treats the box as endless.
+auto entry_fraction(const RigidBodyBox& box,
+                    const QVector3D& start,
+                    const QVector3D& end,
+                    float radius,
+                    bool ignore_height = false) -> float {
+  QVector3D const delta = end - start;
+  LocalPoint const origin = to_local(box, start);
+  LocalPoint const step = to_local_delta(box, delta);
+  auto const span = segment_box_span(
+      origin.x, origin.z, step.x, step.z, box.half_x + radius, box.half_z + radius);
+  if (!span.has_value()) {
+    return 1.0F;
+  }
+  float t_enter = span->enter;
+  float t_exit = span->exit;
+  if (!ignore_height) {
+    constexpr float k_epsilon = 1.0e-5F;
+    if (std::abs(delta.y()) > k_epsilon) {
+      float const t_top = (box.top_y - start.y()) / delta.y();
+      if (delta.y() > 0.0F) {
+        t_exit = std::min(t_exit, t_top);
+      } else {
+        t_enter = std::max(t_enter, t_top);
+      }
+    } else if (start.y() > box.top_y) {
+      return 1.0F;
+    }
+  }
+  if (t_enter > t_exit || t_enter > 1.0F || t_exit < 0.0F) {
+    return 1.0F;
+  }
+  return std::clamp(t_enter, 0.0F, 1.0F);
+}
+
+} // namespace
+
+auto rigid_bodies_near(const Engine::Core::World* world,
+                       const QVector3D& start,
+                       const QVector3D& end,
+                       float radius,
+                       Engine::Core::EntityID ignore) -> std::vector<RigidBodyBox> {
+  std::vector<RigidBodyBox> boxes;
+  if (world == nullptr) {
+    return boxes;
+  }
+  QVector3D const center = (start + end) * 0.5F;
+  float const reach = std::hypot(end.x() - start.x(), end.z() - start.z()) * 0.5F +
+                      k_query_padding + radius;
+  world->spatial_index().for_each_in_radius(
+      center.x(),
+      center.z(),
+      reach,
+      [&](const Engine::Core::WorldSpatialIndex::Entry& entry) {
+        if (entry.id == ignore) {
+          return;
+        }
+        auto const* unit = world->try_get<Engine::Core::UnitComponent>(entry.id);
+        if (unit == nullptr || !is_live_body(*world, entry.id, *unit)) {
+          return;
+        }
+        auto const shape = Game::Units::rigid_body_shape(unit->spawn_type);
+        auto const* transform =
+            world->try_get<Engine::Core::TransformComponent>(entry.id);
+        if (!shape.has_value() || transform == nullptr) {
+          return;
+        }
+        float const yaw = transform->rotation.y * (std::numbers::pi_v<float> / 180.0F);
+        float const cosine = std::cos(yaw);
+        float const sine = std::sin(yaw);
+        boxes.push_back({.id = entry.id,
+                         .x = transform->position.x + sine * shape->center_ahead,
+                         .z = transform->position.z + cosine * shape->center_ahead,
+                         .cosine = cosine,
+                         .sine = -sine,
+                         .half_x = shape->half_width,
+                         .half_z = shape->half_length,
+                         .top_y = transform->position.y + shape->height});
+      });
+  return boxes;
+}
+
+auto any_rigid_bodies(const Engine::Core::World& world) -> bool {
+  for (auto [id, unit] : world.view<const Engine::Core::UnitComponent>()) {
+    if (Game::Units::rigid_body_shape(unit.spawn_type).has_value() &&
+        is_live_body(world, id, unit)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+auto first_rigid_body_intersection_fraction(const Engine::Core::World* world,
+                                            const QVector3D& start,
+                                            const QVector3D& end,
+                                            float radius,
+                                            Engine::Core::EntityID ignore) -> float {
+  float clear = 1.0F;
+  for (auto const& box : rigid_bodies_near(world, start, end, radius, ignore)) {
+    clear = std::min(clear, entry_fraction(box, start, end, radius));
+  }
+  return clear;
+}
+
+auto depenetrate_rigid_bodies(const Engine::Core::World* world,
+                              const QVector3D& point,
+                              float radius) -> QVector3D {
+  QVector3D resolved = point;
+  for (int pass = 0; pass < k_depenetration_passes; ++pass) {
+    QVector3D const before = resolved;
+    for (auto const& box : rigid_bodies_near(world, resolved, resolved, radius)) {
+      LocalPoint local = to_local(box, resolved);
+      float const half_x = box.half_x + radius;
+      float const half_z = box.half_z + radius;
+      if (resolved.y() > box.top_y || std::abs(local.x) >= half_x ||
+          std::abs(local.z) >= half_z) {
+        continue;
+      }
+      if (half_x - std::abs(local.x) <= half_z - std::abs(local.z)) {
+        local.x = local.x >= 0.0F ? half_x : -half_x;
+      } else {
+        local.z = local.z >= 0.0F ? half_z : -half_z;
+      }
+      resolved.setX(box.x + (box.cosine * local.x) - (box.sine * local.z));
+      resolved.setZ(box.z + (box.sine * local.x) + (box.cosine * local.z));
+    }
+    if ((resolved - before).lengthSquared() <= 1.0e-8F) {
+      break;
+    }
+  }
+  return resolved;
+}
+
+auto slide_along_rigid_bodies(const Engine::Core::World* world,
+                              const QVector3D& from,
+                              const QVector3D& to,
+                              float radius) -> QVector3D {
+  if (world == nullptr) {
+    return to;
+  }
+  QVector3D const clear_from = depenetrate_rigid_bodies(world, from, radius + k_skin);
+  if (clear_from != from) {
+    return clear_from;
+  }
+  QVector3D const motion = to - from;
+  float const distance = std::hypot(motion.x(), motion.z());
+  if (distance <= 1.0e-5F) {
+    return to;
+  }
+
+  float hit = 1.0F;
+  QVector3D normal;
+  for (auto const& box : rigid_bodies_near(world, from, to, radius)) {
+    float const entry = entry_fraction(box, from, to, radius);
+    if (entry >= hit) {
+      continue;
+    }
+    hit = entry;
+    LocalPoint const contact = to_local(box, from + motion * hit);
+    float const side_gap = std::abs(std::abs(contact.x) - box.half_x - radius);
+    float const end_gap = std::abs(std::abs(contact.z) - box.half_z - radius);
+    normal = side_gap <= end_gap ? QVector3D(box.cosine, 0.0F, box.sine)
+                                 : QVector3D(-box.sine, 0.0F, box.cosine);
+  }
+  if (hit >= 1.0F) {
+    return to;
+  }
+
+  QVector3D const near = from + motion * std::max(0.0F, hit - k_skin / distance);
+  QVector3D const tangent = motion - normal * QVector3D::dotProduct(motion, normal);
+  QVector3D const along = near + tangent * (1.0F - hit);
+  if (first_rigid_body_intersection_fraction(world, near, along, radius) >= 1.0F) {
+    return along;
+  }
+  return near;
+}
+
+auto rigid_body_top_under(const Engine::Core::World* world,
+                          const QVector3D& start,
+                          const QVector3D& end,
+                          float radius) -> std::optional<float> {
+  std::optional<float> top;
+  for (auto const& box : rigid_bodies_near(world, start, end, radius)) {
+    if (entry_fraction(box, start, end, radius, true) < 1.0F) {
+      top = std::max(top.value_or(box.top_y), box.top_y);
+    }
+  }
+  return top;
+}
+
+} // namespace Game::Systems

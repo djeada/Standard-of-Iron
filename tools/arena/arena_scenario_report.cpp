@@ -117,7 +117,7 @@ auto commander_trace_json(const Game::Commander::CommanderPresentationTrace& tra
       {QStringLiteral("terrain_clear_fraction"), camera.terrain_clear_fraction},
       {QStringLiteral("sight_line_clear"), camera.sight_line_clear},
       {QStringLiteral("occlusion_fraction"), camera.occlusion_fraction},
-      {QStringLiteral("terrain_lift"), camera.terrain_lift},
+      {QStringLiteral("eye_lift"), camera.eye_lift},
       {QStringLiteral("eye_clearance"), camera.eye_clearance},
       {QStringLiteral("fov"), camera.fov},
       {QStringLiteral("yaw"), camera.yaw},

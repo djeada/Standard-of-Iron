@@ -118,6 +118,7 @@ add_library(
     systems/spawn_flare.cpp
     systems/building_line_of_sight.cpp
     systems/camera_obstruction.cpp
+    systems/rigid_bodies.cpp
     systems/player_feedback.cpp
     systems/global_stats_registry.cpp
     systems/nation_loader.cpp
@@ -520,6 +521,7 @@ add_library(
     commander/commander_primary_scan.cpp
     commander/commander_runtime.cpp
     commander/commander_strike.cpp
+    commander/commander_sight.cpp
     commander/commander_targeting.cpp
     commander/commander_tick_trace.cpp
     commander/commander_wall_deck.cpp

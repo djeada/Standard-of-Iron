@@ -50,7 +50,7 @@ struct SlotWalk {
   bool walking_to_work_posts{false};
   bool worker{false};
   const std::vector<SolidBody>* solid_bodies{nullptr};
-  const Engine::Core::World* wagon_world{nullptr};
+  const Engine::Core::World* rigid_body_world{nullptr};
   const Game::Map::WorldPropClearanceIndex* props{nullptr};
   Pathfinding::Passability passability{Pathfinding::Passability::Light};
   float delta_time{0.0F};

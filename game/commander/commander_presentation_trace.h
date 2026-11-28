@@ -28,7 +28,7 @@ struct CommanderCameraTrace {
   float boom_clear_fraction{1.0F};
   float terrain_clear_fraction{1.0F};
   float occlusion_fraction{1.0F};
-  float terrain_lift{0.0F};
+  float eye_lift{0.0F};
   float eye_clearance{0.0F};
   float crowd_lift{0.0F};
 

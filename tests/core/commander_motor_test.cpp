@@ -10,11 +10,11 @@
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/building_collision_registry.h"
-#include "game/systems/camera_obstruction.h"
 #include "game/systems/ford_system.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/terrain_alignment_system.h"
+#include "game/systems/rigid_bodies.h"
 #include "scene/camera.h"
 
 namespace {
@@ -140,7 +140,7 @@ TEST_F(CommanderMotorTest, DiagonalTravelMatchesStraightTravel) {
                           << " m/s straight ahead";
 }
 
-TEST_F(CommanderMotorTest, AConvoyWagonBlocksTheCommanderAndCamera) {
+TEST_F(CommanderMotorTest, ARigidUnitBodyBlocksTheCommanderAndLiftsTheCamera) {
   using namespace Engine::Core;
   World world;
   auto* commander = create_commander(world, 0.0F, -3.0F);
@@ -161,10 +161,13 @@ TEST_F(CommanderMotorTest, AConvoyWagonBlocksTheCommanderAndCamera) {
   EXPECT_TRUE(approach.position != end);
 
   const auto eye_height = QVector3D(0.0F, 1.3F, 0.0F);
-  const Game::Systems::CameraObstructionField obstruction{.world = &world};
-  EXPECT_LT(Game::Systems::camera_boom_clear_fraction(
-                obstruction, start + eye_height, end + eye_height),
+  EXPECT_LT(Game::Systems::first_rigid_body_intersection_fraction(
+                &world, start + eye_height, end + eye_height, 0.28F),
             0.5F);
+  const auto top = Game::Systems::rigid_body_top_under(
+      &world, start + eye_height, end + eye_height, 0.28F);
+  ASSERT_TRUE(top.has_value()) << "a camera boom over the wagon must know to rise";
+  EXPECT_NEAR(*top, 1.72F, 1.0e-4F);
 
   body.position = {};
   const auto pushed = motor.advance(*commander, body, {});
@@ -174,12 +177,12 @@ TEST_F(CommanderMotorTest, AConvoyWagonBlocksTheCommanderAndCamera) {
   const QVector3D along_side(1.3F, 0.0F, -0.8F);
   const QVector3D diagonal(0.4F, 0.0F, 0.3F);
   const auto slide =
-      Game::Systems::slide_along_wagon_bodies(&world, along_side, diagonal, 0.23F);
+      Game::Systems::slide_along_rigid_bodies(&world, along_side, diagonal, 0.23F);
   EXPECT_GT(slide.x(), 1.05F);
   EXPECT_GT(slide.z(), 0.25F);
-  EXPECT_EQ(
-      Game::Systems::first_wagon_intersection_fraction(&world, slide, slide, 0.23F),
-      1.0F);
+  EXPECT_EQ(Game::Systems::first_rigid_body_intersection_fraction(
+                &world, slide, slide, 0.23F),
+            1.0F);
 }
 
 TEST_F(CommanderMotorTest, SettledSpeedMatchesTheConfiguredSpeed) {

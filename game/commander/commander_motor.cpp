@@ -14,11 +14,11 @@
 #include "game/session/session_context.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/building_line_of_sight.h"
-#include "game/systems/camera_obstruction.h"
 #include "game/systems/movement/body_profile.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/walkability.h"
+#include "game/systems/rigid_bodies.h"
 
 namespace Game::Commander {
 
@@ -48,16 +48,16 @@ auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
     const QVector3D candidate(x, to.y(), z);
     return Game::Systems::Walkability::can_traverse(
                {from_x, 0.0F, from_z}, {x, 0.0F, z}, profile) &&
-           Game::Systems::first_wagon_intersection_fraction(
+           Game::Systems::first_rigid_body_intersection_fraction(
                world, from, candidate, CommanderMotor::body_radius()) >= 1.0F;
   };
-  const auto wagon_step = Game::Systems::slide_along_wagon_bodies(
+  const auto body_step = Game::Systems::slide_along_rigid_bodies(
       world, from, to, CommanderMotor::body_radius());
   if (Game::Systems::Walkability::can_traverse(
-          {from_x, 0.0F, from_z}, {wagon_step.x(), 0.0F, wagon_step.z()}, profile)) {
-    return {.x = wagon_step.x(),
-            .z = wagon_step.z(),
-            .moved = wagon_step.x() != from_x || wagon_step.z() != from_z};
+          {from_x, 0.0F, from_z}, {body_step.x(), 0.0F, body_step.z()}, profile)) {
+    return {.x = body_step.x(),
+            .z = body_step.z(),
+            .moved = body_step.x() != from_x || body_step.z() != from_z};
   }
 
   float const delta_x = to_x - from_x;
@@ -120,7 +120,7 @@ auto CommanderMotor::reachable_ground_position(Game::Session::SessionContext& se
   const float blocked_fraction =
       std::min(Game::Systems::first_building_intersection_fraction(
                    session.building_collision(), start, desired, ignore_entity_id),
-               Game::Systems::first_wagon_intersection_fraction(
+               Game::Systems::first_rigid_body_intersection_fraction(
                    &session.world(), start, desired, body_radius()));
   if (blocked_fraction < 1.0F) {
     const float safe_fraction = std::clamp(blocked_fraction - 0.08F, 0.0F, 1.0F);
@@ -282,9 +282,9 @@ auto CommanderMotor::advance(const Engine::Core::Entity& commander,
   }
 
   auto const profile = Game::Systems::motor_profile_for(commander);
-  constexpr float k_wagon_clearance_slack = 0.04F;
-  const auto separated = Game::Systems::depenetrate_wagon_bodies(
-      m_world, request.from, body_radius() + k_wagon_clearance_slack);
+  constexpr float k_body_clearance_slack = 0.04F;
+  const auto separated = Game::Systems::depenetrate_rigid_bodies(
+      m_world, request.from, body_radius() + k_body_clearance_slack);
   GroundMove step;
   if (separated != request.from &&
       walkable_point(profile, separated.x(), separated.z())) {

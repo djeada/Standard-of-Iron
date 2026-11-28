@@ -8,6 +8,7 @@
 #include "../core/component_gameplay.h"
 #include "../core/system_context.h"
 #include "../core/world.h"
+#include "../units/rigid_body.h"
 #include "combat_system/combat_utils.h"
 #include "movement/command_service.h"
 #include "movement/order_service.h"
@@ -17,7 +18,7 @@ namespace Game::Systems {
 namespace {
 
 constexpr float k_follow_goal_tolerance = 0.5F;
-constexpr float k_wagon_goal_tolerance = 1.35F;
+constexpr float k_escort_goal_tolerance = 1.35F;
 
 // A guarded unit or wagon that moves faster than this is followed on the move:
 // the escort aims a little ahead of its post and walks at the post's pace, so it
@@ -178,17 +179,18 @@ void GuardSystem::run(Engine::Core::SystemContext& context) {
       }
       auto const* target =
           context.try_get<Engine::Core::UnitComponent>(guard_mode->guarded_entity_id);
-      bool const guarding_a_wagon =
-          target != nullptr &&
-          target->spawn_type == Game::Units::SpawnType::SupplyWagon;
+      // Escorting a rigid body (a wagon): the post walks beside it, so the
+      // escort keeps its requested goal and settles where it halts.
+      bool const escorting_a_body =
+          target != nullptr && Game::Units::rigid_body_shape(target->spawn_type);
       bool const use_requested_goal =
-          guarding_a_wagon && movement->get_has_requested_goal();
+          escorting_a_body && movement->get_has_requested_goal();
       float const goal_x = use_requested_goal ? movement->get_requested_goal_x()
                                               : movement->get_goal_x();
       float const goal_z = use_requested_goal ? movement->get_requested_goal_z()
                                               : movement->get_goal_y();
       float const tolerance =
-          guarding_a_wagon ? k_wagon_goal_tolerance : k_follow_goal_tolerance;
+          escorting_a_body ? k_escort_goal_tolerance : k_follow_goal_tolerance;
       bool const heading_to_a_stale_post =
           movement->get_has_target() && (std::abs(goal_x - post->x()) >= tolerance ||
                                          std::abs(goal_z - post->z()) >= tolerance);
@@ -199,7 +201,7 @@ void GuardSystem::run(Engine::Core::SystemContext& context) {
         float const gap = std::hypot(post->x() - transform_ref.position.x,
                                      post->z() - transform_ref.position.z);
         float const halt_settle_radius =
-            guarding_a_wagon ? std::max(threshold, k_follow_lead_seconds * 1.5F + 1.0F)
+            escorting_a_body ? std::max(threshold, k_follow_lead_seconds * 1.5F + 1.0F)
                              : threshold;
         if (gap <= halt_settle_radius) {
           OrderService::reset_movement(entity);

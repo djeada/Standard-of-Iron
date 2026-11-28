@@ -2,12 +2,11 @@
 
 #include <algorithm>
 
+#include "game/commander/commander_sight.h"
 #include "game/commander/commander_targeting.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
-#include "game/systems/building_collision_registry.h"
-#include "game/systems/building_line_of_sight.h"
 #include "game/systems/combat_system/target_rules.h"
 
 namespace Game::Commander {
@@ -15,11 +14,6 @@ namespace Game::Commander {
 namespace {
 
 constexpr float k_commander_attack_cone_dot = 0.45F;
-
-auto buildings_of(const Engine::Core::World& world)
-    -> const Game::Systems::BuildingCollisionRegistry& {
-  return Game::Session::session_for(world).building_collision();
-}
 
 } // namespace
 
@@ -54,8 +48,7 @@ auto PrimaryScan::choose_sample(Engine::Core::EntityID entity_id,
     float const distance = to_target.length();
     if (distance <= 0.0001F ||
         distance > max_range + std::max(0.0F, sample.body_radius) ||
-        !Game::Systems::has_clear_building_los(
-            buildings_of(world), origin, sample.position)) {
+        !has_clear_sight(world, origin, sample.position, entity_id)) {
       continue;
     }
     to_target /= distance;

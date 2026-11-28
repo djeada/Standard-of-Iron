@@ -136,44 +136,13 @@ void MissionConvoy::place_wagon(Engine::Core::EntityID id, float distance) {
   const auto& terrain = Game::Session::session_for(*m_world).terrain();
   transform->position = {
       point.x(), terrain.resolve_surface_world_y(point.x(), point.z()), point.z()};
-  QVector3D forward_dir{0.0F, 0.0F, 1.0F};
   if (front != rear) {
     const auto direction = front - rear;
     transform->rotation.y =
         std::atan2(direction.x(), direction.z()) * (180.0F / std::numbers::pi_v<float>);
-    float const len = std::hypot(direction.x(), direction.z());
-    if (len > 1.0e-4F) {
-      forward_dir = {direction.x() / len, 0.0F, direction.z() / len};
-    }
   }
-
-  constexpr float k_wagon_front_extent = 3.1F;
-  constexpr float k_wagon_rear_extent = 2.1F;
-  constexpr float k_wagon_half_width = 1.25F;
-  QVector3D const right_dir{forward_dir.z(), 0.0F, -forward_dir.x()};
-  for (auto [commander_id, commander, cmd_transform] :
-       m_world->view<const Engine::Core::CommanderComponent,
-                     Engine::Core::TransformComponent>()) {
-    if (!commander.fpv_controlled || commander_id == id) {
-      continue;
-    }
-    float const rel_x = cmd_transform.position.x - point.x();
-    float const rel_z = cmd_transform.position.z - point.z();
-    float const along = rel_x * forward_dir.x() + rel_z * forward_dir.z();
-    float const across = rel_x * right_dir.x() + rel_z * right_dir.z();
-    if (along < -k_wagon_rear_extent || along > k_wagon_front_extent ||
-        std::abs(across) >= k_wagon_half_width) {
-      continue;
-    }
-    float const side = across >= 0.0F ? 1.0F : -1.0F;
-    float const push = k_wagon_half_width - std::abs(across) + 0.08F;
-    float const candidate_x = cmd_transform.position.x + right_dir.x() * side * push;
-    float const candidate_z = cmd_transform.position.z + right_dir.z() * side * push;
-    cmd_transform.position.x = candidate_x;
-    cmd_transform.position.z = candidate_z;
-    cmd_transform.position.y =
-        terrain.resolve_surface_world_y(candidate_x, candidate_z);
-  }
+  // A commander the wagon rolls into is pushed clear by his own motor
+  // (rigid_bodies.h); the convoy only places the wagon.
 }
 
 auto MissionConvoy::last_travel_distance() const -> float {

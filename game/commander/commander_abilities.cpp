@@ -9,13 +9,11 @@
 #include "game/audio/cue_ids.h"
 #include "game/commander/commander_entity_access.h"
 #include "game/commander/commander_motor.h"
+#include "game/commander/commander_sight.h"
 #include "game/commander/commander_targeting.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
-#include "game/systems/building_collision_registry.h"
-#include "game/systems/building_line_of_sight.h"
-#include "game/systems/camera_obstruction.h"
 #include "game/systems/combat_system/mounted_charge_processor.h"
 #include "game/systems/combat_system/target_rules.h"
 #include "game/systems/owner_registry.h"
@@ -48,11 +46,6 @@ constexpr float k_second_wind_posture_restore = 55.0F;
 constexpr float k_second_wind_stamina_restore = 35.0F;
 constexpr float k_second_wind_guard_window = 0.35F;
 
-auto buildings_of(const Engine::Core::World& world)
-    -> const Game::Systems::BuildingCollisionRegistry& {
-  return Game::Session::session_for(world).building_collision();
-}
-
 auto rush_target(const CommanderAbilityContext& context, const QVector3D& origin)
     -> std::optional<Game::Systems::RpgCombat::SoldierTarget> {
   const auto* targeting = context.targeting;
@@ -79,10 +72,7 @@ auto rush_target(const CommanderAbilityContext& context, const QVector3D& origin
     if (soldier &&
         Game::Systems::RpgCombat::horizontal_distance(origin, soldier->position) <=
             k_rush_max_range &&
-        Game::Systems::has_clear_building_los(
-            buildings_of(world), origin, soldier->position) &&
-        Game::Systems::first_wagon_intersection_fraction(
-            &world, origin, soldier->position, 0.0F, id) >= 1.0F) {
+        has_clear_sight(world, origin, soldier->position, id)) {
       return soldier;
     }
   }
@@ -267,10 +257,7 @@ auto CommanderAbilities::try_vanguard_rush(const CommanderAbilityContext& contex
   }
 
   if (target && (target->position - resolved).length() <= k_rush_contact_range &&
-      Game::Systems::has_clear_building_los(
-          buildings_of(world), resolved, target->position) &&
-      Game::Systems::first_wagon_intersection_fraction(
-          &world, resolved, target->position, 0.0F, target->entity_id) >= 1.0F) {
+      has_clear_sight(world, resolved, target->position, target->entity_id)) {
     const auto chest =
         resolved +
         QVector3D(0.0F, Game::Systems::RpgCombat::k_hurt_body_chest_height, 0.0F);
