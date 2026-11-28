@@ -2,6 +2,8 @@
 
 #include <QVector3D>
 
+#include <limits>
+#include <optional>
 #include <span>
 
 #include "nav_grid_types.h"
@@ -24,7 +26,20 @@ struct CameraObstructionField {
   std::span<const GateBlocker> shut_gates{};
 
   float radius{0.0F};
+
+  // Props whose top is no higher than this are seen over, not retracted from:
+  // a rig that sets it lifts its eye over them (camera_see_over_top_under) and
+  // they leave the boom, clearance and depenetration tests. A statue or cart
+  // beside the commander otherwise pulled the lens into his head.
+  float see_over_below_y{-std::numeric_limits<float>::infinity()};
 };
+
+// Highest top of a prop the camera sees over whose footprint the boom from
+// `pivot` to `eye` crosses, or nullopt.
+[[nodiscard]] auto
+camera_see_over_top_under(const CameraObstructionField& field,
+                          const QVector3D& pivot,
+                          const QVector3D& eye) -> std::optional<float>;
 
 [[nodiscard]] auto camera_boom_clear_fraction(const CameraObstructionField& field,
                                               const QVector3D& pivot,

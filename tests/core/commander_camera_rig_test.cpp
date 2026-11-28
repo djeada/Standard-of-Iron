@@ -859,6 +859,21 @@ TEST_F(CommanderCameraCollisionTest, ATallPropRetractsTheBoomAndAShortOneIsFlown
          "about it may move the camera";
 }
 
+TEST_F(CommanderCameraCollisionTest, AStatueAtHisBackIsSeenOverNotRetractedInto) {
+  // The Salt Road's arch statue (scale 0.8) tops out about 2.2 m up, under the
+  // eye but above the pivot: a boom that retracted from it put the lens in the
+  // commander's head and he vanished while fighting beside it.
+  auto statue = prop_at(Game::Map::WorldProp::Type::Statue, 0.0F, 1.1F);
+  statue.scale = 0.8F;
+  load_flat_ground_with_props({statue});
+  auto const trace = settled_trace(looking_south(QVector3D(0.0F, 0.0F, 0.0F), true));
+  EXPECT_GE(trace.boom_resolved, trace.boom_unconstrained - 0.05F)
+      << "the boom retracted into the commander instead of rising over the statue";
+  EXPECT_GT(
+      trace.eye_resolved.y(),
+      Game::Map::world_prop_occluder_height(Game::Map::WorldProp::Type::Statue, 0.8F));
+}
+
 TEST_F(CommanderCameraCollisionTest, AFallenLogIsNotAnObstructionToAChaseLens) {
   load_flat_ground_with_props(
       {prop_at(Game::Map::WorldProp::Type::DeadTree, 0.9F, 3.1F)});

@@ -99,10 +99,13 @@ constexpr float k_camera_terrain_clearance = 0.55F;
 
 constexpr int k_camera_terrain_samples = 8;
 constexpr float k_camera_terrain_max_lift = 2.5F;
-// A rigid unit body (a wagon and its horse) is shoulder high: the camera rises
-// over one behind the commander instead of retracting into his head.
-constexpr float k_camera_body_top_clearance = 0.45F;
-constexpr float k_camera_body_max_lift = 1.6F;
+// What stands no higher than this above the pivot (a wagon and its horse, a
+// statue, a cart, a boulder) the camera looks over: it lifts the eye clear of
+// the top instead of retracting into the commander's head. Taller things (a
+// tent, a ruin, a house) still shorten the boom.
+constexpr float k_camera_see_over_height = 0.95F;
+constexpr float k_camera_see_over_clearance = 0.45F;
+constexpr float k_camera_see_over_max_lift = 1.6F;
 
 auto smooth_alpha(float rate, float dt) -> float {
   return 1.0F - std::exp(-rate * std::max(dt, 0.0F));
@@ -114,9 +117,11 @@ struct EyeLift {
 };
 
 // How far the eye must rise for the boom from `pivot` to clear the ground under
-// it and any rigid unit body it crosses. Both are lifted over, never retracted
-// into: neither is tall enough to justify losing the commander from view.
+// it and anything low it crosses: a rigid unit body or a prop the camera sees
+// over. These are lifted over, never retracted into: none is tall enough to
+// justify losing the commander from view.
 auto required_eye_lift(const CommanderCameraInputs& inputs,
+                       const Game::Systems::CameraObstructionField& obstruction,
                        const QVector3D& pivot,
                        const QVector3D& eye) -> EyeLift {
   EyeLift lift;
@@ -137,13 +142,17 @@ auto required_eye_lift(const CommanderCameraInputs& inputs,
     lift.metres = std::min(required, k_camera_terrain_max_lift);
     lift.terrain_sight_clear = required <= k_camera_terrain_max_lift;
   }
-  if (auto const top = Game::Systems::rigid_body_top_under(
-          inputs.world, pivot, eye, k_camera_body_radius);
-      top.has_value()) {
+  std::optional<float> top = Game::Systems::rigid_body_top_under(
+      inputs.world, pivot, eye, k_camera_body_radius);
+  if (auto const prop =
+          Game::Systems::camera_see_over_top_under(obstruction, pivot, eye)) {
+    top = std::max(top.value_or(*prop), *prop);
+  }
+  if (top.has_value()) {
     lift.metres = std::max(lift.metres,
-                           std::clamp((*top + k_camera_body_top_clearance) - eye.y(),
+                           std::clamp((*top + k_camera_see_over_clearance) - eye.y(),
                                       0.0F,
-                                      k_camera_body_max_lift));
+                                      k_camera_see_over_max_lift));
   }
   return lift;
 }
@@ -411,7 +420,8 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
       .buildings = inputs.buildings,
       .terrain = inputs.terrain,
       .shut_gates = inputs.shut_gates,
-      .radius = k_camera_body_radius};
+      .radius = k_camera_body_radius,
+      .see_over_below_y = pivot.y() + k_camera_see_over_height};
 
   float const shoulder_side =
       m_framing_current.side * (1.0F - (k_crowd_side_tuck * crowd));
@@ -646,7 +656,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
     eye_desired = resolved;
   }
 
-  auto const lift = required_eye_lift(inputs, pivot, eye_desired);
+  auto const lift = required_eye_lift(inputs, obstruction, pivot, eye_desired);
   m_eye_lift = std::max(lift.metres, m_eye_lift * std::exp(-6.0F * std::max(dt, 0.0F)));
   eye_desired.setY(eye_desired.y() + m_eye_lift);
   bool const terrain_sight_clear = lift.terrain_sight_clear;

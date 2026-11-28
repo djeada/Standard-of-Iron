@@ -6,6 +6,7 @@
 
 #include "game/core/nav_profile.h"
 #include "game/map/bridge_geometry.h"
+#include "game/map/scatter/world_prop_clearance_index.h"
 #include "game/map/terrain.h"
 #include "game/map/terrain_service.h"
 #include "game/util/planar_math.h"
@@ -83,12 +84,21 @@ auto bridge_parapet_penetration(const Pathfinding* pathfinder,
   return deepest;
 }
 
+auto prop_body_penetration(float x, float z, float radius) -> float {
+  auto const props = Game::Map::shared_world_prop_clearance_index();
+  return props != nullptr ? std::max(0.0F, props->overlap_depth(x, z, radius)) : 0.0F;
+}
+
+// A facade body (the commander) collides with what is drawn -- building
+// bodies, bridge parapets and every solid prop as its turned box -- at his
+// real radius, where everyone else stops at whole navigation cells.
 auto facade_penetration(const Pathfinding* pathfinder,
                         float x,
                         float z,
                         float radius) -> float {
-  return std::max(building_body_penetration(x, z, radius),
-                  bridge_parapet_penetration(pathfinder, x, z, radius));
+  return std::max({building_body_penetration(x, z, radius),
+                   bridge_parapet_penetration(pathfinder, x, z, radius),
+                   prop_body_penetration(x, z, radius)});
 }
 
 auto cell_is_open(const Pathfinding& pathfinder,
@@ -108,15 +118,15 @@ auto cell_is_open(const Pathfinding& pathfinder,
   if (!pathfinder.is_terrain_walkable(grid_x, grid_z)) {
     return false;
   }
+  // Prop and building-padding cells are open to a facade body: the drawn
+  // shapes in facade_penetration stop him instead.
   auto const value = pathfinder.cell_value(grid_x, grid_z);
-  if (value == CellValue::Tree || value == CellValue::Boulder ||
-      value == CellValue::IronOre || value == CellValue::Forest) {
+  if (value == CellValue::Forest) {
     return false;
   }
-  // Building padding is open to a facade body, but a prop cell inside that
-  // padding is not: the prop has no facade of its own to stop him.
-  if (value == CellValue::Blocked && pathfinder.is_world_prop_cell(grid_x, grid_z)) {
-    return false;
+  if (value == CellValue::Tree || value == CellValue::Boulder ||
+      value == CellValue::IronOre || pathfinder.is_world_prop_cell(grid_x, grid_z)) {
+    return true;
   }
   return padding_covers_cell(pathfinder, grid_x, grid_z);
 }

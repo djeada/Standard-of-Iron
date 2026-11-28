@@ -352,13 +352,39 @@ auto camera_boom_clear_fraction(const CameraObstructionField& field,
       std::min(pivot.z(), eye.z()),
       std::max(pivot.z(), eye.z()),
       [&](const PropOccluder& occluder) {
-        if (occluder.stem) {
+        if (occluder.stem || occluder.top_y <= field.see_over_below_y) {
           return;
         }
         clear =
             std::min(clear, prop_entry_fraction(occluder, pivot, eye, field.radius));
       });
   return std::max(clear, 0.0F);
+}
+
+auto camera_see_over_top_under(const CameraObstructionField& field,
+                               const QVector3D& pivot,
+                               const QVector3D& eye) -> std::optional<float> {
+  std::optional<float> top;
+  if (!walls_are_crest_limited(field)) {
+    return top;
+  }
+  prop_occluders(*field.terrain)
+      .for_each_near(std::min(pivot.x(), eye.x()),
+                     std::max(pivot.x(), eye.x()),
+                     std::min(pivot.z(), eye.z()),
+                     std::max(pivot.z(), eye.z()),
+                     [&](const PropOccluder& occluder) {
+                       if (occluder.stem || occluder.top_y > field.see_over_below_y) {
+                         return;
+                       }
+                       PropOccluder footprint = occluder;
+                       footprint.top_y = std::numeric_limits<float>::max();
+                       if (prop_entry_fraction(footprint, pivot, eye, field.radius) <
+                           1.0F) {
+                         top = std::max(top.value_or(occluder.top_y), occluder.top_y);
+                       }
+                     });
+  return top;
 }
 
 auto camera_body_clearance(const CameraObstructionField& field,
@@ -370,7 +396,7 @@ auto camera_body_clearance(const CameraObstructionField& field,
   }
 
   auto measure = [&](const PropOccluder& occluder) {
-    if (point.y() > occluder.top_y) {
+    if (point.y() > occluder.top_y || occluder.top_y <= field.see_over_below_y) {
       return;
     }
     LocalPoint const local = to_local(occluder, point);
@@ -398,7 +424,8 @@ auto camera_depenetrated_point(const CameraObstructionField& field,
   bool const crest_limited = walls_are_crest_limited(field);
   auto push_out = [&](const PropOccluder& occluder) {
     LocalPoint local = to_local(occluder, resolved);
-    if (!overlaps(occluder, resolved, local, field.radius)) {
+    if (occluder.top_y <= field.see_over_below_y ||
+        !overlaps(occluder, resolved, local, field.radius)) {
       return;
     }
     float const half_x = occluder.half_x + field.radius;
