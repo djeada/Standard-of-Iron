@@ -127,10 +127,10 @@ auto senator_toga_archetype() -> const RenderArchetype& {
 
     float const y_rib = y_waist + ((y_top - y_waist) * 0.34F);
     float const y_bust = y_waist + ((y_top - y_waist) * 0.70F);
-    float const skirt_mid_w = tr * 1.56F;
+    float const skirt_mid_w = tr * 1.47F;
     float const skirt_mid_d = tr * 1.08F;
-    float const hem_w = tr * 2.05F;
-    float const hem_d = tr * 1.46F;
+    float const hem_w = tr * 1.72F;
+    float const hem_d = tr * 1.16F;
 
     RenderArchetypeBuilder builder{"roman_senator_toga"};
 
@@ -168,14 +168,20 @@ auto senator_toga_archetype() -> const RenderArchetype& {
       builder.add_palette_mesh(get_unit_tapered_cylinder(1.0F, 1.0F, 18), model, slot);
     };
 
-    static const auto shell = make_garment_shell({
-        {y_knee, hem_w, hem_d},
-        {y_waist - 0.26F, skirt_mid_w, skirt_mid_d},
-        {y_waist, waist_w, waist_d},
-        {y_rib, rib_w, rib_d},
-        {y_bust, bust_w, bust_d},
-        {y_top, chest_w, chest_d},
-    });
+    static const auto shell = make_garment_shell(
+        {
+            {y_knee, hem_w, hem_d},
+            {y_knee + 0.075F, hem_w * 0.98F, hem_d * 0.98F},
+            {y_waist - 0.26F, skirt_mid_w, skirt_mid_d, 0.0F, 0.018F},
+            {y_waist, waist_w, waist_d},
+            {y_rib, rib_w, rib_d},
+            {y_bust, bust_w, bust_d},
+            {y_top, chest_w, chest_d},
+        },
+        48,
+        4,
+        false,
+        8);
     builder.add_palette_mesh(shell.get(), QMatrix4x4{}, k_toga_cloth_slot);
 
     add_band(y_knee + 0.024F, 0.048F, hem_w * 1.02F, hem_d * 1.02F, k_toga_clavus_slot);

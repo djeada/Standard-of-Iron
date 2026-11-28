@@ -35,8 +35,8 @@ constexpr auto make_skeleton_minimal_rib(bool left, bool lower) noexcept
   float const side = left ? -1.0F : 1.0F;
   float const height = lower ? -0.10F : 0.12F;
   float const outer = lower ? 0.175F : 0.205F;
-  p.params.head_offset = QVector3D(side * 0.022F, height, 0.032F);
-  p.params.tail_offset = QVector3D(side * outer, height - 0.014F, 0.008F);
+  p.params.head_offset = QVector3D(side * 0.022F, height, 0.070F);
+  p.params.tail_offset = QVector3D(side * outer, height - 0.052F, 0.010F);
   p.params.radius = HP::NECK_RADIUS * (lower ? 0.29F : 0.33F);
   p.params.depth_radius = HP::NECK_RADIUS * 0.20F;
   p.color_role = Skin;
@@ -235,6 +235,10 @@ constexpr auto make_skeleton_sternum() noexcept -> Creature::PrimitiveInstance {
   return p;
 }
 
+// The outer bend broadens through the middle of the cage and narrows at the
+// floating ribs. Front and back spans meet the same bend on each side.
+constexpr std::array<float, 5> k_rib_widths{0.206F, 0.211F, 0.215F, 0.192F, 0.155F};
+
 constexpr auto make_skeleton_rib(bool left,
                                  int index) noexcept -> Creature::PrimitiveInstance {
   Creature::PrimitiveInstance p{};
@@ -253,10 +257,10 @@ constexpr auto make_skeleton_rib(bool left,
   float const side = left ? -1.0F : 1.0F;
   auto const idx = static_cast<float>(index);
   float const y = 0.19F - idx * 0.075F;
-  float const outer = 0.205F - idx * 0.010F;
-  p.params.head_offset = QVector3D(side * 0.028F, y, 0.055F);
+  float const outer = k_rib_widths[index];
+  p.params.head_offset = QVector3D(side * (index == 4 ? 0.070F : 0.012F), y, 0.072F);
   p.params.tail_bone = bone(HumanoidBone::Chest);
-  p.params.tail_offset = QVector3D(side * outer, y - 0.012F, 0.020F);
+  p.params.tail_offset = QVector3D(side * outer * 0.93F, y - 0.044F, 0.047F);
   p.params.radius = HP::NECK_RADIUS * 0.24F;
   p.params.depth_radius = HP::NECK_RADIUS * 0.16F;
   p.color_role = Skin;
@@ -281,16 +285,25 @@ make_skeleton_back_rib(bool left, int index) noexcept -> Creature::PrimitiveInst
   p.params.anchor_bone = bone(HumanoidBone::Chest);
   float const side = left ? -1.0F : 1.0F;
   auto const idx = static_cast<float>(index);
-  float const y = 0.18F - idx * 0.075F;
-  float const outer = 0.195F - idx * 0.010F;
-  p.params.head_offset = QVector3D(side * 0.026F, y, -0.050F);
+  float const y = 0.19F - idx * 0.075F;
+  float const outer = k_rib_widths[index];
+  p.params.head_offset = QVector3D(side * 0.014F, y + 0.015F, -0.058F);
   p.params.tail_bone = bone(HumanoidBone::Chest);
-  p.params.tail_offset = QVector3D(side * outer, y - 0.010F, -0.018F);
+  p.params.tail_offset = QVector3D(side * outer, y - 0.030F, -0.025F);
   p.params.radius = HP::NECK_RADIUS * 0.22F;
   p.params.depth_radius = HP::NECK_RADIUS * 0.15F;
   p.color_role = Skin;
   p.lod_mask = Creature::k_lod_full;
   return p;
+}
+
+constexpr auto
+make_skeleton_side_rib(bool left, int index) noexcept -> Creature::PrimitiveInstance {
+  auto rib = make_skeleton_rib(left, index);
+  rib.debug_name = left ? "skeleton_side_rib_l" : "skeleton_side_rib_r";
+  rib.params.head_offset = rib.params.tail_offset;
+  rib.params.tail_offset = make_skeleton_back_rib(left, index).params.tail_offset;
+  return rib;
 }
 
 constexpr auto make_skeleton_pelvis(bool left) noexcept -> Creature::PrimitiveInstance {
@@ -300,9 +313,9 @@ constexpr auto make_skeleton_pelvis(bool left) noexcept -> Creature::PrimitiveIn
   p.params.anchor_bone = bone(HumanoidBone::Pelvis);
   float const side = left ? -1.0F : 1.0F;
   p.params.head_offset =
-      QVector3D(side * HP::TORSO_BOT_R * 0.38F, -0.02F, -HP::TORSO_BOT_R * 0.04F);
+      QVector3D(side * HP::TORSO_BOT_R * 0.61F, -0.014F, -HP::TORSO_BOT_R * 0.04F);
   p.params.half_extents = QVector3D(
-      HP::TORSO_BOT_R * 0.28F, HP::TORSO_BOT_R * 0.20F, HP::TORSO_BOT_R * 0.32F);
+      HP::TORSO_BOT_R * 0.39F, HP::TORSO_BOT_R * 0.31F, HP::TORSO_BOT_R * 0.29F);
   p.color_role = Skin;
   p.lod_mask = Creature::k_lod_full;
   return p;
@@ -446,7 +459,7 @@ constexpr auto make_skeleton_cheek(bool left) noexcept -> Creature::PrimitiveIns
   return p;
 }
 
-constexpr std::array<Creature::PrimitiveInstance, 62> k_skeleton_full_parts = {
+constexpr std::array<Creature::PrimitiveInstance, 72> k_skeleton_full_parts = {
     make_skeleton_spine(),
     make_skeleton_upper_spine(),
     make_skeleton_neck_base(),
@@ -477,6 +490,16 @@ constexpr std::array<Creature::PrimitiveInstance, 62> k_skeleton_full_parts = {
     make_skeleton_back_rib(false, 3),
     make_skeleton_back_rib(true, 4),
     make_skeleton_back_rib(false, 4),
+    make_skeleton_side_rib(true, 0),
+    make_skeleton_side_rib(false, 0),
+    make_skeleton_side_rib(true, 1),
+    make_skeleton_side_rib(false, 1),
+    make_skeleton_side_rib(true, 2),
+    make_skeleton_side_rib(false, 2),
+    make_skeleton_side_rib(true, 3),
+    make_skeleton_side_rib(false, 3),
+    make_skeleton_side_rib(true, 4),
+    make_skeleton_side_rib(false, 4),
     make_skeleton_pelvis(true),
     make_skeleton_pelvis(false),
     make_skeleton_limb("skeleton_upper_arm_l",

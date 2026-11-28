@@ -23,7 +23,9 @@ namespace Render::GL {
 
 namespace {
 
-constexpr auto k_profile = Render::GL::Humanoid::k_mounted_rider_proportion_profile;
+constexpr auto k_profile =
+    Render::GL::Humanoid::k_mounted_rider_proportion_profile.with_offset(
+        {.x = -0.02F, .y = 0.03F});
 
 auto horse_archer_rider_base_archetype() -> Render::Creature::ArchetypeId {
   using Render::Creature::AnimationStateId;

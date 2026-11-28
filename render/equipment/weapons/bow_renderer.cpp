@@ -315,13 +315,15 @@ auto nocked_arrow_archetype(const BowRenderConfig& config) -> const RenderArchet
                                                    k_arrow_head_slot,
                                                    1.0F,
                                                    config.material_id));
-  add_generated_equipment_primitive(builder,
-                                    generated_cone(fletching_end,
-                                                   nock,
-                                                   k_nocked_arrow_fletching_radius,
-                                                   k_arrow_fletching_slot,
-                                                   1.0F,
-                                                   config.material_id));
+  auto feathers = oriented_segment_transform(QMatrix4x4{}, nock, fletching_end - nock);
+  feathers.scale(
+      k_nocked_arrow_fletching_radius, 1.0F, k_nocked_arrow_fletching_radius);
+  builder.add_palette_mesh(arrow_feathers_mesh(),
+                           feathers,
+                           k_arrow_fletching_slot,
+                           nullptr,
+                           1.0F,
+                           config.material_id);
 
   cache.push_back({key, std::move(builder).build()});
   return cache.back().archetype;
@@ -508,20 +510,13 @@ void BowRenderer::submit(const BowRenderConfig& m_config,
         oriented_segment_transform(ctx.model, head_base, tip - head_base, outward),
         arrow_palette);
 
-    QVector3D const f1b = tail - bow_forward * 0.02F;
-    QVector3D const f1a = f1b - bow_forward * 0.06F;
-    QVector3D const f2b = tail + bow_forward * 0.02F;
-    QVector3D const f2a = f2b + bow_forward * 0.06F;
-
     append_equipment_archetype(
         batch,
-        arrow_fletching_archetype(0.04F, m_config.material_id, "bow_arrow_fletching"),
-        oriented_segment_transform(ctx.model, f1b, f1a - f1b, outward),
-        arrow_palette);
-    append_equipment_archetype(
-        batch,
-        arrow_fletching_archetype(0.04F, m_config.material_id, "bow_arrow_fletching"),
-        oriented_segment_transform(ctx.model, f2a, f2b - f2a, outward),
+        arrow_fletching_archetype(k_nocked_arrow_fletching_radius,
+                                  m_config.material_id,
+                                  "bow_arrow_fletching"),
+        oriented_segment_transform(
+            ctx.model, tail, bow_forward * k_nocked_arrow_fletching_length, outward),
         arrow_palette);
   }
 }
