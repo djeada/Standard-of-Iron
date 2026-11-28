@@ -16,6 +16,7 @@
 #include "game/session/simulation_clock.h"
 #include "game/systems/ai_system.h"
 #include "game/systems/building_collision_registry.h"
+#include "game/systems/combat_system/combat_utils.h"
 #include "game/systems/combat_system/damage_processor.h"
 #include "game/systems/combat_system/engagement_trace.h"
 #include "game/systems/default_content.h"
@@ -482,4 +483,97 @@ TEST_F(AutoEngagementResponseTest, AUnitThatWalksIntoAnEnemyBlockIsLockedOnConta
   EXPECT_LE((position(walker) - held_at).length(), 1.5F)
       << "the walker walked " << (position(walker) - held_at).length()
       << " m away from a melee lock";
+}
+
+namespace {
+
+class RoutineMoveContactTest : public AutoEngagementResponseTest {
+protected:
+  // Puts a legionary beside the raider: inside the raider's striking reach,
+  // but with a clear gap between the two companies so no contact lock forms.
+  auto legionary_beside(EntityID raider) -> EntityID {
+    auto* body = entity(raider);
+    float const reach = Game::Systems::Combat::contact_reach(body);
+    float const core =
+        Game::Systems::FormationCombat::formation_extents(*body).body_radius;
+    float const lateral = std::max(2.0F * core + 1.0F, reach - 1.0F);
+    EXPECT_LT(lateral, reach) << "no room between body contact and striking reach";
+    return spawn(Game::Units::SpawnType::Swordsman, k_player, 1.0F, lateral);
+  }
+};
+
+} // namespace
+
+TEST_F(RoutineMoveContactTest, AnAiSoldierOnAPlannedMarchTurnsOnAnEnemyInReach) {
+  const EntityID raider = spawn(Game::Units::SpawnType::Swordsman, k_enemy, 0.0F, 0.0F);
+  const EntityID legionary = legionary_beside(raider);
+  ASSERT_NE(raider, 0U);
+  ASSERT_NE(legionary, 0U);
+
+  auto& world = m_session->world();
+  // Only the orders below drive the raider; its AI planner is left out.
+  entity(raider)->remove_component<Engine::Core::AIControlledComponent>();
+  // The legionary walks beside the raider under an explicit order, so it starts
+  // nothing itself; the raider is on a routine march the same way.
+  Game::Systems::CommandService::MoveOptions player_move;
+  player_move.kind = Game::Systems::MoveOrderKind::PlayerMove;
+  Game::Systems::CommandService::move_unit(
+      world,
+      legionary,
+      QVector3D(41.0F,
+                0.0F,
+                entity(legionary)->get_component<TransformComponent>()->position.z),
+      player_move);
+  Game::Systems::CommandService::MoveOptions planner_move;
+  planner_move.kind = Game::Systems::MoveOrderKind::PlannerMove;
+  Game::Systems::CommandService::move_unit(
+      world, raider, QVector3D(40.0F, 0.0F, 0.0F), planner_move);
+
+  bool turned = false;
+  const double step = m_session->clock().tick_seconds();
+  for (double elapsed = 0.0; elapsed < 3.0 && !turned; elapsed += step) {
+    run_for(step);
+    turned = engaged(raider);
+  }
+  EXPECT_TRUE(turned) << "the raider marched past an enemy within striking reach";
+}
+
+TEST_F(RoutineMoveContactTest, AnAiRetreatIsNotTurnedBackByAPursuer) {
+  const EntityID raider = spawn(Game::Units::SpawnType::Swordsman, k_enemy, 0.0F, 0.0F);
+  const EntityID legionary = legionary_beside(raider);
+  ASSERT_NE(raider, 0U);
+  ASSERT_NE(legionary, 0U);
+
+  auto& world = m_session->world();
+  entity(raider)->remove_component<Engine::Core::AIControlledComponent>();
+  Game::Systems::CommandService::MoveOptions player_move;
+  player_move.kind = Game::Systems::MoveOrderKind::PlayerMove;
+  Game::Systems::CommandService::move_unit(
+      world,
+      legionary,
+      QVector3D(41.0F,
+                0.0F,
+                entity(legionary)->get_component<TransformComponent>()->position.z),
+      player_move);
+  // A retreat is applied as a deliberate move (see AICommand::disengage).
+  Game::Systems::CommandService::MoveOptions retreat;
+  retreat.kind = Game::Systems::MoveOrderKind::PlayerMove;
+  Game::Systems::CommandService::move_unit(
+      world, raider, QVector3D(40.0F, 0.0F, 0.0F), retreat);
+
+  const double step = m_session->clock().tick_seconds();
+  // The contact rule answers within its first scan (well under half a second;
+  // see the march test above). Bodies that drift into each other later are
+  // locked by the separate contact lock, which is not what this test is about.
+  for (double elapsed = 0.0; elapsed < 0.8; elapsed += step) {
+    run_for(step);
+    auto const* why = EngagementTrace::instance().find(raider);
+    EXPECT_EQ(target_of(raider), 0U)
+        << "a retreating unit turned to pick a fight; trace outcome "
+        << (why != nullptr ? static_cast<int>(why->outcome) : -1) << " source "
+        << (why != nullptr ? static_cast<int>(why->source) : -1) << " at " << elapsed;
+    if (target_of(raider) != 0U) {
+      break;
+    }
+  }
 }

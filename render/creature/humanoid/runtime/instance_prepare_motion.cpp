@@ -90,10 +90,8 @@ auto resolve_visual_attack_request(
     a.movement_state = Render::Creature::MovementAnimationState::Idle;
   }
   if (fight.in_formation_fight && !directive->damage_carrier) {
-    using Role = Engine::Core::FormationSoldierCombatRole;
-    requested = directive->combat_role == Role::LeadStrike ||
-                directive->combat_role == Role::SupportStrike ||
-                directive->combat_role == Role::StepIn;
+    // The soldier-level exchange decides when this man swings.
+    requested = directive->strike_phase >= 0.0F;
   }
   if (fight.in_formation_fight && !requested && !a.is_hit_reacting && previous.active &&
       !previous.strike_committed && !previous.aborting &&

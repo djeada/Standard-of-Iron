@@ -18,6 +18,7 @@
 #include "formation_structure_facade.h"
 #include "formation_surround.h"
 #include "game/util/planar_math.h"
+#include "soldier_exchange.h"
 #include "target_rules.h"
 
 namespace Game::Systems::Combat {
@@ -497,6 +498,7 @@ void publish_formation_presentation(Engine::Core::World& world, float delta_time
                    has_wagon_obstacles,
                    delta_time);
   }
+  exchange_soldier_blows(world);
 }
 
 } // namespace Game::Systems::Combat

@@ -104,6 +104,26 @@ void record_soldier_debug(const SoldierScope& sc,
                                                             sample);
 }
 
+namespace {
+
+auto exchange_reaction_intensity(Engine::Core::HitReactionKind kind) -> float {
+  switch (kind) {
+  case Engine::Core::HitReactionKind::Stagger:
+    return 0.95F;
+  case Engine::Core::HitReactionKind::Flinch:
+    return 0.70F;
+  case Engine::Core::HitReactionKind::Block:
+    return 0.65F;
+  case Engine::Core::HitReactionKind::Evade:
+    return 0.60F;
+  case Engine::Core::HitReactionKind::Recoil:
+    return 0.55F;
+  }
+  return 0.6F;
+}
+
+} // namespace
+
 auto resolve_soldier_reaction(const SoldierScope& sc,
                               const AnimationInputs& soldier_anim) -> SoldierReaction {
   const DrawContext& ctx = *sc.unit.ctx;
@@ -116,9 +136,14 @@ auto resolve_soldier_reaction(const SoldierScope& sc,
       sc.presented == nullptr || sc.presented->damage_carrier;
   if (!reaction.follows_authoritative_strike &&
       sc.unit.formation_presentation->melee_ordered) {
-
-    a.has_authored_action_phase = false;
+    // Everyone but the damage carrier fights the soldier-level exchange: their
+    // blow is timed by the simulation, so it meets the reaction it causes.
+    a.has_authored_action_phase = sc.presented->strike_phase >= 0.0F;
+    a.authored_action_phase = std::max(0.0F, sc.presented->strike_phase);
     a.has_authored_action_clip = false;
+    if (a.has_authored_action_phase) {
+      a.is_attacking = true;
+    }
   }
   if (creature_presentation != nullptr &&
       !creature_presentation->allow_full_body_hit_reaction && a.is_hit_reacting) {
@@ -153,6 +178,21 @@ auto resolve_soldier_reaction(const SoldierScope& sc,
         a.hit_recoil_z = feedback->hit_direction_z;
       }
     }
+  }
+
+  bool const formation_hit_here =
+      formation_hit != nullptr && formation_hit->remaining > 0.0F &&
+      formation_hit->soldier_slot == static_cast<std::uint16_t>(sc.idx);
+  if (!formation_hit_here && sc.presented != nullptr &&
+      sc.presented->incoming_progress >= 0.0F &&
+      sc.presented->incoming_progress < 1.0F) {
+    a.is_hit_reacting = true;
+    a.hit_reaction_kind = sc.presented->incoming_kind;
+    a.hit_reaction_intensity = exchange_reaction_intensity(sc.presented->incoming_kind);
+    reaction.hit_reaction_base_intensity = a.hit_reaction_intensity;
+    a.hit_reaction_progress = sc.presented->incoming_progress;
+    a.hit_recoil_x = sc.presented->incoming_dir_x;
+    a.hit_recoil_z = sc.presented->incoming_dir_z;
   }
 
   bool const authored_swing_owns_body = a.has_authored_action_phase && a.is_attacking;

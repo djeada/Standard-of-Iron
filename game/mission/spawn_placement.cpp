@@ -1,16 +1,21 @@
 #include "game/mission/spawn_placement.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <vector>
 
 #include "game/core/ambient_session.h"
 #include "game/core/component_core.h"
 #include "game/core/component_structures.h"
+#include "game/core/death_sequence.h"
 #include "game/core/world.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/movement/command_service.h"
+#include "game/systems/navigation/nav_grid.h"
+#include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/walkability.h"
+#include "game/systems/owner_registry.h"
 #include "game/systems/undead_awakening_system.h"
 
 namespace Game::Mission {
@@ -138,6 +143,142 @@ auto place_clear_of_units(Engine::Core::World& world,
   transform->position.x = free_ground->x();
   transform->position.z = free_ground->z();
   return free_ground;
+}
+
+namespace {
+
+// Beyond a unit's own vision the fog hides an enemy, but the player's camera
+// still sees friendly troops anywhere on screen, so allied arrivals keep a
+// wider berth from the player's men.
+constexpr float k_sight_margin = 6.0F;
+constexpr float k_allied_arrival_clearance = 32.0F;
+constexpr float k_arrival_search_step = 3.0F;
+constexpr float k_arrival_search_reach = 66.0F;
+constexpr float k_degrees = 0.017453292519943295F;
+constexpr std::array<float, 13> k_arrival_bearings = {0.0F,
+                                                      20.0F,
+                                                      -20.0F,
+                                                      40.0F,
+                                                      -40.0F,
+                                                      60.0F,
+                                                      -60.0F,
+                                                      90.0F,
+                                                      -90.0F,
+                                                      120.0F,
+                                                      -120.0F,
+                                                      150.0F,
+                                                      -150.0F};
+
+struct Watcher {
+  float x;
+  float z;
+  float sight;
+};
+
+} // namespace
+
+namespace {
+
+auto collect_watchers(Engine::Core::World& world,
+                      int arriving_owner) -> std::vector<Watcher> {
+  auto const& owners = *Game::Session::services_for(world).owners;
+  int const local_owner = owners.get_local_player_id();
+  bool const arriving_friend =
+      arriving_owner == local_owner || owners.are_allies(arriving_owner, local_owner);
+
+  std::vector<Watcher> watchers;
+  for (auto [id, unit, transform] :
+       world.view<const Engine::Core::UnitComponent,
+                  const Engine::Core::TransformComponent>()) {
+    if (unit.health <= 0 || (unit.owner_id != local_owner &&
+                             !owners.are_allies(unit.owner_id, local_owner))) {
+      continue;
+    }
+    auto const* entity = world.get_entity(id);
+    if (entity == nullptr || !Engine::Core::is_live_entity(*entity)) {
+      continue;
+    }
+    float sight = std::max(0.0F, unit.vision_range) + k_sight_margin;
+    if (arriving_friend) {
+      sight = std::max(sight, k_allied_arrival_clearance);
+    }
+    watchers.push_back({transform.position.x, transform.position.z, sight});
+  }
+  return watchers;
+}
+
+auto exposure_to(const std::vector<Watcher>& watchers, const QVector3D& at) -> float {
+  float worst = -1.0e9F;
+  for (auto const& watcher : watchers) {
+    float const distance = std::hypot(at.x() - watcher.x, at.z() - watcher.z);
+    worst = std::max(worst, watcher.sight - distance);
+  }
+  return worst;
+}
+
+} // namespace
+
+auto arrival_exposure(Engine::Core::World& world,
+                      const QVector3D& at,
+                      int arriving_owner) -> float {
+  return exposure_to(collect_watchers(world, arriving_owner), at);
+}
+
+auto find_hidden_arrival(Engine::Core::World& world,
+                         const QVector3D& entry,
+                         const QVector3D& destination,
+                         int arriving_owner) -> QVector3D {
+  std::vector<Watcher> const watchers = collect_watchers(world, arriving_owner);
+  auto const exposure = [&watchers](const QVector3D& at) {
+    return exposure_to(watchers, at);
+  };
+  if (watchers.empty() || exposure(entry) <= 0.0F) {
+    return entry;
+  }
+
+  auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();
+  Game::Systems::Point const entry_cell =
+      Game::Systems::NavGrid::world_to_grid(entry.x(), entry.z());
+  float back_x = entry.x() - destination.x();
+  float back_z = entry.z() - destination.z();
+  float const back_length = std::hypot(back_x, back_z);
+  if (back_length < 1.0e-3F) {
+    back_x = 0.0F;
+    back_z = 1.0F;
+  } else {
+    back_x /= back_length;
+    back_z /= back_length;
+  }
+
+  QVector3D best = entry;
+  float best_exposure = exposure(entry);
+  for (float reach = k_arrival_search_step; reach <= k_arrival_search_reach;
+       reach += k_arrival_search_step) {
+    for (float const bearing : k_arrival_bearings) {
+      float const c = std::cos(bearing * k_degrees);
+      float const s = std::sin(bearing * k_degrees);
+      QVector3D const candidate(entry.x() + (((back_x * c) - (back_z * s)) * reach),
+                                0.0F,
+                                entry.z() + (((back_x * s) + (back_z * c)) * reach));
+      if (!Game::Systems::NavGrid::is_world_position_walkable(candidate)) {
+        continue;
+      }
+      Game::Systems::Point const cell =
+          Game::Systems::NavGrid::world_to_grid(candidate.x(), candidate.z());
+      if (pathfinder != nullptr && !pathfinder->can_reach(cell, entry_cell)) {
+        continue;
+      }
+      float const seen = exposure(candidate);
+      if (seen <= 0.0F) {
+        return candidate;
+      }
+      if (seen < best_exposure) {
+        best_exposure = seen;
+        best = candidate;
+      }
+    }
+  }
+  return best;
 }
 
 } // namespace Game::Mission

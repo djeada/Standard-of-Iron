@@ -34,6 +34,18 @@ auto to_phase(std::uint8_t raw) -> LayoutPhase {
   if (guard == nullptr || !guard->active) {
     return false;
   }
+  // The shell holds its facing, so a guard walking back to its post, or keeping
+  // pace with the wagon it escorts, would crab sideways at half speed. It forms
+  // the shell again once it stands at its post.
+  auto const* registry = entity.registry();
+  if (const auto* movement =
+          registry != nullptr
+              ? registry->try_get<Engine::Core::MovementComponent>(entity.get_id())
+              : nullptr;
+      guard->returning_to_guard_position && movement != nullptr &&
+      movement->get_has_target()) {
+    return false;
+  }
   const auto* nation =
       Game::Systems::NationRegistry::instance().get_nation(unit.nation_id);
   if (nation == nullptr || !nation->defensive_unit_layout.has_value()) {

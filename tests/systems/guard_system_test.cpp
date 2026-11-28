@@ -212,3 +212,84 @@ TEST_F(GuardSystemTest, GuardDoesNotMoveWhenAlreadyAtPosition) {
   EXPECT_FALSE(guard_movement->get_has_target());
   EXPECT_FALSE(guard_mode->returning_to_guard_position);
 }
+
+TEST_F(GuardSystemTest, EscortKeepsPaceBesideAMovingWagonWithoutRestarting) {
+  // A wagon rolling at convoy pace: the escort beside it should be sent a short
+  // way ahead at the wagon's pace and then left alone, instead of being sent to
+  // the post, stopping there and being sent again every few ticks.
+  auto* wagon = world->create_entity();
+  auto* wagon_transform = wagon->add_component<TransformComponent>(20.0F, 0.0F, 10.0F);
+  auto* wagon_unit = wagon->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
+  wagon_unit->spawn_type = Game::Units::SpawnType::SupplyWagon;
+
+  auto* guard = world->create_entity();
+  auto* guard_transform = guard->add_component<TransformComponent>(15.4F, 0.0F, 10.0F);
+  guard->add_component<UnitComponent>(100, 100, 2.0F, 12.0F);
+  auto* movement = guard->add_component<MovementComponent>();
+  auto* mode = guard->add_component<GuardModeComponent>();
+  mode->active = true;
+  mode->guarded_entity_id = wagon->get_id();
+  mode->has_guard_target = true;
+  mode->guard_position_x = 20.0F;
+  mode->guard_position_z = 10.0F;
+
+  constexpr float k_dt = 1.0F / 60.0F;
+  constexpr float k_wagon_speed = 1.2F;
+  int orders = 0;
+  std::uint64_t last_order = movement->get_order_sequence();
+  for (int tick = 0; tick < 6 * 60; ++tick) {
+    wagon_transform->position.z += k_wagon_speed * k_dt;
+    guard_system.update(world.get(), k_dt);
+    if (movement->get_order_sequence() != last_order) {
+      last_order = movement->get_order_sequence();
+      ++orders;
+    }
+    // Stand in for the motor: the escort keeps level with its post.
+    guard_transform->position.x = mode->guard_position_x;
+    guard_transform->position.z = mode->guard_position_z;
+  }
+
+  ASSERT_TRUE(movement->get_has_target());
+  EXPECT_TRUE(mode->returning_to_guard_position);
+  EXPECT_GT(movement->get_goal_y(), mode->guard_position_z + 1.0F)
+      << "the escort aims ahead of its post, not at it";
+  EXPECT_GT(movement->get_declared_group_pace(), 0.0F);
+  EXPECT_LT(movement->get_declared_group_pace(), 2.0F)
+      << "beside the wagon the escort walks at about its pace";
+  // The old follow re-ordered every 0.4 s (15 orders here); a lead point that is
+  // refreshed once it falls behind costs about one order a second.
+  EXPECT_LE(orders, 8) << "a steady wagon should not keep re-ordering its escort";
+}
+
+TEST_F(GuardSystemTest, EscortStandsWhenTheWagonHalts) {
+  auto* wagon = world->create_entity();
+  auto* wagon_transform = wagon->add_component<TransformComponent>(20.0F, 0.0F, 10.0F);
+  auto* wagon_unit = wagon->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
+  wagon_unit->spawn_type = Game::Units::SpawnType::SupplyWagon;
+
+  auto* guard = world->create_entity();
+  auto* guard_transform = guard->add_component<TransformComponent>(15.4F, 0.0F, 10.0F);
+  guard->add_component<UnitComponent>(100, 100, 2.0F, 12.0F);
+  auto* movement = guard->add_component<MovementComponent>();
+  auto* mode = guard->add_component<GuardModeComponent>();
+  mode->active = true;
+  mode->guarded_entity_id = wagon->get_id();
+  mode->has_guard_target = true;
+  mode->guard_position_x = 20.0F;
+  mode->guard_position_z = 10.0F;
+
+  constexpr float k_dt = 1.0F / 60.0F;
+  for (int tick = 0; tick < 3 * 60; ++tick) {
+    wagon_transform->position.z += 1.2F * k_dt;
+    guard_system.update(world.get(), k_dt);
+    guard_transform->position.x = mode->guard_position_x;
+    guard_transform->position.z = mode->guard_position_z;
+  }
+  ASSERT_TRUE(movement->get_has_target());
+
+  for (int tick = 0; tick < 2 * 60; ++tick) {
+    guard_system.update(world.get(), k_dt);
+  }
+  EXPECT_FALSE(movement->get_has_target())
+      << "beside a halted wagon the escort stops instead of walking on past it";
+}

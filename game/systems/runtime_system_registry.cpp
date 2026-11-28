@@ -26,6 +26,7 @@
 #include "healing_beam_system.h"
 #include "healing_system.h"
 #include "home_system.h"
+#include "order_resume_system.h"
 #include "patrol_system.h"
 #include "projectile_system.h"
 #include "raft_system.h"
@@ -130,6 +131,8 @@ void register_runtime_systems(Engine::Core::World& world) {
   world.add_system(std::make_unique<PatrolSystem>(),
                    Engine::Core::SystemPhase::Movement);
   world.add_system(std::make_unique<GuardSystem>(),
+                   Engine::Core::SystemPhase::Movement);
+  world.add_system(std::make_unique<OrderResumeSystem>(),
                    Engine::Core::SystemPhase::Movement);
   world.add_system(std::make_unique<SkirmishScreenSystem>(
                        SkirmishScreenSystem::Services{.owners = session.owners()}),

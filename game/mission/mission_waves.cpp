@@ -336,7 +336,18 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
   }
   const float spacing = std::max(0.5F, ctx.level.tile_size * 1.2F);
   const int composition_count = static_cast<int>(wave.composition.size());
-  const std::vector<QVector3D> entry_positions = wave.entry_positions();
+  // A wave must arrive, not materialise: each entry the player can see is moved
+  // back out of sight, and the troops march in through it.
+  std::vector<QVector3D> entry_positions = wave.entry_positions();
+  for (auto& entry : entry_positions) {
+    const QVector3D authored = entry;
+    entry = Game::Mission::find_hidden_arrival(
+        ctx.world, entry, wave.defense_reference_world_position, wave.owner_id);
+    if ((entry - authored).lengthSquared() > 0.01F) {
+      qInfo() << "Mission wave" << wave.label << "arrives out of sight at" << entry
+              << "instead of" << authored;
+    }
+  }
   const auto entry_count = static_cast<int>(entry_positions.size());
   constexpr float k_group_radius_multiplier = 3.0F;
   constexpr float k_two_pi = 6.28318530718F;
@@ -367,9 +378,13 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
                         static_cast<float>(composition_count);
     const QVector3D entry = entry_positions[static_cast<std::size_t>(
         entry_count > 0 ? comp_index % entry_count : 0)];
-    const QVector3D group_center =
-        entry + QVector3D(std::cos(angle), 0.0F, std::sin(angle)) *
-                    (spacing * k_group_radius_multiplier);
+    QVector3D group_center = entry + QVector3D(std::cos(angle), 0.0F, std::sin(angle)) *
+                                         (spacing * k_group_radius_multiplier);
+    if (Game::Mission::arrival_exposure(ctx.world, group_center, wave.owner_id) >
+            0.0F &&
+        Game::Mission::arrival_exposure(ctx.world, entry, wave.owner_id) <= 0.0F) {
+      group_center = entry;
+    }
 
     for (int i = 0; i < count; ++i) {
       const int row = i / grid;

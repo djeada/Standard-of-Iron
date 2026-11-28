@@ -112,7 +112,13 @@ void AutoEngagement::process(Engine::Core::World* world,
         (order_intent != nullptr) &&
         order_intent->kind == Engine::Core::PlayerOrderIntentKind::AttackMove;
 
-    if (!in_guard_mode && !siege_retarget && !attack_move_active &&
+    // A unit walking under a routine order answers an enemy within striking
+    // reach rather than marching past it; anything else it is busy with keeps
+    // it busy.
+    bool const routine_contact = !in_guard_mode && !siege_retarget &&
+                                 !attack_move_active && on_routine_move(unit);
+
+    if (!in_guard_mode && !siege_retarget && !attack_move_active && !routine_contact &&
         !is_unit_idle(unit)) {
       auto const held = current_target_of(unit);
       trace(unit,
@@ -126,9 +132,14 @@ void AutoEngagement::process(Engine::Core::World* world,
     if (unit->has_component<Engine::Core::CommanderComponent>()) {
       detection_range = std::min(detection_range, k_commander_self_defence_radius);
     }
+    if (routine_contact) {
+      detection_range = std::min(detection_range, contact_reach(unit));
+    }
+    EngagementTrigger const trigger =
+        routine_contact ? EngagementTrigger::Contact : EngagementTrigger::Opportunity;
 
-    auto const reachable = [unit](Engine::Core::Entity* candidate) {
-      return may_engage(unit, candidate, EngagementTrigger::Opportunity);
+    auto const reachable = [unit, trigger](Engine::Core::Entity* candidate) {
+      return may_engage(unit, candidate, trigger);
     };
     Engine::Core::Entity* nearest_candidate = nullptr;
     auto* nearest_enemy = find_nearest_enemy(

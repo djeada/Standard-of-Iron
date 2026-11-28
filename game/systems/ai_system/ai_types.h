@@ -671,6 +671,10 @@ struct AICommand {
   Engine::Core::EntityID target_id = 0;
   bool should_chase = false;
 
+  // A MoveUnits order the units must carry out even past enemies, such as a
+  // retreat; a routine planner move gives way to an enemy within reach.
+  bool disengage = false;
+
   bool sally = false;
   Engine::Core::EntityID building_id = 0;
   Game::Units::TroopType product_type = Game::Units::TroopType::Archer;

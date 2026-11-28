@@ -122,6 +122,12 @@ auto within_guard_reach(const Engine::Core::Entity* entity,
 
 auto is_returning_to_guard_post(const Engine::Core::Entity* entity) -> bool;
 
+// A guard that follows a unit or wagon only walks back once it has drifted
+// this far from its post; a guard on a fixed post returns at the tighter
+// Defaults::k_guard_return_threshold. Every caller of send_guard_home shares
+// these, so two systems never disagree about when a guard is home.
+inline constexpr float k_guard_follow_threshold = 2.0F;
+
 void send_guard_home(Engine::Core::World& world,
                      Engine::Core::Entity* entity,
                      float arrival_threshold = -1.0F);
@@ -195,7 +201,19 @@ enum class EngagementTrigger : std::uint8_t {
   Retaliation,
   SquadAlert,
   SightAlert,
+  // An enemy within striking reach of a unit walking under a routine order.
+  Contact,
 };
+
+// True while the unit walks under an order that was not a deliberate choice for
+// this moment: an AI plan, a scripted advance, a guard keeping up with its post.
+// A player's explicit move (and an AI retreat, which is issued the same way)
+// is a choice and is never interrupted. Such a unit turns to fight an enemy that
+// comes within contact_reach() instead of walking past it.
+[[nodiscard]] auto on_routine_move(Engine::Core::Entity* unit) -> bool;
+
+// Centre-to-centre distance at which an enemy counts as an immediate threat.
+[[nodiscard]] auto contact_reach(Engine::Core::Entity* unit) -> float;
 
 auto may_engage(Engine::Core::Entity* unit,
                 Engine::Core::Entity* enemy,

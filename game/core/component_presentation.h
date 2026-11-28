@@ -184,6 +184,16 @@ struct FormationSoldierPresentation {
 
   float stranded_seconds{0.0F};
 
+  // This soldier's own blow in the melee exchange (SoldierExchange): the
+  // swing's authored phase, or below zero between blows.
+  float strike_phase{-1.0F};
+  // A blow from the soldier paired against this one: how far through the
+  // reaction it is (below zero when none), what kind, and where it came from.
+  float incoming_progress{-1.0F};
+  HitReactionKind incoming_kind{HitReactionKind::Flinch};
+  float incoming_dir_x{0.0F};
+  float incoming_dir_z{0.0F};
+
   auto operator==(const FormationSoldierPresentation&) const -> bool = default;
 };
 

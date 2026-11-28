@@ -55,6 +55,14 @@ auto prepare_move(Engine::Core::World& world,
   if (transform == nullptr) {
     return {};
   }
+  // A facing belongs to the order that asked for it. Left over from a spawn, a
+  // fight or an earlier formation, it would bend this order's heading for its
+  // last metres (aligned_with_slot) and make the troop crab sideways at half
+  // pace, then turn to an arbitrary old direction on arrival. A recovery
+  // sidestep is part of the same order and keeps it.
+  if (options.kind != MoveOrderKind::RecoveryMove) {
+    transform->has_desired_yaw = false;
+  }
   auto* movement =
       Engine::Core::get_or_add_component<Engine::Core::MovementComponent>(entity);
   if (movement == nullptr) {
@@ -107,6 +115,9 @@ void MovementSystem::issue_move(Engine::Core::World& world,
   if (prepared.preserve_velocity && prepared.movement->get_has_target()) {
     prepared.movement->vx = prepared.previous_vx;
     prepared.movement->vz = prepared.previous_vz;
+  }
+  if (options.pace > 0.0F) {
+    prepared.movement->declared_group_pace = options.pace;
   }
 }
 
@@ -208,6 +219,17 @@ void MovementSystem::issue_move_units(Engine::Core::World& world,
   for (const auto& intent : intents) {
     units.push_back(intent.unit_id);
     targets.push_back(intent.target);
+  }
+  if (options.kind == MoveOrderKind::AttackChase) {
+    for (const auto& intent : intents) {
+      issue_move(world, intent.unit_id, intent.target, options);
+    }
+  } else {
+    issue_move_units(world, units, targets, options);
+  }
+  // Preparing the move dropped every previous arrival facing; the facings this
+  // order asks for go on afterwards.
+  for (const auto& intent : intents) {
     if (!intent.facing_angle.has_value()) {
       continue;
     }
@@ -217,13 +239,6 @@ void MovementSystem::issue_move_units(Engine::Core::World& world,
       transform->has_desired_yaw = true;
     }
   }
-  if (options.kind == MoveOrderKind::AttackChase) {
-    for (const auto& intent : intents) {
-      issue_move(world, intent.unit_id, intent.target, options);
-    }
-    return;
-  }
-  issue_move_units(world, units, targets, options);
 }
 
 } // namespace Game::Systems

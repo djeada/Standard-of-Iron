@@ -113,6 +113,12 @@ protected:
     return u == nullptr ? 0.0F : u->speed;
   }
 
+  auto fighting(EntityID id, EntityID foe) -> bool {
+    auto const* target =
+        m_session->world().try_get<Engine::Core::AttackTargetComponent>(id);
+    return target != nullptr && target->target_id == foe;
+  }
+
   auto locked(EntityID id) -> bool {
     auto const* a = m_session->world().try_get<Engine::Core::AttackComponent>(id);
     return a != nullptr && a->in_melee_lock;
@@ -206,7 +212,10 @@ TEST_F(ArmyCommandTest, AnOrderedAttackPinsASquadThatIsMarchingPast) {
 
     run(18.0);
 
-    EXPECT_TRUE(locked(theirs)) << "the marching squad was never pinned";
+    // Pinned: held in a melee lock, or (a marching unit now answers an enemy
+    // within striking reach) turned to fight the squad that came for it.
+    EXPECT_TRUE(locked(theirs) || fighting(theirs, mine))
+        << "the marching squad was never pinned";
     EXPECT_LT(position(theirs).x() - ordered_at, 20.0F)
         << "the enemy kept marching " << position(theirs).x() - ordered_at
         << " m after the attack order";

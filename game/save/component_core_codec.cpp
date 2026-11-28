@@ -170,6 +170,10 @@ void write_player_order_intent(const Entity* entity, QJsonObject& entity_obj) {
     QJsonObject intent_obj;
     intent_obj["kind"] = static_cast<int>(intent->kind);
     intent_obj["suppress_opportunistic_combat"] = intent->suppress_opportunistic_combat;
+    if (intent->has_resume_goal) {
+      intent_obj["resume_x"] = static_cast<double>(intent->resume_x);
+      intent_obj["resume_z"] = static_cast<double>(intent->resume_z);
+    }
     entity_obj["player_order_intent"] = intent_obj;
   }
 }
@@ -182,6 +186,10 @@ void read_player_order_intent(Entity* entity, const QJsonObject& json) {
         intent_obj["kind"].toInt(static_cast<int>(PlayerOrderIntentKind::None)));
     intent->suppress_opportunistic_combat =
         intent_obj["suppress_opportunistic_combat"].toBool(false);
+    intent->has_resume_goal =
+        intent_obj.contains("resume_x") && intent_obj.contains("resume_z");
+    intent->resume_x = static_cast<float>(intent_obj["resume_x"].toDouble(0.0));
+    intent->resume_z = static_cast<float>(intent_obj["resume_z"].toDouble(0.0));
   }
 }
 

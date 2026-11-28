@@ -168,6 +168,29 @@ public:
         QStringLiteral("%1/%2").arg(campaign_id, mission_id),
         selected_player_id,
         difficulty);
+    return finish_load(selected_player_id);
+  }
+
+  auto load_file(const QString& mission_file) -> bool {
+    Game::Systems::initialize_default_content(m_session->nations());
+    m_world.set_presentation_enabled(false);
+    Game::Systems::register_runtime_systems(m_world);
+
+    int selected_player_id = k_local_owner;
+    if (!m_campaign.start_mission_file(mission_file, selected_player_id, &m_error)) {
+      if (m_error.isEmpty()) {
+        m_error = QStringLiteral("mission file did not load");
+      }
+      return false;
+    }
+    return finish_load(selected_player_id);
+  }
+
+  void set_step_observer(std::function<void(Mission&, float)> observer) {
+    m_step_observer = std::move(observer);
+  }
+
+  auto finish_load(int selected_player_id) -> bool {
     if (!m_campaign.current_mission_definition().has_value()) {
       m_error = QStringLiteral("mission did not load");
       return false;
@@ -309,6 +332,10 @@ public:
   [[nodiscard]] auto is_enemy_owner(int owner_id) -> bool {
     return owner_id != k_local_owner && !Game::Core::is_neutral_owner(owner_id) &&
            !m_session->owners().are_allies(owner_id, k_local_owner);
+  }
+  [[nodiscard]] auto is_enemy_pair(int a, int b) -> bool {
+    return a != b && !Game::Core::is_neutral_owner(a) &&
+           !Game::Core::is_neutral_owner(b) && !m_session->owners().are_allies(a, b);
   }
   [[nodiscard]] static auto men_in(const Engine::Core::UnitComponent& u) -> int {
     return Engine::Core::resolve_surviving_individual_count(
@@ -691,6 +718,9 @@ public:
                         m_runtime.advance_stages(binding(), step);
                         m_world.update(step);
                         m_victory.update(m_world, step);
+                        if (m_step_observer) {
+                          m_step_observer(*this, step);
+                        }
                       });
     }
 
@@ -1077,6 +1107,7 @@ private:
               e.killer_owner_id);
         }
       }};
+  std::function<void(Mission&, float)> m_step_observer;
   bool m_dumped = false;
   int m_peak_captured = 0;
   int m_kills = 0;
