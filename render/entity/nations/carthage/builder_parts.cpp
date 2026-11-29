@@ -539,6 +539,8 @@ auto carthage_civilian_sash_make_static_attachment(std::uint16_t chest_bone,
   });
   spec.palette_role_remap[0] = base_role;
   spec.palette_role_remap[1] = static_cast<std::uint8_t>(base_role + 1U);
+  float const waist_y = bind.waist.origin.y();
+  fit_armor_to_waist(spec, waist_y, waist_y - 0.22F);
   return spec;
 }
 

@@ -79,8 +79,8 @@ auto roman_civilian_mantle_fill_role_colors(const HumanoidPalette& palette,
   if (max < k_roman_civilian_mantle_role_count) {
     return 0U;
   }
-  out[0] = palette.leather;
-  out[1] = palette.leather_dark;
+  out[0] = palette.cloth;
+  out[1] = palette.leather;
   return k_roman_civilian_mantle_role_count;
 }
 
@@ -416,6 +416,8 @@ auto roman_civilian_mantle_make_static_attachment(std::uint16_t chest_bone_index
   });
   spec.palette_role_remap[0] = base_role_byte;
   spec.palette_role_remap[1] = static_cast<std::uint8_t>(base_role_byte + 1U);
+  float const waist_y = bind_frames.waist.origin.y();
+  fit_armor_to_waist(spec, waist_y, waist_y - 0.20F);
   return spec;
 }
 
