@@ -224,6 +224,12 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
           ? Game::Accessibility::TeamIdentity::pattern_for_slot(unit_comp->owner_id)
           : Game::Accessibility::TeamPattern::Solid;
 
+  // A company is shown when its centre is in sight, but its men spread wider
+  // than that: a ring under one standing in the fog would give him away.
+  const bool hide_in_fog = unit_comp != nullptr &&
+                           unit_comp->owner_id != m_view.local_owner_id() &&
+                           !Game::Units::is_building_spawn(unit_comp->spawn_type) &&
+                           non_local_unit_visibility_filter_enabled();
   const auto& terrain_service = world_view().terrain_or_empty();
   for (const SelectionRingPlacement& placement : placements) {
     QVector3D const grounded_center = terrain_service.resolve_surface_world_position(
@@ -233,6 +239,14 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
         transform->position.y - ground_offset * scale_y);
 
     if (!selected && !hovered) {
+      continue;
+    }
+    if (hide_in_fog && !m_submission_visibility
+                            .evaluate_sphere(grounded_center,
+                                             placement.ring_size,
+                                             SubmissionFogMode::VisibleOnly,
+                                             FogExtent::Anchor)
+                            .fog_visible) {
       continue;
     }
 

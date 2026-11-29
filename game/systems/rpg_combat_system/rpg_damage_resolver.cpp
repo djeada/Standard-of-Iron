@@ -5,6 +5,7 @@
 
 #include "../../core/ambient_session.h"
 #include "../../core/component_commander.h"
+#include "../../core/world.h"
 #include "../../session/deterministic_rng.h"
 #include "../combat_system/damage_application.h"
 
@@ -53,7 +54,10 @@ RpgDamageResult resolve_rpg_damage(Engine::Core::World* world,
   // weather several exchanges, but cannot absorb a formation's entire HP pool
   // worth of individual weapon contacts.
   constexpr float k_direct_combat_health = 600.0F;
-  auto const* commander = target->get_component<Engine::Core::CommanderComponent>();
+  auto const* commander =
+      world != nullptr
+          ? world->try_get<Engine::Core::CommanderComponent>(target->get_id())
+          : nullptr;
   if (commander != nullptr && commander->fpv_controlled) {
     effective = static_cast<int>(std::lround(
         effective * std::max(1.0F, unit->max_health / k_direct_combat_health)));

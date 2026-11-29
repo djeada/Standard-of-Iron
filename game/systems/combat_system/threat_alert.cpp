@@ -281,8 +281,9 @@ void answer_attacker(Engine::Core::World* world,
     return;
   }
   auto const* unit = world->try_get<Engine::Core::UnitComponent>(victim->get_id());
-  auto const* current = victim->get_component<Engine::Core::AttackTargetComponent>();
-  auto const* weapon = victim->get_component<Engine::Core::AttackComponent>();
+  auto const* current =
+      world->try_get<Engine::Core::AttackTargetComponent>(victim->get_id());
+  auto const* weapon = world->try_get<Engine::Core::AttackComponent>(victim->get_id());
   auto* previous_target =
       current != nullptr ? world->get_entity(current->target_id) : nullptr;
   bool const immediate_attacker =

@@ -16,6 +16,7 @@
 #include "../combat_system/formation_casualties.h"
 #include "../combat_system/hit_feedback_processor.h"
 #include "../formation_combat_geometry.h"
+#include "rpg_bow_draw.h"
 #include "rpg_damage_resolver.h"
 
 namespace Game::Systems::RpgCombat {
@@ -401,7 +402,7 @@ deal_commander_attack_damage(Engine::Core::World* world,
                                   target_soldier_slot.has_value() &&
                                   FormationCombat::has_formation_slots(*target);
   if (individual_contact) {
-    auto const& unit = *target->get_component<Engine::Core::UnitComponent>();
+    auto const& unit = *world->try_get<Engine::Core::UnitComponent>(target->get_id());
     int const count = FormationCombat::resolve_definition(unit).total_count;
     // A trace pays damage once per body it touches, against a pooled unit health bar.
     damage = std::min(damage, std::max(1, unit.max_health / std::max(1, count)));
@@ -537,6 +538,14 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
         std::max(6.0F, static_cast<float>(rpg_result.effective_damage) * 0.25F),
         std::max(0.0F, profile.posture_damage));
     apply_posture_pressure(commander, posture_damage);
+    auto* aim =
+        world->try_get<Engine::Core::RpgCommanderAimComponent>(commander->get_id());
+    auto* action =
+        world->try_get<Engine::Core::RpgCommanderActionComponent>(commander->get_id());
+    if (aim != nullptr && action != nullptr) {
+      (void)unsettle_bow_draw(
+          *aim, *action, raw_damage >= 24 || profile.posture_damage >= 28.0F);
+    }
   }
   return result;
 }

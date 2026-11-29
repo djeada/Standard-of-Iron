@@ -136,10 +136,14 @@ auto release_projectile_for_action(Engine::Core::World* world,
       *target,
       explicit_damage > 0
           ? explicit_damage
-          : std::max(1,
-                     static_cast<int>(
-                         std::round(static_cast<float>(attack->get_current_damage()) *
-                                    definition.damage.base_multiplier))));
+          : std::max(
+                1,
+                static_cast<int>(std::round(
+                    static_cast<float>(definition.weapon_family == WeaponFamily::Bow &&
+                                               attack->can_ranged
+                                           ? attack->damage
+                                           : attack->get_current_damage()) *
+                    definition.damage.base_multiplier))));
   QVector3D const team_color =
       Game::Visuals::team_colorForOwner(attacker_unit->owner_id);
   QVector3D const start =

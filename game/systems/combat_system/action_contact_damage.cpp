@@ -153,7 +153,8 @@ resolve_trace_hit(Engine::Core::World& world,
 
        .explicit_raw_damage = is_rts_melee_action(definition.id)
                                   ? std::max(1, action.requested_damage)
-                                  : 0});
+                                  : 0,
+       .bodies_already_struck = action.hit_target_count});
 }
 
 void record_player_swing_contact(Engine::Core::World& world,
@@ -369,7 +370,8 @@ void deal_radial_action_damage(
                        .contact_point = soldier.position,
                        .distance = std::hypot(dx, dz),
                        .relative_speed = contact_speed},
-           .damage_profile = definition.damage});
+           .damage_profile = definition.damage,
+           .bodies_already_struck = action.hit_target_count});
       if (!result.attempted) {
         continue;
       }

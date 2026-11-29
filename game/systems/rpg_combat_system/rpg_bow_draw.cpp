@@ -54,6 +54,24 @@ void clear_bow_draw(Engine::Core::RpgCommanderAimComponent& aim) {
   aim.shot_power = 0.0F;
 }
 
+auto unsettle_bow_draw(Aim& aim,
+                       Engine::Core::RpgCommanderActionComponent& action,
+                       bool heavy_blow) -> bool {
+  constexpr float k_draw_kept_after_light_blow = 0.45F;
+  bool const drawing = aim.draw_stage == Engine::Core::BowDrawStage::Drawing ||
+                       aim.draw_stage == Engine::Core::BowDrawStage::FullDraw;
+  if (aim.stance != Engine::Core::FpvWeaponStance::Bow || !drawing ||
+      !action.action_running) {
+    return false;
+  }
+  float const kept = heavy_blow ? 0.0F : k_draw_kept_after_light_blow;
+  action.action_elapsed_time *= kept;
+  aim.draw_progress *= kept;
+  aim.full_draw_hold = 0.0F;
+  aim.draw_stage = Engine::Core::BowDrawStage::Drawing;
+  return true;
+}
+
 auto aim_spread_degrees(const Aim& aim, float stamina_ratio) -> float {
   constexpr float k_planted_spread = 0.28F;
   constexpr float k_undrawn_penalty = 3.6F;

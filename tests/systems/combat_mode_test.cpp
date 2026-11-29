@@ -4105,6 +4105,48 @@ TEST_F(CombatModeTest, SpearTraceUsesLongNarrowThrustShape) {
       << " local_right=" << side_contact.local_right;
 }
 
+TEST_F(CombatModeTest, ACommanderSwingsHisSwordForHisSwordsDamageNotHisBows) {
+  // A commander who carries a bow keeps the unit in ranged mode. His sword
+  // used to cut for the arrows' damage, at every body the swing touched.
+  auto* commander = make_fpv_commander(*world, 0.0F, 0.0F);
+  auto* attack = commander->get_component<AttackComponent>();
+  attack->can_ranged = true;
+  attack->damage = 80;
+  attack->melee_damage = 30;
+  attack->current_mode = AttackComponent::CombatMode::Ranged;
+  auto* enemy = make_enemy_soldier(*world, 0.0F, 1.4F);
+  enemy->get_component<UnitComponent>()->health = 1000;
+  enemy->get_component<UnitComponent>()->max_health = 1000;
+
+  auto const* slash = Game::Systems::CombatActions::find_combat_action_definition(
+      Game::Systems::CombatActions::CombatActionId::RpgSwordSlashLeft);
+  ASSERT_NE(slash, nullptr);
+  auto const strike = [&](std::uint8_t bodies_already_struck) {
+    return Game::Systems::Combat::resolve_commander_action_hit(
+        world.get(),
+        {.contact = {.attacker_id = commander->get_id(),
+                     .target_id = enemy->get_id(),
+                     .action_id = slash->id,
+                     .weapon_family = slash->weapon_family,
+                     .attack_family = slash->attack_family,
+                     .attack_direction = slash->attack_direction,
+                     .contact_point = QVector3D(0.0F, 1.0F, 0.7F),
+                     .distance = 1.4F,
+                     .local_forward = 1.4F},
+         .damage_profile = slash->damage,
+         .bodies_already_struck = bodies_already_struck});
+  };
+
+  auto const first = strike(0U);
+  ASSERT_TRUE(first.attempted);
+  EXPECT_EQ(first.raw_damage, 30);
+  auto const second = strike(1U);
+  ASSERT_TRUE(second.attempted);
+  EXPECT_LT(second.raw_damage, first.raw_damage / 2)
+      << "the second body a swing touches took a full blow";
+  EXPECT_GT(second.raw_damage, 0);
+}
+
 TEST_F(CombatModeTest, AnUnblockableHeavyGoesStraightThroughARaisedGuard) {
   auto* commander = make_fpv_commander(*world, 0.0F, 0.0F);
   auto* guard = commander->add_component<CommanderGuardComponent>();
