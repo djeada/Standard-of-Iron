@@ -16,6 +16,7 @@
 #include "render/creature/humanoid/schema/humanoid_proportion_profiles.h"
 #include "render/creature/pipeline/creature_asset.h"
 #include "render/equipment/armor/allied_garments.h"
+#include "render/equipment/armor/cloak_renderer.h"
 #include "render/equipment/attachment_builder.h"
 #include "render/equipment/generated_equipment.h"
 #include "render/equipment/weapons/shield_anchor.h"
@@ -28,6 +29,9 @@ using Render::Humanoid::HumanoidBone;
 constexpr std::uint8_t k_gear_roles = 9U;
 constexpr std::uint8_t k_shield_roles = 17U;
 constexpr std::uint8_t k_tunic_roles = 23U;
+constexpr std::uint8_t k_slinger_tunic_roles = 17U;
+constexpr std::uint8_t k_slinger_goatskin_roles =
+    k_slinger_tunic_roles + static_cast<std::uint8_t>(k_allied_tunic_role_count);
 enum GearColor : std::uint8_t {
   Linen,
   Leather,
@@ -122,16 +126,20 @@ auto slinger_headband() -> const RenderArchetype& {
 
 auto hand_weapon(bool velites) -> const RenderArchetype& {
   static const auto sling = [] {
+    // Finger loop at the fist, two pale cords and a broad leather cradle with
+    // the stone in it, sized to read against the tunic at game zoom.
     std::vector<GeneratedEquipmentPrimitive> p{
-        generated_ellipsoid({0.0F, -0.48F, 0.018F}, {0.064F, 0.047F, 0.021F}, Leather),
-        generated_ellipsoid({0.0F, -0.48F, 0.035F}, {0.046F, 0.026F, 0.007F}, Dark),
+        generated_sphere({0.0F, -0.012F, 0.0F}, 0.024F, Ivory),
+        generated_ellipsoid({0.0F, -0.50F, 0.020F}, {0.078F, 0.054F, 0.032F}, Leather),
+        generated_ellipsoid({0.0F, -0.50F, 0.044F}, {0.050F, 0.030F, 0.010F}, Dark),
+        generated_sphere({0.0F, -0.492F, 0.046F}, 0.034F, Metal),
     };
     for (float side : {-1.0F, 1.0F}) {
-      QVector3D const pinch(side * 0.012F, -0.01F, 0.0F);
-      QVector3D const bend(side * 0.060F, -0.24F, 0.045F);
-      QVector3D const pouch(side * 0.057F, -0.47F, 0.015F);
-      p.push_back(generated_cylinder(pinch, bend, 0.009F, Linen));
-      p.push_back(generated_cylinder(bend, pouch, 0.009F, Linen));
+      QVector3D const pinch(side * 0.010F, -0.02F, 0.0F);
+      QVector3D const bend(side * 0.050F, -0.26F, 0.030F);
+      QVector3D const cradle(side * 0.070F, -0.49F, 0.018F);
+      p.push_back(generated_cylinder(pinch, bend, 0.013F, Ivory));
+      p.push_back(generated_cylinder(bend, cradle, 0.013F, Ivory));
     }
     return build_generated_equipment_archetype("slinger/sling", p);
   }();
@@ -249,29 +257,63 @@ auto velites_field_gear() -> const RenderArchetype& {
 
 auto slinger_waist_gear() -> const RenderArchetype& {
   static const auto gear = [] {
-    // Hip-local dimensions follow the waist and upper hem of the skinned tunic.
-    static const auto sash = make_garment_shell({{-0.038F, 0.157F, 0.098F},
-                                                 {-0.018F, 0.155F, 0.097F},
-                                                 {0.010F, 0.148F, 0.093F},
-                                                 {0.025F, 0.146F, 0.092F}},
-                                                24,
-                                                2);
-    RenderArchetypeBuilder builder{"slinger/waist_gear"};
-    builder.add_palette_mesh(sash.get(), QMatrix4x4{}, Crimson);
-    // A slouched leather bag with a contrasting lip and visible sling stones.
-    std::array const pouch{
+    // The stone bag rides the off-hand hip, clear of the throwing arm: a
+    // slouched hide sack with a dark rolled lip and stones heaped in its mouth.
+    std::array const bag{
         generated_ellipsoid(
-            {0.156F, -0.066F, 0.035F}, {0.060F, 0.084F, 0.052F}, Leather),
-        generated_ellipsoid({0.158F, -0.013F, 0.039F}, {0.055F, 0.022F, 0.049F}, Dark),
-        generated_ellipsoid({0.143F, 0.001F, 0.052F}, {0.023F, 0.017F, 0.017F}, Ivory),
-        generated_ellipsoid({0.175F, -0.001F, 0.037F}, {0.019F, 0.016F, 0.018F}, Ivory),
+            {-0.225F, -0.105F, 0.030F}, {0.094F, 0.130F, 0.082F}, Leather),
+        generated_ellipsoid({-0.230F, -0.190F, 0.033F}, {0.084F, 0.066F, 0.074F}, Fur),
+        generated_ellipsoid({-0.225F, -0.002F, 0.032F}, {0.086F, 0.030F, 0.078F}, Dark),
+        generated_sphere({-0.246F, 0.022F, 0.056F}, 0.033F, Metal),
+        generated_sphere({-0.200F, 0.024F, 0.018F}, 0.031F, Ivory),
+        generated_sphere({-0.236F, 0.028F, 0.002F}, 0.028F, Metal),
     };
-    for (const auto& piece : pouch) {
+    RenderArchetypeBuilder builder{"slinger/waist_gear"};
+    for (const auto& piece : bag) {
       add_generated_equipment_primitive(builder, piece);
     }
     return std::move(builder).build();
   }();
   return gear;
+}
+
+auto slinger_bag_strap() -> const RenderArchetype& {
+  static const auto gear = [] {
+    // Strap from the throwing shoulder across the chest to the bag's hip.
+    auto const& bind = Render::Humanoid::humanoid_bind_body_frames();
+    QVector3D const chest = bind.torso.origin;
+    QVector3D const waist = bind.waist.origin;
+    RenderArchetypeBuilder builder{"slinger/bag_strap"};
+    auto strap = [&](const QVector3D& a, const QVector3D& b, float half_width) {
+      QMatrix4x4 model;
+      model.translate((a + b) * 0.5F);
+      model.rotate(
+          QQuaternion::rotationTo(QVector3D(0.0F, 1.0F, 0.0F), (b - a).normalized()));
+      model.scale(half_width, (b - a).length() * 0.5F, 0.007F);
+      builder.add_palette_mesh(get_unit_cube(), model, Dark, nullptr, 1.0F, 1);
+    };
+    // Only the chest run: the goatskin hides the back, and a strap carried
+    // over the shoulder stands off the tunic like a wire frame from the side.
+    strap(chest + QVector3D(0.15F, 0.10F, 0.150F),
+          waist + QVector3D(-0.19F, -0.015F, 0.152F),
+          0.022F);
+    return std::move(builder).build();
+  }();
+  return gear;
+}
+
+auto goatskin_config() -> const CloakConfig& {
+  static const CloakConfig config = [] {
+    CloakConfig cfg;
+    cfg.primary_color = {0.22F, 0.17F, 0.12F};
+    cfg.trim_color = {0.22F, 0.17F, 0.12F};
+    cfg.length_scale = 0.52F;
+    cfg.width_scale = 0.84F;
+    cfg.shoulder_anchor_up = 0.10F;
+    cfg.show_clasp = false;
+    return cfg;
+  }();
+  return config;
 }
 
 auto gear_attachment(const RenderArchetype& archetype,
@@ -293,7 +335,8 @@ auto fill_gear_colors(const void* raw,
                       QVector3D* out,
                       std::uint32_t count,
                       std::size_t max) -> std::uint32_t {
-  constexpr std::size_t gear_role_count = Velites ? 18U : 8U;
+  constexpr std::size_t gear_role_count =
+      Velites ? 18U : 8U + k_allied_tunic_role_count + k_cloak_role_count;
   if (raw == nullptr || count > max || max - count < gear_role_count) {
     return count;
   }
@@ -305,7 +348,7 @@ auto fill_gear_colors(const void* raw,
        {0.12F, 0.105F, 0.085F},
        {0.88F, 0.84F, 0.68F},
        {0.72F, 0.73F, 0.70F},
-       Velites ? QVector3D(0.60F, 0.12F, 0.09F) : QVector3D(0.12F, 0.37F, 0.44F),
+       Velites ? QVector3D(0.60F, 0.12F, 0.09F) : QVector3D(0.46F, 0.10F, 0.33F),
        {0.48F, 0.30F, 0.15F}}};
   for (auto const& color : colors) {
     out[count++] = color;
@@ -315,6 +358,14 @@ auto fill_gear_colors(const void* raw,
     auto const tunic_start = count;
     count += iberian_tunic_fill_role_colors(p, out + count, max - count);
     out[tunic_start + 1U] = colors[Crimson];
+  } else {
+    // Undyed island wool with a Carthaginian purple neck band, then the
+    // goatskin thrown over the shoulders.
+    auto const tunic_start = count;
+    count += iberian_tunic_fill_role_colors(p, out + count, max - count);
+    out[tunic_start + 1U] = colors[Crimson];
+    count += cloak_fill_role_colors_with_primary(
+        goatskin_config().primary_color, p, out + count, max - count);
   }
   return count;
 }
@@ -343,6 +394,13 @@ auto make_spec(bool velites) -> Render::Creature::Pipeline::UnitVisualSpec {
     attachments.push_back(
         shield_make_static_attachment(parma_config(), k_shield_roles));
   } else {
+    attachments.push_back(iberian_tunic_make_static_attachment(k_slinger_tunic_roles));
+    attachments.push_back(
+        cloak_make_static_attachment(goatskin_config(),
+                                     shared_cloak_meshes(goatskin_config()),
+                                     static_cast<std::uint16_t>(HumanoidBone::Chest),
+                                     k_slinger_goatskin_roles));
+    attachments.push_back(gear_attachment(slinger_bag_strap(), HumanoidBone::Chest));
     attachments.push_back(gear_attachment(slinger_waist_gear(),
                                           HumanoidBone::Pelvis,
                                           attachment_frame_transform(bind.waist)));
@@ -380,7 +438,7 @@ public:
     HumanoidRendererBase::get_variant(ctx, seed, v);
     float const variation = 0.89F + static_cast<float>(seed % 17U) * 0.013F;
     v.palette.cloth =
-        (m_velites ? QVector3D(0.86F, 0.82F, 0.72F) : QVector3D(0.77F, 0.68F, 0.51F)) *
+        (m_velites ? QVector3D(0.86F, 0.82F, 0.72F) : QVector3D(0.50F, 0.45F, 0.37F)) *
         variation;
     v.palette.leather = {0.30F, 0.18F, 0.09F};
     v.palette.leather_dark = {0.20F, 0.13F, 0.08F};

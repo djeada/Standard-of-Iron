@@ -386,6 +386,16 @@ auto build_body_variant_spec(HumanoidBodyVariant variant)
           part.params.head_offset *= k_slinger_head_scale;
           part.params.half_extents *= k_slinger_head_scale;
         }
+        // Sleeveless island tunic: bare, lean shoulders and upper arms
+        // instead of the line infantry's padded cloth sleeves.
+        std::string_view const name(part.debug_name);
+        bool const shoulder = name.find("deltoid") != std::string_view::npos;
+        if (shoulder || name.find("upper_arm") != std::string_view::npos) {
+          part.color_role = Skin;
+        }
+        if (shoulder) {
+          part.params.half_extents *= k_slinger_shoulder_scale;
+        }
       }
     }
   }

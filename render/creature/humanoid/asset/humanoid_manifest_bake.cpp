@@ -238,53 +238,106 @@ void bake_sling_throw(Render::GL::HumanoidPoseController& ctrl,
     return from * (1.0F - t) + to * t;
   };
 
+  // A Balearic overhead cast: the slinger turns side-on, points the off hand
+  // at the target and whirls the sling flat above the head for two
+  // accelerating turns. The last turn swings the pouch out round the throwing
+  // side, the arm drives forward over the top as the stone leaves at the
+  // release marker, and the empty sling whips down across the body.
   auto const markers =
       Animation::authored_humanoid_clip_markers(Animation::k_humanoid_sling_throw_clip);
-  float const release_phase = markers.weapon_release;
-  float const load = ramp(0.0F, 0.13F);
-  float const raise = ramp(0.12F, 0.24F);
-  float const throw_forward = ramp(0.35F, release_phase);
-  float const follow_through = ramp(release_phase, 0.64F);
-  float const reset = ramp(0.65F, 1.0F);
-  float const coil = std::clamp((phase - 0.19F) / (release_phase - 0.19F), 0.0F, 1.0F);
-  float const angle = (coil * 2.0F - 0.72F) * k_pi;
-  QVector3D const upright_hand = pose.hand_r - pose.shoulder_r;
-  QVector3D const upright_offhand = pose.hand_l - pose.shoulder_l;
-  QVector3D const resting_sling = -pose.grip_axis_r;
+  float const release = markers.weapon_release;
+  // Ranged attacks fade in as an upper-body overlay over roughly the first
+  // third of the clip, so the sling only swings out flat once the raised arm
+  // carries most of the weight; earlier it would sweep through the head.
+  float const set = ramp(0.0F, 0.14F);
+  float const spin_out = ramp(0.17F, 0.29F);
+  float const cast = ramp(release - 0.09F, release);
+  float const follow = ramp(release, release + 0.16F);
+  float const recover = ramp(0.66F, 1.0F);
+  float const engaged = 1.0F - recover;
 
-  // Plant the lead foot before the cast and let the loaded hip drive the
-  // follow-through.
-  float const plant = ramp(0.07F, 0.27F);
-  float const step_back = ramp(0.70F, 0.98F);
-  pose.foot_l +=
-      QVector3D(-0.035F * (plant - step_back),
-                0.035F * (std::sin(k_pi * plant) + std::sin(k_pi * step_back)),
-                0.17F * (plant - step_back));
-  ctrl.crouch((0.040F * load + 0.025F * follow_through) * (1.0F - reset));
-  ctrl.tilt_torso(0.14F * (raise - 2.0F * follow_through) * (1.0F - reset),
-                  (0.22F * throw_forward - 0.13F * raise) * (1.0F - reset));
+  // Two turns that speed up into the release; the pouch points straight at
+  // the target on the release frame and keeps the spin's momentum after it.
+  constexpr float k_whirl_start = 0.12F;
+  constexpr float k_turns = 2.0F;
+  float const u =
+      std::clamp((phase - k_whirl_start) / (release - k_whirl_start), 0.0F, 1.0F);
+  float const swept = 0.40F * u + 0.60F * u * u;
+  float const after = std::clamp((phase - release) / 0.10F, 0.0F, 1.0F);
+  float const theta =
+      0.5F * k_pi - 2.0F * k_pi * k_turns * (1.0F - swept) + 0.55F * k_pi * after;
 
-  QVector3D right = mix(upright_hand, {0.12F, -0.34F, 0.24F}, load);
-  right =
-      mix(right,
-          {0.17F + 0.08F * std::cos(angle), 0.27F, -0.09F + 0.11F * std::sin(angle)},
-          raise);
-  right = mix(right, {0.07F, 0.14F, 0.51F}, throw_forward);
-  right = mix(right, {-0.23F, -0.27F, 0.29F}, follow_through);
+  QVector3D const rest_hand = pose.hand_r - pose.shoulder_r;
+  QVector3D const rest_offhand = pose.hand_l - pose.shoulder_l;
+  // Hangs straight from the fist, as it does in the idle and walk clips.
+  QVector3D const resting_sling = QVector3D(0.04F, -1.0F, 0.05F).normalized();
+
+  // Side-on set, then the hips and shoulders drive round into the cast.
+  float const twist = (-0.46F * set + 0.80F * cast - 0.10F * follow) * engaged;
+  QVector3D const spine(pose.pelvis_pos.x(), 0.0F, pose.pelvis_pos.z());
+  auto const turn = [&](QVector3D& joint, float angle) {
+    float const dx = joint.x() - spine.x();
+    float const dz = joint.z() - spine.z();
+    float const c = std::cos(angle);
+    float const s = std::sin(angle);
+    joint = {spine.x() + dx * c - dz * s, joint.y(), spine.z() + dx * s + dz * c};
+  };
+  for (QVector3D* joint :
+       {&pose.shoulder_l, &pose.shoulder_r, &pose.neck_base, &pose.head_pos}) {
+    turn(*joint, twist);
+  }
+  float const hip_twist = 0.55F * twist;
+  float const half_span = Render::GL::HumanProportions::HIP_LATERAL_OFFSET;
+  pose.hip_r_delta += QVector3D(
+      half_span * (std::cos(hip_twist) - 1.0F), 0.0F, half_span * std::sin(hip_twist));
+  pose.hip_l_delta -= QVector3D(
+      half_span * (std::cos(hip_twist) - 1.0F), 0.0F, half_span * std::sin(hip_twist));
+
+  // Lead foot steps toward the target during the set; the back heel rises as
+  // the weight rolls forward through the cast.
+  float const plant = ramp(0.03F, 0.20F) * engaged;
+  float const lift = std::sin(k_pi * ramp(0.03F, 0.20F)) + std::sin(k_pi * recover);
+  pose.foot_l += QVector3D(0.03F * plant, 0.04F * lift, 0.20F * plant);
+  pose.foot_r += QVector3D(
+      0.02F * plant, 0.022F * cast * (1.0F - follow * 0.5F) * engaged, -0.07F * plant);
+  ctrl.crouch((0.030F * set + 0.035F * cast + 0.030F * follow) * engaged);
+  ctrl.tilt_torso((-0.05F * set + 0.04F * cast) * engaged,
+                  (-0.05F * set + 0.17F * cast + 0.04F * follow) * engaged);
+
+  // Throwing hand: a tight circle high over the head that leads the pouch,
+  // then forward over the top and down across to the opposite hip.
+  float const circle = 0.080F * spin_out * (1.0F - cast);
+  QVector3D right = mix(rest_hand,
+                        QVector3D(0.08F + circle * std::cos(theta),
+                                  0.50F,
+                                  -0.03F + circle * std::sin(theta)),
+                        set);
+  right = mix(right, {0.02F, 0.30F, 0.44F}, cast);
+  right = mix(right, {-0.30F, -0.38F, 0.24F}, follow);
   ctrl.place_hand_at(Render::GL::Side::Right,
-                     pose.shoulder_r + mix(right, upright_hand, reset));
+                     pose.shoulder_r + mix(right, rest_hand, recover));
 
-  QVector3D left = mix(upright_offhand, {0.31F, -0.31F, 0.29F}, load);
-  left = mix(left, {-0.14F, -0.13F, 0.36F}, raise);
-  left = mix(left, {-0.20F, -0.30F, 0.13F}, follow_through);
+  // Off hand sights the target along a straight arm, then yanks back to the
+  // hip to whip the shoulders round.
+  QVector3D left = mix(rest_offhand, {0.05F, 0.05F, 0.52F}, set);
+  left = mix(left, {-0.06F, -0.36F, -0.04F}, cast);
   ctrl.place_hand_at(Render::GL::Side::Left,
-                     pose.shoulder_l + mix(left, upright_offhand, reset));
+                     pose.shoulder_l + mix(left, rest_offhand, recover));
 
-  QVector3D direction = mix(resting_sling, {0.10F, -0.94F, 0.26F}, load);
-  direction = mix(direction, {std::cos(angle), 0.13F, std::sin(angle)}, raise);
-  direction = mix(direction, {0.08F, 0.03F, 1.0F}, throw_forward);
-  direction = mix(direction, {-0.38F, -0.90F, 0.21F}, follow_through);
-  pose.grip_axis_r = -mix(direction, resting_sling, reset).normalized();
+  // The sling: hanging, then swung out by the spin on a plane tilted up over
+  // the head on the far side and in front of the face, down on the open
+  // throwing side and behind the head, finally
+  // trailing down across the body after the stone has gone.
+  QVector3D const flat(std::cos(theta),
+                       -0.08F - 0.30F * std::cos(theta) + 0.16F * std::sin(theta),
+                       std::sin(theta));
+  QVector3D direction = mix(resting_sling, flat.normalized(), spin_out);
+  direction = mix(direction, {-0.30F, -0.92F, 0.26F}, follow);
+  direction = mix(direction, resting_sling, recover);
+  if (direction.lengthSquared() < 1.0e-4F) {
+    direction = resting_sling;
+  }
+  pose.grip_axis_r = -direction.normalized();
 }
 
 } // namespace
