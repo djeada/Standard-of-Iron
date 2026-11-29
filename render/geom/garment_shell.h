@@ -18,12 +18,14 @@ struct GarmentSection {
   float width;
   float depth;
   float center_z = 0.0F;
+  float fold_depth = 0.0F;
 };
 
 inline auto make_garment_shell(std::initializer_list<GarmentSection> sections,
                                unsigned int radial = 32,
                                unsigned int subdivisions = 6,
-                               bool capped = false) -> std::unique_ptr<Mesh> {
+                               bool capped = false,
+                               unsigned int folds = 0) -> std::unique_ptr<Mesh> {
   std::vector<GarmentSection> const profile(sections);
   if (profile.size() < 2U || radial < 3 || subdivisions == 0) {
     return nullptr;
@@ -67,12 +69,17 @@ inline auto make_garment_shell(std::initializer_list<GarmentSection> sections,
     float const w = sample(segment, t, &GarmentSection::width);
     float const d = sample(segment, t, &GarmentSection::depth);
     float const center_z = sample(segment, t, &GarmentSection::center_z);
+    float const fold_depth =
+        folds == 0 ? 0.0F : sample(segment, t, &GarmentSection::fold_depth);
     for (unsigned int j = 0; j < radial; ++j) {
       float const u = static_cast<float>(j) / radial;
       float const angle = u * 2.0F * std::numbers::pi_v<float>;
-      vertices.push_back({{w * std::cos(angle), y, center_z + d * std::sin(angle)},
-                          {},
-                          {u, static_cast<float>(ring) / (rings - 1U)}});
+      float const inset =
+          folds == 0 ? 0.0F : fold_depth * (0.5F - 0.5F * std::cos(folds * angle));
+      vertices.push_back(
+          {{(w - inset) * std::cos(angle), y, center_z + (d - inset) * std::sin(angle)},
+           {},
+           {u, static_cast<float>(ring) / (rings - 1U)}});
     }
   }
   for (unsigned int ring = 0; ring + 1U < rings; ++ring) {

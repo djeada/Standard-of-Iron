@@ -395,6 +395,7 @@ auto recipe_for(HumanoidBodyVariant variant) -> BeardRecipe {
     r.cheeks_enabled = false;
     break;
   case HumanoidBodyVariant::Clean:
+  case HumanoidBodyVariant::BalearicSlinger:
   case HumanoidBodyVariant::Count:
     break;
   }
@@ -435,6 +436,8 @@ auto body_variant_name_suffix(HumanoidBodyVariant variant) noexcept
     return "_long_goatee";
   case HumanoidBodyVariant::MustacheBeard:
     return "_mustache_beard";
+  case HumanoidBodyVariant::BalearicSlinger:
+    return "_balearic_slinger";
   case HumanoidBodyVariant::Clean:
   case HumanoidBodyVariant::Count:
     break;
@@ -445,7 +448,9 @@ auto body_variant_name_suffix(HumanoidBodyVariant variant) noexcept
 auto build_humanoid_beard_mesh(HumanoidBodyVariant variant,
                                Render::Creature::CreatureLOD lod)
     -> std::unique_ptr<Render::GL::Mesh> {
-  if (variant == HumanoidBodyVariant::Clean || variant == HumanoidBodyVariant::Count ||
+  if (variant == HumanoidBodyVariant::Clean ||
+      variant == HumanoidBodyVariant::BalearicSlinger ||
+      variant == HumanoidBodyVariant::Count ||
       lod == Render::Creature::CreatureLOD::Culled) {
     return nullptr;
   }

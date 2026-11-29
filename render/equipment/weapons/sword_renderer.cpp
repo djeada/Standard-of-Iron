@@ -4,9 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <memory>
 #include <numbers>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "render/equipment/weapons/sword_renderer_internal.h"
 
@@ -72,17 +74,6 @@ auto oriented_box_between(const QVector3D& start,
   local.setColumn(1, QVector4D(y_axis * (length * 0.5F), 0.0F));
   local.setColumn(2, QVector4D(z_axis * half_depth, 0.0F));
   local.setColumn(3, QVector4D((start + end) * 0.5F, 1.0F));
-  return local;
-}
-
-auto oriented_cone_between(const QVector3D& start,
-                           const QVector3D& end,
-                           float half_width,
-                           float half_depth,
-                           QVector3D right_hint) -> QMatrix4x4 {
-  QMatrix4x4 local =
-      oriented_box_between(start, end, half_width, half_depth, right_hint);
-  local.setColumn(1, local.column(1) * 2.0F);
   return local;
 }
 
@@ -157,9 +148,49 @@ uses_authored_rpg_sword_blade(const HumanoidAnimationContext& anim) noexcept -> 
   }
 }
 
+// Four bevels meet along a continuous ridge, including on curved blades.
+static auto make_blade_mesh(const std::array<QVector3D, 5>& centers,
+                            const std::array<float, 4>& widths,
+                            float depth) -> std::unique_ptr<Mesh> {
+  std::vector<Vertex> vertices;
+  std::vector<unsigned int> indices;
+  auto triangle = [&](QVector3D a, QVector3D b, QVector3D c) {
+    QVector3D const n = QVector3D::crossProduct(b - a, c - a).normalized();
+    for (const auto& p : {a, b, c}) {
+      indices.push_back(static_cast<unsigned int>(vertices.size()));
+      vertices.push_back({{p.x(), p.y(), p.z()}, {n.x(), n.y(), n.z()}, {}});
+    }
+  };
+  std::array<QVector3D, 4> previous{};
+  for (std::size_t i = 0; i < widths.size(); ++i) {
+    float const ridge = depth * (1.0F - 0.10F * static_cast<float>(i));
+    auto const& center = centers[i];
+    std::array const ring{center + QVector3D(widths[i], 0, 0),
+                          center + QVector3D(0, 0, ridge),
+                          center - QVector3D(widths[i], 0, 0),
+                          center - QVector3D(0, 0, ridge)};
+    if (i == 0) {
+      triangle(ring[0], ring[1], ring[2]);
+      triangle(ring[0], ring[2], ring[3]);
+    } else {
+      for (std::size_t j = 0; j < ring.size(); ++j) {
+        auto const next = (j + 1) % ring.size();
+        triangle(previous[j], ring[j], previous[next]);
+        triangle(previous[next], ring[j], ring[next]);
+      }
+    }
+    previous = ring;
+  }
+  for (std::size_t j = 0; j < previous.size(); ++j) {
+    triangle(previous[j], centers.back(), previous[(j + 1) % previous.size()]);
+  }
+  return std::make_unique<Mesh>(vertices, indices);
+}
+
 auto sword_archetype(const SwordRenderConfig& config) -> const RenderArchetype& {
   struct CachedArchetype {
     SwordArchetypeKey key;
+    std::unique_ptr<Mesh> blade;
     RenderArchetype archetype;
   };
 
@@ -252,7 +283,7 @@ auto sword_archetype(const SwordRenderConfig& config) -> const RenderArchetype& 
       get_unit_cube(),
       box_local_model(QVector3D(0.0F, config.guard_curve * 0.5F, 0.0F),
                       QVector3D(base_w * 0.16F, base_w * 0.14F, guard_depth * 1.2F)),
-      k_metal_dark_slot,
+      k_fuller_slot,
       nullptr,
       1.0F,
       config.material_id);
@@ -280,26 +311,11 @@ auto sword_archetype(const SwordRenderConfig& config) -> const RenderArchetype& 
         config.material_id);
   }
 
-  auto add_blade_segment = [&](const QVector3D& start,
-                               const QVector3D& end,
-                               float half_width,
-                               float depth_scale,
-                               std::uint8_t slot) {
-    builder.add_palette_mesh(get_unit_cube(),
-                             oriented_box_between(start,
-                                                  end,
-                                                  half_width,
-                                                  blade_thickness * depth_scale,
-                                                  QVector3D(1.0F, 0.0F, 0.0F)),
-                             slot,
-                             nullptr,
-                             1.0F,
-                             config.material_id);
-  };
-
-  add_blade_segment(blade0, blade1, base_half_w, 1.00F, k_metal_slot);
-  add_blade_segment(blade1, blade2, mid_half_w, 0.96F, k_metal_slot);
-  add_blade_segment(blade2, blade3, upper_half_w, 0.86F, k_metal_slot);
+  auto blade = make_blade_mesh({blade0, blade1, blade2, blade3, blade4},
+                               {base_half_w, base_half_w, mid_half_w, upper_half_w},
+                               blade_thickness);
+  builder.add_palette_mesh(
+      blade.get(), QMatrix4x4{}, k_metal_slot, nullptr, 1.0F, config.material_id);
 
   const int back_spike_count = std::clamp(config.blade_back_spike_count, 0, 4);
   const float back_spike_length =
@@ -321,39 +337,7 @@ auto sword_archetype(const SwordRenderConfig& config) -> const RenderArchetype& 
         config.material_id);
   }
 
-  builder.add_palette_mesh(get_unit_cube(),
-                           oriented_box_between(blade1 + QVector3D(0.0F, 0.01F, 0.0F),
-                                                blade2,
-                                                base_half_w * 0.20F,
-                                                blade_thickness * 0.55F,
-                                                QVector3D(1.0F, 0.0F, 0.0F)),
-                           k_fuller_slot,
-                           nullptr,
-                           1.0F,
-                           config.material_id);
-  builder.add_palette_mesh(get_unit_cube(),
-                           oriented_box_between(blade2,
-                                                blade3 - QVector3D(0.0F, 0.02F, 0.0F),
-                                                upper_half_w * 0.18F,
-                                                blade_thickness * 0.50F,
-                                                QVector3D(1.0F, 0.0F, 0.0F)),
-                           k_metal_dark_slot,
-                           nullptr,
-                           1.0F,
-                           config.material_id);
-
-  builder.add_palette_mesh(get_unit_cone(),
-                           oriented_cone_between(blade3,
-                                                 blade4,
-                                                 upper_half_w,
-                                                 blade_thickness * 0.86F,
-                                                 QVector3D(1.0F, 0.0F, 0.0F)),
-                           k_metal_slot,
-                           nullptr,
-                           1.0F,
-                           config.material_id);
-
-  builder.add_palette_mesh(get_unit_cube(),
+  builder.add_palette_mesh(get_unit_sphere(8, 12),
                            box_local_model(QVector3D(0.0F, pommel_y, 0.0F),
                                            QVector3D(config.pommel_radius * 0.85F,
                                                      config.pommel_radius * 0.70F,
@@ -401,7 +385,7 @@ auto sword_archetype(const SwordRenderConfig& config) -> const RenderArchetype& 
         config.material_id);
   }
 
-  cache.push_back({key, std::move(builder).build()});
+  cache.push_back({key, std::move(blade), std::move(builder).build()});
   return cache.back().archetype;
 }
 
