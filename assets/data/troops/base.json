@@ -10,7 +10,7 @@
           "wood": 30,
           "iron": 10
         },
-        "build_time": 5.0,
+        "build_time": 32.0,
         "priority": 10,
         "is_melee": false
       },
@@ -65,7 +65,7 @@
           "wood": 10,
           "iron": 30
         },
-        "build_time": 7.0,
+        "build_time": 40.0,
         "priority": 10,
         "is_melee": true
       },
@@ -123,7 +123,7 @@
           "wood": 30,
           "iron": 15
         },
-        "build_time": 6.0,
+        "build_time": 36.0,
         "priority": 5,
         "is_melee": true
       },
@@ -182,7 +182,7 @@
           "iron": 30,
           "food": 30
         },
-        "build_time": 10.0,
+        "build_time": 51.0,
         "priority": 15,
         "is_melee": true
       },
@@ -238,7 +238,7 @@
           "iron": 15,
           "food": 30
         },
-        "build_time": 9.0,
+        "build_time": 47.0,
         "priority": 12,
         "is_melee": false
       },
@@ -296,7 +296,7 @@
           "iron": 22,
           "food": 30
         },
-        "build_time": 9.5,
+        "build_time": 49.0,
         "priority": 13,
         "is_melee": true
       },
@@ -353,7 +353,7 @@
           "stone": 10,
           "food": 15
         },
-        "build_time": 7.0,
+        "build_time": 40.0,
         "priority": 8,
         "is_melee": false
       },
@@ -568,7 +568,7 @@
           "stone": 20,
           "iron": 35
         },
-        "build_time": 15.0,
+        "build_time": 71.0,
         "priority": 5,
         "is_melee": false
       },
@@ -624,7 +624,7 @@
           "wood": 75,
           "iron": 45
         },
-        "build_time": 12.0,
+        "build_time": 59.0,
         "priority": 6,
         "is_melee": false
       },
@@ -681,7 +681,7 @@
           "stone": 0,
           "iron": 20
         },
-        "build_time": 14.0,
+        "build_time": 67.0,
         "priority": 7,
         "is_melee": true
       },
@@ -737,7 +737,7 @@
           "stone": 0,
           "iron": 40
         },
-        "build_time": 22.0,
+        "build_time": 84.0,
         "priority": 8,
         "is_melee": true
       },
@@ -793,7 +793,7 @@
           "iron": 25,
           "food": 90
         },
-        "build_time": 20.0,
+        "build_time": 90.0,
         "priority": 2,
         "is_melee": true
       },
@@ -851,7 +851,7 @@
           "iron": 40,
           "food": 40
         },
-        "build_time": 30.0,
+        "build_time": 76.0,
         "priority": 20,
         "is_melee": true
       },
@@ -902,7 +902,7 @@
           "iron": 40,
           "food": 40
         },
-        "build_time": 31.0,
+        "build_time": 78.0,
         "priority": 20,
         "is_melee": true
       },
@@ -953,7 +953,7 @@
           "iron": 40,
           "food": 40
         },
-        "build_time": 27.0,
+        "build_time": 70.0,
         "priority": 20,
         "is_melee": false
       },
@@ -1004,7 +1004,7 @@
           "iron": 40,
           "food": 40
         },
-        "build_time": 30.0,
+        "build_time": 76.0,
         "priority": 20,
         "is_melee": true
       },
@@ -1055,7 +1055,7 @@
           "iron": 40,
           "food": 40
         },
-        "build_time": 28.0,
+        "build_time": 72.0,
         "priority": 20,
         "is_melee": false
       },
@@ -1106,7 +1106,7 @@
           "iron": 40,
           "food": 40
         },
-        "build_time": 34.0,
+        "build_time": 84.0,
         "priority": 20,
         "is_melee": true
       },
@@ -1154,7 +1154,7 @@
         "resource_costs": {
           "wood": 20
         },
-        "build_time": 6.0,
+        "build_time": 36.0,
         "priority": 4,
         "is_melee": true
       },
@@ -1209,7 +1209,7 @@
         "resource_costs": {
           "food": 20
         },
-        "build_time": 5.0,
+        "build_time": 32.0,
         "priority": 1,
         "is_melee": true
       },
@@ -1262,7 +1262,7 @@
           "wood": 20,
           "iron": 0
         },
-        "build_time": 4.5,
+        "build_time": 30.0,
         "priority": 11,
         "is_melee": false
       },
@@ -1318,7 +1318,7 @@
           "wood": 20,
           "iron": 10
         },
-        "build_time": 4.5,
+        "build_time": 30.0,
         "priority": 11,
         "is_melee": false
       },

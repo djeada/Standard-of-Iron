@@ -6,7 +6,7 @@
         "wood": 60,
         "iron": 25
       },
-      "build_time": 15,
+      "build_time": 30,
       "dismantle": {
         "refund": 0.5
       }
@@ -16,7 +16,7 @@
         "wood": 50,
         "iron": 30
       },
-      "build_time": 12,
+      "build_time": 24,
       "dismantle": {
         "refund": 0.5
       }
@@ -26,7 +26,7 @@
         "wood": 70,
         "iron": 15
       },
-      "build_time": 14,
+      "build_time": 28,
       "dismantle": {
         "refund": 0.5
       }
@@ -36,7 +36,7 @@
         "wood": 120,
         "iron": 30
       },
-      "build_time": 22,
+      "build_time": 44,
       "dismantle": {
         "refund": 0.5
       }
@@ -46,7 +46,7 @@
         "wood": 60,
         "stone": 80
       },
-      "build_time": 20,
+      "build_time": 40,
       "dismantle": {
         "refund": 0.5
       }
@@ -56,7 +56,7 @@
         "wood": 50,
         "stone": 15
       },
-      "build_time": 10,
+      "build_time": 20,
       "dismantle": {
         "refund": 0.6
       }
@@ -66,7 +66,7 @@
         "wood": 40,
         "stone": 10
       },
-      "build_time": 8,
+      "build_time": 16,
       "dismantle": {
         "refund": 0.5
       }
@@ -76,7 +76,7 @@
         "wood": 100,
         "stone": 60
       },
-      "build_time": 10,
+      "build_time": 20,
       "dismantle": {
         "allowed": false
       }
@@ -85,7 +85,7 @@
       "costs": {
         "wood": 25
       },
-      "build_time": 8,
+      "build_time": 16,
       "dismantle": {
         "refund": 0.7
       }
@@ -95,7 +95,7 @@
         "wood": 45,
         "stone": 20
       },
-      "build_time": 12,
+      "build_time": 24,
       "dismantle": {
         "refund": 0.6
       }
@@ -104,7 +104,7 @@
       "costs": {
         "wood": 15
       },
-      "build_time": 6,
+      "build_time": 12,
       "dismantle": {
         "refund": 0.7
       }
@@ -115,7 +115,7 @@
         "stone": 90,
         "gold": 30
       },
-      "build_time": 18,
+      "build_time": 36,
       "dismantle": {
         "refund": 0.4
       }
@@ -126,7 +126,7 @@
         "stone": 40,
         "gold": 50
       },
-      "build_time": 10,
+      "build_time": 20,
       "dismantle": {
         "refund": 0.5
       }
@@ -136,7 +136,7 @@
         "wood": 100,
         "stone": 40
       },
-      "build_time": 12,
+      "build_time": 24,
       "dismantle": {
         "refund": 0.5
       }
@@ -147,7 +147,7 @@
         "stone": 80,
         "gold": 30
       },
-      "build_time": 16,
+      "build_time": 32,
       "dismantle": {
         "refund": 0.5
       }
@@ -157,7 +157,7 @@
         "wood": 80,
         "stone": 60
       },
-      "build_time": 12,
+      "build_time": 24,
       "dismantle": {
         "refund": 0.5
       }
@@ -166,28 +166,28 @@
       "costs": {
         "wood": 120
       },
-      "build_time": 14,
+      "build_time": 28,
       "dismantle": {
         "refund": 0.6
       }
     },
     "cut_tree": {
-      "build_time": 12
+      "build_time": 24
     },
     "collect": {
-      "build_time": 12
+      "build_time": 24
     },
     "collect_stone": {
-      "build_time": 12
+      "build_time": 24
     },
     "collect_iron_ore": {
-      "build_time": 12
+      "build_time": 24
     },
     "harvest_grain": {
-      "build_time": 10
+      "build_time": 20
     },
     "slaughter_sheep": {
-      "build_time": 8
+      "build_time": 16
     }
   }
 }

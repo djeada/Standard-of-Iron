@@ -49,7 +49,7 @@ Because the anchor is a normal capturable entity, `CaptureSystem` supplies the c
 
 ## The gold-and-curse cycle
 
-While a player owns the vein, the system fires once every `k_cursed_gold_vein_tick_seconds`—currently 6 seconds.
+While a player owns the vein, the system fires once every `k_cursed_gold_vein_tick_seconds`—currently 30 seconds.
 
 Each tick has two effects.
 
@@ -127,6 +127,6 @@ The minimap uses landmark kind `gold_vein` with four states:
 
 All four gameplay values live at the top of `game/systems/cursed_gold_vein_system.h`. Tests assert against those constants rather than duplicating literal values, so balance changes do not require test rewrites.
 
-At the current values, 25 gold every 6 seconds produces 250 gold per minute. A single 100-manpower guard squad left inside the curse radius also dies in roughly a minute.
+At the current values, 25 gold every 30 seconds produces 50 gold per minute. A single 100-manpower guard squad left inside the curse radius also dies in roughly five minutes.
 
 That tension is intentional. The cursed gold vein should be valuable enough to contest, but expensive enough that holding it thoughtlessly is not free income.

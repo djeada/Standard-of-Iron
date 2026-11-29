@@ -100,7 +100,7 @@
       "display_name": "Libyan Archer",
       "production": {
         "cost": 22,
-        "build_time": 5.0,
+        "build_time": 32.0,
         "priority": 9,
         "is_melee": false
       },
@@ -142,7 +142,7 @@
           "wood": 20,
           "iron": 0
         },
-        "build_time": 4.5,
+        "build_time": 30.0,
         "priority": 11,
         "is_melee": false,
         "recruitable": false
@@ -194,7 +194,7 @@
       "display_name": "Citizen Infantry",
       "production": {
         "cost": 16,
-        "build_time": 6.8,
+        "build_time": 39.0,
         "priority": 10,
         "is_melee": true
       },
@@ -231,7 +231,7 @@
       "display_name": "Liby-Phoenician Spear",
       "production": {
         "cost": 28,
-        "build_time": 6.0,
+        "build_time": 36.0,
         "priority": 11,
         "is_melee": true
       },
@@ -268,7 +268,7 @@
       "display_name": "Numidian Cavalry",
       "production": {
         "cost": 9,
-        "build_time": 9.4,
+        "build_time": 49.0,
         "priority": 16,
         "is_melee": true,
         "recruitable": false
@@ -305,7 +305,7 @@
       "display_name": "Sacred Band Healer",
       "production": {
         "cost": 1,
-        "build_time": 6.8,
+        "build_time": 39.0,
         "priority": 7,
         "is_melee": false
       },
@@ -342,7 +342,7 @@
       "display_name": "Numidian Javelin Riders",
       "production": {
         "cost": 10,
-        "build_time": 9.0,
+        "build_time": 47.0,
         "priority": 12,
         "is_melee": false,
         "recruitable": false
@@ -376,7 +376,7 @@
       "display_name": "Horse Spearman",
       "production": {
         "cost": 9,
-        "build_time": 9.5,
+        "build_time": 49.0,
         "priority": 13,
         "is_melee": true,
         "recruitable": false
@@ -410,7 +410,7 @@
       "display_name": "African War Elephant",
       "production": {
         "cost": 0,
-        "build_time": 20.0,
+        "build_time": 90.0,
         "priority": 2,
         "is_melee": true,
         "recruited_at": "elephant_stables",
@@ -456,7 +456,7 @@
       "display_name": "Carthaginian Catapult",
       "production": {
         "cost": 1,
-        "build_time": 15.0,
+        "build_time": 71.0,
         "priority": 5,
         "is_melee": false
       },
@@ -493,7 +493,7 @@
       "display_name": "Carthaginian Ballista",
       "production": {
         "cost": 1,
-        "build_time": 12.0,
+        "build_time": 59.0,
         "priority": 6,
         "is_melee": false
       },
@@ -530,7 +530,7 @@
       "display_name": "Battering Ram",
       "production": {
         "cost": 1,
-        "build_time": 14.0,
+        "build_time": 67.0,
         "priority": 7,
         "is_melee": true
       },
@@ -567,7 +567,7 @@
       "display_name": "Siege Tower",
       "production": {
         "cost": 1,
-        "build_time": 22.0,
+        "build_time": 84.0,
         "priority": 8,
         "is_melee": true
       },
@@ -604,7 +604,7 @@
       "display_name": "Phoenician Craftsman",
       "production": {
         "cost": 12,
-        "build_time": 5.8,
+        "build_time": 35.0,
         "priority": 4,
         "is_melee": true
       },
@@ -647,7 +647,7 @@
       "display_name": "Hanno the Great",
       "production": {
         "cost": 1,
-        "build_time": 31.0,
+        "build_time": 78.0,
         "priority": 20,
         "is_melee": true
       },
@@ -681,7 +681,7 @@
       "display_name": "Hasdrubal Barca",
       "production": {
         "cost": 1,
-        "build_time": 28.0,
+        "build_time": 72.0,
         "priority": 20,
         "is_melee": false
       },
@@ -715,7 +715,7 @@
       "display_name": "Hannibal Barca",
       "production": {
         "cost": 1,
-        "build_time": 34.0,
+        "build_time": 84.0,
         "priority": 20,
         "is_melee": true
       },
