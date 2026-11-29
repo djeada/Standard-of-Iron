@@ -254,8 +254,8 @@ void turn_toward_attacker(Engine::Core::Entity& target,
                           const Engine::Core::TransformComponent& attacker_transform) {
   bool const hit_controls_root_facing =
       !target.registry()->has<Engine::Core::WildlifeComponent>(target.get_id()) &&
-      (Game::Systems::CombatRules::uses_rpg_combat_rules(&target) ||
-       !Game::Systems::FormationCombat::has_formation_slots(target));
+      !Game::Systems::CombatRules::uses_rpg_combat_rules(&target) &&
+      !Game::Systems::FormationCombat::has_formation_slots(target);
   if (!hit_controls_root_facing) {
     return;
   }
@@ -286,8 +286,12 @@ void apply_attacker_impulse(Engine::Core::Entity& target,
       from_weapon_contact ? impulse.contact_point->x() : attacker_transform.position.x;
   float const from_z =
       from_weapon_contact ? impulse.contact_point->z() : attacker_transform.position.z;
-  float const dx = target_transform.position.x - from_x;
-  float const dz = target_transform.position.z - from_z;
+  float dx = target_transform.position.x - from_x;
+  float dz = target_transform.position.z - from_z;
+  if (std::hypot(dx, dz) < 0.001F) {
+    dx = target_transform.position.x - attacker_transform.position.x;
+    dz = target_transform.position.z - attacker_transform.position.z;
+  }
   float const dist = std::sqrt(dx * dx + dz * dz);
   if (dist <= 0.001F) {
     return;

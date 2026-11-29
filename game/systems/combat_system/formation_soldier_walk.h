@@ -54,6 +54,7 @@ struct SlotWalk {
   const Game::Map::WorldPropClearanceIndex* props{nullptr};
   Pathfinding::Passability passability{Pathfinding::Passability::Light};
   float delta_time{0.0F};
+  std::vector<QVector3D>* reserved_destinations{nullptr};
 };
 
 void walk_formation_slot(const SlotWalk& walk,

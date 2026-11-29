@@ -296,7 +296,11 @@ auto begin_soldier_casualties(Engine::Core::Entity* target,
   auto const spatial_anchors =
       FormationCombat::soldier_spatial_anchors(*target, previous_layout);
   int queued_casualties = 0;
-  for (int casualty_index = plan->first_casualty; casualty_index < plan->end_casualty;
+  // Healing or a restored roster can leave health ahead of the living ranks.
+  // Only cross a casualty threshold that still represents a living soldier.
+  int const first = roster != nullptr ? plan->individuals_per_unit - roster->live_count
+                                      : plan->first_casualty;
+  for (int casualty_index = first; casualty_index < plan->end_casualty;
        ++casualty_index) {
     auto const selected_slot = next_casualty_slot(roster, preferred_slot);
     int const slot =

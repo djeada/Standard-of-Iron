@@ -8,6 +8,13 @@
 
 namespace Game::Systems {
 
+auto has_soft_body(const Engine::Core::UnitComponent& unit) -> bool {
+  auto const type = unit.spawn_type;
+  return Game::Units::is_troop_spawn(type) && !Game::Units::is_cavalry(type) &&
+         !Game::Units::is_siege_engine_spawn(type) &&
+         type != Game::Units::SpawnType::Elephant;
+}
+
 auto body_profile_for(const Engine::Core::Entity& entity) -> BodyProfile {
   BodyProfile profile;
   if (auto const* movement = entity.get_component<Engine::Core::MovementComponent>();

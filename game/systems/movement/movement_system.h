@@ -75,6 +75,8 @@ private:
   void
   move_unit(Engine::Core::Entity* entity, Engine::Core::World* world, float delta_time);
 
+  void prepare_routes(Engine::Core::World& world);
+
   void
   repath_after_obstruction_release(Engine::Core::World& world,
                                    const std::vector<Engine::Core::Entity*>& movers);

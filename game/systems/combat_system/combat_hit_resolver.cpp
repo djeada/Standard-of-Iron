@@ -10,7 +10,9 @@
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
 #include "../combat_rules.h"
+#include "../formation_combat_geometry.h"
 #include "../rpg_combat_system/rpg_commander_damage.h"
+#include "../rpg_combat_system/rpg_targeting.h"
 #include "combat_utils.h"
 #include "damage_application.h"
 #include "mounted_charge_processor.h"
@@ -683,7 +685,8 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
         result.raw_damage,
         request.contact.attacker_id,
         commander_damage_profile(request.damage_profile),
-        reported_contact_point(request.contact));
+        reported_contact_point(request.contact),
+        result.contact.relative_speed);
     result.applied = result.damage.effective_damage > 0;
     queue_rpg_contact_presentation(
         *target, result.contact.contact_point, result.damage, result.applied);
@@ -692,12 +695,26 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
     return result;
   }
 
-  auto const application =
-      Game::Systems::Combat::apply_unit_damage(world,
-                                               target,
-                                               result.raw_damage,
-                                               request.contact.attacker_id,
-                                               request.contact.contact_point);
+  std::optional<std::uint16_t> hit_slot;
+  auto const point = reported_contact_point(request.contact);
+  if (point && FormationCombat::has_formation_slots(*target)) {
+    auto const bodies = RpgCombat::live_soldier_targets(*target);
+    float nearest = std::numeric_limits<float>::max();
+    for (auto const& body : bodies) {
+      float const distance = (body.position - *point).lengthSquared();
+      if (distance < nearest) {
+        nearest = distance;
+        hit_slot = body.soldier_slot;
+      }
+    }
+  }
+  auto const application = apply_unit_damage(world,
+                                             target,
+                                             result.raw_damage,
+                                             request.contact.attacker_id,
+                                             point,
+                                             hit_slot,
+                                             result.contact.relative_speed);
   result.damage.effective_damage = application.applied_damage;
   result.damage.killed = application.killed;
   result.applied = application.applied_damage > 0;

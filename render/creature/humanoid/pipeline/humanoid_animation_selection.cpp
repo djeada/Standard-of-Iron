@@ -539,7 +539,11 @@ auto finalize_visible_humanoid_spec(UnitVisualSpec spec,
   bool const guarding = Render::GL::guard_pose_amount(anim) > 0.0F &&
                         (anim.is_defensive_layout_locked || !has_locomotion) &&
                         (anim.is_defensive_layout_locked || !anim.is_attacking);
-  if (guarding || holds_shield_to_the_threat(spec, anim, has_locomotion)) {
+  if ((guarding &&
+       (anim.shield_formation_pose != Render::GL::ShieldFormationPose::None ||
+        spec.capabilities.contains(
+            Render::Humanoid::HumanoidCapability::LeftHandShield))) ||
+      holds_shield_to_the_threat(spec, anim, has_locomotion)) {
     auto pose = anim.shield_formation_pose;
     if (pose == Render::GL::ShieldFormationPose::None) {
       pose = Render::GL::ShieldFormationPose::GuardDefault;

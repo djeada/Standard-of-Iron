@@ -15,6 +15,7 @@
 #include "../combat_system/damage_application.h"
 #include "../combat_system/formation_casualties.h"
 #include "../combat_system/hit_feedback_processor.h"
+#include "../formation_combat_geometry.h"
 #include "rpg_damage_resolver.h"
 
 namespace Game::Systems::RpgCombat {
@@ -396,6 +397,15 @@ deal_commander_attack_damage(Engine::Core::World* world,
     return result;
   }
 
+  bool const individual_contact = commander != nullptr &&
+                                  target_soldier_slot.has_value() &&
+                                  FormationCombat::has_formation_slots(*target);
+  if (individual_contact) {
+    auto const& unit = *target->get_component<Engine::Core::UnitComponent>();
+    int const count = FormationCombat::resolve_definition(unit).total_count;
+    // A trace pays damage once per body it touches, against a pooled unit health bar.
+    damage = std::min(damage, std::max(1, unit.max_health / std::max(1, count)));
+  }
   auto const application = Game::Systems::Combat::apply_unit_damage(world,
                                                                     target,
                                                                     damage,
@@ -443,6 +453,9 @@ deal_commander_attack_damage(Engine::Core::World* world,
           world,
           contact_point,
           finisher_hit ? 1.35F : 1.18F);
+    }
+    if (individual_contact) {
+      return result;
     }
     if (punish_opening || finisher_hit) {
       auto tier = finisher_hit ? Engine::Core::StaggerTier::Knockback
@@ -511,8 +524,13 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
         commander, 0.65F, Engine::Core::StaggerTier::GuardBreak);
   } else if (has_punish_opening(commander) &&
              !commander->has_component<Engine::Core::StaggerComponent>()) {
+    bool const interrupts =
+        !result.blocked && (raw_damage >= 24 || profile.posture_damage >= 28.0F);
     Game::Systems::Combat::add_or_extend_stagger(
-        commander, 0.22F, Engine::Core::StaggerTier::LightFlinch);
+        commander,
+        interrupts ? 0.32F : 0.16F,
+        interrupts ? Engine::Core::StaggerTier::HeavyStagger
+                   : Engine::Core::StaggerTier::LightFlinch);
   }
   if (!result.blocked) {
     float const posture_damage = std::max(

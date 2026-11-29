@@ -49,6 +49,16 @@ RpgDamageResult resolve_rpg_damage(Engine::Core::World* world,
                            static_cast<int>(std::lround(scaled)) -
                                static_cast<int>(std::lround(rpg->armor)));
 
+  // Keep the shared RTS health bar across handoffs. A field commander can
+  // weather several exchanges, but cannot absorb a formation's entire HP pool
+  // worth of individual weapon contacts.
+  constexpr float k_direct_combat_health = 600.0F;
+  auto const* commander = target->get_component<Engine::Core::CommanderComponent>();
+  if (commander != nullptr && commander->fpv_controlled) {
+    effective = static_cast<int>(std::lround(
+        effective * std::max(1.0F, unit->max_health / k_direct_combat_health)));
+  }
+
   result.is_crit = (random_float_01(world) < rpg->crit_chance);
   if (result.is_crit) {
     effective = static_cast<int>(

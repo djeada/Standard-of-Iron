@@ -3125,12 +3125,17 @@ TEST_F(CombatModeTest, DamageTakenAfterHealthOutrunsTheRosterDoesNotRaiseTheDead
 
   const auto living =
       std::count(roster->alive.begin(), roster->alive.end(), std::uint8_t{1U});
-  EXPECT_LE(living, 4)
+  EXPECT_EQ(living, 4)
       << "a unit whose health outran its roster must not refill its ranks when hit";
   EXPECT_EQ(roster->live_count, living)
       << "the published survivor count must match the slots that are actually alive";
   EXPECT_EQ(Game::Systems::FormationCombat::living_slot_count(*formation, total_count),
             static_cast<int>(living));
+  auto const wounded =
+      Game::Systems::Combat::apply_unit_damage(world.get(), formation, 89);
+  EXPECT_EQ(wounded.new_health, 1);
+  EXPECT_EQ(roster->live_count, 1);
+  EXPECT_EQ(wounded.queued_soldier_casualties, 3);
 }
 
 TEST_F(CombatModeTest, GravePriestSuppressesFireballWhileUndeadHealingIsAvailable) {

@@ -281,7 +281,18 @@ void answer_attacker(Engine::Core::World* world,
     return;
   }
   auto const* unit = world->try_get<Engine::Core::UnitComponent>(victim->get_id());
+  auto const* current = victim->get_component<Engine::Core::AttackTargetComponent>();
+  auto const* weapon = victim->get_component<Engine::Core::AttackComponent>();
+  auto* previous_target =
+      current != nullptr ? world->get_entity(current->target_id) : nullptr;
+  bool const immediate_attacker =
+      weapon != nullptr && current != nullptr && !current->is_player_command &&
+      current->target_id != attacker->get_id() &&
+      is_in_range(victim, attacker, weapon->get_current_range()) &&
+      (previous_target == nullptr ||
+       !is_in_range(victim, previous_target, weapon->get_current_range()));
   bool const keeps_its_fight = policy == AnswerPolicy::KeepCurrentFight &&
+                               !immediate_attacker &&
                                has_active_engagement(world, victim, unit);
   if (!keeps_its_fight &&
       may_engage(victim, attacker, EngagementTrigger::Retaliation)) {

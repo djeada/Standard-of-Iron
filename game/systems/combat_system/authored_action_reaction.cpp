@@ -5,6 +5,7 @@
 
 #include "../../core/component_gameplay.h"
 #include "../../core/world.h"
+#include "../formation_combat_geometry.h"
 #include "combat_hit_resolver.h"
 #include "combat_utils.h"
 #include "damage_application.h"
@@ -138,6 +139,12 @@ void apply_authored_action_reaction(
     const QVector3D& contact_point,
     float contact_speed) {
   if (!result.applied || is_building(&target)) {
+    return;
+  }
+  if (result.contact.target_soldier_slot !=
+          Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot &&
+      FormationCombat::has_formation_slots(target)) {
+    // Slot reactions and casualty timelines already own this contact.
     return;
   }
   apply_hit_stop(target, definition);

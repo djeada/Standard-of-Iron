@@ -103,7 +103,7 @@ TEST_F(LocalAvoidanceTest, LargeGroupProducesSteeringWithoutTeleportingUnits) {
       << "the shared spatial index returned no neighbours at all";
 }
 
-TEST_F(LocalAvoidanceTest, ContactPassPullsStackedBodiesApart) {
+TEST_F(LocalAvoidanceTest, ContactPassLeavesOverlappingInfantryToSteering) {
   auto under_way = [](Entity* entity) {
     auto* facts = entity->add_component<MovementFactsComponent>();
     facts->desired.valid = true;
@@ -135,9 +135,8 @@ TEST_F(LocalAvoidanceTest, ContactPassPullsStackedBodiesApart) {
       std::hypot(left_transform->position.x - right_transform->position.x,
                  left_transform->position.z - right_transform->position.z);
 
-  EXPECT_GT(after, before) << "stacked bodies were left inside one another";
-  EXPECT_GT(contact.diagnostics().pairs_resolved, 0U);
-  EXPECT_GT(contact.diagnostics().deepest_overlap, 0.0F);
+  EXPECT_FLOAT_EQ(after, before);
+  EXPECT_EQ(contact.diagnostics().pairs_resolved, 0U);
 }
 
 TEST_F(LocalAvoidanceTest, ContactPassDoesNotShoveAHoldingBody) {
@@ -166,8 +165,7 @@ TEST_F(LocalAvoidanceTest, ContactPassDoesNotShoveAHoldingBody) {
 
   EXPECT_FLOAT_EQ(holder_transform->position.x, holder_x);
   EXPECT_FLOAT_EQ(holder_transform->position.z, holder_z);
-  EXPECT_GT(std::abs(walker->get_component<TransformComponent>()->position.x - 8.05F),
-            0.0F);
+  EXPECT_FLOAT_EQ(walker->get_component<TransformComponent>()->position.x, 8.05F);
 }
 
 TEST_F(LocalAvoidanceTest, DenseContactsShareOneBoundedCorrectionPerBody) {
@@ -176,6 +174,8 @@ TEST_F(LocalAvoidanceTest, DenseContactsShareOneBoundedCorrectionPerBody) {
     auto* entity = world->create_entity();
     entity->add_component<TransformComponent>(5.0F, 0.0F, 5.0F);
     entity->add_component<UnitComponent>(100, 100, 2.0F, 12.0F)->owner_id = 1;
+    entity->get_component<UnitComponent>()->spawn_type =
+        Game::Units::SpawnType::HorseArcher;
     entity->add_component<MovementComponent>();
     entity->add_component<MovementFactsComponent>()->desired.valid = true;
     units.push_back(entity);
@@ -201,6 +201,8 @@ TEST_F(LocalAvoidanceTest, ContactCorrectionSettlesWithoutMovingALockedFighter) 
   auto* walker = world->create_entity();
   auto* moved = walker->add_component<TransformComponent>(5.05F, 0.0F, 5.0F);
   walker->add_component<UnitComponent>(100, 100, 2.0F, 12.0F);
+  walker->get_component<UnitComponent>()->spawn_type =
+      Game::Units::SpawnType::HorseArcher;
   walker->add_component<MovementComponent>();
   walker->add_component<MovementFactsComponent>()->desired.valid = true;
   BodyContactSystem contact;

@@ -50,6 +50,7 @@ struct SlotContext {
   const Soldier* previous{nullptr};
   const Engine::Core::UnitTraversalSlotState* traversal_slot{nullptr};
   const SurroundSpot* surround{nullptr};
+  std::vector<QVector3D>& reserved_destinations;
   SoldierAssignment assignment;
   float anchor_local_x{0.0F};
   float anchor_local_z{0.0F};
@@ -724,7 +725,8 @@ void walk_slot(const EntityFrame& frame,
        .rigid_body_world = frame.has_rigid_bodies ? &frame.world : nullptr,
        .props = frame.props,
        .passability = frame.passability,
-       .delta_time = frame.delta_time},
+       .delta_time = frame.delta_time,
+       .reserved_destinations = &slot.reserved_destinations},
       previous,
       directive);
 }
@@ -1254,6 +1256,8 @@ auto publish_soldiers(const EntityFrame& frame) -> bool {
   std::size_t const previous_directive_count = directives.size();
   bool soldiers_changed = previous_directive_count != layout.all_slots.size();
   directives.resize(layout.all_slots.size());
+  thread_local std::vector<QVector3D> reserved;
+  reserved.clear();
   for (auto const& original_slot : layout.all_slots) {
     SlotContext slot{
         .original = original_slot,
@@ -1264,6 +1268,7 @@ auto publish_soldiers(const EntityFrame& frame) -> bool {
         .traversal_slot = frame.traversal != nullptr
                               ? frame.traversal->slot_for(original_slot.index)
                               : nullptr,
+        .reserved_destinations = reserved,
     };
     if (frame.surround != nullptr && original_slot.index < frame.surround->size() &&
         (*frame.surround)[original_slot.index].active) {

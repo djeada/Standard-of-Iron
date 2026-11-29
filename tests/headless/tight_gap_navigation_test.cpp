@@ -802,8 +802,10 @@ TEST_F(TightGapNavigationTest, AQueueAtAGapWaitsItsTurnInsteadOfReplanning) {
 TEST_F(TightGapNavigationTest, AnIdleBodyDoesNotKeepAnOverlapItNoLongerHas) {
 
   open_field();
-  const EntityID standing = spawn(Game::Units::SpawnType::Spearman, world_of(20, 24));
-  const EntityID mover = spawn(Game::Units::SpawnType::Spearman, world_of(20, 24));
+  const EntityID standing =
+      spawn(Game::Units::SpawnType::MountedSwordsman, world_of(20, 24));
+  const EntityID mover =
+      spawn(Game::Units::SpawnType::MountedSwordsman, world_of(20, 24));
   ASSERT_NE(standing, 0U);
   ASSERT_NE(mover, 0U);
   CommandService::move_unit(m_session->world(), mover, world_of(40, 24));

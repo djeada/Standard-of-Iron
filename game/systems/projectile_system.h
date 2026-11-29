@@ -81,6 +81,7 @@ private:
   struct ImpactResolution {
     bool hit_target{false};
     bool damage_applied{false};
+    bool shield_contact{false};
   };
 
   [[nodiscard]] auto resolve_impact(Engine::Core::World* world,

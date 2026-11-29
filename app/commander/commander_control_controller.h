@@ -175,6 +175,8 @@ private:
   Game::Commander::CommanderRuntime* m_runtime;
   Game::Commander::CommanderInputPort m_input_port;
   App::Core::CommanderLook m_look;
+  Engine::Core::EntityID m_contact_subject = 0;
+  std::uint32_t m_seen_contacts = 0;
   App::Core::CommanderCameraRig m_camera_rig;
   App::Core::CommanderPresentation m_presentation;
   bool m_trace_enabled = false;

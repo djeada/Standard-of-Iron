@@ -74,6 +74,10 @@ void RouteFollowSystem::update(Engine::Core::World* world, float delta_time) {
   if (world == nullptr) {
     return;
   }
+  if (auto* motor = world->get_system<MovementSystem>()) {
+    // Resolve queued orders before publishing this tick's desired velocity.
+    motor->prepare_routes(*world);
+  }
   world->each<Engine::Core::MovementComponent>(
       [this, world, delta_time](Engine::Core::EntityID id,
                                 Engine::Core::MovementComponent&) {

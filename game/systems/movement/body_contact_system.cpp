@@ -33,6 +33,7 @@ struct ContactBody {
   Engine::Core::MovementFactsComponent* facts{nullptr};
   float radius{0.0F};
   BodyProfile profile;
+  bool soft{false};
   bool movable{false};
   bool locked_in_melee{false};
 
@@ -186,7 +187,8 @@ void resolve_duel_standoffs(
           }
           const auto other_slot = static_cast<std::size_t>(&other - first);
           ContactBody& them = bodies[other_slot];
-          if (them.transform == nullptr || (them.commander && other.id < me_entry.id) ||
+          if ((me.soft && them.soft) || them.transform == nullptr ||
+              (them.commander && other.id < me_entry.id) ||
               other.owner_id == me_entry.owner_id ||
               (owners != nullptr &&
                owners->are_allies(me_entry.owner_id, other.owner_id))) {
@@ -286,6 +288,9 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
       body.facts->steering.contact_push_z = 0.0F;
       body.facts->steering.body_overlap = 0.0F;
     }
+    if (auto const* unit = world.try_get<Engine::Core::UnitComponent>(entry.id)) {
+      body.soft = has_soft_body(*unit);
+    }
     body.radius = CommandService::get_unit_radii(world, entry.id).core;
     body.profile = body_profile_for(*entity);
     body.movable = body_is_movable(world, entry.id, body.facts);
@@ -352,7 +357,8 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
           }
           const auto other_slot = static_cast<std::size_t>(&other - first);
           ContactBody& them = bodies[other_slot];
-          if (them.transform == nullptr || (!me.movable && !them.movable)) {
+          if ((me.soft && them.soft) || them.transform == nullptr ||
+              (!me.movable && !them.movable)) {
             return;
           }
           const float combined = me.radius + them.radius;

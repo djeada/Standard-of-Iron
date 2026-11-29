@@ -1334,7 +1334,8 @@ TEST_F(CommanderControlControllerTest, SecondaryActionActivatesCommanderGuard) {
   EXPECT_TRUE(guard->active);
 }
 
-TEST_F(CommanderControlControllerTest, DirectControlNeverMakesTheCommanderFrailer) {
+TEST_F(CommanderControlControllerTest,
+       DirectControlScalesTroopHealthToAnIndividualCombatPool) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);
   ASSERT_NE(commander, nullptr);
@@ -1366,14 +1367,14 @@ TEST_F(CommanderControlControllerTest, DirectControlNeverMakesTheCommanderFraile
   constexpr int k_raw_damage = 40;
   auto const result =
       Game::Systems::RpgCombat::resolve_rpg_damage(&world, commander, k_raw_damage, 0);
-  EXPECT_LE(result.effective_damage, k_raw_damage);
-  EXPECT_GE(unit->health, 4200 - k_raw_damage);
+  EXPECT_EQ(result.effective_damage, 280);
+  EXPECT_EQ(unit->health, 4200 - result.effective_damage);
 
   rpg->incoming_damage_scale = 22.0F;
   unit->health = 4200;
   auto const legacy =
       Game::Systems::RpgCombat::resolve_rpg_damage(&world, commander, k_raw_damage, 0);
-  EXPECT_LE(legacy.effective_damage, k_raw_damage)
+  EXPECT_EQ(legacy.effective_damage, result.effective_damage)
       << "a scale saved before the cap must not multiply incoming hits";
 }
 

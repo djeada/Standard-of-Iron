@@ -97,12 +97,13 @@ auto target_escaped_impact(const Engine::Core::Entity* target,
                                            int damage,
                                            Engine::Core::EntityID attacker_id,
                                            const QVector3D& contact_point,
-                                           ProjectileKind projectile_kind) -> bool {
+                                           ProjectileKind projectile_kind,
+                                           float speed) -> Combat::CombatHitResult {
   if (world == nullptr || target == nullptr || damage <= 0) {
-    return false;
+    return {};
   }
 
-  auto const result = Game::Systems::Combat::resolve_projectile_impact_hit(
+  return Game::Systems::Combat::resolve_projectile_impact_hit(
       world,
       {.contact = {.attacker_id = attacker_id,
                    .target_id = target->get_id(),
@@ -110,10 +111,10 @@ auto target_escaped_impact(const Engine::Core::Entity* target,
                    .attack_family = Engine::Core::CombatAttackFamily::Bow,
                    .attack_direction = Engine::Core::AttackDirection::Thrust,
                    .contact_point = contact_point,
+                   .relative_speed = speed,
                    .from_projectile = true,
                    .projectile_kind = projectile_kind},
        .explicit_raw_damage = damage});
-  return result.applied;
 }
 
 [[nodiscard]] auto impact_lifetime(ProjectileKind kind, bool ballista_bolt) -> float {
@@ -490,12 +491,16 @@ auto ProjectileSystem::resolve_impact(Engine::Core::World* world,
   auto* target = valid_direct_target(world, projectile);
   resolution.hit_target = target != nullptr;
   if (target != nullptr && projectile->should_apply_damage()) {
-    resolution.damage_applied = apply_projectile_damage(world,
-                                                        target,
-                                                        projectile->get_damage(),
-                                                        projectile->get_attacker_id(),
-                                                        projectile->get_end(),
-                                                        projectile->get_kind());
+    auto const hit = apply_projectile_damage(world,
+                                             target,
+                                             projectile->get_damage(),
+                                             projectile->get_attacker_id(),
+                                             projectile->get_end(),
+                                             projectile->get_kind(),
+                                             projectile->get_speed());
+    resolution.damage_applied = hit.applied;
+    resolution.hit_target = !hit.damage.dodged;
+    resolution.shield_contact = hit.damage.blocked || hit.damage.perfect_guarded;
     if (resolution.damage_applied) {
       confirm_commander_hit(world, projectile->get_attacker_id(), *target);
     }
@@ -542,6 +547,8 @@ void ProjectileSystem::publish_impact(Engine::Core::World* world,
     aimed_shot = arrow->visual_style() == ArrowVisualStyle::Aimed;
   }
   QVector3D incoming_direction = projectile.get_end() - projectile.get_start();
+  // Tangent to the rendered parabola at t=1.
+  incoming_direction.setY(incoming_direction.y() - 4.0F * projectile.get_arc_height());
   if (incoming_direction.lengthSquared() > 1.0e-6F) {
     incoming_direction.normalize();
   } else {
@@ -565,11 +572,13 @@ void ProjectileSystem::publish_impact(Engine::Core::World* world,
       .target_id = projectile.get_target_id(),
   });
 
-  if (const char* impact_cue = impact_cue_for(projectile.get_kind(),
-                                              ballista_bolt,
-                                              aimed_shot,
-                                              resolution.hit_target,
-                                              resolution.damage_applied)) {
+  if (const char* impact_cue = resolution.shield_contact
+                                   ? nullptr
+                                   : impact_cue_for(projectile.get_kind(),
+                                                    ballista_bolt,
+                                                    aimed_shot,
+                                                    resolution.hit_target,
+                                                    resolution.damage_applied)) {
     Engine::Core::AudioCueEvent cue(impact_cue);
     QVector3D const where = projectile.get_end();
     cue.at(where.x(), where.y(), where.z());
