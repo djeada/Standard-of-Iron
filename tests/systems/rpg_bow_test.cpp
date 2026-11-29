@@ -568,6 +568,18 @@ TEST_F(RpgBowTest, ABlowSetsBackADrawAndAHeavyOneLosesIt) {
   EXPECT_EQ(aim->stance, FpvWeaponStance::Bow)
       << "the bow stays in his hand: only the player changes weapons";
 
+  aim->draw_stage = BowDrawStage::Drawing;
+  aim->draw_progress = 0.6F;
+  EXPECT_FALSE(Game::Systems::RpgCombat::unsettle_bow_draw(*aim, *action, false))
+      << "a company hacking at him would keep him drawing for ever";
+  EXPECT_FLOAT_EQ(aim->draw_progress, 0.6F);
+
+  Game::Systems::RpgCombat::clear_bow_draw(*aim);
+  aim->draw_stage = BowDrawStage::Drawing;
+  aim->draw_progress = 0.6F;
+  EXPECT_TRUE(Game::Systems::RpgCombat::unsettle_bow_draw(*aim, *action, false))
+      << "a fresh draw can be shaken again";
+
   aim->draw_stage = BowDrawStage::None;
   EXPECT_FALSE(Game::Systems::RpgCombat::unsettle_bow_draw(*aim, *action, true))
       << "there was no draw to set back";

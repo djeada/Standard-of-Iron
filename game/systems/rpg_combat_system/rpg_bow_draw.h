@@ -31,7 +31,9 @@ void clear_bow_draw(Engine::Core::RpgCommanderAimComponent& aim);
 // A blow landing on an archer at the draw shakes the string loose: a light
 // one costs him about half of what he had drawn, a heavy one all of it. The
 // bow stays in his hands -- drawing it within a sword's reach is his risk to
-// take, and this is what it costs. True when a draw was set back.
+// take, and this is what it costs. A draw is set back twice at most, so a man
+// under a whole company's blows still gets his shot away. True when a draw
+// was set back.
 auto unsettle_bow_draw(Engine::Core::RpgCommanderAimComponent& aim,
                        Engine::Core::RpgCommanderActionComponent& action,
                        bool heavy_blow) -> bool;

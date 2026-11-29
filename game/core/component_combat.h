@@ -232,6 +232,8 @@ public:
   float shot_power{0.0F};
   bool relaxed_from_overhold{false};
   std::uint32_t shot_sequence{0};
+  // Blows that have shaken this draw loose (rpg_bow_draw: unsettle_bow_draw).
+  std::uint8_t draw_setbacks{0};
 
   [[nodiscard]] auto is_drawing() const noexcept -> bool {
     return draw_stage == BowDrawStage::Drawing || draw_stage == BowDrawStage::FullDraw;

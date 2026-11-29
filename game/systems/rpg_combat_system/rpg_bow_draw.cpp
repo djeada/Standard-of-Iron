@@ -52,18 +52,23 @@ void clear_bow_draw(Engine::Core::RpgCommanderAimComponent& aim) {
   aim.draw_progress = 0.0F;
   aim.full_draw_hold = 0.0F;
   aim.shot_power = 0.0F;
+  aim.draw_setbacks = 0;
 }
 
 auto unsettle_bow_draw(Aim& aim,
                        Engine::Core::RpgCommanderActionComponent& action,
                        bool heavy_blow) -> bool {
   constexpr float k_draw_kept_after_light_blow = 0.45F;
+  // Twice per draw at most: a company hacking at him would otherwise keep a
+  // bowman drawing for ever, and he would never loose a shot in his life.
+  constexpr std::uint8_t k_setbacks_per_draw = 2;
   bool const drawing = aim.draw_stage == Engine::Core::BowDrawStage::Drawing ||
                        aim.draw_stage == Engine::Core::BowDrawStage::FullDraw;
   if (aim.stance != Engine::Core::FpvWeaponStance::Bow || !drawing ||
-      !action.action_running) {
+      !action.action_running || aim.draw_setbacks >= k_setbacks_per_draw) {
     return false;
   }
+  ++aim.draw_setbacks;
   float const kept = heavy_blow ? 0.0F : k_draw_kept_after_light_blow;
   action.action_elapsed_time *= kept;
   aim.draw_progress *= kept;
