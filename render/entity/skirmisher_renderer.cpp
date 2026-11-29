@@ -15,6 +15,7 @@
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/skeleton_evaluator.h"
+#include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/creature/humanoid/schema/humanoid_proportion_profiles.h"
 #include "render/creature/pipeline/creature_asset.h"
 #include "render/equipment/armor/allied_garments.h"
@@ -42,7 +43,7 @@ enum GearColor : std::uint8_t {
   Dark,
   Ivory,
   Metal,
-  Crimson,
+  TeamDye,
   Wood
 };
 
@@ -232,9 +233,9 @@ auto slinger_headband() -> const RenderArchetype& {
     RenderArchetypeBuilder builder{"slinger/headband"};
     builder.add_palette_mesh(hair.get(), QMatrix4x4{}, Dark);
     builder.add_palette_mesh(back_hair.get(), QMatrix4x4{}, Dark);
-    builder.add_palette_mesh(wrap.get(), QMatrix4x4{}, Linen);
-    builder.add_palette_mesh(end_a.get(), QMatrix4x4{}, Linen);
-    builder.add_palette_mesh(end_b.get(), QMatrix4x4{}, Linen);
+    builder.add_palette_mesh(wrap.get(), QMatrix4x4{}, TeamDye);
+    builder.add_palette_mesh(end_a.get(), QMatrix4x4{}, TeamDye);
+    builder.add_palette_mesh(end_b.get(), QMatrix4x4{}, TeamDye);
 
     std::vector<GeneratedEquipmentPrimitive> p;
     auto jitter = [](int i, float salt) {
@@ -254,15 +255,16 @@ auto slinger_headband() -> const RenderArchetype& {
     }
     // The knot, with frayed tufts where the two ends leave it.
     QVector3D const knot = around_head(k_knot_angle, 0.38F, 0.09F);
-    p.push_back(generated_ellipsoid(knot, {0.12F, 0.10F, 0.11F}, Linen));
-    p.push_back(generated_ellipsoid(
-        around_head(k_knot_angle - 0.16F, 0.33F, 0.08F), {0.09F, 0.08F, 0.09F}, Linen));
+    p.push_back(generated_ellipsoid(knot, {0.12F, 0.10F, 0.11F}, TeamDye));
+    p.push_back(generated_ellipsoid(around_head(k_knot_angle - 0.16F, 0.33F, 0.08F),
+                                    {0.09F, 0.08F, 0.09F},
+                                    TeamDye));
     for (float sway : {-1.0F, 1.0F}) {
       auto const end = hanging_end_path(sway, sway < 0.0F ? 0.62F : 0.86F).back();
       p.push_back(generated_cone(end + QVector3D(0.0F, 0.04F, 0.0F),
                                  end + QVector3D(sway * 0.02F, -0.13F, -0.01F),
                                  0.072F,
-                                 Linen));
+                                 TeamDye));
     }
     // The sling's cradle sits flat on the left temple with a stone in it.
     QVector3D const cradle = around_head(-1.15F, 0.36F, 0.09F);
@@ -502,24 +504,17 @@ auto fill_gear_colors(const void* raw,
        {0.12F, 0.105F, 0.085F},
        {0.88F, 0.84F, 0.68F},
        {0.72F, 0.73F, 0.70F},
-       Velites ? QVector3D(0.60F, 0.12F, 0.09F) : QVector3D(0.46F, 0.10F, 0.33F),
+       p.team_cloth,
        {0.48F, 0.30F, 0.15F}}};
   for (auto const& color : colors) {
     out[count++] = color;
   }
   if constexpr (Velites) {
     count += shield_fill_role_colors(p, parma_config(), out + count, max - count);
-    auto const tunic_start = count;
-    count += iberian_tunic_fill_role_colors(p, out + count, max - count);
-    out[tunic_start + 1U] = colors[Crimson];
-  } else {
-    // Undyed island wool with a Carthaginian purple neck band, then the
-    // goatskin thrown over the shoulders.
-    auto const tunic_start = count;
-    count += iberian_tunic_fill_role_colors(p, out + count, max - count);
-    out[tunic_start + 1U] = colors[Crimson];
-    count += cloak_fill_role_colors_with_primary(
-        goatskin_config().primary_color, p, out + count, max - count);
+  }
+  count += iberian_tunic_fill_role_colors(p, out + count, max - count);
+  if constexpr (!Velites) {
+    count += cloak_fill_role_colors(goatskin_config(), p, out + count, max - count);
   }
   return count;
 }
@@ -591,9 +586,10 @@ public:
                    HumanoidVariant& v) const override {
     HumanoidRendererBase::get_variant(ctx, seed, v);
     float const variation = 0.89F + static_cast<float>(seed % 17U) * 0.013F;
+    const QVector3D wool =
+        m_velites ? QVector3D(0.86F, 0.82F, 0.72F) : QVector3D(0.50F, 0.45F, 0.37F);
     v.palette.cloth =
-        (m_velites ? QVector3D(0.86F, 0.82F, 0.72F) : QVector3D(0.50F, 0.45F, 0.37F)) *
-        variation;
+        Humanoid::blend_with_team(wool * variation, v.palette.cloth, 0.78F);
     v.palette.leather = {0.30F, 0.18F, 0.09F};
     v.palette.leather_dark = {0.20F, 0.13F, 0.08F};
     v.facial_hair.style = m_velites ? FacialHairStyle::None : FacialHairStyle::Stubble;

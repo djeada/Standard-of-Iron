@@ -10,12 +10,12 @@ TestCase {
 
     readonly property var shippedNations: ["roman_republic", "carthage", "iron_sepulcher", "gauls", "iberians"]
 
-    readonly property var hudCommands: ["attack", "guard", "hold", "patrol", "divide", "join", "build", "heal", "collect", "rally", "deliver", "aura", "stop", "run", "gate", "auto_gather", "repair", "dismantle", "roll_stones", "cross_raft"]
+    readonly property var hudCommands: ["attack", "guard", "hold", "patrol", "divide", "join", "formation", "build", "heal", "collect", "rally", "deliver", "aura", "stop", "run", "gate", "auto_gather", "repair", "dismantle", "roll_stones", "cross_raft"]
 
     function test_every_hud_command_has_art_and_a_glyph() {
         for (var i = 0; i < hudCommands.length; ++i) {
             var id = hudCommands[i];
-            verify(Icons.command(id).toString() !== "" || Core.IconArt.has(id), id + " has no artwork");
+            verify(Core.IconArt.has(id), id + " has no vector drawing");
             verify(Icons.commandGlyph(id).length > 0, id + " has no fallback glyph");
         }
     }

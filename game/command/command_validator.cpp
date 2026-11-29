@@ -1,6 +1,7 @@
 #include "command_validator.h"
 
 #include <algorithm>
+#include <unordered_set>
 
 #include "../core/component_commander.h"
 #include "../core/world.h"
@@ -8,6 +9,7 @@
 #include "../systems/combat_system/combat_utils.h"
 #include "../systems/combat_system/target_rules.h"
 #include "../systems/economy/marketplace_system.h"
+#include "../systems/economy/production_system_shared_site.h"
 #include "../systems/owner_registry.h"
 #include "../units/spawn_type.h"
 
@@ -40,6 +42,28 @@ auto filter_subjects(Engine::Core::World& world,
                              }),
               units.end());
   return !units.empty();
+}
+
+auto validate_construction(Engine::Core::World& world,
+                           int owner_id,
+                           StartConstruction& order) -> Rejection {
+  using namespace Game::Systems::ProductionTasks;
+  const int required = siege_crew_required(order.construction_type);
+  if (required == 0) {
+    return filter_subjects(world, owner_id, order.units) ? Rejection::None
+                                                         : Rejection::NoSubjects;
+  }
+  int available = 0;
+  std::unordered_set<Engine::Core::EntityID> seen;
+  std::erase_if(order.units, [&](Engine::Core::EntityID id) {
+    if (!seen.insert(id).second) {
+      return true;
+    }
+    const int men = available_siege_builders(world, id, owner_id);
+    available += men;
+    return men == 0;
+  });
+  return available < required ? Rejection::InsufficientSiegeCrew : Rejection::None;
 }
 
 auto building_owner(Engine::Core::World& world,
@@ -184,6 +208,8 @@ auto rejection_name(Rejection rejection) -> const char* {
     return "not-permitted-for-source";
   case Rejection::MalformedPayload:
     return "malformed-payload";
+  case Rejection::InsufficientSiegeCrew:
+    return "insufficient-siege-crew";
   }
   return "unknown";
 }
@@ -235,6 +261,8 @@ auto validate(Engine::Core::World& world, const Command& command) -> Validation 
           return filter_subjects(world, owner_id, payload.units)
                      ? Rejection::None
                      : Rejection::NoSubjects;
+        } else if constexpr (std::is_same_v<T, StartConstruction>) {
+          return validate_construction(world, owner_id, payload);
         } else if constexpr (std::is_same_v<T, PlaceBuilding>) {
 
           return Rejection::None;

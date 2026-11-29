@@ -122,7 +122,7 @@ Refreshes are throttled to four per second. Building the snapshot scans player u
 
 ## One unit everywhere: men
 
-Every population number the player can read is a count of **men** (individuals). A squad is worth the soldiers it fields, a commander, a healer, a siege crew or a civilian is one man.
+Every population number the player can read is a count of **men** (individuals). A squad contributes the soldiers it fields. A commander, healer, or civilian counts as one man. A ballista counts as three operators, and each other siege engine counts as four.
 
 ### `cost`: what a recruiting building spends
 

@@ -26,6 +26,7 @@
 #include "game/systems/navigation/wall_network_service.h"
 #include "game/systems/player_resource_registry.h"
 #include "game/systems/resource_types.h"
+#include "game/systems/troop_profile_service.h"
 #include "game/units/factory.h"
 #include "game/units/spawn_type.h"
 #include "scene/camera.h"
@@ -924,6 +925,71 @@ TEST_F(ProductionManagerTest, ACatapultPlacedFromTheBuilderPanelSendsTheBuilder)
   EXPECT_FALSE(manager.is_placing_construction());
   EXPECT_TRUE(builder_prod->has_construction_site);
   EXPECT_EQ(builder_prod->product_type, "catapult");
+}
+
+TEST_F(ProductionManagerTest, SiegePlacementPreviewsUseTheActualNationModels) {
+  using Game::Units::SpawnType;
+  auto* builder = add_selected_builder();
+  auto* unit = builder->get_component<Engine::Core::UnitComponent>();
+  unit->nation_id = Game::Systems::NationID::Carthage;
+  ProductionManager manager(&world, &picking_service, &camera);
+  const QPointF screen = world_to_screen(QVector3D(0.0F, 0.0F, 0.0F));
+
+  for (const auto type : {SpawnType::Catapult,
+                          SpawnType::Ballista,
+                          SpawnType::Ram,
+                          SpawnType::SiegeTower}) {
+    const auto name = Game::Units::spawn_type_name(type);
+    SCOPED_TRACE(name);
+    manager.start_builder_construction(QString::fromUtf8(name.data(), name.size()));
+    ASSERT_TRUE(manager.is_placing_construction());
+    manager.on_construction_mouse_move(screen.x(), screen.y(), viewport);
+    ASSERT_TRUE(manager.construction_preview_valid())
+        << manager.construction_preview_reason().toStdString();
+    ASSERT_TRUE(manager.construction_preview_rotatable());
+    manager.on_construction_scroll(3.0F);
+
+    const auto ghosts = preview_entities(manager);
+    ASSERT_EQ(ghosts.size(), 1U);
+    const auto* preview =
+        ghosts.front()->get_component<Engine::Core::ConstructionPreviewComponent>();
+    ASSERT_NE(preview, nullptr);
+    EXPECT_EQ(preview->nation_id, unit->nation_id);
+    const auto* transform =
+        ghosts.front()->get_component<Engine::Core::TransformComponent>();
+    const auto* renderable =
+        ghosts.front()->get_component<Engine::Core::RenderableComponent>();
+    ASSERT_NE(transform, nullptr);
+    ASSERT_NE(renderable, nullptr);
+    const auto& visuals =
+        Game::Systems::TroopProfileService::instance()
+            .get_profile_ref(unit->nation_id, *Game::Units::spawn_typeToTroopType(type))
+            .visuals;
+    EXPECT_EQ(renderable->renderer_id, visuals.renderer_id);
+    EXPECT_FLOAT_EQ(transform->scale.x, visuals.render_scale);
+    EXPECT_FLOAT_EQ(transform->rotation.y, 15.0F);
+    EXPECT_FALSE(ghosts.front()->has_component<Engine::Core::UnitComponent>());
+    manager.on_construction_cancel();
+  }
+}
+
+TEST_F(ProductionManagerTest, AShortSquadCannotStartSiegePlacement) {
+  auto* builder = add_selected_builder();
+  builder->get_component<Engine::Core::UnitComponent>()->squad_strength = 3;
+  ProductionManager manager(&world, &picking_service, &camera);
+  QString refusal;
+  QObject::connect(&manager,
+                   &ProductionManager::construction_placement_rejected,
+                   &manager,
+                   [&](const QString& reason) { refusal = reason; });
+
+  manager.start_builder_construction(QStringLiteral("catapult"));
+  EXPECT_FALSE(manager.is_placing_construction());
+  EXPECT_TRUE(refusal.contains(QStringLiteral("4")));
+  EXPECT_TRUE(preview_entities(manager).empty());
+
+  manager.start_builder_construction(QStringLiteral("ballista"));
+  EXPECT_TRUE(manager.is_placing_construction());
 }
 
 TEST_F(ProductionManagerTest, ABallistaPlacedFromTheBuilderPanelSendsTheBuilder) {

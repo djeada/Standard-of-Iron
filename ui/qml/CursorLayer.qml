@@ -414,14 +414,11 @@ Item {
             visible: root.rallyPlacement
             anchors.fill: parent
 
-            Image {
+            Design.IronVectorIcon {
                 anchors.centerIn: parent
-                width: 28
-                height: 28
-                source: StyleGuide.icon_path("rally_mode.png")
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
+                width: Math.min(Design.Metrics.iconMedium, parent.width)
+                height: width
+                iconId: "rally"
             }
         }
 
@@ -490,8 +487,8 @@ Item {
 
             visible: root.mode === "repair"
             anchors.centerIn: parent
-            width: 22
-            height: 22
+            width: Math.min(Design.Metrics.iconMedium, parent.width)
+            height: width
             iconId: "repair"
         }
 
@@ -563,15 +560,12 @@ Item {
                 }
             }
 
-            Image {
+            Design.IronVectorIcon {
                 visible: !root.gatherReady || root.rejectFlash
                 anchors.centerIn: parent
-                width: 18
-                height: 18
-                source: StyleGuide.icon_path("collect_mode.png")
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
+                width: Math.min(Design.Metrics.iconMedium, parent.width)
+                height: width
+                iconId: "collect"
                 opacity: !root.constructionPreviewActive ? 0.9 : (root.constructionPreviewValid ? 1 : 0.7)
             }
 

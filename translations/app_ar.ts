@@ -454,6 +454,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</source>
         <translation>سُحب البنّاؤون من موقع البناء. تُرك المبنى واستُردّت تكلفته.</translation>
     </message>
+    <message>
+        <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
+        <translation>لم يبقَ عدد كافٍ من البنّائين لتشغيل آلة الحصار. أُعيدت تكاليف البناء.</translation>
+    </message>
 </context>
 <context>
     <name>CameraGuide</name>
@@ -11077,6 +11081,10 @@ to see preview</source>
         <source>Not enough %1.</source>
         <translation>لا يكفي %1.</translation>
     </message>
+    <message>
+        <source>Too few builders to crew this siege engine.</source>
+        <translation>عدد البنّائين غير كافٍ لتشغيل آلة الحصار هذه.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11605,6 +11613,10 @@ Build time: %3s</source>
         <source>reserve</source>
         <translation>الاحتياطي</translation>
     </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>ينضم %1 من البنّائين إلى الطاقم عند اكتمال البناء.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionEmptyHint</name>
@@ -11857,6 +11869,10 @@ Civilians walk to a barracks with room and add to its reserve.</source>
     <message>
         <source>Troops are standing here. Move them first.</source>
         <translation>توجد قوات هنا. انقلها أولاً.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>اختر ما لا يقل عن %1 من البنّائين الأحياء لتشغيل آلة الحصار هذه.</translation>
     </message>
 </context>
 <context>
@@ -12115,6 +12131,10 @@ Shift-click queues five, Ctrl-click keeps recruiting</source>
     <message>
         <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
         <translation>البنّاؤون مشغولون. يمكن تخطيط الأسوار عندما ينتهون، أو بفرقة بنّائين أخرى.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>اختر ما لا يقل عن %1 من البنّائين الأحياء لتشغيل آلة الحصار هذه.</translation>
     </message>
 </context>
 <context>

@@ -33,7 +33,7 @@ using Render::GL::Humanoid::saturate_color;
 
 namespace {
 
-constexpr std::uint8_t k_red_face = 0;
+constexpr std::uint8_t k_face = 0;
 constexpr std::uint8_t k_wood_back = 1;
 constexpr std::uint8_t k_brass_spine = 2;
 constexpr std::uint8_t k_brass_boss_plate = 3;
@@ -259,7 +259,7 @@ auto roman_scutum_archetype() -> const RenderArchetype& {
   static const RenderArchetype k_archetype = []() {
     RenderArchetypeBuilder builder{"roman_scutum"};
 
-    builder.add_palette_mesh(roman_scutum_front_mesh(), QMatrix4x4{}, k_red_face);
+    builder.add_palette_mesh(roman_scutum_front_mesh(), QMatrix4x4{}, k_face);
     builder.add_palette_mesh(roman_scutum_back_mesh(), QMatrix4x4{}, k_wood_back);
     builder.add_palette_mesh(roman_scutum_edge_mesh(), QMatrix4x4{}, k_rawhide_rim);
 
@@ -370,7 +370,6 @@ auto roman_scutum_fill_role_colors(const HumanoidPalette& palette,
   if (max < k_roman_scutum_role_count) {
     return 0;
   }
-  QVector3D const shield_red = Nation::k_roman_materials.cloth;
   QVector3D const wood_back = Nation::k_roman_materials.timber;
   QVector3D const brass_dark = saturate_color(QVector3D(0.63F, 0.53F, 0.24F));
   QVector3D const brass_light = Nation::k_roman_materials.accent;
@@ -378,7 +377,7 @@ auto roman_scutum_fill_role_colors(const HumanoidPalette& palette,
   QVector3D const rawhide_color = saturate_color(QVector3D(0.64F, 0.57F, 0.44F));
   QVector3D const grip_color =
       saturate_color(palette.leather * QVector3D(0.92F, 0.72F, 0.54F));
-  out[k_red_face] = shield_red;
+  out[k_face] = palette.team_cloth * 0.82F + Nation::k_roman_materials.cloth * 0.18F;
   out[k_wood_back] = wood_back;
   out[k_brass_spine] = brass_dark;
   out[k_brass_boss_plate] = brass_light;
@@ -402,7 +401,7 @@ auto roman_scutum_make_static_attachment(std::uint8_t base_role_byte)
       .bind_socket_transform = bind_socket,
       .mesh_from_socket = bind_left_shield_pose_calibration() * scutum_local_pose(),
   });
-  spec.palette_role_remap[k_red_face] = base_role_byte;
+  spec.palette_role_remap[k_face] = base_role_byte;
   spec.palette_role_remap[k_wood_back] = static_cast<std::uint8_t>(base_role_byte + 1U);
   spec.palette_role_remap[k_brass_spine] =
       static_cast<std::uint8_t>(base_role_byte + 2U);

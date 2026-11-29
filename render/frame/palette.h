@@ -13,6 +13,7 @@ struct HumanoidPalette {
   QVector3D leather_dark;
   QVector3D wood;
   QVector3D metal;
+  QVector3D team_cloth;
 };
 
 auto make_skin_tone(std::uint32_t seed, float depth_bias = 0.0F) -> QVector3D;

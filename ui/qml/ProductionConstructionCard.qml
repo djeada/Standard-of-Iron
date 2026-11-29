@@ -11,9 +11,8 @@ Rectangle {
     required property var builder_prod
     required property var spec
     property int cardWidth: 150
-    property int cardHeight: 80
 
-    readonly property bool compact: cardWidth < 110
+    readonly property bool compact: cardWidth < Design.A11y.scaled(110)
     readonly property string item_type: spec.item_type
     readonly property var hs: StyleGuide.historical
 
@@ -24,119 +23,111 @@ Rectangle {
         })
     property bool is_enabled: card_state.enabled
     property bool is_hovered: cardMouseArea.containsMouse
-    readonly property bool costs_wrap: costFlow.height > Design.Typography.caption * 2
 
+    function tooltip_text() {
+        if (!panel)
+            return "";
+        if (!card.is_enabled)
+            return card.card_state.reason;
+        var description = spec.description;
+        var crewRequired = card.construction_info.crew_required || 0;
+        if (crewRequired > 0)
+            description += "\n" + qsTr("%1 builders join the crew when construction finishes.").arg(crewRequired);
+        return spec.tooltip.arg(description).arg(panel.format_cost_summary(0, card.construction_info.resource_costs || {}, qsTr("reserve"))).arg((card.construction_info.build_time || spec.default_build_time).toFixed(0));
+    }
+
+    objectName: "constructionCard_" + item_type
     width: cardWidth
-    height: cardHeight
+    height: Math.max(Design.A11y.scaled(84), cardContent.implicitHeight + Design.Metrics.space4 * 2)
     radius: 6
     color: panel ? panel.recruit_card_color(is_enabled, is_hovered) : "transparent"
     border.color: panel ? panel.recruit_card_border(is_enabled, is_hovered) : "transparent"
     border.width: is_hovered && is_enabled ? 2 : 1
-    opacity: is_enabled ? 1 : 0.5
+    opacity: is_enabled ? 1 : 0.65
     scale: is_hovered && is_enabled ? 1.025 : 1
 
-    Image {
-        id: cardIcon
+    Column {
+        id: cardContent
 
-        anchors.fill: parent
-        anchors.margins: 6
-        fillMode: spec.fit_icon ? Image.PreserveAspectFit : Image.PreserveAspectCrop
-        smooth: true
-        source: panel ? panel.unit_icon_source(item_type) : ""
-        visible: spec.fit_icon ? status === Image.Ready : (source !== "" && status !== Image.Error)
-        opacity: parent.is_enabled ? 1 : 0.35
-    }
-
-    Text {
-        anchors.centerIn: parent
-        visible: spec.fit_icon ? cardIcon.status !== Image.Ready : !cardIcon.visible
-        text: spec.glyph ? spec.glyph : (panel ? panel.unit_icon_emoji(item_type) : "")
-        color: parent.is_enabled ? "#F4E7C8" : "#6B5231"
-        font.pixelSize: Design.Typography.glyph
-        opacity: parent.is_enabled ? 0.9 : 0.4
-    }
-
-    Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: 1
-        height: card.costs_wrap ? parent.height - 2 : parent.height * 0.7
-        radius: 6
-        gradient: Gradient {
-            GradientStop {
-                position: 0.0
-                color: "#00120A05"
+        anchors.top: parent.top
+        anchors.margins: Design.Metrics.space4
+        spacing: Design.Metrics.space2
+
+        Item {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(parent.width, Design.A11y.scaled(40))
+            height: width
+
+            Image {
+                id: cardIcon
+
+                objectName: "constructionPortrait"
+                anchors.fill: parent
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                source: panel ? panel.unit_icon_source(card.item_type, card.builder_prod.nation_id) : ""
+                visible: status === Image.Ready
             }
-            GradientStop {
-                position: 0.35
-                color: "#D9120A05"
-            }
-            GradientStop {
-                position: 1.0
-                color: "#F2120A05"
+
+            Text {
+                anchors.centerIn: parent
+                visible: !cardIcon.visible
+                text: panel ? panel.unit_icon_emoji(card.item_type) : ""
+                color: card.is_enabled ? Design.Theme.textPrimary : Design.Theme.textDisabled
+                font.pixelSize: Design.Typography.glyphSmall
             }
         }
-    }
 
-    Text {
-        anchors.bottom: costFlow.top
-        anchors.bottomMargin: 2
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 4
-        anchors.rightMargin: 4
-        horizontalAlignment: Text.AlignHCenter
-        elide: Text.ElideRight
-        text: card.compact && spec.short_label ? spec.short_label : spec.label
-        color: parent.is_enabled ? "#D4B57C" : "#6B5231"
-        font.pixelSize: Design.Typography.caption
-        font.bold: true
-        fontSizeMode: card.compact ? Text.HorizontalFit : Text.FixedSize
-        minimumPixelSize: Design.Typography.caption - 3
-        style: Text.Outline
-        styleColor: "#120A05"
-    }
+        Text {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            text: card.compact && spec.short_label ? spec.short_label : spec.label
+            color: card.is_enabled ? "#D4B57C" : Design.Theme.textDisabled
+            font.pixelSize: Design.Typography.caption
+            font.bold: true
+            fontSizeMode: card.compact ? Text.HorizontalFit : Text.FixedSize
+            minimumPixelSize: Design.Typography.caption - 3
+        }
 
-    Flow {
-        id: costFlow
+        Flow {
+            width: parent.width
+            spacing: Design.Metrics.space2
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: card.compact ? 2 : 4
-        spacing: card.compact ? 2 : 4
+            Repeater {
+                model: panel ? panel.cost_entries(0, card.construction_info.resource_costs || {}, false) : []
 
-        Repeater {
-            model: panel ? panel.cost_entries(0, card.construction_info.resource_costs || {}, false) : []
+                delegate: Rectangle {
+                    width: costRow.implicitWidth + Design.Metrics.space4
+                    height: costRow.implicitHeight + Design.Metrics.space2
+                    radius: Design.Metrics.radiusLarge
+                    color: card.is_enabled ? "#cc2a1d12" : "#991f150d"
+                    border.color: card.is_enabled ? hs.bronze : "#8C6A3E"
+                    border.width: Design.Metrics.borderThin
 
-            delegate: Rectangle {
-                width: costRow.implicitWidth + (card.compact ? 4 : 8)
-                height: costRow.implicitHeight + (card.compact ? 2 : 6)
-                radius: 8
-                color: card.is_enabled ? "#cc2a1d12" : "#991f150d"
-                border.color: card.is_enabled ? hs.bronze : "#8C6A3E"
-                border.width: 1
+                    Row {
+                        id: costRow
 
-                Row {
-                    id: costRow
+                        anchors.centerIn: parent
+                        spacing: Design.Metrics.space2
 
-                    anchors.centerIn: parent
-                    spacing: card.compact ? 1 : 3
+                        Image {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Design.A11y.scaled(9)
+                            height: width
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            source: panel.cost_icon_source(modelData.key)
+                        }
 
-                    Image {
-                        width: Design.A11y.scaled(9)
-                        height: Design.A11y.scaled(9)
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        source: panel.cost_icon_source(modelData.key)
-                    }
-
-                    Text {
-                        text: modelData.amount
-                        color: card.is_enabled ? Theme.textMain : Theme.textDim
-                        font.pixelSize: Design.Typography.caption
-                        font.bold: true
+                        Text {
+                            text: modelData.amount
+                            color: card.is_enabled ? Theme.textMain : Theme.textDim
+                            font.pixelSize: Design.Typography.caption
+                            font.bold: true
+                        }
                     }
                 }
             }
@@ -157,7 +148,7 @@ Rectangle {
         }
         cursorShape: parent.is_enabled ? Qt.PointingHandCursor : Qt.ForbiddenCursor
         ToolTip.visible: containsMouse
-        ToolTip.text: !panel ? "" : parent.is_enabled ? spec.tooltip.arg(spec.description).arg(panel.format_cost_summary(0, card.construction_info.resource_costs || {}, qsTr("reserve"))).arg((card.construction_info.build_time || spec.default_build_time).toFixed(0)) : card.card_state.reason
+        ToolTip.text: card.tooltip_text()
         ToolTip.delay: 300
     }
 

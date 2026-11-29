@@ -454,6 +454,10 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <source>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</source>
         <translation>Os construtores foram retirados do canteiro de obras. A construção foi abandonada e o custo, reembolsado.</translation>
     </message>
+    <message>
+        <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
+        <translation>Restaram poucos construtores para operar a máquina de cerco. Os recursos da construção foram devolvidos.</translation>
+    </message>
 </context>
 <context>
     <name>CameraGuide</name>
@@ -11057,6 +11061,10 @@ para ver a prévia</translation>
         <source>Not enough %1.</source>
         <translation>Não há %1 suficiente.</translation>
     </message>
+    <message>
+        <source>Too few builders to crew this siege engine.</source>
+        <translation>Não há construtores suficientes para operar esta máquina de cerco.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11585,6 +11593,10 @@ Tempo de construção: %3 s</translation>
         <source>reserve</source>
         <translation>reserva</translation>
     </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>%1 construtores vão integrar a equipe quando a construção terminar.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionEmptyHint</name>
@@ -11837,6 +11849,10 @@ Civis vão a um quartel com espaço e somam à sua reserva.</translation>
     <message>
         <source>Troops are standing here. Move them first.</source>
         <translation>Há tropas aqui. Mova-as primeiro.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Selecione pelo menos %1 construtores vivos para operar esta máquina de cerco.</translation>
     </message>
 </context>
 <context>
@@ -12095,6 +12111,10 @@ Shift-clique enfileira cinco, Ctrl-clique continua recrutando</translation>
     <message>
         <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
         <translation>Os construtores estão ocupados. Muralhas podem ser planejadas quando eles terminarem, ou com outra equipe de construtores.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Selecione pelo menos %1 construtores vivos para operar esta máquina de cerco.</translation>
     </message>
 </context>
 <context>

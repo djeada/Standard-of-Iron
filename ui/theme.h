@@ -186,6 +186,7 @@ public:
   [[nodiscard]] static auto animSlow() -> int { return 200; }
 
   [[nodiscard]] static auto playerColors() -> QVariantList;
+  Q_INVOKABLE QString playerColorHex(int index) const;
   [[nodiscard]] static auto teamIcons() -> QVariantList;
   [[nodiscard]] static auto factions() -> QVariantList;
   [[nodiscard]] static auto unitIcons() -> QVariantMap;

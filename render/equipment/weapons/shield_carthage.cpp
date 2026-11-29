@@ -271,7 +271,8 @@ auto carthage_shield_fill_role_colors(const HumanoidPalette& palette,
   if (max < k_carthage_shield_role_count) {
     return 0;
   }
-  out[k_shield_slot] = Nation::k_carthage_materials.cloth;
+  out[k_shield_slot] =
+      palette.team_cloth * 0.82F + Nation::k_carthage_materials.cloth * 0.18F;
   out[k_trim_slot] = Nation::k_carthage_materials.accent;
   out[k_metal_slot] = Nation::k_carthage_materials.metal;
   out[k_grip_slot] = palette.leather;

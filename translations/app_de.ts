@@ -454,6 +454,10 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <source>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</source>
         <translation>Die Bauarbeiter wurden von ihrer Baustelle abgezogen. Der Bau wurde aufgegeben und die Kosten erstattet.</translation>
     </message>
+    <message>
+        <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
+        <translation>Es blieben zu wenige Bauleute für die Besatzung des Belagerungsgeräts. Die Baukosten wurden erstattet.</translation>
+    </message>
 </context>
 <context>
     <name>CameraGuide</name>
@@ -11057,6 +11061,10 @@ um die Vorschau zu sehen</translation>
         <source>Not enough %1.</source>
         <translation>Nicht genug %1.</translation>
     </message>
+    <message>
+        <source>Too few builders to crew this siege engine.</source>
+        <translation>Zu wenige Bauleute, um dieses Belagerungsgerät zu bemannen.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11585,6 +11593,10 @@ Bauzeit: %3 s</translation>
         <source>reserve</source>
         <translation>Reserve</translation>
     </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>Nach Abschluss des Baus wechseln %1 Bauleute zur Besatzung.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionEmptyHint</name>
@@ -11837,6 +11849,10 @@ Zivilisten gehen zu einer Kaserne mit Platz und erhöhen ihre Reserve.</translat
     <message>
         <source>Troops are standing here. Move them first.</source>
         <translation>Hier stehen Truppen. Ziehe sie zuerst weg.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Wähle mindestens %1 lebende Bauleute aus, um dieses Belagerungsgerät zu bemannen.</translation>
     </message>
 </context>
 <context>
@@ -12095,6 +12111,10 @@ Umschalt-Klick reiht fünf ein, Strg-Klick rekrutiert weiter</translation>
     <message>
         <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
         <translation>Die Baumeister sind beschäftigt. Mauern können geplant werden, sobald sie fertig sind, oder mit einem anderen Baumeistertrupp.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Wähle mindestens %1 lebende Bauleute aus, um dieses Belagerungsgerät zu bemannen.</translation>
     </message>
 </context>
 <context>

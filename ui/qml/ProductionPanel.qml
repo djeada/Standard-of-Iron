@@ -345,6 +345,12 @@ Rectangle {
     }
 
     function construction_card_state(builderProd, constructionInfo, itemType) {
+        var crewRequired = constructionInfo.crew_required || 0;
+        if (crewRequired > (builderProd.available_builders || 0))
+            return {
+                "enabled": false,
+                "reason": qsTr("Select at least %1 living builders to crew this siege engine.").arg(crewRequired)
+            };
         var wallItem = itemType === "wall_segment" || itemType === "wall_gate" || itemType === "wall_ladder";
         if (builderProd.in_progress && !builderProd.gathering && wallItem)
             return {

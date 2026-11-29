@@ -454,6 +454,10 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <source>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</source>
         <translation>Budowniczych odwołano z placu budowy. Budowę porzucono, a koszt zwrócono.</translation>
     </message>
+    <message>
+        <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
+        <translation>Zostało za mało budowniczych do obsługi machiny oblężniczej. Zwrócono koszty budowy.</translation>
+    </message>
 </context>
 <context>
     <name>CameraGuide</name>
@@ -11062,6 +11066,10 @@ by zobaczyć podgląd</translation>
         <source>Not enough %1.</source>
         <translation>Za mało: %1.</translation>
     </message>
+    <message>
+        <source>Too few builders to crew this siege engine.</source>
+        <translation>Za mało budowniczych do obsługi tej machiny oblężniczej.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11590,6 +11598,10 @@ Czas budowy: %3 s</translation>
         <source>reserve</source>
         <translation>rezerwy</translation>
     </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>Po zakończeniu budowy do załogi dołączy %1 budowniczych.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionEmptyHint</name>
@@ -11842,6 +11854,10 @@ Cywile idą do koszar z wolnym miejscem i zasilają ich rezerwę.</translation>
     <message>
         <source>Troops are standing here. Move them first.</source>
         <translation>Stoją tu oddziały. Najpierw je przesuń.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Wybierz co najmniej %1 żywych budowniczych do obsługi tej machiny oblężniczej.</translation>
     </message>
 </context>
 <context>
@@ -12100,6 +12116,10 @@ Shift+klik dodaje pięć do kolejki, Ctrl+klik werbuje dalej</translation>
     <message>
         <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
         <translation>Budowniczowie są zajęci. Mury można zaplanować, gdy skończą, albo z innym oddziałem budowniczych.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Wybierz co najmniej %1 żywych budowniczych do obsługi tej machiny oblężniczej.</translation>
     </message>
 </context>
 <context>

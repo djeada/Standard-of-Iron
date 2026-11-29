@@ -4,7 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <iterator>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -21,6 +21,7 @@
 #include "systems/builder_product_types.h"
 #include "systems/owner_registry.h"
 #include "systems/player_feedback.h"
+#include "units/siege_operators.h"
 #include "units/squad.h"
 
 namespace Game::Systems::ProductionTasks {
@@ -39,7 +40,9 @@ struct SharedSiteKey {
 
 struct SharedSite {
   SharedSiteKey key;
+  int required_builders{0};
   std::vector<Engine::Core::EntityID> crews;
+  std::vector<Engine::Core::EntityID> assigned_to_siege;
 };
 
 auto crew_hands(const Engine::Core::World& world, Engine::Core::EntityID id) -> float {
@@ -49,34 +52,60 @@ auto crew_hands(const Engine::Core::World& world, Engine::Core::EntityID id) -> 
 
 auto collect_shared_sites(Engine::Core::World& world) -> std::vector<SharedSite> {
   std::vector<SharedSite> sites;
+  const auto find_site = [&sites](SharedSiteKey key, int required) -> SharedSite& {
+    auto site = std::ranges::find(sites, key, &SharedSite::key);
+    if (site != sites.end()) {
+      return *site;
+    }
+    return sites.emplace_back(SharedSite{.key = std::move(key),
+                                         .required_builders = required,
+                                         .crews = {},
+                                         .assigned_to_siege = {}});
+  };
   for (auto [entity_ref, builder] :
        world.entity_view<Engine::Core::BuilderProductionComponent>()) {
-    if (!raises_shared_site(builder)) {
+    const bool raising = raises_shared_site(builder);
+    if (!raising && builder.queued_structure_sites.empty()) {
       continue;
     }
     const Engine::Core::EntityID id = entity_ref.get_id();
     const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
-    SharedSiteKey key{.owner_id = unit != nullptr ? unit->owner_id : 0,
-                      .product_type = builder.product_type,
-                      .x = builder.construction_site_x,
-                      .z = builder.construction_site_z,
-                      .rotation_y = builder.construction_site_rotation_y};
-    auto site = std::find_if(sites.begin(), sites.end(), [&key](const SharedSite& s) {
-      return s.key == key;
-    });
-    if (site == sites.end()) {
-      sites.push_back(SharedSite{.key = std::move(key), .crews = {}});
-      site = std::prev(sites.end());
+    const int owner = unit != nullptr ? unit->owner_id : 0;
+    if (raising) {
+      const int required = siege_crew_required(builder.product_type);
+      auto& site = find_site({owner,
+                              builder.product_type,
+                              builder.construction_site_x,
+                              builder.construction_site_z,
+                              builder.construction_site_rotation_y},
+                             required);
+      site.crews.push_back(id);
+      if (required > 0) {
+        site.assigned_to_siege.push_back(id);
+      }
     }
-    site->crews.push_back(id);
+    for (const auto& queued : builder.queued_structure_sites) {
+      const int required = siege_crew_required(queued.construction_type);
+      if (required > 0) {
+        find_site(
+            {owner, queued.construction_type, queued.x, queued.z, queued.rotation_y},
+            required)
+            .assigned_to_siege.push_back(id);
+      }
+    }
   }
   for (auto& site : sites) {
     std::sort(site.crews.begin(), site.crews.end());
+    std::ranges::sort(site.assigned_to_siege);
+    const auto duplicates = std::ranges::unique(site.assigned_to_siege);
+    site.assigned_to_siege.erase(duplicates.begin(), duplicates.end());
   }
   return sites;
 }
 
-void release_helper_crew(Engine::Core::World& world, Engine::Core::EntityID crew) {
+void release_helper_crew(Engine::Core::World& world,
+                         Engine::Core::EntityID crew,
+                         bool completed = true) {
   auto* builder = world.try_get<Engine::Core::BuilderProductionComponent>(crew);
   auto* movement = world.try_get<Engine::Core::MovementComponent>(crew);
   if (builder == nullptr) {
@@ -89,7 +118,7 @@ void release_helper_crew(Engine::Core::World& world, Engine::Core::EntityID crew
   }
   builder->in_progress = false;
   builder->time_remaining = 0.0F;
-  builder->construction_complete = true;
+  builder->construction_complete = completed;
   builder->has_construction_site = false;
   builder->at_construction_site = false;
   reset_site_approach(*builder);
@@ -100,9 +129,13 @@ struct SiteWork {
   float progress{0.0F};
   float hands{0.0F};
   Engine::Core::EntityID lead{0};
+  int builders_at_posts{0};
+  std::vector<Engine::Core::EntityID> operators_from;
 };
 
-auto measure_site_work(Engine::Core::World& world, const SharedSite& site) -> SiteWork {
+auto measure_site_work(Engine::Core::World& world,
+                       const SharedSite& site,
+                       int required) -> SiteWork {
   SiteWork work;
   for (const auto crew : site.crews) {
     const auto& builder =
@@ -110,6 +143,14 @@ auto measure_site_work(Engine::Core::World& world, const SharedSite& site) -> Si
     work.progress = std::max(work.progress, site_progress(builder));
     if (builder.at_construction_site && builder.in_progress &&
         crew_at_posts(world, crew, builder)) {
+      if (required > 0) {
+        const int men = available_siege_builders(world, crew, site.key.owner_id);
+        if (men == 0) {
+          continue;
+        }
+        work.builders_at_posts += men;
+        work.operators_from.push_back(crew);
+      }
       work.hands += crew_hands(world, crew);
       if (work.lead == 0) {
         work.lead = crew;
@@ -135,7 +176,82 @@ auto belongs_to_human_player(const Engine::Core::World& world, int owner_id) -> 
   return owners != nullptr && owners->is_player(owner_id);
 }
 
+auto matches_queued_site(
+    const Engine::Core::BuilderProductionComponent::QueuedStructureSite& queued,
+    const SharedSiteKey& key) -> bool {
+  return queued.construction_type == key.product_type && queued.x == key.x &&
+         queued.z == key.z && queued.rotation_y == key.rotation_y;
+}
+
+void clear_queued_siege_site(Engine::Core::World& world, const SharedSite& site) {
+  for (const auto id : site.assigned_to_siege) {
+    if (std::ranges::binary_search(site.crews, id)) {
+      continue;
+    }
+    auto& queue = world.try_get<Engine::Core::BuilderProductionComponent>(id)
+                      ->queued_structure_sites;
+    const auto pending = std::ranges::find_if(queue, [&](const auto& queued) {
+      return matches_queued_site(queued, site.key);
+    });
+    if (pending != queue.end()) {
+      queue.erase(pending);
+    }
+  }
+}
+
+void cancel_understaffed_site(Engine::Core::World& world, const SharedSite& site) {
+  clear_queued_siege_site(world, site);
+  for (const auto crew : site.crews) {
+    release_helper_crew(world, crew, false);
+  }
+  grant_resources_at(site.key.owner_id,
+                     site.key.x,
+                     0.0F,
+                     site.key.z,
+                     construction_cost_info(site.key.product_type).resource_costs);
+  if (belongs_to_human_player(world, site.key.owner_id)) {
+    Engine::Core::EventManager::instance().publish(
+        Engine::Core::MissionAnnouncementEvent::for_owner(
+            site.key.owner_id,
+            QCoreApplication::translate("BuilderTask",
+                                        "Too few builders remained to crew the siege "
+                                        "engine. Its cost was refunded.")));
+  }
+}
+
 } // namespace
+
+auto siege_crew_required(const std::string& product_type) -> int {
+  const auto type = Game::Units::spawn_typeFromString(product_type);
+  return type ? Game::Units::siege_operator_count(*type) : 0;
+}
+
+auto available_siege_builders(const Engine::Core::World& world,
+                              Engine::Core::EntityID id,
+                              int owner_id) -> int {
+  const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+  if (unit == nullptr || unit->owner_id != owner_id ||
+      unit->spawn_type != Game::Units::SpawnType::Builder || unit->health <= 0 ||
+      world.has<Engine::Core::PendingRemovalComponent>(id)) {
+    return 0;
+  }
+  const auto* builder = world.try_get<Engine::Core::BuilderProductionComponent>(id);
+  const auto* carry = world.try_get<Engine::Core::ResourceCarryComponent>(id);
+  if (builder == nullptr || (carry != nullptr && !carry->empty())) {
+    return 0;
+  }
+  return Game::Units::squad_survivors(*unit);
+}
+
+auto available_siege_builders(const Engine::Core::World& world,
+                              std::span<const Engine::Core::EntityID> ids,
+                              int owner_id) -> int {
+  int count = 0;
+  for (const auto id : ids) {
+    count += available_siege_builders(world, id, owner_id);
+  }
+  return count;
+}
 
 auto raises_shared_site(const Engine::Core::BuilderProductionComponent& builder)
     -> bool {
@@ -275,13 +391,23 @@ auto advance_shared_sites(Engine::Core::World& world,
                           float delta_time) -> FinishedSites {
   FinishedSites finishing;
   for (auto& site : collect_shared_sites(world)) {
+    const int required = site.required_builders;
+    if (required > 0 &&
+        available_siege_builders(world, site.assigned_to_siege, site.key.owner_id) <
+            required) {
+      cancel_understaffed_site(world, site);
+      continue;
+    }
+    if (site.crews.empty()) {
+      continue;
+    }
     const float work = construction_build_time(site.key.product_type);
     if (work <= 0.0F) {
       continue;
     }
 
-    SiteWork measured = measure_site_work(world, site);
-    if (measured.lead == 0) {
+    SiteWork measured = measure_site_work(world, site, required);
+    if (measured.lead == 0 || measured.builders_at_posts < required) {
       continue;
     }
 
@@ -292,6 +418,7 @@ auto advance_shared_sites(Engine::Core::World& world,
       continue;
     }
 
+    clear_queued_siege_site(world, site);
     for (const auto crew : site.crews) {
       if (crew != measured.lead) {
         release_helper_crew(world, crew);
@@ -299,7 +426,9 @@ auto advance_shared_sites(Engine::Core::World& world,
     }
     world.try_get<Engine::Core::BuilderProductionComponent>(measured.lead)
         ->time_remaining = 0.0F;
-    finishing.emplace_back(measured.lead, site.crews);
+    finishing.push_back({.lead = measured.lead,
+                         .crews = std::move(site.crews),
+                         .operators_from = std::move(measured.operators_from)});
   }
   return finishing;
 }

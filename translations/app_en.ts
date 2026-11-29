@@ -454,6 +454,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</source>
         <translation>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</translation>
     </message>
+    <message>
+        <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
+        <translation>Too few builders remained to crew the siege engine. Its cost was refunded.</translation>
+    </message>
 </context>
 <context>
     <name>CameraGuide</name>
@@ -11057,6 +11061,10 @@ to see preview</translation>
         <source>Not enough %1.</source>
         <translation>Not enough %1.</translation>
     </message>
+    <message>
+        <source>Too few builders to crew this siege engine.</source>
+        <translation>Too few builders to crew this siege engine.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11585,6 +11593,10 @@ Build time: %3s</translation>
         <source>reserve</source>
         <translation>reserve</translation>
     </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>%1 builders join the crew when construction finishes.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionEmptyHint</name>
@@ -11837,6 +11849,10 @@ Civilians walk to a barracks with room and add to its reserve.</translation>
     <message>
         <source>Troops are standing here. Move them first.</source>
         <translation>Troops are standing here. Move them first.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Select at least %1 living builders to crew this siege engine.</translation>
     </message>
 </context>
 <context>
@@ -12095,6 +12111,10 @@ Shift-click queues five, Ctrl-click keeps recruiting</translation>
     <message>
         <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
         <translation>The builders are busy. Walls can be planned once they finish, or with another builder squad.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Select at least %1 living builders to crew this siege engine.</translation>
     </message>
 </context>
 <context>

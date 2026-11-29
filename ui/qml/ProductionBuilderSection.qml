@@ -12,102 +12,78 @@ Rectangle {
             "label": qsTr("Catapult"),
             "description": qsTr("Long-range siege weapon\nEffective against structures"),
             "tooltip": qsTr("Build Catapult\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 15,
-            "fit_icon": false,
-            "glyph": ""
+            "default_build_time": 15
         }, {
             "item_type": "ballista",
             "label": qsTr("Ballista"),
             "description": qsTr("Precision siege weapon\nEffective against units"),
             "tooltip": qsTr("Build Ballista\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 12,
-            "fit_icon": false,
-            "glyph": ""
+            "default_build_time": 12
         }, {
             "item_type": "ram",
             "label": qsTr("Battering Ram"),
             "short_label": qsTr("Ram"),
             "description": qsTr("Gate-breaking siege engine\nImmune to most arrows"),
             "tooltip": qsTr("Build Battering Ram\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 14,
-            "fit_icon": false,
-            "glyph": ""
+            "default_build_time": 14
         }, {
             "item_type": "siege_tower",
             "label": qsTr("Siege Tower"),
             "description": qsTr("Docks against an enemy wall\nInfantry beside it climb up and cross"),
             "tooltip": qsTr("Build Siege Tower\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 22,
-            "fit_icon": false,
-            "glyph": ""
+            "default_build_time": 22
         }, {
             "item_type": "defense_tower",
             "label": qsTr("Defense Tower"),
             "short_label": qsTr("Tower"),
             "description": qsTr("Stationary defense structure\nShoots arrows at enemies"),
             "tooltip": qsTr("Build Defense Tower\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 20,
-            "fit_icon": false,
-            "glyph": Design.Icons.unitGlyph("defense_tower")
+            "default_build_time": 20
         }, {
             "item_type": "home",
             "label": qsTr("Home"),
             "description": qsTr("Residential building\nAdds +50 reserve to the nearest barracks"),
             "tooltip": qsTr("Build Home\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 10,
-            "fit_icon": false,
-            "glyph": Design.Icons.unitGlyph("home")
+            "default_build_time": 10
         }, {
             "item_type": "farm",
             "label": qsTr("Farm"),
             "description": qsTr("Grows grain in cycles\nBuilders reap it for the food that recruits civilians"),
             "tooltip": qsTr("Build Farm\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 10,
-            "fit_icon": true,
-            "glyph": Design.Icons.unitGlyph("farm")
+            "default_build_time": 10
         }, {
             "item_type": "wall_segment",
             "label": qsTr("Wall Segment"),
             "short_label": qsTr("Wall"),
             "description": qsTr("Wooden defensive wall\nBlocks enemy movement"),
             "tooltip": qsTr("Build Wall Segment\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 8,
-            "fit_icon": false,
-            "glyph": Design.Icons.collect
+            "default_build_time": 8
         }, {
             "item_type": "wall_gate",
             "label": qsTr("Wall Gate"),
             "short_label": qsTr("Gate"),
             "description": qsTr("Gated opening in a wall\nOpens for your troops and allies"),
             "tooltip": qsTr("Build Wall Gate\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 12,
-            "fit_icon": false,
-            "glyph": Design.Icons.gate
+            "default_build_time": 12
         }, {
             "item_type": "wall_ladder",
             "label": qsTr("Ladder"),
             "description": qsTr("Leans on the town side of your wall\nAnother way up onto the wall walk"),
             "tooltip": qsTr("Build Ladder\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 6,
-            "fit_icon": false,
-            "glyph": Design.Icons.unitGlyph("wall_ladder")
+            "default_build_time": 6
         }, {
             "item_type": "marketplace",
             "label": qsTr("Marketplace"),
             "short_label": qsTr("Market"),
             "description": qsTr("Trade building\nBuy or sell resources for gold"),
             "tooltip": qsTr("Build Marketplace\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 10,
-            "fit_icon": true,
-            "glyph": Design.Icons.unitGlyph("marketplace")
+            "default_build_time": 10
         }, {
             "item_type": "temple",
             "label": qsTr("Temple"),
             "description": qsTr("Sanctuary of the nation\nWide vision and a durable settlement anchor"),
             "tooltip": qsTr("Build Temple\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 10,
-            "fit_icon": true,
-            "glyph": Design.Icons.unitGlyph("temple")
+            "default_build_time": 10
         }, {
             "item_type": "mercenary_camp",
             "label": qsTr("Mercenary Camp"),
@@ -115,8 +91,6 @@ Rectangle {
             "description": qsTr("Hire Gauls, Iberians, Balearic slingers and Numidian horse for gold\nEvery band is paid each minute; also takes in gathered goods"),
             "tooltip": qsTr("Build Mercenary Camp\n%1\nCost: %2\nBuild time: %3s"),
             "default_build_time": 12,
-            "fit_icon": true,
-            "glyph": Design.Icons.unitGlyph("barracks"),
             "nation_building": true
         }, {
             "item_type": "elephant_stables",
@@ -125,8 +99,6 @@ Rectangle {
             "description": qsTr("The only place war elephants come from\nEach costs gold and food, at most eight alive"),
             "tooltip": qsTr("Build Elephant Stables\n%1\nCost: %2\nBuild time: %3s"),
             "default_build_time": 16,
-            "fit_icon": true,
-            "glyph": Design.Icons.unitGlyph("barracks"),
             "nation_building": true
         }, {
             "item_type": "fabrica",
@@ -134,8 +106,6 @@ Rectangle {
             "description": qsTr("The legion's armoury\nInfantry cost a third less iron; triarii need one"),
             "tooltip": qsTr("Build Fabrica\n%1\nCost: %2\nBuild time: %3s"),
             "default_build_time": 12,
-            "fit_icon": true,
-            "glyph": Design.Icons.unitGlyph("barracks"),
             "nation_building": true
         }, {
             "item_type": "castra",
@@ -143,8 +113,6 @@ Rectangle {
             "description": qsTr("A marching camp\nTakes in gathered goods and heals troops resting inside"),
             "tooltip": qsTr("Build Castra\n%1\nCost: %2\nBuild time: %3s"),
             "default_build_time": 14,
-            "fit_icon": true,
-            "glyph": Design.Icons.unitGlyph("barracks"),
             "nation_building": true
         }]
     property bool has_builder: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("builder")))
@@ -284,7 +252,6 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             visible: busy
-            height: busy ? implicitHeight : 0
             text: qsTr("The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.")
             color: "#C9A86A"
             font.pixelSize: Design.Typography.caption
@@ -293,17 +260,16 @@ Rectangle {
         Grid {
             id: builderCardGrid
 
-            readonly property int minCardWidth: 74
+            readonly property int minCardWidth: Design.A11y.scaled(88)
             readonly property int cardWidth: Math.floor((parent.width - (columns - 1) * columnSpacing) / columns)
-            readonly property int cardHeight: 64
 
             objectName: "builderCardGrid"
 
             anchors.horizontalCenter: parent.horizontalCenter
 
             columns: Math.max(1, Math.min(6, Math.floor((parent.width + columnSpacing) / (minCardWidth + columnSpacing))))
-            columnSpacing: 5
-            rowSpacing: 5
+            columnSpacing: Design.Metrics.space4
+            rowSpacing: Design.Metrics.space4
 
             Repeater {
                 model: builderSection.card_specs
@@ -317,7 +283,6 @@ Rectangle {
 
                     visible: modelData.nation_building !== true || (builderProductionContent.builder_prod.nation_buildings || []).indexOf(modelData.item_type) >= 0
                     cardWidth: builderCardGrid.cardWidth
-                    cardHeight: builderCardGrid.cardHeight
                 }
             }
         }

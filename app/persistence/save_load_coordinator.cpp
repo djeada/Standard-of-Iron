@@ -11,6 +11,7 @@
 #include "app/audio/audio_resource_loader.h"
 #include "app/persistence/game_state_restorer.h"
 #include "app/session/level_orchestrator.h"
+#include "app/session/skirmish_loader.h"
 #include "app/world/visibility_coordinator.h"
 #include "game/command/command_queue.h"
 #include "game/command/replay.h"
@@ -232,8 +233,12 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
   effects.match_difficulty = restore_mission_context(record, context.campaign_manager);
   effects.commander_view_state = metadata.value("commander_view").toObject();
 
+  auto& session = Game::Session::session_for(context.world);
+  if (record.mode.isEmpty() || record.mode == QStringLiteral("skirmish")) {
+    restore_skirmish_player_colors(session.owners());
+  }
   Game::Systems::GameStateSerializer::restore_player_nations_from_metadata(
-      Game::Session::session_for(context.world).nations(), metadata);
+      session.nations(), metadata);
   Game::Systems::GameStateSerializer::restore_level_from_metadata(metadata,
                                                                   context.level);
   Game::Systems::GameStateSerializer::restore_runtime_from_metadata(
@@ -251,7 +256,7 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
       metadata, context.camera, context.viewport_width, context.viewport_height);
 
   Game::Systems::GameStateSerializer::restore_visibility_from_metadata(
-      Game::Session::session_for(context.world).visibility(), metadata);
+      session.visibility(), metadata);
   if (context.scene.visibility_coordinator != nullptr) {
     context.scene.visibility_coordinator->publish_current_frame(true);
   }

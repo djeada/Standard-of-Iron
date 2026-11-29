@@ -37,7 +37,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.parent.width - 20
             height: Design.A11y.scaled(32)
-            text: rallyContent.placing_barracks_rally ? Design.Icons.rally + " " + qsTr("Click Map to Set Rally") : Design.Icons.rally + " " + qsTr("Set Rally Point")
+            text: rallyContent.placing_barracks_rally ? qsTr("Click Map to Set Rally") : qsTr("Set Rally Point")
             focusPolicy: Qt.NoFocus
             onClicked: {
                 if (!allowed) {
@@ -58,13 +58,30 @@ Rectangle {
                 border.width: 2
             }
 
-            contentItem: Text {
-                text: rallyButton.text
-                font.pixelSize: Design.Typography.caption
-                font.bold: true
-                color: rallyButton.allowed ? "#F4E7C8" : "#6B5231"
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
+            contentItem: Item {
+                Row {
+                    anchors.centerIn: parent
+                    spacing: Design.Metrics.space4
+
+                    Design.IronVectorIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Design.Metrics.iconMedium
+                        height: width
+                        iconId: "rally"
+                        tint: rallyButton.allowed ? Design.Theme.textPrimary : Design.Theme.textDisabled
+                        monochrome: !rallyButton.allowed
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, Math.max(0, rallyButton.availableWidth - Design.Metrics.iconMedium - parent.spacing))
+                        text: rallyButton.text
+                        font.pixelSize: Design.Typography.caption
+                        font.bold: true
+                        color: rallyButton.allowed ? "#F4E7C8" : "#6B5231"
+                        elide: Text.ElideRight
+                    }
+                }
             }
         }
 

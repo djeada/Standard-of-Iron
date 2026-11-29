@@ -253,15 +253,29 @@ Item {
                     }
 
                     Design.IronIconButton {
+                        id: rallyButton
+
+                        objectName: "barracksRallyButton"
                         Layout.preferredWidth: Design.Metrics.minTouchTarget
                         Layout.preferredHeight: Design.Metrics.minTouchTarget
                         Layout.alignment: Qt.AlignVCenter
-                        iconText: Design.Icons.rally
+                        padding: 0
                         tooltip: qsTr("Set where newly recruited units will gather")
                         accessibleName: qsTr("Set barracks rally point")
                         blocked: root.prod.has_barracks !== true
                         disabledReason: qsTr("Select a barracks before setting a rally point")
                         onClicked: root.rally_requested()
+
+                        contentItem: Item {
+                            Design.IronVectorIcon {
+                                anchors.centerIn: parent
+                                width: Design.Metrics.iconMedium
+                                height: width
+                                iconId: "rally"
+                                tint: rallyButton.interactive ? Design.Theme.textPrimary : Design.Theme.textDisabled
+                                monochrome: !rallyButton.interactive
+                            }
+                        }
                     }
                 }
             }

@@ -304,10 +304,11 @@ add_library(
     systems/formation_spatial_anchors.cpp
     systems/formation_contact.cpp
     systems/formation_engagement.cpp
+    systems/squad_service.cpp
     systems/combat_system/structure_combat.cpp
 )
 target_include_directories(soi_formations PUBLIC .)
-target_link_libraries(soi_formations PUBLIC soi_units)
+target_link_libraries(soi_formations PUBLIC soi_units PRIVATE soi_navigation)
 
 # ---- soi_movement: moving units and issuing them orders ----------------------
 add_library(
@@ -551,7 +552,6 @@ add_library(
     systems/default_content.cpp
     systems/dismantle_system.cpp
     systems/interaction_targeting.cpp
-    systems/squad_service.cpp
     systems/structure_placement_service.cpp
     systems/wall_plan_service.cpp
     systems/cleanup_system.cpp

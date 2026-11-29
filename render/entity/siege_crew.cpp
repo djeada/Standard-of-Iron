@@ -11,8 +11,10 @@
 #include "animation/clip_manifest.h"
 #include "animation/siege_wreck_manifest.h"
 #include "game/core/component_core.h"
+#include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
+#include "game/units/siege_operators.h"
 #include "render/entity/civilian_actor.h"
 #include "render/entity/registry.h"
 
@@ -231,11 +233,18 @@ auto working_clip_phase(const Station& station,
 } // namespace
 
 auto siege_crew_size(bool ballista) noexcept -> std::size_t {
-  return ballista ? 3U : 4U;
+  using Game::Units::SpawnType;
+  return static_cast<std::size_t>(Game::Units::siege_operator_count(
+      ballista ? SpawnType::Ballista : SpawnType::Catapult));
 }
 
 auto siege_crew_size(const SiegeCrewFrame& frame) noexcept -> std::size_t {
-  return frame.kind == SiegeCrewKind::Engine ? siege_crew_size(frame.ballista) : 4U;
+  using Game::Units::SpawnType;
+  if (frame.kind == SiegeCrewKind::Engine) {
+    return siege_crew_size(frame.ballista);
+  }
+  return static_cast<std::size_t>(Game::Units::siege_operator_count(
+      frame.kind == SiegeCrewKind::Ram ? SpawnType::Ram : SpawnType::SiegeTower));
 }
 
 void advance_siege_crew(SiegeCrewState& state,
@@ -321,7 +330,10 @@ void submit_siege_crew(const DrawContext& ctx,
                        const SiegeCrewState& state,
                        const SiegeCrewFrame& frame,
                        bool carthage) {
-  if (ctx.entity == nullptr || ctx.template_prewarm || !state.initialized) {
+  if (ctx.entity == nullptr || ctx.template_prewarm || !state.initialized ||
+      (ctx.world != nullptr &&
+       ctx.world->has<Engine::Core::ConstructionPreviewComponent>(
+           ctx.entity->get_id()))) {
     return;
   }
   if (frame.destroyed && frame.sink_offset >= k_crew_buried_metres) {

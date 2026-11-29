@@ -118,6 +118,42 @@
         30
       ],
       "prompt": "Create ONE square production game icon for Standard of Iron, an ancient-world RTS. The supplied image is STYLE REFERENCE ONLY, not an edit target. Match its warm ochre parchment background, thin dark brown square border, ink outlines, hand-painted sepia shading, antique illustrated game manual aesthetic, compact centered composition and readable silhouette. Flat full-bleed square tile with border very close to the edges, no surrounding page or margin. Must remain legible when downsampled to 105x105 pixels. No text, letters, numbers, watermarks or UI. Preserve generous breathing room around the subject inside the border. Create a new subject as follows: ACTION ICON designed to remain readable at 30x30 pixels: simple small wooden raft made of four lashed parallel logs, floating on two bold pale wave strokes, one short right-pointing bronze arrow above the raft indicating crossing. Thin antique bronze border. Very simple high-contrast ochre and brown pictogram with bold ink outlines on dark umber background as in the reference. No sail, people, buildings or text."
+    },
+    {
+      "path": "assets/visuals/icons/fabrica_rome.png",
+      "reference": "assets/visuals/icons/house_rome.png",
+      "size": [
+        105,
+        105
+      ],
+      "prompt": "Create the fabrica_rome game icon by editing this existing Standard of Iron icon. Replace only the illustrated object at the center with a compact single-storey Roman armoury in the late Republic, with cream plaster over stone, a tan stone foundation, a terracotta gabled roof and a deep, open timber-fronted workshop bay. Show one oval shield standing against a rack of spear shafts near the door and a small dark anvil at the threshold. The open workshop is its defining silhouette. Preserve the original square tile, thin dark brown frame at the very edges of the image, warm mottled ochre parchment, brown ink and sepia washes, soft earth contact shadow, upper-left light and slightly elevated three-quarter framing. Keep the new object about the same scale and centered, with about ten percent breathing room. Render crisp large shapes and restrained detail for a 105 by 105 pixel ancient-world strategy game tile. Keep the original palette and antique illustrated manual finish. The image fills the entire square, with no external border, white margin, writing, digits, text, watermarks or UI over the artwork."
+    },
+    {
+      "path": "assets/visuals/icons/castra_rome.png",
+      "reference": "assets/visuals/icons/barracks_rome.png",
+      "size": [
+        105,
+        105
+      ],
+      "prompt": "Create the castra_rome game icon by editing this existing Standard of Iron icon. Replace only the illustrated object at the center with a Roman marching camp seen from a little above, with a compact rectangular timber palisade, a clear open entrance between two short timber posts, and two low cream military tents visible inside. One small muted red pennant by the entrance. The enclosed square and tent tops are the defining silhouette. Preserve the original square tile, thin dark brown frame at the very edges of the image, warm mottled ochre parchment, brown ink and sepia washes, soft earth contact shadow, upper-left light and slightly elevated three-quarter framing. Keep the new object about the same scale and centered, with about ten percent breathing room. Render crisp large shapes and restrained detail for a 105 by 105 pixel ancient-world strategy game tile. Keep the original palette and antique illustrated manual finish. The image fills the entire square, with no external border, white margin, writing, digits, text, watermarks or UI over the artwork."
+    },
+    {
+      "path": "assets/visuals/icons/mercenary_camp_cartaghe.png",
+      "reference": "assets/visuals/icons/barracks_cartaghe.png",
+      "size": [
+        105,
+        105
+      ],
+      "prompt": "Create the mercenary_camp_cartaghe game icon by editing this existing Standard of Iron icon. Replace only the illustrated object at the center with a Punic mercenary encampment with one broad dark ochre canvas pavilion under a muted purple awning, two smaller open tents close by, and a single decorated round shield and a couple of supply amphorae outside the entrance. Strong triangular canvas roof shapes and a compact camp cluster. Preserve the original square tile, thin dark brown frame at the very edges of the image, warm mottled ochre parchment, brown ink and sepia washes, soft earth contact shadow, upper-left light and slightly elevated three-quarter framing. Keep the new object about the same scale and centered, with about ten percent breathing room. Render crisp large shapes and restrained detail for a 105 by 105 pixel ancient-world strategy game tile. Keep the original palette and antique illustrated manual finish. The image fills the entire square, with no external border, white margin, writing, digits, text, watermarks or UI over the artwork."
+    },
+    {
+      "path": "assets/visuals/icons/elephant_stables_cartaghe.png",
+      "reference": "assets/visuals/icons/temple_cartaghe.png",
+      "size": [
+        105,
+        105
+      ],
+      "prompt": "Create the elephant_stables_cartaghe game icon by editing this existing Standard of Iron icon. Replace only the illustrated object at the center with Punic elephant stables, a low, wide sandstone building with a simple ochre and muted-purple roof trim and a large open timber stall entrance. In the entrance show one clearly readable elephant head silhouette and lowered trunk, which signals the purpose of the building. The stable should remain the main subject. Preserve the original square tile, thin dark brown frame at the very edges of the image, warm mottled ochre parchment, brown ink and sepia washes, soft earth contact shadow, upper-left light and slightly elevated three-quarter framing. Keep the new object about the same scale and centered, with about ten percent breathing room. Render crisp large shapes and restrained detail for a 105 by 105 pixel ancient-world strategy game tile. Keep the original palette and antique illustrated manual finish. The image fills the entire square, with no external border, white margin, writing, digits, text, watermarks or UI over the artwork."
     }
   ]
 }

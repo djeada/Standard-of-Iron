@@ -1,7 +1,8 @@
 #pragma once
 
 #include <cstdint>
-#include <utility>
+#include <span>
+#include <string>
 #include <vector>
 
 #include "core/entity_id.h"
@@ -23,8 +24,23 @@ site_progress(const Engine::Core::BuilderProductionComponent& builder) -> float;
 [[nodiscard]] auto crew_gather_pace(const Engine::Core::World& world,
                                     Engine::Core::EntityID id) -> float;
 
-using FinishedSites =
-    std::vector<std::pair<Engine::Core::EntityID, std::vector<Engine::Core::EntityID>>>;
+[[nodiscard]] auto siege_crew_required(const std::string& product_type) -> int;
+
+[[nodiscard]] auto available_siege_builders(const Engine::Core::World& world,
+                                            Engine::Core::EntityID id,
+                                            int owner_id) -> int;
+
+[[nodiscard]] auto available_siege_builders(const Engine::Core::World& world,
+                                            std::span<const Engine::Core::EntityID> ids,
+                                            int owner_id) -> int;
+
+struct FinishedSite {
+  Engine::Core::EntityID lead;
+  std::vector<Engine::Core::EntityID> crews;
+  std::vector<Engine::Core::EntityID> operators_from;
+};
+
+using FinishedSites = std::vector<FinishedSite>;
 
 auto refund_abandoned_site(Engine::Core::World& world,
                            Engine::Core::EntityID crew) -> bool;

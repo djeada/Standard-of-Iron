@@ -54,6 +54,7 @@ auto failure_for(Game::Command::Rejection rejection) -> OrderFailure {
     return OrderFailure::WrongOwner;
   case Game::Command::Rejection::NotPermittedForSource:
   case Game::Command::Rejection::MalformedPayload:
+  case Game::Command::Rejection::InsufficientSiegeCrew:
     return OrderFailure::CommandUnavailable;
   }
   return OrderFailure::CommandUnavailable;
@@ -164,6 +165,9 @@ auto rejection_reason_text(Game::Command::Rejection rejection,
   case Game::Command::Rejection::MalformedPayload:
     return QCoreApplication::translate("OrderFeedback",
                                        "That order could not be carried out.");
+  case Game::Command::Rejection::InsufficientSiegeCrew:
+    return QCoreApplication::translate("OrderFeedback",
+                                       "Too few builders to crew this siege engine.");
   }
   return QCoreApplication::translate("OrderFeedback",
                                      "That order could not be carried out.");

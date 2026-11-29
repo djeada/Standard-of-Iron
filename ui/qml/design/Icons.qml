@@ -154,6 +154,10 @@ QtObject {
 
     readonly property var unitArtShared: ({
             "elephant": "elephant_cartaghe.png",
+            "mercenary_camp": "mercenary_camp_cartaghe.png",
+            "elephant_stables": "elephant_stables_cartaghe.png",
+            "fabrica": "fabrica_rome.png",
+            "castra": "castra_rome.png",
             "magic_shrine": "magic_shrine_iron_sepulcher.png",
             "roman_legion_organizer": "roman_legion_organizer_rome.png",
             "roman_veteran_consul": "roman_veteran_consul_rome.png",
@@ -211,6 +215,10 @@ QtObject {
             "home": "\u2302",
             "house": "\u2302",
             "marketplace": "\u25C7",
+            "mercenary_camp": "\u2691",
+            "elephant_stables": "\u25C6",
+            "fabrica": "\u2692",
+            "castra": "\u265C",
             "magic_shrine": "\u2620",
             "temple": "\u25B3",
             "farm": "\u2618",

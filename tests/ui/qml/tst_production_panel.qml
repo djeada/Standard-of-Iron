@@ -149,6 +149,8 @@ TestCase {
     QtObject {
         id: builderProduction
 
+        property string nation: "roman_republic"
+
         function has_selected_type(type) {
             return type === "builder";
         }
@@ -157,6 +159,8 @@ TestCase {
             return {
                 "in_progress": true,
                 "gathering": true,
+                "nation_id": nation,
+                "nation_buildings": nation === "carthage" ? ["mercenary_camp", "elephant_stables"] : ["fabrica", "castra"],
                 "build_time": 10,
                 "time_remaining": 4,
                 "product_type": "collect_iron_ore"
@@ -229,6 +233,55 @@ TestCase {
         var grid = findChild(panel, "builderCardGrid");
         verify(grid !== null, "the builder card grid was not found");
         verify(grid.width <= grid.parent.width + 0.5, "the builder grid is " + grid.width + " px wide in a " + grid.parent.width + " px column; the outer cards' costs get clipped");
+        panel.destroy();
+    }
+
+    function test_siege_cards_explain_when_the_selected_crew_is_too_small() {
+        var panel = makePanel(builderProduction, null, fundedPlayer);
+        var info = {
+            "crew_required": 4,
+            "resource_costs": {}
+        };
+        var understaffed = panel.construction_card_state({
+                "available_builders": 3
+            }, info, "catapult");
+        verify(!understaffed.enabled);
+        verify(understaffed.reason.indexOf("4") >= 0);
+        verify(panel.construction_card_state({
+                    "available_builders": 4
+                }, info, "catapult").enabled);
+        panel.destroy();
+    }
+
+    function test_builder_portraits_have_uniform_loaded_faction_art_data() {
+        return [{
+                "tag": "Rome",
+                "nation": "roman_republic",
+                "buildings": ["home", "farm", "wall_gate", "fabrica", "castra"]
+            }, {
+                "tag": "Carthage",
+                "nation": "carthage",
+                "buildings": ["home", "farm", "wall_gate", "mercenary_camp", "elephant_stables"]
+            }];
+    }
+
+    function test_builder_portraits_have_uniform_loaded_faction_art(data) {
+        builderProduction.nation = data.nation;
+        var panel = makePanel(builderProduction, null, fundedPlayer, 380);
+        for (var i = 0; i < data.buildings.length; ++i) {
+            var type = data.buildings[i];
+            var card = findChild(panel, "constructionCard_" + type);
+            verify(card !== null && card.visible, type);
+            var art = findChild(card, "constructionPortrait");
+            verify(art !== null, type);
+            tryCompare(art, "status", Image.Ready);
+            compare(art.source.toString(), Icons.unit(type, data.nation).toString());
+            compare(art.sourceSize.width, 105);
+            compare(art.sourceSize.height, 105);
+            compare(art.fillMode, Image.PreserveAspectFit);
+            compare(art.paintedWidth, A11y.scaled(40));
+            compare(art.paintedHeight, art.paintedWidth);
+        }
         panel.destroy();
     }
 }

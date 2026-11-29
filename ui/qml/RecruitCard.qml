@@ -102,20 +102,19 @@ Rectangle {
         visible: card.repeating
         anchors.left: portraitFrame.left
         anchors.bottom: portraitFrame.bottom
-        width: repeatGlyph.implicitWidth + Design.Metrics.space4
-        height: repeatGlyph.implicitHeight + Design.Metrics.space2
+        width: repeatIcon.width + Design.Metrics.space4
+        height: repeatIcon.height + Design.Metrics.space2
         radius: Design.Metrics.radiusSmall
         color: Design.Theme.accent
 
-        Text {
-            id: repeatGlyph
+        Design.IronVectorIcon {
+            id: repeatIcon
 
             anchors.centerIn: parent
-            text: Design.Icons.autoGather
-            color: Design.Theme.backgroundDeep
-            font.family: Design.Typography.family
-            font.pixelSize: Design.Typography.caption
-            font.bold: true
+            width: Design.Metrics.iconSmall
+            height: width
+            iconId: "repeat"
+            tint: Design.Theme.backgroundDeep
         }
     }
 

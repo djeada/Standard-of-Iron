@@ -40,10 +40,10 @@ inline constexpr std::uint32_t k_cloak_role_count = 2;
 
 inline constexpr float k_cloak_pelt_uv_offset = -16.0F;
 
-auto cloak_fill_role_colors_with_primary(const QVector3D& primary_color,
-                                         const HumanoidPalette& palette,
-                                         QVector3D* out,
-                                         std::size_t max) -> std::uint32_t;
+auto cloak_fill_role_colors(const CloakConfig& config,
+                            const HumanoidPalette& palette,
+                            QVector3D* out,
+                            std::size_t max) -> std::uint32_t;
 
 auto cloak_mantle_color(const CloakConfig& config,
                         const HumanoidPalette& palette) -> QVector3D;

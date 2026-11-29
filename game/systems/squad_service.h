@@ -77,6 +77,10 @@ public:
   static void apply_strength(Engine::Core::World& world,
                              Engine::Core::EntityID unit_id,
                              int strength);
+
+  static void keep_survivors(Engine::Core::World& world,
+                             Engine::Core::EntityID unit_id,
+                             int remaining);
 };
 
 } // namespace Game::Systems

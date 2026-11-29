@@ -651,6 +651,34 @@ TEST(CommandPipelineTest, StartConstructionRefusesWhatTheIssuerCannotAfford) {
   EXPECT_EQ(match.session.economy().get(1, Game::Systems::ResourceType::Wood), 5);
 }
 
+TEST(CommandPipelineTest, SiegeOrdersRequireEnoughDistinctLivingOwnedBuilders) {
+  using Game::Systems::ResourceType;
+  Match match;
+  auto [builder_id, builder] = spawn_builder(match, 1);
+  auto [foreign_id, foreign] = spawn_builder(match, 2);
+  auto& world = match.session.world();
+  auto* unit = world.try_get<Engine::Core::UnitComponent>(builder_id);
+  unit->squad_strength = 4;
+  unit->health = 50;
+  auto& economy = match.session.economy();
+  economy.set(1, ResourceType::Wood, 150);
+  economy.set(1, ResourceType::Iron, 60);
+  const auto order =
+      Game::Command::StartConstruction{.units = {builder_id, builder_id, foreign_id},
+                                       .construction_type = "ballista",
+                                       .site = QVector3D(8.0F, 0.0F, 8.0F)};
+  auto result = Game::Command::validate(
+      world, {.source = Source::LocalPlayer, .owner_id = 1, .payload = order});
+  EXPECT_EQ(result.rejection, Rejection::InsufficientSiegeCrew);
+
+  Game::Command::submit(world, Source::LocalPlayer, 1, order);
+  drain(match);
+  EXPECT_FALSE(builder->has_construction_site);
+  EXPECT_FALSE(foreign->has_construction_site);
+  EXPECT_EQ(economy.get(1, ResourceType::Wood), 150);
+  EXPECT_EQ(economy.get(1, ResourceType::Iron), 60);
+}
+
 TEST(CommandPipelineTest, StartHarvestNeedsAResourceTheTerrainKnows) {
   Match match;
   auto [builder_id, builder] = spawn_builder(match, 1);

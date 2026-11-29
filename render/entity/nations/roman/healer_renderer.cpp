@@ -83,8 +83,7 @@ auto senator_fill_role_colors(const HumanoidPalette& palette,
   }
   out[k_toga_cloth_slot] = QVector3D(0.94F, 0.92F, 0.86F);
   out[k_toga_shade_slot] = QVector3D(0.79F, 0.76F, 0.69F);
-  out[k_toga_clavus_slot] = Render::GL::Humanoid::saturate_color(
-      palette.cloth * 0.08F + QVector3D(0.48F, 0.025F, 0.035F));
+  out[k_toga_clavus_slot] = palette.team_cloth;
   out[k_toga_gold_slot] = Render::GL::Humanoid::saturate_color(
       palette.metal * 0.45F + QVector3D(0.46F, 0.34F, 0.10F));
   out[k_toga_leather_slot] = palette.leather;

@@ -454,6 +454,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</source>
         <translation>Строителей сняли со стройки. Здание брошено, его стоимость возвращена.</translation>
     </message>
+    <message>
+        <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
+        <translation>Для управления осадной машиной осталось слишком мало строителей. Ресурсы, потраченные на строительство, возвращены.</translation>
+    </message>
 </context>
 <context>
     <name>CameraGuide</name>
@@ -11062,6 +11066,10 @@ to see preview</source>
         <source>Not enough %1.</source>
         <translation>Недостаточно: %1.</translation>
     </message>
+    <message>
+        <source>Too few builders to crew this siege engine.</source>
+        <translation>Недостаточно строителей для управления этой осадной машиной.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11590,6 +11598,10 @@ Build time: %3s</source>
         <source>reserve</source>
         <translation>резерва</translation>
     </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>После завершения строительства %1 строителей войдут в расчёт.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionEmptyHint</name>
@@ -11842,6 +11854,10 @@ Civilians walk to a barracks with room and add to its reserve.</source>
     <message>
         <source>Troops are standing here. Move them first.</source>
         <translation>Здесь стоят войска. Сначала переместите их.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Выберите не менее %1 живых строителей для управления этой осадной машиной.</translation>
     </message>
 </context>
 <context>
@@ -12100,6 +12116,10 @@ Shift+щелчок ставит в очередь пять, Ctrl+щелчок п
     <message>
         <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
         <translation>Строители заняты. Стены можно запланировать, когда они закончат, или другой бригадой строителей.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Выберите не менее %1 живых строителей для управления этой осадной машиной.</translation>
     </message>
 </context>
 <context>

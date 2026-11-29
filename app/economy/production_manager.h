@@ -121,6 +121,7 @@ private:
   [[nodiscard]] auto ground_refusal(const QVector3D& site) const -> QString;
   [[nodiscard]] auto nearest_legal_site(const QVector3D& wanted) const -> QVector3D;
   [[nodiscard]] auto hover_refusal(const QVector3D& site) -> QString;
+  [[nodiscard]] auto siege_crew_refusal() const -> QString;
   [[nodiscard]] auto pointer_hit(qreal sx, qreal sy, const ViewportState& viewport)
       -> std::optional<App::Economy::ConstructionPointerHit>;
 

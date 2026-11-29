@@ -17,10 +17,10 @@ using Render::Geom::clamp_vec_01;
 
 namespace {
 
-constexpr float k_cloth_min_lightness = 0.37F;
-constexpr float k_cloth_max_lightness = 0.48F;
+constexpr float k_cloth_min_lightness = 0.42F;
+constexpr float k_cloth_max_lightness = 0.62F;
 constexpr float k_cloth_min_chroma = 0.10F;
-constexpr float k_cloth_max_chroma = 0.17F;
+constexpr float k_cloth_max_chroma = 0.19F;
 constexpr float k_achromatic_epsilon = 1e-4F;
 
 auto srgb_to_linear(float channel) -> float {
@@ -143,7 +143,8 @@ auto make_humanoid_palette(const QVector3D& team_tint,
   HumanoidPalette p;
 
   float const variation = (hash_01(seed) - 0.5F) * 0.08F;
-  p.cloth = clamp_vec_01(make_readable_team_cloth(team_tint) * (1.0F + variation));
+  p.team_cloth = make_readable_team_cloth(team_tint);
+  p.cloth = clamp_vec_01(p.team_cloth * (1.0F + variation));
 
   p.skin = make_skin_tone(seed);
 

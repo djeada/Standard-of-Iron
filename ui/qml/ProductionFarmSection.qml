@@ -42,9 +42,9 @@ Rectangle {
             Image {
                 id: farmHeaderIcon
 
-                width: 18
-                height: 18
-                source: panel.unit_icon_source("farm")
+                width: Design.Metrics.iconSmall
+                height: width
+                source: panel.unit_icon_source("farm", farmContent.farm_state.nation_id)
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 visible: status === Image.Ready

@@ -95,6 +95,7 @@
       "files": [
         "game/units/building_type",
         "game/units/squad",
+        "game/units/siege_operators",
         "game/units/troop_config",
         "game/units/troop_catalog",
         "game/units/commander_catalog",
@@ -219,6 +220,7 @@
         "game/systems/defensive_unit_layout_service",
         "game/systems/duel_spacing",
         "game/systems/formation_combat_geometry",
+        "game/systems/squad_service",
         "game/systems/formation_geometry_cache",
         "game/systems/formation_geometry_internal",
         "game/systems/formation_layout_definition",

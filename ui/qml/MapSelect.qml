@@ -566,12 +566,13 @@ Item {
         let defaultNation = nation_entry_at(0);
         let defaultCommander = default_commander_entry(defaultNation.id);
         let humanColorIdx = preferred_color_index(defaultNation.id, []);
+        let humanColor = player_color(humanColorIdx);
         players_model.append({
                 "player_id": humanPlayerId,
                 "playerName": qsTr("You"),
                 "colorIndex": humanColorIdx,
-                "colorHex": Theme.playerColors[humanColorIdx].hex,
-                "colorName": Theme.playerColors[humanColorIdx].name,
+                "colorHex": humanColor.hex,
+                "colorName": humanColor.name,
                 "colorPicked": false,
                 "team_id": 0,
                 "teamIcon": Theme.teamIcons[1],
@@ -613,9 +614,6 @@ Item {
         }
         if (nextId === -1)
             return;
-        let usedColors = [];
-        for (let k = 0; k < players_model.count; k++)
-            usedColors.push(players_model.get(k).colorIndex);
         let teamSizes = [0, 0];
         for (let t = 0; t < players_model.count; t++) {
             let seatTeam = players_model.get(t).team_id;
@@ -624,14 +622,15 @@ Item {
         }
         let defaultTeamId = players_model.count > 0 && teamSizes[0] < teamSizes[1] ? 0 : (players_model.count > 0 ? 1 : 0);
         let defaultNation = nation_entry_at(players_model.count);
-        let colorIdx = preferred_color_index(defaultNation.id, usedColors);
+        let colorIdx = preferred_color_index(defaultNation.id, used_player_colors(-1));
+        let color = player_color(colorIdx);
         let defaultCommander = least_used_commander_entry(defaultNation.id, -1);
         players_model.append({
                 "player_id": nextId,
                 "playerName": qsTr("CPU %1").arg(Design.Numerals.roman(nextId)),
                 "colorIndex": colorIdx,
-                "colorHex": Theme.playerColors[colorIdx].hex,
-                "colorName": Theme.playerColors[colorIdx].name,
+                "colorHex": color.hex,
+                "colorName": color.name,
                 "colorPicked": false,
                 "team_id": defaultTeamId,
                 "teamIcon": Theme.teamIcons[defaultTeamId + 1],
@@ -667,32 +666,46 @@ Item {
         refresh_map_preview();
     }
 
+    function used_player_colors(exceptIndex) {
+        let usedColors = [];
+        for (let i = 0; i < players_model.count; i++) {
+            if (i !== exceptIndex)
+                usedColors.push(players_model.get(i).colorIndex);
+        }
+        return usedColors;
+    }
+
+    function player_color(colorIdx) {
+        let colors = Theme.playerColors;
+        if (colorIdx < colors.length)
+            return colors[colorIdx];
+        let hex = Theme.playerColorHex(colorIdx);
+        return {
+            "hex": hex,
+            "name": hex.toUpperCase()
+        };
+    }
+
     function cycle_player_color(index) {
         if (index < 0 || index >= players_model.count)
             return;
-        let p = players_model.get(index);
-        let usedColors = [];
-        for (let i = 0; i < players_model.count; i++) {
-            if (i !== index)
-                usedColors.push(players_model.get(i).colorIndex);
-        }
-        let startIdx = p.colorIndex;
-        let newIdx = (startIdx + 1) % Theme.playerColors.length;
-        let attempts = 0;
-        while (usedColors.indexOf(newIdx) !== -1 && attempts < Theme.playerColors.length) {
-            newIdx = (newIdx + 1) % Theme.playerColors.length;
-            attempts++;
-        }
-        if (attempts >= Theme.playerColors.length)
-            newIdx = (startIdx + 1) % Theme.playerColors.length;
+        let usedColors = used_player_colors(index);
+        let count = Math.max(Theme.playerColors.length, players_model.count);
+        let newIdx = (players_model.get(index).colorIndex + 1) % count;
+        while (usedColors.includes(newIdx))
+            newIdx = (newIdx + 1) % count;
         players_model.setProperty(index, "colorPicked", true);
         set_player_color(index, newIdx);
     }
 
     function set_player_color(index, colorIdx) {
+        let count = Math.max(Theme.playerColors.length, players_model.count);
+        if (index < 0 || index >= players_model.count || !Number.isInteger(colorIdx) || colorIdx < 0 || colorIdx >= count || used_player_colors(index).includes(colorIdx))
+            return;
+        let color = player_color(colorIdx);
         players_model.setProperty(index, "colorIndex", colorIdx);
-        players_model.setProperty(index, "colorHex", Theme.playerColors[colorIdx].hex);
-        players_model.setProperty(index, "colorName", Theme.playerColors[colorIdx].name);
+        players_model.setProperty(index, "colorHex", color.hex);
+        players_model.setProperty(index, "colorName", color.name);
         roster_revision++;
         refresh_map_preview();
     }
@@ -703,11 +716,10 @@ Item {
             if (usedColors.indexOf(preferred[i]) === -1)
                 return preferred[i];
         }
-        for (let c = 0; c < Theme.playerColors.length; c++) {
-            if (usedColors.indexOf(c) === -1)
-                return c;
-        }
-        return 0;
+        let colorIdx = 0;
+        while (usedColors.includes(colorIdx))
+            colorIdx++;
+        return colorIdx;
     }
 
     function default_difficulty() {
@@ -767,11 +779,7 @@ Item {
         players_model.setProperty(index, "nationId", nextNation.id);
         players_model.setProperty(index, "nationName", nextNation.name);
         apply_commander(index, nextCommander);
-        let usedColors = [];
-        for (let i = 0; i < players_model.count; i++) {
-            if (i !== index)
-                usedColors.push(players_model.get(i).colorIndex);
-        }
+        let usedColors = used_player_colors(index);
         if (usedColors.indexOf(p.colorIndex) !== -1)
             set_player_color(index, preferred_color_index(nextNation.id, usedColors));
         refresh_map_preview();

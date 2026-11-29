@@ -389,7 +389,8 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
     model_matrix.rotate(transform->rotation.z, 0.0F, 0.0F, 1.0F);
     model_matrix.scale(transform->scale.x, transform->scale.y, transform->scale.z);
 
-    if (under_construction) {
+    const auto ghost_type = preview_structure_spawn_type(*world, entity->get_id());
+    if (under_construction && ghost_type.has_value()) {
       auto const site = Render::GL::building_worksite_for(*world, entity->get_id());
       Render::GL::submit_foundation_curb(*this, site);
       Render::GL::submit_scaffolding(
@@ -432,6 +433,7 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
     ctx.selected = false;
     ctx.hovered = false;
     ctx.animation_time = m_accumulated_time;
+    ctx.suppress_animation_state_persistence = true;
     ctx.distance_sq = preview_distance_sq;
     ctx.renderer_id = renderer_key;
     ctx.renderer_handle = renderer_handle;
@@ -442,8 +444,7 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
 
     m_ghost_coverage = alpha_multiplier;
     (*fn)(ctx, *this);
-    if (auto const ghost_type = preview_structure_spawn_type(*world, entity->get_id());
-        ghost_type.has_value()) {
+    if (ghost_type.has_value()) {
       auto const foundation = Render::GL::resolve_structure_foundation(
           world_view().terrain_or_empty(), *ghost_type, model_matrix);
       Render::GL::submit_structure_foundation(

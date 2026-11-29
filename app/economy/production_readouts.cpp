@@ -15,6 +15,7 @@
 #include "game/systems/economy/marketplace_system.h"
 #include "game/systems/economy/nation_economy_system.h"
 #include "game/systems/economy/production_service.h"
+#include "game/systems/economy/production_system_shared_site.h"
 #include "game/systems/harvest_yields.h"
 #include "game/systems/nation_id.h"
 #include "game/systems/nation_registry.h"
@@ -95,6 +96,8 @@ auto selected_builder_state(Engine::Core::World* world) -> QVariantMap {
   m["time_remaining"] = 0.0;
   m["build_time"] = 10.0;
   m["product_type"] = "";
+  m["nation_id"] = "";
+  m["available_builders"] = 0;
 
   if (world == nullptr) {
     return m;
@@ -126,6 +129,11 @@ auto selected_builder_state(Engine::Core::World* world) -> QVariantMap {
 
       QStringList nation_buildings;
       if (const auto* unit = world->try_get<Engine::Core::UnitComponent>(id)) {
+        m["nation_id"] =
+            QString::fromStdString(Game::Systems::nation_id_to_string(unit->nation_id));
+        m["available_builders"] =
+            Game::Systems::ProductionTasks::available_siege_builders(
+                *world, selected, unit->owner_id);
         if (const auto* nation =
                 Game::Session::session_for(*world).nations().get_nation_for_player(
                     unit->owner_id)) {
@@ -391,6 +399,7 @@ auto construction_info(const QString& item_type) -> QVariantMap {
   info["build_time"] =
       static_cast<double>(Game::Systems::construction_build_time(item_str));
   info["resource_costs"] = to_variant_map(construction_costs(item_type));
+  info["crew_required"] = Game::Systems::ProductionTasks::siege_crew_required(item_str);
   info["display_name"] = item_type;
   return info;
 }

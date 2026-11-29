@@ -33,9 +33,9 @@ Rectangle {
             Image {
                 id: templeHeaderIcon
 
-                width: 18
-                height: 18
-                source: panel.unit_icon_source("temple")
+                width: Design.Metrics.iconSmall
+                height: width
+                source: panel.unit_icon_source("temple", templeContent.prod.nation_id)
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 visible: status === Image.Ready

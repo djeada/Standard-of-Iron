@@ -454,6 +454,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</source>
         <translation>İnşaatçılar şantiyeden çekildi. Bina terk edildi ve bedeli iade edildi.</translation>
     </message>
+    <message>
+        <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
+        <translation>Kuşatma aracını kullanmak için yeterli inşaatçı kalmadı. İnşaat maliyeti iade edildi.</translation>
+    </message>
 </context>
 <context>
     <name>CameraGuide</name>
@@ -11052,6 +11056,10 @@ bir harita seç</translation>
         <source>Not enough %1.</source>
         <translation>Yeterli %1 yok.</translation>
     </message>
+    <message>
+        <source>Too few builders to crew this siege engine.</source>
+        <translation>Bu kuşatma aracını kullanmak için yeterli inşaatçı yok.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11580,6 +11588,10 @@ Yapım süresi: %3 sn</translation>
         <source>reserve</source>
         <translation>yedek</translation>
     </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>İnşaat tamamlandığında %1 inşaatçı mürettebata katılır.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionEmptyHint</name>
@@ -11832,6 +11844,10 @@ Siviller yeri olan bir kışlaya yürüyüp yedeğine katılır.</translation>
     <message>
         <source>Troops are standing here. Move them first.</source>
         <translation>Burada askerler var. Önce onları taşı.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Bu kuşatma aracını kullanmak için hayatta olan en az %1 inşaatçı seç.</translation>
     </message>
 </context>
 <context>
@@ -12090,6 +12106,10 @@ Shift ile tıklama beşini sıraya koyar, Ctrl ile tıklama toplamaya devam eder
     <message>
         <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
         <translation>İnşaatçılar meşgul. Surlar onlar bitirince ya da başka bir inşaatçı takımıyla planlanabilir.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Bu kuşatma aracını kullanmak için hayatta olan en az %1 inşaatçı seç.</translation>
     </message>
 </context>
 <context>

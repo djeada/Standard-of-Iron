@@ -321,12 +321,9 @@ void ShieldRenderer::submit(const ShieldRenderConfig& m_config,
                             const HumanoidPalette& palette,
                             const HumanoidAnimationContext&,
                             EquipmentBatch& batch) {
-  std::array<QVector3D, 6> const palette_slots{m_config.shield_color,
-                                               palette.leather * 0.8F,
-                                               m_config.trim_color * 0.95F,
-                                               palette.leather * 0.90F,
-                                               m_config.metal_color,
-                                               palette.leather};
+  std::array<QVector3D, k_shield_role_count> palette_slots{};
+  (void)shield_fill_role_colors(
+      palette, m_config, palette_slots.data(), palette_slots.size());
   AttachmentFrame const shield_frame = resolve_left_shield_frame(frames);
   QMatrix4x4 pose_adjustment;
   if (frames.shield_l.radius > 0.0F) {
@@ -346,7 +343,7 @@ auto shield_fill_role_colors(const HumanoidPalette& palette,
   if (max < k_shield_role_count) {
     return 0;
   }
-  out[k_shield_slot] = config.shield_color;
+  out[k_shield_slot] = palette.team_cloth * 0.82F + config.shield_color * 0.18F;
   out[k_back_slot] = palette.leather * 0.8F;
   out[k_trim_slot] = config.trim_color * 0.95F;
   out[k_inner_ring_slot] = palette.leather * 0.90F;

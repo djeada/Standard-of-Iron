@@ -214,6 +214,12 @@ auto build_catalog() -> std::vector<Art> {
        fill(QStringLiteral("M7.6 4 L19.4 7.2 L7.6 11.2 Z"), Tone::Ember),
        fill(QStringLiteral("M4 20 L10 20 L10 22.2 L4 22.2 Z"), Tone::Metal)});
 
+  add("repeat",
+      {line(QStringLiteral("M18.4 8.2 Q16.4 4 12 4 Q4 4 4 12 Q4 20 12 20 Q20 20 20 13"),
+            Tone::Metal,
+            2.6F),
+       fill(QStringLiteral("M14.6 8.6 L21 10 L20.6 3.4 Z"), Tone::Metal)});
+
   add("stop",
       {fill(QStringLiteral("M6 6 L18 6 L18 18 L6 18 Z"), Tone::Metal),
        line(QStringLiteral("M9 9 L15 15"), Tone::Ink, 1.2F),
