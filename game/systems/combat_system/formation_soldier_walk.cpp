@@ -66,6 +66,7 @@ constexpr int k_route_radius = 11;
 static_assert(k_route_cell * k_route_radius < k_soldier_route_reach);
 constexpr float k_route_commit_seconds = 1.2F;
 constexpr float k_route_retry_seconds = 0.6F;
+constexpr float k_route_force_after_seconds = 4.0F;
 constexpr float k_route_arrive_distance = 0.3F;
 constexpr float k_route_nav_lookahead = 4.5F;
 constexpr float k_route_sample_spacing = 0.15F;
@@ -104,6 +105,7 @@ struct SlotAim {
   float route_hold{0.0F};
   float route_from_x{0.0F};
   float route_from_z{0.0F};
+  bool route_forced{false};
   float goal_x{0.0F};
   float goal_z{0.0F};
 };
@@ -742,6 +744,7 @@ struct RouteLeg {
   bool direct{false};
   float from_x{0.0F};
   float from_z{0.0F};
+  bool forced{false};
 };
 
 // One decision at a time: a cut-off soldier keeps the leg he chose until he
@@ -765,7 +768,12 @@ auto follow_route(const SlotWalk& walk,
     if (left > 0.0F && Game::Systems::planar_length(committed.x() - from.x(),
                                                     committed.z() - from.z()) >
                            k_route_arrive_distance) {
-      return {committed, left, false, previous.route_from_x, previous.route_from_z};
+      return {committed,
+              left,
+              false,
+              previous.route_from_x,
+              previous.route_from_z,
+              previous.route_forced};
     }
   } else if (previous.route_hold < 0.0F) {
     float const left = std::min(0.0F, previous.route_hold + dt);
@@ -796,17 +804,35 @@ auto follow_route(const SlotWalk& walk,
       }
     }
   }
-  if (!leg.waypoint.has_value() ||
+  bool const no_leg =
+      !leg.waypoint.has_value() ||
       Game::Systems::planar_length(leg.waypoint->x() - from.x(),
-                                   leg.waypoint->z() - from.z()) < 0.05F) {
-    return wait(-k_route_retry_seconds);
-  }
+                                   leg.waypoint->z() - from.z()) < 0.05F;
   bool const doubles_back =
-      !leg.reaches && (previous.route_hold != 0.0F) &&
+      !no_leg && !leg.reaches && (previous.route_hold != 0.0F) &&
       Game::Systems::planar_length(leg.waypoint->x() - previous.route_from_x,
                                    leg.waypoint->z() - previous.route_from_z) <
           k_route_cell;
-  if (doubles_back) {
+  if (no_leg || doubles_back) {
+    // He has looked for his own way long enough. The company itself walked
+    // out of here, so its road exists: he takes that, past whatever stands in
+    // one man's way, rather than stand behind a tree for the rest of the
+    // battle. Hills and walls still stop him.
+    if (grid != nullptr && previous.stranded_seconds >= k_route_force_after_seconds) {
+      auto const road =
+          ahead.has_value() ? ahead : nav_lookahead(walk, from, slot, *grid);
+      QVector3D const target = road.value_or(
+          QVector3D(walk.actor.position.x, from.y(), walk.actor.position.z));
+      if (Game::Systems::planar_length(target.x() - from.x(), target.z() - from.z()) >
+          0.05F) {
+        return {QVector3D(target.x(), from.y(), target.z()),
+                k_route_commit_seconds,
+                false,
+                from.x(),
+                from.z(),
+                true};
+      }
+    }
     return wait(-k_route_retry_seconds);
   }
   return {QVector3D(leg.waypoint->x(), from.y(), leg.waypoint->z()),
@@ -937,6 +963,7 @@ auto aim_at_slot(const SlotWalk& walk,
     aim.route_hold = leg.hold;
     aim.route_from_x = leg.from_x;
     aim.route_from_z = leg.from_z;
+    aim.route_forced = leg.forced;
     if (!leg.direct) {
       destination = QVector3D(leg.waypoint.x(), destination.y(), leg.waypoint.z());
       aim.routed = true;
@@ -1500,6 +1527,7 @@ void walk_formation_slot(const SlotWalk& walk,
   soldier.route_hold = aim.route_hold;
   soldier.route_from_x = aim.route_from_x;
   soldier.route_from_z = aim.route_from_z;
+  soldier.route_forced = aim.route_forced;
   soldier.goal_x = aim.goal_x;
   soldier.goal_z = aim.goal_z;
   soldier.goal_valid = true;
@@ -1514,8 +1542,9 @@ void walk_formation_slot(const SlotWalk& walk,
   }
 
   StepPlan plan = plan_step(walk, soldier, aim, timing);
-  constrain_step(walk, soldier, plan, pathfinder, props, timing);
-  land_step(walk, *previous, soldier, plan, aim, pathfinder, props, timing);
+  auto const& in_his_way = aim.route_forced ? k_open_ground : props;
+  constrain_step(walk, soldier, plan, pathfinder, in_his_way, timing);
+  land_step(walk, *previous, soldier, plan, aim, pathfinder, in_his_way, timing);
   write_local_frame(walk, *previous, soldier);
   update_reforming_flags(soldier, aim, plan, timing);
 }

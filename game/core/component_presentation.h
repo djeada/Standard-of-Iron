@@ -194,6 +194,9 @@ struct FormationSoldierPresentation {
   // is two guesses trading places, not a way round.
   float route_from_x{0.0F};
   float route_from_z{0.0F};
+  // The leg follows the company's own road past what stands in a single
+  // soldier's way: the last resort of a man who found no way of his own.
+  bool route_forced{false};
   // Where he was last sent. The next goal is reached from here at walking
   // pace, so nothing that re-places a slot can throw him sideways in a tick.
   float goal_x{0.0F};
