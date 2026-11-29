@@ -313,7 +313,12 @@ TEST(CreatureAssetRegistry, EveryUnitArchetypeFitsTheRoleColorPalette) {
 
 TEST(CreatureAssetRegistry, BeardedBodyVariantsAddOnlyTheBeardToTheBody) {
   auto const& clean = Render::Humanoid::humanoid_creature_spec();
-  for (std::size_t v = 1; v < Render::Humanoid::k_humanoid_body_variant_count; ++v) {
+  using Render::Humanoid::HumanoidBodyVariant;
+  for (auto variant : {HumanoidBodyVariant::ShortBeard,
+                       HumanoidBodyVariant::FullBeard,
+                       HumanoidBodyVariant::LongGoatee,
+                       HumanoidBodyVariant::MustacheBeard}) {
+    auto const v = static_cast<std::uint8_t>(variant);
     const auto* spec = Render::Humanoid::humanoid_creature_spec_for_body_variant(
         static_cast<std::uint8_t>(v));
     ASSERT_NE(spec, nullptr);

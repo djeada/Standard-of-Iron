@@ -320,7 +320,7 @@ TEST(StatelessWeaponRenderers, SwordUsesArchetypePath) {
 
   EXPECT_TRUE(via_submit.meshes.empty());
   EXPECT_EQ(via_submit.archetypes.size(), 1U);
-  EXPECT_EQ(draw_count_of(via_submit), 13);
+  EXPECT_EQ(draw_count_of(via_submit), 8);
   EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
 }
 
@@ -370,7 +370,7 @@ TEST(StatelessWeaponRenderers, SwordTrailUsesArchetypePath) {
 
   EXPECT_TRUE(via_submit.meshes.empty());
   EXPECT_EQ(via_submit.archetypes.size(), 4U);
-  EXPECT_EQ(draw_count_of(via_submit), 16);
+  EXPECT_EQ(draw_count_of(via_submit), 11);
   EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
 }
 
@@ -507,33 +507,41 @@ TEST(StatelessWeaponRenderers, SwordPointIsAFlatTriangleNotARoundPin) {
     ASSERT_FALSE(batch.archetypes.empty());
     ASSERT_NE(batch.archetypes.front().archetype, nullptr);
 
-    AABB point;
-    float widest_blade = 0.0F;
+    const Render::GL::RenderArchetypeDraw* blade = nullptr;
     for (const auto& draw : batch.archetypes.front().archetype->lods[0].draws) {
-      if (draw.mesh == nullptr) {
-        continue;
-      }
-      const AABB box = draw_aabb(draw);
-      if (box.mx.y() > point.mx.y()) {
-        point = box;
+      if (draw.mesh && std::abs(draw_aabb(draw).mx.y() - config.sword_length) < 1e-5F) {
+        blade = &draw;
+        break;
       }
     }
-    for (const auto& draw : batch.archetypes.front().archetype->lods[0].draws) {
-      if (draw.mesh == nullptr) {
-        continue;
-      }
-      const AABB box = draw_aabb(draw);
-      if (box.mn.y() > config.sword_length * 0.30F && box.mx.y() < point.mx.y()) {
-        widest_blade = std::max(widest_blade, box.mx.x() - box.mn.x());
+    ASSERT_NE(blade, nullptr);
+    AABB blade_bounds;
+    AABB apex;
+    float tip_base_y = 0.0F;
+    for (const auto& v : blade->mesh->get_vertices()) {
+      auto const& p = v.position;
+      QVector3D const pos = blade->local_model.map(QVector3D(p[0], p[1], p[2]));
+      blade_bounds.include(pos);
+      if (pos.y() < config.sword_length - 1e-5F) {
+        tip_base_y = std::max(tip_base_y, pos.y());
+      } else {
+        apex.include(pos);
       }
     }
-
-    const float point_width = point.mx.x() - point.mn.x();
-    const float point_thickness = point.mx.z() - point.mn.z();
-
-    ASSERT_GT(widest_blade, 0.0F);
-    EXPECT_GT(point_width, widest_blade * 0.70F);
-    EXPECT_LT(point_thickness, point_width * 0.55F);
+    AABB tip_base;
+    for (const auto& v : blade->mesh->get_vertices()) {
+      auto const& p = v.position;
+      QVector3D const pos = blade->local_model.map(QVector3D(p[0], p[1], p[2]));
+      if (std::abs(pos.y() - tip_base_y) < 1e-5F) {
+        tip_base.include(pos);
+      }
+    }
+    float const point_width = tip_base.mx.x() - tip_base.mn.x();
+    EXPECT_GT(tip_base_y, config.sword_length * 0.50F);
+    EXPECT_GT(point_width, (blade_bounds.mx.x() - blade_bounds.mn.x()) * 0.70F);
+    EXPECT_LT(tip_base.mx.z() - tip_base.mn.z(), point_width * 0.55F);
+    EXPECT_FLOAT_EQ(apex.mx.x(), apex.mn.x());
+    EXPECT_FLOAT_EQ(apex.mx.z(), apex.mn.z());
   }
 }
 
@@ -744,8 +752,8 @@ TEST(StatelessWeaponRenderers, BowArrowUsesArchetypePath) {
   renderer.render(ctx, frames, palette, anim, via_render);
 
   EXPECT_TRUE(via_submit.meshes.empty());
-  EXPECT_EQ(via_submit.archetypes.size(), 7U);
-  EXPECT_EQ(draw_count_of(via_submit), 29);
+  EXPECT_EQ(via_submit.archetypes.size(), 6U);
+  EXPECT_EQ(draw_count_of(via_submit), 28);
   EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
 }
 

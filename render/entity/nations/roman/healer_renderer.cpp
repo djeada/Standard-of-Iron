@@ -58,7 +58,8 @@ namespace Render::GL::Roman {
 namespace {
 
 constexpr auto k_profile =
-    Render::GL::Humanoid::k_support_proportion_profile.with_offset({.x = -0.01F});
+    Render::GL::Humanoid::k_support_proportion_profile.with_offset(
+        {.x = -0.01F, .z = 0.02F});
 
 constexpr std::uint32_t k_senator_role_count = 6;
 
@@ -130,7 +131,7 @@ auto senator_toga_archetype() -> const RenderArchetype& {
     float const skirt_mid_w = tr * 1.47F;
     float const skirt_mid_d = tr * 1.08F;
     float const hem_w = tr * 1.72F;
-    float const hem_d = tr * 1.16F;
+    float const hem_d = tr * 1.22F;
 
     RenderArchetypeBuilder builder{"roman_senator_toga"};
 

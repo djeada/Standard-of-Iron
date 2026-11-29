@@ -38,6 +38,7 @@
 #include "render/entity/nations/worker_tools.h"
 #include "render/entity/registry.h"
 #include "render/equipment/armor/arm_guards_renderer.h"
+#include "render/equipment/armor/sheet_mesh.h"
 #include "render/equipment/armor/tool_belt_renderer.h"
 #include "render/equipment/armor/torso_local_archetype_utils.h"
 #include "render/equipment/armor/work_apron_renderer.h"
@@ -375,43 +376,27 @@ auto roman_civilian_mantle_archetype() -> const RenderArchetype& {
 
     RenderArchetypeBuilder builder{"roman_civilian_mantle"};
 
-    static const auto shell = make_garment_shell({
-        {y_hem, tr * 1.38F, td * 1.38F},
-        {y_w, tr * 0.88F, td * 0.88F},
-        {y_sh, tr * 1.04F, td * 1.04F},
-    });
+    constexpr unsigned radial = 32;
+    static const auto shell = make_garment_shell(
+        {
+            {y_hem, tr * 1.17F, td * 1.26F, 0.0F, 0.012F},
+            {y_w, tr * 0.88F, td * 0.91F},
+            {y_w + (y_sh - y_w) * 0.63F, tr * 1.01F, td * 1.09F},
+            {y_sh, tr * 1.04F, td * 1.04F},
+        },
+        radial,
+        4,
+        false,
+        8);
     builder.add_palette_mesh(shell.get(), QMatrix4x4{}, 0U);
+    static const auto drape =
+        make_garment_sash(*shell, radial, y_w, 1.26F, 2.37F, 0.29F);
+    builder.add_palette_mesh(drape.get(), QMatrix4x4{}, 1U);
 
-    {
-      const QVector3D sh_l = local.point(bind.shoulder_l.origin);
-      QVector3D const drape_top(sh_l.x() * 0.80F, y_sh + 0.006F, td * 0.40F);
-      QVector3D const drape_bot(tr * 0.30F, y_w + 0.020F, td * 0.68F);
-      builder.add_palette_mesh(
-          get_unit_cylinder(8), cylinder_between(drape_top, drape_bot, tr * 0.32F), 1U);
-    }
-
-    {
-      QVector3D const roll_l(-tr * 0.72F, y_sh + 0.014F, td * 0.22F);
-      QVector3D const roll_r(tr * 0.52F, y_sh + 0.014F, td * 0.22F);
-      builder.add_palette_mesh(
-          get_unit_cylinder(8), cylinder_between(roll_l, roll_r, tr * 0.14F), 1U);
-    }
-
-    {
-      float const h = 0.024F;
-      float const cy = y_w + 0.004F;
-      QMatrix4x4 m;
-      m.translate(0.0F, cy, 0.0F);
-      m.scale(tr * 0.92F, h, td * 0.90F);
-      builder.add_palette_mesh(get_unit_tapered_cylinder(1.0F, 1.0F, 8), m, 0U);
-    }
-
-    {
-      QVector3D const umbo_top(tr * 0.22F, y_w - 0.006F, td * 0.82F);
-      QVector3D const umbo_bot(tr * 0.26F, y_w - 0.110F, td * 0.88F);
-      builder.add_palette_mesh(
-          get_unit_cylinder(8), cylinder_between(umbo_top, umbo_bot, tr * 0.20F), 1U);
-    }
+    QMatrix4x4 clasp;
+    clasp.translate(tr * std::cos(2.37F), y_sh - 0.024F, td * std::sin(2.37F) + 0.014F);
+    clasp.scale(0.023F, 0.016F, 0.009F);
+    builder.add_palette_mesh(get_unit_sphere(6, 12), clasp, 1U);
 
     return std::move(builder).build();
   }();

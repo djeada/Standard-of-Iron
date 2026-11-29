@@ -27,9 +27,7 @@ namespace Render::GL {
 
 namespace {
 
-constexpr auto k_profile =
-    Render::GL::Humanoid::k_mounted_rider_proportion_profile.with_offset(
-        {.x = 0.06F, .z = 0.02F});
+constexpr auto k_profile = Render::GL::Humanoid::k_mounted_rider_proportion_profile;
 
 } // namespace
 
