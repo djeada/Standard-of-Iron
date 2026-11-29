@@ -162,17 +162,16 @@ auto slinger_cast() -> ArenaScenarioDefinition {
   s.suppress_spawn_anchor = true;
   s.suppress_ui_overlays = true;
   s.select_spawned_units = false;
-  s.camera_focus = QVector3D(0.0F, 0.55F, 0.0F);
+  s.camera_focus = QVector3D(0.0F, 0.75F, 0.0F);
   s.owner_teams = {{.owner_id = k_rome_owner, .team_id = 1},
                    {.owner_id = k_carthage_owner, .team_id = 2}};
   auto slingers = nation_group(QStringLiteral("slingers"),
                                Troop::Slinger,
                                Nation::Carthage,
                                k_carthage_owner,
-                               2,
-                               {0.0F, 0.0F, -1.0F},
                                1,
-                               {0.0F, 0.0F, 2.0F});
+                               {0.0F, 0.0F, 0.0F},
+                               1);
   slingers.facing_degrees = 0.0F;
   s.groups = {
       std::move(slingers),
@@ -181,7 +180,7 @@ auto slinger_cast() -> ArenaScenarioDefinition {
                    Nation::RomanRepublic,
                    k_rome_owner,
                    1,
-                   {0.0F, 0.0F, 7.0F}),
+                   {0.0F, 0.0F, 7.5F}),
   };
   s.steps = {
       at(0.1F, Command::Hold, QStringLiteral("velites")),

@@ -5,6 +5,8 @@
 #include <array>
 #include <cmath>
 #include <memory>
+#include <numbers>
+#include <utility>
 #include <vector>
 
 #include "animation/clip_manifest.h"
@@ -22,6 +24,7 @@
 #include "render/equipment/weapons/shield_anchor.h"
 #include "render/equipment/weapons/shield_renderer.h"
 #include "render/geom/garment_shell.h"
+#include "render/geom/mesh.h"
 
 namespace Render::GL {
 namespace {
@@ -95,29 +98,180 @@ auto wolf_pelt() -> const RenderArchetype& {
   return value;
 }
 
+// Rope tube along a path: parallel-transported rings, three shallow plies
+// twisted along its length so it reads as cord rather than a smooth band.
+auto make_cord_mesh(const std::vector<QVector3D>& path,
+                    float radius,
+                    float twist_rate) -> std::unique_ptr<Mesh> {
+  constexpr int k_sides = 7;
+  constexpr float k_two_pi = 2.0F * std::numbers::pi_v<float>;
+  std::vector<Vertex> vertices;
+  std::vector<unsigned int> indices;
+  auto const count = static_cast<int>(path.size());
+  QVector3D up(0.0F, 1.0F, 0.0F);
+  float travelled = 0.0F;
+  for (int i = 0; i < count; ++i) {
+    QVector3D const ahead = path[static_cast<std::size_t>(std::min(i + 1, count - 1))];
+    QVector3D const behind = path[static_cast<std::size_t>(std::max(i - 1, 0))];
+    QVector3D const tangent = (ahead - behind).normalized();
+    QVector3D side = QVector3D::crossProduct(tangent, up);
+    if (side.lengthSquared() < 1.0e-6F) {
+      side = QVector3D::crossProduct(tangent, QVector3D(1.0F, 0.0F, 0.0F));
+    }
+    side.normalize();
+    up = QVector3D::crossProduct(side, tangent).normalized();
+    if (i > 0) {
+      travelled +=
+          (path[static_cast<std::size_t>(i)] - path[static_cast<std::size_t>(i - 1)])
+              .length();
+    }
+    for (int k = 0; k < k_sides; ++k) {
+      float const a = k_two_pi * static_cast<float>(k) / static_cast<float>(k_sides);
+      QVector3D const n = side * std::cos(a) + up * std::sin(a);
+      float const ply = 1.0F + 0.16F * std::cos(3.0F * a + travelled * twist_rate);
+      Vertex v{};
+      QVector3D const pos = path[static_cast<std::size_t>(i)] + n * (radius * ply);
+      v.position = {pos.x(), pos.y(), pos.z()};
+      v.normal = {n.x(), n.y(), n.z()};
+      v.tex_coord = {static_cast<float>(k) / static_cast<float>(k_sides), travelled};
+      vertices.push_back(v);
+    }
+  }
+  for (int i = 0; i + 1 < count; ++i) {
+    for (int k = 0; k < k_sides; ++k) {
+      auto const a = static_cast<unsigned int>(i * k_sides + k);
+      auto const b = static_cast<unsigned int>(i * k_sides + (k + 1) % k_sides);
+      auto const c = a + static_cast<unsigned int>(k_sides);
+      auto const d = b + static_cast<unsigned int>(k_sides);
+      indices.insert(indices.end(), {a, c, b, b, c, d});
+    }
+  }
+  return std::make_unique<Mesh>(vertices, indices);
+}
+
+// Head-local sizes in the units of the slinger's head attachment frame:
+// half-width and half-depth of the skull surface at height y.
+auto head_surface(float y) -> std::pair<float, float> {
+  float const t = std::clamp((y - 0.20F) / 0.38F, 0.0F, 1.6F);
+  return {0.93F - 0.09F * t, 1.03F - 0.09F * t};
+}
+
+auto around_head(float angle, float y, float lift) -> QVector3D {
+  auto const [w, d] = head_surface(y);
+  // Angle 0 is the brow (+z), pi the nape.
+  return {std::sin(angle) * (w + lift), y, std::cos(angle) * (d + lift) - 0.012F};
+}
+
+constexpr float k_knot_angle = std::numbers::pi_v<float> - 0.55F;
+constexpr float k_cord_radius = 0.068F;
+
+auto wound_sling_path() -> std::vector<QVector3D> {
+  // Three hand-wound turns of the spare sling, rising from the brow, lower
+  // at the nape than over the forehead, started and finished at the knot.
+  constexpr float k_two_pi = 2.0F * std::numbers::pi_v<float>;
+  constexpr int k_steps = 120;
+  constexpr float k_turns = 3.0F;
+  std::vector<QVector3D> path;
+  path.reserve(k_steps + 1);
+  for (int i = 0; i <= k_steps; ++i) {
+    float const t = static_cast<float>(i) / static_cast<float>(k_steps);
+    float const angle = k_knot_angle + k_two_pi * k_turns * t;
+    float const y = 0.23F + 0.24F * t + 0.045F * std::cos(angle) +
+                    0.012F * std::sin(angle * 5.0F + t * 9.0F);
+    float const lift = 0.030F + 0.010F * std::sin(angle * 3.0F + t * 13.0F);
+    path.push_back(around_head(angle, y, lift));
+  }
+  return path;
+}
+
+auto hanging_end_path(float sway, float length) -> std::vector<QVector3D> {
+  // A loose end falling from the knot down the back of the head, bellying
+  // out over the occiput and tucking in toward the nape.
+  std::vector<QVector3D> path;
+  QVector3D const knot = around_head(k_knot_angle + sway * 0.12F, 0.36F, 0.10F);
+  constexpr int k_steps = 14;
+  for (int i = 0; i <= k_steps; ++i) {
+    float const t = static_cast<float>(i) / static_cast<float>(k_steps);
+    float const drop = length * t;
+    float const belly = 0.10F * std::sin(std::numbers::pi_v<float> * t);
+    QVector3D const out =
+        QVector3D(std::sin(k_knot_angle), 0.0F, std::cos(k_knot_angle));
+    path.push_back(knot + QVector3D(sway * 0.10F * t, -drop, 0.0F) +
+                   out * (belly - 0.12F * t * t));
+  }
+  return path;
+}
+
 auto slinger_headband() -> const RenderArchetype& {
   static const auto value = [] {
-    // The hair and wrap share the brow contour so the wrap sits on the head.
-    static const auto hair = make_garment_shell({{0.26F, 0.94F, 1.04F},
-                                                 {0.58F, 0.855F, 0.95F, -0.012F},
-                                                 {0.91F, 0.65F, 0.73F, -0.015F},
-                                                 {1.15F, 0.29F, 0.33F, -0.015F},
-                                                 {1.21F, 0.04F, 0.05F, -0.015F}},
-                                                24,
-                                                2,
-                                                true);
-    static const auto wrap = make_garment_shell(
-        {{0.23F, 0.95F, 1.05F}, {0.32F, 0.96F, 1.06F}, {0.47F, 0.90F, 1.00F}}, 24, 2);
+    // Close dark hair: a ridged cap kept inside the wound sling, and a back
+    // shell set behind the ears that carries the hair down to the nape.
+    static const auto hair = make_garment_shell({{0.20F, 0.93F, 1.03F},
+                                                 {0.58F, 0.95F, 1.05F, -0.012F, 0.09F},
+                                                 {0.91F, 0.80F, 0.88F, -0.015F, 0.11F},
+                                                 {1.14F, 0.43F, 0.47F, -0.015F, 0.08F},
+                                                 {1.25F, 0.05F, 0.05F, -0.015F}},
+                                                28,
+                                                3,
+                                                true,
+                                                9);
+    static const auto back_hair =
+        make_garment_shell({{-0.42F, 0.56F, 0.52F, -0.37F, 0.03F},
+                            {-0.24F, 0.84F, 0.72F, -0.33F, 0.06F},
+                            {0.02F, 0.97F, 0.82F, -0.29F, 0.045F},
+                            {0.30F, 0.97F, 0.82F, -0.26F}},
+                           28,
+                           3,
+                           false,
+                           13);
+    static const auto wrap = make_cord_mesh(wound_sling_path(), k_cord_radius, 34.0F);
+    static const auto end_a =
+        make_cord_mesh(hanging_end_path(-1.0F, 0.62F), 0.050F, 34.0F);
+    static const auto end_b =
+        make_cord_mesh(hanging_end_path(1.0F, 0.86F), 0.050F, 34.0F);
     RenderArchetypeBuilder builder{"slinger/headband"};
     builder.add_palette_mesh(hair.get(), QMatrix4x4{}, Dark);
-    builder.add_palette_mesh(wrap.get(), QMatrix4x4{}, Crimson);
-    for (float side : {-1.0F, 1.0F}) {
-      add_generated_equipment_primitive(
-          builder,
-          generated_cylinder({0.03F, 0.35F, -1.00F},
-                             {side * 0.22F, -0.46F + side * 0.10F, -0.91F},
-                             0.043F,
-                             Crimson));
+    builder.add_palette_mesh(back_hair.get(), QMatrix4x4{}, Dark);
+    builder.add_palette_mesh(wrap.get(), QMatrix4x4{}, Linen);
+    builder.add_palette_mesh(end_a.get(), QMatrix4x4{}, Linen);
+    builder.add_palette_mesh(end_b.get(), QMatrix4x4{}, Linen);
+
+    std::vector<GeneratedEquipmentPrimitive> p;
+    auto jitter = [](int i, float salt) {
+      float const v = std::sin(static_cast<float>(i) * 12.9898F + salt) * 43758.547F;
+      return v - std::floor(v);
+    };
+    // Hair pushed up and over the top turn of the cord, low and overlapping.
+    for (int i = 0; i < 9; ++i) {
+      float const angle =
+          -1.25F + 2.5F * (static_cast<float>(i) + 0.3F * jitter(i, 1.0F)) / 8.0F;
+      QVector3D const centre =
+          around_head(angle, 0.63F + 0.03F * jitter(i, 2.0F), -0.03F);
+      p.push_back(generated_ellipsoid(centre,
+                                      QVector3D(0.21F, 0.085F, 0.19F) *
+                                          (0.9F + 0.25F * jitter(i, 3.0F)),
+                                      Dark));
+    }
+    // The knot, with frayed tufts where the two ends leave it.
+    QVector3D const knot = around_head(k_knot_angle, 0.38F, 0.09F);
+    p.push_back(generated_ellipsoid(knot, {0.12F, 0.10F, 0.11F}, Linen));
+    p.push_back(generated_ellipsoid(
+        around_head(k_knot_angle - 0.16F, 0.33F, 0.08F), {0.09F, 0.08F, 0.09F}, Linen));
+    for (float sway : {-1.0F, 1.0F}) {
+      auto const end = hanging_end_path(sway, sway < 0.0F ? 0.62F : 0.86F).back();
+      p.push_back(generated_cone(end + QVector3D(0.0F, 0.04F, 0.0F),
+                                 end + QVector3D(sway * 0.02F, -0.13F, -0.01F),
+                                 0.072F,
+                                 Linen));
+    }
+    // The sling's cradle sits flat on the left temple with a stone in it.
+    QVector3D const cradle = around_head(-1.15F, 0.36F, 0.09F);
+    p.push_back(generated_ellipsoid(cradle, {0.11F, 0.19F, 0.20F}, Leather));
+    p.push_back(generated_ellipsoid(
+        around_head(-1.15F, 0.36F, 0.15F), {0.07F, 0.12F, 0.13F}, Dark));
+    p.push_back(generated_sphere(around_head(-1.15F, 0.37F, 0.19F), 0.095F, Metal));
+    for (auto const& primitive : p) {
+      add_generated_equipment_primitive(builder, primitive);
     }
     return std::move(builder).build();
   }();
@@ -342,7 +496,7 @@ auto fill_gear_colors(const void* raw,
   }
   auto const& p = static_cast<const HumanoidVariant*>(raw)->palette;
   std::array<QVector3D, 8> const colors{
-      {{0.66F, 0.62F, 0.51F},
+      {Velites ? QVector3D(0.66F, 0.62F, 0.51F) : QVector3D(0.58F, 0.50F, 0.37F),
        p.leather,
        {0.34F, 0.36F, 0.33F},
        {0.12F, 0.105F, 0.085F},
