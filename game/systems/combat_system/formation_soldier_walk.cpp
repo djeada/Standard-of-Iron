@@ -67,6 +67,10 @@ static_assert(k_route_cell * k_route_radius < k_soldier_route_reach);
 constexpr float k_route_commit_seconds = 1.2F;
 constexpr float k_route_retry_seconds = 0.6F;
 constexpr float k_route_force_after_seconds = 4.0F;
+// A held-up man on open ground that the slope round him cuts off from his
+// company walks down off it after this long.
+constexpr float k_pocket_after_seconds = 2.0F;
+constexpr int k_pocket_slope_cells = 8;
 constexpr float k_route_arrive_distance = 0.3F;
 constexpr float k_route_nav_lookahead = 4.5F;
 constexpr float k_route_sample_spacing = 0.15F;
@@ -1327,7 +1331,7 @@ void land_step(const SlotWalk& walk,
                Soldier& soldier,
                StepPlan& plan,
                const SlotAim& aim,
-               const Pathfinding* pathfinder,
+               Pathfinding* pathfinder,
                const Game::Map::WorldPropClearanceIndex& props,
                const WalkTiming& timing) {
   float const dt = timing.dt;
@@ -1359,13 +1363,46 @@ void land_step(const SlotWalk& walk,
       plan.z = slip_z * scale;
     }
   }
+  auto const walled_in = [&] {
+    // Open ground his company cannot be reached from is a pocket in a slope.
+    if (walk.worker || previous.stranded_seconds < k_pocket_after_seconds) {
+      return false;
+    }
+    auto const here = pathfinder->world_to_grid(soldier.world_x, soldier.world_z);
+    // Only a hillside walls a man in like that; walls and buildings are not
+    // terrain, so a man shut out by a gate is never walked through it.
+    int slope = 0;
+    for (int dz = -2; dz <= 2; ++dz) {
+      for (int dx = -2; dx <= 2; ++dx) {
+        slope += pathfinder->is_terrain_walkable(here.x + dx, here.y + dz) ? 0 : 1;
+      }
+    }
+    if (slope < k_pocket_slope_cells) {
+      return false;
+    }
+    auto const company =
+        pathfinder->world_to_grid(walk.actor.position.x, walk.actor.position.z);
+    return terrain_walkable_at(
+               *pathfinder, walk.actor.position.x, walk.actor.position.z) &&
+           !pathfinder->can_reach(here, company, walk.passability);
+  };
   if (pathfinder != nullptr && dt > 0.0F &&
-      !terrain_walkable_at(*pathfinder, soldier.world_x, soldier.world_z)) {
+      (!terrain_walkable_at(*pathfinder, soldier.world_x, soldier.world_z) ||
+       walled_in())) {
     QVector3D ground = aim.destination;
     auto const here = pathfinder->world_to_grid(soldier.world_x, soldier.world_z);
-    if (auto const standable = NavGrid::find_nearest_walkable_grid(here, 3)) {
+    auto const company =
+        pathfinder->world_to_grid(walk.actor.position.x, walk.actor.position.z);
+    auto const standable = NavGrid::find_nearest_walkable_grid(here, 3);
+    // The nearest open cell on a hillside can be a pocket the slope walls in:
+    // led onto it, he would stand there for the rest of the battle. Only ground
+    // his company can be reached from will do; otherwise he heads for the
+    // company itself, down the slope he is already on.
+    if (standable.has_value() &&
+        pathfinder->can_reach(*standable, company, walk.passability)) {
       ground = pathfinder->grid_to_world(*standable);
-    } else if (!terrain_walkable_at(*pathfinder, ground.x(), ground.z())) {
+    } else if (standable.has_value() ||
+               !terrain_walkable_at(*pathfinder, ground.x(), ground.z())) {
       ground = QVector3D(walk.actor.position.x, 0.0F, walk.actor.position.z);
     }
     float const back_x = ground.x() - soldier.world_x;

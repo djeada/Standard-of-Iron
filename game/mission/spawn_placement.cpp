@@ -10,6 +10,8 @@
 #include "game/core/component_structures.h"
 #include "game/core/death_sequence.h"
 #include "game/core/world.h"
+#include "game/map/terrain_service.h"
+#include "game/session/session_context.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/movement/command_service.h"
 #include "game/systems/navigation/nav_grid.h"
@@ -159,6 +161,10 @@ constexpr float k_degrees = 0.017453292519943295F;
 // authored there walk in from beyond the edge, so they keep their road or
 // pass instead of being sent around the map to find a blind spot.
 constexpr float k_map_edge_entry_cells = 4.0F;
+// A company forms up within this many cells of where it arrives, and may not
+// be sent more than this far up a slope to stay hidden.
+constexpr int k_arrival_open_cells = 3;
+constexpr float k_arrival_rise_limit = 0.75F;
 constexpr std::array<float, 13> k_arrival_bearings = {0.0F,
                                                       20.0F,
                                                       -20.0F,
@@ -228,6 +234,32 @@ auto arrival_exposure(Engine::Core::World& world,
   return exposure_to(collect_watchers(world, arriving_owner), at);
 }
 
+auto arrival_ground_is_open(Engine::Core::World& world,
+                            const QVector3D& at,
+                            const QVector3D& entry) -> bool {
+  if (auto* pathfinder = Game::Systems::NavGrid::get_pathfinder()) {
+    Game::Systems::Point const cell =
+        Game::Systems::NavGrid::world_to_grid(at.x(), at.z());
+    for (int dz = -k_arrival_open_cells; dz <= k_arrival_open_cells; ++dz) {
+      for (int dx = -k_arrival_open_cells; dx <= k_arrival_open_cells; ++dx) {
+        int const x = cell.x + dx;
+        int const z = cell.y + dz;
+        if (x < 0 || z < 0 || x >= pathfinder->grid_width() ||
+            z >= pathfinder->grid_height() || !pathfinder->is_terrain_walkable(x, z)) {
+          return false;
+        }
+      }
+    }
+  }
+  auto const& terrain = Game::Session::session_for(world).terrain();
+  if (terrain.is_initialized() &&
+      terrain.get_terrain_height(at.x(), at.z()) >
+          terrain.get_terrain_height(entry.x(), entry.z()) + k_arrival_rise_limit) {
+    return false;
+  }
+  return true;
+}
+
 auto find_hidden_arrival(Engine::Core::World& world,
                          const QVector3D& entry,
                          const QVector3D& destination,
@@ -276,7 +308,8 @@ auto find_hidden_arrival(Engine::Core::World& world,
       QVector3D const candidate(entry.x() + (((back_x * c) - (back_z * s)) * reach),
                                 0.0F,
                                 entry.z() + (((back_x * s) + (back_z * c)) * reach));
-      if (!Game::Systems::NavGrid::is_world_position_walkable(candidate)) {
+      if (!Game::Systems::NavGrid::is_world_position_walkable(candidate) ||
+          !arrival_ground_is_open(world, candidate, entry)) {
         continue;
       }
       Game::Systems::Point const cell =
