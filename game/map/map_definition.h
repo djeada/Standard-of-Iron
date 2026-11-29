@@ -482,11 +482,32 @@ world_prop_blocks_only_its_stem(WorldProp::Type type) -> bool {
   return false;
 }
 
-inline constexpr float k_world_prop_stem_fraction = 0.22F;
+// How much ground a tree's stem takes, as a share of its model unit: the
+// radius of the bole the tree mesh draws at body height (render/backend/
+// tree_mesh.cpp), the olive's with its lean. One wide figure for every
+// species made a 1.6 m block of each olive, and an orchard two metres apart
+// a wall that companies walked through and their soldiers could not.
+[[nodiscard]] constexpr auto world_prop_stem_fraction(WorldProp::Type type) -> float {
+  switch (type) {
+  case WorldProp::Type::PineTree:
+    return 0.09F;
+  case WorldProp::Type::OliveTree:
+    return 0.17F;
+  case WorldProp::Type::CypressTree:
+    return 0.065F;
+  case WorldProp::Type::PalmTree:
+    return 0.10F;
+  default:
+    break;
+  }
+  return 0.22F;
+}
+
 inline constexpr float k_world_prop_min_ground_half_extent = 0.5F;
+inline constexpr float k_world_prop_min_stem_half_extent = 0.25F;
 
 [[nodiscard]] constexpr auto world_prop_ground_fraction(WorldProp::Type type) -> float {
-  return world_prop_blocks_only_its_stem(type) ? k_world_prop_stem_fraction
+  return world_prop_blocks_only_its_stem(type) ? world_prop_stem_fraction(type)
                                                : world_prop_model_half_extent(type);
 }
 
@@ -495,18 +516,37 @@ world_prop_ground_half_extents(WorldProp::Type type,
                                float authored_scale) -> WorldPropHalfExtents {
   float const scale = world_prop_render_scale(type) * authored_scale;
   WorldPropHalfExtents extents = world_prop_model_half_extents(type);
-  if (world_prop_blocks_only_its_stem(type)) {
-    extents = {k_world_prop_stem_fraction, k_world_prop_stem_fraction};
+  bool const stem = world_prop_blocks_only_its_stem(type);
+  if (stem) {
+    extents = {world_prop_stem_fraction(type), world_prop_stem_fraction(type)};
   }
+  float const least =
+      stem ? k_world_prop_min_stem_half_extent : k_world_prop_min_ground_half_extent;
   extents.x *= scale;
   extents.z *= scale;
-  extents.x = extents.x > k_world_prop_min_ground_half_extent
-                  ? extents.x
-                  : k_world_prop_min_ground_half_extent;
-  extents.z = extents.z > k_world_prop_min_ground_half_extent
-                  ? extents.z
-                  : k_world_prop_min_ground_half_extent;
+  extents.x = extents.x > least ? extents.x : least;
+  extents.z = extents.z > least ? extents.z : least;
   return extents;
+}
+
+// The ground a prop denies to a whole company's centre, which is planned and
+// moved over navigation cells. A tree keeps the wide berth it always had here:
+// only single soldiers, who are placed to the centimetre, pass by the trunk
+// itself. Narrowing both let routes thread gaps a company's body cannot.
+inline constexpr float k_world_prop_navigation_stem_fraction = 0.22F;
+
+[[nodiscard]] constexpr auto
+world_prop_navigation_half_extents(WorldProp::Type type,
+                                   float authored_scale) -> WorldPropHalfExtents {
+  if (!world_prop_blocks_only_its_stem(type)) {
+    return world_prop_ground_half_extents(type, authored_scale);
+  }
+  float const stem = k_world_prop_navigation_stem_fraction *
+                     world_prop_render_scale(type) * authored_scale;
+  float const half = stem > k_world_prop_min_ground_half_extent
+                         ? stem
+                         : k_world_prop_min_ground_half_extent;
+  return {half, half};
 }
 
 [[nodiscard]] constexpr auto world_prop_model_height(WorldProp::Type type) -> float {
@@ -592,9 +632,13 @@ struct WorldPropFrame {
                                                    float radius) -> float {
   const WorldPropHalfExtents extents =
       world_prop_ground_half_extents(type, authored_scale);
-  auto const [cosine, sine] = world_prop_frame(rotation);
   float const dx = x - prop_x;
   float const dz = z - prop_z;
+  if (world_prop_blocks_only_its_stem(type)) {
+    // A stem is round, whichever way the tree was turned.
+    return radius + extents.x - std::hypot(dx, dz);
+  }
+  auto const [cosine, sine] = world_prop_frame(rotation);
 
   float const local_x = (cosine * dx) + (sine * dz);
   float const local_z = (-sine * dx) + (cosine * dz);
@@ -606,6 +650,28 @@ struct WorldPropFrame {
   float const outside_x = gap_x > 0.0F ? gap_x : 0.0F;
   float const outside_z = gap_z > 0.0F ? gap_z : 0.0F;
   return radius - std::hypot(outside_x, outside_z);
+}
+
+[[nodiscard]] inline auto
+world_prop_navigation_bounding_radius(WorldProp::Type type,
+                                      float authored_scale) -> float {
+  const WorldPropHalfExtents extents =
+      world_prop_navigation_half_extents(type, authored_scale);
+  return std::hypot(extents.x, extents.z);
+}
+
+// True when a point lies on the ground a prop denies to navigation.
+[[nodiscard]] inline auto world_prop_blocks_navigation_at(WorldProp::Type type,
+                                                          float authored_scale,
+                                                          float rotation,
+                                                          float offset_x,
+                                                          float offset_z) -> bool {
+  const WorldPropHalfExtents extents =
+      world_prop_navigation_half_extents(type, authored_scale);
+  auto const [cosine, sine] = world_prop_frame(rotation);
+  float const local_x = (cosine * offset_x) + (sine * offset_z);
+  float const local_z = (-sine * offset_x) + (cosine * offset_z);
+  return std::abs(local_x) < extents.x && std::abs(local_z) < extents.z;
 }
 
 enum class CoordSystem {

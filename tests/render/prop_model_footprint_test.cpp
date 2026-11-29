@@ -210,6 +210,45 @@ TEST(PropModelFootprintTest, GroundFractionFollowsTheModelExceptForCanopies) {
       << "a fallen log lies on the ground; there is no crown to walk under";
 }
 
+TEST(PropModelFootprintTest, ASoldierPassesBetweenTreesACompanyGoesRound) {
+  // Two olives two and a half metres apart, as an orchard plants them. One
+  // man fits between the trunks; the ground a whole company is routed over
+  // stays shut, as it was.
+  constexpr float k_scale = 0.9F;
+  constexpr float k_soldier = 0.3F;
+  constexpr float k_row_gap = 2.5F;
+  auto const trunk =
+      Game::Map::world_prop_ground_half_extents(WorldProp::Type::OliveTree, k_scale);
+  auto const berth = Game::Map::world_prop_navigation_half_extents(
+      WorldProp::Type::OliveTree, k_scale);
+  EXPECT_LT(trunk.x, berth.x);
+  EXPECT_GT(k_row_gap, 2.0F * (trunk.x + k_soldier))
+      << "an orchard row is a wall to the soldiers of a company that walks through it";
+
+  for (auto const type : {WorldProp::Type::PineTree,
+                          WorldProp::Type::OliveTree,
+                          WorldProp::Type::CypressTree,
+                          WorldProp::Type::PalmTree}) {
+    auto const stem = Game::Map::world_prop_ground_half_extents(type, 1.0F);
+    // A trunk is round: the same reach along an axis and across the diagonal,
+    // whichever way the tree was turned.
+    float const along = Game::Map::world_prop_overlap_depth(
+        type, 1.0F, 0.0F, 0.0F, 0.7F, stem.x + 0.1F, 0.0F, 0.0F);
+    float const across = Game::Map::world_prop_overlap_depth(type,
+                                                             1.0F,
+                                                             0.0F,
+                                                             0.0F,
+                                                             0.7F,
+                                                             (stem.x + 0.1F) * 0.7071F,
+                                                             (stem.x + 0.1F) * 0.7071F,
+                                                             0.0F);
+    EXPECT_NEAR(along, across, 1.0e-3F);
+    EXPECT_LT(along, 0.0F);
+    EXPECT_TRUE(
+        Game::Map::world_prop_blocks_navigation_at(type, 1.0F, 0.0F, 0.0F, 0.0F));
+  }
+}
+
 TEST(PropModelFootprintTest, ARectangularPropDoesNotBlockItsShortFlank) {
 
   auto const ruins =

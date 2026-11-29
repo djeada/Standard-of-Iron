@@ -62,14 +62,34 @@ void pull_onto_terrain(const Pathfinding& pathfinder,
   float const dz = anchor_z - destination.z();
   float const distance = Game::Systems::planar_length(dx, dz);
   constexpr float k_pull_step = 0.25F;
+  constexpr int k_refinements = 5;
+  auto const walkable_after = [&](float pulled) {
+    return terrain_walkable_at(pathfinder,
+                               destination.x() + dx / distance * pulled,
+                               destination.z() + dz / distance * pulled);
+  };
   for (float pulled = k_pull_step; pulled < distance; pulled += k_pull_step) {
-    float const x = destination.x() + dx / distance * pulled;
-    float const z = destination.z() + dz / distance * pulled;
-    if (terrain_walkable_at(pathfinder, x, z)) {
-      destination.setX(x);
-      destination.setZ(z);
-      return;
+    if (!walkable_after(pulled)) {
+      continue;
     }
+    // Close in on the edge itself. Stopping at the first quarter-metre that
+    // stands made the goal hop back by that much each time the slot drew on.
+    float blocked = pulled - k_pull_step;
+    float open = pulled;
+    for (int refine = 0; refine < k_refinements; ++refine) {
+      float const middle = (blocked + open) * 0.5F;
+      (walkable_after(middle) ? open : blocked) = middle;
+    }
+    // Stand a pace in from the edge where there is room: a goal on the very
+    // line pins the soldier against each corner of the slope's cells in turn.
+    constexpr float k_edge_margin = 0.35F;
+    float const set_back = std::min(open + k_edge_margin, distance);
+    if (walkable_after(set_back)) {
+      open = set_back;
+    }
+    destination.setX(destination.x() + dx / distance * open);
+    destination.setZ(destination.z() + dz / distance * open);
+    return;
   }
   destination.setX(anchor_x);
   destination.setZ(anchor_z);

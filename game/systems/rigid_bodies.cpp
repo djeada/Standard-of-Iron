@@ -150,33 +150,69 @@ auto first_rigid_body_intersection_fraction(const Engine::Core::World* world,
   return clear;
 }
 
+namespace {
+
+void push_out_of_boxes(const std::vector<RigidBodyBox>& boxes,
+                       float radius,
+                       QVector3D& resolved) {
+  for (auto const& box : boxes) {
+    LocalPoint local = to_local(box, resolved);
+    float const half_x = box.half_x + radius;
+    float const half_z = box.half_z + radius;
+    if (resolved.y() > box.top_y || std::abs(local.x) >= half_x ||
+        std::abs(local.z) >= half_z) {
+      continue;
+    }
+    if (half_x - std::abs(local.x) <= half_z - std::abs(local.z)) {
+      local.x = local.x >= 0.0F ? half_x : -half_x;
+    } else {
+      local.z = local.z >= 0.0F ? half_z : -half_z;
+    }
+    resolved.setX(box.x + (box.cosine * local.x) - (box.sine * local.z));
+    resolved.setZ(box.z + (box.sine * local.x) + (box.cosine * local.z));
+  }
+}
+
+} // namespace
+
 auto depenetrate_rigid_bodies(const Engine::Core::World* world,
                               const QVector3D& point,
                               float radius) -> QVector3D {
   QVector3D resolved = point;
   for (int pass = 0; pass < k_depenetration_passes; ++pass) {
     QVector3D const before = resolved;
-    for (auto const& box : rigid_bodies_near(world, resolved, resolved, radius)) {
-      LocalPoint local = to_local(box, resolved);
-      float const half_x = box.half_x + radius;
-      float const half_z = box.half_z + radius;
-      if (resolved.y() > box.top_y || std::abs(local.x) >= half_x ||
-          std::abs(local.z) >= half_z) {
-        continue;
-      }
-      if (half_x - std::abs(local.x) <= half_z - std::abs(local.z)) {
-        local.x = local.x >= 0.0F ? half_x : -half_x;
-      } else {
-        local.z = local.z >= 0.0F ? half_z : -half_z;
-      }
-      resolved.setX(box.x + (box.cosine * local.x) - (box.sine * local.z));
-      resolved.setZ(box.z + (box.sine * local.x) + (box.cosine * local.z));
-    }
+    push_out_of_boxes(
+        rigid_bodies_near(world, resolved, resolved, radius), radius, resolved);
     if ((resolved - before).lengthSquared() <= 1.0e-8F) {
       break;
     }
   }
   return resolved;
+}
+
+auto depenetrate_rigid_bodies(const std::vector<RigidBodyBox>& boxes,
+                              const QVector3D& point,
+                              float radius) -> QVector3D {
+  QVector3D resolved = point;
+  for (int pass = 0; pass < k_depenetration_passes; ++pass) {
+    QVector3D const before = resolved;
+    push_out_of_boxes(boxes, radius, resolved);
+    if ((resolved - before).lengthSquared() <= 1.0e-8F) {
+      break;
+    }
+  }
+  return resolved;
+}
+
+auto rigid_body_clear_fraction(const std::vector<RigidBodyBox>& boxes,
+                               const QVector3D& start,
+                               const QVector3D& end,
+                               float radius) -> float {
+  float clear = 1.0F;
+  for (auto const& box : boxes) {
+    clear = std::min(clear, entry_fraction(box, start, end, radius));
+  }
+  return clear;
 }
 
 auto slide_along_rigid_bodies(const Engine::Core::World* world,

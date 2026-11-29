@@ -188,6 +188,17 @@ void survey_surroundings(EntityFrame& frame,
   }
   float const reach = soldier_reach(frame);
   frame.solid_bodies = buildings_around(frame, reach);
+  if (frame.has_rigid_bodies) {
+    thread_local std::vector<Game::Systems::RigidBodyBox> boxes;
+    QVector3D const centre(
+        frame.actor->position.x, frame.actor->position.y, frame.actor->position.z);
+    boxes = Game::Systems::rigid_bodies_near(&frame.world,
+                                             centre,
+                                             centre,
+                                             reach + k_soldier_route_reach,
+                                             frame.entity.get_id());
+    frame.rigid_bodies = boxes.empty() ? nullptr : &boxes;
+  }
   float const prop_reach = reach + frame.layout.body_radius + k_soldier_prop_awareness;
   if (!props.anything_near(
           frame.actor->position.x, frame.actor->position.z, prop_reach)) {

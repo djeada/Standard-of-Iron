@@ -95,6 +95,7 @@ CampaignPlaythroughTest.*
 # every unit for jitter, stuck orders, pop-in and passivity: 11-39 s per plan in
 # the fast Debug lane.
 BattlefieldConductTest.*
+CommanderPowerTest.*
 # Starts a full 2v2 skirmish on every shipped skirmish map and plays its first 20 s
 # with the AI running: 10-18 s per map on a pull-request runner in Debug
 # (copper_canyons 17.5 s, amber_delta 12.6 s, mountain 10.6 s), and the two

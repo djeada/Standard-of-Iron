@@ -6,6 +6,7 @@
 
 #include "../../core/component.h"
 #include "../navigation/pathfinding.h"
+#include "../rigid_bodies.h"
 #include "formation_foreign_grid.h"
 
 namespace Game::Map {
@@ -20,6 +21,8 @@ namespace Game::Systems::Combat {
 
 inline constexpr float k_soldier_prop_awareness = 4.0F;
 inline constexpr float k_soldier_building_awareness = 1.5F;
+// How far from his own position a cut-off soldier plans his way back.
+inline constexpr float k_soldier_route_reach = 6.0F;
 
 [[nodiscard]] auto foreign_gather_radius(float spacing, bool mounted) -> float;
 
@@ -51,6 +54,7 @@ struct SlotWalk {
   bool worker{false};
   const std::vector<SolidBody>* solid_bodies{nullptr};
   const Engine::Core::World* rigid_body_world{nullptr};
+  const std::vector<Game::Systems::RigidBodyBox>* rigid_bodies{nullptr};
   const Game::Map::WorldPropClearanceIndex* props{nullptr};
   Pathfinding::Passability passability{Pathfinding::Passability::Light};
   float delta_time{0.0F};

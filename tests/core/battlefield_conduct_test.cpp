@@ -19,14 +19,19 @@
 #include <unordered_map>
 #include <vector>
 
+#include "app/commander/commander_control_controller.h"
 #include "campaign_playthrough_harness.h"
 #include "core/component_combat.h"
 #include "core/component_core.h"
 #include "core/component_gameplay.h"
+#include "core/component_presentation.h"
 #include "core/component_structures.h"
 #include "core/death_sequence.h"
 #include "core/movement_facts.h"
+#include "game/commander/commander_handoff.h"
 #include "game/systems/movement/command_service.h"
+#include "game/systems/navigation/nav_grid.h"
+#include "game/systems/navigation/pathfinding.h"
 #include "game/units/spawn_type.h"
 
 namespace {
@@ -78,9 +83,50 @@ struct Track {
   float worst_stuck_at = 0.0F;
   G worst_stuck_where;
   int last_health = 0;
+  float last_hurt_at = -100.0F;
+  float oblivious_seconds = 0.0F;
+};
+
+// One soldier of a company, watched on his own: the troop-level tracks above
+// cannot see ten men of one unit bunched on a rock and twitching in place.
+struct SoldierTrack {
+  float x = 0.0F;
+  float z = 0.0F;
+  float yaw = 0.0F;
+  bool seen = false;
+  int last_turn_sign = 0;
+  float last_turn_at = -10.0F;
+  int yaw_flips = 0;
+  // Distance walked against distance covered over the last two seconds.
+  std::deque<std::pair<float, std::pair<float, float>>> trail;
+  float trail_length = 0.0F;
+  float dither_seconds = 0.0F;
+  float worst_dither = 0.0F;
+  float bunched_seconds = 0.0F;
+  float worst_bunched = 0.0F;
+  float stranded_seconds = 0.0F;
+  float worst_stranded = 0.0F;
+  float last_step_x = 0.0F;
+  float last_step_z = 0.0F;
+  int step_reversals = 0;
+  bool unit_moved = false;
 };
 
 struct Totals {
+  int soldiers = 0;
+  int soldier_yaw_flips = 0;
+  int soldier_step_reversals = 0;
+  // Heading flips by what the company was doing: fighting, marching, standing.
+  int flips_by_state[3] = {0, 0, 0};
+  int reversals_by_state[3] = {0, 0, 0};
+  float seconds_by_state[3] = {0.0F, 0.0F, 0.0F};
+  float soldier_seconds = 0.0F;
+  float dither_seconds = 0.0F;
+  int dither_incidents = 0;
+  float bunched_seconds = 0.0F;
+  int bunched_incidents = 0;
+  float stranded_seconds = 0.0F;
+  int stranded_incidents = 0;
   int units = 0;
   int yaw_flips = 0;
   int reversals = 0;
@@ -94,6 +140,8 @@ struct Totals {
   int vanished_alive = 0;
   int spawned_in_sight = 0;
   int spawned_late = 0;
+  int oblivious_incidents = 0;
+  float worst_oblivious = 0.0F;
 };
 
 class ConductMonitor {
@@ -267,6 +315,19 @@ public:
         close_passive(m, body.id, t, now);
       }
 
+      // Struck and still going about its business: a unit that lost men in the
+      // last two seconds yet has picked no one to fight.
+      if (unit.health < t.last_health) {
+        t.last_hurt_at = now;
+      }
+      const bool oblivious = can_fight && !fighting && !routing && !told_to_ignore &&
+                             now - t.last_hurt_at < 2.0F;
+      if (oblivious) {
+        t.oblivious_seconds += dt;
+      } else if (t.oblivious_seconds > 0.0F) {
+        close_oblivious(body.id, t, now);
+      }
+
       const bool wants_to_travel =
           has_goal && !fighting &&
           std::hypot(t.goal_x - body.x, t.goal_z - body.z) > 2.0F;
@@ -300,6 +361,36 @@ public:
             facts != nullptr && facts->motor.has_contact ? 1 : 0,
             facts != nullptr ? facts->steering.contact_push_x : 0.0F,
             facts != nullptr ? facts->steering.contact_push_z : 0.0F);
+      }
+      if (const char* map_at = std::getenv("SOI_CONDUCT_MAP"); map_at != nullptr) {
+        unsigned long long want = 0;
+        float when = 0.0F;
+        if (std::sscanf(map_at, "%llu,%f", &want, &when) == 2 && want == body.id &&
+            now >= when && now < when + dt * 1.5F) {
+          auto* grid = Game::Systems::NavGrid::get_pathfinder();
+          std::printf("MAP unit %llu at (%.2f,%.2f) goal (%.2f,%.2f) rows z from %.1f, "
+                      "cols x from %.1f, 0.5 m\n",
+                      want,
+                      body.x,
+                      body.z,
+                      t.goal_x,
+                      t.goal_z,
+                      body.z - 7.0F,
+                      body.x - 9.0F);
+          for (float z = body.z - 7.0F; z <= body.z + 7.0F; z += 0.5F) {
+            for (float x = body.x - 9.0F; x <= body.x + 14.0F; x += 0.5F) {
+              const bool walk = grid->is_world_position_walkable(
+                  QVector3D(x, 0.0F, z),
+                  Game::Systems::Pathfinding::Passability::Light);
+              const bool me =
+                  std::abs(x - body.x) < 0.26F && std::abs(z - body.z) < 0.26F;
+              const bool goal =
+                  std::abs(x - t.goal_x) < 0.26F && std::abs(z - t.goal_z) < 0.26F;
+              std::putchar(me ? '@' : goal ? 'G' : walk ? '.' : '#');
+            }
+            std::printf("  z=%.1f\n", z);
+          }
+        }
       }
       if (t.stuck_seconds >= 10.0F && !t.stuck_dumped) {
         t.stuck_dumped = true;
@@ -346,6 +437,8 @@ public:
       } else if (t.stuck_seconds > 0.0F) {
         close_stuck(m, body.id, t, now);
       }
+
+      observe_soldiers(m, body.id, t, *entity, dt, now);
 
       t.x = body.x;
       t.z = body.z;
@@ -394,7 +487,19 @@ public:
       if (t.stuck_seconds > 0.0F) {
         close_stuck(m, id, t, now);
       }
+      if (t.oblivious_seconds > 0.0F) {
+        close_oblivious(id, t, now);
+      }
       ++m_totals.units;
+      for (auto& [key, st] : m_soldiers) {
+        if (key.first != id) {
+          continue;
+        }
+        close_soldier(key.first, key.second, t, st, now);
+        ++m_totals.soldiers;
+        m_totals.soldier_yaw_flips += st.yaw_flips;
+        m_totals.soldier_step_reversals += st.step_reversals;
+      }
       m_totals.yaw_flips += t.yaw_flips;
       m_totals.reversals += t.reversals;
       m_totals.goal_changes += t.goal_changes;
@@ -410,7 +515,8 @@ public:
     std::printf("[conduct] %s units=%d moving=%.0fs yaw_flips=%d (%.1f/moving-min) "
                 "reversals=%d (%.2f/moving-min) goal_changes=%d idle_shove=%.1fm "
                 "passive=%d worst_passive=%.1fs stuck=%d worst_stuck=%.1fs "
-                "vanished_alive=%d spawned_in_sight=%d\n",
+                "vanished_alive=%d spawned_in_sight=%d oblivious=%d "
+                "worst_oblivious=%.1fs\n",
                 label,
                 m_totals.units,
                 m_totals.moving_seconds,
@@ -425,7 +531,41 @@ public:
                 m_totals.stuck_incidents,
                 m_totals.worst_stuck,
                 m_totals.vanished_alive,
-                m_totals.spawned_in_sight);
+                m_totals.spawned_in_sight,
+                m_totals.oblivious_incidents,
+                m_totals.worst_oblivious);
+    const float soldier_minutes =
+        std::max(1.0F / 60.0F, m_totals.soldier_seconds / 60.0F);
+    std::printf("[conduct] %s soldiers=%d watched=%.0fs yaw_flips=%d (%.2f/min) "
+                "step_reversals=%d (%.2f/min) DITHER=%d (%.0fs) BUNCHED=%d (%.0fs) "
+                "STRANDED=%d (%.0fs)\n",
+                label,
+                m_totals.soldiers,
+                m_totals.soldier_seconds,
+                m_totals.soldier_yaw_flips,
+                static_cast<float>(m_totals.soldier_yaw_flips) / soldier_minutes,
+                m_totals.soldier_step_reversals,
+                static_cast<float>(m_totals.soldier_step_reversals) / soldier_minutes,
+                m_totals.dither_incidents,
+                m_totals.dither_seconds,
+                m_totals.bunched_incidents,
+                m_totals.bunched_seconds,
+                m_totals.stranded_incidents,
+                m_totals.stranded_seconds);
+    static const char* const k_states[3] = {"fighting", "marching", "standing"};
+    for (int i = 0; i < 3; ++i) {
+      const float state_minutes =
+          std::max(1.0F / 60.0F, m_totals.seconds_by_state[i] / 60.0F);
+      std::printf("[conduct] %s   %-8s %6.0f soldier-s yaw_flips=%d (%.1f/min) "
+                  "step_reversals=%d (%.1f/min)\n",
+                  label,
+                  k_states[i],
+                  m_totals.seconds_by_state[i],
+                  m_totals.flips_by_state[i],
+                  static_cast<float>(m_totals.flips_by_state[i]) / state_minutes,
+                  m_totals.reversals_by_state[i],
+                  static_cast<float>(m_totals.reversals_by_state[i]) / state_minutes);
+    }
     std::vector<std::pair<EntityID, const Track*>> ranked;
     for (const auto& [id, t] : m_tracks) {
       ranked.emplace_back(id, &t);
@@ -465,6 +605,322 @@ private:
                 t.x,
                 t.z,
                 mag);
+  }
+
+  void observe_soldiers(Mission& m,
+                        EntityID id,
+                        const Track& t,
+                        Engine::Core::Entity& entity,
+                        float dt,
+                        float now) {
+    const auto* formation =
+        entity.get_component<Engine::Core::FormationPresentationComponent>();
+    if (formation == nullptr || formation->soldiers.size() < 2) {
+      return;
+    }
+    const auto* attack = entity.get_component<Engine::Core::AttackComponent>();
+    const auto* target = entity.get_component<Engine::Core::AttackTargetComponent>();
+    const bool fighting =
+        (target != nullptr && target->target_id != 0 && m.alive(target->target_id)) ||
+        (attack != nullptr && attack->in_melee_lock);
+    const float spacing = std::max(0.3F, formation->spacing);
+    for (const auto& soldier : formation->soldiers) {
+      if (!soldier.alive || !soldier.world_motion_valid) {
+        continue;
+      }
+      auto& st = m_soldiers[{id, soldier.slot_index}];
+      if (!st.seen) {
+        st.seen = true;
+        st.x = soldier.world_x;
+        st.z = soldier.world_z;
+        st.yaw = soldier.world_yaw;
+        continue;
+      }
+      m_totals.soldier_seconds += dt;
+      const auto* unit_movement =
+          entity.get_component<Engine::Core::MovementComponent>();
+      const int state =
+          fighting
+              ? 0
+              : (unit_movement != nullptr && unit_movement->get_has_target() ? 1 : 2);
+      m_totals.seconds_by_state[state] += dt;
+      if (const char* follow = std::getenv("SOI_CONDUCT_FOLLOW_SOLDIER");
+          follow != nullptr && (std::string(",") + follow + ",")
+                                       .find("," + std::to_string(id) + ":" +
+                                             std::to_string(soldier.slot_index) +
+                                             ",") != std::string::npos) {
+        const auto* transform =
+            entity.get_component<Engine::Core::TransformComponent>();
+        const float yaw = transform->rotation.y * 3.14159265F / 180.0F;
+        const float slot_x = transform->position.x + (soldier.local_x * std::cos(yaw)) +
+                             (soldier.local_z * std::sin(yaw));
+        const float slot_z = transform->position.z - (soldier.local_x * std::sin(yaw)) +
+                             (soldier.local_z * std::cos(yaw));
+        std::printf(
+            "  [%7.2fs] soldier %llu:%d at (%.3f,%.3f) yaw %.0f vel (%.2f,%.2f) "
+            "local (%.2f,%.2f) slotw (%.2f,%.2f) unit (%.2f,%.2f) uyaw %.0f "
+            "crowd (%.2f,%.2f) stranded %.2f blocked=%d reforming=%d turning=%d "
+            "action=%d fighting=%d scale=%.3f target_scale=%.3f goal=%d\n",
+            now,
+            static_cast<unsigned long long>(id),
+            soldier.slot_index,
+            soldier.world_x,
+            soldier.world_z,
+            soldier.world_yaw,
+            soldier.world_velocity_x,
+            soldier.world_velocity_z,
+            soldier.local_x,
+            soldier.local_z,
+            slot_x,
+            slot_z,
+            transform->position.x,
+            transform->position.z,
+            transform->rotation.y,
+            soldier.crowd_offset_x,
+            soldier.crowd_offset_z,
+            soldier.stranded_seconds,
+            soldier.relocation_blocked ? 1 : 0,
+            soldier.reforming ? 1 : 0,
+            soldier.turning ? 1 : 0,
+            static_cast<int>(soldier.action),
+            fighting ? 1 : 0,
+            entity.get_component<Engine::Core::MovementFactsComponent>() != nullptr
+                ? entity.get_component<Engine::Core::MovementFactsComponent>()
+                      ->traversal.lateral_scale
+                : -1.0F,
+            entity.get_component<Engine::Core::UnitTraversalLayoutStateComponent>() !=
+                    nullptr
+                ? entity
+                      .get_component<Engine::Core::UnitTraversalLayoutStateComponent>()
+                      ->target_lateral_scale
+                : -1.0F,
+            entity.get_component<Engine::Core::MovementComponent>() != nullptr &&
+                    entity.get_component<Engine::Core::MovementComponent>()
+                        ->get_has_target()
+                ? 1
+                : 0);
+      }
+      const float step_x = soldier.world_x - st.x;
+      const float step_z = soldier.world_z - st.z;
+      const float step = std::hypot(step_x, step_z);
+
+      float dyaw = soldier.world_yaw - st.yaw;
+      while (dyaw > 180.0F) {
+        dyaw -= 360.0F;
+      }
+      while (dyaw < -180.0F) {
+        dyaw += 360.0F;
+      }
+      if (std::abs(dyaw) > 1.0F) {
+        const int sign = dyaw > 0.0F ? 1 : -1;
+        if (st.last_turn_sign != 0 && sign != st.last_turn_sign &&
+            now - st.last_turn_at < 0.4F) {
+          ++st.yaw_flips;
+          ++m_totals.flips_by_state[state];
+          soldier_incident("soldier-yaw-flip", m, id, soldier.slot_index, t, soldier);
+        }
+        st.last_turn_sign = sign;
+        st.last_turn_at = now;
+      }
+      if (step > 0.012F) {
+        const float last = std::hypot(st.last_step_x, st.last_step_z);
+        if (last > 0.012F &&
+            ((step_x * st.last_step_x) + (step_z * st.last_step_z)) / (step * last) <
+                -0.5F) {
+          ++st.step_reversals;
+          ++m_totals.reversals_by_state[state];
+          soldier_incident(
+              "soldier-step-reversal", m, id, soldier.slot_index, t, soldier);
+        }
+        st.last_step_x = step_x;
+        st.last_step_z = step_z;
+      }
+
+      st.trail.push_back({now, {soldier.world_x, soldier.world_z}});
+      st.trail_length += step;
+      while (st.trail.size() > 1 && now - st.trail.front().first > 2.0F) {
+        const auto gone = st.trail.front().second;
+        st.trail.pop_front();
+        const auto next = st.trail.front().second;
+        st.trail_length -=
+            std::hypot(next.first - gone.first, next.second - gone.second);
+      }
+      const float covered =
+          std::hypot(soldier.world_x - st.trail.front().second.first,
+                     soldier.world_z - st.trail.front().second.second);
+      const bool dithering = !fighting && now - st.trail.front().first > 1.5F &&
+                             st.trail_length > 0.7F && covered < st.trail_length * 0.3F;
+      if (dithering) {
+        st.dither_seconds += dt;
+        m_totals.dither_seconds += dt;
+        const auto* um = entity.get_component<Engine::Core::MovementComponent>();
+        st.unit_moved = st.unit_moved || (um != nullptr && um->get_has_target());
+      } else if (st.dither_seconds > 0.0F) {
+        close_dither(id, soldier.slot_index, t, st, now, soldier);
+      }
+
+      bool bunched = false;
+      for (const auto& other : formation->soldiers) {
+        if (!other.alive || !other.world_motion_valid ||
+            other.slot_index == soldier.slot_index) {
+          continue;
+        }
+        if (std::hypot(other.world_x - soldier.world_x,
+                       other.world_z - soldier.world_z) < spacing * 0.35F) {
+          bunched = true;
+          break;
+        }
+      }
+      if (bunched && !fighting) {
+        st.bunched_seconds += dt;
+        m_totals.bunched_seconds += dt;
+      } else if (st.bunched_seconds > 0.0F) {
+        close_bunched(id, soldier.slot_index, t, st, now, soldier);
+      }
+
+      if (soldier.stranded_seconds > 0.0F) {
+        st.stranded_seconds = soldier.stranded_seconds;
+      } else if (st.stranded_seconds > 0.0F) {
+        close_stranded(id, soldier.slot_index, t, st, now, soldier);
+      }
+
+      st.x = soldier.world_x;
+      st.z = soldier.world_z;
+      st.yaw = soldier.world_yaw;
+    }
+  }
+
+  void soldier_incident(const char* what,
+                        Mission& m,
+                        EntityID id,
+                        int slot,
+                        const Track& t,
+                        const Engine::Core::FormationSoldierPresentation& soldier) {
+    if (!verbose()) {
+      return;
+    }
+    std::printf("  [%6.1fs] %s %s o%d id %llu slot %d at (%.2f,%.2f)\n",
+                m.seconds(),
+                what,
+                type_name(t.type).c_str(),
+                t.owner,
+                static_cast<unsigned long long>(id),
+                slot,
+                soldier.world_x,
+                soldier.world_z);
+  }
+
+  void close_dither(EntityID id,
+                    int slot,
+                    const Track& t,
+                    SoldierTrack& st,
+                    float now,
+                    const Engine::Core::FormationSoldierPresentation& soldier) {
+    if (st.dither_seconds >= 1.0F) {
+      ++m_totals.dither_incidents;
+      st.worst_dither = std::max(st.worst_dither, st.dither_seconds);
+      std::printf("  [%6.1fs] DITHER %.1fs: %s o%d id %llu slot %d at (%.2f,%.2f) "
+                  "unit at (%.2f,%.2f) unit_goal=%d\n",
+                  now,
+                  st.dither_seconds,
+                  type_name(t.type).c_str(),
+                  t.owner,
+                  static_cast<unsigned long long>(id),
+                  slot,
+                  soldier.world_x,
+                  soldier.world_z,
+                  t.x,
+                  t.z,
+                  st.unit_moved ? 1 : 0);
+    }
+    st.dither_seconds = 0.0F;
+    st.unit_moved = false;
+  }
+
+  void close_bunched(EntityID id,
+                     int slot,
+                     const Track& t,
+                     SoldierTrack& st,
+                     float now,
+                     const Engine::Core::FormationSoldierPresentation& soldier) {
+    if (st.bunched_seconds >= 3.0F) {
+      ++m_totals.bunched_incidents;
+      st.worst_bunched = std::max(st.worst_bunched, st.bunched_seconds);
+      std::printf("  [%6.1fs] BUNCHED %.1fs: %s o%d id %llu slot %d at (%.2f,%.2f) "
+                  "unit at (%.2f,%.2f)\n",
+                  now,
+                  st.bunched_seconds,
+                  type_name(t.type).c_str(),
+                  t.owner,
+                  static_cast<unsigned long long>(id),
+                  slot,
+                  soldier.world_x,
+                  soldier.world_z,
+                  t.x,
+                  t.z);
+    }
+    st.bunched_seconds = 0.0F;
+  }
+
+  void close_stranded(EntityID id,
+                      int slot,
+                      const Track& t,
+                      SoldierTrack& st,
+                      float now,
+                      const Engine::Core::FormationSoldierPresentation& soldier) {
+    if (st.stranded_seconds >= 3.0F) {
+      ++m_totals.stranded_incidents;
+      m_totals.stranded_seconds += st.stranded_seconds;
+      st.worst_stranded = std::max(st.worst_stranded, st.stranded_seconds);
+      std::printf("  [%6.1fs] STRANDED %.1fs: %s o%d id %llu slot %d at (%.2f,%.2f) "
+                  "unit at (%.2f,%.2f)\n",
+                  now,
+                  st.stranded_seconds,
+                  type_name(t.type).c_str(),
+                  t.owner,
+                  static_cast<unsigned long long>(id),
+                  slot,
+                  soldier.world_x,
+                  soldier.world_z,
+                  t.x,
+                  t.z);
+    }
+    st.stranded_seconds = 0.0F;
+  }
+
+  void
+  close_soldier(EntityID id, int slot, const Track& t, SoldierTrack& st, float now) {
+    Engine::Core::FormationSoldierPresentation last;
+    last.world_x = st.x;
+    last.world_z = st.z;
+    if (st.dither_seconds > 0.0F) {
+      close_dither(id, slot, t, st, now, last);
+    }
+    if (st.bunched_seconds > 0.0F) {
+      close_bunched(id, slot, t, st, now, last);
+    }
+    if (st.stranded_seconds > 0.0F) {
+      close_stranded(id, slot, t, st, now, last);
+    }
+  }
+
+  void close_oblivious(EntityID id, Track& t, float now) {
+    if (t.oblivious_seconds >= 1.5F) {
+      ++m_totals.oblivious_incidents;
+      m_totals.worst_oblivious =
+          std::max(m_totals.worst_oblivious, t.oblivious_seconds);
+      std::printf(
+          "  [%6.1fs] OBLIVIOUS %.1fs: %s o%d id %llu at (%.1f,%.1f) losing men "
+          "with no target\n",
+          now,
+          t.oblivious_seconds,
+          type_name(t.type).c_str(),
+          t.owner,
+          static_cast<unsigned long long>(id),
+          t.x,
+          t.z);
+    }
+    t.oblivious_seconds = 0.0F;
   }
 
   void close_passive(Mission& m, EntityID id, Track& t, float now) {
@@ -547,6 +1003,7 @@ private:
   }
 
   std::unordered_map<EntityID, Track> m_tracks;
+  std::map<std::pair<EntityID, int>, SoldierTrack> m_soldiers;
   std::set<EntityID> m_gone;
   Totals m_totals;
 };
@@ -640,11 +1097,253 @@ protected:
   }
 };
 
+// The player's commander, played by hand: he walks at the nearest raider and
+// swings whenever one is in reach, with no guard, dodge or retreat. He runs
+// ahead of his escort, so the first ambush is his alone: the opening-fight line
+// is what one company costs him and how many swings it takes.
+struct CommanderFight {
+  int enemy_men_start = 0;
+  int enemy_men_end = 0;
+  int peak_enemy_men = 0;
+  int swings = 0;
+  float fighting_seconds = 0.0F;
+  float died_at = -1.0F;
+  int health_end = 0;
+  int health_max = 0;
+  int contacts_taken = 0;
+};
+
+class CommanderPlayer {
+public:
+  void observe(Mission& m, float dt) {
+    auto& world = m.world();
+    const auto ids = m.commander();
+    if (ids.empty()) {
+      if (m_fight.died_at < 0.0F && m_started) {
+        m_fight.died_at = m.seconds();
+      }
+      return;
+    }
+    const EntityID id = ids.front();
+    auto* entity = world.get_entity(id);
+    if (!m_started) {
+      m_started = true;
+      Game::Commander::begin_control(*entity);
+    }
+    const auto* transform = entity->get_component<Engine::Core::TransformComponent>();
+    const auto* unit = entity->get_component<Engine::Core::UnitComponent>();
+    m_fight.health_end = unit->health;
+    m_fight.health_max = unit->max_health;
+    if (const auto* rpg = entity->get_component<Engine::Core::RpgHealthComponent>()) {
+      m_fight.contacts_taken = static_cast<int>(rpg->damaging_contacts);
+    }
+
+    int enemy_men = 0;
+    float best = 1.0e9F;
+    float best_x = 0.0F;
+    float best_z = 0.0F;
+    for (const auto enemy : m.enemy_troops()) {
+      auto* other = world.get_entity(enemy);
+      const auto* other_unit = other->get_component<Engine::Core::UnitComponent>();
+      const auto* other_transform =
+          other->get_component<Engine::Core::TransformComponent>();
+      if (other_unit == nullptr || other_transform == nullptr ||
+          other_unit->health <= 0) {
+        continue;
+      }
+      enemy_men += Mission::men_in(*other_unit);
+      float x = other_transform->position.x;
+      float z = other_transform->position.z;
+      // Walk at the nearest man of the company, not its centre.
+      if (const auto* formation =
+              other->get_component<Engine::Core::FormationPresentationComponent>()) {
+        float nearest = 1.0e9F;
+        for (const auto& soldier : formation->soldiers) {
+          if (!soldier.alive || !soldier.world_motion_valid) {
+            continue;
+          }
+          const float d = std::hypot(soldier.world_x - transform->position.x,
+                                     soldier.world_z - transform->position.z);
+          if (d < nearest) {
+            nearest = d;
+            x = soldier.world_x;
+            z = soldier.world_z;
+          }
+        }
+      }
+      const float d = std::hypot(x - transform->position.x, z - transform->position.z);
+      if (d < best) {
+        best = d;
+        best_x = x;
+        best_z = z;
+      }
+    }
+    m_fight.peak_enemy_men = std::max(m_fight.peak_enemy_men, enemy_men);
+    m_enemy_men = enemy_men;
+    if (enemy_men > m_last_enemy_men) {
+      m_arrived += enemy_men - m_last_enemy_men;
+    }
+    m_last_enemy_men = enemy_men;
+    if (!m_opening_done && m_arrived > 0 &&
+        (enemy_men * 2 <= m_arrived || unit->health <= 0)) {
+      m_opening_done = true;
+      std::printf("[commander] opening fight: %d of %d raiders down by %.0fs for %d "
+                  "swings and %d of %d health (%d blows taken)\n",
+                  m_arrived - enemy_men,
+                  m_arrived,
+                  m.seconds(),
+                  m_fight.swings,
+                  unit->max_health - unit->health,
+                  unit->max_health,
+                  m_fight.contacts_taken);
+    }
+
+    auto& input = m_controller.input();
+    input.forward = false;
+    input.run = false;
+    m_since_swing += dt;
+    if (best < 70.0F) {
+      m_controller.set_view_yaw(
+          std::atan2(best_x - transform->position.x, best_z - transform->position.z) *
+          57.29577951F);
+      input.forward = best > 1.3F;
+      input.run = best > 7.0F;
+      // Walked into a tree or a cart: step round it, as a player would.
+      if (best < m_closest - 0.2F || best < 1.4F) {
+        m_closest = best;
+        m_not_closing = 0.0F;
+      } else {
+        m_not_closing += dt;
+      }
+      if (m_not_closing > 0.8F) {
+        input.right = true;
+        if (m_not_closing > 2.0F) {
+          m_not_closing = 0.0F;
+          m_closest = best;
+        }
+      } else {
+        input.right = false;
+      }
+      if (best < 2.6F) {
+        m_fight.fighting_seconds += dt;
+        if (m_since_swing >= 0.45F) {
+          m_since_swing = 0.0F;
+          ++m_fight.swings;
+          m_controller.primary_action_down();
+          m_controller.primary_action_up();
+        }
+      }
+    }
+    (void)m_controller.update_simulation(world, id, Playthrough::k_local_owner, dt);
+    // Marcellus carries a bow by default; this probe measures his sword, and
+    // the stance is his to change, so he takes it in hand once.
+    if (!m_blade_out) {
+      if (const auto* aim =
+              entity->get_component<Engine::Core::RpgCommanderAimComponent>();
+          aim != nullptr && aim->stance_resolved) {
+        m_blade_out = true;
+        if (aim->stance == Engine::Core::FpvWeaponStance::Bow) {
+          m_controller.toggle_weapon_stance(world, id, Playthrough::k_local_owner);
+        }
+      }
+    }
+
+    if (m.seconds() >= m_next_print) {
+      m_next_print += 10.0F;
+      std::printf("  [%6.1fs] commander hp %d/%d at (%.1f,%.1f) nearest enemy %.1fm "
+                  "enemy men %d (arrived %d) swings %d hits taken %d\n",
+                  m.seconds(),
+                  unit->health,
+                  unit->max_health,
+                  transform->position.x,
+                  transform->position.z,
+                  best,
+                  enemy_men,
+                  m_arrived,
+                  m_fight.swings,
+                  m_fight.contacts_taken);
+    }
+  }
+
+  [[nodiscard]] auto fight() const -> CommanderFight { return m_fight; }
+  [[nodiscard]] auto arrived() const -> int { return m_arrived; }
+  [[nodiscard]] auto enemy_men() const -> int { return m_enemy_men; }
+
+private:
+  bool m_started = false;
+  bool m_blade_out = false;
+  bool m_opening_done = false;
+  CommanderControlController m_controller;
+  CommanderFight m_fight;
+  float m_since_swing = 0.0F;
+  float m_closest = 1.0e9F;
+  float m_not_closing = 0.0F;
+  float m_next_print = 0.0F;
+  int m_last_enemy_men = 0;
+  int m_arrived = 0;
+  int m_enemy_men = 0;
+};
+
+class CommanderPowerTest : public BattlefieldConductTest {
+protected:
+  static void fight(const char* label) {
+    Mission mission;
+    ASSERT_TRUE(mission.load_file(QString::fromLatin1(k_mission_file)))
+        << mission.error().toStdString();
+    CommanderPlayer player;
+    ConductMonitor monitor;
+    mission.set_step_observer([&player, &monitor](Mission& m, float dt) {
+      player.observe(m, dt);
+      monitor.observe(m, dt);
+    });
+    const auto report = mission.run({}, 300.0F);
+    monitor.finish(mission);
+    monitor.print(label);
+    const auto fight = player.fight();
+    const int killed = player.arrived() - player.enemy_men();
+    std::printf("[commander] %s %s\n", label, report.line().c_str());
+    std::printf("[commander] %s enemy men arrived=%d killed=%d fighting=%.0fs "
+                "(%.1f kills/min in contact) swings=%d hp=%d/%d hits_taken=%d "
+                "died_at=%.0fs\n",
+                label,
+                player.arrived(),
+                killed,
+                fight.fighting_seconds,
+                fight.fighting_seconds > 1.0F
+                    ? static_cast<float>(killed) * 60.0F / fight.fighting_seconds
+                    : 0.0F,
+                fight.swings,
+                fight.health_end,
+                fight.health_max,
+                fight.contacts_taken,
+                fight.died_at);
+  }
+};
+
+TEST_F(CommanderPowerTest, CommanderFightsAheadOfHisEscort) {
+  fight("commander");
+}
+
+// Soldier by soldier, not only company by company: a man marching in step
+// keeps his heading, and nobody in the company spends his time stepping back
+// the way he came. Both ran several times higher while slots teleported
+// sideways, companies wheeled in jerks and stragglers paced between two
+// waypoints; the limits sit well above what the mission measures now.
+void expect_steady_soldiers(const Totals& totals) {
+  const float marching_minutes = std::max(1.0F, totals.seconds_by_state[1] / 60.0F);
+  EXPECT_LT(static_cast<float>(totals.flips_by_state[1]) / marching_minutes, 60.0F)
+      << "soldiers on the march flip their heading";
+  const float minutes = std::max(1.0F, totals.soldier_seconds / 60.0F);
+  EXPECT_LT(static_cast<float>(totals.soldier_step_reversals) / minutes, 30.0F)
+      << "soldiers step back and forth";
+}
+
 TEST_F(BattlefieldConductTest, EscortLeftToItself) {
   const auto totals = play("escort", {}, 300.0F);
   EXPECT_EQ(totals.vanished_alive, 0) << "a living unit left the world";
   EXPECT_EQ(totals.stuck_incidents, 0) << "a unit stood on an active order";
   EXPECT_EQ(totals.spawned_in_sight, 0) << "a wave appeared in the player's sight";
+  expect_steady_soldiers(totals);
 }
 
 TEST_F(BattlefieldConductTest, ArmyMarchesWithTheConvoy) {
@@ -660,6 +1359,7 @@ TEST_F(BattlefieldConductTest, ArmyMarchesWithTheConvoy) {
   EXPECT_EQ(totals.vanished_alive, 0) << "a living unit left the world";
   EXPECT_EQ(totals.stuck_incidents, 0) << "a unit stood on an active order";
   EXPECT_EQ(totals.spawned_in_sight, 0) << "a wave appeared in the player's sight";
+  expect_steady_soldiers(totals);
 }
 
 TEST_F(BattlefieldConductTest, ArmyCrossesTheRidges) {
@@ -673,6 +1373,7 @@ TEST_F(BattlefieldConductTest, ArmyCrossesTheRidges) {
                            240.0F);
   EXPECT_EQ(totals.vanished_alive, 0) << "a living unit left the world";
   EXPECT_EQ(totals.stuck_incidents, 0) << "a unit stood on an active order";
+  expect_steady_soldiers(totals);
 }
 
 } // namespace

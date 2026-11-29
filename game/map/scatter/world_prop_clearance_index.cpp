@@ -51,14 +51,18 @@ void WorldPropClearanceIndex::rebuild(const std::vector<WorldProp>& props,
     }
     const WorldPropHalfExtents extents =
         world_prop_ground_half_extents(prop.type, prop.scale);
+    // A round stem has no facing: its box stays square to the world, so the
+    // corners that push and detour work from do not swing with the tree.
+    const float turn =
+        world_prop_blocks_only_its_stem(prop.type) ? 0.0F : prop.rotation;
     m_bodies.push_back({prop.type,
                         prop.x,
                         prop.z,
                         prop.scale,
-                        prop.rotation,
+                        turn,
                         bounding,
-                        world_prop_frame(prop.rotation).cosine,
-                        world_prop_frame(prop.rotation).sine,
+                        world_prop_frame(turn).cosine,
+                        world_prop_frame(turn).sine,
                         extents.x,
                         extents.z});
     m_max_radius = std::max(m_max_radius, bounding);
@@ -372,6 +376,15 @@ auto WorldPropClearanceIndex::way_round(float from_x,
                        float const half_z = body.half_z + clearance;
                        if (std::abs(a.x) < half_x - k_way_round_skin &&
                            std::abs(a.z) < half_z - k_way_round_skin) {
+                         return false;
+                       }
+                       // The goal stands in this body's own margin -- a slot
+                       // pushed out to its rounded corner lies inside the square
+                       // the detour walks round. No corner leads there: reaching
+                       // one only made the next look better, and the soldier
+                       // paced between two of them for as long as he stood.
+                       if (std::abs(b.x) < half_x - k_way_round_skin &&
+                           std::abs(b.z) < half_z - k_way_round_skin) {
                          return false;
                        }
                        auto const entry = Game::Systems::segment_box_entry(

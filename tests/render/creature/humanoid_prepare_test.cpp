@@ -12236,6 +12236,7 @@ auto sword_bearer_clip_frames()
                                           "riding_bow",
                                           "riding_spear",
                                           "archer_melee",
+                                          "sling_throw",
                                           "construct_",
                                           "crew_",
                                           "resource_carry",

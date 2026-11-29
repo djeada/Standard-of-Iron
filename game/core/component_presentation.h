@@ -184,6 +184,22 @@ struct FormationSoldierPresentation {
 
   float stranded_seconds{0.0F};
 
+  // A soldier cut off from his slot commits to one waypoint of the way back
+  // (route_hold > 0 seconds left on it) or, with no way found, stands and
+  // waits out a retry delay (route_hold < 0).
+  float route_x{0.0F};
+  float route_z{0.0F};
+  float route_hold{0.0F};
+  // Where the leg being walked began. A next leg that only leads back there
+  // is two guesses trading places, not a way round.
+  float route_from_x{0.0F};
+  float route_from_z{0.0F};
+  // Where he was last sent. The next goal is reached from here at walking
+  // pace, so nothing that re-places a slot can throw him sideways in a tick.
+  float goal_x{0.0F};
+  float goal_z{0.0F};
+  bool goal_valid{false};
+
   // This soldier's own blow in the melee exchange (SoldierExchange): the
   // swing's authored phase, or below zero between blows.
   float strike_phase{-1.0F};

@@ -424,8 +424,25 @@ void apply_assigned_engagement(const EntityFrame& frame,
   static const FormationCombat::FormationLayout k_empty_layout;
   auto const& opponent_layout =
       opponent != nullptr ? frame.layouts.for_entity(*opponent) : k_empty_layout;
-  auto const retained = retained_target_slot(
+  auto retained = retained_target_slot(
       opponent_layout, slot.live, slot.previous, assignment, frame.layout.spacing);
+  // A man keeps the opponent he has just squared up to. The pairing offers the
+  // nearest enemy slot afresh every tick, and two that are equally near trade
+  // places from one tick to the next: without a commitment the soldier lunged
+  // at each in turn and shook on the spot.
+  if (auto const* previous = slot.previous;
+      previous != nullptr && opponent != nullptr &&
+      previous->opponent_id == assignment.front->opponent_id &&
+      previous->target_slot != retained.slot &&
+      previous->target_held_seconds < k_target_commit_seconds) {
+    auto const* ranks =
+        frame.world.try_get<Engine::Core::FormationPresentationComponent>(
+            opponent->get_id());
+    if (ranks != nullptr && previous->target_slot < ranks->soldiers.size() &&
+        ranks->soldiers[previous->target_slot].alive) {
+      retained.slot = previous->target_slot;
+    }
+  }
 
   assign_target(frame, slot, retained, directive);
   FacadeRank const rank = rank_against_structure(frame, opponent, directive);
@@ -723,6 +740,7 @@ void walk_slot(const EntityFrame& frame,
        .worker = frame.unit.spawn_type == Game::Units::SpawnType::Builder,
        .solid_bodies = frame.solid_bodies,
        .rigid_body_world = frame.has_rigid_bodies ? &frame.world : nullptr,
+       .rigid_bodies = frame.rigid_bodies,
        .props = frame.props,
        .passability = frame.passability,
        .delta_time = frame.delta_time,

@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -429,6 +430,28 @@ auto outcome_of(Game::Session::SessionContext& session,
   return result;
 }
 
+// Why a troop that did not arrive stopped: how its order ended and what the
+// recovery ladder had tried by then.
+auto stall_report(Game::Session::SessionContext& session, EntityID id) -> std::string {
+  auto const* facts = session.world().try_get<Engine::Core::MovementFactsComponent>(id);
+  auto const* movement = session.world().try_get<Engine::Core::MovementComponent>(id);
+  if (facts == nullptr || movement == nullptr) {
+    return "(no movement facts)";
+  }
+  std::ostringstream out;
+  out << "repaths=" << facts->progress.repath_count
+      << " repath_reason=" << static_cast<int>(facts->progress.repath_reason)
+      << " rung=" << static_cast<int>(facts->progress.stall.rung)
+      << " stalled=" << facts->progress.stall.stalled_seconds
+      << "s no_closer=" << facts->progress.stall.no_closer_seconds
+      << "s queued=" << facts->progress.stall.queued_seconds
+      << "s blocked_steps=" << facts->progress.blocked_steps
+      << " recovery_attempts=" << facts->progress.stall.recovery_attempts
+      << " order_goal=(" << movement->get_goal_x() << ", " << movement->get_goal_y()
+      << ") has_target=" << movement->get_has_target();
+  return out.str();
+}
+
 auto soldier_off_walkable_samples(Game::Session::SessionContext& session,
                                   const std::vector<EntityID>& troops) -> int {
   int off = 0;
@@ -706,7 +729,9 @@ TEST_F(HillTraversalTest, AnOrderToTheFarSideOfEveryShippedHillArrives) {
               << " m from its slot (" << slot.x() << ", " << slot.z() << ") by ("
               << goal.x() << ", " << goal.z() << ") in state "
               << Engine::Core::movement_state_name(result.state)
-              << (result.arrived_short ? " (short)" : "");
+              << (result.arrived_short ? " (short)" : "") << "; it stands at ("
+              << position_of(troops[i]).x() << ", " << position_of(troops[i]).z()
+              << ") " << stall_report(*m_session, troops[i]);
         }
         EXPECT_EQ(march.off_walkable_samples, 0)
             << map_name << ": hill " << feature_index << " bearing " << bearing

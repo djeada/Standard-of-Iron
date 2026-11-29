@@ -53,7 +53,10 @@ void restart_stall_ladder(Engine::Core::MovementStallFacts& stall) {
 
 [[nodiscard]] auto rung_for(const Engine::Core::MovementStallFacts& stall)
     -> Engine::Core::MovementRecoveryRung {
-  return ladder_rung(std::max(stall.no_closer_seconds, stall.stalled_seconds),
+  // The ladder climbs on route progress alone. A company held to its group's
+  // pace over a hill covers less ground than its own speed promises without
+  // being stuck, and counting that as a stall gave its order up half way.
+  return ladder_rung(stall.no_closer_seconds,
                      k_stall_replan_seconds,
                      k_stall_sidestep_seconds,
                      k_stall_abandon_seconds);
@@ -172,7 +175,8 @@ auto advance_stall_clocks(Engine::Core::MovementFactsComponent& facts,
 auto apply_rung(FollowFrame& frame,
                 Engine::Core::MovementRecoveryRung wanted,
                 const QVector3D& objective,
-                const QVector3D& here) -> bool {
+                const QVector3D& here,
+                bool queued_behind_traffic) -> bool {
   using Engine::Core::MovementOrderState;
   using Engine::Core::MovementRecoveryRung;
   using Engine::Core::MovementRepathReason;
@@ -192,6 +196,15 @@ auto apply_rung(FollowFrame& frame,
     break;
 
   case MovementRecoveryRung::Sidestep:
+    // A unit waiting its turn behind others has nothing to step round: it
+    // asks for a fresh route and keeps its place in the queue.
+    if (queued_behind_traffic) {
+      MovementSystem::Assignment::retarget_unit(
+          frame.world, frame.entity.get_id(), objective);
+      ++facts.progress.repath_count;
+      facts.progress.repath_reason = MovementRepathReason::Blocked;
+      break;
+    }
     if (MovementSystem::Assignment::assign_local_recovery_move(
             here, QVector3D(objective.x(), 0.0F, objective.z()), &frame.movement)) {
       facts.progress.state = MovementOrderState::Recovering;
@@ -205,6 +218,16 @@ auto apply_rung(FollowFrame& frame,
     break;
 
   case MovementRecoveryRung::Abandoned:
+    // The last company through a hill ramp stands a long time behind the
+    // others. That is a queue, not an unreachable goal: giving the order up
+    // left it standing short of the hill for good.
+    if (queued_behind_traffic) {
+      stall.stalled_seconds = 0.0F;
+      stall.no_closer_seconds = 0.0F;
+      stall.rung = MovementRecoveryRung::None;
+      forget_stall_window(stall);
+      break;
+    }
     abandon(frame.entity, frame.movement, facts, objective);
     return true;
   }
@@ -259,7 +282,7 @@ auto track(FollowFrame& frame, float max_speed) -> bool {
 
   stall.recovery_attempts += wanted != MovementRecoveryRung::Abandoned;
 
-  return apply_rung(frame, wanted, objective, here);
+  return apply_rung(frame, wanted, objective, here, queued_behind_traffic);
 }
 
 } // namespace Game::Systems::ObjectiveStall

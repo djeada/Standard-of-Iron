@@ -52,6 +52,16 @@ first_rigid_body_intersection_fraction(const Engine::Core::World* world,
                                             const QVector3D& point,
                                             float radius) -> QVector3D;
 
+// The same two questions asked of boxes gathered once, for callers that test
+// many points around one place.
+[[nodiscard]] auto rigid_body_clear_fraction(const std::vector<RigidBodyBox>& boxes,
+                                             const QVector3D& start,
+                                             const QVector3D& end,
+                                             float radius) -> float;
+[[nodiscard]] auto depenetrate_rigid_bodies(const std::vector<RigidBodyBox>& boxes,
+                                            const QVector3D& point,
+                                            float radius) -> QVector3D;
+
 // from->to, stopped at the first rigid box and slid along its face.
 [[nodiscard]] auto slide_along_rigid_bodies(const Engine::Core::World* world,
                                             const QVector3D& from,
