@@ -19,6 +19,10 @@ struct ConstructionIntent {
   bool expansion = false;
 
   int plan_slot = -1;
+
+  // A defence step raised ahead of the town's growth: built when it can be
+  // paid for, never saved for at the expense of roofs and recruits.
+  bool opportunistic = false;
 };
 
 [[nodiscard]] auto gather_construction_intents(

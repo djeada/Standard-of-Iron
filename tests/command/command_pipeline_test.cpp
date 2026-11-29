@@ -629,8 +629,8 @@ TEST(CommandPipelineTest, StartConstructionAssignsTheCrewAndChargesOnce) {
   EXPECT_FLOAT_EQ(first_builder->construction_site_x, 8.0F);
   EXPECT_FLOAT_EQ(first_builder->construction_site_rotation_y, 0.5F);
   EXPECT_GT(first_builder->build_time, 0.0F);
-  EXPECT_EQ(economy.get(1, Game::Systems::ResourceType::Wood), 40);
-  EXPECT_EQ(economy.get(1, Game::Systems::ResourceType::Stone), 20);
+  EXPECT_EQ(economy.get(1, Game::Systems::ResourceType::Wood), 50);
+  EXPECT_EQ(economy.get(1, Game::Systems::ResourceType::Stone), 50);
 }
 
 TEST(CommandPipelineTest, StartConstructionRefusesWhatTheIssuerCannotAfford) {

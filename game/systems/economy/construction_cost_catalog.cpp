@@ -216,8 +216,8 @@ auto builtin_cost_info(std::string_view item_type) -> ConstructionCostInfo {
     return info;
   }
   if (item_type == "defense_tower") {
-    info.resource_costs.set(ResourceType::Wood, 60);
-    info.resource_costs.set(ResourceType::Stone, 80);
+    info.resource_costs.set(ResourceType::Wood, 50);
+    info.resource_costs.set(ResourceType::Stone, 50);
     return info;
   }
   if (item_type == "home") {
@@ -243,7 +243,7 @@ auto builtin_cost_info(std::string_view item_type) -> ConstructionCostInfo {
   if (item_type == "wall_gate") {
     info.resource_costs.set(ResourceType::Wood,
                             WallNetworkService::k_wall_gate_wood_cost);
-    info.resource_costs.set(ResourceType::Stone, 20);
+    info.resource_costs.set(ResourceType::Stone, 10);
     return info;
   }
   if (item_type == "wall_ladder") {
@@ -311,14 +311,16 @@ auto builtin_build_time(std::string_view item_type) -> float {
   if (item_type == "siege_tower") {
     return 44.0F;
   }
+  // Defences are cheap and quick so a town raises them before it is attacked,
+  // not twenty minutes in.
   if (item_type == "defense_tower") {
-    return 40.0F;
+    return 20.0F;
   }
   if (item_type == "wall_segment") {
-    return 16.0F;
+    return 6.0F;
   }
   if (item_type == "wall_gate") {
-    return 24.0F;
+    return 10.0F;
   }
   if (item_type == "wall_ladder") {
     return 12.0F;

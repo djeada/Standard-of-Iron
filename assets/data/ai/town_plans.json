@@ -46,16 +46,6 @@
           "z": -14
         },
         {
-          "building": "defense_tower",
-          "x": 17,
-          "z": -14
-        },
-        {
-          "building": "defense_tower",
-          "x": -8,
-          "z": -14
-        },
-        {
           "building": "wall_gate",
           "x": 0.0,
           "z": -18.0,
@@ -132,6 +122,16 @@
           "x": 14.0,
           "z": -18.0,
           "rotation": 0.0
+        },
+        {
+          "building": "defense_tower",
+          "x": 17,
+          "z": -14
+        },
+        {
+          "building": "defense_tower",
+          "x": -8,
+          "z": -14
         },
         {
           "building": "wall_segment",
@@ -840,11 +840,6 @@
           "z": -9.3
         },
         {
-          "building": "defense_tower",
-          "x": -11.4,
-          "z": -9.3
-        },
-        {
           "building": "wall_gate",
           "x": 0.0,
           "z": -14.0,
@@ -921,6 +916,11 @@
           "x": -14.0,
           "z": -14.0,
           "rotation": 0.0
+        },
+        {
+          "building": "defense_tower",
+          "x": -11.4,
+          "z": -9.3
         },
         {
           "building": "wall_segment",
@@ -1811,16 +1811,6 @@
           "z": -4.9
         },
         {
-          "building": "defense_tower",
-          "x": 9.6,
-          "z": -18.5
-        },
-        {
-          "building": "defense_tower",
-          "x": -13.5,
-          "z": -0.0
-        },
-        {
           "building": "wall_gate",
           "x": 0.0,
           "z": -16.0,
@@ -1897,6 +1887,16 @@
           "x": 10.0,
           "z": -12.0,
           "rotation": 0.0
+        },
+        {
+          "building": "defense_tower",
+          "x": 9.6,
+          "z": -18.5
+        },
+        {
+          "building": "defense_tower",
+          "x": -13.5,
+          "z": -0.0
         },
         {
           "building": "wall_segment",
@@ -2357,16 +2357,6 @@
           "z": -12.4
         },
         {
-          "building": "defense_tower",
-          "x": 7.8,
-          "z": -12.4
-        },
-        {
-          "building": "defense_tower",
-          "x": 15.1,
-          "z": 0.0
-        },
-        {
           "building": "wall_gate",
           "x": 0.0,
           "z": -18.0,
@@ -2443,6 +2433,16 @@
           "x": -12.0,
           "z": -14.0,
           "rotation": 0.0
+        },
+        {
+          "building": "defense_tower",
+          "x": 7.8,
+          "z": -12.4
+        },
+        {
+          "building": "defense_tower",
+          "x": 15.1,
+          "z": 0.0
         },
         {
           "building": "wall_segment",

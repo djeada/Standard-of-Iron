@@ -327,6 +327,26 @@ TEST_F(NationAsymmetryTest, TheEmporionEarnsGoldForTheFarmsAroundIt) {
   EXPECT_EQ(gold(k_carthage), before + 40);
 }
 
+TEST_F(NationAsymmetryTest, EveryNationTakesTollsAtItsGates) {
+  using Game::Systems::NationEconomySystem;
+  EXPECT_EQ(NationEconomySystem::gate_tolls_per_minute(world(), k_rome), 0);
+  for (int gate = 0; gate < NationEconomySystem::k_gate_toll_max_gates + 1; ++gate) {
+    ASSERT_NE(spawn(SpawnType::WallGate, k_rome, 20.0F + 8.0F * gate, 70), 0U);
+  }
+  ASSERT_NE(spawn(SpawnType::WallGate, k_carthage, 70, 20), 0U);
+  EXPECT_EQ(NationEconomySystem::gate_tolls_per_minute(world(), k_rome),
+            NationEconomySystem::k_gate_toll_per_minute *
+                NationEconomySystem::k_gate_toll_max_gates)
+      << "tolls are counted at a few gates, not at every gap in a long wall";
+  EXPECT_EQ(NationEconomySystem::gate_tolls_per_minute(world(), k_carthage),
+            NationEconomySystem::k_gate_toll_per_minute);
+  const int before = gold(k_rome);
+  NationEconomySystem::pay_gate_tolls(world(), k_rome);
+  EXPECT_EQ(gold(k_rome),
+            before + NationEconomySystem::k_gate_toll_per_minute *
+                         NationEconomySystem::k_gate_toll_max_gates);
+}
+
 TEST_F(NationAsymmetryTest, TheFabricaCutsIronAndArmsTheTriarii) {
   const EntityID barracks = spawn(SpawnType::Barracks, k_rome, 20, 20);
   EXPECT_EQ(Game::Systems::ProductionService::can_start_production(

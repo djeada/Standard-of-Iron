@@ -59,8 +59,8 @@ public:
   using OwnerOccupancyMap = std::unordered_map<int, OccupancySet>;
 
   static constexpr int k_segment_spacing = 2;
-  static constexpr int k_wall_segment_wood_cost = 25;
-  static constexpr int k_wall_gate_wood_cost = 45;
+  static constexpr int k_wall_segment_wood_cost = 12;
+  static constexpr int k_wall_gate_wood_cost = 30;
   static constexpr std::uint8_t k_connection_north = 1U << 0U;
   static constexpr std::uint8_t k_connection_east = 1U << 1U;
   static constexpr std::uint8_t k_connection_south = 1U << 2U;

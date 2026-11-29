@@ -219,6 +219,24 @@ void NationEconomySystem::pay_trade_income(Engine::Core::World& world, int owner
   }
 }
 
+auto NationEconomySystem::gate_tolls_per_minute(const Engine::Core::World& world,
+                                                int owner_id) -> int {
+  const auto gates =
+      standing_buildings(world, owner_id, Game::Units::SpawnType::WallGate);
+  return k_gate_toll_per_minute *
+         std::min(static_cast<int>(gates.size()), k_gate_toll_max_gates);
+}
+
+void NationEconomySystem::pay_gate_tolls(Engine::Core::World& world, int owner_id) {
+  auto gates = standing_buildings(world, owner_id, Game::Units::SpawnType::WallGate);
+  if (static_cast<int>(gates.size()) > k_gate_toll_max_gates) {
+    gates.resize(static_cast<std::size_t>(k_gate_toll_max_gates));
+  }
+  for (const auto gate : gates) {
+    grant_resource(owner_id, gate, ResourceType::Gold, k_gate_toll_per_minute);
+  }
+}
+
 auto NationEconomySystem::call_levy(Engine::Core::World& world, int owner_id) -> int {
   const auto* nation = owner_nation(world, owner_id);
   if (nation == nullptr || nation->economy.levy_men_per_home <= 0) {
@@ -467,6 +485,7 @@ void NationEconomySystem::update(Engine::Core::World* world, float delta_time) {
   for (const int owner : active_owners(*world)) {
     if (payday) {
       pay_trade_income(*world, owner);
+      pay_gate_tolls(*world, owner);
       pay_upkeep(*world, owner);
     }
     const auto* nation = owner_nation(*world, owner);

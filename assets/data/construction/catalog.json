@@ -43,10 +43,10 @@
     },
     "defense_tower": {
       "costs": {
-        "wood": 60,
-        "stone": 80
+        "wood": 50,
+        "stone": 50
       },
-      "build_time": 40,
+      "build_time": 20,
       "dismantle": {
         "refund": 0.5
       }
@@ -83,19 +83,19 @@
     },
     "wall_segment": {
       "costs": {
-        "wood": 25
+        "wood": 12
       },
-      "build_time": 16,
+      "build_time": 6,
       "dismantle": {
         "refund": 0.7
       }
     },
     "wall_gate": {
       "costs": {
-        "wood": 45,
-        "stone": 20
+        "wood": 30,
+        "stone": 10
       },
-      "build_time": 24,
+      "build_time": 10,
       "dismantle": {
         "refund": 0.6
       }

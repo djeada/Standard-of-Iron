@@ -375,9 +375,24 @@ auto gather_construction_intents(const AISnapshot& snapshot,
     wish(intents, BUILDING_TYPE_HOME);
   }
 
-  const bool town_can_spare_an_engine = standing.barracks > 0 &&
-                                        standing.homes >= k_roofs_before_the_frame &&
-                                        standing.farms > 0;
+  const bool town_stands = standing.barracks > 0 &&
+                           standing.homes >= k_roofs_before_the_frame &&
+                           standing.farms > 0;
+  // The nation's own buildings (fabrica, camp, stables, castra) first: they
+  // feed the army. Then the plan's walls, gates and towers, ahead of siege
+  // engines -- a town that waits for engines first is still open when it is
+  // attacked. Each commander's plan decides how much fortification that is:
+  // the bulwark walls itself in, the raider camp raises only towers.
+  wish_for_nation_buildings(snapshot, context, town, intents);
+  const bool fortify_first = town_stands && plan.present &&
+                             plan.choice.building != nullptr &&
+                             is_fortification_or_tower(plan.choice.building);
+  if (fortify_first) {
+    add_plan_step_intent(context, plan, intents);
+    intents.back().opportunistic = true;
+  }
+
+  const bool town_can_spare_an_engine = town_stands;
   if (town_can_spare_an_engine && town.siege_count < town.target_catapults) {
     wish(intents, town.siege_engine);
   }
@@ -388,8 +403,9 @@ auto gather_construction_intents(const AISnapshot& snapshot,
     wish(intents, BUILDING_TYPE_RAM);
   }
 
-  wish_for_nation_buildings(snapshot, context, town, intents);
-  add_plan_step_intent(context, plan, intents);
+  if (!fortify_first) {
+    add_plan_step_intent(context, plan, intents);
+  }
 
   if (context.barracks_under_threat && standing.towers < town.targets.towers &&
       !plan_still_sites_this_itself(
@@ -437,10 +453,10 @@ auto choose_construction_intent(const AISnapshot& snapshot,
           context.saving_for_a_roof.empty()) {
         context.saving_for_a_roof = construction_cost_info(intent.type).resource_costs;
       }
-      const bool worth_saving_for =
-          (intent.plan_slot >= 0 && (intent.type == BUILDING_TYPE_WALL_GATE ||
-                                     intent.type == BUILDING_TYPE_DEFENSE_TOWER)) ||
-          is_siege_engine_building(intent.type);
+      const bool worth_saving_for = (intent.plan_slot >= 0 && !intent.opportunistic &&
+                                     (intent.type == BUILDING_TYPE_WALL_GATE ||
+                                      intent.type == BUILDING_TYPE_DEFENSE_TOWER)) ||
+                                    is_siege_engine_building(intent.type);
       if (worth_saving_for && saving_for == ResourceType::Count) {
         saving_for = verdict.missing;
       }

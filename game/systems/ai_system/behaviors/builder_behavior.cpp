@@ -23,6 +23,7 @@ namespace {
 constexpr int k_smallest_useful_work_party = 4;
 constexpr float k_unsited_retry_seconds = 60.0F;
 constexpr float k_cut_off_slot_embargo_seconds = 90.0F;
+constexpr float k_obstructed_slot_embargo_seconds = 30.0F;
 
 auto desired_work_parties(const AIContext& context) -> int {
   (void)context;
@@ -197,10 +198,6 @@ auto BuilderBehavior::run_construction_cycle(const AISnapshot& snapshot,
     site = resolve_site(snapshot, context, choice.chosen);
   }
 
-  order_field_work(
-      snapshot, context, pool, starved_of_food(snapshot) ? 0 : 1, out_commands);
-  order_repairs(snapshot, pool, 1, out_commands);
-
   bool wanted_a_builder = false;
   if (site.building != nullptr && site.resolved && site.plan_slot >= 0 &&
       is_fortification_or_tower(site.building)) {
@@ -213,9 +210,22 @@ auto BuilderBehavior::run_construction_cycle(const AISnapshot& snapshot,
                                                           out_commands);
     if (outcome != ClearingOutcome::Unobstructed) {
       wanted_a_builder = outcome == ClearingOutcome::NoBuilder;
+      if (outcome == ClearingOutcome::NoBuilder) {
+        // Nobody free to cut the tree: set the step aside a while and let the
+        // plan go on with the links beyond it rather than stall the whole wall.
+        m_ledger.embargo_plan_slot(
+            site.plan_slot, snapshot.game_time + k_obstructed_slot_embargo_seconds);
+      }
       site.building = nullptr;
     }
   }
+
+  // A tree on a gate's ground is cut before the idle builders go to the fields:
+  // handed out the other way round, the fields took every free man, the gate
+  // waited for an axe that never came, and so did every wall behind it.
+  order_field_work(
+      snapshot, context, pool, starved_of_food(snapshot) ? 0 : 1, out_commands);
+  order_repairs(snapshot, pool, 1, out_commands);
 
   if (site.building != nullptr && site.resolved) {
     wanted_a_builder = !issue_construction(snapshot, context, pool, site, out_commands);

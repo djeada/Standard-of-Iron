@@ -238,6 +238,24 @@ crosses a slope, the crew stops and works from where the route brought it: a cre
 apply only on walkable terrain. A node on a slope, such as a boulder on a hillside, is worked
 from the foot of the hill. `tests/headless/hill_containment_test.cpp` pins this.
 
+### Defences pay for themselves
+
+Walls are cheap and quick so a town raises them before it is attacked, not twenty minutes in:
+a wall link costs 12 wood and 6 s, a gate 30 wood and 10 stone and 10 s, a tower 50 wood and
+50 stone and 20 s (`assets/data/construction/catalog.json`; the wall wood costs live in
+`WallNetworkService`). Every standing gate takes tolls for its owner, of any nation: 6 gold a
+minute at up to four gates (`NationEconomySystem::pay_gate_tolls`), so walling a town is an
+investment rather than only an expense.
+
+The AI raises its commander's own plan this way (`builder_intent.cpp`): once the town stands
+(barracks, two roofs, a field) the plan's next tower, gate or wall link is wished for right
+after the nation's special buildings and ahead of siege engines. The opening of each walled
+plan puts one tower first, then the gate and the first twelve links of the ring, then the
+remaining towers. While a plan still has walls to raise, more builders stay on the sites
+(`GatherCrew::manage`), and a plan step whose ground holds a tree nobody is free to cut is
+set aside for 30 s rather than holding up the whole wall. How much a town walls itself is the
+plan's to say: the bulwark and the trade town wall in, the raider camp raises only towers.
+
 ## Vocabulary
 
 The player-facing UI uses two terms:
