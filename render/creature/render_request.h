@@ -39,6 +39,9 @@ enum class PlaybackLayerMode : std::uint8_t {
   None = 0,
   FullBodyBlend,
   UpperBodyOverlay,
+  // Shoulders to hands only: the weapon held ready over a walk, whose spine and
+  // chest keep the gait's counter-rotation of the pelvis.
+  ArmsOverlay,
 };
 
 struct PlaybackLayerRequest {

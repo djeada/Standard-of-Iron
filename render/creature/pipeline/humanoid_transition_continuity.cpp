@@ -139,6 +139,36 @@ auto advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requ
   return next;
 }
 
+auto advance_humanoid_full_body(const Render::Creature::PlaybackLayerRequest& requested,
+                                HumanoidFullBodyMemory& memory,
+                                float time,
+                                bool persist) noexcept
+    -> Render::Creature::PlaybackLayerRequest {
+  Render::Creature::PlaybackLayerRequest next = requested;
+  if (!next.active() || next.clip_id == Animation::k_unmapped_clip) {
+    next = {};
+  }
+  float const elapsed = time - memory.sample_time;
+  bool const continuous =
+      memory.valid && elapsed >= 0.0F && elapsed <= k_max_sample_gap_seconds;
+  auto const& shown = memory.shown;
+  bool const same_source =
+      continuous && shown.active() && next.active() && shown.clip_id == next.clip_id &&
+      shown.archetype == next.archetype && shown.clip_variant == next.clip_variant &&
+      shown.state == next.state && shown.mode == next.mode;
+  if (same_source) {
+    float const max_step = k_full_body_weight_rate_per_second * std::max(elapsed, 0.0F);
+    next.weight =
+        shown.weight + std::clamp(next.weight - shown.weight, -max_step, max_step);
+  }
+  if (persist) {
+    memory.shown = next;
+    memory.sample_time = time;
+    memory.valid = true;
+  }
+  return next;
+}
+
 auto requested_clip_mix(const HumanoidAnimationSelection& selection) noexcept
     -> Animation::ClipMix {
   float const blend = blend_weight_of(selection.full_body_blend);
@@ -160,7 +190,7 @@ auto requested_clip_mix(const HumanoidAnimationSelection& selection) noexcept
 
 auto displayed_clip_mix(const HumanoidAnimationSelection& selection) noexcept
     -> HumanoidShownMix {
-  constexpr std::size_t k_candidates = 3U + Render::Creature::k_transition_source_count;
+  constexpr std::size_t k_candidates = 2U + Render::Creature::k_transition_source_count;
   std::array<Render::Creature::TransitionSource, k_candidates> candidates{};
   std::size_t count = 0U;
   auto add = [&](const Render::Creature::TransitionSource& source) {
@@ -185,16 +215,11 @@ auto displayed_clip_mix(const HumanoidAnimationSelection& selection) noexcept
   float const lower_out =
       transitioning ? std::clamp(outgoing.lower_body_weight, 0.0F, 1.0F) : 0.0F;
   float const blend = blend_weight_of(selection.full_body_blend);
-  float const overlay_w = selection.upper_body_overlay.mode ==
-                                  Render::Creature::PlaybackLayerMode::UpperBodyOverlay
-                              ? blend_weight_of(selection.upper_body_overlay)
-                              : 0.0F;
-  float const base_upper_scale = 1.0F - overlay_w;
   add({.state = selection.state,
        .clip_id = selection.clip_id.value_or(Animation::k_unmapped_clip),
        .clip_variant = selection.clip_variant,
        .phase = selection.phase,
-       .upper_body_share = base_upper_scale * (1.0F - upper_out) * (1.0F - blend),
+       .upper_body_share = (1.0F - upper_out) * (1.0F - blend),
        .lower_body_share = (1.0F - lower_out) * (1.0F - blend)});
   if (blend > 0.0F) {
     auto const& layer = selection.full_body_blend;
@@ -202,25 +227,16 @@ auto displayed_clip_mix(const HumanoidAnimationSelection& selection) noexcept
          .clip_id = *layer.clip_id,
          .clip_variant = layer.clip_variant,
          .phase = layer.phase,
-         .upper_body_share = base_upper_scale * (1.0F - upper_out) * blend,
+         .upper_body_share = (1.0F - upper_out) * blend,
          .lower_body_share = (1.0F - lower_out) * blend});
   }
   if (transitioning) {
     for (auto const& source : outgoing.sources) {
       auto scaled = source;
-      scaled.upper_body_share *= base_upper_scale * upper_out;
+      scaled.upper_body_share *= upper_out;
       scaled.lower_body_share *= lower_out;
       add(scaled);
     }
-  }
-  if (overlay_w > 0.0F) {
-    auto const& overlay = selection.upper_body_overlay;
-    add({.state = overlay.state,
-         .clip_id = *overlay.clip_id,
-         .clip_variant = overlay.clip_variant,
-         .phase = overlay.phase,
-         .upper_body_share = overlay_w,
-         .lower_body_share = 0.0F});
   }
 
   std::sort(candidates.begin(),

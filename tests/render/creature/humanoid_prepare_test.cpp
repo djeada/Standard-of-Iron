@@ -1945,9 +1945,10 @@ TEST(HumanoidPrepare, FormationGuardDoesNotInheritTheStrikeCarriersAuthoredClip)
   auto const requests = prep.bodies.requests();
   ASSERT_EQ(requests.size(), 2U);
   EXPECT_NE(requests[0].clip_id, anim.authored_action_clip);
-  EXPECT_EQ(requests[1].clip_id, anim.authored_action_clip);
-  EXPECT_NEAR(requests[1].phase, anim.authored_action_phase, 1.0e-4F);
-  EXPECT_FALSE(requests[1].upper_body_overlay.active());
+  EXPECT_NE(requests[1].clip_id, anim.authored_action_clip);
+  EXPECT_EQ(requests[1].upper_body_overlay.clip_id, anim.authored_action_clip);
+  EXPECT_NEAR(
+      requests[1].upper_body_overlay.phase, anim.authored_action_phase, 1.0e-4F);
 }
 
 TEST(HumanoidPrepare, BuilderConstructionPlaybackUsesWorkClip) {
@@ -6320,16 +6321,17 @@ TEST(HumanoidPrepare, HeldBowCombatPlaysTheKneelingDrawClip) {
   EXPECT_FALSE(selection.upper_body_overlay.active());
 }
 
-TEST(HumanoidPrepare, PlantedFormationMeleePlaysFullBodyStrikeFromReadyStance) {
+TEST(HumanoidPrepare, FormationMeleeKeepsLowerBodyOnRootedBaseLayer) {
   using Render::Creature::AnimationStateId;
   using Render::Creature::ArchetypeRegistry;
   using Render::Creature::CombatVisualTransactionPhase;
+  using Render::Creature::PlaybackLayerMode;
   using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
   using Render::Creature::Pipeline::UnitVisualSpec;
 
   UnitVisualSpec spec{};
   spec.kind = Render::Creature::Pipeline::CreatureKind::Humanoid;
-  spec.debug_name = "tests/planted_formation_melee";
+  spec.debug_name = "tests/rooted_formation_melee";
   spec.archetype_id = ArchetypeRegistry::k_humanoid_base;
 
   Render::GL::HumanoidAnimationContext anim{};
@@ -6348,8 +6350,11 @@ TEST(HumanoidPrepare, PlantedFormationMeleePlaysFullBodyStrikeFromReadyStance) {
 
   auto const selection = resolve_humanoid_animation_selection(spec, anim, 41U);
 
-  EXPECT_EQ(selection.state, AnimationStateId::AttackSpear);
-  EXPECT_FALSE(selection.upper_body_overlay.active());
+  EXPECT_EQ(selection.state, AnimationStateId::Idle);
+  ASSERT_TRUE(selection.upper_body_overlay.active());
+  EXPECT_EQ(selection.upper_body_overlay.mode, PlaybackLayerMode::UpperBodyOverlay);
+  EXPECT_EQ(selection.upper_body_overlay.state, AnimationStateId::AttackSpear);
+  EXPECT_FALSE(selection.full_body_blend.active());
 }
 
 TEST(HumanoidPrepare, AStrikingSoldierWhoIsShovedWalksUnderHisSwing) {
@@ -6420,7 +6425,8 @@ TEST(HumanoidPrepare, AReadySoldierWhoIsShovedStepsWithHisWeaponUp) {
   auto const selection = resolve_humanoid_animation_selection(spec, anim, 41U);
   EXPECT_EQ(selection.state, AnimationStateId::Walk);
   ASSERT_TRUE(selection.upper_body_overlay.active());
-  EXPECT_EQ(selection.upper_body_overlay.mode, PlaybackLayerMode::UpperBodyOverlay);
+  // Arms only: the spine and chest keep the walk's counter-rotation of the pelvis.
+  EXPECT_EQ(selection.upper_body_overlay.mode, PlaybackLayerMode::ArmsOverlay);
   EXPECT_EQ(selection.upper_body_overlay.clip_id,
             Animation::k_humanoid_combat_ready_clip);
 

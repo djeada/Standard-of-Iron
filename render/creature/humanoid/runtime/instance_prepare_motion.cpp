@@ -812,6 +812,33 @@ void apply_soldier_transition_link(const SoldierScope& sc,
   }
 }
 
+void advance_soldier_full_body(const SoldierScope& sc,
+                               const SoldierPersistentState& persistent,
+                               RCP::CreatureGraphOutput& graph_output) {
+  if (persistent.animation == nullptr || !graph_output.humanoid_selection.has_value()) {
+    return;
+  }
+  auto& layer = graph_output.humanoid_selection->full_body_blend;
+  Render::Creature::PlaybackLayerRequest target{};
+  if (layer.active() && layer.clip_id.has_value()) {
+    target = {.archetype = layer.archetype,
+              .state = layer.state,
+              .phase = layer.phase,
+              .weight = layer.weight,
+              .clip_variant = layer.clip_variant,
+              .clip_id = *layer.clip_id,
+              .mode = layer.mode};
+  }
+  auto const shown =
+      RCP::advance_humanoid_full_body(target,
+                                      persistent.animation->full_body,
+                                      sc.anim.time,
+                                      sc.formation.allow_animation_persistence);
+  if (shown.active()) {
+    layer.weight = shown.weight;
+  }
+}
+
 void advance_soldier_overlay(const SoldierScope& sc,
                              const SoldierPersistentState& persistent,
                              bool dodging,
@@ -820,8 +847,7 @@ void advance_soldier_overlay(const SoldierScope& sc,
   if (persistent.animation == nullptr) {
     return;
   }
-  auto& selection = *graph_output.humanoid_selection;
-  auto& overlay = selection.upper_body_overlay;
+  auto& overlay = graph_output.humanoid_selection->upper_body_overlay;
   Render::Creature::PlaybackLayerRequest target{};
   if (overlay.active() && overlay.clip_id.has_value()) {
     target = {.archetype = overlay.archetype,
@@ -831,23 +857,6 @@ void advance_soldier_overlay(const SoldierScope& sc,
               .clip_variant = overlay.clip_variant,
               .clip_id = *overlay.clip_id,
               .mode = overlay.mode};
-  }
-  auto& overlay_mem = persistent.animation->overlay;
-  if (!overlay_mem.shown.active() && target.active() && selection.transition.active()) {
-    for (auto const& src : selection.transition.sources) {
-      if (src.clip_id == target.clip_id && src.upper_body_share >= 0.5F) {
-        overlay_mem.shown = target;
-        overlay_mem.shown_combat = true;
-        selection.transition.upper_body_weight = 0.0F;
-        break;
-      }
-    }
-  } else if (overlay_mem.shown.active() && !target.active() &&
-             selection.clip_id.has_value() &&
-             *selection.clip_id == overlay_mem.shown.clip_id) {
-    overlay_mem.shown = {};
-    overlay_mem.weight_velocity = 0.0F;
-    overlay_mem.shown_combat = false;
   }
   auto const& in = anim_ctx.inputs;
   bool const combat_pose = in.is_attacking || in.is_guarding || in.is_hit_reacting;

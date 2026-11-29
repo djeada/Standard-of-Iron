@@ -18,6 +18,11 @@ constexpr float k_pivot_yaw_rate_degrees = 10.0F;
 constexpr float k_pivot_center_speed = 0.35F;
 constexpr float k_sweep_excess_speed = 0.5F;
 constexpr float k_relocate_travel_speed = 0.3F;
+// Facing hands over from the travel direction to the slot's facing as he
+// slows through this band, not at one speed, where it turned back past the
+// heading it had while still walking.
+constexpr float k_face_travel_speed_low = 0.15F;
+constexpr float k_face_travel_speed_high = 0.45F;
 
 [[nodiscard]] auto hash_u32(std::uint32_t value) -> std::uint32_t {
   value ^= value >> 16U;
@@ -286,12 +291,16 @@ auto resolve_soldier_turn_smoothing(SoldierTurnSmoothingState& state,
 
   bool const awaiting_turn_response =
       state.turn_pending && state.turn_delay_remaining > 0.0F;
-  bool const face_travel = inputs.allow_travel_yaw && !awaiting_turn_response &&
-                           result.relocating && result.travel_speed > 0.3F;
+  float const travel_share =
+      inputs.allow_travel_yaw && !awaiting_turn_response && result.relocating
+          ? smoothstep(
+                k_face_travel_speed_low, k_face_travel_speed_high, result.travel_speed)
+          : 0.0F;
 
   float const travel_facing =
       blend_degrees(travel_yaw, state.facing_yaw_degrees, wheel_amount);
-  float const yaw_target = face_travel ? travel_facing : state.facing_yaw_degrees;
+  float const yaw_target =
+      blend_degrees(state.facing_yaw_degrees, travel_facing, travel_share);
   state.body_yaw_degrees = turn_toward(
       state.body_yaw_degrees, yaw_target, inputs.turn_rate_degrees * inputs.dt);
   if (state.turn_pending && state.turn_delay_remaining <= 0.0F &&

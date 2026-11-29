@@ -31,6 +31,11 @@ struct BoneResolution {
   QVector3D tail{};
 
   QVector3D right_hint{};
+
+  // Roll the bone from its parent's right axis rather than the body's. A
+  // forearm swung near the body's right axis otherwise has nothing to roll
+  // from and its frame flips half a turn between frames.
+  bool inherit_parent_roll{false};
 };
 
 using JointProviderFn = BoneResolution (*)(void* user, BoneIndex bone);

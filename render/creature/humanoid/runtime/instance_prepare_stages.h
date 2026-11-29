@@ -497,6 +497,10 @@ void apply_soldier_transition_link(const SoldierScope& sc,
                                    RCP::CreatureGraphOutput& graph_output,
                                    HumanoidAnimationContext& anim_ctx);
 
+void advance_soldier_full_body(const SoldierScope& sc,
+                               const SoldierPersistentState& persistent,
+                               RCP::CreatureGraphOutput& graph_output);
+
 void advance_soldier_overlay(const SoldierScope& sc,
                              const SoldierPersistentState& persistent,
                              bool dodging,

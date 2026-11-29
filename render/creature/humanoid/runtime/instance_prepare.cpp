@@ -219,6 +219,7 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
                                                grounding.world_already_grounded,
                                                lod_decision,
                                                anim_ctx);
+  advance_soldier_full_body(sc, persistent, graph_output);
   apply_soldier_transition_link(sc, persistent, graph_output, anim_ctx);
   advance_soldier_overlay(sc, persistent, dodging, anim_ctx, graph_output);
 

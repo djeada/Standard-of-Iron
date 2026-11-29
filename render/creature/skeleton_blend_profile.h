@@ -37,6 +37,7 @@ private:
 
 struct SkeletonBlendProfile {
   BoneMask upper_body{};
+  BoneMask arms{};
 };
 
 } // namespace Render::Creature
