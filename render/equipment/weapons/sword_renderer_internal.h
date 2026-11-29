@@ -80,14 +80,6 @@ auto oriented_box_between(const QVector3D& start,
                                                            0.0F,
                                                            0.0F)) -> QMatrix4x4;
 
-auto oriented_cone_between(const QVector3D& start,
-                           const QVector3D& end,
-                           float half_width,
-                           float half_depth,
-                           QVector3D right_hint = QVector3D(1.0F,
-                                                            0.0F,
-                                                            0.0F)) -> QMatrix4x4;
-
 auto hand_basis_transform(const QMatrix4x4& parent,
                           const AttachmentFrame& hand) -> QMatrix4x4;
 

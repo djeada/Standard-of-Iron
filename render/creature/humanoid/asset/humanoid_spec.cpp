@@ -379,6 +379,16 @@ auto build_body_variant_spec(HumanoidBodyVariant variant)
                          base.lod_full.primitives.end());
   out->minimal_parts.assign(base.lod_minimal.primitives.begin(),
                             base.lod_minimal.primitives.end());
+  if (variant == HumanoidBodyVariant::BalearicSlinger) {
+    for (auto* parts : {&out->full_parts, &out->minimal_parts}) {
+      for (auto& part : *parts) {
+        if (part.params.anchor_bone == bone(HumanoidBone::Head)) {
+          part.params.head_offset *= k_slinger_head_scale;
+          part.params.half_extents *= k_slinger_head_scale;
+        }
+      }
+    }
+  }
   if (out->full_beard != nullptr) {
     out->full_parts.push_back(
         beard_primitive(out->full_beard.get(), Creature::k_lod_full));

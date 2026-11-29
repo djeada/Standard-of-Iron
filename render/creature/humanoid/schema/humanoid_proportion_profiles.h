@@ -46,7 +46,7 @@ inline constexpr ProportionProfile k_ranged_infantry_proportion_profile =
     make_proportion_profile(0.98F, 1.08F, 0.97F);
 
 inline constexpr ProportionProfile k_sword_infantry_proportion_profile =
-    make_proportion_profile(0.90F, 1.01F, 0.68F, 0.78F);
+    make_proportion_profile(0.94F, 1.01F, 0.84F, 0.86F);
 
 inline constexpr ProportionProfile k_polearm_infantry_proportion_profile =
     make_proportion_profile(0.80F, 1.01F, 0.80F, 0.74F);

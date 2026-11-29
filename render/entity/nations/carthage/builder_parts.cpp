@@ -39,6 +39,7 @@
 #include "render/entity/nations/worker_tools.h"
 #include "render/entity/registry.h"
 #include "render/equipment/armor/arm_guards_renderer.h"
+#include "render/equipment/armor/sheet_mesh.h"
 #include "render/equipment/armor/tool_belt_renderer.h"
 #include "render/equipment/armor/torso_local_archetype_utils.h"
 #include "render/equipment/armor/work_apron_renderer.h"
@@ -298,26 +299,28 @@ auto carthage_civilian_sash_archetype() -> const RenderArchetype& {
 
     RenderArchetypeBuilder builder{"carthage_civilian_sash"};
 
-    static const auto shell = make_garment_shell({
-        {y_hem, tr * 1.08F * 1.40F, td * 1.04F * 1.40F},
-        {y_w, tr * 1.08F * 0.90F, td * 1.04F * 0.90F},
-        {y_sh, tr * 1.08F * 1.06F, td * 1.04F * 1.06F},
-    });
+    constexpr unsigned radial = 32;
+    static const auto shell = make_garment_shell(
+        {
+            {y_hem, tr * 1.16F, td * 1.22F, 0.0F, 0.009F},
+            {y_w, tr * 0.91F, td * 0.94F},
+            {y_w + (y_sh - y_w) * 0.58F, tr * 1.04F, td * 1.08F},
+            {y_sh, tr * 1.10F, td * 1.08F},
+        },
+        radial,
+        4,
+        false,
+        6);
     builder.add_palette_mesh(shell.get(), QMatrix4x4{}, 0U);
+    static const auto sash =
+        make_garment_sash(*shell, radial, y_w, 2.26F, 0.82F, 0.19F);
+    builder.add_palette_mesh(sash.get(), QMatrix4x4{}, 1U);
 
-    {
-      QVector3D const sash_top(tr * 0.72F, y_sh + 0.008F, td * 0.28F);
-      QVector3D const sash_bot(-tr * 0.68F, y_w + 0.018F, td * 0.52F);
-      builder.add_palette_mesh(
-          get_unit_cylinder(8), cylinder_between(sash_top, sash_bot, tr * 0.28F), 1U);
-    }
-
-    {
-      builder.add_palette_mesh(
-          get_unit_sphere(),
-          sphere_at(QVector3D(-tr * 0.08F, y_w + 0.020F, td * 0.62F), tr * 0.22F),
-          1U);
-    }
+    QMatrix4x4 knot;
+    knot.translate(tr * -0.58F, y_w, td * 0.76F);
+    knot.rotate(-18.0F, 0.0F, 0.0F, 1.0F);
+    knot.scale(0.029F, 0.023F, 0.015F);
+    builder.add_palette_mesh(get_unit_sphere(6, 12), knot, 1U);
 
     return std::move(builder).build();
   }();
@@ -536,6 +539,8 @@ auto carthage_civilian_sash_make_static_attachment(std::uint16_t chest_bone,
   });
   spec.palette_role_remap[0] = base_role;
   spec.palette_role_remap[1] = static_cast<std::uint8_t>(base_role + 1U);
+  float const waist_y = bind.waist.origin.y();
+  fit_armor_to_waist(spec, waist_y, waist_y - 0.22F);
   return spec;
 }
 

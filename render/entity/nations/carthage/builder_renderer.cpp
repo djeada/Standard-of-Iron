@@ -197,8 +197,8 @@ auto carthage_civilian_sash_fill_role_colors(const HumanoidPalette& palette,
   if (max < k_carthage_civilian_sash_role_count) {
     return 0U;
   }
-  out[0] = palette.leather;
-  out[1] = palette.leather_dark;
+  out[0] = palette.cloth;
+  out[1] = palette.leather;
   return k_carthage_civilian_sash_role_count;
 }
 

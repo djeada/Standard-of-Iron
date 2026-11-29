@@ -93,11 +93,12 @@ public:
 
   auto register_archetype(ArchetypeDescriptor desc) -> ArchetypeId;
 
-  auto register_unit_archetype(std::string_view debug_name,
-                               Render::Creature::Pipeline::CreatureKind species,
-                               std::span<const StaticAttachmentSpec> attachments,
-                               ArchetypeDescriptor::ExtraRoleColorsFn
-                                   extra_role_colors_fn = nullptr) -> ArchetypeId;
+  auto register_unit_archetype(
+      std::string_view debug_name,
+      Render::Creature::Pipeline::CreatureKind species,
+      std::span<const StaticAttachmentSpec> attachments,
+      ArchetypeDescriptor::ExtraRoleColorsFn extra_role_colors_fn = nullptr,
+      std::uint8_t body_variant = 0) -> ArchetypeId;
 
   [[nodiscard]] auto size() const noexcept -> std::size_t {
     return m_count.load(std::memory_order_acquire);

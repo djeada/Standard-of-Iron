@@ -154,7 +154,8 @@ auto ArchetypeRegistry::register_unit_archetype(
     std::string_view debug_name,
     Render::Creature::Pipeline::CreatureKind species,
     std::span<const StaticAttachmentSpec> attachments,
-    ArchetypeDescriptor::ExtraRoleColorsFn extra_role_colors_fn) -> ArchetypeId {
+    ArchetypeDescriptor::ExtraRoleColorsFn extra_role_colors_fn,
+    std::uint8_t body_variant) -> ArchetypeId {
   ArchetypeId base = k_invalid_archetype;
   switch (species) {
   case Render::Creature::Pipeline::CreatureKind::Humanoid:
@@ -182,6 +183,7 @@ auto ArchetypeRegistry::register_unit_archetype(
   ArchetypeDescriptor desc = *base_desc;
   desc.debug_name = debug_name;
   desc.species = species;
+  desc.body_variant = body_variant;
   desc.bake_attachments = {};
   desc.bake_attachment_count = 0;
   std::size_t const n = std::min<std::size_t>(

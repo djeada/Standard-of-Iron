@@ -62,14 +62,15 @@ auto quiver_body_archetype(const QuiverRenderConfig& config) -> const RenderArch
     }
   }
 
-  std::array<GeneratedEquipmentPrimitive, 1> const primitives{{
-      generated_cylinder(QVector3D(0.0F, -0.25F, 0.05F),
-                         QVector3D(0.0F, 0.15F, -0.10F),
-                         config.quiver_radius,
-                         k_leather_slot,
-                         1.0F,
-                         config.material_id),
-  }};
+  QVector3D const foot(0.0F, -0.25F, 0.05F);
+  QVector3D const mouth(0.0F, 0.15F, -0.10F);
+  QVector3D const axis = (mouth - foot).normalized();
+  float const radius = config.quiver_radius;
+  std::array const primitives{
+      generated_cylinder(foot, mouth, radius, k_leather_slot, 1.0F, config.material_id),
+      generated_cylinder(foot, foot + axis * 0.035F, radius * 1.06F, k_wood_slot),
+      generated_cylinder(mouth - axis * 0.025F, mouth, radius * 1.09F, k_wood_slot),
+  };
   cache.push_back({radius_key,
                    config.material_id,
                    build_generated_equipment_archetype(
@@ -93,21 +94,17 @@ void append_quiver_arrow(EquipmentBatch& batch,
   QVector3D const shaft_tip = waist_basis_point(waist, q_top_local + shaft_local_end);
   QVector3D const shaft_axis = shaft_tip - arrow_origin;
 
+  auto shaft_palette = std::array{palette[k_wood_slot]};
   append_equipment_archetype(
       batch,
       arrow_shaft_archetype(0.010F, config.material_id, "quiver_shaft"),
       oriented_segment_transform(ctx.model, arrow_origin, shaft_axis),
-      palette);
+      shaft_palette);
   append_equipment_archetype(
       batch,
       arrow_fletching_archetype(0.025F, config.material_id, "quiver_fletching"),
-      waist_basis_transform(ctx.model, waist, q_top_local + shaft_local_end) *
-          [] {
-            QMatrix4x4 scale;
-            scale.setToIdentity();
-            scale.scale(1.0F, 0.05F, 1.0F);
-            return scale;
-          }(),
+      oriented_segment_transform(
+          ctx.model, shaft_tip, -shaft_axis.normalized() * 0.055F),
       palette);
 }
 
@@ -153,8 +150,13 @@ void QuiverRenderer::submit(const QuiverRenderConfig& config,
   float const j = (hash_01(seed) - 0.5F) * 0.04F;
   float const k = (hash_01(seed ^ k_golden_ratio) - 0.5F) * 0.04F;
 
-  append_quiver_arrow(
-      batch, ctx, waist, config, palette_slots, q_top_local, QVector3D(j, 0.08F, k));
+  append_quiver_arrow(batch,
+                      ctx,
+                      waist,
+                      config,
+                      palette_slots,
+                      q_top_local,
+                      QVector3D(j - 0.015F, 0.16F, k - 0.055F));
 
   if (config.num_arrows >= 2) {
     append_quiver_arrow(batch,
@@ -163,7 +165,7 @@ void QuiverRenderer::submit(const QuiverRenderConfig& config,
                         config,
                         palette_slots,
                         q_top_local,
-                        QVector3D(0.02F - j, 0.07F, 0.02F - k));
+                        QVector3D(0.025F - j, 0.13F, -0.016F - k));
   }
 }
 
@@ -199,42 +201,44 @@ auto quiver_make_static_attachments(const QuiverRenderConfig& config,
         .unit_local_pose_at_bind = unit_local_transform,
     });
     spec.palette_role_remap[0] = slot0_role;
+    spec.palette_role_remap[1] = static_cast<std::uint8_t>(base_role_byte + 1U);
     spec.palette_role_remap[2] = slot2_role;
     return spec;
   };
 
   const std::uint8_t leather_role = base_role_byte;
+  const auto wood_role = static_cast<std::uint8_t>(base_role_byte + 1U);
   const auto fletching_role = static_cast<std::uint8_t>(base_role_byte + 2U);
 
   QMatrix4x4 const body_transform =
       waist_basis_transform(QMatrix4x4{}, bw, quiver_pos_local);
 
-  QVector3D const shaft1_end_local(0.0F, 0.08F, 0.0F);
+  QVector3D const shaft1_end_local(-0.015F, 0.16F, -0.055F);
   QVector3D const arrow1_origin_UL = waist_basis_point(bw, q_top_local);
   QVector3D const arrow1_tip_UL = waist_basis_point(bw, q_top_local + shaft1_end_local);
   QMatrix4x4 const shaft1_transform = oriented_segment_transform(
       QMatrix4x4{}, arrow1_origin_UL, arrow1_tip_UL - arrow1_origin_UL);
-  QMatrix4x4 scale1;
-  scale1.scale(1.0F, 0.05F, 1.0F);
-  QMatrix4x4 const fletching1_transform =
-      waist_basis_transform(QMatrix4x4{}, bw, q_top_local + shaft1_end_local) * scale1;
+  QMatrix4x4 const fletching1_transform = oriented_segment_transform(
+      QMatrix4x4{},
+      arrow1_tip_UL,
+      (arrow1_origin_UL - arrow1_tip_UL).normalized() * 0.055F);
 
-  QVector3D const shaft2_end_local(0.02F, 0.07F, 0.02F);
+  QVector3D const shaft2_end_local(0.025F, 0.13F, -0.016F);
   QVector3D const arrow2_origin_UL = waist_basis_point(bw, q_top_local);
   QVector3D const arrow2_tip_UL = waist_basis_point(bw, q_top_local + shaft2_end_local);
   QMatrix4x4 const shaft2_transform = oriented_segment_transform(
       QMatrix4x4{}, arrow2_origin_UL, arrow2_tip_UL - arrow2_origin_UL);
-  QMatrix4x4 scale2;
-  scale2.scale(1.0F, 0.05F, 1.0F);
-  QMatrix4x4 const fletching2_transform =
-      waist_basis_transform(QMatrix4x4{}, bw, q_top_local + shaft2_end_local) * scale2;
+  QMatrix4x4 const fletching2_transform = oriented_segment_transform(
+      QMatrix4x4{},
+      arrow2_tip_UL,
+      (arrow2_origin_UL - arrow2_tip_UL).normalized() * 0.055F);
 
   return {
       make_spec(
           quiver_body_archetype(config), body_transform, leather_role, leather_role),
       make_spec(arrow_shaft_archetype(0.010F, config.material_id, "quiver_shaft"),
                 shaft1_transform,
-                leather_role,
+                wood_role,
                 fletching_role),
       make_spec(
           arrow_fletching_archetype(0.025F, config.material_id, "quiver_fletching"),
@@ -243,7 +247,7 @@ auto quiver_make_static_attachments(const QuiverRenderConfig& config,
           fletching_role),
       make_spec(arrow_shaft_archetype(0.010F, config.material_id, "quiver_shaft"),
                 shaft2_transform,
-                leather_role,
+                wood_role,
                 fletching_role),
       make_spec(
           arrow_fletching_archetype(0.025F, config.material_id, "quiver_fletching"),

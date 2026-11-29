@@ -125,14 +125,14 @@ auto dark_mage_robe_archetype() -> const RenderArchetype& {
     float const y_waist = torso_local.point(waist.origin).y();
     float const y_hem = y_waist - 0.66F;
 
-    float const chest_w = tr * 0.98F;
+    float const chest_w = tr * 1.10F;
     float const chest_d = tr * 0.70F;
-    float const waist_w = tr * 1.06F;
+    float const waist_w = tr * 0.94F;
     float const waist_d = tr * 0.77F;
     float const skirt_mid_w = tr * 1.58F;
     float const skirt_mid_d = tr * 1.18F;
-    float const hem_w = tr * 2.02F;
-    float const hem_d = tr * 1.56F;
+    float const hem_w = tr * 1.75F;
+    float const hem_d = tr * 1.24F;
 
     RenderArchetypeBuilder builder{"carthage_dark_mage_robe"};
 
@@ -147,12 +147,18 @@ auto dark_mage_robe_archetype() -> const RenderArchetype& {
       builder.add_palette_mesh(get_unit_tapered_cylinder(1.0F, 1.0F, 18), model, slot);
     };
 
-    static const auto shell = make_garment_shell({
-        {y_hem, hem_w, hem_d},
-        {y_waist - 0.30F, skirt_mid_w, skirt_mid_d},
-        {y_waist, waist_w, waist_d},
-        {y_top, chest_w, chest_d},
-    });
+    static const auto shell = make_garment_shell(
+        {
+            {y_hem, hem_w, hem_d},
+            {y_hem + 0.070F, hem_w * 0.98F, hem_d * 0.98F},
+            {y_waist - 0.30F, skirt_mid_w, skirt_mid_d, 0.0F, 0.026F},
+            {y_waist, waist_w, waist_d},
+            {y_top, chest_w, chest_d},
+        },
+        48,
+        4,
+        false,
+        6);
     builder.add_palette_mesh(shell.get(), QMatrix4x4{}, k_mage_robe_slot);
 
     add_band(y_hem + 0.020F, 0.038F, hem_w * 1.015F, hem_d * 1.015F, k_mage_metal_slot);
