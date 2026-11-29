@@ -59,8 +59,23 @@ Details settled while building phases 0-3, in the spirit of the decisions above.
   and +10% damage per rank. No new shield emblem yet (art).
 - **Late gold sink (PLAY_BIG_SOON change 10):** Carthage spends gold on bands and
   elephants; Rome on Cretan archers (40 gold, no iron) and market iron.
-- **Art:** the four new buildings borrow barracks-yard and portico archetypes in
-  the nation palette until the art pass.
+- **Art:** the four new buildings first borrowed barracks-yard and portico
+  archetypes. Art pass tracker (2026-11-29 audit; every other building already had
+  its own authored mesh and an ambient activity system). All four are authored in
+  world units and spawn at scale 1, so their nav footprints grew with the drawing:
+
+    | Building         | Nation   | Was                                                  | Needs                                                                             | Status |
+    | ---------------- | -------- | ---------------------------------------------------- | --------------------------------------------------------------------------------- | ------ |
+    | Elephant Stables | Carthage | market portico at 1.35x, smaller than one elephant   | elephant-sized stall hall and paddock, live elephants and stable hands            | done   |
+    | Mercenary Camp   | Carthage | barracks drill yard + smithy, no tents, nobody there | tents and pavilion, camp fire, mixed-nation hirelings loitering, banners          | done   |
+    | Castra           | Rome     | barracks drill yard drawn off its own footprint      | palisade square with gates, tent lines, praetorium, legionaries at work           | done   |
+    | Fabrica          | Rome     | market portico variant 1                             | armoury workshop: forges, live fires, smiths at anvils, racks of shields and pila | done   |
+
+    Code: `render/entity/elephant_stables_*`, `mercenary_camp_*`,
+    `roman_nation_buildings_*` and their `nations/<nation>/*_authoring.cpp`. Stables and
+    camp draw their animals (elephants, Numidian horses) without entities through
+    `ElephantRendererBase::render_unharnessed` and `HorseRendererBase`.
+
 - **Balance pass (duel matrix, 18 Normal matches x 25 min).** Levy 5 men a home (not
   4); every band's upkeep +1 gold a minute; Hanno hires less (mercenary share 0.15),
   Hasdrubal more (0.7, ranged share 0.5, wave 6, Gallic/Iberian foot in his list).
