@@ -1,6 +1,7 @@
 #include "movement_system_gates.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "core/component_economy.h"
@@ -171,9 +172,27 @@ void MovementSystem::Gates::step_builder_bypass(Mover& mover) {
     movement.vx = nx * base_speed;
     movement.vz = nz * base_speed;
 
-    QVector3D const next(transform.position.x + movement.vx * delta_time,
-                         0.0F,
-                         transform.position.z + movement.vz * delta_time);
+    QVector3D next(transform.position.x + movement.vx * delta_time,
+                   0.0F,
+                   transform.position.z + movement.vz * delta_time);
+    // A straight step that clips the corner of a blocked cell slides along its
+    // edge instead: a crew parked against a shed's padding otherwise stood
+    // there for good, a few metres from its tree.
+    if (!bypass_line_is_clear(mover.entity, here, next)) {
+      QVector3D const along_x(next.x(), 0.0F, here.z());
+      QVector3D const along_z(here.x(), 0.0F, next.z());
+      bool const x_major = std::abs(movement.vx) >= std::abs(movement.vz);
+      for (QVector3D const& slide :
+           x_major ? std::array{along_x, along_z} : std::array{along_z, along_x}) {
+        if ((slide - here).lengthSquared() > 1.0e-8F &&
+            bypass_line_is_clear(mover.entity, here, slide)) {
+          movement.vx = (slide.x() - here.x()) / std::max(delta_time, 1.0e-4F);
+          movement.vz = (slide.z() - here.z()) / std::max(delta_time, 1.0e-4F);
+          next = slide;
+          break;
+        }
+      }
+    }
     if (!bypass_line_is_clear(mover.entity, here, next)) {
       builder_prod->bypass_movement_active = false;
       movement.vx = 0.0F;

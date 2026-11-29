@@ -8,9 +8,11 @@
 
 #include "../../core/component_economy.h"
 #include "../../core/component_gameplay.h"
+#include "../../core/component_structures.h"
 #include "../../core/world.h"
 #include "../../core/world_spatial_index.h"
 #include "../../formation/army_formation_registry.h"
+#include "../../units/rigid_body.h"
 #include "../../units/spawn_type.h"
 #include "../attack_range.h"
 #include "../building_collision_registry.h"
@@ -34,7 +36,10 @@ constexpr float k_min_bypass_standoff = 0.75F;
 constexpr float k_bypass_clearance_margin = 0.75F;
 
 constexpr float k_walk_around_arrival_slack = 1.5F;
-constexpr float k_wagon_guard_shoulder = 4.6F;
+// Escorts of a rigid body (a wagon) walk this far out from its side, filed
+// along it rather than all aiming at one spot where they would jostle.
+constexpr float k_escort_side_gap = 3.78F;
+constexpr float k_escort_file_spacing = 4.0F;
 
 constexpr float k_max_answer_fire_margin = 12.0F;
 
@@ -216,9 +221,10 @@ auto guard_post_of(const Engine::Core::Entity* entity) -> std::optional<QVector3
           registry->try_get<Engine::Core::UnitComponent>(guard->guarded_entity_id);
       const auto* escort =
           registry->try_get<Engine::Core::TransformComponent>(entity->get_id());
-      if (target != nullptr &&
-          target->spawn_type == Game::Units::SpawnType::SupplyWagon &&
-          escort != nullptr) {
+      auto const body = target != nullptr
+                            ? Game::Units::rigid_body_shape(target->spawn_type)
+                            : std::nullopt;
+      if (body.has_value() && escort != nullptr) {
         const float yaw = guarded->rotation.y * (std::numbers::pi_v<float> / 180.0F);
         const QVector3D shoulder(std::cos(yaw), 0.0F, -std::sin(yaw));
         const QVector3D relative(
@@ -230,7 +236,10 @@ auto guard_post_of(const Engine::Core::Entity* entity) -> std::optional<QVector3
                                  ? held_side
                                  : QVector3D::dotProduct(relative, shoulder);
         const float side = offset < 0.0F ? -1.0F : 1.0F;
-        post += shoulder * (side * k_wagon_guard_shoulder);
+        post += shoulder * (side * (body->half_width + k_escort_side_gap));
+        const QVector3D forward(std::sin(yaw), 0.0F, std::cos(yaw));
+        const auto file = static_cast<int>(entity->get_id() % 3U) - 1;
+        post += forward * (static_cast<float>(file) * k_escort_file_spacing);
       }
     }
   }
@@ -338,9 +347,12 @@ void send_guard_home(Engine::Core::World& world,
 
   float const dx = post->x() - transform->position.x;
   float const dz = post->z() - transform->position.z;
-  float const threshold = arrival_threshold >= 0.0F
-                              ? arrival_threshold
-                              : Engine::Core::Defaults::k_guard_return_threshold;
+  float const threshold =
+      arrival_threshold >= 0.0F
+          ? arrival_threshold
+          : (guard->guarded_entity_id != 0
+                 ? k_guard_follow_threshold
+                 : Engine::Core::Defaults::k_guard_return_threshold);
   if ((dx * dx) + (dz * dz) <= threshold * threshold) {
     return;
   }
@@ -754,7 +766,8 @@ auto may_engage(Engine::Core::Entity* unit,
           {.intent = EngagementIntent::AutoAcquired, .allow_buildings = true})) {
     return false;
   }
-  bool const answering_a_blow = trigger != EngagementTrigger::Opportunity;
+  bool const answering_a_blow = trigger != EngagementTrigger::Opportunity &&
+                                trigger != EngagementTrigger::Contact;
   bool const answering_fire = trigger == EngagementTrigger::Retaliation ||
                               trigger == EngagementTrigger::SquadAlert;
   auto const* attack_comp = unit->get_component<Engine::Core::AttackComponent>();
@@ -789,7 +802,8 @@ auto may_engage(Engine::Core::Entity* unit,
     }
     auto* movement = unit->get_component<Engine::Core::MovementComponent>();
     if (movement != nullptr && movement->get_has_target() &&
-        !is_returning_to_guard_post(unit)) {
+        !is_returning_to_guard_post(unit) &&
+        (trigger != EngagementTrigger::Contact || !on_routine_move(unit))) {
       return false;
     }
   }
@@ -797,6 +811,53 @@ auto may_engage(Engine::Core::Entity* unit,
                                 enemy,
                                 answering_a_blow ? k_answering_walk_around_detour
                                                  : k_opportunity_walk_around_detour);
+}
+
+auto on_routine_move(Engine::Core::Entity* unit) -> bool {
+  auto const* registry = unit != nullptr ? unit->registry() : nullptr;
+  if (registry == nullptr) {
+    return false;
+  }
+  auto const id = unit->get_id();
+  auto const* movement = registry->try_get<Engine::Core::MovementComponent>(id);
+  if (movement == nullptr || !movement->get_has_target()) {
+    return false;
+  }
+  if (auto const* hold = registry->try_get<Engine::Core::HoldModeComponent>(id);
+      hold != nullptr && hold->active) {
+    return false;
+  }
+  if (auto const* target = registry->try_get<Engine::Core::AttackTargetComponent>(id);
+      target != nullptr && target->target_id != 0) {
+    return false;
+  }
+  if (in_rts_melee_lock(unit)) {
+    return false;
+  }
+  if (auto const* morale = registry->try_get<Engine::Core::MoraleComponent>(id);
+      morale != nullptr && morale->routing) {
+    return false;
+  }
+  if (auto const* patrol = registry->try_get<Engine::Core::PatrolComponent>(id);
+      patrol != nullptr && patrol->patrolling) {
+    return false;
+  }
+  auto const* intent = registry->try_get<Engine::Core::PlayerOrderIntentComponent>(id);
+  return intent == nullptr || !intent->suppress_opportunistic_combat;
+}
+
+auto contact_reach(Engine::Core::Entity* unit) -> float {
+  constexpr float k_contact_margin = 2.5F;
+  constexpr float k_typical_enemy_core = 1.5F;
+  auto const* registry = unit->registry();
+  auto const* attack =
+      registry != nullptr
+          ? registry->try_get<Engine::Core::AttackComponent>(unit->get_id())
+          : nullptr;
+  float const melee = attack != nullptr ? attack->melee_range : 1.0F;
+  float const own_core = std::max(FormationCombat::formation_extents(*unit).body_radius,
+                                  CommandService::k_unit_radius_threshold);
+  return own_core + k_typical_enemy_core + melee + k_contact_margin;
 }
 
 auto is_unit_idle(Engine::Core::Entity* unit) -> bool {

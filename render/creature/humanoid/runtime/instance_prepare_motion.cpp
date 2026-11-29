@@ -90,10 +90,8 @@ auto resolve_visual_attack_request(
     a.movement_state = Render::Creature::MovementAnimationState::Idle;
   }
   if (fight.in_formation_fight && !directive->damage_carrier) {
-    using Role = Engine::Core::FormationSoldierCombatRole;
-    requested = directive->combat_role == Role::LeadStrike ||
-                directive->combat_role == Role::SupportStrike ||
-                directive->combat_role == Role::StepIn;
+    // The soldier-level exchange decides when this man swings.
+    requested = directive->strike_phase >= 0.0F;
   }
   if (fight.in_formation_fight && !requested && !a.is_hit_reacting && previous.active &&
       !previous.strike_committed && !previous.aborting &&
@@ -616,9 +614,9 @@ auto resolve_soldier_root_motion(const SoldierScope& sc,
                                  const SoldierReaction& reaction)
     -> Animation::CombatRootMotionSample {
   const AnimationInputs& a = reaction.anim;
-  bool const combat_root_eligible =
-      !p.casualty_body && !sc.unit.is_mounted_spawn && !a.has_authored_action_phase &&
-      !a.has_authored_action_clip && !a.is_in_hold_mode && !a.is_constructing;
+  bool const combat_root_eligible = !p.casualty_body && !sc.unit.is_mounted_spawn &&
+                                    !a.has_authored_action_clip && !a.is_in_hold_mode &&
+                                    !a.is_constructing;
   if (!combat_root_eligible) {
     return {};
   }
@@ -811,6 +809,33 @@ void apply_soldier_transition_link(const SoldierScope& sc,
            anim_ctx.construction_role != Animation::HumanoidConstructionRole::None});
   if (transition.link_weight > 0.0F) {
     anim_ctx.inputs.action_link_weight = transition.link_weight;
+  }
+}
+
+void advance_soldier_full_body(const SoldierScope& sc,
+                               const SoldierPersistentState& persistent,
+                               RCP::CreatureGraphOutput& graph_output) {
+  if (persistent.animation == nullptr || !graph_output.humanoid_selection.has_value()) {
+    return;
+  }
+  auto& layer = graph_output.humanoid_selection->full_body_blend;
+  Render::Creature::PlaybackLayerRequest target{};
+  if (layer.active() && layer.clip_id.has_value()) {
+    target = {.archetype = layer.archetype,
+              .state = layer.state,
+              .phase = layer.phase,
+              .weight = layer.weight,
+              .clip_variant = layer.clip_variant,
+              .clip_id = *layer.clip_id,
+              .mode = layer.mode};
+  }
+  auto const shown =
+      RCP::advance_humanoid_full_body(target,
+                                      persistent.animation->full_body,
+                                      sc.anim.time,
+                                      sc.formation.allow_animation_persistence);
+  if (shown.active()) {
+    layer.weight = shown.weight;
   }
 }
 

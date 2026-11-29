@@ -104,6 +104,26 @@ void record_soldier_debug(const SoldierScope& sc,
                                                             sample);
 }
 
+namespace {
+
+auto exchange_reaction_intensity(Engine::Core::HitReactionKind kind) -> float {
+  switch (kind) {
+  case Engine::Core::HitReactionKind::Stagger:
+    return 0.95F;
+  case Engine::Core::HitReactionKind::Flinch:
+    return 0.70F;
+  case Engine::Core::HitReactionKind::Block:
+    return 0.65F;
+  case Engine::Core::HitReactionKind::Evade:
+    return 0.60F;
+  case Engine::Core::HitReactionKind::Recoil:
+    return 0.55F;
+  }
+  return 0.6F;
+}
+
+} // namespace
+
 auto resolve_soldier_reaction(const SoldierScope& sc,
                               const AnimationInputs& soldier_anim) -> SoldierReaction {
   const DrawContext& ctx = *sc.unit.ctx;
@@ -116,9 +136,14 @@ auto resolve_soldier_reaction(const SoldierScope& sc,
       sc.presented == nullptr || sc.presented->damage_carrier;
   if (!reaction.follows_authoritative_strike &&
       sc.unit.formation_presentation->melee_ordered) {
-
-    a.has_authored_action_phase = false;
+    // Everyone but the damage carrier fights the soldier-level exchange: their
+    // blow is timed by the simulation, so it meets the reaction it causes.
+    a.has_authored_action_phase = sc.presented->strike_phase >= 0.0F;
+    a.authored_action_phase = std::max(0.0F, sc.presented->strike_phase);
     a.has_authored_action_clip = false;
+    if (a.has_authored_action_phase) {
+      a.is_attacking = true;
+    }
   }
   if (creature_presentation != nullptr &&
       !creature_presentation->allow_full_body_hit_reaction && a.is_hit_reacting) {
@@ -132,27 +157,65 @@ auto resolve_soldier_reaction(const SoldierScope& sc,
       a.is_hit_reacting
           ? a.hit_reaction_intensity / std::max(0.05F, 1.0F - a.hit_reaction_progress)
           : 0.0F;
-  if (formation_hit != nullptr && formation_hit->remaining > 0.0F &&
-      formation_hit->soldier_slot == static_cast<std::uint16_t>(sc.idx)) {
-    a.is_hit_reacting = true;
-    a.hit_reaction_intensity = formation_hit->intensity;
-    reaction.hit_reaction_base_intensity = formation_hit->intensity;
-    a.hit_reaction_kind = formation_hit->reaction_kind;
-    float const hit_duration = formation_hit->duration > 0.0F
-                                   ? formation_hit->duration
-                                   : std::max(formation_hit->remaining, 0.28F);
-    a.hit_reaction_progress =
-        std::clamp(1.0F - formation_hit->remaining / hit_duration, 0.0F, 1.0F);
-    a.hit_recoil_x = formation_hit->hit_direction_x;
-    a.hit_recoil_z = formation_hit->hit_direction_z;
-    if (std::abs(a.hit_recoil_x) < 1.0e-4F && std::abs(a.hit_recoil_z) < 1.0e-4F &&
-        ctx.entity != nullptr) {
-      if (auto const* feedback =
-              ctx.entity->get_component<Engine::Core::HitFeedbackComponent>()) {
-        a.hit_recoil_x = feedback->hit_direction_x;
-        a.hit_recoil_z = feedback->hit_direction_z;
+  bool formation_hit_here = false;
+  if (formation_hit != nullptr) {
+    Engine::Core::FormationHitPresentationComponent::SlotHit matched{};
+    for (std::uint8_t i = 0; i < formation_hit->slot_hit_count; ++i) {
+      auto const& entry = formation_hit->slot_hits[i];
+      if (entry.remaining > 0.0F &&
+          entry.soldier_slot == static_cast<std::uint16_t>(sc.idx)) {
+        matched = entry;
+        formation_hit_here = true;
+        break;
       }
     }
+    if (!formation_hit_here && formation_hit->slot_hit_count == 0U &&
+        formation_hit->remaining > 0.0F &&
+        formation_hit->soldier_slot == static_cast<std::uint16_t>(sc.idx)) {
+      matched = {
+          .soldier_slot = formation_hit->soldier_slot,
+          .remaining = formation_hit->remaining,
+          .duration = formation_hit->duration,
+          .intensity = formation_hit->intensity,
+          .reaction_kind = formation_hit->reaction_kind,
+          .hit_direction_x = formation_hit->hit_direction_x,
+          .hit_direction_z = formation_hit->hit_direction_z,
+      };
+      formation_hit_here = true;
+    }
+    if (formation_hit_here) {
+      a.is_hit_reacting = true;
+      a.hit_reaction_intensity = matched.intensity;
+      reaction.hit_reaction_base_intensity = matched.intensity;
+      a.hit_reaction_kind = matched.reaction_kind;
+      float const hit_duration = matched.duration > 0.0F
+                                     ? matched.duration
+                                     : std::max(matched.remaining, 0.28F);
+      a.hit_reaction_progress =
+          std::clamp(1.0F - matched.remaining / hit_duration, 0.0F, 1.0F);
+      a.hit_recoil_x = matched.hit_direction_x;
+      a.hit_recoil_z = matched.hit_direction_z;
+      if (std::abs(a.hit_recoil_x) < 1.0e-4F && std::abs(a.hit_recoil_z) < 1.0e-4F &&
+          ctx.entity != nullptr) {
+        if (auto const* feedback =
+                ctx.entity->get_component<Engine::Core::HitFeedbackComponent>()) {
+          a.hit_recoil_x = feedback->hit_direction_x;
+          a.hit_recoil_z = feedback->hit_direction_z;
+        }
+      }
+    }
+  }
+
+  if (!formation_hit_here && sc.presented != nullptr &&
+      sc.presented->incoming_progress >= 0.0F &&
+      sc.presented->incoming_progress < 1.0F) {
+    a.is_hit_reacting = true;
+    a.hit_reaction_kind = sc.presented->incoming_kind;
+    a.hit_reaction_intensity = exchange_reaction_intensity(sc.presented->incoming_kind);
+    reaction.hit_reaction_base_intensity = a.hit_reaction_intensity;
+    a.hit_reaction_progress = sc.presented->incoming_progress;
+    a.hit_recoil_x = sc.presented->incoming_dir_x;
+    a.hit_recoil_z = sc.presented->incoming_dir_z;
   }
 
   bool const authored_swing_owns_body = a.has_authored_action_phase && a.is_attacking;

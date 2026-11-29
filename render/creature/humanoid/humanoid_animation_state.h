@@ -31,6 +31,7 @@ struct HumanoidAnimationStateComponent {
 
   float last_reaction_time{-1.0F};
   Pipeline::HumanoidOverlayMemory overlay{};
+  Pipeline::HumanoidFullBodyMemory full_body{};
 };
 
 } // namespace Render::Creature

@@ -99,6 +99,7 @@ struct ResolvedRequestPlayback {
   std::uint32_t next_frame_in_clip{0U};
   float frame_lerp{0.0F};
   bool snapshot{false};
+  bool arms_only{false};
 
   [[nodiscard]] auto valid() const noexcept -> bool {
     return handle != nullptr && blob != nullptr && clip_id != k_invalid_bpat_clip;
@@ -191,9 +192,9 @@ using OwnedPalette = std::shared_ptr<BonePaletteArray>;
 using LocalPose = std::array<Render::Creature::Bpat::LocalBonePose,
                              Render::GL::RiggedCreatureCmd::k_max_owned_bones>;
 
-auto blends_bone(const Render::Creature::SkeletonBlendProfile* profile,
-                 std::size_t bone,
-                 bool upper_body_only) noexcept -> bool;
+// True when a layer restricted to `mask` blends `bone`; a null mask is the
+// whole body.
+auto blends_bone(const BoneMask* mask, std::size_t bone) noexcept -> bool;
 
 auto shortest_path_flips(const LocalPose& base,
                          std::span<const Render::Creature::Bpat::LocalBonePose> layer,
@@ -208,8 +209,7 @@ void lerp_local_pose(LocalPose& io,
                      std::span<const Render::Creature::Bpat::LocalBonePose> layer,
                      std::uint32_t bone_count,
                      float weight,
-                     const Render::Creature::SkeletonBlendProfile* blend_profile,
-                     bool upper_body_only,
+                     const BoneMask* mask,
                      std::uint64_t flipped_bones) noexcept;
 
 void lerp_local_pose_by_region(
@@ -235,10 +235,11 @@ struct PaletteBlendKey {
   std::array<std::uint32_t, 12> frames{};
   std::array<std::uint32_t, 16> buckets{};
   std::array<std::uint64_t, 2> flipped_bones{};
+  bool arms_overlay{false};
 
   auto operator==(const PaletteBlendKey& other) const noexcept -> bool {
     return entry == other.entry && frames == other.frames && buckets == other.buckets &&
-           flipped_bones == other.flipped_bones;
+           flipped_bones == other.flipped_bones && arms_overlay == other.arms_overlay;
   }
 };
 
@@ -291,6 +292,7 @@ private:
     for (auto const v : key.flipped_bones) {
       hash ^= std::hash<std::uint64_t>{}(v) + 0x9E3779B9U + (hash << 6U) + (hash >> 2U);
     }
+    hash ^= static_cast<std::size_t>(key.arms_overlay) * 0x27D4EB2FU;
     return hash;
   }
 

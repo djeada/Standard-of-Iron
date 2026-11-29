@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <cstdint>
 #include <optional>
 
@@ -25,7 +27,9 @@ void publish_formation_hit(
     Engine::Core::EntityID attacker_id,
     std::optional<std::uint16_t> slot,
     Engine::Core::HitReactionKind kind = Engine::Core::HitReactionKind::Flinch,
-    Engine::Core::World* world = nullptr);
+    Engine::Core::World* world = nullptr,
+    std::optional<QVector3D> contact_point = std::nullopt,
+    float intensity_override = -1.0F);
 
 auto begin_soldier_casualties(Engine::Core::Entity* target,
                               Engine::Core::Entity* attacker,

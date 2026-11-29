@@ -309,6 +309,32 @@ auto press_toward_target(const EntityFrame& frame,
       front_clear = true;
     }
   }
+  if (!front_clear && contact_vector.distance > 0.0001F) {
+    // A man whose way to the enemy is filled by a comrade looks for the gap
+    // beside him and steps through it, instead of standing in the second rank
+    // while the front rank does all the fighting. Neighbours try opposite sides
+    // first so they do not all squeeze into the same gap.
+    float const across_x = contact_vector.z / contact_vector.distance;
+    float const across_z = -contact_vector.x / contact_vector.distance;
+    float const first_side = (slot.original.index % 2U) == 0U ? 1.0F : -1.0F;
+    for (float const step : {0.5F, -0.5F, 1.0F, -1.0F}) {
+      float const shift = step * first_side * frame.layout.spacing;
+      float const gap_x = directive.local_x + across_x * shift;
+      float const gap_z = directive.local_z + across_z * shift;
+      auto const through =
+          local_contact_vector(*frame.actor, gap_x, gap_z, target_x, target_z);
+      if (front_line_is_clear(
+              frame.layout, slot.original.index, gap_x, gap_z, through)) {
+        directive.local_x = gap_x;
+        directive.local_z = gap_z;
+        contact_vector = through;
+        directive.engagement_surface_gap =
+            through.distance - (frame.layout.body_radius + opponent_layout.body_radius);
+        front_clear = true;
+        break;
+      }
+    }
+  }
   float const desired_yaw = contact_vector.yaw;
   float const prior_yaw =
       slot.previous != nullptr ? slot.previous->local_yaw : directive.local_yaw;
@@ -695,7 +721,7 @@ void walk_slot(const EntityFrame& frame,
        .walking_to_work_posts = works_a_site(frame),
        .worker = frame.unit.spawn_type == Game::Units::SpawnType::Builder,
        .solid_bodies = frame.solid_bodies,
-       .wagon_world = frame.has_wagon_obstacles ? &frame.world : nullptr,
+       .rigid_body_world = frame.has_rigid_bodies ? &frame.world : nullptr,
        .props = frame.props,
        .passability = frame.passability,
        .delta_time = frame.delta_time},

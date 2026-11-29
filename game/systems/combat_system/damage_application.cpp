@@ -310,6 +310,7 @@ struct HitContext {
   Engine::Core::UnitComponent* unit{nullptr};
   Engine::Core::EntityID attacker_id{0};
   AttackerInfo attacker;
+  std::optional<QVector3D> contact_point;
   std::optional<Game::Units::SpawnType> sourceless_hit_sound_as;
   bool structure{false};
   int effective_damage{0};
@@ -329,7 +330,8 @@ void present_formation_hit(const HitContext& hit,
                         hit.attacker_id,
                         preferred_hit_slot,
                         Engine::Core::HitReactionKind::Flinch,
-                        hit.world);
+                        hit.world,
+                        hit.contact_point);
   result.queued_soldier_casualties = begin_soldier_casualties(hit.target,
                                                               hit.attacker.entity,
                                                               result.previous_health,
@@ -435,6 +437,7 @@ apply_unit_damage(Engine::Core::World* world,
                  .unit = unit,
                  .attacker_id = attacker_id,
                  .attacker = resolve_attacker(world, attacker_id),
+                 .contact_point = contact_point,
                  .sourceless_hit_sound_as = sourceless_hit_sound_as};
   hit.structure = is_building(target);
   int const raw_damage =

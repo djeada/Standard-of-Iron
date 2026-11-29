@@ -309,6 +309,8 @@ auto CreaturePipeline::submit_requests(
                                            req.upper_body_overlay.phase,
                                            req.upper_body_overlay.clip_variant,
                                            req.upper_body_overlay.clip_id);
+        overlay.arms_only = req.upper_body_overlay.mode ==
+                            Render::Creature::PlaybackLayerMode::ArmsOverlay;
       }
       if (req.transition.active()) {
         for (std::size_t index = 0; index < req.transition.sources.size(); ++index) {

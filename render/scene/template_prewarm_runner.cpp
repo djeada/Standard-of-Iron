@@ -281,6 +281,12 @@ void prewarm_humanoid_assets_for_profile(Renderer& renderer,
                      .lod = lod,
                      .variant = static_cast<Render::Creature::VariantId>(variant),
                      .creature_asset = spec.creature_asset_id});
+  if (const auto* secondary = humanoid->secondary_visual_spec(); secondary != nullptr) {
+    prewarmer.prewarm({.archetype = secondary->archetype_id,
+                       .lod = lod,
+                       .variant = static_cast<Render::Creature::VariantId>(variant),
+                       .creature_asset = secondary->creature_asset_id});
+  }
 
   if (const auto* mounted = dynamic_cast<const MountedHumanoidRendererBase*>(preparer);
       mounted != nullptr) {
@@ -318,6 +324,15 @@ auto prewarm_humanoid_body_variants(Renderer& renderer,
         if (std::find(unit_targets.begin(), unit_targets.end(), target) ==
             unit_targets.end()) {
           unit_targets.push_back(target);
+        }
+      }
+      if (const auto* secondary = humanoid->secondary_visual_spec();
+          secondary != nullptr) {
+        for (const auto& target : variant_table_prewarm_targets(*secondary)) {
+          if (std::find(unit_targets.begin(), unit_targets.end(), target) ==
+              unit_targets.end()) {
+            unit_targets.push_back(target);
+          }
         }
       }
     }

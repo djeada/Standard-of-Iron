@@ -30,6 +30,7 @@
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
+#include "game/systems/navigation/walkability.h"
 #include "game/systems/navigation/wall_network_service.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/runtime_system_registry.h"
@@ -526,6 +527,58 @@ TEST_F(FormationMovementRegressionTest, FormationDoesNotSqueezeAlongASingleWall)
 
   EXPECT_FALSE(squeezed) << "a wall on only one side was mistaken for a tight corridor";
   EXPECT_GT(position_of(id).x(), world_of(38, k_wall_z + 2).x());
+}
+
+TEST_F(TightGapNavigationTest, ACommanderBodyStopsAtTentsAndRuins) {
+  open_field();
+  // Turned props are where the footprint once disagreed with the drawing: the
+  // shaders turn a model by +rotation and the footprint was turned by -rotation.
+  Game::Systems::BodyProfile commander;
+  commander.radius = Game::Systems::k_person_body_radius;
+  commander.stops_at_building_facade = true;
+  Game::Systems::BodyProfile soldier;
+  soldier.radius = Game::Systems::k_person_body_radius;
+
+  const std::array<std::pair<Game::Map::WorldProp::Type, Point>, 2> props{
+      {{Game::Map::WorldProp::Type::Tent, Point(16, 24)},
+       {Game::Map::WorldProp::Type::Ruins, Point(34, 24)}}};
+  constexpr float k_eighth_turn = 0.7853982F;
+  for (const auto& [type, cell] : props) {
+    Game::Map::WorldProp prop;
+    prop.type = type;
+    prop.scale = 1.0F;
+    prop.rotation = k_eighth_turn;
+    const auto at = world_of(cell.x, cell.y);
+    ASSERT_NE(m_session->terrain().add_world_prop_at_world(prop, at.x(), at.z()), 0U);
+  }
+  refresh_grid();
+
+  for (const auto& [type, cell] : props) {
+    const auto centre = world_of(cell.x, cell.y);
+    EXPECT_FALSE(Game::Systems::Walkability::can_stand(centre, commander))
+        << "the commander stood inside a " << static_cast<int>(type) << " prop";
+    EXPECT_FALSE(Game::Systems::Walkability::can_stand(centre, soldier));
+    const auto beside = world_of(cell.x, cell.y + 7);
+    EXPECT_TRUE(Game::Systems::Walkability::can_stand(beside, commander));
+  }
+
+  // The footprint turns with the drawn model: a point on the model's long
+  // axis, carried into the world the way the prop shaders carry it
+  // (world = [[c, s], [-s, c]] * local), lies inside the prop.
+  const auto extents = Game::Map::world_prop_ground_half_extents(
+      Game::Map::WorldProp::Type::Ruins, 1.0F);
+  const float along = extents.x * 0.9F;
+  const float c = std::cos(k_eighth_turn);
+  const float s = std::sin(k_eighth_turn);
+  EXPECT_GT(Game::Map::world_prop_overlap_depth(Game::Map::WorldProp::Type::Ruins,
+                                                1.0F,
+                                                0.0F,
+                                                0.0F,
+                                                k_eighth_turn,
+                                                c * along,
+                                                -s * along,
+                                                0.0F),
+            0.0F);
 }
 
 TEST_F(TightGapNavigationTest, ADiagonalWallOneCellThickIsStillAWall) {

@@ -1612,6 +1612,7 @@ Item {
         easing.type: Easing.InQuad
     }
 
+    property int _prevCommanderId: 0
     property string _prevCameraMode: ""
     property string _prevWeaponStance: ""
     property real _prevOutcomeAge: -1.0
@@ -1652,11 +1653,18 @@ Item {
             dodgeTrail.opacity = 0.42;
             dodgeTrailDecay.restart();
         }
-        var cameraMode = String(root.status_value("camera_mode", ""));
+        var hasCommander = root.status_value("has_commander", false) === true;
+        var commanderId = hasCommander ? Number(root.status_value("id", 0)) : 0;
+        if (!hasCommander || commanderId !== _prevCommanderId) {
+            _prevCommanderId = commanderId;
+            _prevCameraMode = hasCommander ? String(root.status_value("camera_mode", "")) : "";
+            _prevWeaponStance = hasCommander ? String(root.status_value("weapon_stance", "")) : "";
+        }
+        var cameraMode = hasCommander ? String(root.status_value("camera_mode", "")) : "";
         if (_prevCameraMode !== "" && cameraMode !== "" && cameraMode !== _prevCameraMode)
             modeToast.show(cameraMode === "Close" ? qsTr("CAMERA  ·  CLOSE") : qsTr("CAMERA  ·  CHASE"));
         _prevCameraMode = cameraMode;
-        var stance = String(root.status_value("weapon_stance", ""));
+        var stance = hasCommander ? String(root.status_value("weapon_stance", "")) : "";
         if (_prevWeaponStance !== "" && stance !== "" && stance !== _prevWeaponStance)
             modeToast.show(stance === "bow" ? qsTr("BOW DRAWN") : qsTr("BLADE DRAWN"));
         _prevWeaponStance = stance;

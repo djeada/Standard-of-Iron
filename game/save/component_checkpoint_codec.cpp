@@ -366,7 +366,12 @@ auto fields(Component& component) {
                     component.crowd_offset_z,
                     component.elevation,
                     component.climbing,
-                    component.stranded_seconds);
+                    component.stranded_seconds,
+                    component.strike_phase,
+                    component.incoming_progress,
+                    component.incoming_kind,
+                    component.incoming_dir_x,
+                    component.incoming_dir_z);
   } else if constexpr (std::is_same_v<Type, FormationRosterPresentationComponent>) {
     return std::tie(component.total_count, component.live_count, component.revision);
   } else if constexpr (std::is_same_v<Type, SoldierCasualtyAnimationComponent::Entry>) {

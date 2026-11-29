@@ -11,6 +11,7 @@
 #include "game/core/simulation_timing.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/camera_obstruction.h"
+#include "game/systems/rigid_bodies.h"
 #include "scene/camera.h"
 
 namespace App::Core {
@@ -98,9 +99,62 @@ constexpr float k_camera_terrain_clearance = 0.55F;
 
 constexpr int k_camera_terrain_samples = 8;
 constexpr float k_camera_terrain_max_lift = 2.5F;
+// What stands no higher than this above the pivot (a wagon and its horse, a
+// statue, a cart, a boulder) the camera looks over: it lifts the eye clear of
+// the top instead of retracting into the commander's head. Taller things (a
+// tent, a ruin, a house) still shorten the boom.
+constexpr float k_camera_see_over_height = 0.95F;
+constexpr float k_camera_see_over_clearance = 0.45F;
+constexpr float k_camera_see_over_max_lift = 1.6F;
 
 auto smooth_alpha(float rate, float dt) -> float {
   return 1.0F - std::exp(-rate * std::max(dt, 0.0F));
+}
+
+struct EyeLift {
+  float metres{0.0F};
+  bool terrain_sight_clear{true};
+};
+
+// How far the eye must rise for the boom from `pivot` to clear the ground under
+// it and anything low it crosses: a rigid unit body or a prop the camera sees
+// over. These are lifted over, never retracted into: none is tall enough to
+// justify losing the commander from view.
+auto required_eye_lift(const CommanderCameraInputs& inputs,
+                       const Game::Systems::CameraObstructionField& obstruction,
+                       const QVector3D& pivot,
+                       const QVector3D& eye) -> EyeLift {
+  EyeLift lift;
+  if (inputs.terrain != nullptr && inputs.terrain->is_initialized()) {
+    QVector3D const boom = eye - pivot;
+    float required = 0.0F;
+    for (int sample = 1; sample <= k_camera_terrain_samples; ++sample) {
+      float const along =
+          static_cast<float>(sample) / static_cast<float>(k_camera_terrain_samples);
+      QVector3D const point = pivot + (boom * along);
+      float const ground = inputs.terrain->resolve_surface_world_y(
+          point.x(), point.z(), 0.0F, point.y());
+      float const deficit = (ground + k_camera_terrain_clearance) - point.y();
+      if (deficit > 0.0F) {
+        required = std::max(required, deficit / along);
+      }
+    }
+    lift.metres = std::min(required, k_camera_terrain_max_lift);
+    lift.terrain_sight_clear = required <= k_camera_terrain_max_lift;
+  }
+  std::optional<float> top = Game::Systems::rigid_body_top_under(
+      inputs.world, pivot, eye, k_camera_body_radius);
+  if (auto const prop =
+          Game::Systems::camera_see_over_top_under(obstruction, pivot, eye)) {
+    top = std::max(top.value_or(*prop), *prop);
+  }
+  if (top.has_value()) {
+    lift.metres = std::max(lift.metres,
+                           std::clamp((*top + k_camera_see_over_clearance) - eye.y(),
+                                      0.0F,
+                                      k_camera_see_over_max_lift));
+  }
+  return lift;
 }
 
 void critically_damped_step(
@@ -170,7 +224,7 @@ void CommanderCameraRig::reset() {
   m_bob_amplitude = 0.0F;
   m_breath_phase = 0.0F;
   m_idle_presence = 1.0F;
-  m_terrain_lift = 0.0F;
+  m_eye_lift = 0.0F;
   m_fov_current = 75.0F;
   m_aim_blend = 0.0F;
   m_hit_impact_kick = 0.0F;
@@ -367,7 +421,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
       .terrain = inputs.terrain,
       .shut_gates = inputs.shut_gates,
       .radius = k_camera_body_radius,
-      .world = inputs.world};
+      .see_over_below_y = pivot.y() + k_camera_see_over_height};
 
   float const shoulder_side =
       m_framing_current.side * (1.0F - (k_crowd_side_tuck * crowd));
@@ -579,12 +633,8 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
 
   if (Game::Systems::camera_body_clearance(obstruction, eye_desired) <
       k_camera_body_radius) {
-    Game::Systems::CameraObstructionField const escape{
-        .buildings = inputs.buildings,
-        .terrain = inputs.terrain,
-        .shut_gates = inputs.shut_gates,
-        .radius = k_camera_body_radius + k_camera_depenetration_margin,
-        .world = inputs.world};
+    Game::Systems::CameraObstructionField escape = obstruction;
+    escape.radius += k_camera_depenetration_margin;
     QVector3D const pushed =
         Game::Systems::camera_depenetrated_point(escape, eye_desired);
     float const planar_before =
@@ -606,30 +656,10 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
     eye_desired = resolved;
   }
 
-  float terrain_lift = 0.0F;
-  bool terrain_sight_clear = true;
-  if (inputs.terrain != nullptr && inputs.terrain->is_initialized()) {
-    QVector3D const boom = eye_desired - pivot;
-    float required_lift = 0.0F;
-    for (int sample = 1; sample <= k_camera_terrain_samples; ++sample) {
-      float const along =
-          static_cast<float>(sample) / static_cast<float>(k_camera_terrain_samples);
-      QVector3D const point = pivot + (boom * along);
-      float const ground = inputs.terrain->resolve_surface_world_y(
-          point.x(), point.z(), 0.0F, point.y());
-      float const deficit = (ground + k_camera_terrain_clearance) - point.y();
-      if (deficit > 0.0F) {
-        required_lift = std::max(required_lift, deficit / along);
-      }
-    }
-    terrain_lift = std::min(required_lift, k_camera_terrain_max_lift);
-    terrain_sight_clear = required_lift <= k_camera_terrain_max_lift;
-  }
-
-  m_terrain_lift =
-      std::max(terrain_lift, m_terrain_lift * std::exp(-6.0F * std::max(dt, 0.0F)));
-  eye_desired.setY(eye_desired.y() + m_terrain_lift);
-  terrain_lift = m_terrain_lift;
+  auto const lift = required_eye_lift(inputs, obstruction, pivot, eye_desired);
+  m_eye_lift = std::max(lift.metres, m_eye_lift * std::exp(-6.0F * std::max(dt, 0.0F)));
+  eye_desired.setY(eye_desired.y() + m_eye_lift);
+  bool const terrain_sight_clear = lift.terrain_sight_clear;
 
   target_desired += eye_desired - eye_unconstrained;
 
@@ -647,7 +677,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   m_trace.boom_clear_fraction = clear_fraction;
   m_trace.terrain_clear_fraction = terrain_clear;
   m_trace.occlusion_fraction = m_occlusion_fraction;
-  m_trace.terrain_lift = terrain_lift;
+  m_trace.eye_lift = m_eye_lift;
   m_trace.crowd_lift = crowd_lift;
   m_trace.eye_clearance =
       Game::Systems::camera_body_clearance(obstruction, eye_desired);

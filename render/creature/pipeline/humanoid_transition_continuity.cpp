@@ -139,6 +139,36 @@ auto advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requ
   return next;
 }
 
+auto advance_humanoid_full_body(const Render::Creature::PlaybackLayerRequest& requested,
+                                HumanoidFullBodyMemory& memory,
+                                float time,
+                                bool persist) noexcept
+    -> Render::Creature::PlaybackLayerRequest {
+  Render::Creature::PlaybackLayerRequest next = requested;
+  if (!next.active() || next.clip_id == Animation::k_unmapped_clip) {
+    next = {};
+  }
+  float const elapsed = time - memory.sample_time;
+  bool const continuous =
+      memory.valid && elapsed >= 0.0F && elapsed <= k_max_sample_gap_seconds;
+  auto const& shown = memory.shown;
+  bool const same_source =
+      continuous && shown.active() && next.active() && shown.clip_id == next.clip_id &&
+      shown.archetype == next.archetype && shown.clip_variant == next.clip_variant &&
+      shown.state == next.state && shown.mode == next.mode;
+  if (same_source) {
+    float const max_step = k_full_body_weight_rate_per_second * std::max(elapsed, 0.0F);
+    next.weight =
+        shown.weight + std::clamp(next.weight - shown.weight, -max_step, max_step);
+  }
+  if (persist) {
+    memory.shown = next;
+    memory.sample_time = time;
+    memory.valid = true;
+  }
+  return next;
+}
+
 auto requested_clip_mix(const HumanoidAnimationSelection& selection) noexcept
     -> Animation::ClipMix {
   float const blend = blend_weight_of(selection.full_body_blend);

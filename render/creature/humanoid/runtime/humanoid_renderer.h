@@ -75,6 +75,17 @@ public:
     return m_visual_spec;
   }
 
+  [[nodiscard]] virtual auto
+  visual_spec_for_context(const DrawContext&, const AnimationInputs&) const noexcept
+      -> const Render::Creature::Pipeline::UnitVisualSpec& {
+    return m_visual_spec;
+  }
+
+  [[nodiscard]] virtual auto secondary_visual_spec() const noexcept
+      -> const Render::Creature::Pipeline::UnitVisualSpec* {
+    return nullptr;
+  }
+
   virtual auto uses_mounted_pipeline() const noexcept -> bool { return false; }
 
   virtual void adjust_variation(const DrawContext&, uint32_t, VariationParams&) const {}

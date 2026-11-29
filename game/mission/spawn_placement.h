@@ -34,4 +34,22 @@ place_clear_of_units(Engine::Core::World& world,
                      BuildingFootprints buildings = BuildingFootprints::Trust)
     -> std::optional<QVector3D>;
 
+// Where a wave arriving at `entry` should actually appear so that nobody on the
+// local player's side sees it materialise. Returns `entry` itself when it is
+// already out of sight. Otherwise walks back from `entry`, away from
+// `destination`, to the nearest walkable ground that is connected to `entry`
+// and outside every local and allied unit's sight, so the troops are seen
+// marching in rather than appearing. When the whole search area is watched it
+// returns the least-watched candidate.
+// How far inside the sight of the local player's side `at` lies, in metres;
+// zero or less means nobody on that side can see it.
+[[nodiscard]] auto arrival_exposure(Engine::Core::World& world,
+                                    const QVector3D& at,
+                                    int arriving_owner) -> float;
+
+[[nodiscard]] auto find_hidden_arrival(Engine::Core::World& world,
+                                       const QVector3D& entry,
+                                       const QVector3D& destination,
+                                       int arriving_owner) -> QVector3D;
+
 } // namespace Game::Mission

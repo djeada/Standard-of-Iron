@@ -402,6 +402,12 @@ class PlayerOrderIntentComponent {
 public:
   PlayerOrderIntentKind kind{PlayerOrderIntentKind::None};
   bool suppress_opportunistic_combat{false};
+
+  // Where the player last sent this troop. A fight it could not refuse may
+  // cancel the walk; OrderResumeSystem sends it on once the fight is over.
+  bool has_resume_goal{false};
+  float resume_x{0.0F};
+  float resume_z{0.0F};
 };
 
 enum class MotionPresentationSource : std::uint8_t {

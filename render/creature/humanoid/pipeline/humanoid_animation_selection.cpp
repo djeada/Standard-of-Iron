@@ -61,7 +61,9 @@ void apply_named_sword_attack_state(
     return;
   }
   selection.state = state;
-  selection.phase = humanoid_phase_for_state(anim, selection.state);
+  selection.phase = anim.inputs.has_authored_action_phase
+                        ? std::clamp(anim.inputs.authored_action_phase, 0.0F, 1.0F)
+                        : humanoid_phase_for_state(anim, selection.state);
   selection.clip_variant = 0U;
   update_clip_id(selection);
 }

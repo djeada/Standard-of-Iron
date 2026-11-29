@@ -13,6 +13,8 @@
 #include "../../units/spawn_type.h"
 #include "../combat_actions/melee_intent_solver.h"
 #include "../combat_system/damage_application.h"
+#include "../combat_system/formation_casualties.h"
+#include "../combat_system/hit_feedback_processor.h"
 #include "rpg_damage_resolver.h"
 
 namespace Game::Systems::RpgCombat {
@@ -203,7 +205,25 @@ auto resolve_perfect_guard(Engine::Core::World* world,
     commander->riposte_target_id = attacker_id;
     commander->posture = std::max(0.0F, commander->posture - 18.0F);
   }
-  Game::Systems::Combat::add_or_extend_stagger(attacker, 0.75F);
+  Game::Systems::Combat::add_or_extend_stagger(
+      attacker, 0.75F, Engine::Core::StaggerTier::HeavyStagger);
+  Game::Systems::Combat::apply_hit_feedback(
+      attacker,
+      target->get_id(),
+      world,
+      Engine::Core::HitReactionKind::Recoil,
+      {.contact_point = contact_point, .weapon_speed = 6.5F});
+  if (auto const parried_slot =
+          Game::Systems::Combat::preferred_formation_hit_slot(attacker, target);
+      parried_slot.has_value()) {
+    Game::Systems::Combat::publish_formation_hit(*attacker,
+                                                 target->get_id(),
+                                                 parried_slot,
+                                                 Engine::Core::HitReactionKind::Stagger,
+                                                 world,
+                                                 contact_point,
+                                                 1.30F);
+  }
   return true;
 }
 
@@ -405,6 +425,24 @@ deal_commander_attack_damage(Engine::Core::World* world,
         commander->riposte_window_remaining = 0.0F;
         commander->riposte_target_id = 0;
       }
+    }
+    bool const heavy_impact = punish_opening || finisher_hit || power_strike_hit ||
+                              profile.posture_damage >= 28.0F || impact_speed >= 6.8F;
+    auto const* target_unit =
+        world->try_get<Engine::Core::UnitComponent>(target->get_id());
+    if (heavy_impact && target_unit != nullptr && target_unit->health > 0) {
+      auto const react_slot = target_soldier_slot.has_value()
+                                  ? target_soldier_slot
+                                  : Game::Systems::Combat::preferred_formation_hit_slot(
+                                        target, commander_entity);
+      Game::Systems::Combat::publish_formation_hit(
+          *target,
+          commander_id,
+          react_slot,
+          Engine::Core::HitReactionKind::Stagger,
+          world,
+          contact_point,
+          finisher_hit ? 1.35F : 1.18F);
     }
     if (punish_opening || finisher_hit) {
       auto tier = finisher_hit ? Engine::Core::StaggerTier::Knockback

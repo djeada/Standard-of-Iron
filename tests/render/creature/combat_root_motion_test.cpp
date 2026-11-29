@@ -168,14 +168,16 @@ TEST(ReactionPose, ReactionsStartAndEndAtRest) {
         {.kind = kind, .phase = 0.3F, .weapon = Animation::HumanoidReadyWeapon::Spear});
     EXPECT_GT(mid.envelope, 0.5F);
   }
+  // Sampled at each reaction's peak: the block goes out over 30% of its clip,
+  // the evade over 38%.
   auto const block = Animation::resolve_humanoid_reaction_pose(
       {.kind = Animation::HumanoidReactionKind::Block,
-       .phase = 0.22F,
+       .phase = 0.30F,
        .weapon = Animation::HumanoidReadyWeapon::SwordAndShield});
   EXPECT_GT(block.shield_raise, 0.9F) << "a shielded block raises the shield";
   auto const evade = Animation::resolve_humanoid_reaction_pose(
       {.kind = Animation::HumanoidReactionKind::Evade,
-       .phase = 0.30F,
+       .phase = 0.38F,
        .weapon = Animation::HumanoidReadyWeapon::Spear});
   EXPECT_GT(evade.crouch, 0.32F) << "a roll needs a compact silhouette, not a fall";
 }

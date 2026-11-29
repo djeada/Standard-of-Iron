@@ -117,6 +117,7 @@
     },
     "troops/roman/commanders/marcellus": {
       "bow": "bow_marcellus",
+      "sword": "sword_scipio",
       "quiver": "quiver_marcellus",
       "shoulder": "regalia_marcellus",
       "helmet": "commander_marcellus",
@@ -143,6 +144,7 @@
     },
     "troops/carthage/commanders/hasdrubal_barca": {
       "bow": "bow_hasdrubal",
+      "sword": "sword_carthage",
       "quiver": "quiver_hasdrubal",
       "shoulder": "regalia_hasdrubal",
       "helmet": "commander_hasdrubal",
@@ -289,6 +291,7 @@
     },
     "troops/carthage/commanders/hanno_bomilcar": {
       "bow": "bow_carthage",
+      "sword": "sword_carthage",
       "quiver": "quiver_carthage",
       "shoulder": "regalia_hasdrubal",
       "helmet": "commander_hanno_bomilcar",

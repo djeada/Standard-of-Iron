@@ -11,6 +11,7 @@
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
+#include "game/systems/rpg_combat_system/rpg_bow_aim.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "game/util/asset_text.h"
 
@@ -308,22 +309,27 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
 
   result["dodge_active"] = input.dodge_active;
 
-  if (auto* aim = commander_entity != nullptr
-                      ? commander_entity
-                            ->get_component<Engine::Core::RpgCommanderAimComponent>()
-                      : nullptr) {
-    bool const bow = aim->stance == Engine::Core::FpvWeaponStance::Bow;
+  if (commander_entity != nullptr) {
+    auto const* aim =
+        commander_entity->get_component<Engine::Core::RpgCommanderAimComponent>();
+    auto const effective_stance =
+        (aim != nullptr && aim->stance_resolved)
+            ? aim->stance
+            : Game::Systems::RpgCombat::default_weapon_stance(*commander_entity);
+    bool const bow = effective_stance == Engine::Core::FpvWeaponStance::Bow;
     result["weapon_stance"] = bow ? QStringLiteral("bow") : QStringLiteral("melee");
-    result["bow_drawing"] = bow && aim->is_drawing();
-    result["bow_draw_progress"] = static_cast<double>(aim->draw_progress);
-    result["bow_full_draw"] =
-        bow && aim->draw_stage == Engine::Core::BowDrawStage::FullDraw;
-    result["bow_spread_degrees"] = static_cast<double>(aim->spread_degrees);
-    result["bow_hold_seconds"] = static_cast<double>(aim->full_draw_hold);
-    result["bow_hold_strained"] =
-        aim->full_draw_hold >=
-        Engine::Core::RpgCommanderAimComponent::k_steady_hold_seconds;
-    result["camera_fov_degrees"] = static_cast<double>(aim->camera_fov_degrees);
+    if (aim != nullptr) {
+      result["bow_drawing"] = bow && aim->is_drawing();
+      result["bow_draw_progress"] = static_cast<double>(aim->draw_progress);
+      result["bow_full_draw"] =
+          bow && aim->draw_stage == Engine::Core::BowDrawStage::FullDraw;
+      result["bow_spread_degrees"] = static_cast<double>(aim->spread_degrees);
+      result["bow_hold_seconds"] = static_cast<double>(aim->full_draw_hold);
+      result["bow_hold_strained"] =
+          aim->full_draw_hold >=
+          Engine::Core::RpgCommanderAimComponent::k_steady_hold_seconds;
+      result["camera_fov_degrees"] = static_cast<double>(aim->camera_fov_degrees);
+    }
   }
   if (auto* attack =
           commander_entity != nullptr

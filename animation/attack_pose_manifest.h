@@ -81,12 +81,20 @@ struct HumanoidWeaponAttackPoseSample {
   float neck_z_delta{0.0F};
   float head_y_delta{0.0F};
   float head_z_delta{0.0F};
+  float pelvis_x_delta{0.0F};
   float pelvis_y_delta{0.0F};
   float pelvis_z_delta{0.0F};
+  float hip_twist{0.0F};
+  float foot_l_x_delta{0.0F};
+  float foot_l_y_delta{0.0F};
   float foot_l_z_delta{0.0F};
   float knee_l_z_delta{0.0F};
+  float foot_r_x_delta{0.0F};
+  float foot_r_y_delta{0.0F};
   float foot_r_z_delta{0.0F};
   float knee_r_z_delta{0.0F};
+  float foot_pitch_l_delta{0.0F};
+  float foot_pitch_r_delta{0.0F};
 };
 
 struct HumanoidBowDrawPoseInputs {

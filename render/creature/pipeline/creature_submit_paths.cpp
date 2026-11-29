@@ -143,6 +143,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
     }
     if (overlay_active) {
       key.frames[4] = upper_body_overlay->global_frame;
+      key.arms_overlay = upper_body_overlay->arms_only;
       key.frames[5] = upper_body_overlay->next_global_frame;
       key.buckets[3] = blend_weight_bucket(upper_body_overlay->frame_lerp);
       key.buckets[4] =
@@ -171,10 +172,17 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
         skin_atlas->bone_count, Render::GL::RiggedCreatureCmd::k_max_owned_bones);
     const auto* blend_profile = asset->blend_profile;
     LocalPose pose{};
+    // The overlay replaces only its own bones; with no profile it plays nowhere.
+    static constexpr BoneMask k_no_bones{};
+    const BoneMask* const overlay_mask =
+        blend_profile == nullptr ? &k_no_bones
+        : (upper_body_overlay != nullptr && upper_body_overlay->arms_only)
+            ? &blend_profile->arms
+            : &blend_profile->upper_body;
     auto blend_layer = [&](const ResolvedRequestPlayback& playback,
                            std::size_t slot,
                            float weight,
-                           bool upper_body_only) {
+                           const BoneMask* mask) {
       LocalPose layer{};
       if (!sample_local_pose(blob, playback, bone_count, layer)) {
         return;
@@ -186,13 +194,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
           entity_id != 0U ? blend_hemispheres().flipped_bones(
                                 layer_key, playback.clip_id, pose, layer, bone_count)
                           : shortest_path_flips(pose, layer, bone_count);
-      lerp_local_pose(pose,
-                      layer,
-                      bone_count,
-                      weight,
-                      blend_profile,
-                      upper_body_only,
-                      key.flipped_bones[slot]);
+      lerp_local_pose(pose, layer, bone_count, weight, mask, key.flipped_bones[slot]);
     };
     auto compose_pose = [&]() -> bool {
       if (!sample_local_pose(blob, primary_playback, bone_count, pose)) {
@@ -202,7 +204,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
         blend_layer(*full_body_blend,
                     0U,
                     blend_bucket_weight(key.buckets[2], k_layer_weight_buckets),
-                    false);
+                    nullptr);
       }
       if (transition_active) {
         blend_transition_into(
@@ -218,7 +220,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
         blend_layer(*upper_body_overlay,
                     1U,
                     blend_bucket_weight(key.buckets[4], k_layer_weight_buckets),
-                    true);
+                    overlay_mask);
       }
       return true;
     };

@@ -67,6 +67,24 @@ struct HumanoidOverlayFrame {
   bool full_body_takeover{false};
 };
 
+// The whole-body blend (the stance under a strike, the idle under a stopping
+// walk) changes weight no faster than this while its source stays the same.
+// Policy weights jump with the combat phase; unlimited, the stance swung back
+// in over a few frames at the end of a swing and spun the hands.
+inline constexpr float k_full_body_weight_rate_per_second = 4.0F;
+
+struct HumanoidFullBodyMemory {
+  Render::Creature::PlaybackLayerRequest shown{};
+  float sample_time{0.0F};
+  bool valid{false};
+};
+
+[[nodiscard]] auto advance_humanoid_full_body(
+    const Render::Creature::PlaybackLayerRequest& requested,
+    HumanoidFullBodyMemory& memory,
+    float time,
+    bool persist) noexcept -> Render::Creature::PlaybackLayerRequest;
+
 [[nodiscard]] auto
 advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requested,
                          HumanoidOverlayMemory& memory,

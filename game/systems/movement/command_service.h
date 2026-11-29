@@ -63,6 +63,11 @@ public:
 
     bool follow_formation_slots = false;
     bool prefer_own_routes = false;
+
+    // Caps the walking speed for this order (0 = the unit's own speed). An
+    // escort keeping pace beside a moving wagon walks at the wagon's speed
+    // instead of running ahead and stopping.
+    float pace = 0.0F;
   };
 
   struct MoveIntent {

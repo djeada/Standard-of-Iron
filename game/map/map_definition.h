@@ -568,6 +568,20 @@ world_prop_ground_bounding_radius(WorldProp::Type type, float authored_scale) ->
   return std::hypot(extents.x, extents.z);
 }
 
+// The ground frame a prop is drawn in. Every prop shader turns its model by
+// `rotation` as world = [[c, s], [-s, c]] * local, so a world offset comes into
+// the model's frame as local = (c*dx + s'*dz, -s'*dx + c*dz) with s' = -sin.
+// Collision, camera and clearance all build their boxes from this one frame;
+// each once used +sin and turned the box against the canvas it stood for.
+struct WorldPropFrame {
+  float cosine{1.0F};
+  float sine{0.0F};
+};
+
+[[nodiscard]] inline auto world_prop_frame(float rotation) -> WorldPropFrame {
+  return {std::cos(rotation), -std::sin(rotation)};
+}
+
 [[nodiscard]] inline auto world_prop_overlap_depth(WorldProp::Type type,
                                                    float authored_scale,
                                                    float prop_x,
@@ -578,8 +592,7 @@ world_prop_ground_bounding_radius(WorldProp::Type type, float authored_scale) ->
                                                    float radius) -> float {
   const WorldPropHalfExtents extents =
       world_prop_ground_half_extents(type, authored_scale);
-  float const cosine = std::cos(rotation);
-  float const sine = std::sin(rotation);
+  auto const [cosine, sine] = world_prop_frame(rotation);
   float const dx = x - prop_x;
   float const dz = z - prop_z;
 

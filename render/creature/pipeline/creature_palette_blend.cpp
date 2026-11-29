@@ -31,13 +31,8 @@ auto blend_bucket_weight(std::uint32_t bucket,
   return static_cast<float>(bucket) / static_cast<float>(buckets - 1U);
 }
 
-auto blends_bone(const Render::Creature::SkeletonBlendProfile* profile,
-                 std::size_t bone,
-                 bool upper_body_only) noexcept -> bool {
-  if (!upper_body_only) {
-    return true;
-  }
-  return profile != nullptr && profile->upper_body.contains(bone);
+auto blends_bone(const BoneMask* mask, std::size_t bone) noexcept -> bool {
+  return mask == nullptr || mask->contains(bone);
 }
 
 auto shortest_path_flips(const LocalPose& base,
@@ -97,11 +92,10 @@ void lerp_local_pose(LocalPose& io,
                      std::span<const Render::Creature::Bpat::LocalBonePose> layer,
                      std::uint32_t bone_count,
                      float weight,
-                     const Render::Creature::SkeletonBlendProfile* blend_profile,
-                     bool upper_body_only,
+                     const BoneMask* mask,
                      std::uint64_t flipped_bones) noexcept {
   for (std::uint32_t bone = 0; bone < bone_count && bone < layer.size(); ++bone) {
-    if (!blends_bone(blend_profile, bone, upper_body_only)) {
+    if (!blends_bone(mask, bone)) {
       continue;
     }
     io[bone].rotation = slerp_in_hemisphere(io[bone].rotation,
@@ -161,7 +155,6 @@ auto sample_local_pose(const Render::Creature::Bpat::BpatBlob& blob,
                   bone_count,
                   blend_bucket_weight(bucket),
                   nullptr,
-                  false,
                   shortest_path_flips(out, next, bone_count));
   return true;
 }

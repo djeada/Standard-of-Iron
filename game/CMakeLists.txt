@@ -118,6 +118,7 @@ add_library(
     systems/spawn_flare.cpp
     systems/building_line_of_sight.cpp
     systems/camera_obstruction.cpp
+    systems/rigid_bodies.cpp
     systems/player_feedback.cpp
     systems/global_stats_registry.cpp
     systems/nation_loader.cpp
@@ -402,6 +403,7 @@ add_library(
     systems/combat_system/formation_terrain_constraint.cpp
     systems/combat_system/formation_structure_facade.cpp
     systems/combat_system/formation_presentation_publisher.cpp
+    systems/combat_system/soldier_exchange.cpp
     systems/combat_system/auto_engagement.cpp
     systems/combat_system/engagement_trace.cpp
     systems/combat_system/threat_alert.cpp
@@ -448,6 +450,7 @@ add_library(
     systems/rpg_combat_system/rpg_engagement_system.cpp
     systems/rpg_combat_system/rpg_targeting.cpp
     systems/patrol_system.cpp
+    systems/order_resume_system.cpp
     systems/guard_system.cpp
     systems/skirmish_screen_system.cpp
     systems/engagement_slot_system.cpp
@@ -518,6 +521,7 @@ add_library(
     commander/commander_primary_scan.cpp
     commander/commander_runtime.cpp
     commander/commander_strike.cpp
+    commander/commander_sight.cpp
     commander/commander_targeting.cpp
     commander/commander_tick_trace.cpp
     commander/commander_wall_deck.cpp

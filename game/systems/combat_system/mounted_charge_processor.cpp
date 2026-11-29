@@ -60,13 +60,13 @@ is_knockdown_interrupted(const Engine::Core::Entity& entity) -> bool {
   float const dx = target_transform->position.x - transform->position.x;
   float const dz = target_transform->position.z - transform->position.z;
   float const distance_sq = dx * dx + dz * dz;
-  if (distance_sq < 4.0F || distance_sq > 64.0F) {
+  if (distance_sq < 5.0F || distance_sq > 196.0F) {
     return false;
   }
   float const distance = std::sqrt(distance_sq);
   float const yaw = qDegreesToRadians(transform->rotation.y);
   float const facing = (std::sin(yaw) * dx + std::cos(yaw) * dz) / distance;
-  return facing >= 0.70F;
+  return facing >= 0.72F;
 }
 
 void enter_cooldown(Engine::Core::MountedChargeComponent& charge) {

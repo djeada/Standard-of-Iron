@@ -136,6 +136,7 @@ void RetreatBehavior::execute(const AISnapshot& snapshot,
   command.move_target_x = std::move(filtered_x);
   command.move_target_y = std::move(filtered_y);
   command.move_target_z = std::move(filtered_z);
+  command.disengage = true;
   out_commands.push_back(std::move(command));
 }
 

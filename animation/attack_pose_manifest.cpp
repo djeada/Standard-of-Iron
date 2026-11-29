@@ -148,7 +148,7 @@ lerp(MountedSeatOffset a, MountedSeatOffset b, float t) noexcept -> MountedSeatO
     float const t = (phase - 0.20F) / 0.24F;
     drive = t * t * (3.0F - 2.0F * t);
     chamber = 1.0F - drive;
-    sample.right_hand = lerp(chamber_rear, contact_rear, drive * drive);
+    sample.right_hand = lerp(chamber_rear, contact_rear, drive);
   } else if (phase < 0.60F) {
     drive = 1.0F;
     sample.right_hand = lerp(contact_rear,
@@ -161,18 +161,31 @@ lerp(MountedSeatOffset a, MountedSeatOffset b, float t) noexcept -> MountedSeatO
         lerp(add(contact_rear, {0.0F, 0.01F, 0.04F}), start_rear, recover);
   }
 
-  float const forward_commit = 0.14F * drive - 0.04F * chamber;
-  float const rear_shoulder_drive = 0.085F * drive - 0.045F * chamber;
+  float const forward_commit = 0.15F * drive - 0.05F * chamber;
+  float const rear_shoulder_drive = 0.100F * drive - 0.055F * chamber;
+  float const step_out_lift =
+      (phase > 0.18F && phase < 0.44F)
+          ? std::sin(std::numbers::pi_v<float> * ((phase - 0.18F) / 0.26F))
+          : 0.0F;
+  float const step_back_lift =
+      (phase > 0.60F && phase < 0.96F)
+          ? std::sin(std::numbers::pi_v<float> * ((phase - 0.60F) / 0.36F))
+          : 0.0F;
   sample.shoulder_r_z_delta += forward_commit + rear_shoulder_drive;
-  sample.shoulder_l_z_delta += forward_commit - rear_shoulder_drive * 0.55F;
-  sample.neck_z_delta += forward_commit * 0.78F;
-  sample.head_z_delta += forward_commit * 0.68F;
-  sample.pelvis_z_delta += forward_commit * 0.72F;
-  sample.pelvis_y_delta -= 0.030F * drive + 0.010F * chamber;
-  sample.foot_r_z_delta += 0.18F * drive - 0.03F * chamber;
-  sample.knee_r_z_delta += 0.11F * drive - 0.02F * chamber;
-  sample.foot_l_z_delta -= 0.05F * drive;
-  sample.knee_l_z_delta -= 0.03F * drive;
+  sample.shoulder_l_z_delta += forward_commit - rear_shoulder_drive * 0.60F;
+  sample.shoulder_r_x_delta -= 0.028F * drive - 0.018F * chamber;
+  sample.shoulder_l_x_delta -= 0.020F * drive;
+  sample.neck_z_delta += forward_commit * 0.82F;
+  sample.head_z_delta += forward_commit * 0.74F;
+  sample.pelvis_z_delta += forward_commit * 0.74F;
+  sample.pelvis_x_delta -= 0.022F * drive - 0.014F * chamber;
+  sample.pelvis_y_delta -= 0.050F * drive + 0.020F * chamber;
+  sample.hip_twist = 0.16F * drive - 0.10F * chamber;
+  sample.foot_r_x_delta += 0.035F * drive;
+  sample.foot_r_y_delta += 0.085F * std::max(step_out_lift, step_back_lift);
+  sample.foot_r_z_delta += 0.20F * drive;
+  sample.knee_r_z_delta += 0.13F * drive;
+  sample.foot_pitch_l_delta -= 0.18F * drive;
 
   if (crouch > 0.001F || crouch < -0.001F) {
     float const sink = crouch * drive;
@@ -226,51 +239,69 @@ void apply_sword_body_drive(HumanoidWeaponAttackPoseSample& sample,
   shoulder_rotation *= shoulder_scale;
   weight_shift *= weight_scale;
 
-  sample.shoulder_r_z_delta += torso_twist;
-  sample.shoulder_l_z_delta -= torso_twist * (combat_variant ? 0.62F : 0.60F);
-  sample.shoulder_r_y_delta -= shoulder_rotation;
-  sample.shoulder_l_y_delta += shoulder_rotation * (combat_variant ? 0.45F : 0.40F);
+  sample.shoulder_r_z_delta += torso_twist * 1.04F;
+  sample.shoulder_l_z_delta -= torso_twist * (combat_variant ? 0.68F : 0.64F);
+  sample.shoulder_r_x_delta -= torso_twist * 0.18F;
+  sample.shoulder_l_x_delta -= torso_twist * 0.15F;
+  sample.shoulder_r_y_delta -= shoulder_rotation * 1.00F;
+  sample.shoulder_l_y_delta += shoulder_rotation * (combat_variant ? 0.50F : 0.44F);
 
-  if (forward_lean > 0.001F) {
-    sample.shoulder_l_z_delta += forward_lean;
-    sample.shoulder_r_z_delta += forward_lean;
-    sample.neck_z_delta += forward_lean * (combat_variant ? 0.72F : 0.70F);
-    sample.head_z_delta += forward_lean * (combat_variant ? 0.56F : 0.50F);
+  if (forward_lean > 0.001F || forward_lean < -0.001F) {
+    sample.shoulder_l_z_delta += forward_lean * 1.04F;
+    sample.shoulder_r_z_delta += forward_lean * 1.04F;
+    sample.neck_z_delta += forward_lean * (combat_variant ? 0.78F : 0.74F);
+    sample.head_z_delta += forward_lean * (combat_variant ? 0.62F : 0.56F);
 
-    sample.pelvis_z_delta += forward_lean * 0.50F;
+    sample.pelvis_z_delta += forward_lean * 0.60F;
   }
 
   float const swing_phase = combat_variant
                                 ? std::clamp((attack_phase - 0.12F) / 0.76F, 0.0F, 1.0F)
                                 : std::clamp(attack_phase, 0.0F, 1.0F);
   float const swing_drive = std::sin(swing_phase * std::numbers::pi_v<float>);
+  float const chamber_coil = std::sin(std::clamp(attack_phase / 0.34F, 0.0F, 1.0F) *
+                                      std::numbers::pi_v<float>);
+  float const step_out_arc =
+      (attack_phase > 0.28F && attack_phase < 0.56F)
+          ? std::sin(std::numbers::pi_v<float> * ((attack_phase - 0.28F) / 0.28F))
+          : 0.0F;
+  float const step_back_arc =
+      (attack_phase > 0.68F && attack_phase < 0.96F)
+          ? std::sin(std::numbers::pi_v<float> * ((attack_phase - 0.68F) / 0.28F))
+          : 0.0F;
   float const pelvis_drop =
-      swing_drive * ((combat_variant ? 0.018F : 0.012F) +
-                     (combat_variant ? 0.028F : 0.024F) * amplified_weight +
-                     (combat_variant ? 0.015F : 0.012F) * finisher_bonus);
+      0.022F * chamber_coil +
+      swing_drive * ((combat_variant ? 0.058F : 0.044F) +
+                     (combat_variant ? 0.030F : 0.024F) * amplified_weight +
+                     (combat_variant ? 0.018F : 0.014F) * finisher_bonus);
   float const pelvis_drive =
-      swing_drive * ((combat_variant ? 0.030F : 0.018F) +
-                     (combat_variant ? 0.046F : 0.040F) * amplified_weight +
-                     (combat_variant ? 0.020F : 0.018F) * finisher_bonus);
+      -0.034F * chamber_coil +
+      swing_drive * ((combat_variant ? 0.095F : 0.070F) +
+                     (combat_variant ? 0.045F : 0.038F) * amplified_weight +
+                     (combat_variant ? 0.024F : 0.018F) * finisher_bonus);
   float const head_drive =
-      swing_drive * ((combat_variant ? 0.020F : 0.014F) +
-                     (combat_variant ? 0.032F : 0.028F) * amplified_weight +
+      -0.020F * chamber_coil +
+      swing_drive * ((combat_variant ? 0.048F : 0.036F) +
+                     (combat_variant ? 0.030F : 0.025F) * amplified_weight +
                      (combat_variant ? 0.018F : 0.015F) * finisher_bonus);
 
+  sample.pelvis_x_delta +=
+      strike_direction * (0.030F * chamber_coil - 0.044F * swing_drive);
   sample.pelvis_y_delta -= pelvis_drop;
   sample.pelvis_z_delta += pelvis_drive;
-  sample.neck_y_delta -= pelvis_drop * (combat_variant ? 0.20F : 0.18F);
-  sample.neck_z_delta += head_drive * (combat_variant ? 0.42F : 0.40F);
-  sample.head_y_delta -= pelvis_drop * (combat_variant ? 0.36F : 0.35F);
+  sample.hip_twist += torso_twist * 0.85F;
+  sample.neck_y_delta -= pelvis_drop * (combat_variant ? 0.26F : 0.22F);
+  sample.neck_z_delta += head_drive * (combat_variant ? 0.50F : 0.46F);
+  sample.head_y_delta -= pelvis_drop * (combat_variant ? 0.38F : 0.35F);
   sample.head_z_delta += head_drive;
 
-  if (amplified_weight > 0.001F || finisher_bonus > 0.0F) {
-    sample.foot_l_z_delta -= strike_direction * amplified_weight * 0.03F * swing_drive;
-    sample.knee_l_z_delta -= strike_direction * amplified_weight * 0.02F * swing_drive;
-  }
+  sample.foot_pitch_l_delta -= 0.20F * swing_drive;
+  sample.knee_l_z_delta -= 0.04F * swing_drive;
 
-  sample.foot_r_z_delta += weight_shift;
-  sample.knee_r_z_delta += weight_shift * (combat_variant ? 0.62F : 0.60F);
+  sample.foot_r_x_delta += 0.035F * std::max(0.0F, weight_shift);
+  sample.foot_r_y_delta += 0.085F * std::max(step_out_arc, step_back_arc);
+  sample.foot_r_z_delta += std::max(0.0F, weight_shift) * 1.05F;
+  sample.knee_r_z_delta += weight_shift * (combat_variant ? 0.72F : 0.68F);
 }
 
 [[nodiscard]] auto
@@ -399,47 +430,60 @@ resolve_sword_pose(const HumanoidWeaponAttackPoseInputs& inputs,
     float twist, lean, shoulder, step;
   };
 
-  PoseVec3 const offhand_guard{-0.30F, shoulder_y - 0.16F, 0.28F};
-  PoseVec3 const offhand_loaded{-0.31F, shoulder_y - 0.14F, 0.30F};
-  PoseVec3 const offhand_contact{-0.25F, shoulder_y - 0.12F, 0.38F};
-  float const drive = combat_variant ? 1.0F : 0.8F;
+  PoseVec3 const offhand_guard{-0.29F, shoulder_y - 0.15F, 0.30F};
+  PoseVec3 const offhand_loaded = strike_direction > 0.0F
+                                      ? PoseVec3{-0.23F, shoulder_y - 0.11F, 0.37F}
+                                      : PoseVec3{-0.34F, shoulder_y - 0.14F, 0.27F};
+  PoseVec3 const offhand_contact = strike_direction > 0.0F
+                                       ? PoseVec3{-0.34F, shoulder_y - 0.18F, 0.31F}
+                                       : PoseVec3{-0.23F, shoulder_y - 0.12F, 0.38F};
+  PoseVec3 const offhand_follow = strike_direction > 0.0F
+                                      ? PoseVec3{-0.35F, shoulder_y - 0.19F, 0.29F}
+                                      : PoseVec3{-0.25F, shoulder_y - 0.13F, 0.36F};
+  float const drive = combat_variant ? 1.0F : 0.85F;
 
-  std::array const keys{
-      Key{0.00F, rest_pos, offhand_guard, rest_blade, 0, 0, 0, 0},
-      Key{0.18F, chamber_pos, offhand_loaded, chamber_blade, -0.10F, 0, 0.06F, 0},
-      Key{combat_variant ? 0.32F : 0.34F,
-          apex_pos,
-          offhand_loaded,
-          apex_blade,
-          -0.11F,
-          0.03F,
-          0.10F,
-          -0.04F},
-      Key{0.58F,
-          strike_pos,
-          offhand_contact,
-          strike_blade,
-          0.19F,
-          0.12F,
-          -0.12F,
-          0.22F},
-      Key{0.66F,
-          followthrough_pos,
-          offhand_contact,
-          followthrough_blade,
-          0.13F,
-          0.09F,
-          -0.05F,
-          0.20F},
-      Key{0.85F,
-          recover_pos,
-          offhand_guard,
-          recover_blade,
-          0.04F,
-          0.05F,
-          -0.02F,
-          0.06F},
-      Key{1.00F, rest_pos, offhand_guard, rest_blade, 0, 0, 0, 0}};
+  std::array const keys{Key{0.00F, rest_pos, offhand_guard, rest_blade, 0, 0, 0, 0},
+                        Key{0.18F,
+                            chamber_pos,
+                            offhand_loaded,
+                            chamber_blade,
+                            -0.12F,
+                            -0.03F,
+                            0.07F,
+                            0.0F},
+                        Key{combat_variant ? 0.32F : 0.34F,
+                            apex_pos,
+                            offhand_loaded,
+                            apex_blade,
+                            -0.14F,
+                            0.02F,
+                            0.11F,
+                            0.0F},
+                        Key{0.54F,
+                            strike_pos,
+                            offhand_contact,
+                            strike_blade,
+                            0.19F,
+                            0.14F,
+                            -0.12F,
+                            0.20F},
+                        Key{0.70F,
+                            followthrough_pos,
+                            offhand_follow,
+                            followthrough_blade,
+                            0.14F,
+                            0.11F,
+                            -0.06F,
+                            0.20F},
+                        Key{0.90F,
+                            recover_pos,
+                            offhand_guard,
+                            recover_blade,
+                            0.04F,
+                            0.04F,
+                            -0.02F,
+                            0.04F},
+                        Key{1.00F, rest_pos, offhand_guard, rest_blade, 0, 0, 0, 0}};
   auto channel = [&](auto member) {
     return sample_pose_channel(keys, attack_phase, member);
   };

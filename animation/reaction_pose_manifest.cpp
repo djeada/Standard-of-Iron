@@ -33,6 +33,25 @@ namespace {
   return {v.x * s, v.y * s, v.z * s};
 }
 
+[[nodiscard]] auto airborne_step(float phase,
+                                 float out_start,
+                                 float out_end,
+                                 float back_start,
+                                 float back_end,
+                                 PoseVec3 target,
+                                 float lift_height) noexcept -> PoseVec3 {
+  float const u_out = segment(phase, out_start, out_end);
+  float const u_back = segment(phase, back_start, back_end);
+  float const amount = smooth01(u_out) - smooth01(u_back);
+  float lift = 0.0F;
+  if (phase > out_start && phase < out_end) {
+    lift = std::sin(std::numbers::pi_v<float> * u_out) * lift_height;
+  } else if (phase > back_start && phase < back_end) {
+    lift = std::sin(std::numbers::pi_v<float> * u_back) * lift_height;
+  }
+  return {target.x * amount, lift, target.z * amount};
+}
+
 constexpr float k_two_pi = 2.0F * std::numbers::pi_v<float>;
 
 } // namespace
@@ -41,7 +60,7 @@ auto reaction_out_and_back(float phase, float out_fraction) noexcept -> float {
   float const q = clamp01(phase);
   float const out = std::clamp(out_fraction, 0.05F, 0.95F);
   if (q < out) {
-    return ease_out(q / out);
+    return smooth01(q / out);
   }
   return 1.0F - smooth01((q - out) / (1.0F - out));
 }
@@ -54,10 +73,15 @@ auto resolve_humanoid_ready_stance(const HumanoidReadyStanceInputs& inputs) noex
   float const sway = std::sin(k_two_pi * t * 2.0F + 0.4F);
 
   HumanoidReadyStanceSample sample{};
-  sample.crouch = 0.050F + 0.012F * breathe;
-  sample.torso_forward = 0.040F + 0.008F * breathe_late;
-  sample.torso_side = 0.010F * sway;
-  sample.sway_x = 0.014F * std::sin(k_two_pi * t + 2.1F);
+  sample.crouch = 0.058F + 0.012F * breathe;
+  sample.torso_forward = 0.045F + 0.010F * breathe_late;
+  sample.torso_side = 0.014F * sway;
+  sample.torso_twist = -0.14F + 0.03F * breathe;
+  sample.hip_twist = -0.14F + 0.02F * breathe;
+  sample.sway_x = 0.016F * std::sin(k_two_pi * t + 2.1F);
+  sample.sway_z = 0.018F * breathe;
+  sample.foot_l_delta = {-0.025F, 0.0F, 0.045F};
+  sample.foot_r_delta = {0.030F, 0.0F, -0.045F};
   switch (inputs.weapon) {
   case HumanoidReadyWeapon::SwordAndShield:
     sample.weapon_phase = 0.030F + 0.022F * (0.5F + 0.5F * breathe_late);
@@ -81,58 +105,85 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
 
   HumanoidReactionPoseSample sample{};
   sample.weapon_phase = shield ? 0.035F : (spear ? 0.025F : 0.0F);
+
   switch (inputs.kind) {
   case HumanoidReactionKind::Flinch: {
-    float const env = reaction_out_and_back(q, 0.30F);
+    float const env = reaction_out_and_back(q, 0.36F);
     sample.envelope = env;
-    sample.flinch = 1.0F * env;
-    sample.crouch = 0.05F * env;
-    sample.torso_forward = -0.045F * env;
-    sample.head_back = 0.03F * env;
-    sample.hand_r_delta = scaled({0.04F, -0.06F, -0.10F}, env);
-    sample.hand_l_delta = scaled({0.02F, 0.04F, -0.05F}, env);
+    sample.flinch = 0.80F * env;
+    sample.crouch = 0.090F * env;
+    sample.torso_forward = -0.095F * env;
+    sample.torso_side = 0.050F * env;
+    sample.torso_twist = -0.20F * env;
+    sample.hip_twist = -0.14F * env;
+    sample.head_back = 0.050F * env;
+    sample.pelvis_delta = scaled({0.035F, 0.0F, -0.085F}, env);
+    sample.foot_r_delta =
+        airborne_step(q, 0.04F, 0.32F, 0.64F, 0.94F, {0.045F, 0.0F, -0.14F}, 0.085F);
+    sample.foot_pitch_l = 0.14F * env;
+    sample.hand_r_delta = scaled({0.12F, -0.08F, -0.16F}, env);
+    sample.hand_l_delta = scaled({-0.08F, 0.06F, -0.08F}, env);
     break;
   }
   case HumanoidReactionKind::Block: {
-    float const env = reaction_out_and_back(q, 0.22F);
+    float const env = reaction_out_and_back(q, 0.30F);
     sample.envelope = env;
-    sample.crouch = 0.07F * env;
-    sample.torso_forward = 0.045F * env;
-    sample.torso_side = -0.03F * env;
+    sample.crouch = 0.120F * env;
+    sample.torso_forward = 0.085F * env;
+    sample.torso_side = -0.050F * env;
+    sample.torso_twist = 0.20F * env;
+    sample.hip_twist = 0.14F * env;
+    sample.head_back = -0.015F * env;
+    sample.pelvis_delta = scaled({-0.028F, 0.0F, -0.050F}, env);
+    sample.foot_r_delta =
+        airborne_step(q, 0.04F, 0.28F, 0.64F, 0.94F, {0.050F, 0.0F, -0.15F}, 0.085F);
+    sample.foot_pitch_r = -0.12F * env;
     if (shield) {
       sample.shield_raise = env;
-      sample.hand_r_delta = scaled({0.05F, 0.03F, -0.12F}, env);
+      sample.hand_r_delta = scaled({0.11F, -0.05F, -0.16F}, env);
     } else if (spear) {
-      sample.hand_l_delta = scaled({0.00F, 0.16F, 0.06F}, env);
-      sample.hand_r_delta = scaled({0.00F, 0.12F, 0.02F}, env);
+      sample.hand_l_delta = scaled({0.04F, 0.16F, 0.08F}, env);
+      sample.hand_r_delta = scaled({-0.04F, 0.13F, 0.05F}, env);
     } else {
-      sample.hand_l_delta = scaled({0.05F, 0.18F, 0.12F}, env);
-      sample.hand_r_delta = scaled({-0.05F, 0.16F, 0.10F}, env);
+      sample.hand_l_delta = scaled({0.07F, 0.17F, 0.13F}, env);
+      sample.hand_r_delta = scaled({-0.07F, 0.15F, 0.11F}, env);
     }
     break;
   }
   case HumanoidReactionKind::Evade: {
-    float const env = reaction_out_and_back(q, 0.36F);
+    float const env = reaction_out_and_back(q, 0.38F);
     sample.envelope = env;
-    sample.crouch = 0.40F * env;
-    sample.torso_forward = 0.34F * env;
-    sample.head_back = 0.02F * env;
-    sample.hand_l_delta = scaled({0.00F, -0.16F, 0.20F}, env);
-    sample.hand_r_delta = scaled({0.04F, -0.20F, 0.18F}, env);
+    sample.crouch = 0.34F * env;
+    sample.torso_forward = 0.22F * env;
+    sample.torso_side = 0.095F * env;
+    sample.torso_twist = -0.24F * env;
+    sample.hip_twist = -0.16F * env;
+    sample.head_back = 0.025F * env;
+    sample.pelvis_delta = scaled({0.10F, 0.0F, -0.08F}, env);
+    sample.foot_r_delta =
+        airborne_step(q, 0.04F, 0.34F, 0.64F, 0.94F, {0.125F, 0.0F, -0.14F}, 0.090F);
+    sample.foot_pitch_r = -0.14F * env;
+    sample.hand_l_delta = scaled({-0.09F, -0.14F, 0.16F}, env);
+    sample.hand_r_delta = scaled({0.13F, -0.16F, 0.13F}, env);
     break;
   }
   case HumanoidReactionKind::Stagger: {
     float const env = reaction_out_and_back(q, 0.42F);
-    float const overshoot =
-        std::sin(std::numbers::pi_v<float> * segment(q, 0.62F, 1.0F));
     sample.envelope = env;
-    sample.flinch = 1.0F * env;
-    sample.crouch = 0.16F * env + 0.03F * overshoot;
-    sample.torso_forward = -0.07F * env + 0.02F * overshoot;
-    sample.torso_side = 0.05F * env;
-    sample.head_back = 0.06F * env;
-    sample.hand_r_delta = scaled({0.18F, 0.12F, -0.12F}, env);
-    sample.hand_l_delta = scaled({-0.10F, -0.06F, -0.10F}, env);
+    sample.flinch = 0.85F * env;
+    sample.crouch = 0.17F * env;
+    sample.torso_forward = -0.120F * env;
+    sample.torso_side = 0.075F * env;
+    sample.torso_twist = -0.26F * env;
+    sample.hip_twist = -0.18F * env;
+    sample.head_back = 0.065F * env;
+    sample.pelvis_delta = {0.060F * env, 0.0F, -0.14F * env};
+    sample.foot_r_delta =
+        airborne_step(q, 0.04F, 0.36F, 0.66F, 0.95F, {0.070F, 0.0F, -0.20F}, 0.095F);
+    sample.foot_pitch_l = 0.16F * env;
+    sample.foot_pitch_r = -0.10F * env;
+    sample.hand_r_delta = scaled({0.19F, 0.12F, -0.16F}, env);
+    sample.hand_l_delta = scaled({-0.14F, -0.07F, -0.12F}, env);
     break;
   }
   }

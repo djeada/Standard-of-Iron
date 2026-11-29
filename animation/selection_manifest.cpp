@@ -181,9 +181,15 @@ auto resolve_combat_playback_layer_policy(
 
   float const stance_weight = 1.0F - policy.combat_weight;
   if (inputs.selection_state_differs_from_base) {
-    if (stance_weight > k_combat_stance_blend_epsilon) {
+    // The stance fades out of the whole body continuously: tapered to nothing
+    // below twice the epsilon instead of dropped from 6% to zero in one frame,
+    // which jerked the chest and turned the swinging hands back.
+    float const taper_span = 2.0F * k_combat_stance_blend_epsilon;
+    float const taper = std::clamp(stance_weight / taper_span, 0.0F, 1.0F);
+    float const faded = stance_weight * taper * taper * (3.0F - 2.0F * taper);
+    if (faded > 0.001F) {
       policy.full_body_source = PlaybackLayerSource::Base;
-      policy.full_body_weight = stance_weight;
+      policy.full_body_weight = faded;
     }
   } else if (inputs.phase == CombatTransactionPhase::ExitBlend &&
              inputs.action_state_differs_from_selection) {

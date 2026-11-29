@@ -141,6 +141,8 @@ void MissionConvoy::place_wagon(Engine::Core::EntityID id, float distance) {
     transform->rotation.y =
         std::atan2(direction.x(), direction.z()) * (180.0F / std::numbers::pi_v<float>);
   }
+  // A commander the wagon rolls into is pushed clear by his own motor
+  // (rigid_bodies.h); the convoy only places the wagon.
 }
 
 auto MissionConvoy::last_travel_distance() const -> float {
@@ -275,6 +277,11 @@ void MissionConvoy::advance(float dt,
   }
   const bool moved = next_distance > m_distance;
   m_distance = next_distance;
+  // The column is home once its lead wagon reaches the last route point. Every
+  // wagon still rolling is delivered there and stays parked in column on the
+  // road, rather than vanishing as it crosses the line.
+  const bool column_arrived =
+      m_next_point == m_route.size() && m_distance >= m_route.back().distance;
   bool wagon_retired = false;
   for (std::size_t i = 0; i < m_wagons.size(); ++i) {
     auto& wagon = m_wagons[i];
@@ -291,13 +298,12 @@ void MissionConvoy::advance(float dt,
       continue;
     }
     const float offset = m_spacing * static_cast<float>(i);
-    if (m_distance >= m_route.back().distance + offset &&
-        m_next_point == m_route.size()) {
+    if (moved) {
+      place_wagon(wagon.id, std::min(m_distance, m_route.back().distance) - offset);
+    }
+    if (column_arrived) {
       wagon.delivered = true;
       wagon_retired = true;
-      m_world->destroy_entity(wagon.id);
-    } else if (moved) {
-      place_wagon(wagon.id, m_distance - offset);
     }
   }
   if (wagon_retired) {

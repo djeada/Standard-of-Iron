@@ -57,8 +57,8 @@ void WorldPropClearanceIndex::rebuild(const std::vector<WorldProp>& props,
                         prop.scale,
                         prop.rotation,
                         bounding,
-                        std::cos(prop.rotation),
-                        std::sin(prop.rotation),
+                        world_prop_frame(prop.rotation).cosine,
+                        world_prop_frame(prop.rotation).sine,
                         extents.x,
                         extents.z});
     m_max_radius = std::max(m_max_radius, bounding);

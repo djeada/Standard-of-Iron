@@ -11,6 +11,7 @@
 #include "../../map/scatter/world_prop_clearance_index.h"
 #include "../../units/spawn_type.h"
 #include "../building_collision_registry.h"
+#include "../rigid_bodies.h"
 #include "combat_utils.h"
 #include "formation_combat_roles.h"
 #include "formation_local_frame.h"
@@ -18,6 +19,7 @@
 #include "formation_structure_facade.h"
 #include "formation_surround.h"
 #include "game/util/planar_math.h"
+#include "soldier_exchange.h"
 #include "target_rules.h"
 
 namespace Game::Systems::Combat {
@@ -63,8 +65,18 @@ void tick_formation_hit(Engine::Core::Entity& entity, float delta_time) {
   if (hit == nullptr) {
     return;
   }
-  hit->remaining = std::max(0.0F, hit->remaining - std::max(0.0F, delta_time));
-  if (hit->remaining <= 0.0F) {
+  float const dt = std::max(0.0F, delta_time);
+  hit->remaining = std::max(0.0F, hit->remaining - dt);
+  std::uint8_t write_idx = 0;
+  for (std::uint8_t i = 0; i < hit->slot_hit_count; ++i) {
+    auto entry = hit->slot_hits[i];
+    entry.remaining = std::max(0.0F, entry.remaining - dt);
+    if (entry.remaining > 0.0F) {
+      hit->slot_hits[write_idx++] = entry;
+    }
+  }
+  hit->slot_hit_count = write_idx;
+  if (hit->remaining <= 0.0F && hit->slot_hit_count == 0U) {
     entity.remove_component<Engine::Core::FormationHitPresentationComponent>();
     return;
   }
@@ -379,7 +391,7 @@ void publish_entity(Engine::Core::World& world,
                     ForeignFighters& foreign,
                     const SurroundBoard& board,
                     const Game::Map::WorldPropClearanceIndex& props,
-                    bool has_wagon_obstacles,
+                    bool has_rigid_bodies,
                     float delta_time) {
   if (!FormationCombat::has_formation_slots(entity)) {
     return;
@@ -436,7 +448,7 @@ void publish_entity(Engine::Core::World& world,
   frame.squad_speed = squad_speed_of(world, id);
   frame.passability = passability_of(world, id);
   frame.mounted = Game::Units::is_cavalry(unit.spawn_type);
-  frame.has_wagon_obstacles = has_wagon_obstacles;
+  frame.has_rigid_bodies = has_rigid_bodies;
   survey_surroundings(frame, props);
   frame.frame_sign = FormationCombat::layout_frame_sign(
       layout, traversal != nullptr && traversal->about_faced);
@@ -477,14 +489,7 @@ void publish_formation_presentation(Engine::Core::World& world, float delta_time
   collect_foreign_fighters(world, foreign.grid);
   enlist_surrounders(world, layouts, board);
   auto const props = Game::Map::shared_world_prop_clearance_index();
-  bool has_wagon_obstacles = false;
-  for (auto [id, unit] : world.view<const Engine::Core::UnitComponent>()) {
-    if (unit.spawn_type == Game::Units::SpawnType::SupplyWagon && unit.health > 0 &&
-        !world.has<Engine::Core::PendingRemovalComponent>(id)) {
-      has_wagon_obstacles = true;
-      break;
-    }
-  }
+  bool const has_rigid_bodies = Game::Systems::any_rigid_bodies(world);
   for (auto [entity_ref, entity_unit] :
        world.entity_view<Engine::Core::UnitComponent>()) {
     publish_entity(world,
@@ -494,9 +499,10 @@ void publish_formation_presentation(Engine::Core::World& world, float delta_time
                    foreign,
                    board,
                    *props,
-                   has_wagon_obstacles,
+                   has_rigid_bodies,
                    delta_time);
   }
+  exchange_soldier_blows(world);
 }
 
 } // namespace Game::Systems::Combat

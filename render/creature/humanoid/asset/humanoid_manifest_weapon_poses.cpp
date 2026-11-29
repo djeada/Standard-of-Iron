@@ -130,7 +130,8 @@ auto rpg_sword_guard_key(float phase) -> AuthoredSwordPoseKey {
   return {.phase = phase,
           .right_hand = k_rpg_sword_guard_right_hand,
           .left_hand = k_rpg_sword_guard_left_hand,
-          .blade_dir = k_rpg_sword_guard_blade_dir};
+          .blade_dir = k_rpg_sword_guard_blade_dir,
+          .pelvis_delta = {0.00F, -0.035F, 0.00F}};
 }
 
 auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
@@ -372,7 +373,7 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .foot_r_delta = {0.00F, 0.00F, 0.60F},
        .knee_r_delta = {0.00F, 0.02F, 0.38F},
        .knee_l_delta = {0.00F, -0.04F, 0.08F}},
-      {.phase = 0.86F,
+      {.phase = 0.80F,
        .right_hand = {-0.26F, 0.46F, 0.92F},
        .left_hand = {-0.08F, 0.78F, 0.66F},
        .blade_dir = {-0.14F, -0.86F, 0.48F},
@@ -484,8 +485,8 @@ auto sample_authored_sword_pose_key(const AuthoredSwordPoseKeys& keys,
              (2.0F * epsilon);
     };
 
-    constexpr float k_full_lift_speed = 1.20F;
-    constexpr float k_max_lift = 0.10F;
+    constexpr float k_full_lift_speed = 0.95F;
+    constexpr float k_max_lift = 0.115F;
     float const speed = std::hypot(speed_on_axis(0), speed_on_axis(2));
     return std::clamp(speed / k_full_lift_speed, 0.0F, 1.0F) * k_max_lift;
   };
@@ -535,6 +536,17 @@ void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
   pose.foot_l += sample.foot_l_delta;
   pose.knee_l += sample.knee_l_delta;
 
+  float const hip_yaw =
+      std::clamp(0.55F * (sample.shoulder_r_delta.z() - sample.shoulder_l_delta.z()) +
+                     0.35F * (sample.foot_r_delta.z() - sample.foot_l_delta.z()),
+                 -0.55F,
+                 0.55F);
+  float const half_hip = Render::GL::HumanProportions::HIP_LATERAL_OFFSET;
+  pose.hip_r_delta += QVector3D(
+      half_hip * (std::cos(hip_yaw) - 1.0F), 0.0F, half_hip * std::sin(hip_yaw));
+  pose.hip_l_delta += QVector3D(
+      -half_hip * (std::cos(hip_yaw) - 1.0F), 0.0F, -half_hip * std::sin(hip_yaw));
+
   ctrl.place_hand_at(Render::GL::Side::Right, sample.right_hand);
   ctrl.place_hand_at(Render::GL::Side::Left, sample.left_hand);
   pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
@@ -560,6 +572,19 @@ void apply_authored_rpg_spear_pose(Render::GL::HumanoidPoseController& ctrl,
   pose.knee_r += q(sample.knee_r_delta);
   pose.foot_l += q(sample.foot_l_delta);
   pose.knee_l += q(sample.knee_l_delta);
+
+  float const spear_hip_yaw =
+      std::clamp(0.55F * (sample.shoulder_r_delta.z - sample.shoulder_l_delta.z) +
+                     0.35F * (sample.foot_r_delta.z - sample.foot_l_delta.z),
+                 -0.55F,
+                 0.55F);
+  float const spear_half_hip = Render::GL::HumanProportions::HIP_LATERAL_OFFSET;
+  pose.hip_r_delta += QVector3D(spear_half_hip * (std::cos(spear_hip_yaw) - 1.0F),
+                                0.0F,
+                                spear_half_hip * std::sin(spear_hip_yaw));
+  pose.hip_l_delta += QVector3D(-spear_half_hip * (std::cos(spear_hip_yaw) - 1.0F),
+                                0.0F,
+                                -spear_half_hip * std::sin(spear_hip_yaw));
 
   ctrl.place_hand_at(Render::GL::Side::Right, q(sample.right_hand));
   ctrl.place_hand_at(Render::GL::Side::Left, q(sample.left_hand));

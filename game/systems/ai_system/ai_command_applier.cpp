@@ -117,7 +117,8 @@ auto AICommandApplier::apply(Engine::Core::World& world,
       }
 
       Game::Command::Move move;
-      move.kind = MoveOrderKind::PlannerMove;
+      move.kind =
+          command.disengage ? MoveOrderKind::PlayerMove : MoveOrderKind::PlannerMove;
       move.units.reserve(command.units.size());
       move.targets.reserve(command.units.size());
       for (std::size_t idx = 0; idx < command.units.size(); ++idx) {

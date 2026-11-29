@@ -9,9 +9,9 @@
 #include "../../core/world.h"
 #include "../../map/terrain_service.h"
 #include "../building_line_of_sight.h"
-#include "../camera_obstruction.h"
 #include "../combat_system/combat_utils.h"
 #include "../combat_system/target_rules.h"
+#include "../rigid_bodies.h"
 #include "rpg_bow_draw.h"
 
 namespace Game::Systems::RpgCombat {
@@ -296,7 +296,7 @@ auto raycast_enemy_bodies(Engine::Core::World& world,
       }
       QVector3D const point = ray.origin + (ray.direction * *distance);
       if (!has_clear_building_los(buildings, ray.origin, point) ||
-          first_wagon_intersection_fraction(
+          first_rigid_body_intersection_fraction(
               &world, ray.origin, point, 0.0F, target.entity_id) < 1.0F) {
         continue;
       }
@@ -359,7 +359,7 @@ auto resolve_bow_shot(Engine::Core::World& world,
     const float wall =
         first_building_intersection_fraction(buildings, sight.origin, end);
     const float wagon =
-        first_wagon_intersection_fraction(&world, sight.origin, end, 0.0F);
+        first_rigid_body_intersection_fraction(&world, sight.origin, end, 0.0F);
     travel *= std::min(wall, wagon);
   }
 
@@ -368,7 +368,7 @@ auto resolve_bow_shot(Engine::Core::World& world,
   shot.start = bow_muzzle(commander, aim);
   const float muzzle_clear =
       std::min(first_building_intersection_fraction(buildings, shot.start, shot.impact),
-               first_wagon_intersection_fraction(
+               first_rigid_body_intersection_fraction(
                    &world, shot.start, shot.impact, 0.0F, shot.hit.entity_id));
   if (muzzle_clear < 1.0F) {
     shot.impact = shot.start + (shot.impact - shot.start) * muzzle_clear;

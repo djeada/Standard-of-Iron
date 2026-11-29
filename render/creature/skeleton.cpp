@@ -119,10 +119,12 @@ void evaluate_skeleton(const SkeletonTopology& topo,
           out_palette[i] = basis_from_root_up(r.head, right);
         }
       } else {
-        out_palette[i] = make_bone_basis(
-            r.head,
-            r.tail,
-            r.right_hint.lengthSquared() > 1.0e-6F ? r.right_hint : right);
+        BoneIndex const p = topo.bones[i].parent;
+        QVector3D hint = r.right_hint.lengthSquared() > 1.0e-6F ? r.right_hint : right;
+        if (r.inherit_parent_roll && p != k_invalid_bone && p < i) {
+          hint = out_palette[p].column(0).toVector3D();
+        }
+        out_palette[i] = make_bone_basis(r.head, r.tail, hint);
       }
       break;
     }

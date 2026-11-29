@@ -244,7 +244,13 @@ TEST_F(MountedPoseControllerTest, RidingMeleeStrikeTiltsGripIntoSlash) {
   ASSERT_GT(grip_axis.lengthSquared(), 1e-6F);
   grip_axis.normalize();
 
-  EXPECT_GT(QVector3D::dotProduct(grip_axis, swing_axis), 0.85F);
+  // At the cut the blade lies along the slash -- forward, out to the sword side
+  // and down -- with the wrist turned off the forearm, not along the arm.
+  QVector3D const slash =
+      (mount.seat_forward * 0.82F + mount.seat_right * 0.46F - mount.seat_up * 0.34F)
+          .normalized();
+  EXPECT_GT(QVector3D::dotProduct(grip_axis, slash), 0.85F);
+  EXPECT_GT(QVector3D::dotProduct(grip_axis, swing_axis), 0.70F);
 }
 
 TEST_F(MountedPoseControllerTest, RidingSpearThrustAnimatesCorrectly) {

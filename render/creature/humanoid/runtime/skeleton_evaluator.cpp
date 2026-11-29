@@ -154,6 +154,7 @@ auto humanoid_provider(void* user,
     r.kind = Creature::BoneBasisKind::FromHeadTail;
     r.head = p->elbow_l;
     r.tail = p->hand_l;
+    r.inherit_parent_roll = true;
     break;
   case HumanoidBone::HandL:
     r.kind = Creature::BoneBasisKind::FromHeadTail;
@@ -175,6 +176,7 @@ auto humanoid_provider(void* user,
     r.kind = Creature::BoneBasisKind::FromHeadTail;
     r.head = p->elbow_r;
     r.tail = p->hand_r;
+    r.inherit_parent_roll = true;
     break;
   case HumanoidBone::HandR:
     r.kind = Creature::BoneBasisKind::FromHeadTail;

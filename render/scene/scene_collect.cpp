@@ -210,6 +210,39 @@ float get_unit_cull_radius(const Engine::Core::UnitComponent& unit) {
   return radius;
 }
 
+// The formation cull radius above is sized for the troop's resting block. On the
+// march a troop narrows into a column and in melee its soldiers spread through
+// the enemy, so the drawn soldiers can stand metres past that block. Grow the
+// sphere to the soldiers actually published for this frame, so a troop is never
+// culled while some of its men are still on screen.
+float published_soldier_extent(const Engine::Core::World& world,
+                               Engine::Core::EntityID entity_id,
+                               const QVector3D& unit_pos,
+                               bool mounted) {
+  auto const* formation =
+      world.try_get<Engine::Core::FormationPresentationComponent>(entity_id);
+  if (formation == nullptr || formation->soldiers.empty()) {
+    return 0.0F;
+  }
+  float extent_sq = 0.0F;
+  for (auto const& soldier : formation->soldiers) {
+    float dx = 0.0F;
+    float dz = 0.0F;
+    if (soldier.world_motion_valid) {
+      dx = soldier.world_x - unit_pos.x();
+      dz = soldier.world_z - unit_pos.z();
+    } else {
+      dx = soldier.local_x + soldier.contact_offset_x;
+      dz = soldier.local_z + soldier.contact_offset_z;
+    }
+    extent_sq = std::max(extent_sq, (dx * dx) + (dz * dz));
+  }
+  constexpr float k_infantry_body_padding = 1.75F;
+  constexpr float k_mounted_body_padding = 2.75F;
+  return std::sqrt(extent_sq) +
+         (mounted ? k_mounted_body_padding : k_infantry_body_padding);
+}
+
 auto is_unit_combat_active(
     const Engine::Core::CreaturePresentationComponent* presentation) -> bool {
   return presentation != nullptr && presentation->snapshot_valid &&
@@ -295,7 +328,12 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
       QVector3D const unit_pos(cached.transform->position.x,
                                cached.transform->position.y,
                                cached.transform->position.z);
-      float const cull_radius = get_unit_cull_radius(*unit_comp);
+      float const cull_radius = std::max(
+          get_unit_cull_radius(*unit_comp),
+          published_soldier_extent(world,
+                                   entity_id,
+                                   unit_pos,
+                                   Game::Units::is_cavalry(unit_comp->spawn_type)));
       const bool map_landmark = is_map_landmark(*unit_comp);
       const bool filter_enemy =
           !map_landmark && unit_comp->owner_id != m_view.local_owner_id() &&
