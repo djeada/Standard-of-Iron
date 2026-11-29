@@ -12610,6 +12610,14 @@ Right-click to cancel.</translation>
         <source>Selects every builder squad that has no job and centres the view on them.</source>
         <translation>Selects every builder squad that has no job and centres the view on them.</translation>
     </message>
+    <message>
+        <source>Open the equipment bag</source>
+        <translation>Open the equipment bag</translation>
+    </message>
+    <message>
+        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
+        <translation>Choose the weapon in hand: the first slot is long range, the second short range.</translation>
+    </message>
 </context>
 <context>
     <name>RecruitCard</name>
@@ -12910,6 +12918,34 @@ Right-click to cancel.</translation>
     <message>
         <source>Lock on</source>
         <translation>Lock on</translation>
+    </message>
+    <message>
+        <source>LONG RANGE</source>
+        <translation>LONG RANGE</translation>
+    </message>
+    <message>
+        <source>SHORT RANGE</source>
+        <translation>SHORT RANGE</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>EQUIPMENT</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>IN HAND</translation>
+    </message>
+    <message>
+        <source>NOT CARRIED</source>
+        <translation>NOT CARRIED</translation>
+    </message>
+    <message>
+        <source>%1 to close</source>
+        <translation>%1 to close</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Equipment</translation>
     </message>
 </context>
 <context>

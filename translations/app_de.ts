@@ -12610,6 +12610,14 @@ Rechtsklick zum Abbrechen.</translation>
         <source>Selects every builder squad that has no job and centres the view on them.</source>
         <translation>Wählt jeden Baumeistertrupp ohne Auftrag und richtet die Ansicht auf ihn.</translation>
     </message>
+    <message>
+        <source>Open the equipment bag</source>
+        <translation>Ausrüstungstasche öffnen</translation>
+    </message>
+    <message>
+        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
+        <translation>Wähle die Waffe in der Hand: Der erste Platz ist für die Ferne, der zweite für die Nähe.</translation>
+    </message>
 </context>
 <context>
     <name>RecruitCard</name>
@@ -12910,6 +12918,34 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Lock on</source>
         <translation>Ziel erfassen</translation>
+    </message>
+    <message>
+        <source>LONG RANGE</source>
+        <translation>FERNKAMPF</translation>
+    </message>
+    <message>
+        <source>SHORT RANGE</source>
+        <translation>NAHKAMPF</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>AUSRÜSTUNG</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>IN DER HAND</translation>
+    </message>
+    <message>
+        <source>NOT CARRIED</source>
+        <translation>NICHT DABEI</translation>
+    </message>
+    <message>
+        <source>%1 to close</source>
+        <translation>%1 zum Schließen</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Ausrüstung</translation>
     </message>
 </context>
 <context>

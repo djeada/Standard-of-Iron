@@ -194,7 +194,8 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
             registry.try_get<Render::Humanoid::HumanoidInstanceStateComponent>(
                 entity->get_id());
         body_slots = selection_ring_body_slots(
-            creature != nullptr && creature->is_constructing,
+            creature != nullptr && creature->is_constructing &&
+                unit_comp->spawn_type == Game::Units::SpawnType::Builder,
             instance_state != nullptr ? &instance_state->layout : nullptr,
             soldiers.size());
       }

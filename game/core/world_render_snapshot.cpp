@@ -80,6 +80,10 @@ void copy_authoritative_snapshot_components(const Entity& source, Entity& destin
   copy_snapshot_component<CommanderComponent>(source, destination);
   copy_snapshot_component<CommanderAuraBuffComponent>(source, destination);
   copy_snapshot_component<RpgCommanderActionComponent>(source, destination);
+  // The weapon a commander holds is drawn from his stance. Without it here the
+  // renderer fell back to "guarding means the blade is out" and a commander
+  // with his bow selected raised a sword every time he blocked.
+  copy_snapshot_component<RpgCommanderAimComponent>(source, destination);
   copy_snapshot_component<RpgCommanderTargetComponent>(source, destination);
   copy_snapshot_component<HealerComponent>(source, destination);
   copy_snapshot_component<PatrolComponent>(source, destination);

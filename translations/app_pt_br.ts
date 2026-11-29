@@ -12610,6 +12610,14 @@ Clique com o botão direito para cancelar.</translation>
         <source>Selects every builder squad that has no job and centres the view on them.</source>
         <translation>Seleciona todas as equipes de construtores sem tarefa e centraliza a vista nelas.</translation>
     </message>
+    <message>
+        <source>Open the equipment bag</source>
+        <translation>Abrir a bolsa de equipamento</translation>
+    </message>
+    <message>
+        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
+        <translation>Escolha a arma em mãos: o primeiro espaço é de longo alcance, o segundo de curto alcance.</translation>
+    </message>
 </context>
 <context>
     <name>RecruitCard</name>
@@ -12910,6 +12918,34 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Lock on</source>
         <translation>Travar alvo</translation>
+    </message>
+    <message>
+        <source>LONG RANGE</source>
+        <translation>LONGO ALCANCE</translation>
+    </message>
+    <message>
+        <source>SHORT RANGE</source>
+        <translation>CURTO ALCANCE</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>EQUIPAMENTO</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>EM MÃOS</translation>
+    </message>
+    <message>
+        <source>NOT CARRIED</source>
+        <translation>NÃO CARREGA</translation>
+    </message>
+    <message>
+        <source>%1 to close</source>
+        <translation>%1 para fechar</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Equipamento</translation>
     </message>
 </context>
 <context>

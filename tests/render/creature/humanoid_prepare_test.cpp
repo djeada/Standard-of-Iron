@@ -7332,6 +7332,42 @@ TEST(HumanoidPrepare, ArcherCommanderDrawsSidearmBladeInMeleeAndKeepsBowForRange
       << "slash left, slash right and thrust read as distinct sword strikes";
 }
 
+TEST(HumanoidPrepare, ABowCommanderKeepsHisBowInHandWhenHeBlocks) {
+  Render::GL::EntityRendererRegistry registry;
+  Render::GL::register_built_in_entity_renderers(registry);
+  auto const* commander = dynamic_cast<const Render::GL::HumanoidRendererBase*>(
+      registry.get_preparer(registry.get_handle("troops/roman/commanders/marcellus")));
+  ASSERT_NE(commander, nullptr);
+  ASSERT_NE(commander->secondary_visual_spec(), nullptr);
+
+  Engine::Core::World live;
+  auto* marcellus = live.create_entity();
+  marcellus->add_component<Engine::Core::TransformComponent>();
+  marcellus->add_component<Engine::Core::UnitComponent>()->owner_id = 1;
+  auto* aim = marcellus->add_component<Engine::Core::RpgCommanderAimComponent>();
+  aim->stance = Engine::Core::FpvWeaponStance::Bow;
+  aim->stance_resolved = true;
+
+  // The renderer draws from the snapshot, never the live world.
+  Engine::Core::World snapshot;
+  auto* drawn = snapshot.create_entity();
+  (void)Engine::Core::copy_render_components(*marcellus, *drawn);
+
+  Render::GL::DrawContext ctx{};
+  ctx.entity = drawn;
+  Render::GL::HumanoidAnimationContext anim{};
+  anim.inputs.is_guarding = true;
+  EXPECT_NE(&commander->visual_spec_for_context(ctx, anim.inputs),
+            commander->secondary_visual_spec())
+      << "blocking with the bow selected drew the sword";
+
+  aim->stance = Engine::Core::FpvWeaponStance::Melee;
+  (void)Engine::Core::copy_render_components(*marcellus, *drawn);
+  EXPECT_EQ(&commander->visual_spec_for_context(ctx, anim.inputs),
+            commander->secondary_visual_spec())
+      << "with the blade selected he blocks with the blade";
+}
+
 namespace {
 
 enum class HeldWeapon : std::uint8_t {

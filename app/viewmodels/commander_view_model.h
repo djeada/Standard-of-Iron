@@ -109,6 +109,13 @@ public:
   Q_INVOKABLE void second_wind();
   Q_INVOKABLE void toggle_camera_mode();
   Q_INVOKABLE void toggle_weapon_stance();
+  // The equipment bag: opened and closed by the player, it lists the weapon he
+  // carries for long range and the one for short range, and puts in his hand
+  // the one he picks. Nothing else ever changes his weapon.
+  Q_INVOKABLE void toggle_equipment_bag();
+  Q_INVOKABLE void close_equipment_bag();
+  Q_INVOKABLE [[nodiscard]] bool equipment_bag_open() const;
+  Q_INVOKABLE void select_weapon(bool long_range);
 
   Q_INVOKABLE void start_flag_rally();
   Q_INVOKABLE void confirm_flag_rally(qreal sx, qreal sy);
@@ -242,6 +249,7 @@ private:
 
   App::Core::CommanderFinale m_finale;
   std::atomic<int> m_finale_kind{0};
+  std::atomic<bool> m_equipment_bag_open{false};
   bool m_finale_body_live = false;
   App::Core::CommanderEntryDive m_entry_dive;
   bool m_skip_entry_dive = false;

@@ -405,8 +405,15 @@ auto prepare_formation_runtime(const HumanoidUnitSnapshot& s,
 
   auto& soldier_layouts = *soldier_layout_storage;
 
+  // Only a builders' work party is laid out by the renderer round its site.
+  // Any other company doing crew work -- soldiers heaving a rockfall cache
+  // over -- stands where the simulation put its men. Treating every such unit
+  // as a work party drew the company back in parade order round its centre,
+  // inside the hillside, the moment it began to push.
+  bool const work_party = anim.is_constructing && s.unit_comp != nullptr &&
+                          s.unit_comp->spawn_type == Game::Units::SpawnType::Builder;
   bool about_faced = false;
-  if (!anim.is_constructing) {
+  if (!work_party) {
     if (ctx.world != nullptr && ctx.entity != nullptr) {
       auto const* traversal =
           ctx.world->try_get<Engine::Core::UnitTraversalLayoutStateComponent>(
@@ -427,7 +434,7 @@ auto prepare_formation_runtime(const HumanoidUnitSnapshot& s,
                          soldier_layouts,
                          anim.time,
                          about_faced,
-                         allow_animation_persistence && !anim.is_constructing &&
+                         allow_animation_persistence && !work_party &&
                              !ctx.force_single_soldier && total_layout_count > 1);
   }
 

@@ -12630,6 +12630,14 @@ Right-click to cancel.</source>
         <source>Selects every builder squad that has no job and centres the view on them.</source>
         <translation>يحدّد كل فرقة بنّائين بلا عمل ويوجّه العرض إليها.</translation>
     </message>
+    <message>
+        <source>Open the equipment bag</source>
+        <translation>فتح حقيبة العتاد</translation>
+    </message>
+    <message>
+        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
+        <translation>اختر السلاح الذي في يدك: الخانة الأولى للمدى البعيد والثانية للمدى القريب.</translation>
+    </message>
 </context>
 <context>
     <name>RecruitCard</name>
@@ -12930,6 +12938,34 @@ Right-click to cancel.</source>
     <message>
         <source>Lock on</source>
         <translation>تثبيت الهدف</translation>
+    </message>
+    <message>
+        <source>LONG RANGE</source>
+        <translation>مدى بعيد</translation>
+    </message>
+    <message>
+        <source>SHORT RANGE</source>
+        <translation>مدى قريب</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>العتاد</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>في اليد</translation>
+    </message>
+    <message>
+        <source>NOT CARRIED</source>
+        <translation>غير محمول</translation>
+    </message>
+    <message>
+        <source>%1 to close</source>
+        <translation>%1 للإغلاق</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>العتاد</translation>
     </message>
 </context>
 <context>

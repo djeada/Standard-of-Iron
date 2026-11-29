@@ -12615,6 +12615,14 @@ Prawy przycisk anuluje.</translation>
         <source>Selects every builder squad that has no job and centres the view on them.</source>
         <translation>Wybiera każdy oddział budowniczych bez zadania i ustawia na nim widok.</translation>
     </message>
+    <message>
+        <source>Open the equipment bag</source>
+        <translation>Otwórz torbę z ekwipunkiem</translation>
+    </message>
+    <message>
+        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
+        <translation>Wybierz broń w ręku: pierwsze miejsce to daleki zasięg, drugie bliski.</translation>
+    </message>
 </context>
 <context>
     <name>RecruitCard</name>
@@ -12915,6 +12923,34 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Lock on</source>
         <translation>Namierz cel</translation>
+    </message>
+    <message>
+        <source>LONG RANGE</source>
+        <translation>DALEKI ZASIĘG</translation>
+    </message>
+    <message>
+        <source>SHORT RANGE</source>
+        <translation>BLISKI ZASIĘG</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>EKWIPUNEK</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>W RĘKU</translation>
+    </message>
+    <message>
+        <source>NOT CARRIED</source>
+        <translation>BRAK</translation>
+    </message>
+    <message>
+        <source>%1 to close</source>
+        <translation>%1, aby zamknąć</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Ekwipunek</translation>
     </message>
 </context>
 <context>

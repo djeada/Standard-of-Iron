@@ -12605,6 +12605,14 @@ Right-click to cancel.</source>
         <source>Selects every builder squad that has no job and centres the view on them.</source>
         <translation>İşi olmayan tüm inşaatçı takımlarını seçer ve görünümü onlara ortalar.</translation>
     </message>
+    <message>
+        <source>Open the equipment bag</source>
+        <translation>Ekipman çantasını aç</translation>
+    </message>
+    <message>
+        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
+        <translation>Eldeki silahı seç: ilk yuva uzun menzil, ikincisi kısa menzil içindir.</translation>
+    </message>
 </context>
 <context>
     <name>RecruitCard</name>
@@ -12905,6 +12913,34 @@ Right-click to cancel.</source>
     <message>
         <source>Lock on</source>
         <translation>Hedefe kilitlen</translation>
+    </message>
+    <message>
+        <source>LONG RANGE</source>
+        <translation>UZUN MENZİL</translation>
+    </message>
+    <message>
+        <source>SHORT RANGE</source>
+        <translation>KISA MENZİL</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>EKİPMAN</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>ELDE</translation>
+    </message>
+    <message>
+        <source>NOT CARRIED</source>
+        <translation>TAŞINMIYOR</translation>
+    </message>
+    <message>
+        <source>%1 to close</source>
+        <translation>Kapatmak için %1</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Ekipman</translation>
     </message>
 </context>
 <context>

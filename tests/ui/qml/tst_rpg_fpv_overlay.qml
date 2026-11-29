@@ -480,6 +480,35 @@ TestCase {
         host.destroy();
     }
 
+    function test_the_equipment_bag_opens_only_when_asked_and_marks_the_weapon_in_hand() {
+        var status = quietStatus();
+        status["can_switch_weapon"] = true;
+        status["weapon_stance"] = "bow";
+        var host = makeOverlay(1280, 720, status);
+        var overlay = host.overlay;
+        var bag = findChild(overlay, "rpgEquipmentBag");
+        verify(bag !== null, "the equipment bag is missing");
+        verify(!bag.visible, "the bag is shut until the player opens it");
+        var open = quietStatus();
+        open["can_switch_weapon"] = true;
+        open["weapon_stance"] = "bow";
+        open["equipment_bag_open"] = true;
+        overlay.status = open;
+        tryVerify(function () {
+                return bag.visible && bag.opacity > 0.9;
+            }, 1000, "opening the bag showed nothing");
+        compare(bag.slots.length, 2);
+        verify(bag.slots[0].inHand && !bag.slots[1].inHand, "the bow is in hand, so the long-range slot is the marked one");
+        verify(bag.slots[1].carried, "a commander with both weapons carries his blade");
+        var r = rectIn(overlay, bag);
+        verify(r.left >= 0 && r.right <= overlay.width && r.top >= 0 && r.bottom <= overlay.height, "the bag overflows the viewport");
+        open["weapon_stance"] = "melee";
+        open["can_switch_weapon"] = false;
+        overlay.status = open;
+        verify(bag.slots[1].inHand && !bag.slots[0].carried, "a commander with no bow has an empty long-range slot");
+        host.destroy();
+    }
+
     function bearingStatus(bearings) {
         var status = quietStatus();
         status["has_commander"] = true;

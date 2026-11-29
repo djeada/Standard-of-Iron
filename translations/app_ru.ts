@@ -12615,6 +12615,14 @@ Right-click to cancel.</source>
         <source>Selects every builder squad that has no job and centres the view on them.</source>
         <translation>Выбирает все бригады строителей без дела и наводит на них камеру.</translation>
     </message>
+    <message>
+        <source>Open the equipment bag</source>
+        <translation>Открыть сумку со снаряжением</translation>
+    </message>
+    <message>
+        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
+        <translation>Выберите оружие в руке: первая ячейка — дальний бой, вторая — ближний.</translation>
+    </message>
 </context>
 <context>
     <name>RecruitCard</name>
@@ -12915,6 +12923,34 @@ Right-click to cancel.</source>
     <message>
         <source>Lock on</source>
         <translation>Захват цели</translation>
+    </message>
+    <message>
+        <source>LONG RANGE</source>
+        <translation>ДАЛЬНИЙ БОЙ</translation>
+    </message>
+    <message>
+        <source>SHORT RANGE</source>
+        <translation>БЛИЖНИЙ БОЙ</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>СНАРЯЖЕНИЕ</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>В РУКЕ</translation>
+    </message>
+    <message>
+        <source>NOT CARRIED</source>
+        <translation>НЕТ ПРИ СЕБЕ</translation>
+    </message>
+    <message>
+        <source>%1 to close</source>
+        <translation>%1 — закрыть</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Снаряжение</translation>
     </message>
 </context>
 <context>
