@@ -286,6 +286,33 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
 
     if (unit_comp != nullptr) {
 
+      // Most of a city is buildings that are off screen. Everything a building
+      // keeps in the render cache is derived from its current components, so
+      // one that fails the frustum test is dropped here, on the same sphere
+      // the full path below would test, before the cache, selection and fog
+      // lookups are paid for it.
+      if (world.has<Engine::Core::BuildingComponent>(entity_id)) {
+        auto const* transform =
+            world.try_get<Engine::Core::TransformComponent>(entity_id);
+        auto const* renderable =
+            world.try_get<Engine::Core::RenderableComponent>(entity_id);
+        if (transform != nullptr && renderable != nullptr && renderable->visible) {
+          QVector3D const position(
+              transform->position.x, transform->position.y, transform->position.z);
+          float const radius = std::max(
+              get_unit_cull_radius(*unit_comp),
+              published_soldier_extent(world,
+                                       entity_id,
+                                       position,
+                                       Game::Units::is_cavalry(unit_comp->spawn_type)));
+          if (!m_submission_visibility.sphere_in_frustum(position, radius)) {
+            Render::Profiling::CombatAnimationDiagnostics::instance().record_unit_cull(
+                entity_id, Render::Profiling::SoldierCullReason::Frustum);
+            continue;
+          }
+        }
+      }
+
       auto& cached = m_unit_render_cache.get_or_create(
           world_view(), entity_id, entity, m_frame_counter);
 

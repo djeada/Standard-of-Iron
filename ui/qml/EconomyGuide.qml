@@ -52,6 +52,14 @@ QtObject {
             return qsTr("Marketplace");
         case "temple":
             return qsTr("Temple");
+        case "mercenary_camp":
+            return qsTr("Mercenary Camp");
+        case "elephant_stables":
+            return qsTr("Elephant Stables");
+        case "fabrica":
+            return qsTr("Fabrica");
+        case "castra":
+            return qsTr("Castra");
         case "wall_segment":
             return qsTr("Wall Segment");
         case "wall_gate":
@@ -104,6 +112,14 @@ QtObject {
             return qsTr("Buys and sells resources for gold.");
         case "temple":
             return qsTr("Watches over a wide stretch of ground, holds a settlement together, and takes in healers.");
+        case "mercenary_camp":
+            return qsTr("Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.");
+        case "elephant_stables":
+            return qsTr("Trains war elephants for gold and food.");
+        case "fabrica":
+            return qsTr("Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.");
+        case "castra":
+            return qsTr("Accepts gathered goods and heals troops resting inside.");
         case "wall_segment":
             return qsTr("Blocks enemy movement.");
         case "wall_gate":

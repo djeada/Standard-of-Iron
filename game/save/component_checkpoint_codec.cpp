@@ -366,7 +366,7 @@ auto fields(Component& component) {
                     component.crowd_offset_z,
                     component.elevation,
                     component.climbing,
-                    component.stranded_seconds,
+                    component.held_seconds,
                     component.strike_phase,
                     component.incoming_progress,
                     component.incoming_kind,
@@ -704,6 +704,19 @@ auto read_construction_ghost(Entity& entity, const QJsonObject& in) -> bool {
   return true;
 }
 
+template <typename Traversal>
+auto hilltop_fields(Traversal& traversal) {
+  return std::tie(traversal.hill_shift_x,
+                  traversal.hill_shift_z,
+                  traversal.hill_goal_scale,
+                  traversal.hill_goal_shift_x,
+                  traversal.hill_goal_shift_z,
+                  traversal.hill_searched,
+                  traversal.hill_search_x,
+                  traversal.hill_search_z,
+                  traversal.hill_search_yaw);
+}
+
 void write_traversal(const Entity& entity, QJsonObject& out) {
   if (const auto* traversal =
           entity.registry()->try_get<const UnitTraversalLayoutStateComponent>(
@@ -713,6 +726,7 @@ void write_traversal(const Entity& entity, QJsonObject& out) {
       mapping.append(index);
     }
     out["traversal"] = QJsonObject{{"state", write_tuple(fields(*traversal))},
+                                   {"hilltop", write_tuple(hilltop_fields(*traversal))},
                                    {"mapping", mapping},
                                    {"soldiers", write_list(traversal->slot_states)}};
   }
@@ -725,6 +739,8 @@ auto read_traversal(Entity& entity, const QJsonObject& in) -> bool {
   const auto data = in.value("traversal").toObject();
   UnitTraversalLayoutStateComponent traversal;
   if (!read_tuple(data.value("state"), fields(traversal)) ||
+      (data.contains("hilltop") &&
+       !read_tuple(data.value("hilltop"), hilltop_fields(traversal))) ||
       !data.value("mapping").isArray() ||
       !read_list(data.value("soldiers"), traversal.slot_states)) {
     return false;

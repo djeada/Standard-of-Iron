@@ -234,41 +234,57 @@ Item {
                     Repeater {
                         model: root.buildings
 
-                        delegate: ColumnLayout {
+                        delegate: RowLayout {
+                            id: buildingEntry
+
                             required property var modelData
 
                             readonly property string reason: root.blocked_reason(modelData, "building")
 
                             Layout.fillWidth: true
-                            spacing: 0
+                            spacing: Design.Metrics.space8
 
-                            Text {
-                                Layout.fillWidth: true
-                                text: qsTr("%1 — %2 · %3s").arg(EconomyGuide.item_label(modelData.item_type)).arg(EconomyGuide.cost_summary(modelData.resource_costs)).arg(Math.round(modelData.build_time || 0))
-                                color: modelData.affordable ? Design.Theme.textPrimary : Design.Theme.textDisabled
-                                font.family: Design.Typography.family
-                                font.pixelSize: Design.Typography.label
-                                font.weight: Design.Typography.medium
-                                wrapMode: Text.WordWrap
+                            Image {
+                                Layout.alignment: Qt.AlignTop
+                                Layout.preferredWidth: Design.A11y.scaled(40)
+                                Layout.preferredHeight: Layout.preferredWidth
+                                source: Design.Icons.unit(buildingEntry.modelData.item_type, root.help.nation_id)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
                             }
 
-                            Text {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                text: EconomyGuide.item_purpose(modelData.item_type)
-                                color: Design.Theme.textSecondary
-                                font.family: Design.Typography.family
-                                font.pixelSize: Design.Typography.caption
-                                wrapMode: Text.WordWrap
-                            }
+                                spacing: 0
 
-                            Text {
-                                Layout.fillWidth: true
-                                visible: parent.reason !== ""
-                                text: parent.reason
-                                color: Design.Theme.warning
-                                font.family: Design.Typography.family
-                                font.pixelSize: Design.Typography.caption
-                                wrapMode: Text.WordWrap
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: qsTr("%1 — %2 · %3s").arg(EconomyGuide.item_label(buildingEntry.modelData.item_type)).arg(EconomyGuide.cost_summary(buildingEntry.modelData.resource_costs)).arg(Math.round(buildingEntry.modelData.build_time || 0))
+                                    color: buildingEntry.modelData.affordable ? Design.Theme.textPrimary : Design.Theme.textDisabled
+                                    font.family: Design.Typography.family
+                                    font.pixelSize: Design.Typography.label
+                                    font.weight: Design.Typography.medium
+                                    wrapMode: Text.WordWrap
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: EconomyGuide.item_purpose(buildingEntry.modelData.item_type)
+                                    color: Design.Theme.textSecondary
+                                    font.family: Design.Typography.family
+                                    font.pixelSize: Design.Typography.caption
+                                    wrapMode: Text.WordWrap
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    visible: text !== ""
+                                    text: buildingEntry.reason
+                                    color: Design.Theme.warning
+                                    font.family: Design.Typography.family
+                                    font.pixelSize: Design.Typography.caption
+                                    wrapMode: Text.WordWrap
+                                }
                             }
                         }
                     }

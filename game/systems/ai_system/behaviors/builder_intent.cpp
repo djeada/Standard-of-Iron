@@ -8,6 +8,7 @@
 
 #include "../../economy/construction_cost_catalog.h"
 #include "../../nation_registry.h"
+#include "../../resource_types.h"
 #include "../ai_base_manager.h"
 #include "../ai_doctrine_catalog.h"
 #include "builder_affordability.h"
@@ -330,6 +331,43 @@ void wish_for_shortfalls(const AIContext& context,
   }
 }
 
+// While the plan's cursor waits on a roof, a market or an engine it cannot pay
+// for yet, the next link, gate or tower of its curtain need not wait with it:
+// a stocked town walls itself in while it grows, as a castle does. Only the
+// stock beyond what the waiting step itself needs goes into the wall, so the
+// curtain never delays the roof or the engine.
+void add_curtain_intent(const AISnapshot& snapshot,
+                        const AIContext& context,
+                        const SettlementAssessment& town,
+                        const std::vector<int>& blocked_plan_slots,
+                        const PlanStepState& plan,
+                        std::vector<ConstructionIntent>& intents) {
+  const auto waiting = plan.present && plan.choice.building != nullptr
+                           ? construction_cost_info(plan.choice.building).resource_costs
+                           : ResourceAmounts{};
+  const auto spare_stock_pays = [&snapshot, &waiting](const char* building) {
+    if (!snapshot.has_resource_snapshot) {
+      return true;
+    }
+    const auto own = construction_cost_info(building).resource_costs;
+    for (const ResourceType type : k_all_resource_types) {
+      if (own.get(type) > 0 &&
+          snapshot.resources.get(type) < own.get(type) + waiting.get(type)) {
+        return false;
+      }
+    }
+    return true;
+  };
+  PlanStepState curtain;
+  curtain.present = authored_fortification_step(
+      context, snapshot, town, blocked_plan_slots, spare_stock_pays, curtain.choice);
+  if (!curtain.present || curtain.choice.slot == plan.choice.slot) {
+    return;
+  }
+  add_plan_step_intent(context, curtain, intents);
+  intents.back().opportunistic = true;
+}
+
 } // namespace
 
 auto gather_construction_intents(const AISnapshot& snapshot,
@@ -405,6 +443,9 @@ auto gather_construction_intents(const AISnapshot& snapshot,
 
   if (!fortify_first) {
     add_plan_step_intent(context, plan, intents);
+    if (town_stands) {
+      add_curtain_intent(snapshot, context, town, blocked_plan_slots, plan, intents);
+    }
   }
 
   if (context.barracks_under_threat && standing.towers < town.targets.towers &&

@@ -6,12 +6,15 @@
 #include "game/command/command_queue.h"
 #include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
+#include "game/core/component_structures.h"
 #include "game/core/world.h"
 #include "game/render_bridge/selection_controller.h"
 #include "game/session/selection_service.h"
 #include "game/session/session_context.h"
 #include "game/systems/alliance_board.h"
+#include "game/systems/default_content.h"
 #include "game/systems/economy/marketplace_system.h"
+#include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/player_resource_registry.h"
 #include "game/systems/resource_types.h"
@@ -70,6 +73,53 @@ protected:
   StubClientHost m_host;
   std::unique_ptr<App::ViewModels::ProductionViewModel> m_view_model;
 };
+
+TEST_F(ProductionViewModelTradeTest, TheStablesReadoutMatchesFoodAndElephantLimits) {
+  using Game::Systems::NationID;
+  using Game::Units::SpawnType;
+  Game::Systems::initialize_default_content(m_session.nations());
+  m_session.nations().set_player_nation(1, NationID::Carthage);
+  const auto building = spawn_marketplace();
+  auto& world = m_session.world();
+  auto* unit = world.try_get<Engine::Core::UnitComponent>(building);
+  ASSERT_NE(unit, nullptr);
+  unit->spawn_type = SpawnType::ElephantStables;
+  unit->nation_id = NationID::Carthage;
+  world.emplace<Engine::Core::ProductionComponent>(building);
+  m_selection->select_single_unit(building, 1);
+  m_session.economy().set(1, ResourceType::Gold, 1000);
+
+  const auto read_offer = [&]() {
+    m_view_model->publish_frame();
+    return m_view_model->selected_hiring_state()
+        .value("offers")
+        .toList()
+        .value(0)
+        .toMap();
+  };
+  const auto short_of_food = read_offer();
+  EXPECT_EQ(short_of_food.value("unit_type").toString(), "elephant");
+  EXPECT_FALSE(short_of_food.value("available").toBool());
+  EXPECT_FALSE(short_of_food.value("blocked_reason").toString().isEmpty());
+  EXPECT_EQ(m_view_model->selected_structure_state().value("building_type").toString(),
+            "elephant_stables");
+
+  m_session.economy().set(1, ResourceType::Food, 1000);
+  EXPECT_TRUE(read_offer().value("available").toBool());
+  const int limit = m_view_model->selected_hiring_state().value("squad_limit").toInt();
+  ASSERT_GT(limit, 0);
+  for (int i = 0; i < limit; ++i) {
+    auto* elephant =
+        world.create_entity()->add_component<Engine::Core::UnitComponent>();
+    elephant->spawn_type = SpawnType::Elephant;
+    elephant->owner_id = 1;
+  }
+  const auto at_limit = read_offer();
+  EXPECT_FALSE(at_limit.value("available").toBool());
+  EXPECT_FALSE(at_limit.value("blocked_reason").toString().isEmpty());
+  EXPECT_EQ(m_view_model->selected_hiring_state().value("committed_squads").toInt(),
+            limit);
+}
 
 TEST_F(ProductionViewModelTradeTest, BuyingFromTheSelectedMarketplaceMovesStock) {
   const auto market = spawn_marketplace();

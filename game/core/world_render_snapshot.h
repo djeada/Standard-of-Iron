@@ -1,15 +1,19 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 namespace Engine::Core {
 
 class Entity;
+class World;
 
 constexpr std::uint64_t k_render_signature_unstable = 0ULL;
 
-auto render_entity_is_stable(const Entity& entity) -> bool;
+void mark_unstable_render_entities(const World& world,
+                                   std::vector<std::uint8_t>& unstable);
 
-auto render_entity_signature(const Entity& entity) -> std::uint64_t;
+void compute_render_signatures(const World& world,
+                               std::vector<std::uint64_t>& signatures);
 
 } // namespace Engine::Core

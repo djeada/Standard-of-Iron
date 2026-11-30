@@ -196,6 +196,13 @@ auto unreachable_reason() -> OrderRefusal {
           QCoreApplication::translate("OrderFeedback", "Cannot reach that spot.")};
 }
 
+auto wall_without_stair_reason() -> OrderRefusal {
+  return {OrderFailure::Unreachable,
+          QCoreApplication::translate(
+              "OrderFeedback",
+              "No stair reaches this stretch of wall. Build a ladder on it first.")};
+}
+
 auto out_of_range_reason() -> OrderRefusal {
   return {OrderFailure::OutOfRange,
           QCoreApplication::translate("OrderFeedback", "That target is out of range.")};

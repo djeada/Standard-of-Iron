@@ -100,6 +100,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/FormationStatusBadge.qml
             ui/qml/ControlGroupStrip.qml
             ui/qml/HintCard.qml
+            ui/qml/PlacementHintBar.qml
             ui/qml/ProductionPanel.qml
             ui/qml/ProductionBarracksQueue.qml
             ui/qml/ProductionBarracksRoster.qml
@@ -110,6 +111,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/ProductionMarketplaceSection.qml
             ui/qml/ProductionTempleSection.qml
             ui/qml/ProductionHiringSection.qml
+            ui/qml/ProductionBuildingHeader.qml
             ui/qml/ProductionFarmSection.qml
             ui/qml/ProductionEmptyHint.qml
             ui/qml/SaveGamePanel.qml

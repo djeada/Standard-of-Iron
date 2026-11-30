@@ -43,8 +43,6 @@
         <file>assets/shaders/building_merged.vert</file>
         <file>assets/shaders/banner.frag</file>
         <file>assets/shaders/banner.vert</file>
-        <file>assets/shaders/boundary_gas.frag</file>
-        <file>assets/shaders/boundary_gas.vert</file>
         <file>assets/shaders/campaign_badge.frag</file>
         <file>assets/shaders/campaign_badge.vert</file>
         <file>assets/shaders/campaign_coastline.frag</file>
@@ -202,6 +200,8 @@
         <file>assets/missions/hold_the_sepulcher_bridge.json</file>
         <file>assets/missions/siege_of_aurelia_magna.json</file>
         <file>assets/missions/storming_of_victumulae.json</file>
+        <file>assets/missions/hannibal_ad_portas.json</file>
+        <file>assets/missions/hannibal_comes_home.json</file>
         <file>assets/missions/tutorial.json</file>
 
         <!-- Audio assets. Music and ambience are deliberately absent:
@@ -541,6 +541,10 @@
         <file>assets/visuals/icons/temple_cartaghe.png</file>
         <file>assets/visuals/icons/mercenary_camp_cartaghe.png</file>
         <file>assets/visuals/icons/elephant_stables_cartaghe.png</file>
+        <file>assets/visuals/icons/swordsman_gauls.png</file>
+        <file>assets/visuals/icons/swordsman_iberians.png</file>
+        <file>assets/visuals/icons/horse_swordsman_gauls.png</file>
+        <file>assets/visuals/icons/horse_swordsman_iberians.png</file>
         <file>assets/visuals/icons/fabrica_rome.png</file>
         <file>assets/visuals/icons/castra_rome.png</file>
         <file>assets/visuals/icons/magic_shrine_iron_sepulcher.png</file>

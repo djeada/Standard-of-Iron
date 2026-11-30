@@ -34,7 +34,7 @@ void CameraViewportLayer::init(int width,
   m_offset_x = extent_width * 0.5F;
   m_offset_y = extent_height * 0.5F;
 
-  m_image = QImage(width, height, QImage::Format_ARGB32);
+  m_image = QImage(width, height, QImage::Format_ARGB32_Premultiplied);
   m_image.fill(Qt::transparent);
   m_content_rect = QRect();
 }

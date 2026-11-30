@@ -530,6 +530,13 @@ void World::publish_render_snapshot() {
   snapshot->m_render_building_ids.reserve(entities_with<BuildingComponent>().size());
   snapshot->m_render_other_ids.reserve(entities_with<RenderableComponent>().size());
 
+  thread_local std::vector<std::uint8_t> unstable;
+  thread_local std::vector<std::uint64_t> signatures;
+  unstable.assign(slot_count, 0U);
+  signatures.resize(slot_count);
+  mark_unstable_render_entities(*this, unstable);
+  compute_render_signatures(*this, signatures);
+
   for (std::size_t index = 1; index < slot_count; ++index) {
     EntityID const source_id =
         m_registry.entity_at_index(static_cast<std::uint32_t>(index));
@@ -545,14 +552,11 @@ void World::publish_render_snapshot() {
     Entity const& source = *resolve(source_id);
     Entity* destination = snapshot->resolve(source_id);
 
-    bool const stable = render_entity_is_stable(source);
+    bool const stable = unstable[index] == 0U;
     std::uint64_t signature = k_render_signature_unstable;
     bool reusable = false;
     if (destination != nullptr && stable) {
-      signature = render_entity_signature(source);
-      if (signature == k_render_signature_unstable) {
-        signature = 1ULL;
-      }
+      signature = signatures[index];
       reusable = snapshot->m_render_entity_signatures[index] == signature;
     }
 

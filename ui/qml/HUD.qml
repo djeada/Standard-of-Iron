@@ -481,6 +481,15 @@ Item {
         onHelp_requested: economyHelpPanel.visible = true
     }
 
+    PlacementHintBar {
+        anchors.bottom: bottomPanel.top
+        anchors.bottomMargin: Design.Metrics.space12
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        placement: typeof game !== 'undefined' ? game.placement : null
+        maximumWidth: Math.min(Design.Metrics.space24 * 30, hud.width - Design.Metrics.hudZoneMargin * 2)
+    }
+
     AllyAppealPanel {
         id: allyAppeals
 

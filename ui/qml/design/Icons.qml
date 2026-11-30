@@ -124,6 +124,17 @@ QtObject {
 
     readonly property string defaultNationSuffix: "rome"
 
+    readonly property var nationUnitArt: ({
+            "gauls": {
+                "swordsman": "swordsman_gauls.png",
+                "horse_swordsman": "horse_swordsman_gauls.png"
+            },
+            "iberians": {
+                "swordsman": "swordsman_iberians.png",
+                "horse_swordsman": "horse_swordsman_iberians.png"
+            }
+        })
+
     readonly property var unitArtBase: ({
             "archer": "archer",
             "slinger": "slinger",
@@ -266,6 +277,9 @@ QtObject {
             return "";
         if (unitType === "barracks" && nationId === "iron_sepulcher")
             return root.artPath("magic_shrine_iron_sepulcher.png");
+        var variants = root.nationUnitArt[nationId];
+        if (variants && variants[unitType])
+            return root.artPath(variants[unitType]);
         var shared = root.unitArtShared[unitType];
         if (shared)
             return root.artPath(shared);
@@ -341,6 +355,10 @@ QtObject {
             names.push(root.unitArtShared[key]);
         for (key in root.unitArtNeutral)
             names.push(root.unitArtNeutral[key]);
+        for (var variantNation in root.nationUnitArt) {
+            for (key in root.nationUnitArt[variantNation])
+                names.push(root.nationUnitArt[variantNation][key]);
+        }
         var suffixes = [];
         for (var nation in root.nationArtSuffix) {
             var suffix = root.nationArtSuffix[nation];

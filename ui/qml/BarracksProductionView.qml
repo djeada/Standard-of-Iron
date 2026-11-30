@@ -16,7 +16,7 @@ Item {
     readonly property int cardHeight: Math.max(Design.A11y.scaled(56), Design.Typography.caption * 4 + Design.Metrics.space8)
     readonly property int cardGap: Design.Metrics.space4
     readonly property int listGutter: Design.Metrics.scrollBarThickness + Design.Metrics.space4
-    readonly property int minCardWidth: Design.A11y.scaled(172)
+    readonly property int minCardWidth: Math.max(Design.A11y.scaled(172), cardHeight + cardGap + Design.Metrics.space4 * 2 + costColumns * Design.A11y.scaled(28))
     readonly property int maxColumns: 3
     readonly property var cards: root.filtered_cards()
     readonly property int costColumns: root.max_cost_entries()
@@ -291,7 +291,7 @@ Item {
                 id: recruitGrid
 
                 objectName: "barracksRecruitGrid"
-                readonly property int trackWidth: Math.max(root.minCardWidth, width - root.listGutter)
+                readonly property int trackWidth: Math.max(1, width - root.listGutter)
                 readonly property int columns: Math.max(1, Math.min(root.maxColumns, Math.floor(trackWidth / root.minCardWidth)))
                 readonly property int cardWidth: cellWidth - root.cardGap
                 readonly property int bodyWidth: Math.max(Design.A11y.scaled(40), cardWidth - root.cardHeight - Design.Metrics.space4 * 2)

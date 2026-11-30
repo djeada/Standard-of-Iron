@@ -423,6 +423,7 @@ void exchange_soldier_blows(Engine::Core::World& world) {
                 target_fighter.presentation->combat_motion_time - own->start_time;
             if (since <= swinging_for) {
               target->strike_phase = -1.0F;
+              target_fighter.presentation->rest_key = 0U;
             }
           }
         }
@@ -430,6 +431,7 @@ void exchange_soldier_blows(Engine::Core::World& world) {
         float const duration = Engine::Core::hit_reaction_duration(kind);
         if (since < duration) {
           land(*target, kind, since / duration, soldier.world_x, soldier.world_z);
+          target_fighter.presentation->rest_key = 0U;
         }
         if (kind == HitReactionKind::Block && since < k_attacker_recoil_seconds) {
           land(soldier,

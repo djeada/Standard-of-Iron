@@ -293,8 +293,7 @@ void ProductionManager::start_builder_construction(const QString& item_type) {
   }
 
   const bool harvesting = is_harvest_construction_item(item_type);
-  const bool queueable = placement_kind_for(item_type) == PlacementKind::Structure;
-  auto builders = collect_available_builders(harvesting, queueable);
+  auto builders = collect_available_builders(harvesting, placement_kind_for(item_type));
   if (builders.empty()) {
     emit order_feedback(App::Core::rejected_order(
         harvesting ? App::Core::OrderKind::Gather : App::Core::OrderKind::Build,
@@ -715,6 +714,14 @@ void ProductionManager::confirm_wall() {
   submit_order(
       owner_id,
       wall_plan_order(m_session.builders(), m_wall.request(), m_session.position()));
+  if ((QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) != 0) {
+    m_wall.reset();
+    m_preview.clear_entities();
+    m_preview.clear_summary();
+    m_preview.set_active(false);
+    m_preview.set_valid(false);
+    return;
+  }
   end_placement();
 }
 
@@ -763,8 +770,11 @@ auto ProductionManager::set_rally_at_screen(qreal sx,
 }
 
 auto ProductionManager::collect_available_builders(
-    bool include_busy, bool include_raising) -> std::vector<Engine::Core::EntityID> {
+    bool include_busy, PlacementKind kind) -> std::vector<Engine::Core::EntityID> {
   std::vector<Engine::Core::EntityID> builders;
+  const bool queues_structure = kind == PlacementKind::Structure;
+  const bool queues_wall = kind == PlacementKind::Wall || kind == PlacementKind::Gate ||
+                           kind == PlacementKind::Ladder;
 
   for (auto id :
        Game::Session::session_for(*m_world).selection().get_selected_units()) {
@@ -778,8 +788,10 @@ auto ProductionManager::collect_available_builders(
     if (builder_prod != nullptr && unit != nullptr &&
         unit->spawn_type == Game::Units::SpawnType::Builder && unit->health > 0 &&
         (include_busy ||
-         (include_raising &&
+         (queues_structure &&
           Game::Systems::ProductionTasks::is_raising_structure(*builder_prod)) ||
+         (queues_wall &&
+          Game::Systems::is_wall_builder_product(builder_prod->product_type)) ||
          Game::Systems::is_gather_builder_product(builder_prod->product_type) ||
          (!builder_prod->in_progress && !builder_prod->has_construction_site))) {
       builders.push_back(id);

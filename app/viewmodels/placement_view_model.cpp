@@ -122,7 +122,10 @@ void PlacementViewModel::publish_frame() {
       previous->formation_options != readout.formation_options ||
       previous->selected_formation_status != readout.selected_formation_status;
   const bool construction_changed =
-      !previous || previous->placing_construction != readout.placing_construction;
+      !previous || previous->placing_construction != readout.placing_construction ||
+      previous->pending_builder_construction_type !=
+          readout.pending_builder_construction_type ||
+      previous->pending_building_type != readout.pending_building_type;
   const bool preview_active_changed =
       !previous ||
       previous->construction_preview_active != readout.construction_preview_active;

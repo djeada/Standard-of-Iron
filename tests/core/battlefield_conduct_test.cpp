@@ -624,6 +624,11 @@ private:
         (target != nullptr && target->target_id != 0 && m.alive(target->target_id)) ||
         (attack != nullptr && attack->in_melee_lock);
     const float spacing = std::max(0.3F, formation->spacing);
+    float company_reach = 0.0F;
+    for (const auto& slot :
+         Game::Systems::FormationCombat::resolve_layout(entity).all_slots) {
+      company_reach = std::max(company_reach, std::hypot(slot.local_x, slot.local_z));
+    }
     for (const auto& soldier : formation->soldiers) {
       if (!soldier.alive || !soldier.world_motion_valid) {
         continue;
@@ -678,7 +683,7 @@ private:
             transform->rotation.y,
             soldier.crowd_offset_x,
             soldier.crowd_offset_z,
-            soldier.stranded_seconds,
+            soldier.held_seconds,
             soldier.relocation_blocked ? 1 : 0,
             soldier.reforming ? 1 : 0,
             soldier.turning ? 1 : 0,
@@ -778,8 +783,19 @@ private:
         close_bunched(id, soldier.slot_index, t, st, now, soldier);
       }
 
-      if (soldier.stranded_seconds > 0.0F) {
-        st.stranded_seconds = soldier.stranded_seconds;
+      // Out of his company, judged from outside: further from its centre than
+      // its ranks reach, whatever the walk itself believes about him.
+      // A man standing on the place he was given is where he belongs, even
+      // when that place was moved out past the ranks to find free ground.
+      const bool at_his_place =
+          soldier.goal_valid && std::hypot(soldier.world_x - soldier.goal_x,
+                                           soldier.world_z - soldier.goal_z) < 1.0F;
+      const bool astray = !fighting && !at_his_place && soldier.elevation <= 0.0F &&
+                          !soldier.carried &&
+                          std::hypot(soldier.world_x - t.x, soldier.world_z - t.z) >
+                              company_reach + 3.0F;
+      if (astray) {
+        st.stranded_seconds += dt;
       } else if (st.stranded_seconds > 0.0F) {
         close_stranded(id, soldier.slot_index, t, st, now, soldier);
       }
@@ -1342,6 +1358,7 @@ TEST_F(BattlefieldConductTest, EscortLeftToItself) {
   const auto totals = play("escort", {}, 300.0F);
   EXPECT_EQ(totals.vanished_alive, 0) << "a living unit left the world";
   EXPECT_EQ(totals.stuck_incidents, 0) << "a unit stood on an active order";
+  EXPECT_EQ(totals.stranded_incidents, 0) << "a soldier was left out of his company";
   EXPECT_EQ(totals.spawned_in_sight, 0) << "a wave appeared in the player's sight";
   expect_steady_soldiers(totals);
 }
@@ -1358,6 +1375,7 @@ TEST_F(BattlefieldConductTest, ArmyMarchesWithTheConvoy) {
                            300.0F);
   EXPECT_EQ(totals.vanished_alive, 0) << "a living unit left the world";
   EXPECT_EQ(totals.stuck_incidents, 0) << "a unit stood on an active order";
+  EXPECT_EQ(totals.stranded_incidents, 0) << "a soldier was left out of his company";
   EXPECT_EQ(totals.spawned_in_sight, 0) << "a wave appeared in the player's sight";
   expect_steady_soldiers(totals);
 }
@@ -1373,6 +1391,7 @@ TEST_F(BattlefieldConductTest, ArmyCrossesTheRidges) {
                            240.0F);
   EXPECT_EQ(totals.vanished_alive, 0) << "a living unit left the world";
   EXPECT_EQ(totals.stuck_incidents, 0) << "a unit stood on an active order";
+  EXPECT_EQ(totals.stranded_incidents, 0) << "a soldier was left out of his company";
   expect_steady_soldiers(totals);
 }
 

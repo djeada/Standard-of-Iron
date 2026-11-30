@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../../core/component.h"
+#include "../hill_footing.h"
 #include "../navigation/pathfinding.h"
 #include "../rigid_bodies.h"
 #include "formation_foreign_grid.h"
@@ -21,8 +22,7 @@ namespace Game::Systems::Combat {
 
 inline constexpr float k_soldier_prop_awareness = 4.0F;
 inline constexpr float k_soldier_building_awareness = 1.5F;
-// How far from his own position a cut-off soldier plans his way back.
-inline constexpr float k_soldier_route_reach = 6.0F;
+inline constexpr float k_soldier_rigid_body_awareness = 6.0F;
 
 [[nodiscard]] auto foreign_gather_radius(float spacing, bool mounted) -> float;
 
@@ -57,10 +57,17 @@ struct SlotWalk {
   const std::vector<Game::Systems::RigidBodyBox>* rigid_bodies{nullptr};
   const Game::Map::WorldPropClearanceIndex* props{nullptr};
   Pathfinding::Passability passability{Pathfinding::Passability::Light};
+  HillFooting footing;
   float delta_time{0.0F};
   std::vector<QVector3D>* reserved_destinations{nullptr};
 };
 
+// Moves one soldier for one tick. The company's transform is the only position
+// the game knows; a soldier is drawn at a place of his own only so that he can
+// walk instead of slide. He is either in the ranks, walking to his slot and
+// giving way to what stands in one man's way, or rejoining: out of his slot's
+// reach, on the company's own road back to it at a run. There is no third
+// state, so there is no soldier the company has left behind.
 void walk_formation_slot(const SlotWalk& walk,
                          const Engine::Core::FormationSoldierPresentation* previous,
                          Engine::Core::FormationSoldierPresentation& soldier);

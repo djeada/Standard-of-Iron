@@ -112,6 +112,9 @@ void TextureTable::upload(const TextureImage& image, Entry& entry) {
 
 void TextureTable::collect_retired() {
   m_last = nullptr;
+  if (!m_retirements.sweep_due(GpuLifetimeKind::TextureImage)) {
+    return;
+  }
   for (auto it = m_entries.begin(); it != m_entries.end();) {
     if (it->second.lifetime.expired()) {
       it = m_entries.erase(it);

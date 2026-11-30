@@ -182,21 +182,16 @@ struct FormationSoldierPresentation {
 
   bool climbing{false};
 
-  float stranded_seconds{0.0F};
+  // How long he has been short of his place and making no way towards it.
+  float held_seconds{0.0F};
 
-  // A soldier cut off from his slot commits to one waypoint of the way back
-  // (route_hold > 0 seconds left on it) or, with no way found, stands and
-  // waits out a retry delay (route_hold < 0).
+  // Out of his slot's reach, a soldier is on the company's own road back to
+  // it: the point of that road he is running to, and how long until he looks
+  // along it again.
+  bool rejoining{false};
   float route_x{0.0F};
   float route_z{0.0F};
   float route_hold{0.0F};
-  // Where the leg being walked began. A next leg that only leads back there
-  // is two guesses trading places, not a way round.
-  float route_from_x{0.0F};
-  float route_from_z{0.0F};
-  // The leg follows the company's own road past what stands in a single
-  // soldier's way: the last resort of a man who found no way of his own.
-  bool route_forced{false};
   // Where he was last sent. The next goal is reached from here at walking
   // pace, so nothing that re-places a slot can throw him sideways in a tick.
   float goal_x{0.0F};
@@ -287,6 +282,11 @@ public:
   float motion_root_yaw{0.0F};
   bool motion_root_valid{false};
   std::uint32_t revision{0};
+  // Set by the publisher when a full pass left every soldier and the header
+  // above exactly as it found them: a hash of everything that pass read. While
+  // the same hash comes up again the pass would write the same thing, so it is
+  // skipped. Zero means "walk the soldiers".
+  std::uint64_t rest_key{0};
   std::vector<FormationSoldierPresentation> soldiers;
 };
 

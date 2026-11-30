@@ -32,6 +32,8 @@ void for_each_subject(Engine::Core::World& world,
 
 void apply_move(Engine::Core::World& world, const Move& move);
 void apply_stop(Engine::Core::World& world, const Stop& stop);
+void drop_builder_jobs(Engine::Core::World& world,
+                       const std::vector<Engine::Core::EntityID>& units);
 void apply_gate_mode(Engine::Core::World& world, const SetGateMode& order);
 void apply_home_reporting(Engine::Core::World& world, const SetHomeReporting& order);
 void apply_hold(Engine::Core::World& world, const SetHold& hold);

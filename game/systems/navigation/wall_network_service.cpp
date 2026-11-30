@@ -413,6 +413,22 @@ auto WallNetworkService::build_axis_aligned_chain(const WallGridPosition& start,
   return chain;
 }
 
+auto WallNetworkService::build_chain(const WallGridPosition& start,
+                                     const WallGridPosition& end,
+                                     WallCorner corner)
+    -> std::vector<WallGridPosition> {
+  if (corner == WallCorner::Straight || start.x == end.x || start.z == end.z) {
+    return build_axis_aligned_chain(start, end);
+  }
+  const WallGridPosition elbow = corner == WallCorner::XFirst
+                                     ? WallGridPosition{end.x, start.z}
+                                     : WallGridPosition{start.x, end.z};
+  auto chain = build_axis_aligned_chain(start, elbow);
+  const auto second = build_axis_aligned_chain(elbow, end);
+  chain.insert(chain.end(), second.begin() + 1, second.end());
+  return chain;
+}
+
 auto WallNetworkService::encode_key(int grid_x, int grid_z) -> std::uint64_t {
   return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(grid_x)) << 32U) |
          static_cast<std::uint32_t>(grid_z);

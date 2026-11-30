@@ -40,6 +40,12 @@ Rectangle {
             "tooltip": qsTr("Build Defense Tower\n%1\nCost: %2\nBuild time: %3s"),
             "default_build_time": 20
         }, {
+            "item_type": "barracks",
+            "label": EconomyGuide.item_label("barracks"),
+            "description": EconomyGuide.item_purpose("barracks"),
+            "tooltip": qsTr("Build Barracks\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 20
+        }, {
             "item_type": "home",
             "label": qsTr("Home"),
             "description": qsTr("Residential building\nAdds +50 reserve to the nearest barracks"),
@@ -262,6 +268,15 @@ Rectangle {
 
             readonly property int minCardWidth: Design.A11y.scaled(88)
             readonly property int cardWidth: Math.floor((parent.width - (columns - 1) * columnSpacing) / columns)
+            readonly property real cardHeight: {
+                let requiredHeight = Design.A11y.scaled(84);
+                for (let i = 0; i < children.length; ++i) {
+                    let card = children[i];
+                    if (card.visible)
+                        requiredHeight = Math.max(requiredHeight, card.implicitHeight);
+                }
+                return requiredHeight;
+            }
 
             objectName: "builderCardGrid"
 
@@ -283,6 +298,7 @@ Rectangle {
 
                     visible: modelData.nation_building !== true || (builderProductionContent.builder_prod.nation_buildings || []).indexOf(modelData.item_type) >= 0
                     cardWidth: builderCardGrid.cardWidth
+                    height: builderCardGrid.cardHeight
                 }
             }
         }

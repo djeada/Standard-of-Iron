@@ -290,6 +290,7 @@ auto face_about_in_place(Engine::Core::Entity& entity) -> bool {
       soldier.contact_offset_z = -soldier.contact_offset_z;
     }
     ++presentation->revision;
+    presentation->rest_key = 0U;
   }
 
   if (auto* casualties =

@@ -67,7 +67,7 @@ auto UnitRenderCache::get_or_create(const WorldView& world,
                                     Engine::Core::EntityID entity_id,
                                     Engine::Core::Entity* entity,
                                     std::uint32_t frame) -> CachedUnitData& {
-  auto [it, inserted] = m_cache.emplace(entity_id, CachedUnitData{});
+  auto [it, inserted] = m_cache.try_emplace(entity_id);
   auto& data = it->second;
 
   data.entity_id = entity_id;

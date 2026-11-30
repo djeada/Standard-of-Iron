@@ -3586,6 +3586,38 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Select a barracks and recruit troops. Each one costs reserve and resources, both shown on its card. Shift-click a card to queue five; Ctrl-click to keep recruiting until you click again.</source>
         <translation>Bir kışla seç ve asker topla. Her biri yedek ve kaynak harcar; ikisi de kartında yazar. Karta Shift ile tıklayınca beşi sıraya girer; Ctrl ile tıklayınca yeniden tıklayana kadar toplamaya devam eder.</translation>
     </message>
+    <message>
+        <source>Mercenary Camp</source>
+        <translation type="unfinished">Paralı asker kampı</translation>
+    </message>
+    <message>
+        <source>Elephant Stables</source>
+        <translation type="unfinished">Fil ahırları</translation>
+    </message>
+    <message>
+        <source>Fabrica</source>
+        <translation type="unfinished">Fabrica</translation>
+    </message>
+    <message>
+        <source>Castra</source>
+        <translation type="unfinished">Castra</translation>
+    </message>
+    <message>
+        <source>Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Trains war elephants for gold and food.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Accepts gathered goods and heals troops resting inside.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4689,10 +4721,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
 </context>
 <context>
     <name>GameView</name>
-    <message>
-        <source>%1/%2 walls  •  %3 wood</source>
-        <translation>%1/%2 sur  •  %3 odun</translation>
-    </message>
     <message numerus="yes">
         <source>Group %1 holds %n unit(s)</source>
         <translation>
@@ -6074,8 +6102,8 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Bedeller</translation>
     </message>
     <message>
-        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 60 wood and 80 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
-        <translation>Her kart - devşirme ya da yapı - fiyatını yazar. Gri bir kart bir şeyin eksik olduğunu gösterir; neyin eksik olduğunu okumak için üzerine gel. Evler 50 odun ve 15 taş, tarla 40 odun ve 10 taş, kışla 100 odun ve 60 taş, savunma kulesi 60 odun ve 80 taş tutar; askerler odun ve demirin yanında yedek, siviller ise yiyecek harcar.</translation>
+        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
+        <translation>Her kart - devşirme ya da yapı - fiyatını yazar. Gri bir kart bir şeyin eksik olduğunu gösterir; neyin eksik olduğunu okumak için üzerine gel. Evler 50 odun ve 15 taş, tarla 40 odun ve 10 taş, kışla 100 odun ve 60 taş, savunma kulesi 35 odun ve 35 taş tutar; askerler odun ve demirin yanında yedek, siviller ise yiyecek harcar.</translation>
     </message>
     <message>
         <source>Placing a structure</source>
@@ -10610,6 +10638,286 @@ bir harita seç</translation>
         <source>Two supply wagons were lost. Beacon Post cannot be resupplied.</source>
         <translation>İki ikmal arabası kaybedildi. İşaret Karakolu&apos;na ikmal yapılamıyor.</translation>
     </message>
+    <message>
+        <source>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
+        <translation>MÖ 203: Scipio Afrika&apos;ya çıktı, Syphax ile Hasdrubal Gisco&apos;nun ordugâhlarını yaktı ve Kartaca&apos;nın gözü önünde Tunus&apos;u aldı. Senato Hannibal&apos;i İtalya&apos;dan geri çağırdı ve bir Roma ikmal kervanını ele geçirerek yemin ettiği ateşkesi bozdu. Karar ertesi yıl Zama&apos;da verildi. Bu görev savaşı surlarda tutar: Scipio berzaha gelir ve Hannibal&apos;in savunacak bir şehri vardır.</translation>
+    </message>
+    <message>
+        <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
+        <translation>MÖ 211: Lejyonları Capua&apos;dan çekmek için Hannibal Roma üzerine yürüdü ve şehrin üç mil dışında, Anio kıyısında ordugâh kurdu. Livius&apos;a göre surlara bakmak için iki bin atlıyla Colline Kapısı&apos;na kadar gitti; iki kez ordular savaş düzenine girdi ve iki kez dolu onları ordugâha geri yolladı; ve üzerinde ordugâh kurduğu tarla, o hâlâ oradayken Forum&apos;da tam fiyatına satıldı. Geri çekildi. Bu görev onu içeri sokar.</translation>
+    </message>
+    <message>
+        <source>A defence in depth across a whole city: raids on the north gates, a real assault at the Colline Gate, a turn east to the Esquiline, an attempt across the Tiber, and a last throw at every gate at once. The player can wait them out or take the field and end it at the Punic camp.</source>
+        <translation>Bütün bir şehir boyunca derinlemesine savunma: kuzey kapılarına baskınlar, Colline Kapısı&apos;na gerçek bir saldırı, doğuya Esquilinus&apos;a dönüş, Tiber&apos;in öte yakasından bir deneme ve tüm kapılara aynı anda son bir hamle. Oyuncu onları bekleyerek tüketebilir ya da sahaya çıkıp işi Pön ordugâhında bitirebilir.</translation>
+    </message>
+    <message>
+        <source>Across the Tiber</source>
+        <translation>Tiber&apos;in Ötesinden</translation>
+    </message>
+    <message>
+        <source>Break Scipio</source>
+        <translation>Scipio&apos;yu Kır</translation>
+    </message>
+    <message>
+        <source>Break all five assaults on the city.</source>
+        <translation>Şehre yönelik beş saldırının hepsini püskürt.</translation>
+    </message>
+    <message>
+        <source>Break all five assaults. He will not try the same gate twice.</source>
+        <translation>Beş saldırının hepsini püskürt. Aynı kapıyı iki kez denemeyecek.</translation>
+    </message>
+    <message>
+        <source>Carthage is open. Tell Rome it did not take an army. It took their own Senate, and a little patience.</source>
+        <translation>Kartaca açık. Roma&apos;ya söyleyin, bir orduya gerek kalmadı. Kendi senatoları ve biraz sabır yetti.</translation>
+    </message>
+    <message>
+        <source>Do not empty a gate to save another. Keep a reserve on the Esquiline and walk it north or east when you know which way the horns are coming from.</source>
+        <translation>Birini kurtarmak için başka bir kapıyı boşaltma. Esquilinus&apos;ta bir yedek tut ve boruların nereden geldiğini anlayınca onu kuzeye ya da doğuya götür.</translation>
+    </message>
+    <message>
+        <source>Every gate at once</source>
+        <translation>Tüm Kapılara Aynı Anda</translation>
+    </message>
+    <message>
+        <source>Every gate. Every man. If the hail comes again today, we march through it.</source>
+        <translation>Her kapı. Her adam. Bugün dolu yine gelirse içinden yürürüz.</translation>
+    </message>
+    <message>
+        <source>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</source>
+        <translation>Bütün lejyonlar berzaha. On beş yıl İtalya&apos;da tutundu; bakalım üç surda bir öğleden sonra tutunabilecek mi.</translation>
+    </message>
+    <message>
+        <source>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
+        <translation>İtalya&apos;da on beş yıl ve bu senatodan tek bir gemi dolusu adam gelmedi. Şimdi Scipio Tunus&apos;ta ve adımı hatırlıyorlar. Peki. Üçlü surlara adam koyun ve biri senato filleri satmadan önce onları saysın.</translation>
+    </message>
+    <message>
+        <source>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
+        <translation>İtalya&apos;da on beş yıl, ve senato onu, kendisine tek bir takviye göndermeyen şehri kurtarmak için eve çağırıyor. Scipio Tunus&apos;ta ordugâh kurdu. Üçlü surları beş saldırı boyunca tut ya da dışarı çıkıp Roma ordugâhını yak.</translation>
+    </message>
+    <message>
+        <source>Fight at the ditch gate, fall back through the outwork, hold the curtain. The elephants are for the column caught between two rings.</source>
+        <translation>Hendek kapısında savaş, ön tahkimattan geri çekil, ana suru tut. Filler iki halka arasında sıkışan kol içindir.</translation>
+    </message>
+    <message>
+        <source>Gauls across the Tiber, in Trastevere. He has found the one side of the city with a river for a wall. Somebody tell the river.</source>
+        <translation>Tiber&apos;in ötesinde, Trastevere&apos;de Galyalılar. Şehrin, suru nehir olan tek yanını buldu. Biri nehre haber versin.</translation>
+    </message>
+    <message>
+        <source>Gauls across the river, then everything he has at every gate at once. Or go out of the Colline Gate while his army is under your walls, and burn the camp.</source>
+        <translation>Nehrin ötesinde Galyalılar, sonra elindeki her şey tüm kapılara aynı anda. Ya da ordusu surlarının dibindeyken Colline Kapısı&apos;ndan çık ve ordugâhı yak.</translation>
+    </message>
+    <message>
+        <source>Hannibal Comes Home</source>
+        <translation>Hannibal Eve Dönüyor</translation>
+    </message>
+    <message>
+        <source>Hannibal ad Portas</source>
+        <translation>Hannibal ad Portas</translation>
+    </message>
+    <message>
+        <source>Hannibal falls on the walls of his own city.</source>
+        <translation>Hannibal kendi şehrinin surlarında düşer.</translation>
+    </message>
+    <message>
+        <source>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
+        <translation>Hannibal Colline Kapısı&apos;na üç mil uzakta ordugâh kurdu ve Roma&apos;nın on bir kapısı, iki ordugâhı ve bir konsülü var. Şehri beş saldırı boyunca tut ya da dışarı çıkıp Anio&apos;daki ordugâhını yak.</translation>
+    </message>
+    <message>
+        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</source>
+        <translation>Hannibal Anio&apos;da. Senato sakin kalmaya karar verdi, bu yüzden senato Curia&apos;da, ben surdayım. İki ordugâh, on bir kapı. Hangisini istediğini o kendisi bilmeden öğren.</translation>
+    </message>
+    <message>
+        <source>Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.</source>
+        <translation>Hannibal. Roma&apos;nın kapılarında, tam da söz verdiği gibi. Biri o tarlayı geri satın alsın.</translation>
+    </message>
+    <message>
+        <source>He is going. Write it down: he came to the walls of Rome and went home. The Senate will say it was calm. Let the Senate say so.</source>
+        <translation>Gidiyor. Yazın: Roma&apos;nın surlarına geldi ve evine döndü. Senato sakin kalındığını söyleyecek. Bırakın senato söylesin.</translation>
+    </message>
+    <message>
+        <source>His horse is already on the Via Salaria. They have come to look at the walls, and to see whether anyone is standing on them.</source>
+        <translation>Atlıları şimdiden Via Salaria&apos;da. Surlara bakmaya ve üzerinde birinin durup durmadığını görmeye geldiler.</translation>
+    </message>
+    <message>
+        <source>Hold the Colline Gate</source>
+        <translation>Colline Kapısı&apos;nı Tut</translation>
+    </message>
+    <message>
+        <source>Hold the isthmus</source>
+        <translation>Berzahı Tut</translation>
+    </message>
+    <message>
+        <source>Horse on the Via Salaria. He rides up to the Colline Gate to look at us. Let him look at spears.</source>
+        <translation>Via Salaria&apos;da atlılar. Bize bakmak için Colline Kapısı&apos;na kadar geliyor. Mızraklara baksın.</translation>
+    </message>
+    <message>
+        <source>I hear they sold the field I am camped on, in the Forum, at full price. Very well. When I am done I will sell them the Forum.</source>
+        <translation>Duydum ki ordugâh kurduğum tarlayı Forum&apos;da tam fiyatına satmışlar. Peki. İşim bitince onlara Forum&apos;u satacağım.</translation>
+    </message>
+    <message>
+        <source>Keep the temples standing, Eshmun&apos;s on the Byrsa most of all. The Senate will forgive anything except a burned temple.</source>
+        <translation>Tapınakları ayakta tut, en çok da Byrsa&apos;daki Eşmun tapınağını. Senato yanmış bir tapınak dışında her şeyi affeder.</translation>
+    </message>
+    <message>
+        <source>Let no temple burn. The gods are watching this one, and so is the Forum.</source>
+        <translation>Hiçbir tapınak yanmasın. Tanrılar bunu izliyor, Forum da.</translation>
+    </message>
+    <message>
+        <source>Lose both castra and the city has nowhere left to raise a legion.</source>
+        <translation>İki ordugâhı da kaybedersen şehrin lejyon toplayacak yeri kalmaz.</translation>
+    </message>
+    <message>
+        <source>Lose the barracks of the wall and Carthage has nowhere left to arm a man.</source>
+        <translation>Surdaki kışlayı kaybedersen Kartaca&apos;nın tek bir adamı silahlandıracak yeri kalmaz.</translation>
+    </message>
+    <message>
+        <source>Man the north gates</source>
+        <translation>Kuzey Kapılarına Adam Koy</translation>
+    </message>
+    <message>
+        <source>Man the triple wall</source>
+        <translation>Üçlü Surlara Adam Koy</translation>
+    </message>
+    <message>
+        <source>Masinissa&apos;s riders</source>
+        <translation>Masinissa&apos;nın Atlıları</translation>
+    </message>
+    <message>
+        <source>Masinissa&apos;s riders are already in the gardens of Megara. They are scouts; what they see, Scipio will know by tonight.</source>
+        <translation>Masinissa&apos;nın atlıları şimdiden Megara&apos;nın bahçelerinde. Bunlar keşifçi; ne görürlerse Scipio bu gece öğrenir.</translation>
+    </message>
+    <message>
+        <source>Megara by night</source>
+        <translation>Gece Megara</translation>
+    </message>
+    <message>
+        <source>Megara by night, then everything Scipio has. Or go out while his army is at your wall, and burn the camp on the Tunis road.</source>
+        <translation>Gece Megara, sonra Scipio&apos;nun elindeki her şey. Ya da ordusu surunun dibindeyken çık ve Tunus yolundaki ordugâhı yak.</translation>
+    </message>
+    <message>
+        <source>Megara, at night. The villas there have the best walls in Africa and not one soldier behind them. Send someone before the owners start negotiating.</source>
+        <translation>Megara, gece. Oradaki villaların Afrika&apos;nın en iyi surları var ve arkalarında tek bir asker yok. Sahipleri pazarlığa başlamadan birini gönder.</translation>
+    </message>
+    <message>
+        <source>Numidians in the gardens. Masinissa rides for Rome now. He knows these walls better than our own masons do; do not let him count them.</source>
+        <translation>Bahçelerde Numidyalılar. Masinissa artık Roma için at sürüyor. Bu surları bizim duvarcılarımızdan iyi bilir; onları saymasına izin verme.</translation>
+    </message>
+    <message>
+        <source>One general and an empty city is not a defence.</source>
+        <translation>Bir komutan ve boş bir şehir savunma değildir.</translation>
+    </message>
+    <message>
+        <source>Open the Colline Gate. I rode up to it once to look. I will ride through it now, and the field I am camped on will not be the only thing sold in the Forum.</source>
+        <translation>Colline Kapısı&apos;nı açın. Bir kez ona bakmak için gelmiştim. Şimdi içinden geçeceğim, ve ordugâh kurduğum tarla Forum&apos;da satılan tek şey olmayacak.</translation>
+    </message>
+    <message>
+        <source>Or march out by the Gate of Tunis and burn the Roman camp.</source>
+        <translation>Ya da Tunus Kapısı&apos;ndan çık ve Roma ordugâhını yak.</translation>
+    </message>
+    <message>
+        <source>Or take the field and burn the Punic camp on the Anio. Nobody has done that yet.</source>
+        <translation>Ya da sahaya çık ve Anio&apos;daki Pön ordugâhını yak. Bunu henüz kimse yapmadı.</translation>
+    </message>
+    <message>
+        <source>Scipio goes back to Tunis. Carthage stands. Tell the Senate I want the elephants paid for, and the ships, and fifteen years of letters answered.</source>
+        <translation>Scipio Tunus&apos;a dönüyor. Kartaca ayakta. Senatoya söyleyin, fillerin parasını istiyorum, gemilerin de, ve on beş yıllık mektuplarıma cevap.</translation>
+    </message>
+    <message>
+        <source>Scipio&apos;s whole army</source>
+        <translation>Scipio&apos;nun Bütün Ordusu</translation>
+    </message>
+    <message>
+        <source>Scipio. He learned everything he knows by watching me. He should have kept watching.</source>
+        <translation>Scipio. Bildiği her şeyi beni izleyerek öğrendi. İzlemeye devam etmeliydi.</translation>
+    </message>
+    <message>
+        <source>That gate holds. Count the men, mend the gate, and send the reserve back to the Esquiline. He is not finished; he is looking for the next door.</source>
+        <translation>O kapı dayanıyor. Adamları sayın, kapıyı onarın ve yedeği Esquilinus&apos;a geri gönderin. İşi bitmedi; bir sonraki kapıyı arıyor.</translation>
+    </message>
+    <message>
+        <source>The Colline Gate</source>
+        <translation>Colline Kapısı</translation>
+    </message>
+    <message>
+        <source>The Esquiline</source>
+        <translation>Esquilinus</translation>
+    </message>
+    <message>
+        <source>The Gate of Megara and the Gate of the Gardens face the north road. Put horse at both and keep the elephants in their yard.</source>
+        <translation>Megara Kapısı ile Bahçeler Kapısı kuzey yoluna bakar. İkisine de süvari koy ve filleri avlularında tut.</translation>
+    </message>
+    <message>
+        <source>The Salarian and Colline gates face his camp. Put spears in the gateways and bows on the wall walk; keep the horse inside until the riders turn.</source>
+        <translation>Salaria ve Colline kapıları ordugâhına bakar. Geçitlere mızrak, sur yoluna yay koy; atlılar dönene kadar süvariyi içeride tut.</translation>
+    </message>
+    <message>
+        <source>The Tunis road</source>
+        <translation>Tunus Yolu</translation>
+    </message>
+    <message>
+        <source>The Utica column</source>
+        <translation>Utica Kolu</translation>
+    </message>
+    <message>
+        <source>The consul falls in the street and the Senate opens the gate.</source>
+        <translation>Konsül sokakta düşer ve senato kapıyı açar.</translation>
+    </message>
+    <message>
+        <source>The legions come down the Tunis road, then the Utica road with engines. The triple wall is ditch, outwork and curtain: give ground one ring at a time.</source>
+        <translation>Lejyonlar Tunus yolundan, sonra kuşatma makineleriyle Utica yolundan iner. Üçlü sur hendek, ön tahkimat ve ana surdur: toprağı halka halka bırak.</translation>
+    </message>
+    <message>
+        <source>The mirror of the Roman siege: the player is the defender behind the famous triple wall across the isthmus, with an elephant yard, a war harbour and a city full of merchants who would rather not pay for any of it. The Romans come down the Tunis and Utica roads; Masinissa&apos;s horse probe Megara and the gardens.</source>
+        <translation>Roma kuşatmasının aynası: oyuncu, berzahı kesen ünlü üçlü surun arkasındaki savunucudur; bir fil avlusu, bir savaş limanı ve bunların hiçbirine para ödemek istemeyen tüccarlarla dolu bir şehir. Romalılar Tunus ve Utica yollarından iner; Masinissa&apos;nın atlıları Megara&apos;yı ve bahçeleri yoklar.</translation>
+    </message>
+    <message>
+        <source>The real assault comes at the gate he rode up to, then turns east to the Esquiline. The streets between them are your road; use them before he uses his.</source>
+        <translation>Gerçek saldırı, kadar gittiği kapıya gelir, sonra doğuya Esquilinus&apos;a döner. Aradaki sokaklar senin yolun; o kendi yollarını kullanmadan sen kullan.</translation>
+    </message>
+    <message>
+        <source>The triple wall is a ladder, not a line: ditch, outwork, curtain. Give ground one ring at a time, keep the elephants for the moment a column is caught between two of them, and strike the camp when its army is committed.</source>
+        <translation>Üçlü sur bir hat değil, bir merdivendir: hendek, ön tahkimat, ana sur. Toprağı halka halka bırak, filleri bir kolun ikisi arasında sıkıştığı ana sakla ve ordusu bağlandığında ordugâha vur.</translation>
+    </message>
+    <message>
+        <source>The wall holds. Mend the outwork and get the men back to the curtain; he will come again by another road, and the Senate will want to know what it cost.</source>
+        <translation>Sur dayanıyor. Ön tahkimatı onarın ve adamları ana sura geri getirin; başka bir yoldan yine gelecek, ve senato bunun neye mal olduğunu bilmek isteyecek.</translation>
+    </message>
+    <message>
+        <source>They are on a gate. Answer it from the streets behind, not from the gate beside it.</source>
+        <translation>Bir kapıdalar. Arkadaki sokaklardan karşılık ver, yandaki kapıdan değil.</translation>
+    </message>
+    <message>
+        <source>They are on the wall. Answer from the ring behind, not from the gate beside it.</source>
+        <translation>Surdalar. Arkadaki halkadan karşılık ver, yandaki kapıdan değil.</translation>
+    </message>
+    <message>
+        <source>Two thousand horse at the gate</source>
+        <translation>Kapıda İki Bin Atlı</translation>
+    </message>
+    <message>
+        <source>Walls do not move and armies do. Hold the gates with as few men as will hold them, keep the rest on the streets between, and strike the camp when its army is spent at your walls.</source>
+        <translation>Surlar hareket etmez, ordular eder. Kapıları yetecek en az adamla tut, kalanını aradaki sokaklarda bekle ve ordusu surlarında tükendiğinde ordugâha vur.</translation>
+    </message>
+    <message>
+        <source>We are losing men faster than the Senate will pay for new ones. Fall back to the curtain wall; it is the only one they built properly.</source>
+        <translation>Senatonun yenilerine ödeyeceğinden hızlı adam kaybediyoruz. Ana sura çekilin; düzgün inşa ettikleri tek sur o.</translation>
+    </message>
+    <message>
+        <source>We are spending the garrison faster than Rome makes it. Pull back off the wall walks into the streets; a street is a narrower gate.</source>
+        <translation>Garnizonu Roma&apos;nın yerine koyabileceğinden hızlı harcıyoruz. Sur yollarından sokaklara çekilin; bir sokak daha dar bir kapıdır.</translation>
+    </message>
+    <message>
+        <source>Your Senate swore a truce and then took my grain ships. I have come to collect them, and the city they were taken to.</source>
+        <translation>Senatonuz ateşkese yemin etti, sonra tahıl gemilerimi aldı. Onları almaya geldim, götürüldükleri şehirle birlikte.</translation>
+    </message>
+    <message>
+        <source>The Punic camp stands on the Anio road, north-east of the city, behind towers and his veterans. Go when his assaults have bled him, not before.</source>
+        <translation>Pön ordugâhı, şehrin kuzeydoğusunda, Anio yolunda, kulelerin ve gazilerinin ardında. Saldırıları onu tükettiğinde çık, daha önce değil.</translation>
+    </message>
+    <message>
+        <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
+        <translation>Roma ordugâhı Tunus Kapısı&apos;nın batısında, kulelerin ve Scipio&apos;nun kendi lejyonlarının ardında. Saldırıları onu tükettiğinde çık, daha önce değil.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11060,6 +11368,10 @@ bir harita seç</translation>
         <source>Too few builders to crew this siege engine.</source>
         <translation>Bu kuşatma aracını kullanmak için yeterli inşaatçı yok.</translation>
     </message>
+    <message>
+        <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
+        <translation>Surun bu bölümüne ulaşan merdiven yok. Önce buraya bir el merdiveni kurun.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11082,6 +11394,45 @@ bir harita seç</translation>
     <message>
         <source>COMMAND REPORT</source>
         <translation>KOMUTA RAPORU</translation>
+    </message>
+</context>
+<context>
+    <name>PlacementHintBar</name>
+    <message>
+        <source>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</source>
+        <translation>Suru çizmek için sürükleyin; köşe yapmak için dönün. Tekerlek veya %1 köşeyi değiştirir. Çizmeye devam etmek için Shift tuşunu basılı tutun.</translation>
+    </message>
+    <message>
+        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Kapıyı yerleştirmek için tıklayın. Tekerlek veya %1 döndürür. Daha fazla yerleştirmek için Shift tuşunu basılı tutun.</translation>
+    </message>
+    <message>
+        <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
+        <translation>Merdiven dayamak için surunuzun arkasına tıklayın. Daha fazla yerleştirmek için Shift tuşunu basılı tutun.</translation>
+    </message>
+    <message>
+        <source>Left-click what the builders should work.</source>
+        <translation>İnşaatçıların çalışacağı şeye sol tıklayın.</translation>
+    </message>
+    <message>
+        <source>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Yerleştirmek için sol tıklayın. Tekerlek veya %1 döndürür. Daha fazla yerleştirmek için Shift tuşunu basılı tutun.</translation>
+    </message>
+    <message>
+        <source>Placement controls</source>
+        <translation>Yerleştirme kontrolleri</translation>
+    </message>
+    <message>
+        <source>%1/%2 walls  •  %3 wood</source>
+        <translation>%1/%2 sur  •  %3 odun</translation>
+    </message>
+    <message>
+        <source>Right-click or Esc cancels. Stop ends work already ordered and refunds it.</source>
+        <translation>Sağ tık veya Esc iptal eder. Dur, verilmiş işleri sonlandırır ve bedelini iade eder.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
     </message>
 </context>
 <context>
@@ -11581,6 +11932,20 @@ Yapım süresi: %3 sn</translation>
         <source>The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.</source>
         <translation>İnşaatçılar meşgul. Şimdi yerleştirdiğin bir yapı onların sırasına girer ve sırayla yapılır; birkaç tane koymak için Shift&apos;i basılı tut. Surlar onlar bitirene kadar bekler.</translation>
     </message>
+    <message>
+        <source>Build Barracks
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ProductionBuildingHeader</name>
+    <message>
+        <source>%1 / %2 health</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ProductionConstructionCard</name>
@@ -11650,36 +12015,28 @@ Yapım süresi: %3 sn</translation>
 <context>
     <name>ProductionHiringSection</name>
     <message>
-        <source>MERCENARY CAMP</source>
-        <translation>PARALI ASKER KAMPI</translation>
-    </message>
-    <message>
-        <source>ELEPHANT STABLES</source>
-        <translation>FİL AHIRLARI</translation>
-    </message>
-    <message>
-        <source>Hire a whole band for gold. No reserve, no iron - but every band is paid every minute.</source>
-        <translation>Altın karşılığında bütün bir takımı tut. Yedek yok, demir yok; ama her takım dakikada bir ödenir.</translation>
-    </message>
-    <message>
-        <source>Elephants for gold and food. No reserve; at most eight alive.</source>
-        <translation>Altın ve yiyecek karşılığında filler. Yedek yok; en fazla sekiz canlı.</translation>
-    </message>
-    <message>
         <source>Upkeep %1 gold a minute - trade brings %2</source>
         <translation>Bakım dakikada %1 altın; ticaret %2 getiriyor</translation>
     </message>
     <message>
-        <source>Contract signed - %1s</source>
-        <translation>Sözleşme imzalandı: %1 sn</translation>
+        <source>Elephants fielded or in training %1 / %2</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 men - %2 gold, %3 food</source>
-        <translation>%1 adam: %2 altın, %3 yiyecek</translation>
+        <source>%1 / %2 queued</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 men - %2 gold - upkeep %3 a minute</source>
-        <translation>%1 adam: %2 altın, dakikada %3 bakım</translation>
+        <source>%1 · %2s</source>
+        <translation type="unfinished">%1 · %2sn</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute in upkeep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No recruits available here</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -11966,76 +12323,6 @@ Kartaca&apos;ya özel</translation>
         <translation>Demir</translation>
     </message>
     <message>
-        <source>Catapult</source>
-        <translation>Mancınık</translation>
-    </message>
-    <message>
-        <source>Long-range siege weapon
-Effective against structures</source>
-        <translation>Uzun menzilli kuşatma silahı
-Yapılara karşı etkili</translation>
-    </message>
-    <message>
-        <source>Ballista</source>
-        <translation>Balista</translation>
-    </message>
-    <message>
-        <source>Precision siege weapon
-Effective against units</source>
-        <translation>İsabetli kuşatma silahı
-Birimlere karşı etkili</translation>
-    </message>
-    <message>
-        <source>Defense Tower</source>
-        <translation>Savunma Kulesi</translation>
-    </message>
-    <message>
-        <source>Stationary defense structure
-Shoots arrows at enemies</source>
-        <translation>Sabit savunma yapısı
-Düşmanlara ok atar</translation>
-    </message>
-    <message>
-        <source>Home</source>
-        <translation>Ev</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>Konut yapısı
-En yakın kışlaya +50 yedek ekler</translation>
-    </message>
-    <message>
-        <source>Marketplace</source>
-        <translation>Pazar</translation>
-    </message>
-    <message>
-        <source>Trade building
-Buy or sell resources for gold</source>
-        <translation>Ticaret yapısı
-Altın karşılığı kaynak al ya da sat</translation>
-    </message>
-    <message>
-        <source>Wall Segment</source>
-        <translation>Sur Parçası</translation>
-    </message>
-    <message>
-        <source>Wooden defensive wall
-Blocks enemy movement</source>
-        <translation>Ahşap savunma duvarı
-Düşman hareketini engeller</translation>
-    </message>
-    <message>
-        <source>Wall Gate</source>
-        <translation>Sur Kapısı</translation>
-    </message>
-    <message>
-        <source>Gated opening in a wall
-Opens for your troops and allies</source>
-        <translation>Bir surdaki kapılı açıklık
-Birliklerine ve müttefiklerine açılır</translation>
-    </message>
-    <message>
         <source>Need %1</source>
         <translation>%1 gerekiyor</translation>
     </message>
@@ -12050,36 +12337,6 @@ Birliklerine ve müttefiklerine açılır</translation>
     <message>
         <source>Not enough reserve</source>
         <translation>Yeterli yedek yok</translation>
-    </message>
-    <message>
-        <source>Battering Ram</source>
-        <translation>Koç Başı</translation>
-    </message>
-    <message>
-        <source>Gate-breaking siege engine
-Immune to most arrows</source>
-        <translation>Kapı kıran kuşatma makinesi
-Okların çoğuna karşı dayanıklı</translation>
-    </message>
-    <message>
-        <source>Siege Tower</source>
-        <translation>Kuşatma Kulesi</translation>
-    </message>
-    <message>
-        <source>Docks against an enemy wall
-Infantry beside it climb up and cross</source>
-        <translation>Düşman suruna yanaşır
-Yanındaki piyade tırmanıp geçer</translation>
-    </message>
-    <message>
-        <source>Ladder</source>
-        <translation>Merdiven</translation>
-    </message>
-    <message>
-        <source>Leans on the town side of your wall
-Another way up onto the wall walk</source>
-        <translation>Surunun şehir tarafına dayanır
-Sur yoluna bir başka çıkış</translation>
     </message>
     <message>
         <source>Recruit %1

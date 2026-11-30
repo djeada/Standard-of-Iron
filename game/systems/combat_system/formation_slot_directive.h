@@ -86,6 +86,7 @@ struct EntityFrame {
   float frame_sign{1.0F};
   float delta_time{0.0F};
   const std::vector<SurroundSpot>* surround{nullptr};
+  HillFooting footing;
 };
 
 [[nodiscard]] auto publish_soldiers(const EntityFrame& frame) -> bool;

@@ -6,6 +6,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <shared_mutex>
@@ -488,6 +489,13 @@ private:
   std::atomic<float> m_obstruction_center_z{0.0F};
   std::atomic<bool> m_obstruction_center_located{false};
   std::atomic<std::uint64_t> m_applied_terrain_topology_revision{0};
+  // What is_terrain_walkable answered for each cell, filled on first ask and
+  // dropped when the terrain's topology revision moves: the terrain under a
+  // cell does not change in play, and the movement and standing checks ask
+  // about the same few thousand cells on every tick. 0 = not asked yet.
+  mutable std::unique_ptr<std::atomic<std::uint8_t>[]> m_terrain_walkable;
+  mutable std::atomic<std::uint64_t> m_terrain_walkable_revision{0};
+  mutable std::mutex m_terrain_walkable_mutex;
   std::unordered_map<int, CellValue> m_world_prop_cells;
   std::vector<bool> m_forest_cells;
   std::vector<std::uint8_t> m_clearance_penalty;

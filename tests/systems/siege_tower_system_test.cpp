@@ -11,6 +11,7 @@
 #include "systems/building_collision_registry.h"
 #include "systems/movement/command_service.h"
 #include "systems/navigation/nav_grid.h"
+#include "systems/navigation/wall_walk_orders.h"
 #include "systems/navigation/wall_walk_path.h"
 #include "systems/owner_registry.h"
 #include "systems/siege_tower_system.h"
@@ -355,6 +356,53 @@ TEST_F(SiegeTowerSystemTest, TroopOrderedOntoItsOwnWallClimbsTheStair) {
   EXPECT_FLOAT_EQ(walker->elevation, WW::k_deck_height);
   EXPECT_NEAR(transform->position.x, 2.0F, 0.15F);
   EXPECT_NEAR(transform->position.z, WW::k_deck_lane, 0.01F);
+}
+
+TEST_F(SiegeTowerSystemTest, TwoCompaniesOrderedTogetherBothHeadForTheStair) {
+  World world;
+  for (int i = 0; i < 8; ++i) {
+    make_wall(world, -8.0F + 2.0F * static_cast<float>(i), 0.0F, k_defender, i == 2);
+  }
+  auto* first = make_swordsman(world, 1.0F, 8.0F, k_defender);
+  auto* second = make_swordsman(world, 5.0F, 8.0F, k_defender);
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(second, nullptr);
+  std::vector<EntityID> const units{first->get_id(), second->get_id()};
+
+  auto const plan =
+      CommandService::plan_ground_move(world, units, {5.0F, 0.0F, WW::k_deck_lane});
+  ASSERT_EQ(plan.member_slots.size(), 2U);
+  for (auto const& slot : plan.member_slots) {
+    EXPECT_NEAR(slot.position.z(), WW::k_deck_lane, 0.01F);
+    EXPECT_GE(slot.position.x(), -9.05F);
+    EXPECT_LE(slot.position.x(), 7.05F) << "a post fell off the end of the wall";
+  }
+  CommandService::move_units(
+      world,
+      units,
+      plan.target_positions(),
+      {.kind = MoveOrderKind::FormationMove, .prefer_own_routes = true});
+
+  WallWalkSystem walkers;
+  walkers.update(&world, 0.1F);
+  EXPECT_TRUE(first->has_component<WallWalkerComponent>());
+  EXPECT_TRUE(second->has_component<WallWalkerComponent>());
+}
+
+TEST_F(SiegeTowerSystemTest, AWallWithNoStairSaysSo) {
+  World world;
+  for (int i = 0; i < 3; ++i) {
+    make_wall(world, 2.0F * static_cast<float>(i), 0.0F, k_defender);
+  }
+  for (int i = 0; i < 3; ++i) {
+    make_wall(world, 20.0F + 2.0F * static_cast<float>(i), 0.0F, k_defender, i == 1);
+  }
+  EXPECT_TRUE(Game::Systems::WallWalk::is_wall_walk_without_access(
+      world, k_defender, 2.0F, WW::k_deck_lane));
+  EXPECT_FALSE(Game::Systems::WallWalk::wall_walk_order_at(
+      world, k_defender, 2.0F, WW::k_deck_lane));
+  EXPECT_TRUE(Game::Systems::WallWalk::wall_walk_order_at(
+      world, k_defender, 22.0F, WW::k_deck_lane));
 }
 
 TEST(WallWalkGeometryTest, BalconyOrdersCoverTheRunButNotTheFieldOutside) {

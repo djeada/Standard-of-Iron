@@ -353,7 +353,7 @@ TEST_F(AutoGatherTest, APlayerMoveCallsOffTheNodeTheWorkerIsAlreadyOn) {
   EXPECT_FALSE(builder_of(worker)->has_construction_site);
 }
 
-TEST_F(AutoGatherTest, AStopOrderLeavesAConstructionJobAlone) {
+TEST_F(AutoGatherTest, AStopOrderCallsOffAConstructionJob) {
   lay_out({});
   Engine::Core::World world;
   auto* worker = add_builder(world, 0.0F, 0.0F);
@@ -366,8 +366,8 @@ TEST_F(AutoGatherTest, AStopOrderLeavesAConstructionJobAlone) {
   command.payload = Game::Command::Stop{.units = {worker->get_id()}};
   Game::Command::dispatch(world, command);
 
-  EXPECT_TRUE(builder_of(worker)->has_construction_site);
-  EXPECT_EQ(builder_of(worker)->product_type, "home");
+  EXPECT_FALSE(builder_of(worker)->has_construction_site);
+  EXPECT_TRUE(builder_of(worker)->product_type.empty());
 }
 
 TEST_F(AutoGatherTest, TheOrderCanBeToggledOffWithoutTouchingTheRest) {

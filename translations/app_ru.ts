@@ -3588,6 +3588,38 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Select a barracks and recruit troops. Each one costs reserve and resources, both shown on its card. Shift-click a card to queue five; Ctrl-click to keep recruiting until you click again.</source>
         <translation>Выберите казарму и набирайте войска. Каждый отряд стоит резерва и ресурсов, оба указаны на его карточке. Shift+щелчок по карточке ставит в очередь пять; Ctrl+щелчок продолжает набор, пока вы не щёлкнете снова.</translation>
     </message>
+    <message>
+        <source>Mercenary Camp</source>
+        <translation type="unfinished">Лагерь наёмников</translation>
+    </message>
+    <message>
+        <source>Elephant Stables</source>
+        <translation type="unfinished">Слоновьи конюшни</translation>
+    </message>
+    <message>
+        <source>Fabrica</source>
+        <translation type="unfinished">Фабрика</translation>
+    </message>
+    <message>
+        <source>Castra</source>
+        <translation type="unfinished">Каструм</translation>
+    </message>
+    <message>
+        <source>Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Trains war elephants for gold and food.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Accepts gathered goods and heals troops resting inside.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4691,10 +4723,6 @@ This may be a skirmish, or objectives have not been configured.</source>
 </context>
 <context>
     <name>GameView</name>
-    <message>
-        <source>%1/%2 walls  •  %3 wood</source>
-        <translation>стены %1/%2  •  древесина %3</translation>
-    </message>
     <message numerus="yes">
         <source>Group %1 holds %n unit(s)</source>
         <translation>
@@ -6080,8 +6108,8 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Цены</translation>
     </message>
     <message>
-        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 60 wood and 80 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
-        <translation>Каждая карточка — новобранца или постройки — указывает свою цену. Серая карточка значит, что чего-то не хватает; наведите на неё, чтобы прочитать чего. Дома стоят 50 древесины и 15 камня, ферма — 40 древесины и 10 камня, казармы — 100 древесины и 60 камня, оборонительная башня — 60 древесины и 80 камня; воины стоят древесины и железа плюс резерв, а гражданские — еды.</translation>
+        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
+        <translation>Каждая карточка — новобранца или постройки — указывает свою цену. Серая карточка значит, что чего-то не хватает; наведите на неё, чтобы прочитать чего. Дома стоят 50 древесины и 15 камня, ферма — 40 древесины и 10 камня, казармы — 100 древесины и 60 камня, оборонительная башня — 35 древесины и 35 камня; воины стоят древесины и железа плюс резерв, а гражданские — еды.</translation>
     </message>
     <message>
         <source>Placing a structure</source>
@@ -10620,6 +10648,286 @@ to see preview</source>
         <source>Two supply wagons were lost. Beacon Post cannot be resupplied.</source>
         <translation>Потеряны две повозки с припасами. Снабдить Сигнальный пост невозможно.</translation>
     </message>
+    <message>
+        <source>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
+        <translation>203 год до н. э.: Сципион высадился в Африке, сжёг лагеря Сифакса и Гасдрубала Гискона и взял Тунет, на виду у Карфагена. Сенат отозвал Ганнибала из Италии и нарушил клятвенное перемирие, захватив римский обоз с припасами. Развязка наступила при Заме на следующий год. Эта миссия держит войну у стен: Сципион выходит к перешейку, а у Ганнибала есть город, который нужно удержать.</translation>
+    </message>
+    <message>
+        <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
+        <translation>211 год до н. э.: чтобы отвлечь легионы от Капуи, Ганнибал двинулся на Рим и встал лагерем у Аниена, в трёх милях от города. По Ливию, он подъехал к Коллинским воротам с двумя тысячами всадников, чтобы осмотреть стены; дважды войска выстраивались к бою, и дважды град загонял их обратно в лагерь; а поле, на котором он стоял, было продано на Форуме по полной цене, пока он на нём сидел. Он отступил. В этой миссии он входит в город.</translation>
+    </message>
+    <message>
+        <source>A defence in depth across a whole city: raids on the north gates, a real assault at the Colline Gate, a turn east to the Esquiline, an attempt across the Tiber, and a last throw at every gate at once. The player can wait them out or take the field and end it at the Punic camp.</source>
+        <translation>Глубокая оборона целого города: набеги на северные ворота, настоящий штурм у Коллинских ворот, поворот на восток к Эсквилину, попытка через Тибр и последний бросок на все ворота сразу. Игрок может выстоять или выйти в поле и закончить всё у пунийского лагеря.</translation>
+    </message>
+    <message>
+        <source>Across the Tiber</source>
+        <translation>За Тибром</translation>
+    </message>
+    <message>
+        <source>Break Scipio</source>
+        <translation>Сломить Сципиона</translation>
+    </message>
+    <message>
+        <source>Break all five assaults on the city.</source>
+        <translation>Отбейте все пять штурмов города.</translation>
+    </message>
+    <message>
+        <source>Break all five assaults. He will not try the same gate twice.</source>
+        <translation>Отбейте все пять штурмов. Он не попробует одни и те же ворота дважды.</translation>
+    </message>
+    <message>
+        <source>Carthage is open. Tell Rome it did not take an army. It took their own Senate, and a little patience.</source>
+        <translation>Карфаген открыт. Передайте Риму, что армия не понадобилась. Понадобился их собственный сенат и немного терпения.</translation>
+    </message>
+    <message>
+        <source>Do not empty a gate to save another. Keep a reserve on the Esquiline and walk it north or east when you know which way the horns are coming from.</source>
+        <translation>Не оголяйте одни ворота, чтобы спасти другие. Держите резерв на Эсквилине и ведите его на север или на восток, когда станет ясно, откуда трубят рога.</translation>
+    </message>
+    <message>
+        <source>Every gate at once</source>
+        <translation>Все ворота сразу</translation>
+    </message>
+    <message>
+        <source>Every gate. Every man. If the hail comes again today, we march through it.</source>
+        <translation>Все ворота. Все люди. Если сегодня снова пойдёт град, мы пройдём сквозь него.</translation>
+    </message>
+    <message>
+        <source>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</source>
+        <translation>Все легионы к перешейку. Он пятнадцать лет держался в Италии; посмотрим, удержит ли он три стены до вечера.</translation>
+    </message>
+    <message>
+        <source>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
+        <translation>Пятнадцать лет в Италии и ни одного корабля с людьми от этого сената. Теперь Сципион в Тунете, и они вспомнили моё имя. Что ж. Занять тройную стену, и пусть кто-нибудь пересчитает слонов, пока сенат их не продал.</translation>
+    </message>
+    <message>
+        <source>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
+        <translation>Пятнадцать лет в Италии, и сенат зовёт его домой спасать город, не приславший ему ни одного подкрепления. Сципион стоит лагерем в Тунете. Удержите тройную стену пять штурмов или выйдите и сожгите римский лагерь.</translation>
+    </message>
+    <message>
+        <source>Fight at the ditch gate, fall back through the outwork, hold the curtain. The elephants are for the column caught between two rings.</source>
+        <translation>Бейтесь у ворот рва, отходите через передовое укрепление, держите куртину. Слоны — для колонны, зажатой между двумя кольцами.</translation>
+    </message>
+    <message>
+        <source>Gauls across the Tiber, in Trastevere. He has found the one side of the city with a river for a wall. Somebody tell the river.</source>
+        <translation>Галлы за Тибром, в Транстиберии. Он нашёл единственную сторону города, где стеной служит река. Пусть кто-нибудь скажет реке.</translation>
+    </message>
+    <message>
+        <source>Gauls across the river, then everything he has at every gate at once. Or go out of the Colline Gate while his army is under your walls, and burn the camp.</source>
+        <translation>Галлы за рекой, потом всё, что у него есть, на все ворота сразу. Или выйдите через Коллинские ворота, пока его армия под вашими стенами, и сожгите лагерь.</translation>
+    </message>
+    <message>
+        <source>Hannibal Comes Home</source>
+        <translation>Ганнибал возвращается домой</translation>
+    </message>
+    <message>
+        <source>Hannibal ad Portas</source>
+        <translation>Hannibal ad Portas</translation>
+    </message>
+    <message>
+        <source>Hannibal falls on the walls of his own city.</source>
+        <translation>Ганнибал падает на стенах собственного города.</translation>
+    </message>
+    <message>
+        <source>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
+        <translation>Ганнибал стоит в трёх милях от Коллинских ворот, а у Рима одиннадцать ворот, два лагеря и один консул. Удержите город пять штурмов или выйдите и сожгите его лагерь на Аниене.</translation>
+    </message>
+    <message>
+        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</source>
+        <translation>Ганнибал на Аниене. Сенат решил сохранять спокойствие, поэтому сенат сидит в курии, а я стою на стене. Два лагеря, одиннадцать ворот. Узнайте, какие ему нужны, раньше, чем он сам это поймёт.</translation>
+    </message>
+    <message>
+        <source>Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.</source>
+        <translation>Ганнибал. У ворот Рима, как и обещал. Пусть кто-нибудь выкупит поле обратно.</translation>
+    </message>
+    <message>
+        <source>He is going. Write it down: he came to the walls of Rome and went home. The Senate will say it was calm. Let the Senate say so.</source>
+        <translation>Он уходит. Запишите: он пришёл к стенам Рима и ушёл домой. Сенат скажет, что все сохраняли спокойствие. Пусть сенат так и говорит.</translation>
+    </message>
+    <message>
+        <source>His horse is already on the Via Salaria. They have come to look at the walls, and to see whether anyone is standing on them.</source>
+        <translation>Его конница уже на Соляной дороге. Они пришли посмотреть на стены и узнать, стоит ли на них кто-нибудь.</translation>
+    </message>
+    <message>
+        <source>Hold the Colline Gate</source>
+        <translation>Удержать Коллинские ворота</translation>
+    </message>
+    <message>
+        <source>Hold the isthmus</source>
+        <translation>Удержать перешеек</translation>
+    </message>
+    <message>
+        <source>Horse on the Via Salaria. He rides up to the Colline Gate to look at us. Let him look at spears.</source>
+        <translation>Конница на Соляной дороге. Он подъезжает к Коллинским воротам посмотреть на нас. Пусть смотрит на копья.</translation>
+    </message>
+    <message>
+        <source>I hear they sold the field I am camped on, in the Forum, at full price. Very well. When I am done I will sell them the Forum.</source>
+        <translation>Говорят, поле, на котором я стою лагерем, продали на Форуме по полной цене. Что ж. Когда я закончу, я продам им Форум.</translation>
+    </message>
+    <message>
+        <source>Keep the temples standing, Eshmun&apos;s on the Byrsa most of all. The Senate will forgive anything except a burned temple.</source>
+        <translation>Сохраните храмы, прежде всего храм Эшмуна на Бирсе. Сенат простит всё, кроме сожжённого храма.</translation>
+    </message>
+    <message>
+        <source>Let no temple burn. The gods are watching this one, and so is the Forum.</source>
+        <translation>Не дайте сгореть ни одному храму. Боги смотрят на это, и Форум тоже.</translation>
+    </message>
+    <message>
+        <source>Lose both castra and the city has nowhere left to raise a legion.</source>
+        <translation>Потеряете оба лагеря — и городу негде будет набрать легион.</translation>
+    </message>
+    <message>
+        <source>Lose the barracks of the wall and Carthage has nowhere left to arm a man.</source>
+        <translation>Потеряете казармы у стены — и Карфагену негде будет вооружить ни одного человека.</translation>
+    </message>
+    <message>
+        <source>Man the north gates</source>
+        <translation>Занять северные ворота</translation>
+    </message>
+    <message>
+        <source>Man the triple wall</source>
+        <translation>Занять тройную стену</translation>
+    </message>
+    <message>
+        <source>Masinissa&apos;s riders</source>
+        <translation>Всадники Масиниссы</translation>
+    </message>
+    <message>
+        <source>Masinissa&apos;s riders are already in the gardens of Megara. They are scouts; what they see, Scipio will know by tonight.</source>
+        <translation>Всадники Масиниссы уже в садах Мегары. Это разведчики; что они увидят, Сципион узнает к ночи.</translation>
+    </message>
+    <message>
+        <source>Megara by night</source>
+        <translation>Мегара ночью</translation>
+    </message>
+    <message>
+        <source>Megara by night, then everything Scipio has. Or go out while his army is at your wall, and burn the camp on the Tunis road.</source>
+        <translation>Мегара ночью, потом всё, что есть у Сципиона. Или выйдите, пока его армия у вашей стены, и сожгите лагерь на дороге в Тунет.</translation>
+    </message>
+    <message>
+        <source>Megara, at night. The villas there have the best walls in Africa and not one soldier behind them. Send someone before the owners start negotiating.</source>
+        <translation>Мегара, ночью. У тамошних вилл лучшие стены в Африке и ни одного солдата за ними. Пошлите кого-нибудь, пока хозяева не начали торговаться.</translation>
+    </message>
+    <message>
+        <source>Numidians in the gardens. Masinissa rides for Rome now. He knows these walls better than our own masons do; do not let him count them.</source>
+        <translation>Нумидийцы в садах. Масинисса теперь скачет за Рим. Он знает эти стены лучше наших каменщиков; не дайте ему их сосчитать.</translation>
+    </message>
+    <message>
+        <source>One general and an empty city is not a defence.</source>
+        <translation>Один полководец и пустой город — это не оборона.</translation>
+    </message>
+    <message>
+        <source>Open the Colline Gate. I rode up to it once to look. I will ride through it now, and the field I am camped on will not be the only thing sold in the Forum.</source>
+        <translation>Откройте Коллинские ворота. Однажды я подъехал к ним, чтобы посмотреть. Теперь я проеду сквозь них, и поле, на котором я стою, будет не единственным, что продадут на Форуме.</translation>
+    </message>
+    <message>
+        <source>Or march out by the Gate of Tunis and burn the Roman camp.</source>
+        <translation>Или выйдите через Тунетские ворота и сожгите римский лагерь.</translation>
+    </message>
+    <message>
+        <source>Or take the field and burn the Punic camp on the Anio. Nobody has done that yet.</source>
+        <translation>Или выйдите в поле и сожгите пунийский лагерь на Аниене. Этого ещё никто не делал.</translation>
+    </message>
+    <message>
+        <source>Scipio goes back to Tunis. Carthage stands. Tell the Senate I want the elephants paid for, and the ships, and fifteen years of letters answered.</source>
+        <translation>Сципион уходит в Тунет. Карфаген стоит. Передайте сенату: я хочу, чтобы за слонов заплатили, и за корабли, и чтобы ответили на пятнадцать лет писем.</translation>
+    </message>
+    <message>
+        <source>Scipio&apos;s whole army</source>
+        <translation>Всё войско Сципиона</translation>
+    </message>
+    <message>
+        <source>Scipio. He learned everything he knows by watching me. He should have kept watching.</source>
+        <translation>Сципион. Всему, что он умеет, он научился, глядя на меня. Ему стоило смотреть и дальше.</translation>
+    </message>
+    <message>
+        <source>That gate holds. Count the men, mend the gate, and send the reserve back to the Esquiline. He is not finished; he is looking for the next door.</source>
+        <translation>Эти ворота держатся. Пересчитайте людей, почините ворота и отправьте резерв обратно на Эсквилин. Он не закончил; он ищет следующую дверь.</translation>
+    </message>
+    <message>
+        <source>The Colline Gate</source>
+        <translation>Коллинские ворота</translation>
+    </message>
+    <message>
+        <source>The Esquiline</source>
+        <translation>Эсквилин</translation>
+    </message>
+    <message>
+        <source>The Gate of Megara and the Gate of the Gardens face the north road. Put horse at both and keep the elephants in their yard.</source>
+        <translation>Мегарские ворота и Ворота садов выходят на северную дорогу. Поставьте конницу у обоих, а слонов держите в их дворе.</translation>
+    </message>
+    <message>
+        <source>The Salarian and Colline gates face his camp. Put spears in the gateways and bows on the wall walk; keep the horse inside until the riders turn.</source>
+        <translation>Салариевы и Коллинские ворота смотрят на его лагерь. Поставьте копья в проходах и луки на боевой ход; держите конницу внутри, пока всадники не повернут.</translation>
+    </message>
+    <message>
+        <source>The Tunis road</source>
+        <translation>Дорога на Тунет</translation>
+    </message>
+    <message>
+        <source>The Utica column</source>
+        <translation>Колонна из Утики</translation>
+    </message>
+    <message>
+        <source>The consul falls in the street and the Senate opens the gate.</source>
+        <translation>Консул падает на улице, и сенат открывает ворота.</translation>
+    </message>
+    <message>
+        <source>The legions come down the Tunis road, then the Utica road with engines. The triple wall is ditch, outwork and curtain: give ground one ring at a time.</source>
+        <translation>Легионы спускаются по дороге из Тунета, затем по дороге из Утики с осадными машинами. Тройная стена — это ров, передовое укрепление и куртина: уступайте землю кольцо за кольцом.</translation>
+    </message>
+    <message>
+        <source>The mirror of the Roman siege: the player is the defender behind the famous triple wall across the isthmus, with an elephant yard, a war harbour and a city full of merchants who would rather not pay for any of it. The Romans come down the Tunis and Utica roads; Masinissa&apos;s horse probe Megara and the gardens.</source>
+        <translation>Зеркало римской осады: игрок защищает знаменитую тройную стену на перешейке, со слоновьим двором, военной гаванью и городом, полным купцов, которые предпочли бы ни за что из этого не платить. Римляне идут по дорогам из Тунета и Утики; конница Масиниссы прощупывает Мегару и сады.</translation>
+    </message>
+    <message>
+        <source>The real assault comes at the gate he rode up to, then turns east to the Esquiline. The streets between them are your road; use them before he uses his.</source>
+        <translation>Настоящий штурм придёт к воротам, к которым он подъезжал, а потом свернёт на восток к Эсквилину. Улицы между ними — ваша дорога; воспользуйтесь ими раньше, чем он своими.</translation>
+    </message>
+    <message>
+        <source>The triple wall is a ladder, not a line: ditch, outwork, curtain. Give ground one ring at a time, keep the elephants for the moment a column is caught between two of them, and strike the camp when its army is committed.</source>
+        <translation>Тройная стена — лестница, а не линия: ров, передовое укрепление, куртина. Уступайте землю кольцо за кольцом, берегите слонов до мига, когда колонна окажется зажата между двумя из них, и бейте по лагерю, когда его армия связана боем.</translation>
+    </message>
+    <message>
+        <source>The wall holds. Mend the outwork and get the men back to the curtain; he will come again by another road, and the Senate will want to know what it cost.</source>
+        <translation>Стена держится. Почините передовое укрепление и верните людей на куртину; он придёт снова другой дорогой, а сенат захочет знать, во что это обошлось.</translation>
+    </message>
+    <message>
+        <source>They are on a gate. Answer it from the streets behind, not from the gate beside it.</source>
+        <translation>Они у ворот. Отвечайте с улиц позади, а не от соседних ворот.</translation>
+    </message>
+    <message>
+        <source>They are on the wall. Answer from the ring behind, not from the gate beside it.</source>
+        <translation>Они на стене. Отвечайте из кольца позади, а не от соседних ворот.</translation>
+    </message>
+    <message>
+        <source>Two thousand horse at the gate</source>
+        <translation>Две тысячи всадников у ворот</translation>
+    </message>
+    <message>
+        <source>Walls do not move and armies do. Hold the gates with as few men as will hold them, keep the rest on the streets between, and strike the camp when its army is spent at your walls.</source>
+        <translation>Стены не двигаются, а армии двигаются. Держите ворота так малым числом людей, как только можно, остальных держите на улицах между ними и бейте по лагерю, когда его армия истощится у ваших стен.</translation>
+    </message>
+    <message>
+        <source>We are losing men faster than the Senate will pay for new ones. Fall back to the curtain wall; it is the only one they built properly.</source>
+        <translation>Мы теряем людей быстрее, чем сенат заплатит за новых. Отходите на главную стену; это единственная, которую построили как следует.</translation>
+    </message>
+    <message>
+        <source>We are spending the garrison faster than Rome makes it. Pull back off the wall walks into the streets; a street is a narrower gate.</source>
+        <translation>Мы тратим гарнизон быстрее, чем Рим его пополняет. Уходите с боевых ходов на улицы; улица — это более узкие ворота.</translation>
+    </message>
+    <message>
+        <source>Your Senate swore a truce and then took my grain ships. I have come to collect them, and the city they were taken to.</source>
+        <translation>Ваш сенат поклялся в перемирии, а потом забрал мои корабли с зерном. Я пришёл за ними и за городом, куда их увезли.</translation>
+    </message>
+    <message>
+        <source>The Punic camp stands on the Anio road, north-east of the city, behind towers and his veterans. Go when his assaults have bled him, not before.</source>
+        <translation>Пунийский лагерь стоит на дороге к Аниену, к северо-востоку от города, за башнями и его ветеранами. Выступайте, когда его штурмы обескровят его, не раньше.</translation>
+    </message>
+    <message>
+        <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
+        <translation>Римский лагерь стоит к западу от Тунетских ворот, за башнями и собственными легионами Сципиона. Выступайте, когда его штурмы обескровят его, не раньше.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11070,6 +11378,10 @@ to see preview</source>
         <source>Too few builders to crew this siege engine.</source>
         <translation>Недостаточно строителей для управления этой осадной машиной.</translation>
     </message>
+    <message>
+        <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
+        <translation>Ни одна лестница не ведёт на этот участок стены. Сначала поставьте на нём приставную лестницу.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11092,6 +11404,45 @@ to see preview</source>
     <message>
         <source>COMMAND REPORT</source>
         <translation>ДОНЕСЕНИЕ КОМАНДОВАНИЯ</translation>
+    </message>
+</context>
+<context>
+    <name>PlacementHintBar</name>
+    <message>
+        <source>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</source>
+        <translation>Тяните, чтобы наметить стену; сверните, чтобы сделать угол. Колесо или %1 меняет угол. Удерживайте Shift, чтобы продолжать.</translation>
+    </message>
+    <message>
+        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Щёлкните, чтобы поставить ворота. Колесо или %1 поворачивает их. Удерживайте Shift, чтобы ставить ещё.</translation>
+    </message>
+    <message>
+        <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
+        <translation>Щёлкните за своей стеной, чтобы приставить лестницу. Удерживайте Shift, чтобы ставить ещё.</translation>
+    </message>
+    <message>
+        <source>Left-click what the builders should work.</source>
+        <translation>Щёлкните левой кнопкой по тому, над чем должны работать строители.</translation>
+    </message>
+    <message>
+        <source>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Щёлкните левой кнопкой, чтобы поставить. Колесо или %1 поворачивает. Удерживайте Shift, чтобы ставить ещё.</translation>
+    </message>
+    <message>
+        <source>Placement controls</source>
+        <translation>Управление размещением</translation>
+    </message>
+    <message>
+        <source>%1/%2 walls  •  %3 wood</source>
+        <translation>%1/%2 стен  •  %3 дерева</translation>
+    </message>
+    <message>
+        <source>Right-click or Esc cancels. Stop ends work already ordered and refunds it.</source>
+        <translation>Правая кнопка или Esc отменяет. «Стоп» прекращает заказанные работы и возвращает их стоимость.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
     </message>
 </context>
 <context>
@@ -11591,6 +11942,20 @@ Build time: %3s</source>
         <source>The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.</source>
         <translation>Строители заняты. Здание, которое вы поставите сейчас, встанет в их очередь и будет построено по порядку; удерживайте Shift, чтобы поставить несколько. Стены подождут, пока они не закончат.</translation>
     </message>
+    <message>
+        <source>Build Barracks
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ProductionBuildingHeader</name>
+    <message>
+        <source>%1 / %2 health</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ProductionConstructionCard</name>
@@ -11660,36 +12025,28 @@ Build time: %3s</source>
 <context>
     <name>ProductionHiringSection</name>
     <message>
-        <source>MERCENARY CAMP</source>
-        <translation>ЛАГЕРЬ НАЁМНИКОВ</translation>
-    </message>
-    <message>
-        <source>ELEPHANT STABLES</source>
-        <translation>СЛОНОВЬИ КОНЮШНИ</translation>
-    </message>
-    <message>
-        <source>Hire a whole band for gold. No reserve, no iron - but every band is paid every minute.</source>
-        <translation>Наймите целую ватагу за золото. Без резерва и без железа, но каждой ватаге платят каждую минуту.</translation>
-    </message>
-    <message>
-        <source>Elephants for gold and food. No reserve; at most eight alive.</source>
-        <translation>Слоны за золото и еду. Без резерва; не больше восьми живых.</translation>
-    </message>
-    <message>
         <source>Upkeep %1 gold a minute - trade brings %2</source>
         <translation>Содержание %1 золота в минуту, торговля приносит %2</translation>
     </message>
     <message>
-        <source>Contract signed - %1s</source>
-        <translation>Договор подписан: %1 с</translation>
+        <source>Elephants fielded or in training %1 / %2</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 men - %2 gold, %3 food</source>
-        <translation>%1 чел.: %2 золота, %3 еды</translation>
+        <source>%1 / %2 queued</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 men - %2 gold - upkeep %3 a minute</source>
-        <translation>%1 чел.: %2 золота, содержание %3 в минуту</translation>
+        <source>%1 · %2s</source>
+        <translation type="unfinished">%1 · %2 с</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute in upkeep</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No recruits available here</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -11976,76 +12333,6 @@ Carthage exclusive</source>
         <translation>Железо</translation>
     </message>
     <message>
-        <source>Catapult</source>
-        <translation>Катапульта</translation>
-    </message>
-    <message>
-        <source>Long-range siege weapon
-Effective against structures</source>
-        <translation>Дальнобойная осадная машина
-Действенна против построек</translation>
-    </message>
-    <message>
-        <source>Ballista</source>
-        <translation>Баллиста</translation>
-    </message>
-    <message>
-        <source>Precision siege weapon
-Effective against units</source>
-        <translation>Точная осадная машина
-Действенна против отрядов</translation>
-    </message>
-    <message>
-        <source>Defense Tower</source>
-        <translation>Оборонительная башня</translation>
-    </message>
-    <message>
-        <source>Stationary defense structure
-Shoots arrows at enemies</source>
-        <translation>Неподвижная оборонительная постройка
-Стреляет по врагам из лука</translation>
-    </message>
-    <message>
-        <source>Home</source>
-        <translation>Дом</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>Жилая постройка
-Добавляет +50 резерва ближайшим казармам</translation>
-    </message>
-    <message>
-        <source>Marketplace</source>
-        <translation>Рынок</translation>
-    </message>
-    <message>
-        <source>Trade building
-Buy or sell resources for gold</source>
-        <translation>Торговая постройка
-Покупайте и продавайте ресурсы за золото</translation>
-    </message>
-    <message>
-        <source>Wall Segment</source>
-        <translation>Участок стены</translation>
-    </message>
-    <message>
-        <source>Wooden defensive wall
-Blocks enemy movement</source>
-        <translation>Деревянная оборонительная стена
-Перекрывает движение врага</translation>
-    </message>
-    <message>
-        <source>Wall Gate</source>
-        <translation>Ворота в стене</translation>
-    </message>
-    <message>
-        <source>Gated opening in a wall
-Opens for your troops and allies</source>
-        <translation>Проём с воротами в стене
-Открывается вашим отрядам и союзникам</translation>
-    </message>
-    <message>
         <source>Need %1</source>
         <translation>Не хватает: %1</translation>
     </message>
@@ -12060,36 +12347,6 @@ Opens for your troops and allies</source>
     <message>
         <source>Not enough reserve</source>
         <translation>Не хватает резерва</translation>
-    </message>
-    <message>
-        <source>Battering Ram</source>
-        <translation>Таран</translation>
-    </message>
-    <message>
-        <source>Gate-breaking siege engine
-Immune to most arrows</source>
-        <translation>Осадная машина для разбивания ворот
-Неуязвима для большинства стрел</translation>
-    </message>
-    <message>
-        <source>Siege Tower</source>
-        <translation>Осадная башня</translation>
-    </message>
-    <message>
-        <source>Docks against an enemy wall
-Infantry beside it climb up and cross</source>
-        <translation>Подходит к вражеской стене
-Пехота рядом взбирается и переходит</translation>
-    </message>
-    <message>
-        <source>Ladder</source>
-        <translation>Лестница</translation>
-    </message>
-    <message>
-        <source>Leans on the town side of your wall
-Another way up onto the wall walk</source>
-        <translation>Ставится с городской стороны стены
-Ещё один подъём на боевой ход</translation>
     </message>
     <message>
         <source>Recruit %1

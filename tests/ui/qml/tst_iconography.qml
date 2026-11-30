@@ -85,9 +85,12 @@ TestCase {
         compare(Icons.unit("archer", "parthians").toString(), Icons.unit("archer", "roman_republic").toString());
     }
 
-    function test_carthage_allies_borrow_carthaginian_unit_art() {
-        compare(Icons.unit("swordsman", "gauls").toString(), Icons.unit("swordsman", "carthage").toString());
-        compare(Icons.unit("horse_swordsman", "iberians").toString(), Icons.unit("horse_swordsman", "carthage").toString());
+    function test_mercenary_band_portraits_use_their_own_nation() {
+        for (var type of ["swordsman", "horse_swordsman"]) {
+            verify(Icons.unit(type, "gauls").toString().endsWith(type + "_gauls.png"));
+            verify(Icons.unit(type, "iberians").toString().endsWith(type + "_iberians.png"));
+        }
+        compare(Icons.unit("archer", "gauls").toString(), Icons.unit("archer", "carthage").toString());
     }
 
     function test_unknown_unit_type_returns_nothing_so_the_glyph_takes_over() {

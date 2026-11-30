@@ -226,6 +226,7 @@
         "game/systems/formation_layout_definition",
         "game/systems/formation_layout_cache",
         "game/systems/formation_work_site",
+        "game/systems/hill_footing",
         "game/systems/formation_spatial_anchors",
         "game/systems/formation_contact",
         "game/systems/formation_engagement",
@@ -277,7 +278,8 @@
         "game/systems/movement/command_service",
         "game/systems/movement/order_service",
         "game/systems/movement/formation_move_dispatch_system",
-        "game/systems/movement/unit_traversal_layout_system"
+        "game/systems/movement/unit_traversal_layout_system",
+        "game/systems/movement/hilltop_fit"
       ],
       "may_use": [
         "domain_types",

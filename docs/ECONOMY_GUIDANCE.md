@@ -14,6 +14,23 @@ These surfaces do not own economic rules. Every displayed value comes from the s
 
 All three read the `game.economy` view model from `app/viewmodels/economy_view_model.h`. Resource names and explanations come from the shared `EconomyGuide` singleton in `ui/qml/EconomyGuide.qml`, keeping terminology consistent across the HUD and help surfaces.
 
+## Builder catalogue and selected panels
+
+The builder menu and economy guide cover the 17 placement items in `assets/data/construction/catalog.json`. Rome and Carthage each see the 13 shared items and the two buildings in their nation roster. Each card resolves its portrait through `Design.Icons.unit()` and uses the same dimensions as the other cards in its grid.
+
+| Placement items | Interface after construction |
+| --- | --- |
+| Barracks | Recruitment, reserve, queue, rally, and ally call |
+| Home | Civilian recruitment and reporting to a barracks |
+| Farm | Crop progress and harvest readout |
+| Marketplace | Resource trading and ally exchange |
+| Temple | Healer recruitment, reserve, and rally |
+| Defense tower, wall segment, gate, ladder | Structure portrait, health, and function. Gate orders appear in the command panel |
+| Catapult, ballista, battering ram, siege tower | Unit selection, crew, and their battlefield orders |
+| Mercenary Camp | Building and band portraits, upkeep, hiring controls, and the active contract |
+| Elephant Stables | Building and elephant portraits, gold and food costs, training queue, and the elephant cap |
+| Fabrica, Castra | Building portrait, health, and the armoury or depot benefit |
+
 ## Resource counters
 
 The resource bar is generated from the engine's resource list rather than a literal QML list. A resource is **relevant** when at least one of these conditions is true:
@@ -241,8 +258,8 @@ from the foot of the hill. `tests/headless/hill_containment_test.cpp` pins this.
 ### Defences pay for themselves
 
 Walls are cheap and quick so a town raises them before it is attacked, not twenty minutes in:
-a wall link costs 12 wood and 6 s, a gate 30 wood and 10 stone and 10 s, a tower 50 wood and
-50 stone and 20 s (`assets/data/construction/catalog.json`; the wall wood costs live in
+a wall link costs 6 wood and 6 s, a gate 20 wood and 7 s, a tower 35 wood and 35 stone and
+15 s (`assets/data/construction/catalog.json`; the wall wood costs live in
 `WallNetworkService`). Every standing gate takes tolls for its owner, of any nation: 6 gold a
 minute at up to four gates (`NationEconomySystem::pay_gate_tolls`), so walling a town is an
 investment rather than only an expense.

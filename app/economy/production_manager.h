@@ -147,7 +147,7 @@ private:
   void end_placement();
 
   [[nodiscard]] auto collect_available_builders(bool include_busy,
-                                                bool include_raising = false)
+                                                App::Economy::PlacementKind kind)
       -> std::vector<Engine::Core::EntityID>;
   [[nodiscard]] auto
   builder_center(const std::vector<Engine::Core::EntityID>& builder_ids) -> QVector3D;

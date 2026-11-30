@@ -25,6 +25,7 @@
 #include "game/systems/cursed_gold_vein_system.h"
 #include "game/systems/match_snapshot.h"
 #include "game/systems/navigation/nav_grid.h"
+#include "game/systems/navigation/wall_walk_orders.h"
 #include "scene/camera.h"
 
 namespace App::ViewModels {
@@ -392,7 +393,11 @@ void OrdersViewModel::refresh_context_intent(qreal sx, qreal sy) {
     QVector3D const settled = Game::Systems::NavGrid::snap_to_walkable_ground(
         ground, k_cursor_ground_snap_cells);
     request.ground_is_walkable =
-        Game::Systems::NavGrid::is_world_position_walkable(settled);
+        Game::Systems::NavGrid::is_world_position_walkable(settled) ||
+        (Game::Systems::WallWalk::any_can_climb_walls(*world, selection) &&
+         Game::Systems::WallWalk::wall_walk_order_at(
+             *world, m_context.local_owner_id, ground.x(), ground.z())
+             .has_value());
   }
 
   const auto resolution = App::Core::resolve_context_intent(request);
@@ -588,6 +593,9 @@ void OrdersViewModel::stop() {
   }
   m_host.ensure_initialized();
   const auto frame_lock = m_host.lock_frame();
+  if (m_placement.is_placing_construction()) {
+    m_placement.on_construction_cancel();
+  }
   m_context.input->on_stop_command();
 }
 

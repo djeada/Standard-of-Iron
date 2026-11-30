@@ -59,10 +59,8 @@ void apply_move(World& world, const Move& move) {
                                            : std::nullopt});
   }
 
-  if (Game::Systems::OrderService::move_ends_builder_gather_job(move.kind)) {
-    for_each_subject(world, move.units, [&world](Entity& entity) {
-      Game::Systems::OrderService::clear_builder_gather_job(world, &entity);
-    });
+  if (Game::Systems::OrderService::move_ends_builder_job(move.kind)) {
+    drop_builder_jobs(world, move.units);
   }
 
   if (move.kind == Game::Systems::MoveOrderKind::PlayerMove ||
@@ -80,8 +78,8 @@ void apply_move(World& world, const Move& move) {
 }
 void apply_stop(World& world, const Stop& stop) {
   Game::Formation::ArmyFormationService::release(world, stop.units);
-  for_each_subject(world, stop.units, [&world](Entity& entity) {
-    Game::Systems::OrderService::clear_builder_gather_job(world, &entity);
+  drop_builder_jobs(world, stop.units);
+  for_each_subject(world, stop.units, [](Entity& entity) {
     Game::Systems::OrderService::apply_stop(&entity);
 
     if (auto* formation =
@@ -350,6 +348,7 @@ void apply_deploy_formation(World& world, const DeployFormation& order) {
     return;
   }
 
+  drop_builder_jobs(world, order.units);
   for (auto const id : order.units) {
     if (auto* entity = world.get_entity(id)) {
       Game::Systems::OrderService::clear_patrol(entity);

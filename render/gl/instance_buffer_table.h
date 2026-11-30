@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "render/geom/gpu_lifetime.h"
 #include "render/gl/buffer.h"
 
 namespace Render::GL {
@@ -44,6 +45,7 @@ private:
 
   std::uint64_t m_last_id = 0;
   Entry* m_last = nullptr;
+  GpuRetirementWatch m_retirements;
   std::vector<std::byte> m_scratch;
 };
 

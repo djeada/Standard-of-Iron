@@ -18,6 +18,7 @@
 #include "game/systems/economy/construction_cost_catalog.h"
 #include "game/systems/movement/command_service.h"
 #include "game/systems/navigation/nav_grid.h"
+#include "game/systems/navigation/wall_walk_orders.h"
 #include "game/units/spawn_type.h"
 #include "scene/camera.h"
 
@@ -259,6 +260,13 @@ auto submit_ground_move(Engine::Core::World& world,
         OrderKind::Move, App::Core::hauling_load_reason(), destination);
   }
   const std::vector<Engine::Core::EntityID>& orderable = movable;
+
+  if (Game::Systems::WallWalk::any_can_climb_walls(world, orderable) &&
+      Game::Systems::WallWalk::is_wall_walk_without_access(
+          world, owner_id, destination.x(), destination.z())) {
+    return App::Core::rejected_order_at(
+        OrderKind::Move, App::Core::wall_without_stair_reason(), destination);
+  }
 
   if (Game::Systems::NavGrid::get_pathfinder() != nullptr &&
       !Game::Systems::NavGrid::is_world_position_walkable(destination)) {

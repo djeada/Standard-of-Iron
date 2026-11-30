@@ -589,8 +589,10 @@ void main() {
   VisibilityMask visibility = visibility_mask_fetch(v_world_pos.xz);
   if (u_horizon_dressing > 0.5) {
 
-    visibility.seen_now = 1.0;
-    visibility.known = 1.0;
+    // Carry the edge tile's fog onto the adjoining foothill, then reveal
+    // the purely scenic slopes as the mesh recedes from the battlefield.
+    visibility.seen_now = mix(1.0, visibility.seen_now, v_feature_foot);
+    visibility.known = mix(1.0, visibility.known, v_feature_foot);
   }
 
   if (visibility_is_unseen(visibility)) {
@@ -1896,7 +1898,8 @@ void main() {
 
   if (u_horizon_dressing > 0.5) {
     float reach = length(v_world_pos - u_camera_pos);
-    float aerial = clamp((reach - 90.0) / 640.0, 0.0, 0.52) *
+    float aerial = (1.0 - v_feature_foot) *
+                   (0.12 + 0.42 * smoothstep(24.0, 160.0, reach)) *
                    (1.0 - 0.55 * environment_night_amount());
     vec3 distance_tone = environment_horizon_haze() * 1.10 * environment_exposure();
     lit_color = mix(lit_color, distance_tone, aerial);

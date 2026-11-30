@@ -139,6 +139,8 @@ private:
   void reset_order_modes();
   [[nodiscard]] auto cursor_cancels_order_mode() const -> bool;
   [[nodiscard]] auto selection() const -> Game::Session::SelectionService&;
+  [[nodiscard]] auto selected_use_wall_walk(int local_owner_id,
+                                            const QVector3D& clicked) const -> bool;
   [[nodiscard]] auto issue_context_interaction(qreal sx,
                                                qreal sy,
                                                int local_owner_id,

@@ -34,6 +34,8 @@ struct SelectionReadout {
   QVariantMap builder;
   QVariantMap marketplace;
   QVariantMap farm;
+  QVariantMap structure;
+  QVariantMap hiring;
 };
 
 struct PlacementReadout {

@@ -195,12 +195,13 @@ void MountedHumanoidRendererBase::resolve_mount_render_state(
   apply_nation_horse_coat(ctx, profile.variant);
   dims = profile.dims;
   mount = compute_mount_frame(profile);
+  auto* company = Engine::Core::get_or_add_component<
+      Render::Creature::HorseCompanyAnimationStateComponent>(ctx.entity);
   motion = evaluate_horse_motion(
       profile,
       anim,
       anim_ctx,
-      Engine::Core::get_or_add_component<
-          Render::Creature::HorseAnimationStateComponent>(ctx.entity),
+      company != nullptr ? &company->horse(ctx.soldier_index) : nullptr,
       Render::Creature::Quadruped::mount_model_scale(ctx.world, ctx.entity));
   (void)apply_authored_horse_mount_pose(motion, mount);
 }
@@ -208,8 +209,8 @@ void MountedHumanoidRendererBase::resolve_mount_render_state(
 void MountedHumanoidRendererBase::ensure_prepare_components(
     Engine::Core::Entity& entity) const {
   HumanoidRendererBase::ensure_prepare_components(entity);
-  Engine::Core::get_or_add_component<Render::Creature::HorseAnimationStateComponent>(
-      entity);
+  Engine::Core::get_or_add_component<
+      Render::Creature::HorseCompanyAnimationStateComponent>(entity);
   Engine::Core::get_or_add_component<Render::Creature::HorseAnatomyComponent>(entity);
 }
 

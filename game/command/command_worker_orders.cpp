@@ -18,6 +18,7 @@
 #include "../systems/economy/nation_recruitment.h"
 #include "../systems/economy/production_system_builder_task.h"
 #include "../systems/economy/production_system_shared_site.h"
+#include "../systems/economy/production_system_wall.h"
 #include "../systems/movement/command_service.h"
 #include "../systems/movement/order_service.h"
 #include "../systems/player_feedback.h"
@@ -63,14 +64,18 @@ void release_task_target(Game::Map::TerrainService& terrain,
 void leave_army_formation(World& world, EntityID id) {
   Game::Formation::ArmyFormationService::release(world, {id});
 }
+void drop_builder_job(World& world, Entity& entity) {
+  static_cast<void>(
+      Game::Systems::ProductionTasks::refund_abandoned_site(world, entity.get_id()));
+  Game::Systems::ProductionTasks::refund_queued_sites(world, entity.get_id());
+  Game::Systems::ProductionTasks::release_wall_sites(world, entity.get_id());
+  Game::Systems::OrderService::clear_builder_task(world, &entity);
+}
 void take_off_current_task(World& world, Entity* entity) {
   if (entity == nullptr) {
     return;
   }
-  static_cast<void>(
-      Game::Systems::ProductionTasks::refund_abandoned_site(world, entity->get_id()));
-  Game::Systems::ProductionTasks::refund_queued_sites(world, entity->get_id());
-  Game::Systems::OrderService::clear_builder_task(world, entity);
+  drop_builder_job(world, *entity);
   leave_army_formation(world, entity->get_id());
 }
 void begin_site_work(const Engine::Core::Entity& worker,
@@ -129,6 +134,20 @@ void apply_start_food_harvest(World& world, int owner_id, const StartHarvest& or
 }
 
 } // namespace
+
+void drop_builder_jobs(World& world, const std::vector<EntityID>& units) {
+  for (const EntityID id : units) {
+    auto* entity = world.get_entity(id);
+    const auto* builder = world.try_get<Engine::Core::BuilderProductionComponent>(id);
+    if (entity == nullptr || builder == nullptr ||
+        (!builder->has_construction_site && !builder->in_progress &&
+         !builder->has_task_target && builder->queued_structure_sites.empty() &&
+         builder->queued_construction_site_ids.empty())) {
+      continue;
+    }
+    drop_builder_job(world, *entity);
+  }
+}
 
 void apply_auto_gather(World& world, const SetAutoGather& order) {
   for_each_subject(world, order.units, [&world, &order](Entity& entity) {
@@ -521,7 +540,8 @@ void apply_place_wall_plan(World& world, int owner_id, const PlaceWallPlan& orde
       .pointer = QVector3D(order.pointer_x, 0.0F, order.pointer_z),
       .anchor = {order.anchor_x, order.anchor_z},
       .target = {order.target_x, order.target_z},
-      .rotation_y = order.rotation_y};
+      .rotation_y = order.rotation_y,
+      .corner = order.corner};
   const auto plan = Game::Systems::WallPlanService::plan(world, request);
   if (!Game::Systems::WallPlanService::commit(world, request, plan, crew).empty()) {
     Game::Formation::ArmyFormationService::release(world, crew);

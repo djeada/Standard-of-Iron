@@ -36,7 +36,8 @@ auto wall_plan_order(const std::vector<std::uint64_t>& builders,
                                                  .rotation_y = plan.rotation_y,
                                                  .ladder = plan.ladder,
                                                  .pointer_x = plan.pointer.x(),
-                                                 .pointer_z = plan.pointer.z()};
+                                                 .pointer_z = plan.pointer.z(),
+                                                 .corner = plan.corner};
   request.has_destination = true;
   request.destination = destination;
   return request;

@@ -13,30 +13,15 @@
 #include "game/map/terrain.h"
 #include "game/map/terrain_noise.h"
 #include "game/map/terrain_service.h"
-#include "render/frame/draw_resources.h"
 #include "render/frame/frame_submitter.h"
 #include "render/ground/terrain_renderer.h"
+#include "scene/camera.h"
 
 namespace Render::GL {
 
 namespace {
 
 const QMatrix4x4 k_identity_matrix;
-
-constexpr int k_clear_outside_tiles = 2;
-constexpr int k_band_outside = 16;
-constexpr int k_cards_per_side = 3;
-constexpr int k_curtain_rings = 2;
-
-constexpr std::array<float, k_curtain_rings> k_ring_offset_scale = {0.78F, 1.36F};
-constexpr std::array<float, k_curtain_rings> k_ring_height_scale = {1.70F, 2.30F};
-constexpr std::array<float, k_curtain_rings> k_ring_alpha = {0.30F, 0.20F};
-
-constexpr std::array<float, k_curtain_rings> k_ring_width_scale = {1.25F, 1.25F};
-
-constexpr float k_fog_r = 0.55F;
-constexpr float k_fog_g = 0.58F;
-constexpr float k_fog_b = 0.56F;
 
 constexpr float k_foothill_tiles = 4.5F;
 constexpr float k_apron_clearance_tiles = 0.18F;
@@ -53,23 +38,6 @@ inline auto smoothstep(float edge0, float edge1, float value) -> float {
   }
   const float t = std::clamp((value - edge0) / (edge1 - edge0), 0.0F, 1.0F);
   return t * t * (3.0F - 2.0F * t);
-}
-
-inline auto ridge_bump(float t, float centre, float width) -> float {
-  const float tent =
-      std::clamp(1.0F - std::abs(t - centre) / std::max(width, 0.001F), 0.0F, 1.0F);
-  return std::pow(tent, 1.25F);
-}
-
-constexpr float k_card_camera_clearance = 12.0F;
-
-auto card_engulfs_camera(const QVector3D& card_center,
-                         float card_width,
-                         const QVector3D& camera_position) -> bool {
-  const float dx = camera_position.x() - card_center.x();
-  const float dz = camera_position.z() - card_center.z();
-  const float clearance = card_width * 0.5F + k_card_camera_clearance;
-  return dx * dx + dz * dz < clearance * clearance;
 }
 
 auto edge_height_at(const Game::Map::TerrainHeightMap* height_map,
@@ -216,21 +184,11 @@ auto sample_boundary_mountain(float world_x,
   height += swell * tile * (0.30F + 1.10F * foothill_t) * seam * (1.0F - 0.6F * rise);
   height += k_apron_clearance_tiles * tile * seam;
 
-  const float massif = 0.55F + 0.45F * chain;
-  const float climb = smoothstep(tile * 0.5F, band * 0.5F, distance);
-  const float floor_height =
-      config.peak *
-      (0.12F * climb + 0.48F * std::pow(rise, 1.3F) * massif * (1.0F - 0.35F * pass));
-
-  const float front_centre = std::clamp(0.40F + (cluster - 0.5F) * 0.16F, 0.30F, 0.52F);
-  const float front_width = 0.17F + 0.06F * (1.0F - chain);
-  const float front = ridge_bump(t, front_centre, front_width) * config.peak * 0.55F *
-                      (0.50F + 0.50F * chain) * (1.0F - 0.55F * pass);
-  const float back_centre = std::clamp(0.76F + (cluster - 0.5F) * 0.10F, 0.66F, 0.86F);
-  const float back = ridge_bump(t, back_centre, 0.20F) * config.peak * 0.70F *
-                     (0.62F + 0.38F * chain) * (1.0F - 0.40F * pass);
-  const float wall = smoothstep(0.86F, 1.0F, t) * config.peak * 0.40F;
-  const float relief = floor_height + front + back + wall;
+  // Let the biome's peaks and passes continue around a corner in world space.
+  // Distance from the playable rectangle controls only the foothill transition.
+  const float crest = smoothstep(0.30F, 0.72F, cluster);
+  const float relief = rise * config.peak * (0.18F + 0.82F * crest) *
+                       (0.55F + 0.65F * chain) * (1.0F - 0.58F * pass);
 
   const float crag_amp =
       config.peak * 0.12F *
@@ -300,6 +258,15 @@ auto position_key(const std::array<float, 3>& position) -> PositionKey {
 
 using NormalAccumulator = std::unordered_map<PositionKey, QVector3D, PositionKeyHash>;
 
+// Spend the outer quarter of the mesh rows on distant scenery. The shared
+// world-space mapping keeps the four corner patches stitched to both sides.
+auto extend_backdrop(float coordinate, float half_extent, float band) -> float {
+  const float outer = std::max(0.0F, std::abs(coordinate) - half_extent - band * 0.75F);
+  const float t = outer / (band * 0.25F);
+  constexpr float k_distant_ground_span = CameraDefaults::k_max_rts_distance * 3.0F;
+  return coordinate + std::copysign(k_distant_ground_span * t * t, coordinate);
+}
+
 void append_patch_mesh(std::vector<Vertex>& vertices,
                        std::vector<unsigned int>& indices,
                        NormalAccumulator& extra_normals,
@@ -319,6 +286,10 @@ void append_patch_mesh(std::vector<Vertex>& vertices,
     for (int u = 0; u <= config.u_segments; ++u) {
       const float fu = static_cast<float>(u) / static_cast<float>(config.u_segments);
       QVector3D position = config.origin + config.axis_u * fu + config.axis_v * fv;
+      position.setX(extend_backdrop(
+          position.x(), mountain_config.edge_half_width, mountain_config.band));
+      position.setZ(extend_backdrop(
+          position.z(), mountain_config.edge_half_height, mountain_config.band));
       const BoundaryMountainSample sample =
           sample_boundary_mountain(position.x(), position.z(), mountain_config);
       position.setY(sample.height);
@@ -453,171 +424,25 @@ void MapBoundaryFogRenderer::configure(int width, int height, float tile_size) {
   m_width = std::max(0, width);
   m_height = std::max(0, height);
   m_tile_size = std::max(0.0001F, tile_size);
-  build_cards();
   build_mountains();
 }
 
 void MapBoundaryFogRenderer::submit(FrameSubmitter& renderer,
                                     const DrawResources* resources) {
-  if ((resources == nullptr) || (m_cards.empty() && m_mountain_indices.empty())) {
+  if (resources == nullptr || m_mountain_indices.empty()) {
     return;
   }
 
-  Shader* previous_shader = renderer.get_current_shader();
-  renderer.set_current_shader(nullptr);
-
-  if (!m_mountain_indices.empty()) {
-    ensure_mountain_mesh();
-    if (m_mountain_mesh != nullptr) {
-      TerrainSurfaceCmd cmd;
-      cmd.mesh = m_mountain_mesh.get();
-      cmd.model = k_identity_matrix;
-      cmd.params =
-          build_boundary_mountain_params(world().terrain_or_empty(), m_tile_size);
-      cmd.sort_key = 0x0080U;
-      cmd.depth_write = true;
-      cmd.horizon_dressing = true;
-      renderer.terrain_surface(cmd);
-    }
-  }
-
-  if (m_cards.empty()) {
-    renderer.set_current_shader(previous_shader);
-    return;
-  }
-
-  Mesh* quad = resources->quad();
-  if (quad == nullptr) {
-    renderer.set_current_shader(previous_shader);
-    return;
-  }
-
-  Shader* gas_shader = renderer.get_shader("boundary_gas");
-  if (gas_shader == nullptr) {
-    gas_shader = renderer.load_shader("boundary_gas",
-                                      ":/assets/shaders/boundary_gas.vert",
-                                      ":/assets/shaders/boundary_gas.frag");
-  }
-
-  if (gas_shader != nullptr) {
-    renderer.set_current_shader(gas_shader);
-  }
-
-  const Camera* camera = renderer.camera();
-  const QVector3D camera_position =
-      camera != nullptr ? camera->get_position() : QVector3D(0.0F, 0.0F, 0.0F);
-
-  for (const BoundaryCard& card : m_cards) {
-    if (card_engulfs_camera(card.center, card.size.x(), camera_position)) {
-      continue;
-    }
-    QMatrix4x4 model;
-    model.translate(card.center);
-    model.rotate(card.yaw_degrees, 0.0F, 1.0F, 0.0F);
-    model.scale(card.size.x(), card.size.y(), 1.0F);
-    renderer.mesh(quad, model, card.color, nullptr, card.alpha);
-
-    QMatrix4x4 backface_model = model;
-    backface_model.rotate(180.0F, 0.0F, 1.0F, 0.0F);
-    renderer.mesh(quad, backface_model, card.color, nullptr, card.alpha);
-  }
-
-  renderer.set_current_shader(previous_shader);
-}
-
-void MapBoundaryFogRenderer::build_cards() {
-  m_cards.clear();
-
-  if (m_width <= 0 || m_height <= 0) {
-    return;
-  }
-
-  const float half_w = static_cast<float>(m_width) * 0.5F * m_tile_size;
-  const float half_h = static_cast<float>(m_height) * 0.5F * m_tile_size;
-  const float band_tiles = static_cast<float>(k_clear_outside_tiles + k_band_outside);
-  const float band_world = band_tiles * m_tile_size;
-  const float width_world = static_cast<float>(m_width) * m_tile_size;
-  const float height_world = static_cast<float>(m_height) * m_tile_size;
-  const float x_step = width_world / static_cast<float>(k_cards_per_side);
-  const float z_step = height_world / static_cast<float>(k_cards_per_side);
-
-  m_cards.reserve(
-      static_cast<std::size_t>((4 * k_cards_per_side + 4) * k_curtain_rings));
-
-  auto emit_card =
-      [&](const QVector3D& center, float width, float height, float yaw, float alpha) {
-        BoundaryCard card;
-        card.center = center;
-        card.size = QVector2D(width, height);
-        card.yaw_degrees = yaw;
-        card.alpha = alpha;
-        card.color = QVector3D(k_fog_r, k_fog_g, k_fog_b);
-        m_cards.push_back(card);
-      };
-
-  for (int ring = 0; ring < k_curtain_rings; ++ring) {
-    const float ring_offset = band_world * k_ring_offset_scale[ring];
-    const float wall_height = band_world * k_ring_height_scale[ring];
-    const float center_y = wall_height * 0.5F - band_world * 0.10F;
-    const float alpha = k_ring_alpha[ring];
-    const float side_width_scale = k_ring_width_scale[ring];
-    const float corner_span = band_world * (1.45F + 0.20F * ring);
-    const float corner_height = wall_height * (1.08F + 0.06F * ring);
-    const float corner_y = corner_height * 0.5F - band_world * 0.10F;
-
-    for (int i = 0; i < k_cards_per_side; ++i) {
-      const float tx =
-          (static_cast<float>(i) + 0.5F) / static_cast<float>(k_cards_per_side);
-      const float x = tx * width_world - half_w;
-      emit_card(QVector3D(x, center_y, -half_h - ring_offset),
-                x_step * side_width_scale,
-                wall_height,
-                0.0F,
-                alpha);
-      emit_card(QVector3D(x, center_y, half_h + ring_offset),
-                x_step * side_width_scale,
-                wall_height,
-                180.0F,
-                alpha);
-    }
-
-    for (int i = 0; i < k_cards_per_side; ++i) {
-      const float tz =
-          (static_cast<float>(i) + 0.5F) / static_cast<float>(k_cards_per_side);
-      const float z = tz * height_world - half_h;
-      emit_card(QVector3D(-half_w - ring_offset, center_y, z),
-                z_step * side_width_scale,
-                wall_height,
-                -90.0F,
-                alpha);
-      emit_card(QVector3D(half_w + ring_offset, center_y, z),
-                z_step * side_width_scale,
-                wall_height,
-                90.0F,
-                alpha);
-    }
-
-    emit_card(QVector3D(-half_w - ring_offset, corner_y, -half_h - ring_offset),
-              corner_span,
-              corner_height,
-              -45.0F,
-              alpha);
-    emit_card(QVector3D(half_w + ring_offset, corner_y, -half_h - ring_offset),
-              corner_span,
-              corner_height,
-              45.0F,
-              alpha);
-    emit_card(QVector3D(-half_w - ring_offset, corner_y, half_h + ring_offset),
-              corner_span,
-              corner_height,
-              -135.0F,
-              alpha);
-    emit_card(QVector3D(half_w + ring_offset, corner_y, half_h + ring_offset),
-              corner_span,
-              corner_height,
-              135.0F,
-              alpha);
-  }
+  ensure_mountain_mesh();
+  TerrainSurfaceCmd cmd;
+  cmd.mesh = m_mountain_mesh.get();
+  cmd.model = k_identity_matrix;
+  cmd.params = build_boundary_mountain_params(world().terrain_or_empty(), m_tile_size);
+  cmd.visibility = renderer.visibility_mask();
+  cmd.sort_key = 0x0080U;
+  cmd.depth_write = true;
+  cmd.horizon_dressing = true;
+  renderer.terrain_surface(cmd);
 }
 
 void MapBoundaryFogRenderer::build_mountains() {

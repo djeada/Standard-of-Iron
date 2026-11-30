@@ -38,13 +38,13 @@ Rectangle {
 
     objectName: "constructionCard_" + item_type
     width: cardWidth
-    height: Math.max(Design.A11y.scaled(84), cardContent.implicitHeight + Design.Metrics.space4 * 2)
+    implicitHeight: Math.max(Design.A11y.scaled(84), cardContent.implicitHeight + Design.Metrics.space4 * 2)
+    height: implicitHeight
     radius: 6
     color: panel ? panel.recruit_card_color(is_enabled, is_hovered) : "transparent"
     border.color: panel ? panel.recruit_card_border(is_enabled, is_hovered) : "transparent"
     border.width: is_hovered && is_enabled ? 2 : 1
     opacity: is_enabled ? 1 : 0.65
-    scale: is_hovered && is_enabled ? 1.025 : 1
 
     Column {
         id: cardContent
@@ -93,6 +93,7 @@ Rectangle {
         }
 
         Flow {
+            objectName: "constructionCostRow"
             width: parent.width
             spacing: Design.Metrics.space2
 

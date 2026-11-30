@@ -248,17 +248,18 @@ jobs:
         run: bash scripts/run-tests.sh build --gtest_brief=1 ${{ matrix.gtest_filter }}
 
   # ---------------------------------------------------------------------
-  # CampaignPlaythroughTest plays all nine campaign missions to a 25-minute
+  # CampaignPlaythroughTest plays the campaign missions to a 25-minute
   # cap. In Debug that is about 18 times slower than Release: Crossing the
   # Rhone alone took 50 minutes, so the "rest" job above hit its three-hour
   # budget inside app_tests in every run since the suite was added, and
   # arena_tests, tools_tests and the acceptance binaries never ran. In
-  # Release the nine missions take about 22 minutes on a desktop.
+  # Release the nine campaign missions take about 22 minutes on a desktop,
+  # and the two 801-metre city defences (Rome, Carthage) about 7 each.
   # ---------------------------------------------------------------------
   playthroughs:
     name: Campaign playthroughs (Release)
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 130
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime

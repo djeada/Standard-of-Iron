@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <vector>
 
 #include "../core/component_economy.h"
 #include "../core/world.h"
@@ -34,6 +35,37 @@ void HomeSystem::update(Engine::Core::World* world, float delta_time) {
     return;
   }
 
+  // A city holds thousands of homes and every one of them carries a
+  // ProductionComponent, so letting each home walk that whole view to find its
+  // barracks made the refresh quadratic. The barracks are listed once, in view
+  // order so ties resolve exactly as before, the first time a home needs them.
+  struct BarracksSite {
+    Engine::Core::EntityID id;
+    int owner_id;
+    float x;
+    float z;
+  };
+  thread_local std::vector<BarracksSite> barracks_sites;
+  bool barracks_listed = false;
+  auto const list_barracks = [&] {
+    barracks_sites.clear();
+    for (auto [barracks_id, production, barracks_transform, barracks_unit] :
+         world->view<Engine::Core::ProductionComponent,
+                     const Engine::Core::TransformComponent,
+                     const Engine::Core::UnitComponent>()) {
+      (void)production;
+      if (barracks_unit.spawn_type != Game::Units::SpawnType::Barracks ||
+          barracks_unit.health <= 0) {
+        continue;
+      }
+      barracks_sites.push_back({barracks_id,
+                                barracks_unit.owner_id,
+                                barracks_transform.position.x,
+                                barracks_transform.position.z});
+    }
+    barracks_listed = true;
+  };
+
   for (auto [home_id, home_comp_ref, home_transform_ref, home_unit_ref] :
        world->view<Engine::Core::HomeComponent,
                    const Engine::Core::TransformComponent,
@@ -57,27 +89,21 @@ void HomeSystem::update(Engine::Core::World* world, float delta_time) {
     float min_distance = std::numeric_limits<float>::max();
     Engine::Core::EntityID nearest_barracks = 0;
 
-    for (auto [barracks_id, production, barracks_transform, barracks_unit] :
-         world->view<Engine::Core::ProductionComponent,
-                     const Engine::Core::TransformComponent,
-                     const Engine::Core::UnitComponent>()) {
-      (void)production;
-      if (barracks_unit.spawn_type != Game::Units::SpawnType::Barracks ||
-          barracks_unit.health <= 0) {
+    if (!barracks_listed) {
+      list_barracks();
+    }
+    for (auto const& site : barracks_sites) {
+      if (site.owner_id != home_unit->owner_id) {
         continue;
       }
 
-      if (barracks_unit.owner_id != home_unit->owner_id) {
-        continue;
-      }
-
-      float dx = barracks_transform.position.x - home_transform->position.x;
-      float dz = barracks_transform.position.z - home_transform->position.z;
+      float dx = site.x - home_transform->position.x;
+      float dz = site.z - home_transform->position.z;
       float distance = std::sqrt(dx * dx + dz * dz);
 
       if (distance < min_distance && distance <= k_max_search_radius) {
         min_distance = distance;
-        nearest_barracks = barracks_id;
+        nearest_barracks = site.id;
       }
     }
 

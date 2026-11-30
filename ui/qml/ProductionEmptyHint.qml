@@ -9,13 +9,6 @@ Item {
     required property var panel
     readonly property var hs: StyleGuide.historical
     property real viewportHeight: 0
-    property bool has_barracks: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("barracks")))
-    property bool has_builder: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("builder")))
-    property bool has_home: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("home")))
-    property bool has_marketplace: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("marketplace")))
-    property bool has_temple: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("temple")))
-    property bool has_farm: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("farm")))
-
     property int owned_barracks: 0
 
     function refresh_owned_barracks() {
@@ -24,7 +17,8 @@ Item {
             owned_barracks = count;
     }
 
-    visible: !has_barracks && !has_builder && !has_home && !has_marketplace && !has_temple && !has_farm
+    objectName: "productionEmptyHint"
+    visible: !panel.has_content
     width: parent.width
     height: Math.max(emptyProductionHint.implicitHeight, viewportHeight)
 

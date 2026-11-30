@@ -95,6 +95,9 @@ auto RiggedMeshGpuTable::index_buffer(const RiggedMesh& mesh) -> Buffer* {
 
 void RiggedMeshGpuTable::collect_retired() {
   m_last = nullptr;
+  if (!m_retirements.sweep_due(GpuLifetimeKind::RiggedMesh)) {
+    return;
+  }
   for (auto it = m_entries.begin(); it != m_entries.end();) {
     if (it->second.lifetime.expired()) {
       it = m_entries.erase(it);

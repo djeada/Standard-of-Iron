@@ -154,6 +154,42 @@
         105
       ],
       "prompt": "Create the elephant_stables_cartaghe game icon by editing this existing Standard of Iron icon. Replace only the illustrated object at the center with Punic elephant stables, a low, wide sandstone building with a simple ochre and muted-purple roof trim and a large open timber stall entrance. In the entrance show one clearly readable elephant head silhouette and lowered trunk, which signals the purpose of the building. The stable should remain the main subject. Preserve the original square tile, thin dark brown frame at the very edges of the image, warm mottled ochre parchment, brown ink and sepia washes, soft earth contact shadow, upper-left light and slightly elevated three-quarter framing. Keep the new object about the same scale and centered, with about ten percent breathing room. Render crisp large shapes and restrained detail for a 105 by 105 pixel ancient-world strategy game tile. Keep the original palette and antique illustrated manual finish. The image fills the entire square, with no external border, white margin, writing, digits, text, watermarks or UI over the artwork."
+    },
+    {
+      "path": "assets/visuals/icons/swordsman_gauls.png",
+      "reference": "assets/visuals/icons/swordsman_cartaghe.png",
+      "size": [
+        105,
+        105
+      ],
+      "prompt": "Use case: precise-object-edit. Game recruitment icon for Standard of Iron, a Late Republic strategy game. Replace the illustrated subject only with a Gallic warband swordsman of the late third century BCE, with bare head, dark auburn moustache, bronze torque, warm earth-colored checked trousers, rough dark teal tunic, straight sword held low and a tall flat oval wooden shield with a simple knot motif. One full-body figure, at the same size and three-quarter facing as the reference. Keep the square composition, the extremely thin dark-brown line at the outer edges, amber ochre mottled parchment, soft contact shadow, upper-left light, and hand-painted brown ink and antique sepia wash. Match the reference's bold outlines, warm restrained colors, and legible large shapes at 105 by 105 pixels. The parchment fills the full tile. Single subject, clear silhouette, no labels, writing, glyphs, modern materials, watermark, large border, or white outer margin."
+    },
+    {
+      "path": "assets/visuals/icons/swordsman_iberians.png",
+      "reference": "assets/visuals/icons/swordsman_cartaghe.png",
+      "size": [
+        105,
+        105
+      ],
+      "prompt": "Use case: precise-object-edit. Game recruitment icon for Standard of Iron, a Late Republic strategy game. Replace the illustrated subject only with an Iberian scutarius of the late third century BCE in a natural cream tunic with distinct red edging, brown belt, close bronze helmet, holding a short curved falcata low and a tall oval plank shield with simple red geometric trim. One full-body figure, at the same size and three-quarter facing as the reference. Keep the square composition, the extremely thin dark-brown line at the outer edges, amber ochre mottled parchment, soft contact shadow, upper-left light, and hand-painted brown ink and antique sepia wash. Match the reference's bold outlines, warm restrained colors, and legible large shapes at 105 by 105 pixels. The parchment fills the full tile. Single subject, clear silhouette, no labels, writing, glyphs, modern materials, watermark, large border, or white outer margin."
+    },
+    {
+      "path": "assets/visuals/icons/horse_swordsman_gauls.png",
+      "reference": "assets/visuals/icons/horse_swordsman_cartaghe.png",
+      "size": [
+        105,
+        105
+      ],
+      "prompt": "Use case: precise-object-edit. Game recruitment icon for Standard of Iron, a Late Republic strategy game. Replace the illustrated subject only with a Gallic mercenary cavalryman on a compact brown horse in the late third century BCE; bare-headed, auburn moustache, bronze torque, muted teal wool with a checked cloak, straight sword held low and a tall oval wood shield. The complete horse and rider take up the same size and pose on the tile as the reference. Keep the square composition, the extremely thin dark-brown line at the outer edges, amber ochre mottled parchment, soft contact shadow, upper-left light, and hand-painted brown ink and antique sepia wash. Match the reference's bold outlines, warm restrained colors, and legible large shapes at 105 by 105 pixels. The parchment fills the full tile. Single subject, clear silhouette, no labels, writing, glyphs, modern materials, watermark, large border, or white outer margin."
+    },
+    {
+      "path": "assets/visuals/icons/horse_swordsman_iberians.png",
+      "reference": "assets/visuals/icons/horse_swordsman_cartaghe.png",
+      "size": [
+        105,
+        105
+      ],
+      "prompt": "Use case: precise-object-edit. Game recruitment icon for Standard of Iron, a Late Republic strategy game. Replace the illustrated subject only with an Iberian mercenary cavalryman on a compact dark chestnut horse in the late third century BCE; close bronze helmet, natural cream tunic with red edging, dark short riding cloak, curved falcata held low and compact round wooden caetra. The complete horse and rider take up the same size and pose on the tile as the reference. Keep the square composition, the extremely thin dark-brown line at the outer edges, amber ochre mottled parchment, soft contact shadow, upper-left light, and hand-painted brown ink and antique sepia wash. Match the reference's bold outlines, warm restrained colors, and legible large shapes at 105 by 105 pixels. The parchment fills the full tile. Single subject, clear silhouette, no labels, writing, glyphs, modern materials, watermark, large border, or white outer margin."
     }
   ]
 }

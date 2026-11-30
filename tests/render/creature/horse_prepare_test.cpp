@@ -476,6 +476,47 @@ TEST(HorsePrepare, MoveToIdleTransitionKeepsLocomotionPoseActiveUntilBlendEnds) 
   EXPECT_TRUE(stop_sample.is_moving);
 }
 
+TEST(HorsePrepare, OneRiderOnTheMoveLeavesTheRestOfTheCompanyStanding) {
+  Render::GL::HorseProfile const profile = Render::GL::make_horse_profile(
+      17U, QVector3D(0.4F, 0.3F, 0.2F), QVector3D(0.6F, 0.1F, 0.1F));
+
+  // A company is one entity. Its riders are prepared one after another each
+  // frame, and one of them is still trotting to his place.
+  constexpr std::size_t k_riders = 6U;
+  constexpr std::size_t k_straggler = 2U;
+  Render::Creature::HorseCompanyAnimationStateComponent company{};
+
+  Render::GL::HumanoidAnimationContext trotting{};
+  trotting.gait.state = Render::GL::HumanoidMotionState::Walk;
+  trotting.gait.speed = 1.8F;
+  trotting.gait.normalized_speed = 0.45F;
+  trotting.gait.cycle_time = 1.0F;
+  Render::GL::HumanoidAnimationContext standing{};
+
+  for (int frame = 0; frame < 90; ++frame) {
+    for (std::size_t rider = 0; rider < k_riders; ++rider) {
+      bool const moving = rider == k_straggler;
+      Render::GL::AnimationInputs anim{};
+      anim.time = static_cast<float>(frame) / 30.0F;
+      anim.movement_state = moving ? Render::Creature::MovementAnimationState::Walk
+                                   : Render::Creature::MovementAnimationState::Idle;
+      auto const sample = Render::GL::evaluate_horse_motion(
+          profile, anim, moving ? trotting : standing, &company.horse(rider));
+      if (moving) {
+        if (frame > 30) {
+          EXPECT_EQ(sample.gait_type, Render::GL::GaitType::WALK) << "frame " << frame;
+        }
+        continue;
+      }
+      EXPECT_FALSE(sample.is_moving)
+          << "horse " << rider << " moved its legs at frame " << frame
+          << " because another rider of the company was on the move";
+      EXPECT_EQ(sample.gait_type, Render::GL::GaitType::IDLE);
+    }
+  }
+  EXPECT_EQ(company.horses.size(), k_riders);
+}
+
 TEST(HorsePrepare, MoveToIdleTransitionKeepsBpatPhaseContinuous) {
   Render::GL::HorseProfile const profile = Render::GL::make_horse_profile(
       17U, QVector3D(0.4F, 0.3F, 0.2F), QVector3D(0.6F, 0.1F, 0.1F));

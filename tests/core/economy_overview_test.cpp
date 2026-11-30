@@ -212,6 +212,23 @@ TEST_F(EconomyOverviewTest, TheHelpViewCostsEveryBuildingAndUnitTheNationCanRais
   EXPECT_FALSE(archer.value(QStringLiteral("display_name")).toString().isEmpty());
 }
 
+TEST_F(EconomyOverviewTest, TheConstructionGuideShowsTheNationsBuilderOptions) {
+  using Game::Systems::NationID;
+  for (const auto nation : {NationID::RomanRepublic, NationID::Carthage}) {
+    auto options = request();
+    options.nation_id = nation;
+    const auto buildings =
+        App::Core::build_production_help(options).value("buildings").toList();
+    const bool roman = nation == NationID::RomanRepublic;
+    EXPECT_EQ(buildings.size(), 15);
+    EXPECT_FALSE(item_for(buildings, "item_type", "barracks").isEmpty());
+    EXPECT_EQ(item_for(buildings, "item_type", "fabrica").isEmpty(), !roman);
+    EXPECT_EQ(item_for(buildings, "item_type", "castra").isEmpty(), !roman);
+    EXPECT_EQ(item_for(buildings, "item_type", "mercenary_camp").isEmpty(), roman);
+    EXPECT_EQ(item_for(buildings, "item_type", "elephant_stables").isEmpty(), roman);
+  }
+}
+
 TEST_F(EconomyOverviewTest, TheHelpViewQuotesThePriceTheBarracksCharges) {
   const QVariantMap help = App::Core::build_production_help(request());
   const auto units = help.value(QStringLiteral("units")).toList();

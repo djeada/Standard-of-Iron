@@ -15,8 +15,10 @@ ProductionConstructionCard 1.0 ProductionConstructionCard.qml
 ProductionMarketplaceSection 1.0 ProductionMarketplaceSection.qml
 ProductionTempleSection 1.0 ProductionTempleSection.qml
 ProductionHiringSection 1.0 ProductionHiringSection.qml
+ProductionBuildingHeader 1.0 ProductionBuildingHeader.qml
 ProductionFarmSection 1.0 ProductionFarmSection.qml
 ProductionEmptyHint 1.0 ProductionEmptyHint.qml
+PlacementHintBar 1.0 PlacementHintBar.qml
 SaveGamePanel 1.0 SaveGamePanel.qml
 LoadGamePanel 1.0 LoadGamePanel.qml
 SaveSlotRow 1.0 SaveSlotRow.qml

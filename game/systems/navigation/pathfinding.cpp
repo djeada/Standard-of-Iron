@@ -56,7 +56,10 @@ Pathfinding::Pathfinding(int width, int height)
     : m_width(width)
     , m_height(height)
     , m_navigation_grid(width, height)
-    , m_terrain(&Game::Map::TerrainService::instance()) {
+    , m_terrain(&Game::Map::TerrainService::instance())
+    , m_terrain_walkable(std::make_unique<std::atomic<std::uint8_t>[]>(
+          static_cast<std::size_t>(std::max(width, 0)) *
+          static_cast<std::size_t>(std::max(height, 0)))) {
   m_navigation_grid_dirty.store(true, std::memory_order_release);
 }
 
@@ -165,8 +168,34 @@ auto Pathfinding::is_terrain_walkable(int x, int y) const -> bool {
   if (!terrain_service.is_initialized()) {
     return true;
   }
-  return terrain_cell_value(terrain_service, terrain_service.get_height_map(), x, y) ==
-         CellValue::Walkable;
+
+  constexpr std::uint8_t k_blocked = 1U;
+  constexpr std::uint8_t k_walkable = 2U;
+  std::uint64_t const revision = terrain_service.navigation_topology_revision();
+  if (m_terrain_walkable_revision.load(std::memory_order_acquire) != revision) {
+    const std::lock_guard<std::mutex> lock(m_terrain_walkable_mutex);
+    if (m_terrain_walkable_revision.load(std::memory_order_relaxed) != revision) {
+      std::size_t const cells =
+          static_cast<std::size_t>(m_width) * static_cast<std::size_t>(m_height);
+      for (std::size_t cell = 0; cell < cells; ++cell) {
+        m_terrain_walkable[cell].store(0U, std::memory_order_relaxed);
+      }
+      m_terrain_walkable_revision.store(revision, std::memory_order_release);
+    }
+  }
+  auto& known = m_terrain_walkable[static_cast<std::size_t>(y) *
+                                       static_cast<std::size_t>(m_width) +
+                                   static_cast<std::size_t>(x)];
+  std::uint8_t answer = known.load(std::memory_order_relaxed);
+  if (answer == 0U) {
+    answer =
+        terrain_cell_value(terrain_service, terrain_service.get_height_map(), x, y) ==
+                CellValue::Walkable
+            ? k_walkable
+            : k_blocked;
+    known.store(answer, std::memory_order_relaxed);
+  }
+  return answer == k_walkable;
 }
 
 auto Pathfinding::is_terrain_segment_walkable(const QVector3D& from,

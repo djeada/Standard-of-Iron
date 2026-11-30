@@ -186,3 +186,50 @@ TEST(RenderPublicationTest, AStillBuildingsCompletionFlareFadesAndEnds) {
   EXPECT_FALSE(copied_remaining().has_value())
       << "a finished flare must leave the snapshot";
 }
+
+TEST(RenderPublicationTest, AnIdleHomeIsReusedUntilItsProductionChanges) {
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession scope(session);
+  World& world = session.world();
+  world.request_render_snapshots(true);
+
+  auto* home = world.create_entity();
+  const auto home_id = home->get_id();
+  home->add_component<TransformComponent>();
+  home->add_component<UnitComponent>();
+  home->add_component<RenderableComponent>();
+  home->add_component<Engine::Core::BuildingComponent>();
+  auto* production = home->add_component<Engine::Core::ProductionComponent>();
+  ASSERT_NE(production, nullptr);
+  production->manpower_available = 16;
+
+  for (int frame = 0; frame < 6; ++frame) {
+    world.update(1.0F / 60.0F);
+  }
+  const auto settled = world.render_publication_stats();
+  for (int frame = 0; frame < 6; ++frame) {
+    world.update(1.0F / 60.0F);
+  }
+  const auto idle = world.render_publication_stats();
+  EXPECT_EQ(idle.entities_copied, settled.entities_copied)
+      << "a home that is not hiring must not be copied on every publish: a city "
+         "holds thousands of them";
+  EXPECT_GT(idle.entities_reused, settled.entities_reused);
+
+  production =
+      world.get_entity(home_id)->get_component<Engine::Core::ProductionComponent>();
+  ASSERT_NE(production, nullptr);
+  production->manpower_available = 8;
+  world.update(1.0F / 60.0F);
+
+  EXPECT_GT(world.render_publication_stats().entities_copied, idle.entities_copied);
+  auto snapshot = world.acquire_render_snapshot();
+  ASSERT_NE(snapshot, nullptr);
+  auto* copied = snapshot->get_entity(home_id);
+  ASSERT_NE(copied, nullptr);
+  const auto* copied_production =
+      copied->get_component<Engine::Core::ProductionComponent>();
+  ASSERT_NE(copied_production, nullptr);
+  EXPECT_EQ(copied_production->manpower_available, 8)
+      << "a change to the production state must still reach the renderer";
+}

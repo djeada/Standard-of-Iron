@@ -1,0 +1,602 @@
+{
+  "id": "hannibal_ad_portas",
+  "menu_order": 60,
+  "title": "Hannibal ad Portas",
+  "summary": "Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.",
+  "theme": "A city of a million roofs is defended at eleven doors. Know which one he wants before he does.",
+  "terrain_type": "city",
+  "historical_context": "211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.",
+  "narrative_intent": "A defence in depth across a whole city: raids on the north gates, a real assault at the Colline Gate, a turn east to the Esquiline, an attempt across the Tiber, and a last throw at every gate at once. The player can wait them out or take the field and end it at the Punic camp.",
+  "teaching_goal": "Walls do not move and armies do. Hold the gates with as few men as will hold them, keep the rest on the streets between, and strike the camp when its army is spent at your walls.",
+  "map_path": ":/assets/maps/map_rome.json",
+  "player_setup": {
+    "nation": "roman_republic",
+    "faction": "roman",
+    "color": "red",
+    "starting_units": [],
+    "starting_buildings": [],
+    "starting_resources": {
+      "gold": 800,
+      "food": 700,
+      "wood": 600,
+      "stone": 400,
+      "iron": 300
+    }
+  },
+  "ai_setups": [
+    {
+      "id": "hannibal_army",
+      "nation": "carthage",
+      "faction": "carthaginian",
+      "color": "purple",
+      "team_id": 2,
+      "difficulty": "medium",
+      "strategy": "aggressive",
+      "posture": "garrison",
+      "personality": {
+        "aggression": 0.8,
+        "defense": 0.45,
+        "harassment": 0.4
+      },
+      "starting_units": [
+        {
+          "type": "spearman",
+          "count": 8,
+          "position": {
+            "x": 284,
+            "z": -363
+          },
+          "behavior": "guard",
+          "guard_radius": 7.0
+        },
+        {
+          "type": "spearman",
+          "count": 12,
+          "position": {
+            "x": 284,
+            "z": -340
+          },
+          "behavior": "guard",
+          "guard_radius": 45.0
+        },
+        {
+          "type": "swordsman",
+          "count": 12,
+          "position": {
+            "x": 250,
+            "z": -370
+          },
+          "behavior": "guard",
+          "guard_radius": 45.0
+        },
+        {
+          "type": "archer",
+          "count": 8,
+          "position": {
+            "x": 310,
+            "z": -360
+          },
+          "behavior": "guard",
+          "guard_radius": 45.0
+        },
+        {
+          "type": "horse_swordsman",
+          "count": 6,
+          "position": {
+            "x": 262,
+            "z": -338
+          },
+          "behavior": "guard",
+          "guard_radius": 45.0
+        },
+        {
+          "type": "elephant",
+          "count": 3,
+          "position": {
+            "x": 300,
+            "z": -372
+          },
+          "behavior": "guard",
+          "guard_radius": 45.0
+        }
+      ],
+      "starting_buildings": [
+        {
+          "type": "defense_tower",
+          "position": {
+            "x": 255,
+            "z": -348
+          }
+        },
+        {
+          "type": "defense_tower",
+          "position": {
+            "x": 318,
+            "z": -346
+          }
+        },
+        {
+          "type": "defense_tower",
+          "position": {
+            "x": 242,
+            "z": -392
+          }
+        },
+        {
+          "type": "defense_tower",
+          "position": {
+            "x": 325,
+            "z": -388
+          }
+        }
+      ],
+      "wave_escalation": 0.12,
+      "waves": [
+        {
+          "timing": 300.0,
+          "phase": 2,
+          "label": "The Colline Gate",
+          "warning_seconds": 24.0,
+          "composition": [
+            {
+              "type": "swordsman",
+              "count": 12
+            },
+            {
+              "type": "spearman",
+              "count": 10
+            },
+            {
+              "type": "archer",
+              "count": 6
+            },
+            {
+              "type": "slinger",
+              "count": 4
+            }
+          ],
+          "entry_points": [
+            {
+              "x": 361.0,
+              "z": -368.0
+            },
+            {
+              "x": 62.0,
+              "z": -364.0
+            }
+          ],
+          "clear_reward": {
+            "gold": 220,
+            "iron": 120
+          }
+        },
+        {
+          "trigger": "after_previous_cleared",
+          "grace_seconds": 210.0,
+          "phase": 3,
+          "label": "The Esquiline",
+          "warning_seconds": 24.0,
+          "composition": [
+            {
+              "type": "swordsman",
+              "count": 14
+            },
+            {
+              "type": "spearman",
+              "count": 10
+            },
+            {
+              "type": "slinger",
+              "count": 6
+            },
+            {
+              "type": "elephant",
+              "count": 2
+            },
+            {
+              "type": "catapult",
+              "count": 1
+            }
+          ],
+          "entry_points": [
+            {
+              "x": 361.0,
+              "z": -86.0
+            },
+            {
+              "x": 363.0,
+              "z": 89.0
+            }
+          ],
+          "clear_reward": {
+            "gold": 260,
+            "stone": 160
+          }
+        },
+        {
+          "trigger": "after_previous_cleared",
+          "grace_seconds": 240.0,
+          "phase": 5,
+          "label": "Every gate at once",
+          "warning_seconds": 30.0,
+          "archetype": "elite_guard",
+          "composition": [
+            {
+              "type": "swordsman",
+              "count": 16,
+              "elite": true
+            },
+            {
+              "type": "spearman",
+              "count": 14
+            },
+            {
+              "type": "archer",
+              "count": 8
+            },
+            {
+              "type": "elephant",
+              "count": 4
+            },
+            {
+              "type": "catapult",
+              "count": 2
+            }
+          ],
+          "entry_points": [
+            {
+              "x": 361.0,
+              "z": -368.0
+            },
+            {
+              "x": 361.0,
+              "z": -86.0
+            },
+            {
+              "x": 327.0,
+              "z": 345.0
+            },
+            {
+              "x": 62.0,
+              "z": -364.0
+            }
+          ],
+          "clear_reward": {
+            "gold": 400,
+            "food": 300,
+            "iron": 200
+          }
+        }
+      ]
+    },
+    {
+      "id": "numidian_horse",
+      "nation": "carthage",
+      "faction": "carthaginian",
+      "color": "yellow",
+      "team_id": 2,
+      "difficulty": "medium",
+      "strategy": "harasser",
+      "posture": "garrison",
+      "personality": {
+        "aggression": 0.7,
+        "defense": 0.2,
+        "harassment": 0.9
+      },
+      "starting_units": [],
+      "starting_buildings": [],
+      "wave_escalation": 0.15,
+      "waves": [
+        {
+          "timing": 150.0,
+          "phase": 1,
+          "label": "Two thousand horse at the gate",
+          "warning_seconds": 20.0,
+          "composition": [
+            {
+              "type": "horse_spearman",
+              "count": 6
+            },
+            {
+              "type": "horse_archer",
+              "count": 4
+            }
+          ],
+          "entry_point": {
+            "x": -2.0,
+            "z": -344.0
+          },
+          "clear_reward": {
+            "gold": 140,
+            "food": 120
+          }
+        },
+        {
+          "trigger": "after_previous_cleared",
+          "grace_seconds": 420.0,
+          "phase": 4,
+          "label": "Across the Tiber",
+          "warning_seconds": 26.0,
+          "composition": [
+            {
+              "type": "swordsman",
+              "count": 12,
+              "nation": "gauls"
+            },
+            {
+              "type": "spearman",
+              "count": 6,
+              "nation": "iberians"
+            },
+            {
+              "type": "horse_swordsman",
+              "count": 4
+            },
+            {
+              "type": "slinger",
+              "count": 6
+            }
+          ],
+          "entry_points": [
+            {
+              "x": -361.0,
+              "z": -160.0
+            },
+            {
+              "x": -303.0,
+              "z": 222.0
+            }
+          ],
+          "clear_reward": {
+            "gold": 260,
+            "wood": 200
+          }
+        }
+      ]
+    }
+  ],
+  "victory_mode": "any",
+  "victory_conditions": [
+    {
+      "type": "survive_waves",
+      "wave_count": 5,
+      "description": "Break all five assaults. He will not try the same gate twice."
+    },
+    {
+      "type": "destroy_all_enemies",
+      "description": "Or take the field and burn the Punic camp on the Anio. Nobody has done that yet."
+    }
+  ],
+  "defeat_conditions": [
+    {
+      "type": "lose_structure",
+      "structure_type": "barracks",
+      "description": "Lose both castra and the city has nowhere left to raise a legion."
+    },
+    {
+      "type": "lose_commander",
+      "description": "The consul falls in the street and the Senate opens the gate."
+    },
+    {
+      "type": "only_commander_remaining",
+      "description": "One consul and an empty city is not a garrison."
+    }
+  ],
+  "optional_objectives": [
+    {
+      "type": "control_structures",
+      "structure_types": [
+        "temple"
+      ],
+      "min_count": 15,
+      "description": "Let no temple burn. The gods are watching this one, and so is the Forum."
+    }
+  ],
+  "stages": [
+    {
+      "id": "man_the_north_gates",
+      "type": "survive_waves",
+      "wave_count": 1,
+      "title": "Man the north gates",
+      "description": "His horse is already on the Via Salaria. They have come to look at the walls, and to see whether anyone is standing on them.",
+      "hint": "The Salarian and Colline gates face his camp. Put spears in the gateways and bows on the wall walk; keep the horse inside until the riders turn.",
+      "target": {
+        "x": 50.0,
+        "z": -236.0
+      },
+      "target_radius": 60.0
+    },
+    {
+      "id": "hold_the_colline_gate",
+      "type": "survive_waves",
+      "wave_count": 3,
+      "title": "Hold the Colline Gate",
+      "description": "The real assault comes at the gate he rode up to, then turns east to the Esquiline. The streets between them are your road; use them before he uses his.",
+      "hint": "Do not empty a gate to save another. Keep a reserve on the Esquiline and walk it north or east when you know which way the horns are coming from.",
+      "target": {
+        "x": 140.0,
+        "z": -140.0
+      },
+      "target_radius": 90.0
+    },
+    {
+      "id": "break_the_siege",
+      "type": "survive_waves",
+      "wave_count": 5,
+      "title": "Break the siege",
+      "description": "Gauls across the river, then everything he has at every gate at once. Or go out of the Colline Gate while his army is under your walls, and burn the camp.",
+      "hint": "The Punic camp stands on the Anio road, north-east of the city, behind towers and his veterans. Go when his assaults have bled him, not before.",
+      "target": {
+        "x": 284.0,
+        "z": -370.0
+      },
+      "target_radius": 70.0
+    }
+  ],
+  "events": [],
+  "commander_voices": {
+    "generic": false
+  },
+  "commander_messages": [
+    {
+      "id": "portas_open",
+      "speaker": "roman_veteran_consul",
+      "pose": "cynical",
+      "trigger": {
+        "type": "mission_start",
+        "delay": 2.5
+      },
+      "text": "Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.",
+      "voice_cue": "alert.commander_message",
+      "duration": 12.0,
+      "priority": 100
+    },
+    {
+      "id": "portas_hannibal_open",
+      "speaker": "carthage_sword_commander",
+      "pose": "dismissive",
+      "trigger": {
+        "type": "mission_start",
+        "delay": 16.0
+      },
+      "text": "I hear they sold the field I am camped on, in the Forum, at full price. Very well. When I am done I will sell them the Forum.",
+      "voice_cue": "alert.commander_message",
+      "duration": 10.0,
+      "priority": 90
+    },
+    {
+      "id": "portas_riders",
+      "speaker": "roman_veteran_consul",
+      "pose": "dismissive",
+      "trigger": {
+        "type": "wave_incoming",
+        "owner_id": 3,
+        "delay": 0.5,
+        "final_wave": false
+      },
+      "text": "Horse on the Via Salaria. He rides up to the Colline Gate to look at us. Let him look at spears.",
+      "voice_cue": "alert.commander_message",
+      "duration": 9.0,
+      "priority": 65
+    },
+    {
+      "id": "portas_tiber",
+      "speaker": "roman_veteran_consul",
+      "pose": "cynical",
+      "trigger": {
+        "type": "wave_incoming",
+        "owner_id": 3,
+        "delay": 0.5,
+        "final_wave": true
+      },
+      "text": "Gauls across the Tiber, in Trastevere. He has found the one side of the city with a river for a wall. Somebody tell the river.",
+      "voice_cue": "alert.commander_message",
+      "duration": 9.0,
+      "priority": 65
+    },
+    {
+      "id": "portas_last_assault",
+      "speaker": "carthage_sword_commander",
+      "pose": "dismissive",
+      "trigger": {
+        "type": "wave_incoming",
+        "owner_id": 2,
+        "delay": 0.5,
+        "final_wave": true
+      },
+      "text": "Every gate. Every man. If the hail comes again today, we march through it.",
+      "voice_cue": "alert.commander_message",
+      "duration": 9.0,
+      "priority": 70
+    },
+    {
+      "id": "portas_wave_broken",
+      "speaker": "roman_veteran_consul",
+      "pose": "cynical",
+      "trigger": {
+        "type": "wave_cleared",
+        "owner_id": 2,
+        "cooldown": 120,
+        "delay": 2.0
+      },
+      "once": false,
+      "text": "That gate holds. Count the men, mend the gate, and send the reserve back to the Esquiline. He is not finished; he is looking for the next door.",
+      "voice_cue": "alert.commander_message",
+      "duration": 9.0,
+      "priority": 55
+    },
+    {
+      "id": "portas_under_attack",
+      "speaker": "roman_veteran_consul",
+      "pose": "dismissive",
+      "trigger": {
+        "type": "under_attack",
+        "owner_id": "player",
+        "cooldown": 100,
+        "delay": 1.0
+      },
+      "once": false,
+      "text": "They are on a gate. Answer it from the streets behind, not from the gate beside it.",
+      "voice_cue": "alert.commander_message",
+      "duration": 8.0,
+      "priority": 60
+    },
+    {
+      "id": "portas_heavy_losses",
+      "speaker": "roman_veteran_consul",
+      "pose": "cynical",
+      "trigger": {
+        "type": "heavy_losses",
+        "owner_id": "player",
+        "cooldown": 140,
+        "delay": 1.0
+      },
+      "once": false,
+      "text": "We are spending the garrison faster than Rome makes it. Pull back off the wall walks into the streets; a street is a narrower gate.",
+      "voice_cue": "alert.commander_message",
+      "duration": 9.0,
+      "priority": 70
+    },
+    {
+      "id": "portas_hannibal_fallen",
+      "speaker": "roman_veteran_consul",
+      "pose": "cynical",
+      "trigger": {
+        "type": "commander_defeated",
+        "owner_id": 2,
+        "by_owner_id": "player",
+        "delay": 2.0
+      },
+      "text": "Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.",
+      "voice_cue": "alert.commander_message",
+      "duration": 9.0,
+      "priority": 90
+    },
+    {
+      "id": "portas_victory",
+      "speaker": "roman_veteran_consul",
+      "pose": "dismissive",
+      "trigger": {
+        "type": "mission_victory",
+        "delay": 1.0
+      },
+      "text": "He is going. Write it down: he came to the walls of Rome and went home. The Senate will say it was calm. Let the Senate say so.",
+      "voice_cue": "alert.commander_message",
+      "duration": 11.0,
+      "priority": 120
+    },
+    {
+      "id": "portas_defeat",
+      "speaker": "carthage_sword_commander",
+      "pose": "dismissive",
+      "trigger": {
+        "type": "mission_defeat",
+        "delay": 1.0
+      },
+      "text": "Open the Colline Gate. I rode up to it once to look. I will ride through it now, and the field I am camped on will not be the only thing sold in the Forum.",
+      "voice_cue": "alert.commander_message",
+      "duration": 11.0,
+      "priority": 120
+    }
+  ]
+}

@@ -772,6 +772,16 @@ public:
 
   bool active{false};
 
+  float hill_shift_x{0.0F};
+  float hill_shift_z{0.0F};
+  float hill_goal_scale{1.0F};
+  float hill_goal_shift_x{0.0F};
+  float hill_goal_shift_z{0.0F};
+  bool hill_searched{false};
+  float hill_search_x{0.0F};
+  float hill_search_z{0.0F};
+  float hill_search_yaw{0.0F};
+
   [[nodiscard]] auto
   slot_for(std::uint16_t slot_index) const noexcept -> const UnitTraversalSlotState* {
     if (slot_index < slot_states.size() &&
