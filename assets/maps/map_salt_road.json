@@ -388,16 +388,16 @@
     {
       "id": "arch_foot_north",
       "type": "ruins",
-      "x": 33,
-      "z": 37,
+      "x": 30.15,
+      "z": 37.82,
       "rotation": 68,
       "scale": 1.15
     },
     {
       "id": "arch_foot_south",
       "type": "ruins",
-      "x": 39,
-      "z": 53,
+      "x": 37.38,
+      "z": 50.13,
       "rotation": 138,
       "scale": 0.9
     },
@@ -412,15 +412,15 @@
     {
       "id": "quarry_rock",
       "type": "boulder",
-      "x": 28,
-      "z": 38,
+      "x": 25.69,
+      "z": 38.4,
       "scale": 1.16
     },
     {
       "id": "terrace_olive_1",
       "type": "olive_tree",
       "x": 48,
-      "z": 53,
+      "z": 55,
       "scale": 1.21
     },
     {
@@ -440,8 +440,8 @@
     {
       "id": "terrace_olive_4",
       "type": "olive_tree",
-      "x": 63,
-      "z": 56,
+      "x": 61,
+      "z": 57,
       "scale": 1.12
     },
     {
@@ -504,8 +504,8 @@
     {
       "id": "post_quarters",
       "type": "tent",
-      "x": 102,
-      "z": 44,
+      "x": 101.08,
+      "z": 43.96,
       "rotation": 110,
       "scale": 1.17
     },

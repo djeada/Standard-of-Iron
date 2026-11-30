@@ -106,6 +106,10 @@ The `--check` form exits non-zero when defects are found.
 
 Spawns explicitly marked `on_wall: true` may overlap a wall's ground footprint because the engine places them on its deck. This exception does not apply to ordinary ground troops or to overlaps with other buildings.
 
+### The city allowance
+
+`map_rome.json` and `map_carthage.json` are exceptions to the zero rule. The audit reads their paved plazas as roads and their terraced, wall-to-wall housing as overlaps, and a bulk repair would move or delete the authored layouts. `scripts/map_placement_allowance.json` records how many defects of each kind those two maps may carry, so `--check` still fails as soon as any count rises. Lower the numbers when a city edit removes defects. Do not add other maps to the file; repair them instead.
+
 ## Ground shape must be measured from the engine
 
 Four defect types—body overlap, canopy overlap, roads, and water—can be derived directly from authored map data. `slope` and `ramp` cannot.

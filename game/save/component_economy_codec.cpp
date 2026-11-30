@@ -140,6 +140,9 @@ void write_builder_production(const Entity* entity, QJsonObject& entity_obj) {
     builder_obj["auto_gather"] = builder->auto_gather;
     builder_obj["auto_gather_priority"] =
         QString::fromStdString(builder->auto_gather_priority);
+    if (builder->idle_seconds > 0.0F) {
+      builder_obj["idle_seconds"] = static_cast<double>(builder->idle_seconds);
+    }
     if (!builder->queued_structure_sites.empty()) {
       QJsonArray queued;
       for (const auto& site : builder->queued_structure_sites) {
@@ -220,6 +223,8 @@ void read_builder_production(Entity* entity, const QJsonObject& json) {
     builder->gather_anchor_z =
         static_cast<float>(builder_obj["gather_anchor_z"].toDouble(0.0));
     builder->auto_gather = builder_obj["auto_gather"].toBool(false);
+    builder->idle_seconds =
+        static_cast<float>(builder_obj["idle_seconds"].toDouble(0.0));
     builder->auto_gather_priority =
         builder_obj["auto_gather_priority"].toString().toStdString();
     for (const auto value : builder_obj["queued_structure_sites"].toArray()) {

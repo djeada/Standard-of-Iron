@@ -50,6 +50,19 @@ class MapPropRepairTest(unittest.TestCase):
         self.assertFalse(self.spot(terrain, -20.0, 10.0))
         self.assertFalse(self.spot(terrain, 40.0, 10.0))
 
+    def test_allowance_fails_each_kind_that_grows(self):
+        found = [
+            REPAIR.Violation(kind, self.body(), 1.0)
+            for kind in ["road", "road", "water"]
+        ]
+        self.assertEqual(REPAIR.over_allowance(found, {"road": 2, "water": 1}), {})
+        self.assertEqual(
+            REPAIR.over_allowance(found, {"road": 1, "water": 5}), {"road": (2, 1)}
+        )
+        self.assertEqual(
+            REPAIR.over_allowance(found, {}), {"road": (2, 0), "water": (1, 0)}
+        )
+
     def test_collision_culling_preserves_rotated_corners(self):
         timber = self.body(half_x=10.0, rotation=math.pi / 4)
         corner = self.body(7.4, 7.4)

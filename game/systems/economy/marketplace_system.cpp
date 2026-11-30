@@ -262,7 +262,7 @@ auto MarketplaceSystem::capture_checkpoint() const -> QJsonArray {
 auto MarketplaceSystem::restore_checkpoint(const QJsonArray& state) -> bool {
   using Game::CheckpointValues::read;
   std::vector<AllyTributeRequest> requests;
-  for (const auto& row : state) {
+  for (const auto row : state) {
     auto& request = requests.emplace_back();
     if (!read(
             row, request.requester, request.giver, request.resource, request.amount)) {

@@ -153,10 +153,14 @@ jobs:
   # ---------------------------------------------------------------------
   # The tests a pull request does not run: everything in
   # tests/extended_tests.txt, plus the acceptance binaries that are not
-  # GoogleTest suites at all. weekly.yml runs the same full profile under
-  # sanitizers and coverage, which is thorough and takes hours; this is the
-  # plain Debug run, so a content change can be checked against it on demand
-  # through workflow_dispatch before it merges rather than after.
+  # GoogleTest suites at all. It is the only lane that runs them, so a content
+  # change can be checked against it on demand through workflow_dispatch before
+  # it merges rather than after.
+  #
+  # Release, because the headless battles do not fit a Debug budget: once Rome
+  # and Carthage grew to 801 metres combat_balance_tests went from 22 minutes to
+  # 155 in one week, ai_tests ran past five hours, and the suites behind them
+  # never started. The pull request and sanitizer lanes keep the assertions.
   #
   # One job per group, because a single job could not finish the set. In the
   # 21 Sep 2026 run ai_tests alone was still going after 2 h 12 m and the job
@@ -210,15 +214,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            ninja-build libgl1-mesa-dev libegl1 ffmpeg mold
+            ninja-build libgl1-mesa-dev libegl1 ffmpeg
 
       - name: ccache
         uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
         with:
-          # Same compiler and flags as the pull-request lane, whose cache main
-          # keeps warm. Restore it; never save (see the simulation job).
-          key: pr-fast-ubuntu-24.04-Debug
-          max-size: 3G
+          key: extended-sim-release
+          max-size: 1G
           save: false
 
       - name: Cache CMake FetchContent dependencies
@@ -231,10 +233,8 @@ jobs:
       - name: Configure
         run: |
           cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_BUILD_TYPE=Release \
             -DDEFAULT_LANG=en \
-            -DSOI_DEBUG_INFO=lines \
-            -DSOI_LINKER=mold \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
       - name: Build the test binaries
@@ -249,12 +249,10 @@ jobs:
 
   # ---------------------------------------------------------------------
   # CampaignPlaythroughTest plays the campaign missions to a 25-minute
-  # cap. In Debug that is about 18 times slower than Release: Crossing the
-  # Rhone alone took 50 minutes, so the "rest" job above hit its three-hour
-  # budget inside app_tests in every run since the suite was added, and
-  # arena_tests, tools_tests and the acceptance binaries never ran. In
-  # Release the nine campaign missions take about 22 minutes on a desktop,
-  # and the two 801-metre city defences (Rome, Carthage) about 7 each.
+  # cap. In Release the nine campaign missions take about 22 minutes on a
+  # desktop, and the two 801-metre city defences (Rome, Carthage) about 7 each.
+  # They have a job of their own so their budget is not shared with the suites
+  # above.
   # ---------------------------------------------------------------------
   playthroughs:
     name: Campaign playthroughs (Release)

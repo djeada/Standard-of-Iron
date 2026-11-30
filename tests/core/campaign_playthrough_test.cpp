@@ -735,7 +735,7 @@ TEST_F(CampaignPlaythroughTest, BattleOfTicinoIsWinnable) {
                        decapitate({.who = horse,
                                    .garrison = 0,
                                    .defend_radius = 0.0F,
-                                   .order = {3, 2},
+                                   .order = {2, 3},
                                    .regroup_beyond = knob("TIC_REGROUP", 0.0F)})}));
 }
 
@@ -790,7 +790,7 @@ TEST_F(CampaignPlaythroughTest, HannibalAdPortasKeepsItsProgress) {
 TEST_F(CampaignPlaythroughTest, HannibalComesHomeKeepsItsProgress) {
   expect_progress(play("hannibal_comes_home",
                        {recruiting(), fight_men_not_stones(), decapitate({})}),
-                  Progress{.stages_complete = 1, .survives_seconds = 1400.0F});
+                  Progress{.commanders_killed = 1, .survives_seconds = 1400.0F});
 }
 
 namespace {

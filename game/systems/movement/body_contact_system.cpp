@@ -265,6 +265,14 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
   float widest_radius = 0.0F;
   for (std::size_t slot = 0; slot < entries.size(); ++slot) {
     const auto& entry = entries[slot];
+    // Cleared before the filters: a body that has just died would otherwise
+    // report its last contact until it is removed.
+    auto* facts = world.try_get<Engine::Core::MovementFactsComponent>(entry.id);
+    if (facts != nullptr) {
+      facts->steering.contact_push_x = 0.0F;
+      facts->steering.contact_push_z = 0.0F;
+      facts->steering.body_overlap = 0.0F;
+    }
     if (!entry.is(Engine::Core::WorldSpatialIndex::k_alive) ||
         entry.is(Engine::Core::WorldSpatialIndex::k_building) ||
         entry.is(Engine::Core::WorldSpatialIndex::k_pending_removal)) {
@@ -281,13 +289,7 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
 
     ContactBody& body = bodies[slot];
     body.transform = transform;
-    body.facts = world.try_get<Engine::Core::MovementFactsComponent>(entity->get_id());
-    if (body.facts != nullptr) {
-
-      body.facts->steering.contact_push_x = 0.0F;
-      body.facts->steering.contact_push_z = 0.0F;
-      body.facts->steering.body_overlap = 0.0F;
-    }
+    body.facts = facts;
     if (auto const* unit = world.try_get<Engine::Core::UnitComponent>(entry.id)) {
       body.soft = has_soft_body(*unit);
     }

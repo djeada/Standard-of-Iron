@@ -17,6 +17,9 @@ class LoadingOverlay : public QObject {
   Q_OBJECT
 public:
   static constexpr auto k_first_frames_timeout = std::chrono::seconds(60);
+  // A software GL driver on a shared CI machine needs minutes for each frame, so
+  // the packaged-build self-test gets one limit for the whole mission load.
+  static constexpr auto k_release_self_test_timeout = std::chrono::minutes(40);
   explicit LoadingOverlay(
       std::chrono::milliseconds first_frames_timeout = k_first_frames_timeout);
 
@@ -27,6 +30,10 @@ public:
   };
 
   using PendingComponents = std::function<QStringList()>;
+
+  void set_first_frames_timeout(std::chrono::milliseconds timeout) {
+    m_first_frames_timeout = timeout;
+  }
 
   [[nodiscard]] auto active() const -> bool {
     return m_active.load(std::memory_order_acquire);
@@ -67,7 +74,7 @@ private:
   int m_frames_remaining = 0;
   QElapsedTimer m_timer;
   QTimer m_first_frames_timer;
-  const std::chrono::milliseconds m_first_frames_timeout;
+  std::chrono::milliseconds m_first_frames_timeout;
   std::chrono::milliseconds m_first_frames_remaining{0};
   bool m_window_minimized = false;
   bool m_finalize_progress = false;

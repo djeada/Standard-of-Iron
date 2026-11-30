@@ -213,13 +213,15 @@ TEST(SupportLimits, EntryCountAndTotalBudgetAreEnforced) {
   limits.max_total_bytes = 10;
 
   QList<BundleEntry> limited;
-  apply_limits({entry(QStringLiteral("a"), QByteArray("123456")),
-                entry(QStringLiteral("b"), QByteArray("123456")),
-                entry(QStringLiteral("c"), QByteArray("123456")),
-                entry(QStringLiteral("d"), QByteArray("123456"))},
-               limits,
-               limited);
+  const bool everything_fit =
+      apply_limits({entry(QStringLiteral("a"), QByteArray("123456")),
+                    entry(QStringLiteral("b"), QByteArray("123456")),
+                    entry(QStringLiteral("c"), QByteArray("123456")),
+                    entry(QStringLiteral("d"), QByteArray("123456"))},
+                   limits,
+                   limited);
 
+  EXPECT_FALSE(everything_fit);
   ASSERT_EQ(limited.size(), 2);
   EXPECT_EQ(limited.at(0).content.size() + limited.at(1).content.size(), 10);
 }
