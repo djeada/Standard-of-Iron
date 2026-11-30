@@ -3593,35 +3593,35 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Mercenary Camp</source>
-        <translation type="unfinished">معسكر المرتزقة</translation>
+        <translation>معسكر المرتزقة</translation>
     </message>
     <message>
         <source>Elephant Stables</source>
-        <translation type="unfinished">إسطبلات الفيلة</translation>
+        <translation>إسطبلات الفيلة</translation>
     </message>
     <message>
         <source>Fabrica</source>
-        <translation type="unfinished">فابريكا</translation>
+        <translation>فابريكا</translation>
     </message>
     <message>
         <source>Castra</source>
-        <translation type="unfinished">كاسترا</translation>
+        <translation>كاسترا</translation>
     </message>
     <message>
         <source>Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.</source>
-        <translation type="unfinished"></translation>
+        <translation>يستأجر فرق المرتزقة مقابل الذهب ويستقبل الموارد المجمّعة. تتطلب الفرق المستأجرة نفقات إعالة.</translation>
     </message>
     <message>
         <source>Trains war elephants for gold and food.</source>
-        <translation type="unfinished"></translation>
+        <translation>يدرّب فيلة الحرب مقابل الذهب والطعام.</translation>
     </message>
     <message>
         <source>Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.</source>
-        <translation type="unfinished"></translation>
+        <translation>يقلّل تكلفة الحديد للمشاة ويتيح تجنيد الترياري في الثكنة.</translation>
     </message>
     <message>
         <source>Accepts gathered goods and heals troops resting inside.</source>
-        <translation type="unfinished"></translation>
+        <translation>يستقبل الموارد المجمّعة ويعالج القوات التي تستريح داخله.</translation>
     </message>
 </context>
 <context>
@@ -11962,14 +11962,17 @@ Build time: %3s</source>
 %1
 Cost: %2
 Build time: %3s</source>
-        <translation type="unfinished"></translation>
+        <translation>بناء ثكنة
+%1
+التكلفة: %2
+مدة البناء: %3 ث</translation>
     </message>
 </context>
 <context>
     <name>ProductionBuildingHeader</name>
     <message>
         <source>%1 / %2 health</source>
-        <translation type="unfinished"></translation>
+        <translation>الصحة: %1 / %2</translation>
     </message>
 </context>
 <context>
@@ -12045,23 +12048,23 @@ Build time: %3s</source>
     </message>
     <message>
         <source>Elephants fielded or in training %1 / %2</source>
-        <translation type="unfinished"></translation>
+        <translation>الفيلة في الميدان أو قيد التدريب: %1 / %2</translation>
     </message>
     <message>
         <source>%1 / %2 queued</source>
-        <translation type="unfinished"></translation>
+        <translation>في قائمة الانتظار: %1 / %2</translation>
     </message>
     <message>
         <source>%1 · %2s</source>
-        <translation type="unfinished">%1 · %2 ث</translation>
+        <translation>%1 · %2 ث</translation>
     </message>
     <message>
         <source>%1 gold a minute in upkeep</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 ذهب في الدقيقة للإعالة</translation>
     </message>
     <message>
         <source>No recruits available here</source>
-        <translation type="unfinished"></translation>
+        <translation>لا توجد وحدات متاحة للتجنيد هنا</translation>
     </message>
 </context>
 <context>

@@ -3590,35 +3590,35 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     </message>
     <message>
         <source>Mercenary Camp</source>
-        <translation type="unfinished">Obóz najemników</translation>
+        <translation>Obóz najemników</translation>
     </message>
     <message>
         <source>Elephant Stables</source>
-        <translation type="unfinished">Stajnie słoni</translation>
+        <translation>Stajnie słoni</translation>
     </message>
     <message>
         <source>Fabrica</source>
-        <translation type="unfinished">Fabrica</translation>
+        <translation>Fabrica</translation>
     </message>
     <message>
         <source>Castra</source>
-        <translation type="unfinished">Castra</translation>
+        <translation>Castra</translation>
     </message>
     <message>
         <source>Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.</source>
-        <translation type="unfinished"></translation>
+        <translation>Najmuje oddziały najemników za złoto i przyjmuje zebrane surowce. Najęte oddziały wymagają utrzymania.</translation>
     </message>
     <message>
         <source>Trains war elephants for gold and food.</source>
-        <translation type="unfinished"></translation>
+        <translation>Szkoli słonie bojowe za złoto i żywność.</translation>
     </message>
     <message>
         <source>Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.</source>
-        <translation type="unfinished"></translation>
+        <translation>Zmniejsza koszt piechoty w żelazie i odblokowuje rekrutację triariów w koszarach.</translation>
     </message>
     <message>
         <source>Accepts gathered goods and heals troops resting inside.</source>
-        <translation type="unfinished"></translation>
+        <translation>Przyjmuje zebrane surowce i leczy odpoczywające wewnątrz oddziały.</translation>
     </message>
 </context>
 <context>
@@ -11947,14 +11947,17 @@ Czas budowy: %3 s</translation>
 %1
 Cost: %2
 Build time: %3s</source>
-        <translation type="unfinished"></translation>
+        <translation>Zbuduj koszary
+%1
+Koszt: %2
+Czas budowy: %3 s</translation>
     </message>
 </context>
 <context>
     <name>ProductionBuildingHeader</name>
     <message>
         <source>%1 / %2 health</source>
-        <translation type="unfinished"></translation>
+        <translation>Zdrowie: %1 / %2</translation>
     </message>
 </context>
 <context>
@@ -12030,23 +12033,23 @@ Build time: %3s</source>
     </message>
     <message>
         <source>Elephants fielded or in training %1 / %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Słonie w walce lub w trakcie szkolenia: %1 / %2</translation>
     </message>
     <message>
         <source>%1 / %2 queued</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 / %2 w kolejce</translation>
     </message>
     <message>
         <source>%1 · %2s</source>
-        <translation type="unfinished">%1 · %2 s</translation>
+        <translation>%1 · %2 s</translation>
     </message>
     <message>
         <source>%1 gold a minute in upkeep</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 złota na minutę na utrzymanie</translation>
     </message>
     <message>
         <source>No recruits available here</source>
-        <translation type="unfinished"></translation>
+        <translation>Brak jednostek dostępnych do rekrutacji</translation>
     </message>
 </context>
 <context>

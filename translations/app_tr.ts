@@ -3588,35 +3588,35 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
     <message>
         <source>Mercenary Camp</source>
-        <translation type="unfinished">Paralı asker kampı</translation>
+        <translation>Paralı asker kampı</translation>
     </message>
     <message>
         <source>Elephant Stables</source>
-        <translation type="unfinished">Fil ahırları</translation>
+        <translation>Fil ahırları</translation>
     </message>
     <message>
         <source>Fabrica</source>
-        <translation type="unfinished">Fabrica</translation>
+        <translation>Fabrica</translation>
     </message>
     <message>
         <source>Castra</source>
-        <translation type="unfinished">Castra</translation>
+        <translation>Castra</translation>
     </message>
     <message>
         <source>Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.</source>
-        <translation type="unfinished"></translation>
+        <translation>Altın karşılığında paralı asker birlikleri tutar ve toplanan kaynakları kabul eder. Tutulan birliklerin bakım gideri vardır.</translation>
     </message>
     <message>
         <source>Trains war elephants for gold and food.</source>
-        <translation type="unfinished"></translation>
+        <translation>Altın ve yiyecek karşılığında savaş fili eğitir.</translation>
     </message>
     <message>
         <source>Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.</source>
-        <translation type="unfinished"></translation>
+        <translation>Piyadenin demir maliyetini düşürür ve kışlada Triarii alımını açar.</translation>
     </message>
     <message>
         <source>Accepts gathered goods and heals troops resting inside.</source>
-        <translation type="unfinished"></translation>
+        <translation>Toplanan kaynakları kabul eder ve içeride dinlenen birlikleri iyileştirir.</translation>
     </message>
 </context>
 <context>
@@ -11937,14 +11937,17 @@ Yapım süresi: %3 sn</translation>
 %1
 Cost: %2
 Build time: %3s</source>
-        <translation type="unfinished"></translation>
+        <translation>Kışla inşa et
+%1
+Maliyet: %2
+İnşa süresi: %3 sn</translation>
     </message>
 </context>
 <context>
     <name>ProductionBuildingHeader</name>
     <message>
         <source>%1 / %2 health</source>
-        <translation type="unfinished"></translation>
+        <translation>Can: %1 / %2</translation>
     </message>
 </context>
 <context>
@@ -12020,23 +12023,23 @@ Build time: %3s</source>
     </message>
     <message>
         <source>Elephants fielded or in training %1 / %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Sahadaki veya eğitimdeki filler: %1 / %2</translation>
     </message>
     <message>
         <source>%1 / %2 queued</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 / %2 sırada</translation>
     </message>
     <message>
         <source>%1 · %2s</source>
-        <translation type="unfinished">%1 · %2sn</translation>
+        <translation>%1 · %2sn</translation>
     </message>
     <message>
         <source>%1 gold a minute in upkeep</source>
-        <translation type="unfinished"></translation>
+        <translation>Dakikada %1 altın bakım gideri</translation>
     </message>
     <message>
         <source>No recruits available here</source>
-        <translation type="unfinished"></translation>
+        <translation>Burada alınabilecek birlik yok</translation>
     </message>
 </context>
 <context>

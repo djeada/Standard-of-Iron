@@ -3590,35 +3590,35 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Mercenary Camp</source>
-        <translation type="unfinished">Лагерь наёмников</translation>
+        <translation>Лагерь наёмников</translation>
     </message>
     <message>
         <source>Elephant Stables</source>
-        <translation type="unfinished">Слоновьи конюшни</translation>
+        <translation>Слоновьи конюшни</translation>
     </message>
     <message>
         <source>Fabrica</source>
-        <translation type="unfinished">Фабрика</translation>
+        <translation>Фабрика</translation>
     </message>
     <message>
         <source>Castra</source>
-        <translation type="unfinished">Каструм</translation>
+        <translation>Каструм</translation>
     </message>
     <message>
         <source>Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.</source>
-        <translation type="unfinished"></translation>
+        <translation>Нанимает отряды наёмников за золото и принимает собранные ресурсы. Нанятые отряды требуют содержания.</translation>
     </message>
     <message>
         <source>Trains war elephants for gold and food.</source>
-        <translation type="unfinished"></translation>
+        <translation>Обучает боевых слонов за золото и пищу.</translation>
     </message>
     <message>
         <source>Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.</source>
-        <translation type="unfinished"></translation>
+        <translation>Снижает затраты железа на пехоту и открывает набор триариев в казармах.</translation>
     </message>
     <message>
         <source>Accepts gathered goods and heals troops resting inside.</source>
-        <translation type="unfinished"></translation>
+        <translation>Принимает собранные ресурсы и лечит отряды, которые отдыхают внутри.</translation>
     </message>
 </context>
 <context>
@@ -11947,14 +11947,17 @@ Build time: %3s</source>
 %1
 Cost: %2
 Build time: %3s</source>
-        <translation type="unfinished"></translation>
+        <translation>Построить казармы
+%1
+Стоимость: %2
+Время строительства: %3 с</translation>
     </message>
 </context>
 <context>
     <name>ProductionBuildingHeader</name>
     <message>
         <source>%1 / %2 health</source>
-        <translation type="unfinished"></translation>
+        <translation>Здоровье: %1 / %2</translation>
     </message>
 </context>
 <context>
@@ -12030,23 +12033,23 @@ Build time: %3s</source>
     </message>
     <message>
         <source>Elephants fielded or in training %1 / %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Слоны в строю или на обучении: %1 / %2</translation>
     </message>
     <message>
         <source>%1 / %2 queued</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 / %2 в очереди</translation>
     </message>
     <message>
         <source>%1 · %2s</source>
-        <translation type="unfinished">%1 · %2 с</translation>
+        <translation>%1 · %2 с</translation>
     </message>
     <message>
         <source>%1 gold a minute in upkeep</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 золота в минуту на содержание</translation>
     </message>
     <message>
         <source>No recruits available here</source>
-        <translation type="unfinished"></translation>
+        <translation>Здесь нет доступных для набора отрядов</translation>
     </message>
 </context>
 <context>

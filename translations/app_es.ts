@@ -3589,35 +3589,35 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     </message>
     <message>
         <source>Mercenary Camp</source>
-        <translation type="unfinished">Campamento mercenario</translation>
+        <translation>Campamento mercenario</translation>
     </message>
     <message>
         <source>Elephant Stables</source>
-        <translation type="unfinished">Establos de elefantes</translation>
+        <translation>Establos de elefantes</translation>
     </message>
     <message>
         <source>Fabrica</source>
-        <translation type="unfinished">Fabrica</translation>
+        <translation>Fabrica</translation>
     </message>
     <message>
         <source>Castra</source>
-        <translation type="unfinished">Castra</translation>
+        <translation>Castra</translation>
     </message>
     <message>
         <source>Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.</source>
-        <translation type="unfinished"></translation>
+        <translation>Contrata bandas mercenarias a cambio de oro y recibe recursos recolectados. Las bandas contratadas tienen un coste de mantenimiento.</translation>
     </message>
     <message>
         <source>Trains war elephants for gold and food.</source>
-        <translation type="unfinished"></translation>
+        <translation>Entrena elefantes de guerra a cambio de oro y comida.</translation>
     </message>
     <message>
         <source>Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.</source>
-        <translation type="unfinished"></translation>
+        <translation>Reduce el coste en hierro de la infantería y permite reclutar triarios en un cuartel.</translation>
     </message>
     <message>
         <source>Accepts gathered goods and heals troops resting inside.</source>
-        <translation type="unfinished"></translation>
+        <translation>Recibe recursos recolectados y cura a las tropas que descansan dentro.</translation>
     </message>
 </context>
 <context>
@@ -11942,14 +11942,17 @@ Tiempo de construcción: %3 s</translation>
 %1
 Cost: %2
 Build time: %3s</source>
-        <translation type="unfinished"></translation>
+        <translation>Construir cuartel
+%1
+Coste: %2
+Tiempo de construcción: %3 s</translation>
     </message>
 </context>
 <context>
     <name>ProductionBuildingHeader</name>
     <message>
         <source>%1 / %2 health</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 / %2 de salud</translation>
     </message>
 </context>
 <context>
@@ -12025,23 +12028,23 @@ Build time: %3s</source>
     </message>
     <message>
         <source>Elephants fielded or in training %1 / %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Elefantes desplegados o en entrenamiento: %1 / %2</translation>
     </message>
     <message>
         <source>%1 / %2 queued</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 / %2 en cola</translation>
     </message>
     <message>
         <source>%1 · %2s</source>
-        <translation type="unfinished">%1 · %2s</translation>
+        <translation>%1 · %2s</translation>
     </message>
     <message>
         <source>%1 gold a minute in upkeep</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 de oro por minuto de mantenimiento</translation>
     </message>
     <message>
         <source>No recruits available here</source>
-        <translation type="unfinished"></translation>
+        <translation>Aquí no hay unidades disponibles para reclutar</translation>
     </message>
 </context>
 <context>

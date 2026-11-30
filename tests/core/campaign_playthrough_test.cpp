@@ -782,16 +782,15 @@ TEST_F(CampaignPlaythroughTest, BattleOfZamaKeepsItsProgress) {
 }
 
 TEST_F(CampaignPlaythroughTest, HannibalAdPortasKeepsItsProgress) {
-  expect_progress(
-      play("hannibal_ad_portas", {recruiting(), fight_men_not_stones(), decapitate({})}),
-      Progress{.stages_complete = 1, .survives_seconds = 1400.0F});
+  expect_progress(play("hannibal_ad_portas",
+                       {recruiting(), fight_men_not_stones(), decapitate({})}),
+                  Progress{.stages_complete = 1, .survives_seconds = 1400.0F});
 }
 
 TEST_F(CampaignPlaythroughTest, HannibalComesHomeKeepsItsProgress) {
-  expect_progress(
-      play("hannibal_comes_home",
-           {recruiting(), fight_men_not_stones(), decapitate({})}),
-      Progress{.stages_complete = 1, .survives_seconds = 1400.0F});
+  expect_progress(play("hannibal_comes_home",
+                       {recruiting(), fight_men_not_stones(), decapitate({})}),
+                  Progress{.stages_complete = 1, .survives_seconds = 1400.0F});
 }
 
 namespace {

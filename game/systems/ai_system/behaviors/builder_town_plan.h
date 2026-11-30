@@ -1,9 +1,8 @@
 #pragma once
 
-#include <functional>
-
 #include <QVector3D>
 
+#include <functional>
 #include <vector>
 
 #include "../ai_types.h"
@@ -57,13 +56,13 @@ struct PlanStepChoice {
 // goes up while the town grows, not after the last roof. A tower that cannot
 // be paid for yet is passed over for the links beyond it; a gate is not, so a
 // ring never closes before its way through stands.
-[[nodiscard]] auto authored_fortification_step(
-    const AIContext& context,
-    const AISnapshot& snapshot,
-    const SettlementAssessment& town,
-    const std::vector<int>& blocked_slots,
-    const std::function<bool(const char*)>& can_pay,
-    PlanStepChoice& out_choice) -> bool;
+[[nodiscard]] auto
+authored_fortification_step(const AIContext& context,
+                            const AISnapshot& snapshot,
+                            const SettlementAssessment& town,
+                            const std::vector<int>& blocked_slots,
+                            const std::function<bool(const char*)>& can_pay,
+                            PlanStepChoice& out_choice) -> bool;
 
 [[nodiscard]] auto plan_still_sites_this_itself(const AIContext& context,
                                                 const SettlementAssessment& town,

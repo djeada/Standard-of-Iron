@@ -18,18 +18,18 @@ All three read the `game.economy` view model from `app/viewmodels/economy_view_m
 
 The builder menu and economy guide cover the 17 placement items in `assets/data/construction/catalog.json`. Rome and Carthage each see the 13 shared items and the two buildings in their nation roster. Each card resolves its portrait through `Design.Icons.unit()` and uses the same dimensions as the other cards in its grid.
 
-| Placement items | Interface after construction |
-| --- | --- |
-| Barracks | Recruitment, reserve, queue, rally, and ally call |
-| Home | Civilian recruitment and reporting to a barracks |
-| Farm | Crop progress and harvest readout |
-| Marketplace | Resource trading and ally exchange |
-| Temple | Healer recruitment, reserve, and rally |
-| Defense tower, wall segment, gate, ladder | Structure portrait, health, and function. Gate orders appear in the command panel |
-| Catapult, ballista, battering ram, siege tower | Unit selection, crew, and their battlefield orders |
-| Mercenary Camp | Building and band portraits, upkeep, hiring controls, and the active contract |
-| Elephant Stables | Building and elephant portraits, gold and food costs, training queue, and the elephant cap |
-| Fabrica, Castra | Building portrait, health, and the armoury or depot benefit |
+| Placement items                                | Interface after construction                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Barracks                                       | Recruitment, reserve, queue, rally, and ally call                                          |
+| Home                                           | Civilian recruitment and reporting to a barracks                                           |
+| Farm                                           | Crop progress and harvest readout                                                          |
+| Marketplace                                    | Resource trading and ally exchange                                                         |
+| Temple                                         | Healer recruitment, reserve, and rally                                                     |
+| Defense tower, wall segment, gate, ladder      | Structure portrait, health, and function. Gate orders appear in the command panel          |
+| Catapult, ballista, battering ram, siege tower | Unit selection, crew, and their battlefield orders                                         |
+| Mercenary Camp                                 | Building and band portraits, upkeep, hiring controls, and the active contract              |
+| Elephant Stables                               | Building and elephant portraits, gold and food costs, training queue, and the elephant cap |
+| Fabrica, Castra                                | Building portrait, health, and the armoury or depot benefit                                |
 
 ## Resource counters
 

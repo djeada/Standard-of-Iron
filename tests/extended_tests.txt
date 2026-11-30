@@ -38,6 +38,9 @@ CitySoundscapeTest.*
 # A four-unit column raids an AI camp over up to 40 s of simulated time.
 # The full battle took 11.4 s on a pull-request runner in Debug.
 DefenderEngagementTest.AnAiCampRaidedByAColumnFightsWithEveryMan
+# Storms a shrine with five companies and observes its defenders for 45 s of
+# simulated time. It took 10.05 s on a pull-request runner in Debug.
+DefenderEngagementTest.GuardiansBehindTheShrineJoinAFightOnItsFarSide
 AiTownPlanTest.*
 AiEstateEconomyTest.*
 AiDuelMatchTest.*
@@ -53,6 +56,14 @@ BattlefieldCaptureTest.*
 CityMapPassageTest.*
 GateTraversalTest.*
 HillTraversalTest.*
+# Moves four troop types to the rim of four hill shapes from eight bearings,
+# starting a new simulation for each case. The sweep exceeded 10 s in Release.
+HillStandTest.ACompanyStandingOnAHilltopKeepsEveryManOnTheTop
+# Marches three infantry types through the palisade or sends five companies
+# across the camp on three legs. The scenarios took 14.3 s and 12.7 s in the
+# pull-request Debug lane. The single mounted company still runs on PRs.
+SoldierKeepUp.FootCompaniesMarchFromTheCampIntoThePalisadeCorner
+SoldierKeepUp.AnArmyCrossesTheCampAndBackWithoutLosingAMan
 FortressSiegeTraversalTest.*
 MapCrossingTraversalTest.*
 MovementMotorTest.*
