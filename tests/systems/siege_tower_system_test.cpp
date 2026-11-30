@@ -389,6 +389,49 @@ TEST_F(SiegeTowerSystemTest, TwoCompaniesOrderedTogetherBothHeadForTheStair) {
   EXPECT_TRUE(second->has_component<WallWalkerComponent>());
 }
 
+TEST_F(SiegeTowerSystemTest, AFullWallAndRidersLeaveCompaniesWaitingAtItsFoot) {
+  World world;
+  // Three segments: room for one company's file, not two.
+  for (int i = 0; i < 3; ++i) {
+    make_wall(world, 2.0F * static_cast<float>(i), 0.0F, k_defender, i == 1);
+  }
+  auto* first = make_swordsman(world, 1.0F, 8.0F, k_defender);
+  auto* second = make_swordsman(world, 3.0F, 8.0F, k_defender);
+  Game::Units::SpawnParams params;
+  params.position = QVector3D(5.0F, 0.0F, 8.0F);
+  params.player_id = k_defender;
+  params.spawn_type = Game::Units::SpawnType::HorseSpearman;
+  params.nation_id = Game::Systems::NationID::RomanRepublic;
+  params.is_initial_spawn = false;
+  auto rider = m_factory->create(params.spawn_type, world, params);
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(second, nullptr);
+  ASSERT_NE(rider, nullptr);
+  std::vector<EntityID> const units{first->get_id(), second->get_id(), rider->id()};
+
+  auto const plan =
+      CommandService::plan_ground_move(world, units, {2.0F, 0.0F, WW::k_deck_lane});
+  ASSERT_EQ(plan.member_slots.size(), 3U);
+  EXPECT_EQ(plan.wall_climbing, 1U);
+  EXPECT_EQ(plan.wall_full, 1U)
+      << "the second company was stacked onto the same planks";
+  EXPECT_EQ(plan.wall_cannot_climb, 1U);
+  int on_deck = 0;
+  for (auto const& slot : plan.member_slots) {
+    if (std::abs(slot.position.z() - WW::k_deck_lane) < 0.01F) {
+      ++on_deck;
+    } else {
+      EXPECT_GT(slot.position.z(), WW::k_deck_outer_edge + 1.0F)
+          << "a company left below was not sent to the town face of the wall";
+    }
+  }
+  EXPECT_EQ(on_deck, 1);
+
+  EXPECT_TRUE(Game::Systems::WallWalk::wall_walk_posts(
+                  world, k_defender, 2.0F, WW::k_deck_lane, 2U, {})
+                  .size() == 1U);
+}
+
 TEST_F(SiegeTowerSystemTest, AWallWithNoStairSaysSo) {
   World world;
   for (int i = 0; i < 3; ++i) {

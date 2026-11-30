@@ -392,12 +392,13 @@ void OrdersViewModel::refresh_context_intent(qreal sx, qreal sy) {
 
     QVector3D const settled = Game::Systems::NavGrid::snap_to_walkable_ground(
         ground, k_cursor_ground_snap_cells);
+    auto const wall = App::Utils::wall_walk_hover(
+        *world, selection, m_context.local_owner_id, ground);
+    request.wall_refusal = wall.refusal;
+    request.wall_hint = wall.hint;
     request.ground_is_walkable =
         Game::Systems::NavGrid::is_world_position_walkable(settled) ||
-        (Game::Systems::WallWalk::any_can_climb_walls(*world, selection) &&
-         Game::Systems::WallWalk::wall_walk_order_at(
-             *world, m_context.local_owner_id, ground.x(), ground.z())
-             .has_value());
+        !wall.hint.isEmpty();
   }
 
   const auto resolution = App::Core::resolve_context_intent(request);

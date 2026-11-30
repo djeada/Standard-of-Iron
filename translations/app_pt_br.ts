@@ -11377,6 +11377,22 @@ para ver a prévia</translation>
         <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
         <translation>Nenhuma escada alcança este trecho da muralha. Construa uma escada de mão nele primeiro.</translation>
     </message>
+    <message>
+        <source>Climb the wall</source>
+        <translation>Subir na muralha</translation>
+    </message>
+    <message>
+        <source>Only foot soldiers can climb walls. Riders, elephants and engines stay on the ground.</source>
+        <translation>Só soldados a pé podem subir nas muralhas. Cavaleiros, elefantes e máquinas ficam no chão.</translation>
+    </message>
+    <message>
+        <source>The wall is full here: %1 wait at its foot.</source>
+        <translation>A muralha está cheia aqui: %1 esperam ao pé dela.</translation>
+    </message>
+    <message>
+        <source>%1 cannot climb and wait at its foot.</source>
+        <translation>%1 não podem subir e esperam ao pé da muralha.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>

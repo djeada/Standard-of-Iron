@@ -100,6 +100,11 @@ struct OrderOutcome {
 [[nodiscard]] auto no_ground_under_cursor_reason() -> OrderRefusal;
 [[nodiscard]] auto unreachable_reason() -> OrderRefusal;
 [[nodiscard]] auto wall_without_stair_reason() -> OrderRefusal;
+[[nodiscard]] auto cannot_climb_walls_reason() -> OrderRefusal;
+// What an accepted order onto a wall leaves below: troops that cannot climb,
+// and companies the wall has no room for. Empty when everyone goes up.
+[[nodiscard]] auto wall_walk_note(std::size_t cannot_climb,
+                                  std::size_t wall_full) -> QString;
 [[nodiscard]] auto out_of_range_reason() -> OrderRefusal;
 [[nodiscard]] auto unit_busy_reason() -> OrderRefusal;
 [[nodiscard]] auto hauling_load_reason() -> OrderRefusal;

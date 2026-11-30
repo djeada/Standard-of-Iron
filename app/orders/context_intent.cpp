@@ -67,6 +67,9 @@ auto ground_move(const ContextIntentRequest& request) -> ContextIntentResolution
   if (!request.has_ground) {
     return invalid(QObject::tr("No ground under the cursor"));
   }
+  if (!request.wall_refusal.isEmpty()) {
+    return invalid(request.wall_refusal);
+  }
   if (!request.ground_is_walkable) {
     return invalid(QObject::tr("Cannot reach"));
   }
@@ -77,6 +80,7 @@ auto ground_move(const ContextIntentRequest& request) -> ContextIntentResolution
   resolution.intent = ContextIntent::Move;
   resolution.has_position = true;
   resolution.position = request.ground;
+  resolution.reason = request.wall_hint;
   return resolution;
 }
 

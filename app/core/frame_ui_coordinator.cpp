@@ -245,8 +245,10 @@ void render_order_markers(Render::GL::Renderer* renderer,
     Render::GL::GroundMarkerCmd ring;
     const QVector3D grounded = terrain.resolve_surface_world_position(
         marker.position.x(), marker.position.z(), 0.0F, marker.position.y());
+    // The ground under a wall-deck order is far below the planks it targets.
+    const float floor_y = std::max(grounded.y(), marker.position.y());
     ring.center = QVector3D(
-        marker.position.x(), grounded.y() + k_order_marker_lift, marker.position.z());
+        marker.position.x(), floor_y + k_order_marker_lift, marker.position.z());
 
     const float base_radius = marker.target != 0 ? k_order_marker_base_radius * 1.15F
                                                  : k_order_marker_base_radius;

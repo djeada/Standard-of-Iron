@@ -11382,6 +11382,22 @@ to see preview</source>
         <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
         <translation>Ни одна лестница не ведёт на этот участок стены. Сначала поставьте на нём приставную лестницу.</translation>
     </message>
+    <message>
+        <source>Climb the wall</source>
+        <translation>Подняться на стену</translation>
+    </message>
+    <message>
+        <source>Only foot soldiers can climb walls. Riders, elephants and engines stay on the ground.</source>
+        <translation>На стены могут подниматься только пехотинцы. Всадники, слоны и машины остаются на земле.</translation>
+    </message>
+    <message>
+        <source>The wall is full here: %1 wait at its foot.</source>
+        <translation>Здесь на стене нет места: %1 ждут у её подножия.</translation>
+    </message>
+    <message>
+        <source>%1 cannot climb and wait at its foot.</source>
+        <translation>%1 не могут подняться и ждут у подножия стены.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>

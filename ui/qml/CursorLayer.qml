@@ -792,6 +792,8 @@ Item {
                 return "gather";
             if (root.intent === "invalid" && root.intentReason.length > 0)
                 return "refusal";
+            if (root.intent === "move" && root.intentReason.length > 0)
+                return "hint";
             if (root.mode === "attack" && chip.attack.state !== "none")
                 return "attack";
             if (root.mode === "normal" && chip.interaction.action !== "none")
@@ -806,6 +808,8 @@ Item {
             case "placement":
             case "refusal":
                 return "⊘";
+            case "hint":
+                return "⇡";
             case "attack":
                 return chip.attack.state === "valid" ? "⚔" : "⊘";
             case "interaction":
@@ -823,6 +827,7 @@ Item {
             case "placement":
                 return root.constructionPreviewReason;
             case "refusal":
+            case "hint":
                 return root.intentReason;
             case "attack":
                 return chip.attack_text();

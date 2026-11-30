@@ -11382,6 +11382,22 @@ by zobaczyć podgląd</translation>
         <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
         <translation>Żadne schody nie sięgają tego odcinka muru. Najpierw zbuduj na nim drabinę.</translation>
     </message>
+    <message>
+        <source>Climb the wall</source>
+        <translation>Wejdź na mur</translation>
+    </message>
+    <message>
+        <source>Only foot soldiers can climb walls. Riders, elephants and engines stay on the ground.</source>
+        <translation>Na mury mogą wchodzić tylko piesi. Jeźdźcy, słonie i machiny zostają na ziemi.</translation>
+    </message>
+    <message>
+        <source>The wall is full here: %1 wait at its foot.</source>
+        <translation>Mur jest tu pełny: %1 czeka u jego stóp.</translation>
+    </message>
+    <message>
+        <source>%1 cannot climb and wait at its foot.</source>
+        <translation>%1 nie może się wspiąć i czeka u stóp muru.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>

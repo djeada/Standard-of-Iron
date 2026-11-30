@@ -178,12 +178,15 @@ auto accepted_order_message(const OrderOutcome& outcome) -> QString {
   if (name.isEmpty()) {
     return {};
   }
-  if (outcome.unit_count <= 1) {
-    return name;
+  QString message = outcome.unit_count <= 1
+                        ? name
+                        : QCoreApplication::translate("OrderFeedback", "%1: %2 units")
+                              .arg(name)
+                              .arg(static_cast<qulonglong>(outcome.unit_count));
+  if (!outcome.reason.isEmpty()) {
+    message += QStringLiteral(". ") + outcome.reason;
   }
-  return QCoreApplication::translate("OrderFeedback", "%1: %2 units")
-      .arg(name)
-      .arg(static_cast<qulonglong>(outcome.unit_count));
+  return message;
 }
 
 auto no_selection_reason() -> OrderRefusal {
@@ -201,6 +204,29 @@ auto wall_without_stair_reason() -> OrderRefusal {
           QCoreApplication::translate(
               "OrderFeedback",
               "No stair reaches this stretch of wall. Build a ladder on it first.")};
+}
+
+auto cannot_climb_walls_reason() -> OrderRefusal {
+  return {OrderFailure::Unreachable,
+          QCoreApplication::translate(
+              "OrderFeedback",
+              "Only foot soldiers can climb walls. Riders, elephants and engines "
+              "stay on the ground.")};
+}
+
+auto wall_walk_note(std::size_t cannot_climb, std::size_t wall_full) -> QString {
+  QStringList parts;
+  if (wall_full > 0U) {
+    parts << QCoreApplication::translate("OrderFeedback",
+                                         "The wall is full here: %1 wait at its foot.")
+                 .arg(static_cast<qulonglong>(wall_full));
+  }
+  if (cannot_climb > 0U) {
+    parts << QCoreApplication::translate("OrderFeedback",
+                                         "%1 cannot climb and wait at its foot.")
+                 .arg(static_cast<qulonglong>(cannot_climb));
+  }
+  return parts.join(QLatin1Char(' '));
 }
 
 auto out_of_range_reason() -> OrderRefusal {

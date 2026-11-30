@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QPointF>
+#include <QString>
 #include <QVector3D>
 
 #include <vector>
@@ -54,6 +55,18 @@ auto issue_builder_dismantle_command(
     int viewport_width,
     int viewport_height,
     int local_owner_id) -> App::Core::OrderOutcome;
+
+// What hovering a selection over a wall should say: a refusal when it cannot
+// go up there at all, or a hint naming who climbs and who waits below.
+struct WallWalkHover {
+  QString refusal;
+  QString hint;
+};
+
+[[nodiscard]] auto wall_walk_hover(Engine::Core::World& world,
+                                   const std::vector<Engine::Core::EntityID>& units,
+                                   int owner_id,
+                                   const QVector3D& ground) -> WallWalkHover;
 
 auto submit_ground_move(
     Engine::Core::World& world,

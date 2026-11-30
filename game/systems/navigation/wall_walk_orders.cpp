@@ -21,7 +21,10 @@ namespace {
 
 constexpr float k_tower_bridge_reach = 30.0F;
 constexpr float k_wall_link_reach = 2.7F;
-constexpr float k_post_spacing[] = {6.0F, 4.0F, 2.5F};
+// A company files along the deck single file, about six metres of it; posts
+// any closer put two companies on the same planks.
+constexpr float k_post_spacing = 6.0F;
+constexpr float k_foot_reach = k_deck_outer_edge + k_stair_run + 1.5F;
 
 struct BridgeHead {
   int wall_owner{0};
@@ -139,6 +142,8 @@ auto order_on(const DeckNode& node, float x, float z) -> WallWalkOrder {
   order.along_z = runs_x ? 0.0F : 1.0F;
   order.x = runs_x ? x : lane.x;
   order.z = runs_x ? lane.z : z;
+  order.inner_x = static_cast<float>(node.inner_x);
+  order.inner_z = static_cast<float>(node.inner_z);
   return order;
 }
 
@@ -195,22 +200,55 @@ auto deck_target_at(Engine::Core::World& world,
 
 auto posts_along(const DeckTarget& target,
                  std::size_t count,
-                 float spacing) -> std::vector<WallWalkOrder> {
+                 const std::vector<WallWalkOrder>& taken)
+    -> std::vector<WallWalkOrder> {
   std::vector<WallWalkOrder> posts;
-  auto const reach = static_cast<int>(count * 2U);
+  auto const clear = [&](const WallWalkOrder& post) {
+    auto const apart = [&](const WallWalkOrder& other) {
+      return std::hypot(other.x - post.x, other.z - post.z) >= k_post_spacing * 0.99F;
+    };
+    return std::all_of(taken.begin(), taken.end(), apart) &&
+           std::all_of(posts.begin(), posts.end(), apart);
+  };
+  // Walk outwards from the clicked spot both ways, half a file at a time, so a
+  // post can slot in beside a company already standing there.
+  auto const reach = static_cast<int>(target.run.size()) * 2 + 4;
   for (int step = 0; step <= reach * 2 && posts.size() < count; ++step) {
     int const slot = (step % 2 == 1) ? (step + 1) / 2 : -(step / 2);
-    float const offset = static_cast<float>(slot) * spacing;
+    float const offset = static_cast<float>(slot) * k_post_spacing * 0.5F;
     float const x = target.order.x + target.order.along_x * offset;
     float const z = target.order.z + target.order.along_z * offset;
     if (auto const at = nearest_ordered_node(target.run, x, z)) {
       auto const post = order_on(target.run[*at], x, z);
-      if (post.along_x == target.order.along_x) {
+      if (post.along_x == target.order.along_x && clear(post)) {
         posts.push_back(post);
       }
     }
   }
   return posts;
+}
+
+// Where companies of `owner_id` already stand on, or are bound for, the walls.
+auto companies_on_walls(Engine::Core::World& world,
+                        int owner_id,
+                        const std::vector<Engine::Core::EntityID>& movers)
+    -> std::vector<WallWalkOrder> {
+  std::vector<WallWalkOrder> held;
+  for (auto [id, walker, unit, transform] :
+       world.view<const Engine::Core::WallWalkerComponent,
+                  const Engine::Core::UnitComponent,
+                  const Engine::Core::TransformComponent>()) {
+    if (unit.owner_id != owner_id || unit.health <= 0 ||
+        std::find(movers.begin(), movers.end(), id) != movers.end()) {
+      continue;
+    }
+    WallWalkOrder at;
+    bool const bound = walker.has_goal && walker.stair_wall_id == 0;
+    at.x = bound ? walker.goal_x : transform.position.x;
+    at.z = bound ? walker.goal_z : transform.position.z;
+    held.push_back(at);
+  }
+  return held;
 }
 
 } // namespace
@@ -241,36 +279,29 @@ auto wall_walk_order_at(Engine::Core::World& world,
   return target->order;
 }
 
+auto foot_of_wall(const WallWalkOrder& order) -> WallWalkOrder {
+  WallWalkOrder foot = order;
+  foot.x = order.x + order.inner_x * k_foot_reach;
+  foot.z = order.z + order.inner_z * k_foot_reach;
+  return foot;
+}
+
 auto wall_walk_posts(Engine::Core::World& world,
                      int owner_id,
                      float x,
                      float z,
-                     std::size_t count) -> std::vector<WallWalkOrder> {
-  std::vector<WallWalkOrder> posts;
+                     std::size_t count,
+                     const std::vector<Engine::Core::EntityID>& movers)
+    -> std::vector<WallWalkOrder> {
   auto const target = deck_target_at(world, owner_id, x, z);
   if (!target.has_value() || count == 0U) {
-    return posts;
+    return {};
   }
-  for (float const spacing : k_post_spacing) {
-    auto candidate = posts_along(*target, count, spacing);
-    if (candidate.size() > posts.size()) {
-      posts = std::move(candidate);
-    }
-    if (posts.size() >= count) {
-      break;
-    }
-  }
-  if (posts.empty()) {
-    posts.push_back(target->order);
-  }
+  auto posts = posts_along(*target, count, companies_on_walls(world, owner_id, movers));
   std::sort(posts.begin(), posts.end(), [&target](auto const& a, auto const& b) {
     return a.x * target->order.along_x + a.z * target->order.along_z <
            b.x * target->order.along_x + b.z * target->order.along_z;
   });
-  auto const distinct = posts.size();
-  for (std::size_t i = distinct; i < count; ++i) {
-    posts.push_back(posts[i % distinct]);
-  }
   return posts;
 }
 
