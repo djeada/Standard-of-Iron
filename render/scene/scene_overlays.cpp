@@ -194,7 +194,8 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
             registry.try_get<Render::Humanoid::HumanoidInstanceStateComponent>(
                 entity->get_id());
         body_slots = selection_ring_body_slots(
-            creature != nullptr && creature->is_constructing,
+            creature != nullptr && creature->is_constructing &&
+                unit_comp->spawn_type == Game::Units::SpawnType::Builder,
             instance_state != nullptr ? &instance_state->layout : nullptr,
             soldiers.size());
       }
@@ -224,6 +225,12 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
           ? Game::Accessibility::TeamIdentity::pattern_for_slot(unit_comp->owner_id)
           : Game::Accessibility::TeamPattern::Solid;
 
+  // A company is shown when its centre is in sight, but its men spread wider
+  // than that: a ring under one standing in the fog would give him away.
+  const bool hide_in_fog = unit_comp != nullptr &&
+                           unit_comp->owner_id != m_view.local_owner_id() &&
+                           !Game::Units::is_building_spawn(unit_comp->spawn_type) &&
+                           non_local_unit_visibility_filter_enabled();
   const auto& terrain_service = world_view().terrain_or_empty();
   for (const SelectionRingPlacement& placement : placements) {
     QVector3D const grounded_center = terrain_service.resolve_surface_world_position(
@@ -233,6 +240,14 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
         transform->position.y - ground_offset * scale_y);
 
     if (!selected && !hovered) {
+      continue;
+    }
+    if (hide_in_fog && !m_submission_visibility
+                            .evaluate_sphere(grounded_center,
+                                             placement.ring_size,
+                                             SubmissionFogMode::VisibleOnly,
+                                             FogExtent::Anchor)
+                            .fog_visible) {
       continue;
     }
 
@@ -374,7 +389,8 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
     model_matrix.rotate(transform->rotation.z, 0.0F, 0.0F, 1.0F);
     model_matrix.scale(transform->scale.x, transform->scale.y, transform->scale.z);
 
-    if (under_construction) {
+    const auto ghost_type = preview_structure_spawn_type(*world, entity->get_id());
+    if (under_construction && ghost_type.has_value()) {
       auto const site = Render::GL::building_worksite_for(*world, entity->get_id());
       Render::GL::submit_foundation_curb(*this, site);
       Render::GL::submit_scaffolding(
@@ -417,6 +433,7 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
     ctx.selected = false;
     ctx.hovered = false;
     ctx.animation_time = m_accumulated_time;
+    ctx.suppress_animation_state_persistence = true;
     ctx.distance_sq = preview_distance_sq;
     ctx.renderer_id = renderer_key;
     ctx.renderer_handle = renderer_handle;
@@ -427,8 +444,7 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
 
     m_ghost_coverage = alpha_multiplier;
     (*fn)(ctx, *this);
-    if (auto const ghost_type = preview_structure_spawn_type(*world, entity->get_id());
-        ghost_type.has_value()) {
+    if (ghost_type.has_value()) {
       auto const foundation = Render::GL::resolve_structure_foundation(
           world_view().terrain_or_empty(), *ghost_type, model_matrix);
       Render::GL::submit_structure_foundation(

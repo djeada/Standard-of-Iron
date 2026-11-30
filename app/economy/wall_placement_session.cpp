@@ -1,6 +1,8 @@
 #include "app/economy/wall_placement_session.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 
 #include "app/economy/construction_pointer.h"
 #include "game/core/world.h"
@@ -10,7 +12,11 @@ namespace App::Economy {
 
 namespace {
 constexpr float k_rotation_step_degrees = 90.0F;
-}
+constexpr int k_spacing = Game::Systems::WallNetworkService::k_segment_spacing;
+constexpr int k_wobble_reach = k_spacing;
+constexpr int k_straight_run = 4 * k_spacing;
+constexpr int k_first_leg_reach = 2 * k_spacing;
+} // namespace
 
 void WallPlacementSession::reset() {
   m_segments.clear();
@@ -18,6 +24,9 @@ void WallPlacementSession::reset() {
   m_anchor_set = false;
   m_rotation_y = 0.0F;
   m_rotation_explicit = false;
+  m_scroll_remainder = 0.0F;
+  m_first_leg_along_x.reset();
+  m_corner_flipped = false;
 }
 
 void WallPlacementSession::hover_without_target() {
@@ -38,12 +47,57 @@ void WallPlacementSession::begin_drag(const QVector3D& world_position) {
   m_drag_active = true;
   m_anchor_set = true;
   m_anchor_world = world_position;
+  m_first_leg_along_x.reset();
+  m_corner_flipped = false;
 }
 
 void WallPlacementSession::rotate(float quarter_turns) {
-  m_rotation_y = normalize_rotation_degrees(m_rotation_y +
-                                            quarter_turns * k_rotation_step_degrees);
+  m_scroll_remainder += quarter_turns;
+  const float steps = std::trunc(m_scroll_remainder);
+  if (steps == 0.0F) {
+    return;
+  }
+  m_scroll_remainder -= steps;
+  if (m_drag_active) {
+    if (std::abs(static_cast<int>(steps)) % 2 != 0) {
+      m_corner_flipped = !m_corner_flipped;
+    }
+    return;
+  }
+  m_rotation_y =
+      normalize_rotation_degrees(m_rotation_y + steps * k_rotation_step_degrees);
   m_rotation_explicit = true;
+}
+
+auto WallPlacementSession::shape_run(const Game::Systems::WallGridPosition& anchor,
+                                     Game::Systems::WallGridPosition& target)
+    -> Game::Systems::WallCorner {
+  using Game::Systems::WallCorner;
+  const int span_x = std::abs(target.x - anchor.x);
+  const int span_z = std::abs(target.z - anchor.z);
+  if (std::min(span_x, span_z) <= k_wobble_reach &&
+      std::max(span_x, span_z) >= k_straight_run) {
+    if (span_x >= span_z) {
+      target.z = anchor.z;
+    } else {
+      target.x = anchor.x;
+    }
+    return WallCorner::Straight;
+  }
+  if (span_x == 0 && span_z == 0) {
+    m_first_leg_along_x.reset();
+    return WallCorner::Straight;
+  }
+  if (!m_first_leg_along_x.has_value() &&
+      std::max(span_x, span_z) >= k_first_leg_reach) {
+    m_first_leg_along_x = span_x >= span_z;
+  }
+  if (span_x == 0 || span_z == 0) {
+    return WallCorner::Straight;
+  }
+  const bool along_x =
+      m_first_leg_along_x.value_or(span_x >= span_z) != m_corner_flipped;
+  return along_x ? WallCorner::XFirst : WallCorner::ZFirst;
 }
 
 auto WallPlacementSession::valid_segment_count() const -> int {
@@ -70,19 +124,17 @@ auto WallPlacementSession::plan(Engine::Core::World& world,
       WallNetworkService::snap_world_position(anchor_world.x(), anchor_world.z());
   auto target =
       WallNetworkService::snap_world_position(preview_world.x(), preview_world.z());
-  if (m_drag_active && m_rotation_explicit) {
-    if (wall_preview_is_vertical(m_rotation_y)) {
-      target.x = anchor.x;
-    } else {
-      target.z = anchor.z;
-    }
+  auto corner = Game::Systems::WallCorner::Straight;
+  if (m_drag_active && !gate && !ladder) {
+    corner = shape_run(anchor, target);
   }
 
   m_request = Game::Systems::WallPlanRequest{.owner_id = owner_id,
                                              .gate = gate,
                                              .anchor = anchor,
                                              .target = target,
-                                             .rotation_y = m_rotation_y};
+                                             .rotation_y = m_rotation_y,
+                                             .corner = corner};
   if (ladder) {
 
     m_request.ladder = true;

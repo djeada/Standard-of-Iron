@@ -35,6 +35,7 @@
 #include "game/systems/combat_system/target_rules.h"
 #include "game/systems/match_snapshot.h"
 #include "game/systems/navigation/nav_grid.h"
+#include "game/systems/rpg_combat_system/rpg_bow_aim.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "render/scene/scene_renderer.h"
 #include "scene/camera.h"
@@ -821,6 +822,52 @@ void CommanderViewModel::toggle_weapon_stance() {
       *world, m_controlled_commander_id, m_context.local_owner_id);
 }
 
+void CommanderViewModel::toggle_equipment_bag() {
+  if (ignores_player_input() || !active()) {
+    m_equipment_bag_open.store(false, std::memory_order_release);
+    return;
+  }
+  m_equipment_bag_open.store(!m_equipment_bag_open.load(std::memory_order_acquire),
+                             std::memory_order_release);
+}
+
+void CommanderViewModel::close_equipment_bag() {
+  m_equipment_bag_open.store(false, std::memory_order_release);
+}
+
+auto CommanderViewModel::equipment_bag_open() const -> bool {
+  return m_equipment_bag_open.load(std::memory_order_acquire);
+}
+
+void CommanderViewModel::select_weapon(bool long_range) {
+  m_equipment_bag_open.store(false, std::memory_order_release);
+  if (ignores_player_input()) {
+    return;
+  }
+  bool bow_in_hand = false;
+  {
+    const auto frame_lock = m_host.lock_frame();
+    auto* world = m_context.world;
+    if (!active() || world == nullptr) {
+      return;
+    }
+    auto* commander = world->get_entity(m_controlled_commander_id);
+    if (commander == nullptr) {
+      return;
+    }
+    auto const* aim = world->try_get<Engine::Core::RpgCommanderAimComponent>(
+        m_controlled_commander_id);
+    auto const stance =
+        (aim != nullptr && aim->stance_resolved)
+            ? aim->stance
+            : Game::Systems::RpgCombat::default_weapon_stance(*commander);
+    bow_in_hand = stance == Engine::Core::FpvWeaponStance::Bow;
+  }
+  if (bow_in_hand != long_range) {
+    toggle_weapon_stance();
+  }
+}
+
 auto CommanderViewModel::is_placing_rally() const -> bool {
   return (m_context.cursor != nullptr
               ? m_context.cursor->mode()
@@ -1335,6 +1382,7 @@ auto CommanderViewModel::status() const -> QVariantMap {
 
 void CommanderViewModel::publish_frame() {
   if (!active()) {
+    m_equipment_bag_open.store(false, std::memory_order_release);
     if (!m_status_published_empty) {
       m_status.publish(QVariantMap{});
       m_status_published_empty = true;
@@ -1351,7 +1399,10 @@ void CommanderViewModel::publish_frame() {
   input.rally_placing = is_placing_rally();
   input.refusal_sequence = m_control.last_refusal().sequence;
   input.refusal_action = m_control.last_refusal().action;
-  m_status.publish(App::Core::build_controlled_commander_status(input));
+  auto published = App::Core::build_controlled_commander_status(input);
+  published[QStringLiteral("equipment_bag_open")] =
+      m_equipment_bag_open.load(std::memory_order_acquire);
+  m_status.publish(std::move(published));
 }
 
 auto CommanderViewModel::classify_hit(const Engine::Core::CombatHitEvent& event) const

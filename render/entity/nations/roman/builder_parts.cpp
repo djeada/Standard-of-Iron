@@ -69,7 +69,7 @@ auto builder_work_tunic_fill_role_colors(const HumanoidPalette& palette,
     return 0U;
   }
   out[0] = palette.cloth;
-  out[1] = palette.cloth * 0.62F;
+  out[1] = palette.team_cloth;
   return k_builder_work_tunic_role_count;
 }
 

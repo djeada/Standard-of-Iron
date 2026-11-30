@@ -362,6 +362,56 @@ auto CommandService::resolve_group_slots(
   return resolved_slots;
 }
 
+auto CommandService::plan_wall_walk(Engine::Core::World& world,
+                                    const std::vector<Engine::Core::EntityID>& units,
+                                    const QVector3D& target,
+                                    GroundMovePlan& plan) -> bool {
+  auto const* first = world.try_get<Engine::Core::UnitComponent>(units.front());
+  if (first == nullptr) {
+    return false;
+  }
+  std::vector<bool> climbs(units.size(), false);
+  std::vector<Engine::Core::EntityID> others;
+  for (std::size_t i = 0; i < units.size(); ++i) {
+    auto const* unit = world.try_get<Engine::Core::UnitComponent>(units[i]);
+    climbs[i] = unit != nullptr && WallWalk::can_climb_walls(unit->spawn_type);
+    if (!climbs[i]) {
+      others.push_back(units[i]);
+    }
+  }
+  auto const posts = WallWalk::wall_walk_posts(
+      world, first->owner_id, target.x(), target.z(), units.size() - others.size());
+  if (posts.empty()) {
+    return false;
+  }
+
+  std::vector<GroupSlot> ground;
+  if (!others.empty()) {
+    ground = resolve_group_slots(world, others, resolve_walkable_target(target), false);
+    if (ground.size() != others.size()) {
+      return false;
+    }
+  }
+
+  auto const order =
+      WallWalk::wall_walk_order_at(world, first->owner_id, target.x(), target.z());
+  plan.resolved_target = QVector3D(order->x, target.y(), order->z);
+  std::size_t next_post = 0;
+  std::size_t next_ground = 0;
+  for (std::size_t i = 0; i < units.size(); ++i) {
+    if (!climbs[i]) {
+      plan.member_slots.push_back(ground[next_ground++]);
+      continue;
+    }
+    auto const& post = posts[next_post++];
+    GroupSlot slot;
+    slot.member = units[i];
+    slot.position = QVector3D(post.x, target.y(), post.z);
+    plan.member_slots.push_back(slot);
+  }
+  return true;
+}
+
 auto CommandService::plan_ground_move(Engine::Core::World& world,
                                       const std::vector<Engine::Core::EntityID>& units,
                                       const QVector3D& target,
@@ -371,23 +421,8 @@ auto CommandService::plan_ground_move(Engine::Core::World& world,
     return plan;
   }
 
-  if (auto const* first = world.try_get<Engine::Core::UnitComponent>(units.front())) {
-
-    if (auto const order = WallWalk::wall_walk_order_at(
-            world, first->owner_id, target.x(), target.z())) {
-      constexpr float k_wall_post_spacing = 6.0F;
-      plan.resolved_target = QVector3D(order->x, target.y(), order->z);
-      float const centre = (static_cast<float>(units.size()) - 1.0F) * 0.5F;
-      for (std::size_t i = 0; i < units.size(); ++i) {
-        float const offset = (static_cast<float>(i) - centre) * k_wall_post_spacing;
-        GroupSlot slot;
-        slot.member = units[i];
-        slot.position = plan.resolved_target +
-                        QVector3D(order->along_x, 0.0F, order->along_z) * offset;
-        plan.member_slots.push_back(slot);
-      }
-      return plan;
-    }
+  if (plan_wall_walk(world, units, target, plan)) {
+    return plan;
   }
   plan.resolved_target = resolve_walkable_target(target);
   plan.member_slots =

@@ -5,6 +5,7 @@
 #include "game/core/world.h"
 #include "game/session/session_context.h"
 #include "game/systems/nation_registry.h"
+#include "game/units/building_spawn_setup.h"
 
 namespace App::Economy {
 
@@ -25,15 +26,8 @@ auto placement_kind_for(const QString& item_type) -> PlacementKind {
 }
 
 auto is_previewable_structure_item(const QString& item_type) -> bool {
-  return item_type == QStringLiteral("defense_tower") ||
-         item_type == QStringLiteral("barracks") ||
-         item_type == QStringLiteral("home") ||
-         item_type == QStringLiteral("marketplace") ||
-         item_type == QStringLiteral("temple") || item_type == QStringLiteral("farm") ||
-         item_type == QStringLiteral("mercenary_camp") ||
-         item_type == QStringLiteral("elephant_stables") ||
-         item_type == QStringLiteral("fabrica") ||
-         item_type == QStringLiteral("castra");
+  return placement_kind_for(item_type) == PlacementKind::Structure &&
+         Game::Units::construction_spawn_type(item_type.toStdString()).has_value();
 }
 
 auto item_supports_preview_rotation(const QString& item_type) -> bool {
@@ -97,8 +91,8 @@ void PlacementSession::begin_with_builders(const QString& item_type,
   m_active = true;
   m_direct = false;
   m_position = center;
-  m_owner_id = owner_id(world);
   m_nation_id = nation_id(world);
+  m_owner_id = owner_id(world);
 }
 
 void PlacementSession::end() {

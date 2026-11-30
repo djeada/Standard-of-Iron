@@ -11,19 +11,9 @@
 using Render::GL::MapBoundaryFogRenderer;
 
 namespace {
-constexpr std::size_t k_cards_per_side = 3U;
-constexpr std::size_t k_curtain_rings = 2U;
-
 struct TerrainServiceScopeReset {
   ~TerrainServiceScopeReset() { Game::Map::TerrainService::instance().clear(); }
 };
-
-auto expected_fog_count(int width, int height) -> std::size_t {
-  if (width <= 0 || height <= 0) {
-    return 0U;
-  }
-  return (4U * k_cards_per_side + 4U) * k_curtain_rings;
-}
 
 void restore_flat_terrain(
     int width, int height, float tile_size, std::uint32_t seed, float frequency) {
@@ -37,129 +27,90 @@ void restore_flat_terrain(
       width, height, tile_size, heights, terrain_types, {}, {}, {}, biome);
 }
 
-TEST(MapBoundaryFogRendererTest, DefaultConstructedHasNoInstances) {
+TEST(MapBoundaryFogRendererTest, DefaultConstructedHasNoTriangles) {
   MapBoundaryFogRenderer renderer;
   renderer.set_world_view(
       Render::WorldView::of(Game::Session::SessionContext::active()));
-  EXPECT_EQ(renderer.instance_count(), 0U);
   EXPECT_EQ(renderer.mountain_triangle_count(), 0U);
 }
 
-TEST(MapBoundaryFogRendererTest, ConfigureWithZeroWidthProducesNoInstances) {
+TEST(MapBoundaryFogRendererTest, ConfigureWithZeroWidthProducesNoTriangles) {
   MapBoundaryFogRenderer renderer;
   renderer.set_world_view(
       Render::WorldView::of(Game::Session::SessionContext::active()));
   renderer.configure(0, 50, 1.0F);
-  EXPECT_EQ(renderer.instance_count(), 0U);
   EXPECT_EQ(renderer.mountain_triangle_count(), 0U);
 }
 
-TEST(MapBoundaryFogRendererTest, ConfigureWithZeroHeightProducesNoInstances) {
+TEST(MapBoundaryFogRendererTest, ConfigureWithZeroHeightProducesNoTriangles) {
   MapBoundaryFogRenderer renderer;
   renderer.set_world_view(
       Render::WorldView::of(Game::Session::SessionContext::active()));
   renderer.configure(50, 0, 1.0F);
-  EXPECT_EQ(renderer.instance_count(), 0U);
   EXPECT_EQ(renderer.mountain_triangle_count(), 0U);
 }
 
-TEST(MapBoundaryFogRendererTest, ConfigureWithNegativeDimsProducesNoInstances) {
+TEST(MapBoundaryFogRendererTest, ConfigureWithNegativeDimsProducesNoTriangles) {
   MapBoundaryFogRenderer renderer;
   renderer.set_world_view(
       Render::WorldView::of(Game::Session::SessionContext::active()));
   renderer.configure(-1, 50, 1.0F);
-  EXPECT_EQ(renderer.instance_count(), 0U);
   EXPECT_EQ(renderer.mountain_triangle_count(), 0U);
   renderer.configure(50, -1, 1.0F);
-  EXPECT_EQ(renderer.instance_count(), 0U);
   EXPECT_EQ(renderer.mountain_triangle_count(), 0U);
 }
 
-TEST(MapBoundaryFogRendererTest, ConfigureWithValidDimsProducesInstances) {
+TEST(MapBoundaryFogRendererTest, ConfigureWithValidDimsProducesTriangles) {
   MapBoundaryFogRenderer renderer;
   renderer.set_world_view(
       Render::WorldView::of(Game::Session::SessionContext::active()));
   renderer.configure(20, 20, 1.0F);
-  EXPECT_GT(renderer.instance_count(), 0U);
   EXPECT_GT(renderer.mountain_triangle_count(), 0U);
   EXPECT_GT(renderer.mountain_height_span(), 8.0F);
   EXPECT_NE(renderer.mountain_geometry_signature(), 0U);
 }
 
-TEST(MapBoundaryFogRendererTest, FogIsOnlyOutsideMapBoundary) {
-  MapBoundaryFogRenderer renderer;
-  renderer.set_world_view(
-      Render::WorldView::of(Game::Session::SessionContext::active()));
-  renderer.configure(20, 20, 1.0F);
-  EXPECT_EQ(renderer.instance_count(), expected_fog_count(20, 20));
-}
-
-TEST(MapBoundaryFogRendererTest, LargerMapKeepsConstantInstanceCount) {
-  MapBoundaryFogRenderer small_map;
-  small_map.set_world_view(
-      Render::WorldView::of(Game::Session::SessionContext::active()));
-  MapBoundaryFogRenderer large_map;
-  large_map.set_world_view(
-      Render::WorldView::of(Game::Session::SessionContext::active()));
-  small_map.configure(10, 10, 1.0F);
-  large_map.configure(200, 200, 1.0F);
-  EXPECT_EQ(large_map.instance_count(), small_map.instance_count());
-}
-
-TEST(MapBoundaryFogRendererTest, WideMapKeepsConstantInstanceCount) {
-  MapBoundaryFogRenderer wide;
-  wide.set_world_view(Render::WorldView::of(Game::Session::SessionContext::active()));
-  MapBoundaryFogRenderer square;
-  square.set_world_view(Render::WorldView::of(Game::Session::SessionContext::active()));
-  square.configure(20, 20, 1.0F);
-  wide.configure(40, 10, 1.0F);
-
-  EXPECT_EQ(wide.instance_count(), square.instance_count());
-}
-
-TEST(MapBoundaryFogRendererTest, TileSizeDoesNotAffectInstanceCount) {
+TEST(MapBoundaryFogRendererTest, TileSizeDoesNotAffectTriangleCount) {
   MapBoundaryFogRenderer r1;
   r1.set_world_view(Render::WorldView::of(Game::Session::SessionContext::active()));
   MapBoundaryFogRenderer r2;
   r2.set_world_view(Render::WorldView::of(Game::Session::SessionContext::active()));
   r1.configure(30, 30, 1.0F);
   r2.configure(30, 30, 2.5F);
-  EXPECT_EQ(r1.instance_count(), r2.instance_count());
+  EXPECT_EQ(r1.mountain_triangle_count(), r2.mountain_triangle_count());
 }
 
-TEST(MapBoundaryFogRendererTest, ReconfigureWithSmallerMapReducesInstances) {
+TEST(MapBoundaryFogRendererTest, ReconfigureWithSmallerMapReducesTriangles) {
   MapBoundaryFogRenderer renderer;
   renderer.set_world_view(
       Render::WorldView::of(Game::Session::SessionContext::active()));
   renderer.configure(50, 50, 1.0F);
-  const std::size_t large_count = renderer.instance_count();
+  const std::size_t large_count = renderer.mountain_triangle_count();
 
   renderer.configure(10, 10, 1.0F);
-  const std::size_t small_count = renderer.instance_count();
+  const std::size_t small_count = renderer.mountain_triangle_count();
 
-  EXPECT_EQ(small_count, large_count);
+  EXPECT_LT(small_count, large_count);
 }
 
-TEST(MapBoundaryFogRendererTest, ReconfigureToZeroClearsInstances) {
+TEST(MapBoundaryFogRendererTest, ReconfigureToZeroClearsTriangles) {
   MapBoundaryFogRenderer renderer;
   renderer.set_world_view(
       Render::WorldView::of(Game::Session::SessionContext::active()));
   renderer.configure(50, 50, 1.0F);
-  ASSERT_GT(renderer.instance_count(), 0U);
   ASSERT_GT(renderer.mountain_triangle_count(), 0U);
 
   renderer.configure(0, 50, 1.0F);
-  EXPECT_EQ(renderer.instance_count(), 0U);
   EXPECT_EQ(renderer.mountain_triangle_count(), 0U);
 }
 
-TEST(MapBoundaryFogRendererTest, LargeMapInstanceCountIsWithinBudget) {
+TEST(MapBoundaryFogRendererTest, LargeMapTriangleCountIsWithinBudget) {
   MapBoundaryFogRenderer renderer;
   renderer.set_world_view(
       Render::WorldView::of(Game::Session::SessionContext::active()));
   renderer.configure(200, 200, 1.0F);
-  constexpr std::size_t k_max_budget = 64U;
-  EXPECT_LE(renderer.instance_count(), k_max_budget);
+  constexpr std::size_t k_max_budget = 100000U;
+  EXPECT_LE(renderer.mountain_triangle_count(), k_max_budget);
 }
 
 TEST(MapBoundaryFogRendererTest, MountainGeometryTracksBiomeSeed) {
@@ -224,14 +175,6 @@ TEST(MapBoundaryFogRendererTest, SatisfiesIRenderPassInterface) {
       Render::WorldView::of(Game::Session::SessionContext::active()));
   Render::GL::IDrawSource* pass = static_cast<Render::GL::IDrawSource*>(&concrete);
   EXPECT_NE(pass, nullptr);
-}
-
-TEST(MapBoundaryFogRendererTest, SubmitWithNoInstancesIsNoOp) {
-  MapBoundaryFogRenderer renderer;
-  renderer.set_world_view(
-      Render::WorldView::of(Game::Session::SessionContext::active()));
-
-  EXPECT_EQ(renderer.instance_count(), 0U);
 }
 
 } // namespace

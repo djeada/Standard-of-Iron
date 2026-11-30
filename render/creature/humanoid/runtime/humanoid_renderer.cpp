@@ -9,6 +9,7 @@
 #include "game/core/entity.h"
 #include "game/systems/formation_combat_geometry.h"
 #include "game/systems/nation_id.h"
+#include "game/systems/owner_registry.h"
 #include "game/units/spawn_type.h"
 #include "render/creature/humanoid/animation/animation_inputs.h"
 #include "render/creature/humanoid/humanoid_animation_state.h"
@@ -40,7 +41,11 @@ auto HumanoidRendererBase::resolve_team_tint(const DrawContext& ctx) -> QVector3
   }
 
   if ((unit != nullptr) && unit->owner_id > 0) {
-    tunic = Render::team_color(unit->owner_id);
+    if (const auto* owners = ctx.world_view.owners(); owners != nullptr) {
+      const auto color = owners->get_owner_color(unit->owner_id);
+      return {color[0], color[1], color[2]};
+    }
+    return Render::team_color(unit->owner_id);
   } else if (rc != nullptr) {
     tunic = Render::entity_color(*ctx.entity);
   }

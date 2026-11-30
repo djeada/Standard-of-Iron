@@ -2,6 +2,7 @@
 #include <gtest/gtest.h>
 #include <memory>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "core/component_economy.h"
@@ -27,8 +28,10 @@
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/player_resource_registry.h"
+#include "game/systems/troop_count_registry.h"
 #include "game/systems/troop_profile_service.h"
 #include "game/units/factory.h"
+#include "game/units/squad.h"
 #include "game/units/troop_catalog_loader.h"
 #include "tests/support/movement_test_access.h"
 
@@ -688,12 +691,16 @@ TEST_F(ProductionSystemTest, BuilderCompletesMarketplaceConstruction) {
 }
 
 TEST_F(ProductionSystemTest, BuilderFinishesTheSiegeEngineItWasAskedToBuild) {
-  for (const auto& [product, expected] :
-       {std::pair{"catapult", Game::Units::SpawnType::Catapult},
-        std::pair{"ballista", Game::Units::SpawnType::Ballista}}) {
+  using Game::Units::SpawnType;
+  Game::Systems::NavGrid::initialize(32, 32);
+  for (const auto& [product, expected, operators] :
+       {std::tuple{"catapult", SpawnType::Catapult, 4},
+        std::tuple{"ballista", SpawnType::Ballista, 3},
+        std::tuple{"ram", SpawnType::Ram, 4},
+        std::tuple{"siege_tower", SpawnType::SiegeTower, 4}}) {
     SCOPED_TRACE(product);
     Game::Systems::BuildingCollisionRegistry::instance().clear();
-    auto const build_world = Game::Systems::NavGrid::grid_to_world({4, 4});
+    auto const build_world = Game::Systems::NavGrid::grid_to_world({16, 16});
 
     Engine::Core::World world;
     auto* builder = world.create_entity();
@@ -713,8 +720,14 @@ TEST_F(ProductionSystemTest, BuilderFinishesTheSiegeEngineItWasAskedToBuild) {
     production->has_construction_site = true;
     production->construction_site_x = build_world.x();
     production->construction_site_z = build_world.z();
+    production->construction_site_rotation_y = 25.0F;
     production->at_construction_site = true;
+    production->queued_structure_sites.push_back({.construction_type = product,
+                                                  .x = build_world.x(),
+                                                  .z = build_world.z(),
+                                                  .rotation_y = 25.0F});
 
+    const int crew_before = Game::Units::squad_survivors(*unit);
     Game::Systems::ProductionSystem system;
     system.update(&world, 0.1F);
 
@@ -726,10 +739,79 @@ TEST_F(ProductionSystemTest, BuilderFinishesTheSiegeEngineItWasAskedToBuild) {
       }
     }
     ASSERT_NE(engine, nullptr) << "the finished site must roll out a " << product;
-    EXPECT_EQ(engine->get_component<Engine::Core::UnitComponent>()->owner_id, 1);
+    const auto* engine_unit = engine->get_component<Engine::Core::UnitComponent>();
+    EXPECT_EQ(engine_unit->owner_id, 1);
+    EXPECT_EQ(Game::Systems::squad_men(*engine_unit), operators);
+    EXPECT_EQ(Game::Units::squad_survivors(*unit), crew_before - operators);
+    EXPECT_FLOAT_EQ(
+        engine->get_component<Engine::Core::TransformComponent>()->rotation.y, 25.0F);
     EXPECT_TRUE(production->construction_complete);
     EXPECT_FALSE(production->has_construction_site);
+    EXPECT_EQ(production->queued_structure_sites.size(), 1U);
   }
+}
+
+TEST_F(ProductionSystemTest, SharedSiegeWorkWaitsThenTransfersExactlyTheLivingCrew) {
+  using Game::Units::SpawnType;
+  Game::Systems::NavGrid::initialize(64, 64);
+  const auto site = Game::Systems::NavGrid::grid_to_world({32, 32});
+  Engine::Core::World world;
+  auto first = add_site_crew(world, "catapult", site, true);
+  auto second = add_site_crew(world, "catapult", site, false);
+  const auto first_id = first.entity->get_id();
+  const auto second_id = second.entity->get_id();
+  first.entity->get_component<Engine::Core::UnitComponent>()->squad_strength = 2;
+  auto* second_unit = second.entity->get_component<Engine::Core::UnitComponent>();
+  second_unit->squad_strength = 6;
+  second_unit->health = 75;
+
+  Game::Systems::ProductionSystem system;
+  system.update(&world, 0.1F);
+  const auto ghosts = site_ghosts(world);
+  ASSERT_EQ(ghosts.size(), 1U);
+  EXPECT_EQ(
+      ghosts.front()->get_component<Engine::Core::RenderableComponent>()->renderer_id,
+      "troops/roman/catapult");
+  EXPECT_FLOAT_EQ(ghosts.front()
+                      ->get_component<Engine::Core::ConstructionPreviewComponent>()
+                      ->progress,
+                  0.0F);
+
+  auto* second_transform = world.try_get<Engine::Core::TransformComponent>(second_id);
+  second_transform->position = {site.x(), site.y(), site.z()};
+  second.builder->at_construction_site = true;
+  second.builder->in_progress = true;
+  first.builder->time_remaining = 0.0F;
+  system.update(&world, 0.1F);
+
+  EXPECT_EQ(count_spawned(world, SpawnType::Catapult), 1);
+  EXPECT_EQ(world.get_entity(first_id), nullptr);
+  EXPECT_EQ(Game::Units::squad_survivors(*second_unit), 3);
+  EXPECT_TRUE(site_ghosts(world).empty());
+}
+
+TEST_F(ProductionSystemTest, AnUnderstaffedQueuedSiegeOrderRefundsBeforeWorkStarts) {
+  using Game::Systems::ResourceType;
+  Engine::Core::World world;
+  const auto site = Game::Systems::NavGrid::grid_to_world({4, 4});
+  auto crew = add_site_crew(world, "home", site, false);
+  crew.builder->has_construction_site = false;
+  crew.entity->get_component<Engine::Core::UnitComponent>()->squad_strength = 2;
+  crew.builder->queued_structure_sites.push_back(
+      {.construction_type = "ballista", .x = site.x(), .z = site.z()});
+
+  Game::Systems::ProductionSystem system;
+  system.update(&world, 0.1F);
+  system.update(&world, 0.1F);
+
+  const auto costs = Game::Systems::construction_cost_info("ballista").resource_costs;
+  auto& economy = Game::Systems::PlayerResourceRegistry::instance();
+  EXPECT_EQ(economy.get(1, ResourceType::Wood), costs.get(ResourceType::Wood));
+  EXPECT_EQ(economy.get(1, ResourceType::Iron), costs.get(ResourceType::Iron));
+  EXPECT_FALSE(crew.builder->has_construction_site);
+  EXPECT_TRUE(crew.builder->queued_structure_sites.empty());
+  EXPECT_TRUE(site_ghosts(world).empty());
+  EXPECT_EQ(count_spawned(world, Game::Units::SpawnType::Ballista), 0);
 }
 
 TEST_F(ProductionSystemTest, RepairMendsAStructureOneTickAtATime) {

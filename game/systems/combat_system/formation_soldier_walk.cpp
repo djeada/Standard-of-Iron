@@ -1,8 +1,10 @@
 #include "formation_soldier_walk.h"
 
 #include <QVector3D>
+#include <queue>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <optional>
@@ -52,10 +54,39 @@ constexpr float k_mounted_settle_slot_speed = 0.25F;
 
 constexpr float k_stranded_distance = 2.0F;
 constexpr float k_straggler_distance = 0.5F;
-constexpr float k_lost_distance = 12.0F;
 constexpr float k_stranded_walk_progress = 0.25F;
-constexpr float k_route_around_after_seconds = 0.3F;
-constexpr float k_walk_through_after_seconds = 3.0F;
+// The least a man walking to his place is expected to make towards it.
+constexpr float k_expected_walk_speed = 0.6F;
+// A held-up man is forgiven at half the rate he is counted, so one who is
+// stopped every other step still adds up.
+constexpr float k_held_forgiveness = 0.5F;
+
+// Rejoining. Further from his place than this, or held short of it for this
+// long, a soldier stops finding his own way and takes the company's road back.
+constexpr float k_rejoin_min_distance = 3.0F;
+constexpr float k_rejoin_spacings = 2.5F;
+constexpr float k_rejoin_held_seconds = 0.6F;
+constexpr float k_back_in_ranks = 0.6F;
+// He runs: a pace the company's march cannot match, so the gap always closes.
+constexpr float k_rejoin_pace = 1.6F;
+constexpr float k_rejoin_min_speed = 2.4F;
+constexpr float k_rejoin_spur_seconds = 0.3F;
+constexpr float k_rejoin_turn_degrees = 300.0F;
+// On the road a prop may turn a step aside while the step still gains ground,
+// and only for so long without gaining much: after that he walks through it.
+constexpr float k_aside_progress = 0.02F;
+constexpr float k_aside_patience = 0.4F;
+constexpr float k_road_look_seconds = 0.5F;
+constexpr float k_road_point_reached = 0.3F;
+constexpr std::size_t k_road_look_ahead_cells = 14U;
+constexpr int k_road_end_cells = 2;
+constexpr float k_road_detour_ratio = 2.5F;
+constexpr float k_road_detour_slack = 6.0F;
+constexpr float k_facing_ease_gain = 9.0F;
+constexpr float k_facing_ease_floor = 6.0F;
+constexpr float k_goal_slew_floor = 1.5F;
+constexpr float k_goal_reface_degrees = 45.0F;
+constexpr float k_rigid_body_slack = 0.04F;
 
 [[nodiscard]] auto personal_space_of(float spacing) -> float {
   return std::max(0.28F, spacing * 0.72F);
@@ -83,14 +114,14 @@ struct SlotAim {
   float dz{0.0F};
   float distance{0.0F};
   float slot_distance{0.0F};
-  bool routed{false};
   bool detoured{false};
+  float goal_x{0.0F};
+  float goal_z{0.0F};
 };
 
 struct CatchDirection {
   float x{0.0F};
   float z{0.0F};
-  float crowd_speed{1.0F};
 };
 
 struct Steering {
@@ -328,8 +359,19 @@ auto way_round_buildings(const SlotWalk& walk,
 }
 
 void keep_out_of_buildings(const SlotWalk& walk, QVector3D& destination) {
-  if (walk.closed_with_target || walk.solid_bodies == nullptr ||
-      walk.solid_bodies->empty()) {
+  if (walk.solid_bodies == nullptr || walk.solid_bodies->empty()) {
+    return;
+  }
+  // Contact slots can lie inside a long wall. Follow its near face while
+  // the unit advances instead of committing to a distant corner for that slot.
+  if (walk.closed_with_target && std::none_of(walk.solid_bodies->begin(),
+                                              walk.solid_bodies->end(),
+                                              [&](const SolidBody& b) {
+                                                return destination.x() > b.min_x &&
+                                                       destination.x() < b.max_x &&
+                                                       destination.z() > b.min_z &&
+                                                       destination.z() < b.max_z;
+                                              })) {
     return;
   }
   float const from_x = walk.actor.position.x;
@@ -413,6 +455,97 @@ auto stop_step_at_buildings(const SlotWalk& walk,
   return true;
 }
 
+void reserve_slot(const SlotWalk& walk,
+                  const Soldier* previous,
+                  const Pathfinding* pathfinder,
+                  QVector3D& goal) {
+  // Riders keep their own lines, except on a hilltop, where pulling them in from
+  // the edge would otherwise heap them on one another.
+  if (walk.reserved_destinations == nullptr || walk.worker ||
+      (walk.mounted && !walk.footing.active())) {
+    return;
+  }
+  auto& reserved = *walk.reserved_destinations;
+  float const taken =
+      std::max(0.28F, std::min(walk.spacing * 0.5F, walk.body_radius * 1.25F));
+  auto available = [&](const QVector3D& p, float gap) {
+    if ((pathfinder && !soldier_may_stand(*pathfinder, walk.footing, p.x(), p.z())) ||
+        (walk.props && walk.props->overlaps(p.x(), p.z(), prop_clearance_of(walk)))) {
+      return false;
+    }
+    if (walk.rigid_bodies != nullptr) {
+      QVector3D const at(p.x(), walk.actor.position.y, p.z());
+      if (Game::Systems::depenetrate_rigid_bodies(
+              *walk.rigid_bodies, at, prop_clearance_of(walk)) != at) {
+        return false;
+      }
+    }
+    if (walk.solid_bodies &&
+        std::any_of(walk.solid_bodies->begin(),
+                    walk.solid_bodies->end(),
+                    [&](const SolidBody& b) {
+                      return p.x() > b.min_x - k_building_standoff &&
+                             p.x() < b.max_x + k_building_standoff &&
+                             p.z() > b.min_z - k_building_standoff &&
+                             p.z() < b.max_z + k_building_standoff;
+                    })) {
+      return false;
+    }
+    return std::none_of(reserved.begin(), reserved.end(), [&](const QVector3D& other) {
+      return (other - p).lengthSquared() < gap * gap;
+    });
+  };
+  if (!available(goal, taken)) {
+    // A company standing still keeps the places it found. Searching again each
+    // tick let one man's choice unseat the next man's.
+    bool const company_at_rest =
+        previous != nullptr && previous->goal_valid &&
+        walk.formation.motion_root_valid &&
+        Game::Systems::planar_length(
+            walk.actor.position.x - walk.formation.motion_root_x,
+            walk.actor.position.z - walk.formation.motion_root_z) < 1.0e-3F &&
+        std::abs(signed_yaw_delta(walk.formation.motion_root_yaw,
+                                  walk.actor.rotation.y)) < 0.05F;
+    if (company_at_rest) {
+      QVector3D const kept(previous->goal_x, goal.y(), previous->goal_z);
+      if ((kept - goal).length() <= 8.5F * taken && available(kept, taken)) {
+        goal = kept;
+        reserved.push_back(goal);
+        return;
+      }
+    }
+    // Prefer the approach side on equal rings, so an already settled soldier
+    // keeps his place as the squad turns beside a tree or cliff.
+    QVector3D const from(
+        previous && previous->world_motion_valid ? previous->world_x
+                                                 : walk.actor.position.x,
+        goal.y(),
+        previous && previous->world_motion_valid ? previous->world_z
+                                                 : walk.actor.position.z);
+    for (int ring = 1; ring <= 8; ++ring) {
+      std::optional<QVector3D> best;
+      for (int sample = 0; sample < 12; ++sample) {
+        float const angle = sample * (std::numbers::pi_v<float> / 6.0F);
+        QVector3D const candidate =
+            goal +
+            QVector3D(std::cos(angle), 0, std::sin(angle)) * (ring * taken * 1.02F);
+        if ((!best ||
+             (candidate - from).lengthSquared() < (*best - from).lengthSquared()) &&
+            available(candidate, taken) &&
+            (!pathfinder ||
+             pathfinder->is_world_position_walkable(candidate, walk.passability))) {
+          best = candidate;
+        }
+      }
+      if (best) {
+        goal = *best;
+        break;
+      }
+    }
+  }
+  reserved.push_back(goal);
+}
+
 auto worker_waypoint(const SlotWalk& walk,
                      const Soldier& soldier,
                      QVector3D destination,
@@ -450,6 +583,251 @@ auto worker_waypoint(const SlotWalk& walk,
     }
   }
   return destination;
+}
+
+// Back in the ranks. A soldier is in one of two states and no third: in the
+// ranks, where he walks to his place and gives way to whatever stands in one
+// man's way, or rejoining, below. Nothing else decides where he may go.
+[[nodiscard]] auto rejoin_distance(const SlotWalk& walk) -> float {
+  return std::max(k_rejoin_min_distance, walk.spacing * k_rejoin_spacings);
+}
+
+[[nodiscard]] auto rejoin_speed(const SlotWalk& walk,
+                                const WalkTiming& timing) -> float {
+  return std::max(k_rejoin_min_speed,
+                  std::max(walk.march_speed, walk.squad_speed) * k_rejoin_pace) *
+         (0.94F + timing.variation * 0.12F);
+}
+
+// Where a soldier out of his company's reach heads next. The company's own
+// position is the one the game knows and the navigation grid is the ground it
+// was allowed to cross to get there, so the road back is a route over that
+// grid to the company, and a point on it is one a man can walk straight to.
+// Nothing sized for a single soldier is consulted: those obstacles are what he
+// fell behind at. With no road at all (a gate shut behind the company), or
+// only one that leads far round, he heads straight for his place; nothing here
+// ever answers "stay where you are" to a man who is not yet back. No answer means the
+// road has nothing left to give: he stands at the company's centre and his place is a
+// step away.
+auto road_back(const SlotWalk& walk,
+               const Soldier& soldier,
+               const QVector3D& goal,
+               Pathfinding* grid) -> std::optional<QVector3D> {
+  if (grid == nullptr) {
+    return goal;
+  }
+  QVector3D const from(soldier.world_x, goal.y(), soldier.world_z);
+  QVector3D const company(walk.actor.position.x, goal.y(), walk.actor.position.z);
+  bool const on_the_road = grid->is_world_position_walkable(from, walk.passability);
+  if (on_the_road && grid->is_world_segment_walkable(from, goal, walk.passability)) {
+    return goal;
+  }
+  auto const start = grid->world_to_grid(from.x(), from.z());
+  auto const end = grid->world_to_grid(company.x(), company.z());
+  auto const road = grid->find_path(start, end, walk.passability);
+  bool const reaches_company =
+      !road.empty() && std::max(std::abs(road.back().x - end.x),
+                                std::abs(road.back().y - end.y)) <= k_road_end_cells;
+  if (!reaches_company) {
+    return goal;
+  }
+  // A road many times longer than the gap is a way round the far end of a
+  // wall or a ridge: nothing a man a few paces from his company should take.
+  float length = 0.0F;
+  for (std::size_t i = 1U; i < road.size(); ++i) {
+    length +=
+        Game::Systems::planar_length(static_cast<float>(road[i].x - road[i - 1U].x),
+                                     static_cast<float>(road[i].y - road[i - 1U].y));
+  }
+  float const gap =
+      Game::Systems::planar_length(company.x() - from.x(), company.z() - from.z());
+  if (length * grid->grid_cell_size() >
+      gap * k_road_detour_ratio + k_road_detour_slack) {
+    return goal;
+  }
+  auto const point = [&](std::size_t index) {
+    auto at = grid->path_waypoint_world_position(road[index]);
+    at.setY(goal.y());
+    return at;
+  };
+  if (!on_the_road) {
+    return point(0);
+  }
+  if (road.size() < 2U) {
+    return std::nullopt;
+  }
+  for (std::size_t ahead = std::min(road.size() - 1U, k_road_look_ahead_cells);
+       ahead > 1U;
+       --ahead) {
+    if (grid->is_world_segment_walkable(from, point(ahead), walk.passability)) {
+      return point(ahead);
+    }
+  }
+  return point(1U);
+}
+
+// One tick of the way back: he turns to the road and runs along it, faster
+// than the company marches, so the gap can only close. A prop beside the road
+// turns him aside; nothing on it stops him.
+void rejoin_step(const SlotWalk& walk,
+                 const Soldier& previous,
+                 Soldier& soldier,
+                 const QVector3D& waypoint,
+                 const Game::Map::WorldPropClearanceIndex& props,
+                 const WalkTiming& timing) {
+  float const dt = timing.dt;
+  float const dx = waypoint.x() - soldier.world_x;
+  float const dz = waypoint.z() - soldier.world_z;
+  float const distance = Game::Systems::planar_length(dx, dz);
+  float const pace = rejoin_speed(walk, timing);
+  float mobility = 1.0F;
+  if (distance > 1.0e-4F) {
+    float const road_yaw = std::atan2(dx, dz) * 180.0F / std::numbers::pi_v<float>;
+    soldier.world_yaw = turn_yaw_toward(
+        soldier.world_yaw,
+        road_yaw,
+        (walk.mounted ? k_mounted_turn_cap_degrees : k_rejoin_turn_degrees) * dt);
+    float const alignment = std::cos(signed_yaw_delta(soldier.world_yaw, road_yaw) *
+                                     std::numbers::pi_v<float> / 180.0F);
+    mobility = std::clamp((alignment - 0.15F) / 0.85F, 0.0F, 1.0F);
+  }
+  float const moving = Game::Systems::planar_length(previous.world_velocity_x,
+                                                    previous.world_velocity_z);
+  float const speed =
+      std::min(pace * mobility, moving + pace / k_rejoin_spur_seconds * dt);
+  float const step = std::min(distance, speed * dt);
+  if (step > 1.0e-5F) {
+    float step_x = dx / distance * step;
+    float step_z = dz / distance * step;
+    float const clearance = prop_clearance_of(walk);
+    float out_x = soldier.world_x + step_x;
+    float out_z = soldier.world_z + step_z;
+    bool const touching = props.push_out(out_x, out_z, clearance);
+    soldier.held_seconds =
+        touching ? previous.held_seconds : std::max(0.0F, previous.held_seconds - dt);
+    if (touching && previous.held_seconds < k_aside_patience) {
+      // He follows the prop's face in whichever sense leads on down the road,
+      // for as long as that gets him anywhere.
+      float normal_x = out_x - (soldier.world_x + step_x);
+      float normal_z = out_z - (soldier.world_z + step_z);
+      float const push = Game::Systems::planar_length(normal_x, normal_z);
+      if (push > 1.0e-6F) {
+        normal_x /= push;
+        normal_z /= push;
+        float const sense = (-normal_z * dx + normal_x * dz) >= 0.0F ? 1.0F : -1.0F;
+        float along_x = soldier.world_x - normal_z * sense * step;
+        float along_z = soldier.world_z + normal_x * sense * step;
+        props.push_out(along_x, along_z, clearance);
+        float aside_x = along_x - soldier.world_x;
+        float aside_z = along_z - soldier.world_z;
+        float const aside = Game::Systems::planar_length(aside_x, aside_z);
+        if (aside > step) {
+          aside_x *= step / aside;
+          aside_z *= step / aside;
+        }
+        float const gained = (aside_x * dx + aside_z * dz) / distance;
+        if (gained >= k_aside_progress * step) {
+          step_x = aside_x;
+          step_z = aside_z;
+          if (gained < k_stranded_walk_progress * step) {
+            soldier.held_seconds = previous.held_seconds + dt;
+          }
+        }
+      }
+    }
+    soldier.world_x += step_x;
+    soldier.world_z += step_z;
+  }
+  if (dt > 0.0F) {
+    soldier.world_velocity_x = (soldier.world_x - previous.world_x) / dt;
+    soldier.world_velocity_z = (soldier.world_z - previous.world_z) / dt;
+    soldier.angular_speed =
+        std::abs(signed_yaw_delta(previous.world_yaw, soldier.world_yaw)) / dt;
+  }
+  soldier.turning = false;
+  soldier.turn_response_remaining = 0.0F;
+  soldier.relocation_blocked = false;
+  soldier.reforming = true;
+}
+
+// Whether this tick is spent on the road back, and to which point of it. A
+// soldier leaves the ranks when his place has got out of reach or he has been
+// held short of it, and is back in them when he stands at it again.
+auto rejoin_waypoint(const SlotWalk& walk,
+                     const Soldier& previous,
+                     Soldier& soldier,
+                     const SlotAim& aim,
+                     const WalkTiming& timing,
+                     Pathfinding* grid) -> std::optional<QVector3D> {
+  if (walk.worker) {
+    return std::nullopt;
+  }
+  if (timing.dt <= 0.0F) {
+    soldier.rejoining = previous.rejoining;
+    soldier.route_x = previous.route_x;
+    soldier.route_z = previous.route_z;
+    soldier.route_hold = previous.route_hold;
+    return std::nullopt;
+  }
+  bool const out_of_reach = aim.slot_distance > rejoin_distance(walk) ||
+                            previous.held_seconds >= k_rejoin_held_seconds;
+  bool const back = aim.slot_distance <= k_back_in_ranks;
+  if (back || !(previous.rejoining || out_of_reach)) {
+    return std::nullopt;
+  }
+  QVector3D const goal(aim.goal_x, walk.actor.position.y, aim.goal_z);
+  QVector3D waypoint(previous.route_x, goal.y(), previous.route_z);
+  float const left = previous.route_hold - timing.dt;
+  bool const walking_a_leg = previous.rejoining && left > 0.0F &&
+                             Game::Systems::planar_length(
+                                 waypoint.x() - soldier.world_x,
+                                 waypoint.z() - soldier.world_z) > k_road_point_reached;
+  if (!walking_a_leg) {
+    auto const next = road_back(walk, soldier, goal, grid);
+    if (!next.has_value()) {
+      return std::nullopt;
+    }
+    waypoint = *next;
+  }
+  soldier.rejoining = true;
+  soldier.route_x = waypoint.x();
+  soldier.route_z = waypoint.z();
+  soldier.route_hold = walking_a_leg ? left : k_road_look_seconds;
+  return waypoint;
+}
+
+// A slot is re-placed every tick -- stepped aside for a tree, drawn back from a
+// hill edge, moved off a neighbour's ground -- and any of those can change its
+// mind between two ticks. The goal a soldier walks to is last tick's goal,
+// carried along with the unit, and moved towards the new answer no faster than
+// he can walk.
+void steady_goal(const SlotWalk& walk,
+                 const Soldier& previous,
+                 const WalkTiming& timing,
+                 QVector3D& destination) {
+  if (walk.worker || !previous.goal_valid || timing.dt <= 0.0F ||
+      !walk.formation.motion_root_valid) {
+    return;
+  }
+  float const turned =
+      signed_yaw_delta(walk.formation.motion_root_yaw, walk.actor.rotation.y);
+  if (std::abs(turned) > k_goal_reface_degrees) {
+    return;
+  }
+  Engine::Core::TransformComponent before = walk.actor;
+  before.position.x = walk.formation.motion_root_x;
+  before.position.z = walk.formation.motion_root_z;
+  before.rotation.y = walk.formation.motion_root_yaw;
+  auto const held = world_to_local(before, previous.goal_x, previous.goal_z);
+  auto const carried = local_to_world(walk.actor, held.first, held.second);
+  float const dx = destination.x() - carried.x();
+  float const dz = destination.z() - carried.z();
+  float const jump = Game::Systems::planar_length(dx, dz);
+  float const reach = std::max(k_goal_slew_floor, timing.max_speed) * timing.dt;
+  if (jump > reach) {
+    destination.setX(carried.x() + dx / jump * reach);
+    destination.setZ(carried.z() + dz / jump * reach);
+  }
 }
 
 auto aim_at_slot(const SlotWalk& walk,
@@ -494,41 +872,49 @@ auto aim_at_slot(const SlotWalk& walk,
     }
   }
   if (pathfinder != nullptr) {
-    pull_onto_terrain(
-        *pathfinder, walk.actor.position.x, walk.actor.position.z, destination);
+    pull_onto_terrain(*pathfinder,
+                      walk.actor.position.x,
+                      walk.actor.position.z,
+                      destination,
+                      walk.footing);
   }
   keep_out_of_buildings(walk, destination);
+  if (walk.rigid_bodies != nullptr) {
+    QVector3D const at(destination.x(), walk.actor.position.y, destination.z());
+    auto const outside = Game::Systems::depenetrate_rigid_bodies(
+        *walk.rigid_bodies, at, prop_clearance_of(walk) + k_rigid_body_slack);
+    if (outside != at && (pathfinder == nullptr ||
+                          terrain_walkable_at(*pathfinder, outside.x(), outside.z()))) {
+      destination.setX(outside.x());
+      destination.setZ(outside.z());
+    }
+  }
 
+  reserve_slot(walk, &previous, pathfinder, destination);
+  steady_goal(walk, previous, timing, destination);
+  auto const final_slot = destination;
   SlotAim aim;
+  aim.goal_x = final_slot.x();
+  aim.goal_z = final_slot.z();
   aim.obstructed = destination != slot_destination || previous.relocation_blocked;
   aim.slot_distance = Game::Systems::planar_length(destination.x() - soldier.world_x,
                                                    destination.z() - soldier.world_z);
-  bool const walled_off =
-      walk.solid_bodies != nullptr && clear_fraction(*walk.solid_bodies,
-                                                     soldier.world_x,
-                                                     soldier.world_z,
-                                                     destination.x(),
-                                                     destination.z()) < 1.0F;
-  bool const route_around =
-      !walk.worker &&
-      (walled_off || previous.stranded_seconds >= k_route_around_after_seconds);
-  if ((walk.worker || route_around) && pathfinder != nullptr) {
+  if (walk.worker && pathfinder != nullptr) {
     bool held_short = false;
     auto const waypoint =
         worker_waypoint(walk, soldier, destination, *pathfinder, held_short);
-    aim.held_short = walk.worker && held_short;
-    aim.routed = route_around && waypoint != destination;
+    aim.held_short = held_short;
     aim.obstructed = aim.obstructed || waypoint != destination;
     destination = waypoint;
   }
-  if (!walk.worker && !aim.routed) {
+  // A wall or a prop between a man and his place is stepped round at its
+  // corner. That is as far as he looks for a way of his own.
+  if (!walk.worker) {
     if (auto const corner = way_round_buildings(walk, soldier, destination)) {
       destination = *corner;
       aim.obstructed = true;
       aim.detoured = true;
     }
-  }
-  if (!walk.worker && !aim.routed) {
     if (auto const corner = props.way_round(soldier.world_x,
                                             soldier.world_z,
                                             destination.x(),
@@ -540,7 +926,6 @@ auto aim_at_slot(const SlotWalk& walk,
       aim.detoured = true;
     }
   }
-  aim.detoured = aim.detoured || aim.routed;
   aim.heading_change =
       signed_yaw_delta(walk.formation.motion_root_yaw, walk.actor.rotation.y);
   float const dt = timing.dt;
@@ -556,8 +941,7 @@ auto aim_at_slot(const SlotWalk& walk,
       dt > 0.0F ? (walk.actor.position.z - walk.formation.motion_root_z) / dt -
                       heading_rate * aim.target_x
                 : 0.0F;
-  if (walk.walking_to_work_posts) {
-
+  if (walk.walking_to_work_posts || aim.detoured) {
     aim.heading_change = 0.0F;
     aim.slot_velocity_x = 0.0F;
     aim.slot_velocity_z = 0.0F;
@@ -614,6 +998,7 @@ auto catch_direction(const SlotWalk& walk,
                   bend;
   }
 
+  float lateral_bias = 0.0F;
   float const personal_space_sq_clear =
       personal_space * personal_space * k_squared_distance_clear_margin;
   for (const auto& neighbor : walk.neighbors) {
@@ -628,24 +1013,21 @@ auto catch_direction(const SlotWalk& walk,
     }
     float const separation = Game::Systems::planar_length(away_x, away_z);
     if (separation > 0.001F && separation < personal_space) {
-      bool const approaching = catching.x * away_x + catching.z * away_z < 0.0F;
-      if (approaching) {
-        catching.crowd_speed = std::min(
-            catching.crowd_speed,
-            std::clamp((separation - personal_space * 0.5F) / (personal_space * 0.5F),
-                       0.0F,
-                       1.0F));
-      }
-      float const pressure = std::max(0.0F, 1.0F - separation / personal_space) * 2.5F;
-      catching.x += away_x / separation * pressure;
-      catching.z += away_z / separation * pressure;
-
-      if (approaching) {
-        catching.x -= away_z / separation * pressure * 0.45F;
-        catching.z += away_x / separation * pressure * 0.45F;
-      }
+      // Steer across the path. A neighbour ahead must never cancel or reverse
+      // the velocity towards this soldier's own slot.
+      float const lateral = (-aim.dz * away_x + aim.dx * away_z) /
+                            std::max(0.001F, aim.distance * separation);
+      float const side =
+          std::abs(lateral) > 0.05F
+              ? lateral
+              : (soldier.slot_index < neighbor.slot_index ? -0.05F : 0.05F);
+      lateral_bias += side * (1.0F - separation / personal_space);
     }
   }
+  float const lean = std::clamp(lateral_bias, -0.45F, 0.45F);
+  float const forward_x = catching.x;
+  catching.x -= catching.z * lean;
+  catching.z += forward_x * lean;
   float const catch_length = Game::Systems::planar_length(catching.x, catching.z);
   if (catch_length > 0.0001F) {
     catching.x /= catch_length;
@@ -661,8 +1043,7 @@ auto plan_steering(const SlotWalk& walk,
                    const WalkTiming& timing) -> Steering {
   float const catch_up_cap =
       std::max(1.0F, walk.march_speed * 0.6F) * (0.94F + timing.variation * 0.12F);
-  float const catch_up_speed =
-      std::min(catch_up_cap, aim.distance * 4.0F) * catching.crowd_speed;
+  float const catch_up_speed = std::min(catch_up_cap, aim.distance * 4.0F);
 
   Steering steering;
   steering.desired_x = aim.slot_velocity_x + catching.x * catch_up_speed;
@@ -719,14 +1100,21 @@ void steer_mounted(Soldier& soldier,
   float const forward_z = std::cos(yaw_radians);
   float const side_x = forward_z;
   float const side_z = -forward_x;
-  float forward_speed = std::max(0.0F,
+  // A horse does not ride round to a place just behind it: it backs onto it.
+  bool const backs_up =
+      steering.responding && steering.desired_magnitude > 1.0e-3F &&
+      std::abs(signed_yaw_delta(timing.desired_facing, steering.travel_yaw)) >
+          k_mounted_slot_behind_degrees &&
+      aim.distance < k_mounted_slot_behind_distance;
+  float const reverse = backs_up ? -k_mounted_sidestep_speed : 0.0F;
+  float forward_speed = std::max(reverse,
                                  soldier.world_velocity_x * forward_x +
                                      soldier.world_velocity_z * forward_z);
   float side_speed =
       soldier.world_velocity_x * side_x + soldier.world_velocity_z * side_z;
   float const wanted_forward =
       steering.responding
-          ? std::max(0.0F,
+          ? std::max(reverse,
                      steering.desired_x * forward_x + steering.desired_z * forward_z)
           : forward_speed;
   float const wanted_side =
@@ -750,11 +1138,16 @@ void steer_on_foot(const SlotWalk& walk,
                    Steering steering,
                    const WalkTiming& timing) {
   if (steering.responding) {
+    // He turns fast to a new heading and eases onto it. At one fixed rate the
+    // last degree was taken at full speed, so a heading that wavered by a
+    // degree or two had him twitching after it every tick.
+    float const off =
+        std::abs(signed_yaw_delta(soldier.world_yaw, steering.facing_target));
+    float const rate =
+        std::min((walk.mounted ? 125.0F : 185.0F) * (0.85F + timing.variation * 0.30F),
+                 std::max(k_facing_ease_floor, off * k_facing_ease_gain));
     soldier.world_yaw =
-        turn_yaw_toward(soldier.world_yaw,
-                        steering.facing_target,
-                        (walk.mounted ? 125.0F : 185.0F) *
-                            (0.85F + timing.variation * 0.30F) * timing.dt);
+        turn_yaw_toward(soldier.world_yaw, steering.facing_target, rate * timing.dt);
   }
   float const alignment =
       std::cos(signed_yaw_delta(soldier.world_yaw, steering.travel_yaw) *
@@ -832,18 +1225,16 @@ void constrain_step(const SlotWalk& walk,
                     const Pathfinding* pathfinder,
                     const Game::Map::WorldPropClearanceIndex& props,
                     const WalkTiming& timing) {
-  if (!walk.position_is_authored && pathfinder != nullptr &&
-      constrain_step_to_ground(
-          *pathfinder,
-          QVector3D(soldier.world_x, walk.actor.position.y, soldier.world_z),
-          plan.x,
-          plan.z,
-          walk.passability)) {
-    soldier.relocation_blocked = true;
-  }
-  if (pathfinder != nullptr &&
-      constrain_step_to_terrain(
-          *pathfinder, soldier.world_x, soldier.world_z, plan.x, plan.z)) {
+  // The step is held to exactly what the goal was held to: terrain, props,
+  // buildings and carts at a soldier's own size. The navigation grid is the
+  // company's ground, drawn with a company's berth; holding a single rider's
+  // step to it left him creeping at a cell edge short of a place it allowed.
+  if (pathfinder != nullptr && constrain_step_to_terrain(*pathfinder,
+                                                         soldier.world_x,
+                                                         soldier.world_z,
+                                                         plan.x,
+                                                         plan.z,
+                                                         walk.footing)) {
     soldier.relocation_blocked = true;
   }
   float landing_x = soldier.world_x + plan.x;
@@ -880,74 +1271,9 @@ void land_step(const SlotWalk& walk,
                StepPlan& plan,
                const SlotAim& aim,
                const Pathfinding* pathfinder,
-               const Game::Map::WorldPropClearanceIndex& props,
                const WalkTiming& timing) {
   float const dt = timing.dt;
-  bool const stopped_dead =
-      plan.wanted > 1.0e-4F && Game::Systems::planar_length(plan.x, plan.z) < 1.0e-4F;
-  float const progress = aim.distance > 1.0e-4F
-                             ? (plan.x * aim.dx + plan.z * aim.dz) / aim.distance
-                             : 0.0F;
-  bool const stalled =
-      plan.wanted > 1.0e-4F && progress < k_stranded_walk_progress * plan.wanted;
-  bool const far_from_slot = aim.slot_distance > k_stranded_distance;
-  bool const lost = aim.slot_distance > k_lost_distance;
-  bool const held_up = (stalled && soldier.relocation_blocked) || lost || aim.routed;
-  if (dt > 0.0F) {
-    soldier.stranded_seconds = !walk.worker && far_from_slot && held_up
-                                   ? previous.stranded_seconds + dt
-                                   : 0.0F;
-  } else {
-    soldier.stranded_seconds = previous.stranded_seconds;
-  }
-  bool const stranded = (stopped_dead && far_from_slot) || lost;
-  if (!walk.worker && dt > 0.0F && stranded && aim.distance > 1.0e-4F) {
-    float const wanted =
-        std::min(aim.distance, timing.max_speed * k_obstacle_catch_up_ratio * dt);
-    float slip_x = aim.dx / aim.distance * wanted;
-    float slip_z = aim.dz / aim.distance * wanted;
-    if (pathfinder != nullptr) {
-      constrain_step_to_terrain(
-          *pathfinder, soldier.world_x, soldier.world_z, slip_x, slip_z);
-    }
-    float const on_ground_x = slip_x;
-    float const on_ground_z = slip_z;
-    float landing_x = soldier.world_x + slip_x;
-    float landing_z = soldier.world_z + slip_z;
-    if (props.push_out(landing_x, landing_z, prop_clearance_of(walk))) {
-      slip_x = landing_x - soldier.world_x;
-      slip_z = landing_z - soldier.world_z;
-    }
-    if (Game::Systems::planar_length(slip_x, slip_z) >
-        k_stranded_walk_progress * wanted) {
-      plan.x = slip_x;
-      plan.z = slip_z;
-    } else if (lost && soldier.stranded_seconds >= k_walk_through_after_seconds) {
-      plan.x = on_ground_x;
-      plan.z = on_ground_z;
-    }
-  }
-  if (pathfinder != nullptr && dt > 0.0F &&
-      !terrain_walkable_at(*pathfinder, soldier.world_x, soldier.world_z)) {
-    QVector3D ground = aim.destination;
-    auto const here = pathfinder->world_to_grid(soldier.world_x, soldier.world_z);
-    if (auto const standable = NavGrid::find_nearest_walkable_grid(here, 3)) {
-      ground = pathfinder->grid_to_world(*standable);
-    } else if (!terrain_walkable_at(*pathfinder, ground.x(), ground.z())) {
-      ground = QVector3D(walk.actor.position.x, 0.0F, walk.actor.position.z);
-    }
-    float const back_x = ground.x() - soldier.world_x;
-    float const back_z = ground.z() - soldier.world_z;
-    float const back = Game::Systems::planar_length(back_x, back_z);
-    if (back > 1.0e-4F) {
-      float const pace =
-          std::min(back, timing.max_speed * k_obstacle_catch_up_ratio * dt);
-      plan.x = back_x / back * pace;
-      plan.z = back_z / back * pace;
-    }
-  }
   if (walk.worker) {
-
     float const step = Game::Systems::planar_length(plan.x, plan.z);
     float const budget = std::max(walk.march_speed, walk.squad_speed) *
                          (walk.walking_to_work_posts ? 1.0F : 1.2F) * dt;
@@ -974,6 +1300,22 @@ void land_step(const SlotWalk& walk,
       soldier.relocation_blocked = true;
     }
   }
+  // Every constraint has had its say. A soldier short of his place is held up
+  // when what is left of the step hardly carries him towards where he was
+  // sent, whatever the reason: that is all the road back needs to know.
+  float const progress = aim.distance > 1.0e-4F
+                             ? (plan.x * aim.dx + plan.z * aim.dz) / aim.distance
+                             : 0.0F;
+  float const expected =
+      std::min(aim.distance, std::max(plan.wanted, k_expected_walk_speed * dt));
+  bool const held_up = !walk.worker && aim.slot_distance > k_straggler_distance &&
+                       progress < k_stranded_walk_progress * expected;
+  // Counted no further than the road back needs: a man the road cannot help
+  // (he stands at his company's centre, his place across a wall) is then a
+  // soldier who has stopped changing, and his company can be left at rest.
+  soldier.held_seconds =
+      held_up ? std::min(previous.held_seconds + dt, k_rejoin_held_seconds)
+              : std::max(0.0F, previous.held_seconds - k_held_forgiveness * dt);
   soldier.world_x += plan.x;
   soldier.world_z += plan.z;
   if (dt > 0.0F) {
@@ -1041,8 +1383,11 @@ void walk_formation_slot(const SlotWalk& walk,
   auto* pathfinder = NavGrid::get_pathfinder();
   QVector3D destination = local_to_world(walk.actor, soldier.local_x, soldier.local_z);
   if (pathfinder != nullptr) {
-    pull_onto_terrain(
-        *pathfinder, walk.actor.position.x, walk.actor.position.z, destination);
+    pull_onto_terrain(*pathfinder,
+                      walk.actor.position.x,
+                      walk.actor.position.z,
+                      destination,
+                      walk.footing);
   }
   keep_out_of_buildings(walk, destination);
   WalkTiming const timing = measure_timing(walk, previous, soldier);
@@ -1055,7 +1400,14 @@ void walk_formation_slot(const SlotWalk& walk,
         destination = clear;
       }
     }
+    reserve_slot(walk, previous, pathfinder, destination);
     snap_to_slot(walk, previous, soldier, destination, timing);
+    soldier.goal_x = destination.x();
+    soldier.goal_z = destination.z();
+    soldier.goal_valid = true;
+    auto const local = world_to_local(walk.actor, destination.x(), destination.z());
+    soldier.local_x = local.first;
+    soldier.local_z = local.second;
     return;
   }
 
@@ -1067,6 +1419,17 @@ void walk_formation_slot(const SlotWalk& walk,
   auto const& props = walk.props != nullptr ? *walk.props : k_open_ground;
   SlotAim const aim =
       aim_at_slot(walk, *previous, soldier, destination, timing, pathfinder, props);
+  soldier.goal_x = aim.goal_x;
+  soldier.goal_z = aim.goal_z;
+  soldier.goal_valid = true;
+
+  if (auto const waypoint =
+          rejoin_waypoint(walk, *previous, soldier, aim, timing, pathfinder)) {
+    rejoin_step(walk, *previous, soldier, *waypoint, props, timing);
+    write_local_frame(walk, *previous, soldier);
+    return;
+  }
+
   soldier.relocation_blocked = soldier.relocation_blocked || aim.held_short;
   begin_turn_response(walk, soldier, aim, timing);
 
@@ -1080,7 +1443,7 @@ void walk_formation_slot(const SlotWalk& walk,
 
   StepPlan plan = plan_step(walk, soldier, aim, timing);
   constrain_step(walk, soldier, plan, pathfinder, props, timing);
-  land_step(walk, *previous, soldier, plan, aim, pathfinder, props, timing);
+  land_step(walk, *previous, soldier, plan, aim, pathfinder, timing);
   write_local_frame(walk, *previous, soldier);
   update_reforming_flags(soldier, aim, plan, timing);
 }

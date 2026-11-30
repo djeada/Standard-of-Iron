@@ -5,12 +5,15 @@
 #include <cstddef>
 #include <limits>
 
+#include "core/component_gameplay.h"
+#include "core/world.h"
 #include "movement_orders_assignment.h"
 #include "movement_orders_prepared.h"
 #include "movement_orders_targets.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "systems/navigation/route_corridor_planner.h"
+#include "systems/navigation/wall_walk_orders.h"
 
 namespace Game::Systems {
 
@@ -335,6 +338,27 @@ private:
   std::size_t m_synchronous_fallbacks{0};
 };
 
+namespace {
+
+auto uses_wall_walk(Engine::Core::World& world,
+                    const std::vector<Engine::Core::EntityID>& units,
+                    const std::vector<QVector3D>& targets) -> bool {
+  for (std::size_t i = 0; i < units.size(); ++i) {
+    if (world.has<Engine::Core::WallWalkerComponent>(units[i])) {
+      return true;
+    }
+    auto const* unit = world.try_get<Engine::Core::UnitComponent>(units[i]);
+    if (unit != nullptr && WallWalk::can_climb_walls(unit->spawn_type) &&
+        WallWalk::wall_walk_order_at(
+            world, unit->owner_id, targets[i].x(), targets[i].z())) {
+      return true;
+    }
+  }
+  return false;
+}
+
+} // namespace
+
 void MovementSystem::GroupIssue::issue(Engine::Core::World& world,
                                        const std::vector<Engine::Core::EntityID>& units,
                                        const std::vector<QVector3D>& targets,
@@ -353,7 +377,8 @@ void MovementSystem::GroupIssue::issue(Engine::Core::World& world,
       std::any_of(prepared.begin(), prepared.end(), [](PreparedMove const& move) {
         return move.transform != nullptr && move.movement != nullptr;
       });
-  if (pathfinder == nullptr || !has_leader || units.size() < 2U) {
+  if (pathfinder == nullptr || !has_leader || units.size() < 2U ||
+      uses_wall_walk(world, units, targets)) {
     route_individually(pathfinder, prepared, targets);
     return;
   }

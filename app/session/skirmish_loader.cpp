@@ -1,5 +1,6 @@
 #include "app/session/skirmish_loader.h"
 
+#include <QColor>
 #include <QCoreApplication>
 #include <QDebug>
 #include <QEventLoop>
@@ -23,9 +24,11 @@
 #include <qvectornd.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <mutex>
+#include <ranges>
 #include <set>
 #include <unordered_map>
 #include <vector>
@@ -57,6 +60,7 @@
 #include "game/systems/troop_count_registry.h"
 #include "game/units/spawn_type.h"
 #include "game/units/troop_type.h"
+#include "game/visuals/skirmish_colors.h"
 #include "render/frame/mist_volume.h"
 #include "render/ground/ambient_fog_renderer.h"
 #include "render/ground/biome_renderer.h"
@@ -80,6 +84,126 @@ namespace App::Core {
 using namespace Game::Map;
 
 using namespace JsonKeys;
+
+namespace {
+
+auto requested_player_color(const QVariantMap& config) -> QColor {
+  const QString hex = config.value("colorHex").toString();
+  return hex.size() == 7 && hex.startsWith('#') ? QColor(hex) : QColor();
+}
+
+auto owner_color(const Game::Accessibility::TeamColor& rgb) -> QColor {
+  return QColor::fromRgbF(rgb[0], rgb[1], rgb[2]);
+}
+
+void set_owner_color(Game::Systems::OwnerRegistry& owners,
+                     int player_id,
+                     const QColor& color) {
+  owners.set_owner_color(player_id, color.redF(), color.greenF(), color.blueF());
+}
+
+void assign_unused_player_colors(Game::Systems::OwnerRegistry& owners,
+                                 std::set<QRgb>& used_colors,
+                                 const std::set<int>& assigned_players,
+                                 bool keep_default_colors) {
+  using Game::Systems::OwnerType;
+  using namespace Game::Accessibility;
+  std::vector<int> need_color;
+  for (const auto& owner : owners.get_all_owners()) {
+    if (owner.type == OwnerType::Neutral || assigned_players.contains(owner.owner_id)) {
+      continue;
+    }
+    if (keep_default_colors && owner.color_is_default) {
+      const std::array defaults{
+          owner_color(
+              TeamIdentity::color_for_slot(owner.owner_id, PaletteVariant::Standard))
+              .rgb(),
+          owner_color(TeamIdentity::color_for_slot(owner.owner_id,
+                                                   PaletteVariant::Deuteranopia))
+              .rgb(),
+          owner_color(
+              TeamIdentity::color_for_slot(owner.owner_id, PaletteVariant::Tritanopia))
+              .rgb(),
+      };
+      // Keep automatic colors responsive to color vision settings. Reserve them
+      // across all modes so switching modes cannot introduce a duplicate.
+      if (std::ranges::none_of(
+              defaults, [&](QRgb color) { return used_colors.contains(color); })) {
+        used_colors.insert(defaults.begin(), defaults.end());
+        continue;
+      }
+    }
+    need_color.push_back(owner.owner_id);
+  }
+
+  constexpr std::size_t palette_size = Game::Visuals::k_skirmish_colors.size();
+  constexpr std::size_t purple_index = 6;
+  std::size_t candidate = 0;
+  for (const int player_id : need_color) {
+    QColor color;
+    do {
+      // Purple and cyan extend the four automatic colors with different hues.
+      const std::size_t index = keep_default_colors && candidate < palette_size
+                                    ? (purple_index + candidate) % palette_size
+                                    : candidate;
+      color = QColor::fromRgb(Game::Visuals::skirmish_color(index));
+      ++candidate;
+    } while (!used_colors.insert(color.rgb()).second);
+    set_owner_color(owners, player_id, color);
+  }
+}
+
+void apply_player_colors(Game::Systems::OwnerRegistry& owners,
+                         QVariantList& configs,
+                         bool skirmish) {
+  using Game::Systems::OwnerType;
+  std::set<QRgb> used_colors;
+  std::set<int> assigned_players;
+  // Hold all the valid requests before filling in missing or duplicate colors.
+  for (const auto& entry : configs) {
+    const auto config = entry.toMap();
+    const int player_id = config.value("player_id", -1).toInt();
+    const QColor color = requested_player_color(config);
+    if (!color.isValid() || player_id < 0) {
+      continue;
+    }
+    if (!skirmish || (owners.get_owner_type(player_id) != OwnerType::Neutral &&
+                      used_colors.insert(color.rgb()).second)) {
+      set_owner_color(owners, player_id, color);
+      assigned_players.insert(player_id);
+    }
+  }
+  if (!skirmish) {
+    return;
+  }
+
+  assign_unused_player_colors(
+      owners, used_colors, assigned_players, assigned_players.empty());
+
+  for (auto& entry : configs) {
+    auto config = entry.toMap();
+    const int player_id = config.value("player_id", -1).toInt();
+    if (owners.get_owner_type(player_id) != OwnerType::Neutral) {
+      config["colorHex"] = owner_color(owners.get_owner_color(player_id)).name();
+      entry = config;
+    }
+  }
+}
+
+} // namespace
+
+void restore_skirmish_player_colors(Game::Systems::OwnerRegistry& owners) {
+  using Game::Systems::OwnerType;
+  std::set<QRgb> used_colors;
+  std::set<int> assigned_players;
+  for (const auto& owner : owners.get_all_owners()) {
+    if (owner.type != OwnerType::Neutral && !owner.color_is_default &&
+        used_colors.insert(owner_color(owner.color).rgb()).second) {
+      assigned_players.insert(owner.owner_id);
+    }
+  }
+  assign_unused_player_colors(owners, used_colors, assigned_players, true);
+}
 
 SkirmishLoader::SkirmishLoader(Engine::Core::World& world,
                                Render::GL::Renderer& renderer,
@@ -213,7 +337,6 @@ auto SkirmishLoader::start(const QString& map_path,
       int player_id = config.value("player_id", -1).toInt();
       const int team_id = config.value("team_id", 0).toInt();
 
-      const QString color_hex = config.value("colorHex").toString();
       const bool is_human = config.value("isHuman", false).toBool();
       const QString nation_id_str = config.value("nationId").toString();
       const QString base_key = config.value("baseKey").toString();
@@ -274,8 +397,6 @@ auto SkirmishLoader::start(const QString& map_path,
     return result;
   }
 
-  result.resolved_player_configs = saved_player_configs;
-
   if (saved_player_configs.isEmpty()) {
     human_owners.push_back(player_owner_id);
   }
@@ -321,28 +442,9 @@ auto SkirmishLoader::start(const QString& map_path,
     return result;
   }
 
-  constexpr float color_scale = 255.0F;
-  constexpr int hex_color_length = 7;
-  constexpr int hex_base = 16;
-
-  if (!saved_player_configs.isEmpty()) {
-    for (const QVariant& config_var : saved_player_configs) {
-      const QVariantMap config = config_var.toMap();
-      const int player_id = config.value("player_id", -1).toInt();
-
-      const QString color_hex = config.value("colorHex").toString();
-
-      if (player_id >= 0 && color_hex.startsWith("#") &&
-          color_hex.length() == hex_color_length) {
-        bool conversion_ok = false;
-        const int red = color_hex.mid(1, 2).toInt(&conversion_ok, hex_base);
-        const int green = color_hex.mid(3, 2).toInt(&conversion_ok, hex_base);
-        const int blue = color_hex.mid(5, 2).toInt(&conversion_ok, hex_base);
-        owner_registry.set_owner_color(
-            player_id, red / color_scale, green / color_scale, blue / color_scale);
-      }
-    }
-  }
+  apply_player_colors(
+      owner_registry, saved_player_configs, allow_default_player_barracks);
+  result.resolved_player_configs = std::move(saved_player_configs);
   pump_events();
 
   if (m_on_owners_updated) {

@@ -53,7 +53,7 @@ Item {
             "body": qsTr("Gold comes with the camp and cannot be mined. A marketplace lets you buy materials for gold and sell surplus for it; a temple costs gold to raise.")
         }, {
             "heading": qsTr("Costs"),
-            "body": qsTr("Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 60 wood and 80 stone; soldiers cost wood and iron plus reserve, and civilians cost food.")
+            "body": qsTr("Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.")
         }]
 
     readonly property var buildings_sections: [{

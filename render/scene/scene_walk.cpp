@@ -120,6 +120,8 @@ void transfer_render_runtime_state(Engine::Core::World& previous,
         *previous_entity, *current_entity);
     transfer_render_component<Render::Creature::HorseAnimationStateComponent>(
         *previous_entity, *current_entity);
+    transfer_render_component<Render::Creature::HorseCompanyAnimationStateComponent>(
+        *previous_entity, *current_entity);
     transfer_render_component<Render::Creature::ElephantAnimationStateComponent>(
         *previous_entity, *current_entity);
     transfer_render_component<Render::Creature::HorseAnatomyComponent>(*previous_entity,

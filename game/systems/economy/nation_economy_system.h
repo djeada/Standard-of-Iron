@@ -41,11 +41,19 @@ public:
   [[nodiscard]] static auto trade_income_per_minute(const Engine::Core::World& world,
                                                     int owner_id) -> int;
 
+  // Tolls taken at a town's gates, for every nation: a walled town pays its
+  // way, so raising one is an investment rather than only an expense.
+  static constexpr int k_gate_toll_per_minute = 6;
+  static constexpr int k_gate_toll_max_gates = 4;
+  [[nodiscard]] static auto gate_tolls_per_minute(const Engine::Core::World& world,
+                                                  int owner_id) -> int;
+
   [[nodiscard]] auto serialize_state() const -> QJsonObject;
   void restore_state(const QJsonObject& state);
 
   static void pay_upkeep(Engine::Core::World& world, int owner_id);
   static void pay_trade_income(Engine::Core::World& world, int owner_id);
+  static void pay_gate_tolls(Engine::Core::World& world, int owner_id);
   static auto call_levy(Engine::Core::World& world, int owner_id) -> int;
 
   static auto promote(Engine::Core::UnitComponent& unit, int rank) -> bool;

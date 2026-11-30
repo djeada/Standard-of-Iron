@@ -157,9 +157,16 @@ TestCase {
                 return name.indexOf("primaryCommand_") === 0 || name.indexOf("contextCommand_") === 0;
             });
         compare(cards.length, 8, "expected the five primary orders plus three builder actions");
+        var art = findChild(cards[0], "commandIcon");
+        verify(art !== null && art.available && art.visible);
+        compare(art.width, Metrics.iconMedium);
         for (var i = 1; i < cards.length; ++i) {
             compare(cards[i].width, cards[0].width, cards[i].objectName + " is a different width from " + cards[0].objectName);
             compare(cards[i].height, cards[0].height, cards[i].objectName + " is a different height from " + cards[0].objectName);
+            var icon = findChild(cards[i], "commandIcon");
+            verify(icon !== null && icon.available && icon.visible, cards[i].objectName);
+            compare(icon.width, art.width);
+            compare(icon.height, art.height);
         }
     }
 

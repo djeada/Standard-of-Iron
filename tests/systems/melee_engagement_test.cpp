@@ -215,12 +215,16 @@ TEST_P(MixedMeleeEngagementTest, BothSidesKeepFightingAfterClosing) {
   for (int tick = 0; tick < 200; ++tick) {
     world.update(0.05F);
   }
+  // Ten seconds a window. A commander ringed by a squad lands a blow every few
+  // seconds, not every second: measured over sixty five-second windows he went
+  // without one in three to six of them, so a five-second window passed or
+  // failed on which three the run happened to sample.
   for (int window = 0; window < 3; ++window) {
     int const swordsmen_health = swordsmen->get_component<UnitComponent>()->health;
     int const opponent_health = opponent->get_component<UnitComponent>()->health;
     bool swordsmen_attacked = false;
     bool opponent_attacked = false;
-    for (int tick = 0; tick < 100; ++tick) {
+    for (int tick = 0; tick < 200; ++tick) {
       world.update(0.05F);
       auto const* swordsmen_pose =
           swordsmen->get_component<CreaturePresentationComponent>();

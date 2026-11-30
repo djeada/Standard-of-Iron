@@ -61,6 +61,8 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/archer_style.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/ballista_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/barracks_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/elephant_stables_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/mercenary_camp_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/barracks_greenery_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/barracks_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/builder_parts.cpp
@@ -119,6 +121,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/horse_swordsman_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/marketplace_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/marketplace_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/nation_buildings_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/spearman_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/spearman_style.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/swordsman_renderer.cpp
@@ -145,6 +148,9 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/swordsman_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/temple_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nation_building_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/elephant_stables_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/mercenary_camp_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/roman_nation_buildings_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/temple_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/tenement_layout.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/town_palette.cpp

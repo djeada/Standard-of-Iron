@@ -93,20 +93,10 @@ void MovementSystem::update(Engine::Core::World* world, float delta_time) {
     return;
   }
 
-  if (auto* pathfinder = NavGrid::get_pathfinder()) {
-    std::uint64_t const revision = pathfinder->obstruction_revision();
-    if (revision != m_obstruction_revision) {
-      m_obstruction_revision = revision;
-
-      pathfinder->update_navigation_grid();
-      auto entities = world->collect_entities_with<Engine::Core::MovementComponent>();
-      repath_after_obstruction_release(*world, entities);
-    }
+  if (world->get_system<RouteFollowSystem>() == nullptr) {
+    prepare_routes(*world);
   }
-
   m_duel_footwork.advance(delta_time);
-
-  m_path_requests.process(*world, &MovementSystem::apply_deferred_route);
   world->each<Engine::Core::MovementComponent>(
       [this, world, delta_time](Engine::Core::EntityID id,
                                 Engine::Core::MovementComponent&) {
@@ -114,6 +104,21 @@ void MovementSystem::update(Engine::Core::World* world, float delta_time) {
       });
 
   world->spatial_index().invalidate();
+}
+
+void MovementSystem::prepare_routes(Engine::Core::World& world) {
+  if (auto* pathfinder = NavGrid::get_pathfinder()) {
+    std::uint64_t const revision = pathfinder->obstruction_revision();
+    if (revision != m_obstruction_revision) {
+      m_obstruction_revision = revision;
+
+      pathfinder->update_navigation_grid();
+      auto entities = world.collect_entities_with<Engine::Core::MovementComponent>();
+      repath_after_obstruction_release(world, entities);
+    }
+  }
+
+  m_path_requests.process(world, &MovementSystem::apply_deferred_route);
 }
 
 void MovementSystem::repath_after_obstruction_release(

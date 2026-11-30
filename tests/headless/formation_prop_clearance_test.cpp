@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <gtest/gtest.h>
+#include <map>
 #include <memory>
 #include <vector>
 
@@ -45,6 +46,7 @@ struct PropHit {
   float soldier_seconds{0.0F};
   float worst_depth{0.0F};
   int soldiers_sampled{0};
+  double longest_pileup_seconds{0.0};
 };
 
 class FormationPropClearance : public ::testing::Test {
@@ -212,6 +214,7 @@ protected:
                const std::vector<SolidProp>& props,
                double seconds) -> PropHit {
     PropHit hit;
+    std::map<EntityID, double> pileup_seconds;
     double const step = m_session->clock().tick_seconds();
     for (double elapsed = 0.0; elapsed < seconds; elapsed += step) {
       m_session->clock().advance(step);
@@ -222,8 +225,19 @@ protected:
           if (entity == nullptr) {
             continue;
           }
-          for (const auto& anchor :
-               Game::Systems::FormationCombat::soldier_spatial_anchors(*entity)) {
+          auto const anchors =
+              Game::Systems::FormationCombat::soldier_spatial_anchors(*entity);
+          bool piled_up = false;
+          for (const auto& anchor : anchors) {
+            // Track individual bodies in a squad even when its root keeps moving.
+            if (!piled_up) {
+              piled_up =
+                  std::count_if(anchors.begin(), anchors.end(), [&](const auto& other) {
+                    float const dx = other.world_x - anchor.world_x;
+                    float const dz = other.world_z - anchor.world_z;
+                    return dx * dx + dz * dz < 0.35F * 0.35F;
+                  }) >= 5;
+            }
             ++hit.soldiers_sampled;
             float deepest = 0.0F;
             for (const auto& solid : props) {
@@ -247,6 +261,9 @@ protected:
               hit.worst_depth = std::max(hit.worst_depth, deepest);
             }
           }
+          auto& duration = pileup_seconds[id];
+          duration = piled_up ? duration + step : 0.0;
+          hit.longest_pileup_seconds = std::max(hit.longest_pileup_seconds, duration);
         }
       }
     }
@@ -299,6 +316,8 @@ TEST_F(FormationPropClearance, SoldiersMarchAroundSolidProps) {
               hit.soldier_seconds,
               hit.worst_depth,
               hit.soldiers_sampled);
+  EXPECT_LT(hit.longest_pileup_seconds, 1.0)
+      << "five squadmates repeatedly occupy one body width";
   EXPECT_LT(hit.worst_depth, 0.45F);
   EXPECT_LT(hit.soldier_seconds, 4.0F);
 }

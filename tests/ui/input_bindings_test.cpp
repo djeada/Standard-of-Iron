@@ -729,6 +729,16 @@ TEST_F(InputBindingsTest, ShiftedDigitsAreReadBackAsTheirNumberKey) {
 #endif
 }
 
+TEST_F(InputBindingsTest, TabOpensTheCommandersBagAndLockOnMovesAside) {
+  auto* bindings = InputBindings::instance();
+  const QString commander = QString::fromLatin1(InputBindings::kContextCommander);
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_Tab, Qt::NoModifier, commander),
+            QStringList{QStringLiteral("commander.equipment_bag")});
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_T, Qt::NoModifier, commander),
+            QStringList{QStringLiteral("commander.cycle_lock_on")});
+  EXPECT_FALSE(bindings->has_conflicts());
+}
+
 TEST_F(InputBindingsTest, TheSelectionCanBeCentredWithoutLosingPause) {
   auto* bindings = InputBindings::instance();
   const QString rts = QString::fromLatin1(InputBindings::kContextRts);

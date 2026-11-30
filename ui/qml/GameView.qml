@@ -769,30 +769,6 @@ Item {
         interactionHint: (typeof game !== 'undefined' && game.activity) ? game.activity.interaction_target_hint : null
     }
 
-    Rectangle {
-        visible: game_view.is_placing_construction && typeof game !== 'undefined' && game.placement.construction_preview_segment_count > 0
-        z: 999999
-        radius: 6
-        color: "#B8141414"
-        border.color: "#5FFFFFFF"
-        border.width: 1
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.leftMargin: 18
-        anchors.topMargin: 18
-        width: previewSummaryText.implicitWidth + 18
-        height: previewSummaryText.implicitHeight + 12
-
-        Text {
-            id: previewSummaryText
-
-            anchors.centerIn: parent
-            color: Theme.textMain
-            text: qsTr("%1/%2 walls  •  %3 wood").arg(game.placement.construction_preview_valid_segment_count).arg(game.placement.construction_preview_segment_count).arg(game.placement.construction_preview_total_cost)
-            font.pixelSize: Design.Typography.label
-        }
-    }
-
     Connections {
         function onOrder_feedback(kind, accepted, message, failure) {
             cursorLayer.report_order_feedback(kind, accepted, message);

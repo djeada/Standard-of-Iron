@@ -29,7 +29,13 @@ void GatherCrew::manage(const AISnapshot& snapshot,
     return;
   }
 
-  const int construction_crew = std::clamp(2 + (builder_total / 6), 2, 5);
+  // While the town's plan still has walls to raise, more hands stay on the
+  // building sites: with two or three men for every link, gate, tower and
+  // tree in the way, a stocked town was still unwalled twenty minutes in.
+  const bool walls_to_raise = planned_wall_wood(context) > 0;
+  const int construction_crew = walls_to_raise
+                                    ? std::clamp(2 + (builder_total / 3), 2, 7)
+                                    : std::clamp(2 + (builder_total / 6), 2, 5);
   const bool forage_in_reach =
       std::any_of(snapshot.resource_nodes.begin(),
                   snapshot.resource_nodes.end(),

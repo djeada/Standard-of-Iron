@@ -301,13 +301,15 @@ add_library(
     systems/formation_layout_definition.cpp
     systems/formation_layout_cache.cpp
     systems/formation_work_site.cpp
+    systems/hill_footing.cpp
     systems/formation_spatial_anchors.cpp
     systems/formation_contact.cpp
     systems/formation_engagement.cpp
+    systems/squad_service.cpp
     systems/combat_system/structure_combat.cpp
 )
 target_include_directories(soi_formations PUBLIC .)
-target_link_libraries(soi_formations PUBLIC soi_units)
+target_link_libraries(soi_formations PUBLIC soi_units PRIVATE soi_navigation)
 
 # ---- soi_movement: moving units and issuing them orders ----------------------
 add_library(
@@ -331,6 +333,7 @@ add_library(
     systems/movement/movement_system_motor.cpp
     systems/movement/movement_system_path_requests.cpp
     systems/movement/unit_traversal_layout_system.cpp
+    systems/movement/hilltop_fit.cpp
     systems/movement/movement_pipeline.cpp
     systems/movement/movement_orders.cpp
     systems/movement/movement_orders_assignment.cpp
@@ -551,7 +554,6 @@ add_library(
     systems/default_content.cpp
     systems/dismantle_system.cpp
     systems/interaction_targeting.cpp
-    systems/squad_service.cpp
     systems/structure_placement_service.cpp
     systems/wall_plan_service.cpp
     systems/cleanup_system.cpp

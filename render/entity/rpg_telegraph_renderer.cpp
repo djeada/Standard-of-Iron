@@ -74,6 +74,16 @@ inline void submit_marker(Render::GL::FrameSubmitter* renderer,
                           float radius,
                           float alpha,
                           const QVector3D& color) {
+  // Every ring here marks a body the commander is fighting. One the player
+  // cannot see gets no ring: it would show where the hidden man stands.
+  if (!renderer->submission_visibility()
+           .evaluate_sphere(QVector3D(px, py, pz),
+                            radius,
+                            Render::GL::SubmissionFogMode::VisibleOnly,
+                            Render::GL::FogExtent::Anchor)
+           .fog_visible) {
+    return;
+  }
   const auto style = marker_style(role);
 
   Render::GL::GroundMarkerCmd marker;

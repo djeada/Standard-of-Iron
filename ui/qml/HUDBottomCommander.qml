@@ -276,15 +276,11 @@ RowLayout {
                         anchors.centerIn: parent
                         spacing: 6
 
-                        Image {
-                            width: 14
-                            height: 14
-                            source: StyleGuide.icon_path("aura_mode.png")
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                            mipmap: true
+                        Design.IronVectorIcon {
+                            width: Design.Metrics.iconSmall
+                            height: width
+                            iconId: "aura"
                             opacity: bottomRoot.status_value("aura_active", false) ? 1 : 0.7
-                            visible: source !== ""
                         }
 
                         Text {

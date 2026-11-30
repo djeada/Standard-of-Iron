@@ -51,14 +51,18 @@ void WorldPropClearanceIndex::rebuild(const std::vector<WorldProp>& props,
     }
     const WorldPropHalfExtents extents =
         world_prop_ground_half_extents(prop.type, prop.scale);
+    // A round stem has no facing: its box stays square to the world, so the
+    // corners that push and detour work from do not swing with the tree.
+    const float turn =
+        world_prop_blocks_only_its_stem(prop.type) ? 0.0F : prop.rotation;
     m_bodies.push_back({prop.type,
                         prop.x,
                         prop.z,
                         prop.scale,
-                        prop.rotation,
+                        turn,
                         bounding,
-                        world_prop_frame(prop.rotation).cosine,
-                        world_prop_frame(prop.rotation).sine,
+                        world_prop_frame(turn).cosine,
+                        world_prop_frame(turn).sine,
                         extents.x,
                         extents.z});
     m_max_radius = std::max(m_max_radius, bounding);
@@ -254,19 +258,23 @@ auto WorldPropClearanceIndex::push_out(float& world_x,
       const float dz = world_z - body.z;
       const float local_x = (cosine * dx) + (sine * dz);
       const float local_z = (-sine * dx) + (cosine * dz);
-      const float reach_x = body.half_x + reach;
-      const float reach_z = body.half_z + reach;
-      const float gap_x = reach_x - std::abs(local_x);
-      const float gap_z = reach_z - std::abs(local_z);
-      if (gap_x <= 0.0F || gap_z <= 0.0F) {
+      float const edge_x = std::clamp(local_x, -body.half_x, body.half_x);
+      float const edge_z = std::clamp(local_z, -body.half_z, body.half_z);
+      float const vx = local_x - edge_x;
+      float const vz = local_z - edge_z;
+      float const distance = std::hypot(vx, vz);
+      if (distance > 0.0F && distance >= reach) {
         return false;
       }
       float out_x = local_x;
       float out_z = local_z;
-      if (gap_x < gap_z) {
-        out_x = std::copysign(reach_x, local_x == 0.0F ? 1.0F : local_x);
+      if (distance > 1.0e-6F) {
+        out_x = edge_x + vx * reach / distance;
+        out_z = edge_z + vz * reach / distance;
+      } else if (body.half_x - std::abs(local_x) < body.half_z - std::abs(local_z)) {
+        out_x = std::copysign(body.half_x + reach, local_x);
       } else {
-        out_z = std::copysign(reach_z, local_z == 0.0F ? 1.0F : local_z);
+        out_z = std::copysign(body.half_z + reach, local_z);
       }
       world_x = body.x + (cosine * out_x) - (sine * out_z);
       world_z = body.z + (sine * out_x) + (cosine * out_z);
@@ -368,6 +376,15 @@ auto WorldPropClearanceIndex::way_round(float from_x,
                        float const half_z = body.half_z + clearance;
                        if (std::abs(a.x) < half_x - k_way_round_skin &&
                            std::abs(a.z) < half_z - k_way_round_skin) {
+                         return false;
+                       }
+                       // The goal stands in this body's own margin -- a slot
+                       // pushed out to its rounded corner lies inside the square
+                       // the detour walks round. No corner leads there: reaching
+                       // one only made the next look better, and the soldier
+                       // paced between two of them for as long as he stood.
+                       if (std::abs(b.x) < half_x - k_way_round_skin &&
+                           std::abs(b.z) < half_z - k_way_round_skin) {
                          return false;
                        }
                        auto const entry = Game::Systems::segment_box_entry(

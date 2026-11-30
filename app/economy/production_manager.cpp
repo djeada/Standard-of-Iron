@@ -24,6 +24,7 @@
 #include "game/systems/builder_product_types.h"
 #include "game/systems/economy/food_targets.h"
 #include "game/systems/economy/production_system_builder_task.h"
+#include "game/systems/economy/production_system_shared_site.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/player_resource_registry.h"
 #include "game/systems/structure_placement_service.h"
@@ -143,10 +144,36 @@ auto ProductionManager::hover_refusal(const QVector3D& site) -> QString {
     return {};
   }
 
+  if (m_session.direct()) {
+    return placement_refusal_text(Game::Systems::StructurePlacementService::ruling(
+                                      *m_world,
+                                      m_session.owner_id(m_world),
+                                      m_session.construction_type().toStdString(),
+                                      site,
+                                      m_session.effective_rotation_y()),
+                                  refusal_context());
+  }
+  if (const auto refusal = siege_crew_refusal(); !refusal.isEmpty()) {
+    return refusal;
+  }
   if (const QString refusal = ground_refusal(site); !refusal.isEmpty()) {
     return refusal;
   }
   return affordability_refusal_text(refusal_context());
+}
+
+auto ProductionManager::siege_crew_refusal() const -> QString {
+  using namespace Game::Systems::ProductionTasks;
+  const int required = siege_crew_required(m_session.construction_type().toStdString());
+  if (required == 0 ||
+      available_siege_builders(
+          *m_world, m_session.builders(), m_session.owner_id(m_world)) >= required) {
+    return {};
+  }
+  return QCoreApplication::translate(
+             "ProductionManager",
+             "Select at least %1 living builders to crew this siege engine.")
+      .arg(required);
 }
 
 auto ProductionManager::pointer_hit(qreal sx, qreal sy, const ViewportState& viewport)
@@ -165,7 +192,7 @@ void ProductionManager::reject(const QString& reason) {
 }
 
 void ProductionManager::reject_and_invalidate(const QString& reason) {
-  m_preview.set_valid(false);
+  m_preview.set_ruling(false, reason);
   emit construction_placement_rejected(reason);
 }
 
@@ -266,8 +293,7 @@ void ProductionManager::start_builder_construction(const QString& item_type) {
   }
 
   const bool harvesting = is_harvest_construction_item(item_type);
-  const bool queueable = placement_kind_for(item_type) == PlacementKind::Structure;
-  auto builders = collect_available_builders(harvesting, queueable);
+  auto builders = collect_available_builders(harvesting, placement_kind_for(item_type));
   if (builders.empty()) {
     emit order_feedback(App::Core::rejected_order(
         harvesting ? App::Core::OrderKind::Gather : App::Core::OrderKind::Build,
@@ -277,6 +303,11 @@ void ProductionManager::start_builder_construction(const QString& item_type) {
 
   const QVector3D center = builder_center(builders);
   m_session.begin_with_builders(item_type, std::move(builders), center, m_world);
+  if (const auto refusal = siege_crew_refusal(); !refusal.isEmpty()) {
+    m_session.end();
+    reject(refusal);
+    return;
+  }
   m_wall.reset();
   m_preview.clear_entities();
   m_preview.clear_summary();
@@ -491,7 +522,7 @@ void ProductionManager::on_construction_scroll(float delta) {
 
   m_session.set_rotation_y(normalize_rotation_degrees(
       m_session.rotation_y() + delta * k_construction_rotation_step_degrees));
-  show_structure_preview(m_session.position());
+  show_structure_hover(m_session.position());
 }
 
 void ProductionManager::on_construction_confirm() {
@@ -589,6 +620,10 @@ void ProductionManager::confirm_harvest() {
 }
 
 void ProductionManager::confirm_builder_structure() {
+  if (const auto refusal = siege_crew_refusal(); !refusal.isEmpty()) {
+    reject_and_invalidate(refusal);
+    return;
+  }
   m_session.set_position(nearest_legal_site(m_session.position()));
   if (const QString refusal = ground_refusal(m_session.position());
       !refusal.isEmpty()) {
@@ -679,6 +714,14 @@ void ProductionManager::confirm_wall() {
   submit_order(
       owner_id,
       wall_plan_order(m_session.builders(), m_wall.request(), m_session.position()));
+  if ((QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) != 0) {
+    m_wall.reset();
+    m_preview.clear_entities();
+    m_preview.clear_summary();
+    m_preview.set_active(false);
+    m_preview.set_valid(false);
+    return;
+  }
   end_placement();
 }
 
@@ -727,8 +770,11 @@ auto ProductionManager::set_rally_at_screen(qreal sx,
 }
 
 auto ProductionManager::collect_available_builders(
-    bool include_busy, bool include_raising) -> std::vector<Engine::Core::EntityID> {
+    bool include_busy, PlacementKind kind) -> std::vector<Engine::Core::EntityID> {
   std::vector<Engine::Core::EntityID> builders;
+  const bool queues_structure = kind == PlacementKind::Structure;
+  const bool queues_wall = kind == PlacementKind::Wall || kind == PlacementKind::Gate ||
+                           kind == PlacementKind::Ladder;
 
   for (auto id :
        Game::Session::session_for(*m_world).selection().get_selected_units()) {
@@ -742,8 +788,10 @@ auto ProductionManager::collect_available_builders(
     if (builder_prod != nullptr && unit != nullptr &&
         unit->spawn_type == Game::Units::SpawnType::Builder && unit->health > 0 &&
         (include_busy ||
-         (include_raising &&
+         (queues_structure &&
           Game::Systems::ProductionTasks::is_raising_structure(*builder_prod)) ||
+         (queues_wall &&
+          Game::Systems::is_wall_builder_product(builder_prod->product_type)) ||
          Game::Systems::is_gather_builder_product(builder_prod->product_type) ||
          (!builder_prod->in_progress && !builder_prod->has_construction_site))) {
       builders.push_back(id);

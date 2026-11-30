@@ -10,7 +10,9 @@
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
 #include "../combat_rules.h"
+#include "../formation_combat_geometry.h"
 #include "../rpg_combat_system/rpg_commander_damage.h"
+#include "../rpg_combat_system/rpg_targeting.h"
 #include "combat_utils.h"
 #include "damage_application.h"
 #include "mounted_charge_processor.h"
@@ -150,12 +152,43 @@ void launch_casualties_along(
   }
 }
 
+constexpr float k_glancing_blow_share = 0.35F;
+
+// What the weapon in hand does, not what the unit's standing combat mode says:
+// a commander who carries a bow and a sword swung his sword for his arrows'
+// damage whenever the bow was his RTS weapon.
+[[nodiscard]] auto
+weapon_damage(const Engine::Core::AttackComponent& attack,
+              Game::Systems::CombatActions::WeaponFamily family) -> int {
+  using Game::Systems::CombatActions::WeaponFamily;
+  switch (family) {
+  case WeaponFamily::Bow:
+    return attack.can_ranged ? attack.damage : attack.get_current_damage();
+  case WeaponFamily::Sword:
+  case WeaponFamily::Spear:
+  case WeaponFamily::Shield:
+  case WeaponFamily::Body:
+    return attack.can_melee ? attack.melee_damage : attack.get_current_damage();
+  case WeaponFamily::Mount:
+  case WeaponFamily::None:
+    break;
+  }
+  return attack.get_current_damage();
+}
+
 [[nodiscard]] auto commander_action_raw_damage(
     Engine::Core::Entity& attacker,
-    const Game::Systems::CombatActions::DamageProfile& damage_profile) -> int {
+    const Game::Systems::CombatActions::DamageProfile& damage_profile,
+    Game::Systems::CombatActions::WeaponFamily family,
+    std::uint8_t bodies_already_struck) -> int {
   int damage = 10;
   if (auto const* attack = attacker.get_component<Engine::Core::AttackComponent>()) {
-    damage = std::max(1, attack->get_current_damage());
+    damage = std::max(1, weapon_damage(*attack, family));
+  }
+  if (bodies_already_struck > 0U) {
+    damage = std::max(1,
+                      static_cast<int>(std::round(static_cast<float>(damage) *
+                                                  k_glancing_blow_share)));
   }
 
   auto const* stamina = attacker.get_component<Engine::Core::StaminaComponent>();
@@ -627,10 +660,12 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
         std::max(result.contact.relative_speed, charge->impact_speed);
   }
   result.attempted = true;
-  result.raw_damage =
-      request.explicit_raw_damage > 0
-          ? request.explicit_raw_damage
-          : commander_action_raw_damage(*attacker, request.damage_profile);
+  result.raw_damage = request.explicit_raw_damage > 0
+                          ? request.explicit_raw_damage
+                          : commander_action_raw_damage(*attacker,
+                                                        request.damage_profile,
+                                                        request.contact.weapon_family,
+                                                        request.bodies_already_struck);
   result.damage = Game::Systems::RpgCombat::deal_commander_attack_damage(
       world,
       target,
@@ -683,7 +718,8 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
         result.raw_damage,
         request.contact.attacker_id,
         commander_damage_profile(request.damage_profile),
-        reported_contact_point(request.contact));
+        reported_contact_point(request.contact),
+        result.contact.relative_speed);
     result.applied = result.damage.effective_damage > 0;
     queue_rpg_contact_presentation(
         *target, result.contact.contact_point, result.damage, result.applied);
@@ -692,12 +728,26 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
     return result;
   }
 
-  auto const application =
-      Game::Systems::Combat::apply_unit_damage(world,
-                                               target,
-                                               result.raw_damage,
-                                               request.contact.attacker_id,
-                                               request.contact.contact_point);
+  std::optional<std::uint16_t> hit_slot;
+  auto const point = reported_contact_point(request.contact);
+  if (point && FormationCombat::has_formation_slots(*target)) {
+    auto const bodies = RpgCombat::live_soldier_targets(*target);
+    float nearest = std::numeric_limits<float>::max();
+    for (auto const& body : bodies) {
+      float const distance = (body.position - *point).lengthSquared();
+      if (distance < nearest) {
+        nearest = distance;
+        hit_slot = body.soldier_slot;
+      }
+    }
+  }
+  auto const application = apply_unit_damage(world,
+                                             target,
+                                             result.raw_damage,
+                                             request.contact.attacker_id,
+                                             point,
+                                             hit_slot,
+                                             result.contact.relative_speed);
   result.damage.effective_damage = application.applied_damage;
   result.damage.killed = application.killed;
   result.applied = application.applied_damage > 0;

@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <utility>
 
+#include "render/geom/gpu_lifetime.h"
 #include "render/profiling/asset_counters.h"
 
 namespace Render::GL {
@@ -18,7 +19,7 @@ RiggedMesh::RiggedMesh(std::vector<RiggedVertex> vertices,
                        std::vector<std::uint32_t> indices)
     : m_vertices(std::move(vertices))
     , m_indices(std::move(indices))
-    , m_lifetime(std::make_shared<const int>(0)) {
+    , m_lifetime(make_gpu_lifetime(GpuLifetimeKind::RiggedMesh)) {
   Render::Profiling::count_asset(
       Render::Profiling::AssetCounter::RiggedMeshConstructed);
   Render::Profiling::count_asset(Render::Profiling::AssetCounter::RiggedMeshVertexBytes,

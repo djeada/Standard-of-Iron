@@ -35,6 +35,9 @@ struct CombatHitRequest {
   CombatHitContact contact;
   Game::Systems::CombatActions::DamageProfile damage_profile;
   int explicit_raw_damage{0};
+  // Bodies this same swing has already cut. The blade spends itself on the
+  // first: every later one takes a glancing blow.
+  std::uint8_t bodies_already_struck{0};
 };
 
 struct ProjectileAreaImpactRequest {

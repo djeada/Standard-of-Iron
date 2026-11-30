@@ -2,7 +2,10 @@
 
 #include <QVector3D>
 
-#include <optional>
+#include <algorithm>
+#include <array>
+#include <ranges>
+#include <span>
 #include <vector>
 
 #include "build_site.h"
@@ -19,8 +22,10 @@
 #include "systems/player_feedback.h"
 #include "systems/player_resource_registry.h"
 #include "systems/spawn_flare.h"
+#include "systems/squad_service.h"
+#include "units/building_spawn_setup.h"
 #include "units/factory.h"
-#include "units/spawn_type.h"
+#include "units/siege_operators.h"
 
 namespace Game::Systems::ProductionTasks {
 
@@ -33,56 +38,6 @@ struct SitePose {
   float rotation_y{0.0F};
   Engine::Core::Entity* wall_site_entity{nullptr};
 };
-
-auto spawn_type_for_product(const std::string& product_type)
-    -> std::optional<Game::Units::SpawnType> {
-  using Game::Units::SpawnType;
-  if (product_type == "catapult") {
-    return SpawnType::Catapult;
-  }
-  if (product_type == "ballista") {
-    return SpawnType::Ballista;
-  }
-  if (product_type == "ram") {
-    return SpawnType::Ram;
-  }
-  if (product_type == "siege_tower") {
-    return SpawnType::SiegeTower;
-  }
-  if (product_type == "barracks") {
-    return SpawnType::Barracks;
-  }
-  if (product_type == "defense_tower") {
-    return SpawnType::DefenseTower;
-  }
-  if (product_type == "wall_gate") {
-    return SpawnType::WallGate;
-  }
-  if (product_type == "wall_ladder") {
-    return SpawnType::WallLadder;
-  }
-  if (is_wall_network_product(product_type)) {
-    return SpawnType::WallSegment;
-  }
-  if (product_type == "home") {
-    return SpawnType::Home;
-  }
-  if (product_type == "marketplace") {
-    return SpawnType::Marketplace;
-  }
-  if (product_type == "farm") {
-    return SpawnType::Farm;
-  }
-  if (product_type == "temple") {
-    return SpawnType::Temple;
-  }
-  if (const auto nation_building = Game::Units::spawn_typeFromString(product_type);
-      nation_building.has_value() &&
-      Game::Units::is_nation_building_spawn(*nation_building)) {
-    return nation_building;
-  }
-  return std::nullopt;
-}
 
 auto initial_site_position(Engine::Core::World& world,
                            const Engine::Core::BuilderProductionComponent& builder,
@@ -132,23 +87,10 @@ auto resolve_wall_site_pose(Engine::Core::World& world,
   return true;
 }
 
-auto crew_finishing_with(const FinishedSites& finishing_sites,
-                         Engine::Core::EntityID builder_id)
-    -> std::vector<Engine::Core::EntityID> {
-  std::vector<Engine::Core::EntityID> finishing_crew{builder_id};
-  for (const auto& [lead_id, crew] : finishing_sites) {
-    if (lead_id == builder_id) {
-      finishing_crew = crew;
-    }
-  }
-  return finishing_crew;
-}
-
 auto settle_on_clear_site(Engine::Core::World& world,
-                          Engine::Core::Entity& builder_entity,
                           Engine::Core::BuilderProductionComponent& builder,
                           const Engine::Core::UnitComponent& unit,
-                          const FinishedSites& finishing_sites,
+                          std::span<const Engine::Core::EntityID> crews,
                           bool free_standing_wall,
                           SitePose& pose) -> bool {
   const auto clear_site =
@@ -157,7 +99,7 @@ auto settle_on_clear_site(Engine::Core::World& world,
                       pose.position,
                       free_standing_wall ? 0.0F : k_finished_site_nudge,
                       pose.rotation_y,
-                      crew_finishing_with(finishing_sites, builder_entity.get_id()));
+                      crews);
   if (!clear_site.has_value()) {
     grant_resources_at(unit.owner_id,
                        pose.position.x(),
@@ -172,6 +114,29 @@ auto settle_on_clear_site(Engine::Core::World& world,
   return true;
 }
 
+void transfer_siege_operators(Engine::Core::World& world,
+                              int owner_id,
+                              int required,
+                              std::span<const Engine::Core::EntityID> crews,
+                              std::vector<Engine::Core::EntityID>& disbanding_crews) {
+  for (const auto id : crews) {
+    const int men = available_siege_builders(world, id, owner_id);
+    const int transferring = std::min(men, required);
+    if (transferring == 0) {
+      continue;
+    }
+    if (transferring == men) {
+      disbanding_crews.push_back(id);
+    } else {
+      SquadService::keep_survivors(world, id, men - transferring);
+    }
+    required -= transferring;
+    if (required == 0) {
+      break;
+    }
+  }
+}
+
 } // namespace
 
 auto raise_structure(Engine::Core::World& world,
@@ -180,12 +145,9 @@ auto raise_structure(Engine::Core::World& world,
                      const Engine::Core::TransformComponent& transform,
                      const Engine::Core::UnitComponent& unit,
                      Engine::Core::MovementComponent* movement,
-                     const FinishedSites& finishing_sites) -> StructureOutcome {
-  auto reg = Game::Map::MapTransformer::get_factory_registry();
-  if (!reg) {
-    return StructureOutcome::NotRaised;
-  }
-
+                     const FinishedSites& finishing_sites,
+                     std::vector<Engine::Core::EntityID>& disbanding_crews)
+    -> StructureOutcome {
   Game::Units::SpawnParams sp;
   SitePose pose{.position = initial_site_position(world, builder, transform),
                 .rotation_y = builder.construction_site_rotation_y};
@@ -199,32 +161,68 @@ auto raise_structure(Engine::Core::World& world,
   sp.is_initial_spawn = false;
   sp.rotation_y = pose.rotation_y;
 
-  const auto spawn_type = spawn_type_for_product(builder.product_type);
+  const auto spawn_type = Game::Units::construction_spawn_type(builder.product_type);
   if (!spawn_type.has_value()) {
     abandon_unfinished_structure(world, builder);
     return StructureOutcome::Skipped;
   }
   sp.spawn_type = *spawn_type;
+  const int required = Game::Units::siege_operator_count(*spawn_type);
+  auto registry = Game::Map::MapTransformer::get_factory_registry();
+  if (!registry && required == 0) {
+    return StructureOutcome::NotRaised;
+  }
+  const auto builder_id = builder_entity.get_id();
+  const auto finished =
+      std::ranges::find(finishing_sites, builder_id, &FinishedSite::lead);
+  const std::array lead_crew{builder_id};
+  using CrewView = std::span<const Engine::Core::EntityID>;
+  const CrewView crews = finished != finishing_sites.end() ? CrewView{finished->crews}
+                                                           : CrewView{lead_crew};
+  const CrewView operators_from = finished != finishing_sites.end()
+                                      ? CrewView{finished->operators_from}
+                                      : CrewView{lead_crew};
+  if (required > 0 &&
+      available_siege_builders(world, operators_from, sp.player_id) < required) {
+    grant_resources_at(sp.player_id,
+                       pose.position.x(),
+                       pose.position.y(),
+                       pose.position.z(),
+                       construction_cost_info(builder.product_type).resource_costs);
+    abandon_unfinished_structure(world, builder);
+    return StructureOutcome::Skipped;
+  }
 
   const bool free_standing_wall =
       is_wall_network_product(builder.product_type) && pose.wall_site_entity == nullptr;
   if ((!is_wall_network_product(builder.product_type) || free_standing_wall) &&
-      !settle_on_clear_site(world,
-                            builder_entity,
-                            builder,
-                            unit,
-                            finishing_sites,
-                            free_standing_wall,
-                            pose)) {
+      !settle_on_clear_site(world, builder, unit, crews, free_standing_wall, pose)) {
     return StructureOutcome::Skipped;
   }
   sp.position = pose.position;
 
   bool raised = false;
-  if (auto completed = reg->create(sp.spawn_type, world, sp)) {
+  if (auto completed =
+          registry ? registry->create(sp.spawn_type, world, sp) : nullptr) {
+    if (required > 0) {
+      if (auto* engine_transform =
+              world.try_get<Engine::Core::TransformComponent>(completed->id())) {
+        engine_transform->rotation.y = sp.rotation_y;
+      }
+      transfer_siege_operators(
+          world, sp.player_id, required, operators_from, disbanding_crews);
+    }
     attach_spawn_flare(
         world, completed->id(), sp.spawn_type, Engine::Core::SpawnFlareStyle::Recruit);
     raised = true;
+  } else if (required > 0) {
+    grant_resources_at(sp.player_id,
+                       sp.position.x(),
+                       sp.position.y(),
+                       sp.position.z(),
+                       construction_cost_info(builder.product_type).resource_costs);
+    abandon_unfinished_structure(world, builder);
+    return StructureOutcome::Skipped;
   }
 
   if (is_wall_network_product(builder.product_type) &&

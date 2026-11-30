@@ -221,7 +221,9 @@ TEST(MissionMapReachabilityTest, EveryStandaloneMissionMapIsSmallEnoughToRead) {
   const QVariantList missions = Game::Map::MissionCatalog::standalone_missions();
   ASSERT_FALSE(missions.isEmpty());
 
-  constexpr int k_largest_mission_map_side = 800;
+  // The city maps (Rome, Carthage) are 801: a world-coordinate map needs an odd
+  // side or whole-number gatehouse lanes fall on cell edges and shut.
+  constexpr int k_largest_mission_map_side = 801;
   for (const QVariant& entry : missions) {
     const QVariantMap row = entry.toMap();
     EXPECT_LE(row.value(QStringLiteral("map_width")).toInt(),

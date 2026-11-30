@@ -5,6 +5,7 @@
 #include <memory>
 #include <unordered_map>
 
+#include "render/geom/gpu_lifetime.h"
 #include "render/gl/buffer.h"
 #include "render/gl/rigged_mesh_gpu.h"
 
@@ -49,6 +50,7 @@ private:
 
   std::uint64_t m_last_id = 0;
   Entry* m_last = nullptr;
+  GpuRetirementWatch m_retirements;
 };
 
 } // namespace Render::GL

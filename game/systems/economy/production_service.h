@@ -71,6 +71,7 @@ public:
                    std::optional<NationID> band = std::nullopt) -> ProductionResult;
 
   static constexpr int k_barracks_queue_limit = 10;
+  static constexpr int k_mercenary_queue_limit = 1;
   static constexpr int k_other_queue_limit = 5;
   static constexpr int k_home_queue_limit = 3;
   static constexpr int k_recruit_batch = 5;

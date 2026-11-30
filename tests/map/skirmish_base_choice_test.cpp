@@ -1,3 +1,4 @@
+#include <QColor>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QVector3D>
@@ -5,6 +6,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <limits>
+#include <set>
 #include <vector>
 
 #include "app/session/skirmish_loader.h"
@@ -15,6 +17,7 @@
 #include "game/map/map_loader.h"
 #include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
+#include "game/session/session_context.h"
 #include "game/systems/default_content.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/nation_registry.h"
@@ -105,13 +108,14 @@ protected:
   }
 
   auto load(const QString& local_base_key) -> App::Core::SkirmishLoadResult {
+    return load_map(QString::fromLatin1(k_map_path), player_configs(local_base_key));
+  }
+
+  auto load_map(const QString& path,
+                const QVariantList& configs) -> App::Core::SkirmishLoadResult {
     Game::Systems::register_runtime_systems(m_world);
     int selected_player_id = k_local_player_id;
-    return m_loader.start(QString::fromLatin1(k_map_path),
-                          player_configs(local_base_key),
-                          k_local_player_id,
-                          true,
-                          selected_player_id);
+    return m_loader.start(path, configs, k_local_player_id, true, selected_player_id);
   }
 
   Engine::Core::World m_world;
@@ -121,6 +125,84 @@ protected:
 };
 
 } // namespace
+
+TEST_F(SkirmishBaseChoiceTest, ObservingSixSeatsGetsDistinctColorsInEveryVisionMode) {
+  QVariantList configs;
+  for (int id = 1; id <= 6; ++id) {
+    configs.append(
+        QVariantMap{{"player_id", id}, {"team_id", 1 + id % 2}, {"isHuman", false}});
+  }
+  const auto result =
+      load_map(QStringLiteral("assets/maps/map_amber_delta.json"), configs);
+  ASSERT_TRUE(result.ok) << result.error_message.toStdString();
+  EXPECT_TRUE(result.is_spectator_mode);
+  auto& owners = Game::Session::session_for(m_world).owners();
+
+  using namespace Game::Accessibility;
+  const auto original = TeamIdentity::palette_variant();
+  for (const auto variant : {PaletteVariant::Standard,
+                             PaletteVariant::Protanopia,
+                             PaletteVariant::Deuteranopia,
+                             PaletteVariant::Tritanopia}) {
+    TeamIdentity::set_palette_variant(variant);
+    std::set<TeamColor> seen;
+    for (int id = 1; id <= 6; ++id) {
+      EXPECT_EQ(owners.get_owner_team(id), 1 + id % 2);
+      EXPECT_TRUE(seen.insert(owners.get_owner_color(id)).second) << "Owner " << id;
+    }
+  }
+  TeamIdentity::set_palette_variant(original);
+}
+
+TEST_F(SkirmishBaseChoiceTest, DuplicateAndInvalidRequestsLeaveOtherChoicesAvailable) {
+  const QVariantList configs{
+      QVariantMap{
+          {"player_id", 1}, {"team_id", 1}, {"isHuman", true}, {"colorHex", "#3C78DE"}},
+      QVariantMap{{"player_id", 2}, {"team_id", 2}, {"colorHex", "#3c78de"}},
+      QVariantMap{{"player_id", 3}, {"team_id", 2}, {"colorHex", "#XYZ500"}},
+      QVariantMap{{"player_id", 4}, {"team_id", 1}, {"colorHex", "#E74C3C"}},
+  };
+  const auto result =
+      load_map(QStringLiteral("assets/maps/map_spanish_grove.json"), configs);
+  ASSERT_TRUE(result.ok) << result.error_message.toStdString();
+  ASSERT_EQ(result.resolved_player_configs.size(), 4);
+  const auto& owners = Game::Session::session_for(m_world).owners();
+  std::set<QString> seen;
+  for (int id = 1; id <= 4; ++id) {
+    const auto rgb = owners.get_owner_color(id);
+    const auto hex = QColor::fromRgbF(rgb[0], rgb[1], rgb[2]).name();
+    EXPECT_TRUE(seen.insert(hex).second);
+    EXPECT_EQ(
+        result.resolved_player_configs.at(id - 1).toMap().value("colorHex").toString(),
+        hex);
+  }
+  EXPECT_EQ(result.resolved_player_configs[0].toMap().value("colorHex"), "#3c78de");
+  EXPECT_EQ(result.resolved_player_configs[3].toMap().value("colorHex"), "#e74c3c");
+}
+
+TEST(SkirmishPlayerColors, RestoringAnOldRosterRepairsDuplicatesAndKeepsSavedChoices) {
+  using Game::Systems::OwnerRegistry;
+  using Game::Systems::OwnerType;
+  OwnerRegistry original;
+  for (int id = 1; id <= 6; ++id) {
+    original.register_owner_with_id(id, OwnerType::AI);
+  }
+  original.set_owner_color(2, 0.68F, 0.12F, 0.72F);
+  ASSERT_EQ(original.get_owner_color(1), original.get_owner_color(5));
+
+  OwnerRegistry restored;
+  restored.from_json(original.to_json());
+  App::Core::restore_skirmish_player_colors(restored);
+  EXPECT_EQ(restored.get_owner_color(1), original.get_owner_color(1));
+  EXPECT_EQ(restored.get_owner_color(2), original.get_owner_color(2));
+  std::set<Game::Accessibility::TeamColor> colors;
+  for (int id = 1; id <= 6; ++id) {
+    EXPECT_TRUE(colors.insert(restored.get_owner_color(id)).second);
+  }
+  const auto saved_colors = restored.to_json();
+  App::Core::restore_skirmish_player_colors(restored);
+  EXPECT_EQ(restored.to_json(), saved_colors);
+}
 
 TEST_F(SkirmishBaseChoiceTest, TheChosenBaseIsTheOnlyOneTheLocalPlayerStartsWith) {
   Game::Map::MapDefinition def;

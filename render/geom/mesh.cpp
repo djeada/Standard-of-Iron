@@ -10,6 +10,8 @@
 #include <memory>
 #include <vector>
 
+#include "render/geom/gpu_lifetime.h"
+
 namespace Render::GL {
 
 namespace {
@@ -26,7 +28,7 @@ Mesh::Mesh(const std::vector<Vertex>& vertices,
     : m_vertices(vertices)
     , m_indices(indices)
     , m_id(next_mesh_id())
-    , m_lifetime(std::make_shared<const int>(0)) {
+    , m_lifetime(make_gpu_lifetime(GpuLifetimeKind::Mesh)) {
   if (!m_vertices.empty()) {
     QVector3D min_pos(std::numeric_limits<float>::max(),
                       std::numeric_limits<float>::max(),

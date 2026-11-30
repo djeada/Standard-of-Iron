@@ -15,6 +15,7 @@
 #include "app/economy/production_manager.h"
 #include "app/economy/production_readouts.h"
 #include "app/orders/command_controller.h"
+#include "app/world/focus_target.h"
 #include "game/command/command.h"
 #include "game/command/command_queue.h"
 #include "game/core/component_core.h"
@@ -89,11 +90,24 @@ void ProductionViewModel::publish_frame() {
       if (unit == nullptr) {
         continue;
       }
-      readout.selected_types.insert(
-          QString::fromStdString(Game::Units::spawn_typeToString(unit->spawn_type)));
-      if (readout.selected_building_id == 0 &&
-          Game::Units::is_building_spawn(unit->spawn_type)) {
+      const QString type =
+          QString::fromStdString(Game::Units::spawn_typeToString(unit->spawn_type));
+      readout.selected_types.insert(type);
+      if (!Game::Units::is_building_spawn(unit->spawn_type)) {
+        continue;
+      }
+      if (readout.selected_building_id == 0) {
         readout.selected_building_id = id;
+      }
+      if (readout.structure.isEmpty() && unit->health > 0 &&
+          unit->owner_id == m_context.local_owner_id) {
+        readout.structure = {{"building_type", type},
+                             {"nation_id",
+                              QString::fromStdString(
+                                  Game::Systems::nation_id_to_string(unit->nation_id))},
+                             {"display_name", App::Core::building_display_name(*unit)},
+                             {"health", unit->health},
+                             {"max_health", unit->max_health}};
       }
     }
   }
@@ -106,6 +120,10 @@ void ProductionViewModel::publish_frame() {
   readout.marketplace =
       App::Economy::selected_marketplace_state(m_context.world, owner);
   readout.farm = App::Economy::selected_farm_state(m_context.world, owner);
+  if (readout.selected_types.contains(QStringLiteral("mercenary_camp")) ||
+      readout.selected_types.contains(QStringLiteral("elephant_stables"))) {
+    readout.hiring = App::Economy::selected_hiring_state(m_context.world, owner);
+  }
 
   m_readout.publish(std::move(readout));
 }
@@ -161,9 +179,14 @@ auto ProductionViewModel::selected_farm_state() const -> QVariantMap {
   return readout ? readout->farm : QVariantMap{};
 }
 
+auto ProductionViewModel::selected_structure_state() const -> QVariantMap {
+  const auto readout = m_readout.read();
+  return readout ? readout->structure : QVariantMap{};
+}
+
 auto ProductionViewModel::selected_hiring_state() const -> QVariantMap {
-  const auto frame_lock = m_host.lock_frame();
-  return App::Economy::selected_hiring_state(m_context.world, m_context.local_owner_id);
+  const auto readout = m_readout.read();
+  return readout ? readout->hiring : QVariantMap{};
 }
 
 auto ProductionViewModel::unit_info(const QString& unit_type,

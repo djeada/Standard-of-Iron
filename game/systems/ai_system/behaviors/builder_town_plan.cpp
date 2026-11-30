@@ -242,12 +242,16 @@ auto assess_settlement(const AISnapshot& snapshot,
   return town;
 }
 
-auto authored_plan_step(const AIContext& context,
-                        const AISnapshot& snapshot,
-                        const SettlementAssessment& town,
-                        const char* preferred,
-                        const std::vector<int>& blocked_slots,
-                        PlanStepChoice& out_choice) -> bool {
+namespace {
+
+auto first_plan_step(const AIContext& context,
+                     const AISnapshot& snapshot,
+                     const SettlementAssessment& town,
+                     const char* preferred,
+                     bool fortifications_only,
+                     const std::vector<int>& blocked_slots,
+                     const std::function<bool(const char*)>* can_pay,
+                     PlanStepChoice& out_choice) -> bool {
   const auto* doctrine = context.strategy_config.doctrine;
   if (doctrine == nullptr || doctrine->town_plan == nullptr) {
     return false;
@@ -259,12 +263,28 @@ auto authored_plan_step(const AIContext& context,
 
   PlanStepChoice fallback;
 
+  // Laying the curtain ahead of the cursor, nothing goes up beyond a gate that
+  // is not standing yet: links laid first would sit on the gate's own ground
+  // and leave the ring a fence with a hole in it.
+  const bool curtain = can_pay != nullptr;
+  int gate_steps_seen = 0;
+
   int slot = -1;
   for (const auto& step : doctrine->town_plan->steps) {
     ++slot;
     const char* resolved = building_type_name(step.building);
     if (resolved == nullptr) {
       continue;
+    }
+    if (fortifications_only && !is_fortification_or_tower(resolved)) {
+      continue;
+    }
+    if (curtain && resolved != BUILDING_TYPE_WALL_GATE &&
+        gate_steps_seen > town.standing.gates) {
+      return false;
+    }
+    if (curtain && resolved == BUILDING_TYPE_WALL_GATE) {
+      ++gate_steps_seen;
     }
     if (std::find(blocked_slots.begin(), blocked_slots.end(), slot) !=
         blocked_slots.end()) {
@@ -277,6 +297,9 @@ auto authored_plan_step(const AIContext& context,
       continue;
     }
     if (resolved == BUILDING_TYPE_WALL_SEGMENT && fields_come_before_walls) {
+      continue;
+    }
+    if (curtain && !(*can_pay)(resolved)) {
       continue;
     }
 
@@ -307,6 +330,28 @@ auto authored_plan_step(const AIContext& context,
 
   out_choice = fallback;
   return true;
+}
+
+} // namespace
+
+auto authored_plan_step(const AIContext& context,
+                        const AISnapshot& snapshot,
+                        const SettlementAssessment& town,
+                        const char* preferred,
+                        const std::vector<int>& blocked_slots,
+                        PlanStepChoice& out_choice) -> bool {
+  return first_plan_step(
+      context, snapshot, town, preferred, false, blocked_slots, nullptr, out_choice);
+}
+
+auto authored_fortification_step(const AIContext& context,
+                                 const AISnapshot& snapshot,
+                                 const SettlementAssessment& town,
+                                 const std::vector<int>& blocked_slots,
+                                 const std::function<bool(const char*)>& can_pay,
+                                 PlanStepChoice& out_choice) -> bool {
+  return first_plan_step(
+      context, snapshot, town, nullptr, true, blocked_slots, &can_pay, out_choice);
 }
 
 auto plan_still_sites_this_itself(const AIContext& context,

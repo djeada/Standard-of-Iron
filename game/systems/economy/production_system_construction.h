@@ -19,13 +19,14 @@ enum class StructureOutcome {
   Raised,
 };
 
-[[nodiscard]] auto
-raise_structure(Engine::Core::World& world,
-                Engine::Core::Entity& builder_entity,
-                Engine::Core::BuilderProductionComponent& builder,
-                const Engine::Core::TransformComponent& transform,
-                const Engine::Core::UnitComponent& unit,
-                Engine::Core::MovementComponent* movement,
-                const FinishedSites& finishing_sites) -> StructureOutcome;
+[[nodiscard]] auto raise_structure(
+    Engine::Core::World& world,
+    Engine::Core::Entity& builder_entity,
+    Engine::Core::BuilderProductionComponent& builder,
+    const Engine::Core::TransformComponent& transform,
+    const Engine::Core::UnitComponent& unit,
+    Engine::Core::MovementComponent* movement,
+    const FinishedSites& finishing_sites,
+    std::vector<Engine::Core::EntityID>& disbanding_crews) -> StructureOutcome;
 
 } // namespace Game::Systems::ProductionTasks

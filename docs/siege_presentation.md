@@ -25,14 +25,16 @@ effect.
 
 ## Crews
 
-Every catapult carries four builders and every ballista three, drawn as
-presentation-only humanoids through the civilian actor path
-(`render/entity/siege_crew.{h,cpp}`). They use each nation's builder look --
+Catapults, rams, and siege towers take four builders each. Ballistas take three.
+Construction requires that many living builders at the site, and the operators
+leave their builder squads when the engine is finished. The army count includes
+these operators. The siege engine moves and fights as a single unit.
+
+Operators are drawn through the civilian actor path (`render/entity/siege_crew.{h,cpp}`).
+They use each nation's builder look. The
 `register_nation_crew_rig` in each `builder_renderer.cpp` registers the
 builder visual spec, idle loadout and builder palette, and
-`civilian_render_scale` resolves the builder troop scale for that rig -- so
-Roman engines are worked by Roman engineers and Carthaginian by Punic ones.
-No simulation state exists for them: the unit is still one man in the game.
+`civilian_render_scale` resolves the builder troop scale for that rig.
 
 The crew has three jobs, chosen from the carriage motion and
 `CatapultLoadingComponent`:

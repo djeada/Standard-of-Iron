@@ -19,6 +19,7 @@ constexpr float k_stall_replan_seconds = 1.5F;
 constexpr float k_stall_sidestep_seconds = 4.0F;
 constexpr float k_stall_abandon_seconds = 12.0F;
 constexpr float k_stall_objective_change_metres = 1.5F;
+constexpr float k_stall_same_goal_metres = 6.0F;
 constexpr float k_queue_patience_seconds = 6.0F;
 
 void forget_stall_window(Engine::Core::MovementStallFacts& stall) {
@@ -53,6 +54,9 @@ void restart_stall_ladder(Engine::Core::MovementStallFacts& stall) {
 
 [[nodiscard]] auto rung_for(const Engine::Core::MovementStallFacts& stall)
     -> Engine::Core::MovementRecoveryRung {
+  // The ladder climbs on route progress alone. A company held to its group's
+  // pace over a hill covers less ground than its own speed promises without
+  // being stuck, and counting that as a stall gave its order up half way.
   return ladder_rung(stall.no_closer_seconds,
                      k_stall_replan_seconds,
                      k_stall_sidestep_seconds,
@@ -92,11 +96,21 @@ namespace {
 void note_objective(Engine::Core::MovementStallFacts& stall,
                     const Engine::Core::MovementComponent& movement,
                     const QVector3D& objective) {
+  float const moved =
+      stall.objective_valid
+          ? Game::Systems::planar_length(objective.x() - stall.objective_x,
+                                         objective.z() - stall.objective_z)
+          : 0.0F;
   bool const objective_moved =
-      !stall.objective_valid ||
-      Game::Systems::planar_length(objective.x() - stall.objective_x,
-                                   objective.z() - stall.objective_z) >
-          k_stall_objective_change_metres;
+      !stall.objective_valid || moved > k_stall_objective_change_metres;
+  // An escort's post or an army's march point is re-issued every few seconds
+  // a metre or two from the last one. Restarting the ladder each time held a
+  // company pinned against a cliff edge below its sidestep for good. The rung
+  // starts again for the new order; the time it has already spent getting no
+  // closer to much the same place does not.
+  bool const same_place = stall.objective_valid && moved <= k_stall_same_goal_metres;
+  float const pinned_for = stall.no_closer_seconds;
+  bool restarted = false;
 
   if (objective_moved) {
     stall.objective_valid = true;
@@ -106,12 +120,19 @@ void note_objective(Engine::Core::MovementStallFacts& stall,
     stall.abandon_count = 0;
     stall.objective_abandoned = false;
     restart_stall_ladder(stall);
+    restarted = true;
   }
 
   if (stall.tracked_order != movement.get_order_sequence()) {
     stall.tracked_order = movement.get_order_sequence();
     stall.objective_abandoned = false;
     restart_stall_ladder(stall);
+    restarted = true;
+  }
+  if (restarted && same_place) {
+    // Carried over as far as the sidestep, never to giving the order up.
+    stall.no_closer_seconds = std::min(
+        pinned_for, 0.5F * (k_stall_sidestep_seconds + k_stall_abandon_seconds));
   }
 }
 
@@ -193,6 +214,8 @@ auto apply_rung(FollowFrame& frame,
     break;
 
   case MovementRecoveryRung::Sidestep:
+    // A unit waiting its turn behind others has nothing to step round: it
+    // asks for a fresh route and keeps its place in the queue.
     if (queued_behind_traffic) {
       MovementSystem::Assignment::retarget_unit(
           frame.world, frame.entity.get_id(), objective);
@@ -213,8 +236,12 @@ auto apply_rung(FollowFrame& frame,
     break;
 
   case MovementRecoveryRung::Abandoned:
+    // The last company through a hill ramp stands a long time behind the
+    // others. That is a queue, not an unreachable goal: giving the order up
+    // left it standing short of the hill for good.
     if (queued_behind_traffic) {
       stall.stalled_seconds = 0.0F;
+      stall.no_closer_seconds = 0.0F;
       stall.rung = MovementRecoveryRung::None;
       forget_stall_window(stall);
       break;

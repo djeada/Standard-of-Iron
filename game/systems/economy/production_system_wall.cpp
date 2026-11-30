@@ -44,6 +44,7 @@ auto assign_next_wall_site(Engine::Core::World* world,
     }
 
     builder->construction_site_entity_id = site_id;
+    builder->product_type = Game::Units::spawn_typeToString(site->product_type);
     builder->has_construction_site = true;
     builder->construction_site_x = site_transform->position.x;
     builder->construction_site_z = site_transform->position.z;
@@ -70,7 +71,72 @@ auto assign_next_wall_site(Engine::Core::World* world,
   return false;
 }
 
+auto other_wall_crew(Engine::Core::World& world,
+                     Engine::Core::EntityID leaving,
+                     int owner_id) -> Engine::Core::BuilderProductionComponent* {
+  Engine::Core::BuilderProductionComponent* best = nullptr;
+  for (auto [entity_ref, other] :
+       world.entity_view<Engine::Core::BuilderProductionComponent>()) {
+    const auto id = entity_ref.get_id();
+    const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    if (id == leaving || unit == nullptr || unit->owner_id != owner_id ||
+        unit->health <= 0 || world.has<Engine::Core::PendingRemovalComponent>(id) ||
+        !is_wall_builder_product(other.product_type) ||
+        (!other.has_construction_site && other.queued_construction_site_ids.empty())) {
+      continue;
+    }
+    if (best == nullptr || other.queued_construction_site_ids.size() <
+                               best->queued_construction_site_ids.size()) {
+      best = &other;
+    }
+  }
+  return best;
+}
+
 } // namespace
+
+void release_wall_sites(Engine::Core::World& world, Engine::Core::EntityID crew) {
+  auto* builder = world.try_get<Engine::Core::BuilderProductionComponent>(crew);
+  if (builder == nullptr || !is_wall_builder_product(builder->product_type)) {
+    return;
+  }
+  auto sites = std::move(builder->queued_construction_site_ids);
+  builder->queued_construction_site_ids.clear();
+  if (builder->construction_site_entity_id != 0) {
+    sites.insert(sites.begin(), builder->construction_site_entity_id);
+    builder->construction_site_entity_id = 0;
+  }
+  std::erase_if(sites, [&world](auto id) {
+    return !world.has<Engine::Core::WallConstructionSiteComponent>(id);
+  });
+  if (sites.empty()) {
+    return;
+  }
+
+  const auto* unit = world.try_get<Engine::Core::UnitComponent>(crew);
+  if (auto* heir = other_wall_crew(world, crew, unit != nullptr ? unit->owner_id : 0)) {
+    heir->queued_construction_site_ids.insert(
+        heir->queued_construction_site_ids.end(), sites.begin(), sites.end());
+    return;
+  }
+
+  for (const auto site_id : sites) {
+    const auto* site =
+        world.try_get<Engine::Core::WallConstructionSiteComponent>(site_id);
+    const auto* transform = world.try_get<Engine::Core::TransformComponent>(site_id);
+    if (site != nullptr && transform != nullptr) {
+      grant_resources_at(
+          site->owner_id,
+          transform->position.x,
+          transform->position.y,
+          transform->position.z,
+          construction_cost_info(Game::Units::spawn_typeToString(site->product_type))
+              .resource_costs);
+    }
+    world.destroy_entity(site_id);
+  }
+  WallNetworkService::refresh_world(world);
+}
 
 auto skip_invalid_wall_site(Engine::Core::World* world,
                             Engine::Core::Entity* builder_entity,

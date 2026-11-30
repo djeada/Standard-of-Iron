@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "body_profile.h"
 #include "command_service.h"
 #include "core/ambient_session.h"
 #include "core/component.h"
@@ -28,6 +29,7 @@ struct Body {
   float navigation_clearance{0.0F};
   Engine::Core::EntityID engaged_target{0};
   std::uint32_t formation_id{0};
+  bool soft{false};
   bool under_way{false};
   bool stopped_by_terrain{false};
   bool can_enter_forest{true};
@@ -72,6 +74,9 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
     ++units_processed;
 
     Body& body = bodies[slot];
+    if (auto const* unit = context.try_get<Engine::Core::UnitComponent>(entry.id)) {
+      body.soft = has_soft_body(*unit);
+    }
     body.core_radius = CommandService::get_unit_radii(world, entry.id).core;
     widest_core = std::max(widest_core, body.core_radius);
 
@@ -224,7 +229,7 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
         const float closing_allowance =
             std::max(0.0F, gap - k_follow_gap) / closing_horizon;
         float cap = (them.pace * heading_agreement) + closing_allowance;
-        if (!them.stopped_by_terrain) {
+        if (!them.stopped_by_terrain || (me.soft && them.soft)) {
           cap = std::max(cap, desired_speed * k_min_speed_fraction);
         }
         speed_cap = std::min(speed_cap, cap);

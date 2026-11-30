@@ -13,9 +13,11 @@
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/barracks_authoring.h"
 #include "render/entity/nations/carthage/defense_tower_authoring.h"
+#include "render/entity/nations/carthage/elephant_stables_authoring.h"
 #include "render/entity/nations/carthage/farm_authoring.h"
 #include "render/entity/nations/carthage/home_authoring.h"
 #include "render/entity/nations/carthage/marketplace_authoring.h"
+#include "render/entity/nations/carthage/mercenary_camp_authoring.h"
 #include "render/entity/nations/carthage/temple_authoring.h"
 #include "render/entity/nations/carthage/tenement_authoring.h"
 #include "render/entity/nations/carthage/wall_authoring.h"
@@ -25,6 +27,7 @@
 #include "render/entity/nations/roman/farm_authoring.h"
 #include "render/entity/nations/roman/home_authoring.h"
 #include "render/entity/nations/roman/marketplace_authoring.h"
+#include "render/entity/nations/roman/nation_buildings_authoring.h"
 #include "render/entity/nations/roman/temple_authoring.h"
 #include "render/entity/nations/roman/tenement_authoring.h"
 #include "render/entity/nations/roman/wall_authoring.h"
@@ -207,18 +210,9 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
                  &Carthage::build_barracks_firs_desc,
                  {kind_of("carthage", "barracks")}});
 
-  struct NationBuildingLook {
-    const char* nation;
-    BuildingArchetypeDesc (*grounds)(BuildingState);
-    const PorticoLook* portico;
-  };
-  for (const NationBuildingLook& look :
-       {NationBuildingLook{
-            "roman", &Roman::build_barracks_grounds_desc, &roman_portico_look()},
-        NationBuildingLook{"carthage",
-                           &Carthage::build_barracks_grounds_desc,
-                           &carthage_portico_look()}}) {
-    const std::string nation = look.nation;
+  // The nation-unique buildings: each nation's archetype set uses the owning
+  // culture's design (a Roman who captures stables gets Punic stables).
+  for (const std::string nation : {"roman", "carthage"}) {
     const auto named = [](std::string name, auto build) {
       return [name = std::move(name), build](BuildingState state) {
         BuildingArchetypeDesc desc = build(state);
@@ -231,14 +225,10 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
                      named(nation + suffix, build),
                      {kind_of(nation, suffix.substr(1))}});
     };
-    add("_mercenary_camp", look.grounds);
-    add("_castra", look.grounds);
-    add("_elephant_stables", [portico = look.portico](BuildingState state) {
-      return build_portico_desc(*portico, state, 0);
-    });
-    add("_fabrica", [portico = look.portico](BuildingState state) {
-      return build_portico_desc(*portico, state, 1);
-    });
+    add("_mercenary_camp", &Carthage::build_mercenary_camp_desc);
+    add("_castra", &Roman::build_castra_desc);
+    add("_elephant_stables", &Carthage::build_elephant_stables_desc);
+    add("_fabrica", &Roman::build_fabrica_desc);
   }
 
   add_nation_walls(out, "roman", Roman::wall_palette(), Roman::wall_geometry());

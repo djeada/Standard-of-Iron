@@ -161,6 +161,7 @@ auto carthage_cloak_config() -> const CloakConfig& {
     CloakConfig cfg;
     cfg.primary_color = QVector3D(0.14F, 0.38F, 0.54F);
     cfg.trim_color = QVector3D(0.75F, 0.66F, 0.42F);
+    cfg.team_blend = 0.80F;
     return cfg;
   }();
   return config;
@@ -184,6 +185,7 @@ auto sepulcher_cloak_config() -> const CloakConfig& {
     CloakConfig cfg;
     cfg.primary_color = QVector3D(0.095F, 0.095F, 0.11F);
     cfg.trim_color = QVector3D(0.50F, 0.53F, 0.56F);
+    cfg.team_blend = 0.70F;
     cfg.length_scale = 1.08F;
     cfg.width_scale = 0.92F;
     cfg.shoulder_anchor_up = 0.10F;
@@ -202,6 +204,7 @@ auto roman_cloak_config() -> const CloakConfig& {
     CloakConfig cfg;
     cfg.primary_color = QVector3D(0.70F, 0.15F, 0.18F);
     cfg.trim_color = QVector3D(0.78F, 0.72F, 0.58F);
+    cfg.team_blend = 0.80F;
     cfg.back_material_id = 12;
     cfg.shoulder_material_id = 13;
     return cfg;
@@ -709,11 +712,10 @@ auto carthage_cloak_role_colors(const void* variant_void,
          QVector3D* colors,
          std::uint32_t count,
          std::size_t max) {
-        return count + Render::GL::cloak_fill_role_colors_with_primary(
-                           carthage_cloak_config().primary_color,
-                           variant.palette,
-                           colors + count,
-                           max - count);
+        return count + Render::GL::cloak_fill_role_colors(carthage_cloak_config(),
+                                                          variant.palette,
+                                                          colors + count,
+                                                          max - count);
       },
       out,
       base_count,
@@ -730,11 +732,10 @@ auto sepulcher_cloak_role_colors(const void* variant_void,
          QVector3D* colors,
          std::uint32_t count,
          std::size_t max) {
-        return count + Render::GL::cloak_fill_role_colors_with_primary(
-                           sepulcher_cloak_config().primary_color,
-                           variant.palette,
-                           colors + count,
-                           max - count);
+        return count + Render::GL::cloak_fill_role_colors(sepulcher_cloak_config(),
+                                                          variant.palette,
+                                                          colors + count,
+                                                          max - count);
       },
       out,
       base_count,
@@ -751,11 +752,9 @@ auto roman_cloak_role_colors(const void* variant_void,
          QVector3D* colors,
          std::uint32_t count,
          std::size_t max) {
-        return count + Render::GL::cloak_fill_role_colors_with_primary(
-                           roman_cloak_config().primary_color,
-                           variant.palette,
-                           colors + count,
-                           max - count);
+        return count +
+               Render::GL::cloak_fill_role_colors(
+                   roman_cloak_config(), variant.palette, colors + count, max - count);
       },
       out,
       base_count,
@@ -772,11 +771,11 @@ auto roman_auxiliary_cloak_role_colors(const void* variant_void,
          QVector3D* colors,
          std::uint32_t count,
          std::size_t max) {
-        return count + Render::GL::cloak_fill_role_colors_with_primary(
-                           roman_auxiliary_cloak_config().primary_color,
-                           variant.palette,
-                           colors + count,
-                           max - count);
+        return count +
+               Render::GL::cloak_fill_role_colors(roman_auxiliary_cloak_config(),
+                                                  variant.palette,
+                                                  colors + count,
+                                                  max - count);
       },
       out,
       base_count,

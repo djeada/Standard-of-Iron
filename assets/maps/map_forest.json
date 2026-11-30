@@ -4,23 +4,23 @@
   "theme": "Rain in the pines, and something older breathing in the hollow.",
   "coord_system": "grid",
   "grid": {
-    "width": 176,
-    "height": 176,
+    "width": 238,
+    "height": 238,
     "tile_size": 1.0
   },
   "max_troops_per_player": 900,
   "camera": {
     "center": [
-      88.0,
+      119.17,
       0,
-      88.0
+      119.17
     ],
-    "distance": 194.0,
+    "distance": 261.9,
     "tilt_deg": 48.0,
     "yaw": 225.0,
     "fov_y": 45.0,
     "near": 1.0,
-    "far": 492.8
+    "far": 665.28
   },
   "time_of_day": "day",
   "environment": {
@@ -81,315 +81,315 @@
     {
       "id": "p1_clearing",
       "type": "flat",
-      "x": 42.7,
-      "z": 133.3,
-      "width": 42.0,
-      "depth": 38.0,
+      "x": 58.02,
+      "z": 180.33,
+      "width": 56.7,
+      "depth": 51.3,
       "description": "Player 1 camp floor."
     },
     {
       "id": "p2_clearing",
       "type": "flat",
-      "x": 133.3,
-      "z": 42.7,
-      "width": 42.0,
-      "depth": 38.0,
+      "x": 180.33,
+      "z": 58.02,
+      "width": 56.7,
+      "depth": 51.3,
       "description": "Player 2 camp floor."
     },
     {
       "id": "hollow_floor",
       "type": "flat",
-      "x": 88.0,
-      "z": 88.0,
-      "width": 44.0,
-      "depth": 40.0,
+      "x": 119.17,
+      "z": 119.17,
+      "width": 59.4,
+      "depth": 54.0,
       "description": "The shrine bowl inside the crater."
     },
     {
       "id": "p1_shoulder",
       "type": "hill",
-      "x": 34.21,
-      "z": 141.79,
-      "width": 54.0,
-      "depth": 64.0,
+      "x": 46.56,
+      "z": 191.79,
+      "width": 72.9,
+      "depth": 86.4,
       "height": 2.3,
       "shape": "arc",
-      "thickness": 16.0,
+      "thickness": 21.6,
       "arc": 170.0,
       "rotation": 135.0,
       "taper": 0.2,
       "description": "Boomerang ridge cupping player 1's camp; the mouth faces the hollow.",
       "entrances": [
         {
-          "x": 34.91,
-          "z": 154.71
+          "x": 47.5,
+          "z": 209.23
         },
         {
-          "x": 5.85,
-          "z": 145.31
+          "x": 8.27,
+          "z": 196.54
         }
       ]
     },
     {
       "id": "p2_shoulder",
       "type": "hill",
-      "x": 141.79,
-      "z": 34.21,
-      "width": 54.0,
-      "depth": 64.0,
+      "x": 191.79,
+      "z": 46.56,
+      "width": 72.9,
+      "depth": 86.4,
       "height": 2.3,
       "shape": "arc",
-      "thickness": 16.0,
+      "thickness": 21.6,
       "arc": 170.0,
       "rotation": 315.0,
       "taper": 0.2,
       "description": "Boomerang ridge cupping player 2's camp.",
       "entrances": [
         {
-          "x": 141.09,
-          "z": 21.29
+          "x": 190.85,
+          "z": 29.12
         },
         {
-          "x": 170.15,
-          "z": 30.69
+          "x": 230.08,
+          "z": 41.81
         }
       ]
     },
     {
       "id": "the_hollow",
       "type": "hill",
-      "x": 88.0,
-      "z": 88.0,
-      "width": 94.0,
-      "depth": 88.0,
+      "x": 119.17,
+      "z": 119.17,
+      "width": 126.9,
+      "depth": 118.8,
       "height": 3.0,
       "shape": "ring",
-      "thickness": 18.0,
+      "thickness": 24.3,
       "description": "Crater wall around the shrine bowl. Four gates cross it and no road enters: the middle is an infantry problem.",
       "entrances": [
         {
-          "x": 59.36,
-          "z": 84.2
+          "x": 80.51,
+          "z": 114.05
         },
         {
-          "x": 41.42,
-          "z": 82.67
+          "x": 56.29,
+          "z": 111.98
         },
         {
-          "x": 91.92,
-          "z": 62.31
+          "x": 124.47,
+          "z": 84.49
         },
         {
-          "x": 93.22,
-          "z": 44.35
+          "x": 126.22,
+          "z": 60.25
         },
         {
-          "x": 116.64,
-          "z": 91.8
+          "x": 157.84,
+          "z": 124.3
         },
         {
-          "x": 134.58,
-          "z": 93.33
+          "x": 182.06,
+          "z": 126.37
         },
         {
-          "x": 84.08,
-          "z": 113.69
+          "x": 113.88,
+          "z": 153.86
         },
         {
-          "x": 82.78,
-          "z": 131.65
+          "x": 112.13,
+          "z": 178.1
         }
       ]
     },
     {
       "id": "east_elbow",
       "type": "hill",
-      "x": 161.9,
-      "z": 118.6,
-      "width": 40.0,
-      "depth": 34.0,
+      "x": 218.94,
+      "z": 160.48,
+      "width": 54.0,
+      "depth": 45.9,
       "height": 2.6,
       "shape": "elbow",
-      "thickness": 14.0,
+      "thickness": 18.9,
       "arc": 100.0,
       "rotation": 202.5,
       "description": "Elbow spur folding the east-north-east approach.",
       "entrances": [
         {
-          "x": 155.28,
-          "z": 134.26
+          "x": 210.0,
+          "z": 181.63
         },
         {
-          "x": 168.01,
-          "z": 123.05
+          "x": 227.19,
+          "z": 166.49
         }
       ]
     },
     {
       "id": "west_elbow",
       "type": "hill",
-      "x": 14.1,
-      "z": 57.4,
-      "width": 40.0,
-      "depth": 34.0,
+      "x": 19.41,
+      "z": 77.86,
+      "width": 54.0,
+      "depth": 45.9,
       "height": 2.6,
       "shape": "elbow",
-      "thickness": 14.0,
+      "thickness": 18.9,
       "arc": 100.0,
       "rotation": 22.5,
       "description": "Elbow spur folding the west-south-west approach.",
       "entrances": [
         {
-          "x": 20.72,
-          "z": 41.74
+          "x": 28.35,
+          "z": 56.72
         },
         {
-          "x": 7.99,
-          "z": 52.95
+          "x": 11.16,
+          "z": 71.86
         }
       ]
     },
     {
       "id": "south_dyke",
       "type": "hill",
-      "x": 118.6,
-      "z": 161.9,
-      "width": 46.0,
-      "depth": 20.0,
+      "x": 160.48,
+      "z": 218.94,
+      "width": 62.1,
+      "depth": 27.0,
       "height": 2.2,
       "shape": "corridor",
-      "thickness": 11.0,
+      "thickness": 14.85,
       "rotation": 157.5,
       "description": "Ridge along the southern tree line.",
       "entrances": [
         {
-          "x": 123.61,
-          "z": 153.87
+          "x": 167.25,
+          "z": 208.1
         },
         {
-          "x": 113.59,
-          "z": 169.93
+          "x": 153.72,
+          "z": 229.78
         }
       ]
     },
     {
       "id": "north_dyke",
       "type": "hill",
-      "x": 57.4,
-      "z": 14.1,
-      "width": 46.0,
-      "depth": 20.0,
+      "x": 77.86,
+      "z": 19.41,
+      "width": 62.1,
+      "depth": 27.0,
       "height": 2.2,
       "shape": "corridor",
-      "thickness": 11.0,
+      "thickness": 14.85,
       "rotation": 337.5,
       "description": "Ridge along the northern tree line.",
       "entrances": [
         {
-          "x": 52.39,
-          "z": 22.13
+          "x": 71.1,
+          "z": 30.25
         },
         {
-          "x": 62.41,
-          "z": 6.07
+          "x": 84.63,
+          "z": 8.57
         }
       ]
     },
     {
       "id": "south_knap",
       "type": "hill",
-      "x": 57.4,
-      "z": 161.9,
-      "width": 50.0,
-      "depth": 44.0,
+      "x": 77.86,
+      "z": 218.94,
+      "width": 67.5,
+      "depth": 59.4,
       "height": 2.2,
       "description": "Knap over the south woods.",
       "entrances": [
         {
-          "x": 52.72,
-          "z": 183.51
+          "x": 71.55,
+          "z": 248.11
         },
         {
-          "x": 52.72,
-          "z": 140.29
+          "x": 71.55,
+          "z": 189.77
         }
       ]
     },
     {
       "id": "north_knap",
       "type": "hill",
-      "x": 118.6,
-      "z": 14.1,
-      "width": 50.0,
-      "depth": 44.0,
+      "x": 160.48,
+      "z": 19.41,
+      "width": 67.5,
+      "depth": 59.4,
       "height": 2.2,
       "description": "Knap over the north woods.",
       "entrances": [
         {
-          "x": 113.92,
-          "z": 35.71
+          "x": 154.17,
+          "z": 48.58
         },
         {
-          "x": 113.92,
-          "z": -7.51
+          "x": 154.17,
+          "z": -9.76
         }
       ]
     },
     {
       "id": "west_rib",
       "type": "hill",
-      "x": 14.1,
-      "z": 118.6,
-      "width": 36.0,
-      "depth": 18.0,
+      "x": 19.41,
+      "z": 160.48,
+      "width": 48.6,
+      "depth": 24.3,
       "height": 2.0,
       "shape": "arc",
-      "thickness": 9.0,
+      "thickness": 12.15,
       "arc": 140.0,
       "rotation": 337.5,
       "description": "Small rib on the west flank.",
       "entrances": [
         {
-          "x": 22.51,
-          "z": 116.49
+          "x": 30.76,
+          "z": 157.64
         },
         {
-          "x": 27.86,
-          "z": 120.56
+          "x": 37.99,
+          "z": 163.13
         }
       ]
     },
     {
       "id": "east_rib",
       "type": "hill",
-      "x": 161.9,
-      "z": 57.4,
-      "width": 36.0,
-      "depth": 18.0,
+      "x": 218.94,
+      "z": 77.86,
+      "width": 48.6,
+      "depth": 24.3,
       "height": 2.0,
       "shape": "arc",
-      "thickness": 9.0,
+      "thickness": 12.15,
       "arc": 140.0,
       "rotation": 157.5,
       "description": "Small rib on the east flank.",
       "entrances": [
         {
-          "x": 153.49,
-          "z": 59.51
+          "x": 207.59,
+          "z": 80.71
         },
         {
-          "x": 148.14,
-          "z": 55.44
+          "x": 200.36,
+          "z": 75.22
         }
       ]
     },
     {
       "id": "ne_crag",
       "type": "mountain",
-      "x": 160.0,
-      "z": 16.0,
-      "width": 58.0,
-      "depth": 30.0,
+      "x": 216.38,
+      "z": 21.97,
+      "width": 78.3,
+      "depth": 40.5,
       "height": 6.5,
       "rotation": 45.0,
       "description": "Crag over the north-east rim."
@@ -397,10 +397,10 @@
     {
       "id": "sw_crag",
       "type": "mountain",
-      "x": 16.0,
-      "z": 160.0,
-      "width": 58.0,
-      "depth": 30.0,
+      "x": 21.97,
+      "z": 216.38,
+      "width": 78.3,
+      "depth": 40.5,
       "height": 6.5,
       "rotation": 225.0,
       "description": "Crag over the south-west rim."
@@ -408,8 +408,8 @@
     {
       "id": "p1_barracks_fields",
       "type": "flat",
-      "x": 34.7,
-      "z": 129.3,
+      "x": 47.22,
+      "z": 174.93,
       "width": 60.0,
       "depth": 46.0,
       "rotation": 90.0,
@@ -419,8 +419,8 @@
     {
       "id": "p2_barracks_fields",
       "type": "flat",
-      "x": 141.3,
-      "z": 46.7,
+      "x": 191.13,
+      "z": 63.42,
       "width": 60.0,
       "depth": 46.0,
       "rotation": 90.0,
@@ -430,8 +430,8 @@
     {
       "id": "east_lodge_barracks_fields",
       "type": "flat",
-      "x": 141.3,
-      "z": 125.3,
+      "x": 191.13,
+      "z": 169.53,
       "width": 50.0,
       "depth": 44.0,
       "rotation": 0.0,
@@ -441,8 +441,8 @@
     {
       "id": "west_lodge_barracks_fields",
       "type": "flat",
-      "x": 34.7,
-      "z": 50.7,
+      "x": 47.22,
+      "z": 68.82,
       "width": 50.0,
       "depth": 44.0,
       "rotation": 0.0,
@@ -453,128 +453,128 @@
   "forests": [
     {
       "id": "east_deep",
-      "x": 156.4,
-      "z": 116.3,
-      "radius": 18.0
+      "x": 211.52,
+      "z": 157.38,
+      "radius": 24.3
     },
     {
       "id": "west_deep",
-      "x": 19.6,
-      "z": 59.7,
-      "radius": 18.0
+      "x": 26.83,
+      "z": 80.97,
+      "radius": 24.3
     },
     {
       "id": "south_deep",
-      "x": 116.3,
-      "z": 156.4,
-      "radius": 18.0
+      "x": 157.38,
+      "z": 211.52,
+      "radius": 24.3
     },
     {
       "id": "north_deep",
-      "x": 59.7,
-      "z": 19.6,
-      "radius": 18.0
+      "x": 80.97,
+      "z": 26.83,
+      "radius": 24.3
     },
     {
       "id": "east_rim_wood",
-      "x": 139.7,
-      "z": 109.4,
-      "radius": 10.0
+      "x": 188.97,
+      "z": 148.06,
+      "radius": 13.5
     },
     {
       "id": "west_rim_wood",
-      "x": 36.3,
-      "z": 66.6,
-      "radius": 10.0
+      "x": 49.38,
+      "z": 90.28,
+      "radius": 13.5
     },
     {
       "id": "south_rim_wood",
-      "x": 109.4,
-      "z": 139.7,
-      "radius": 10.0
+      "x": 148.06,
+      "z": 188.97,
+      "radius": 13.5
     },
     {
       "id": "north_rim_wood",
-      "x": 66.6,
-      "z": 36.3,
-      "radius": 10.0
+      "x": 90.28,
+      "z": 49.38,
+      "radius": 13.5
     },
     {
       "id": "east_strip_wood",
-      "radius": 8.5,
-      "x": 163.5,
-      "z": 75.5
+      "radius": 11.48,
+      "x": 221.1,
+      "z": 102.3
     },
     {
       "id": "west_strip_wood",
-      "radius": 8.5,
-      "x": 12.5,
-      "z": 100.5
+      "radius": 11.48,
+      "x": 17.25,
+      "z": 136.05
     },
     {
       "id": "north_gap_wood",
-      "radius": 7,
-      "x": 112,
-      "z": 28
+      "radius": 9.45,
+      "x": 151.57,
+      "z": 38.17
     },
     {
       "id": "south_gap_wood",
-      "radius": 7,
-      "x": 64,
-      "z": 148
+      "radius": 9.45,
+      "x": 86.78,
+      "z": 200.18
     },
     {
       "id": "inner_east_wood",
-      "radius": 5.5,
-      "x": 131,
-      "z": 66
+      "radius": 7.43,
+      "x": 177.22,
+      "z": 89.47
     },
     {
       "id": "inner_west_wood",
-      "radius": 5.5,
-      "x": 45,
-      "z": 110
+      "radius": 7.43,
+      "x": 61.12,
+      "z": 148.88
     },
     {
       "id": "hollow_east_copse",
-      "radius": 5,
-      "x": 107,
-      "z": 76
+      "radius": 6.75,
+      "x": 144.82,
+      "z": 102.97
     },
     {
       "id": "hollow_west_copse",
-      "radius": 5,
-      "x": 69,
-      "z": 100
+      "radius": 6.75,
+      "x": 93.53,
+      "z": 135.38
     },
     {
       "id": "hollow_south_copse",
-      "radius": 5,
-      "x": 98,
-      "z": 106
+      "radius": 6.75,
+      "x": 132.68,
+      "z": 143.47
     },
     {
       "id": "hollow_north_copse",
-      "radius": 5,
-      "x": 78,
-      "z": 70
+      "radius": 6.75,
+      "x": 105.67,
+      "z": 94.88
     }
   ],
   "rivers": [],
   "lakes": [
     {
       "id": "north_tarn",
-      "x": 16.0,
-      "z": 16.0,
-      "width": 48.0,
-      "depth": 42.0
+      "x": 21.97,
+      "z": 21.97,
+      "width": 64.8,
+      "depth": 56.7
     },
     {
       "id": "south_tarn",
-      "x": 160.0,
-      "z": 160.0,
-      "width": 48.0,
-      "depth": 42.0
+      "x": 216.38,
+      "z": 216.38,
+      "width": 64.8,
+      "depth": 56.7
     }
   ],
   "bridges": [],
@@ -582,518 +582,518 @@
     {
       "id": "ring_000",
       "start": [
-        152,
-        88
+        205.57,
+        119.17
       ],
       "end": [
-        133.88,
-        129.08
+        181.11,
+        174.63
       ],
       "width": 3.8,
       "style": "default",
       "waypoints": [
         [
-          152,
-          88
+          205.57,
+          119.17
         ],
         [
-          144.15,
-          103.23
+          194.98,
+          139.74
         ],
         [
-          136.31,
-          118.47
+          184.39,
+          160.31
         ],
         [
-          134.61,
-          123.82
+          182.1,
+          167.53
         ],
         [
-          133.89,
-          129.01
+          181.13,
+          174.54
         ],
         [
-          133.88,
-          129.08
+          181.11,
+          174.63
         ]
       ]
     },
     {
       "id": "ring_045",
       "start": [
-        126.93,
-        135.93
+        171.73,
+        183.88
       ],
       "end": [
-        88,
-        152
+        119.17,
+        205.57
       ],
       "width": 3.8,
       "style": "default",
       "waypoints": [
         [
-          126.93,
-          135.93
+          171.73,
+          183.88
         ],
         [
-          126.93,
-          135.93
+          171.73,
+          183.88
         ],
         [
-          118.2,
-          139.53
+          159.94,
+          188.74
         ],
         [
-          103.1,
-          145.77
+          139.56,
+          197.16
         ],
         [
-          88,
-          152
+          119.17,
+          205.57
         ]
       ]
     },
     {
       "id": "ring_090",
       "start": [
-        88,
-        152
+        119.17,
+        205.57
       ],
       "end": [
-        51.46,
-        134.2
+        69.85,
+        181.54
       ],
       "width": 3.8,
       "style": "default",
       "waypoints": [
         [
-          88,
-          152
+          119.17,
+          205.57
         ],
         [
-          79.59,
-          144.92
+          107.82,
+          196.02
         ],
         [
-          71.18,
-          137.84
+          96.47,
+          186.46
         ],
         [
-          66.16,
-          135.71
+          89.69,
+          183.58
         ],
         [
-          54.43,
-          134.5
+          73.86,
+          181.95
         ],
         [
-          51.46,
-          134.2
+          69.85,
+          181.54
         ],
         [
-          51.46,
-          134.2
+          69.85,
+          181.54
         ]
       ]
     },
     {
       "id": "ring_135",
       "start": [
-        41.2,
-        129.09
+        55.99,
+        174.65
       ],
       "end": [
-        24,
-        88
+        32.77,
+        119.17
       ],
       "width": 3.8,
       "style": "default",
       "waypoints": [
         [
-          41.2,
-          129.09
+          55.99,
+          174.65
         ],
         [
-          41.15,
-          128.95
+          55.93,
+          174.46
         ],
         [
-          37.98,
-          120.03
+          51.65,
+          162.42
         ],
         [
-          33.25,
-          106.76
+          45.26,
+          144.5
         ],
         [
-          28.53,
-          93.49
+          38.89,
+          126.59
         ],
         [
-          26.88,
-          90.88
+          36.66,
+          123.06
         ],
         [
-          24,
-          88
+          32.77,
+          119.17
         ]
       ]
     },
     {
       "id": "ring_180",
       "start": [
-        24,
-        88
+        32.77,
+        119.17
       ],
       "end": [
-        42.12,
-        46.92
+        57.24,
+        63.72
       ],
       "width": 3.8,
       "style": "default",
       "waypoints": [
         [
-          24,
-          88
+          32.77,
+          119.17
         ],
         [
-          31.85,
-          72.77
+          43.37,
+          98.61
         ],
         [
-          39.69,
-          57.53
+          53.96,
+          78.04
         ],
         [
-          41.39,
-          52.18
+          56.25,
+          70.82
         ],
         [
-          42.11,
-          46.99
+          57.22,
+          63.81
         ],
         [
-          42.12,
-          46.92
+          57.24,
+          63.72
         ]
       ]
     },
     {
       "id": "ring_225",
       "start": [
-        50.99,
-        39.28
+        69.21,
+        53.4
       ],
       "end": [
-        88,
-        24
+        119.17,
+        32.77
       ],
       "width": 3.8,
       "style": "default",
       "waypoints": [
         [
-          50.99,
-          39.28
+          69.21,
+          53.4
         ],
         [
-          51.12,
-          39.23
+          69.39,
+          53.34
         ],
         [
-          57.8,
-          36.47
+          78.41,
+          49.61
         ],
         [
-          72.9,
-          30.23
+          98.79,
+          41.19
         ],
         [
-          88,
-          24
+          119.17,
+          32.77
         ]
       ]
     },
     {
       "id": "ring_270",
       "start": [
-        88,
-        24
+        119.17,
+        32.77
       ],
       "end": [
-        126.8,
-        42.03
+        171.56,
+        57.12
       ],
       "width": 3.8,
       "style": "default",
       "waypoints": [
         [
-          88,
-          24
+          119.17,
+          32.77
         ],
         [
-          96.41,
-          31.08
+          130.53,
+          42.33
         ],
         [
-          104.82,
-          38.16
+          141.88,
+          51.89
         ],
         [
-          109.84,
-          40.29
+          148.66,
+          54.77
         ],
         [
-          121.57,
-          41.5
+          164.49,
+          56.4
         ],
         [
-          126.7,
-          42.02
+          171.42,
+          57.1
         ],
         [
-          126.8,
-          42.03
+          171.56,
+          57.12
         ]
       ]
     },
     {
       "id": "ring_315",
       "start": [
-        134.8,
-        46.91
+        182.36,
+        63.7
       ],
       "end": [
-        152,
-        88
+        205.57,
+        119.17
       ],
       "width": 3.8,
       "style": "default",
       "waypoints": [
         [
-          134.8,
-          46.91
+          182.36,
+          63.7
         ],
         [
-          134.85,
-          47.05
+          182.42,
+          63.89
         ],
         [
-          138.02,
-          55.97
+          186.7,
+          75.93
         ],
         [
-          142.75,
-          69.24
+          193.09,
+          93.85
         ],
         [
-          147.47,
-          82.51
+          199.46,
+          111.76
         ],
         [
-          149.12,
-          85.12
+          201.69,
+          115.29
         ],
         [
-          152,
-          88
+          205.57,
+          119.17
         ]
       ]
     },
     {
       "id": "east_edge",
       "start": [
-        152,
-        88
+        205.57,
+        119.17
       ],
       "end": [
-        174,
-        88
+        235.28,
+        119.17
       ],
       "width": 2.8,
       "style": "default",
       "waypoints": [
         [
-          152,
-          88
+          205.57,
+          119.17
         ],
         [
-          163,
-          88
+          220.43,
+          119.17
         ],
         [
-          174,
-          88
+          235.28,
+          119.17
         ]
       ]
     },
     {
       "id": "south_edge",
       "start": [
-        88,
-        152
+        119.17,
+        205.57
       ],
       "end": [
-        88,
-        174
+        119.17,
+        235.28
       ],
       "width": 2.8,
       "style": "default",
       "waypoints": [
         [
-          88,
-          152
+          119.17,
+          205.57
         ],
         [
-          88,
-          163
+          119.17,
+          220.43
         ],
         [
-          88,
-          174
+          119.17,
+          235.28
         ]
       ]
     },
     {
       "id": "west_edge",
       "start": [
-        24,
-        88
+        32.77,
+        119.17
       ],
       "end": [
-        1,
-        88
+        1.72,
+        119.17
       ],
       "width": 2.8,
       "style": "default",
       "waypoints": [
         [
-          24,
-          88
+          32.77,
+          119.17
         ],
         [
-          12.5,
-          88
+          17.25,
+          119.17
         ],
         [
-          1,
-          88
+          1.72,
+          119.17
         ]
       ]
     },
     {
       "id": "north_edge",
       "start": [
-        88,
-        24
+        119.17,
+        32.77
       ],
       "end": [
-        88,
-        1
+        119.17,
+        1.72
       ],
       "width": 2.8,
       "style": "default",
       "waypoints": [
         [
-          88,
-          24
+          119.17,
+          32.77
         ],
         [
-          88,
-          12.5
+          119.17,
+          17.25
         ],
         [
-          88,
-          1
+          119.17,
+          1.72
         ]
       ]
     },
     {
       "start": [
-        126.93,
-        135.93
+        171.73,
+        183.88
       ],
       "end": [
-        133.88,
-        129.08
+        181.11,
+        174.63
       ],
       "width": 2.6,
       "style": "default",
       "waypoints": [
         [
-          126.93,
-          135.93
+          171.73,
+          183.88
         ],
         [
-          127,
-          131
+          171.82,
+          177.22
         ],
         [
-          129,
-          129
+          174.53,
+          174.53
         ],
         [
-          133.88,
-          129.08
+          181.11,
+          174.63
         ]
       ]
     },
     {
       "start": [
-        41.2,
-        129.09
+        55.99,
+        174.65
       ],
       "end": [
-        51.46,
-        134.2
+        69.85,
+        181.54
       ],
       "width": 2.6,
       "style": "default",
       "waypoints": [
         [
-          41.2,
-          129.09
+          55.99,
+          174.65
         ],
         [
-          47,
-          129
+          63.82,
+          174.53
         ],
         [
-          51,
-          133
+          69.22,
+          179.93
         ],
         [
-          51.46,
-          134.2
+          69.85,
+          181.54
         ]
       ]
     },
     {
       "start": [
-        42.12,
-        46.92
+        57.24,
+        63.72
       ],
       "end": [
-        50.99,
-        39.28
+        69.21,
+        53.4
       ],
       "width": 2.6,
       "style": "default",
       "waypoints": [
         [
-          42.12,
-          46.92
+          57.24,
+          63.72
         ],
         [
-          47,
-          52
+          63.82,
+          70.57
         ],
         [
-          50,
-          51
+          67.88,
+          69.22
         ],
         [
-          50.99,
-          39.28
+          69.21,
+          53.4
         ]
       ]
     }
@@ -1102,23 +1102,23 @@
     {
       "id": "hollow_sanctuary",
       "kind": "sanctuary",
-      "x": 88.0,
-      "z": 88.0,
+      "x": 119.17,
+      "z": 119.17,
       "facing": "north",
       "scale": 0.8
     },
     {
       "id": "south_hamlet",
       "kind": "hamlet",
-      "x": 88.0,
-      "z": 158.0,
+      "x": 119.17,
+      "z": 213.68,
       "facing": "north"
     },
     {
       "id": "north_hamlet",
       "kind": "hamlet",
-      "x": 88.0,
-      "z": 18.0,
+      "x": 119.17,
+      "z": 24.67,
       "facing": "south"
     }
   ],
@@ -1126,8 +1126,8 @@
     {
       "id": "p1_barracks",
       "type": "barracks",
-      "x": 42.7,
-      "z": 133.3,
+      "x": 58.02,
+      "z": 180.33,
       "player_id": 1,
       "max_population": 140,
       "team_id": 1,
@@ -1136,8 +1136,8 @@
     {
       "id": "p2_barracks",
       "type": "barracks",
-      "x": 133.3,
-      "z": 42.7,
+      "x": 180.33,
+      "z": 58.02,
       "player_id": 2,
       "max_population": 140,
       "team_id": 2,
@@ -1146,8 +1146,8 @@
     {
       "id": "east_lodge_barracks",
       "type": "barracks",
-      "x": 133.3,
-      "z": 133.3,
+      "x": 180.33,
+      "z": 180.33,
       "player_id": 0,
       "max_population": 50,
       "description": "Neutral hunters' lodge either side can take."
@@ -1155,16 +1155,16 @@
     {
       "id": "west_lodge_barracks",
       "type": "barracks",
-      "x": 42.7,
-      "z": 42.7,
+      "x": 58.02,
+      "z": 58.02,
       "player_id": 0,
       "max_population": 50,
       "description": "Neutral hunters' lodge either side can take."
     },
     {
       "type": "temple",
-      "x": 88.0,
-      "z": 88.0,
+      "x": 119.17,
+      "z": 119.17,
       "player_id": -1,
       "landmark": "hollow_sanctuary"
     }
@@ -1173,29 +1173,29 @@
     {
       "id": "p1_builder",
       "type": "builder",
-      "x": 45.53,
-      "z": 123.4,
+      "x": 61.84,
+      "z": 166.97,
       "player_id": 1
     },
     {
       "id": "p1_healer",
       "type": "healer",
-      "x": 52.6,
-      "z": 130.47,
+      "x": 71.38,
+      "z": 176.51,
       "player_id": 1
     },
     {
       "id": "p2_builder",
       "type": "builder",
-      "x": 130.47,
-      "z": 52.6,
+      "x": 176.51,
+      "z": 71.38,
       "player_id": 2
     },
     {
       "id": "p2_healer",
       "type": "healer",
-      "x": 123.4,
-      "z": 45.53,
+      "x": 166.97,
+      "z": 61.84,
       "player_id": 2
     }
   ],
@@ -1203,275 +1203,275 @@
     {
       "id": "p1_tent_a",
       "type": "tent",
-      "x": 33.89,
-      "z": 132.85,
+      "x": 46.13,
+      "z": 179.72,
       "rotation": 315.0
     },
     {
       "id": "p1_tent_b",
       "type": "tent",
-      "x": 35.84,
-      "z": 138.66,
+      "x": 48.76,
+      "z": 187.57,
       "rotation": 315.0
     },
     {
       "id": "p1_cart",
       "type": "supply_cart",
-      "x": 59.48,
-      "z": 128.32,
+      "x": 80.67,
+      "z": 173.61,
       "rotation": 405.0
     },
     {
       "id": "p1_rack",
       "type": "weapon_rack",
-      "x": 36,
-      "z": 122.81,
+      "x": 48.97,
+      "z": 166.17,
       "rotation": 315.0
     },
     {
       "id": "p1_statue",
       "type": "statue",
-      "x": 52.71,
-      "z": 119.86,
+      "x": 71.53,
+      "z": 162.19,
       "rotation": 315.0
     },
     {
       "id": "p2_tent_a",
       "type": "tent",
-      "x": 144.2,
-      "z": 43.27,
+      "x": 195.04,
+      "z": 58.79,
       "rotation": 135.0
     },
     {
       "id": "p2_tent_b",
       "type": "tent",
-      "x": 127.57,
-      "z": 48.79,
+      "x": 172.59,
+      "z": 66.24,
       "rotation": 135.0
     },
     {
       "id": "p2_cart",
       "type": "supply_cart",
-      "x": 125.52,
-      "z": 35.63,
+      "x": 169.83,
+      "z": 48.48,
       "rotation": 225.0
     },
     {
       "id": "p2_rack",
       "type": "weapon_rack",
-      "x": 140.02,
-      "z": 53.18,
+      "x": 189.4,
+      "z": 72.17,
       "rotation": 135.0
     },
     {
       "id": "p2_statue",
       "type": "statue",
-      "x": 122.69,
-      "z": 53.31,
+      "x": 166.01,
+      "z": 72.34,
       "rotation": 135.0
     },
     {
       "id": "east_lodge_ruin",
       "type": "ruins",
-      "x": 123.3,
-      "z": 142.3,
+      "x": 166.83,
+      "z": 192.48,
       "scale": 0.9,
       "rotation": 25.0
     },
     {
       "id": "east_lodge_rack",
       "type": "weapon_rack",
-      "x": 140.55,
-      "z": 127.05,
+      "x": 190.12,
+      "z": 171.89,
       "rotation": 200.0
     },
     {
       "id": "west_lodge_ruin",
       "type": "ruins",
-      "x": 35.52,
-      "z": 45.36,
+      "x": 48.33,
+      "z": 61.61,
       "scale": 0.9,
       "rotation": 25.0
     },
     {
       "id": "west_lodge_rack",
       "type": "weapon_rack",
-      "x": 50.7,
-      "z": 35.7,
+      "x": 68.82,
+      "z": 48.57,
       "rotation": 200.0
     },
     {
       "id": "p1_vein_0",
       "type": "iron_ore",
-      "x": 47.91,
-      "z": 162.36,
+      "x": 65.05,
+      "z": 219.56,
       "rotation": 34.38
     },
     {
       "id": "p1_vein_1",
       "type": "iron_ore",
-      "x": 37.16,
-      "z": 164.26,
+      "x": 50.54,
+      "z": 222.13,
       "rotation": 106.38
     },
     {
       "id": "p1_vein_2",
       "type": "iron_ore",
-      "x": 35.9,
-      "z": 162.61,
+      "x": 48.84,
+      "z": 219.9,
       "rotation": 178.38
     },
     {
       "id": "p1_vein_3",
       "type": "iron_ore",
-      "x": 41.66,
-      "z": 152.06,
+      "x": 56.62,
+      "z": 205.66,
       "rotation": 250.38
     },
     {
       "id": "p1_vein_4",
       "type": "iron_ore",
-      "x": 49.51,
-      "z": 159.16,
+      "x": 67.21,
+      "z": 215.24,
       "rotation": 322.38
     },
     {
       "id": "p2_vein_0",
       "type": "iron_ore",
-      "x": 138.87,
-      "z": 22.55,
+      "x": 187.85,
+      "z": 30.82,
       "rotation": 34.38
     },
     {
       "id": "p2_vein_1",
       "type": "iron_ore",
-      "x": 132.54,
-      "z": 26.39,
+      "x": 179.3,
+      "z": 36.0,
       "rotation": 106.38
     },
     {
       "id": "p2_vein_2",
       "type": "iron_ore",
-      "x": 125.76,
-      "z": 16.15,
+      "x": 170.15,
+      "z": 22.18,
       "rotation": 178.38
     },
     {
       "id": "p2_vein_3",
       "type": "iron_ore",
-      "x": 126.17,
-      "z": 13.54,
+      "x": 170.7,
+      "z": 18.65,
       "rotation": 250.38
     },
     {
       "id": "p2_vein_4",
       "type": "iron_ore",
-      "x": 140.33,
-      "z": 12.5,
+      "x": 189.82,
+      "z": 17.25,
       "rotation": 322.38
     },
     {
       "id": "hollow_vein_0",
       "type": "iron_ore",
-      "x": 98.73,
-      "z": 95.34,
+      "x": 133.66,
+      "z": 129.08,
       "rotation": 34.38
     },
     {
       "id": "hollow_vein_1",
       "type": "iron_ore",
-      "x": 87.01,
-      "z": 100.96,
+      "x": 117.84,
+      "z": 136.67,
       "rotation": 94.38
     },
     {
       "id": "hollow_vein_2",
       "type": "iron_ore",
-      "x": 76.28,
-      "z": 93.62,
+      "x": 103.35,
+      "z": 126.76,
       "rotation": 154.38
     },
     {
       "id": "hollow_vein_3",
       "type": "iron_ore",
-      "x": 77.27,
-      "z": 80.66,
+      "x": 104.69,
+      "z": 109.27,
       "rotation": 214.38
     },
     {
       "id": "hollow_vein_4",
       "type": "iron_ore",
-      "x": 88.99,
-      "z": 75.04,
+      "x": 120.51,
+      "z": 101.68,
       "rotation": 274.38
     },
     {
       "id": "hollow_vein_5",
       "type": "iron_ore",
-      "x": 99.72,
-      "z": 82.38,
+      "x": 135.0,
+      "z": 111.59,
       "rotation": 334.38
     },
     {
       "type": "statue",
-      "x": 92.4,
-      "z": 80.8,
+      "x": 125.12,
+      "z": 109.45,
       "scale": 1.0,
       "rotation": 90.0,
       "landmark": "hollow_sanctuary"
     },
     {
       "type": "statue",
-      "x": 83.6,
-      "z": 80.8,
+      "x": 113.23,
+      "z": 109.45,
       "scale": 1.0,
       "rotation": 270.0,
       "landmark": "hollow_sanctuary"
     },
     {
       "type": "statue",
-      "x": 94.4,
-      "z": 73.6,
+      "x": 127.82,
+      "z": 99.73,
       "scale": 1.0,
       "rotation": 90.0,
       "landmark": "hollow_sanctuary"
     },
     {
       "type": "statue",
-      "x": 83.6,
-      "z": 73.6,
+      "x": 113.23,
+      "z": 99.73,
       "scale": 1.0,
       "rotation": 270.0,
       "landmark": "hollow_sanctuary"
     },
     {
       "type": "ruins",
-      "x": 93.6,
-      "z": 95.2,
+      "x": 126.73,
+      "z": 128.9,
       "scale": 1.1,
       "rotation": 90.0,
       "landmark": "hollow_sanctuary"
     },
     {
       "type": "ruins",
-      "x": 83.2,
-      "z": 96.8,
+      "x": 112.7,
+      "z": 131.06,
       "scale": 0.9,
       "rotation": 270.0,
       "landmark": "hollow_sanctuary"
     },
     {
       "type": "dead_tree",
-      "x": 90.61,
-      "z": 99.57,
+      "x": 122.7,
+      "z": 134.79,
       "scale": 1.0,
       "rotation": 90.0,
       "landmark": "hollow_sanctuary"
     },
     {
       "type": "firecamp",
-      "x": 88.0,
-      "z": 83.2,
+      "x": 119.17,
+      "z": 112.7,
       "scale": 1.0,
       "rotation": 0.0,
       "landmark": "hollow_sanctuary",
@@ -1481,150 +1481,150 @@
     },
     {
       "type": "abandoned_home",
-      "x": 94.0,
-      "z": 158.0,
+      "x": 127.28,
+      "z": 213.68,
       "scale": 1.0,
       "rotation": 90.0,
       "landmark": "south_hamlet"
     },
     {
       "type": "abandoned_home",
-      "x": 83.83,
-      "z": 155.13,
+      "x": 113.55,
+      "z": 209.8,
       "scale": 1.0,
       "rotation": 270.0,
       "landmark": "south_hamlet"
     },
     {
       "type": "abandoned_home",
-      "x": 83.11,
-      "z": 171.17,
+      "x": 112.57,
+      "z": 231.45,
       "scale": 1.0,
       "rotation": 270.0,
       "landmark": "south_hamlet"
     },
     {
       "type": "abandoned_home",
-      "x": 93.0,
-      "z": 170.0,
+      "x": 125.92,
+      "z": 229.88,
       "scale": 0.9,
       "rotation": 90.0,
       "landmark": "south_hamlet"
     },
     {
       "type": "ruins",
-      "x": 90.31,
-      "z": 144.32,
+      "x": 122.29,
+      "z": 195.21,
       "scale": 1.1,
       "rotation": 90.0,
       "landmark": "south_hamlet"
     },
     {
       "type": "ruins",
-      "x": 99.59,
-      "z": 152.46,
+      "x": 134.82,
+      "z": 206.2,
       "scale": 0.9,
       "rotation": 270.0,
       "landmark": "south_hamlet"
     },
     {
       "type": "dead_tree",
-      "x": 100.42,
-      "z": 156.36,
+      "x": 135.94,
+      "z": 211.46,
       "scale": 1.0,
       "rotation": 90.0,
       "landmark": "south_hamlet"
     },
     {
       "type": "dead_tree",
-      "x": 84.48,
-      "z": 174,
+      "x": 114.42,
+      "z": 235.28,
       "scale": 0.9,
       "rotation": 270.0,
       "landmark": "south_hamlet"
     },
     {
       "type": "abandoned_home",
-      "x": 82.0,
-      "z": 18.0,
+      "x": 111.08,
+      "z": 24.67,
       "scale": 1.0,
       "rotation": 270.0,
       "landmark": "north_hamlet"
     },
     {
       "type": "abandoned_home",
-      "x": 90.39,
-      "z": 32.06,
+      "x": 122.4,
+      "z": 43.66,
       "scale": 1.0,
       "rotation": 90.0,
       "landmark": "north_hamlet"
     },
     {
       "type": "abandoned_home",
-      "x": 92.35,
-      "z": 9.58,
+      "x": 125.05,
+      "z": 13.31,
       "scale": 1.0,
       "rotation": 90.0,
       "landmark": "north_hamlet"
     },
     {
       "type": "abandoned_home",
-      "x": 83.0,
-      "z": 6.0,
+      "x": 112.42,
+      "z": 8.47,
       "scale": 0.9,
       "rotation": 270.0,
       "landmark": "north_hamlet"
     },
     {
       "type": "ruins",
-      "x": 85.04,
-      "z": 30.53,
+      "x": 115.18,
+      "z": 41.59,
       "scale": 1.1,
       "rotation": 270.0,
       "landmark": "north_hamlet"
     },
     {
       "type": "ruins",
-      "x": 79.26,
-      "z": 13.37,
+      "x": 107.38,
+      "z": 18.42,
       "scale": 0.9,
       "rotation": 90.0,
       "landmark": "north_hamlet"
     },
     {
       "type": "dead_tree",
-      "x": 76.0,
-      "z": 22.0,
+      "x": 102.97,
+      "z": 30.07,
       "scale": 1.0,
       "rotation": 270.0,
       "landmark": "north_hamlet"
     },
     {
       "type": "dead_tree",
-      "x": 90.9,
-      "z": 2,
+      "x": 123.09,
+      "z": 3.07,
       "scale": 0.9,
       "rotation": 90.0,
       "landmark": "north_hamlet"
     },
     {
       "type": "cursed_gold_vein",
-      "x": 84,
-      "z": 38,
+      "x": 113.78,
+      "z": 51.67,
       "scale": 1.0,
       "rotation": 4.54
     },
     {
       "type": "cursed_gold_vein",
-      "x": 92,
-      "z": 136,
+      "x": 124.58,
+      "z": 183.98,
       "scale": 1.0,
       "rotation": 5.28
     },
     {
       "type": "firecamp",
-      "x": 23.8,
-      "z": 78.41,
+      "x": 32.5,
+      "z": 106.23,
       "scale": 1.0,
       "rotation": 0.0,
       "dressing": "forest_junction_3",
@@ -1634,64 +1634,64 @@
     },
     {
       "type": "boulder",
-      "x": 36.63,
-      "z": 73.62,
+      "x": 49.83,
+      "z": 99.76,
       "scale": 1.3,
       "rotation": 3.514,
       "dressing": "forest_ramp_1"
     },
     {
       "type": "boulder",
-      "x": 26.57,
-      "z": 72.28,
+      "x": 36.24,
+      "z": 97.95,
       "scale": 1.47,
       "rotation": 6.246,
       "dressing": "forest_ramp_1"
     },
     {
       "type": "statue",
-      "x": 23.54,
-      "z": 72.46,
+      "x": 32.15,
+      "z": 98.2,
       "scale": 1.0,
       "rotation": 0.132,
       "dressing": "forest_ramp_1"
     },
     {
       "type": "boulder",
-      "x": 157.47,
-      "z": 135.3,
+      "x": 212.96,
+      "z": 183.03,
       "scale": 1.45,
       "rotation": 0.242,
       "dressing": "forest_ramp_6"
     },
     {
       "type": "dead_tree",
-      "x": 168.41,
-      "z": 132.39,
+      "x": 227.73,
+      "z": 179.1,
       "scale": 1.0,
       "rotation": 1.543,
       "dressing": "forest_ramp_6"
     },
     {
       "type": "boulder",
-      "x": 148.51,
-      "z": 133.57,
+      "x": 200.86,
+      "z": 180.69,
       "scale": 1.06,
       "rotation": 2.193,
       "dressing": "forest_ramp_6"
     },
     {
       "type": "boulder",
-      "x": 144.34,
-      "z": 138.32,
+      "x": 195.23,
+      "z": 187.11,
       "scale": 1.11,
       "rotation": 1.878,
       "dressing": "forest_ramp_6"
     },
     {
       "type": "firecamp",
-      "x": 144.28,
-      "z": 134.64,
+      "x": 195.15,
+      "z": 182.14,
       "scale": 1.0,
       "rotation": 0.0,
       "dressing": "forest_ramp_6",
@@ -1703,28 +1703,28 @@
   "firecamps": [
     {
       "id": "p1_fire",
-      "x": 39.55,
-      "z": 136.45,
+      "x": 53.77,
+      "z": 184.58,
       "intensity": 1.05,
       "radius": 3.4
     },
     {
       "id": "p2_fire",
-      "x": 136.45,
-      "z": 39.55,
+      "x": 184.58,
+      "z": 53.77,
       "intensity": 1.05,
       "radius": 3.4
     },
     {
       "id": "east_lodge_fire",
-      "x": 138.3,
-      "z": 139.3,
+      "x": 187.08,
+      "z": 188.43,
       "radius": 3.0
     },
     {
       "id": "west_lodge_fire",
-      "x": 47.7,
-      "z": 48.7,
+      "x": 64.77,
+      "z": 66.12,
       "radius": 3.0
     }
   ],
@@ -1732,10 +1732,10 @@
     {
       "id": "east_barrow",
       "anchor_type": "ruins",
-      "x": 146.0,
-      "z": 88.0,
-      "radius": 11.0,
-      "leash_radius": 17.0,
+      "x": 197.48,
+      "z": 119.17,
+      "radius": 14.85,
+      "leash_radius": 22.95,
       "owner_id": 99,
       "team_id": 99,
       "fog_density": 0.3,
@@ -1765,10 +1765,10 @@
     {
       "id": "west_barrow",
       "anchor_type": "magic_shrine",
-      "x": 30.0,
-      "z": 88.0,
-      "radius": 11.0,
-      "leash_radius": 17.0,
+      "x": 40.88,
+      "z": 119.17,
+      "radius": 14.85,
+      "leash_radius": 22.95,
       "owner_id": 99,
       "team_id": 99,
       "fog_density": 0.3,
@@ -1811,14 +1811,14 @@
       "respawn_delay": 120.0,
       "spawn_areas": [
         {
-          "x": 72.7,
-          "z": 101.3,
-          "radius": 13.0
+          "x": 98.52,
+          "z": 137.13,
+          "radius": 17.55
         },
         {
-          "x": 103.3,
-          "z": 74.7,
-          "radius": 13.0
+          "x": 139.83,
+          "z": 101.22,
+          "radius": 17.55
         }
       ],
       "alert_radius": 11.0
@@ -1833,14 +1833,14 @@
       "respawn_delay": 160.0,
       "spawn_areas": [
         {
-          "x": 150.0,
-          "z": 118.0,
-          "radius": 18.0
+          "x": 202.88,
+          "z": 159.68,
+          "radius": 24.3
         },
         {
-          "x": 26.0,
-          "z": 58.0,
-          "radius": 18.0
+          "x": 35.47,
+          "z": 78.67,
+          "radius": 24.3
         }
       ],
       "aggression": 0.45
@@ -1879,8 +1879,8 @@
       "kind": "junction",
       "snap": 6,
       "style": "milestone",
-      "x": 152,
-      "z": 88,
+      "x": 205.57,
+      "z": 119.17,
       "clear_of_bases": true
     },
     {
@@ -1888,8 +1888,8 @@
       "kind": "junction",
       "snap": 6,
       "style": "milestone",
-      "x": 88,
-      "z": 152,
+      "x": 119.17,
+      "z": 205.57,
       "clear_of_bases": true
     },
     {
@@ -1897,8 +1897,8 @@
       "kind": "junction",
       "snap": 6,
       "style": "shrine",
-      "x": 24,
-      "z": 88,
+      "x": 32.77,
+      "z": 119.17,
       "clear_of_bases": true
     },
     {
@@ -1906,8 +1906,8 @@
       "kind": "junction",
       "snap": 6,
       "style": "shrine",
-      "x": 88,
-      "z": 24,
+      "x": 119.17,
+      "z": 32.77,
       "clear_of_bases": true
     },
     {
@@ -1915,8 +1915,8 @@
       "id": "forest_ramp_1",
       "kind": "ramp_mouth",
       "statue": true,
-      "x": 59.4,
-      "z": 84.2,
+      "x": 80.56,
+      "z": 114.05,
       "clear_of_bases": true
     },
     {
@@ -1924,8 +1924,8 @@
       "id": "forest_ramp_2",
       "kind": "ramp_mouth",
       "statue": false,
-      "x": 34.9,
-      "z": 154.7,
+      "x": 47.49,
+      "z": 209.22,
       "clear_of_bases": true
     },
     {
@@ -1933,8 +1933,8 @@
       "id": "forest_ramp_3",
       "kind": "ramp_mouth",
       "statue": false,
-      "x": 141.1,
-      "z": 21.3,
+      "x": 190.86,
+      "z": 29.13,
       "clear_of_bases": true
     },
     {
@@ -1942,8 +1942,8 @@
       "id": "forest_ramp_4",
       "kind": "ramp_mouth",
       "statue": true,
-      "x": 52.7,
-      "z": 183.5,
+      "x": 71.52,
+      "z": 248.1,
       "clear_of_bases": true
     },
     {
@@ -1951,8 +1951,8 @@
       "id": "forest_ramp_5",
       "kind": "ramp_mouth",
       "statue": false,
-      "x": 113.9,
-      "z": 35.7,
+      "x": 154.14,
+      "z": 48.57,
       "clear_of_bases": true
     },
     {
@@ -1960,8 +1960,8 @@
       "id": "forest_ramp_6",
       "kind": "ramp_mouth",
       "statue": false,
-      "x": 155.3,
-      "z": 134.3,
+      "x": 210.03,
+      "z": 181.68,
       "clear_of_bases": true
     }
   ]

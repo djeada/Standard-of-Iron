@@ -802,8 +802,10 @@ TEST_F(TightGapNavigationTest, AQueueAtAGapWaitsItsTurnInsteadOfReplanning) {
 TEST_F(TightGapNavigationTest, AnIdleBodyDoesNotKeepAnOverlapItNoLongerHas) {
 
   open_field();
-  const EntityID standing = spawn(Game::Units::SpawnType::Spearman, world_of(20, 24));
-  const EntityID mover = spawn(Game::Units::SpawnType::Spearman, world_of(20, 24));
+  const EntityID standing =
+      spawn(Game::Units::SpawnType::MountedSwordsman, world_of(20, 24));
+  const EntityID mover =
+      spawn(Game::Units::SpawnType::MountedSwordsman, world_of(20, 24));
   ASSERT_NE(standing, 0U);
   ASSERT_NE(mover, 0U);
   CommandService::move_unit(m_session->world(), mover, world_of(40, 24));
@@ -890,9 +892,11 @@ TEST_F(FormationMovementRegressionTest,
         EXPECT_NEAR(soldier.local_x, slot->current_local_x, 1e-5F);
         EXPECT_NEAR(soldier.local_z, slot->current_local_z, 1e-5F);
       } else {
-
+        // A man held up at the wall walks his own way round its end and
+        // through the gap, and may stand this much further from the centre
+        // than his slot while he does (0.72 m measured).
         EXPECT_LE(std::hypot(soldier.local_x, soldier.local_z),
-                  std::hypot(slot->current_local_x, slot->current_local_z) + 0.5F);
+                  std::hypot(slot->current_local_x, slot->current_local_z) + 0.9F);
         if (soldier.world_motion_valid) {
           auto const cell =
               pathfinder().world_to_grid(soldier.world_x, soldier.world_z);

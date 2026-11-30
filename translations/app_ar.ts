@@ -454,6 +454,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</source>
         <translation>سُحب البنّاؤون من موقع البناء. تُرك المبنى واستُردّت تكلفته.</translation>
     </message>
+    <message>
+        <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
+        <translation>لم يبقَ عدد كافٍ من البنّائين لتشغيل آلة الحصار. أُعيدت تكاليف البناء.</translation>
+    </message>
 </context>
 <context>
     <name>CameraGuide</name>
@@ -3587,6 +3591,38 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Select a barracks and recruit troops. Each one costs reserve and resources, both shown on its card. Shift-click a card to queue five; Ctrl-click to keep recruiting until you click again.</source>
         <translation>حدّد ثكنة وجنّد القوات. كل وحدة تكلف من الاحتياط والموارد، وكلاهما مبيّن على بطاقتها. النقر مع Shift على البطاقة يضع خمسًا في الطابور؛ والنقر مع Ctrl يواصل التجنيد حتى تنقر مرة أخرى.</translation>
     </message>
+    <message>
+        <source>Mercenary Camp</source>
+        <translation>معسكر المرتزقة</translation>
+    </message>
+    <message>
+        <source>Elephant Stables</source>
+        <translation>إسطبلات الفيلة</translation>
+    </message>
+    <message>
+        <source>Fabrica</source>
+        <translation>فابريكا</translation>
+    </message>
+    <message>
+        <source>Castra</source>
+        <translation>كاسترا</translation>
+    </message>
+    <message>
+        <source>Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.</source>
+        <translation>يستأجر فرق المرتزقة مقابل الذهب ويستقبل الموارد المجمّعة. تتطلب الفرق المستأجرة نفقات إعالة.</translation>
+    </message>
+    <message>
+        <source>Trains war elephants for gold and food.</source>
+        <translation>يدرّب فيلة الحرب مقابل الذهب والطعام.</translation>
+    </message>
+    <message>
+        <source>Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.</source>
+        <translation>يقلّل تكلفة الحديد للمشاة ويتيح تجنيد الترياري في الثكنة.</translation>
+    </message>
+    <message>
+        <source>Accepts gathered goods and heals troops resting inside.</source>
+        <translation>يستقبل الموارد المجمّعة ويعالج القوات التي تستريح داخله.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4690,10 +4726,6 @@ This may be a skirmish, or objectives have not been configured.</source>
 </context>
 <context>
     <name>GameView</name>
-    <message>
-        <source>%1/%2 walls  •  %3 wood</source>
-        <translation>%1/%2 من الأسوار  •  %3 خشب</translation>
-    </message>
     <message numerus="yes">
         <source>Group %1 holds %n unit(s)</source>
         <translation>
@@ -6193,8 +6225,8 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>الطعام يغذي مستوطنتك: كل مدني يُجنَّد في منزل يكلف طعامًا. تزرع المزرعة الحبوب في دورات؛ عندما يصفرّ الحقل يحصده بنّاء بأمر جمع ويحمل الحبوب إلى الديار، ثم يُزرع الحقل من جديد. يمكن للبنّائين أيضًا ذبح خروف مقابل حمولة أصغر. الجمع التلقائي على الطعام يُبقي بنّاءً يعمل في المزارع.</translation>
     </message>
     <message>
-        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 60 wood and 80 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
-        <translation>كل بطاقة - مجنّد أو مبنى - تعرض سعرها. البطاقة الرمادية تعني نقص شيء ما؛ مرّر المؤشر فوقها لقراءة ما ينقص. تكلف المنازل 50 خشبًا و15 حجرًا، والمزرعة 40 خشبًا و10 أحجار، والثكنة 100 خشب و60 حجرًا، وبرج الدفاع 60 خشبًا و80 حجرًا؛ يكلف الجنود خشبًا وحديدًا بالإضافة إلى الاحتياطي، ويكلف المدنيون طعامًا.</translation>
+        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
+        <translation>كل بطاقة - مجنّد أو مبنى - تعرض سعرها. البطاقة الرمادية تعني نقص شيء ما؛ مرّر المؤشر فوقها لقراءة ما ينقص. تكلف المنازل 50 خشبًا و15 حجرًا، والمزرعة 40 خشبًا و10 أحجار، والثكنة 100 خشب و60 حجرًا، وبرج الدفاع 35 خشبًا و35 حجرًا؛ يكلف الجنود خشبًا وحديدًا بالإضافة إلى الاحتياطي، ويكلف المدنيون طعامًا.</translation>
     </message>
     <message>
         <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and take in healers. Walls and gates shape the field; gates open for your own troops.</source>
@@ -10631,6 +10663,286 @@ to see preview</source>
         <source>Two supply wagons were lost. Beacon Post cannot be resupplied.</source>
         <translation>فُقدت عربتا إمداد. لا يمكن تزويد مخفر المنارة.</translation>
     </message>
+    <message>
+        <source>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
+        <translation>عام 203 ق.م: نزل سكيبيو في أفريقيا وأحرق معسكري سيفاكس وهزدروبال جيسكو واستولى على تونس على مرأى من قرطاج. فاستدعى مجلس الشيوخ هانيبال من إيطاليا، ونقض الهدنة التي أقسم عليها بالاستيلاء على قافلة إمداد رومانية. وجاء الحسم في زاما في العام التالي. هذه المهمة تُبقي الحرب عند الأسوار: يصل سكيبيو إلى البرزخ ولدى هانيبال مدينة عليه أن يصمد فيها.</translation>
+    </message>
+    <message>
+        <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
+        <translation>عام 211 ق.م: لكي يصرف الفيالق عن كابوا، زحف هانيبال على روما وعسكر عند نهر أنيو على بعد ثلاثة أميال. ويروي ليفيوس أنه ركب مع ألفي فارس حتى البوابة الكولينية ليتفقد الأسوار؛ ومرتين اصطفت الجيوش، ومرتين ردّتها عاصفة بَرَد إلى المعسكر؛ وبيع الحقل الذي عسكر فيه في الفوروم بسعره الكامل وهو جالس عليه. ثم انسحب. هذه المهمة تتركه يدخل.</translation>
+    </message>
+    <message>
+        <source>A defence in depth across a whole city: raids on the north gates, a real assault at the Colline Gate, a turn east to the Esquiline, an attempt across the Tiber, and a last throw at every gate at once. The player can wait them out or take the field and end it at the Punic camp.</source>
+        <translation>دفاع في العمق عبر مدينة كاملة: غارات على البوابات الشمالية، وهجوم حقيقي عند البوابة الكولينية، ثم انعطاف شرقًا نحو الإسكويلين، ومحاولة عبر نهر التيبر، ورمية أخيرة على كل البوابات معًا. يستطيع اللاعب أن يصمد حتى النهاية أو أن يخرج إلى الميدان وينهي الأمر عند المعسكر البوني.</translation>
+    </message>
+    <message>
+        <source>Across the Tiber</source>
+        <translation>عبر التيبر</translation>
+    </message>
+    <message>
+        <source>Break Scipio</source>
+        <translation>اكسر سكيبيو</translation>
+    </message>
+    <message>
+        <source>Break all five assaults on the city.</source>
+        <translation>اصدّ الهجمات الخمس كلها على المدينة.</translation>
+    </message>
+    <message>
+        <source>Break all five assaults. He will not try the same gate twice.</source>
+        <translation>اصدّ الهجمات الخمس كلها. لن يجرّب البوابة نفسها مرتين.</translation>
+    </message>
+    <message>
+        <source>Carthage is open. Tell Rome it did not take an army. It took their own Senate, and a little patience.</source>
+        <translation>قرطاج مفتوحة. أخبروا روما أن الأمر لم يحتج إلى جيش. احتاج إلى مجلس شيوخهم وقليل من الصبر.</translation>
+    </message>
+    <message>
+        <source>Do not empty a gate to save another. Keep a reserve on the Esquiline and walk it north or east when you know which way the horns are coming from.</source>
+        <translation>لا تُفرغ بوابة لتنقذ أخرى. أبقِ احتياطيًا على الإسكويلين وسِر به شمالًا أو شرقًا حين تعرف من أين تأتي الأبواق.</translation>
+    </message>
+    <message>
+        <source>Every gate at once</source>
+        <translation>كل البوابات معًا</translation>
+    </message>
+    <message>
+        <source>Every gate. Every man. If the hail comes again today, we march through it.</source>
+        <translation>كل بوابة. كل رجل. إن جاء البَرَد اليوم مرة أخرى فسنمضي عبره.</translation>
+    </message>
+    <message>
+        <source>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</source>
+        <translation>كل الفيالق إلى البرزخ. صمد في إيطاليا خمسة عشر عامًا؛ لنرَ هل يصمد ثلاثة أسوار عصرًا واحدًا.</translation>
+    </message>
+    <message>
+        <source>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
+        <translation>خمسة عشر عامًا في إيطاليا ولا سفينة واحدة من الرجال من هذا المجلس. والآن سكيبيو في تونس وقد تذكّروا اسمي. حسنًا. احرسوا السور الثلاثي، وليعدّ أحدكم الفيلة قبل أن يبيعها المجلس.</translation>
+    </message>
+    <message>
+        <source>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
+        <translation>خمسة عشر عامًا في إيطاليا، ثم يستدعيه المجلس ليُنقذ المدينة التي لم ترسل إليه تعزيزًا واحدًا. سكيبيو معسكر في تونس. اصمد على السور الثلاثي خلال خمس هجمات، أو اخرج وأحرق المعسكر الروماني.</translation>
+    </message>
+    <message>
+        <source>Fight at the ditch gate, fall back through the outwork, hold the curtain. The elephants are for the column caught between two rings.</source>
+        <translation>قاتل عند بوابة الخندق، وتراجع عبر التحصين الأمامي، واثبت عند السور الرئيسي. الفيلة للرتل المحاصر بين حلقتين.</translation>
+    </message>
+    <message>
+        <source>Gauls across the Tiber, in Trastevere. He has found the one side of the city with a river for a wall. Somebody tell the river.</source>
+        <translation>غاليون عبر التيبر، في تراستيفيري. لقد وجد الجانب الوحيد من المدينة الذي سوره نهر. ليُخبر أحدكم النهر.</translation>
+    </message>
+    <message>
+        <source>Gauls across the river, then everything he has at every gate at once. Or go out of the Colline Gate while his army is under your walls, and burn the camp.</source>
+        <translation>غاليون عبر النهر، ثم كل ما لديه على كل البوابات معًا. أو اخرج من البوابة الكولينية وجيشه تحت أسوارك، وأحرق المعسكر.</translation>
+    </message>
+    <message>
+        <source>Hannibal Comes Home</source>
+        <translation>هانيبال يعود إلى الوطن</translation>
+    </message>
+    <message>
+        <source>Hannibal ad Portas</source>
+        <translation>Hannibal ad Portas</translation>
+    </message>
+    <message>
+        <source>Hannibal falls on the walls of his own city.</source>
+        <translation>يسقط هانيبال على أسوار مدينته.</translation>
+    </message>
+    <message>
+        <source>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
+        <translation>هانيبال معسكر على بعد ثلاثة أميال من البوابة الكولينية، ولروما إحدى عشرة بوابة ومعسكران وقنصل واحد. اصمد في المدينة خلال خمس هجمات، أو اخرج وأحرق معسكره على نهر أنيو.</translation>
+    </message>
+    <message>
+        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</source>
+        <translation>هانيبال عند أنيو. قرر مجلس الشيوخ أن يلتزم الهدوء، ولهذا المجلس في الكوريا وأنا على السور. معسكران، إحدى عشرة بوابة. اعرف أيّها يريد قبل أن يعرف هو.</translation>
+    </message>
+    <message>
+        <source>Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.</source>
+        <translation>هانيبال. عند أبواب روما، كما وعد تمامًا. ليشترِ أحدكم الحقل من جديد.</translation>
+    </message>
+    <message>
+        <source>He is going. Write it down: he came to the walls of Rome and went home. The Senate will say it was calm. Let the Senate say so.</source>
+        <translation>إنه يرحل. اكتبوا: جاء إلى أسوار روما وعاد إلى بيته. سيقول المجلس إن الهدوء ساد. فليقل المجلس ذلك.</translation>
+    </message>
+    <message>
+        <source>His horse is already on the Via Salaria. They have come to look at the walls, and to see whether anyone is standing on them.</source>
+        <translation>فرسانه على طريق الملح بالفعل. جاؤوا لينظروا إلى الأسوار وليروا هل يقف عليها أحد.</translation>
+    </message>
+    <message>
+        <source>Hold the Colline Gate</source>
+        <translation>اصمد عند البوابة الكولينية</translation>
+    </message>
+    <message>
+        <source>Hold the isthmus</source>
+        <translation>اصمد في البرزخ</translation>
+    </message>
+    <message>
+        <source>Horse on the Via Salaria. He rides up to the Colline Gate to look at us. Let him look at spears.</source>
+        <translation>فرسان على طريق الملح. يركب حتى البوابة الكولينية لينظر إلينا. فلينظر إلى الرماح.</translation>
+    </message>
+    <message>
+        <source>I hear they sold the field I am camped on, in the Forum, at full price. Very well. When I am done I will sell them the Forum.</source>
+        <translation>سمعت أنهم باعوا الحقل الذي أعسكر فيه، في الفوروم، بسعره الكامل. حسنًا. حين أنتهي سأبيعهم الفوروم.</translation>
+    </message>
+    <message>
+        <source>Keep the temples standing, Eshmun&apos;s on the Byrsa most of all. The Senate will forgive anything except a burned temple.</source>
+        <translation>أبقِ المعابد قائمة، ومعبد إشمون على البيرصا قبل كل شيء. المجلس يغفر كل شيء إلا معبدًا محترقًا.</translation>
+    </message>
+    <message>
+        <source>Let no temple burn. The gods are watching this one, and so is the Forum.</source>
+        <translation>لا تدع معبدًا يحترق. الآلهة تراقب هذا، والفوروم أيضًا.</translation>
+    </message>
+    <message>
+        <source>Lose both castra and the city has nowhere left to raise a legion.</source>
+        <translation>إن خسرت المعسكرين فلن يبقى للمدينة مكان تُجنّد فيه فيلقًا.</translation>
+    </message>
+    <message>
+        <source>Lose the barracks of the wall and Carthage has nowhere left to arm a man.</source>
+        <translation>إن خسرت ثكنة السور فلن يبقى لقرطاج مكان تسلّح فيه رجلًا واحدًا.</translation>
+    </message>
+    <message>
+        <source>Man the north gates</source>
+        <translation>احرس البوابات الشمالية</translation>
+    </message>
+    <message>
+        <source>Man the triple wall</source>
+        <translation>احرس السور الثلاثي</translation>
+    </message>
+    <message>
+        <source>Masinissa&apos;s riders</source>
+        <translation>فرسان ماسينيسا</translation>
+    </message>
+    <message>
+        <source>Masinissa&apos;s riders are already in the gardens of Megara. They are scouts; what they see, Scipio will know by tonight.</source>
+        <translation>فرسان ماسينيسا في حدائق ميغارا بالفعل. إنهم كشافة؛ وما يرونه سيعرفه سكيبيو الليلة.</translation>
+    </message>
+    <message>
+        <source>Megara by night</source>
+        <translation>ميغارا ليلًا</translation>
+    </message>
+    <message>
+        <source>Megara by night, then everything Scipio has. Or go out while his army is at your wall, and burn the camp on the Tunis road.</source>
+        <translation>ميغارا ليلًا، ثم كل ما لدى سكيبيو. أو اخرج وجيشه عند سورك، وأحرق المعسكر على طريق تونس.</translation>
+    </message>
+    <message>
+        <source>Megara, at night. The villas there have the best walls in Africa and not one soldier behind them. Send someone before the owners start negotiating.</source>
+        <translation>ميغارا، ليلًا. للفيلات هناك أفضل الأسوار في أفريقيا ولا جندي واحد خلفها. أرسل أحدًا قبل أن يبدأ أصحابها بالتفاوض.</translation>
+    </message>
+    <message>
+        <source>Numidians in the gardens. Masinissa rides for Rome now. He knows these walls better than our own masons do; do not let him count them.</source>
+        <translation>نوميديون في الحدائق. ماسينيسا يقاتل الآن من أجل روما. يعرف هذه الأسوار أفضل من بنّائينا؛ لا تدعه يعدّها.</translation>
+    </message>
+    <message>
+        <source>One general and an empty city is not a defence.</source>
+        <translation>قائد واحد ومدينة خالية ليسا دفاعًا.</translation>
+    </message>
+    <message>
+        <source>Open the Colline Gate. I rode up to it once to look. I will ride through it now, and the field I am camped on will not be the only thing sold in the Forum.</source>
+        <translation>افتحوا البوابة الكولينية. ركبت إليها مرة لأنظر إليها. والآن سأعبرها، ولن يكون الحقل الذي أعسكر فيه الشيء الوحيد الذي يُباع في الفوروم.</translation>
+    </message>
+    <message>
+        <source>Or march out by the Gate of Tunis and burn the Roman camp.</source>
+        <translation>أو اخرج من بوابة تونس وأحرق المعسكر الروماني.</translation>
+    </message>
+    <message>
+        <source>Or take the field and burn the Punic camp on the Anio. Nobody has done that yet.</source>
+        <translation>أو اخرج إلى الميدان وأحرق المعسكر البوني على نهر أنيو. لم يفعل ذلك أحد بعد.</translation>
+    </message>
+    <message>
+        <source>Scipio goes back to Tunis. Carthage stands. Tell the Senate I want the elephants paid for, and the ships, and fifteen years of letters answered.</source>
+        <translation>سكيبيو يعود إلى تونس. قرطاج قائمة. أخبروا المجلس أنني أريد ثمن الفيلة، والسفن، وجوابًا على خمسة عشر عامًا من الرسائل.</translation>
+    </message>
+    <message>
+        <source>Scipio&apos;s whole army</source>
+        <translation>جيش سكيبيو كله</translation>
+    </message>
+    <message>
+        <source>Scipio. He learned everything he knows by watching me. He should have kept watching.</source>
+        <translation>سكيبيو. تعلّم كل ما يعرفه بمراقبتي. كان عليه أن يواصل المراقبة.</translation>
+    </message>
+    <message>
+        <source>That gate holds. Count the men, mend the gate, and send the reserve back to the Esquiline. He is not finished; he is looking for the next door.</source>
+        <translation>تلك البوابة صامدة. عدّوا الرجال، وأصلحوا البوابة، وأعيدوا الاحتياطي إلى الإسكويلين. لم ينتهِ بعد؛ إنه يبحث عن الباب التالي.</translation>
+    </message>
+    <message>
+        <source>The Colline Gate</source>
+        <translation>البوابة الكولينية</translation>
+    </message>
+    <message>
+        <source>The Esquiline</source>
+        <translation>الإسكويلين</translation>
+    </message>
+    <message>
+        <source>The Gate of Megara and the Gate of the Gardens face the north road. Put horse at both and keep the elephants in their yard.</source>
+        <translation>بوابة ميغارا وبوابة الحدائق تطلان على الطريق الشمالي. ضع فرسانًا عند كلتيهما وأبقِ الفيلة في حظيرتها.</translation>
+    </message>
+    <message>
+        <source>The Salarian and Colline gates face his camp. Put spears in the gateways and bows on the wall walk; keep the horse inside until the riders turn.</source>
+        <translation>البوابتان السالارية والكولينية تواجهان معسكره. ضع الرماح في الممرات والأقواس على ممشى السور؛ وأبقِ الفرسان في الداخل حتى يستدير فرسانه.</translation>
+    </message>
+    <message>
+        <source>The Tunis road</source>
+        <translation>طريق تونس</translation>
+    </message>
+    <message>
+        <source>The Utica column</source>
+        <translation>رتل أوتيكا</translation>
+    </message>
+    <message>
+        <source>The consul falls in the street and the Senate opens the gate.</source>
+        <translation>يسقط القنصل في الشارع ويفتح المجلس البوابة.</translation>
+    </message>
+    <message>
+        <source>The legions come down the Tunis road, then the Utica road with engines. The triple wall is ditch, outwork and curtain: give ground one ring at a time.</source>
+        <translation>تنزل الفيالق من طريق تونس، ثم من طريق أوتيكا بآلات الحصار. السور الثلاثي خندق وتحصين أمامي وسور رئيسي: تنازل عن الأرض حلقة بعد حلقة.</translation>
+    </message>
+    <message>
+        <source>The mirror of the Roman siege: the player is the defender behind the famous triple wall across the isthmus, with an elephant yard, a war harbour and a city full of merchants who would rather not pay for any of it. The Romans come down the Tunis and Utica roads; Masinissa&apos;s horse probe Megara and the gardens.</source>
+        <translation>مرآة الحصار الروماني: اللاعب هو المدافع خلف السور الثلاثي الشهير عبر البرزخ، مع حظيرة للفيلة وميناء حربي ومدينة مليئة بتجار يفضّلون ألا يدفعوا شيئًا من ذلك. ينزل الرومان من طريقي تونس وأوتيكا؛ ويجسّ فرسان ماسينيسا ميغارا والحدائق.</translation>
+    </message>
+    <message>
+        <source>The real assault comes at the gate he rode up to, then turns east to the Esquiline. The streets between them are your road; use them before he uses his.</source>
+        <translation>يأتي الهجوم الحقيقي عند البوابة التي ركب إليها، ثم ينعطف شرقًا نحو الإسكويلين. الشوارع بينهما طريقك؛ استعملها قبل أن يستعمل طرقه.</translation>
+    </message>
+    <message>
+        <source>The triple wall is a ladder, not a line: ditch, outwork, curtain. Give ground one ring at a time, keep the elephants for the moment a column is caught between two of them, and strike the camp when its army is committed.</source>
+        <translation>السور الثلاثي سُلّم لا خط: خندق، تحصين أمامي، سور رئيسي. تنازل عن الأرض حلقة بعد حلقة، واحتفظ بالفيلة للحظة التي يعلق فيها رتل بين حلقتين، واضرب المعسكر حين يكون جيشه منشغلًا.</translation>
+    </message>
+    <message>
+        <source>The wall holds. Mend the outwork and get the men back to the curtain; he will come again by another road, and the Senate will want to know what it cost.</source>
+        <translation>السور صامد. أصلحوا التحصين الأمامي وأعيدوا الرجال إلى السور الرئيسي؛ سيعود من طريق آخر، وسيريد المجلس أن يعرف كم كلّف ذلك.</translation>
+    </message>
+    <message>
+        <source>They are on a gate. Answer it from the streets behind, not from the gate beside it.</source>
+        <translation>إنهم عند بوابة. ردّ عليهم من الشوارع خلفها، لا من البوابة المجاورة.</translation>
+    </message>
+    <message>
+        <source>They are on the wall. Answer from the ring behind, not from the gate beside it.</source>
+        <translation>إنهم على السور. ردّ عليهم من الحلقة خلفه، لا من البوابة المجاورة.</translation>
+    </message>
+    <message>
+        <source>Two thousand horse at the gate</source>
+        <translation>ألفا فارس عند البوابة</translation>
+    </message>
+    <message>
+        <source>Walls do not move and armies do. Hold the gates with as few men as will hold them, keep the rest on the streets between, and strike the camp when its army is spent at your walls.</source>
+        <translation>الأسوار لا تتحرك والجيوش تتحرك. احرس البوابات بأقل عدد من الرجال يكفي، وأبقِ الباقين في الشوارع بينها، واضرب المعسكر حين يُستنزف جيشه عند أسوارك.</translation>
+    </message>
+    <message>
+        <source>We are losing men faster than the Senate will pay for new ones. Fall back to the curtain wall; it is the only one they built properly.</source>
+        <translation>نخسر الرجال أسرع مما سيدفع المجلس ثمن رجال جدد. تراجعوا إلى السور الرئيسي؛ إنه الوحيد الذي بنوه كما ينبغي.</translation>
+    </message>
+    <message>
+        <source>We are spending the garrison faster than Rome makes it. Pull back off the wall walks into the streets; a street is a narrower gate.</source>
+        <translation>نستنزف الحامية أسرع مما تعوّضها روما. انسحبوا من ممرات السور إلى الشوارع؛ الشارع بوابة أضيق.</translation>
+    </message>
+    <message>
+        <source>Your Senate swore a truce and then took my grain ships. I have come to collect them, and the city they were taken to.</source>
+        <translation>أقسم مجلسكم على هدنة ثم استولى على سفن القمح الخاصة بي. جئت لأستردها، ومعها المدينة التي أُخذت إليها.</translation>
+    </message>
+    <message>
+        <source>The Punic camp stands on the Anio road, north-east of the city, behind towers and his veterans. Go when his assaults have bled him, not before.</source>
+        <translation>يقع المعسكر البوني على طريق أنيو شمال شرقي المدينة، خلف الأبراج ومحاربيه القدامى. اخرج حين تستنزفه هجماته، لا قبل ذلك.</translation>
+    </message>
+    <message>
+        <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
+        <translation>يقع المعسكر الروماني غرب بوابة تونس، خلف الأبراج وفيالق سكيبيو نفسه. اخرج حين تستنزفه هجماته، لا قبل ذلك.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11077,6 +11389,14 @@ to see preview</source>
         <source>Not enough %1.</source>
         <translation>لا يكفي %1.</translation>
     </message>
+    <message>
+        <source>Too few builders to crew this siege engine.</source>
+        <translation>عدد البنّائين غير كافٍ لتشغيل آلة الحصار هذه.</translation>
+    </message>
+    <message>
+        <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
+        <translation>لا يصل أي درج إلى هذا الجزء من السور. ابنِ عليه سلّمًا أولاً.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11099,6 +11419,45 @@ to see preview</source>
     <message>
         <source>COMMAND REPORT</source>
         <translation>تقرير القيادة</translation>
+    </message>
+</context>
+<context>
+    <name>PlacementHintBar</name>
+    <message>
+        <source>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</source>
+        <translation>اسحب لرسم السور، وانعطف لتشكيل زاوية. العجلة أو %1 تبدّل الزاوية. اضغط Shift باستمرار لمواصلة الرسم.</translation>
+    </message>
+    <message>
+        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>انقر لوضع البوابة. العجلة أو %1 تديرها. اضغط Shift باستمرار لوضع المزيد.</translation>
+    </message>
+    <message>
+        <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
+        <translation>انقر خلف سورك لإسناد سلّم إليه. اضغط Shift باستمرار لوضع المزيد.</translation>
+    </message>
+    <message>
+        <source>Left-click what the builders should work.</source>
+        <translation>انقر بالزر الأيسر على ما يجب أن يعمل عليه البنّاؤون.</translation>
+    </message>
+    <message>
+        <source>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>انقر بالزر الأيسر للوضع. العجلة أو %1 تدير المبنى. اضغط Shift باستمرار لوضع المزيد.</translation>
+    </message>
+    <message>
+        <source>Placement controls</source>
+        <translation>أزرار تحكم الوضع</translation>
+    </message>
+    <message>
+        <source>%1/%2 walls  •  %3 wood</source>
+        <translation>%1/%2 أسوار  •  %3 خشب</translation>
+    </message>
+    <message>
+        <source>Right-click or Esc cancels. Stop ends work already ordered and refunds it.</source>
+        <translation>النقر الأيمن أو Esc يلغي. زر الإيقاف ينهي الأعمال المأمور بها ويعيد تكلفتها.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>إلغاء</translation>
     </message>
 </context>
 <context>
@@ -11598,12 +11957,33 @@ Build time: %3s</source>
         <source>The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.</source>
         <translation>البنّاؤون مشغولون. المبنى الذي تضعه الآن ينضم إلى طابورهم ويُبنى بالترتيب؛ اضغط Shift باستمرار لوضع عدة مبانٍ. تنتظر الأسوار حتى ينتهوا.</translation>
     </message>
+    <message>
+        <source>Build Barracks
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>بناء ثكنة
+%1
+التكلفة: %2
+مدة البناء: %3 ث</translation>
+    </message>
+</context>
+<context>
+    <name>ProductionBuildingHeader</name>
+    <message>
+        <source>%1 / %2 health</source>
+        <translation>الصحة: %1 / %2</translation>
+    </message>
 </context>
 <context>
     <name>ProductionConstructionCard</name>
     <message>
         <source>reserve</source>
         <translation>الاحتياطي</translation>
+    </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>ينضم %1 من البنّائين إلى الطاقم عند اكتمال البناء.</translation>
     </message>
 </context>
 <context>
@@ -11663,36 +12043,28 @@ Build time: %3s</source>
 <context>
     <name>ProductionHiringSection</name>
     <message>
-        <source>MERCENARY CAMP</source>
-        <translation>معسكر المرتزقة</translation>
-    </message>
-    <message>
-        <source>ELEPHANT STABLES</source>
-        <translation>إسطبلات الفيلة</translation>
-    </message>
-    <message>
-        <source>Hire a whole band for gold. No reserve, no iron - but every band is paid every minute.</source>
-        <translation>استأجر عصبة كاملة بالذهب. لا احتياط ولا حديد، لكن تُدفع لكل عصبة كل دقيقة.</translation>
-    </message>
-    <message>
-        <source>Elephants for gold and food. No reserve; at most eight alive.</source>
-        <translation>فيلة مقابل الذهب والطعام. لا احتياط؛ ثمانية أحياء على الأكثر.</translation>
-    </message>
-    <message>
         <source>Upkeep %1 gold a minute - trade brings %2</source>
         <translation>النفقة %1 ذهب في الدقيقة، والتجارة تجلب %2</translation>
     </message>
     <message>
-        <source>Contract signed - %1s</source>
-        <translation>وُقّع العقد: %1 ث</translation>
+        <source>Elephants fielded or in training %1 / %2</source>
+        <translation>الفيلة في الميدان أو قيد التدريب: %1 / %2</translation>
     </message>
     <message>
-        <source>%1 men - %2 gold, %3 food</source>
-        <translation>%1 رجل: %2 ذهب، %3 طعام</translation>
+        <source>%1 / %2 queued</source>
+        <translation>في قائمة الانتظار: %1 / %2</translation>
     </message>
     <message>
-        <source>%1 men - %2 gold - upkeep %3 a minute</source>
-        <translation>%1 رجل: %2 ذهب، نفقة %3 في الدقيقة</translation>
+        <source>%1 · %2s</source>
+        <translation>%1 · %2 ث</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute in upkeep</source>
+        <translation>%1 ذهب في الدقيقة للإعالة</translation>
+    </message>
+    <message>
+        <source>No recruits available here</source>
+        <translation>لا توجد وحدات متاحة للتجنيد هنا</translation>
     </message>
 </context>
 <context>
@@ -11858,6 +12230,10 @@ Civilians walk to a barracks with room and add to its reserve.</source>
         <source>Troops are standing here. Move them first.</source>
         <translation>توجد قوات هنا. انقلها أولاً.</translation>
     </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>اختر ما لا يقل عن %1 من البنّائين الأحياء لتشغيل آلة الحصار هذه.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionMarketplaceSection</name>
@@ -11945,76 +12321,6 @@ Civilians walk to a barracks with room and add to its reserve.</source>
         <translation>حديد</translation>
     </message>
     <message>
-        <source>Catapult</source>
-        <translation>منجنيق</translation>
-    </message>
-    <message>
-        <source>Long-range siege weapon
-Effective against structures</source>
-        <translation>سلاح حصار بعيد المدى
-فعّال ضد المباني</translation>
-    </message>
-    <message>
-        <source>Ballista</source>
-        <translation>بالِستا</translation>
-    </message>
-    <message>
-        <source>Precision siege weapon
-Effective against units</source>
-        <translation>سلاح حصار دقيق
-فعّال ضد الوحدات</translation>
-    </message>
-    <message>
-        <source>Defense Tower</source>
-        <translation>برج دفاعي</translation>
-    </message>
-    <message>
-        <source>Stationary defense structure
-Shoots arrows at enemies</source>
-        <translation>بناء دفاعي ثابت
-يرمي السهام على الأعداء</translation>
-    </message>
-    <message>
-        <source>Home</source>
-        <translation>منزل</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>مبنى سكني
-يضيف 50+ إلى احتياطي أقرب ثكنة</translation>
-    </message>
-    <message>
-        <source>Marketplace</source>
-        <translation>سوق</translation>
-    </message>
-    <message>
-        <source>Trade building
-Buy or sell resources for gold</source>
-        <translation>مبنى تجاري
-اشترِ الموارد أو بعها مقابل الذهب</translation>
-    </message>
-    <message>
-        <source>Wall Segment</source>
-        <translation>مقطع سور</translation>
-    </message>
-    <message>
-        <source>Wooden defensive wall
-Blocks enemy movement</source>
-        <translation>سور دفاعي خشبي
-يمنع حركة العدو</translation>
-    </message>
-    <message>
-        <source>Wall Gate</source>
-        <translation>بوابة سور</translation>
-    </message>
-    <message>
-        <source>Gated opening in a wall
-Opens for your troops and allies</source>
-        <translation>فتحة مبوَّبة في السور
-تُفتح لقواتك وحلفائك</translation>
-    </message>
-    <message>
         <source>%1 %2</source>
         <translation>%1 %2</translation>
     </message>
@@ -12061,36 +12367,6 @@ Carthage exclusive</source>
         <translation>تحتاج: %1</translation>
     </message>
     <message>
-        <source>Battering Ram</source>
-        <translation>كبش الهدم</translation>
-    </message>
-    <message>
-        <source>Gate-breaking siege engine
-Immune to most arrows</source>
-        <translation>آلة حصار تحطم الأبواب
-محصنة ضد معظم السهام</translation>
-    </message>
-    <message>
-        <source>Siege Tower</source>
-        <translation>برج الحصار</translation>
-    </message>
-    <message>
-        <source>Docks against an enemy wall
-Infantry beside it climb up and cross</source>
-        <translation>يلتحم بسور العدو
-يتسلّقه المشاة المجاورون ويعبرون</translation>
-    </message>
-    <message>
-        <source>Ladder</source>
-        <translation>سلّم</translation>
-    </message>
-    <message>
-        <source>Leans on the town side of your wall
-Another way up onto the wall walk</source>
-        <translation>يُسند إلى الجهة الداخلية من سورك
-طريق آخر إلى ممشى السور</translation>
-    </message>
-    <message>
         <source>Recruit %1
 Cost: %2
 Build time: %3s
@@ -12115,6 +12391,10 @@ Shift-click queues five, Ctrl-click keeps recruiting</source>
     <message>
         <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
         <translation>البنّاؤون مشغولون. يمكن تخطيط الأسوار عندما ينتهون، أو بفرقة بنّائين أخرى.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>اختر ما لا يقل عن %1 من البنّائين الأحياء لتشغيل آلة الحصار هذه.</translation>
     </message>
 </context>
 <context>
@@ -12630,6 +12910,14 @@ Right-click to cancel.</source>
         <source>Selects every builder squad that has no job and centres the view on them.</source>
         <translation>يحدّد كل فرقة بنّائين بلا عمل ويوجّه العرض إليها.</translation>
     </message>
+    <message>
+        <source>Open the equipment bag</source>
+        <translation>فتح حقيبة العتاد</translation>
+    </message>
+    <message>
+        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
+        <translation>اختر السلاح الذي في يدك: الخانة الأولى للمدى البعيد والثانية للمدى القريب.</translation>
+    </message>
 </context>
 <context>
     <name>RecruitCard</name>
@@ -12930,6 +13218,34 @@ Right-click to cancel.</source>
     <message>
         <source>Lock on</source>
         <translation>تثبيت الهدف</translation>
+    </message>
+    <message>
+        <source>LONG RANGE</source>
+        <translation>مدى بعيد</translation>
+    </message>
+    <message>
+        <source>SHORT RANGE</source>
+        <translation>مدى قريب</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>العتاد</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>في اليد</translation>
+    </message>
+    <message>
+        <source>NOT CARRIED</source>
+        <translation>غير محمول</translation>
+    </message>
+    <message>
+        <source>%1 to close</source>
+        <translation>%1 للإغلاق</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>العتاد</translation>
     </message>
 </context>
 <context>

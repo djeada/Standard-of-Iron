@@ -194,7 +194,9 @@ TEST_F(BattleSpeedLoadTest, AMoveOrderIsUnderwayWithinTwoTicksAtNormalSpeed) {
   int ticks_until_motion = 0;
   bool moving = false;
   for (int tick = 1; tick <= 12 && !moving; ++tick) {
-    session->world().update(step);
+    ASSERT_EQ(
+        session->advance(step, 1, SessionContext::OverloadPolicy::DiscardBacklog, {}),
+        1);
     for (std::size_t index = 0; index < squad.size(); ++index) {
       const auto* transform = session->world()
                                   .get_entity(squad[index])
@@ -209,6 +211,7 @@ TEST_F(BattleSpeedLoadTest, AMoveOrderIsUnderwayWithinTwoTicksAtNormalSpeed) {
     }
   }
 
+  EXPECT_GT(session->commands().accepted_count(), 0U);
   EXPECT_TRUE(moving) << "a move order produced no motion within 12 ticks";
   EXPECT_LE(ticks_until_motion, 2)
       << "a move order took " << ticks_until_motion

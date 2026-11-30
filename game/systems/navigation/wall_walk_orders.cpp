@@ -1,7 +1,10 @@
 #include "wall_walk_orders.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
+#include <utility>
 #include <vector>
 
 #include "core/ambient_session.h"
@@ -17,11 +20,21 @@ namespace Game::Systems::WallWalk {
 namespace {
 
 constexpr float k_tower_bridge_reach = 30.0F;
+constexpr float k_wall_link_reach = 2.7F;
+constexpr float k_post_spacing[] = {6.0F, 4.0F, 2.5F};
 
 struct BridgeHead {
   int wall_owner{0};
   float x{0.0F};
   float z{0.0F};
+};
+
+struct DeckNode {
+  float x{0.0F};
+  float z{0.0F};
+  std::int8_t inner_x{0};
+  std::int8_t inner_z{0};
+  bool access{false};
 };
 
 auto bridge_heads(Engine::Core::World& world, int owner_id) -> std::vector<BridgeHead> {
@@ -52,62 +65,223 @@ auto bridge_heads(Engine::Core::World& world, int owner_id) -> std::vector<Bridg
   return heads;
 }
 
+auto deck_nodes(Engine::Core::World& world, int wall_owner) -> std::vector<DeckNode> {
+  std::vector<DeckNode> nodes;
+  for (auto [id, unit, transform, wall] :
+       world.view<const Engine::Core::UnitComponent,
+                  const Engine::Core::TransformComponent,
+                  const Engine::Core::WallSegmentComponent>()) {
+    if (unit.owner_id != wall_owner || unit.health <= 0 ||
+        unit.spawn_type != Game::Units::SpawnType::WallSegment ||
+        world.has<Engine::Core::PendingRemovalComponent>(id) ||
+        (wall.inner_x == 0 && wall.inner_z == 0)) {
+      continue;
+    }
+    nodes.push_back({transform.position.x,
+                     transform.position.z,
+                     wall.inner_x,
+                     wall.inner_z,
+                     wall.has_access()});
+  }
+  return nodes;
+}
+
+auto connected_run(const std::vector<DeckNode>& nodes,
+                   std::size_t from) -> std::vector<DeckNode> {
+  std::vector<bool> taken(nodes.size(), false);
+  std::vector<std::size_t> open{from};
+  taken[from] = true;
+  std::vector<DeckNode> run;
+  while (!open.empty()) {
+    auto const at = open.back();
+    open.pop_back();
+    run.push_back(nodes[at]);
+    for (std::size_t i = 0; i < nodes.size(); ++i) {
+      if (!taken[i] && std::hypot(nodes[i].x - nodes[at].x, nodes[i].z - nodes[at].z) <=
+                           k_wall_link_reach) {
+        taken[i] = true;
+        open.push_back(i);
+      }
+    }
+  }
+  return run;
+}
+
+auto has_access(const std::vector<DeckNode>& run) -> bool {
+  return std::any_of(
+      run.begin(), run.end(), [](const DeckNode& node) { return node.access; });
+}
+
+auto nearest_ordered_node(const std::vector<DeckNode>& nodes,
+                          float x,
+                          float z) -> std::optional<std::size_t> {
+  std::optional<std::size_t> best;
+  float best_distance = std::numeric_limits<float>::max();
+  for (std::size_t i = 0; i < nodes.size(); ++i) {
+    auto const& node = nodes[i];
+    if (!is_wall_walk_order(node.x, node.z, node.inner_x, node.inner_z, x, z)) {
+      continue;
+    }
+    float const distance = std::hypot(node.x - x, node.z - z);
+    if (distance < best_distance) {
+      best_distance = distance;
+      best = i;
+    }
+  }
+  return best;
+}
+
+auto order_on(const DeckNode& node, float x, float z) -> WallWalkOrder {
+  auto const lane = lane_point(node.x, node.z, node.inner_x, node.inner_z);
+  bool const runs_x = node.inner_z != 0;
+  WallWalkOrder order;
+  order.along_x = runs_x ? 1.0F : 0.0F;
+  order.along_z = runs_x ? 0.0F : 1.0F;
+  order.x = runs_x ? x : lane.x;
+  order.z = runs_x ? lane.z : z;
+  return order;
+}
+
+struct DeckTarget {
+  WallWalkOrder order;
+  std::vector<DeckNode> run;
+};
+
+auto deck_target_at(Engine::Core::World& world,
+                    int owner_id,
+                    float x,
+                    float z) -> std::optional<DeckTarget> {
+  std::optional<DeckTarget> best;
+  float best_distance = std::numeric_limits<float>::max();
+  auto consider = [&](std::vector<DeckNode> const& nodes, std::size_t at, auto usable) {
+    auto const& node = nodes[at];
+    float const distance = std::hypot(node.x - x, node.z - z);
+    if (distance >= best_distance) {
+      return;
+    }
+    auto run = connected_run(nodes, at);
+    if (!usable(node, run)) {
+      return;
+    }
+    best_distance = distance;
+    best = DeckTarget{order_on(node, x, z), std::move(run)};
+  };
+
+  auto const own = deck_nodes(world, owner_id);
+  if (auto const at = nearest_ordered_node(own, x, z)) {
+    consider(own, *at, [](const DeckNode&, const std::vector<DeckNode>& run) {
+      return has_access(run);
+    });
+  }
+  auto const heads = bridge_heads(world, owner_id);
+  std::vector<int> visited;
+  for (auto const& head : heads) {
+    if (std::find(visited.begin(), visited.end(), head.wall_owner) != visited.end()) {
+      continue;
+    }
+    visited.push_back(head.wall_owner);
+    auto const hostile = deck_nodes(world, head.wall_owner);
+    if (auto const at = nearest_ordered_node(hostile, x, z)) {
+      consider(hostile, *at, [&](const DeckNode& node, const std::vector<DeckNode>&) {
+        return std::any_of(heads.begin(), heads.end(), [&](const BridgeHead& other) {
+          return other.wall_owner == head.wall_owner &&
+                 std::hypot(other.x - node.x, other.z - node.z) <= k_tower_bridge_reach;
+        });
+      });
+    }
+  }
+  return best;
+}
+
+auto posts_along(const DeckTarget& target,
+                 std::size_t count,
+                 float spacing) -> std::vector<WallWalkOrder> {
+  std::vector<WallWalkOrder> posts;
+  auto const reach = static_cast<int>(count * 2U);
+  for (int step = 0; step <= reach * 2 && posts.size() < count; ++step) {
+    int const slot = (step % 2 == 1) ? (step + 1) / 2 : -(step / 2);
+    float const offset = static_cast<float>(slot) * spacing;
+    float const x = target.order.x + target.order.along_x * offset;
+    float const z = target.order.z + target.order.along_z * offset;
+    if (auto const at = nearest_ordered_node(target.run, x, z)) {
+      auto const post = order_on(target.run[*at], x, z);
+      if (post.along_x == target.order.along_x) {
+        posts.push_back(post);
+      }
+    }
+  }
+  return posts;
+}
+
 } // namespace
+
+auto can_climb_walls(Game::Units::SpawnType type) -> bool {
+  return Game::Units::is_troop_spawn(type) &&
+         !Game::Units::is_siege_engine_spawn(type) && !Game::Units::is_cavalry(type) &&
+         type != Game::Units::SpawnType::Elephant &&
+         type != Game::Units::SpawnType::Builder;
+}
+
+auto any_can_climb_walls(const Engine::Core::World& world,
+                         const std::vector<Engine::Core::EntityID>& units) -> bool {
+  return std::any_of(units.begin(), units.end(), [&world](auto id) {
+    auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    return unit != nullptr && unit->health > 0 && can_climb_walls(unit->spawn_type);
+  });
+}
 
 auto wall_walk_order_at(Engine::Core::World& world,
                         int owner_id,
                         float x,
                         float z) -> std::optional<WallWalkOrder> {
-  bool any_access = false;
-  std::optional<WallWalkOrder> best;
-  float best_distance = std::numeric_limits<float>::max();
-  auto const heads = bridge_heads(world, owner_id);
-  for (auto [id, unit, transform, wall] :
-       world.view<const Engine::Core::UnitComponent,
-                  const Engine::Core::TransformComponent,
-                  const Engine::Core::WallSegmentComponent>()) {
-    if (unit.health <= 0 || unit.spawn_type != Game::Units::SpawnType::WallSegment ||
-        world.has<Engine::Core::PendingRemovalComponent>(id) ||
-        (wall.inner_x == 0 && wall.inner_z == 0)) {
-      continue;
-    }
-    float const node_x = transform.position.x;
-    float const node_z = transform.position.z;
-    if (unit.owner_id == owner_id) {
-      any_access = any_access || wall.has_access();
-    } else {
-      bool reached = false;
-      for (auto const& head : heads) {
-        reached = reached || (head.wall_owner == unit.owner_id &&
-                              std::hypot(head.x - node_x, head.z - node_z) <=
-                                  k_tower_bridge_reach);
-      }
-      if (!reached) {
-        continue;
-      }
-      any_access = true;
-    }
-    if (!is_wall_walk_order(node_x, node_z, wall.inner_x, wall.inner_z, x, z)) {
-      continue;
-    }
-    float const distance = std::hypot(node_x - x, node_z - z);
-    if (distance >= best_distance) {
-      continue;
-    }
-    best_distance = distance;
-    auto const lane = lane_point(node_x, node_z, wall.inner_x, wall.inner_z);
-    bool const runs_x = wall.inner_z != 0;
-    WallWalkOrder order;
-    order.along_x = runs_x ? 1.0F : 0.0F;
-    order.along_z = runs_x ? 0.0F : 1.0F;
-    order.x = runs_x ? x : lane.x;
-    order.z = runs_x ? lane.z : z;
-    best = order;
-  }
-  if (!any_access) {
+  auto const target = deck_target_at(world, owner_id, x, z);
+  if (!target.has_value()) {
     return std::nullopt;
   }
-  return best;
+  return target->order;
+}
+
+auto wall_walk_posts(Engine::Core::World& world,
+                     int owner_id,
+                     float x,
+                     float z,
+                     std::size_t count) -> std::vector<WallWalkOrder> {
+  std::vector<WallWalkOrder> posts;
+  auto const target = deck_target_at(world, owner_id, x, z);
+  if (!target.has_value() || count == 0U) {
+    return posts;
+  }
+  for (float const spacing : k_post_spacing) {
+    auto candidate = posts_along(*target, count, spacing);
+    if (candidate.size() > posts.size()) {
+      posts = std::move(candidate);
+    }
+    if (posts.size() >= count) {
+      break;
+    }
+  }
+  if (posts.empty()) {
+    posts.push_back(target->order);
+  }
+  std::sort(posts.begin(), posts.end(), [&target](auto const& a, auto const& b) {
+    return a.x * target->order.along_x + a.z * target->order.along_z <
+           b.x * target->order.along_x + b.z * target->order.along_z;
+  });
+  auto const distinct = posts.size();
+  for (std::size_t i = distinct; i < count; ++i) {
+    posts.push_back(posts[i % distinct]);
+  }
+  return posts;
+}
+
+auto is_wall_walk_without_access(Engine::Core::World& world,
+                                 int owner_id,
+                                 float x,
+                                 float z) -> bool {
+  auto const own = deck_nodes(world, owner_id);
+  auto const at = nearest_ordered_node(own, x, z);
+  return at.has_value() && !has_access(connected_run(own, *at)) &&
+         !deck_target_at(world, owner_id, x, z).has_value();
 }
 
 } // namespace Game::Systems::WallWalk

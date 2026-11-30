@@ -851,19 +851,18 @@ Item {
                         Layout.preferredHeight: Design.Metrics.iconMedium
                         visible: bottomRoot.current_command_mode !== "normal"
 
-                        Image {
+                        Design.IronVectorIcon {
                             id: commandModeArt
 
+                            objectName: "commandModeIcon"
                             anchors.fill: parent
-                            source: Design.Icons.command(bottomRoot.current_command_mode)
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                            visible: status === Image.Ready
+                            iconId: bottomRoot.current_command_mode
+                            accent: bottomRoot.banner_tone()
                         }
 
                         Text {
                             anchors.centerIn: parent
-                            visible: !commandModeArt.visible
+                            visible: !commandModeArt.available
                             text: Design.Icons.commandGlyph(bottomRoot.current_command_mode)
                             color: bottomRoot.banner_tone()
                             font.family: Design.Typography.family

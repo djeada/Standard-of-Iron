@@ -7,6 +7,7 @@
 #include "../core/component_core.h"
 #include "../core/entity.h"
 #include "../core/world.h"
+#include "../units/siege_operators.h"
 #include "../units/squad.h"
 #include "troop_profile_service.h"
 #include "units/spawn_type.h"
@@ -14,6 +15,10 @@
 namespace Game::Systems {
 
 auto troop_type_men(NationID nation_id, Game::Units::SpawnType spawn_type) -> int {
+  if (const int operators = Game::Units::siege_operator_count(spawn_type);
+      operators > 0) {
+    return operators;
+  }
   const auto troop_type = Game::Units::spawn_typeToTroopType(spawn_type);
   if (!troop_type.has_value()) {
     return 0;

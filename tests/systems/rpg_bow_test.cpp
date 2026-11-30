@@ -541,6 +541,50 @@ TEST_F(RpgBowTest, ABowCommanderStartsWithTheBowOutAndCanSwapToSteel) {
   EXPECT_EQ(aim->stance, FpvWeaponStance::Bow);
 }
 
+TEST_F(RpgBowTest, ABlowSetsBackADrawAndAHeavyOneLosesIt) {
+  using Engine::Core::BowDrawStage;
+  auto* commander = make_archer_commander(world, 0.0F, 0.0F);
+  auto* aim = Game::Systems::RpgCombat::sync_commander_aim(*commander, {});
+  ASSERT_NE(aim, nullptr);
+  ASSERT_EQ(aim->stance, FpvWeaponStance::Bow);
+  auto* action = commander->add_component<RpgCommanderActionComponent>();
+  action->action_running = true;
+  action->action_duration = 1.0F;
+
+  action->action_elapsed_time = 0.40F;
+  aim->draw_stage = BowDrawStage::FullDraw;
+  aim->draw_progress = 1.0F;
+  aim->full_draw_hold = 0.8F;
+  EXPECT_TRUE(Game::Systems::RpgCombat::unsettle_bow_draw(*aim, *action, false));
+  EXPECT_EQ(aim->draw_stage, BowDrawStage::Drawing);
+  EXPECT_GT(aim->draw_progress, 0.2F);
+  EXPECT_LT(aim->draw_progress, 0.7F) << "a blow cost him nothing of his draw";
+  EXPECT_LT(action->action_elapsed_time, 0.40F);
+  EXPECT_FLOAT_EQ(aim->full_draw_hold, 0.0F);
+
+  EXPECT_TRUE(Game::Systems::RpgCombat::unsettle_bow_draw(*aim, *action, true));
+  EXPECT_FLOAT_EQ(aim->draw_progress, 0.0F);
+  EXPECT_FLOAT_EQ(action->action_elapsed_time, 0.0F);
+  EXPECT_EQ(aim->stance, FpvWeaponStance::Bow)
+      << "the bow stays in his hand: only the player changes weapons";
+
+  aim->draw_stage = BowDrawStage::Drawing;
+  aim->draw_progress = 0.6F;
+  EXPECT_FALSE(Game::Systems::RpgCombat::unsettle_bow_draw(*aim, *action, false))
+      << "a company hacking at him would keep him drawing for ever";
+  EXPECT_FLOAT_EQ(aim->draw_progress, 0.6F);
+
+  Game::Systems::RpgCombat::clear_bow_draw(*aim);
+  aim->draw_stage = BowDrawStage::Drawing;
+  aim->draw_progress = 0.6F;
+  EXPECT_TRUE(Game::Systems::RpgCombat::unsettle_bow_draw(*aim, *action, false))
+      << "a fresh draw can be shaken again";
+
+  aim->draw_stage = BowDrawStage::None;
+  EXPECT_FALSE(Game::Systems::RpgCombat::unsettle_bow_draw(*aim, *action, true))
+      << "there was no draw to set back";
+}
+
 TEST_F(RpgBowTest, ASwordCommanderHasNothingToSwapTo) {
   auto* commander = make_archer_commander(world, 0.0F, 0.0F);
   auto* attack = commander->get_component<AttackComponent>();

@@ -2,7 +2,9 @@
 
 #include <QVector3D>
 
+#include <cstddef>
 #include <cstdint>
+#include <vector>
 
 #include "animation/rig/horse_attachment_frames.h"
 #include "animation/rig/horse_gait.h"
@@ -22,6 +24,20 @@ struct HorseAnimationStateComponent {
   float locomotion_phase{0.0F};
   float locomotion_phase_time{0.0F};
   bool locomotion_phase_valid{false};
+};
+
+// A company of riders is one entity with a horse under every soldier, and each
+// horse keeps a gait of its own. With one state between them, a single rider
+// still on the move set every horse of the company trotting where it stood.
+struct HorseCompanyAnimationStateComponent {
+  std::vector<HorseAnimationStateComponent> horses;
+
+  [[nodiscard]] auto horse(std::size_t soldier) -> HorseAnimationStateComponent& {
+    if (soldier >= horses.size()) {
+      horses.resize(soldier + 1U);
+    }
+    return horses[soldier];
+  }
 };
 
 struct HorseAnatomyComponent {

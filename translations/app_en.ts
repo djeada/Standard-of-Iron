@@ -454,6 +454,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</source>
         <translation>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</translation>
     </message>
+    <message>
+        <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
+        <translation>Too few builders remained to crew the siege engine. Its cost was refunded.</translation>
+    </message>
 </context>
 <context>
     <name>CameraGuide</name>
@@ -3583,6 +3587,38 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Select a barracks and recruit troops. Each one costs reserve and resources, both shown on its card. Shift-click a card to queue five; Ctrl-click to keep recruiting until you click again.</source>
         <translation>Select a barracks and recruit troops. Each one costs reserve and resources, both shown on its card. Shift-click a card to queue five; Ctrl-click to keep recruiting until you click again.</translation>
     </message>
+    <message>
+        <source>Mercenary Camp</source>
+        <translation>Mercenary Camp</translation>
+    </message>
+    <message>
+        <source>Elephant Stables</source>
+        <translation>Elephant Stables</translation>
+    </message>
+    <message>
+        <source>Fabrica</source>
+        <translation>Fabrica</translation>
+    </message>
+    <message>
+        <source>Castra</source>
+        <translation>Castra</translation>
+    </message>
+    <message>
+        <source>Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.</source>
+        <translation>Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.</translation>
+    </message>
+    <message>
+        <source>Trains war elephants for gold and food.</source>
+        <translation>Trains war elephants for gold and food.</translation>
+    </message>
+    <message>
+        <source>Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.</source>
+        <translation>Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.</translation>
+    </message>
+    <message>
+        <source>Accepts gathered goods and heals troops resting inside.</source>
+        <translation>Accepts gathered goods and heals troops resting inside.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4686,10 +4722,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
 </context>
 <context>
     <name>GameView</name>
-    <message>
-        <source>%1/%2 walls  •  %3 wood</source>
-        <translation>%1/%2 walls  •  %3 wood</translation>
-    </message>
     <message numerus="yes">
         <source>Group %1 holds %n unit(s)</source>
         <translation>
@@ -6181,8 +6213,8 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Food feeds your settlement: every civilian recruited at a Home costs it. A Farm grows grain in cycles; when the field turns gold a builder reaps it with Collect and hauls the grain home, and the field is sown again. Builders can also slaughter a sheep for a smaller haul. Auto Gather set to food keeps a builder working the farms.</translation>
     </message>
     <message>
-        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 60 wood and 80 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
-        <translation>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 60 wood and 80 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</translation>
+        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
+        <translation>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</translation>
     </message>
     <message>
         <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and take in healers. Walls and gates shape the field; gates open for your own troops.</source>
@@ -10611,6 +10643,286 @@ to see preview</translation>
         <source>Two supply wagons were lost. Beacon Post cannot be resupplied.</source>
         <translation>Two supply wagons were lost. Beacon Post cannot be resupplied.</translation>
     </message>
+    <message>
+        <source>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
+        <translation>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</translation>
+    </message>
+    <message>
+        <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
+        <translation>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</translation>
+    </message>
+    <message>
+        <source>A defence in depth across a whole city: raids on the north gates, a real assault at the Colline Gate, a turn east to the Esquiline, an attempt across the Tiber, and a last throw at every gate at once. The player can wait them out or take the field and end it at the Punic camp.</source>
+        <translation>A defence in depth across a whole city: raids on the north gates, a real assault at the Colline Gate, a turn east to the Esquiline, an attempt across the Tiber, and a last throw at every gate at once. The player can wait them out or take the field and end it at the Punic camp.</translation>
+    </message>
+    <message>
+        <source>Across the Tiber</source>
+        <translation>Across the Tiber</translation>
+    </message>
+    <message>
+        <source>Break Scipio</source>
+        <translation>Break Scipio</translation>
+    </message>
+    <message>
+        <source>Break all five assaults on the city.</source>
+        <translation>Break all five assaults on the city.</translation>
+    </message>
+    <message>
+        <source>Break all five assaults. He will not try the same gate twice.</source>
+        <translation>Break all five assaults. He will not try the same gate twice.</translation>
+    </message>
+    <message>
+        <source>Carthage is open. Tell Rome it did not take an army. It took their own Senate, and a little patience.</source>
+        <translation>Carthage is open. Tell Rome it did not take an army. It took their own Senate, and a little patience.</translation>
+    </message>
+    <message>
+        <source>Do not empty a gate to save another. Keep a reserve on the Esquiline and walk it north or east when you know which way the horns are coming from.</source>
+        <translation>Do not empty a gate to save another. Keep a reserve on the Esquiline and walk it north or east when you know which way the horns are coming from.</translation>
+    </message>
+    <message>
+        <source>Every gate at once</source>
+        <translation>Every gate at once</translation>
+    </message>
+    <message>
+        <source>Every gate. Every man. If the hail comes again today, we march through it.</source>
+        <translation>Every gate. Every man. If the hail comes again today, we march through it.</translation>
+    </message>
+    <message>
+        <source>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</source>
+        <translation>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</translation>
+    </message>
+    <message>
+        <source>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
+        <translation>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</translation>
+    </message>
+    <message>
+        <source>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
+        <translation>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</translation>
+    </message>
+    <message>
+        <source>Fight at the ditch gate, fall back through the outwork, hold the curtain. The elephants are for the column caught between two rings.</source>
+        <translation>Fight at the ditch gate, fall back through the outwork, hold the curtain. The elephants are for the column caught between two rings.</translation>
+    </message>
+    <message>
+        <source>Gauls across the Tiber, in Trastevere. He has found the one side of the city with a river for a wall. Somebody tell the river.</source>
+        <translation>Gauls across the Tiber, in Trastevere. He has found the one side of the city with a river for a wall. Somebody tell the river.</translation>
+    </message>
+    <message>
+        <source>Gauls across the river, then everything he has at every gate at once. Or go out of the Colline Gate while his army is under your walls, and burn the camp.</source>
+        <translation>Gauls across the river, then everything he has at every gate at once. Or go out of the Colline Gate while his army is under your walls, and burn the camp.</translation>
+    </message>
+    <message>
+        <source>Hannibal Comes Home</source>
+        <translation>Hannibal Comes Home</translation>
+    </message>
+    <message>
+        <source>Hannibal ad Portas</source>
+        <translation>Hannibal ad Portas</translation>
+    </message>
+    <message>
+        <source>Hannibal falls on the walls of his own city.</source>
+        <translation>Hannibal falls on the walls of his own city.</translation>
+    </message>
+    <message>
+        <source>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
+        <translation>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</translation>
+    </message>
+    <message>
+        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</source>
+        <translation>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</translation>
+    </message>
+    <message>
+        <source>Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.</source>
+        <translation>Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.</translation>
+    </message>
+    <message>
+        <source>He is going. Write it down: he came to the walls of Rome and went home. The Senate will say it was calm. Let the Senate say so.</source>
+        <translation>He is going. Write it down: he came to the walls of Rome and went home. The Senate will say it was calm. Let the Senate say so.</translation>
+    </message>
+    <message>
+        <source>His horse is already on the Via Salaria. They have come to look at the walls, and to see whether anyone is standing on them.</source>
+        <translation>His horse is already on the Via Salaria. They have come to look at the walls, and to see whether anyone is standing on them.</translation>
+    </message>
+    <message>
+        <source>Hold the Colline Gate</source>
+        <translation>Hold the Colline Gate</translation>
+    </message>
+    <message>
+        <source>Hold the isthmus</source>
+        <translation>Hold the isthmus</translation>
+    </message>
+    <message>
+        <source>Horse on the Via Salaria. He rides up to the Colline Gate to look at us. Let him look at spears.</source>
+        <translation>Horse on the Via Salaria. He rides up to the Colline Gate to look at us. Let him look at spears.</translation>
+    </message>
+    <message>
+        <source>I hear they sold the field I am camped on, in the Forum, at full price. Very well. When I am done I will sell them the Forum.</source>
+        <translation>I hear they sold the field I am camped on, in the Forum, at full price. Very well. When I am done I will sell them the Forum.</translation>
+    </message>
+    <message>
+        <source>Keep the temples standing, Eshmun&apos;s on the Byrsa most of all. The Senate will forgive anything except a burned temple.</source>
+        <translation>Keep the temples standing, Eshmun&apos;s on the Byrsa most of all. The Senate will forgive anything except a burned temple.</translation>
+    </message>
+    <message>
+        <source>Let no temple burn. The gods are watching this one, and so is the Forum.</source>
+        <translation>Let no temple burn. The gods are watching this one, and so is the Forum.</translation>
+    </message>
+    <message>
+        <source>Lose both castra and the city has nowhere left to raise a legion.</source>
+        <translation>Lose both castra and the city has nowhere left to raise a legion.</translation>
+    </message>
+    <message>
+        <source>Lose the barracks of the wall and Carthage has nowhere left to arm a man.</source>
+        <translation>Lose the barracks of the wall and Carthage has nowhere left to arm a man.</translation>
+    </message>
+    <message>
+        <source>Man the north gates</source>
+        <translation>Man the north gates</translation>
+    </message>
+    <message>
+        <source>Man the triple wall</source>
+        <translation>Man the triple wall</translation>
+    </message>
+    <message>
+        <source>Masinissa&apos;s riders</source>
+        <translation>Masinissa&apos;s riders</translation>
+    </message>
+    <message>
+        <source>Masinissa&apos;s riders are already in the gardens of Megara. They are scouts; what they see, Scipio will know by tonight.</source>
+        <translation>Masinissa&apos;s riders are already in the gardens of Megara. They are scouts; what they see, Scipio will know by tonight.</translation>
+    </message>
+    <message>
+        <source>Megara by night</source>
+        <translation>Megara by night</translation>
+    </message>
+    <message>
+        <source>Megara by night, then everything Scipio has. Or go out while his army is at your wall, and burn the camp on the Tunis road.</source>
+        <translation>Megara by night, then everything Scipio has. Or go out while his army is at your wall, and burn the camp on the Tunis road.</translation>
+    </message>
+    <message>
+        <source>Megara, at night. The villas there have the best walls in Africa and not one soldier behind them. Send someone before the owners start negotiating.</source>
+        <translation>Megara, at night. The villas there have the best walls in Africa and not one soldier behind them. Send someone before the owners start negotiating.</translation>
+    </message>
+    <message>
+        <source>Numidians in the gardens. Masinissa rides for Rome now. He knows these walls better than our own masons do; do not let him count them.</source>
+        <translation>Numidians in the gardens. Masinissa rides for Rome now. He knows these walls better than our own masons do; do not let him count them.</translation>
+    </message>
+    <message>
+        <source>One general and an empty city is not a defence.</source>
+        <translation>One general and an empty city is not a defence.</translation>
+    </message>
+    <message>
+        <source>Open the Colline Gate. I rode up to it once to look. I will ride through it now, and the field I am camped on will not be the only thing sold in the Forum.</source>
+        <translation>Open the Colline Gate. I rode up to it once to look. I will ride through it now, and the field I am camped on will not be the only thing sold in the Forum.</translation>
+    </message>
+    <message>
+        <source>Or march out by the Gate of Tunis and burn the Roman camp.</source>
+        <translation>Or march out by the Gate of Tunis and burn the Roman camp.</translation>
+    </message>
+    <message>
+        <source>Or take the field and burn the Punic camp on the Anio. Nobody has done that yet.</source>
+        <translation>Or take the field and burn the Punic camp on the Anio. Nobody has done that yet.</translation>
+    </message>
+    <message>
+        <source>Scipio goes back to Tunis. Carthage stands. Tell the Senate I want the elephants paid for, and the ships, and fifteen years of letters answered.</source>
+        <translation>Scipio goes back to Tunis. Carthage stands. Tell the Senate I want the elephants paid for, and the ships, and fifteen years of letters answered.</translation>
+    </message>
+    <message>
+        <source>Scipio&apos;s whole army</source>
+        <translation>Scipio&apos;s whole army</translation>
+    </message>
+    <message>
+        <source>Scipio. He learned everything he knows by watching me. He should have kept watching.</source>
+        <translation>Scipio. He learned everything he knows by watching me. He should have kept watching.</translation>
+    </message>
+    <message>
+        <source>That gate holds. Count the men, mend the gate, and send the reserve back to the Esquiline. He is not finished; he is looking for the next door.</source>
+        <translation>That gate holds. Count the men, mend the gate, and send the reserve back to the Esquiline. He is not finished; he is looking for the next door.</translation>
+    </message>
+    <message>
+        <source>The Colline Gate</source>
+        <translation>The Colline Gate</translation>
+    </message>
+    <message>
+        <source>The Esquiline</source>
+        <translation>The Esquiline</translation>
+    </message>
+    <message>
+        <source>The Gate of Megara and the Gate of the Gardens face the north road. Put horse at both and keep the elephants in their yard.</source>
+        <translation>The Gate of Megara and the Gate of the Gardens face the north road. Put horse at both and keep the elephants in their yard.</translation>
+    </message>
+    <message>
+        <source>The Salarian and Colline gates face his camp. Put spears in the gateways and bows on the wall walk; keep the horse inside until the riders turn.</source>
+        <translation>The Salarian and Colline gates face his camp. Put spears in the gateways and bows on the wall walk; keep the horse inside until the riders turn.</translation>
+    </message>
+    <message>
+        <source>The Tunis road</source>
+        <translation>The Tunis road</translation>
+    </message>
+    <message>
+        <source>The Utica column</source>
+        <translation>The Utica column</translation>
+    </message>
+    <message>
+        <source>The consul falls in the street and the Senate opens the gate.</source>
+        <translation>The consul falls in the street and the Senate opens the gate.</translation>
+    </message>
+    <message>
+        <source>The legions come down the Tunis road, then the Utica road with engines. The triple wall is ditch, outwork and curtain: give ground one ring at a time.</source>
+        <translation>The legions come down the Tunis road, then the Utica road with engines. The triple wall is ditch, outwork and curtain: give ground one ring at a time.</translation>
+    </message>
+    <message>
+        <source>The mirror of the Roman siege: the player is the defender behind the famous triple wall across the isthmus, with an elephant yard, a war harbour and a city full of merchants who would rather not pay for any of it. The Romans come down the Tunis and Utica roads; Masinissa&apos;s horse probe Megara and the gardens.</source>
+        <translation>The mirror of the Roman siege: the player is the defender behind the famous triple wall across the isthmus, with an elephant yard, a war harbour and a city full of merchants who would rather not pay for any of it. The Romans come down the Tunis and Utica roads; Masinissa&apos;s horse probe Megara and the gardens.</translation>
+    </message>
+    <message>
+        <source>The real assault comes at the gate he rode up to, then turns east to the Esquiline. The streets between them are your road; use them before he uses his.</source>
+        <translation>The real assault comes at the gate he rode up to, then turns east to the Esquiline. The streets between them are your road; use them before he uses his.</translation>
+    </message>
+    <message>
+        <source>The triple wall is a ladder, not a line: ditch, outwork, curtain. Give ground one ring at a time, keep the elephants for the moment a column is caught between two of them, and strike the camp when its army is committed.</source>
+        <translation>The triple wall is a ladder, not a line: ditch, outwork, curtain. Give ground one ring at a time, keep the elephants for the moment a column is caught between two of them, and strike the camp when its army is committed.</translation>
+    </message>
+    <message>
+        <source>The wall holds. Mend the outwork and get the men back to the curtain; he will come again by another road, and the Senate will want to know what it cost.</source>
+        <translation>The wall holds. Mend the outwork and get the men back to the curtain; he will come again by another road, and the Senate will want to know what it cost.</translation>
+    </message>
+    <message>
+        <source>They are on a gate. Answer it from the streets behind, not from the gate beside it.</source>
+        <translation>They are on a gate. Answer it from the streets behind, not from the gate beside it.</translation>
+    </message>
+    <message>
+        <source>They are on the wall. Answer from the ring behind, not from the gate beside it.</source>
+        <translation>They are on the wall. Answer from the ring behind, not from the gate beside it.</translation>
+    </message>
+    <message>
+        <source>Two thousand horse at the gate</source>
+        <translation>Two thousand horse at the gate</translation>
+    </message>
+    <message>
+        <source>Walls do not move and armies do. Hold the gates with as few men as will hold them, keep the rest on the streets between, and strike the camp when its army is spent at your walls.</source>
+        <translation>Walls do not move and armies do. Hold the gates with as few men as will hold them, keep the rest on the streets between, and strike the camp when its army is spent at your walls.</translation>
+    </message>
+    <message>
+        <source>We are losing men faster than the Senate will pay for new ones. Fall back to the curtain wall; it is the only one they built properly.</source>
+        <translation>We are losing men faster than the Senate will pay for new ones. Fall back to the curtain wall; it is the only one they built properly.</translation>
+    </message>
+    <message>
+        <source>We are spending the garrison faster than Rome makes it. Pull back off the wall walks into the streets; a street is a narrower gate.</source>
+        <translation>We are spending the garrison faster than Rome makes it. Pull back off the wall walks into the streets; a street is a narrower gate.</translation>
+    </message>
+    <message>
+        <source>Your Senate swore a truce and then took my grain ships. I have come to collect them, and the city they were taken to.</source>
+        <translation>Your Senate swore a truce and then took my grain ships. I have come to collect them, and the city they were taken to.</translation>
+    </message>
+    <message>
+        <source>The Punic camp stands on the Anio road, north-east of the city, behind towers and his veterans. Go when his assaults have bled him, not before.</source>
+        <translation>The Punic camp stands on the Anio road, north-east of the city, behind towers and his veterans. Go when his assaults have bled him, not before.</translation>
+    </message>
+    <message>
+        <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
+        <translation>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11057,6 +11369,14 @@ to see preview</translation>
         <source>Not enough %1.</source>
         <translation>Not enough %1.</translation>
     </message>
+    <message>
+        <source>Too few builders to crew this siege engine.</source>
+        <translation>Too few builders to crew this siege engine.</translation>
+    </message>
+    <message>
+        <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
+        <translation>No stair reaches this stretch of wall. Build a ladder on it first.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11079,6 +11399,45 @@ to see preview</translation>
     <message>
         <source>COMMAND REPORT</source>
         <translation>COMMAND REPORT</translation>
+    </message>
+</context>
+<context>
+    <name>PlacementHintBar</name>
+    <message>
+        <source>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</source>
+        <translation>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</translation>
+    </message>
+    <message>
+        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</translation>
+    </message>
+    <message>
+        <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
+        <translation>Click behind your wall to lean a ladder on it. Hold Shift to place more.</translation>
+    </message>
+    <message>
+        <source>Left-click what the builders should work.</source>
+        <translation>Left-click what the builders should work.</translation>
+    </message>
+    <message>
+        <source>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</translation>
+    </message>
+    <message>
+        <source>Placement controls</source>
+        <translation>Placement controls</translation>
+    </message>
+    <message>
+        <source>%1/%2 walls  •  %3 wood</source>
+        <translation>%1/%2 walls  •  %3 wood</translation>
+    </message>
+    <message>
+        <source>Right-click or Esc cancels. Stop ends work already ordered and refunds it.</source>
+        <translation>Right-click or Esc cancels. Stop ends work already ordered and refunds it.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>
@@ -11578,12 +11937,33 @@ Build time: %3s</translation>
         <source>The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.</source>
         <translation>The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.</translation>
     </message>
+    <message>
+        <source>Build Barracks
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Barracks
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+</context>
+<context>
+    <name>ProductionBuildingHeader</name>
+    <message>
+        <source>%1 / %2 health</source>
+        <translation>%1 / %2 health</translation>
+    </message>
 </context>
 <context>
     <name>ProductionConstructionCard</name>
     <message>
         <source>reserve</source>
         <translation>reserve</translation>
+    </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>%1 builders join the crew when construction finishes.</translation>
     </message>
 </context>
 <context>
@@ -11643,36 +12023,28 @@ Build time: %3s</translation>
 <context>
     <name>ProductionHiringSection</name>
     <message>
-        <source>MERCENARY CAMP</source>
-        <translation>MERCENARY CAMP</translation>
-    </message>
-    <message>
-        <source>ELEPHANT STABLES</source>
-        <translation>ELEPHANT STABLES</translation>
-    </message>
-    <message>
-        <source>Hire a whole band for gold. No reserve, no iron - but every band is paid every minute.</source>
-        <translation>Hire a whole band for gold. No reserve, no iron - but every band is paid every minute.</translation>
-    </message>
-    <message>
-        <source>Elephants for gold and food. No reserve; at most eight alive.</source>
-        <translation>Elephants for gold and food. No reserve; at most eight alive.</translation>
-    </message>
-    <message>
         <source>Upkeep %1 gold a minute - trade brings %2</source>
         <translation>Upkeep %1 gold a minute - trade brings %2</translation>
     </message>
     <message>
-        <source>Contract signed - %1s</source>
-        <translation>Contract signed - %1s</translation>
+        <source>Elephants fielded or in training %1 / %2</source>
+        <translation>Elephants fielded or in training %1 / %2</translation>
     </message>
     <message>
-        <source>%1 men - %2 gold, %3 food</source>
-        <translation>%1 men - %2 gold, %3 food</translation>
+        <source>%1 / %2 queued</source>
+        <translation>%1 / %2 queued</translation>
     </message>
     <message>
-        <source>%1 men - %2 gold - upkeep %3 a minute</source>
-        <translation>%1 men - %2 gold - upkeep %3 a minute</translation>
+        <source>%1 · %2s</source>
+        <translation>%1 · %2s</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute in upkeep</source>
+        <translation>%1 gold a minute in upkeep</translation>
+    </message>
+    <message>
+        <source>No recruits available here</source>
+        <translation>No recruits available here</translation>
     </message>
 </context>
 <context>
@@ -11838,6 +12210,10 @@ Civilians walk to a barracks with room and add to its reserve.</translation>
         <source>Troops are standing here. Move them first.</source>
         <translation>Troops are standing here. Move them first.</translation>
     </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Select at least %1 living builders to crew this siege engine.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionMarketplaceSection</name>
@@ -11925,76 +12301,6 @@ Civilians walk to a barracks with room and add to its reserve.</translation>
         <translation>Iron</translation>
     </message>
     <message>
-        <source>Catapult</source>
-        <translation>Catapult</translation>
-    </message>
-    <message>
-        <source>Long-range siege weapon
-Effective against structures</source>
-        <translation>Long-range siege weapon
-Effective against structures</translation>
-    </message>
-    <message>
-        <source>Ballista</source>
-        <translation>Ballista</translation>
-    </message>
-    <message>
-        <source>Precision siege weapon
-Effective against units</source>
-        <translation>Precision siege weapon
-Effective against units</translation>
-    </message>
-    <message>
-        <source>Defense Tower</source>
-        <translation>Defense Tower</translation>
-    </message>
-    <message>
-        <source>Stationary defense structure
-Shoots arrows at enemies</source>
-        <translation>Stationary defense structure
-Shoots arrows at enemies</translation>
-    </message>
-    <message>
-        <source>Home</source>
-        <translation>Home</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>Residential building
-Adds +50 reserve to the nearest barracks</translation>
-    </message>
-    <message>
-        <source>Marketplace</source>
-        <translation>Marketplace</translation>
-    </message>
-    <message>
-        <source>Trade building
-Buy or sell resources for gold</source>
-        <translation>Trade building
-Buy or sell resources for gold</translation>
-    </message>
-    <message>
-        <source>Wall Segment</source>
-        <translation>Wall Segment</translation>
-    </message>
-    <message>
-        <source>Wooden defensive wall
-Blocks enemy movement</source>
-        <translation>Wooden defensive wall
-Blocks enemy movement</translation>
-    </message>
-    <message>
-        <source>Wall Gate</source>
-        <translation>Wall Gate</translation>
-    </message>
-    <message>
-        <source>Gated opening in a wall
-Opens for your troops and allies</source>
-        <translation>Gated opening in a wall
-Opens for your troops and allies</translation>
-    </message>
-    <message>
         <source>%1 %2</source>
         <translation>%1 %2</translation>
     </message>
@@ -12041,36 +12347,6 @@ Carthage exclusive</translation>
         <translation>Need %1</translation>
     </message>
     <message>
-        <source>Battering Ram</source>
-        <translation>Battering Ram</translation>
-    </message>
-    <message>
-        <source>Gate-breaking siege engine
-Immune to most arrows</source>
-        <translation>Gate-breaking siege engine
-Immune to most arrows</translation>
-    </message>
-    <message>
-        <source>Siege Tower</source>
-        <translation>Siege Tower</translation>
-    </message>
-    <message>
-        <source>Docks against an enemy wall
-Infantry beside it climb up and cross</source>
-        <translation>Docks against an enemy wall
-Infantry beside it climb up and cross</translation>
-    </message>
-    <message>
-        <source>Ladder</source>
-        <translation>Ladder</translation>
-    </message>
-    <message>
-        <source>Leans on the town side of your wall
-Another way up onto the wall walk</source>
-        <translation>Leans on the town side of your wall
-Another way up onto the wall walk</translation>
-    </message>
-    <message>
         <source>Recruit %1
 Cost: %2
 Build time: %3s
@@ -12095,6 +12371,10 @@ Shift-click queues five, Ctrl-click keeps recruiting</translation>
     <message>
         <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
         <translation>The builders are busy. Walls can be planned once they finish, or with another builder squad.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Select at least %1 living builders to crew this siege engine.</translation>
     </message>
 </context>
 <context>
@@ -12610,6 +12890,14 @@ Right-click to cancel.</translation>
         <source>Selects every builder squad that has no job and centres the view on them.</source>
         <translation>Selects every builder squad that has no job and centres the view on them.</translation>
     </message>
+    <message>
+        <source>Open the equipment bag</source>
+        <translation>Open the equipment bag</translation>
+    </message>
+    <message>
+        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
+        <translation>Choose the weapon in hand: the first slot is long range, the second short range.</translation>
+    </message>
 </context>
 <context>
     <name>RecruitCard</name>
@@ -12910,6 +13198,34 @@ Right-click to cancel.</translation>
     <message>
         <source>Lock on</source>
         <translation>Lock on</translation>
+    </message>
+    <message>
+        <source>LONG RANGE</source>
+        <translation>LONG RANGE</translation>
+    </message>
+    <message>
+        <source>SHORT RANGE</source>
+        <translation>SHORT RANGE</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>EQUIPMENT</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>IN HAND</translation>
+    </message>
+    <message>
+        <source>NOT CARRIED</source>
+        <translation>NOT CARRIED</translation>
+    </message>
+    <message>
+        <source>%1 to close</source>
+        <translation>%1 to close</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Equipment</translation>
     </message>
 </context>
 <context>

@@ -1,6 +1,7 @@
 #include "production_system_builder.h"
 
 #include <algorithm>
+#include <ranges>
 
 #include "core/component_core.h"
 #include "core/component_gameplay.h"
@@ -33,6 +34,7 @@ struct BuilderTick {
   int owner_id;
   float delta_time;
   const FinishedSites& finishing_sites;
+  std::vector<Engine::Core::EntityID>& disbanding_crews;
 };
 
 void tick_fault_display(Engine::Core::BuilderProductionComponent& builder,
@@ -171,7 +173,8 @@ void complete_task(BuilderTick& tick) {
                                            *t,
                                            *u,
                                            tick.movement,
-                                           tick.finishing_sites);
+                                           tick.finishing_sites,
+                                           tick.disbanding_crews);
       if (outcome == StructureOutcome::Skipped) {
         return;
       }
@@ -210,6 +213,12 @@ void advance_working_builder(BuilderTick& tick) {
     run_repair_pass(tick);
     return;
   }
+  if (raises_shared_site(builder) &&
+      std::ranges::find(tick.finishing_sites,
+                        tick.entity.get_id(),
+                        &FinishedSite::lead) == tick.finishing_sites.end()) {
+    return;
+  }
   complete_task(tick);
 }
 
@@ -217,7 +226,8 @@ void advance_builder(Engine::Core::World& world,
                      Engine::Core::Entity& entity,
                      Engine::Core::BuilderProductionComponent& builder,
                      float delta_time,
-                     const FinishedSites& finishing_sites) {
+                     const FinishedSites& finishing_sites,
+                     std::vector<Engine::Core::EntityID>& disbanding_crews) {
   tick_fault_display(builder, delta_time);
 
   auto* transform = world.try_get<Engine::Core::TransformComponent>(entity.get_id());
@@ -230,7 +240,8 @@ void advance_builder(Engine::Core::World& world,
                    movement,
                    unit != nullptr ? unit->owner_id : 0,
                    delta_time,
-                   finishing_sites};
+                   finishing_sites,
+                   disbanding_crews};
 
   drop_lost_wall_site(world, builder);
   assign_queued_wall_site_if_idle(world, entity, builder);
@@ -262,9 +273,27 @@ void advance_builder(Engine::Core::World& world,
 
 void advance_builders(Engine::Core::World& world, float delta_time) {
   const auto finishing_sites = advance_shared_sites(world, delta_time);
+  std::vector<Engine::Core::EntityID> disbanding_crews;
   for (auto [entity_ref, builder_ref] :
        world.entity_view<Engine::Core::BuilderProductionComponent>()) {
-    advance_builder(world, entity_ref, builder_ref, delta_time, finishing_sites);
+    const auto id = entity_ref.get_id();
+    const bool finishing_siege =
+        std::ranges::any_of(finishing_sites, [id](const auto& site) {
+          return id != site.lead && std::ranges::binary_search(site.operators_from, id);
+        });
+    if (!finishing_siege) {
+      advance_builder(world,
+                      entity_ref,
+                      builder_ref,
+                      delta_time,
+                      finishing_sites,
+                      disbanding_crews);
+    }
+  }
+  for (const auto id : disbanding_crews) {
+    static_cast<void>(refund_abandoned_site(world, id));
+    refund_queued_sites(world, id);
+    world.destroy_entity(id);
   }
 }
 

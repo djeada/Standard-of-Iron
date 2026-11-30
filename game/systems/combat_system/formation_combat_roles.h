@@ -12,6 +12,7 @@ class World;
 namespace Game::Systems::Combat {
 
 constexpr float k_target_hold_seconds = 1.2F;
+constexpr float k_target_commit_seconds = 1.5F;
 
 struct SoldierAssignment {
   const Engine::Core::FormationContactFront* front{nullptr};

@@ -523,8 +523,7 @@ auto gallic_tunic_fill_role_colors(const HumanoidPalette& palette,
     return 0;
   }
   out[k_tunic_slot] = palette.cloth;
-  out[k_accent_slot] =
-      saturate_color(palette.cloth * 0.18F + QVector3D(0.05F, 0.12F, 0.10F));
+  out[k_accent_slot] = palette.team_cloth;
   out[k_belt_slot] = saturate_color(palette.leather_dark * 0.90F);
   out[k_ornament_slot] = QVector3D(0.88F, 0.70F, 0.30F);
   return k_allied_tunic_role_count;
@@ -537,7 +536,7 @@ auto iberian_tunic_fill_role_colors(const HumanoidPalette& palette,
     return 0;
   }
   out[k_tunic_slot] = palette.cloth;
-  out[k_accent_slot] = QVector3D(0.66F, 0.08F, 0.09F);
+  out[k_accent_slot] = palette.team_cloth;
   out[k_belt_slot] = saturate_color(palette.leather_dark * 0.85F);
   out[k_ornament_slot] = QVector3D(0.80F, 0.62F, 0.32F);
   return k_allied_tunic_role_count;

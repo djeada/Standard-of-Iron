@@ -30,7 +30,13 @@ class RainRenderer;
 class TerrainScatterManager;
 } // namespace Render::GL
 
+namespace Game::Systems {
+class OwnerRegistry;
+}
+
 namespace App::Core {
+
+void restore_skirmish_player_colors(Game::Systems::OwnerRegistry& owners);
 
 struct SkirmishLoadResult {
   bool ok = false;

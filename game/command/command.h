@@ -14,6 +14,7 @@
 #include "../systems/alliance_board.h"
 #include "../systems/economy/marketplace_system.h"
 #include "../systems/movement/order_service.h"
+#include "../systems/navigation/wall_network_service.h"
 #include "../systems/resource_types.h"
 #include "../units/troop_type.h"
 
@@ -212,6 +213,7 @@ struct PlaceWallPlan {
   bool ladder = false;
   float pointer_x = 0.0F;
   float pointer_z = 0.0F;
+  Game::Systems::WallCorner corner = Game::Systems::WallCorner::Straight;
 };
 
 struct PlaceBuilding {

@@ -33,7 +33,7 @@ Includes into `render/` are always spelled from the repository root (`#include "
 
 ## Color ownership
 
-A nation’s repeating materials live in `render/equipment/material_palette.h`. Infantry, riders and shields draw from the same swatches. In the humanoid renderer, `apply_uniform_palette` blends owner color into dyed cloth, gives leather a small tint, and keeps metal and wood independent of the owner. A unit can select a different dye for its job. Punic spearmen use saffron, while the archer tunic shares its indigo with Punic architecture. Stone, roof construction, heraldry and specialist clothing stay with the nation or role that owns them.
+A nation’s repeating materials live in `render/equipment/material_palette.h`. The humanoid palette carries an owner dye for uniform cloth, shield faces, and details such as slinger headbands. `apply_uniform_palette` mixes that dye with each troop’s cloth swatch and gives leather a small tint. Metal, wood, heraldry, and building materials use their nation or equipment swatches.
 
 Maps supply grass, soil, rock and snow colors through `BiomeSettings`. The ground, riverbank and road shaders use `biome_palette.glsl` to vary the map’s vegetation color from fresh to cured. Each surface supplies its own coverage and dryness. Apply this treatment to vegetation before laying down exposed soil, paving or snow.
 

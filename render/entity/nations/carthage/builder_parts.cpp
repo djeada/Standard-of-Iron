@@ -558,8 +558,7 @@ auto carthage_robes_fill_role_colors(const HumanoidPalette& palette,
   }
   out[0] = Render::GL::Humanoid::saturate_color(palette.cloth * 0.22F +
                                                 QVector3D(0.64F, 0.58F, 0.45F));
-  out[1] = Render::GL::Humanoid::saturate_color(palette.cloth * 0.20F +
-                                                QVector3D(0.44F, 0.38F, 0.28F));
+  out[1] = palette.team_cloth;
   return k_carthage_robes_role_count;
 }
 

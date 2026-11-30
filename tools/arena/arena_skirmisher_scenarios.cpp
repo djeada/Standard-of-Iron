@@ -149,12 +149,55 @@ auto skirmisher_screen() -> ArenaScenarioDefinition {
   return s;
 }
 
+auto slinger_cast() -> ArenaScenarioDefinition {
+  auto s = definition(
+      QString::fromLatin1(k_slinger_cast_id),
+      QStringLiteral("Slinger Cast"),
+      QStringLiteral("A close, side-on look at Balearic slingers whirling and "
+                     "casting at a velites screen: the side-on set, the overhead "
+                     "whirl, the release and the whip-down follow-through."),
+      9.0F,
+      {3.6F, 10.0F, 90.0F});
+  s.suppress_terrain_scatter = true;
+  s.suppress_spawn_anchor = true;
+  s.suppress_ui_overlays = true;
+  s.select_spawned_units = false;
+  s.camera_focus = QVector3D(0.0F, 0.75F, 0.0F);
+  s.owner_teams = {{.owner_id = k_rome_owner, .team_id = 1},
+                   {.owner_id = k_carthage_owner, .team_id = 2}};
+  auto slingers = nation_group(QStringLiteral("slingers"),
+                               Troop::Slinger,
+                               Nation::Carthage,
+                               k_carthage_owner,
+                               1,
+                               {0.0F, 0.0F, 0.0F},
+                               1);
+  slingers.facing_degrees = 0.0F;
+  s.groups = {
+      std::move(slingers),
+      nation_group(QStringLiteral("velites"),
+                   Troop::Velites,
+                   Nation::RomanRepublic,
+                   k_rome_owner,
+                   1,
+                   {0.0F, 0.0F, 7.5F}),
+  };
+  s.steps = {
+      at(0.1F, Command::Hold, QStringLiteral("velites")),
+      at(0.2F, Command::Attack, QStringLiteral("slingers"), QStringLiteral("velites")),
+  };
+  s.expectations.push_back(
+      expectation(Expect::AttackAnimationObserved, QStringLiteral("slingers")));
+  return s;
+}
+
 } // namespace
 
 auto build_skirmisher_definitions() -> std::vector<ArenaScenarioDefinition> {
   std::vector<ArenaScenarioDefinition> result;
   result.push_back(skirmisher_lineup());
   result.push_back(skirmisher_screen());
+  result.push_back(slinger_cast());
   return result;
 }
 

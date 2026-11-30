@@ -127,16 +127,11 @@ void raise_site_ghost(Engine::Core::World& world, const SiteGhost& site) {
   }
   transform->position = {site.x, surface_y, site.z};
   transform->rotation = {0.0F, site.rotation_y, 0.0F};
-  const QVector3D scale = Game::Units::building_transform_scale(site.product_type);
-  transform->scale = {scale.x(), scale.y(), scale.z()};
-
-  auto* renderable =
-      Game::Units::add_building_renderable(*entity, site.nation_id, site.product_type);
-  if (renderable == nullptr) {
+  if (!Game::Units::set_construction_ghost_visuals(
+          world, *entity, *transform, site.nation_id, site.product_type)) {
     world.destroy_entity(entity_id);
     return;
   }
-  renderable->visible = false;
 
   preview->owner_id = site.owner_id;
   preview->nation_id = site.nation_id;

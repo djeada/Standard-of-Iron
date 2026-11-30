@@ -83,8 +83,9 @@ auto dark_mage_fill_role_colors(const HumanoidPalette& palette,
   if (max < k_dark_mage_role_count) {
     return 0U;
   }
-  QVector3D const robe = Render::GL::Humanoid::saturate_color(
-      palette.cloth * 0.68F + QVector3D(0.10F, 0.025F, 0.12F));
+  QVector3D const robe =
+      Render::GL::Humanoid::blend_with_team(palette.cloth, palette.team_cloth, 0.78F) *
+      0.82F;
   out[k_mage_robe_slot] = robe;
   out[k_mage_robe_lit_slot] = Render::GL::Humanoid::saturate_color(
       robe * 1.35F + QVector3D(0.035F, 0.018F, 0.045F));

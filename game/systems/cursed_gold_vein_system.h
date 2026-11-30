@@ -31,7 +31,7 @@ namespace Game::Systems {
 class OwnerRegistry;
 class PlayerResourceRegistry;
 
-inline constexpr float k_cursed_gold_vein_tick_seconds = 6.0F;
+inline constexpr float k_cursed_gold_vein_tick_seconds = 30.0F;
 inline constexpr int k_cursed_gold_vein_gold_per_tick = 25;
 inline constexpr int k_cursed_gold_vein_curse_damage = 10;
 inline constexpr float k_cursed_gold_vein_curse_radius = 9.0F;

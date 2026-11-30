@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <mutex>
+#include <vector>
 
 #include "app/core/game_engine.h"
 #include "game/core/component_combat.h"
@@ -208,8 +209,8 @@ auto AmbientStateManager::is_player_in_combat(Engine::Core::World* world,
     return false;
   }
 
-  auto units = world->collect_entities_with<Engine::Core::UnitComponent>();
   const float combat_check_radius = 15.0F;
+  const float combat_check_radius_sq = combat_check_radius * combat_check_radius;
 
   const auto* session = Game::Session::SessionContext::for_world(*world);
   const auto is_enemy = [&](int owner_id) {
@@ -220,40 +221,43 @@ auto AmbientStateManager::is_player_in_combat(Engine::Core::World* world,
            session->owners().are_enemies(local_owner_id, owner_id);
   };
 
-  for (auto* entity : units) {
-    auto* unit = entity->get_component<Engine::Core::UnitComponent>();
-    if ((unit == nullptr) || unit->owner_id != local_owner_id || unit->health <= 0) {
+  // A city holds thousands of the player's own buildings. Testing each of them
+  // against every unit in the world was millions of pair tests per sample, so
+  // the enemy troops are gathered once and only those are measured against.
+  auto units = world->view<const Engine::Core::UnitComponent>();
+  struct Point2D {
+    float x;
+    float z;
+  };
+  std::vector<Point2D> enemy_troops;
+  for (auto [id, unit] : units) {
+    if (unit.health <= 0 || !is_enemy(unit.owner_id) ||
+        !Game::Units::is_troop_spawn(unit.spawn_type)) {
+      continue;
+    }
+    if (const auto* transform = world->try_get<Engine::Core::TransformComponent>(id)) {
+      enemy_troops.push_back({transform->position.x, transform->position.z});
+    }
+  }
+
+  for (auto [id, unit] : units) {
+    if (unit.owner_id != local_owner_id || unit.health <= 0) {
       continue;
     }
 
-    if (entity->has_component<Engine::Core::AttackTargetComponent>()) {
+    if (world->has<Engine::Core::AttackTargetComponent>(id)) {
       return true;
     }
 
-    auto* transform = entity->get_component<Engine::Core::TransformComponent>();
+    const auto* transform = world->try_get<Engine::Core::TransformComponent>(id);
     if (transform == nullptr) {
       continue;
     }
 
-    for (auto* other_entity : units) {
-      auto* other_unit = other_entity->get_component<Engine::Core::UnitComponent>();
-      if ((other_unit == nullptr) || other_unit->health <= 0 ||
-          !is_enemy(other_unit->owner_id) ||
-          !Game::Units::is_troop_spawn(other_unit->spawn_type)) {
-        continue;
-      }
-
-      auto* other_transform =
-          other_entity->get_component<Engine::Core::TransformComponent>();
-      if (other_transform == nullptr) {
-        continue;
-      }
-
-      float const dx = transform->position.x - other_transform->position.x;
-      float const dz = transform->position.z - other_transform->position.z;
-      float const dist_sq = dx * dx + dz * dz;
-
-      if (dist_sq < combat_check_radius * combat_check_radius) {
+    for (const auto& enemy : enemy_troops) {
+      float const dx = transform->position.x - enemy.x;
+      float const dz = transform->position.z - enemy.z;
+      if (dx * dx + dz * dz < combat_check_radius_sq) {
         return true;
       }
     }

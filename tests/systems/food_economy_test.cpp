@@ -1,8 +1,11 @@
 #include <QVector3D>
 
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <gtest/gtest.h>
 #include <memory>
+#include <vector>
 
 #include "core/component_economy.h"
 #include "core/component_presentation.h"
@@ -308,18 +311,29 @@ TEST_F(FoodEconomyTest, AHeldDazedSheepKeepsReachingTheRenderer) {
   Engine::Core::World world;
   auto* sheep = add_sheep(world, 8.0F, 8.0F);
   auto* wildlife = sheep->get_component<Engine::Core::WildlifeComponent>();
-  ASSERT_TRUE(Engine::Core::render_entity_is_stable(*sheep))
-      << "a calm grazing sheep may be skipped by the snapshot";
-  std::uint64_t const calm = Engine::Core::render_entity_signature(*sheep);
+  std::size_t const slot_count =
+      Engine::Core::Handle::index_of(world.get_next_entity_id());
+  std::size_t const slot = Engine::Core::Handle::index_of(sheep->get_id());
+  auto const is_stable = [&] {
+    std::vector<std::uint8_t> unstable(slot_count, 0U);
+    Engine::Core::mark_unstable_render_entities(world, unstable);
+    return unstable[slot] == 0U;
+  };
+  auto const signature = [&] {
+    std::vector<std::uint64_t> signatures(slot_count);
+    Engine::Core::compute_render_signatures(world, signatures);
+    return signatures[slot];
+  };
+  ASSERT_TRUE(is_stable()) << "a calm grazing sheep may be skipped by the snapshot";
+  std::uint64_t const calm = signature();
 
   wildlife->dazed_timer = Engine::Core::WildlifeComponent::k_dazed_hold_seconds;
-  EXPECT_FALSE(Engine::Core::render_entity_is_stable(*sheep))
+  EXPECT_FALSE(is_stable())
       << "a sheep under the mallet stands still, but the stars must still be drawn";
-  EXPECT_NE(Engine::Core::render_entity_signature(*sheep), calm);
+  EXPECT_NE(signature(), calm);
 
   wildlife->dazed_timer = 0.0F;
-  EXPECT_EQ(Engine::Core::render_entity_signature(*sheep), calm)
-      << "the end of the daze must be published too";
+  EXPECT_EQ(signature(), calm) << "the end of the daze must be published too";
 }
 
 TEST_F(FoodEconomyTest, TheStandingFarmRoundWaitsForTheNextCropInsteadOfRetiring) {

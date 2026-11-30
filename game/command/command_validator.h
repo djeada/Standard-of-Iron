@@ -20,7 +20,8 @@ enum class Rejection : std::uint8_t {
   MissingBuilding,
   NotOwnedBuilding,
   NotPermittedForSource,
-  MalformedPayload
+  MalformedPayload,
+  InsufficientSiegeCrew
 };
 
 struct Validation {

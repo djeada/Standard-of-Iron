@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <numeric>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -36,9 +37,10 @@ namespace {
 using Game::Systems::ResourceAmounts;
 using Game::Systems::ResourceType;
 
-constexpr std::array<std::string_view, 12> k_buildable_items = {
+constexpr std::array<std::string_view, 17> k_buildable_items = {
     "home",
     "farm",
+    "barracks",
     "defense_tower",
     "marketplace",
     "temple",
@@ -49,6 +51,10 @@ constexpr std::array<std::string_view, 12> k_buildable_items = {
     "ballista",
     "ram",
     "siege_tower",
+    "mercenary_camp",
+    "elephant_stables",
+    "fabrica",
+    "castra",
 };
 
 constexpr int k_home_reserve_bonus =
@@ -192,11 +198,19 @@ struct CostedItem {
   ResourceAmounts costs;
 };
 
-auto building_items() -> std::vector<CostedItem> {
+auto building_items(const EconomyOverviewRequest& request) -> std::vector<CostedItem> {
+  const auto* nation =
+      request.nations ? request.nations->get_nation(request.nation_id) : nullptr;
   std::vector<CostedItem> items;
   items.reserve(k_buildable_items.size());
   for (const auto item : k_buildable_items) {
     const std::string item_str(item);
+    const auto type = Game::Units::spawn_typeFromString(item_str);
+    if (type && Game::Units::is_nation_building_spawn(*type) &&
+        (nation == nullptr || std::ranges::find(nation->unique_buildings, item_str) ==
+                                  nation->unique_buildings.end())) {
+      continue;
+    }
     items.push_back(
         {.key = QString::fromStdString(item_str),
          .display_name = QString::fromStdString(item_str),
@@ -308,7 +322,7 @@ auto build_resource_overview(const EconomyOverviewRequest& request) -> QVariantL
   std::array<int, Game::Systems::k_resource_type_count> shortfall{};
   std::array<QString, Game::Systems::k_resource_type_count> shortfall_item{};
 
-  for (const auto& item : building_items()) {
+  for (const auto& item : building_items(request)) {
     for (const ResourceType type : Game::Systems::k_all_resource_types) {
       if (item.costs.get(type) > 0) {
         used_by[Game::Systems::resource_type_index(type)].push_back(item.key);
@@ -429,7 +443,7 @@ auto build_production_help(const EconomyOverviewRequest& request) -> QVariantMap
   const int troop_count = manpower.fielded;
 
   QVariantList buildings;
-  for (const auto& item : building_items()) {
+  for (const auto& item : building_items(request)) {
     QVariantMap entry;
     entry["item_type"] = item.key;
     entry["resource_costs"] = costs_to_map(item.costs);
@@ -491,6 +505,8 @@ auto build_production_help(const EconomyOverviewRequest& request) -> QVariantMap
   }
 
   QVariantMap help;
+  help["nation_id"] =
+      QString::fromStdString(Game::Systems::nation_id_to_string(request.nation_id));
   help["buildings"] = buildings;
   help["units"] = units;
   help["harvest_yields"] = harvest_yields;

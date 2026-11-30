@@ -13,6 +13,13 @@ namespace Render::GL {
 
 struct AnimationInputs;
 class ISubmitter;
+} // namespace Render::GL
+
+namespace Render::Creature {
+struct ElephantAnimationStateComponent;
+} // namespace Render::Creature
+
+namespace Render::GL {
 
 class ElephantRendererBase {
 public:
@@ -46,6 +53,16 @@ public:
               const HowdahAttachmentFrame* shared_howdah,
               const ElephantMotionSample* shared_motion,
               ISubmitter& out) const;
+
+  // An elephant with no entity and no howdah, e.g. one kept at the stables.
+  // The caller owns the motion sample and the clip-blend state.
+  void render_unharnessed(const DrawContext& ctx,
+                          const AnimationInputs& anim,
+                          ElephantProfile& profile,
+                          const ElephantMotionSample& motion,
+                          Render::Creature::ElephantAnimationStateComponent& clip_state,
+                          ISubmitter& out,
+                          Render::Creature::CreatureLOD lod) const;
 
 protected:
   void set_visual_spec(Render::Creature::Pipeline::UnitVisualSpec spec) {

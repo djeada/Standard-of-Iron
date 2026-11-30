@@ -361,6 +361,14 @@ void Camera::clamp_target_to_map() {
   const QVector3D shift(std::clamp(m_target.x(), -half_x, half_x) - m_target.x(),
                         0.0F,
                         std::clamp(m_target.z(), -half_z, half_z) - m_target.z());
+  // Drop only momentum pushing into the limit. Tangential motion stays smooth,
+  // and reversing input at a corner starts moving on the very next frame.
+  if (shift.x() * m_pan_velocity.x() < 0.0F) {
+    m_pan_velocity.setX(0.0F);
+  }
+  if (shift.z() * m_pan_velocity.z() < 0.0F) {
+    m_pan_velocity.setZ(0.0F);
+  }
   m_target += shift;
   m_position += shift;
   m_last_position = m_position;

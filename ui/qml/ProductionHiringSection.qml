@@ -1,152 +1,145 @@
 import QtQuick 2.15
-import QtQuick.Controls 2.15
-import StandardOfIron 1.0
+import QtQuick.Layouts 1.15
 import StandardOfIron.Design 1.0 as Design
 
-Rectangle {
-    id: hiringSection
+Column {
+    id: section
 
     required property var panel
-    readonly property var hs: StyleGuide.historical
-    readonly property bool has_hiring_selected: (panel.selection_tick, (panel.production && panel.production.has_selected_type && (panel.production.has_selected_type("mercenary_camp") || panel.production.has_selected_type("elephant_stables"))))
-    readonly property var hiring: (panel.selection_tick, (hiringSection.has_hiring_selected && panel.production && panel.production.selected_hiring_state) ? panel.production.selected_hiring_state() : ({}))
-    readonly property bool is_camp: hiringSection.hiring.building_type === "mercenary_camp"
+    readonly property var hiring: panel.hiring_state
+    readonly property bool isCamp: hiring.building_type === "mercenary_camp"
+    readonly property var offers: hiring.offers || []
+    readonly property var queue: Array.from(hiring.production_queue || [])
+    readonly property int queuedCount: (hiring.in_progress ? 1 : 0) + queue.length
+    readonly property var activeOffer: offers.find(offer => offer.unit_type === hiring.product_type && offer.nation_id === hiring.product_nation) || ({})
 
+    objectName: "productionHiringSection"
     width: parent.width
-    height: hiringContent.height + 16
-    color: "#120D09"
-    radius: 6
-    border.color: hs.bronzeDeep
-    border.width: 1
-    visible: has_hiring_selected && hiringSection.hiring.has_hiring === true
+    spacing: Design.Metrics.space4
+    visible: hiring.has_hiring === true
 
-    Column {
-        id: hiringContent
+    ProductionBuildingHeader {
+        structure: section.hiring
+        detail: section.isCamp ? qsTr("Upkeep %1 gold a minute - trade brings %2").arg(section.hiring.upkeep_per_minute || 0).arg(section.hiring.income_per_minute || 0) : (section.hiring.squad_limit > 0 ? qsTr("Elephants fielded or in training %1 / %2").arg(section.hiring.committed_squads || 0).arg(section.hiring.squad_limit) : "")
+    }
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.margins: 8
-        spacing: 6
-        width: parent.width - 16
+    Design.IronPanel {
+        width: parent.width
+        height: queueContent.implicitHeight + contentPadding * 2
+        contentPadding: Design.Metrics.space4
+        shieldsWheel: false
+        visible: section.queuedCount > 0
 
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: hiringSection.is_camp ? qsTr("MERCENARY CAMP") : qsTr("ELEPHANT STABLES")
-            color: hs.bronze
-            font.pixelSize: Design.Typography.caption
-            font.bold: true
-        }
+        ColumnLayout {
+            id: queueContent
 
-        Text {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            text: hiringSection.is_camp ? qsTr("Hire a whole band for gold. No reserve, no iron - but every band is paid every minute.") : qsTr("Elephants for gold and food. No reserve; at most eight alive.")
-            color: "#8D7146"
-            font.pixelSize: Design.Typography.caption
-        }
+            anchors.fill: parent
+            spacing: Design.Metrics.space4
 
-        Text {
-            objectName: "hiringUpkeepLabel"
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            visible: hiringSection.is_camp
-            text: qsTr("Upkeep %1 gold a minute - trade brings %2").arg(hiringSection.hiring.upkeep_per_minute || 0).arg(hiringSection.hiring.income_per_minute || 0)
-            color: (hiringSection.hiring.upkeep_per_minute || 0) > (hiringSection.hiring.income_per_minute || 0) ? "#C0403B" : "#D4B57C"
-            font.pixelSize: Design.Typography.caption
-        }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Design.Metrics.space4
 
-        Rectangle {
-            width: parent.width - 20
-            height: Math.max(Design.A11y.scaled(20), Design.Typography.label + 6)
-            anchors.horizontalCenter: parent.horizontalCenter
-            radius: 10
-            color: "#120D09"
-            border.color: "#2F251D"
-            border.width: 2
-            visible: hiringSection.hiring.in_progress === true
+                Repeater {
+                    model: section.hiring.in_progress ? [section.hiring.product_type].concat(section.queue) : section.queue
 
-            Rectangle {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: 2
-                height: parent.height - 4
-                width: {
-                    var total = hiringSection.hiring.build_time || 0;
-                    if (!hiringSection.hiring.in_progress || total <= 0)
-                        return 0;
-                    var progress = 1 - (Math.max(0, hiringSection.hiring.time_remaining || 0) / total);
-                    return Math.max(0, (parent.width - 4) * progress);
+                    Image {
+                        required property string modelData
+                        required property int index
+
+                        objectName: "hiringQueuePortrait"
+                        Layout.preferredWidth: Design.A11y.scaled(24)
+                        Layout.preferredHeight: Layout.preferredWidth
+                        source: Design.Icons.unit(modelData, index === 0 && section.hiring.in_progress ? section.hiring.product_nation : section.hiring.nation_id)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                    }
                 }
-                color: "#7F9A5F"
-                radius: 8
+
+                Text {
+                    Layout.fillWidth: true
+                    text: qsTr("%1 / %2 queued").arg(section.queuedCount).arg(section.hiring.queue_limit || 0)
+                    horizontalAlignment: Text.AlignRight
+                    color: Design.Theme.textSecondary
+                    font.pixelSize: Design.Typography.caption
+                    wrapMode: Text.WordWrap
+                }
             }
 
             Text {
-                anchors.centerIn: parent
-                text: qsTr("Contract signed - %1s").arg(Math.max(0, hiringSection.hiring.time_remaining || 0).toFixed(1))
-                color: "#F4E7C8"
+                Layout.fillWidth: true
+                visible: section.hiring.in_progress === true
+                text: qsTr("%1 · %2s").arg(section.activeOffer.display_name || EconomyGuide.item_label(section.hiring.product_type)).arg(Math.max(0, section.hiring.time_remaining || 0).toFixed(1))
+                color: Design.Theme.textPrimary
                 font.pixelSize: Design.Typography.caption
-                font.bold: true
-                style: Text.Outline
-                styleColor: "#120D09"
+                elide: Text.ElideRight
+            }
+
+            Design.IronProgressBar {
+                Layout.fillWidth: true
+                visible: section.hiring.in_progress === true
+                value: section.hiring.build_time > 0 ? 1 - Math.min(1, Math.max(0, section.hiring.time_remaining || 0) / section.hiring.build_time) : 0
             }
         }
+    }
+
+    Grid {
+        id: offersGrid
+
+        readonly property int cardWidth: Math.floor((width - (columns - 1) * spacing) / columns)
+        readonly property int cardHeight: Math.max(Design.A11y.scaled(48), Design.Typography.caption * 3 + Design.Metrics.space8)
+        readonly property int costColumns: section.offers.reduce((longest, offer) => Math.max(longest, section.panel.cost_entries(section.panel.reserve_cost(offer), offer.resource_costs || {}, true).length), 1)
+        readonly property int minCardWidth: Math.max(Design.A11y.scaled(168), cardHeight + Design.Metrics.space4 * 2 + costColumns * Design.A11y.scaled(30))
+        readonly property int costPitch: Math.min(Design.A11y.scaled(46), Math.floor((cardWidth - cardHeight - Design.Metrics.space4 * 2) / costColumns))
+
+        width: parent.width
+        columns: width >= 2 * minCardWidth + spacing ? 2 : 1
+        spacing: Design.Metrics.space4
 
         Repeater {
-            model: hiringSection.hiring.offers || []
+            model: section.offers
 
-            delegate: Rectangle {
-                id: offerCard
-
+            RecruitCard {
                 required property var modelData
-                readonly property int gold: (modelData.resource_costs && modelData.resource_costs.gold) || 0
-                readonly property int food: (modelData.resource_costs && modelData.resource_costs.food) || 0
-                readonly property bool blocked: modelData.affordable !== true || hiringSection.hiring.in_progress === true
 
                 objectName: "hiringOffer_" + modelData.key
-                width: hiringContent.width
-                height: Math.max(Design.A11y.scaled(36), offerText.implicitHeight + 10)
-                radius: 4
-                color: offerMouse.containsMouse && !offerCard.blocked ? Qt.lighter(hs.parchmentLight, 1.3) : (offerCard.blocked ? Design.Theme.bgShade : hs.parchmentLight)
-                border.color: offerCard.blocked ? hs.parchmentLight : hs.bronzeDeep
-                border.width: 1
-
-                Column {
-                    id: offerText
-
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.margins: 6
-                    spacing: 1
-
-                    Text {
-                        width: parent.width
-                        elide: Text.ElideRight
-                        text: offerCard.modelData.display_name
-                        color: "#2A1E14"
-                        font.pixelSize: Design.Typography.caption
-                        font.bold: true
-                    }
-
-                    Text {
-                        width: parent.width
-                        elide: Text.ElideRight
-                        text: offerCard.food > 0 ? qsTr("%1 men - %2 gold, %3 food").arg(offerCard.modelData.men).arg(offerCard.gold).arg(offerCard.food) : qsTr("%1 men - %2 gold - upkeep %3 a minute").arg(offerCard.modelData.men).arg(offerCard.gold).arg(offerCard.modelData.upkeep_per_minute)
-                        color: "#4A3A28"
-                        font.pixelSize: Design.Typography.caption
-                    }
+                width: offersGrid.cardWidth
+                height: offersGrid.cardHeight
+                panel: section.panel
+                prod: ({
+                        "nation_id": modelData.nation_id
+                    })
+                unit_type: modelData.unit_type
+                unit_info: modelData
+                cost_pitch: offersGrid.costPitch
+                recruit_key: modelData.key
+                card_state: ({
+                        "enabled": modelData.available === true,
+                        "reason": modelData.blocked_reason || ""
+                    })
+                tooltip_text: {
+                    let title = qsTr("%1 · %2s").arg(modelData.display_name).arg(Math.round(modelData.build_time || 0));
+                    title += "\n" + section.panel.format_cost_summary(0, modelData.resource_costs || {}, "");
+                    if (modelData.upkeep_per_minute > 0)
+                        title += "\n" + qsTr("%1 gold a minute in upkeep").arg(modelData.upkeep_per_minute);
+                    return title;
                 }
-
-                MouseArea {
-                    id: offerMouse
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: hiringSection.panel.recruit_unit(offerCard.modelData.key)
+                onRecruit_requested: function (key) {
+                    section.panel.recruit_unit(key);
+                }
+                onDetails_requested: function (unitType, nation) {
+                    section.panel.unit_details_requested(unitType, nation);
                 }
             }
         }
+    }
+
+    Text {
+        width: parent.width
+        visible: section.offers.length === 0
+        text: qsTr("No recruits available here")
+        color: Design.Theme.textSecondary
+        font.pixelSize: Design.Typography.caption
+        wrapMode: Text.WordWrap
     }
 }

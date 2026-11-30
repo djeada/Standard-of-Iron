@@ -14,6 +14,23 @@ These surfaces do not own economic rules. Every displayed value comes from the s
 
 All three read the `game.economy` view model from `app/viewmodels/economy_view_model.h`. Resource names and explanations come from the shared `EconomyGuide` singleton in `ui/qml/EconomyGuide.qml`, keeping terminology consistent across the HUD and help surfaces.
 
+## Builder catalogue and selected panels
+
+The builder menu and economy guide cover the 17 placement items in `assets/data/construction/catalog.json`. Rome and Carthage each see the 13 shared items and the two buildings in their nation roster. Each card resolves its portrait through `Design.Icons.unit()` and uses the same dimensions as the other cards in its grid.
+
+| Placement items                                | Interface after construction                                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Barracks                                       | Recruitment, reserve, queue, rally, and ally call                                          |
+| Home                                           | Civilian recruitment and reporting to a barracks                                           |
+| Farm                                           | Crop progress and harvest readout                                                          |
+| Marketplace                                    | Resource trading and ally exchange                                                         |
+| Temple                                         | Healer recruitment, reserve, and rally                                                     |
+| Defense tower, wall segment, gate, ladder      | Structure portrait, health, and function. Gate orders appear in the command panel          |
+| Catapult, ballista, battering ram, siege tower | Unit selection, crew, and their battlefield orders                                         |
+| Mercenary Camp                                 | Building and band portraits, upkeep, hiring controls, and the active contract              |
+| Elephant Stables                               | Building and elephant portraits, gold and food costs, training queue, and the elephant cap |
+| Fabrica, Castra                                | Building portrait, health, and the armoury or depot benefit                                |
+
 ## Resource counters
 
 The resource bar is generated from the engine's resource list rather than a literal QML list. A resource is **relevant** when at least one of these conditions is true:
@@ -122,7 +139,7 @@ Refreshes are throttled to four per second. Building the snapshot scans player u
 
 ## One unit everywhere: men
 
-Every population number the player can read is a count of **men** (individuals). A squad is worth the soldiers it fields, a commander, a healer, a siege crew or a civilian is one man.
+Every population number the player can read is a count of **men** (individuals). A squad contributes the soldiers it fields. A commander, healer, or civilian counts as one man. A ballista counts as three operators, and each other siege engine counts as four.
 
 ### `cost`: what a recruiting building spends
 
@@ -237,6 +254,24 @@ crosses a slope, the crew stops and works from where the route brought it: a cre
 `site_bypass_radius` of the job counts as arrived. The gather exemptions in `route_follow_system_gate.cpp`
 apply only on walkable terrain. A node on a slope, such as a boulder on a hillside, is worked
 from the foot of the hill. `tests/headless/hill_containment_test.cpp` pins this.
+
+### Defences pay for themselves
+
+Walls are cheap and quick so a town raises them before it is attacked, not twenty minutes in:
+a wall link costs 6 wood and 6 s, a gate 20 wood and 7 s, a tower 35 wood and 35 stone and
+15 s (`assets/data/construction/catalog.json`; the wall wood costs live in
+`WallNetworkService`). Every standing gate takes tolls for its owner, of any nation: 6 gold a
+minute at up to four gates (`NationEconomySystem::pay_gate_tolls`), so walling a town is an
+investment rather than only an expense.
+
+The AI raises its commander's own plan this way (`builder_intent.cpp`): once the town stands
+(barracks, two roofs, a field) the plan's next tower, gate or wall link is wished for right
+after the nation's special buildings and ahead of siege engines. The opening of each walled
+plan puts one tower first, then the gate and the first twelve links of the ring, then the
+remaining towers. While a plan still has walls to raise, more builders stay on the sites
+(`GatherCrew::manage`), and a plan step whose ground holds a tree nobody is free to cut is
+set aside for 30 s rather than holding up the whole wall. How much a town walls itself is the
+plan's to say: the bulwark and the trade town wall in, the raider camp raises only towers.
 
 ## Vocabulary
 

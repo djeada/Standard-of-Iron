@@ -4,6 +4,8 @@
 #include <atomic>
 #include <cstring>
 
+#include "render/geom/gpu_lifetime.h"
+
 namespace Render::GL {
 
 namespace {
@@ -17,7 +19,7 @@ auto next_texture_image_id() -> std::uint64_t {
 
 TextureImage::TextureImage()
     : m_id(next_texture_image_id())
-    , m_lifetime(std::make_shared<const int>(0)) {
+    , m_lifetime(make_gpu_lifetime(GpuLifetimeKind::TextureImage)) {
 }
 
 TextureImage::~TextureImage() = default;

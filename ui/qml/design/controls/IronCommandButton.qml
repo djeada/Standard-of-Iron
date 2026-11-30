@@ -11,7 +11,7 @@ AbstractButton {
     property string hotkey: ""
 
     property string vectorIcon: control.actionId
-    property url iconSource: control.actionId ? Design.Icons.command(control.actionId) : ""
+    property url iconSource: ""
     property string glyph: control.actionId ? Design.Icons.commandGlyph(control.actionId) : ""
 
     property bool active: false
@@ -42,10 +42,10 @@ AbstractButton {
     property bool tile: false
 
     readonly property real minimumTightLabelWidth: Design.Metrics.space24 + Design.Metrics.space4
-    readonly property real tightChromeWidth: Design.Metrics.iconSmall + 3 * Design.Metrics.space4 + hotkeyWidth
+    readonly property real tightChromeWidth: Design.Metrics.iconMedium + 3 * Design.Metrics.space2
     readonly property bool compact: control.iconOnly || (availableWidth > 0 && availableWidth < tightChromeWidth + minimumTightLabelWidth)
     readonly property bool tightLabel: !control.compact && availableWidth > 0 && availableWidth < minimumShortWidth
-    readonly property bool cornerHotkey: control.tightLabel && control.hotkey !== "" && availableWidth < tightChromeWidth + Math.ceil(Math.max(tightLabelMetrics.width, tightLabelMetrics.advanceWidth))
+    readonly property bool cornerHotkey: control.tightLabel && control.hotkey !== "" && availableWidth < tightChromeWidth + hotkeyWidth + Math.ceil(Math.max(tightLabelMetrics.width, tightLabelMetrics.advanceWidth))
 
     readonly property bool showsShortLabel: !control.iconOnly && control.shortLabel !== "" && availableWidth < minimumLabelledWidth
     readonly property string displayLabel: control.showsShortLabel ? control.shortLabel : control.label
@@ -99,6 +99,7 @@ AbstractButton {
 
     implicitHeight: control.tile ? Math.max(Design.Metrics.orderButtonSize, Design.Metrics.minTouchTarget) : Math.max(Design.Metrics.commandButtonSize, Design.Metrics.minTouchTarget)
     implicitWidth: control.tile ? control.implicitHeight : compact ? Design.Metrics.commandButtonSize + Design.Metrics.space24 : Design.Metrics.commandButtonSize * 3
+    padding: Design.Metrics.space2
     hoverEnabled: true
 
     focusPolicy: Qt.TabFocus
@@ -207,33 +208,34 @@ AbstractButton {
             id: iconSlot
 
             anchors.left: parent.left
-            anchors.leftMargin: control.tile ? Math.max(0, (parent.width - iconSlot.width) / 2) : control.compact ? Math.max(Design.Metrics.space4, (parent.width - width - hotkeyLabel.width) / 2) : control.tightLabel ? Design.Metrics.space4 : Design.Metrics.space8
+            anchors.leftMargin: control.tile || control.compact ? Math.max(0, (parent.width - width - (hotkeyLabel.visible ? hotkeyLabel.width : 0)) / 2) : control.tightLabel ? Design.Metrics.space2 : Design.Metrics.space8
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: control.tile && tileHotkey.visible ? -Design.Metrics.space2 : 0
 
-            width: control.tile ? Math.round(Design.Metrics.iconMedium * 1.1) : control.compact ? Math.round(Design.Metrics.iconMedium * 1.35) : control.tightLabel ? Design.Metrics.iconSmall : Design.Metrics.iconMedium
+            width: Math.min(Design.Metrics.iconMedium, parent.width, parent.height)
             height: width
-            opacity: control.interactive ? 1 : 0.32
+            opacity: control.interactive ? 1 : 0.65
 
             Image {
                 id: art
 
                 anchors.fill: parent
-                source: control.iconSource
+                source: control.iconSource.toString() !== "" ? control.iconSource : vectorArt.available ? "" : Design.Icons.command(control.actionId)
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 mipmap: true
-                visible: source.toString() !== "" && status === Image.Ready
+                visible: status === Image.Ready
             }
 
             Design.IronVectorIcon {
                 id: vectorArt
 
+                objectName: "commandIcon"
                 anchors.fill: parent
                 visible: !art.visible && vectorArt.available
                 iconId: control.vectorIcon
                 tint: control.interactive ? Design.Theme.textPrimary : Design.Theme.textDisabled
-                accent: control.stateColor
+                accent: control.placing ? Design.Theme.warning : Design.Theme.accent
                 monochrome: !control.interactive
             }
 
@@ -252,9 +254,9 @@ AbstractButton {
 
             visible: !control.compact
             anchors.left: iconSlot.right
-            anchors.leftMargin: control.tightLabel ? Design.Metrics.space4 : Design.Metrics.space8
+            anchors.leftMargin: control.tightLabel ? Design.Metrics.space2 : Design.Metrics.space8
             anchors.right: hotkeyLabel.visible ? hotkeyLabel.left : parent.right
-            anchors.rightMargin: Design.Metrics.space4
+            anchors.rightMargin: control.tightLabel ? Design.Metrics.space2 : Design.Metrics.space4
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
 

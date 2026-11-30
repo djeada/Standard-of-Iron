@@ -32,6 +32,7 @@ constexpr float k_formation_align_distance = 11.0F;
 constexpr float k_formation_align_max_deviation_degrees = 55.0F;
 
 constexpr float k_formation_heading_deadband_degrees = 6.0F;
+constexpr float k_formation_heading_settled_degrees = 0.75F;
 constexpr float k_heading_hold_speed = 0.25F;
 
 constexpr float k_formation_outer_file_speed_floor = 1.8F;
@@ -216,8 +217,30 @@ private:
                                ? full_translation_heading_error_degrees
                            : m_formation ? k_formation_heading_deadband_degrees
                                          : 0.0F;
-    if (std::fabs(Game::Systems::signed_yaw_delta(m_transform.rotation.y,
-                                                  reference.yaw)) > deadband) {
+    float const error = std::fabs(
+        Game::Systems::signed_yaw_delta(m_transform.rotation.y, reference.yaw));
+    bool const marching = m_formation && !standing_still && !jostled &&
+                          !m_movement.get_following_formation_slot();
+    if (marching) {
+      // A marching company wheels at a rate that grows with how far off its
+      // heading is, up to full speed at the deadband. Turning at full speed
+      // past the deadband and not at all inside it made the company's facing
+      // advance in jerks on every gentle curve, and each jerk threw every
+      // slot sideways further than a soldier's own step.
+      float const eagerness =
+          std::clamp((error - k_formation_heading_settled_degrees) /
+                         (deadband - k_formation_heading_settled_degrees),
+                     0.0F,
+                     1.0F);
+      if (eagerness > 0.0F) {
+        m_transform.rotation.y =
+            Game::Systems::turn_yaw_toward(m_transform.rotation.y,
+                                           reference.yaw,
+                                           m_turn_speed * eagerness * m_delta_time);
+      }
+      return;
+    }
+    if (error > deadband) {
       m_transform.rotation.y = Game::Systems::turn_yaw_toward(
           m_transform.rotation.y, reference.yaw, m_turn_speed * m_delta_time);
     }

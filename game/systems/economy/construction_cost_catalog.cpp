@@ -216,8 +216,8 @@ auto builtin_cost_info(std::string_view item_type) -> ConstructionCostInfo {
     return info;
   }
   if (item_type == "defense_tower") {
-    info.resource_costs.set(ResourceType::Wood, 60);
-    info.resource_costs.set(ResourceType::Stone, 80);
+    info.resource_costs.set(ResourceType::Wood, 35);
+    info.resource_costs.set(ResourceType::Stone, 35);
     return info;
   }
   if (item_type == "home") {
@@ -243,7 +243,6 @@ auto builtin_cost_info(std::string_view item_type) -> ConstructionCostInfo {
   if (item_type == "wall_gate") {
     info.resource_costs.set(ResourceType::Wood,
                             WallNetworkService::k_wall_gate_wood_cost);
-    info.resource_costs.set(ResourceType::Stone, 20);
     return info;
   }
   if (item_type == "wall_ladder") {
@@ -288,55 +287,57 @@ auto builtin_cost_info(std::string_view item_type) -> ConstructionCostInfo {
 
 auto builtin_build_time(std::string_view item_type) -> float {
   if (item_type == "temple") {
-    return 18.0F;
+    return 36.0F;
   }
   if (item_type == "mercenary_camp" || item_type == "fabrica") {
-    return 12.0F;
+    return 24.0F;
   }
   if (item_type == "elephant_stables") {
-    return 16.0F;
+    return 32.0F;
   }
   if (item_type == "castra") {
-    return 14.0F;
+    return 28.0F;
   }
   if (item_type == "catapult") {
-    return 15.0F;
+    return 30.0F;
   }
   if (item_type == "ballista") {
-    return 12.0F;
+    return 24.0F;
   }
   if (item_type == "ram") {
-    return 14.0F;
+    return 28.0F;
   }
   if (item_type == "siege_tower") {
-    return 22.0F;
+    return 44.0F;
   }
+  // Defences are cheap and quick so a town raises them before it is attacked,
+  // not twenty minutes in.
   if (item_type == "defense_tower") {
-    return 20.0F;
+    return 15.0F;
   }
   if (item_type == "wall_segment") {
-    return 8.0F;
+    return 6.0F;
   }
   if (item_type == "wall_gate") {
-    return 12.0F;
+    return 7.0F;
   }
   if (item_type == "wall_ladder") {
-    return 6.0F;
+    return 12.0F;
   }
   if (item_type == "cut_tree" || item_type == "collect" ||
       item_type == "collect_stone" || item_type == "collect_iron_ore") {
-    return 12.0F;
+    return 24.0F;
   }
   if (item_type == "harvest_grain") {
-    return 10.0F;
+    return 20.0F;
   }
   if (item_type == "slaughter_sheep") {
-    return 8.0F;
+    return 16.0F;
   }
   if (item_type == "farm") {
-    return 8.0F;
+    return 16.0F;
   }
-  return 10.0F;
+  return 20.0F;
 }
 
 } // namespace

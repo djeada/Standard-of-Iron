@@ -5,6 +5,8 @@
 #include <cstring>
 #include <utility>
 
+#include "render/geom/gpu_lifetime.h"
+
 namespace Render::GL {
 
 namespace {
@@ -18,7 +20,7 @@ auto next_instance_block_id() -> std::uint64_t {
 
 InstanceBlock::InstanceBlock()
     : m_id(next_instance_block_id())
-    , m_lifetime(std::make_shared<const int>(0)) {
+    , m_lifetime(make_gpu_lifetime(GpuLifetimeKind::InstanceBlock)) {
 }
 
 InstanceBlock::~InstanceBlock() = default;

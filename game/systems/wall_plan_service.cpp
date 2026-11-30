@@ -7,6 +7,7 @@
 #include "../core/world.h"
 #include "../map/terrain_service.h"
 #include "../units/spawn_type.h"
+#include "builder_product_types.h"
 #include "nation_registry.h"
 #include "player_feedback.h"
 #include "player_resource_registry.h"
@@ -100,8 +101,8 @@ auto WallPlanService::plan(Engine::Core::World& world,
       construction_cost_info(item_type(request)).resource_costs.get(ResourceType::Wood);
 
   const auto chain = request.gate ? std::vector<WallGridPosition>{request.target}
-                                  : WallNetworkService::build_axis_aligned_chain(
-                                        request.anchor, request.target);
+                                  : WallNetworkService::build_chain(
+                                        request.anchor, request.target, request.corner);
 
   WallNetworkService::OccupancySet occupancy;
   WallNetworkService::add_world_occupancy(world, occupancy, true);
@@ -291,7 +292,17 @@ auto WallPlanService::commit(Engine::Core::World& world,
     if (builder == nullptr) {
       continue;
     }
+    if (is_wall_builder_product(builder->product_type) &&
+        (builder->has_construction_site ||
+         !builder->queued_construction_site_ids.empty())) {
+      builder->queued_construction_site_ids.insert(
+          builder->queued_construction_site_ids.end(),
+          assignments[index].begin(),
+          assignments[index].end());
+      continue;
+    }
     static_cast<void>(ProductionTasks::refund_abandoned_site(world, builders[index]));
+    ProductionTasks::refund_queued_sites(world, builders[index]);
     OrderService::clear_builder_task(world, entity);
     OrderService::clear_builder_gather_order(entity);
     builder->clear_auto_gather();

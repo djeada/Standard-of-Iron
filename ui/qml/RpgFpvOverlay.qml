@@ -923,6 +923,133 @@ Item {
         }
     }
 
+    Item {
+        id: equipmentBag
+        objectName: "rpgEquipmentBag"
+
+        readonly property bool open: root.status_value("equipment_bag_open", false) === true
+        readonly property bool carriesBoth: root.status_value("can_switch_weapon", false) === true
+        readonly property var slots: [{
+                "key": root.key_for("commander.ability_vanguard_rush"),
+                "role": qsTr("LONG RANGE"),
+                "weapon": qsTr("BOW"),
+                "inHand": root.bowStance,
+                "carried": equipmentBag.carriesBoth || root.bowStance
+            }, {
+                "key": root.key_for("commander.ability_second_wind"),
+                "role": qsTr("SHORT RANGE"),
+                "weapon": qsTr("BLADE"),
+                "inHand": !root.bowStance,
+                "carried": equipmentBag.carriesBoth || !root.bowStance
+            }]
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.verticalCenter
+        anchors.bottomMargin: root.scaled(96)
+        width: bagColumn.implicitWidth + root.scaled(32)
+        height: bagColumn.implicitHeight + root.scaled(24)
+        opacity: open ? 1.0 : 0.0
+        visible: opacity > 0.0
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Design.Metrics.radiusSmall
+            color: root.shade(root.iron, 0.9)
+            border.width: Design.Metrics.borderThin
+            border.color: root.shade(root.bronze, 0.7)
+        }
+
+        Column {
+            id: bagColumn
+
+            anchors.centerIn: parent
+            spacing: root.scaled(8)
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("EQUIPMENT")
+                color: root.shade(root.bronzeBright, 0.95)
+                font.family: Design.Typography.family
+                font.pixelSize: root.fontSize(Design.Typography.label)
+                font.weight: Design.Typography.bold
+                font.letterSpacing: Design.Typography.trackingWide
+            }
+
+            Repeater {
+                model: equipmentBag.slots
+
+                Rectangle {
+                    objectName: "rpgEquipmentSlot" + index
+                    width: Math.max(root.scaled(300), slotRow.implicitWidth + root.scaled(24))
+                    height: slotRow.implicitHeight + root.scaled(14)
+                    radius: Design.Metrics.radiusSmall
+                    color: modelData.inHand ? root.shade(root.bronze, 0.28) : root.shade(root.iron, 0.55)
+                    border.width: Design.Metrics.borderThin
+                    border.color: modelData.inHand ? root.shade(root.bronzeBright, 0.9) : root.shade(root.bronze, 0.35)
+                    opacity: modelData.carried ? 1.0 : 0.45
+
+                    Row {
+                        id: slotRow
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        anchors.leftMargin: root.scaled(12)
+                        spacing: root.scaled(12)
+
+                        Text {
+                            text: modelData.key
+                            color: root.shade(root.bronzeBright, 0.95)
+                            font.family: Design.Typography.family
+                            font.pixelSize: root.fontSize(Design.Typography.label)
+                            font.weight: Design.Typography.bold
+                        }
+
+                        Text {
+                            text: modelData.role
+                            color: root.shade(root.bone, 0.7)
+                            font.family: Design.Typography.family
+                            font.pixelSize: root.fontSize(Design.Typography.caption)
+                            font.weight: Design.Typography.bold
+                            font.letterSpacing: Design.Typography.trackingWide
+                        }
+
+                        Text {
+                            text: modelData.weapon
+                            color: root.shade(root.bone, 0.95)
+                            font.family: Design.Typography.family
+                            font.pixelSize: root.fontSize(Design.Typography.label)
+                            font.weight: Design.Typography.bold
+                        }
+
+                        Text {
+                            text: modelData.inHand ? qsTr("IN HAND") : (modelData.carried ? "" : qsTr("NOT CARRIED"))
+                            visible: text.length > 0
+                            color: root.shade(modelData.inHand ? root.bronzeBright : root.steel, 0.9)
+                            font.family: Design.Typography.family
+                            font.pixelSize: root.fontSize(Design.Typography.caption)
+                            font.weight: Design.Typography.bold
+                            font.letterSpacing: Design.Typography.trackingWide
+                        }
+                    }
+                }
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("%1 to close").arg(root.key_for("commander.equipment_bag"))
+                color: root.shade(root.bone, 0.6)
+                font.family: Design.Typography.family
+                font.pixelSize: root.fontSize(Design.Typography.caption)
+            }
+        }
+
+        Behavior on opacity  {
+            NumberAnimation {
+                duration: Design.Motion.fast
+            }
+        }
+    }
+
     RpgBearingStrip {
         id: bearingStrip
         objectName: "rpgBearingStrip"
@@ -956,7 +1083,7 @@ Item {
             var controls = [[movement, qsTr("Move")], [root.key_for("commander.primary_action"), root.bowStance ? qsTr("Draw, release to shoot") : qsTr("Strike")], [root.key_for("commander.secondary_action"), qsTr("Guard")]];
             if (!root.bowStance)
                 controls.push([root.key_for("commander.heavy_action"), qsTr("Heavy")]);
-            controls.push([root.key_for("commander.cycle_lock_on"), qsTr("Lock on")], [root.key_for("commander.dodge"), qsTr("Dodge")], [root.key_for("commander.toggle_weapon"), qsTr("Swap weapon")], [root.key_for("global.toggle_control_mode"), qsTr("Army view")], [root.key_for("commander.pause"), qsTr("Pause")]);
+            controls.push([root.key_for("commander.cycle_lock_on"), qsTr("Lock on")], [root.key_for("commander.dodge"), qsTr("Dodge")], [root.key_for("commander.toggle_weapon"), qsTr("Swap weapon")], [root.key_for("commander.equipment_bag"), qsTr("Equipment")], [root.key_for("global.toggle_control_mode"), qsTr("Army view")], [root.key_for("commander.pause"), qsTr("Pause")]);
             return controls;
         }
 

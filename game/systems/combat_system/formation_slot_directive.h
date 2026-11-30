@@ -81,10 +81,12 @@ struct EntityFrame {
   bool mounted{false};
   const std::vector<SolidBody>* solid_bodies{nullptr};
   bool has_rigid_bodies{false};
+  const std::vector<Game::Systems::RigidBodyBox>* rigid_bodies{nullptr};
   const Game::Map::WorldPropClearanceIndex* props{nullptr};
   float frame_sign{1.0F};
   float delta_time{0.0F};
   const std::vector<SurroundSpot>* surround{nullptr};
+  HillFooting footing;
 };
 
 [[nodiscard]] auto publish_soldiers(const EntityFrame& frame) -> bool;

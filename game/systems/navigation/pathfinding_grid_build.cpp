@@ -540,7 +540,8 @@ void Pathfinding::rebuild_world_prop_index() {
     }
 
     float const bounds_cells =
-        Game::Map::world_prop_ground_bounding_radius(prop.type, prop.scale) / tile_size;
+        Game::Map::world_prop_navigation_bounding_radius(prop.type, prop.scale) /
+        tile_size;
     int const min_x =
         std::max(0, static_cast<int>(std::floor(grid_x_value - bounds_cells)));
     int const max_x =
@@ -554,14 +555,8 @@ void Pathfinding::rebuild_world_prop_index() {
       for (int cell_x = min_x; cell_x <= max_x; ++cell_x) {
         float const offset_x = (static_cast<float>(cell_x) - grid_x_value) * tile_size;
         float const offset_z = (static_cast<float>(cell_z) - grid_z_value) * tile_size;
-        if (Game::Map::world_prop_overlap_depth(prop.type,
-                                                prop.scale,
-                                                0.0F,
-                                                0.0F,
-                                                prop.rotation,
-                                                offset_x,
-                                                offset_z,
-                                                0.0F) <= 0.0F) {
+        if (!Game::Map::world_prop_blocks_navigation_at(
+                prop.type, prop.scale, prop.rotation, offset_x, offset_z)) {
           continue;
         }
 

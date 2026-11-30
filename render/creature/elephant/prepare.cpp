@@ -360,6 +360,27 @@ void ElephantRendererBase::render(const DrawContext& ctx,
   }
 }
 
+void ElephantRendererBase::render_unharnessed(
+    const DrawContext& ctx,
+    const AnimationInputs& anim,
+    ElephantProfile& profile,
+    const ElephantMotionSample& motion,
+    Render::Creature::ElephantAnimationStateComponent& clip_state,
+    ISubmitter& out,
+    Render::Creature::CreatureLOD lod) const {
+  if (ctx.template_prewarm || lod == Render::Creature::CreatureLOD::Culled) {
+    return;
+  }
+  ++elephant_stats().total;
+  ++elephant_stats().rendered;
+  ++(lod == Render::Creature::CreatureLOD::Full ? elephant_stats().lod_full
+                                                : elephant_stats().lod_minimal);
+  Render::Elephant::ElephantPreparation prep;
+  Render::Elephant::prepare_elephant_render(
+      *this, ctx, anim, profile, nullptr, &motion, lod, prep, nullptr, &clip_state);
+  Render::Creature::Pipeline::submit_preparation(prep, out);
+}
+
 void ElephantRendererBase::render(const DrawContext& ctx,
                                   const AnimationInputs& anim,
                                   ElephantProfile& profile,
@@ -402,15 +423,17 @@ void submit_howdah(const Render::GL::DrawContext& ctx,
   Render::GL::submit_render_instance(out, instance);
 }
 
-void prepare_elephant_render(const Render::GL::ElephantRendererBase& owner,
-                             const Render::GL::DrawContext& ctx,
-                             const Render::GL::AnimationInputs& anim,
-                             Render::GL::ElephantProfile& profile,
-                             const Render::GL::HowdahAttachmentFrame* shared_howdah,
-                             const Render::GL::ElephantMotionSample* shared_motion,
-                             Render::Creature::CreatureLOD lod,
-                             ElephantPreparation& out,
-                             QMatrix4x4* out_howdah_world) {
+void prepare_elephant_render(
+    const Render::GL::ElephantRendererBase& owner,
+    const Render::GL::DrawContext& ctx,
+    const Render::GL::AnimationInputs& anim,
+    Render::GL::ElephantProfile& profile,
+    const Render::GL::HowdahAttachmentFrame* shared_howdah,
+    const Render::GL::ElephantMotionSample* shared_motion,
+    Render::Creature::CreatureLOD lod,
+    ElephantPreparation& out,
+    QMatrix4x4* out_howdah_world,
+    Render::Creature::ElephantAnimationStateComponent* clip_state) {
   if (lod == Render::Creature::CreatureLOD::Culled) {
     return;
   }
@@ -420,8 +443,11 @@ void prepare_elephant_render(const Render::GL::ElephantRendererBase& owner,
   using Render::GL::HowdahAttachmentFrame;
 
   const ElephantVariant& v = profile.variant;
-  auto* animation_state = Engine::Core::get_or_add_component<
-      Render::Creature::ElephantAnimationStateComponent>(ctx.entity);
+  auto* animation_state =
+      clip_state != nullptr
+          ? clip_state
+          : Engine::Core::get_or_add_component<
+                Render::Creature::ElephantAnimationStateComponent>(ctx.entity);
   ElephantMotionSample const motion =
       (shared_motion != nullptr)
           ? *shared_motion

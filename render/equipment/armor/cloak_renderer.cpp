@@ -376,7 +376,9 @@ void CloakRenderer::submit(const CloakConfig& config,
   CloakPlacement const placement = make_cloak_placement(
       config, torso_local, torso, frames.shoulder_l, frames.shoulder_r);
 
-  std::array<QVector3D, 2> palette_slots{palette.cloth, palette.metal};
+  std::array<QVector3D, k_cloak_role_count> palette_slots{};
+  (void)cloak_fill_role_colors(
+      config, palette, palette_slots.data(), palette_slots.size());
   append_equipment_archetype(batch,
                              cloak_archetype(config, meshes, placement),
                              torso_local.world,
@@ -390,7 +392,7 @@ auto cloak_mantle_color(const CloakConfig& config,
     return config.primary_color;
   }
 
-  QVector3D const team_cloth = palette.cloth * std::max(0.0F, config.team_shade);
+  QVector3D const team_cloth = palette.team_cloth * std::max(0.0F, config.team_shade);
   QVector3D const mixed =
       (config.primary_color * (1.0F - blend)) + (team_cloth * blend);
   return {std::clamp(mixed.x(), 0.0F, 1.0F),
@@ -398,14 +400,14 @@ auto cloak_mantle_color(const CloakConfig& config,
           std::clamp(mixed.z(), 0.0F, 1.0F)};
 }
 
-auto cloak_fill_role_colors_with_primary(const QVector3D& primary_color,
-                                         const HumanoidPalette& palette,
-                                         QVector3D* out,
-                                         std::size_t max) -> std::uint32_t {
+auto cloak_fill_role_colors(const CloakConfig& config,
+                            const HumanoidPalette& palette,
+                            QVector3D* out,
+                            std::size_t max) -> std::uint32_t {
   if (max < k_cloak_role_count) {
     return 0U;
   }
-  out[0] = primary_color;
+  out[0] = cloak_mantle_color(config, palette);
   out[1] = palette.metal;
   return k_cloak_role_count;
 }

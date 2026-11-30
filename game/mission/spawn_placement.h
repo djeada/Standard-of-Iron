@@ -47,6 +47,13 @@ place_clear_of_units(Engine::Core::World& world,
                                     const QVector3D& at,
                                     int arriving_owner) -> float;
 
+// Whether a company can form up at `at` and march off: every cell round it is
+// open ground, and it does not stand higher than `entry` (a wave moved out of
+// sight up a hillside left riders stranded on the slope).
+[[nodiscard]] auto arrival_ground_is_open(Engine::Core::World& world,
+                                          const QVector3D& at,
+                                          const QVector3D& entry) -> bool;
+
 [[nodiscard]] auto find_hidden_arrival(Engine::Core::World& world,
                                        const QVector3D& entry,
                                        const QVector3D& destination,

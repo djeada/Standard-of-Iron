@@ -8,6 +8,7 @@
 
 #include "../../economy/construction_cost_catalog.h"
 #include "../../nation_registry.h"
+#include "../../resource_types.h"
 #include "../ai_base_manager.h"
 #include "../ai_doctrine_catalog.h"
 #include "builder_affordability.h"
@@ -330,6 +331,43 @@ void wish_for_shortfalls(const AIContext& context,
   }
 }
 
+// While the plan's cursor waits on a roof, a market or an engine it cannot pay
+// for yet, the next link, gate or tower of its curtain need not wait with it:
+// a stocked town walls itself in while it grows, as a castle does. Only the
+// stock beyond what the waiting step itself needs goes into the wall, so the
+// curtain never delays the roof or the engine.
+void add_curtain_intent(const AISnapshot& snapshot,
+                        const AIContext& context,
+                        const SettlementAssessment& town,
+                        const std::vector<int>& blocked_plan_slots,
+                        const PlanStepState& plan,
+                        std::vector<ConstructionIntent>& intents) {
+  const auto waiting = plan.present && plan.choice.building != nullptr
+                           ? construction_cost_info(plan.choice.building).resource_costs
+                           : ResourceAmounts{};
+  const auto spare_stock_pays = [&snapshot, &waiting](const char* building) {
+    if (!snapshot.has_resource_snapshot) {
+      return true;
+    }
+    const auto own = construction_cost_info(building).resource_costs;
+    for (const ResourceType type : k_all_resource_types) {
+      if (own.get(type) > 0 &&
+          snapshot.resources.get(type) < own.get(type) + waiting.get(type)) {
+        return false;
+      }
+    }
+    return true;
+  };
+  PlanStepState curtain;
+  curtain.present = authored_fortification_step(
+      context, snapshot, town, blocked_plan_slots, spare_stock_pays, curtain.choice);
+  if (!curtain.present || curtain.choice.slot == plan.choice.slot) {
+    return;
+  }
+  add_plan_step_intent(context, curtain, intents);
+  intents.back().opportunistic = true;
+}
+
 } // namespace
 
 auto gather_construction_intents(const AISnapshot& snapshot,
@@ -375,9 +413,24 @@ auto gather_construction_intents(const AISnapshot& snapshot,
     wish(intents, BUILDING_TYPE_HOME);
   }
 
-  const bool town_can_spare_an_engine = standing.barracks > 0 &&
-                                        standing.homes >= k_roofs_before_the_frame &&
-                                        standing.farms > 0;
+  const bool town_stands = standing.barracks > 0 &&
+                           standing.homes >= k_roofs_before_the_frame &&
+                           standing.farms > 0;
+  // The nation's own buildings (fabrica, camp, stables, castra) first: they
+  // feed the army. Then the plan's walls, gates and towers, ahead of siege
+  // engines -- a town that waits for engines first is still open when it is
+  // attacked. Each commander's plan decides how much fortification that is:
+  // the bulwark walls itself in, the raider camp raises only towers.
+  wish_for_nation_buildings(snapshot, context, town, intents);
+  const bool fortify_first = town_stands && plan.present &&
+                             plan.choice.building != nullptr &&
+                             is_fortification_or_tower(plan.choice.building);
+  if (fortify_first) {
+    add_plan_step_intent(context, plan, intents);
+    intents.back().opportunistic = true;
+  }
+
+  const bool town_can_spare_an_engine = town_stands;
   if (town_can_spare_an_engine && town.siege_count < town.target_catapults) {
     wish(intents, town.siege_engine);
   }
@@ -388,8 +441,12 @@ auto gather_construction_intents(const AISnapshot& snapshot,
     wish(intents, BUILDING_TYPE_RAM);
   }
 
-  wish_for_nation_buildings(snapshot, context, town, intents);
-  add_plan_step_intent(context, plan, intents);
+  if (!fortify_first) {
+    add_plan_step_intent(context, plan, intents);
+    if (town_stands) {
+      add_curtain_intent(snapshot, context, town, blocked_plan_slots, plan, intents);
+    }
+  }
 
   if (context.barracks_under_threat && standing.towers < town.targets.towers &&
       !plan_still_sites_this_itself(
@@ -437,10 +494,10 @@ auto choose_construction_intent(const AISnapshot& snapshot,
           context.saving_for_a_roof.empty()) {
         context.saving_for_a_roof = construction_cost_info(intent.type).resource_costs;
       }
-      const bool worth_saving_for =
-          (intent.plan_slot >= 0 && (intent.type == BUILDING_TYPE_WALL_GATE ||
-                                     intent.type == BUILDING_TYPE_DEFENSE_TOWER)) ||
-          is_siege_engine_building(intent.type);
+      const bool worth_saving_for = (intent.plan_slot >= 0 && !intent.opportunistic &&
+                                     (intent.type == BUILDING_TYPE_WALL_GATE ||
+                                      intent.type == BUILDING_TYPE_DEFENSE_TOWER)) ||
+                                    is_siege_engine_building(intent.type);
       if (worth_saving_for && saving_for == ResourceType::Count) {
         saving_for = verdict.missing;
       }

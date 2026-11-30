@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
+#include "body_profile.h"
 #include "core/entity.h"
 #include "game/util/checkpoint_values.h"
 #include "movement_orders_assignment.h"
@@ -15,6 +16,7 @@
 #include "route_follow_system_steering.h"
 #include "systems/formation_combat_geometry.h"
 #include "systems/navigation/nav_grid.h"
+#include "systems/navigation/walkability.h"
 #include "util/planar_math.h"
 
 namespace Game::Systems {
@@ -73,6 +75,10 @@ auto RouteFollowSystem::remaining_route_length(
 void RouteFollowSystem::update(Engine::Core::World* world, float delta_time) {
   if (world == nullptr) {
     return;
+  }
+  if (auto* motor = world->get_system<MovementSystem>()) {
+    // Resolve queued orders before publishing this tick's desired velocity.
+    motor->prepare_routes(*world);
   }
   world->each<Engine::Core::MovementComponent>(
       [this, world, delta_time](Engine::Core::EntityID id,
@@ -248,6 +254,43 @@ auto RouteFollowSystem::check_goal(FollowFrame& frame,
   return GoalCheck::Fine;
 }
 
+namespace {
+
+// A planned path starts at the centre of the cell the planner could stand the
+// whole company in, which for a unit beside a grove or a wall is a cell behind
+// it. Walked literally, every new path began with a step back -- and an escort
+// whose post keeps moving is given a new path every couple of seconds, so it
+// paced back and forth behind its wagon. The unit starts at the first waypoint
+// it cannot simply walk past.
+constexpr float k_start_trim_reach = 4.0F;
+
+auto first_waypoint_worth_walking(const Engine::Core::Entity& entity,
+                                  const Engine::Core::TransformComponent& transform,
+                                  const Engine::Core::MovementComponent& movement)
+    -> std::size_t {
+  auto const& path = movement.get_path();
+  std::size_t first = movement.get_path_index();
+  if (first + 1U >= path.size()) {
+    return first;
+  }
+  QVector3D const origin(transform.position.x, 0.0F, transform.position.z);
+  auto const profile = body_profile_for(entity);
+  while (first + 1U < path.size()) {
+    auto const& here = path[first];
+    auto const& next = path[first + 1U];
+    if (Game::Systems::planar_length(here.first - origin.x(),
+                                     here.second - origin.z()) > k_start_trim_reach ||
+        !Walkability::can_traverse(
+            origin, QVector3D(next.first, 0.0F, next.second), profile)) {
+      break;
+    }
+    ++first;
+  }
+  return first;
+}
+
+} // namespace
+
 auto RouteFollowSystem::sync_route(FollowFrame& frame, MovementRoute& route) -> bool {
   auto* movement = &frame.movement;
   auto* transform = &frame.transform;
@@ -267,7 +310,7 @@ auto RouteFollowSystem::sync_route(FollowFrame& frame, MovementRoute& route) -> 
                 transform->position.x,
                 transform->position.z,
                 movement->get_path(),
-                movement->get_path_index(),
+                first_waypoint_worth_walking(frame.entity, *transform, *movement),
                 movement->get_target_x(),
                 movement->get_target_y());
   } else if (!movement->get_path().empty()) {

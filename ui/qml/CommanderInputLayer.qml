@@ -38,6 +38,8 @@ Item {
     }
 
     function release_actions() {
+        if (root.commander !== null && root.commander.close_equipment_bag)
+            root.commander.close_equipment_bag();
         if (root.commander !== null && root.commander.release_input)
             root.commander.release_input();
         root.held_keys = ({});
@@ -63,6 +65,12 @@ Item {
             return false;
         if (event.isAutoRepeat)
             return true;
+        if (root.commander.equipment_bag_open && root.commander.equipment_bag_open()) {
+            if (actionId === "commander.ability_vanguard_rush" || actionId === "commander.ability_second_wind") {
+                root.commander.select_weapon(actionId === "commander.ability_vanguard_rush");
+                return true;
+            }
+        }
         if ((actionId === "commander.turn_left" || actionId === "commander.turn_right") && root.held_keys[event.key] === undefined && root.commander.lock_active && root.commander.lock_active()) {
             root.commander.switch_lock_target(actionId === "commander.turn_left" ? -1 : 1);
             return true;
@@ -112,6 +120,10 @@ Item {
         case "commander.toggle_weapon":
             if (root.commander.toggle_weapon_stance)
                 root.commander.toggle_weapon_stance();
+            return true;
+        case "commander.equipment_bag":
+            if (root.commander.toggle_equipment_bag)
+                root.commander.toggle_equipment_bag();
             return true;
         case "commander.toggle_camera_mode":
             if (root.commander.toggle_camera_mode)

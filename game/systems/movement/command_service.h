@@ -148,6 +148,12 @@ public:
                       const std::vector<Engine::Core::EntityID>& units,
                       const QVector3D& center,
                       bool preserve_current_shape = false) -> std::vector<GroupSlot>;
+
+private:
+  static auto plan_wall_walk(Engine::Core::World& world,
+                             const std::vector<Engine::Core::EntityID>& units,
+                             const QVector3D& target,
+                             GroundMovePlan& plan) -> bool;
 };
 
 } // namespace Game::Systems

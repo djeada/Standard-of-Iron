@@ -99,6 +99,7 @@ struct OrderOutcome {
 [[nodiscard]] auto no_target_under_cursor_reason(OrderKind kind) -> OrderRefusal;
 [[nodiscard]] auto no_ground_under_cursor_reason() -> OrderRefusal;
 [[nodiscard]] auto unreachable_reason() -> OrderRefusal;
+[[nodiscard]] auto wall_without_stair_reason() -> OrderRefusal;
 [[nodiscard]] auto out_of_range_reason() -> OrderRefusal;
 [[nodiscard]] auto unit_busy_reason() -> OrderRefusal;
 [[nodiscard]] auto hauling_load_reason() -> OrderRefusal;

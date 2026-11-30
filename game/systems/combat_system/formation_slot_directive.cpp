@@ -50,6 +50,7 @@ struct SlotContext {
   const Soldier* previous{nullptr};
   const Engine::Core::UnitTraversalSlotState* traversal_slot{nullptr};
   const SurroundSpot* surround{nullptr};
+  std::vector<QVector3D>& reserved_destinations;
   SoldierAssignment assignment;
   float anchor_local_x{0.0F};
   float anchor_local_z{0.0F};
@@ -423,8 +424,25 @@ void apply_assigned_engagement(const EntityFrame& frame,
   static const FormationCombat::FormationLayout k_empty_layout;
   auto const& opponent_layout =
       opponent != nullptr ? frame.layouts.for_entity(*opponent) : k_empty_layout;
-  auto const retained = retained_target_slot(
+  auto retained = retained_target_slot(
       opponent_layout, slot.live, slot.previous, assignment, frame.layout.spacing);
+  // A man keeps the opponent he has just squared up to. The pairing offers the
+  // nearest enemy slot afresh every tick, and two that are equally near trade
+  // places from one tick to the next: without a commitment the soldier lunged
+  // at each in turn and shook on the spot.
+  if (auto const* previous = slot.previous;
+      previous != nullptr && opponent != nullptr &&
+      previous->opponent_id == assignment.front->opponent_id &&
+      previous->target_slot != retained.slot &&
+      previous->target_held_seconds < k_target_commit_seconds) {
+    auto const* ranks =
+        frame.world.try_get<Engine::Core::FormationPresentationComponent>(
+            opponent->get_id());
+    if (ranks != nullptr && previous->target_slot < ranks->soldiers.size() &&
+        ranks->soldiers[previous->target_slot].alive) {
+      retained.slot = previous->target_slot;
+    }
+  }
 
   assign_target(frame, slot, retained, directive);
   FacadeRank const rank = rank_against_structure(frame, opponent, directive);
@@ -708,7 +726,10 @@ void walk_slot(const EntityFrame& frame,
        .crowd_step_budget = crowd_step_budget,
        .squad_speed = frame.squad_speed,
        .march_speed = frame.unit.speed,
-       .spacing = frame.layout.spacing,
+       // Ranks closed up to fit a hilltop must not be pushed apart again.
+       .spacing = frame.footing.active() && frame.traversal != nullptr
+                      ? frame.layout.spacing * frame.traversal->lateral_scale
+                      : frame.layout.spacing,
        .body_radius = frame.layout.body_radius,
        .rows = frame.layout.rows,
        .seed = frame.layout.seed,
@@ -722,9 +743,12 @@ void walk_slot(const EntityFrame& frame,
        .worker = frame.unit.spawn_type == Game::Units::SpawnType::Builder,
        .solid_bodies = frame.solid_bodies,
        .rigid_body_world = frame.has_rigid_bodies ? &frame.world : nullptr,
+       .rigid_bodies = frame.rigid_bodies,
        .props = frame.props,
        .passability = frame.passability,
-       .delta_time = frame.delta_time},
+       .footing = frame.footing,
+       .delta_time = frame.delta_time,
+       .reserved_destinations = &slot.reserved_destinations},
       previous,
       directive);
 }
@@ -1254,6 +1278,8 @@ auto publish_soldiers(const EntityFrame& frame) -> bool {
   std::size_t const previous_directive_count = directives.size();
   bool soldiers_changed = previous_directive_count != layout.all_slots.size();
   directives.resize(layout.all_slots.size());
+  thread_local std::vector<QVector3D> reserved;
+  reserved.clear();
   for (auto const& original_slot : layout.all_slots) {
     SlotContext slot{
         .original = original_slot,
@@ -1264,6 +1290,7 @@ auto publish_soldiers(const EntityFrame& frame) -> bool {
         .traversal_slot = frame.traversal != nullptr
                               ? frame.traversal->slot_for(original_slot.index)
                               : nullptr,
+        .reserved_destinations = reserved,
     };
     if (frame.surround != nullptr && original_slot.index < frame.surround->size() &&
         (*frame.surround)[original_slot.index].active) {

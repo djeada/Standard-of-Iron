@@ -277,6 +277,13 @@ public:
     }
   }
 
+  // Moves whenever a blocking footprint is added, removed or reshaped, and is
+  // never shared between two registries, so a caller that remembers what it
+  // found near a spot can tell when to look again.
+  [[nodiscard]] auto blocker_revision() const noexcept -> std::uint64_t {
+    return m_blocker_revision.load(std::memory_order_acquire);
+  }
+
   template <typename Fn>
   void for_each_solid_body_near(float x, float z, float reach, Fn&& fn) const {
     for_each_blocker_near(x, z, reach, [&fn](const BuildingFootprint& footprint) {
@@ -368,11 +375,17 @@ private:
   static constexpr float k_blocker_cell_size = 8.0F;
   static constexpr std::uint32_t k_authored_ref = 1U << 31U;
   static auto blocker_cell(float coordinate) -> int;
-  void invalidate_blockers() { m_blocker_index_stale = true; }
+  void invalidate_blockers() {
+    static std::atomic<std::uint64_t> counter{0};
+    m_blocker_index_stale = true;
+    m_blocker_revision.store(counter.fetch_add(1, std::memory_order_relaxed) + 1U,
+                             std::memory_order_release);
+  }
   void ensure_blocker_index() const;
 
   mutable std::mutex m_blocker_mutex;
   mutable std::atomic<bool> m_blocker_index_stale{true};
+  std::atomic<std::uint64_t> m_blocker_revision{0};
   mutable float m_blocker_padding{-1.0F};
   mutable std::unordered_map<std::int64_t, std::vector<std::uint32_t>> m_blocker_cells;
 

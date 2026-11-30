@@ -26,6 +26,7 @@
 #include "combat_system/combat_types.h"
 #include "core/wall_walk_geometry.h"
 #include "movement/command_service.h"
+#include "navigation/wall_walk_orders.h"
 #include "navigation/wall_walk_path.h"
 #include "owner_registry.h"
 
@@ -111,6 +112,8 @@ struct WallNode {
   [[nodiscard]] auto access() const -> bool { return stair || ladder; }
 
   [[nodiscard]] auto by_ladder() const -> bool { return ladder && !stair; }
+
+  auto operator==(const WallNode&) const -> bool = default;
 };
 
 auto is_live_wall(Engine::Core::World& world,
@@ -614,11 +617,7 @@ void board_tower(Engine::Core::World& world,
 auto is_wall_climber(Engine::Core::World& world,
                      EntityID id,
                      const UnitComponent& unit) -> bool {
-  return Game::Units::is_troop_spawn(unit.spawn_type) &&
-         !Game::Units::is_siege_engine_spawn(unit.spawn_type) &&
-         !Game::Units::is_cavalry(unit.spawn_type) &&
-         unit.spawn_type != Game::Units::SpawnType::Elephant &&
-         unit.spawn_type != Game::Units::SpawnType::Builder &&
+  return WW::can_climb_walls(unit.spawn_type) &&
          !world.has<Engine::Core::BuildingComponent>(id);
 }
 
@@ -628,11 +627,21 @@ auto allied(const Game::Session::AmbientServices& services, int a, int b) -> boo
 
 void start_climbs(Engine::Core::World& world) {
   auto const& services = Game::Session::services_for(world);
-  std::unordered_map<int, WallIndex> walls;
+  // Walls rarely change, but the lookup table over them was rebuilt for every
+  // owner with a climber on every tick. The table of the last tick is kept and
+  // reused whenever this tick's walls are the same nodes in the same order.
+  thread_local std::unordered_map<int, WallIndex> walls;
+  std::vector<int> gathered;
   auto index_for = [&](int owner) -> const WallIndex& {
     auto found = walls.find(owner);
-    if (found == walls.end()) {
-      found = walls.emplace(owner, WallIndex(gather_walls(world, owner))).first;
+    if (std::find(gathered.begin(), gathered.end(), owner) == gathered.end()) {
+      gathered.push_back(owner);
+      auto nodes = gather_walls(world, owner);
+      if (found == walls.end()) {
+        found = walls.emplace(owner, WallIndex(std::move(nodes))).first;
+      } else if (found->second.nodes() != nodes) {
+        found->second = WallIndex(std::move(nodes));
+      }
     }
     return found->second;
   };

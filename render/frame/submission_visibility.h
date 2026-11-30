@@ -190,12 +190,19 @@ public:
       SubmissionFogMode fog_mode = SubmissionFogMode::Ignore,
       FogExtent fog_extent = FogExtent::Footprint) const -> SubmissionVisibilityResult {
     SubmissionVisibilityResult result;
-    result.in_frustum =
-        m_camera == nullptr ||
-        m_camera->is_in_frustum(center, std::max(radius, 0.1F) + k_frustum_guard_band);
+    result.in_frustum = sphere_in_frustum(center, radius);
     result.fog_visible = accepts_fog_sphere(
         center, fog_extent == FogExtent::Anchor ? 0.0F : radius, fog_mode);
     return result;
+  }
+
+  // The frustum half of evaluate_sphere on its own, for callers that can drop
+  // an off-screen body before they pay for anything else about it.
+  [[nodiscard]] auto sphere_in_frustum(const QVector3D& center,
+                                       float radius) const -> bool {
+    return m_camera == nullptr ||
+           m_camera->is_in_frustum(center,
+                                   std::max(radius, 0.1F) + k_frustum_guard_band);
   }
 
   [[nodiscard]] auto accepts_segment(

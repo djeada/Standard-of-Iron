@@ -26,6 +26,12 @@ struct WallGridPosition {
   int z{0};
 };
 
+enum class WallCorner : std::uint8_t {
+  Straight,
+  XFirst,
+  ZFirst,
+};
+
 struct WallAppearance {
   std::string renderer_id;
   float rotation_y{0.0F};
@@ -59,8 +65,8 @@ public:
   using OwnerOccupancyMap = std::unordered_map<int, OccupancySet>;
 
   static constexpr int k_segment_spacing = 2;
-  static constexpr int k_wall_segment_wood_cost = 25;
-  static constexpr int k_wall_gate_wood_cost = 45;
+  static constexpr int k_wall_segment_wood_cost = 6;
+  static constexpr int k_wall_gate_wood_cost = 20;
   static constexpr std::uint8_t k_connection_north = 1U << 0U;
   static constexpr std::uint8_t k_connection_east = 1U << 1U;
   static constexpr std::uint8_t k_connection_south = 1U << 2U;
@@ -71,6 +77,10 @@ public:
   static auto build_axis_aligned_chain(const WallGridPosition& start,
                                        const WallGridPosition& end)
       -> std::vector<WallGridPosition>;
+
+  static auto build_chain(const WallGridPosition& start,
+                          const WallGridPosition& end,
+                          WallCorner corner) -> std::vector<WallGridPosition>;
 
   struct FreeformPiece {
     float x{0.0F};

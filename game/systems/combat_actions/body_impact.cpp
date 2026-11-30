@@ -7,6 +7,7 @@
 
 #include "../../core/component_core.h"
 #include "../../core/world.h"
+#include "../../core/world_spatial_index.h"
 #include "../combat_system/combat_utils.h"
 #include "../combat_system/target_rules.h"
 
@@ -163,11 +164,29 @@ auto find_body_impact_contact(
     }
   }
 
-  for (auto [candidate, candidate_unit] :
-       world.entity_view<Engine::Core::UnitComponent>()) {
-    (void)candidate_unit;
-    consider(&candidate, best_score, contact);
+  if (attacker_transform == nullptr) {
+    for (auto [candidate, candidate_unit] :
+         world.entity_view<Engine::Core::UnitComponent>()) {
+      (void)candidate_unit;
+      consider(&candidate, best_score, contact);
+    }
+    return contact;
   }
+
+  // Only bodies within reach can be struck, so ask the tick's spatial index
+  // rather than every unit in the world (a city map has thousands of homes).
+  // The index holds positions from the start of the tick; the slack covers
+  // what anyone can move since, and `consider` still measures the live
+  // transforms, so the bodies examined and the one chosen are the same.
+  constexpr float k_index_slack = 4.0F;
+  auto& index = world.spatial_index();
+  index.refresh(world);
+  index.for_each_in_radius(attacker_transform->position.x,
+                           attacker_transform->position.z,
+                           std::sqrt(reach_squared) + k_index_slack,
+                           [&](const Engine::Core::WorldSpatialIndex::Entry& entry) {
+                             consider(world.get_entity(entry.id), best_score, contact);
+                           });
 
   return contact;
 }

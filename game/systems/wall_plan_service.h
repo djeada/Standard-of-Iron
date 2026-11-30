@@ -44,6 +44,7 @@ struct WallPlanRequest {
   WallGridPosition anchor;
   WallGridPosition target;
   float rotation_y = 0.0F;
+  WallCorner corner = WallCorner::Straight;
 };
 
 struct WallPlan {

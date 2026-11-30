@@ -458,11 +458,40 @@ TestCase {
         var screen = make_screen(two_slot_map);
         screen.available_nations = two_nations;
         screen.roster.setProperty(0, "nationId", "carthage");
-        screen.set_player_color(0, 1);
         screen.set_player_color(1, 1);
+        screen.roster.setProperty(0, "colorIndex", 1);
+        screen.roster.setProperty(0, "colorHex", Theme.playerColors[1].hex);
         screen.cycle_player_nation(0);
         verify(screen.roster.get(0).colorIndex !== screen.roster.get(1).colorIndex, "two seats must not share a colour after the nation change");
         compare(screen.roster.get(1).colorIndex, 1, "the other seat keeps its colour");
+        screen.destroy();
+    }
+
+    function test_colour_selection_keeps_every_seat_distinct() {
+        var seats = Theme.playerColors.length + 1;
+        var ids = [];
+        for (var i = 1; i <= seats; i++)
+            ids.push(i);
+        var screen = make_screen([{
+                    "name": "Custom battlefield",
+                    "path": "assets/maps/custom.json",
+                    "playerCount": seats,
+                    "player_ids": ids
+                }]);
+        for (var seat = 2; seat < seats; seat++)
+            screen.add_cpu();
+        compare(screen.roster.count, seats);
+        var humanColour = screen.roster.get(0).colorHex;
+        screen.set_player_color(0, screen.roster.get(1).colorIndex);
+        compare(screen.roster.get(0).colorHex, humanColour);
+        screen.cycle_player_color(0);
+        var seen = [];
+        for (var index = 0; index < seats; index++) {
+            var hex = screen.roster.get(index).colorHex;
+            verify(/^#[0-9a-f]{6}$/i.test(hex));
+            verify(!seen.includes(hex), "two seats share " + hex);
+            seen.push(hex);
+        }
         screen.destroy();
     }
 

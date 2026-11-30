@@ -23,19 +23,25 @@ namespace Render::GL {
 class ElephantRendererBase;
 }
 
+namespace Render::Creature {
+struct ElephantAnimationStateComponent;
+}
+
 namespace Render::Elephant {
 
 using ElephantPreparation = Render::Creature::Pipeline::CreaturePreparationResult;
 
-void prepare_elephant_render(const Render::GL::ElephantRendererBase& owner,
-                             const Render::GL::DrawContext& ctx,
-                             const Render::GL::AnimationInputs& anim,
-                             Render::GL::ElephantProfile& profile,
-                             const Render::GL::HowdahAttachmentFrame* shared_howdah,
-                             const Render::GL::ElephantMotionSample* shared_motion,
-                             Render::Creature::CreatureLOD lod,
-                             ElephantPreparation& out,
-                             QMatrix4x4* out_howdah_world = nullptr);
+void prepare_elephant_render(
+    const Render::GL::ElephantRendererBase& owner,
+    const Render::GL::DrawContext& ctx,
+    const Render::GL::AnimationInputs& anim,
+    Render::GL::ElephantProfile& profile,
+    const Render::GL::HowdahAttachmentFrame* shared_howdah,
+    const Render::GL::ElephantMotionSample* shared_motion,
+    Render::Creature::CreatureLOD lod,
+    ElephantPreparation& out,
+    QMatrix4x4* out_howdah_world = nullptr,
+    Render::Creature::ElephantAnimationStateComponent* clip_state = nullptr);
 
 void submit_howdah(const Render::GL::DrawContext& ctx,
                    const Render::GL::ElephantProfile& profile,

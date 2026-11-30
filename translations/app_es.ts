@@ -454,6 +454,10 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <source>Builders were pulled off their construction site. The building was abandoned and its cost refunded.</source>
         <translation>Los constructores fueron retirados de la obra. El edificio se abandonó y se reembolsó su coste.</translation>
     </message>
+    <message>
+        <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
+        <translation>Quedaban muy pocos constructores para operar la máquina de asedio. Se devolvieron los recursos de construcción.</translation>
+    </message>
 </context>
 <context>
     <name>CameraGuide</name>
@@ -3583,6 +3587,38 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <source>Select a barracks and recruit troops. Each one costs reserve and resources, both shown on its card. Shift-click a card to queue five; Ctrl-click to keep recruiting until you click again.</source>
         <translation>Selecciona un cuartel y recluta tropas. Cada una cuesta reserva y recursos, ambos indicados en su tarjeta. Mayús-clic en una tarjeta encola cinco; Ctrl-clic sigue reclutando hasta que vuelvas a hacer clic.</translation>
     </message>
+    <message>
+        <source>Mercenary Camp</source>
+        <translation>Campamento mercenario</translation>
+    </message>
+    <message>
+        <source>Elephant Stables</source>
+        <translation>Establos de elefantes</translation>
+    </message>
+    <message>
+        <source>Fabrica</source>
+        <translation>Fabrica</translation>
+    </message>
+    <message>
+        <source>Castra</source>
+        <translation>Castra</translation>
+    </message>
+    <message>
+        <source>Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.</source>
+        <translation>Contrata bandas mercenarias a cambio de oro y recibe recursos recolectados. Las bandas contratadas tienen un coste de mantenimiento.</translation>
+    </message>
+    <message>
+        <source>Trains war elephants for gold and food.</source>
+        <translation>Entrena elefantes de guerra a cambio de oro y comida.</translation>
+    </message>
+    <message>
+        <source>Reduces infantry iron costs and unlocks Triarii recruitment at a barracks.</source>
+        <translation>Reduce el coste en hierro de la infantería y permite reclutar triarios en un cuartel.</translation>
+    </message>
+    <message>
+        <source>Accepts gathered goods and heals troops resting inside.</source>
+        <translation>Recibe recursos recolectados y cura a las tropas que descansan dentro.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4686,10 +4722,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
 </context>
 <context>
     <name>GameView</name>
-    <message>
-        <source>%1/%2 walls  •  %3 wood</source>
-        <translation>%1/%2 murallas  •  %3 de madera</translation>
-    </message>
     <message numerus="yes">
         <source>Group %1 holds %n unit(s)</source>
         <translation>
@@ -6181,8 +6213,8 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <translation>La comida alimenta tu asentamiento: cada civil reclutado en una casa cuesta comida. Una granja cultiva grano por ciclos; cuando el campo se vuelve dorado, un constructor lo siega con Recoger, lleva el grano a casa y el campo se siembra de nuevo. Los constructores también pueden sacrificar una oveja por una carga menor. La Recolección automática en comida mantiene a un constructor trabajando las granjas.</translation>
     </message>
     <message>
-        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 60 wood and 80 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
-        <translation>Cada tarjeta, recluta o edificio, indica su precio. Una tarjeta gris significa que falta algo; pasa el cursor para leer qué. Las casas cuestan 50 de madera y 15 de piedra, una granja 40 de madera y 10 de piedra, un cuartel 100 de madera y 60 de piedra, una torre defensiva 60 de madera y 80 de piedra; los soldados cuestan madera y hierro más reserva, y los civiles cuestan comida.</translation>
+        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
+        <translation>Cada tarjeta, recluta o edificio, indica su precio. Una tarjeta gris significa que falta algo; pasa el cursor para leer qué. Las casas cuestan 50 de madera y 15 de piedra, una granja 40 de madera y 10 de piedra, un cuartel 100 de madera y 60 de piedra, una torre defensiva 35 de madera y 35 de piedra; los soldados cuestan madera y hierro más reserva, y los civiles cuestan comida.</translation>
     </message>
     <message>
         <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and take in healers. Walls and gates shape the field; gates open for your own troops.</source>
@@ -10611,6 +10643,286 @@ para ver la vista previa</translation>
         <source>Two supply wagons were lost. Beacon Post cannot be resupplied.</source>
         <translation>Se perdieron dos carros de suministros. No es posible abastecer el Puesto de la Almenara.</translation>
     </message>
+    <message>
+        <source>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
+        <translation>203 a. C.: Escipión desembarcó en África, quemó los campamentos de Sífax y de Asdrúbal Giscón y tomó Túnez, a la vista de Cartago. El Senado hizo volver a Aníbal de Italia y rompió la tregua que había jurado al apresar un convoy romano de suministros. La decisión llegó en Zama al año siguiente. Esta misión mantiene la guerra en las murallas: Escipión llega al istmo y Aníbal tiene una ciudad que defender.</translation>
+    </message>
+    <message>
+        <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
+        <translation>211 a. C.: para apartar a las legiones de Capua, Aníbal marchó sobre Roma y acampó junto al Anio, a tres millas. Tito Livio lo hace cabalgar hasta la puerta Colina con dos mil jinetes para mirar las murallas; dos veces los ejércitos formaron y dos veces una granizada los devolvió al campamento; y el campo donde acampaba se vendió en el Foro, a precio completo, mientras él estaba sentado en él. Se retiró. Esta misión lo deja entrar.</translation>
+    </message>
+    <message>
+        <source>A defence in depth across a whole city: raids on the north gates, a real assault at the Colline Gate, a turn east to the Esquiline, an attempt across the Tiber, and a last throw at every gate at once. The player can wait them out or take the field and end it at the Punic camp.</source>
+        <translation>Una defensa en profundidad por toda una ciudad: incursiones contra las puertas del norte, un asalto de verdad en la puerta Colina, un giro al este hacia el Esquilino, un intento al otro lado del Tíber y un último golpe contra todas las puertas a la vez. El jugador puede resistirlos o salir al campo y terminarlo en el campamento púnico.</translation>
+    </message>
+    <message>
+        <source>Across the Tiber</source>
+        <translation>Al otro lado del Tíber</translation>
+    </message>
+    <message>
+        <source>Break Scipio</source>
+        <translation>Quebrar a Escipión</translation>
+    </message>
+    <message>
+        <source>Break all five assaults on the city.</source>
+        <translation>Rechaza los cinco asaltos contra la ciudad.</translation>
+    </message>
+    <message>
+        <source>Break all five assaults. He will not try the same gate twice.</source>
+        <translation>Rechaza los cinco asaltos. Nunca probará la misma puerta dos veces.</translation>
+    </message>
+    <message>
+        <source>Carthage is open. Tell Rome it did not take an army. It took their own Senate, and a little patience.</source>
+        <translation>Cartago está abierta. Decidle a Roma que no hizo falta un ejército. Hizo falta su propio Senado y un poco de paciencia.</translation>
+    </message>
+    <message>
+        <source>Do not empty a gate to save another. Keep a reserve on the Esquiline and walk it north or east when you know which way the horns are coming from.</source>
+        <translation>No vacíes una puerta para salvar otra. Mantén una reserva en el Esquilino y llévala al norte o al este cuando sepas de dónde vienen los cuernos.</translation>
+    </message>
+    <message>
+        <source>Every gate at once</source>
+        <translation>Todas las puertas a la vez</translation>
+    </message>
+    <message>
+        <source>Every gate. Every man. If the hail comes again today, we march through it.</source>
+        <translation>Cada puerta. Cada hombre. Si hoy vuelve el granizo, marcharemos a través de él.</translation>
+    </message>
+    <message>
+        <source>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</source>
+        <translation>Todas las legiones al istmo. Él aguantó en Italia quince años; veamos si aguanta tres murallas una tarde.</translation>
+    </message>
+    <message>
+        <source>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
+        <translation>Quince años en Italia y ni un solo barco de hombres de este Senado. Ahora Escipión está en Túnez y se acuerdan de mi nombre. Muy bien. Guarneced la triple muralla, y que alguien cuente los elefantes antes de que el Senado los venda.</translation>
+    </message>
+    <message>
+        <source>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
+        <translation>Quince años en Italia, y el Senado lo llama a casa para salvar la ciudad que no le envió ni un solo refuerzo. Escipión acampa en Túnez. Resiste en la triple muralla cinco asaltos, o sal y quema el campamento romano.</translation>
+    </message>
+    <message>
+        <source>Fight at the ditch gate, fall back through the outwork, hold the curtain. The elephants are for the column caught between two rings.</source>
+        <translation>Combate en la puerta del foso, retrocede por la obra avanzada, sostén la cortina. Los elefantes son para la columna atrapada entre dos anillos.</translation>
+    </message>
+    <message>
+        <source>Gauls across the Tiber, in Trastevere. He has found the one side of the city with a river for a wall. Somebody tell the river.</source>
+        <translation>Galos al otro lado del Tíber, en el Trastévere. Ha encontrado el único lado de la ciudad que tiene un río por muralla. Que alguien se lo diga al río.</translation>
+    </message>
+    <message>
+        <source>Gauls across the river, then everything he has at every gate at once. Or go out of the Colline Gate while his army is under your walls, and burn the camp.</source>
+        <translation>Galos al otro lado del río, y luego todo lo que tiene contra todas las puertas a la vez. O sal por la puerta Colina mientras su ejército está bajo tus murallas, y quema el campamento.</translation>
+    </message>
+    <message>
+        <source>Hannibal Comes Home</source>
+        <translation>Aníbal vuelve a casa</translation>
+    </message>
+    <message>
+        <source>Hannibal ad Portas</source>
+        <translation>Hannibal ad Portas</translation>
+    </message>
+    <message>
+        <source>Hannibal falls on the walls of his own city.</source>
+        <translation>Aníbal cae en las murallas de su propia ciudad.</translation>
+    </message>
+    <message>
+        <source>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
+        <translation>Aníbal acampa a tres millas de la puerta Colina, y Roma tiene once puertas, dos campamentos y un cónsul. Defiende la ciudad durante cinco asaltos, o sal y quema su campamento junto al Anio.</translation>
+    </message>
+    <message>
+        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</source>
+        <translation>Aníbal está en el Anio. El Senado ha decidido mantener la calma, por eso el Senado está en la Curia y yo en la muralla. Dos campamentos, once puertas. Averigua cuál quiere antes de que lo sepa él.</translation>
+    </message>
+    <message>
+        <source>Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.</source>
+        <translation>Aníbal. A las puertas de Roma, tal como prometió. Que alguien vuelva a comprar el campo.</translation>
+    </message>
+    <message>
+        <source>He is going. Write it down: he came to the walls of Rome and went home. The Senate will say it was calm. Let the Senate say so.</source>
+        <translation>Se marcha. Escribidlo: llegó a las murallas de Roma y se fue a casa. El Senado dirá que hubo calma. Que lo diga el Senado.</translation>
+    </message>
+    <message>
+        <source>His horse is already on the Via Salaria. They have come to look at the walls, and to see whether anyone is standing on them.</source>
+        <translation>Sus jinetes ya están en la Vía Salaria. Han venido a mirar las murallas y a ver si hay alguien sobre ellas.</translation>
+    </message>
+    <message>
+        <source>Hold the Colline Gate</source>
+        <translation>Defiende la puerta Colina</translation>
+    </message>
+    <message>
+        <source>Hold the isthmus</source>
+        <translation>Defiende el istmo</translation>
+    </message>
+    <message>
+        <source>Horse on the Via Salaria. He rides up to the Colline Gate to look at us. Let him look at spears.</source>
+        <translation>Jinetes en la Vía Salaria. Cabalga hasta la puerta Colina para mirarnos. Que mire lanzas.</translation>
+    </message>
+    <message>
+        <source>I hear they sold the field I am camped on, in the Forum, at full price. Very well. When I am done I will sell them the Forum.</source>
+        <translation>Me dicen que vendieron el campo en el que acampo, en el Foro, a precio completo. Muy bien. Cuando termine, les venderé el Foro.</translation>
+    </message>
+    <message>
+        <source>Keep the temples standing, Eshmun&apos;s on the Byrsa most of all. The Senate will forgive anything except a burned temple.</source>
+        <translation>Mantén los templos en pie, sobre todo el de Eshmún en la Birsa. El Senado lo perdona todo salvo un templo quemado.</translation>
+    </message>
+    <message>
+        <source>Let no temple burn. The gods are watching this one, and so is the Forum.</source>
+        <translation>Que no arda ningún templo. Los dioses están mirando, y el Foro también.</translation>
+    </message>
+    <message>
+        <source>Lose both castra and the city has nowhere left to raise a legion.</source>
+        <translation>Pierde los dos campamentos y la ciudad no tendrá dónde levantar una legión.</translation>
+    </message>
+    <message>
+        <source>Lose the barracks of the wall and Carthage has nowhere left to arm a man.</source>
+        <translation>Pierde el cuartel de la muralla y Cartago no tendrá dónde armar a un solo hombre.</translation>
+    </message>
+    <message>
+        <source>Man the north gates</source>
+        <translation>Guarnece las puertas del norte</translation>
+    </message>
+    <message>
+        <source>Man the triple wall</source>
+        <translation>Guarnece la triple muralla</translation>
+    </message>
+    <message>
+        <source>Masinissa&apos;s riders</source>
+        <translation>Los jinetes de Masinisa</translation>
+    </message>
+    <message>
+        <source>Masinissa&apos;s riders are already in the gardens of Megara. They are scouts; what they see, Scipio will know by tonight.</source>
+        <translation>Los jinetes de Masinisa ya están en los jardines de Megara. Son exploradores; lo que vean, Escipión lo sabrá esta noche.</translation>
+    </message>
+    <message>
+        <source>Megara by night</source>
+        <translation>Megara de noche</translation>
+    </message>
+    <message>
+        <source>Megara by night, then everything Scipio has. Or go out while his army is at your wall, and burn the camp on the Tunis road.</source>
+        <translation>Megara de noche, y luego todo lo que tiene Escipión. O sal mientras su ejército está en tu muralla, y quema el campamento del camino de Túnez.</translation>
+    </message>
+    <message>
+        <source>Megara, at night. The villas there have the best walls in Africa and not one soldier behind them. Send someone before the owners start negotiating.</source>
+        <translation>Megara, de noche. Las villas de allí tienen las mejores murallas de África y ni un soldado detrás. Envía a alguien antes de que los dueños empiecen a negociar.</translation>
+    </message>
+    <message>
+        <source>Numidians in the gardens. Masinissa rides for Rome now. He knows these walls better than our own masons do; do not let him count them.</source>
+        <translation>Númidas en los jardines. Masinisa cabalga ahora por Roma. Conoce estas murallas mejor que nuestros propios albañiles; no dejes que las cuente.</translation>
+    </message>
+    <message>
+        <source>One general and an empty city is not a defence.</source>
+        <translation>Un general y una ciudad vacía no son una defensa.</translation>
+    </message>
+    <message>
+        <source>Open the Colline Gate. I rode up to it once to look. I will ride through it now, and the field I am camped on will not be the only thing sold in the Forum.</source>
+        <translation>Abrid la puerta Colina. Una vez cabalgué hasta ella para mirarla. Ahora la atravesaré, y el campo en el que acampo no será lo único que se venda en el Foro.</translation>
+    </message>
+    <message>
+        <source>Or march out by the Gate of Tunis and burn the Roman camp.</source>
+        <translation>O sal por la puerta de Túnez y quema el campamento romano.</translation>
+    </message>
+    <message>
+        <source>Or take the field and burn the Punic camp on the Anio. Nobody has done that yet.</source>
+        <translation>O sal al campo y quema el campamento púnico junto al Anio. Nadie lo ha hecho todavía.</translation>
+    </message>
+    <message>
+        <source>Scipio goes back to Tunis. Carthage stands. Tell the Senate I want the elephants paid for, and the ships, and fifteen years of letters answered.</source>
+        <translation>Escipión vuelve a Túnez. Cartago sigue en pie. Decidle al Senado que quiero los elefantes pagados, y los barcos, y quince años de cartas respondidas.</translation>
+    </message>
+    <message>
+        <source>Scipio&apos;s whole army</source>
+        <translation>Todo el ejército de Escipión</translation>
+    </message>
+    <message>
+        <source>Scipio. He learned everything he knows by watching me. He should have kept watching.</source>
+        <translation>Escipión. Todo lo que sabe lo aprendió mirándome. Debería haber seguido mirando.</translation>
+    </message>
+    <message>
+        <source>That gate holds. Count the men, mend the gate, and send the reserve back to the Esquiline. He is not finished; he is looking for the next door.</source>
+        <translation>Esa puerta aguanta. Contad a los hombres, reparad la puerta y mandad la reserva de vuelta al Esquilino. No ha terminado; está buscando la siguiente puerta.</translation>
+    </message>
+    <message>
+        <source>The Colline Gate</source>
+        <translation>La puerta Colina</translation>
+    </message>
+    <message>
+        <source>The Esquiline</source>
+        <translation>El Esquilino</translation>
+    </message>
+    <message>
+        <source>The Gate of Megara and the Gate of the Gardens face the north road. Put horse at both and keep the elephants in their yard.</source>
+        <translation>La puerta de Megara y la puerta de los Jardines dan al camino del norte. Pon caballería en ambas y deja a los elefantes en su patio.</translation>
+    </message>
+    <message>
+        <source>The Salarian and Colline gates face his camp. Put spears in the gateways and bows on the wall walk; keep the horse inside until the riders turn.</source>
+        <translation>Las puertas Salaria y Colina dan a su campamento. Pon lanzas en los portales y arcos en el adarve; mantén la caballería dentro hasta que los jinetes den la vuelta.</translation>
+    </message>
+    <message>
+        <source>The Tunis road</source>
+        <translation>El camino de Túnez</translation>
+    </message>
+    <message>
+        <source>The Utica column</source>
+        <translation>La columna de Útica</translation>
+    </message>
+    <message>
+        <source>The consul falls in the street and the Senate opens the gate.</source>
+        <translation>El cónsul cae en la calle y el Senado abre la puerta.</translation>
+    </message>
+    <message>
+        <source>The legions come down the Tunis road, then the Utica road with engines. The triple wall is ditch, outwork and curtain: give ground one ring at a time.</source>
+        <translation>Las legiones bajan por el camino de Túnez y luego por el de Útica con máquinas de asedio. La triple muralla es foso, obra avanzada y cortina: cede terreno anillo a anillo.</translation>
+    </message>
+    <message>
+        <source>The mirror of the Roman siege: the player is the defender behind the famous triple wall across the isthmus, with an elephant yard, a war harbour and a city full of merchants who would rather not pay for any of it. The Romans come down the Tunis and Utica roads; Masinissa&apos;s horse probe Megara and the gardens.</source>
+        <translation>El reflejo del asedio romano: el jugador defiende la famosa triple muralla del istmo, con un patio de elefantes, un puerto de guerra y una ciudad llena de mercaderes que preferirían no pagar nada de ello. Los romanos bajan por los caminos de Túnez y Útica; la caballería de Masinisa tantea Megara y los jardines.</translation>
+    </message>
+    <message>
+        <source>The real assault comes at the gate he rode up to, then turns east to the Esquiline. The streets between them are your road; use them before he uses his.</source>
+        <translation>El asalto de verdad llega a la puerta hasta la que cabalgó, y luego gira al este hacia el Esquilino. Las calles entre ellas son tu camino; úsalas antes de que él use las suyas.</translation>
+    </message>
+    <message>
+        <source>The triple wall is a ladder, not a line: ditch, outwork, curtain. Give ground one ring at a time, keep the elephants for the moment a column is caught between two of them, and strike the camp when its army is committed.</source>
+        <translation>La triple muralla es una escalera, no una línea: foso, obra avanzada, cortina. Cede terreno anillo a anillo, guarda los elefantes para el momento en que una columna quede atrapada entre dos de ellos, y golpea el campamento cuando su ejército esté comprometido.</translation>
+    </message>
+    <message>
+        <source>The wall holds. Mend the outwork and get the men back to the curtain; he will come again by another road, and the Senate will want to know what it cost.</source>
+        <translation>La muralla aguanta. Reparad la obra avanzada y volved a la cortina; vendrá otra vez por otro camino, y el Senado querrá saber cuánto ha costado.</translation>
+    </message>
+    <message>
+        <source>They are on a gate. Answer it from the streets behind, not from the gate beside it.</source>
+        <translation>Están en una puerta. Responde desde las calles de detrás, no desde la puerta de al lado.</translation>
+    </message>
+    <message>
+        <source>They are on the wall. Answer from the ring behind, not from the gate beside it.</source>
+        <translation>Están en la muralla. Responde desde el anillo de detrás, no desde la puerta de al lado.</translation>
+    </message>
+    <message>
+        <source>Two thousand horse at the gate</source>
+        <translation>Dos mil jinetes en la puerta</translation>
+    </message>
+    <message>
+        <source>Walls do not move and armies do. Hold the gates with as few men as will hold them, keep the rest on the streets between, and strike the camp when its army is spent at your walls.</source>
+        <translation>Las murallas no se mueven y los ejércitos sí. Defiende las puertas con los menos hombres que basten, mantén el resto en las calles intermedias y golpea el campamento cuando su ejército se haya gastado contra tus murallas.</translation>
+    </message>
+    <message>
+        <source>We are losing men faster than the Senate will pay for new ones. Fall back to the curtain wall; it is the only one they built properly.</source>
+        <translation>Perdemos hombres más rápido de lo que el Senado pagará por otros nuevos. Retroceded a la muralla principal; es la única que construyeron bien.</translation>
+    </message>
+    <message>
+        <source>We are spending the garrison faster than Rome makes it. Pull back off the wall walks into the streets; a street is a narrower gate.</source>
+        <translation>Gastamos la guarnición más rápido de lo que Roma la repone. Retiraos de los adarves a las calles; una calle es una puerta más estrecha.</translation>
+    </message>
+    <message>
+        <source>Your Senate swore a truce and then took my grain ships. I have come to collect them, and the city they were taken to.</source>
+        <translation>Vuestro Senado juró una tregua y luego se quedó con mis barcos de grano. He venido a recogerlos, y la ciudad a la que se los llevaron.</translation>
+    </message>
+    <message>
+        <source>The Punic camp stands on the Anio road, north-east of the city, behind towers and his veterans. Go when his assaults have bled him, not before.</source>
+        <translation>El campamento púnico está en el camino del Anio, al noreste de la ciudad, tras torres y sus veteranos. Ve cuando sus asaltos lo hayan desangrado, no antes.</translation>
+    </message>
+    <message>
+        <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
+        <translation>El campamento romano está al oeste de la Puerta de Túnez, tras torres y las propias legiones de Escipión. Ve cuando sus asaltos lo hayan desangrado, no antes.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11057,6 +11369,14 @@ para ver la vista previa</translation>
         <source>Not enough %1.</source>
         <translation>No hay suficiente %1.</translation>
     </message>
+    <message>
+        <source>Too few builders to crew this siege engine.</source>
+        <translation>No hay suficientes constructores para operar esta máquina de asedio.</translation>
+    </message>
+    <message>
+        <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
+        <translation>Ninguna escalera llega a este tramo de muralla. Construye antes una escala en él.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -11079,6 +11399,45 @@ para ver la vista previa</translation>
     <message>
         <source>COMMAND REPORT</source>
         <translation>PARTE DE MANDO</translation>
+    </message>
+</context>
+<context>
+    <name>PlacementHintBar</name>
+    <message>
+        <source>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</source>
+        <translation>Arrastra para trazar la muralla; gira para doblar una esquina. La rueda o %1 cambia la esquina. Mantén Mayús para seguir trazando.</translation>
+    </message>
+    <message>
+        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Haz clic para colocar la puerta. La rueda o %1 la gira. Mantén Mayús para colocar más.</translation>
+    </message>
+    <message>
+        <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
+        <translation>Haz clic detrás de tu muralla para apoyar una escalera. Mantén Mayús para colocar más.</translation>
+    </message>
+    <message>
+        <source>Left-click what the builders should work.</source>
+        <translation>Haz clic izquierdo en lo que deban trabajar los constructores.</translation>
+    </message>
+    <message>
+        <source>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Clic izquierdo para colocar. La rueda o %1 gira. Mantén Mayús para colocar más.</translation>
+    </message>
+    <message>
+        <source>Placement controls</source>
+        <translation>Controles de colocación</translation>
+    </message>
+    <message>
+        <source>%1/%2 walls  •  %3 wood</source>
+        <translation>%1/%2 murallas  •  %3 madera</translation>
+    </message>
+    <message>
+        <source>Right-click or Esc cancels. Stop ends work already ordered and refunds it.</source>
+        <translation>Clic derecho o Esc cancela. Detener anula las obras ya ordenadas y reembolsa su coste.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
     </message>
 </context>
 <context>
@@ -11578,12 +11937,33 @@ Tiempo de construcción: %3 s</translation>
         <source>The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.</source>
         <translation>Los constructores están ocupados. Una estructura que coloques ahora se une a su cola y se construye en orden; mantén Mayús para colocar varias. Las murallas esperan a que terminen.</translation>
     </message>
+    <message>
+        <source>Build Barracks
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir cuartel
+%1
+Coste: %2
+Tiempo de construcción: %3 s</translation>
+    </message>
+</context>
+<context>
+    <name>ProductionBuildingHeader</name>
+    <message>
+        <source>%1 / %2 health</source>
+        <translation>%1 / %2 de salud</translation>
+    </message>
 </context>
 <context>
     <name>ProductionConstructionCard</name>
     <message>
         <source>reserve</source>
         <translation>reserva</translation>
+    </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>%1 constructores se incorporarán a la dotación al terminar la construcción.</translation>
     </message>
 </context>
 <context>
@@ -11643,36 +12023,28 @@ Tiempo de construcción: %3 s</translation>
 <context>
     <name>ProductionHiringSection</name>
     <message>
-        <source>MERCENARY CAMP</source>
-        <translation>CAMPAMENTO MERCENARIO</translation>
-    </message>
-    <message>
-        <source>ELEPHANT STABLES</source>
-        <translation>ESTABLOS DE ELEFANTES</translation>
-    </message>
-    <message>
-        <source>Hire a whole band for gold. No reserve, no iron - but every band is paid every minute.</source>
-        <translation>Contrata una banda entera por oro. Sin reserva ni hierro, pero cada banda cobra cada minuto.</translation>
-    </message>
-    <message>
-        <source>Elephants for gold and food. No reserve; at most eight alive.</source>
-        <translation>Elefantes por oro y comida. Sin reserva; como máximo ocho vivos.</translation>
-    </message>
-    <message>
         <source>Upkeep %1 gold a minute - trade brings %2</source>
         <translation>Mantenimiento %1 de oro por minuto; el comercio aporta %2</translation>
     </message>
     <message>
-        <source>Contract signed - %1s</source>
-        <translation>Contrato firmado: %1 s</translation>
+        <source>Elephants fielded or in training %1 / %2</source>
+        <translation>Elefantes desplegados o en entrenamiento: %1 / %2</translation>
     </message>
     <message>
-        <source>%1 men - %2 gold, %3 food</source>
-        <translation>%1 hombres: %2 de oro, %3 de comida</translation>
+        <source>%1 / %2 queued</source>
+        <translation>%1 / %2 en cola</translation>
     </message>
     <message>
-        <source>%1 men - %2 gold - upkeep %3 a minute</source>
-        <translation>%1 hombres: %2 de oro, mantenimiento %3 por minuto</translation>
+        <source>%1 · %2s</source>
+        <translation>%1 · %2s</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute in upkeep</source>
+        <translation>%1 de oro por minuto de mantenimiento</translation>
+    </message>
+    <message>
+        <source>No recruits available here</source>
+        <translation>Aquí no hay unidades disponibles para reclutar</translation>
     </message>
 </context>
 <context>
@@ -11838,6 +12210,10 @@ Los civiles van a un cuartel con espacio y se suman a su reserva.</translation>
         <source>Troops are standing here. Move them first.</source>
         <translation>Hay tropas aquí. Muévelas primero.</translation>
     </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Selecciona al menos %1 constructores vivos para operar esta máquina de asedio.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionMarketplaceSection</name>
@@ -11925,76 +12301,6 @@ Los civiles van a un cuartel con espacio y se suman a su reserva.</translation>
         <translation>Hierro</translation>
     </message>
     <message>
-        <source>Catapult</source>
-        <translation>Catapulta</translation>
-    </message>
-    <message>
-        <source>Long-range siege weapon
-Effective against structures</source>
-        <translation>Arma de asedio de largo alcance
-Eficaz contra estructuras</translation>
-    </message>
-    <message>
-        <source>Ballista</source>
-        <translation>Balista</translation>
-    </message>
-    <message>
-        <source>Precision siege weapon
-Effective against units</source>
-        <translation>Arma de asedio de precisión
-Eficaz contra unidades</translation>
-    </message>
-    <message>
-        <source>Defense Tower</source>
-        <translation>Torre defensiva</translation>
-    </message>
-    <message>
-        <source>Stationary defense structure
-Shoots arrows at enemies</source>
-        <translation>Estructura defensiva fija
-Dispara flechas a los enemigos</translation>
-    </message>
-    <message>
-        <source>Home</source>
-        <translation>Casa</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>Edificio residencial
-Añade +50 de reserva al cuartel más cercano</translation>
-    </message>
-    <message>
-        <source>Marketplace</source>
-        <translation>Mercado</translation>
-    </message>
-    <message>
-        <source>Trade building
-Buy or sell resources for gold</source>
-        <translation>Edificio de comercio
-Compra o vende recursos a cambio de oro</translation>
-    </message>
-    <message>
-        <source>Wall Segment</source>
-        <translation>Tramo de muralla</translation>
-    </message>
-    <message>
-        <source>Wooden defensive wall
-Blocks enemy movement</source>
-        <translation>Muralla defensiva de madera
-Bloquea el movimiento enemigo</translation>
-    </message>
-    <message>
-        <source>Wall Gate</source>
-        <translation>Puerta de muralla</translation>
-    </message>
-    <message>
-        <source>Gated opening in a wall
-Opens for your troops and allies</source>
-        <translation>Abertura con puerta en una muralla
-Se abre para tus tropas y aliados</translation>
-    </message>
-    <message>
         <source>%1 %2</source>
         <translation>%1 %2</translation>
     </message>
@@ -12041,36 +12347,6 @@ Exclusivo de Cartago</translation>
         <translation>Necesitas: %1</translation>
     </message>
     <message>
-        <source>Battering Ram</source>
-        <translation>Ariete</translation>
-    </message>
-    <message>
-        <source>Gate-breaking siege engine
-Immune to most arrows</source>
-        <translation>Máquina de asedio rompepuertas
-Inmune a la mayoría de flechas</translation>
-    </message>
-    <message>
-        <source>Siege Tower</source>
-        <translation>Torre de asedio</translation>
-    </message>
-    <message>
-        <source>Docks against an enemy wall
-Infantry beside it climb up and cross</source>
-        <translation>Se arrima a una muralla enemiga
-La infantería a su lado sube y pasa</translation>
-    </message>
-    <message>
-        <source>Ladder</source>
-        <translation>Escala</translation>
-    </message>
-    <message>
-        <source>Leans on the town side of your wall
-Another way up onto the wall walk</source>
-        <translation>Se apoya en el lado interior de tu muralla
-Otro acceso al adarve</translation>
-    </message>
-    <message>
         <source>Recruit %1
 Cost: %2
 Build time: %3s
@@ -12095,6 +12371,10 @@ Mayús-clic encola cinco, Ctrl-clic sigue reclutando</translation>
     <message>
         <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
         <translation>Los constructores están ocupados. Las murallas se pueden planificar cuando terminen, o con otra cuadrilla de constructores.</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Selecciona al menos %1 constructores vivos para operar esta máquina de asedio.</translation>
     </message>
 </context>
 <context>
@@ -12610,6 +12890,14 @@ Clic derecho para cancelar.</translation>
         <source>Selects every builder squad that has no job and centres the view on them.</source>
         <translation>Selecciona todas las cuadrillas de constructores sin tarea y centra la vista en ellas.</translation>
     </message>
+    <message>
+        <source>Open the equipment bag</source>
+        <translation>Abrir la bolsa de equipo</translation>
+    </message>
+    <message>
+        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
+        <translation>Elige el arma en mano: la primera ranura es de largo alcance, la segunda de corto alcance.</translation>
+    </message>
 </context>
 <context>
     <name>RecruitCard</name>
@@ -12910,6 +13198,34 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>Lock on</source>
         <translation>Fijar objetivo</translation>
+    </message>
+    <message>
+        <source>LONG RANGE</source>
+        <translation>LARGO ALCANCE</translation>
+    </message>
+    <message>
+        <source>SHORT RANGE</source>
+        <translation>CORTO ALCANCE</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>EQUIPO</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>EN MANO</translation>
+    </message>
+    <message>
+        <source>NOT CARRIED</source>
+        <translation>NO LO LLEVA</translation>
+    </message>
+    <message>
+        <source>%1 to close</source>
+        <translation>%1 para cerrar</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Equipo</translation>
     </message>
 </context>
 <context>

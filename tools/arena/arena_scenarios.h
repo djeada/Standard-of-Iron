@@ -122,6 +122,7 @@ inline constexpr char k_allied_identity_lineup_id[] = "allied_identity_lineup";
 inline constexpr char k_cannae_allied_clash_id[] = "cannae_allied_clash";
 inline constexpr char k_skirmisher_lineup_id[] = "skirmisher_lineup";
 inline constexpr char k_skirmisher_screen_id[] = "skirmisher_screen";
+inline constexpr char k_slinger_cast_id[] = "slinger_cast";
 inline constexpr char k_worker_identity_lineup_id[] = "worker_identity_lineup";
 inline constexpr char k_unarmed_support_brawl_id[] = "unarmed_support_brawl";
 inline constexpr char k_helmet_identity_review_id[] = "helmet_identity_review";

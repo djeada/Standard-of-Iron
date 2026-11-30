@@ -9,8 +9,10 @@
 #include <qqmlengine.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
+#include "game/visuals/skirmish_colors.h"
 #include "preferences.h"
 
 Theme* Theme::m_instance = nullptr;
@@ -45,30 +47,30 @@ auto Theme::create(QQmlEngine* engine, QJSEngine* scriptEngine) -> Theme* {
 }
 
 QVariantList Theme::playerColors() {
-  const auto name = [](const char* source) {
-    return QCoreApplication::translate("Theme", source);
+  static constexpr std::array names{
+      QT_TRANSLATE_NOOP("Theme", "Red"),
+      QT_TRANSLATE_NOOP("Theme", "Blue"),
+      QT_TRANSLATE_NOOP("Theme", "Brown"),
+      QT_TRANSLATE_NOOP("Theme", "Green"),
+      QT_TRANSLATE_NOOP("Theme", "Yellow"),
+      QT_TRANSLATE_NOOP("Theme", "Orange"),
+      QT_TRANSLATE_NOOP("Theme", "Purple"),
+      QT_TRANSLATE_NOOP("Theme", "Cyan"),
+      QT_TRANSLATE_NOOP("Theme", "Pink"),
   };
+  static_assert(names.size() == Game::Visuals::k_skirmish_colors.size());
 
   QVariantList colors;
-  colors.append(QVariantMap{{"name", name(QT_TRANSLATE_NOOP("Theme", "Red"))},
-                            {"hex", "#E74C3C"}});
-  colors.append(QVariantMap{{"name", name(QT_TRANSLATE_NOOP("Theme", "Blue"))},
-                            {"hex", "#3498DB"}});
-  colors.append(QVariantMap{{"name", name(QT_TRANSLATE_NOOP("Theme", "Brown"))},
-                            {"hex", "#8B4513"}});
-  colors.append(QVariantMap{{"name", name(QT_TRANSLATE_NOOP("Theme", "Green"))},
-                            {"hex", "#2ECC71"}});
-  colors.append(QVariantMap{{"name", name(QT_TRANSLATE_NOOP("Theme", "Yellow"))},
-                            {"hex", "#F1C40F"}});
-  colors.append(QVariantMap{{"name", name(QT_TRANSLATE_NOOP("Theme", "Orange"))},
-                            {"hex", "#E67E22"}});
-  colors.append(QVariantMap{{"name", name(QT_TRANSLATE_NOOP("Theme", "Purple"))},
-                            {"hex", "#9B59B6"}});
-  colors.append(QVariantMap{{"name", name(QT_TRANSLATE_NOOP("Theme", "Cyan"))},
-                            {"hex", "#1ABC9C"}});
-  colors.append(QVariantMap{{"name", name(QT_TRANSLATE_NOOP("Theme", "Pink"))},
-                            {"hex", "#E91E63"}});
+  for (std::size_t index = 0; index < names.size(); ++index) {
+    colors.append(QVariantMap{
+        {"name", QCoreApplication::translate("Theme", names[index])},
+        {"hex", QColor::fromRgb(Game::Visuals::skirmish_color(index)).name()}});
+  }
   return colors;
+}
+
+auto Theme::playerColorHex(int index) const -> QString {
+  return QColor::fromRgb(Game::Visuals::skirmish_color(std::max(0, index))).name();
 }
 
 QVariantList Theme::teamIcons() {

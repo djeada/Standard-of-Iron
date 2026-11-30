@@ -120,9 +120,15 @@ void MinimapManager::generate_for_map(const Game::Map::MapDefinition& map_def) {
   config.max_image_dimension = k_hud_minimap_max_dimension;
   Game::Map::Minimap::MinimapGenerator generator(config);
   m_minimap_base_image = generator.generate(map_def);
+  // Premultiplied: the unit and camera overlays are composited onto these
+  // images every time the camera moves, and QPainter only blends premultiplied
+  // pixels -- onto plain ARGB32 it converted the whole destination there and
+  // back on each draw, 14% of the simulation thread on the 801 m city maps.
+  // The base is opaque, so its pixels are the same bytes either way.
   if (!m_minimap_base_image.isNull() &&
-      m_minimap_base_image.format() != QImage::Format_ARGB32) {
-    m_minimap_base_image = m_minimap_base_image.convertToFormat(QImage::Format_ARGB32);
+      m_minimap_base_image.format() != QImage::Format_ARGB32_Premultiplied) {
+    m_minimap_base_image =
+        m_minimap_base_image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
   }
 
   if (!m_minimap_base_image.isNull()) {

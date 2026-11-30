@@ -427,6 +427,8 @@ Optional fields fall back through the compiled/default strategy path. The doctri
 
 A town plan can describe buildings, walls, gates, and defensive structures. Runtime construction rotates the plan toward the selected enemy-facing axis and then applies ordinary construction rules such as affordability, site clearance, queue limits, and strategic priority.
 
+The plan is walked in order, but its curtain does not wait for the cursor: once the town stands, the first wall link, gate, or tower the plan still lacks is offered alongside the cursor's step and is laid from stock beyond what that step needs (`add_curtain_intent`). A tower it cannot pay for is passed over for the links beyond it; a gate is not, so a ring never closes before its way through stands. Gates cost wood only, so stone held for a roof or a market never stalls a wall.
+
 `TownPlan::form()` derives the plan's form from wall geometry rather than trusting a separately authored shape label.
 
 Commander-specific Roman and Carthaginian plans therefore share the same builder behavior while producing different settlement geometry.

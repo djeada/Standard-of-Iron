@@ -168,7 +168,7 @@ auto production_ruling(Engine::Core::World& world,
   const int max_queue_size = is_home ? ProductionService::k_home_queue_limit
 
                              : unit->spawn_type == Game::Units::SpawnType::MercenaryCamp
-                                 ? 1
+                                 ? ProductionService::k_mercenary_queue_limit
                              : unit->spawn_type == Game::Units::SpawnType::Barracks
                                  ? ProductionService::k_barracks_queue_limit
                                  : ProductionService::k_other_queue_limit;

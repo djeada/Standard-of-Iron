@@ -393,6 +393,26 @@ void SquadService::apply_strength(Engine::Core::World& world,
                establishment_max_health);
 }
 
+void SquadService::keep_survivors(Engine::Core::World& world,
+                                  Engine::Core::EntityID unit_id,
+                                  int remaining) {
+  auto* unit = unit_of(world, unit_id);
+  if (unit == nullptr || remaining <= 0) {
+    return;
+  }
+  const int survivors = Game::Units::squad_survivors(*unit);
+  if (remaining >= survivors) {
+    return;
+  }
+  const int establishment = Game::Units::squad_establishment(unit->spawn_type);
+  const int establishment_max_health = full_max_health(*unit);
+  const auto rosters = share_health({remaining, survivors - remaining},
+                                    unit->health,
+                                    establishment,
+                                    establishment_max_health);
+  apply_roster(*unit, rosters.front(), establishment, establishment_max_health);
+}
+
 auto SquadService::divide(Engine::Core::World& world,
                           Engine::Core::EntityID unit_id) -> SquadDivision {
   SquadDivision result;

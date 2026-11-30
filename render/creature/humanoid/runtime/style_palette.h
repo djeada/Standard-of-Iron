@@ -26,7 +26,7 @@ auto mix_palette_color(const QVector3D& base_color,
                        float style_weight) -> QVector3D;
 
 struct ClothBlend {
-  float team = 0.12F;
+  float team = 0.76F;
   float style = 0.90F;
 };
 
@@ -36,7 +36,7 @@ void apply_uniform_palette(HumanoidPalette& palette,
                            const QVector3D& team,
                            ClothBlend cloth = {}) {
   palette.cloth = mix_palette_color(
-      palette.cloth, style.cloth_color, team, cloth.team, cloth.style);
+      palette.cloth, style.cloth_color, palette.team_cloth, cloth.team, cloth.style);
   palette.leather =
       mix_palette_color(palette.leather, style.leather_color, team, 0.04F, 0.70F);
   palette.leather_dark = mix_palette_color(

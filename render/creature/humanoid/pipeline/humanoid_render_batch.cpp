@@ -33,6 +33,7 @@ hash_palette(const Render::GL::HumanoidPalette& p) noexcept -> std::uint64_t {
   h = hash_combine(h, hash_vec3(p.leather_dark));
   h = hash_combine(h, hash_vec3(p.wood));
   h = hash_combine(h, hash_vec3(p.metal));
+  h = hash_combine(h, hash_vec3(p.team_cloth));
   return h;
 }
 

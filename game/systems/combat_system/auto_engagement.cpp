@@ -135,8 +135,9 @@ void AutoEngagement::process(Engine::Core::World* world,
     if (routine_contact) {
       detection_range = std::min(detection_range, contact_reach(unit));
     }
-    EngagementTrigger const trigger =
-        routine_contact ? EngagementTrigger::Contact : EngagementTrigger::Opportunity;
+    EngagementTrigger const trigger = (routine_contact || attack_move_active)
+                                          ? EngagementTrigger::Contact
+                                          : EngagementTrigger::Opportunity;
 
     auto const reachable = [unit, trigger](Engine::Core::Entity* candidate) {
       return may_engage(unit, candidate, trigger);

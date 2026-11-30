@@ -8,6 +8,7 @@ Rectangle {
     property var panel: null
     property var prod: ({})
     property string unit_type: ""
+    property string recruit_key: unit_type
     property string fallback_name: ""
     property int fallback_build_time: 5
     property string tooltip_text: ""
@@ -19,10 +20,10 @@ Rectangle {
     readonly property int maxCostPitch: Design.A11y.scaled(46)
 
     readonly property int queue_total: (card.prod.in_progress ? 1 : 0) + (card.prod.queue_size || 0)
-    readonly property var unit_info: card.panel ? card.panel.get_unit_production_info(card.unit_type, card.prod.nation_id) : ({})
+    property var unit_info: card.panel ? card.panel.get_unit_production_info(card.unit_type, card.prod.nation_id) : ({})
     readonly property var cost_list: card.panel ? card.panel.cost_entries(card.panel.reserve_cost(card.unit_info), card.unit_info.resource_costs || {}, true) : []
     readonly property int effective_cost_pitch: card.cost_pitch > 0 ? card.cost_pitch : Math.min(card.maxCostPitch, Math.floor(cardBody.width / Math.max(1, card.cost_list.length)))
-    readonly property var card_state: card.panel ? card.panel.recruit_card_state(card.prod, card.unit_info, card.queue_total) : ({
+    property var card_state: card.panel ? card.panel.recruit_card_state(card.prod, card.unit_info, card.queue_total) : ({
             "enabled": false,
             "reason": ""
         })
@@ -102,20 +103,19 @@ Rectangle {
         visible: card.repeating
         anchors.left: portraitFrame.left
         anchors.bottom: portraitFrame.bottom
-        width: repeatGlyph.implicitWidth + Design.Metrics.space4
-        height: repeatGlyph.implicitHeight + Design.Metrics.space2
+        width: repeatIcon.width + Design.Metrics.space4
+        height: repeatIcon.height + Design.Metrics.space2
         radius: Design.Metrics.radiusSmall
         color: Design.Theme.accent
 
-        Text {
-            id: repeatGlyph
+        Design.IronVectorIcon {
+            id: repeatIcon
 
             anchors.centerIn: parent
-            text: Design.Icons.autoGather
-            color: Design.Theme.backgroundDeep
-            font.family: Design.Typography.family
-            font.pixelSize: Design.Typography.caption
-            font.bold: true
+            width: Design.Metrics.iconSmall
+            height: width
+            iconId: "repeat"
+            tint: Design.Theme.backgroundDeep
         }
     }
 
@@ -264,7 +264,7 @@ Rectangle {
                 return;
             }
             if (card.is_enabled || card.repeating) {
-                card.recruit_requested(card.unit_type);
+                card.recruit_requested(card.recruit_key);
             } else {
                 Design.UiSound.warning();
             }

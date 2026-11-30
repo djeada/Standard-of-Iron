@@ -2,6 +2,7 @@
 
 #include <QVector3D>
 
+#include <optional>
 #include <vector>
 
 #include "game/systems/wall_plan_service.h"
@@ -47,11 +48,18 @@ public:
   [[nodiscard]] auto valid_segment_count() const -> int;
 
 private:
+  [[nodiscard]] auto
+  shape_run(const Game::Systems::WallGridPosition& anchor,
+            Game::Systems::WallGridPosition& target) -> Game::Systems::WallCorner;
+
   bool m_drag_active = false;
   bool m_anchor_set = false;
   QVector3D m_anchor_world;
   float m_rotation_y = 0.0F;
   bool m_rotation_explicit = false;
+  float m_scroll_remainder = 0.0F;
+  std::optional<bool> m_first_leg_along_x;
+  bool m_corner_flipped = false;
   Game::Systems::WallPlanRequest m_request;
   std::vector<Game::Systems::PlannedWallSegment> m_segments;
 };

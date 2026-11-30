@@ -29,7 +29,10 @@ TestCase {
                 "actionId": "attack",
                 "label": "Attack"
             });
-        compare(button.iconSource.toString(), Icons.command("attack").toString());
+        var icon = findChild(button, "commandIcon");
+        verify(icon !== null && icon.available && icon.visible);
+        compare(icon.iconId, "attack");
+        compare(icon.width, Metrics.iconMedium);
         compare(button.glyph, Icons.commandGlyph("attack"));
         button.destroy();
     }

@@ -28,7 +28,8 @@ namespace Render::Creature::Pipeline {}
 
 namespace Render::Humanoid {
 
-inline constexpr float k_slinger_head_scale = 0.79F;
+inline constexpr float k_slinger_head_scale = 0.90F;
+inline constexpr float k_slinger_shoulder_scale = 0.84F;
 
 inline constexpr std::size_t k_humanoid_role_count = 8;
 inline constexpr std::uint8_t k_humanoid_leather_dark_role = 4;

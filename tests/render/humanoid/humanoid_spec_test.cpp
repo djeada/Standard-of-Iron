@@ -611,16 +611,29 @@ TEST(HumanoidSpecTest, SlingerHeadAndFaceKeepTheirFitAcrossLods) {
       static_cast<std::uint8_t>(HumanoidBodyVariant::BalearicSlinger));
   ASSERT_NE(slinger, nullptr);
   auto const& base = humanoid_creature_spec();
+  auto const* elbow = find_primitive(base.lod_full.primitives, "humanoid_full_elbow_l");
+  ASSERT_NE(elbow, nullptr);
+  std::uint8_t const skin_role = elbow->color_role;
   for (auto lod : {&CreatureSpec::lod_full, &CreatureSpec::lod_minimal}) {
     for (const auto& source : (base.*lod).primitives) {
       auto const* part = find_primitive((slinger->*lod).primitives, source.debug_name);
       ASSERT_NE(part, nullptr) << source.debug_name;
-      float const scale =
-          source.params.anchor_bone == static_cast<std::uint16_t>(HumanoidBone::Head)
-              ? k_slinger_head_scale
-              : 1.0F;
-      EXPECT_EQ(part->params.half_extents, source.params.half_extents * scale);
-      EXPECT_EQ(part->params.head_offset, source.params.head_offset * scale);
+      std::string_view const name(source.debug_name);
+      bool const shoulder = name.find("deltoid") != std::string_view::npos;
+      bool const bare_arm =
+          shoulder || name.find("upper_arm") != std::string_view::npos;
+      bool const head =
+          source.params.anchor_bone == static_cast<std::uint16_t>(HumanoidBone::Head);
+      float const offset_scale = head ? k_slinger_head_scale : 1.0F;
+      float const extent_scale =
+          offset_scale * (shoulder ? k_slinger_shoulder_scale : 1.0F);
+      EXPECT_EQ(part->params.half_extents, source.params.half_extents * extent_scale)
+          << source.debug_name;
+      EXPECT_EQ(part->params.head_offset, source.params.head_offset * offset_scale)
+          << source.debug_name;
+      // The sleeveless island tunic leaves shoulders and upper arms bare.
+      EXPECT_EQ(part->color_role, bare_arm ? skin_role : source.color_role)
+          << source.debug_name;
     }
   }
 }

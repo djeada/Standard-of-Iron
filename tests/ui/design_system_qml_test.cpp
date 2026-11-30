@@ -1,9 +1,13 @@
 
 
+#include <QFile>
 #include <QFont>
 #include <QFontMetrics>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -235,8 +239,19 @@ public slots:
   }
 
   void qmlEngineAvailable(QQmlEngine* engine) {
-
     engine->addImportPath(QStringLiteral("qrc:/"));
+    QFile catalog(QStringLiteral(":/assets/data/construction/catalog.json"));
+    QStringList placement_items;
+    if (catalog.open(QIODevice::ReadOnly)) {
+      const auto entries =
+          QJsonDocument::fromJson(catalog.readAll()).object()["items"].toObject();
+      for (auto it = entries.begin(); it != entries.end(); ++it) {
+        if (it.value().toObject().value("costs").isObject()) {
+          placement_items.append(it.key());
+        }
+      }
+    }
+    engine->rootContext()->setContextProperty("placementCatalogItems", placement_items);
   }
 
   void cleanupTestCase() {

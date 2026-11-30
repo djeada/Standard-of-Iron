@@ -14,7 +14,9 @@ Rectangle {
     property var player_state: null
     readonly property var hs: StyleGuide.historical
     readonly property bool has_barracks_selection: (productionPanel.selection_tick, productionPanel.has_selected_type("barracks"))
-    readonly property bool has_content: (productionPanel.selection_tick, productionPanel.has_selected_type("barracks") || productionPanel.has_selected_type("builder") || productionPanel.has_selected_type("home") || productionPanel.has_selected_type("marketplace") || productionPanel.has_selected_type("temple") || productionPanel.has_selected_type("farm") || productionPanel.has_selected_type("mercenary_camp") || productionPanel.has_selected_type("elephant_stables"))
+    readonly property var structure_state: (selection_tick, production && production.selected_structure_state ? production.selected_structure_state() : ({}))
+    readonly property var hiring_state: (selection_tick, production && production.selected_hiring_state ? production.selected_hiring_state() : ({}))
+    readonly property bool has_content: (selection_tick, has_barracks_selection || !!structure_state.building_type || hiring_state.has_hiring === true || has_selected_type("builder") || has_selected_type("home") || has_selected_type("marketplace") || has_selected_type("temple") || has_selected_type("farm"))
     readonly property var barracks_state: (productionPanel.selection_tick, (productionPanel.production && productionPanel.production.selected_state) ? productionPanel.production.selected_state() : productionPanel.default_production_state())
     readonly property var barracks_ally_call: (productionPanel.selection_tick, (productionPanel.has_barracks_selection && productionPanel.production && productionPanel.production.ally_call_state) ? productionPanel.production.ally_call_state(productionPanel.production.selected_building_id()) : ({}))
 
@@ -91,58 +93,6 @@ Rectangle {
             "key": "iron",
             "label": qsTr("Iron")
         }]
-    readonly property var builder_card_specs: [{
-            "item_type": "catapult",
-            "label": qsTr("Catapult"),
-            "description": qsTr("Long-range siege weapon\nEffective against structures"),
-            "fallback_emoji": ""
-        }, {
-            "item_type": "ballista",
-            "label": qsTr("Ballista"),
-            "description": qsTr("Precision siege weapon\nEffective against units"),
-            "fallback_emoji": ""
-        }, {
-            "item_type": "ram",
-            "label": qsTr("Battering Ram"),
-            "description": qsTr("Gate-breaking siege engine\nImmune to most arrows"),
-            "fallback_emoji": ""
-        }, {
-            "item_type": "siege_tower",
-            "label": qsTr("Siege Tower"),
-            "description": qsTr("Docks against an enemy wall\nInfantry beside it climb up and cross"),
-            "fallback_emoji": ""
-        }, {
-            "item_type": "defense_tower",
-            "label": qsTr("Defense Tower"),
-            "description": qsTr("Stationary defense structure\nShoots arrows at enemies"),
-            "fallback_emoji": Design.Icons.unitGlyph("defense_tower")
-        }, {
-            "item_type": "home",
-            "label": qsTr("Home"),
-            "description": qsTr("Residential building\nAdds +50 reserve to the nearest barracks"),
-            "fallback_emoji": Design.Icons.unitGlyph("home")
-        }, {
-            "item_type": "marketplace",
-            "label": qsTr("Marketplace"),
-            "description": qsTr("Trade building\nBuy or sell resources for gold"),
-            "fallback_emoji": Design.Icons.unitGlyph("marketplace")
-        }, {
-            "item_type": "wall_segment",
-            "label": qsTr("Wall Segment"),
-            "description": qsTr("Wooden defensive wall\nBlocks enemy movement"),
-            "fallback_emoji": Design.Icons.collect
-        }, {
-            "item_type": "wall_gate",
-            "label": qsTr("Wall Gate"),
-            "description": qsTr("Gated opening in a wall\nOpens for your troops and allies"),
-            "fallback_emoji": Design.Icons.gate
-        }, {
-            "item_type": "wall_ladder",
-            "label": qsTr("Ladder"),
-            "description": qsTr("Leans on the town side of your wall\nAnother way up onto the wall walk"),
-            "fallback_emoji": Design.Icons.unitGlyph("wall_ladder")
-        }]
-
     function default_production_state() {
         return {
             "has_barracks": false,
@@ -345,6 +295,12 @@ Rectangle {
     }
 
     function construction_card_state(builderProd, constructionInfo, itemType) {
+        var crewRequired = constructionInfo.crew_required || 0;
+        if (crewRequired > (builderProd.available_builders || 0))
+            return {
+                "enabled": false,
+                "reason": qsTr("Select at least %1 living builders to crew this siege engine.").arg(crewRequired)
+            };
         var wallItem = itemType === "wall_segment" || itemType === "wall_gate" || itemType === "wall_ladder";
         if (builderProd.in_progress && !builderProd.gathering && wallItem)
             return {
@@ -437,6 +393,14 @@ Rectangle {
             width: productionScroll.width - productionScroll.gutter
             spacing: Design.Metrics.space4
 
+            ProductionBuildingHeader {
+                readonly property var type: structure.building_type || ""
+
+                structure: productionPanel.structure_state
+                visible: type !== "" && type !== productionPanel.hiring_state.building_type
+                detail: ["defense_tower", "wall_segment", "wall_gate", "wall_ladder", "fabrica", "castra"].includes(type) ? EconomyGuide.item_purpose(type) : ""
+            }
+
             ProductionBarracksQueue {
                 panel: productionPanel
             }
@@ -460,14 +424,6 @@ Rectangle {
 
             ProductionRallySection {
                 panel: productionPanel
-            }
-
-            Item {
-                property bool has_barracks_selected: (productionPanel.selection_tick, (productionPanel.production && productionPanel.production.has_selected_type && productionPanel.production.has_selected_type("barracks")))
-                property bool has_home_selected: (productionPanel.selection_tick, (productionPanel.production && productionPanel.production.has_selected_type && productionPanel.production.has_selected_type("home")))
-
-                height: 20
-                visible: !has_barracks_selected && !has_home_selected
             }
 
             ProductionBuilderSection {

@@ -3,6 +3,9 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <bit>
+#include <cstddef>
+#include <cstdint>
 
 #include "core/ambient_session.h"
 #include "core/component_core.h"
@@ -21,8 +24,31 @@ void TerrainAlignmentSystem::run(Engine::Core::SystemContext& context) {
     return;
   }
 
+  if (std::uint64_t const revision = terrain_service.navigation_topology_revision();
+      revision != m_terrain_revision) {
+    m_footings.clear();
+    m_terrain_revision = revision;
+  }
+
   for (auto [entity_id, transform] : context.view<Engine::Core::TransformComponent>()) {
-    align_transform_to_terrain(transform, terrain_service);
+    std::size_t const slot = Engine::Core::Handle::index_of(entity_id);
+    if (slot >= m_footings.size()) {
+      m_footings.resize(slot + 1U);
+    }
+    Footing& footing = m_footings[slot];
+    if (footing.id == entity_id &&
+        std::bit_cast<std::uint32_t>(footing.x) ==
+            std::bit_cast<std::uint32_t>(transform.position.x) &&
+        std::bit_cast<std::uint32_t>(footing.z) ==
+            std::bit_cast<std::uint32_t>(transform.position.z)) {
+      transform.position.y = footing.y;
+    } else {
+      footing.id = entity_id;
+      footing.x = transform.position.x;
+      footing.z = transform.position.z;
+      align_transform_to_terrain(transform, terrain_service);
+      footing.y = transform.position.y;
+    }
     if (const auto* walker =
             context.try_get<Engine::Core::WallWalkerComponent>(entity_id)) {
       transform.position.y += walker->elevation;

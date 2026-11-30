@@ -380,9 +380,10 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
         entry_count > 0 ? comp_index % entry_count : 0)];
     QVector3D group_center = entry + QVector3D(std::cos(angle), 0.0F, std::sin(angle)) *
                                          (spacing * k_group_radius_multiplier);
-    if (Game::Mission::arrival_exposure(ctx.world, group_center, wave.owner_id) >
-            0.0F &&
-        Game::Mission::arrival_exposure(ctx.world, entry, wave.owner_id) <= 0.0F) {
+    if ((Game::Mission::arrival_exposure(ctx.world, group_center, wave.owner_id) >
+             0.0F &&
+         Game::Mission::arrival_exposure(ctx.world, entry, wave.owner_id) <= 0.0F) ||
+        !Game::Mission::arrival_ground_is_open(ctx.world, group_center, entry)) {
       group_center = entry;
     }
 

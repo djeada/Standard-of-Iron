@@ -419,6 +419,7 @@ void encode(QJsonObject& o, const PlaceWallPlan& p) {
   o["ladder"] = p.ladder;
   o["pointer_x"] = static_cast<double>(p.pointer_x);
   o["pointer_z"] = static_cast<double>(p.pointer_z);
+  o["corner"] = static_cast<int>(p.corner);
 }
 void encode(QJsonObject& o, const PlaceBuilding& p) {
   o["building_type"] = QString::fromStdString(p.building_type);
@@ -686,7 +687,10 @@ auto decode<PlaceWallPlan>(Reader& r) -> PlaceWallPlan {
           .rotation_y = r.real("rotation_y"),
           .ladder = r.has("ladder") && r.boolean("ladder"),
           .pointer_x = r.has("pointer_x") ? r.real("pointer_x") : 0.0F,
-          .pointer_z = r.has("pointer_z") ? r.real("pointer_z") : 0.0F};
+          .pointer_z = r.has("pointer_z") ? r.real("pointer_z") : 0.0F,
+          .corner = r.has("corner")
+                        ? r.enumeration("corner", Game::Systems::WallCorner::ZFirst)
+                        : Game::Systems::WallCorner::Straight};
 }
 template <>
 auto decode<PlaceBuilding>(Reader& r) -> PlaceBuilding {

@@ -1,5 +1,9 @@
 #pragma once
 
+#include <cstdint>
+#include <vector>
+
+#include "core/entity_id.h"
 #include "core/system.h"
 
 namespace Engine::Core {
@@ -22,6 +26,18 @@ public:
 private:
   static void align_transform_to_terrain(Engine::Core::TransformComponent& transform,
                                          Game::Map::TerrainService& terrain_service);
+
+  // The ground under a point only changes when the terrain itself is rebuilt,
+  // and most of a city never moves, so the height last resolved for an entity
+  // is kept and reused while it stands on the same spot of the same terrain.
+  struct Footing {
+    Engine::Core::EntityID id{Engine::Core::NULL_ENTITY};
+    float x{0.0F};
+    float z{0.0F};
+    float y{0.0F};
+  };
+  std::vector<Footing> m_footings;
+  std::uint64_t m_terrain_revision{0};
 };
 
 } // namespace Game::Systems

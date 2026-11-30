@@ -5,6 +5,8 @@
 #include <array>
 #include <cmath>
 #include <memory>
+#include <numbers>
+#include <utility>
 #include <vector>
 
 #include "animation/clip_manifest.h"
@@ -13,14 +15,17 @@
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/skeleton_evaluator.h"
+#include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/creature/humanoid/schema/humanoid_proportion_profiles.h"
 #include "render/creature/pipeline/creature_asset.h"
 #include "render/equipment/armor/allied_garments.h"
+#include "render/equipment/armor/cloak_renderer.h"
 #include "render/equipment/attachment_builder.h"
 #include "render/equipment/generated_equipment.h"
 #include "render/equipment/weapons/shield_anchor.h"
 #include "render/equipment/weapons/shield_renderer.h"
 #include "render/geom/garment_shell.h"
+#include "render/geom/mesh.h"
 
 namespace Render::GL {
 namespace {
@@ -28,6 +33,9 @@ using Render::Humanoid::HumanoidBone;
 constexpr std::uint8_t k_gear_roles = 9U;
 constexpr std::uint8_t k_shield_roles = 17U;
 constexpr std::uint8_t k_tunic_roles = 23U;
+constexpr std::uint8_t k_slinger_tunic_roles = 17U;
+constexpr std::uint8_t k_slinger_goatskin_roles =
+    k_slinger_tunic_roles + static_cast<std::uint8_t>(k_allied_tunic_role_count);
 enum GearColor : std::uint8_t {
   Linen,
   Leather,
@@ -35,7 +43,7 @@ enum GearColor : std::uint8_t {
   Dark,
   Ivory,
   Metal,
-  Crimson,
+  TeamDye,
   Wood
 };
 
@@ -91,29 +99,181 @@ auto wolf_pelt() -> const RenderArchetype& {
   return value;
 }
 
+// Rope tube along a path: parallel-transported rings, three shallow plies
+// twisted along its length so it reads as cord rather than a smooth band.
+auto make_cord_mesh(const std::vector<QVector3D>& path,
+                    float radius,
+                    float twist_rate) -> std::unique_ptr<Mesh> {
+  constexpr int k_sides = 7;
+  constexpr float k_two_pi = 2.0F * std::numbers::pi_v<float>;
+  std::vector<Vertex> vertices;
+  std::vector<unsigned int> indices;
+  auto const count = static_cast<int>(path.size());
+  QVector3D up(0.0F, 1.0F, 0.0F);
+  float travelled = 0.0F;
+  for (int i = 0; i < count; ++i) {
+    QVector3D const ahead = path[static_cast<std::size_t>(std::min(i + 1, count - 1))];
+    QVector3D const behind = path[static_cast<std::size_t>(std::max(i - 1, 0))];
+    QVector3D const tangent = (ahead - behind).normalized();
+    QVector3D side = QVector3D::crossProduct(tangent, up);
+    if (side.lengthSquared() < 1.0e-6F) {
+      side = QVector3D::crossProduct(tangent, QVector3D(1.0F, 0.0F, 0.0F));
+    }
+    side.normalize();
+    up = QVector3D::crossProduct(side, tangent).normalized();
+    if (i > 0) {
+      travelled +=
+          (path[static_cast<std::size_t>(i)] - path[static_cast<std::size_t>(i - 1)])
+              .length();
+    }
+    for (int k = 0; k < k_sides; ++k) {
+      float const a = k_two_pi * static_cast<float>(k) / static_cast<float>(k_sides);
+      QVector3D const n = side * std::cos(a) + up * std::sin(a);
+      float const ply = 1.0F + 0.16F * std::cos(3.0F * a + travelled * twist_rate);
+      Vertex v{};
+      QVector3D const pos = path[static_cast<std::size_t>(i)] + n * (radius * ply);
+      v.position = {pos.x(), pos.y(), pos.z()};
+      v.normal = {n.x(), n.y(), n.z()};
+      v.tex_coord = {static_cast<float>(k) / static_cast<float>(k_sides), travelled};
+      vertices.push_back(v);
+    }
+  }
+  for (int i = 0; i + 1 < count; ++i) {
+    for (int k = 0; k < k_sides; ++k) {
+      auto const a = static_cast<unsigned int>(i * k_sides + k);
+      auto const b = static_cast<unsigned int>(i * k_sides + (k + 1) % k_sides);
+      auto const c = a + static_cast<unsigned int>(k_sides);
+      auto const d = b + static_cast<unsigned int>(k_sides);
+      indices.insert(indices.end(), {a, c, b, b, c, d});
+    }
+  }
+  return std::make_unique<Mesh>(vertices, indices);
+}
+
+// Head-local sizes in the units of the slinger's head attachment frame:
+// half-width and half-depth of the skull surface at height y.
+auto head_surface(float y) -> std::pair<float, float> {
+  float const t = std::clamp((y - 0.20F) / 0.38F, 0.0F, 1.6F);
+  return {0.93F - 0.09F * t, 1.03F - 0.09F * t};
+}
+
+auto around_head(float angle, float y, float lift) -> QVector3D {
+  auto const [w, d] = head_surface(y);
+  // Angle 0 is the brow (+z), pi the nape.
+  return {std::sin(angle) * (w + lift), y, std::cos(angle) * (d + lift) - 0.012F};
+}
+
+constexpr float k_knot_angle = std::numbers::pi_v<float> - 0.55F;
+constexpr float k_cord_radius = 0.068F;
+
+auto wound_sling_path() -> std::vector<QVector3D> {
+  // Three hand-wound turns of the spare sling, rising from the brow, lower
+  // at the nape than over the forehead, started and finished at the knot.
+  constexpr float k_two_pi = 2.0F * std::numbers::pi_v<float>;
+  constexpr int k_steps = 120;
+  constexpr float k_turns = 3.0F;
+  std::vector<QVector3D> path;
+  path.reserve(k_steps + 1);
+  for (int i = 0; i <= k_steps; ++i) {
+    float const t = static_cast<float>(i) / static_cast<float>(k_steps);
+    float const angle = k_knot_angle + k_two_pi * k_turns * t;
+    float const y = 0.23F + 0.24F * t + 0.045F * std::cos(angle) +
+                    0.012F * std::sin(angle * 5.0F + t * 9.0F);
+    float const lift = 0.030F + 0.010F * std::sin(angle * 3.0F + t * 13.0F);
+    path.push_back(around_head(angle, y, lift));
+  }
+  return path;
+}
+
+auto hanging_end_path(float sway, float length) -> std::vector<QVector3D> {
+  // A loose end falling from the knot down the back of the head, bellying
+  // out over the occiput and tucking in toward the nape.
+  std::vector<QVector3D> path;
+  QVector3D const knot = around_head(k_knot_angle + sway * 0.12F, 0.36F, 0.10F);
+  constexpr int k_steps = 14;
+  for (int i = 0; i <= k_steps; ++i) {
+    float const t = static_cast<float>(i) / static_cast<float>(k_steps);
+    float const drop = length * t;
+    float const belly = 0.10F * std::sin(std::numbers::pi_v<float> * t);
+    QVector3D const out =
+        QVector3D(std::sin(k_knot_angle), 0.0F, std::cos(k_knot_angle));
+    path.push_back(knot + QVector3D(sway * 0.10F * t, -drop, 0.0F) +
+                   out * (belly - 0.12F * t * t));
+  }
+  return path;
+}
+
 auto slinger_headband() -> const RenderArchetype& {
   static const auto value = [] {
-    // The hair and wrap share the brow contour so the wrap sits on the head.
-    static const auto hair = make_garment_shell({{0.26F, 0.94F, 1.04F},
-                                                 {0.58F, 0.855F, 0.95F, -0.012F},
-                                                 {0.91F, 0.65F, 0.73F, -0.015F},
-                                                 {1.15F, 0.29F, 0.33F, -0.015F},
-                                                 {1.21F, 0.04F, 0.05F, -0.015F}},
-                                                24,
-                                                2,
-                                                true);
-    static const auto wrap = make_garment_shell(
-        {{0.23F, 0.95F, 1.05F}, {0.32F, 0.96F, 1.06F}, {0.47F, 0.90F, 1.00F}}, 24, 2);
+    // Close dark hair: a ridged cap kept inside the wound sling, and a back
+    // shell set behind the ears that carries the hair down to the nape.
+    static const auto hair = make_garment_shell({{0.20F, 0.93F, 1.03F},
+                                                 {0.58F, 0.95F, 1.05F, -0.012F, 0.09F},
+                                                 {0.91F, 0.80F, 0.88F, -0.015F, 0.11F},
+                                                 {1.14F, 0.43F, 0.47F, -0.015F, 0.08F},
+                                                 {1.25F, 0.05F, 0.05F, -0.015F}},
+                                                28,
+                                                3,
+                                                true,
+                                                9);
+    static const auto back_hair =
+        make_garment_shell({{-0.42F, 0.56F, 0.52F, -0.37F, 0.03F},
+                            {-0.24F, 0.84F, 0.72F, -0.33F, 0.06F},
+                            {0.02F, 0.97F, 0.82F, -0.29F, 0.045F},
+                            {0.30F, 0.97F, 0.82F, -0.26F}},
+                           28,
+                           3,
+                           false,
+                           13);
+    static const auto wrap = make_cord_mesh(wound_sling_path(), k_cord_radius, 34.0F);
+    static const auto end_a =
+        make_cord_mesh(hanging_end_path(-1.0F, 0.62F), 0.050F, 34.0F);
+    static const auto end_b =
+        make_cord_mesh(hanging_end_path(1.0F, 0.86F), 0.050F, 34.0F);
     RenderArchetypeBuilder builder{"slinger/headband"};
     builder.add_palette_mesh(hair.get(), QMatrix4x4{}, Dark);
-    builder.add_palette_mesh(wrap.get(), QMatrix4x4{}, Crimson);
-    for (float side : {-1.0F, 1.0F}) {
-      add_generated_equipment_primitive(
-          builder,
-          generated_cylinder({0.03F, 0.35F, -1.00F},
-                             {side * 0.22F, -0.46F + side * 0.10F, -0.91F},
-                             0.043F,
-                             Crimson));
+    builder.add_palette_mesh(back_hair.get(), QMatrix4x4{}, Dark);
+    builder.add_palette_mesh(wrap.get(), QMatrix4x4{}, TeamDye);
+    builder.add_palette_mesh(end_a.get(), QMatrix4x4{}, TeamDye);
+    builder.add_palette_mesh(end_b.get(), QMatrix4x4{}, TeamDye);
+
+    std::vector<GeneratedEquipmentPrimitive> p;
+    auto jitter = [](int i, float salt) {
+      float const v = std::sin(static_cast<float>(i) * 12.9898F + salt) * 43758.547F;
+      return v - std::floor(v);
+    };
+    // Hair pushed up and over the top turn of the cord, low and overlapping.
+    for (int i = 0; i < 9; ++i) {
+      float const angle =
+          -1.25F + 2.5F * (static_cast<float>(i) + 0.3F * jitter(i, 1.0F)) / 8.0F;
+      QVector3D const centre =
+          around_head(angle, 0.63F + 0.03F * jitter(i, 2.0F), -0.03F);
+      p.push_back(generated_ellipsoid(centre,
+                                      QVector3D(0.21F, 0.085F, 0.19F) *
+                                          (0.9F + 0.25F * jitter(i, 3.0F)),
+                                      Dark));
+    }
+    // The knot, with frayed tufts where the two ends leave it.
+    QVector3D const knot = around_head(k_knot_angle, 0.38F, 0.09F);
+    p.push_back(generated_ellipsoid(knot, {0.12F, 0.10F, 0.11F}, TeamDye));
+    p.push_back(generated_ellipsoid(around_head(k_knot_angle - 0.16F, 0.33F, 0.08F),
+                                    {0.09F, 0.08F, 0.09F},
+                                    TeamDye));
+    for (float sway : {-1.0F, 1.0F}) {
+      auto const end = hanging_end_path(sway, sway < 0.0F ? 0.62F : 0.86F).back();
+      p.push_back(generated_cone(end + QVector3D(0.0F, 0.04F, 0.0F),
+                                 end + QVector3D(sway * 0.02F, -0.13F, -0.01F),
+                                 0.072F,
+                                 TeamDye));
+    }
+    // The sling's cradle sits flat on the left temple with a stone in it.
+    QVector3D const cradle = around_head(-1.15F, 0.36F, 0.09F);
+    p.push_back(generated_ellipsoid(cradle, {0.11F, 0.19F, 0.20F}, Leather));
+    p.push_back(generated_ellipsoid(
+        around_head(-1.15F, 0.36F, 0.15F), {0.07F, 0.12F, 0.13F}, Dark));
+    p.push_back(generated_sphere(around_head(-1.15F, 0.37F, 0.19F), 0.095F, Metal));
+    for (auto const& primitive : p) {
+      add_generated_equipment_primitive(builder, primitive);
     }
     return std::move(builder).build();
   }();
@@ -122,16 +282,20 @@ auto slinger_headband() -> const RenderArchetype& {
 
 auto hand_weapon(bool velites) -> const RenderArchetype& {
   static const auto sling = [] {
+    // Finger loop at the fist, two pale cords and a broad leather cradle with
+    // the stone in it, sized to read against the tunic at game zoom.
     std::vector<GeneratedEquipmentPrimitive> p{
-        generated_ellipsoid({0.0F, -0.48F, 0.018F}, {0.064F, 0.047F, 0.021F}, Leather),
-        generated_ellipsoid({0.0F, -0.48F, 0.035F}, {0.046F, 0.026F, 0.007F}, Dark),
+        generated_sphere({0.0F, -0.012F, 0.0F}, 0.024F, Ivory),
+        generated_ellipsoid({0.0F, -0.50F, 0.020F}, {0.078F, 0.054F, 0.032F}, Leather),
+        generated_ellipsoid({0.0F, -0.50F, 0.044F}, {0.050F, 0.030F, 0.010F}, Dark),
+        generated_sphere({0.0F, -0.492F, 0.046F}, 0.034F, Metal),
     };
     for (float side : {-1.0F, 1.0F}) {
-      QVector3D const pinch(side * 0.012F, -0.01F, 0.0F);
-      QVector3D const bend(side * 0.060F, -0.24F, 0.045F);
-      QVector3D const pouch(side * 0.057F, -0.47F, 0.015F);
-      p.push_back(generated_cylinder(pinch, bend, 0.009F, Linen));
-      p.push_back(generated_cylinder(bend, pouch, 0.009F, Linen));
+      QVector3D const pinch(side * 0.010F, -0.02F, 0.0F);
+      QVector3D const bend(side * 0.050F, -0.26F, 0.030F);
+      QVector3D const cradle(side * 0.070F, -0.49F, 0.018F);
+      p.push_back(generated_cylinder(pinch, bend, 0.013F, Ivory));
+      p.push_back(generated_cylinder(bend, cradle, 0.013F, Ivory));
     }
     return build_generated_equipment_archetype("slinger/sling", p);
   }();
@@ -249,29 +413,63 @@ auto velites_field_gear() -> const RenderArchetype& {
 
 auto slinger_waist_gear() -> const RenderArchetype& {
   static const auto gear = [] {
-    // Hip-local dimensions follow the waist and upper hem of the skinned tunic.
-    static const auto sash = make_garment_shell({{-0.038F, 0.157F, 0.098F},
-                                                 {-0.018F, 0.155F, 0.097F},
-                                                 {0.010F, 0.148F, 0.093F},
-                                                 {0.025F, 0.146F, 0.092F}},
-                                                24,
-                                                2);
-    RenderArchetypeBuilder builder{"slinger/waist_gear"};
-    builder.add_palette_mesh(sash.get(), QMatrix4x4{}, Crimson);
-    // A slouched leather bag with a contrasting lip and visible sling stones.
-    std::array const pouch{
+    // The stone bag rides the off-hand hip, clear of the throwing arm: a
+    // slouched hide sack with a dark rolled lip and stones heaped in its mouth.
+    std::array const bag{
         generated_ellipsoid(
-            {0.156F, -0.066F, 0.035F}, {0.060F, 0.084F, 0.052F}, Leather),
-        generated_ellipsoid({0.158F, -0.013F, 0.039F}, {0.055F, 0.022F, 0.049F}, Dark),
-        generated_ellipsoid({0.143F, 0.001F, 0.052F}, {0.023F, 0.017F, 0.017F}, Ivory),
-        generated_ellipsoid({0.175F, -0.001F, 0.037F}, {0.019F, 0.016F, 0.018F}, Ivory),
+            {-0.225F, -0.105F, 0.030F}, {0.094F, 0.130F, 0.082F}, Leather),
+        generated_ellipsoid({-0.230F, -0.190F, 0.033F}, {0.084F, 0.066F, 0.074F}, Fur),
+        generated_ellipsoid({-0.225F, -0.002F, 0.032F}, {0.086F, 0.030F, 0.078F}, Dark),
+        generated_sphere({-0.246F, 0.022F, 0.056F}, 0.033F, Metal),
+        generated_sphere({-0.200F, 0.024F, 0.018F}, 0.031F, Ivory),
+        generated_sphere({-0.236F, 0.028F, 0.002F}, 0.028F, Metal),
     };
-    for (const auto& piece : pouch) {
+    RenderArchetypeBuilder builder{"slinger/waist_gear"};
+    for (const auto& piece : bag) {
       add_generated_equipment_primitive(builder, piece);
     }
     return std::move(builder).build();
   }();
   return gear;
+}
+
+auto slinger_bag_strap() -> const RenderArchetype& {
+  static const auto gear = [] {
+    // Strap from the throwing shoulder across the chest to the bag's hip.
+    auto const& bind = Render::Humanoid::humanoid_bind_body_frames();
+    QVector3D const chest = bind.torso.origin;
+    QVector3D const waist = bind.waist.origin;
+    RenderArchetypeBuilder builder{"slinger/bag_strap"};
+    auto strap = [&](const QVector3D& a, const QVector3D& b, float half_width) {
+      QMatrix4x4 model;
+      model.translate((a + b) * 0.5F);
+      model.rotate(
+          QQuaternion::rotationTo(QVector3D(0.0F, 1.0F, 0.0F), (b - a).normalized()));
+      model.scale(half_width, (b - a).length() * 0.5F, 0.007F);
+      builder.add_palette_mesh(get_unit_cube(), model, Dark, nullptr, 1.0F, 1);
+    };
+    // Only the chest run: the goatskin hides the back, and a strap carried
+    // over the shoulder stands off the tunic like a wire frame from the side.
+    strap(chest + QVector3D(0.15F, 0.10F, 0.150F),
+          waist + QVector3D(-0.19F, -0.015F, 0.152F),
+          0.022F);
+    return std::move(builder).build();
+  }();
+  return gear;
+}
+
+auto goatskin_config() -> const CloakConfig& {
+  static const CloakConfig config = [] {
+    CloakConfig cfg;
+    cfg.primary_color = {0.22F, 0.17F, 0.12F};
+    cfg.trim_color = {0.22F, 0.17F, 0.12F};
+    cfg.length_scale = 0.52F;
+    cfg.width_scale = 0.84F;
+    cfg.shoulder_anchor_up = 0.10F;
+    cfg.show_clasp = false;
+    return cfg;
+  }();
+  return config;
 }
 
 auto gear_attachment(const RenderArchetype& archetype,
@@ -293,28 +491,30 @@ auto fill_gear_colors(const void* raw,
                       QVector3D* out,
                       std::uint32_t count,
                       std::size_t max) -> std::uint32_t {
-  constexpr std::size_t gear_role_count = Velites ? 18U : 8U;
+  constexpr std::size_t gear_role_count =
+      Velites ? 18U : 8U + k_allied_tunic_role_count + k_cloak_role_count;
   if (raw == nullptr || count > max || max - count < gear_role_count) {
     return count;
   }
   auto const& p = static_cast<const HumanoidVariant*>(raw)->palette;
   std::array<QVector3D, 8> const colors{
-      {{0.66F, 0.62F, 0.51F},
+      {Velites ? QVector3D(0.66F, 0.62F, 0.51F) : QVector3D(0.58F, 0.50F, 0.37F),
        p.leather,
        {0.34F, 0.36F, 0.33F},
        {0.12F, 0.105F, 0.085F},
        {0.88F, 0.84F, 0.68F},
        {0.72F, 0.73F, 0.70F},
-       Velites ? QVector3D(0.60F, 0.12F, 0.09F) : QVector3D(0.12F, 0.37F, 0.44F),
+       p.team_cloth,
        {0.48F, 0.30F, 0.15F}}};
   for (auto const& color : colors) {
     out[count++] = color;
   }
   if constexpr (Velites) {
     count += shield_fill_role_colors(p, parma_config(), out + count, max - count);
-    auto const tunic_start = count;
-    count += iberian_tunic_fill_role_colors(p, out + count, max - count);
-    out[tunic_start + 1U] = colors[Crimson];
+  }
+  count += iberian_tunic_fill_role_colors(p, out + count, max - count);
+  if constexpr (!Velites) {
+    count += cloak_fill_role_colors(goatskin_config(), p, out + count, max - count);
   }
   return count;
 }
@@ -343,6 +543,13 @@ auto make_spec(bool velites) -> Render::Creature::Pipeline::UnitVisualSpec {
     attachments.push_back(
         shield_make_static_attachment(parma_config(), k_shield_roles));
   } else {
+    attachments.push_back(iberian_tunic_make_static_attachment(k_slinger_tunic_roles));
+    attachments.push_back(
+        cloak_make_static_attachment(goatskin_config(),
+                                     shared_cloak_meshes(goatskin_config()),
+                                     static_cast<std::uint16_t>(HumanoidBone::Chest),
+                                     k_slinger_goatskin_roles));
+    attachments.push_back(gear_attachment(slinger_bag_strap(), HumanoidBone::Chest));
     attachments.push_back(gear_attachment(slinger_waist_gear(),
                                           HumanoidBone::Pelvis,
                                           attachment_frame_transform(bind.waist)));
@@ -379,9 +586,10 @@ public:
                    HumanoidVariant& v) const override {
     HumanoidRendererBase::get_variant(ctx, seed, v);
     float const variation = 0.89F + static_cast<float>(seed % 17U) * 0.013F;
+    const QVector3D wool =
+        m_velites ? QVector3D(0.86F, 0.82F, 0.72F) : QVector3D(0.50F, 0.45F, 0.37F);
     v.palette.cloth =
-        (m_velites ? QVector3D(0.86F, 0.82F, 0.72F) : QVector3D(0.77F, 0.68F, 0.51F)) *
-        variation;
+        Humanoid::blend_with_team(wool * variation, v.palette.cloth, 0.78F);
     v.palette.leather = {0.30F, 0.18F, 0.09F};
     v.palette.leather_dark = {0.20F, 0.13F, 0.08F};
     v.facial_hair.style = m_velites ? FacialHairStyle::None : FacialHairStyle::Stubble;

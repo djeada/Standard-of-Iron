@@ -857,7 +857,10 @@ auto contact_reach(Engine::Core::Entity* unit) -> float {
   float const melee = attack != nullptr ? attack->melee_range : 1.0F;
   float const own_core = std::max(FormationCombat::formation_extents(*unit).body_radius,
                                   CommandService::k_unit_radius_threshold);
-  return own_core + k_typical_enemy_core + melee + k_contact_margin;
+  float const striking_range = attack != nullptr && is_ranged_mode(attack)
+                                   ? attack->get_current_range()
+                                   : melee + k_contact_margin;
+  return own_core + k_typical_enemy_core + striking_range;
 }
 
 auto is_unit_idle(Engine::Core::Entity* unit) -> bool {

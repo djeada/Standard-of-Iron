@@ -42,8 +42,8 @@ Rectangle {
             Image {
                 id: marketplaceHeaderIcon
 
-                Layout.preferredWidth: 16
-                Layout.preferredHeight: 16
+                Layout.preferredWidth: Design.Metrics.iconSmall
+                Layout.preferredHeight: Design.Metrics.iconSmall
                 source: panel.unit_icon_source("marketplace", marketplaceSection.market_state.nation_id)
                 fillMode: Image.PreserveAspectFit
                 smooth: true

@@ -149,6 +149,8 @@ TestCase {
     QtObject {
         id: builderProduction
 
+        property string nation: "roman_republic"
+
         function has_selected_type(type) {
             return type === "builder";
         }
@@ -157,11 +159,194 @@ TestCase {
             return {
                 "in_progress": true,
                 "gathering": true,
+                "nation_id": nation,
+                "nation_buildings": nation === "carthage" ? ["mercenary_camp", "elephant_stables"] : ["fabrica", "castra"],
                 "build_time": 10,
                 "time_remaining": 4,
                 "product_type": "collect_iron_ore"
             };
         }
+    }
+
+    QtObject {
+        id: buildCosts
+
+        function get_construction_info(type) {
+            return {
+                "resource_costs": type === "barracks" ? {
+                    "wood": 125,
+                    "stone": 100,
+                    "food": 25,
+                    "iron": 50,
+                    "gold": 100
+                } : {
+                    "wood": 10
+                },
+                "build_time": 20
+            };
+        }
+    }
+
+    QtObject {
+        id: buildingSelection
+
+        property string type: "mercenary_camp"
+        property string nation: "carthage"
+
+        function has_selected_type(key) {
+            return type === key;
+        }
+
+        function selected_structure_state() {
+            return {
+                "building_type": type,
+                "nation_id": nation,
+                "health": 850,
+                "max_health": 1400
+            };
+        }
+
+        function selected_hiring_state() {
+            if (type === "mercenary_camp") {
+                return {
+                    "has_hiring": true,
+                    "building_type": type,
+                    "nation_id": nation,
+                    "queue_limit": 1,
+                    "offers": [{
+                            "key": "gauls/swordsman",
+                            "unit_type": "swordsman",
+                            "nation_id": "gauls",
+                            "display_name": "Gallic Warband",
+                            "resource_costs": {
+                                "gold": 110
+                            },
+                            "available": true,
+                            "upkeep_per_minute": 7
+                        }, {
+                            "key": "iberians/swordsman",
+                            "unit_type": "swordsman",
+                            "nation_id": "iberians",
+                            "display_name": "Iberian Scutarii",
+                            "resource_costs": {
+                                "gold": 130,
+                                "food": 60,
+                                "wood": 10,
+                                "stone": 20,
+                                "iron": 25
+                            },
+                            "available": false,
+                            "blocked_reason": "Unavailable",
+                            "upkeep_per_minute": 8
+                        }]
+                };
+            }
+            if (type === "elephant_stables") {
+                return {
+                    "has_hiring": true,
+                    "building_type": type,
+                    "nation_id": nation,
+                    "in_progress": true,
+                    "product_type": "elephant",
+                    "product_nation": nation,
+                    "production_queue": ["elephant"],
+                    "queue_limit": 5,
+                    "build_time": 20,
+                    "time_remaining": 6,
+                    "offers": [{
+                            "key": "elephant",
+                            "unit_type": "elephant",
+                            "nation_id": nation,
+                            "display_name": "War Elephant",
+                            "resource_costs": {
+                                "gold": 100,
+                                "food": 80
+                            },
+                            "available": true
+                        }]
+                };
+            }
+            return {};
+        }
+    }
+
+    function test_mixed_construction_costs_keep_the_same_card_size() {
+        builderProduction.nation = "roman_republic";
+        var panel = makePanel(builderProduction, buildCosts, fundedPlayer, 255);
+        var light = findChild(panel, "constructionCard_home");
+        var heavy = findChild(panel, "constructionCard_barracks");
+        verify(heavy !== null && light !== null);
+        tryVerify(function () {
+                return heavy.implicitHeight > light.implicitHeight;
+            });
+        compare(light.height, heavy.height);
+        compare(light.width, heavy.width);
+        verify(heavy.height >= heavy.implicitHeight, "the longer cost list must fit");
+        var started = "";
+        panel.builder_construction.connect(key => started = key);
+        mouseClick(heavy);
+        compare(started, "barracks");
+        panel.destroy();
+    }
+
+    function test_selected_buildings_open_their_own_panel_data() {
+        return [{
+                "tag": "MercenaryCamp",
+                "type": "mercenary_camp",
+                "nation": "carthage"
+            }, {
+                "tag": "Stables",
+                "type": "elephant_stables",
+                "nation": "carthage"
+            }, {
+                "tag": "Fabrica",
+                "type": "fabrica",
+                "nation": "roman_republic"
+            }, {
+                "tag": "Castra",
+                "type": "castra",
+                "nation": "roman_republic"
+            }, {
+                "tag": "Tower",
+                "type": "defense_tower",
+                "nation": "carthage"
+            }];
+    }
+
+    function test_selected_buildings_open_their_own_panel(data) {
+        buildingSelection.type = data.type;
+        buildingSelection.nation = data.nation;
+        var panel = makePanel(buildingSelection, null, fundedPlayer);
+        verify(panel.has_content);
+        verify(!findChild(panel, "productionEmptyHint").visible);
+        var expected = Icons.unit(data.type, data.nation).toString();
+        tryVerify(function () {
+                return collect(panel, "productionBuildingPortrait").some(p => p.visible && p.source.toString() === expected && p.status === Image.Ready);
+            });
+        panel.destroy();
+    }
+
+    function test_hiring_cards_keep_a_shared_size_and_the_right_recruit_key() {
+        buildingSelection.type = "mercenary_camp";
+        buildingSelection.nation = "carthage";
+        var panel = makePanel(buildingSelection, null, fundedPlayer);
+        var gallic = findChild(panel, "hiringOffer_gauls/swordsman");
+        var iberian = findChild(panel, "hiringOffer_iberians/swordsman");
+        verify(gallic !== null && iberian !== null);
+        compare(gallic.width, iberian.width);
+        compare(gallic.height, iberian.height);
+        compare(gallic.effective_cost_pitch, iberian.effective_cost_pitch);
+        compare(gallic.cost_list.length, 1);
+        compare(iberian.cost_list.length, 5);
+        tryCompare(findChild(gallic, "recruitPortraitImage"), "status", Image.Ready);
+        tryCompare(findChild(iberian, "recruitPortraitImage"), "status", Image.Ready);
+        var recruited = "";
+        panel.recruit_unit.connect(key => recruited = key);
+        mouseClick(iberian);
+        compare(recruited, "");
+        mouseClick(gallic);
+        compare(recruited, "gauls/swordsman");
+        panel.destroy();
     }
 
     function test_a_gathering_builder_can_still_open_a_build_card() {
@@ -229,6 +414,62 @@ TestCase {
         var grid = findChild(panel, "builderCardGrid");
         verify(grid !== null, "the builder card grid was not found");
         verify(grid.width <= grid.parent.width + 0.5, "the builder grid is " + grid.width + " px wide in a " + grid.parent.width + " px column; the outer cards' costs get clipped");
+        panel.destroy();
+    }
+
+    function test_siege_cards_explain_when_the_selected_crew_is_too_small() {
+        var panel = makePanel(builderProduction, null, fundedPlayer);
+        var info = {
+            "crew_required": 4,
+            "resource_costs": {}
+        };
+        var understaffed = panel.construction_card_state({
+                "available_builders": 3
+            }, info, "catapult");
+        verify(!understaffed.enabled);
+        verify(understaffed.reason.indexOf("4") >= 0);
+        verify(panel.construction_card_state({
+                    "available_builders": 4
+                }, info, "catapult").enabled);
+        panel.destroy();
+    }
+
+    function test_builder_portraits_have_uniform_loaded_faction_art_data() {
+        var catalogue = Array.from(placementCatalogItems);
+        verify(catalogue.length > 0, "the packaged placement catalogue is missing");
+        var rome = ["fabrica", "castra"];
+        var carthage = ["mercenary_camp", "elephant_stables"];
+        return [{
+                "tag": "Rome",
+                "nation": "roman_republic",
+                "buildings": catalogue.filter(type => !carthage.includes(type))
+            }, {
+                "tag": "Carthage",
+                "nation": "carthage",
+                "buildings": catalogue.filter(type => !rome.includes(type))
+            }];
+    }
+
+    function test_builder_portraits_have_uniform_loaded_faction_art(data) {
+        builderProduction.nation = data.nation;
+        var panel = makePanel(builderProduction, null, fundedPlayer, 380);
+        var grid = findChild(panel, "builderCardGrid");
+        var visibleItems = Array.from(grid.children).filter(item => item.visible && item.objectName.startsWith("constructionCard_")).map(item => item.item_type);
+        compare(visibleItems.sort(), data.buildings.slice().sort());
+        for (var i = 0; i < data.buildings.length; ++i) {
+            var type = data.buildings[i];
+            var card = findChild(panel, "constructionCard_" + type);
+            verify(card !== null && card.visible, type);
+            var art = findChild(card, "constructionPortrait");
+            verify(art !== null, type);
+            tryCompare(art, "status", Image.Ready);
+            compare(art.source.toString(), Icons.unit(type, data.nation).toString());
+            compare(art.sourceSize.width, 105);
+            compare(art.sourceSize.height, 105);
+            compare(art.fillMode, Image.PreserveAspectFit);
+            compare(art.paintedWidth, A11y.scaled(40));
+            compare(art.paintedHeight, art.paintedWidth);
+        }
         panel.destroy();
     }
 }

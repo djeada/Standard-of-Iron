@@ -52,7 +52,7 @@
       "display_name": "Cretan Archers",
       "production": {
         "cost": 24,
-        "build_time": 5.2,
+        "build_time": 33.0,
         "priority": 10,
         "is_melee": false,
         "resource_costs": {
@@ -99,7 +99,7 @@
           "wood": 20,
           "iron": 10
         },
-        "build_time": 4.5,
+        "build_time": 30.0,
         "priority": 11,
         "is_melee": false,
         "fabrica_discount": true
@@ -151,7 +151,7 @@
       "display_name": "Hastati",
       "production": {
         "cost": 18,
-        "build_time": 7.0,
+        "build_time": 40.0,
         "priority": 12,
         "is_melee": true,
         "resource_costs": {
@@ -193,7 +193,7 @@
       "display_name": "Triarius",
       "production": {
         "cost": 26,
-        "build_time": 6.5,
+        "build_time": 38.0,
         "priority": 9,
         "is_melee": true,
         "fabrica_discount": true,
@@ -232,7 +232,7 @@
       "display_name": "Equites",
       "production": {
         "cost": 9,
-        "build_time": 10.2,
+        "build_time": 52.0,
         "priority": 15,
         "is_melee": true,
         "max_squads": 4
@@ -269,7 +269,7 @@
       "display_name": "Medicus",
       "production": {
         "cost": 1,
-        "build_time": 7.2,
+        "build_time": 40.0,
         "priority": 8,
         "is_melee": false
       },
@@ -306,7 +306,7 @@
       "display_name": "Horse Archer",
       "production": {
         "cost": 10,
-        "build_time": 9.0,
+        "build_time": 47.0,
         "priority": 12,
         "is_melee": false,
         "recruitable": false
@@ -340,7 +340,7 @@
       "display_name": "Horse Spearman",
       "production": {
         "cost": 9,
-        "build_time": 9.5,
+        "build_time": 49.0,
         "priority": 13,
         "is_melee": true,
         "recruitable": false
@@ -374,7 +374,7 @@
       "display_name": "Onager",
       "production": {
         "cost": 1,
-        "build_time": 15.0,
+        "build_time": 71.0,
         "priority": 5,
         "is_melee": false
       },
@@ -411,7 +411,7 @@
       "display_name": "Ballista",
       "production": {
         "cost": 1,
-        "build_time": 12.0,
+        "build_time": 59.0,
         "priority": 6,
         "is_melee": false
       },
@@ -448,7 +448,7 @@
       "display_name": "Aries",
       "production": {
         "cost": 1,
-        "build_time": 14.0,
+        "build_time": 67.0,
         "priority": 7,
         "is_melee": true
       },
@@ -485,7 +485,7 @@
       "display_name": "Turris",
       "production": {
         "cost": 1,
-        "build_time": 22.0,
+        "build_time": 84.0,
         "priority": 8,
         "is_melee": true
       },
@@ -522,7 +522,7 @@
       "display_name": "Faber",
       "production": {
         "cost": 12,
-        "build_time": 6.2,
+        "build_time": 37.0,
         "priority": 4,
         "is_melee": true
       },
@@ -559,7 +559,7 @@
       "display_name": "Quintus Fabius Maximus",
       "production": {
         "cost": 1,
-        "build_time": 30.0,
+        "build_time": 76.0,
         "priority": 20,
         "is_melee": true
       },
@@ -593,7 +593,7 @@
       "display_name": "Publius Cornelius Scipio",
       "production": {
         "cost": 1,
-        "build_time": 31.0,
+        "build_time": 78.0,
         "priority": 20,
         "is_melee": true
       },
@@ -627,7 +627,7 @@
       "display_name": "Marcus Claudius Marcellus",
       "production": {
         "cost": 1,
-        "build_time": 27.0,
+        "build_time": 70.0,
         "priority": 20,
         "is_melee": false
       },

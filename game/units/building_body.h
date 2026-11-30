@@ -40,10 +40,11 @@ inline constexpr std::array<BuildingSpawnScale, 11> k_building_spawn_scales{{
     {"defense_tower", 1.25F, 2.0F},
     {"wall_gate", 1.5F, 1.5F},
 
-    {"mercenary_camp", 1.45F, 1.0F},
-    {"elephant_stables", 1.35F, 1.2F},
-    {"fabrica", 1.2F, 1.1F},
-    {"castra", 1.7F, 0.75F},
+    // The four nation-unique buildings are authored in world units.
+    {"mercenary_camp", 1.0F, 1.0F},
+    {"elephant_stables", 1.0F, 1.0F},
+    {"fabrica", 1.0F, 1.0F},
+    {"castra", 1.0F, 1.0F},
 }};
 
 [[nodiscard]] constexpr auto

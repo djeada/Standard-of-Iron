@@ -254,6 +254,27 @@ TEST(CameraMotion, AHeldPanKeyMovesAtASteadyDtScaledSpeedAndEasesOut) {
   EXPECT_FALSE(camera.has_pending_motion());
 }
 
+TEST(CameraMotion, EasedPanSlidesAlongAnEdgeAndReversesImmediatelyAtTheCorner) {
+  Camera camera = rts_camera();
+  camera.set_rts_view(QVector3D(map_half(), 0, 0), 20.0F, 50.0F, 0.0F);
+  const auto tick = [&](float right, float forward) {
+    camera.pan_eased(right, forward);
+    camera.update(1.0F / 60.0F);
+  };
+  for (int i = 0; i < 20; ++i) {
+    tick(1.0F, -1.0F);
+  }
+  EXPECT_NEAR(camera.get_target().x(), map_half(), 0.01F);
+  EXPECT_GT(camera.get_target().z(), 1.0F);
+  for (int i = 0; i < 120; ++i) {
+    tick(1.0F, -1.0F);
+  }
+  EXPECT_NEAR(camera.get_target().z(), map_half(), 0.01F);
+  tick(-1.0F, 1.0F);
+  EXPECT_LT(camera.get_target().x(), map_half() - 0.01F);
+  EXPECT_LT(camera.get_target().z(), map_half() - 0.01F);
+}
+
 TEST(CameraMotion, AnEasedZoomKeepsTheAnchoredGroundUnderTheCursor) {
   Camera camera = rts_camera();
   camera.set_rts_view(QVector3D(0, 0, 0), 20.0F, 45.0F, 0.0F);

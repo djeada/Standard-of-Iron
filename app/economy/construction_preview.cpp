@@ -66,17 +66,13 @@ void ConstructionPreview::show_structure(const QString& item_type,
   }
 
   const std::string type = item_type.toStdString();
-  apply_transform(*transform,
-                  surface_position(*m_world, world_position),
-                  rotation_y,
-                  Game::Units::building_transform_scale(type));
-
-  auto* renderable =
-      Game::Units::add_building_renderable(*entity, owner.nation_id, type);
-  if (renderable == nullptr) {
+  const auto position = surface_position(*m_world, world_position);
+  transform->position = {position.x(), position.y(), position.z()};
+  transform->rotation.y = rotation_y;
+  if (!Game::Units::set_construction_ghost_visuals(
+          *preview_world, *entity, *transform, owner.nation_id, type)) {
     return;
   }
-  renderable->visible = false;
 
   preview->owner_id = owner.owner_id;
   preview->nation_id = owner.nation_id;

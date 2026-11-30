@@ -1,10 +1,13 @@
 #include "app/input/input_command_handler.h"
 
+#include <algorithm>
+
 #include "app/input/cursor_manager.h"
 #include "app/input/cursor_mode.h"
 #include "app/input/hover_tracker.h"
 #include "app/orders/command_controller.h"
 #include "app/orders/movement_utils.h"
+#include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/render_bridge/selection_controller.h"
@@ -257,11 +260,11 @@ auto InputCommandHandler::on_right_press(qreal sx,
 
   const QVector3D clicked = hit;
 
-  bool const onto_wall = Game::Systems::WallWalk::wall_walk_order_at(
-                             *m_world, local_owner_id, clicked.x(), clicked.z())
-                             .has_value();
-  hit = onto_wall ? clicked : App::Utils::snap_to_walkable_ground(hit);
-  if (!onto_wall && !Game::Systems::NavGrid::is_world_position_walkable(clicked) &&
+  if (selected_use_wall_walk(local_owner_id, clicked)) {
+    return false;
+  }
+  hit = App::Utils::snap_to_walkable_ground(hit);
+  if (!Game::Systems::NavGrid::is_world_position_walkable(clicked) &&
       (!Game::Systems::NavGrid::is_world_position_walkable(hit) ||
        (hit - clicked).length() > k_max_click_nudge)) {
     (void)m_command_controller->refuse_unreachable_move(clicked);
@@ -272,6 +275,23 @@ auto InputCommandHandler::on_right_press(qreal sx,
     return true;
   }
   return false;
+}
+
+auto InputCommandHandler::selected_use_wall_walk(
+    int local_owner_id, const QVector3D& clicked) const -> bool {
+  namespace WallWalk = Game::Systems::WallWalk;
+  auto const& selected = selection().get_selected_units();
+  if (std::any_of(selected.begin(), selected.end(), [this](auto id) {
+        return m_world->has<Engine::Core::WallWalkerComponent>(id);
+      })) {
+    return true;
+  }
+  return WallWalk::any_can_climb_walls(*m_world, selected) &&
+         (WallWalk::wall_walk_order_at(
+              *m_world, local_owner_id, clicked.x(), clicked.z())
+              .has_value() ||
+          WallWalk::is_wall_walk_without_access(
+              *m_world, local_owner_id, clicked.x(), clicked.z()));
 }
 
 void InputCommandHandler::on_right_drag_orient(qreal sx,

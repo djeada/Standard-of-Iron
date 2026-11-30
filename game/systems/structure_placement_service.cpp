@@ -3,6 +3,7 @@
 #include "../core/ambient_session.h"
 #include "../core/world.h"
 #include "../map/map_transformer.h"
+#include "../units/building_spawn_setup.h"
 #include "../units/factory.h"
 #include "../units/spawn_type.h"
 #include "../units/unit.h"
@@ -22,9 +23,7 @@ auto StructurePlacementService::ground_ruling(
     float z,
     float rotation_y,
     std::span<const Engine::Core::EntityID> crew) -> PlacementRuling {
-  const auto spawn_type = Game::Units::spawn_typeFromString(building_type);
-  if (!spawn_type.has_value() || (!Game::Units::is_building_spawn(*spawn_type) &&
-                                  !Game::Units::is_siege_engine_spawn(*spawn_type))) {
+  if (!Game::Units::construction_spawn_type(building_type)) {
     return PlacementRuling::UnknownStructure;
   }
   const auto verdict = assess_ground(world, building_type, x, z, 0, rotation_y, crew);
@@ -58,6 +57,10 @@ auto StructurePlacementService::ruling(Engine::Core::World& world,
                                        const std::string& building_type,
                                        const QVector3D& position,
                                        float rotation_y) -> PlacementRuling {
+  const auto type = Game::Units::construction_spawn_type(building_type);
+  if (!type || !Game::Units::is_building_spawn(*type)) {
+    return PlacementRuling::UnknownStructure;
+  }
   if (const auto ground =
           ground_ruling(world, building_type, position.x(), position.z(), rotation_y);
       ground != PlacementRuling::Ok) {

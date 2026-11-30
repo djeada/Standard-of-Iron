@@ -24,6 +24,7 @@ namespace Game::Systems {
 namespace {
 
 constexpr float k_building_pick_height = 4.5F;
+constexpr float k_wall_body_half_width = 0.22F;
 
 std::atomic<const Game::Map::TerrainService*> g_bound_terrain{nullptr};
 std::atomic<const Engine::Core::World*> g_bound_world{nullptr};
@@ -131,6 +132,33 @@ auto PickingService::ray_hits_wall_walk(const Engine::Core::World& world,
       best = t;
     }
   };
+  auto try_wall_body = [&](float node_x, float node_z, float base_y, bool runs_x) {
+    QVector3D const start = origin - QVector3D(node_x, base_y, node_z);
+    float const half_x = runs_x ? 1.0F : k_wall_body_half_width;
+    float const half_z = runs_x ? k_wall_body_half_width : 1.0F;
+    float const lo[3] = {-half_x, 0.0F, -half_z};
+    float const hi[3] = {half_x, WW::k_crest_height, half_z};
+    float enter = 0.0F;
+    float leave = max_t;
+    for (int axis = 0; axis < 3; ++axis) {
+      if (std::abs(direction[axis]) < 1.0e-6F) {
+        if (start[axis] < lo[axis] || start[axis] > hi[axis]) {
+          return;
+        }
+        continue;
+      }
+      float const a = (lo[axis] - start[axis]) / direction[axis];
+      float const b = (hi[axis] - start[axis]) / direction[axis];
+      enter = std::max(enter, std::min(a, b));
+      leave = std::min(leave, std::max(a, b));
+      if (enter > leave) {
+        return;
+      }
+    }
+    if (enter > 0.0F && (best < 0.0F || enter < best)) {
+      best = enter;
+    }
+  };
   for (auto [id, unit, transform, wall] :
        const_cast<Engine::Core::World&>(world)
            .view<const Engine::Core::UnitComponent,
@@ -153,7 +181,7 @@ auto PickingService::ray_hits_wall_walk(const Engine::Core::World& world,
                   .world_y
             : transform.position.y;
     float const inward = static_cast<float>(runs_x ? wall.inner_z : wall.inner_x);
-    try_slab(node_x, node_z, base_y, runs_x, inward, -0.22F, 0.22F, WW::k_crest_height);
+    try_wall_body(node_x, node_z, base_y, runs_x);
     try_slab(node_x,
              node_z,
              base_y,

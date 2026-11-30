@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/entity_id.h"
+
 namespace Engine::Core {
 class World;
 class Entity;
@@ -7,6 +9,8 @@ class BuilderProductionComponent;
 } // namespace Engine::Core
 
 namespace Game::Systems::ProductionTasks {
+
+void release_wall_sites(Engine::Core::World& world, Engine::Core::EntityID crew);
 
 void drop_lost_wall_site(Engine::Core::World& world,
                          Engine::Core::BuilderProductionComponent& builder);
