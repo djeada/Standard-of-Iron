@@ -31,6 +31,8 @@ enum class PlacementRuling : std::uint8_t {
   BlockedByGround,
 
   OutsideBattlefield,
+
+  BlocksPassage,
   Unaffordable,
   NoFactory,
   SpawnFailed,

@@ -16,6 +16,8 @@ enum class GroundVerdict : std::uint8_t {
   Uneven,
 
   OffMap,
+
+  BlocksPassage,
 };
 
 } // namespace Game::Systems

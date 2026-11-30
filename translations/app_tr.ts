@@ -12209,6 +12209,10 @@ Siviller yeri olan bir kışlaya yürüyüp yedeğine katılır.</translation>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Bu kuşatma aracını kullanmak için hayatta olan en az %1 inşaatçı seç.</translation>
     </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>Bu, geçidi kapatır. Geçmek için yer bırakın.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionMarketplaceSection</name>

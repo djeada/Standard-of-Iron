@@ -2938,6 +2938,7 @@
 "A wall already stands here.","A wall already stands here."
 "Troops are standing here. Move them first.","Troops are standing here. Move them first."
 "Select at least %1 living builders to crew this siege engine.","Select at least %1 living builders to crew this siege engine."
+"That would block the way through. Leave room to pass.","That would block the way through. Leave room to pass."
 "%1 %2","%1 %2"
 "MARKETPLACE","MARKETPLACE"
 "Sell %1 %2 for %3 gold","Sell %1 %2 for %3 gold"

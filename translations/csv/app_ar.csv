@@ -2938,6 +2938,7 @@
 "A wall already stands here.","يوجد سور هنا بالفعل."
 "Troops are standing here. Move them first.","توجد قوات هنا. انقلها أولاً."
 "Select at least %1 living builders to crew this siege engine.","اختر ما لا يقل عن %1 من البنّائين الأحياء لتشغيل آلة الحصار هذه."
+"That would block the way through. Leave room to pass.","هذا سيسد الممر. اترك مساحة للمرور."
 "%1 %2","%1 %2"
 "MARKETPLACE","السوق"
 "Sell %1 %2 for %3 gold","بِع %1 %2 مقابل %3 من الذهب"

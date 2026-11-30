@@ -12214,6 +12214,10 @@ Civilians walk to a barracks with room and add to its reserve.</translation>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Select at least %1 living builders to crew this siege engine.</translation>
     </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>That would block the way through. Leave room to pass.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionMarketplaceSection</name>

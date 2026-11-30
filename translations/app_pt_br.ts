@@ -12214,6 +12214,10 @@ Civis vão a um quartel com espaço e somam à sua reserva.</translation>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Selecione pelo menos %1 construtores vivos para operar esta máquina de cerco.</translation>
     </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>Isso bloquearia a passagem. Deixe espaço para passar.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionMarketplaceSection</name>

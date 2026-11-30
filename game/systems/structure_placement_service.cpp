@@ -46,6 +46,8 @@ auto StructurePlacementService::ruling_for(GroundVerdict verdict) -> PlacementRu
     return PlacementRuling::BlockedByGround;
   case GroundVerdict::OffMap:
     return PlacementRuling::OutsideBattlefield;
+  case GroundVerdict::BlocksPassage:
+    return PlacementRuling::BlocksPassage;
   case GroundVerdict::Clear:
     break;
   }

@@ -12214,6 +12214,10 @@ Zivilisten gehen zu einer Kaserne mit Platz und erhöhen ihre Reserve.</translat
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Wähle mindestens %1 lebende Bauleute aus, um dieses Belagerungsgerät zu bemannen.</translation>
     </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>Das würde den Durchgang versperren. Lass Platz zum Durchkommen.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionMarketplaceSection</name>

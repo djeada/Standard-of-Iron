@@ -12234,6 +12234,10 @@ Civilians walk to a barracks with room and add to its reserve.</source>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>اختر ما لا يقل عن %1 من البنّائين الأحياء لتشغيل آلة الحصار هذه.</translation>
     </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>هذا سيسد الممر. اترك مساحة للمرور.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionMarketplaceSection</name>

@@ -12219,6 +12219,10 @@ Cywile idą do koszar z wolnym miejscem i zasilają ich rezerwę.</translation>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Wybierz co najmniej %1 żywych budowniczych do obsługi tej machiny oblężniczej.</translation>
     </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>To zablokowałoby przejście. Zostaw miejsce, by przejść.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionMarketplaceSection</name>

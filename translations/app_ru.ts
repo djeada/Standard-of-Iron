@@ -12219,6 +12219,10 @@ Civilians walk to a barracks with room and add to its reserve.</source>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Выберите не менее %1 живых строителей для управления этой осадной машиной.</translation>
     </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>Это перекроет проход. Оставьте место, чтобы пройти.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionMarketplaceSection</name>
