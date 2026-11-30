@@ -13,6 +13,12 @@ namespace {
 
 constexpr float k_hill_fallback_entrance_margin_cells = 2.0F;
 
+// A hill is a wall only where it has visibly lifted the ground. Its toe runs
+// out for many metres at a few centimetres of rise; labelling that Hill turned
+// open meadow between two hills into an invisible wall, so a single building
+// could seal a pass the player could plainly see across.
+constexpr float k_hill_min_rise_metres = 0.5F;
+
 } // namespace
 
 HillStamp::HillStamp(BuildContext& ctx,
@@ -225,7 +231,9 @@ void HillStamp::raise_body() {
       float const surface_height = base_heights[idx] + height;
       if (surface_height > L.heights[idx]) {
         L.heights[idx] = surface_height;
-        L.types[idx] = TerrainType::Hill;
+        if (height >= k_hill_min_rise_metres) {
+          L.types[idx] = TerrainType::Hill;
+        }
         erosion_strength[idx] =
             std::max(erosion_strength[idx],
                      0.50F + 0.18F * (1.0F - height / std::max(hill_height, 0.001F)));
