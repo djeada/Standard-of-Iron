@@ -66,7 +66,7 @@ auto load_walk_points(const QString& json_path)
   const auto doc = QJsonDocument::fromJson(file.readAll());
   const auto pts = doc.object().value(QStringLiteral("points")).toArray();
   out.reserve(static_cast<std::size_t>(pts.size()));
-  for (const auto& entry : pts) {
+  for (const auto entry : pts) {
     const auto arr = entry.toArray();
     if (arr.size() >= 2) {
       out.emplace_back(static_cast<float>(arr.at(0).toDouble()),

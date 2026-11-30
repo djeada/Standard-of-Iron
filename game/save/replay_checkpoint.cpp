@@ -24,6 +24,7 @@
 #include "../systems/alliance_board.h"
 #include "../systems/building_collision_registry.h"
 #include "../systems/combat_system.h"
+#include "../systems/economy/civilian_reporting_system.h"
 #include "../systems/economy/gather_loop_system.h"
 #include "../systems/economy/marketplace_system.h"
 #include "../systems/global_stats_registry.h"
@@ -179,6 +180,7 @@ auto capture_replay_checkpoint(Game::Session::SessionContext& session) -> QByteA
   const auto* pathfinder = session.navigation().pathfinder();
   const auto* gather = world.get_system<Game::Systems::GatherLoopSystem>();
   const auto* settlement = world.get_system<Game::Systems::SettlementLifeSystem>();
+  const auto* reporting = world.get_system<Game::Systems::CivilianReportingSystem>();
   const auto* undead = world.get_system<Game::Systems::UndeadAwakeningSystem>();
   const auto* wildlife = world.get_system<Game::Wildlife::WildlifeSystem>();
   QJsonArray reserved_props;
@@ -190,7 +192,7 @@ auto capture_replay_checkpoint(Game::Session::SessionContext& session) -> QByteA
     words.append(u64_to_json(word));
   }
   const QJsonObject state{
-      {"version", 3},
+      {"version", 4},
       {"tick", u64_to_json(clock.tick())},
       {"world_tick", u64_to_json(world.tick_id())},
       {"speed", clock.time_scale()},
@@ -225,6 +227,8 @@ auto capture_replay_checkpoint(Game::Session::SessionContext& session) -> QByteA
       {"reserved_props", reserved_props},
       {"gather_cooldown",
        gather != nullptr ? QJsonValue(gather->think_cooldown()) : QJsonValue()},
+      {"reporting_cooldown",
+       reporting != nullptr ? QJsonValue(reporting->think_cooldown()) : QJsonValue()},
       {"settlement",
        settlement != nullptr ? QJsonValue(settlement->capture_checkpoint())
                              : QJsonValue()},
@@ -251,7 +255,7 @@ auto restore_replay_checkpoint(Game::Session::SessionContext& session,
   const auto speed = state.value(QLatin1String("speed")).toDouble();
   const auto world = state.value(QLatin1String("world")).toObject();
   const auto registry = decode_registry(state.value("registry").toObject());
-  if (state.value(QLatin1String("version")).toInt() != 3 || !tick || !world_tick ||
+  if (state.value(QLatin1String("version")).toInt() != 4 || !tick || !world_tick ||
       !rng || !std::isfinite(speed) || speed <= 0.0 || !registry ||
       !world.value(QLatin1String("entities")).isArray()) {
     return false;
@@ -365,6 +369,14 @@ auto restore_replay_checkpoint(Game::Session::SessionContext& session,
       return false;
     }
     gather->restore_think_cooldown(static_cast<float>(cooldown));
+  }
+  if (auto* reporting = target.get_system<Game::Systems::CivilianReportingSystem>()) {
+    const auto cooldown = state.value("reporting_cooldown").toDouble(-1.0);
+    if (cooldown < 0.0 ||
+        cooldown > Game::Systems::CivilianReportingSystem::k_think_interval) {
+      return false;
+    }
+    reporting->restore_think_cooldown(static_cast<float>(cooldown));
   }
   if (auto* settlement = target.get_system<Game::Systems::SettlementLifeSystem>();
       settlement != nullptr &&

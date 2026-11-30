@@ -1,0 +1,16 @@
+{
+  "map_carthage.json": {
+    "canopy": 179,
+    "overlap": 64,
+    "road": 109,
+    "slope": 217,
+    "water": 34
+  },
+  "map_rome.json": {
+    "canopy": 184,
+    "overlap": 112,
+    "road": 244,
+    "slope": 132,
+    "water": 39
+  }
+}

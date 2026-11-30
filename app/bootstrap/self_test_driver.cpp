@@ -10,6 +10,7 @@
 #include <memory>
 
 #include "app/core/game_engine.h"
+#include "app/session/loading_overlay.h"
 #include "ui/gl_view.h"
 
 namespace App::Bootstrap {
@@ -132,7 +133,7 @@ void start_release_self_test(QGuiApplication& app,
                    });
 
   QTimer::singleShot(
-      1500000,
+      App::Session::LoadingOverlay::k_release_self_test_timeout,
       &app,
       [game_engine_ptr = game_engine,
        mission_ready,
@@ -144,7 +145,7 @@ void start_release_self_test(QGuiApplication& app,
         *release_test_settled = true;
         qCritical().noquote()
             << "SOI_MISSION_SELF_TEST: FAIL - mission did not load and present "
-               "frames within 1500 seconds; pending:"
+               "frames within the time limit; pending:"
             << (*mission_ready
                     ? QStringLiteral("mission ready, only %1 of 3 frames presented")
                           .arg(*presented_frames)

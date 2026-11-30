@@ -48,7 +48,9 @@ permissions:
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 90
+    # The packaged self-test loads a whole mission on Apple's software renderer,
+    # which alone can take over 25 minutes.
+    timeout-minutes: 130
     outputs:
       package: ${{ steps.package.outputs.name }}
     env:

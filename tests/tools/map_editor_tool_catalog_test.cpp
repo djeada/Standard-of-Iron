@@ -60,6 +60,7 @@ TEST(MapEditorToolCatalogTest, PlacingToolsNameAnElementTypeTheGameAccepts) {
       EXPECT_TRUE(Game::Units::is_troop_spawn(parsed)) << spec.name;
       break;
     }
+    case ToolPlacement::TownBlock:
     case ToolPlacement::Structure: {
       if (type == QStringLiteral("village")) {
         break;

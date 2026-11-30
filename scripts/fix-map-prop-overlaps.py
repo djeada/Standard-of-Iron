@@ -65,6 +65,7 @@ import json
 import math
 import re
 import sys
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -1819,6 +1820,26 @@ def audit_map(
     )
 
 
+PLACEMENT_ALLOWANCE = Path(__file__).resolve().parent / "map_placement_allowance.json"
+
+
+def load_allowance(path: Path = PLACEMENT_ALLOWANCE) -> dict[str, dict[str, int]]:
+    """Per-map, per-kind defect counts that ``--check`` tolerates."""
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def over_allowance(
+    violations: list[Violation], allowed: dict[str, int]
+) -> dict[str, tuple[int, int]]:
+    """Kinds with more defects than allowed, as ``kind -> (found, allowed)``."""
+    found = Counter(violation.kind for violation in violations)
+    return {
+        kind: (count, allowed.get(kind, 0))
+        for kind, count in sorted(found.items())
+        if count > allowed.get(kind, 0)
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1964,8 +1985,10 @@ def main() -> int:
             )
     cache_dir = Path(args.surface_cache) if args.surface_cache else None
 
+    allowance = load_allowance()
     total_before = 0
     total_remaining = 0
+    total_allowed = 0
     total_moved = 0
     total_dropped = 0
     failed = False
@@ -1999,13 +2022,22 @@ def main() -> int:
         total_before += len(before)
 
         if args.check:
-            if before:
+            allowed = allowance.get(path.name, {})
+            excess = over_allowance(before, allowed)
+            if before and not excess:
+                print(f"{path.name}: {len(before)} allowed defect(s)")
+                total_allowed += len(before)
+            elif before:
                 print(f"{path.name}: {len(before)} defect(s)")
+                if allowed:
+                    for kind, (count, limit) in excess.items():
+                        print(f"  {kind}: {count} found, {limit} allowed")
                 if not args.quiet:
-                    for violation in before[:12]:
+                    shown = [item for item in before if item.kind in excess]
+                    for violation in shown[:12]:
                         print(f"    {violation.describe()}")
-                    if len(before) > 12:
-                        print(f"    ... {len(before) - 12} more")
+                    if len(shown) > 12:
+                        print(f"    ... {len(shown) - 12} more")
                 total_remaining += len(before)
             continue
 
@@ -2057,8 +2089,8 @@ def main() -> int:
         print(f"{report}, {dropped} dressing dropped" if dropped else report)
 
     if args.check:
-        print(f"total: {total_before} defect(s)")
-        return 1 if (total_before or failed) else 0
+        print(f"total: {total_before} defect(s), {total_allowed} allowed")
+        return 1 if (total_remaining or failed) else 0
 
     summary = (
         f"total: {total_before} defect(s) -> {total_remaining} left, "

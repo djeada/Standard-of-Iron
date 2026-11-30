@@ -9,6 +9,7 @@
 #include <mutex>
 #include <span>
 #include <string>
+#include <type_traits>
 #include <typeindex>
 #include <utility>
 #include <vector>
@@ -187,23 +188,26 @@ public:
   }
 
   template <typename T>
-  [[nodiscard]] auto find_storage() noexcept -> ComponentStorage<T>* {
+  [[nodiscard]] auto find_storage() noexcept -> ComponentStorage<std::remove_cv_t<T>>* {
     const ComponentTypeId type_id = component_type_id<T>();
     Detail::note_component_access(type_id, true);
     if (type_id >= m_storages.size() || m_storages[type_id] == nullptr) {
       return nullptr;
     }
-    return static_cast<ComponentStorage<T>*>(m_storages[type_id].get());
+    return static_cast<ComponentStorage<std::remove_cv_t<T>>*>(
+        m_storages[type_id].get());
   }
 
   template <typename T>
-  [[nodiscard]] auto find_storage() const noexcept -> const ComponentStorage<T>* {
+  [[nodiscard]] auto
+  find_storage() const noexcept -> const ComponentStorage<std::remove_cv_t<T>>* {
     const ComponentTypeId type_id = component_type_id<T>();
     Detail::note_component_access(type_id, false);
     if (type_id >= m_storages.size() || m_storages[type_id] == nullptr) {
       return nullptr;
     }
-    return static_cast<const ComponentStorage<T>*>(m_storages[type_id].get());
+    return static_cast<const ComponentStorage<std::remove_cv_t<T>>*>(
+        m_storages[type_id].get());
   }
 
   [[nodiscard]] auto

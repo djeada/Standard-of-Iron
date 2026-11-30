@@ -96,7 +96,7 @@ TEST(AmbienceLoadingTest, NoBedIsPreloadedForEveryMission) {
                           .toArray();
   ASSERT_FALSE(tracks.isEmpty());
   int beds = 0;
-  for (const auto& value : tracks) {
+  for (const auto value : tracks) {
     const auto track = value.toObject();
     if (track.value(QStringLiteral("category")).toString() !=
         QStringLiteral("ambience")) {

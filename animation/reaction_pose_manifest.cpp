@@ -17,11 +17,6 @@ namespace {
   return t * t * (3.0F - 2.0F * t);
 }
 
-[[nodiscard]] auto ease_out(float t) noexcept -> float {
-  t = clamp01(t);
-  return 1.0F - (1.0F - t) * (1.0F - t);
-}
-
 [[nodiscard]] auto segment(float value, float start, float end) noexcept -> float {
   if (end <= start) {
     return value >= end ? 1.0F : 0.0F;

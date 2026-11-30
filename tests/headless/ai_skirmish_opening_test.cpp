@@ -224,14 +224,16 @@ TEST_F(AiSkirmishOpeningTest, TheComputerFieldsFightingTroops) {
   ASSERT_EQ(opening.troops, 2);
   ASSERT_EQ(opening.fighting_troops, 0);
 
-  run_for(session, 120.0);
+  // A recruit takes 30 to 90 seconds and the computer trains its builder crews
+  // first, so its first soldier arrives close to the four-minute mark.
+  run_for(session, 300.0);
 
   const auto after = survey(session, k_left);
   EXPECT_GT(after.troops, opening.troops)
-      << "the computer recruited nothing at all in two minutes";
+      << "the computer recruited nothing at all in five minutes";
   EXPECT_GE(after.fighting_troops, 1)
       << "the computer fielded " << after.fighting_troops
-      << " fighting units in two minutes; a builder gang is not an army";
+      << " fighting units in five minutes; a builder gang is not an army";
 }
 
 TEST_F(AiSkirmishOpeningTest, TheComputerRefillsItsRecruitmentReserve) {

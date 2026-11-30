@@ -527,7 +527,7 @@ void read_map_ambience_zones(const QJsonObject& root, MapDefinition& out_map) {
                           : std::max(0.0001F, out_map.grid.tile_size);
   const QJsonArray arr = root.value(AMBIENCE_ZONES).toArray();
   out_map.ambience_zones.reserve(static_cast<std::size_t>(arr.size()));
-  for (const QJsonValue& val : arr) {
+  for (const auto val : arr) {
     if (!val.isObject()) {
       continue;
     }
@@ -547,7 +547,7 @@ void read_map_ambience_zones(const QJsonObject& root, MapDefinition& out_map) {
       const QJsonArray poly = obj.value(QStringLiteral("polygon")).toArray();
       double cx = 0.0;
       double cz = 0.0;
-      for (const QJsonValue& pt_val : poly) {
+      for (const auto pt_val : poly) {
         const QJsonArray pt = pt_val.toArray();
         if (pt.size() < 2) {
           continue;

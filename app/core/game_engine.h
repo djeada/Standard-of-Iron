@@ -324,6 +324,11 @@ public:
   [[nodiscard]] auto commander_message_speakers() const -> const QStringList&;
   void set_release_self_test_mode(bool enabled) noexcept {
     m_release_self_test_mode = enabled;
+    m_loading_overlay.set_first_frames_timeout(
+        enabled ? std::chrono::milliseconds(
+                      App::Session::LoadingOverlay::k_release_self_test_timeout)
+                : std::chrono::milliseconds(
+                      App::Session::LoadingOverlay::k_first_frames_timeout));
   }
   void simulate(float dt);
 

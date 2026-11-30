@@ -431,6 +431,7 @@ TestCase {
 
     function test_a_camera_toggle_is_announced() {
         var status = quietStatus();
+        status["has_commander"] = true;
         status["camera_mode"] = "Chase";
         var host = makeOverlay(1280, 720, status);
         var overlay = host.overlay;
@@ -438,6 +439,7 @@ TestCase {
         verify(toast !== null, "mode toast is missing");
         verify(!toast.visible, "the toast must stay quiet until something changes");
         var close = quietStatus();
+        close["has_commander"] = true;
         close["camera_mode"] = "Close";
         overlay.status = close;
         tryVerify(function () {

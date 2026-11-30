@@ -14,6 +14,9 @@ public:
 
   void update(Engine::Core::World* world, float delta_time) override;
 
+  [[nodiscard]] auto think_cooldown() const -> float { return m_think_cooldown; }
+  void restore_think_cooldown(float cooldown) { m_think_cooldown = cooldown; }
+
 private:
   float m_think_cooldown{0.0F};
 };

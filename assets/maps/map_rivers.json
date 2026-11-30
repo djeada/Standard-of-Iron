@@ -1120,7 +1120,7 @@
     {
       "id": "p2_tent_a",
       "type": "tent",
-      "x": 205.57,
+      "x": 204.68,
       "z": 73.81,
       "rotation": 145.3
     },
@@ -1524,8 +1524,8 @@
     },
     {
       "type": "abandoned_home",
-      "x": 212.96,
-      "z": 166.3,
+      "x": 211.59,
+      "z": 166.67,
       "scale": 1.0,
       "rotation": 180.0,
       "landmark": "east_hamlet"
@@ -1679,14 +1679,6 @@
       "scale": 1.0,
       "rotation": 3.426,
       "dressing": "rivers_ramp_3"
-    },
-    {
-      "type": "boulder",
-      "x": 195.83,
-      "z": 216.46,
-      "scale": 1.33,
-      "rotation": 6.072,
-      "dressing": "rivers_ramp_4"
     },
     {
       "type": "dead_tree",
