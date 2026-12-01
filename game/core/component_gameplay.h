@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -151,6 +152,50 @@ public:
   std::string resume_auto_gather_priority{};
 
   float idle_seconds{0.0F};
+
+  // Resources this crew could not reach lately: a stone on a steep slope,
+  // a tree behind a wall. Gathering skips them until the time runs out, so
+  // the next search picks another node instead of the same one again.
+  struct SkippedGatherNode {
+    std::uint64_t node_id{0};
+    float seconds_remaining{0.0F};
+  };
+  static constexpr std::size_t k_max_skipped_gather_nodes = 24;
+  std::vector<SkippedGatherNode> skipped_gather_nodes{};
+
+  void skip_gather_node(std::uint64_t node_id, float seconds) {
+    if (node_id == 0 || seconds <= 0.0F) {
+      return;
+    }
+    for (auto& skipped : skipped_gather_nodes) {
+      if (skipped.node_id == node_id) {
+        skipped.seconds_remaining = std::max(skipped.seconds_remaining, seconds);
+        return;
+      }
+    }
+    if (skipped_gather_nodes.size() >= k_max_skipped_gather_nodes) {
+      auto const soonest = std::ranges::min_element(
+          skipped_gather_nodes, {}, &SkippedGatherNode::seconds_remaining);
+      skipped_gather_nodes.erase(soonest);
+    }
+    skipped_gather_nodes.push_back({.node_id = node_id, .seconds_remaining = seconds});
+  }
+
+  [[nodiscard]] auto skips_gather_node(std::uint64_t node_id) const -> bool {
+    return std::ranges::any_of(skipped_gather_nodes,
+                               [node_id](const SkippedGatherNode& skipped) {
+                                 return skipped.node_id == node_id;
+                               });
+  }
+
+  void age_skipped_gather_nodes(float elapsed_seconds) {
+    for (auto& skipped : skipped_gather_nodes) {
+      skipped.seconds_remaining -= elapsed_seconds;
+    }
+    std::erase_if(skipped_gather_nodes, [](const SkippedGatherNode& skipped) {
+      return skipped.seconds_remaining <= 0.0F;
+    });
+  }
 
   BuilderTaskFault fault{BuilderTaskFault::None};
   float fault_display_remaining{0.0F};

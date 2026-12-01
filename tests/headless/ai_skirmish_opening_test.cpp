@@ -505,10 +505,13 @@ TEST_F(AiSkirmishOpeningTest, AWorkerThatCannotReachItsSiteGivesUpInsteadOfHangi
   builder->construction_site_x = barracks.x();
   builder->construction_site_z = barracks.z();
 
-  run_for(session, 31.0);
+  // A harvest walk is given up after 15 s without progress (builders then look
+  // for another node); check just after that, before the AI hands the worker a
+  // new job and the fault's display time runs out.
+  run_for(session, 16.0);
 
   EXPECT_FALSE(builder->has_construction_site)
-      << "the worker is still holding a site it has spent half a minute failing to "
+      << "the worker is still holding a site it has spent fifteen seconds failing to "
          "reach";
   EXPECT_EQ(builder->fault, Engine::Core::BuilderTaskFault::Unreachable)
       << "the task ended without saying why, so nothing can react to it";

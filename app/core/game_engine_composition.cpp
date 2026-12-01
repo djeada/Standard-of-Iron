@@ -101,6 +101,7 @@ void GameEngine::create_view_models() {
 void GameEngine::create_feature_runtimes() {
   m_economy = std::make_unique<App::Core::EconomyReadModel>(m_economy_view_model.get());
   m_tutorial = std::make_unique<App::Mission::TutorialRuntime>(this);
+  m_tutorial->director()->set_command_mutex(&m_lifecycle.frame_mutex());
   m_mission = std::make_unique<App::Mission::MissionRuntime>(
       m_mission_view_model.get(), m_wave_view_model.get(), [this](const QString& text) {
         emit mission_announcement(text);

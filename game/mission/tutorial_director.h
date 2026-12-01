@@ -7,6 +7,7 @@
 #include <QVariantList>
 
 #include <cstddef>
+#include <mutex>
 #include <vector>
 
 namespace Game::Mission {
@@ -139,6 +140,15 @@ public:
   void end();
   void advance(const TutorialObservation& observation, float real_dt);
 
+  // The engine advances the tutorial on the simulation thread while it holds
+  // the frame lock; the buttons call in from the GUI thread. Handing the
+  // director that lock makes a click and the automatic advance take turns:
+  // before, a Continue pressed as a finished step moved on by itself advanced
+  // twice and skipped the next step unseen.
+  void set_command_mutex(std::recursive_mutex* mutex) noexcept {
+    m_command_mutex = mutex;
+  }
+
   [[nodiscard]] auto serialize() const -> QJsonObject;
   void restore(const QJsonObject& state, int waves_cleared);
 
@@ -222,6 +232,9 @@ private:
                const QString& hint,
                const TutorialFocus& focus);
 
+  [[nodiscard]] auto command_guard() const -> std::unique_lock<std::recursive_mutex>;
+
+  std::recursive_mutex* m_command_mutex = nullptr;
   bool m_active = false;
   bool m_finished = false;
   bool m_visible = true;

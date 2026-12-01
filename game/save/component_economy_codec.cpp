@@ -143,6 +143,15 @@ void write_builder_production(const Entity* entity, QJsonObject& entity_obj) {
     if (builder->idle_seconds > 0.0F) {
       builder_obj["idle_seconds"] = static_cast<double>(builder->idle_seconds);
     }
+    if (!builder->skipped_gather_nodes.empty()) {
+      QJsonArray skipped;
+      for (const auto& node : builder->skipped_gather_nodes) {
+        skipped.append(QJsonObject{
+            {"node_id", static_cast<qint64>(node.node_id)},
+            {"seconds_remaining", static_cast<double>(node.seconds_remaining)}});
+      }
+      builder_obj["skipped_gather_nodes"] = skipped;
+    }
     if (!builder->queued_structure_sites.empty()) {
       QJsonArray queued;
       for (const auto& site : builder->queued_structure_sites) {
@@ -227,6 +236,14 @@ void read_builder_production(Entity* entity, const QJsonObject& json) {
         static_cast<float>(builder_obj["idle_seconds"].toDouble(0.0));
     builder->auto_gather_priority =
         builder_obj["auto_gather_priority"].toString().toStdString();
+    for (const auto value : builder_obj["skipped_gather_nodes"].toArray()) {
+      const auto node_obj = value.toObject();
+      builder->skipped_gather_nodes.push_back(
+          {.node_id = static_cast<std::uint64_t>(
+               node_obj["node_id"].toVariant().toULongLong()),
+           .seconds_remaining =
+               static_cast<float>(node_obj["seconds_remaining"].toDouble(0.0))});
+    }
     for (const auto value : builder_obj["queued_structure_sites"].toArray()) {
       const auto site_obj = value.toObject();
       builder->queued_structure_sites.push_back(

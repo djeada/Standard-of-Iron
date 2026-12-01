@@ -355,7 +355,8 @@ void register_stables(EntityRendererRegistry& registry, std::string_view nation_
                                 : transient;
         herd.last_seen = ctx.animation_time;
         submit_stables_elephants(ctx, out, state, herd);
-        submit_ambient_people(ctx, out, true, k_stable_hands, k_surfaces);
+        submit_ambient_people(
+            ctx, out, true, k_stable_hands, k_surfaces, "elephant_stables");
         draw_building_selection_overlay(out, ctx, selection);
       });
 }

@@ -5,8 +5,11 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <string_view>
 
 #include "animation/clip_manifest.h"
+#include "game/map/terrain_service.h"
+#include "game/units/building_body.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/building_state.h"
 #include "render/entity/civilian_actor.h"
@@ -192,13 +195,43 @@ auto walk_route(const std::array<QVector3D, k_max_route>& points,
   return Pose{points[0], 0.0F, Animation::k_humanoid_idle_clip, 0.0F};
 }
 
+auto footing_of(std::string_view building_type) -> AmbientFooting {
+  const auto extent = Game::Units::find_building_foundation_extent(building_type);
+  if (!extent.has_value() || extent->width <= 0.0F || extent->depth <= 0.0F) {
+    return {};
+  }
+  return {.known = true,
+          .center_x = extent->offset_x,
+          .center_z = extent->offset_z,
+          .half_width = extent->width * 0.5F,
+          .half_depth = extent->depth * 0.5F};
+}
+
 } // namespace
+
+auto AmbientFooting::contains(const QVector3D& local) const -> bool {
+  return known && std::abs(local.x() - center_x) <= half_width &&
+         std::abs(local.z() - center_z) <= half_depth;
+}
+
+auto ambient_ground_height(const Game::Map::TerrainService* terrain,
+                           const AmbientFooting& footing,
+                           const QVector3D& local,
+                           const QVector3D& on_plane) -> float {
+  if (terrain == nullptr || !terrain->is_initialized()) {
+    return on_plane.y();
+  }
+  const float ground =
+      terrain->resolve_surface_world_y(on_plane.x(), on_plane.z(), 0.0F, on_plane.y());
+  return footing.contains(local) ? std::max(ground, on_plane.y()) : ground;
+}
 
 void submit_ambient_people(const DrawContext& ctx,
                            ISubmitter& out,
                            bool carthage,
                            std::span<const AmbientPerson> people,
-                           std::span<const WalkSurface> surfaces) {
+                           std::span<const WalkSurface> surfaces,
+                           std::string_view building_type) {
   auto* activity = ctx.home_activity;
   if (people.empty() || activity == nullptr || !activity->actors_allowed ||
       activity->remaining_ambient_actors <= 0 || ctx.entity == nullptr ||
@@ -240,7 +273,8 @@ void submit_ambient_people(const DrawContext& ctx,
 
   const auto owner = static_cast<std::uint32_t>(ctx.entity->get_id());
   const float time = ctx.animation_time;
-  const QMatrix4x4 to_local = surfaces.empty() ? QMatrix4x4{} : ctx.model.inverted();
+  const QMatrix4x4 to_local = ctx.model.inverted();
+  const AmbientFooting footing = footing_of(building_type);
   begin_civilian_actors();
   std::uint16_t instance = 40;
   for (std::size_t i = 0; i < people.size(); ++i) {
@@ -334,21 +368,26 @@ void submit_ambient_people(const DrawContext& ctx,
         down_for >= 0.0F ? 1.0F - smooth(down_for / k_fall_drop_seconds) : 1.0F;
 
     const auto& rig = person.priest && priest_rig.valid() ? priest_rig : civilian_rig;
-    if (!surfaces.empty()) {
-      QVector3D local = to_local.map(pose.position);
-      float floor = 0.0F;
-      for (const WalkSurface& surface : surfaces) {
-        if (local.x() >= surface.min_x && local.x() <= surface.max_x &&
-            local.z() >= surface.min_z && local.z() <= surface.max_z) {
-          floor = std::max(floor, surface.top);
-        }
+    QVector3D local = to_local.map(pose.position);
+    float deck = 0.0F;
+    for (const WalkSurface& surface : surfaces) {
+      if (local.x() >= surface.min_x && local.x() <= surface.max_x &&
+          local.z() >= surface.min_z && local.z() <= surface.max_z) {
+        deck = std::max(deck, surface.top);
       }
-      local.setY(floor * standing);
-      pose.position = ctx.model.map(local);
-    } else if (down_for >= 0.0F) {
-      QVector3D const ground = ctx.model.map(QVector3D(0.0F, 0.0F, 0.0F));
-      pose.position.setY(ground.y() + (pose.position.y() - ground.y()) * standing);
     }
+    // A raised deck is part of the building; the authored lift of a route
+    // point off any deck is kept, measured from the ground beneath it.
+    const float lift = surfaces.empty() ? local.y() : deck;
+    const QVector3D on_plane = ctx.model.map(QVector3D(local.x(), 0.0F, local.z()));
+    const float base =
+        deck > 0.0F
+            ? on_plane.y()
+            : ambient_ground_height(ctx.world_view.terrain(), footing, local, on_plane);
+    const QVector3D lifted =
+        ctx.model.map(QVector3D(local.x(), lift * standing, local.z()));
+    pose.position =
+        QVector3D(lifted.x(), base + (lifted.y() - on_plane.y()), lifted.z());
     pose.position.setY(pose.position.y() - body_sink);
 
     QMatrix4x4 world;

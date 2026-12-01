@@ -132,7 +132,13 @@ void TutorialDirector::end() {
   emit step_changed();
 }
 
+auto TutorialDirector::command_guard() const -> std::unique_lock<std::recursive_mutex> {
+  return m_command_mutex != nullptr ? std::unique_lock(*m_command_mutex)
+                                    : std::unique_lock<std::recursive_mutex>{};
+}
+
 void TutorialDirector::stop() {
+  const auto guard = command_guard();
   if (!m_active) {
     return;
   }
@@ -147,10 +153,12 @@ void TutorialDirector::start() {
 }
 
 void TutorialDirector::restart() {
+  const auto guard = command_guard();
   begin();
 }
 
 void TutorialDirector::set_visible(bool visible) {
+  const auto guard = command_guard();
   if (m_visible == visible) {
     return;
   }
@@ -159,6 +167,7 @@ void TutorialDirector::set_visible(bool visible) {
 }
 
 void TutorialDirector::note_objectives_opened() {
+  const auto guard = command_guard();
   m_objectives_opened = true;
 }
 
@@ -222,6 +231,7 @@ void TutorialDirector::finish_on_victory() {
 }
 
 void TutorialDirector::skip_step() {
+  const auto guard = command_guard();
   if (!m_active) {
     return;
   }
@@ -230,6 +240,7 @@ void TutorialDirector::skip_step() {
 }
 
 void TutorialDirector::replay_step() {
+  const auto guard = command_guard();
   if (!m_active) {
     return;
   }
@@ -237,6 +248,7 @@ void TutorialDirector::replay_step() {
 }
 
 void TutorialDirector::continue_step() {
+  const auto guard = command_guard();
   if (!m_active || !m_step_complete) {
     return;
   }

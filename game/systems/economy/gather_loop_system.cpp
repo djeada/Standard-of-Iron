@@ -24,26 +24,6 @@ namespace {
 
 constexpr int k_work_position_search_radius = 4;
 
-auto find_next_node(const Engine::Core::World& world,
-                    const std::string& product_type,
-                    float anchor_x,
-                    float anchor_z,
-                    float radius = GatherLoopSystem::k_search_radius)
-    -> std::optional<Game::Map::WorldPropTarget> {
-  auto const& terrain = *Game::Session::services_for(world).terrain;
-
-  if (product_type == k_builder_product_cut_tree) {
-    return terrain.find_tree_near_world(anchor_x, anchor_z, radius);
-  }
-  if (product_type == k_builder_product_collect_stone) {
-    return terrain.find_boulder_near_world(anchor_x, anchor_z, radius);
-  }
-  if (product_type == k_builder_product_collect_iron_ore) {
-    return terrain.find_iron_ore_near_world(anchor_x, anchor_z, radius);
-  }
-  return std::nullopt;
-}
-
 auto harvest_product_for(Game::Map::WorldProp::Type type) -> std::string_view {
   if (Game::Map::is_tree_world_prop_type(type)) {
     return k_builder_product_cut_tree;
@@ -105,20 +85,57 @@ auto node_is_hidden_by_fog(const Engine::Core::World& world,
          !visibility->is_explored_world(x, z);
 }
 
+struct NodeSearch {
+  float from_x{0.0F};
+  float from_z{0.0F};
+  float radius{0.0F};
+
+  std::string_view only_product{};
+  bool include_food{false};
+  bool skip_fogged{false};
+};
+
+void sort_shortlist(std::vector<Candidate>& candidates) {
+  auto const closest_first = [](const Candidate& a, const Candidate& b) {
+    if (a.matches_priority != b.matches_priority) {
+      return a.matches_priority;
+    }
+    if (a.distance_sq != b.distance_sq) {
+      return a.distance_sq < b.distance_sq;
+    }
+
+    return a.target.id < b.target.id;
+  };
+
+  auto const shortlist =
+      std::min(candidates.size(),
+               static_cast<std::size_t>(GatherLoopSystem::k_auto_gather_attempts));
+  std::partial_sort(candidates.begin(),
+                    candidates.begin() + static_cast<std::ptrdiff_t>(shortlist),
+                    candidates.end(),
+                    closest_first);
+  candidates.resize(shortlist);
+}
+
 auto rank_nearby_nodes(Engine::Core::World& world,
                        const Engine::Core::Entity& worker,
                        const Engine::Core::BuilderProductionComponent& builder,
-                       float from_x,
-                       float from_z,
-                       float radius) -> std::vector<Candidate> {
+                       const NodeSearch& search) -> std::vector<Candidate> {
   auto const& terrain = *Game::Session::services_for(world).terrain;
   std::string_view const priority = builder.auto_gather_priority;
+  float const from_x = search.from_x;
+  float const from_z = search.from_z;
+  float const radius = search.radius;
   float const radius_sq = radius > 0.0F ? radius * radius : 0.0F;
 
   std::vector<Candidate> candidates;
   for (const auto& prop : terrain.world_props()) {
     if (!Game::Map::is_harvestable_world_prop_type(prop.type) ||
-        terrain.is_world_prop_reserved(prop.id)) {
+        terrain.is_world_prop_reserved(prop.id) || builder.skips_gather_node(prop.id)) {
+      continue;
+    }
+    if (!search.only_product.empty() &&
+        harvest_product_for(prop.type) != search.only_product) {
       continue;
     }
 
@@ -130,7 +147,8 @@ auto rank_nearby_nodes(Engine::Core::World& world,
       continue;
     }
 
-    if (node_is_hidden_by_fog(world, worker, position.x(), position.z())) {
+    if (search.skip_fogged &&
+        node_is_hidden_by_fog(world, worker, position.x(), position.z())) {
       continue;
     }
 
@@ -160,28 +178,12 @@ auto rank_nearby_nodes(Engine::Core::World& world,
                     .food = food});
     }
   };
-  consider_food(k_builder_product_harvest_grain);
-  consider_food(k_builder_product_slaughter_sheep);
+  if (search.include_food) {
+    consider_food(k_builder_product_harvest_grain);
+    consider_food(k_builder_product_slaughter_sheep);
+  }
 
-  auto const closest_first = [](const Candidate& a, const Candidate& b) {
-    if (a.matches_priority != b.matches_priority) {
-      return a.matches_priority;
-    }
-    if (a.distance_sq != b.distance_sq) {
-      return a.distance_sq < b.distance_sq;
-    }
-
-    return a.target.id < b.target.id;
-  };
-
-  auto const shortlist =
-      std::min(candidates.size(),
-               static_cast<std::size_t>(GatherLoopSystem::k_auto_gather_attempts));
-  std::partial_sort(candidates.begin(),
-                    candidates.begin() + static_cast<std::ptrdiff_t>(shortlist),
-                    candidates.end(),
-                    closest_first);
-  candidates.resize(shortlist);
+  sort_shortlist(candidates);
   return candidates;
 }
 
@@ -202,13 +204,24 @@ auto node_is_workable(const Game::Map::WorldPropTarget& node,
     return true;
   }
 
-  Point const start = NavGrid::world_to_grid(worker_x, worker_z);
+  Point start = NavGrid::world_to_grid(worker_x, worker_z);
   if (start.x == standing_cell->x && start.y == standing_cell->y) {
     return true;
   }
 
   if (!pathfinder->is_walkable(start.x, start.y)) {
-    return true;
+    // A crew standing on a blocked cell (a ramp edge, a doorway) still has to
+    // walk from somewhere. Path from the nearest open cell; only when there
+    // is none can the search not judge the node.
+    auto const open_start =
+        NavGrid::find_nearest_walkable_grid(start, k_work_position_search_radius);
+    if (!open_start.has_value()) {
+      return true;
+    }
+    start = *open_start;
+    if (start.x == standing_cell->x && start.y == standing_cell->y) {
+      return true;
+    }
   }
 
   auto const passability = movement.get_can_enter_forest()
@@ -251,15 +264,24 @@ void assign_node(Engine::Core::BuilderProductionComponent& builder,
   movement.set_rest_position(work_position.x(), work_position.z());
 }
 
+struct Claim {
+  bool claimed{false};
+  // Nodes were in range even if none could be taken this time; their
+  // unreachable ones are now skipped, so the next search looks further out.
+  bool saw_candidates{false};
+  float node_x{0.0F};
+  float node_z{0.0F};
+};
+
 auto claim_from(Engine::Core::World& world,
                 Engine::Core::Entity& worker,
                 Engine::Core::BuilderProductionComponent& builder,
                 Engine::Core::TransformComponent& transform,
                 Engine::Core::MovementComponent& movement,
-                float radius) -> bool {
+                const NodeSearch& search) -> Claim {
   auto& terrain = *Game::Session::services_for(world).terrain;
-  auto const candidates = rank_nearby_nodes(
-      world, worker, builder, transform.position.x, transform.position.z, radius);
+  auto const candidates = rank_nearby_nodes(world, worker, builder, search);
+  Claim const nothing_taken{.saw_candidates = !candidates.empty()};
 
   for (const auto& candidate : candidates) {
     if (candidate.food.has_value()) {
@@ -272,11 +294,16 @@ auto claim_from(Engine::Core::World& world,
           QVector3D(transform.position.x, 0.0F, transform.position.z),
           *candidate.food);
       assign_food_task(builder, &movement, *candidate.food, work_position);
-      return true;
+      return {
+          .claimed = true, .node_x = candidate.food->x, .node_z = candidate.food->z};
     }
 
     if (!node_is_workable(
             candidate.target, transform.position.x, transform.position.z, movement)) {
+      // Remembered, so the next search reaches past it to the nodes behind
+      // instead of testing the same unreachable shortlist forever.
+      builder.skip_gather_node(candidate.target.id,
+                               k_unrouted_gather_node_skip_seconds);
       continue;
     }
 
@@ -291,10 +318,11 @@ auto claim_from(Engine::Core::World& world,
                 harvest_product_for(candidate.target.type),
                 candidate.target,
                 work_position);
-    return true;
+    return {
+        .claimed = true, .node_x = candidate.target.x, .node_z = candidate.target.z};
   }
 
-  return false;
+  return nothing_taken;
 }
 
 auto take_next_auto_gather_node(Engine::Core::World& world,
@@ -302,16 +330,47 @@ auto take_next_auto_gather_node(Engine::Core::World& world,
                                 Engine::Core::BuilderProductionComponent& builder,
                                 Engine::Core::TransformComponent& transform,
                                 Engine::Core::MovementComponent& movement) -> bool {
-  if (claim_from(world,
-                 worker,
-                 builder,
-                 transform,
-                 movement,
-                 GatherLoopSystem::k_search_radius)) {
+  NodeSearch search{.from_x = transform.position.x,
+                    .from_z = transform.position.z,
+                    .radius = GatherLoopSystem::k_search_radius,
+                    .include_food = true,
+                    .skip_fogged = true};
+  if (claim_from(world, worker, builder, transform, movement, search).claimed) {
     return true;
   }
 
-  return claim_from(world, worker, builder, transform, movement, 0.0F);
+  search.radius = 0.0F;
+  return claim_from(world, worker, builder, transform, movement, search).claimed;
+}
+
+// Keeps the order going while nodes remain; reports false only when none of
+// the ordered kind are left anywhere near the anchor or the crew.
+auto take_next_ordered_node(Engine::Core::World& world,
+                            Engine::Core::Entity& worker,
+                            Engine::Core::BuilderProductionComponent& builder,
+                            Engine::Core::TransformComponent& transform,
+                            Engine::Core::MovementComponent& movement) -> bool {
+  NodeSearch search{.from_x = builder.gather_anchor_x,
+                    .from_z = builder.gather_anchor_z,
+                    .radius = GatherLoopSystem::k_search_radius,
+                    .only_product = builder.gather_product_type};
+  auto const near_anchor =
+      claim_from(world, worker, builder, transform, movement, search);
+  if (near_anchor.claimed) {
+    return true;
+  }
+
+  search.from_x = transform.position.x;
+  search.from_z = transform.position.z;
+  search.radius = GatherLoopSystem::k_search_radius * 2.0F;
+  auto const near_crew =
+      claim_from(world, worker, builder, transform, movement, search);
+  if (near_crew.claimed) {
+    builder.gather_anchor_x = near_crew.node_x;
+    builder.gather_anchor_z = near_crew.node_z;
+    return true;
+  }
+  return near_anchor.saw_candidates || near_crew.saw_candidates;
 }
 
 } // namespace
@@ -327,13 +386,17 @@ void GatherLoopSystem::update(Engine::Core::World* world, float delta_time) {
   }
   m_think_cooldown = k_think_interval;
 
-  auto& terrain = *Game::Session::services_for(*world).terrain;
-
   for (auto* entity :
        world->collect_entities_with<Engine::Core::BuilderProductionComponent>()) {
     auto* builder =
         world->try_get<Engine::Core::BuilderProductionComponent>(entity->get_id());
-    if (builder == nullptr || (!builder->has_gather_order && !builder->auto_gather)) {
+    if (builder == nullptr) {
+      continue;
+    }
+    if (!builder->skipped_gather_nodes.empty()) {
+      builder->age_skipped_gather_nodes(k_think_interval);
+    }
+    if (!builder->has_gather_order && !builder->auto_gather) {
       continue;
     }
 
@@ -403,35 +466,10 @@ void GatherLoopSystem::update(Engine::Core::World* world, float delta_time) {
       continue;
     }
 
-    auto next = find_next_node(*world,
-                               builder->gather_product_type,
-                               builder->gather_anchor_x,
-                               builder->gather_anchor_z);
-    if (!next.has_value()) {
-      next = find_next_node(*world,
-                            builder->gather_product_type,
-                            transform->position.x,
-                            transform->position.z,
-                            k_search_radius * 2.0F);
-      if (next.has_value()) {
-        builder->gather_anchor_x = next->x;
-        builder->gather_anchor_z = next->z;
-      }
-    }
-    if (!next.has_value()) {
+    if (!take_next_ordered_node(*world, *entity, *builder, *transform, *movement)) {
       builder->clear_gather_order();
       builder->report_fault(Engine::Core::BuilderTaskFault::TargetLost);
-      continue;
     }
-
-    if (!terrain.reserve_world_prop(next->id)) {
-      continue;
-    }
-
-    QVector3D const work_position = work_position_on(terrain, *next);
-
-    assign_node(
-        *builder, *movement, builder->gather_product_type, *next, work_position);
   }
 }
 

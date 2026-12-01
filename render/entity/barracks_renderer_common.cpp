@@ -62,7 +62,8 @@ void register_barracks_renderer_variant(EntityRendererRegistry& registry,
                               out,
                               config.nation_slug == "carthage",
                               config.people,
-                              config.walk_surfaces);
+                              config.walk_surfaces,
+                              "barracks");
         draw_building_selection_overlay(out, ctx, config.selection);
       },
       config.grounds != nullptr ? PresentationSystems{barracks_activity_presentation()}

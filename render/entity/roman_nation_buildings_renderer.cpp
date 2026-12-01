@@ -274,7 +274,7 @@ void submit_castra_people(const DrawContext& ctx, ISubmitter& out) {
        .phase = fract(t / 2.8F)},
   }};
   submit_cast(ctx, out, cast, cast.size());
-  submit_ambient_people(ctx, out, false, k_castra_walkers, k_castra_surfaces);
+  submit_ambient_people(ctx, out, false, k_castra_walkers, k_castra_surfaces, "castra");
 }
 
 const std::array<QVector3D, 1> k_castra_smoke{Castra::k_fire +
@@ -343,7 +343,7 @@ void submit_fabrica_people(const DrawContext& ctx, ISubmitter& out) {
        .phase = fract(t / 3.2F)},
   }};
   submit_cast(ctx, out, cast, cast.size());
-  submit_ambient_people(ctx, out, false, k_fabrica_walkers);
+  submit_ambient_people(ctx, out, false, k_fabrica_walkers, {}, "fabrica");
 }
 
 const std::array<QVector3D, 2> k_fabrica_smoke{

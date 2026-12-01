@@ -29,6 +29,12 @@ constexpr float k_work_spot_arrival_distance_sq = 0.05F * 0.05F;
 constexpr float k_site_arrival_distance_sq = 0.3F * 0.3F;
 constexpr float k_footprint_reach_sq = 1.0F * 1.0F;
 constexpr float k_site_approach_limit_seconds = 30.0F;
+// A stone or a tree is not worth half a minute of walking into a hillside:
+// another node is usually a few metres away.
+constexpr float k_harvest_approach_limit_seconds = 15.0F;
+// The walk's goal is snapped off the node onto open ground, so the route
+// that was given up ends near, not on, the work spot.
+constexpr float k_abandoned_route_slack_metres = 1.0F;
 constexpr float k_site_route_goal_tolerance_sq = 0.25F;
 constexpr float k_site_progress_epsilon = 0.75F;
 
@@ -225,9 +231,46 @@ void steer_toward_site(Engine::Core::World& world,
   }
 }
 
+auto approach_limit_seconds(const Engine::Core::BuilderProductionComponent& builder)
+    -> float {
+  return is_harvest_builder_product(builder.product_type)
+             ? k_harvest_approach_limit_seconds
+             : k_site_approach_limit_seconds;
+}
+
+// The route follower has already climbed its whole recovery ladder (replan,
+// sidestep, give up) on the walk to this resource. Re-issuing the same walk
+// only climbs it again, so the crew should look for another node now.
+auto route_gave_up_on_node(Engine::Core::World& world,
+                           const SiteApproachActor& actor,
+                           const Engine::Core::BuilderProductionComponent& builder)
+    -> bool {
+  if (!is_harvest_builder_product(builder.product_type) || !builder.has_task_target) {
+    return false;
+  }
+  auto const* facts = world.try_get<Engine::Core::MovementFactsComponent>(actor.id);
+  if (facts == nullptr ||
+      facts->progress.state != Engine::Core::MovementOrderState::Unreachable) {
+    return false;
+  }
+  auto const& stall = facts->progress.stall;
+  if (!stall.objective_abandoned) {
+    return false;
+  }
+  float const match = std::sqrt(site_bypass_radius_sq(builder, actor.movement)) +
+                      k_abandoned_route_slack_metres;
+  float const dx = stall.abandoned_x - builder.construction_site_x;
+  float const dz = stall.abandoned_z - builder.construction_site_z;
+  return (dx * dx) + (dz * dz) <= match * match;
+}
+
 void give_up_on_site(Engine::Core::World& world,
                      const SiteApproachActor& actor,
                      Engine::Core::BuilderProductionComponent& builder) {
+  if (is_harvest_builder_product(builder.product_type) && builder.has_task_target) {
+    builder.skip_gather_node(builder.task_target_id,
+                             k_unreachable_gather_node_skip_seconds);
+  }
   abandon_site_route(builder, actor.movement);
   abandon_paid_site(
       world, actor.id, actor.owner_id, Engine::Core::BuilderTaskFault::Unreachable);
@@ -364,6 +407,10 @@ void advance_site_approach(Engine::Core::World& world,
   }
 
   record_approach_progress(world, actor, builder, dist_sq, delta_time);
+  if (route_gave_up_on_node(world, actor, builder)) {
+    give_up_on_site(world, actor, builder);
+    return;
+  }
   if (!line_clear) {
     builder.bypass_movement_active = false;
     if (needs_site_route(builder, actor.movement)) {
@@ -388,7 +435,7 @@ void advance_site_approach(Engine::Core::World& world,
   } else {
     steer_toward_site(world, actor, builder, dist_sq);
   }
-  if (builder.site_approach_seconds > k_site_approach_limit_seconds) {
+  if (builder.site_approach_seconds > approach_limit_seconds(builder)) {
     give_up_on_site(world, actor, builder);
   }
 }
