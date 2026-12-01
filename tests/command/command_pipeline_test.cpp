@@ -16,6 +16,7 @@
 #include "game/systems/builder_product_types.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/economy/civilian_delivery_system.h"
+#include "game/systems/navigation/nav_grid.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/player_resource_registry.h"
 #include "game/systems/resource_types.h"
@@ -1260,6 +1261,74 @@ TEST(CommandPipelineTest, AFarmIsKeptOffByTreesUnderItNotByTreesAtItsCorners) {
   EXPECT_EQ(
       Game::Systems::assess_ground(match.session.world(), "farm", site->x(), site->z()),
       Game::Systems::GroundVerdict::Clear);
+}
+
+TEST(CommandPipelineTest, ABuildingMayNotCloseThePassItStandsIn) {
+  Match match;
+
+  // A mountain ridge across the whole map with one gap in it, so the fields on
+  // either side meet only through the gap.
+  constexpr int k_side = 96;
+  const auto terrain = [&](const auto& mountain) {
+    std::vector<Game::Map::TerrainType> types(static_cast<std::size_t>(k_side) * k_side,
+                                              Game::Map::TerrainType::Flat);
+    for (int gz = 0; gz < k_side; ++gz) {
+      for (int gx = 0; gx < k_side; ++gx) {
+        const float world_x = static_cast<float>(gx) - (k_side * 0.5F - 0.5F);
+        const float world_z = static_cast<float>(gz) - (k_side * 0.5F - 0.5F);
+        if (mountain(world_x, world_z)) {
+          types[static_cast<std::size_t>(gz * k_side + gx)] =
+              Game::Map::TerrainType::Mountain;
+        }
+      }
+    }
+    match.session.terrain().restore_from_serialized(
+        k_side,
+        k_side,
+        1.0F,
+        std::vector<float>(static_cast<std::size_t>(k_side) * k_side, 0.0F),
+        types,
+        {},
+        {},
+        {},
+        bare_biome());
+    Game::Systems::NavGrid::initialize(k_side, k_side);
+  };
+  const auto ridge_with_gap = [&](float gap_half_width) {
+    terrain([gap_half_width](float x, float z) {
+      return std::abs(z) <= 6.0F && std::abs(x) > gap_half_width;
+    });
+  };
+
+  ridge_with_gap(3.0F);
+  EXPECT_EQ(Game::Systems::assess_ground(match.session.world(), "home", 0.0F, 0.0F),
+            Game::Systems::GroundVerdict::BlocksPassage)
+      << "a home filling the only gap in the ridge was allowed to seal it";
+  EXPECT_EQ(Game::Systems::StructurePlacementService::ruling_for(
+                Game::Systems::GroundVerdict::BlocksPassage),
+            Game::Systems::PlacementRuling::BlocksPassage);
+  EXPECT_NE(
+      Game::Systems::assess_ground(match.session.world(), "wall_segment", 0.0F, 0.0F),
+      Game::Systems::GroundVerdict::BlocksPassage)
+      << "closing a pass is what a wall is for";
+  EXPECT_EQ(Game::Systems::assess_ground(match.session.world(), "home", 0.0F, 20.0F),
+            Game::Systems::GroundVerdict::Clear)
+      << "open field beyond the ridge is still fine to build on";
+
+  ridge_with_gap(6.0F);
+  EXPECT_EQ(Game::Systems::assess_ground(match.session.world(), "home", -3.0F, 0.0F),
+            Game::Systems::GroundVerdict::Clear)
+      << "a home against one side of a wider gap leaves a lane and should stand";
+
+  // A small walled yard opening south; closing its mouth strands nothing.
+  terrain([](float x, float z) {
+    const bool in_wall = std::abs(x) <= 9.0F && z >= -3.0F && z <= 15.0F;
+    const bool in_yard = std::abs(x) <= 3.0F && z <= 12.0F;
+    return in_wall && !in_yard;
+  });
+  EXPECT_EQ(Game::Systems::assess_ground(match.session.world(), "home", 0.0F, -1.0F),
+            Game::Systems::GroundVerdict::Clear)
+      << "a home may close off a small yard; only open country counts as a pass";
 }
 
 TEST(CommandPipelineTest, HillSlopesRefuseBuildingsButTheCrownDoesNot) {

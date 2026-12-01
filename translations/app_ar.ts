@@ -11397,6 +11397,22 @@ to see preview</source>
         <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
         <translation>لا يصل أي درج إلى هذا الجزء من السور. ابنِ عليه سلّمًا أولاً.</translation>
     </message>
+    <message>
+        <source>Climb the wall</source>
+        <translation>تسلق السور</translation>
+    </message>
+    <message>
+        <source>Only foot soldiers can climb walls. Riders, elephants and engines stay on the ground.</source>
+        <translation>لا يتسلق الأسوار إلا المشاة. الفرسان والفيلة والآلات تبقى على الأرض.</translation>
+    </message>
+    <message>
+        <source>The wall is full here: %1 wait at its foot.</source>
+        <translation>السور ممتلئ هنا: %1 ينتظرون عند أسفله.</translation>
+    </message>
+    <message>
+        <source>%1 cannot climb and wait at its foot.</source>
+        <translation>%1 لا يستطيعون التسلق وينتظرون عند أسفل السور.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -12233,6 +12249,10 @@ Civilians walk to a barracks with room and add to its reserve.</source>
     <message>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>اختر ما لا يقل عن %1 من البنّائين الأحياء لتشغيل آلة الحصار هذه.</translation>
+    </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>هذا سيسد الممر. اترك مساحة للمرور.</translation>
     </message>
 </context>
 <context>

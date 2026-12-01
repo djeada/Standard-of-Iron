@@ -11372,6 +11372,22 @@ bir harita seç</translation>
         <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
         <translation>Surun bu bölümüne ulaşan merdiven yok. Önce buraya bir el merdiveni kurun.</translation>
     </message>
+    <message>
+        <source>Climb the wall</source>
+        <translation>Sura tırman</translation>
+    </message>
+    <message>
+        <source>Only foot soldiers can climb walls. Riders, elephants and engines stay on the ground.</source>
+        <translation>Surlara yalnızca piyadeler tırmanabilir. Süvariler, filler ve kuşatma makineleri yerde kalır.</translation>
+    </message>
+    <message>
+        <source>The wall is full here: %1 wait at its foot.</source>
+        <translation>Sur burada dolu: %1 birlik dibinde bekliyor.</translation>
+    </message>
+    <message>
+        <source>%1 cannot climb and wait at its foot.</source>
+        <translation>%1 birlik tırmanamaz ve surun dibinde bekler.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -12208,6 +12224,10 @@ Siviller yeri olan bir kışlaya yürüyüp yedeğine katılır.</translation>
     <message>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Bu kuşatma aracını kullanmak için hayatta olan en az %1 inşaatçı seç.</translation>
+    </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>Bu, geçidi kapatır. Geçmek için yer bırakın.</translation>
     </message>
 </context>
 <context>

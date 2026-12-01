@@ -11377,6 +11377,22 @@ to see preview</translation>
         <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
         <translation>No stair reaches this stretch of wall. Build a ladder on it first.</translation>
     </message>
+    <message>
+        <source>Climb the wall</source>
+        <translation>Climb the wall</translation>
+    </message>
+    <message>
+        <source>Only foot soldiers can climb walls. Riders, elephants and engines stay on the ground.</source>
+        <translation>Only foot soldiers can climb walls. Riders, elephants and engines stay on the ground.</translation>
+    </message>
+    <message>
+        <source>The wall is full here: %1 wait at its foot.</source>
+        <translation>The wall is full here: %1 wait at its foot.</translation>
+    </message>
+    <message>
+        <source>%1 cannot climb and wait at its foot.</source>
+        <translation>%1 cannot climb and wait at its foot.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -12213,6 +12229,10 @@ Civilians walk to a barracks with room and add to its reserve.</translation>
     <message>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Select at least %1 living builders to crew this siege engine.</translation>
+    </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>That would block the way through. Leave room to pass.</translation>
     </message>
 </context>
 <context>

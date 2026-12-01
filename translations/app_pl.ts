@@ -11382,6 +11382,22 @@ by zobaczyć podgląd</translation>
         <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
         <translation>Żadne schody nie sięgają tego odcinka muru. Najpierw zbuduj na nim drabinę.</translation>
     </message>
+    <message>
+        <source>Climb the wall</source>
+        <translation>Wejdź na mur</translation>
+    </message>
+    <message>
+        <source>Only foot soldiers can climb walls. Riders, elephants and engines stay on the ground.</source>
+        <translation>Na mury mogą wchodzić tylko piesi. Jeźdźcy, słonie i machiny zostają na ziemi.</translation>
+    </message>
+    <message>
+        <source>The wall is full here: %1 wait at its foot.</source>
+        <translation>Mur jest tu pełny: %1 czeka u jego stóp.</translation>
+    </message>
+    <message>
+        <source>%1 cannot climb and wait at its foot.</source>
+        <translation>%1 nie może się wspiąć i czeka u stóp muru.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -12218,6 +12234,10 @@ Cywile idą do koszar z wolnym miejscem i zasilają ich rezerwę.</translation>
     <message>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Wybierz co najmniej %1 żywych budowniczych do obsługi tej machiny oblężniczej.</translation>
+    </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>To zablokowałoby przejście. Zostaw miejsce, by przejść.</translation>
     </message>
 </context>
 <context>

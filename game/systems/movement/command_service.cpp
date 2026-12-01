@@ -370,33 +370,54 @@ auto CommandService::plan_wall_walk(Engine::Core::World& world,
   if (first == nullptr) {
     return false;
   }
+  auto const order =
+      WallWalk::wall_walk_order_at(world, first->owner_id, target.x(), target.z());
+  if (!order.has_value()) {
+    return false;
+  }
   std::vector<bool> climbs(units.size(), false);
-  std::vector<Engine::Core::EntityID> others;
+  std::size_t climbers = 0;
   for (std::size_t i = 0; i < units.size(); ++i) {
     auto const* unit = world.try_get<Engine::Core::UnitComponent>(units[i]);
     climbs[i] = unit != nullptr && WallWalk::can_climb_walls(unit->spawn_type);
-    if (!climbs[i]) {
-      others.push_back(units[i]);
-    }
+    climbers += climbs[i] ? 1U : 0U;
   }
-  auto const posts = WallWalk::wall_walk_posts(
-      world, first->owner_id, target.x(), target.z(), units.size() - others.size());
-  if (posts.empty()) {
+  if (climbers == 0U) {
     return false;
   }
+  auto const posts = WallWalk::wall_walk_posts(
+      world, first->owner_id, target.x(), target.z(), climbers, units);
 
+  // Whoever cannot go up - mounted men, engines, or companies the wall has no
+  // room left for - waits at its foot on the town face, not wherever the
+  // click happened to land below the planks.
+  std::vector<Engine::Core::EntityID> below;
+  std::size_t next_post = 0;
+  for (std::size_t i = 0; i < units.size(); ++i) {
+    if (!climbs[i]) {
+      below.push_back(units[i]);
+      ++plan.wall_cannot_climb;
+    } else if (next_post < posts.size()) {
+      ++next_post;
+    } else {
+      climbs[i] = false;
+      below.push_back(units[i]);
+      ++plan.wall_full;
+    }
+  }
   std::vector<GroupSlot> ground;
-  if (!others.empty()) {
-    ground = resolve_group_slots(world, others, resolve_walkable_target(target), false);
-    if (ground.size() != others.size()) {
+  if (!below.empty()) {
+    auto const foot = WallWalk::foot_of_wall(*order);
+    ground = resolve_group_slots(
+        world, below, resolve_walkable_target(QVector3D(foot.x, 0.0F, foot.z)), false);
+    if (ground.size() != below.size()) {
       return false;
     }
   }
 
-  auto const order =
-      WallWalk::wall_walk_order_at(world, first->owner_id, target.x(), target.z());
   plan.resolved_target = QVector3D(order->x, target.y(), order->z);
-  std::size_t next_post = 0;
+  plan.wall_climbing = next_post;
+  next_post = 0;
   std::size_t next_ground = 0;
   for (std::size_t i = 0; i < units.size(); ++i) {
     if (!climbs[i]) {

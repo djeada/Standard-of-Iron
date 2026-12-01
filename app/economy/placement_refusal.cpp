@@ -29,6 +29,9 @@ auto placement_refusal_text(Game::Systems::PlacementRuling ruling,
   case PlacementRuling::OutsideBattlefield:
     return QCoreApplication::translate("ProductionManager",
                                        "That is beyond the edge of the battlefield.");
+  case PlacementRuling::BlocksPassage:
+    return QCoreApplication::translate(
+        "ProductionManager", "That would block the way through. Leave room to pass.");
   case PlacementRuling::UnknownStructure:
     return QCoreApplication::translate("ProductionManager",
                                        "That structure cannot be placed.");

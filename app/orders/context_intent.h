@@ -45,6 +45,10 @@ struct ContextIntentRequest {
   bool has_ground = false;
   QVector3D ground;
   bool ground_is_walkable = true;
+  // Set when the cursor is over a wall walk: why the selection cannot go up,
+  // or what going up will do.
+  QString wall_refusal;
+  QString wall_hint;
 };
 
 struct ContextIntentResolution {

@@ -11377,6 +11377,22 @@ um die Vorschau zu sehen</translation>
         <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
         <translation>Keine Treppe erreicht diesen Mauerabschnitt. Baue dort zuerst eine Leiter.</translation>
     </message>
+    <message>
+        <source>Climb the wall</source>
+        <translation>Die Mauer besteigen</translation>
+    </message>
+    <message>
+        <source>Only foot soldiers can climb walls. Riders, elephants and engines stay on the ground.</source>
+        <translation>Nur Fußsoldaten können Mauern erklimmen. Reiter, Elefanten und Belagerungsgerät bleiben am Boden.</translation>
+    </message>
+    <message>
+        <source>The wall is full here: %1 wait at its foot.</source>
+        <translation>Die Mauer ist hier voll: %1 warten an ihrem Fuß.</translation>
+    </message>
+    <message>
+        <source>%1 cannot climb and wait at its foot.</source>
+        <translation>%1 können nicht klettern und warten am Fuß der Mauer.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -12213,6 +12229,10 @@ Zivilisten gehen zu einer Kaserne mit Platz und erhöhen ihre Reserve.</translat
     <message>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Wähle mindestens %1 lebende Bauleute aus, um dieses Belagerungsgerät zu bemannen.</translation>
+    </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>Das würde den Durchgang versperren. Lass Platz zum Durchkommen.</translation>
     </message>
 </context>
 <context>

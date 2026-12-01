@@ -580,9 +580,15 @@ TEST_F(PathfindingTest, HillFlanksBlockTraversalAndRouteUnitsThroughEntrance) {
   pathfinding.set_grid_offset(-20.0F, -20.0F);
   pathfinding.update_navigation_grid();
 
+  // Flanks on the raised slope; the last metre or two of toe lifts the ground
+  // by centimetres and stays open meadow.
   const Game::Systems::Point crown{20, 20};
-  const Game::Systems::Point east_flank{29, 20};
-  const Game::Systems::Point north_flank{20, 29};
+  const Game::Systems::Point east_flank{27, 20};
+  const Game::Systems::Point north_flank{20, 27};
+  auto const* heights = terrain.get_height_map();
+  ASSERT_NE(heights, nullptr);
+  EXPECT_GE(heights->get_height_at_grid(east_flank.x, east_flank.y), 0.5F);
+  EXPECT_GE(heights->get_height_at_grid(north_flank.x, north_flank.y), 0.5F);
   EXPECT_TRUE(pathfinding.is_walkable(crown.x, crown.y));
   EXPECT_FALSE(pathfinding.is_walkable(east_flank.x, east_flank.y));
   EXPECT_FALSE(pathfinding.is_walkable(north_flank.x, north_flank.y));

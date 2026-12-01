@@ -1,8 +1,11 @@
 #include "build_site.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <limits>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -268,6 +271,134 @@ reserved_footprint(const std::string& building_type,
                      });
 }
 
+// How far round a new building traffic may be sent before the ground on its
+// sides counts as cut apart, and how much ground an area needs to be open
+// country rather than a yard the building may close off.
+constexpr int k_passage_detour_cells = 24;
+constexpr int k_passage_open_area_cells = 1024;
+
+// True when standing this building here would split the walkable ground around
+// it into separate open areas that no longer meet within a short detour - a
+// building dropped into a pass between hills, water, forest or other
+// buildings. Closing off a small enclosed yard is fine. Fortifications are
+// exempt, since closing ground is what walls are for, and so are fields: city
+// maps lay their farmland in squares and between the wall rings.
+[[nodiscard]] auto blocks_passage(std::span<const BuildingFootprint> reserved,
+                                  const std::string& building_type,
+                                  float x,
+                                  float z,
+                                  float facing_degrees) -> bool {
+  // Siege engines are built on a site too, but roll away as units.
+  const auto type = Game::Units::spawn_typeFromString(building_type);
+  if (!type || !Game::Units::is_building_spawn(*type) ||
+      *type == Game::Units::SpawnType::WallLadder ||
+      *type == Game::Units::SpawnType::Farm ||
+      is_wall_link_building_type(building_type) ||
+      is_wall_tower_building_type(building_type)) {
+    return false;
+  }
+  auto* pathfinder = NavGrid::get_pathfinder();
+  if (pathfinder == nullptr) {
+    return false;
+  }
+  pathfinder->update_navigation_grid();
+
+  const auto padded = [&](const BuildingFootprint& footprint) {
+    return pathfinder->cells_covering(footprint.center_x,
+                                      footprint.center_z,
+                                      (footprint.width * 0.5F) + footprint.grid_padding,
+                                      (footprint.depth * 0.5F) +
+                                          footprint.grid_padding);
+  };
+  const auto size = BuildingCollisionRegistry::axis_aligned_size(
+      BuildingCollisionRegistry::get_building_size(building_type), facing_degrees);
+  BuildingFootprint site(x, z, size.width, size.depth, 0, 0);
+  site.grid_padding =
+      BuildingCollisionRegistry::get_building_grid_padding(building_type);
+  const CellRange own = padded(site);
+
+  std::vector<CellRange> pending;
+  pending.reserve(reserved.size());
+  for (const auto& other : reserved) {
+    pending.push_back(padded(other));
+  }
+
+  const auto inside = [](const CellRange& range, int cell_x, int cell_z) {
+    return cell_x >= range.min_x && cell_x <= range.max_x && cell_z >= range.min_z &&
+           cell_z <= range.max_z;
+  };
+  const auto walkable = [&](int cell_x, int cell_z, bool built) {
+    return !(built && inside(own, cell_x, cell_z)) &&
+           std::none_of(
+               pending.begin(),
+               pending.end(),
+               [&](const CellRange& range) { return inside(range, cell_x, cell_z); }) &&
+           pathfinder->is_walkable(cell_x, cell_z, Pathfinding::Passability::Light);
+  };
+  constexpr std::array<std::array<int, 2>, 4> k_steps{
+      {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}};
+  const auto key = [](int cell_x, int cell_z) {
+    return (static_cast<std::int64_t>(cell_z) << 32) |
+           static_cast<std::uint32_t>(cell_x);
+  };
+
+  // Flood from a cell, staying inside `bounds`, until `limit` cells are found.
+  const auto flood = [&](int from_x,
+                         int from_z,
+                         bool built,
+                         const CellRange& bounds,
+                         std::size_t limit,
+                         std::unordered_set<std::int64_t>& reached) {
+    std::vector<std::pair<int, int>> stack{{from_x, from_z}};
+    reached.insert(key(from_x, from_z));
+    while (!stack.empty() && reached.size() < limit) {
+      const auto [at_x, at_z] = stack.back();
+      stack.pop_back();
+      for (const auto& step : k_steps) {
+        const int next_x = at_x + step[0];
+        const int next_z = at_z + step[1];
+        if (inside(bounds, next_x, next_z) && walkable(next_x, next_z, built) &&
+            reached.insert(key(next_x, next_z)).second) {
+          stack.emplace_back(next_x, next_z);
+        }
+      }
+    }
+  };
+
+  const CellRange window{.min_x = own.min_x - k_passage_detour_cells,
+                         .max_x = own.max_x + k_passage_detour_cells,
+                         .min_z = own.min_z - k_passage_detour_cells,
+                         .max_z = own.max_z + k_passage_detour_cells};
+  const CellRange everywhere{.min_x = std::numeric_limits<int>::min(),
+                             .max_x = std::numeric_limits<int>::max(),
+                             .min_z = std::numeric_limits<int>::min(),
+                             .max_z = std::numeric_limits<int>::max()};
+  const auto k_unbounded = std::numeric_limits<std::size_t>::max();
+
+  // Rim cells that meet within the detour window are one area; an area only
+  // counts when it opens onto real country, not a closed yard.
+  const auto open_areas = [&](bool built) {
+    std::unordered_set<std::int64_t> joined;
+    int areas = 0;
+    for (int cell_z = own.min_z - 1; cell_z <= own.max_z + 1; ++cell_z) {
+      for (int cell_x = own.min_x - 1; cell_x <= own.max_x + 1; ++cell_x) {
+        if (inside(own, cell_x, cell_z) || !walkable(cell_x, cell_z, built) ||
+            joined.contains(key(cell_x, cell_z))) {
+          continue;
+        }
+        flood(cell_x, cell_z, built, window, k_unbounded, joined);
+        std::unordered_set<std::int64_t> country;
+        flood(cell_x, cell_z, built, everywhere, k_passage_open_area_cells, country);
+        if (country.size() >= k_passage_open_area_cells) {
+          ++areas;
+        }
+      }
+    }
+    return areas;
+  };
+  return open_areas(true) > open_areas(false);
+}
+
 [[nodiscard]] auto assess_ground(const Engine::Core::World& world,
                                  std::span<const BuildingFootprint> reserved,
                                  const std::string& building_type,
@@ -353,6 +484,10 @@ auto assess_ground(const Engine::Core::World& world,
 
   if (terrain != nullptr && highest - lowest > tolerance_for(building_type)) {
     return GroundVerdict::Uneven;
+  }
+
+  if (blocks_passage(reserved, building_type, x, z, facing_degrees)) {
+    return GroundVerdict::BlocksPassage;
   }
 
   return GroundVerdict::Clear;

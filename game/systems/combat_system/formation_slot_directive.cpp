@@ -815,6 +815,86 @@ auto room_ahead(const Engine::Core::WallWalkSegment* chain,
   return std::max(0.0F, room);
 }
 
+// A small step towards a place off to one side projects straight back onto
+// the segment a man stands on when that segment meets the walk at a right
+// angle - the stub from a stair head to the deck, the foot of a ladder - and he
+// would mark time there forever. When the step gains nothing, he walks his own
+// segment towards whichever end lies nearer his place instead.
+auto through_junction(const std::vector<Engine::Core::WallWalkSegment>& walk,
+                      const Game::Systems::WallWalk::PathPoint& stepped,
+                      float from_x,
+                      float from_z,
+                      float target_x,
+                      float target_z,
+                      float step_time) -> Game::Systems::WallWalk::PathPoint {
+  namespace WW = Game::Systems::WallWalk;
+  constexpr float k_wall_run_speed = 2.4F;
+  constexpr float k_arrived = 0.05F;
+  auto const place = WW::project_onto_path(walk, target_x, target_z);
+  if (!place.valid) {
+    return stepped;
+  }
+  float const before = Game::Systems::planar_length(place.x - from_x, place.z - from_z);
+  float const after =
+      Game::Systems::planar_length(place.x - stepped.x, place.z - stepped.z);
+  if (before <= k_arrived || after < before - 1.0e-4F) {
+    return stepped;
+  }
+  Engine::Core::WallWalkSegment const* own = nullptr;
+  float own_t = 0.0F;
+  float best_d2 = std::numeric_limits<float>::max();
+  for (auto const& segment : walk) {
+    float const dx = segment.bx - segment.ax;
+    float const dz = segment.bz - segment.az;
+    float const length2 = (dx * dx) + (dz * dz);
+    float const t =
+        length2 > 1.0e-8F
+            ? std::clamp((((from_x - segment.ax) * dx) + ((from_z - segment.az) * dz)) /
+                             length2,
+                         0.0F,
+                         1.0F)
+            : 0.0F;
+    float const px = segment.ax + (dx * t) - from_x;
+    float const pz = segment.az + (dz * t) - from_z;
+    float const d2 = (px * px) + (pz * pz);
+    if (d2 < best_d2) {
+      best_d2 = d2;
+      own = &segment;
+      own_t = t;
+    }
+  }
+  if (own == nullptr) {
+    return stepped;
+  }
+  float const to_a = Game::Systems::planar_length(place.x - own->ax, place.z - own->az);
+  float const to_b = Game::Systems::planar_length(place.x - own->bx, place.z - own->bz);
+  float const end_t = to_b < to_a ? 1.0F : 0.0F;
+  float const dx = own->bx - own->ax;
+  float const dz = own->bz - own->az;
+  float const dy = own->by - own->ay;
+  float const length = std::sqrt((dx * dx) + (dz * dz) + (dy * dy));
+  if (length < 1.0e-4F || std::abs(end_t - own_t) < 1.0e-5F) {
+    return stepped;
+  }
+  float const speed =
+      WW::segment_is_steep(*own) ? WW::k_ladder_climb_speed : k_wall_run_speed;
+  float const reach = speed * std::max(0.0F, step_time) / length;
+  float const t =
+      end_t > own_t ? std::min(end_t, own_t + reach) : std::max(end_t, own_t - reach);
+  WW::PathPoint moved = stepped;
+  moved.x = own->ax + (dx * t);
+  moved.z = own->az + (dz * t);
+  moved.y = own->ay + (dy * t);
+  moved.steep = WW::segment_is_steep(*own);
+  if (moved.steep) {
+    float const run = Game::Systems::planar_length(dx, dz);
+    float const up = own->by >= own->ay ? 1.0F : -1.0F;
+    moved.face_x = run > 1.0e-4F ? dx / run * up : 0.0F;
+    moved.face_z = run > 1.0e-4F ? dz / run * up : 0.0F;
+  }
+  return moved;
+}
+
 void pin_to_wall_walk(const EntityFrame& frame,
                       const SlotContext& slot,
                       const std::vector<Soldier>& others,
@@ -845,8 +925,17 @@ void pin_to_wall_walk(const EntityFrame& frame,
   bool const boarding =
       walker->phase == Engine::Core::WallWalkerComponent::Phase::Boarding;
   bool const tower_climb = boarding && walker->tower_id != 0;
-  float const target_x = directive.world_x;
-  float const target_z = directive.world_z;
+  // The ground walk solver sees the deck and the stair as blocked cells and
+  // would hold a man wherever he stepped onto them, so on the wall his goal is
+  // his own place in the file, laid along the walk.
+  float target_x = directive.world_x;
+  float target_z = directive.world_z;
+  if (frame.actor != nullptr) {
+    QVector3D const place =
+        local_to_world(*frame.actor, slot.anchor_local_x, slot.anchor_local_z);
+    target_x = place.x();
+    target_z = place.z();
+  }
   directive.climbing = false;
 
   std::array<Engine::Core::WallWalkSegment, 4> chain{};
@@ -917,6 +1006,30 @@ void pin_to_wall_walk(const EntityFrame& frame,
           room_ahead(down.data(), down.size(), -to_top, slot.original.index, others) <
               to_top) {
         allowed = 0.0F;
+      }
+      // Men waiting their turn for the stair queue along the planks a pace
+      // apart instead of all closing on the same spot short of its head.
+      constexpr float k_queue_gap = 0.75F;
+      float const along_x = (top.ax - previous->world_x) / to_top;
+      float const along_z = (top.az - previous->world_z) / to_top;
+      for (auto const& other : others) {
+        if (other.slot_index == slot.original.index || !other.alive ||
+            !other.world_motion_valid ||
+            std::abs(other.elevation - WW::k_deck_height) > 1.0e-3F) {
+          continue;
+        }
+        float const ox = top.ax - other.world_x;
+        float const oz = top.az - other.world_z;
+        float const other_to_top = Game::Systems::planar_length(ox, oz);
+        bool const same_side = other_to_top < 1.0e-3F ||
+                               ((ox * along_x) + (oz * along_z)) / other_to_top > 0.7F;
+        bool const ahead = other_to_top < to_top - 1.0e-3F ||
+                           (std::abs(other_to_top - to_top) <= 1.0e-3F &&
+                            other.slot_index < slot.original.index);
+        if (same_side && ahead) {
+          allowed =
+              std::min(allowed, std::max(0.0F, to_top - other_to_top - k_queue_gap));
+        }
       }
       float const t = std::min(1.0F, allowed / to_top);
       float const x = previous->world_x + (top.ax - previous->world_x) * t;
@@ -1125,7 +1238,11 @@ void pin_to_wall_walk(const EntityFrame& frame,
                      walker->path.end() - static_cast<std::ptrdiff_t>(links));
     walk = &deck_only;
   }
-  auto const point = Game::Systems::WallWalk::project_onto_path(*walk, x, z);
+  auto point = Game::Systems::WallWalk::project_onto_path(*walk, x, z);
+  if (!fresh && point.valid) {
+    point =
+        through_junction(*walk, point, from_x, from_z, target_x, target_z, step_time);
+  }
   if (!point.valid) {
     directive.elevation = 0.0F;
     return;
@@ -1140,6 +1257,16 @@ void pin_to_wall_walk(const EntityFrame& frame,
     if (std::abs(point.face_x) + std::abs(point.face_z) > 1.0e-4F) {
       directive.world_yaw =
           Game::Systems::yaw_degrees_from_direction(point.face_x, point.face_z);
+    }
+  } else if (!fresh && point.y > k_deck_band &&
+             point.y < WW::k_deck_height - k_deck_band) {
+    // On the stair a man faces the way he climbs, not his rank's facing.
+    float const step_x = point.x - from_x;
+    float const step_z = point.z - from_z;
+    if (Game::Systems::planar_length(step_x, step_z) > 1.0e-3F) {
+      directive.world_yaw = Game::Systems::yaw_degrees_from_direction(step_x, step_z);
+    } else {
+      directive.world_yaw = previous->world_yaw;
     }
   }
   bool const settled =

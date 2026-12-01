@@ -11377,6 +11377,22 @@ para ver la vista previa</translation>
         <source>No stair reaches this stretch of wall. Build a ladder on it first.</source>
         <translation>Ninguna escalera llega a este tramo de muralla. Construye antes una escala en él.</translation>
     </message>
+    <message>
+        <source>Climb the wall</source>
+        <translation>Subir a la muralla</translation>
+    </message>
+    <message>
+        <source>Only foot soldiers can climb walls. Riders, elephants and engines stay on the ground.</source>
+        <translation>Solo la infantería puede subir a las murallas. Jinetes, elefantes y máquinas se quedan en tierra.</translation>
+    </message>
+    <message>
+        <source>The wall is full here: %1 wait at its foot.</source>
+        <translation>La muralla está llena aquí: %1 esperan al pie.</translation>
+    </message>
+    <message>
+        <source>%1 cannot climb and wait at its foot.</source>
+        <translation>%1 no pueden subir y esperan al pie de la muralla.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -12213,6 +12229,10 @@ Los civiles van a un cuartel con espacio y se suman a su reserva.</translation>
     <message>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Selecciona al menos %1 constructores vivos para operar esta máquina de asedio.</translation>
+    </message>
+    <message>
+        <source>That would block the way through. Leave room to pass.</source>
+        <translation>Eso bloquearía el paso. Deja sitio para pasar.</translation>
     </message>
 </context>
 <context>

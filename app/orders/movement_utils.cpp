@@ -1,5 +1,7 @@
 #include "app/orders/movement_utils.h"
 
+#include <QCoreApplication>
+
 #include <algorithm>
 #include <string>
 #include <utility>
@@ -237,6 +239,48 @@ auto is_hauling_a_load(const Engine::Core::World& world,
 
 } // namespace
 
+auto wall_walk_hover(Engine::Core::World& world,
+                     const std::vector<Engine::Core::EntityID>& units,
+                     int owner_id,
+                     const QVector3D& ground) -> WallWalkHover {
+  namespace WallWalk = Game::Systems::WallWalk;
+  WallWalkHover hover;
+  std::size_t climbers = 0;
+  std::size_t cannot = 0;
+  for (auto const id : units) {
+    auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    if (unit == nullptr || unit->health <= 0) {
+      continue;
+    }
+    if (WallWalk::can_climb_walls(unit->spawn_type) ||
+        world.has<Engine::Core::WallWalkerComponent>(id)) {
+      ++climbers;
+    } else {
+      ++cannot;
+    }
+  }
+  if (climbers > 0U &&
+      WallWalk::is_wall_walk_without_access(world, owner_id, ground.x(), ground.z())) {
+    hover.refusal = App::Core::wall_without_stair_reason().text;
+    return hover;
+  }
+  if (!WallWalk::wall_walk_order_at(world, owner_id, ground.x(), ground.z())) {
+    return hover;
+  }
+  if (climbers == 0U) {
+    hover.refusal = App::Core::cannot_climb_walls_reason().text;
+    return hover;
+  }
+  auto const posts = WallWalk::wall_walk_posts(
+      world, owner_id, ground.x(), ground.z(), climbers, units);
+  std::size_t const full = climbers - std::min(posts.size(), climbers);
+  hover.hint = QCoreApplication::translate("OrderFeedback", "Climb the wall");
+  if (auto const note = App::Core::wall_walk_note(cannot, full); !note.isEmpty()) {
+    hover.hint += QStringLiteral(". ") + note;
+  }
+  return hover;
+}
+
 auto submit_ground_move(Engine::Core::World& world,
                         const std::vector<Engine::Core::EntityID>& units,
                         const QVector3D& destination,
@@ -261,11 +305,20 @@ auto submit_ground_move(Engine::Core::World& world,
   }
   const std::vector<Engine::Core::EntityID>& orderable = movable;
 
-  if (Game::Systems::WallWalk::any_can_climb_walls(world, orderable) &&
-      Game::Systems::WallWalk::is_wall_walk_without_access(
-          world, owner_id, destination.x(), destination.z())) {
+  namespace WallWalk = Game::Systems::WallWalk;
+  bool const climbers = WallWalk::any_can_climb_walls(world, orderable) ||
+                        std::any_of(orderable.begin(), orderable.end(), [&](auto id) {
+                          return world.has<Engine::Core::WallWalkerComponent>(id);
+                        });
+  if (climbers && WallWalk::is_wall_walk_without_access(
+                      world, owner_id, destination.x(), destination.z())) {
     return App::Core::rejected_order_at(
         OrderKind::Move, App::Core::wall_without_stair_reason(), destination);
+  }
+  if (!climbers &&
+      WallWalk::wall_walk_order_at(world, owner_id, destination.x(), destination.z())) {
+    return App::Core::rejected_order_at(
+        OrderKind::Move, App::Core::cannot_climb_walls_reason(), destination);
   }
 
   if (Game::Systems::NavGrid::get_pathfinder() != nullptr &&
@@ -299,12 +352,24 @@ auto submit_ground_move(Engine::Core::World& world,
   move.kind = kind;
   move.preserve_formation_mode = plan.preserve_formation_mode;
 
+  bool const onto_wall = plan.wall_climbing > 0U;
   App::Core::OrderRequest request;
   request.kind = OrderKind::Move;
   request.payload = std::move(move);
   request.has_destination = true;
-  request.destination = destination;
-  return App::Core::submit_player_order(world, owner_id, std::move(request));
+  // A wall order is marked on the planks it targets, wherever on the wall's
+  // face or crest the click landed.
+  request.destination =
+      onto_wall ? QVector3D(plan.resolved_target.x(),
+                            Game::Systems::PickingService::surface_height_at(
+                                plan.resolved_target.x(), plan.resolved_target.z()),
+                            plan.resolved_target.z())
+                : destination;
+  auto outcome = App::Core::submit_player_order(world, owner_id, std::move(request));
+  if (outcome.accepted()) {
+    outcome.reason = App::Core::wall_walk_note(plan.wall_cannot_climb, plan.wall_full);
+  }
+  return outcome;
 }
 
 auto pick_enemy_unit_at_screen(Engine::Core::World* world,

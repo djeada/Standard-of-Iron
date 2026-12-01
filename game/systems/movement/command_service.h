@@ -46,6 +46,11 @@ public:
     QVector3D resolved_target;
     std::vector<GroupSlot> member_slots;
     bool preserve_formation_mode = false;
+    // Set when the target is a wall walk: companies going up, companies that
+    // cannot climb, and climbers left below because the wall is full there.
+    std::size_t wall_climbing = 0;
+    std::size_t wall_cannot_climb = 0;
+    std::size_t wall_full = 0;
 
     [[nodiscard]] auto
     matches_members(const std::vector<Engine::Core::EntityID>& units) const -> bool;
