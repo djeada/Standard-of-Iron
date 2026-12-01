@@ -18,6 +18,12 @@ inline constexpr float k_builder_repair_tick_seconds = 1.2F;
 
 inline constexpr float k_site_bypass_reach = 2.5F;
 
+// How long a crew leaves a resource alone after failing to reach it. A node
+// the walk gave up on stays off the list longer than one the route search
+// merely could not connect, since the walk cost real time to learn it.
+inline constexpr float k_unreachable_gather_node_skip_seconds = 90.0F;
+inline constexpr float k_unrouted_gather_node_skip_seconds = 45.0F;
+
 [[nodiscard]] inline auto gather_bypass_reach(float navigation_clearance) -> float {
   return k_site_bypass_reach + std::max(0.0F, navigation_clearance);
 }

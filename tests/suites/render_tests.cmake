@@ -75,6 +75,7 @@ add_executable(
     render/tree_mesh_test.cpp
     render/prop_mesh_builder_test.cpp
     render/local_lighting_test.cpp
+    render/ambient_people_grounding_test.cpp
     render/contact_shadow_test.cpp
     render/terrain_grounding_test.cpp
     render/shadow_cascade_fit_test.cpp

@@ -323,6 +323,8 @@ placing buildings and choosing what to recruit, which is the fun part.
 
 ### 6.10 The city grows where you can see it (code + art, L; F1)
 
+Status 2026-12-01: not built yet; nothing below exists in the game.
+
 The economy should show on the ground, not only in the top bar:
 
 - **Homes upgrade in place** with town size: hut -> house -> courtyard house / insula
@@ -385,6 +387,17 @@ Before shipping the caps, two measurements, both quick:
    `gpu_color_ms`, the shadow pass and `SOI_GPU_BREAKDOWN`. If the rigged-creature
    line exceeds about 6 ms, the cap waits for GPU work, not LOD cuts (the
    perceptually-identical rule stands).
+
+Measured 2026-12-01, quiet box, CPU package 43 C: `sim_benchmark --units 400 --ticks 600`
+mean 6.8 ms a tick (p95 8.1), `--units 1000` mean 17.5 ms (p95 22.3), so the proposed
+caps (~200-450 squads at the worst, all in melee) fit the sim. The GPU benchmark is
+still to run: on that day the desktop session was inactive and VirtualGL on `:0`
+stalls then. A slower run through VirtualGL's EGL back end (Amber Delta copy at a
+1,500 cap, six AIs observed, High, 1080p, `SOI_GPU_BREAKDOWN=1`, film stepped at 2 fps)
+reached minute 7 with only 100-160 men a side and no battle: rigged creatures 1.2-1.5
+ms, terrain surface 6.4 ms a frame. That says nothing about a full cap, so the
+skirmish maps keep their 500-900 caps until the fight itself is measured with the
+camera on it.
 
 ## 8. Ranked changes
 

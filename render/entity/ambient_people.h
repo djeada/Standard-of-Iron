@@ -4,6 +4,11 @@
 
 #include <cstdint>
 #include <span>
+#include <string_view>
+
+namespace Game::Map {
+class TerrainService;
+}
 
 namespace Render::GL {
 
@@ -38,10 +43,36 @@ struct WalkSurface {
   float top{0.0F};
 };
 
+// The building's footing in its local frame (mesh units), from the
+// foundation table. Callers name their own building type, so villagers off
+// the footing stand on the terrain without the renderer reading the entity.
+struct AmbientFooting {
+  bool known{false};
+  float center_x{0.0F};
+  float center_z{0.0F};
+  float half_width{0.0F};
+  float half_depth{0.0F};
+
+  [[nodiscard]] auto contains(const QVector3D& local) const -> bool;
+};
+
+// The world height a villager's feet rest on. A building sits at the terrain
+// height under its centre, so on a slope the ground beside it rises above that
+// plane on the uphill side and falls away downhill: villagers placed on the
+// plane sank to the shins or hung in the air. Off the footing they stand on
+// the terrain; on it, on the floor or on terrain poking through it, whichever
+// is higher. `local` is the point in the building's frame, `on_plane` the
+// same point on the building's ground plane in world space.
+[[nodiscard]] auto ambient_ground_height(const Game::Map::TerrainService* terrain,
+                                         const AmbientFooting& footing,
+                                         const QVector3D& local,
+                                         const QVector3D& on_plane) -> float;
+
 void submit_ambient_people(const DrawContext& ctx,
                            ISubmitter& out,
                            bool carthage,
                            std::span<const AmbientPerson> people,
-                           std::span<const WalkSurface> surfaces = {});
+                           std::span<const WalkSurface> surfaces = {},
+                           std::string_view building_type = {});
 
 } // namespace Render::GL

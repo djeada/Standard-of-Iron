@@ -84,6 +84,33 @@ Details settled while building phases 0-3, in the spirit of the decisions above.
   armies. His recruitment share, personality and the economic strategy's pace did not
   move it; the fix belongs in the AI's decision to attack, not in Hanno's numbers.
 
+- **Matrix again, 2026-12-01 (main at edb3bba30, 18 x 25 min): Carthage 18/18**, 16 by
+  wiping Rome out. Mean men at 3/7/15 minutes: Rome 100/144/10, Carthage 137/329/516;
+  gold at 20 minutes Rome 86, Carthage 2,164. The same four matches with the pre-#1736
+  gather code give the same result, so the slide came in between 2026-11-25 and
+  2026-11-30. What the narrated Fabius-Hanno duel shows (`SOI_DUEL_NARRATE=1
+SOI_DUEL_BUILDERS=1`, the `NationBalanceMatrix` test):
+    - Roman homes turn every 20 food into a civilian, so Rome's food sits at 10 all
+      match. `neediest_stockpile` (builder_affordability.cpp) sends gatherers to grain
+      whenever a field is ripe and food is under the larder target, so Roman builders
+      stay on grain and mine iron only once, at minute 4. Roman iron falls 50 -> 3 and
+      Rome fields 1-3 squads against Carthage's 13 by minute 8. Carthage's iron climbs
+      from minute 4.
+    - `war_chest` (economy_behavior.cpp) keeps the cheapest recruit's cost per resource.
+      Cretan archers cost 40 gold and no iron, so Rome's iron chest is 0 and the market
+      never buys Rome iron with its gold.
+    - Rome's two opening ballistas drift away from the town and die by minute 5;
+      Carthaginian raiders reach the Roman homes by minute 5-6 and Rome's population
+      falls from 130 to 51 by minute 8.
+      Tried the same day and reverted: (1) no grain priority while the barracks hold 150
+      men or more, and (2) a war chest that takes the cheapest recruit that uses each
+      resource. Together they lifted Rome to 2/6 against Hanno, but each alone stopped
+      the doctrine duels gathering waves (`AiDuelMatchTest`: Scipio with (1), Marcellus
+      with (2)): (1) leaves the larder under `starved_of_food` and the builder intent
+      stalls; (2) keeps Marcellus' gold for iron his archers do not need. The next pass
+      should cost the war chest from the doctrine's own recruits, let grain yield only
+      above the food reserve, and keep engines inside the town until a wave takes them.
+
 ## 1. Where the nations stand today
 
 From `assets/data/nations/roman_republic.json`, `carthage.json`, `troops/base.json`,
@@ -365,7 +392,8 @@ Each phase ships on its own and keeps the game playable.
 - Levy pulse, loss refund, Fabrica modifier, castra (palisade plan + depot + heal),
   rank promotion. AI levy timing and castra.
 
-**Phase 4 - roads, harbour, commander traits, dark layer (code, M).**
+**Phase 4 - roads, harbour, commander traits, dark layer (code, M).** Not started
+(2026-12-01).
 
 - Roads (Decision 3), Harbour on coastal maps, the six traits, shrine piety and
   skeleton contracts, dispatch and invoice texts (`qsTr`; orchestrator runs
@@ -376,6 +404,10 @@ Each phase ships on its own and keeps the game playable.
 - Headless duel matrix at Normal, 30 minutes, 3 seeds each: win rate per nation,
   minute of first wave, gold at minute 20, men at 3/7/15 minutes.
 - Campaign playthrough harness: adjust floors where nation data moved missions.
+- Open from the 2026-11-24 playtest: Carthage missions after asymmetry. The
+  playthrough bot no longer took the Rhone hill fort (22/155 men left) and lost Trebia
+  at 7:53; its floors were set to the observed runs in #1702, and both missions still
+  need a hand playtest for difficulty.
 - Hand playtests filmed, one per nation per map type.
 
 ## 11. Balance risks

@@ -4,7 +4,11 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <atomic>
+#include <chrono>
 #include <gtest/gtest.h>
+#include <mutex>
+#include <thread>
 
 #include "game/mission/tutorial_director.h"
 
@@ -601,4 +605,44 @@ TEST(TutorialDirectorTest, ScoutKillsBeforeASaveStillCountAfterTheLoad) {
   o.enemy_units_defeated = 5;
   loaded.advance(o, 0.2F);
   EXPECT_TRUE(loaded.step_complete());
+}
+
+TEST(TutorialDirectorTest, ContinueWaitsForTheFrameAndThenAdvancesOnlyOnce) {
+  // The engine advances the tutorial on the simulation thread under the frame
+  // lock; Continue arrives from the GUI thread. Pressed in the moment the
+  // finished step's hold ran out, both used to move the pointer and step 2
+  // was skipped unseen (todo B9). Continue now waits for the frame, and by
+  // then the step has moved on by itself, so the click changes nothing.
+  std::recursive_mutex frame_mutex;
+  TutorialDirector director;
+  director.set_command_mutex(&frame_mutex);
+  director.begin();
+  TutorialObservation selected = running();
+  selected.selected_troop_count = 2;
+  director.advance(selected, 0.2F);
+  ASSERT_TRUE(director.step_complete());
+  director.advance(running(), 3.99F);
+
+  std::thread gui;
+  {
+    const std::lock_guard<std::recursive_mutex> frame_lock(frame_mutex);
+    std::atomic<bool> pressed{false};
+    gui = std::thread([&] {
+      pressed.store(true, std::memory_order_release);
+      director.continue_step();
+    });
+    while (!pressed.load(std::memory_order_acquire)) {
+      std::this_thread::yield();
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    EXPECT_EQ(director.step(), TutorialStepId::SelectTroops)
+        << "Continue changed the step while the simulation held the frame";
+
+    director.advance(running(), 0.02F);
+    ASSERT_EQ(director.step(), TutorialStepId::MoveTroops);
+  }
+  gui.join();
+  EXPECT_EQ(director.step(), TutorialStepId::MoveTroops)
+      << "a single Continue must never skip the step after the one it was pressed on";
+  EXPECT_FALSE(director.step_complete());
 }

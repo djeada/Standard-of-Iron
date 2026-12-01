@@ -19,7 +19,8 @@ void register_temple_renderer_variant(EntityRendererRegistry& registry,
                               out,
                               config.nation_slug == "carthage",
                               config.people,
-                              config.walk_surfaces);
+                              config.walk_surfaces,
+                              "temple");
         draw_building_selection_overlay(out, ctx, config.selection);
       });
 }

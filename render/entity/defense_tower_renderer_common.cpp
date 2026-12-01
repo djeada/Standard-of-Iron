@@ -79,7 +79,8 @@ void draw_lookout(const DrawContext& ctx,
                      .route = route,
                      .facing = QVector3D(0.0F, top + 0.4F, 4.0F),
                      .linger = AmbientRole::Stand}}};
-  submit_ambient_people(ctx, out, config.nation_slug == "carthage", lookout, deck);
+  submit_ambient_people(
+      ctx, out, config.nation_slug == "carthage", lookout, deck, "defense_tower");
 }
 
 } // namespace
