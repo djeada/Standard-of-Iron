@@ -2,6 +2,7 @@
 set(RENDER_GEOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/arrow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/banner_cloth.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/campaign_map/campaign_map_film.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/flag.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/icon_glyph.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/instance_block.cpp
@@ -9,6 +10,16 @@ set(RENDER_GEOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/mode_indicator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/primitives.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/cursed_gold_vein_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/dead_tree_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/iron_ore_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/prop_mesh_builder.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/prop_parts.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/ring_loft_builder.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/rock_outcrop_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/tent_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/tree_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/weapon_rack_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/rigged_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/selection_disc.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/shared_geometry_cache.cpp

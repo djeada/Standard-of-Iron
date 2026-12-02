@@ -99,6 +99,23 @@
       ]
     },
     {
+      "id": "scipio.enemy.under_attack_by_ally",
+      "relationship": "enemy",
+      "pose": "cynical",
+      "priority": 44,
+      "once": false,
+      "trigger": {
+        "type": "under_attack",
+        "subject": "self",
+        "actor": "ally_of_player",
+        "cooldown": 60
+      },
+      "variants": [
+        "Your ally is at my camp. Noted, and entered. I shall send the invoice to both of you, in case one of you is the sort who does not pay.",
+        "So you have come with company. How very Carthaginian of you. Rome prefers to arrive with one army and enough patience for two."
+      ]
+    },
+    {
       "id": "scipio.enemy.lost_camp",
       "relationship": "enemy",
       "pose": "cynical",
@@ -163,7 +180,8 @@
         "cooldown": 90
       },
       "variants": [
-        "My cohorts are bleeding. Very well. Rome bleeds the way rivers do - it is how she reaches the sea."
+        "My cohorts are bleeding. Very well. Rome bleeds the way rivers do - it is how she reaches the sea.",
+        "We are losing men. I notice it as I notice the tide: with respect, and without surprise. Rome returns."
       ]
     },
     {
@@ -294,7 +312,8 @@
         "cooldown": 90
       },
       "variants": [
-        "I am losing cohorts faster than the treasury can replace them, and the treasury is quicker than you think."
+        "I am losing cohorts faster than the treasury can replace them, and the treasury is quicker than you think.",
+        "Cohorts fall faster than I would like. Rome can afford it; I cannot afford to look as though she cannot. Make it quick."
       ]
     },
     {
@@ -309,7 +328,8 @@
         "cooldown": 180
       },
       "variants": [
-        "This is what the end of a consulship looks like from the inside. Come quickly, or come for the funeral."
+        "This is what the end of a consulship looks like from the inside. Come quickly, or come for the funeral.",
+        "A consul's last stand is mostly paperwork and noise. I would be obliged if you arrived before the paperwork."
       ]
     },
     {
@@ -356,7 +376,8 @@
         "delay": 1.5
       },
       "variants": [
-        "That camp is Rome's now. I shall let you have the wells, at the usual rate."
+        "That camp is Rome's now. I shall let you have the wells, at the usual rate.",
+        "The camp is Rome's now. Take what supplies you need, and thank me once the war is won."
       ]
     },
     {
@@ -371,6 +392,20 @@
       },
       "variants": [
         "Your commander has fallen. Unfortunate. Hold your line; I shall not hold mine for a leaderless ally very long."
+      ]
+    },
+    {
+      "id": "scipio.ally.own_commander_fallen",
+      "relationship": "ally",
+      "pose": "cynical",
+      "priority": 80,
+      "trigger": {
+        "type": "commander_defeated",
+        "subject": "self",
+        "delay": 2.0
+      },
+      "variants": [
+        "A consul has fallen. Rome has more, but you have only the one army, so mind it. Keep your line straight; I shall be watching."
       ]
     },
     {

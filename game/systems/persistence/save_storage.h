@@ -24,6 +24,13 @@ struct CampaignAdvance {
   bool campaign_completed = false;
 
   bool newly_completed = false;
+
+  // The highest difficulty this mission has been won on, as an index into the
+  // difficulty presets (0 easy .. 3 very hard). Empty when no win ever recorded one.
+  std::optional<int> best_difficulty_rank;
+
+  // True when this win raised best_difficulty_rank.
+  bool difficulty_improved = false;
 };
 
 class SaveStorage {
@@ -86,9 +93,12 @@ public:
   get_campaign_mission_progress(const QString& campaign_id,
                                 QString* out_error = nullptr) const -> QVariantList;
 
+  // difficulty_rank is the preset index the mission was won on; leave it empty when it
+  // is not known. A win never lowers a rank that was already recorded.
   auto complete_campaign_mission(const QString& campaign_id,
                                  const QString& mission_id,
-                                 QString* out_error = nullptr)
+                                 QString* out_error = nullptr,
+                                 std::optional<int> difficulty_rank = std::nullopt)
       -> std::optional<CampaignAdvance>;
 
   auto

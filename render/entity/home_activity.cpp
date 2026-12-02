@@ -269,10 +269,6 @@ auto HomeActivity::doorstep_plan(std::uint64_t id, float time) const -> Doorstep
   return visit;
 }
 
-auto HomeActivity::doorstep_visit(std::uint64_t id, float time) const -> float {
-  return doorstep_plan(id, time).t;
-}
-
 auto HomeActivity::curtain_parting(std::uint64_t id, float time) const -> float {
   const auto visit = doorstep_plan(id, time);
   if (!visit.active()) {

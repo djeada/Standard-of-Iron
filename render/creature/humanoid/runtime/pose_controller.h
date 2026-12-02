@@ -23,8 +23,6 @@ public:
 
   void stand_idle();
 
-  void apply_micro_idle(float time, std::uint32_t seed);
-
   void apply_idle_breath(float phase, bool mounted);
 
   void apply_ambient_idle_explicit(AmbientIdleType idle_type, float phase);
@@ -34,7 +32,6 @@ public:
   void apply_death_collapse(Animation::HumanoidDeathCollapse collapse, float phase);
 
   void kneel(float depth);
-  void kneel_transition(float progress, bool standing_up);
 
   void lean(const QVector3D& direction, float amount);
 

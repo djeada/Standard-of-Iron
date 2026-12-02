@@ -1,5 +1,3 @@
-
-
 #include "render/creature/elephant/elephant_render_batch.h"
 
 #include <algorithm>

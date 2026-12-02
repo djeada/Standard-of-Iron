@@ -52,9 +52,6 @@ public:
   }
 
   [[nodiscard]] auto is_capturing() const noexcept -> bool { return m_capturing; }
-  [[nodiscard]] auto scene_is_high_dynamic_range() const noexcept -> bool {
-    return m_scene_is_float;
-  }
 
 private:
   struct RenderTarget {

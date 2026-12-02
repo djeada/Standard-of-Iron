@@ -33,9 +33,12 @@ species only through its SpeciesContract (pipeline/species_contract.h).
 render/creature/species/ is the one place that names every species and may
 include them all.
 
-Every layer except gl, backend and scene is GL-free: it includes nothing from
+Every layer except gl and backend is GL-free: it includes nothing from
 render/gl or render/backend and no Qt OpenGL header: they build plain data and point commands at it, and the backend owns
-and uploads every GPU object (GL-free rule).
+and uploads every GPU object (GL-free rule). The scene reaches a backend through
+exactly one door, render/backend/render_backend_factory.h, which hands out an
+IRenderBackend (frame/i_render_backend.h) and plain values; the door header
+itself must name no GL (backend door rule).
 
 Entity geometry authoring (every render/entity/**/*_authoring.{h,cpp} and the
 shared authoring modules in ENTITY_AUTHORING) never reaches a frame submitter,
@@ -70,6 +73,7 @@ LAYERS: tuple[tuple[str, ...], ...] = (
 RANK = {folder: rank for rank, group in enumerate(LAYERS) for folder in group}
 
 INCLUDE = re.compile(r'^\s*#\s*include\s*"render/([^"/]+)/[^"]+"')
+INCLUDE_PATH = re.compile(r'^\s*#\s*include\s*"(render/[^"]+)"')
 
 SOURCE_SUFFIXES = (".h", ".cpp")
 
@@ -85,7 +89,16 @@ GL_FREE: tuple[str, ...] = (
     "equipment",
     "entity",
     "overlay",
+    "scene",
 )
+# Headers in render/backend that a GL-free layer may include. Each must itself
+# stay GL-free: it may include only frame and lower GL-free layers.
+BACKEND_DOORS: dict[str, tuple[str, ...]] = {
+    "render/backend/render_backend_factory.h": ("scene",),
+    # Included from ui/ only (scripts/check-gl-confinement.py); listed so it
+    # is held to the same GL-free rule.
+    "render/backend/campaign_map/campaign_map.h": (),
+}
 GL_LAYERS: tuple[str, ...] = ("gl", "backend")
 QT_GL_INCLUDE = re.compile(
     r"^\s*#\s*include\s*<(QOpenGL\w*|QtOpenGL\w*|qopengl\w*)(\.h)?>"
@@ -103,6 +116,26 @@ CREATURE_SPECIES_REGISTRY = "species"
 SPECIES_INCLUDE = re.compile(
     r'^\s*#\s*include\s*"render/creature/(' + "|".join(CREATURE_SPECIES) + r')/[^"]+"'
 )
+
+
+def check_backend_doors(root: Path) -> list[str]:
+    problems: list[str] = []
+    for door in sorted(BACKEND_DOORS):
+        file = root / door
+        if not file.is_file():
+            problems.append(f"{door}: backend door listed but missing")
+            continue
+        for number, line in enumerate(file.read_text(errors="replace").splitlines(), 1):
+            qt_gl = QT_GL_INCLUDE.match(line)
+            match = INCLUDE.match(line)
+            target = match.group(1) if match is not None else None
+            if qt_gl is not None or (target is not None and target not in GL_FREE):
+                what = qt_gl.group(1) if qt_gl is not None else f"render/{target}"
+                problems.append(
+                    f"{door}:{number}: the backend door includes {what}; it must "
+                    "name no GL (backend door rule)"
+                )
+    return problems
 
 
 def check_creature_species(root: Path) -> list[str]:
@@ -154,6 +187,13 @@ def check(root: Path) -> list[str]:
             target = match.group(1) if match is not None else None
             if folder in GL_FREE:
                 qt_gl = QT_GL_INCLUDE.match(line)
+                door = INCLUDE_PATH.match(line)
+                if (
+                    door is not None
+                    and door.group(1) in BACKEND_DOORS
+                    and folder in BACKEND_DOORS[door.group(1)]
+                ):
+                    continue
                 if target in GL_LAYERS or qt_gl is not None:
                     what = f"render/{target}" if qt_gl is None else qt_gl.group(1)
                     problems.append(
@@ -248,6 +288,7 @@ def main(argv: list[str]) -> int:
     root = Path(argv[1]) if len(argv) > 1 else Path(__file__).resolve().parent.parent
     problems = (
         check(root.resolve())
+        + check_backend_doors(root.resolve())
         + check_creature_species(root.resolve())
         + check_entity_authoring(root.resolve())
     )

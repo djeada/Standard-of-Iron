@@ -39,10 +39,7 @@ public:
     m_basic.shader = basic;
     m_character.shader = basic;
     m_shadow.shader = shadow;
-    m_initialised = (basic != nullptr);
   }
-
-  [[nodiscard]] auto is_initialised() const noexcept -> bool { return m_initialised; }
 
   [[nodiscard]] auto basic() noexcept -> Material* { return &m_basic; }
   [[nodiscard]] auto character() noexcept -> Material* { return &m_character; }
@@ -52,7 +49,6 @@ private:
   Material m_basic{};
   Material m_character{};
   Material m_shadow{};
-  bool m_initialised = false;
 };
 
 } // namespace Render::GL

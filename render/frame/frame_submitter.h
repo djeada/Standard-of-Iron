@@ -8,6 +8,7 @@
 
 #include "render/frame/draw_commands.h"
 #include "render/frame/mist_volume.h"
+#include "render/frame/stone_impacts.h"
 #include "render/frame/submission_visibility.h"
 #include "render/frame/submitter.h"
 #include "render/frame/world_view.h"
@@ -45,14 +46,12 @@ public:
   environment_lighting() const noexcept -> const EnvironmentLightingState& = 0;
   [[nodiscard]] virtual auto
   building_ground() const noexcept -> const Render::Ground::BuildingGroundSet& = 0;
+  // Ground impacts still showing from earlier frames of this renderer.
+  [[nodiscard]] virtual auto stone_impacts() noexcept -> StoneImpactLog& = 0;
 
   [[nodiscard]] virtual auto resources() const -> const DrawResources* = 0;
   [[nodiscard]] virtual auto get_mesh_cube() const -> Mesh* = 0;
   [[nodiscard]] virtual auto get_white_texture() const -> Texture* = 0;
-  [[nodiscard]] virtual auto get_shader(const QString& name) const -> Shader* = 0;
-  virtual auto load_shader(const QString& name,
-                           const QString& vert_path,
-                           const QString& frag_path) -> Shader* = 0;
   virtual void set_current_shader(Shader* shader) = 0;
   [[nodiscard]] virtual auto get_current_shader() const -> Shader* = 0;
 

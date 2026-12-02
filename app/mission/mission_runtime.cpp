@@ -146,14 +146,14 @@ void MissionRuntime::apply_skirmish_commander_setup(
   }
 }
 
-auto MissionRuntime::configure_stages(const MissionBinding& binding) -> bool {
+void MissionRuntime::configure_stages(const MissionBinding& binding) {
   m_stages.clear();
   m_stage_poll_accumulator = 0.0F;
 
   if (binding.campaign == nullptr ||
       !binding.campaign->current_mission_definition().has_value()) {
     publish_stages(binding);
-    return false;
+    return;
   }
 
   const auto& mission = *binding.campaign->current_mission_definition();
@@ -165,7 +165,6 @@ auto MissionRuntime::configure_stages(const MissionBinding& binding) -> bool {
     m_stages.update(*binding.session, stage_facts());
   }
   publish_stages(binding);
-  return true;
 }
 
 void MissionRuntime::restore_stages(const MissionBinding& binding,

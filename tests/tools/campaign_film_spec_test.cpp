@@ -7,9 +7,9 @@
 #include <gtest/gtest.h>
 #include <vector>
 
+#include "render/geom/campaign_map/campaign_route_path.h"
 #include "tools/campaign_film/campaign_film_overlay.h"
 #include "tools/campaign_film/campaign_film_spec.h"
-#include "ui/campaign_route_path.h"
 
 namespace {
 

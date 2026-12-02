@@ -96,10 +96,15 @@ Item {
             if (!region_stats[region_id])
                 region_stats[region_id] = {
                     "completed": false,
-                    "unlocked": false
+                    "unlocked": false,
+                    "difficulty": ""
                 };
-            if (mission.completed)
+            if (mission.completed) {
                 region_stats[region_id].completed = true;
+                var won_on = mission.completed_difficulty || "";
+                if (DifficultyCatalog.rank_for(won_on) > DifficultyCatalog.rank_for(region_stats[region_id].difficulty))
+                    region_stats[region_id].difficulty = won_on;
+            }
             if (mission.unlocked)
                 region_stats[region_id].unlocked = true;
         }
@@ -111,7 +116,8 @@ Item {
             var owner = state.completed ? "carthage" : (state.unlocked ? "neutral" : "rome");
             provinces.push({
                     "id": key,
-                    "owner": owner
+                    "owner": owner,
+                    "difficulty": state.difficulty
                 });
         }
         campaign_map_state = {

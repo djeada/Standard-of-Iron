@@ -17,36 +17,6 @@ namespace Render::GL {
 
 using namespace combat_dust_detail;
 
-auto StoneImpactTracker::instance() -> StoneImpactTracker& {
-  static StoneImpactTracker instance;
-  return instance;
-}
-
-void StoneImpactTracker::add_impact(const QVector3D& position,
-                                    float current_time,
-                                    float radius,
-                                    float intensity,
-                                    const QVector3D& color) {
-  StoneImpactEffect effect;
-  effect.position = position;
-  effect.color = color;
-  effect.start_time = current_time;
-  effect.duration = k_stone_impact_duration;
-  effect.radius = radius;
-  effect.intensity = intensity;
-  m_impacts.push_back(effect);
-}
-
-void StoneImpactTracker::update(float current_time) {
-  m_impacts.erase(std::remove_if(m_impacts.begin(),
-                                 m_impacts.end(),
-                                 [current_time](const StoneImpactEffect& impact) {
-                                   return (current_time - impact.start_time) >
-                                          impact.duration;
-                                 }),
-                  m_impacts.end());
-}
-
 void render_blood_stains(FrameSubmitter* renderer,
                          const DrawResources*,
                          Engine::Core::World* world) {
@@ -54,7 +24,7 @@ void render_blood_stains(FrameSubmitter* renderer,
     return;
   }
 
-  auto& visibility = Render::GL::CameraVisibility::instance();
+  Render::GL::CameraVisibility const visibility{renderer->camera()};
   auto const& world_view = renderer->world_view();
   auto fog_snapshot =
       world_view.has_visibility() ? world_view.visibility()->snapshot_ptr() : nullptr;

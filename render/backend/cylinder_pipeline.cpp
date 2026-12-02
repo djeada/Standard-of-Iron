@@ -151,13 +151,8 @@ void CylinderPipeline::cache_uniforms() {
 
 void CylinderPipeline::begin_frame() {
   m_cylinder_slot_writable = false;
-  m_fog_slot_writable = false;
   if (m_cylinder_persistent_buffer.is_valid()) {
     m_cylinder_slot_writable = m_cylinder_persistent_buffer.begin_frame();
-  }
-
-  if (m_fog_persistent_buffer.is_valid()) {
-    m_fog_slot_writable = m_fog_persistent_buffer.begin_frame();
   }
 }
 
@@ -165,11 +160,7 @@ void CylinderPipeline::end_frame() {
   if (m_cylinder_persistent_buffer.is_valid()) {
     m_cylinder_persistent_buffer.end_frame();
   }
-  if (m_fog_persistent_buffer.is_valid()) {
-    m_fog_persistent_buffer.end_frame();
-  }
   m_cylinder_slot_writable = false;
-  m_fog_slot_writable = false;
 }
 
 void CylinderPipeline::point_cylinder_instance_attributes(std::size_t base_bytes) {
@@ -447,7 +438,6 @@ void CylinderPipeline::initialize_fog_pipeline() {
 }
 
 void CylinderPipeline::shutdown_fog_pipeline() {
-  m_fog_persistent_buffer.destroy();
   m_fog_mesh.reset();
   m_fog_instance_capacity = 0;
   m_fog_scratch.clear();

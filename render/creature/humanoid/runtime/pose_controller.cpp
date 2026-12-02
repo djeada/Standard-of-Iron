@@ -395,14 +395,6 @@ HumanoidPoseController::HumanoidPoseController(HumanoidPose& pose,
 void HumanoidPoseController::stand_idle() {
 }
 
-void HumanoidPoseController::apply_micro_idle(float time, std::uint32_t seed) {
-  auto const sample = Animation::resolve_humanoid_micro_idle_pose({
-      .sample_time = time,
-      .seed = seed,
-  });
-  apply_posture_delta_sample(m_pose, sample);
-}
-
 void HumanoidPoseController::apply_idle_breath(float phase, bool mounted) {
   auto const sample = Animation::resolve_humanoid_idle_breath_pose({
       .phase = phase,
@@ -499,18 +491,6 @@ void HumanoidPoseController::kneel(float depth) {
   m_pose.knee_r = to_qvec(sample.knee_r);
   m_pose.foot_r = to_qvec(sample.foot_r);
   apply_posture_delta_sample(m_pose, sample.upper_body);
-}
-
-void HumanoidPoseController::kneel_transition(float progress, bool standing_up) {
-  progress = std::clamp(progress, 0.0F, 1.0F);
-  float const kneel_amount = standing_up ? (1.0F - progress) : progress;
-  kneel(kneel_amount);
-
-  auto const sample = Animation::resolve_humanoid_kneel_transition_pose({
-      .progress = progress,
-      .standing_up = standing_up,
-  });
-  apply_posture_delta_sample(m_pose, sample);
 }
 
 void HumanoidPoseController::lean(const QVector3D& direction, float amount) {
@@ -741,7 +721,6 @@ void HumanoidPoseController::spear_thrust_variant(float attack_phase,
 }
 
 void HumanoidPoseController::crouch(float depth) {
-  using HP = HumanProportions;
   if (depth <= 0.0005F) {
     return;
   }

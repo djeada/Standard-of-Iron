@@ -547,9 +547,6 @@ public:
     return m_fallback != nullptr ? m_fallback->unwrap_submitter() : this;
   }
 
-  [[nodiscard]] ISubmitter* fallback_submitter() const { return m_fallback; }
-
-  void set_batcher(PrimitiveBatcher* batcher) { m_batcher = batcher; }
   void set_enabled(bool enabled) { m_enabled = enabled; }
 
   void mesh(Mesh* mesh,

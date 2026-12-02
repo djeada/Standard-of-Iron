@@ -16,8 +16,6 @@
 
 namespace Render::Creature::Snapshot {
 
-namespace {}
-
 auto SnapshotMeshBlob::from_bytes(std::vector<std::uint8_t> bytes) -> SnapshotMeshBlob {
   SnapshotMeshBlob blob{};
   blob.m_bytes = std::move(bytes);

@@ -94,6 +94,7 @@ add_library(
     accessibility/team_identity.cpp
     accessibility/commander_input_settings.cpp
     accessibility/motion_settings.cpp
+    accessibility/commander_chatter_settings.cpp
 )
 target_include_directories(accessibility_runtime PUBLIC ..)
 
@@ -862,7 +863,10 @@ add_library(
     mission/spawn_placement.cpp
 )
 target_include_directories(soi_mission_runtime PUBLIC .)
-target_link_libraries(soi_mission_runtime PUBLIC soi_missions soi_persistence soi_ai)
+target_link_libraries(
+    soi_mission_runtime
+    PUBLIC soi_missions soi_persistence soi_ai accessibility_runtime
+)
 # CampaignManager reports campaign and mission changes with signals.
 set_target_properties(soi_mission_runtime PROPERTIES AUTOMOC ON)
 

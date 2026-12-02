@@ -57,6 +57,12 @@ auto parse_command_line(QCoreApplication& app,
       "Start this skirmish map with every slot under computer control and watch it "
       "as a spectator.",
       "map-path");
+  QCommandLineOption const play_skirmish_opt(
+      "play-skirmish",
+      "Start this skirmish map straight away with you in the first slot and every "
+      "other "
+      "slot under computer control, the sides split evenly.",
+      "map-path");
   QCommandLineOption const record_replay_opt(
       "record-replay",
       "Write every command the match accepts to this file, so the match can be "
@@ -144,6 +150,7 @@ auto parse_command_line(QCoreApplication& app,
   parser.addOption(list_campaign_missions_opt);
   parser.addOption(mission_file_opt);
   parser.addOption(observe_opt);
+  parser.addOption(play_skirmish_opt);
   parser.addOption(record_replay_opt);
   parser.addOption(replay_opt);
   parser.addOption(replay_verify_opt);
@@ -216,11 +223,13 @@ auto parse_command_line(QCoreApplication& app,
   opts.direct_campaign_mission = parser.value(campaign_mission_opt).trimmed();
   opts.direct_mission_file = parser.value(mission_file_opt).trimmed();
   opts.observe_map_file = parser.value(observe_opt).trimmed();
+  opts.play_skirmish_map_file = parser.value(play_skirmish_opt).trimmed();
   opts.record_replay_path = parser.value(record_replay_opt).trimmed();
   opts.replay_path = parser.value(replay_opt).trimmed();
   opts.replay_verify = parser.isSet(replay_verify_opt);
   opts.skip_briefing = parser.isSet(skip_briefing_opt) || opts.replay_verify ||
-                       !opts.observe_map_file.isEmpty();
+                       !opts.observe_map_file.isEmpty() ||
+                       !opts.play_skirmish_map_file.isEmpty();
   if (parser.isSet(game_speed_opt)) {
     bool speed_ok = false;
     const float requested = parser.value(game_speed_opt).toFloat(&speed_ok);

@@ -34,9 +34,7 @@
 #include "game/units/troop_catalog.h"
 #include "game/units/troop_config.h"
 #include "game/visuals/team_colors.h"
-#include "render/backend/backend.h"
 #include "render/backend/render_backend_factory.h"
-#include "render/backend/software_backend.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/combat_animation_diagnostics.h"
 #include "render/creature/elephant/dimensions.h"
@@ -68,11 +66,9 @@
 #include "render/frame/pipeline/lod_selector.h"
 #include "render/frame/primitive_batch.h"
 #include "render/frame/submitter.h"
-#include "render/frame/visibility_budget.h"
 #include "render/frame/world_chunk.h"
 #include "render/geom/mode_indicator.h"
 #include "render/geom/primitives.h"
-#include "render/gl/buffer.h"
 #include "render/ground/visibility_texture_helper.h"
 #include "render/profiling/frame_profile.h"
 #include "render/scene/battle_render_optimizer.h"
@@ -141,8 +137,8 @@ void Renderer::set_world_render_mode(WorldRenderMode mode) {
     return;
   }
   m_view.set_world_render_mode(mode);
-  if (m_gl_backend != nullptr) {
-    m_gl_backend->set_world_render_mode(mode);
+  if (m_backend) {
+    m_backend->set_world_render_mode(mode);
   }
 }
 
@@ -185,19 +181,15 @@ auto Renderer::initialize() -> bool {
   m_prewarmed_graphics_generation = Render::GraphicsSettings::instance().generation();
   if (!m_backend) {
     m_backend = RenderBackendFactory::create(m_shader_quality);
-    m_gl_backend = dynamic_cast<Backend*>(m_backend.get());
   }
   if (!m_backend->initialize()) {
     qCritical() << "Renderer::initialize() - backend initialization failed;"
                    " rendering is disabled.";
     return false;
   }
-  m_rigged_mesh_cache.set_palette_blocks_enabled(m_gl_backend != nullptr);
-  m_contact_shadow_shader =
-      m_gl_backend != nullptr ? m_gl_backend->troop_shadow_shader() : nullptr;
-  if (m_gl_backend != nullptr) {
-    m_gl_backend->set_world_render_mode(m_view.world_render_mode());
-  }
+  m_rigged_mesh_cache.set_palette_blocks_enabled(has_gpu_backend());
+  m_contact_shadow_shader = m_backend->contact_shadow_shader();
+  m_backend->set_world_render_mode(m_view.world_render_mode());
   m_entity_registry = std::make_unique<EntityRendererRegistry>();
   m_quadruped_runtime_scope.emplace(m_quadruped_runtime);
   register_built_in_entity_renderers(*m_entity_registry);
@@ -252,7 +244,6 @@ void Renderer::shutdown() {
   cancel_async_template_prewarm();
   set_forbids_runtime_bake(false);
   m_unit_cylinder_mesh = nullptr;
-  m_gl_backend = nullptr;
   m_rigged_mesh_cache.set_palette_blocks_enabled(false);
   m_backend.reset();
 }
@@ -272,7 +263,7 @@ void Renderer::begin_frame() {
   m_quadruped_runtime.reset();
   m_rigged_mesh_cache.begin_frame();
 
-  Render::VisibilityBudgetTracker::instance().reset_frame();
+  m_visibility_budget.reset_frame();
   m_battle_optimizer.begin_frame();
   prune_animation_time_cache(m_battle_optimizer.frame_counter());
 
@@ -338,8 +329,9 @@ void Renderer::end_frame() {
 
       m_backend->execute(render_queue, *m_camera);
     }
-    if (m_gl_backend != nullptr) {
-      const auto& stats = m_gl_backend->last_playback_stats();
+    if (const PlaybackStats* playback = m_backend->playback_stats();
+        playback != nullptr) {
+      const PlaybackStats& stats = *playback;
       profile.gpu_shadow_ms = stats.gpu_shadow_ms;
       profile.gpu_color_ms = stats.gpu_color_ms;
       profile.gpu_wait_ms = stats.gpu_wait_ms;
@@ -384,14 +376,7 @@ auto Renderer::render_software_preview(int width, int height) -> QImage {
     return {};
   }
   DrawQueue const& queue = m_queues[m_render_queue_index];
-  SoftwareBackend backend;
-  Render::Software::RasterSettings settings;
-  settings.width = width;
-  settings.height = height;
-  backend.set_settings(settings);
-  backend.begin_frame();
-  backend.execute(queue, *m_camera);
-  return backend.last_frame().copy();
+  return RenderBackendFactory::render_software_image(queue, *m_camera, width, height);
 }
 
 void Renderer::set_clear_color(float r, float g, float b, float a) {
@@ -767,9 +752,9 @@ void Renderer::rigged(RiggedCreatureCmd&& cmd) {
   m_active_queue->submit(std::move(cmd));
 }
 
-auto Renderer::last_playback_stats() const noexcept -> Backend::PlaybackStats {
-  return m_gl_backend != nullptr ? m_gl_backend->last_playback_stats()
-                                 : Backend::PlaybackStats{};
+auto Renderer::last_playback_stats() const noexcept -> PlaybackStats {
+  const PlaybackStats* stats = m_backend ? m_backend->playback_stats() : nullptr;
+  return stats != nullptr ? *stats : PlaybackStats{};
 }
 
 } // namespace Render::GL

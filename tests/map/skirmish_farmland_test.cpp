@@ -86,6 +86,8 @@ auto verdict_name(Game::Systems::GroundVerdict verdict) -> const char* {
     return "uneven";
   case Game::Systems::GroundVerdict::OffMap:
     return "off-map";
+  case Game::Systems::GroundVerdict::BlocksPassage:
+    return "blocks-passage";
   }
   return "?";
 }

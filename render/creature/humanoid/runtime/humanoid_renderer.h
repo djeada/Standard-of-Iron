@@ -64,8 +64,6 @@ public:
     return m_visual_spec.scaling.as_vector();
   }
 
-  virtual auto get_torso_scale() const -> float { return get_proportion_scaling().x(); }
-
   virtual auto get_mount_scale() const -> float { return 1.0F; }
 
   virtual auto get_hold_kneel_depth() const -> float { return 1.0F; }

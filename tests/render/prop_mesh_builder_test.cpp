@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-#include "render/backend/prop_mesh_builder.h"
+#include "render/geom/props/prop_mesh_builder.h"
 
 namespace {
 

@@ -1,5 +1,3 @@
-
-
 #pragma once
 
 #include <QMatrix4x4>

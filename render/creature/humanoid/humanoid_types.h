@@ -182,10 +182,8 @@ struct HumanoidGaitDescriptor {
   bool reverse_gait{false};
   float acceleration{0.0F};
 
-  auto is_stationary() const -> bool { return speed <= 0.01F; }
   auto is_walking() const -> bool { return state == HumanoidMotionState::Walk; }
   auto is_running() const -> bool { return state == HumanoidMotionState::Run; }
-  auto is_holding() const -> bool { return state == HumanoidMotionState::Hold; }
   auto is_attacking() const -> bool { return state == HumanoidMotionState::Attacking; }
   bool persistent_valid{false};
   float persistent_last_sample_time{0.0F};
@@ -226,15 +224,12 @@ struct HumanoidAnimationContext {
 
   auto locomotion_speed() const -> float { return gait.speed; }
   auto locomotion_normalized_speed() const -> float { return gait.normalized_speed; }
-  auto locomotion_forward() const -> QVector3D { return locomotion_direction; }
   auto locomotion_velocity_flat() const -> QVector3D { return gait.velocity; }
   auto heading_forward() const -> QVector3D { return entity_forward; }
   auto heading_right() const -> QVector3D { return entity_right; }
   auto heading_up() const -> QVector3D { return entity_up; }
-  auto is_stationary() const -> bool { return gait.is_stationary(); }
   auto is_walking() const -> bool { return gait.is_walking(); }
   auto is_running() const -> bool { return gait.is_running(); }
-  auto is_holding() const -> bool { return gait.is_holding(); }
   auto is_attacking() const -> bool { return gait.is_attacking(); }
 };
 

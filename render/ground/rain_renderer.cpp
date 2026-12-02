@@ -10,14 +10,7 @@ namespace Render::GL {
 RainRenderer::RainRenderer() = default;
 RainRenderer::~RainRenderer() = default;
 
-void RainRenderer::configure(float world_width,
-                             float world_height,
-                             std::uint32_t seed,
-                             Game::Map::WeatherType type) {
-  m_world_width = std::max(1.0F, world_width);
-  m_world_height = std::max(1.0F, world_height);
-  m_seed = seed;
-
+void RainRenderer::configure(Game::Map::WeatherType type) {
   m_params.weather_type = type;
   m_params.time = 0.0F;
   m_params.intensity = 0.0F;

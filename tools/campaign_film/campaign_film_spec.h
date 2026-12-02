@@ -13,7 +13,7 @@
 #include <optional>
 #include <vector>
 
-#include "ui/campaign_route_path.h"
+#include "render/geom/campaign_map/campaign_route_path.h"
 
 namespace CampaignFilm {
 

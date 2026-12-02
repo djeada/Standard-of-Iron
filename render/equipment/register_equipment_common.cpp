@@ -37,18 +37,6 @@ auto humanoid_knee_r_bone() -> std::uint16_t {
   return static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::KneeR);
 }
 
-auto humanoid_foot_l_bone() -> std::uint16_t {
-  return static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::FootL);
-}
-
-auto humanoid_foot_r_bone() -> std::uint16_t {
-  return static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::FootR);
-}
-
-auto humanoid_hip_l_bone() -> std::uint16_t {
-  return static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::HipL);
-}
-
 auto humanoid_metal_role_byte() -> std::uint8_t {
 
   return 6U;

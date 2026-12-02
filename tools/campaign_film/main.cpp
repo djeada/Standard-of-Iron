@@ -30,8 +30,8 @@
 
 #include "campaign_film_overlay.h"
 #include "campaign_film_spec.h"
+#include "render/geom/campaign_map/campaign_map_film.h"
 #include "ui/brand_fonts.h"
-#include "ui/campaign_map_film.h"
 #include "ui/campaign_map_view.h"
 
 namespace {

@@ -1,5 +1,3 @@
-
-
 #include "render/creature/humanoid/pipeline/humanoid_render_batch.h"
 
 #include <QVector4D>

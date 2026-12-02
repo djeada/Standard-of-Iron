@@ -25,7 +25,9 @@ Item {
 
     readonly property bool commander_message_showing: commanderMessage.showing
 
-    readonly property int right_column_bottom: commanderMessage.showing ? Math.round(commanderMessage.y + commanderMessage.height) : hud.right_stack_bottom
+    readonly property int right_message_bottom: commanderMessage.showing ? Math.round(commanderMessage.y + commanderMessage.height) : hud.right_stack_bottom
+
+    readonly property int right_column_bottom: hud.appeal_docked && allyAppeals.height > 0 ? Math.round(allyAppeals.y + allyAppeals.height) : hud.right_message_bottom
 
     property bool overlay_active: false
 
@@ -36,7 +38,21 @@ Item {
 
     readonly property bool modal_panel_open: unitInspectPanel.visible || economyHelpPanel.visible
 
-    readonly property int center_stack_bottom: allyAppeals.visible && allyAppeals.height > 0 ? Math.round(allyAppeals.y + allyAppeals.height) : topPanel.height
+    // The centred appeal cards and the commander panel share the top of the screen. How far
+    // the cards would have to move left to clear the panel, and how far they can go.
+    readonly property real appeal_wanted_shift: (hud.width + allyAppeals.width) / 2 - (commanderMessage.x - Design.Metrics.space8)
+    readonly property real appeal_room_to_shift: (hud.width - allyAppeals.width) / 2 - Design.Metrics.space8
+
+    // Too narrow to slide clear: the cards join the right column under the commander panel.
+    readonly property bool appeal_docked: allyAppeals.visible && commanderMessage.showing && hud.appeal_wanted_shift > hud.appeal_room_to_shift
+
+    readonly property real appeal_clearance_shift: {
+        if (hud.appeal_docked || !allyAppeals.visible || !commanderMessage.showing || allyAppeals.y + allyAppeals.height <= commanderMessage.y)
+            return 0;
+        return Math.max(0, hud.appeal_wanted_shift);
+    }
+
+    readonly property int center_stack_bottom: allyAppeals.visible && allyAppeals.height > 0 && !hud.appeal_docked ? Math.round(allyAppeals.y + allyAppeals.height) : topPanel.height
 
     readonly property Item keyboard_owner: (hudVictory.visible && !hudVictory.collapsed) ? hudVictory : null
 
@@ -495,10 +511,20 @@ Item {
 
         objectName: "allyAppealPanel"
         anchors.top: topPanel.bottom
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.topMargin: Design.Metrics.space8
+        anchors.horizontalCenter: hud.appeal_docked ? undefined : parent.horizontalCenter
+        anchors.horizontalCenterOffset: -hud.appeal_clearance_shift
+        anchors.right: hud.appeal_docked ? parent.right : undefined
+        anchors.rightMargin: Design.Metrics.hudZoneMargin
+        anchors.topMargin: hud.appeal_docked ? Math.max(Design.Metrics.space8, hud.right_message_bottom - topPanel.height + Design.Metrics.space8) : Design.Metrics.space8
 
         gate: !hud.commander_rpg_mode
+
+        Behavior on anchors.horizontalCenterOffset  {
+            NumberAnimation {
+                duration: Design.Motion.deliberate
+                easing.type: Design.Motion.standardEasing
+            }
+        }
     }
 
     Flickable {

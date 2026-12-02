@@ -258,26 +258,6 @@ void WorkApronRenderer::render_pockets(const WorkApronConfig& config,
                                               palette);
 }
 
-auto work_apron_fill_role_colors(const HumanoidPalette& palette,
-                                 QVector3D* out,
-                                 std::size_t max) -> std::uint32_t {
-  (void)palette;
-  if (max < k_work_apron_role_count) {
-    return 0U;
-  }
-  constexpr WorkApronConfig cfg{};
-
-  for (int i = 0; i < 7; ++i) {
-    float const t = static_cast<float>(i) / 5.0F * 0.12F;
-    out[i] = cfg.leather_color * (1.0F - t);
-  }
-
-  out[7] = cfg.leather_color * 0.88F;
-
-  out[8] = cfg.strap_color;
-  return k_work_apron_role_count;
-}
-
 auto work_apron_make_static_attachments(std::uint16_t waist_socket_bone_index,
                                         std::uint16_t chest_socket_bone_index,
                                         std::uint8_t base_role_byte)

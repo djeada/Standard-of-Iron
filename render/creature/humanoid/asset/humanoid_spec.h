@@ -1,5 +1,3 @@
-
-
 #pragma once
 
 #include <QMatrix4x4>
@@ -50,8 +48,6 @@ skeleton_humanoid_creature_spec() noexcept -> const Render::Creature::CreatureSp
 void apply_skeleton_proportion_pose(Render::GL::HumanoidPose& io_pose) noexcept;
 
 auto humanoid_bind_palette() noexcept -> std::span<const QMatrix4x4>;
-
-auto humanoid_inverse_bind_palette() noexcept -> std::span<const QMatrix4x4>;
 
 [[nodiscard]] auto
 humanoid_bind_body_frames() noexcept -> const Render::GL::BodyFrames&;

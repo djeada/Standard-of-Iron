@@ -390,14 +390,6 @@ void GroundMarkerPipeline::add_instance(const InstanceGpu& instance,
   m_scratch[std::min(lod, k_lod_count - 1U)].push_back(instance);
 }
 
-auto GroundMarkerPipeline::batched_instance_count() const -> std::size_t {
-  std::size_t total = 0;
-  for (const auto& bucket : m_scratch) {
-    total += bucket.size();
-  }
-  return total;
-}
-
 void GroundMarkerPipeline::flush_batch() {
   if (m_shader == nullptr) {
     return;

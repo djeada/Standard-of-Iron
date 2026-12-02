@@ -200,7 +200,7 @@ void render_combat_dust(FrameSubmitter* renderer,
 
   float const animation_time = renderer->get_animation_time();
   const auto dust_appearance = ground_dust_appearance(*renderer);
-  auto& visibility = Render::GL::CameraVisibility::instance();
+  Render::GL::CameraVisibility const visibility{renderer->camera()};
   auto const& world_view = renderer->world_view();
   auto fog_snapshot =
       world_view.has_visibility() ? world_view.visibility()->snapshot_ptr() : nullptr;
@@ -882,7 +882,7 @@ void render_combat_dust(FrameSubmitter* renderer,
     }
   }
 
-  auto& impact_tracker = StoneImpactTracker::instance();
+  auto& impact_log = renderer->stone_impacts();
 
   auto elephants =
       world->collect_entities_with<Engine::Core::ElephantStompImpactComponent>();
@@ -914,10 +914,11 @@ void render_combat_dust(FrameSubmitter* renderer,
         continue;
       }
 
-      impact_tracker.add_impact(position,
-                                animation_time,
-                                k_elephant_stomp_impact_radius,
-                                k_stone_impact_intensity);
+      impact_log.add(StoneImpactEffect{.position = position,
+                                       .start_time = animation_time,
+                                       .duration = k_stone_impact_duration,
+                                       .radius = k_elephant_stomp_impact_radius,
+                                       .intensity = k_stone_impact_intensity});
       impact.time = -1.0F;
     }
 
@@ -931,9 +932,9 @@ void render_combat_dust(FrameSubmitter* renderer,
         stomp_impact->impacts.end());
   }
 
-  impact_tracker.update(animation_time);
+  impact_log.expire(animation_time);
 
-  for (const auto& impact : impact_tracker.impacts()) {
+  for (const auto& impact : impact_log.impacts()) {
     if (!is_fog_visible(impact.position.x(), impact.position.z())) {
       continue;
     }

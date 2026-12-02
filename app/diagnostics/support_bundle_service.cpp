@@ -140,7 +140,7 @@ auto graphics_tier() -> QString {
   if (adapter.renderer.isEmpty()) {
     return {};
   }
-  if (Render::GL::GLCapabilities::is_software_renderer(adapter)) {
+  if (Render::GL::is_software_adapter(adapter)) {
     return QStringLiteral("software (no GPU acceleration)");
   }
   return QStringLiteral("hardware");

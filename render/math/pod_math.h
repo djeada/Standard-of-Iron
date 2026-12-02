@@ -91,18 +91,6 @@ struct alignas(16) Mat3x4 {
     return result;
   }
 
-  [[nodiscard]] auto transform_point(const Vec3& p) const noexcept -> Vec3 {
-    return {m[0][0] * p.x + m[0][1] * p.y + m[0][2] * p.z + m[0][3],
-            m[1][0] * p.x + m[1][1] * p.y + m[1][2] * p.z + m[1][3],
-            m[2][0] * p.x + m[2][1] * p.y + m[2][2] * p.z + m[2][3]};
-  }
-
-  [[nodiscard]] auto transform_vector(const Vec3& v) const noexcept -> Vec3 {
-    return {m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z,
-            m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z,
-            m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z};
-  }
-
   auto operator*(const Mat3x4& o) const noexcept -> Mat3x4 {
     Mat3x4 result;
     for (int row = 0; row < 3; ++row) {
@@ -120,72 +108,6 @@ struct alignas(16) Mat3x4 {
     m[0][3] = t.x;
     m[1][3] = t.y;
     m[2][3] = t.z;
-  }
-
-  [[nodiscard]] auto get_translation() const noexcept -> Vec3 {
-    return {m[0][3], m[1][3], m[2][3]};
-  }
-};
-
-struct CylinderTransform {
-  Vec3 center;
-  Vec3 axis;
-  Vec3 tangent;
-  Vec3 bitangent;
-  float length{};
-  float radius{};
-
-  static auto from_points(const Vec3& start,
-                          const Vec3& end,
-                          float radius) noexcept -> CylinderTransform {
-    CylinderTransform ct;
-    ct.radius = radius;
-
-    Vec3 const diff = end - start;
-    float const len_sq = diff.length_squared();
-
-    if (len_sq < 1e-10F) {
-
-      ct.center = start;
-      ct.axis = Vec3(0, 1, 0);
-      ct.tangent = Vec3(1, 0, 0);
-      ct.bitangent = Vec3(0, 0, 1);
-      ct.length = 0.0F;
-      return ct;
-    }
-
-    ct.length = std::sqrt(len_sq);
-    ct.center = Vec3(
-        (start.x + end.x) * 0.5F, (start.y + end.y) * 0.5F, (start.z + end.z) * 0.5F);
-    ct.axis = diff * (1.0F / ct.length);
-
-    Vec3 const up = (std::abs(ct.axis.y) < 0.999F) ? Vec3(0, 1, 0) : Vec3(1, 0, 0);
-    ct.tangent = up.cross(ct.axis).normalized();
-    ct.bitangent = ct.axis.cross(ct.tangent).normalized();
-
-    return ct;
-  }
-
-  [[nodiscard]] auto to_matrix() const noexcept -> Mat3x4 {
-    Mat3x4 m;
-
-    m.m[0][0] = tangent.x * radius;
-    m.m[1][0] = tangent.y * radius;
-    m.m[2][0] = tangent.z * radius;
-
-    m.m[0][1] = axis.x * length;
-    m.m[1][1] = axis.y * length;
-    m.m[2][1] = axis.z * length;
-
-    m.m[0][2] = bitangent.x * radius;
-    m.m[1][2] = bitangent.y * radius;
-    m.m[2][2] = bitangent.z * radius;
-
-    m.m[0][3] = center.x;
-    m.m[1][3] = center.y;
-    m.m[2][3] = center.z;
-
-    return m;
   }
 };
 

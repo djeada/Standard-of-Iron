@@ -135,17 +135,22 @@ auto build_campaign_entry(const Game::Campaign::CampaignDefinition& campaign,
 
     bool unlocked = mission.order_index == 0;
     bool completed = false;
+    int best_rank = -1;
     for (const QVariant& progress_var : missions_progress) {
       const QVariantMap progress = progress_var.toMap();
       if (progress[QStringLiteral("mission_id")].toString() == mission.mission_id) {
         unlocked = progress[QStringLiteral("unlocked")].toBool();
         completed = progress[QStringLiteral("completed")].toBool();
+        best_rank = progress.value(QStringLiteral("best_difficulty_rank"), -1).toInt();
         break;
       }
     }
 
     mission_map.insert(QStringLiteral("unlocked"), unlocked);
     mission_map.insert(QStringLiteral("completed"), completed);
+
+    mission_map.insert(QStringLiteral("completed_difficulty_rank"),
+                       completed ? best_rank : -1);
     missions_list.append(mission_map);
 
     if (!completed) {

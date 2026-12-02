@@ -8,6 +8,7 @@
 #include <cstring>
 #include <limits>
 
+#include "../game/accessibility/commander_chatter_settings.h"
 #include "../game/accessibility/commander_input_settings.h"
 #include "../game/accessibility/motion_settings.h"
 #include "../game/accessibility/team_identity.h"
@@ -55,6 +56,7 @@ UiPreferences::UiPreferences(QObject* parent)
     , m_commander_camera_distance(UserSettings::load_commander_camera_distance())
     , m_damage_numbers(UserSettings::load_ui_damage_numbers())
     , m_damage_number_mode(UserSettings::load_ui_damage_number_mode())
+    , m_commander_chatter(UserSettings::load_ui_commander_chatter())
     , m_economy_numbers(UserSettings::load_ui_economy_numbers())
     , m_tutorial_completed(UserSettings::load_ui_tutorial_completed())
     , m_screen_effect_intensity(UserSettings::load_ui_screen_effect_intensity())
@@ -71,6 +73,7 @@ UiPreferences::UiPreferences(QObject* parent)
   Game::Accessibility::MotionSettings::set_camera_motion_scale(
       static_cast<float>(m_camera_motion_scale));
   Game::Accessibility::MotionSettings::set_reduced_motion(m_reduced_motion);
+  publish_commander_chatter();
   publish_commander_input_settings();
   publish_camera_speeds();
 }
@@ -489,6 +492,25 @@ void UiPreferences::set_damage_numbers(bool enabled) {
   set_damage_number_mode(enabled ? QStringLiteral("all") : QStringLiteral("off"));
 }
 
+void UiPreferences::publish_commander_chatter() const {
+  namespace Chatter = Game::Accessibility::CommanderChatter;
+  Chatter::set_level(m_commander_chatter == QStringLiteral("off")
+                         ? Chatter::Level::Off
+                         : (m_commander_chatter == QStringLiteral("fewer")
+                                ? Chatter::Level::Fewer
+                                : Chatter::Level::Normal));
+}
+
+void UiPreferences::set_commander_chatter(const QString& mode) {
+  if (!UserSettings::is_commander_chatter_mode(mode) || mode == m_commander_chatter) {
+    return;
+  }
+  m_commander_chatter = mode;
+  UserSettings::save_ui_commander_chatter(mode);
+  publish_commander_chatter();
+  emit commander_chatter_changed();
+}
+
 void UiPreferences::set_damage_number_mode(const QString& mode) {
   if (!UserSettings::is_damage_number_mode(mode) || mode == m_damage_number_mode) {
     return;
@@ -540,6 +562,7 @@ void UiPreferences::reset_to_defaults() {
   set_edge_scroll_sensitivity(UserSettings::kDefaultEdgeScrollSensitivity);
   set_camera_motion_scale(UserSettings::kDefaultCameraMotionScale);
   set_damage_number_mode(QStringLiteral("all"));
+  set_commander_chatter(QStringLiteral("all"));
   set_economy_numbers(true);
   UiHints::instance()->restore_all();
   set_screen_effect_intensity(UserSettings::kDefaultScreenEffectIntensity);

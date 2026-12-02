@@ -192,11 +192,6 @@ void Shader::set_global_defines(const QString& defines) {
   ++global_defines_generation();
 }
 
-auto Shader::global_defines() -> QString {
-  std::lock_guard const lock(shader_registry_mutex());
-  return global_defines_storage();
-}
-
 auto Shader::reload_all() -> std::size_t {
   std::vector<Shader*> snapshot;
   std::uint64_t generation = 0;
@@ -772,21 +767,6 @@ auto Shader::bind_uniform_block(const char* block_name,
   if (idx == GL_INVALID_INDEX) {
     qWarning() << "Shader uniform block not found:" << block_name
                << "(program:" << m_program.id() << ")";
-    return false;
-  }
-  glUniformBlockBinding(m_program.id(), idx, binding_point);
-  m_block_bindings.emplace_back(block_name, binding_point);
-  return true;
-}
-
-auto Shader::optional_bind_uniform_block(const char* block_name,
-                                         std::uint32_t binding_point) -> bool {
-  if (!m_program || block_name == nullptr) {
-    return false;
-  }
-  initializeOpenGLFunctions();
-  const GLuint idx = glGetUniformBlockIndex(m_program.id(), block_name);
-  if (idx == GL_INVALID_INDEX) {
     return false;
   }
   glUniformBlockBinding(m_program.id(), idx, binding_point);

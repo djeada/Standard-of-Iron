@@ -134,12 +134,6 @@ public:
   [[nodiscard]] auto visible_unit_count() const noexcept -> int {
     return m_frame.visible_unit_count;
   }
-  [[nodiscard]] auto is_battle_mode() const noexcept -> bool {
-    return m_frame.battle_mode();
-  }
-  [[nodiscard]] auto get_batching_boost() const noexcept -> float {
-    return m_frame.batching_boost();
-  }
   [[nodiscard]] auto animations_throttled() const noexcept -> int {
     return m_stats.animations_throttled;
   }

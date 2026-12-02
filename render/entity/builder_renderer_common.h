@@ -32,13 +32,7 @@ struct BuilderStyleConfig {
   std::string attachment_profile;
 };
 
-struct BuilderStyleRegistration {
-  std::string_view key;
-  BuilderStyleConfig style;
-};
-
 void register_builder_style(std::string_view style_key,
                             const BuilderStyleConfig& style);
-void register_builder_styles(std::span<const BuilderStyleRegistration> styles);
 
 } // namespace Render::GL

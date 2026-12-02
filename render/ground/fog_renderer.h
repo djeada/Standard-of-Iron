@@ -25,9 +25,6 @@ public:
   void set_enabled(bool enabled) { m_enabled = enabled; }
   [[nodiscard]] auto is_enabled() const -> bool { return m_enabled; }
   void set_soft_reveal_enabled(bool enabled);
-  [[nodiscard]] auto soft_reveal_enabled() const -> bool {
-    return m_soft_reveal_enabled;
-  }
 
   void update_mask(int width,
                    int height,

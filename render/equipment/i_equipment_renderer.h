@@ -20,11 +20,6 @@ public:
                       const HumanoidPalette& palette,
                       const HumanoidAnimationContext& anim,
                       EquipmentBatch& batch) = 0;
-
-  static auto next_render_id() -> uint64_t {
-    static std::atomic<uint64_t> counter{0};
-    return ++counter;
-  }
 };
 
 } // namespace Render::GL

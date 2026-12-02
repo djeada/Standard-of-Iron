@@ -74,15 +74,6 @@ public:
     qInfo() << "==================================";
   }
 
-  static auto is_extension_supported(const char* extension) -> bool {
-    auto* ctx = QOpenGLContext::currentContext();
-    if (ctx == nullptr) {
-      return false;
-    }
-
-    return ctx->hasExtension(QByteArray(extension));
-  }
-
   static constexpr int k_required_major = ContextRequirements::required.major;
   static constexpr int k_required_minor = ContextRequirements::required.minor;
 

@@ -90,7 +90,7 @@ public:
   void apply_skirmish_commander_setup(const MissionBinding& binding,
                                       const QVariantList& player_configs);
 
-  [[nodiscard]] auto configure_stages(const MissionBinding& binding) -> bool;
+  void configure_stages(const MissionBinding& binding);
   void restore_stages(const MissionBinding& binding, const QJsonObject& stage_state);
   void restore_waves(const MissionBinding& binding, const QJsonObject& wave_state);
 

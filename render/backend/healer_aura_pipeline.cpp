@@ -21,8 +21,6 @@ namespace Render::GL::BackendPipelines {
 using namespace Render::GL::VertexAttrib;
 using namespace Render::GL::ComponentCount;
 
-namespace {}
-
 auto HealerAuraPipeline::initialize() -> bool {
   if (m_shader_cache == nullptr) {
     qWarning() << "HealerAuraPipeline::initialize: null ShaderCache";

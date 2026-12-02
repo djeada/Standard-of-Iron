@@ -11,6 +11,7 @@
 #include <set>
 #include <utility>
 
+#include "game/accessibility/commander_chatter_settings.h"
 #include "game/map/commander_message_grammar.h"
 #include "game/units/commander_catalog.h"
 #include "game/units/spawn_type.h"
@@ -431,6 +432,11 @@ auto CommanderMessageDirector::matches_role(CommanderMessageRole role,
       return false;
     }
     return m_are_allies ? m_are_allies(owner_id, speaker_owner_id) : false;
+  case CommanderMessageRole::AllyOfPlayer:
+    if (owner_id < 0 || owner_id == m_local_owner_id) {
+      return false;
+    }
+    return m_are_allies ? m_are_allies(owner_id, m_local_owner_id) : false;
   case CommanderMessageRole::EnemyOfSpeaker:
     if (speaker_owner_id < 0 || owner_id == speaker_owner_id || owner_id < 0) {
       return false;
@@ -517,6 +523,9 @@ auto CommanderMessageDirector::rule_is_available(std::size_t index) const -> boo
         return false;
       }
     }
+  }
+  if (rule.generic && is_chatter(rule) && chatter_is_muted()) {
+    return false;
   }
   if (rule.generic && is_chatter(rule) && rule.speaker_owner_id >= 0) {
     const auto budget = m_chatter_budget.find(rule.speaker_owner_id);
@@ -633,9 +642,17 @@ void CommanderMessageDirector::queue_intros(const std::vector<std::size_t>& choi
   }
 }
 
+auto CommanderMessageDirector::chatter_is_muted() -> bool {
+  return Game::Accessibility::CommanderChatter::level() ==
+         Game::Accessibility::CommanderChatter::Level::Off;
+}
+
 auto CommanderMessageDirector::chatter_window_open(bool involves_local) const -> bool {
-  const int limit = involves_local ? k_commander_chatter_per_window
-                                   : k_commander_bystander_chatter_per_window;
+  const bool fewer = Game::Accessibility::CommanderChatter::level() ==
+                     Game::Accessibility::CommanderChatter::Level::Fewer;
+  const int full = involves_local ? k_commander_chatter_per_window
+                                  : k_commander_bystander_chatter_per_window;
+  const int limit = fewer ? std::max(1, full / 2) : full;
   const auto recent = std::count_if(
       m_chatter_shown_at.begin(), m_chatter_shown_at.end(), [this](float shown_at) {
         return m_elapsed - shown_at < k_commander_chatter_window_seconds;
@@ -760,7 +777,8 @@ auto CommanderMessageDirector::promote_next() -> bool {
     }
     const auto& rule = m_rules[it->rule_index];
     if (is_chatter(rule) &&
-        (!gap_open || (rule.generic && !chatter_window_open(it->involves_local)))) {
+        (!gap_open || (rule.generic && (chatter_is_muted() ||
+                                        !chatter_window_open(it->involves_local))))) {
       continue;
     }
     if (best == m_pending.end() ||

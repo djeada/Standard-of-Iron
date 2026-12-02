@@ -176,4 +176,34 @@ auto Backend::banner_shader() const -> Shader* {
   return nullptr;
 }
 
+auto Backend::prewarm_meshes(const MeshSource& source) -> bool {
+  if (!source) {
+    return true;
+  }
+  MeshGpuTable& table = m_context.meshes();
+  bool ready = true;
+  source([&](const Mesh& mesh) { ready = table.prewarm(mesh) && ready; });
+  return ready;
+}
+
+auto Backend::prewarm_instance_blocks(const InstanceBlockSource& source) -> bool {
+  if (!source) {
+    return true;
+  }
+  InstanceBufferTable& table = m_context.instances();
+  bool ready = true;
+  source([&](const InstanceBlock& block) { ready = table.prewarm(block) && ready; });
+  return ready;
+}
+
+auto Backend::prewarm_rigged_meshes(const RiggedMeshSource& source) -> bool {
+  if (!source) {
+    return true;
+  }
+  RiggedMeshGpuTable& table = m_context.rigged_meshes();
+  bool ready = true;
+  source([&](const RiggedMesh& mesh) { ready = table.ensure(mesh) && ready; });
+  return ready;
+}
+
 } // namespace Render::GL

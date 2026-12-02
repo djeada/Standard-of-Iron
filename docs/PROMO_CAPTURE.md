@@ -517,6 +517,10 @@ not understood; Arena capture renders offscreen and is the dependable path for
 unattended footage. `--campaign-mission` takes a `campaign_id/mission_id`
 pair, not a path.
 
+`--play-skirmish <map>` starts a skirmish with you in the first slot and every other
+slot under computer control, the two sides split evenly; it is `--observe` with a
+human, so an action fixture can recruit and attack while the opponents play back.
+
 `--film-audio` gives a game-window film its sound the way Arena audio capture
 does: it sets `SOI_AUDIO_OFFLINE` before the audio system starts, pulls exactly
 one film step of 48 kHz stereo from `AudioSystem::render_offline` after every

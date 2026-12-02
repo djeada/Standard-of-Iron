@@ -44,6 +44,16 @@ QtObject {
         return root.entries[1];
     }
 
+    // How hard a preset is, 0 for the easiest. It is the order of `entries`, which is the
+    // order the game ranks its presets in, and -1 for an id that is not one of them.
+    function rank_for(difficultyId) {
+        for (let i = 0; i < root.entries.length; i++) {
+            if (root.entries[i].id === difficultyId)
+                return i;
+        }
+        return -1;
+    }
+
     function name_for(difficultyId) {
         return root.entry(difficultyId).name;
     }

@@ -26,8 +26,4 @@ struct RecordedMeshCmd {
   int material_id{0};
 };
 
-struct PoseTemplate {
-  std::vector<RecordedMeshCmd> commands;
-};
-
 } // namespace Render::GL

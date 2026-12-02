@@ -236,6 +236,7 @@ enum class CommanderMessageRole : std::uint8_t {
   Player,
   AllyOfSpeaker,
   EnemyOfSpeaker,
+  AllyOfPlayer,
   Any
 };
 

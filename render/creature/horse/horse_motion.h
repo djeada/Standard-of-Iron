@@ -23,7 +23,6 @@ struct HorseProfile;
 
 namespace MountFrameConstants {
 
-constexpr float k_stirrup_width_scale = 1.12F;
 constexpr float k_stirrup_thickness_offset = 0.10F;
 constexpr float k_stirrup_forward_scale = 0.40F;
 
@@ -44,11 +43,6 @@ constexpr float k_bit_length_offset = 0.04F;
 namespace ReinConstants {
 
 constexpr uint32_t k_slack_seed_salt = 0x707U;
-constexpr float k_base_slack_scale = 0.08F;
-constexpr float k_base_slack_offset = 0.02F;
-constexpr float k_target_tension_bonus = 0.25F;
-constexpr float k_attack_tension_bonus = 0.35F;
-constexpr float k_min_slack = 0.01F;
 
 constexpr float k_handle_right_offset = 0.08F;
 constexpr float k_handle_forward_base = 0.18F;
@@ -63,8 +57,6 @@ constexpr float k_slack_length_scale = 0.12F;
 } // namespace ReinConstants
 
 auto compute_mount_frame(const HorseProfile& profile) -> MountedAttachmentFrame;
-auto compute_rein_state(uint32_t horse_seed,
-                        const HumanoidAnimationContext& rider_ctx) -> ReinState;
 auto compute_rein_handle(const MountedAttachmentFrame& mount,
                          Side side,
                          float slack,
@@ -78,7 +70,6 @@ auto evaluate_horse_motion(
     const HumanoidAnimationContext& rider_ctx,
     Render::Creature::HorseAnimationStateComponent* io_state = nullptr,
     float model_scale = 1.0F) -> HorseMotionSample;
-void apply_mount_vertical_offset(MountedAttachmentFrame& frame, float bob);
 [[nodiscard]] auto
 apply_authored_horse_mount_pose(const HorseMotionSample& motion,
                                 MountedAttachmentFrame& frame) noexcept -> bool;

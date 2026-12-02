@@ -92,7 +92,6 @@ private:
   bool m_use_persistent_buffers{false};
   bool m_cylinder_slot_writable{false};
   std::size_t m_cylinder_instance_base_bytes{0};
-  bool m_fog_slot_writable{false};
 
   GL::Shader* m_cylinder_shader{nullptr};
   StaticMeshBuffers m_cylinder_mesh;
@@ -106,7 +105,6 @@ private:
   std::size_t m_fog_instance_capacity{0};
   std::size_t m_fog_instances_resident{0};
   InstanceDrawGuard m_fog_draw_guard{"CylinderPipeline::fog"};
-  GL::PersistentRingBuffer<FogInstanceGpu> m_fog_persistent_buffer;
 };
 
 } // namespace Render::GL::BackendPipelines

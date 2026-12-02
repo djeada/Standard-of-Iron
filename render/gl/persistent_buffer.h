@@ -145,10 +145,6 @@ public:
     return false;
   }
 
-  [[nodiscard]] auto slot_writable() const -> bool { return m_slot_writable; }
-
-  [[nodiscard]] auto slot_timeouts() const -> std::size_t { return m_slot_timeouts; }
-
   // Called once the frame's draws have been submitted, so the region can be
 
   void end_frame() {

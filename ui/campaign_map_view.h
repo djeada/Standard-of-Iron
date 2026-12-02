@@ -12,7 +12,9 @@
 
 #include <vector>
 
-#include "campaign_route_path.h"
+#include "render/geom/campaign_map/campaign_map_camera.h"
+#include "render/geom/campaign_map/campaign_map_view_state.h"
+#include "render/geom/campaign_map/campaign_route_path.h"
 
 class CampaignMapView : public QQuickFramebufferObject {
   Q_OBJECT
@@ -41,14 +43,10 @@ class CampaignMapView : public QQuickFramebufferObject {
   Q_PROPERTY(float min_orbit_distance READ min_orbit_distance CONSTANT)
   Q_PROPERTY(float max_orbit_distance READ max_orbit_distance CONSTANT)
 public:
-  static constexpr float k_min_orbit_distance = 0.3F;
-  static constexpr float k_max_orbit_distance = 5.0F;
+  static constexpr float k_min_orbit_distance = CampaignMapRender::k_min_orbit_distance;
+  static constexpr float k_max_orbit_distance = CampaignMapRender::k_max_orbit_distance;
 
-  struct ProvinceVisual {
-    QString owner;
-    QVector4D color;
-    bool has_color = false;
-  };
+  using ProvinceVisual = Render::GL::CampaignMap::ProvinceVisual;
 
   CampaignMapView();
 
@@ -180,6 +178,4 @@ private:
   CampaignMapFilm::FrameState m_film_state;
   std::vector<QVector2D> m_film_route_raw;
   int m_film_route_version = 0;
-
-  friend class CampaignMapRenderer;
 };

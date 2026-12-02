@@ -25,15 +25,8 @@ public:
 
   void reset(std::size_t reserve_hint = 0);
 
-  auto take_commands() -> std::vector<RecordedMeshCmd> { return std::move(m_commands); }
-
   [[nodiscard]] auto commands() const -> const std::vector<RecordedMeshCmd>& {
     return m_commands;
-  }
-
-  void set_current_material(const Material* material) { m_current_material = material; }
-  [[nodiscard]] auto get_current_material() const -> const Material* {
-    return m_current_material;
   }
 
   void mesh(Mesh* mesh,

@@ -99,6 +99,23 @@
       ]
     },
     {
+      "id": "hannibal.enemy.under_attack_by_ally",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 44,
+      "once": false,
+      "trigger": {
+        "type": "under_attack",
+        "subject": "self",
+        "actor": "ally_of_player",
+        "cooldown": 60
+      },
+      "variants": [
+        "Your ally comes at my camp while you keep me busy. Neatly done. I would applaud, but I am rather occupied reciprocating.",
+        "Two armies on one fox. I have had worse odds and a worse breakfast. Let us see who tires first."
+      ]
+    },
+    {
       "id": "hannibal.enemy.lost_camp",
       "relationship": "enemy",
       "pose": "cynical",
@@ -163,7 +180,8 @@
         "cooldown": 90
       },
       "variants": [
-        "My men are dying. Good men, too. The enemy may take them; the enemy may not have my attention as well."
+        "My men are dying. Good men, too. The enemy may take them; the enemy may not have my attention as well.",
+        "I have lost good men and I will lose more. An army is spent to buy something; I intend to see what this one bought."
       ]
     },
     {
@@ -294,7 +312,8 @@
         "cooldown": 90
       },
       "variants": [
-        "I am losing men. Not to cleverness, to weight. Lend me some of yours, or a distraction, or both."
+        "I am losing men. Not to cleverness, to weight. Lend me some of yours, or a distraction, or both.",
+        "They are grinding me thin where I least wanted it. Make them look elsewhere, and I will make them regret looking at me."
       ]
     },
     {
@@ -309,7 +328,8 @@
         "cooldown": 180
       },
       "variants": [
-        "This is the edge. I have stood on it before and walked back. I would rather not do it alone."
+        "This is the edge. I have stood on it before and walked back. I would rather not do it alone.",
+        "One road left and I am standing on it. Come up behind me while there is still a road."
       ]
     },
     {
@@ -356,7 +376,8 @@
         "delay": 1.5
       },
       "variants": [
-        "That camp is ours. I took it from the side nobody guards, which is every side, eventually."
+        "That camp is ours. I took it from the side nobody guards, which is every side, eventually.",
+        "That camp is ours. They defended the front and left the hill. They always leave the hill."
       ]
     },
     {
@@ -371,6 +392,20 @@
       },
       "variants": [
         "Your commander is down. Their moment of joy is your moment of opportunity; nobody watches the flanks while they cheer."
+      ]
+    },
+    {
+      "id": "hannibal.ally.own_commander_fallen",
+      "relationship": "ally",
+      "pose": "dismissive",
+      "priority": 80,
+      "trigger": {
+        "type": "commander_defeated",
+        "subject": "self",
+        "delay": 2.0
+      },
+      "variants": [
+        "Down, and by a blade. How unimaginative. Finish this without me, and do it cleverly; I should hate to be remembered for losing."
       ]
     },
     {

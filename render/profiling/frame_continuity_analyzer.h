@@ -35,9 +35,6 @@ public:
   void reset();
   [[nodiscard]] auto
   observe(const QImage& frame) -> std::optional<FrameContinuityIssue>;
-  [[nodiscard]] auto observed_frames() const noexcept -> std::uint64_t {
-    return m_frame_index;
-  }
 
 private:
   struct Signature {

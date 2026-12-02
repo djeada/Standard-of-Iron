@@ -729,7 +729,8 @@ auto SaveLoadService::get_campaign_mission_progress(
 
 auto SaveLoadService::complete_campaign_mission(const QString& campaign_id,
                                                 const QString& mission_id,
-                                                QString* out_error)
+                                                QString* out_error,
+                                                std::optional<int> difficulty_rank)
     -> std::optional<CampaignAdvance> {
   if (!m_storage) {
     if (out_error != nullptr) {
@@ -737,7 +738,8 @@ auto SaveLoadService::complete_campaign_mission(const QString& campaign_id,
     }
     return std::nullopt;
   }
-  return m_storage->complete_campaign_mission(campaign_id, mission_id, out_error);
+  return m_storage->complete_campaign_mission(
+      campaign_id, mission_id, out_error, difficulty_rank);
 }
 
 } // namespace Game::Systems

@@ -510,9 +510,7 @@ auto SkirmishLoader::start(const QString& map_path,
   pump_events();
 
   if (m_rain != nullptr) {
-    const float world_width = level_result.grid_width * level_result.tile_size;
-    const float world_height = level_result.grid_height * level_result.tile_size;
-    m_rain->configure(world_width, world_height, level_result.biome_seed);
+    m_rain->configure(Game::Map::WeatherType::Rain);
     m_rain->set_enabled(level_result.rain_settings.enabled);
     m_rain->set_intensity(level_result.rain_settings.enabled
                               ? level_result.rain_settings.intensity

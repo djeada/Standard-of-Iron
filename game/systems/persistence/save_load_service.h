@@ -130,7 +130,8 @@ public:
 
   auto complete_campaign_mission(const QString& campaign_id,
                                  const QString& mission_id,
-                                 QString* out_error = nullptr)
+                                 QString* out_error = nullptr,
+                                 std::optional<int> difficulty_rank = std::nullopt)
       -> std::optional<CampaignAdvance>;
 
 signals:

@@ -40,7 +40,7 @@ MISSION=()
 EXTRA=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --mission-file | --campaign-mission | --observe)
+    --mission-file | --campaign-mission | --observe | --play-skirmish)
       MISSION+=("$1" "$2")
       shift 2
       ;;
@@ -96,7 +96,7 @@ done
   exit 2
 }
 [[ ${#MISSION[@]} -gt 0 ]] || {
-  echo "a --mission-file, --campaign-mission or --observe is required" >&2
+  echo "a --mission-file, --campaign-mission, --observe or --play-skirmish is required" >&2
   exit 2
 }
 [[ -x "${GAME}" ]] || {

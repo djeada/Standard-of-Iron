@@ -105,23 +105,4 @@ private:
   std::vector<PrimitiveInstanceGpu> m_cones;
 };
 
-struct PrimitiveBatchStats {
-  uint32_t spheres_submitted{0};
-  uint32_t cylinders_submitted{0};
-  uint32_t cones_submitted{0};
-  uint32_t batches_rendered{0};
-  uint32_t draw_calls_saved{0};
-
-  void reset() {
-    spheres_submitted = 0;
-    cylinders_submitted = 0;
-    cones_submitted = 0;
-    batches_rendered = 0;
-    draw_calls_saved = 0;
-  }
-};
-
-auto get_primitive_batch_stats() -> const PrimitiveBatchStats&;
-void reset_primitive_batch_stats();
-
 } // namespace Render::GL

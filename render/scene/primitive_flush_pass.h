@@ -1,5 +1,3 @@
-
-
 #pragma once
 
 #include "render/frame/pass/i_pass.h"

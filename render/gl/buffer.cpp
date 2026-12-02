@@ -122,29 +122,6 @@ void VertexArray::unbind() {
   glBindVertexArray(0);
 }
 
-void VertexArray::add_vertex_buffer(Buffer& buffer, const std::vector<int>& layout) {
-  bind();
-  buffer.bind();
-
-  int stride = 0;
-  for (int const size : layout) {
-    stride += size * sizeof(float);
-  }
-
-  int offset = 0;
-  for (int const size : layout) {
-    glEnableVertexAttribArray(m_current_attrib_index);
-    glVertexAttribPointer(m_current_attrib_index,
-                          size,
-                          GL_FLOAT,
-                          GL_FALSE,
-                          stride,
-                          reinterpret_cast<void*>(offset));
-    offset += size * sizeof(float);
-    m_current_attrib_index++;
-  }
-}
-
 void VertexArray::set_index_buffer(Buffer& buffer) {
   bind();
   buffer.bind();

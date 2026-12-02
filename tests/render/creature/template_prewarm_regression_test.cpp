@@ -542,8 +542,7 @@ TEST(TemplatePrewarmRegression, ContactShadowBudgetAdmitsEveryCreatureUpToTheCap
   auto& graphics = Render::GraphicsSettings::instance();
   const auto previous_quality = graphics.quality();
   graphics.set_quality(Render::GraphicsQuality::Low);
-  auto& budget = Render::VisibilityBudgetTracker::instance();
-  budget.reset_frame();
+  Render::VisibilityBudgetTracker budget;
 
   const int cap = graphics.contact_shadow_budget().max_casters;
   for (int soldier = 0; soldier < cap; ++soldier) {
@@ -553,7 +552,6 @@ TEST(TemplatePrewarmRegression, ContactShadowBudgetAdmitsEveryCreatureUpToTheCap
   EXPECT_EQ(budget.contact_shadow_count(), cap);
 
   graphics.set_quality(previous_quality);
-  budget.reset_frame();
 }
 
 TEST(TemplatePrewarmRegression, MixedNormalAndPrewarmBatchFiltersCorrectly) {
@@ -767,7 +765,7 @@ TEST(TemplatePrewarmRegression, WorldPrewarmSupplementsMissingBuilderProfiles) {
       renderer.resources(), &builder, nullptr, renderer.world_view(), QMatrix4x4()};
   ctx.renderer_id = "troops/roman/builder";
   ctx.environment_lighting =
-      renderer.backend() != nullptr ? &renderer.environment_lighting() : nullptr;
+      renderer.has_gpu_backend() ? &renderer.environment_lighting() : nullptr;
   ctx.allow_template_cache = true;
   ctx.force_humanoid_lod = true;
   ctx.forced_humanoid_lod = CreatureLOD::Full;
@@ -839,7 +837,7 @@ TEST(TemplatePrewarmRegression, WorldPrewarmsRomanCivilianTemplates) {
                               QMatrix4x4()};
   ctx.renderer_id = "troops/roman/civilian";
   ctx.environment_lighting =
-      renderer.backend() != nullptr ? &renderer.environment_lighting() : nullptr;
+      renderer.has_gpu_backend() ? &renderer.environment_lighting() : nullptr;
   ctx.allow_template_cache = true;
   ctx.force_humanoid_lod = true;
   ctx.forced_humanoid_lod = CreatureLOD::Full;
@@ -911,7 +909,7 @@ TEST(TemplatePrewarmRegression, WorldPrewarmsCarthageCivilianTemplates) {
                               QMatrix4x4()};
   ctx.renderer_id = "troops/carthage/civilian";
   ctx.environment_lighting =
-      renderer.backend() != nullptr ? &renderer.environment_lighting() : nullptr;
+      renderer.has_gpu_backend() ? &renderer.environment_lighting() : nullptr;
   ctx.allow_template_cache = true;
   ctx.force_humanoid_lod = true;
   ctx.forced_humanoid_lod = CreatureLOD::Full;
@@ -984,7 +982,7 @@ TEST(TemplatePrewarmRegression, WorldPrewarmsCommanderTemplates) {
                               QMatrix4x4()};
   ctx.renderer_id = "troops/carthage/commanders/hannibal_barca";
   ctx.environment_lighting =
-      renderer.backend() != nullptr ? &renderer.environment_lighting() : nullptr;
+      renderer.has_gpu_backend() ? &renderer.environment_lighting() : nullptr;
   ctx.allow_template_cache = true;
   ctx.force_humanoid_lod = true;
   ctx.forced_humanoid_lod = CreatureLOD::Full;
@@ -1061,7 +1059,7 @@ TEST(TemplatePrewarmRegression, WorldPrewarmsRomanSwordsmanGuardTemplates) {
                               QMatrix4x4()};
   ctx.renderer_id = "troops/roman/swordsman";
   ctx.environment_lighting =
-      renderer.backend() != nullptr ? &renderer.environment_lighting() : nullptr;
+      renderer.has_gpu_backend() ? &renderer.environment_lighting() : nullptr;
   ctx.allow_template_cache = true;
   ctx.force_humanoid_lod = true;
   ctx.forced_humanoid_lod = CreatureLOD::Full;
@@ -1133,7 +1131,7 @@ TEST(TemplatePrewarmRegression, WorldPrewarmsCarthageSpearmanFacialHairVariants)
                               QMatrix4x4()};
   ctx.renderer_id = "troops/carthage/spearman";
   ctx.environment_lighting =
-      renderer.backend() != nullptr ? &renderer.environment_lighting() : nullptr;
+      renderer.has_gpu_backend() ? &renderer.environment_lighting() : nullptr;
   ctx.allow_template_cache = true;
   ctx.force_humanoid_lod = true;
   ctx.forced_humanoid_lod = CreatureLOD::Full;
@@ -1207,7 +1205,7 @@ TEST(TemplatePrewarmRegression,
         renderer.resources(), &entity, nullptr, renderer.world_view(), model};
     ctx.renderer_id = "troops/carthage/spearman";
     ctx.environment_lighting =
-        renderer.backend() != nullptr ? &renderer.environment_lighting() : nullptr;
+        renderer.has_gpu_backend() ? &renderer.environment_lighting() : nullptr;
     ctx.camera = &camera;
     ctx.allow_template_cache = true;
     ctx.force_humanoid_lod = true;
@@ -1449,7 +1447,7 @@ TEST(TemplatePrewarmRegression, WorldPrewarmBakesRosterTroopsNotYetOnTheMap) {
         renderer.resources(), &unit, nullptr, renderer.world_view(), QMatrix4x4()};
     ctx.renderer_id = trained.renderer_id;
     ctx.environment_lighting =
-        renderer.backend() != nullptr ? &renderer.environment_lighting() : nullptr;
+        renderer.has_gpu_backend() ? &renderer.environment_lighting() : nullptr;
     ctx.allow_template_cache = true;
     ctx.force_humanoid_lod = true;
     ctx.forced_humanoid_lod = CreatureLOD::Full;

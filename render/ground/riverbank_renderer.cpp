@@ -42,8 +42,6 @@ void ShorelineRenderer::configure(
   m_lakes = lakes;
   m_tile_size = height_map.get_tile_size();
   m_biome_settings = biome_settings;
-  m_visibility_width = 0;
-  m_visibility_height = 0;
   build_meshes(height_map);
 }
 

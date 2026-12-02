@@ -63,21 +63,12 @@ auto is_stationary_melee_combat_phase(Render::GL::CombatAnimPhase phase) noexcep
   return Animation::is_stationary_melee_combat_phase(phase);
 }
 
-auto should_prioritize_attack_pose_over_locomotion(
-    const Render::GL::AnimationInputs& inputs) noexcept -> bool {
-  return Animation::should_prioritize_humanoid_attack_pose(intent_inputs(inputs));
-}
-
 auto is_attack_pose_intent(PoseIntent intent) noexcept -> bool {
   return Animation::is_attack_pose_intent(intent);
 }
 
 auto is_locomotion_pose_intent(PoseIntent intent) noexcept -> bool {
   return Animation::is_locomotion_pose_intent(intent);
-}
-
-auto is_attack_animation_state(AnimationStateId state) noexcept -> bool {
-  return Animation::is_attack_state(state);
 }
 
 auto resolve_animation_intent(const Render::GL::AnimationInputs& inputs) noexcept
@@ -205,11 +196,6 @@ auto resolve_pose(const Render::GL::AnimationInputs& inputs) noexcept -> Resolve
     resolved_pose.animation.cast_kind = inputs.cast_kind;
   }
   return resolved_pose;
-}
-
-auto humanoid_motion_state_for_intent(PoseIntent intent) noexcept
-    -> Render::GL::HumanoidMotionState {
-  return resolve_pose_for_intent(intent).motion_state;
 }
 
 auto humanoid_state_for_intent(PoseIntent intent) noexcept

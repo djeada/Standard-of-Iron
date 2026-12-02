@@ -45,6 +45,7 @@ add_executable(
     core/loading_overlay_test.cpp
     core/battle_stats_test.cpp
     core/ally_announcements_test.cpp
+    core/commander_message_runtime_test.cpp
     core/commander_camera_rig_test.cpp
     core/commander_control_controller_test.cpp
     core/commander_shared_traversal_test.cpp

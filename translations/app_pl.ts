@@ -2174,6 +2174,174 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <source>{amount} {resource}. Thank you. I will spend it where it hurts them most.</source>
         <translation>{amount} {resource}. Dziękuję. Wydam to tam, gdzie zaboli ich najbardziej.</translation>
     </message>
+    <message>
+        <source>A bad count today. The losses are real and I will not pretend otherwise. I have outlasted worse tallies than yours.</source>
+        <translation>Dziś zły rachunek. Straty są prawdziwe i nie będę udawał inaczej. Przetrwałem gorsze bilanse niż twój.</translation>
+    </message>
+    <message>
+        <source>A consul&apos;s last stand is mostly paperwork and noise. I would be obliged if you arrived before the paperwork.</source>
+        <translation>Ostatni bój konsula to głównie papierkowa robota i hałas. Byłbym wdzięczny, gdybyś przybył przed papierkową robotą.</translation>
+    </message>
+    <message>
+        <source>Almost nothing left. I go forward with it anyway. Come and finish what I started.</source>
+        <translation>Prawie nic nie zostało. I tak idę naprzód. Przyjdź i dokończ to, co zacząłem.</translation>
+    </message>
+    <message>
+        <source>Another column of spears has gone to the ledger of the dead. I need replacements, and this time I will take them on credit.</source>
+        <translation>Kolejna kolumna włóczników trafiła do księgi zmarłych. Potrzebuję posiłków i tym razem wezmę je na kredyt.</translation>
+    </message>
+    <message>
+        <source>Cohorts fall faster than I would like. Rome can afford it; I cannot afford to look as though she cannot. Make it quick.</source>
+        <translation>Kohorty padają szybciej, niż bym chciał. Rzym może sobie na to pozwolić; ja nie mogę pozwolić sobie na wrażenie, że nie może. Pospiesz się.</translation>
+    </message>
+    <message>
+        <source>Good men down. I do not stop to count them. Counting is for afterwards, if there is one.</source>
+        <translation>Dobrzy ludzie polegli. Nie zatrzymuję się, by ich liczyć. Liczenie zostaje na później, jeśli jakieś będzie.</translation>
+    </message>
+    <message>
+        <source>I am bleeding men. It is the price of speed and I will pay it, but not forever. Hit them from your side.</source>
+        <translation>Krwawię ludźmi. To cena szybkości i zapłacę ją, ale nie w nieskończoność. Uderz na nich ze swojej strony.</translation>
+    </message>
+    <message>
+        <source>I am down to my last quiver and the patience to use it well. Come, and come quickly.</source>
+        <translation>Został mi ostatni kołczan i cierpliwość, by dobrze go użyć. Przyjdź, i to szybko.</translation>
+    </message>
+    <message>
+        <source>I have lost good men and I will lose more. An army is spent to buy something; I intend to see what this one bought.</source>
+        <translation>Straciłem dobrych ludzi i stracę więcej. Armię się wydaje, by coś kupić; zamierzam zobaczyć, co kupiła ta.</translation>
+    </message>
+    <message>
+        <source>Losses again. Each one is an entry I do not enjoy writing. Do not mistake my bookkeeping for a retreat.</source>
+        <translation>Znowu straty. Każda to wpis, którego nie lubię robić. Nie bierz mojej księgowości za odwrót.</translation>
+    </message>
+    <message>
+        <source>My accounts are nearly closed and I did not budget for this. Send help now and we will settle the cost afterwards.</source>
+        <translation>Moje rachunki są prawie zamknięte, a tego nie ujęłem w budżecie. Przyślij pomoc teraz, koszty rozliczymy potem.</translation>
+    </message>
+    <message>
+        <source>My line gives ground and the ground gives nothing back. A hunter is not measured by one bad day in the grass.</source>
+        <translation>Moja linia traci grunt, a ziemia niczego nie oddaje. Myśliwego nie mierzy się jednym złym dniem w trawie.</translation>
+    </message>
+    <message>
+        <source>My reserves are spent and my patience is following them. If you mean to help me, do it while it is still help.</source>
+        <translation>Moje rezerwy się wyczerpały, a cierpliwość idzie w ich ślady. Jeśli chcesz mi pomóc, zrób to, póki to jeszcze pomoc.</translation>
+    </message>
+    <message>
+        <source>One road left and I am standing on it. Come up behind me while there is still a road.</source>
+        <translation>Została jedna droga i na niej stoję. Chodź za mną, póki jeszcze jest droga.</translation>
+    </message>
+    <message>
+        <source>That camp is ours now. Good sightlines, quiet ground. I will watch the road while you make use of it.</source>
+        <translation>Ten obóz jest teraz nasz. Dobry widok, spokojny teren. Będę pilnował drogi, a ty z niego skorzystasz.</translation>
+    </message>
+    <message>
+        <source>That camp is ours. They defended the front and left the hill. They always leave the hill.</source>
+        <translation>Ten obóz jest nasz. Bronili frontu i zostawili wzgórze. Zawsze zostawiają wzgórze.</translation>
+    </message>
+    <message>
+        <source>The camp is Rome&apos;s now. Take what supplies you need, and thank me once the war is won.</source>
+        <translation>Obóz należy teraz do Rzymu. Weź zapasy, których potrzebujesz, i podziękuj mi, gdy wojna zostanie wygrana.</translation>
+    </message>
+    <message>
+        <source>The camp is ours and I will keep it in order. Take what you need from it; I will write down what you took.</source>
+        <translation>Obóz jest nasz i utrzymam w nim porządek. Bierz, czego potrzebujesz; zapiszę, co wziąłeś.</translation>
+    </message>
+    <message>
+        <source>The camp is ours. I have valued it, found it adequate, and put a guard on the till. You are welcome to the surplus.</source>
+        <translation>Obóz jest nasz. Wyceniłem go, uznałem za wystarczający i postawiłem wartownika przy kasie. Nadwyżka jest do twojej dyspozycji.</translation>
+    </message>
+    <message>
+        <source>The hills are taking more of mine than I meant to give. Send what you can spare; I would rather pay in thanks than in graves.</source>
+        <translation>Wzgórza zabierają więcej moich ludzi, niż chciałem oddać. Przyślij, co możesz oszczędzić; wolę płacić wdzięcznością niż grobami.</translation>
+    </message>
+    <message>
+        <source>The losses are running past the estimate. I can endure them for a time. Send what you can to shorten the time.</source>
+        <translation>Straty przekraczają szacunki. Mogę je znosić przez pewien czas. Przyślij, co możesz, by ten czas skrócić.</translation>
+    </message>
+    <message>
+        <source>Their camp is ours. Took it before they finished lacing their boots. Hold it or burn it; I am moving on.</source>
+        <translation>Ich obóz jest nasz. Zająłem go, zanim skończyli sznurować buty. Utrzymaj go albo spal; ja idę dalej.</translation>
+    </message>
+    <message>
+        <source>They are grinding me thin where I least wanted it. Make them look elsewhere, and I will make them regret looking at me.</source>
+        <translation>Ścierają mnie tam, gdzie najmniej tego chciałem. Odwróć ich uwagę, a ja sprawię, że pożałują, że na mnie spojrzeli.</translation>
+    </message>
+    <message>
+        <source>We are losing men. I notice it as I notice the tide: with respect, and without surprise. Rome returns.</source>
+        <translation>Tracimy ludzi. Zauważam to tak, jak zauważam przypływ: z szacunkiem i bez zdziwienia. Rzym wraca.</translation>
+    </message>
+    <message>
+        <source>A consul has fallen. Rome has more, but you have only the one army, so mind it. Keep your line straight; I shall be watching.</source>
+        <translation>Konsul poległ. Rzym ma innych, ale ty masz tylko jedną armię, więc ją szanuj. Trzymaj linię prosto; będę patrzył.</translation>
+    </message>
+    <message>
+        <source>Allies, is it. Bring them forward. I would sooner break you both in one afternoon than chase you separately for a month.</source>
+        <translation>Sojusznicy, tak? Wyprowadź ich przed front. Wolę rozbić was obu w jedno popołudnie, niż gonić was osobno przez miesiąc.</translation>
+    </message>
+    <message>
+        <source>Another banner at my walls, and not even yours. You are collecting allies the way other men collect debts. Do not ask me which ends worse.</source>
+        <translation>Kolejny sztandar pod moimi murami, i to nawet nie twój. Zbierasz sojuszników tak, jak inni zbierają długi. Nie pytaj, co kończy się gorzej.</translation>
+    </message>
+    <message>
+        <source>Down, and by a blade. How unimaginative. Finish this without me, and do it cleverly; I should hate to be remembered for losing.</source>
+        <translation>Pokonany, i to klingą. Cóż za brak wyobraźni. Dokończ to beze mnie i zrób to sprytnie; nie chciałbym zostać zapamiętany jako przegrany.</translation>
+    </message>
+    <message>
+        <source>I am down. Do not stop for me. Go forward, hit them hard, and make the ground I fell on worth the price.</source>
+        <translation>Padłem. Nie zatrzymuj się dla mnie. Idź naprzód, uderz mocno i spraw, by ziemia, na której padłem, była warta swojej ceny.</translation>
+    </message>
+    <message>
+        <source>So it is a partnership, this assault. Splendid. Partnerships always fall out over the spoils, and I shall be taking notes.</source>
+        <translation>A więc ten atak to spółka. Wspaniale. Spółki zawsze rozpadają się o łupy, a ja będę robił notatki.</translation>
+    </message>
+    <message>
+        <source>So the old man falls at last. Do not be hurried by it. Hold your ground, make them tired, and let time finish what I started.</source>
+        <translation>Stary w końcu pada. Nie daj się przez to popędzać. Trzymaj pozycję, zmęczy ich, a czas dokończy to, co zacząłem.</translation>
+    </message>
+    <message>
+        <source>So you have brought friends to my hills. A hunter counts the pack before he counts the deer. Mine is a short count and an uncomfortable one.</source>
+        <translation>Przyprowadziłeś więc przyjaciół na moje wzgórza. Myśliwy liczy stado, zanim policzy jelenie. Mój rachunek jest krótki i niewygodny.</translation>
+    </message>
+    <message>
+        <source>So you have come with company. How very Carthaginian of you. Rome prefers to arrive with one army and enough patience for two.</source>
+        <translation>Przybyłeś więc w towarzystwie. Jakież to kartagińskie. Rzym woli przybywać z jedną armią i cierpliwością za dwóch.</translation>
+    </message>
+    <message>
+        <source>So your ally has come to knock as well. Let them. I have found that two impatient men tire twice as quickly as one.</source>
+        <translation>Twój sojusznik też przyszedł zapukać. Niech tam. Przekonałem się, że dwóch niecierpliwych męczy się dwa razy szybciej niż jeden.</translation>
+    </message>
+    <message>
+        <source>The arrow finds me, then, as it finds every hunter in the end. Hold the roads, my friend, and tell my brother I held mine.</source>
+        <translation>Strzała w końcu mnie znalazła, jak znajduje każdego myśliwego. Strzeż dróg, przyjacielu, i powiedz mojemu bratu, że strzegłem swojej.</translation>
+    </message>
+    <message>
+        <source>Two armies on one fox. I have had worse odds and a worse breakfast. Let us see who tires first.</source>
+        <translation>Dwie armie na jednego lisa. Miałem gorsze szanse i gorsze śniadanie. Zobaczmy, kto zmęczy się pierwszy.</translation>
+    </message>
+    <message>
+        <source>Well. That is that. Do see that my men are paid what they are owed; I should hate for the books to be wrong at the end.</source>
+        <translation>Cóż. I to by było tyle. Dopilnuj, by moim ludziom zapłacono, co się im należy; nie chciałbym, by księgi na końcu się nie zgadzały.</translation>
+    </message>
+    <message>
+        <source>Your ally comes at my camp while you keep me busy. Neatly done. I would applaud, but I am rather occupied reciprocating.</source>
+        <translation>Twój sojusznik atakuje mój obóz, podczas gdy ty mnie zajmujesz. Zgrabnie. Biłbym brawo, ale jestem zajęty oddawaniem ciosów.</translation>
+    </message>
+    <message>
+        <source>Your ally is at my camp as well. Two hands in my purse now. I shall bill you both and see which of you pays first.</source>
+        <translation>Twój sojusznik też jest przy moim obozie. Teraz mam dwie ręce w sakiewce. Wystawię rachunek wam obu i zobaczę, kto zapłaci pierwszy.</translation>
+    </message>
+    <message>
+        <source>Your ally is at my camp. Noted, and entered. I shall send the invoice to both of you, in case one of you is the sort who does not pay.</source>
+        <translation>Twój sojusznik jest przy moim obozie. Odnotowane i wpisane. Wyślę rachunek wam obu, na wypadek gdyby jeden z was należał do tych, którzy nie płacą.</translation>
+    </message>
+    <message>
+        <source>Your ally strikes my camp while you watch. Good. Two quarrels in the quiver are still only two, and I have thought about both.</source>
+        <translation>Twój sojusznik uderza w mój obóz, a ty patrzysz. Dobrze. Dwa bełty w kołczanie to wciąż tylko dwa, a ja pomyślałem o obu.</translation>
+    </message>
+    <message>
+        <source>Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.</source>
+        <translation>Twój przyjaciel jest przy moim obozie. Dobrze. Teraz jest was dwóch do bicia i nie muszę daleko iść.</translation>
+    </message>
 </context>
 <context>
     <name>Commanders</name>
@@ -2820,6 +2988,13 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Scatter and come again!</source>
         <translation>Rozproszyć się i wracać!</translation>
+    </message>
+</context>
+<context>
+    <name>CompletedDifficultyChip</name>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>Ukończono na poziomie %1</translation>
     </message>
 </context>
 <context>
@@ -8239,6 +8414,14 @@ by zobaczyć podgląd</translation>
         <source>There is no battle to fight again</source>
         <translation>Nie ma bitwy do powtórzenia</translation>
     </message>
+    <message>
+        <source>Player</source>
+        <translation>Gracz</translation>
+    </message>
+    <message>
+        <source>This battlefield has fewer than two slots to play</source>
+        <translation>To pole bitwy ma mniej niż dwa miejsca do gry</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -8325,6 +8508,10 @@ by zobaczyć podgląd</translation>
     <message>
         <source>Controls ?</source>
         <translation>Sterowanie ?</translation>
+    </message>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>Ukończono na poziomie %1</translation>
     </message>
 </context>
 <context>
@@ -13718,6 +13905,14 @@ Prawy przycisk anuluje.</translation>
         <source>&apos;%1&apos; is missing the units it should contain</source>
         <translation>W „%1” brakuje jednostek, które powinien zawierać</translation>
     </message>
+    <message>
+        <source>Failed to add the best difficulty column</source>
+        <translation>Nie udało się dodać kolumny najwyższego poziomu trudności</translation>
+    </message>
+    <message>
+        <source>Failed to carry earlier difficulties forward</source>
+        <translation>Nie udało się przenieść wcześniejszych poziomów trudności</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPanel</name>
@@ -14144,6 +14339,22 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Press the guard button once to raise the shield and once more to lower it, instead of holding it down.</source>
         <translation>Naciśnij przycisk gardy raz, by unieść tarczę, i jeszcze raz, by ją opuścić, zamiast go przytrzymywać.</translation>
+    </message>
+    <message>
+        <source>Fewer</source>
+        <translation>Mniej</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Wszystkie</translation>
+    </message>
+    <message>
+        <source>Commander chatter:</source>
+        <translation>Komentarze dowódców:</translation>
+    </message>
+    <message>
+        <source>How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.</source>
+        <translation>Jak często dowódcy sami komentują walkę. Przedstawienia, odpowiedzi do ciebie i wynik są zawsze pokazywane.</translation>
     </message>
 </context>
 <context>

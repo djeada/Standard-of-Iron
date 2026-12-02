@@ -1,12 +1,11 @@
 #include "render/scene/bootstrap.h"
 
 #include <QDebug>
-#include <QOpenGLContext>
 #include <qglobal.h>
 
-#include "render/backend/adapter_class.h"
+#include "render/backend/render_backend_factory.h"
+#include "render/frame/graphics_adapter.h"
 #include "render/frame/graphics_settings.h"
-#include "render/gl/gl_capabilities.h"
 #include "render/scene/scene_renderer.h"
 #include "scene/camera.h"
 
@@ -15,23 +14,19 @@ namespace Render::GL {
 auto RenderBootstrap::initialize(Renderer& renderer, Camera& camera) -> bool {
   qInfo() << "RenderBootstrap::initialize() - Starting OpenGL initialization...";
 
-  QOpenGLContext* ctx = QOpenGLContext::currentContext();
-  if ((ctx == nullptr) || !ctx->isValid()) {
+  qInfo() << "RenderBootstrap: Logging OpenGL capabilities...";
+  const GraphicsContextProbe probe =
+      Render::RenderBackendFactory::probe_current_context();
+  if (!probe.context_valid) {
     qCritical() << "RenderBootstrap: no current valid OpenGL context";
     return false;
   }
-  qInfo() << "RenderBootstrap: OpenGL context is valid";
+  RenderBootstrap::remember_adapter(probe.adapter);
+  qInfo() << "RenderBootstrap: OpenGL context is valid; capabilities logged";
 
-  qInfo() << "RenderBootstrap: Logging OpenGL capabilities...";
-  GLCapabilities::log_capabilities();
-  GLCapabilities::report_minimum_version();
-  RenderBootstrap::remember_adapter(GLCapabilities::describe_adapter());
-  qInfo() << "RenderBootstrap: Capabilities logged";
-
-  if (!GLCapabilities::meets_minimum_version()) {
+  if (!probe.meets_minimum_version) {
     qCritical() << "RenderBootstrap: the driver is below the OpenGL"
-                << GLCapabilities::k_required_major << "."
-                << GLCapabilities::k_required_minor
+                << probe.required_major << "." << probe.required_minor
                 << "Core floor the renderer requires";
     return false;
   }
@@ -43,7 +38,7 @@ auto RenderBootstrap::initialize(Renderer& renderer, Camera& camera) -> bool {
     const auto& adapter = RenderBootstrap::adapter();
     const AdapterClass adapter_class = classify_adapter(adapter.renderer);
     Render::GraphicsQuality cap = first_run_quality_cap(adapter_class);
-    if (GLCapabilities::is_low_end_adapter(adapter)) {
+    if (probe.low_end) {
       cap = Render::GraphicsQuality::Low;
     }
     if (cap < graphics.quality()) {
@@ -67,15 +62,14 @@ auto RenderBootstrap::initialize(Renderer& renderer, Camera& camera) -> bool {
 }
 
 namespace {
-GLCapabilities::AdapterDescription g_adapter;
+GraphicsAdapter g_adapter;
 } // namespace
 
-void RenderBootstrap::remember_adapter(
-    const GLCapabilities::AdapterDescription& adapter) {
+void RenderBootstrap::remember_adapter(const GraphicsAdapter& adapter) {
   g_adapter = adapter;
 }
 
-auto RenderBootstrap::adapter() -> const GLCapabilities::AdapterDescription& {
+auto RenderBootstrap::adapter() -> const GraphicsAdapter& {
   return g_adapter;
 }
 

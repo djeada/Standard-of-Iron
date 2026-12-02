@@ -414,8 +414,8 @@ void MatchSetupViewModel::start_skirmish(const QString& map_path,
   emit launch_requested(launch);
 }
 
-auto MatchSetupViewModel::build_observer_player_configs(const QString& map_path) const
-    -> QVariantList {
+auto MatchSetupViewModel::build_observer_player_configs(
+    const QString& map_path, bool seat_human) const -> QVariantList {
   QVariantList configs;
   const QList<int> slot_ids = map_slot_player_ids(map_path);
   if (slot_ids.size() < 2) {
@@ -446,13 +446,14 @@ auto MatchSetupViewModel::build_observer_player_configs(const QString& map_path)
     const QString nation_id = nation_ids.at(side % nation_ids.size());
     QVariantMap config;
     config["player_id"] = player_id;
-    config["playerName"] = tr("CPU %1").arg(player_id);
+    const bool human = seat_human && index == 0;
+    config["playerName"] = human ? tr("Player") : tr("CPU %1").arg(player_id);
     config["colorIndex"] = index;
     config["team_id"] = side + 1;
     config["nationId"] = nation_id;
     config["commanderTroop"] = Game::Mission::commander_troop_for_seat(
         nation_id, seats_by_nation[nation_id]++);
-    config["isHuman"] = false;
+    config["isHuman"] = human;
     configs.append(config);
     ++index;
   }
@@ -464,6 +465,16 @@ auto MatchSetupViewModel::start_observed_skirmish(const QString& map_path) -> bo
   const QVariantList configs = build_observer_player_configs(map_path);
   if (configs.size() < 2) {
     emit failed(tr("This battlefield has fewer than two slots to observe"));
+    return false;
+  }
+  start_skirmish(map_path, configs);
+  return true;
+}
+
+auto MatchSetupViewModel::start_quick_skirmish(const QString& map_path) -> bool {
+  const QVariantList configs = build_observer_player_configs(map_path, true);
+  if (configs.size() < 2) {
+    emit failed(tr("This battlefield has fewer than two slots to play"));
     return false;
   }
   start_skirmish(map_path, configs);

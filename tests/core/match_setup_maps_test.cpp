@@ -119,6 +119,23 @@ TEST_F(ObserverRosterTest, EverySlotIsSeatedUnderComputerControl) {
   EXPECT_EQ(teams.size(), 2U) << "an observed match needs two sides to fight";
 }
 
+TEST_F(ObserverRosterTest, APlayedSkirmishSeatsExactlyOneHumanInTheFirstSlot) {
+  const auto configs = m_view_model->build_observer_player_configs(
+      QStringLiteral("assets/maps/map_spanish_grove.json"), true);
+
+  ASSERT_EQ(configs.size(), 4);
+  int humans = 0;
+  for (const QVariant& entry : configs) {
+    humans += entry.toMap().value("isHuman").toBool() ? 1 : 0;
+  }
+  EXPECT_EQ(humans, 1);
+  EXPECT_TRUE(configs.first().toMap().value("isHuman").toBool());
+  EXPECT_FALSE(configs.first().toMap().value("commanderTroop").toString().isEmpty());
+  EXPECT_NE(configs.at(0).toMap().value("team_id").toInt(),
+            configs.at(1).toMap().value("team_id").toInt())
+      << "the player needs an opponent";
+}
+
 TEST_F(ObserverRosterTest, ATwoCampMapMakesAOneOnOne) {
   const auto configs = m_view_model->build_observer_player_configs(
       QStringLiteral("assets/maps/map_rivers.json"));

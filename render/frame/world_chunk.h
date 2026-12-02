@@ -33,13 +33,6 @@ struct BoundingBox {
   }
 };
 
-struct WorldChunk {
-  Mesh* mesh = nullptr;
-  const Material* material = nullptr;
-  QMatrix4x4 transform;
-  BoundingBox aabb;
-};
-
 struct TerrainChunkParams {
   static constexpr float k_default_grass_primary_r = 0.30F;
   static constexpr float k_default_grass_primary_g = 0.60F;

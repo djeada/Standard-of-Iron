@@ -169,24 +169,6 @@ void submit_building_instance(ISubmitter& out,
   }
 }
 
-void submit_building_box(ISubmitter& out,
-                         Mesh* mesh,
-                         Texture* texture,
-                         const QMatrix4x4& model,
-                         const QVector3D& pos,
-                         const QVector3D& size,
-                         const QVector3D& color,
-                         float alpha) {
-  if (mesh == nullptr) {
-    return;
-  }
-
-  QMatrix4x4 local = model;
-  local.translate(pos);
-  local.scale(size);
-  out.mesh(mesh, local, color, texture, alpha);
-}
-
 void submit_building_cylinder(ISubmitter& out,
                               const QMatrix4x4& model,
                               const QVector3D& start,

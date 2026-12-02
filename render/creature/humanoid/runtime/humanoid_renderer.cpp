@@ -123,20 +123,6 @@ auto resolve_construction_role(
   });
 }
 
-void apply_spec_pose_policy(
-    const Render::Creature::Pipeline::UnitVisualSpec& visual_spec,
-    const HumanoidAnimationContext& anim_ctx,
-    const HumanoidVariant& variant,
-    std::uint32_t inst_seed,
-    HumanoidPose& pose) {
-  Render::Entity::HumanoidPosePolicyInputs inputs;
-  inputs.animation = &anim_ctx;
-  inputs.variant = &variant;
-  inputs.seed = inst_seed;
-  Render::Entity::apply_humanoid_pose_policy(
-      visual_spec.animation_manifest.pose_policy, inputs, pose);
-}
-
 auto HumanoidRendererBase::resolve_formation(
     const HumanoidRendererBase& owner, const DrawContext& ctx) -> FormationParams {
   FormationParams params{};

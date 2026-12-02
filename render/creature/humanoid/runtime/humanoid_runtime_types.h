@@ -45,13 +45,6 @@ auto resolve_construction_role(
     bool force_single_soldier,
     std::uint8_t construction_job) noexcept -> ConstructionRole;
 
-void apply_spec_pose_policy(
-    const Render::Creature::Pipeline::UnitVisualSpec& visual_spec,
-    const HumanoidAnimationContext& anim_ctx,
-    const HumanoidVariant& variant,
-    std::uint32_t inst_seed,
-    HumanoidPose& pose);
-
 } // namespace Render::GL
 
 namespace Render::Humanoid {
@@ -79,7 +72,6 @@ inline constexpr float k_cadence_blend_tau = 0.14F;
 inline constexpr float k_run_blend_tau = 0.16F;
 inline constexpr float k_turn_blend_tau = 0.10F;
 inline constexpr float k_acceleration_blend_tau = 0.14F;
-inline constexpr float k_visual_locomotion_speed_epsilon = 1.0e-4F;
 
 class HumanoidPreparationModePolicy {
 public:
@@ -119,10 +111,6 @@ void reset_humanoid_locomotion_state(
     Render::Creature::HumanoidAnimationStateComponent& state);
 void sync_combat_visual_inputs(
     AnimationInputs& inputs, const Render::Creature::CombatVisualResolvedState& combat);
-void apply_combat_micro_variation(const HumanoidAnimationContext& anim_ctx,
-                                  std::uint32_t inst_seed,
-                                  bool multi_soldier,
-                                  HumanoidPose& pose);
 struct VisualLocomotionSample {
   float speed = 0.0F;
   QVector3D direction{0.0F, 0.0F, 1.0F};

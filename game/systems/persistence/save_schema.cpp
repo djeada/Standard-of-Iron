@@ -59,7 +59,8 @@ auto required_shape() -> const std::vector<TableShape>& {
         "order_index",
         "unlocked",
         "completed",
-        "completed_at"}},
+        "completed_at",
+        "best_difficulty_rank"}},
       {"mission_results",
        {"mission_id",
         "mode",
@@ -111,6 +112,7 @@ auto schema_statements() -> QStringList {
                      "unlocked INTEGER NOT NULL DEFAULT 0, "
                      "completed INTEGER NOT NULL DEFAULT 0, "
                      "completed_at TEXT, "
+                     "best_difficulty_rank INTEGER, "
                      "PRIMARY KEY (campaign_id, mission_id))"),
       QStringLiteral("CREATE TABLE mission_results ("
                      "mission_id TEXT NOT NULL, "
@@ -368,6 +370,44 @@ auto SaveStorage::migrate_schema(int from_version, QString* out_error) const -> 
       return false;
     }
     version = 3;
+  }
+
+  if (version < 4) {
+    // The highest difficulty a campaign mission was won on, as an index into the
+    // difficulty presets (0 easy .. 3 very hard); NULL means it was never recorded.
+    QSqlQuery add_column(m_database);
+    if (!add_column.exec(QStringLiteral(
+            "ALTER TABLE campaign_missions ADD COLUMN best_difficulty_rank INTEGER"))) {
+      fail(out_error,
+           QCoreApplication::translate("SaveStorage",
+                                       "Failed to add the best difficulty column"),
+           add_column.lastError());
+      transaction.rollback();
+      return false;
+    }
+
+    // A win recorded before this column existed still names the difficulty it was won
+    // on in mission_results. That is a true floor, so keep it; anything unreadable
+    // stays NULL rather than being guessed at.
+    QSqlQuery backfill(m_database);
+    if (!backfill.exec(
+            QStringLiteral("UPDATE campaign_missions SET best_difficulty_rank = ("
+                           "SELECT CASE lower(r.difficulty) "
+                           "WHEN 'easy' THEN 0 WHEN 'normal' THEN 1 WHEN 'hard' THEN 2 "
+                           "WHEN 'very_hard' THEN 3 END "
+                           "FROM mission_results r "
+                           "WHERE r.mission_id = campaign_missions.mission_id "
+                           "AND r.campaign_id = campaign_missions.campaign_id "
+                           "AND r.mode = 'campaign' AND r.completed = 1) "
+                           "WHERE completed = 1"))) {
+      fail(out_error,
+           QCoreApplication::translate("SaveStorage",
+                                       "Failed to carry earlier difficulties forward"),
+           backfill.lastError());
+      transaction.rollback();
+      return false;
+    }
+    version = 4;
   }
 
   QSqlQuery set_version(m_database);

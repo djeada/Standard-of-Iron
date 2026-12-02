@@ -37,6 +37,9 @@ class UiPreferences : public QObject {
   Q_PROPERTY(QString damageNumberMode READ damage_number_mode WRITE
                  set_damage_number_mode NOTIFY damage_number_mode_changed)
   Q_PROPERTY(QStringList damageNumberModes READ damage_number_modes CONSTANT)
+  Q_PROPERTY(QString commanderChatter READ commander_chatter WRITE set_commander_chatter
+                 NOTIFY commander_chatter_changed)
+  Q_PROPERTY(QStringList commanderChatterModes READ commander_chatter_modes CONSTANT)
   Q_PROPERTY(bool economyNumbers READ economy_numbers WRITE set_economy_numbers NOTIFY
                  economy_numbers_changed)
   Q_PROPERTY(bool tutorialCompleted READ tutorial_completed WRITE set_tutorial_completed
@@ -120,6 +123,12 @@ public:
   [[nodiscard]] static auto damage_number_modes() -> QStringList {
     return {QStringLiteral("off"), QStringLiteral("important"), QStringLiteral("all")};
   }
+  [[nodiscard]] auto commander_chatter() const -> QString {
+    return m_commander_chatter;
+  }
+  [[nodiscard]] static auto commander_chatter_modes() -> QStringList {
+    return {QStringLiteral("off"), QStringLiteral("fewer"), QStringLiteral("all")};
+  }
   [[nodiscard]] auto tutorial_completed() const -> bool { return m_tutorial_completed; }
   [[nodiscard]] auto screen_effect_intensity() const -> qreal {
     return m_screen_effect_intensity;
@@ -196,6 +205,7 @@ public:
   void set_damage_numbers(bool enabled);
   void set_economy_numbers(bool enabled);
   void set_damage_number_mode(const QString& mode);
+  void set_commander_chatter(const QString& mode);
   void set_tutorial_completed(bool completed);
   void set_screen_effect_intensity(qreal intensity);
   void set_commander_look_sensitivity_x(qreal scale);
@@ -228,6 +238,7 @@ signals:
   void damage_numbers_changed();
   void economy_numbers_changed();
   void damage_number_mode_changed();
+  void commander_chatter_changed();
   void tutorial_completed_changed();
   void screen_effect_intensity_changed();
   void commander_input_changed();
@@ -239,6 +250,7 @@ signals:
 private:
   explicit UiPreferences(QObject* parent = nullptr);
   void publish_commander_input_settings() const;
+  void publish_commander_chatter() const;
   void publish_camera_speeds() const;
 
   static UiPreferences* m_instance;
@@ -263,6 +275,7 @@ private:
   bool m_damage_numbers;
   bool m_economy_numbers;
   QString m_damage_number_mode;
+  QString m_commander_chatter;
   bool m_tutorial_completed;
   qreal m_screen_effect_intensity;
   QString m_display_window_mode;

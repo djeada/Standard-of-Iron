@@ -4,8 +4,8 @@
 #include <gtest/gtest.h>
 #include <map>
 
-#include "render/backend/tent_mesh.h"
-#include "render/backend/tent_parts.h"
+#include "render/geom/props/tent_mesh.h"
+#include "render/geom/props/tent_parts.h"
 
 namespace {
 

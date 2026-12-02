@@ -114,14 +114,6 @@ auto horse_stats() noexcept -> HorseRenderStats& {
 
 } // namespace
 
-auto get_horse_render_stats() -> const HorseRenderStats& {
-  return horse_stats();
-}
-
-void reset_horse_render_stats() {
-  horse_stats().reset();
-}
-
 void HorseRendererBase::render(const DrawContext& ctx,
                                const AnimationInputs& anim,
                                const HumanoidAnimationContext& rider_ctx,

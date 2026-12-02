@@ -43,6 +43,13 @@ difficulty_presets() -> const std::array<DifficultyPreset, k_difficulty_preset_c
 
 [[nodiscard]] auto normalize_difficulty_id(const QString& id) -> QString;
 
+// Where a difficulty sits from easiest (0) to hardest, which is also its index in
+// difficulty_presets(). Saved campaign progress stores this number, not the name.
+[[nodiscard]] auto difficulty_rank(const QString& id) -> int;
+
+// The id at a rank, or an empty string when the rank is not one of the presets.
+[[nodiscard]] auto difficulty_id_for_rank(int rank) -> QString;
+
 [[nodiscard]] auto difficulty_preset_from_id(const QString& id) -> DifficultyPreset;
 
 [[nodiscard]] auto difficulty_profile_for(DifficultyPreset preset) -> DifficultyProfile;

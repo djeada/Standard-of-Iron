@@ -77,7 +77,7 @@ void render_wading_effects(FrameSubmitter* renderer,
   }
 
   float const time = renderer->get_animation_time();
-  auto& camera = CameraVisibility::instance();
+  CameraVisibility const camera{renderer->camera()};
   auto fog_snapshot =
       world_view.has_visibility() ? world_view.visibility()->snapshot_ptr() : nullptr;
 

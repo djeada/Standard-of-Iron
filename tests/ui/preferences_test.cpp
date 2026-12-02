@@ -5,6 +5,7 @@
 #include <limits>
 
 #include "app/core/user_settings.h"
+#include "game/accessibility/commander_chatter_settings.h"
 #include "game/accessibility/motion_settings.h"
 #include "game/accessibility/team_identity.h"
 #include "game/render_bridge/camera_speeds.h"
@@ -341,4 +342,30 @@ TEST_F(UiPreferencesTest, TheDamageNumberModeSurvivesAReload) {
   UiPreferences::instance()->set_damage_number_mode(QStringLiteral("off"));
   EXPECT_EQ(UserSettings::load_ui_damage_number_mode(), QStringLiteral("off"));
   EXPECT_FALSE(UserSettings::load_ui_damage_numbers());
+}
+
+TEST_F(UiPreferencesTest, CommanderChatterDefaultsToAllAndOffersThreeModes) {
+  EXPECT_EQ(UiPreferences::instance()->commander_chatter(), QStringLiteral("all"));
+  EXPECT_EQ(UiPreferences::commander_chatter_modes(),
+            (QStringList{QStringLiteral("off"),
+                         QStringLiteral("fewer"),
+                         QStringLiteral("all")}));
+}
+
+TEST_F(UiPreferencesTest, CommanderChatterReachesTheDirectorAndSurvivesAReload) {
+  namespace Chatter = Game::Accessibility::CommanderChatter;
+  auto* prefs = UiPreferences::instance();
+
+  prefs->set_commander_chatter(QStringLiteral("fewer"));
+  EXPECT_EQ(Chatter::level(), Chatter::Level::Fewer);
+  EXPECT_EQ(UserSettings::load_ui_commander_chatter(), QStringLiteral("fewer"));
+
+  prefs->set_commander_chatter(QStringLiteral("off"));
+  EXPECT_EQ(Chatter::level(), Chatter::Level::Off);
+
+  prefs->set_commander_chatter(QStringLiteral("sometimes"));
+  EXPECT_EQ(prefs->commander_chatter(), QStringLiteral("off"));
+
+  prefs->reset_to_defaults();
+  EXPECT_EQ(Chatter::level(), Chatter::Level::Normal);
 }

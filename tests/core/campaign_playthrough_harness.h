@@ -257,7 +257,7 @@ public:
       m_error = QStringLiteral("mission setup refused");
       return false;
     }
-    (void)m_runtime.configure_stages(binding());
+    m_runtime.configure_stages(binding());
     App::Core::SkirmishRuntimeCoordinator runtime;
     runtime.initialize_player_resources(
         {*m_session, m_level, k_local_owner, &mission, &m_runtime.difficulty()});

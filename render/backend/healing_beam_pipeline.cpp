@@ -20,8 +20,6 @@ namespace Render::GL::BackendPipelines {
 using namespace Render::GL::VertexAttrib;
 using namespace Render::GL::ComponentCount;
 
-namespace {}
-
 auto HealingBeamPipeline::initialize() -> bool {
   if (m_shader_cache == nullptr) {
     qWarning() << "HealingBeamPipeline::initialize: null ShaderCache";

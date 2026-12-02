@@ -472,3 +472,118 @@ TEST_F(CampaignProgressionTest, AnEmptiedCampaignKeepsOnlyWhatWasFinished) {
 }
 
 } // namespace
+
+namespace {
+
+auto best_rank(const QVariantList& progress, const QString& mission_id) -> int {
+  return mission_row(progress, mission_id)
+      .value(QStringLiteral("best_difficulty_rank"), -2)
+      .toInt();
+}
+
+} // namespace
+
+TEST_F(CampaignProgressionTest, AWinWithoutADifficultyRecordsNoneAndAwardsNone) {
+  const auto advance = storage->complete_campaign_mission(campaign.id, mission_at(0));
+  ASSERT_TRUE(advance.has_value());
+
+  EXPECT_FALSE(advance->best_difficulty_rank.has_value());
+  EXPECT_FALSE(advance->difficulty_improved);
+  EXPECT_TRUE(is_completed(progress(), mission_at(0)));
+  EXPECT_EQ(best_rank(progress(), mission_at(0)), -1)
+      << "a win with no known difficulty must not claim one";
+}
+
+TEST_F(CampaignProgressionTest, ADifficultyIsRecordedWithTheWin) {
+  const auto advance = storage->complete_campaign_mission(
+      campaign.id, mission_at(0), nullptr, std::optional<int>(2));
+  ASSERT_TRUE(advance.has_value());
+
+  EXPECT_EQ(advance->best_difficulty_rank, std::optional<int>(2));
+  EXPECT_TRUE(advance->difficulty_improved);
+  EXPECT_EQ(best_rank(progress(), mission_at(0)), 2);
+}
+
+TEST_F(CampaignProgressionTest, AHigherDifficultyReplacesALowerOneImmediately) {
+  ASSERT_TRUE(storage->complete_campaign_mission(
+      campaign.id, mission_at(0), nullptr, std::optional<int>(1)));
+  const auto upgrade = storage->complete_campaign_mission(
+      campaign.id, mission_at(0), nullptr, std::optional<int>(3));
+
+  ASSERT_TRUE(upgrade.has_value());
+  EXPECT_TRUE(upgrade->difficulty_improved);
+  EXPECT_EQ(best_rank(progress(), mission_at(0)), 3);
+}
+
+TEST_F(CampaignProgressionTest, ALowerOrUnknownDifficultyNeverOverwritesAHigherOne) {
+  ASSERT_TRUE(storage->complete_campaign_mission(
+      campaign.id, mission_at(0), nullptr, std::optional<int>(3)));
+
+  const auto lower = storage->complete_campaign_mission(
+      campaign.id, mission_at(0), nullptr, std::optional<int>(0));
+  ASSERT_TRUE(lower.has_value());
+  EXPECT_FALSE(lower->difficulty_improved);
+  EXPECT_EQ(lower->best_difficulty_rank, std::optional<int>(3));
+
+  const auto same = storage->complete_campaign_mission(
+      campaign.id, mission_at(0), nullptr, std::optional<int>(3));
+  ASSERT_TRUE(same.has_value());
+  EXPECT_FALSE(same->difficulty_improved) << "an equal win is not an upgrade";
+
+  const auto unknown = storage->complete_campaign_mission(campaign.id, mission_at(0));
+  ASSERT_TRUE(unknown.has_value());
+  EXPECT_EQ(unknown->best_difficulty_rank, std::optional<int>(3));
+
+  EXPECT_EQ(best_rank(progress(), mission_at(0)), 3);
+}
+
+TEST_F(CampaignProgressionTest,
+       TheCampaignListCarriesTheDifficultyOfCompletedMissionsOnly) {
+  ASSERT_TRUE(storage->complete_campaign_mission(
+      campaign.id, mission_at(0), nullptr, std::optional<int>(2)));
+
+  QVariantList missions;
+  for (const QVariant& candidate : storage->list_campaigns()) {
+    if (candidate.toMap().value(QStringLiteral("id")).toString() == campaign.id) {
+      missions = candidate.toMap().value(QStringLiteral("missions")).toList();
+    }
+  }
+  ASSERT_FALSE(missions.isEmpty());
+
+  EXPECT_EQ(mission_row(missions, mission_at(0))
+                .value(QStringLiteral("completed_difficulty_rank"))
+                .toInt(),
+            2);
+  EXPECT_EQ(mission_row(missions, mission_at(1))
+                .value(QStringLiteral("completed_difficulty_rank"))
+                .toInt(),
+            -1)
+      << "an unlocked mission that has not been won shows no difficulty";
+}
+
+TEST(CampaignProgressionPersistenceTest,
+     TheBestDifficultySurvivesReopeningTheDatabase) {
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+  const QString path = dir.filePath(QStringLiteral("campaign.db"));
+  const auto campaign = shipped_campaign();
+  ASSERT_FALSE(campaign.missions.empty());
+  const QString mission = campaign.missions.front().mission_id;
+
+  {
+    SaveStorage storage(path);
+    QString error;
+    ASSERT_TRUE(storage.initialize(&error)) << error.toStdString();
+    ASSERT_TRUE(storage.ensure_campaign_missions_in_db(campaign, &error));
+    ASSERT_TRUE(storage.complete_campaign_mission(
+        campaign.id, mission, &error, std::optional<int>(3)));
+    ASSERT_TRUE(storage.complete_campaign_mission(
+        campaign.id, mission, &error, std::optional<int>(1)));
+  }
+
+  SaveStorage reopened(path);
+  QString error;
+  ASSERT_TRUE(reopened.initialize(&error)) << error.toStdString();
+  ASSERT_TRUE(reopened.ensure_campaign_missions_in_db(campaign, &error));
+  EXPECT_EQ(best_rank(reopened.get_campaign_mission_progress(campaign.id), mission), 3);
+}

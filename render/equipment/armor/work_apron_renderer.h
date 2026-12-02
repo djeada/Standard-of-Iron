@@ -19,14 +19,9 @@ struct WorkApronConfig {
   float apron_length = 0.45F;
   float apron_width = 0.65F;
   bool include_straps = true;
-  bool include_pockets = true;
 };
 
 inline constexpr std::uint32_t k_work_apron_role_count = 9;
-
-auto work_apron_fill_role_colors(const HumanoidPalette& palette,
-                                 QVector3D* out,
-                                 std::size_t max) -> std::uint32_t;
 
 auto work_apron_make_static_attachments(std::uint16_t waist_socket_bone_index,
                                         std::uint16_t chest_socket_bone_index,

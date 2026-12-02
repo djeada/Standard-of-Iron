@@ -145,12 +145,6 @@ void register_healer_style(std::string_view style_key, const HealerStyleConfig& 
   style_registry()[std::string(style_key)] = style;
 }
 
-void register_healer_styles(std::span<const HealerStyleRegistration> styles) {
-  for (const auto& style : styles) {
-    register_healer_style(style.key, style.style);
-  }
-}
-
 namespace {
 
 std::array<std::shared_ptr<const HealerRenderer>, 2> g_priest_renderers{};

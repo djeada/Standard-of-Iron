@@ -257,6 +257,17 @@ Rectangle {
         return owner_color_map.neutral;
     }
 
+    function province_difficulty(province_id) {
+        if (!campaign_state || !campaign_state.provinces || !province_id)
+            return "";
+        for (var i = 0; i < campaign_state.provinces.length; i++) {
+            var entry = campaign_state.provinces[i];
+            if (entry.id === province_id)
+                return entry.difficulty || "";
+        }
+        return "";
+    }
+
     function owner_display_name(owner) {
         var key = owner ? owner.toLowerCase() : "neutral";
         if (key === "rome")
@@ -1106,6 +1117,13 @@ Rectangle {
                         }
                     }
                 }
+
+                CompletedDifficultyChip {
+                    objectName: "campaignMapMarkerDifficulty"
+                    x: -width / 2
+                    y: 16
+                    difficulty_id: root.selected_mission && root.selected_mission.completed && root.selected_mission.completed_difficulty ? root.selected_mission.completed_difficulty : ""
+                }
             }
         }
 
@@ -1242,6 +1260,16 @@ Rectangle {
 
                 Label {
                     text: qsTr("Control: ") + root.owner_display_name(root.hover_province_owner)
+                    color: "#4a3f32"
+                    font.pixelSize: Design.Typography.label
+                }
+
+                Label {
+                    readonly property string won_on: root.province_difficulty(root.hover_province_id)
+
+                    objectName: "campaignMapTooltipDifficulty"
+                    visible: won_on !== ""
+                    text: qsTr("Cleared on %1").arg(DifficultyCatalog.name_for(won_on))
                     color: "#4a3f32"
                     font.pixelSize: Design.Typography.label
                 }
