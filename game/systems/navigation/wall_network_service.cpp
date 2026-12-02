@@ -437,6 +437,19 @@ auto WallNetworkService::encode_key(int grid_x, int grid_z) -> std::uint64_t {
 void WallNetworkService::add_world_occupancy(Engine::Core::World& world,
                                              OccupancySet& out,
                                              bool include_construction_sites) {
+  if (include_construction_sites) {
+    for (auto [entity, site, transform] :
+         world.entity_view<WallConstructionSiteComponent, TransformComponent>()) {
+      if (site.replaced_walls.empty()) {
+        continue;
+      }
+      const auto center =
+          snap_world_position(transform.position.x, transform.position.z);
+      for (const auto& cell : wall_network_cells(&entity, center)) {
+        out.insert(encode_key(cell.x, cell.z));
+      }
+    }
+  }
   for (auto [entity, wall_ref, transform_ref] :
        world.entity_view<WallSegmentComponent, TransformComponent>()) {
     auto* wall = &wall_ref;
@@ -626,6 +639,70 @@ auto WallNetworkService::find_tower_snap_socket(Engine::Core::World& world,
   }
 
   return best_position;
+}
+
+auto WallNetworkService::has_wall_at(Engine::Core::World& world,
+                                     WallGridPosition cell) -> bool {
+  return is_wall_key_occupied(world, cell.x, cell.z, true);
+}
+
+auto WallNetworkService::replacement_walls(Engine::Core::World& world,
+                                           int owner_id,
+                                           WallGridPosition center,
+                                           bool gate,
+                                           float rotation_y,
+                                           Engine::Core::EntityID site_id,
+                                           std::vector<Engine::Core::EntityID>& walls)
+    -> bool {
+  const bool along_x = GateComponent::spans_x_axis(rotation_y);
+  const auto covers = [&](WallGridPosition cell) {
+    const int dx = cell.x - center.x;
+    const int dz = cell.z - center.z;
+    return (dx == 0 && dz == 0) ||
+           (gate && (along_x ? dz == 0 && std::abs(dx) == k_segment_spacing
+                             : dx == 0 && std::abs(dz) == k_segment_spacing));
+  };
+  // Gate piers reserve the two sockets on either side of their center.
+  const auto overlaps = [&](Engine::Core::Entity& entity,
+                            const TransformComponent& transform) {
+    const auto cell = snap_world_position(transform.position.x, transform.position.z);
+    const auto sockets = wall_network_cells(&entity, cell);
+    return std::ranges::any_of(sockets, covers);
+  };
+  for (auto [entity, site, transform] :
+       world.entity_view<WallConstructionSiteComponent, TransformComponent>()) {
+    if (entity.get_id() != site_id && overlaps(entity, transform)) {
+      return false;
+    }
+  }
+  for (auto [entity, building, transform] :
+       world.entity_view<BuildingComponent, TransformComponent>()) {
+    if (is_live_tower_socket_entity(&entity) && overlaps(entity, transform)) {
+      return false;
+    }
+  }
+  bool center_wall = false;
+  OccupancySet occupied;
+  for (auto [entity, wall, transform] :
+       world.entity_view<WallSegmentComponent, TransformComponent>()) {
+    if (!is_live_wall_entity(&entity, false) || !overlaps(entity, transform)) {
+      continue;
+    }
+    const auto id = entity.get_id();
+    const auto cell = snap_world_position(transform.position.x, transform.position.z);
+    const auto* unit = world.try_get<UnitComponent>(id);
+    if (wall.freeform || wall.ladder != WallSegmentComponent::Ladder::None || !unit ||
+        unit->spawn_type != Game::Units::SpawnType::WallSegment ||
+        unit->owner_id != owner_id ||
+        world.has<Engine::Core::DismantleSiteComponent>(id) ||
+        !occupied.insert(encode_key(cell.x, cell.z)).second) {
+      return false;
+    }
+    center_wall |= cell.x == center.x && cell.z == center.z;
+    walls.push_back(id);
+  }
+  std::sort(walls.begin(), walls.end());
+  return walls.empty() ? gate : center_wall;
 }
 
 auto WallNetworkService::resolve_gate_appearance(Game::Systems::NationID nation_id,

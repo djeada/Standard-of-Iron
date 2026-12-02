@@ -1,6 +1,7 @@
 #include "production_system_wall.h"
 
 #include <algorithm>
+#include <array>
 
 #include "build_site.h"
 #include "construction_cost_catalog.h"
@@ -13,6 +14,7 @@
 #include "systems/owner_queries.h"
 #include "systems/player_feedback.h"
 #include "systems/player_resource_registry.h"
+#include "systems/wall_plan_service.h"
 #include "units/spawn_type.h"
 
 namespace Game::Systems::ProductionTasks {
@@ -48,6 +50,7 @@ auto assign_next_wall_site(Engine::Core::World* world,
     builder->has_construction_site = true;
     builder->construction_site_x = site_transform->position.x;
     builder->construction_site_z = site_transform->position.z;
+    builder->construction_site_rotation_y = site_transform->rotation.y;
     builder->at_construction_site = false;
     builder->in_progress = false;
     builder->build_time = site->build_time;
@@ -81,7 +84,8 @@ auto other_wall_crew(Engine::Core::World& world,
     const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
     if (id == leaving || unit == nullptr || unit->owner_id != owner_id ||
         unit->health <= 0 || world.has<Engine::Core::PendingRemovalComponent>(id) ||
-        !is_wall_builder_product(other.product_type) ||
+        (!is_wall_builder_product(other.product_type) &&
+         other.construction_site_entity_id == 0) ||
         (!other.has_construction_site && other.queued_construction_site_ids.empty())) {
       continue;
     }
@@ -97,7 +101,7 @@ auto other_wall_crew(Engine::Core::World& world,
 
 void release_wall_sites(Engine::Core::World& world, Engine::Core::EntityID crew) {
   auto* builder = world.try_get<Engine::Core::BuilderProductionComponent>(crew);
-  if (builder == nullptr || !is_wall_builder_product(builder->product_type)) {
+  if (builder == nullptr) {
     return;
   }
   auto sites = std::move(builder->queued_construction_site_ids);
@@ -125,13 +129,15 @@ void release_wall_sites(Engine::Core::World& world, Engine::Core::EntityID crew)
         world.try_get<Engine::Core::WallConstructionSiteComponent>(site_id);
     const auto* transform = world.try_get<Engine::Core::TransformComponent>(site_id);
     if (site != nullptr && transform != nullptr) {
-      grant_resources_at(
-          site->owner_id,
-          transform->position.x,
-          transform->position.y,
-          transform->position.z,
-          construction_cost_info(Game::Units::spawn_typeToString(site->product_type))
-              .resource_costs);
+      grant_resources_at(site->owner_id,
+                         transform->position.x,
+                         transform->position.y,
+                         transform->position.z,
+                         site->replaced_walls.empty()
+                             ? construction_cost_info(
+                                   Game::Units::spawn_typeToString(site->product_type))
+                                   .resource_costs
+                             : site->paid);
     }
     world.destroy_entity(site_id);
   }
@@ -163,7 +169,23 @@ auto skip_invalid_wall_site(Engine::Core::World* world,
     return false;
   }
 
-  if (site->product_type == Game::Units::SpawnType::WallLadder) {
+  if (!site->replaced_walls.empty()) {
+    const auto target = WallNetworkService::snap_world_position(transform->position.x,
+                                                                transform->position.z);
+    const WallPlanRequest request{
+        .owner_id = site->owner_id,
+        .gate = site->product_type == Game::Units::SpawnType::WallGate,
+        .target = target,
+        .rotation_y = transform->rotation.y,
+        .tower = site->product_type == Game::Units::SpawnType::DefenseTower};
+    const std::array crew{builder_entity->get_id()};
+    const auto plan =
+        WallPlanService::plan(*world, request, crew, site_entity->get_id());
+    if (plan.buildable() && plan.replaced == site->replaced_walls &&
+        plan.segments.front().rotation_y == transform->rotation.y) {
+      return false;
+    }
+  } else if (site->product_type == Game::Units::SpawnType::WallLadder) {
 
     if (Game::Systems::WallNetworkService::find_ladder_placement(*world,
                                                                  site->owner_id,
@@ -191,8 +213,10 @@ auto skip_invalid_wall_site(Engine::Core::World* world,
   }
 
   const auto refund =
-      construction_cost_info(Game::Units::spawn_typeToString(site->product_type))
-          .resource_costs;
+      site->replaced_walls.empty()
+          ? construction_cost_info(Game::Units::spawn_typeToString(site->product_type))
+                .resource_costs
+          : site->paid;
   grant_resources_at(site->owner_id,
                      transform->position.x,
                      transform->position.y,
@@ -215,8 +239,7 @@ auto skip_invalid_wall_site(Engine::Core::World* world,
 
 void drop_lost_wall_site(Engine::Core::World& world,
                          Engine::Core::BuilderProductionComponent& builder) {
-  if (!is_wall_network_product(builder.product_type) ||
-      builder.construction_site_entity_id == 0 ||
+  if (builder.construction_site_entity_id == 0 ||
       world.get_entity(builder.construction_site_entity_id) != nullptr) {
     return;
   }
@@ -232,16 +255,15 @@ void assign_queued_wall_site_if_idle(
     Engine::Core::World& world,
     Engine::Core::Entity& builder_entity,
     Engine::Core::BuilderProductionComponent& builder) {
-  if (is_wall_network_product(builder.product_type) && !builder.has_construction_site &&
-      !builder.in_progress && !builder.queued_construction_site_ids.empty()) {
+  if (!builder.has_construction_site && !builder.in_progress &&
+      !builder.queued_construction_site_ids.empty()) {
     assign_next_wall_site(&world, &builder_entity, &builder);
   }
 }
 
 void publish_wall_progress(Engine::Core::World& world,
                            const Engine::Core::BuilderProductionComponent& builder) {
-  if (!is_wall_network_product(builder.product_type) ||
-      builder.construction_site_entity_id == 0) {
+  if (builder.construction_site_entity_id == 0) {
     return;
   }
   auto* site_entity = world.get_entity(builder.construction_site_entity_id);

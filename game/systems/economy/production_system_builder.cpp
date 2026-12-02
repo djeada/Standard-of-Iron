@@ -87,6 +87,7 @@ void interrupt_task(BuilderTick& tick) {
                     tick.entity.get_id(),
                     tick.owner_id,
                     Engine::Core::BuilderTaskFault::Interrupted);
+  release_wall_sites(tick.world, tick.entity.get_id());
   refund_queued_sites(tick.world, tick.entity.get_id());
   builder.clear_resume();
   builder.has_construction_site = false;

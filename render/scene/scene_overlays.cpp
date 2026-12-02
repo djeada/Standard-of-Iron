@@ -505,6 +505,15 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
     if (preview == nullptr) {
       continue;
     }
+    for (const auto& center : preview->replacement_centers) {
+      GroundMarkerCmd ring;
+      ring.center = center + QVector3D(0.0F, 0.06F, 0.0F);
+      ring.outer_radius = 1.4F;
+      ring.thickness = 0.2F;
+      ring.color = QVector3D(1.0F, 0.66F, 0.12F);
+      ring.alpha = 0.95F;
+      ground_marker(ring);
+    }
     if (preview->site_ghost) {
 
       const float ghost_alpha =

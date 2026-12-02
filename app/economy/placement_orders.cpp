@@ -24,7 +24,9 @@ auto structure_build_order(const std::vector<std::uint64_t>& builders,
 
 auto wall_plan_order(const std::vector<std::uint64_t>& builders,
                      const Game::Systems::WallPlanRequest& plan,
-                     const QVector3D& destination) -> App::Core::OrderRequest {
+                     const QVector3D& destination,
+                     const std::vector<Engine::Core::EntityID>& replaced)
+    -> App::Core::OrderRequest {
   App::Core::OrderRequest request;
   request.kind = App::Core::OrderKind::Build;
   request.payload = Game::Command::PlaceWallPlan{.units = builders,
@@ -37,7 +39,9 @@ auto wall_plan_order(const std::vector<std::uint64_t>& builders,
                                                  .ladder = plan.ladder,
                                                  .pointer_x = plan.pointer.x(),
                                                  .pointer_z = plan.pointer.z(),
-                                                 .corner = plan.corner};
+                                                 .corner = plan.corner,
+                                                 .tower = plan.tower,
+                                                 .replaced_walls = replaced};
   request.has_destination = true;
   request.destination = destination;
   return request;

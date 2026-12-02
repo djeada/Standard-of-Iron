@@ -24,7 +24,9 @@ Design.IronPanel {
         case "wall_segment":
             return qsTr("Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.").arg(bar.turn_keys());
         case "wall_gate":
-            return qsTr("Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.").arg(bar.turn_keys());
+            return qsTr("Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.").arg(bar.turn_keys());
+        case "defense_tower":
+            return qsTr("Click a completed wall to insert a tower, or click open ground to build one.");
         case "wall_ladder":
             return qsTr("Click behind your wall to lean a ladder on it. Hold Shift to place more.");
         case "collect":
@@ -66,8 +68,18 @@ Design.IronPanel {
                 Layout.fillWidth: true
                 visible: bar.wall_pieces > 0
                 color: Design.Theme.textPrimary
-                text: bar.wall_pieces > 0 ? qsTr("%1/%2 walls  •  %3 wood").arg(bar.placement.construction_preview_valid_segment_count).arg(bar.wall_pieces).arg(bar.placement.construction_preview_total_cost) : ""
+                wrapMode: Text.WordWrap
+                text: bar.placement && bar.placement.construction_preview_replacement ? bar.placement.construction_preview_replacement : bar.wall_pieces > 0 ? qsTr("%1/%2 walls  •  %3 wood").arg(bar.placement.construction_preview_valid_segment_count).arg(bar.wall_pieces).arg(bar.placement.construction_preview_total_cost) : ""
                 font.pixelSize: Design.Typography.label
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: bar.placement && bar.placement.construction_preview_active && !bar.placement.construction_preview_valid
+                text: visible ? bar.placement.construction_preview_reason : ""
+                wrapMode: Text.WordWrap
+                color: Design.Theme.textPrimary
+                font.pixelSize: Design.Typography.caption
             }
 
             Text {

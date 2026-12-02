@@ -307,7 +307,7 @@ Rectangle {
                 "enabled": false,
                 "reason": qsTr("The builders are busy. Walls can be planned once they finish, or with another builder squad.")
             };
-        if (!can_afford_resource_costs(constructionInfo.resource_costs || {}))
+        if (itemType !== "wall_gate" && itemType !== "defense_tower" && !can_afford_resource_costs(constructionInfo.resource_costs || {}))
             return {
                 "enabled": false,
                 "reason": missing_resource_reason(constructionInfo.resource_costs || {})

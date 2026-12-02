@@ -44,6 +44,15 @@ assess_ground(const Engine::Core::World& world,
               std::span<const Engine::Core::EntityID> crew = {}) -> GroundVerdict;
 
 [[nodiscard]] auto
+assess_fortification_ground(const Engine::Core::World& world,
+                            const std::string& building_type,
+                            float x,
+                            float z,
+                            float facing_degrees,
+                            std::span<const Engine::Core::EntityID> replaced,
+                            Engine::Core::EntityID site_id) -> GroundVerdict;
+
+[[nodiscard]] auto
 find_clear_site(const Engine::Core::World& world,
                 const std::string& building_type,
                 const QVector3D& wanted,
@@ -54,13 +63,13 @@ find_clear_site(const Engine::Core::World& world,
                 bool clear_of_troops = false,
                 const SiteAcceptor& acceptable = {}) -> std::optional<QVector3D>;
 
-[[nodiscard]] auto
-troops_stand_on(const Engine::Core::World& world,
-                const std::string& building_type,
-                float x,
-                float z,
-                float facing_degrees,
-                std::span<const Engine::Core::EntityID> crew) -> bool;
+[[nodiscard]] auto troops_stand_on(const Engine::Core::World& world,
+                                   const std::string& building_type,
+                                   float x,
+                                   float z,
+                                   float facing_degrees,
+                                   std::span<const Engine::Core::EntityID> crew,
+                                   bool replacing_walls = false) -> bool;
 
 [[nodiscard]] auto wall_ground_probe(const Engine::Core::World& world) -> GroundProbe;
 

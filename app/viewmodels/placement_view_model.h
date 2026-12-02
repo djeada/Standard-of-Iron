@@ -45,6 +45,9 @@ class PlacementViewModel : public QObject {
   Q_PROPERTY(int construction_preview_valid_segment_count READ
                  construction_preview_valid_segment_count NOTIFY
                      construction_preview_summary_changed)
+  Q_PROPERTY(
+      QString construction_preview_replacement READ construction_preview_replacement
+          NOTIFY construction_preview_summary_changed)
   Q_PROPERTY(int construction_preview_total_cost READ construction_preview_total_cost
                  NOTIFY construction_preview_summary_changed)
 
@@ -99,6 +102,7 @@ public:
   Q_INVOKABLE [[nodiscard]] bool construction_preview_rotatable() const;
   Q_INVOKABLE [[nodiscard]] int construction_preview_segment_count() const;
   Q_INVOKABLE [[nodiscard]] int construction_preview_valid_segment_count() const;
+  Q_INVOKABLE [[nodiscard]] QString construction_preview_replacement() const;
   Q_INVOKABLE [[nodiscard]] int construction_preview_total_cost() const;
   Q_INVOKABLE void on_construction_mouse_move(qreal sx, qreal sy);
   Q_INVOKABLE void on_construction_pointer_pressed(qreal sx, qreal sy);

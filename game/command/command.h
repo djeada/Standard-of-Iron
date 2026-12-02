@@ -214,6 +214,8 @@ struct PlaceWallPlan {
   float pointer_x = 0.0F;
   float pointer_z = 0.0F;
   Game::Systems::WallCorner corner = Game::Systems::WallCorner::Straight;
+  bool tower = false;
+  std::vector<Engine::Core::EntityID> replaced_walls;
 };
 
 struct PlaceBuilding {

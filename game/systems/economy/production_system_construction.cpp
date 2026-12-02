@@ -67,8 +67,7 @@ auto resolve_wall_site_pose(Engine::Core::World& world,
                             Engine::Core::Entity& builder_entity,
                             Engine::Core::BuilderProductionComponent& builder,
                             SitePose& pose) -> bool {
-  if (!is_wall_network_product(builder.product_type) ||
-      builder.construction_site_entity_id == 0) {
+  if (builder.construction_site_entity_id == 0) {
     return true;
   }
   if (skip_invalid_wall_site(&world, &builder_entity, &builder)) {
@@ -169,7 +168,7 @@ auto raise_structure(Engine::Core::World& world,
   sp.spawn_type = *spawn_type;
   const int required = Game::Units::siege_operator_count(*spawn_type);
   auto registry = Game::Map::MapTransformer::get_factory_registry();
-  if (!registry && required == 0) {
+  if (!registry && required == 0 && !pose.wall_site_entity) {
     return StructureOutcome::NotRaised;
   }
   const auto builder_id = builder_entity.get_id();
@@ -195,7 +194,7 @@ auto raise_structure(Engine::Core::World& world,
 
   const bool free_standing_wall =
       is_wall_network_product(builder.product_type) && pose.wall_site_entity == nullptr;
-  if ((!is_wall_network_product(builder.product_type) || free_standing_wall) &&
+  if (pose.wall_site_entity == nullptr &&
       !settle_on_clear_site(world, builder, unit, crews, free_standing_wall, pose)) {
     return StructureOutcome::Skipped;
   }
@@ -225,8 +224,22 @@ auto raise_structure(Engine::Core::World& world,
     return StructureOutcome::Skipped;
   }
 
-  if (is_wall_network_product(builder.product_type) &&
-      builder.construction_site_entity_id != 0) {
+  if (pose.wall_site_entity != nullptr) {
+    const auto* site = world.try_get<Engine::Core::WallConstructionSiteComponent>(
+        builder.construction_site_entity_id);
+    if (site && !site->replaced_walls.empty()) {
+      if (raised) {
+        for (const auto id : site->replaced_walls) {
+          world.destroy_entity(id);
+        }
+      } else {
+        grant_resources_at(unit.owner_id,
+                           sp.position.x(),
+                           sp.position.y(),
+                           sp.position.z(),
+                           site->paid);
+      }
+    }
     world.destroy_entity(builder.construction_site_entity_id);
     builder.construction_site_entity_id = 0;
     WallNetworkService::refresh_world(world);

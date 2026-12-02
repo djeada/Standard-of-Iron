@@ -15,6 +15,7 @@
 #include "food_targets.h"
 #include "production_system_builder_task.h"
 #include "production_system_shared_site.h"
+#include "production_system_wall.h"
 #include "systems/builder_product_types.h"
 #include "systems/building_collision_registry.h"
 #include "systems/formation_combat_geometry.h"
@@ -274,6 +275,7 @@ void give_up_on_site(Engine::Core::World& world,
   abandon_site_route(builder, actor.movement);
   abandon_paid_site(
       world, actor.id, actor.owner_id, Engine::Core::BuilderTaskFault::Unreachable);
+  release_wall_sites(world, actor.id);
   builder.has_construction_site = false;
   builder.at_construction_site = false;
   builder.in_progress = false;
