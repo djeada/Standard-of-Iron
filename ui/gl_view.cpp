@@ -52,10 +52,10 @@
 #include "game/core/nav_profile.h"
 #include "game/core/presentation_coverage.h"
 #include "game/units/commander_catalog.h"
+#include "render/backend/render_backend_factory.h"
 #include "render/frame/draw_cmd_traits.h"
 #include "render/frame/graphics_settings.h"
 #include "render/frame/i_render_backend.h"
-#include "render/gl/gl_capabilities.h"
 #include "render/profiling/allocation_tracker.h"
 #include "render/profiling/asset_counters.h"
 #include "render/profiling/frame_profile.h"
@@ -104,17 +104,17 @@ auto GLView::updatePaintNode(QSGNode* node, UpdatePaintNodeData* data) -> QSGNod
     return node;
   }
 
-  const auto* context = QOpenGLContext::currentContext();
-  if (context == nullptr || !context->isValid()) {
+  const Render::GL::GraphicsContextProbe context =
+      Render::RenderBackendFactory::check_current_context_floor();
+  if (!context.context_valid) {
     m_engine->report_renderer_failure(
         tr("The battlefield needs a working OpenGL 3.3 Core graphics context."));
     return node;
   }
-  if (!Render::GL::GLCapabilities::meets_minimum_version()) {
-    Render::GL::GLCapabilities::report_minimum_version();
+  if (!context.meets_minimum_version) {
     m_engine->report_renderer_failure(
         tr("The battlefield needs OpenGL 3.3 Core. Detected OpenGL %1.")
-            .arg(Render::GL::GLCapabilities::describe_version(context->format())));
+            .arg(context.found_version));
     return node;
   }
   return QQuickFramebufferObject::updatePaintNode(node, data);

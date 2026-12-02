@@ -95,10 +95,6 @@ inline auto facade_half_extent(const FacadeBox& box) -> QVector3D {
 
 } // namespace Detail
 
-inline auto facade_outer_face(const FacadeBox& box) -> float {
-  return box.surface + (Detail::facade_sign(box.normal) * box.layer);
-}
-
 inline void add_facade_box(BuildingArchetypeDesc& desc,
                            const FacadeBox& box,
                            const QVector3D& color,

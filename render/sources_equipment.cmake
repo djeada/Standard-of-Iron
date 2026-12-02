@@ -35,7 +35,6 @@ set(RENDER_EQUIPMENT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse/decorations/saddle_bag_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse/horse_attachment_archetype.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse/saddles/carthage_saddle_renderer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse/saddles/horse_mount_archetype.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse/saddles/light_cavalry_saddle_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse/saddles/roman_saddle_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse/tack/blanket_renderer.cpp

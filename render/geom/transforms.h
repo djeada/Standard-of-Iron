@@ -37,12 +37,4 @@ auto capsule_between(const QMatrix4x4& parent,
                      const QVector3D& b,
                      float radius) -> QMatrix4x4;
 
-inline auto to_vec3(const QVector3D& v) -> Render::Math::Vec3 {
-  return {v.x(), v.y(), v.z()};
-}
-
-inline auto to_qvector3d(const Render::Math::Vec3& v) -> QVector3D {
-  return {v.x, v.y, v.z};
-}
-
 } // namespace Render::Geom

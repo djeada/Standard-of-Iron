@@ -305,10 +305,6 @@ public:
     set_visual_spec(build_visual_spec());
   }
 
-  auto get_torso_scale() const -> float override {
-    return m_profile.proportion_profile.torso_scale;
-  }
-
   void adjust_variation(const DrawContext&,
                         uint32_t,
                         VariationParams& variation) const override {

@@ -1,5 +1,3 @@
-
-
 #include <QVector3D>
 
 #include <algorithm>

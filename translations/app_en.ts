@@ -2174,6 +2174,174 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>{amount} {resource}. Thank you. I will spend it where it hurts them most.</source>
         <translation>{amount} {resource}. Thank you. I will spend it where it hurts them most.</translation>
     </message>
+    <message>
+        <source>A bad count today. The losses are real and I will not pretend otherwise. I have outlasted worse tallies than yours.</source>
+        <translation>A bad count today. The losses are real and I will not pretend otherwise. I have outlasted worse tallies than yours.</translation>
+    </message>
+    <message>
+        <source>A consul&apos;s last stand is mostly paperwork and noise. I would be obliged if you arrived before the paperwork.</source>
+        <translation>A consul&apos;s last stand is mostly paperwork and noise. I would be obliged if you arrived before the paperwork.</translation>
+    </message>
+    <message>
+        <source>Almost nothing left. I go forward with it anyway. Come and finish what I started.</source>
+        <translation>Almost nothing left. I go forward with it anyway. Come and finish what I started.</translation>
+    </message>
+    <message>
+        <source>Another column of spears has gone to the ledger of the dead. I need replacements, and this time I will take them on credit.</source>
+        <translation>Another column of spears has gone to the ledger of the dead. I need replacements, and this time I will take them on credit.</translation>
+    </message>
+    <message>
+        <source>Cohorts fall faster than I would like. Rome can afford it; I cannot afford to look as though she cannot. Make it quick.</source>
+        <translation>Cohorts fall faster than I would like. Rome can afford it; I cannot afford to look as though she cannot. Make it quick.</translation>
+    </message>
+    <message>
+        <source>Good men down. I do not stop to count them. Counting is for afterwards, if there is one.</source>
+        <translation>Good men down. I do not stop to count them. Counting is for afterwards, if there is one.</translation>
+    </message>
+    <message>
+        <source>I am bleeding men. It is the price of speed and I will pay it, but not forever. Hit them from your side.</source>
+        <translation>I am bleeding men. It is the price of speed and I will pay it, but not forever. Hit them from your side.</translation>
+    </message>
+    <message>
+        <source>I am down to my last quiver and the patience to use it well. Come, and come quickly.</source>
+        <translation>I am down to my last quiver and the patience to use it well. Come, and come quickly.</translation>
+    </message>
+    <message>
+        <source>I have lost good men and I will lose more. An army is spent to buy something; I intend to see what this one bought.</source>
+        <translation>I have lost good men and I will lose more. An army is spent to buy something; I intend to see what this one bought.</translation>
+    </message>
+    <message>
+        <source>Losses again. Each one is an entry I do not enjoy writing. Do not mistake my bookkeeping for a retreat.</source>
+        <translation>Losses again. Each one is an entry I do not enjoy writing. Do not mistake my bookkeeping for a retreat.</translation>
+    </message>
+    <message>
+        <source>My accounts are nearly closed and I did not budget for this. Send help now and we will settle the cost afterwards.</source>
+        <translation>My accounts are nearly closed and I did not budget for this. Send help now and we will settle the cost afterwards.</translation>
+    </message>
+    <message>
+        <source>My line gives ground and the ground gives nothing back. A hunter is not measured by one bad day in the grass.</source>
+        <translation>My line gives ground and the ground gives nothing back. A hunter is not measured by one bad day in the grass.</translation>
+    </message>
+    <message>
+        <source>My reserves are spent and my patience is following them. If you mean to help me, do it while it is still help.</source>
+        <translation>My reserves are spent and my patience is following them. If you mean to help me, do it while it is still help.</translation>
+    </message>
+    <message>
+        <source>One road left and I am standing on it. Come up behind me while there is still a road.</source>
+        <translation>One road left and I am standing on it. Come up behind me while there is still a road.</translation>
+    </message>
+    <message>
+        <source>That camp is ours now. Good sightlines, quiet ground. I will watch the road while you make use of it.</source>
+        <translation>That camp is ours now. Good sightlines, quiet ground. I will watch the road while you make use of it.</translation>
+    </message>
+    <message>
+        <source>That camp is ours. They defended the front and left the hill. They always leave the hill.</source>
+        <translation>That camp is ours. They defended the front and left the hill. They always leave the hill.</translation>
+    </message>
+    <message>
+        <source>The camp is Rome&apos;s now. Take what supplies you need, and thank me once the war is won.</source>
+        <translation>The camp is Rome&apos;s now. Take what supplies you need, and thank me once the war is won.</translation>
+    </message>
+    <message>
+        <source>The camp is ours and I will keep it in order. Take what you need from it; I will write down what you took.</source>
+        <translation>The camp is ours and I will keep it in order. Take what you need from it; I will write down what you took.</translation>
+    </message>
+    <message>
+        <source>The camp is ours. I have valued it, found it adequate, and put a guard on the till. You are welcome to the surplus.</source>
+        <translation>The camp is ours. I have valued it, found it adequate, and put a guard on the till. You are welcome to the surplus.</translation>
+    </message>
+    <message>
+        <source>The hills are taking more of mine than I meant to give. Send what you can spare; I would rather pay in thanks than in graves.</source>
+        <translation>The hills are taking more of mine than I meant to give. Send what you can spare; I would rather pay in thanks than in graves.</translation>
+    </message>
+    <message>
+        <source>The losses are running past the estimate. I can endure them for a time. Send what you can to shorten the time.</source>
+        <translation>The losses are running past the estimate. I can endure them for a time. Send what you can to shorten the time.</translation>
+    </message>
+    <message>
+        <source>Their camp is ours. Took it before they finished lacing their boots. Hold it or burn it; I am moving on.</source>
+        <translation>Their camp is ours. Took it before they finished lacing their boots. Hold it or burn it; I am moving on.</translation>
+    </message>
+    <message>
+        <source>They are grinding me thin where I least wanted it. Make them look elsewhere, and I will make them regret looking at me.</source>
+        <translation>They are grinding me thin where I least wanted it. Make them look elsewhere, and I will make them regret looking at me.</translation>
+    </message>
+    <message>
+        <source>We are losing men. I notice it as I notice the tide: with respect, and without surprise. Rome returns.</source>
+        <translation>We are losing men. I notice it as I notice the tide: with respect, and without surprise. Rome returns.</translation>
+    </message>
+    <message>
+        <source>A consul has fallen. Rome has more, but you have only the one army, so mind it. Keep your line straight; I shall be watching.</source>
+        <translation>A consul has fallen. Rome has more, but you have only the one army, so mind it. Keep your line straight; I shall be watching.</translation>
+    </message>
+    <message>
+        <source>Allies, is it. Bring them forward. I would sooner break you both in one afternoon than chase you separately for a month.</source>
+        <translation>Allies, is it. Bring them forward. I would sooner break you both in one afternoon than chase you separately for a month.</translation>
+    </message>
+    <message>
+        <source>Another banner at my walls, and not even yours. You are collecting allies the way other men collect debts. Do not ask me which ends worse.</source>
+        <translation>Another banner at my walls, and not even yours. You are collecting allies the way other men collect debts. Do not ask me which ends worse.</translation>
+    </message>
+    <message>
+        <source>Down, and by a blade. How unimaginative. Finish this without me, and do it cleverly; I should hate to be remembered for losing.</source>
+        <translation>Down, and by a blade. How unimaginative. Finish this without me, and do it cleverly; I should hate to be remembered for losing.</translation>
+    </message>
+    <message>
+        <source>I am down. Do not stop for me. Go forward, hit them hard, and make the ground I fell on worth the price.</source>
+        <translation>I am down. Do not stop for me. Go forward, hit them hard, and make the ground I fell on worth the price.</translation>
+    </message>
+    <message>
+        <source>So it is a partnership, this assault. Splendid. Partnerships always fall out over the spoils, and I shall be taking notes.</source>
+        <translation>So it is a partnership, this assault. Splendid. Partnerships always fall out over the spoils, and I shall be taking notes.</translation>
+    </message>
+    <message>
+        <source>So the old man falls at last. Do not be hurried by it. Hold your ground, make them tired, and let time finish what I started.</source>
+        <translation>So the old man falls at last. Do not be hurried by it. Hold your ground, make them tired, and let time finish what I started.</translation>
+    </message>
+    <message>
+        <source>So you have brought friends to my hills. A hunter counts the pack before he counts the deer. Mine is a short count and an uncomfortable one.</source>
+        <translation>So you have brought friends to my hills. A hunter counts the pack before he counts the deer. Mine is a short count and an uncomfortable one.</translation>
+    </message>
+    <message>
+        <source>So you have come with company. How very Carthaginian of you. Rome prefers to arrive with one army and enough patience for two.</source>
+        <translation>So you have come with company. How very Carthaginian of you. Rome prefers to arrive with one army and enough patience for two.</translation>
+    </message>
+    <message>
+        <source>So your ally has come to knock as well. Let them. I have found that two impatient men tire twice as quickly as one.</source>
+        <translation>So your ally has come to knock as well. Let them. I have found that two impatient men tire twice as quickly as one.</translation>
+    </message>
+    <message>
+        <source>The arrow finds me, then, as it finds every hunter in the end. Hold the roads, my friend, and tell my brother I held mine.</source>
+        <translation>The arrow finds me, then, as it finds every hunter in the end. Hold the roads, my friend, and tell my brother I held mine.</translation>
+    </message>
+    <message>
+        <source>Two armies on one fox. I have had worse odds and a worse breakfast. Let us see who tires first.</source>
+        <translation>Two armies on one fox. I have had worse odds and a worse breakfast. Let us see who tires first.</translation>
+    </message>
+    <message>
+        <source>Well. That is that. Do see that my men are paid what they are owed; I should hate for the books to be wrong at the end.</source>
+        <translation>Well. That is that. Do see that my men are paid what they are owed; I should hate for the books to be wrong at the end.</translation>
+    </message>
+    <message>
+        <source>Your ally comes at my camp while you keep me busy. Neatly done. I would applaud, but I am rather occupied reciprocating.</source>
+        <translation>Your ally comes at my camp while you keep me busy. Neatly done. I would applaud, but I am rather occupied reciprocating.</translation>
+    </message>
+    <message>
+        <source>Your ally is at my camp as well. Two hands in my purse now. I shall bill you both and see which of you pays first.</source>
+        <translation>Your ally is at my camp as well. Two hands in my purse now. I shall bill you both and see which of you pays first.</translation>
+    </message>
+    <message>
+        <source>Your ally is at my camp. Noted, and entered. I shall send the invoice to both of you, in case one of you is the sort who does not pay.</source>
+        <translation>Your ally is at my camp. Noted, and entered. I shall send the invoice to both of you, in case one of you is the sort who does not pay.</translation>
+    </message>
+    <message>
+        <source>Your ally strikes my camp while you watch. Good. Two quarrels in the quiver are still only two, and I have thought about both.</source>
+        <translation>Your ally strikes my camp while you watch. Good. Two quarrels in the quiver are still only two, and I have thought about both.</translation>
+    </message>
+    <message>
+        <source>Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.</source>
+        <translation>Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.</translation>
+    </message>
 </context>
 <context>
     <name>Commanders</name>
@@ -2820,6 +2988,13 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Scatter and come again!</source>
         <translation>Scatter and come again!</translation>
+    </message>
+</context>
+<context>
+    <name>CompletedDifficultyChip</name>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>Cleared on %1</translation>
     </message>
 </context>
 <context>
@@ -8234,6 +8409,14 @@ to see preview</translation>
         <source>There is no battle to fight again</source>
         <translation>There is no battle to fight again</translation>
     </message>
+    <message>
+        <source>Player</source>
+        <translation>Player</translation>
+    </message>
+    <message>
+        <source>This battlefield has fewer than two slots to play</source>
+        <translation>This battlefield has fewer than two slots to play</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -8320,6 +8503,10 @@ to see preview</translation>
     <message>
         <source>Controls ?</source>
         <translation>Controls ?</translation>
+    </message>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>Cleared on %1</translation>
     </message>
 </context>
 <context>
@@ -13712,6 +13899,14 @@ Right-click to cancel.</translation>
         <source>&apos;%1&apos; is missing the units it should contain</source>
         <translation>&apos;%1&apos; is missing the units it should contain</translation>
     </message>
+    <message>
+        <source>Failed to add the best difficulty column</source>
+        <translation>Failed to add the best difficulty column</translation>
+    </message>
+    <message>
+        <source>Failed to carry earlier difficulties forward</source>
+        <translation>Failed to carry earlier difficulties forward</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPanel</name>
@@ -14138,6 +14333,22 @@ Right-click to cancel.</translation>
     <message>
         <source>Press the guard button once to raise the shield and once more to lower it, instead of holding it down.</source>
         <translation>Press the guard button once to raise the shield and once more to lower it, instead of holding it down.</translation>
+    </message>
+    <message>
+        <source>Fewer</source>
+        <translation>Fewer</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>All</translation>
+    </message>
+    <message>
+        <source>Commander chatter:</source>
+        <translation>Commander chatter:</translation>
+    </message>
+    <message>
+        <source>How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.</source>
+        <translation>How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.</translation>
     </message>
 </context>
 <context>

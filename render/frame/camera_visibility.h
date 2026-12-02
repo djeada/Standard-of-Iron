@@ -2,19 +2,18 @@
 
 #include <QVector3D>
 
-#include <cstdint>
-#include <mutex>
-
 namespace Render::GL {
 
 class Camera;
 
+// Frustum and distance tests against one frame's camera. Effects build one from
+// the camera of the renderer drawing them, so a second renderer (the commander
+// portrait, the arena) culls against its own view. Without a camera everything
+// counts as visible.
 class CameraVisibility {
 public:
-  static auto instance() -> CameraVisibility&;
-
-  void set_camera(const Camera* camera);
-  void clear_camera();
+  explicit CameraVisibility(const Camera* camera) noexcept
+      : m_camera(camera) {}
 
   [[nodiscard]] auto is_position_visible(float world_x,
                                          float world_y,
@@ -33,18 +32,10 @@ public:
                                   float world_z,
                                   float max_detail_distance = 50.0F) const -> bool;
 
-  [[nodiscard]] auto get_camera_position() const -> QVector3D;
-
-  [[nodiscard]] auto has_camera() const -> bool;
+  [[nodiscard]] auto has_camera() const -> bool { return m_camera != nullptr; }
 
 private:
-  CameraVisibility() = default;
-  ~CameraVisibility() = default;
-  CameraVisibility(const CameraVisibility&) = delete;
-  auto operator=(const CameraVisibility&) -> CameraVisibility& = delete;
-
   const Camera* m_camera{nullptr};
-  mutable std::mutex m_mutex;
 };
 
 } // namespace Render::GL

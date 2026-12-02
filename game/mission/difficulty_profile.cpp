@@ -87,6 +87,17 @@ auto normalize_difficulty_id(const QString& id) -> QString {
   return difficulty_id_for(difficulty_preset_from_id(id));
 }
 
+auto difficulty_rank(const QString& id) -> int {
+  return static_cast<int>(difficulty_preset_from_id(id));
+}
+
+auto difficulty_id_for_rank(int rank) -> QString {
+  if (rank < 0 || rank >= k_difficulty_preset_count) {
+    return {};
+  }
+  return difficulty_id_for(difficulty_presets()[static_cast<std::size_t>(rank)]);
+}
+
 auto difficulty_profile_for(DifficultyPreset preset) -> DifficultyProfile {
   const PresetEntry& entry = entry_for(preset);
   return DifficultyProfile{.preset = entry.preset,

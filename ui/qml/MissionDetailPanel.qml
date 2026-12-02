@@ -834,5 +834,11 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             Layout.alignment: Qt.AlignHCenter
         }
+
+        CompletedDifficultyChip {
+            objectName: "missionDetailCompletedDifficulty"
+            Layout.alignment: Qt.AlignHCenter
+            difficulty_id: mission_data && mission_data.completed && mission_data.completed_difficulty ? mission_data.completed_difficulty : ""
+        }
     }
 }

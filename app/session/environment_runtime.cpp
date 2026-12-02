@@ -54,9 +54,7 @@ void EnvironmentRuntime::configure_rain(const Game::Systems::LevelSnapshot& leve
     return;
   }
 
-  const float world_width = static_cast<float>(level.grid_width) * level.tile_size;
-  const float world_height = static_cast<float>(level.grid_height) * level.tile_size;
-  rain->configure(world_width, world_height, level.biome_seed, level.rain.type);
+  rain->configure(level.rain.type);
   rain->set_enabled(level.rain.enabled);
   rain->set_wind_strength(level.rain.wind_strength);
   rain->set_wind_direction_deg(level.rain.wind_direction_deg);

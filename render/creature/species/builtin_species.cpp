@@ -1,5 +1,3 @@
-
-
 #include "render/creature/elephant/elephant_species.h"
 #include "render/creature/horse/horse_species.h"
 #include "render/creature/humanoid/humanoid_species.h"

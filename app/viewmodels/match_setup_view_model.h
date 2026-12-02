@@ -92,8 +92,13 @@ public:
   Q_INVOKABLE void start_skirmish(const QString& map_path,
                                   const QVariantList& player_configs = QVariantList());
   Q_INVOKABLE bool start_observed_skirmish(const QString& map_path);
+  // The command-line way to play a skirmish: the first slot is the human, every other
+  // slot is a computer, and the two sides are split the way an observed match splits
+  // them.
+  Q_INVOKABLE bool start_quick_skirmish(const QString& map_path);
   [[nodiscard]] auto
-  build_observer_player_configs(const QString& map_path) const -> QVariantList;
+  build_observer_player_configs(const QString& map_path,
+                                bool seat_human = false) const -> QVariantList;
 
   Q_INVOKABLE void start_campaign_mission(const QString& mission_path,
                                           const QString& difficulty = QString(),

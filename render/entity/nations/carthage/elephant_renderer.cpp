@@ -29,18 +29,6 @@ namespace {
 using Render::Geom::clamp01;
 using Render::Geom::clamp_vec_01;
 
-struct CarthageElephantPalette {
-  QVector3D fabric_purple{0.45F, 0.18F, 0.55F};
-  QVector3D fabric_gold{0.85F, 0.70F, 0.35F};
-  QVector3D metal_bronze{0.70F, 0.50F, 0.28F};
-  QVector3D metal_gold{0.85F, 0.72F, 0.40F};
-  QVector3D wood_cedar{0.52F, 0.35F, 0.22F};
-  QVector3D wood_dark{0.38F, 0.25F, 0.15F};
-  QVector3D leather{0.48F, 0.35F, 0.22F};
-  QVector3D rope{0.58F, 0.50F, 0.38F};
-  QVector3D team{0.8F, 0.9F, 1.0F};
-};
-
 class CarthageElephantRenderer : public ElephantRendererBase {
 public:
   CarthageElephantRenderer()

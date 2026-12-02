@@ -96,10 +96,12 @@ auto look_up_mission(const QSqlDatabase& database,
                      const QString& mission_id,
                      int& completed_order,
                      bool& was_completed,
+                     std::optional<int>& previous_best_rank,
                      QString* out_error) -> bool {
   QSqlQuery order_query(database);
   order_query.prepare(
-      QStringLiteral("SELECT order_index, completed FROM campaign_missions "
+      QStringLiteral("SELECT order_index, completed, best_difficulty_rank "
+                     "FROM campaign_missions "
                      "WHERE campaign_id = :campaign_id AND mission_id = :mission_id"));
   order_query.bindValue(QStringLiteral(":campaign_id"), campaign_id);
   order_query.bindValue(QStringLiteral(":mission_id"), mission_id);
@@ -122,19 +124,28 @@ auto look_up_mission(const QSqlDatabase& database,
   }
   completed_order = order_query.value(0).toInt();
   was_completed = order_query.value(1).toInt() != 0;
+  const QVariant stored_rank = order_query.value(2);
+  previous_best_rank =
+      stored_rank.isNull() ? std::nullopt : std::optional<int>(stored_rank.toInt());
   return true;
 }
 
 auto mark_mission_completed(const QSqlDatabase& database,
                             const QString& campaign_id,
                             const QString& mission_id,
+                            std::optional<int> best_rank,
                             QString* out_error) -> bool {
   QSqlQuery complete_query(database);
   complete_query.prepare(
       QStringLiteral("UPDATE campaign_missions SET completed = 1, unlocked = 1, "
-                     "completed_at = :completed_at "
+                     "completed_at = :completed_at, "
+                     "best_difficulty_rank = :best_rank "
                      "WHERE campaign_id = :campaign_id AND mission_id = :mission_id"));
   complete_query.bindValue(QStringLiteral(":completed_at"), now_iso());
+  complete_query.bindValue(QStringLiteral(":best_rank"),
+                           best_rank.has_value()
+                               ? QVariant(*best_rank)
+                               : QVariant(QMetaType::fromType<int>()));
   complete_query.bindValue(QStringLiteral(":campaign_id"), campaign_id);
   complete_query.bindValue(QStringLiteral(":mission_id"), mission_id);
 
@@ -433,8 +444,8 @@ auto SaveStorage::get_campaign_mission_progress(
 
   QSqlQuery query(m_database);
   query.prepare(QStringLiteral(
-      "SELECT mission_id, order_index, unlocked, completed, completed_at "
-      "FROM campaign_missions "
+      "SELECT mission_id, order_index, unlocked, completed, completed_at, "
+      "best_difficulty_rank FROM campaign_missions "
       "WHERE campaign_id = :campaign_id ORDER BY order_index ASC"));
   query.bindValue(QStringLiteral(":campaign_id"), campaign_id);
 
@@ -453,6 +464,8 @@ auto SaveStorage::get_campaign_mission_progress(
     mission.insert(QStringLiteral("unlocked"), query.value(2).toInt() != 0);
     mission.insert(QStringLiteral("completed"), query.value(3).toInt() != 0);
     mission.insert(QStringLiteral("completed_at"), query.value(4).toString());
+    mission.insert(QStringLiteral("best_difficulty_rank"),
+                   query.value(5).isNull() ? -1 : query.value(5).toInt());
     result.append(mission);
   }
 
@@ -481,7 +494,8 @@ auto SaveStorage::ensure_campaign_missions_in_db(
 
 auto SaveStorage::complete_campaign_mission(const QString& campaign_id,
                                             const QString& mission_id,
-                                            QString* out_error)
+                                            QString* out_error,
+                                            std::optional<int> difficulty_rank)
     -> std::optional<CampaignAdvance> {
   if (!initialize(out_error)) {
     return std::nullopt;
@@ -494,19 +508,36 @@ auto SaveStorage::complete_campaign_mission(const QString& campaign_id,
 
   int completed_order = 0;
   bool was_completed = false;
+  std::optional<int> previous_best;
   if (!look_up_mission(m_database,
                        campaign_id,
                        mission_id,
                        completed_order,
                        was_completed,
-                       out_error) ||
-      !mark_mission_completed(m_database, campaign_id, mission_id, out_error)) {
+                       previous_best,
+                       out_error)) {
+    transaction.rollback();
+    return std::nullopt;
+  }
+
+  // Only a higher difficulty replaces the recorded one: a replay on a lower setting, or
+  // one that does not know its setting, leaves the best win as it was.
+  std::optional<int> best = previous_best;
+  const bool improved =
+      difficulty_rank.has_value() &&
+      (!previous_best.has_value() || *difficulty_rank > *previous_best);
+  if (improved) {
+    best = difficulty_rank;
+  }
+  if (!mark_mission_completed(m_database, campaign_id, mission_id, best, out_error)) {
     transaction.rollback();
     return std::nullopt;
   }
 
   CampaignAdvance advance;
   advance.newly_completed = !was_completed;
+  advance.best_difficulty_rank = best;
+  advance.difficulty_improved = improved;
 
   if (!unlock_next_mission(m_database,
                            campaign_id,

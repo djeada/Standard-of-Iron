@@ -99,6 +99,23 @@
       ]
     },
     {
+      "id": "hanno.enemy.under_attack_by_ally",
+      "relationship": "enemy",
+      "pose": "cynical",
+      "priority": 44,
+      "once": false,
+      "trigger": {
+        "type": "under_attack",
+        "subject": "self",
+        "actor": "ally_of_player",
+        "cooldown": 60
+      },
+      "variants": [
+        "Your ally is at my camp as well. Two hands in my purse now. I shall bill you both and see which of you pays first.",
+        "So it is a partnership, this assault. Splendid. Partnerships always fall out over the spoils, and I shall be taking notes."
+      ]
+    },
+    {
       "id": "hanno.enemy.lost_camp",
       "relationship": "enemy",
       "pose": "cynical",
@@ -163,7 +180,8 @@
         "cooldown": 90
       },
       "variants": [
-        "My spears are falling. Every one is a contract I have to settle with a widow. Someone will pay for this, and it will not be me."
+        "My spears are falling. Every one is a contract I have to settle with a widow. Someone will pay for this, and it will not be me.",
+        "Losses again. Each one is an entry I do not enjoy writing. Do not mistake my bookkeeping for a retreat."
       ]
     },
     {
@@ -294,7 +312,8 @@
         "cooldown": 90
       },
       "variants": [
-        "I am bleeding men, and each one was paid in advance. This is not a battle, it is an audit, and it is going badly."
+        "I am bleeding men, and each one was paid in advance. This is not a battle, it is an audit, and it is going badly.",
+        "Another column of spears has gone to the ledger of the dead. I need replacements, and this time I will take them on credit."
       ]
     },
     {
@@ -309,7 +328,8 @@
         "cooldown": 180
       },
       "variants": [
-        "I am nearly finished. I would rather not be. Consider this an invoice for immediate assistance."
+        "I am nearly finished. I would rather not be. Consider this an invoice for immediate assistance.",
+        "My accounts are nearly closed and I did not budget for this. Send help now and we will settle the cost afterwards."
       ]
     },
     {
@@ -356,7 +376,8 @@
         "delay": 1.5
       },
       "variants": [
-        "That camp is ours. I have already leased the granary. To you, actually. We can discuss terms."
+        "That camp is ours. I have already leased the granary. To you, actually. We can discuss terms.",
+        "The camp is ours. I have valued it, found it adequate, and put a guard on the till. You are welcome to the surplus."
       ]
     },
     {
@@ -371,6 +392,20 @@
       },
       "variants": [
         "Your commander is dead. Unfortunate, and expensive. Keep your line; a leaderless ally is a liability I did not agree to insure."
+      ]
+    },
+    {
+      "id": "hanno.ally.own_commander_fallen",
+      "relationship": "ally",
+      "pose": "cynical",
+      "priority": 80,
+      "trigger": {
+        "type": "commander_defeated",
+        "subject": "self",
+        "delay": 2.0
+      },
+      "variants": [
+        "Well. That is that. Do see that my men are paid what they are owed; I should hate for the books to be wrong at the end."
       ]
     },
     {

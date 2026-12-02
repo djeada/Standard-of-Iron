@@ -421,28 +421,6 @@ auto build_building_archetype(const BuildingArchetypeDesc& desc,
   return std::move(builder).build();
 }
 
-auto build_building_archetype_from_recorded(
-    std::string name,
-    const std::vector<RecordedMeshCmd>& commands,
-    BuildingState state) -> RenderArchetype {
-  RenderArchetypeBuilder builder(std::move(name));
-  builder.set_max_distance(std::numeric_limits<float>::infinity());
-
-  int seed = 0;
-  for (const auto& cmd : commands) {
-    ++seed;
-    builder.add_mesh(cmd.mesh,
-                     cmd.local_model,
-                     decayed_color(cmd.color, state, seed),
-                     cmd.texture,
-                     cmd.alpha,
-                     cmd.material_id,
-                     const_cast<Material*>(cmd.material));
-  }
-
-  return std::move(builder).build();
-}
-
 auto BuildingArchetypeSet::for_state(BuildingState state) const
     -> const RenderArchetype& {
   return states[state_index(state)];

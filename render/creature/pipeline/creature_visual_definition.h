@@ -123,15 +123,6 @@ struct CreatureMotionController {
   CreatureLocomotionMode default_mode{CreatureLocomotionMode::Idle};
 };
 
-struct CreatureAttachmentFrameSet {
-  QVector3D seat_anchor{};
-  QVector3D forward{0.0F, 0.0F, 1.0F};
-  QVector3D right{1.0F, 0.0F, 0.0F};
-  QVector3D up{0.0F, 1.0F, 0.0F};
-  QVector3D tack_anchor{};
-  QVector3D ground_offset{};
-};
-
 struct CreatureAttachmentFrameExtractor {
   std::string_view debug_name{};
 };

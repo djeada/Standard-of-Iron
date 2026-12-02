@@ -667,3 +667,53 @@ TEST_F(SaveStorageTest, PruningRemovedMissionsNeverDropsAFinishedOne) {
   EXPECT_TRUE(kept_the_win)
       << "a finished mission was erased because the definition stopped listing it";
 }
+
+TEST(SaveStorageSafetyTest, UpgradingKeepsAWinsDifficultyAndNeverInventsOne) {
+  QTemporaryDir const temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+  const QString database_path = temp_dir.filePath(QStringLiteral("saves.sqlite"));
+  write_legacy_v2_database(database_path);
+
+  {
+    const QString connection = QStringLiteral("legacy_results_fixture");
+    {
+      QSqlDatabase legacy =
+          QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
+      legacy.setDatabaseName(database_path);
+      ASSERT_TRUE(legacy.open());
+      QSqlQuery query(legacy);
+      ASSERT_TRUE(query.exec(QStringLiteral(
+          "INSERT INTO campaign_missions VALUES ('second_punic_war', 'no_record', 2, "
+          "1, 1, '2026-01-01T00:00:00.000Z')")))
+          << query.lastError().text().toStdString();
+      ASSERT_TRUE(query.exec(QStringLiteral(
+          "INSERT INTO mission_results VALUES ('ticinus', 'campaign', "
+          "'second_punic_war', 1, 0.0, 'hard', 'victory', '2026-01-01T00:00:00.000Z', "
+          "'2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')")))
+          << query.lastError().text().toStdString();
+      legacy.close();
+    }
+    QSqlDatabase::removeDatabase(connection);
+  }
+
+  SaveStorage storage(database_path);
+  QString error;
+  ASSERT_TRUE(storage.initialize(&error)) << error.toStdString();
+  EXPECT_TRUE(storage.quarantined_path().isEmpty());
+
+  const auto rank_of = [&](const QString& mission_id) {
+    for (const QVariant& row : storage.get_campaign_mission_progress(
+             QStringLiteral("second_punic_war"), &error)) {
+      if (row.toMap()[QStringLiteral("mission_id")].toString() == mission_id) {
+        return row.toMap()[QStringLiteral("best_difficulty_rank")].toInt();
+      }
+    }
+    return -99;
+  };
+  EXPECT_EQ(rank_of(QStringLiteral("ticinus")), 2)
+      << "the difficulty a win was recorded on is carried forward";
+  EXPECT_EQ(rank_of(QStringLiteral("no_record")), -1)
+      << "a win with nothing recorded must stay unknown, not become Normal";
+  EXPECT_EQ(rank_of(QStringLiteral("cannae")), -1)
+      << "a mission that was never won has no difficulty";
+}

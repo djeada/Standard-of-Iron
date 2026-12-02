@@ -115,7 +115,24 @@ void CampaignManager::load_campaigns() {
 }
 
 void CampaignManager::set_available_campaigns(const QVariantList& campaigns) {
-  m_available_campaigns = campaigns;
+  // Saved progress records a difficulty by rank; the screens name it, so say which
+  // preset each completed mission was won on.
+  QVariantList named;
+  named.reserve(campaigns.size());
+  for (const QVariant& campaign_var : campaigns) {
+    QVariantMap campaign = campaign_var.toMap();
+    QVariantList missions = campaign.value(QStringLiteral("missions")).toList();
+    for (QVariant& mission_var : missions) {
+      QVariantMap mission = mission_var.toMap();
+      const QString won_on = Game::Mission::difficulty_id_for_rank(
+          mission.value(QStringLiteral("completed_difficulty_rank"), -1).toInt());
+      mission.insert(QStringLiteral("completed_difficulty"), won_on);
+      mission_var = mission;
+    }
+    campaign.insert(QStringLiteral("missions"), missions);
+    named.append(campaign);
+  }
+  m_available_campaigns = named;
   emit available_campaigns_changed();
 }
 
@@ -223,8 +240,13 @@ void CampaignManager::mark_current_mission_completed() {
     return;
   }
 
+  std::optional<int> difficulty_rank;
+  if (!m_current_mission_context.difficulty.isEmpty()) {
+    difficulty_rank =
+        Game::Mission::difficulty_rank(m_current_mission_context.difficulty);
+  }
   const auto advance = save_service->complete_campaign_mission(
-      m_current_campaign_id, m_current_mission_id, &error);
+      m_current_campaign_id, m_current_mission_id, &error, difficulty_rank);
   if (!advance.has_value()) {
     qWarning() << "Failed to advance campaign:" << error;
     return;

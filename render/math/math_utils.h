@@ -19,12 +19,6 @@ inline auto clamp_vec_01(const QVector3D& c) -> QVector3D {
   return {clamp01(c.x()), clamp01(c.y()), clamp01(c.z())};
 }
 
-inline auto clamp_vec(const QVector3D& c, float min_val, float max_val) -> QVector3D {
-  return {clamp_f(c.x(), min_val, max_val),
-          clamp_f(c.y(), min_val, max_val),
-          clamp_f(c.z(), min_val, max_val)};
-}
-
 constexpr auto lerp(float a, float b, float t) noexcept -> float {
   return a * (1.0F - t) + b * t;
 }

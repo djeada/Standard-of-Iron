@@ -169,30 +169,6 @@ void add_scorch_patch(BuildingArchetypeDesc& desc, const ScorchPatch& patch) {
   }
 }
 
-void add_crack_veins(BuildingArchetypeDesc& desc, const CrackVeins& veins) {
-  for (int i = 0; i < veins.count; ++i) {
-    const int seed = veins.seed + (i * 59);
-    const float t = (static_cast<float>(i) + 0.5F) / static_cast<float>(veins.count);
-    const float wander = signed_hash(seed, 41) * 0.22F;
-
-    const QVector3D along = veins.span * ((t - 0.5F) + (wander * 0.12F));
-    const QVector3D base(
-        veins.origin.x() + along.x(), veins.origin.y(), veins.origin.z() + along.z());
-    const float run = veins.span.y() * (0.35F + (hash_at(seed, 42) * 0.5F));
-    const float lean = signed_hash(seed, 43) * 26.0F;
-
-    const QVector3D half_size = (std::abs(veins.span.x()) >= std::abs(veins.span.z()))
-                                    ? QVector3D(veins.width, run, veins.width * 0.6F)
-                                    : QVector3D(veins.width * 0.6F, run, veins.width);
-
-    desc.add_rotated_box(base + QVector3D(0.0F, run, 0.0F),
-                         half_size,
-                         QVector3D(0.0F, 0.0F, lean),
-                         clamp01(veins.color),
-                         veins.states);
-  }
-}
-
 void add_broken_rim(BuildingArchetypeDesc& desc, const BrokenRim& rim) {
   for (int i = 0; i < rim.count; ++i) {
     const int seed = rim.seed + (i * 61);

@@ -35,9 +35,6 @@
 #include "game/units/troop_catalog.h"
 #include "game/units/troop_config.h"
 #include "game/visuals/building_asset_key.h"
-#include "render/backend/backend.h"
-#include "render/backend/render_backend_factory.h"
-#include "render/backend/software_backend.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/assets/creature_asset_prewarmer.h"
 #include "render/creature/combat_animation_diagnostics.h"
@@ -78,7 +75,6 @@
 #include "render/frame/world_chunk.h"
 #include "render/geom/mode_indicator.h"
 #include "render/geom/primitives.h"
-#include "render/gl/buffer.h"
 #include "render/profiling/asset_counters.h"
 #include "render/profiling/frame_profile.h"
 #include "render/scene/battle_render_optimizer.h"
@@ -144,9 +140,7 @@ auto make_template_prewarm_draw_context(Renderer& renderer,
   DrawContext ctx{
       renderer.resources(), &entity, nullptr, renderer.world_view(), QMatrix4x4()};
   ctx.renderer_id = renderer_id;
-  ctx.environment_lighting = renderer.backend() != nullptr
-                                 ? &renderer.backend()->environment_lighting()
-                                 : nullptr;
+  ctx.environment_lighting = renderer.backend_lighting();
   ctx.camera = nullptr;
   ctx.allow_template_cache = allow_template_cache;
   ctx.template_prewarm = true;

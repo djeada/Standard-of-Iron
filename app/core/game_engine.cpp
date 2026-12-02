@@ -6,7 +6,6 @@
 #include <QEventLoop>
 #include <QImage>
 #include <QJsonArray>
-#include <QOpenGLContext>
 #include <QPointer>
 #include <QQuickWindow>
 #include <QThread>
@@ -111,11 +110,10 @@
 #include "game/units/spawn_type.h"
 #include "game/units/troop_config.h"
 #include "game/units/troop_type.h"
+#include "render/backend/render_backend_factory.h"
 #include "render/entity/building_archetype_library.h"
-#include "render/frame/camera_visibility.h"
 #include "render/frame/graphics_settings.h"
 #include "render/geom/shared_geometry_cache.h"
-#include "render/gl/mesh_prewarmer.h"
 #include "render/ground/ambient_fog_renderer.h"
 #include "render/ground/fog_renderer.h"
 #include "render/ground/rain_renderer.h"
@@ -168,8 +166,7 @@ GameEngine::~GameEngine() {
 void GameEngine::cleanup_opengl_resources() {
   qInfo() << "Cleaning up OpenGL resources...";
 
-  QOpenGLContext* context = QOpenGLContext::currentContext();
-  const bool has_valid_context = (context != nullptr);
+  const bool has_valid_context = Render::RenderBackendFactory::has_current_context();
 
   if (!has_valid_context) {
     qInfo() << "No valid OpenGL context, skipping OpenGL cleanup";
@@ -259,7 +256,6 @@ void GameEngine::set_active_camera(Render::GL::Camera* camera) {
       m_renderer->set_viewport(m_viewport.width, m_viewport.height);
     }
   }
-  Render::GL::CameraVisibility::instance().set_camera(&m_render_camera);
 }
 
 void GameEngine::sync_render_camera() {
@@ -400,7 +396,7 @@ void GameEngine::ensure_initialized() {
   if (renderer_has_failed() || !m_renderer || (m_camera == nullptr)) {
     return;
   }
-  if (!m_runtime.initialized && QOpenGLContext::currentContext() == nullptr) {
+  if (!m_runtime.initialized && !Render::RenderBackendFactory::has_current_context()) {
     return;
   }
   const bool was_initialized = m_runtime.initialized;
@@ -944,13 +940,10 @@ auto GameEngine::render(int pixel_width, int pixel_height) -> quint64 {
       m_terrain_scene->submit(renderer, renderer.resources());
       if (m_loading_overlay.active() && m_scatter != nullptr) {
         m_scatter->prepare_instance_blocks();
-        if (auto* backend = renderer.backend(); backend != nullptr) {
-          (void)Render::GL::prewarm_instance_blocks(
-              backend->render_context().instances(),
-              [this](const Render::GL::InstanceBlockVisitor& visit) {
-                m_scatter->for_each_instance_block(visit);
-              });
-        }
+        (void)renderer.prewarm_instance_blocks(
+            [this](const Render::GL::InstanceBlockVisitor& visit) {
+              m_scatter->for_each_instance_block(visit);
+            });
       }
     }
   };
@@ -972,8 +965,7 @@ auto GameEngine::render(int pixel_width, int pixel_height) -> quint64 {
   if (rendered_load == 0 || !m_renderer->is_ready()) {
     return 0;
   }
-  return m_renderer->backend() != nullptr ||
-                 m_renderer->last_software_frame() != nullptr
+  return m_renderer->has_gpu_backend() || m_renderer->last_software_frame() != nullptr
              ? rendered_load
              : 0;
 }
@@ -1007,7 +999,6 @@ void GameEngine::apply_presentation_camera(
   }
 
   m_renderer->set_camera(&m_render_camera);
-  Render::GL::CameraVisibility::instance().set_camera(&m_render_camera);
   if (m_viewport.width > 0 && m_viewport.height > 0) {
     m_renderer->set_viewport(m_viewport.width, m_viewport.height);
   }
@@ -1016,34 +1007,31 @@ void GameEngine::apply_presentation_camera(
 void GameEngine::prewarm_overlay_gpu_resources() {
   auto& rigged = m_renderer->rigged_mesh_cache();
   (void)rigged.prepare_gpu_data();
-  auto* backend = m_renderer->backend();
-  if (backend == nullptr) {
+  Render::GL::Renderer& renderer = *m_renderer;
+  if (!renderer.has_gpu_backend()) {
     return;
   }
-  auto& rigged_meshes = backend->render_context().rigged_meshes();
-  rigged.for_each_mesh([&rigged_meshes](const Render::GL::RiggedMesh& mesh) {
-    (void)rigged_meshes.ensure(mesh);
-  });
-  (void)Render::GL::prewarm_instance_blocks(
-      backend->render_context().instances(),
+  (void)renderer.prewarm_rigged_meshes(
+      [&rigged](const std::function<void(const Render::GL::RiggedMesh&)>& visit) {
+        rigged.for_each_mesh(visit);
+      });
+  (void)renderer.prewarm_instance_blocks(
       [&rigged](const Render::GL::InstanceBlockVisitor& visit) {
         rigged.for_each_palette_block(visit);
       });
-  (void)backend->prewarm_static_meshes(Render::GL::requested_building_meshes());
-  auto& meshes = backend->render_context().meshes();
+  (void)renderer.prewarm_static_meshes(Render::GL::requested_building_meshes());
   using Render::GL::MeshVisitor;
-  (void)Render::GL::prewarm_meshes(meshes, [](const MeshVisitor& visit) {
-    Render::GL::for_each_projectile_mesh(visit);
-  });
-  (void)Render::GL::prewarm_meshes(meshes, [](const MeshVisitor& visit) {
+  (void)renderer.prewarm_meshes(
+      [](const MeshVisitor& visit) { Render::GL::for_each_projectile_mesh(visit); });
+  (void)renderer.prewarm_meshes([](const MeshVisitor& visit) {
     Render::GL::SharedGeometryCache::instance().for_each_mesh(visit);
   });
   if (m_features != nullptr) {
-    (void)Render::GL::prewarm_meshes(
-        meshes, [this](const MeshVisitor& visit) { m_features->for_each_mesh(visit); });
+    (void)renderer.prewarm_meshes(
+        [this](const MeshVisitor& visit) { m_features->for_each_mesh(visit); });
   }
   if (m_surface != nullptr && m_surface->terrain() != nullptr) {
-    (void)Render::GL::prewarm_meshes(meshes, [this](const MeshVisitor& visit) {
+    (void)renderer.prewarm_meshes([this](const MeshVisitor& visit) {
       m_surface->terrain()->for_each_mesh(visit);
     });
   }
@@ -1820,9 +1808,10 @@ void GameEngine::update_mission_stages(float delta_time) {
 }
 
 void GameEngine::configure_mission_stages() {
-  if (m_mission->configure_stages(mission_binding())) {
-    m_commander_messages->configure(commander_binding());
-  }
+  m_mission->configure_stages(mission_binding());
+  // Skirmish has no mission definition, but every fielded commander still speaks
+  // from the generic voice banks, so configure the messages unconditionally.
+  m_commander_messages->configure(commander_binding());
 }
 
 void GameEngine::publish_wave_status() {

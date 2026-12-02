@@ -49,14 +49,9 @@ struct ResolvedPose {
 [[nodiscard]] auto
 is_stationary_melee_combat_phase(Render::GL::CombatAnimPhase phase) noexcept -> bool;
 
-[[nodiscard]] auto should_prioritize_attack_pose_over_locomotion(
-    const Render::GL::AnimationInputs& inputs) noexcept -> bool;
-
 [[nodiscard]] auto is_attack_pose_intent(PoseIntent intent) noexcept -> bool;
 
 [[nodiscard]] auto is_locomotion_pose_intent(PoseIntent intent) noexcept -> bool;
-
-[[nodiscard]] auto is_attack_animation_state(AnimationStateId state) noexcept -> bool;
 
 [[nodiscard]] auto resolve_animation_intent(
     const Render::GL::AnimationInputs& inputs) noexcept -> AnimationIntent;
@@ -68,9 +63,6 @@ resolve_pose_intent(const Render::GL::AnimationInputs& inputs) noexcept -> PoseI
 
 [[nodiscard]] auto
 resolve_pose(const Render::GL::AnimationInputs& inputs) noexcept -> ResolvedPose;
-
-[[nodiscard]] auto humanoid_motion_state_for_intent(PoseIntent intent) noexcept
-    -> Render::GL::HumanoidMotionState;
 
 [[nodiscard]] auto humanoid_state_for_intent(PoseIntent intent) noexcept
     -> Render::Humanoid::HumanoidState;

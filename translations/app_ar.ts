@@ -2174,6 +2174,174 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>{amount} {resource}. Thank you. I will spend it where it hurts them most.</source>
         <translation>{amount} {resource}. شكراً. سأنفقها حيث تؤلمهم أكثر.</translation>
     </message>
+    <message>
+        <source>A bad count today. The losses are real and I will not pretend otherwise. I have outlasted worse tallies than yours.</source>
+        <translation>حصيلة سيئة اليوم. الخسائر حقيقية ولن أتظاهر بغير ذلك. لقد صمدتُ أمام حصائل أسوأ من حصيلتك.</translation>
+    </message>
+    <message>
+        <source>A consul&apos;s last stand is mostly paperwork and noise. I would be obliged if you arrived before the paperwork.</source>
+        <translation>آخر موقف لقنصل هو في معظمه أوراق وضجيج. سأكون ممتنًا لو وصلتَ قبل الأوراق.</translation>
+    </message>
+    <message>
+        <source>Almost nothing left. I go forward with it anyway. Come and finish what I started.</source>
+        <translation>لم يبقَ شيء تقريبًا. سأتقدّم به على أي حال. تعالَ وأتمّ ما بدأتُه.</translation>
+    </message>
+    <message>
+        <source>Another column of spears has gone to the ledger of the dead. I need replacements, and this time I will take them on credit.</source>
+        <translation>رتل آخر من الرماح انتقل إلى سجلّ الموتى. أحتاج إلى بدلاء، وهذه المرة سآخذهم بالدَّين.</translation>
+    </message>
+    <message>
+        <source>Cohorts fall faster than I would like. Rome can afford it; I cannot afford to look as though she cannot. Make it quick.</source>
+        <translation>الأفواج تتساقط أسرع مما أحب. روما تحتمل ذلك؛ أما أنا فلا أحتمل أن يبدو أنها لا تحتمل. أسرِع.</translation>
+    </message>
+    <message>
+        <source>Good men down. I do not stop to count them. Counting is for afterwards, if there is one.</source>
+        <translation>رجال أكفاء سقطوا. لا أتوقف لأعدّهم. العدّ لما بعد، إن كان هناك ما بعد.</translation>
+    </message>
+    <message>
+        <source>I am bleeding men. It is the price of speed and I will pay it, but not forever. Hit them from your side.</source>
+        <translation>أنزف رجالًا. هذا ثمن السرعة وسأدفعه، لكن ليس إلى الأبد. اضربهم من جانبك.</translation>
+    </message>
+    <message>
+        <source>I am down to my last quiver and the patience to use it well. Come, and come quickly.</source>
+        <translation>لم يبقَ لي إلا جعبتي الأخيرة والصبر الكافي لأحسن استعمالها. تعالَ، وتعالَ سريعًا.</translation>
+    </message>
+    <message>
+        <source>I have lost good men and I will lose more. An army is spent to buy something; I intend to see what this one bought.</source>
+        <translation>فقدتُ رجالًا أكفاء وسأفقد المزيد. يُنفَق الجيش ليشتري شيئًا؛ وأنوي أن أرى ما الذي اشتراه هذا الجيش.</translation>
+    </message>
+    <message>
+        <source>Losses again. Each one is an entry I do not enjoy writing. Do not mistake my bookkeeping for a retreat.</source>
+        <translation>خسائر من جديد. كل واحدة قيدٌ لا يسرّني تدوينه. لا تحسب مسك دفاتري انسحابًا.</translation>
+    </message>
+    <message>
+        <source>My accounts are nearly closed and I did not budget for this. Send help now and we will settle the cost afterwards.</source>
+        <translation>حساباتي على وشك أن تُغلق ولم أحسب حسابًا لهذا. أرسل المدد الآن ونسوّي التكلفة بعد ذلك.</translation>
+    </message>
+    <message>
+        <source>My line gives ground and the ground gives nothing back. A hunter is not measured by one bad day in the grass.</source>
+        <translation>خطي يتراجع والأرض لا تعيد شيئًا. لا يُقاس الصياد بيوم سيئ واحد بين الأعشاب.</translation>
+    </message>
+    <message>
+        <source>My reserves are spent and my patience is following them. If you mean to help me, do it while it is still help.</source>
+        <translation>نفدت احتياطياتي وصبري يتبعها. إن كنت تنوي مساعدتي فافعل ما دامت المساعدة لا تزال مساعدة.</translation>
+    </message>
+    <message>
+        <source>One road left and I am standing on it. Come up behind me while there is still a road.</source>
+        <translation>بقي طريق واحد وأنا واقف عليه. الحق بي من خلفي ما دام هناك طريق.</translation>
+    </message>
+    <message>
+        <source>That camp is ours now. Good sightlines, quiet ground. I will watch the road while you make use of it.</source>
+        <translation>ذلك المعسكر صار لنا الآن. رؤية جيدة وأرض هادئة. سأراقب الطريق بينما تستفيد منه.</translation>
+    </message>
+    <message>
+        <source>That camp is ours. They defended the front and left the hill. They always leave the hill.</source>
+        <translation>ذلك المعسكر لنا. دافعوا عن الجبهة وتركوا التلّ. إنهم يتركون التلّ دائمًا.</translation>
+    </message>
+    <message>
+        <source>The camp is Rome&apos;s now. Take what supplies you need, and thank me once the war is won.</source>
+        <translation>المعسكر صار لروما الآن. خذ من المؤن ما تحتاج، واشكرني متى كُسبت الحرب.</translation>
+    </message>
+    <message>
+        <source>The camp is ours and I will keep it in order. Take what you need from it; I will write down what you took.</source>
+        <translation>المعسكر لنا وسأُبقيه منظمًا. خذ منه ما تحتاج؛ وسأدوّن ما أخذتَه.</translation>
+    </message>
+    <message>
+        <source>The camp is ours. I have valued it, found it adequate, and put a guard on the till. You are welcome to the surplus.</source>
+        <translation>المعسكر صار لنا. قدّرتُ قيمته فوجدته مناسبًا، ووضعتُ حارسًا على الخزينة. والفائض لك إن شئت.</translation>
+    </message>
+    <message>
+        <source>The hills are taking more of mine than I meant to give. Send what you can spare; I would rather pay in thanks than in graves.</source>
+        <translation>التلال تأخذ من رجالي أكثر مما أردت أن أمنح. أرسل ما تستطيع الاستغناء عنه؛ أفضّل أن أدفع شكرًا لا قبورًا.</translation>
+    </message>
+    <message>
+        <source>The losses are running past the estimate. I can endure them for a time. Send what you can to shorten the time.</source>
+        <translation>الخسائر تتجاوز التقدير. أستطيع احتمالها زمنًا. أرسل ما تقدر عليه لتقصير هذا الزمن.</translation>
+    </message>
+    <message>
+        <source>Their camp is ours. Took it before they finished lacing their boots. Hold it or burn it; I am moving on.</source>
+        <translation>معسكرهم صار لنا. أخذته قبل أن يفرغوا من ربط أحذيتهم. احتفظ به أو أحرقه؛ أنا ماضٍ.</translation>
+    </message>
+    <message>
+        <source>They are grinding me thin where I least wanted it. Make them look elsewhere, and I will make them regret looking at me.</source>
+        <translation>إنهم يستنزفونني حيث لم أرد ذلك أبدًا. اجعلهم ينظرون إلى مكان آخر وسأجعلهم يندمون على نظرهم إليّ.</translation>
+    </message>
+    <message>
+        <source>We are losing men. I notice it as I notice the tide: with respect, and without surprise. Rome returns.</source>
+        <translation>نحن نفقد رجالًا. ألاحظ ذلك كما ألاحظ المدّ: باحترام ومن دون دهشة. روما تعود.</translation>
+    </message>
+    <message>
+        <source>A consul has fallen. Rome has more, but you have only the one army, so mind it. Keep your line straight; I shall be watching.</source>
+        <translation>سقط قنصل. لدى روما غيره، أما أنت فلديك جيش واحد فحافظ عليه. أبقِ صفّك مستقيمًا؛ سأكون أراقبك.</translation>
+    </message>
+    <message>
+        <source>Allies, is it. Bring them forward. I would sooner break you both in one afternoon than chase you separately for a month.</source>
+        <translation>حلفاء إذن. قدّمهم إلى الأمام. أفضّل أن أكسركما معًا في عصر واحد على أن أطاردكما كلًّا على حدة شهرًا.</translation>
+    </message>
+    <message>
+        <source>Another banner at my walls, and not even yours. You are collecting allies the way other men collect debts. Do not ask me which ends worse.</source>
+        <translation>راية أخرى عند أسواري، وليست حتى رايتك. أنت تجمع الحلفاء كما يجمع غيرك الديون. لا تسألني أيهما ينتهي أسوأ.</translation>
+    </message>
+    <message>
+        <source>Down, and by a blade. How unimaginative. Finish this without me, and do it cleverly; I should hate to be remembered for losing.</source>
+        <translation>سقطت، وبنصل سيف. يا لقلة الخيال. أتمّ هذا بدوني، وافعل ذلك بدهاء؛ يكرهني أن أُذكر بالهزيمة.</translation>
+    </message>
+    <message>
+        <source>I am down. Do not stop for me. Go forward, hit them hard, and make the ground I fell on worth the price.</source>
+        <translation>لقد سقطت. لا تتوقف من أجلي. تقدّم واضربهم بقوة، واجعل الأرض التي سقطت عليها تساوي ثمنها.</translation>
+    </message>
+    <message>
+        <source>So it is a partnership, this assault. Splendid. Partnerships always fall out over the spoils, and I shall be taking notes.</source>
+        <translation>إذن هذا الهجوم شراكة. رائع. الشراكات تتفكك دائمًا بسبب الغنائم، وسأدوّن ملاحظاتي.</translation>
+    </message>
+    <message>
+        <source>So the old man falls at last. Do not be hurried by it. Hold your ground, make them tired, and let time finish what I started.</source>
+        <translation>هكذا يسقط العجوز أخيرًا. لا تستعجل بسبب ذلك. اثبت في أرضك وأرهقهم، ودع الزمن يُتمّ ما بدأته.</translation>
+    </message>
+    <message>
+        <source>So you have brought friends to my hills. A hunter counts the pack before he counts the deer. Mine is a short count and an uncomfortable one.</source>
+        <translation>إذن جئتَ بأصدقاء إلى تلالي. الصياد يعدّ القطيع قبل أن يعدّ الغزلان. وعدّي قصير ومزعج.</translation>
+    </message>
+    <message>
+        <source>So you have come with company. How very Carthaginian of you. Rome prefers to arrive with one army and enough patience for two.</source>
+        <translation>إذن جئتَ برفقة. يا له من تصرف قرطاجي. تفضّل روما أن تصل بجيش واحد وصبر يكفي اثنين.</translation>
+    </message>
+    <message>
+        <source>So your ally has come to knock as well. Let them. I have found that two impatient men tire twice as quickly as one.</source>
+        <translation>إذن حليفك جاء يطرق الباب أيضًا. دعه. وجدتُ أن رجلين مستعجلين يتعبان ضعف سرعة رجل واحد.</translation>
+    </message>
+    <message>
+        <source>The arrow finds me, then, as it finds every hunter in the end. Hold the roads, my friend, and tell my brother I held mine.</source>
+        <translation>إذن وجدني السهم، كما يجد كل صياد في النهاية. احفظ الطرق يا صديقي، وقل لأخي إنني حفظتُ طريقي.</translation>
+    </message>
+    <message>
+        <source>Two armies on one fox. I have had worse odds and a worse breakfast. Let us see who tires first.</source>
+        <translation>جيشان على ثعلب واحد. مرّت بي فرص أسوأ وفطور أسوأ. لنرَ من يتعب أولًا.</translation>
+    </message>
+    <message>
+        <source>Well. That is that. Do see that my men are paid what they are owed; I should hate for the books to be wrong at the end.</source>
+        <translation>حسنًا. هذا كل شيء. احرص على أن ينال رجالي ما يستحقونه؛ يكرهني أن تكون الدفاتر خاطئة في النهاية.</translation>
+    </message>
+    <message>
+        <source>Your ally comes at my camp while you keep me busy. Neatly done. I would applaud, but I am rather occupied reciprocating.</source>
+        <translation>حليفك يهاجم معسكري بينما تشغلني أنت. أحسنتم. كنت سأصفّق، لكنني منشغل تمامًا بالرد.</translation>
+    </message>
+    <message>
+        <source>Your ally is at my camp as well. Two hands in my purse now. I shall bill you both and see which of you pays first.</source>
+        <translation>حليفك عند معسكري أيضًا. صارت يدان في كيسي الآن. سأرسل الفاتورة إليكما وأرى من يدفع أولًا.</translation>
+    </message>
+    <message>
+        <source>Your ally is at my camp. Noted, and entered. I shall send the invoice to both of you, in case one of you is the sort who does not pay.</source>
+        <translation>حليفك عند معسكري. سُجّل ودُوّن. سأرسل الفاتورة إلى كليكما، تحسبًا لأن يكون أحدكما ممن لا يدفعون.</translation>
+    </message>
+    <message>
+        <source>Your ally strikes my camp while you watch. Good. Two quarrels in the quiver are still only two, and I have thought about both.</source>
+        <translation>حليفك يضرب معسكري وأنت تتفرج. حسنًا. سهمان في الجعبة يظلان سهمين فقط، وقد فكرتُ في كليهما.</translation>
+    </message>
+    <message>
+        <source>Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.</source>
+        <translation>صديقك عند معسكري. حسنًا. صار عندي اثنان أضربهما ولا أحتاج إلى المشي بعيدًا.</translation>
+    </message>
 </context>
 <context>
     <name>Commanders</name>
@@ -2820,6 +2988,13 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Scatter and come again!</source>
         <translation>تفرّقوا ثم عودوا!</translation>
+    </message>
+</context>
+<context>
+    <name>CompletedDifficultyChip</name>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>أُنجزت على مستوى %1</translation>
     </message>
 </context>
 <context>
@@ -8254,6 +8429,14 @@ to see preview</source>
         <source>There is no battle to fight again</source>
         <translation>لا توجد معركة لخوضها مجدداً</translation>
     </message>
+    <message>
+        <source>Player</source>
+        <translation>اللاعب</translation>
+    </message>
+    <message>
+        <source>This battlefield has fewer than two slots to play</source>
+        <translation>هذه ساحة المعركة فيها أقل من موقعين للعب</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -8340,6 +8523,10 @@ to see preview</source>
     <message>
         <source>Controls ?</source>
         <translation>التحكّم ؟</translation>
+    </message>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>أُنجزت على مستوى %1</translation>
     </message>
 </context>
 <context>
@@ -13736,6 +13923,14 @@ Right-click to cancel.</source>
         <source>&apos;%1&apos; is missing the units it should contain</source>
         <translation>تنقص «%1» الوحدات التي يُفترض أن يحتويها</translation>
     </message>
+    <message>
+        <source>Failed to add the best difficulty column</source>
+        <translation>تعذّرت إضافة عمود أعلى مستوى صعوبة</translation>
+    </message>
+    <message>
+        <source>Failed to carry earlier difficulties forward</source>
+        <translation>تعذّر نقل مستويات الصعوبة السابقة</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPanel</name>
@@ -14162,6 +14357,22 @@ Right-click to cancel.</source>
     <message>
         <source>Press the guard button once to raise the shield and once more to lower it, instead of holding it down.</source>
         <translation>اضغط زر الحراسة مرة لرفع الترس ومرة أخرى لإنزاله، بدلاً من إبقائه مضغوطاً.</translation>
+    </message>
+    <message>
+        <source>Fewer</source>
+        <translation>أقل</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>الكل</translation>
+    </message>
+    <message>
+        <source>Commander chatter:</source>
+        <translation>حديث القادة:</translation>
+    </message>
+    <message>
+        <source>How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.</source>
+        <translation>عدد المرات التي يعلّق فيها القادة على القتال من تلقاء أنفسهم. تظهر دائمًا التعريفات والردود عليك والنتيجة.</translation>
     </message>
 </context>
 <context>

@@ -233,6 +233,78 @@ TestCase {
         host.destroy();
     }
 
+    function make_mission_row(data) {
+        var row = missionRowComponent.createObject(testCase, {
+                "width": 640,
+                "mission_data": data
+            });
+        verify(row !== null);
+        wait(30);
+        return row;
+    }
+
+    function test_a_won_mission_names_the_difficulty_it_was_won_on() {
+        var ids = ["easy", "normal", "hard", "very_hard"];
+        var names = [DifficultyCatalog.name_for("easy"), DifficultyCatalog.name_for("normal"), DifficultyCatalog.name_for("hard"), DifficultyCatalog.name_for("very_hard")];
+        for (var i = 0; i < ids.length; ++i) {
+            var row = make_mission_row({
+                    "mission_id": "ticinus",
+                    "order_index": 2,
+                    "unlocked": true,
+                    "completed": true,
+                    "completed_difficulty": ids[i]
+                });
+            var chip = findChild(row, "missionCompletedDifficulty");
+            verify(chip !== null && chip.visible, ids[i] + " shows no completion difficulty");
+            compare(chip.Accessible.name, qsTr("Cleared on %1").arg(names[i]), "the cue must be readable without colour");
+            row.destroy();
+        }
+    }
+
+    function test_each_difficulty_is_marked_with_its_own_icon_not_only_a_colour() {
+        var seen = {};
+        var ids = ["easy", "normal", "hard", "very_hard"];
+        for (var i = 0; i < ids.length; ++i) {
+            var icon = DifficultyCatalog.icon_for(ids[i]);
+            verify(icon !== "", ids[i] + " has no icon");
+            verify(!seen[icon], ids[i] + " reuses another difficulty's icon");
+            seen[icon] = true;
+        }
+    }
+
+    function test_a_win_with_no_recorded_difficulty_claims_none() {
+        var row = make_mission_row({
+                "mission_id": "ticinus",
+                "order_index": 2,
+                "unlocked": true,
+                "completed": true,
+                "completed_difficulty": ""
+            });
+        verify(!findChild(row, "missionCompletedDifficulty").visible, "an old save must not be awarded a difficulty");
+        row.destroy();
+    }
+
+    function test_only_won_missions_show_a_difficulty() {
+        var cases = [{
+                "unlocked": false,
+                "completed": false
+            }, {
+                "unlocked": true,
+                "completed": false
+            }];
+        for (var i = 0; i < cases.length; ++i) {
+            var row = make_mission_row({
+                    "mission_id": "ticinus",
+                    "order_index": 2,
+                    "unlocked": cases[i].unlocked,
+                    "completed": cases[i].completed,
+                    "completed_difficulty": "hard"
+                });
+            verify(!findChild(row, "missionCompletedDifficulty").visible, "an unwon mission shows a difficulty");
+            row.destroy();
+        }
+    }
+
     function test_save_rows_show_a_readable_title_and_date() {
         var row = slotRowComponent.createObject(testCase, {
                 "width": 820,
@@ -348,6 +420,13 @@ TestCase {
         id: missionsComponent
 
         MissionsScreen {
+        }
+    }
+
+    Component {
+        id: missionRowComponent
+
+        MissionListItem {
         }
     }
 

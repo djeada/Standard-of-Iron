@@ -27,8 +27,6 @@ public:
 
   void for_each_mesh(const MeshVisitor& visit) const;
 
-  [[nodiscard]] auto surface_count() const -> std::size_t { return m_surfaces.size(); }
-
 private:
   void build_meshes();
 

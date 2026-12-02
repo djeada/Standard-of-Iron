@@ -39,6 +39,7 @@ inline constexpr char kUiEdgeScrollSensitivityKey[] = "ui/edge_scroll_sensitivit
 inline constexpr char kUiCameraMotionKey[] = "ui/camera_motion_scale";
 inline constexpr char kUiDamageNumbersKey[] = "ui/damage_numbers";
 inline constexpr char kUiDamageNumberModeKey[] = "ui/damage_number_mode";
+inline constexpr char kUiCommanderChatterKey[] = "ui/commander_chatter";
 inline constexpr char kUiEconomyNumbersKey[] = "ui/economy_numbers";
 inline constexpr char kUiScreenEffectsKey[] = "ui/screen_effect_intensity";
 inline constexpr char kUiEconomyCoachKey[] = "ui/economy_coach";
@@ -580,6 +581,23 @@ inline void save_ui_damage_number_mode(const QString& mode) {
   }
   Detail::save_string(kUiDamageNumberModeKey, mode);
   Detail::save_bool(kUiDamageNumbersKey, mode != QLatin1String("off"));
+}
+
+inline auto is_commander_chatter_mode(const QString& mode) -> bool {
+  return mode == QLatin1String("off") || mode == QLatin1String("fewer") ||
+         mode == QLatin1String("all");
+}
+
+inline auto load_ui_commander_chatter() -> QString {
+  const QString stored =
+      Detail::load_string(kUiCommanderChatterKey, QStringLiteral(""));
+  return is_commander_chatter_mode(stored) ? stored : QStringLiteral("all");
+}
+
+inline void save_ui_commander_chatter(const QString& mode) {
+  if (is_commander_chatter_mode(mode)) {
+    Detail::save_string(kUiCommanderChatterKey, mode);
+  }
 }
 
 inline auto load_ui_economy_numbers() -> bool {

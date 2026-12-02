@@ -6,26 +6,10 @@
 
 namespace Render::GL {
 
-auto CameraVisibility::instance() -> CameraVisibility& {
-  static CameraVisibility s_instance;
-  return s_instance;
-}
-
-void CameraVisibility::set_camera(const Camera* camera) {
-  std::lock_guard<std::mutex> const lock(m_mutex);
-  m_camera = camera;
-}
-
-void CameraVisibility::clear_camera() {
-  std::lock_guard<std::mutex> const lock(m_mutex);
-  m_camera = nullptr;
-}
-
 auto CameraVisibility::is_position_visible(float world_x,
                                            float world_y,
                                            float world_z,
                                            float radius) const -> bool {
-  std::lock_guard<std::mutex> const lock(m_mutex);
   if (m_camera == nullptr) {
     return true;
   }
@@ -53,7 +37,6 @@ auto CameraVisibility::should_process_detailed_effects(float world_x,
                                                        float world_z,
                                                        float max_detail_distance) const
     -> bool {
-  std::lock_guard<std::mutex> const lock(m_mutex);
   if (m_camera == nullptr) {
     return true;
   }
@@ -69,19 +52,6 @@ auto CameraVisibility::should_process_detailed_effects(float world_x,
   float const dz = world_z - cam_pos.z();
   float const dist_sq = dx * dx + dy * dy + dz * dz;
   return dist_sq <= max_detail_distance * max_detail_distance;
-}
-
-auto CameraVisibility::get_camera_position() const -> QVector3D {
-  std::lock_guard<std::mutex> const lock(m_mutex);
-  if (m_camera == nullptr) {
-    return QVector3D(0.0F, 0.0F, 0.0F);
-  }
-  return m_camera->get_position();
-}
-
-auto CameraVisibility::has_camera() const -> bool {
-  std::lock_guard<std::mutex> const lock(m_mutex);
-  return m_camera != nullptr;
 }
 
 } // namespace Render::GL

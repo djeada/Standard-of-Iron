@@ -10,10 +10,8 @@ namespace Render::Creature {
 
 using SoldierCombatLane = Animation::SoldierCombatLane;
 using CombatVisualTransactionPhase = Animation::CombatTransactionPhase;
-using CombatVisualExitPolicy = Animation::CombatExitPolicy;
 using CombatVisualInterruptReason = Animation::CombatInterruptReason;
 using CombatVisualTimingConfig = Animation::CombatTimingConfig;
-using CombatVisualQueuedAttack = Animation::CombatQueuedAttack;
 using CombatVisualPersistentState = Animation::CombatPersistentState;
 using CombatVisualResolvedState = Animation::CombatResolvedState;
 

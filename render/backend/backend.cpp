@@ -532,8 +532,6 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
 
   if (m_basic_shader == nullptr) {
     m_frame_tracker.begin_frame();
-    m_frame_tracker.mark_complete();
-    m_frame_tracker.end_frame();
     return;
   }
 
@@ -694,9 +692,6 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
     breakdown_enter(DrawCmdType::RiggedCreature);
     draw_tally.set_type(static_cast<std::size_t>(DrawCmdType::RiggedCreature));
     execute_rigged_commands(prepared, context);
-    for (std::size_t executed = 0; executed < prepared.count; ++executed) {
-      m_frame_tracker.record_executed();
-    }
     m_opaque_first_batches[early] = 1U;
   }
 
@@ -743,9 +738,6 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
       break;
     }
 
-    for (std::size_t executed = 0; executed < prepared.count; ++executed) {
-      m_frame_tracker.record_executed();
-    }
     if (m_frame_budget_config.allow_partial_render &&
         m_frame_tracker.should_defer(m_frame_budget_config)) {
       const std::size_t next_batch = batch_index + 1;
@@ -768,12 +760,6 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
             }
           }
           if (only_low_remaining) {
-            for (std::size_t b = next_batch; b < prepared_batches.size(); ++b) {
-              const PreparedBatch& remaining = prepared_batches[b];
-              for (std::size_t j = remaining.start; j < remaining.end(); ++j) {
-                m_frame_tracker.record_deferred();
-              }
-            }
             break;
           }
         }
@@ -804,9 +790,6 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
     glQueryCounter(frame_timing.timestamps[2].id(), GL_TIMESTAMP);
     m_active_frame_timing = &frame_timing;
   }
-
-  m_frame_tracker.mark_complete();
-  m_frame_tracker.end_frame();
 }
 
 void Backend::execute(const DrawQueue& queue, const Camera& cam) {

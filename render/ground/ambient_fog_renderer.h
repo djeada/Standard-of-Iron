@@ -33,8 +33,6 @@ public:
     return m_zones;
   }
 
-  [[nodiscard]] auto is_point_in_fog(float world_x, float world_z) const -> bool;
-
   void submit(FrameSubmitter& renderer, const DrawResources* resources) override;
 
 private:

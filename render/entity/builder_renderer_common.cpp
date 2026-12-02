@@ -20,10 +20,4 @@ void register_builder_style(std::string_view style_key,
   style_registry()[std::string(style_key)] = style;
 }
 
-void register_builder_styles(std::span<const BuilderStyleRegistration> styles) {
-  for (const auto& style : styles) {
-    register_builder_style(style.key, style.style);
-  }
-}
-
 } // namespace Render::GL

@@ -29,6 +29,7 @@
 #include "render/frame/i_render_backend.h"
 #include "render/frame/local_lighting.h"
 #include "render/frame/mist_volume.h"
+#include "render/frame/playback_stats.h"
 #include "render/frame/world_chunk.h"
 #include "render/frame/world_render_mode.h"
 #include "render/gl/gl_handle.h"
@@ -67,35 +68,7 @@ class Backend : public IRenderBackend,
                 public IFrameEnvironment,
                 protected QOpenGLFunctions_3_3_Core {
 public:
-  struct PlaybackStats {
-    std::size_t submitted_commands{0};
-    std::size_t prepared_batches{0};
-    std::size_t rigged_commands{0};
-    std::size_t rigged_prepared_batches{0};
-    std::size_t rigged_instanced_draws{0};
-    std::size_t rigged_instanced_instances{0};
-    std::size_t rigged_single_draws{0};
-    std::array<std::uint64_t, 16> triangles_by_type{};
-    std::array<std::uint64_t, 16> instances_by_type{};
-    std::size_t shadow_rigged_instanced_draws{0};
-    std::size_t shadow_rigged_instanced_instances{0};
-    std::size_t shadow_rigged_single_draws{0};
-    std::size_t shadow_rigged_casters_dropped{0};
-    std::size_t shadow_static_single_draws{0};
-    std::size_t shadow_static_instanced_draws{0};
-    std::size_t shadow_static_instanced_instances{0};
-    std::size_t shadow_static_cache_hits{0};
-    std::size_t shadow_static_cache_misses{0};
-    std::size_t shadow_static_cache_bypasses{0};
-    std::size_t static_batch_draws{0};
-    std::size_t static_batch_instances{0};
-    double gpu_shadow_ms{0.0};
-    double gpu_color_ms{0.0};
-    double gpu_wait_ms{0.0};
-    std::uint64_t gpu_sample_frame{0};
-    std::uint64_t gpu_sample_age_frames{0};
-    std::uint64_t gpu_samples_deferred{0};
-  };
+  using PlaybackStats = Render::GL::PlaybackStats;
 
   Backend();
   explicit Backend(ShaderQuality quality);
@@ -114,7 +87,7 @@ public:
   void execute(const DrawQueue& queue, const Camera& cam) override;
   void execute_scene(const DrawQueue& queue, const Camera& cam);
 
-  void set_world_render_mode(WorldRenderMode mode) noexcept {
+  void set_world_render_mode(WorldRenderMode mode) noexcept override {
     m_sky_box_transition.set_target(mode == WorldRenderMode::Rpg);
   }
 
@@ -123,16 +96,23 @@ public:
     m_light_dir = m_environment_lighting.primary_direction;
     m_ambient_strength = m_environment_lighting.ambient_intensity;
   }
+  void apply_environment_lighting(const EnvironmentLightingState& lighting) override {
+    set_environment_lighting(lighting);
+  }
   [[nodiscard]] auto
   environment_lighting() const noexcept -> const EnvironmentLightingState& override {
     return m_environment_lighting;
   }
-  void reset_local_lights() noexcept { m_local_light_fader.reset(); }
-  void set_mist_volumes(const std::vector<Render::MistVolume>& volumes) {
+  [[nodiscard]] auto
+  lighting_state() const noexcept -> const EnvironmentLightingState* override {
+    return &m_environment_lighting;
+  }
+  void reset_local_lights() noexcept override { m_local_light_fader.reset(); }
+  void set_mist_volumes(const std::vector<Render::MistVolume>& volumes) override {
     m_mist_volumes = volumes;
     m_mist_volumes_dirty = true;
   }
-  void set_ground_fog(const Render::GroundFogSettings& fog) noexcept {
+  void set_ground_fog(const Render::GroundFogSettings& fog) noexcept override {
     m_ground_fog = fog;
   }
   [[nodiscard]] auto light_direction() const noexcept -> const QVector3D& override {
@@ -146,6 +126,9 @@ public:
   }
   [[nodiscard]] auto last_playback_stats() const noexcept -> const PlaybackStats& {
     return m_last_playback_stats;
+  }
+  [[nodiscard]] auto playback_stats() const noexcept -> const PlaybackStats* override {
+    return &m_last_playback_stats;
   }
 
   [[nodiscard]] auto render_context() noexcept -> RenderContext& { return m_context; }
@@ -165,15 +148,6 @@ public:
   [[nodiscard]] auto shader_quality() const -> ShaderQuality override {
     return m_shader_quality;
   }
-  void set_shader_quality(ShaderQuality q) noexcept { m_shader_quality = q; }
-  auto get_or_load_shader(const QString& name,
-                          const QString& vert_path,
-                          const QString& frag_path) -> Shader* {
-    if (m_context.shaders() == nullptr) {
-      return nullptr;
-    }
-    return m_context.shaders()->load(name, vert_path, frag_path);
-  }
 
   [[nodiscard]] auto banner_mesh() const -> Mesh*;
 
@@ -182,39 +156,17 @@ public:
   [[nodiscard]] auto troop_shadow_shader() const noexcept -> Shader* {
     return m_shadow_shader;
   }
+  [[nodiscard]] auto contact_shadow_shader() const noexcept -> Shader* override {
+    return m_shadow_shader;
+  }
 
   [[nodiscard]] auto supports_static_batch() const noexcept -> bool;
 
-  auto prewarm_static_meshes(
-      std::span<const std::shared_ptr<const MergedBuildingMesh>> meshes) -> bool;
-
-  void enable_depth_test(bool enable) {
-    if (enable) {
-      glEnable(GL_DEPTH_TEST);
-    } else {
-      glDisable(GL_DEPTH_TEST);
-    }
-  }
-  void set_depth_func(GLenum func) { glDepthFunc(func); }
-  void set_depth_mask(bool write) { glDepthMask(write ? GL_TRUE : GL_FALSE); }
-
-  void enable_blend(bool enable) {
-    if (enable) {
-      glEnable(GL_BLEND);
-    } else {
-      glDisable(GL_BLEND);
-    }
-  }
-  void set_blend_func(GLenum src, GLenum dst) { glBlendFunc(src, dst); }
-
-  void enable_polygon_offset(bool enable) {
-    if (enable) {
-      glEnable(GL_POLYGON_OFFSET_FILL);
-    } else {
-      glDisable(GL_POLYGON_OFFSET_FILL);
-    }
-  }
-  void set_polygon_offset(float factor, float units) { glPolygonOffset(factor, units); }
+  auto prewarm_static_meshes(std::span<const std::shared_ptr<const MergedBuildingMesh>>
+                                 meshes) -> bool override;
+  auto prewarm_meshes(const MeshSource& source) -> bool override;
+  auto prewarm_instance_blocks(const InstanceBlockSource& source) -> bool override;
+  auto prewarm_rigged_meshes(const RiggedMeshSource& source) -> bool override;
 
   void set_frame_budget(const Render::FrameBudgetConfig& config) override {
     m_frame_budget_config = config;
@@ -242,8 +194,6 @@ private:
   void execute_static_batch(const StaticBuildingBatch& batch,
                             PipelineDrawContext& context);
   using ShadowCascadeCull = ::Render::GL::ShadowCascadeCull;
-  void draw_static_batch_shadow(const StaticBuildingBatch& batch,
-                                const ShadowCascadeCull& cull);
   auto collect_static_batch_shadow(const StaticBuildingBatch& batch,
                                    const ShadowCascadeCull& cull) -> std::uint64_t;
   void draw_collected_static_batch_shadow();
@@ -418,7 +368,6 @@ private:
   GlStateCache m_gl_state;
   Render::Pass::FrameContext m_frame;
   bool m_depth_testEnabled = true;
-  bool m_blend_enabled = false;
   float m_animation_time = 0.0F;
   float m_sky_box_blend_time = 0.0F;
   BackendPipelines::SkyBoxTransition m_sky_box_transition;

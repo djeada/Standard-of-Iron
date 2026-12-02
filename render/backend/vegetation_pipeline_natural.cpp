@@ -16,14 +16,14 @@
 #include <utility>
 #include <vector>
 
-#include "render/backend/dead_tree_mesh.h"
-#include "render/backend/iron_ore_mesh.h"
 #include "render/backend/mesh_buffers.h"
-#include "render/backend/prop_mesh_builder.h"
-#include "render/backend/ring_loft_builder.h"
 #include "render/backend/static_mesh_upload.h"
-#include "render/backend/tree_mesh.h"
 #include "render/backend/vegetation_pipeline.h"
+#include "render/geom/props/dead_tree_mesh.h"
+#include "render/geom/props/iron_ore_mesh.h"
+#include "render/geom/props/prop_mesh_builder.h"
+#include "render/geom/props/ring_loft_builder.h"
+#include "render/geom/props/tree_mesh.h"
 #include "render/gl/platform_gl.h"
 #include "render/gl/render_constants.h"
 #include "render/gl/shader_cache.h"

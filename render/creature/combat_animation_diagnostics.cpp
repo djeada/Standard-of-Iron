@@ -251,13 +251,6 @@ void CombatAnimationDiagnostics::record_unit_sample(
   entry.unit = sample;
 }
 
-void CombatAnimationDiagnostics::mark_elephant_override(std::uint32_t entity_id) {
-  if (!active()) {
-    return;
-  }
-  m_units[entity_id].unit.elephant_attack_override = true;
-}
-
 void CombatAnimationDiagnostics::record_soldier_sample(
     std::uint32_t entity_id, const SoldierAnimationDebugSample& sample) {
   if (!active()) {

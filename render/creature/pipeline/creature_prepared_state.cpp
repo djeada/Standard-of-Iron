@@ -47,7 +47,8 @@ auto admits_contact_shadow(const Render::GL::DrawContext& ctx,
   const auto& graphics = Render::GraphicsSettings::instance();
   return ctx.allow_template_cache && lod != Render::Creature::CreatureLOD::Culled &&
          camera_distance < graphics.shadow_max_distance() &&
-         Render::VisibilityBudgetTracker::instance().request_contact_shadow();
+         (ctx.visibility_budget == nullptr ||
+          ctx.visibility_budget->request_contact_shadow());
 }
 
 auto build_contact_shadow_model(const Game::Map::TerrainService& terrain,
@@ -117,9 +118,10 @@ auto resolve_humanoid_lod_state(const HumanoidLodStateInputs& inputs)
     const auto distance_lod = select_distance_lod(
         state.camera_distance, lod_in.thresholds, lod_in.apparent_size_scale);
     if (distance_lod == Render::Creature::CreatureLOD::Full) {
-      const auto granted =
-          Render::VisibilityBudgetTracker::instance().request_humanoid_lod(
-              Render::Creature::CreatureLOD::Full);
+      const auto granted = ctx.visibility_budget != nullptr
+                               ? ctx.visibility_budget->request_humanoid_lod(
+                                     Render::Creature::CreatureLOD::Full)
+                               : Render::Creature::CreatureLOD::Full;
       state.budget_granted_full = (granted == Render::Creature::CreatureLOD::Full);
       lod_in.budget_grant_full = state.budget_granted_full;
     }

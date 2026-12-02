@@ -2174,6 +2174,174 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>{amount} {resource}. Thank you. I will spend it where it hurts them most.</source>
         <translation>{amount} ед. ({resource}). Спасибо. Потрачу там, где им будет больнее всего.</translation>
     </message>
+    <message>
+        <source>A bad count today. The losses are real and I will not pretend otherwise. I have outlasted worse tallies than yours.</source>
+        <translation>Сегодня плохой подсчёт. Потери настоящие, и я не стану притворяться иначе. Я переживал итоги и похуже твоих.</translation>
+    </message>
+    <message>
+        <source>A consul&apos;s last stand is mostly paperwork and noise. I would be obliged if you arrived before the paperwork.</source>
+        <translation>Последний бой консула — это в основном бумаги и шум. Буду признателен, если ты придёшь раньше бумаг.</translation>
+    </message>
+    <message>
+        <source>Almost nothing left. I go forward with it anyway. Come and finish what I started.</source>
+        <translation>Почти ничего не осталось. Всё равно иду вперёд. Приходи и закончи то, что я начал.</translation>
+    </message>
+    <message>
+        <source>Another column of spears has gone to the ledger of the dead. I need replacements, and this time I will take them on credit.</source>
+        <translation>Ещё одна колонна копейщиков ушла в книгу мёртвых. Мне нужны замены, и на этот раз я возьму их в долг.</translation>
+    </message>
+    <message>
+        <source>Cohorts fall faster than I would like. Rome can afford it; I cannot afford to look as though she cannot. Make it quick.</source>
+        <translation>Когорты падают быстрее, чем мне хотелось бы. Рим может это себе позволить; я не могу позволить себе выглядеть так, будто не может. Поторопись.</translation>
+    </message>
+    <message>
+        <source>Good men down. I do not stop to count them. Counting is for afterwards, if there is one.</source>
+        <translation>Хорошие люди пали. Я не останавливаюсь их считать. Считать будем потом, если оно будет.</translation>
+    </message>
+    <message>
+        <source>I am bleeding men. It is the price of speed and I will pay it, but not forever. Hit them from your side.</source>
+        <translation>Я истекаю людьми. Это цена скорости, и я заплачу её, но не вечно. Бей по ним со своей стороны.</translation>
+    </message>
+    <message>
+        <source>I am down to my last quiver and the patience to use it well. Come, and come quickly.</source>
+        <translation>У меня остался последний колчан и терпение, чтобы потратить его с толком. Приходи, и поскорее.</translation>
+    </message>
+    <message>
+        <source>I have lost good men and I will lose more. An army is spent to buy something; I intend to see what this one bought.</source>
+        <translation>Я потерял хороших людей и потеряю ещё. Армию тратят, чтобы что-то купить; я намерен увидеть, что купила эта.</translation>
+    </message>
+    <message>
+        <source>Losses again. Each one is an entry I do not enjoy writing. Do not mistake my bookkeeping for a retreat.</source>
+        <translation>Снова потери. Каждая из них — запись, которую я пишу без удовольствия. Не принимай мою бухгалтерию за отступление.</translation>
+    </message>
+    <message>
+        <source>My accounts are nearly closed and I did not budget for this. Send help now and we will settle the cost afterwards.</source>
+        <translation>Мои счета почти закрыты, а этого я в расчёт не брал. Пришли помощь сейчас, а расплатимся потом.</translation>
+    </message>
+    <message>
+        <source>My line gives ground and the ground gives nothing back. A hunter is not measured by one bad day in the grass.</source>
+        <translation>Моя линия отступает, а земля ничего не возвращает. Охотника не судят по одному дурному дню в траве.</translation>
+    </message>
+    <message>
+        <source>My reserves are spent and my patience is following them. If you mean to help me, do it while it is still help.</source>
+        <translation>Мои резервы исчерпаны, и терпение идёт за ними. Если хочешь помочь, делай это, пока это ещё помощь.</translation>
+    </message>
+    <message>
+        <source>One road left and I am standing on it. Come up behind me while there is still a road.</source>
+        <translation>Осталась одна дорога, и я стою на ней. Иди следом, пока дорога ещё есть.</translation>
+    </message>
+    <message>
+        <source>That camp is ours now. Good sightlines, quiet ground. I will watch the road while you make use of it.</source>
+        <translation>Этот лагерь теперь наш. Хороший обзор, тихая земля. Я присмотрю за дорогой, пока ты им пользуешься.</translation>
+    </message>
+    <message>
+        <source>That camp is ours. They defended the front and left the hill. They always leave the hill.</source>
+        <translation>Этот лагерь наш. Они защищали фронт и оставили холм. Холм они оставляют всегда.</translation>
+    </message>
+    <message>
+        <source>The camp is Rome&apos;s now. Take what supplies you need, and thank me once the war is won.</source>
+        <translation>Лагерь теперь принадлежит Риму. Бери нужные припасы и поблагодари меня, когда война будет выиграна.</translation>
+    </message>
+    <message>
+        <source>The camp is ours and I will keep it in order. Take what you need from it; I will write down what you took.</source>
+        <translation>Лагерь наш, и я буду держать его в порядке. Бери, что нужно; я запишу, что ты взял.</translation>
+    </message>
+    <message>
+        <source>The camp is ours. I have valued it, found it adequate, and put a guard on the till. You are welcome to the surplus.</source>
+        <translation>Лагерь наш. Я оценил его, счёл подходящим и поставил стража у казны. Излишки можешь брать.</translation>
+    </message>
+    <message>
+        <source>The hills are taking more of mine than I meant to give. Send what you can spare; I would rather pay in thanks than in graves.</source>
+        <translation>Холмы забирают у меня больше людей, чем я хотел отдать. Пришли, что можешь уступить; я лучше заплачу благодарностью, чем могилами.</translation>
+    </message>
+    <message>
+        <source>The losses are running past the estimate. I can endure them for a time. Send what you can to shorten the time.</source>
+        <translation>Потери превышают расчёт. Какое-то время я выдержу. Пришли, что можешь, чтобы это время сократить.</translation>
+    </message>
+    <message>
+        <source>Their camp is ours. Took it before they finished lacing their boots. Hold it or burn it; I am moving on.</source>
+        <translation>Их лагерь наш. Я взял его, пока они не закончили шнуровать сапоги. Удержи или сожги; я иду дальше.</translation>
+    </message>
+    <message>
+        <source>They are grinding me thin where I least wanted it. Make them look elsewhere, and I will make them regret looking at me.</source>
+        <translation>Они перемалывают меня там, где мне меньше всего хотелось. Отвлеки их, и я заставлю их пожалеть, что они посмотрели на меня.</translation>
+    </message>
+    <message>
+        <source>We are losing men. I notice it as I notice the tide: with respect, and without surprise. Rome returns.</source>
+        <translation>Мы теряем людей. Я замечаю это, как замечаю прилив: с уважением и без удивления. Рим возвращается.</translation>
+    </message>
+    <message>
+        <source>A consul has fallen. Rome has more, but you have only the one army, so mind it. Keep your line straight; I shall be watching.</source>
+        <translation>Консул пал. У Рима есть другие, а у тебя одна армия, так что береги её. Держи строй ровно; я буду смотреть.</translation>
+    </message>
+    <message>
+        <source>Allies, is it. Bring them forward. I would sooner break you both in one afternoon than chase you separately for a month.</source>
+        <translation>Союзники, значит. Веди их вперёд. Я лучше разобью вас обоих за один день, чем месяц гоняться за каждым по отдельности.</translation>
+    </message>
+    <message>
+        <source>Another banner at my walls, and not even yours. You are collecting allies the way other men collect debts. Do not ask me which ends worse.</source>
+        <translation>Ещё одно знамя под моими стенами, и даже не твоё. Ты копишь союзников, как другие копят долги. Не спрашивай, что кончается хуже.</translation>
+    </message>
+    <message>
+        <source>Down, and by a blade. How unimaginative. Finish this without me, and do it cleverly; I should hate to be remembered for losing.</source>
+        <translation>Сражён, да ещё клинком. Какое бесхитростное. Заверши это без меня, и сделай это умно; не хотел бы, чтобы меня помнили проигравшим.</translation>
+    </message>
+    <message>
+        <source>I am down. Do not stop for me. Go forward, hit them hard, and make the ground I fell on worth the price.</source>
+        <translation>Я пал. Не останавливайся ради меня. Иди вперёд, бей сильно и сделай так, чтобы земля, на которой я упал, стоила своей цены.</translation>
+    </message>
+    <message>
+        <source>So it is a partnership, this assault. Splendid. Partnerships always fall out over the spoils, and I shall be taking notes.</source>
+        <translation>Так это партнёрство, этот штурм. Прекрасно. Партнёры всегда ссорятся из-за добычи, а я буду делать заметки.</translation>
+    </message>
+    <message>
+        <source>So the old man falls at last. Do not be hurried by it. Hold your ground, make them tired, and let time finish what I started.</source>
+        <translation>Вот и старик пал наконец. Не спеши из-за этого. Держи позицию, утомляй их и пусть время завершит то, что начал я.</translation>
+    </message>
+    <message>
+        <source>So you have brought friends to my hills. A hunter counts the pack before he counts the deer. Mine is a short count and an uncomfortable one.</source>
+        <translation>Значит, ты привёл друзей на мои холмы. Охотник считает стаю, прежде чем считать оленей. Мой счёт короток и неприятен.</translation>
+    </message>
+    <message>
+        <source>So you have come with company. How very Carthaginian of you. Rome prefers to arrive with one army and enough patience for two.</source>
+        <translation>Значит, ты пришёл с компанией. Как это по-карфагенски. Рим предпочитает являться с одной армией и терпением на двоих.</translation>
+    </message>
+    <message>
+        <source>So your ally has come to knock as well. Let them. I have found that two impatient men tire twice as quickly as one.</source>
+        <translation>Значит, и твой союзник пришёл постучаться. Пусть. Я заметил, что двое нетерпеливых устают вдвое быстрее одного.</translation>
+    </message>
+    <message>
+        <source>The arrow finds me, then, as it finds every hunter in the end. Hold the roads, my friend, and tell my brother I held mine.</source>
+        <translation>Вот и стрела нашла меня, как в конце находит каждого охотника. Держи дороги, друг мой, и скажи моему брату, что я удержал свою.</translation>
+    </message>
+    <message>
+        <source>Two armies on one fox. I have had worse odds and a worse breakfast. Let us see who tires first.</source>
+        <translation>Две армии на одну лису. Бывали шансы и похуже, и завтрак тоже. Посмотрим, кто устанет первым.</translation>
+    </message>
+    <message>
+        <source>Well. That is that. Do see that my men are paid what they are owed; I should hate for the books to be wrong at the end.</source>
+        <translation>Что ж. Вот и всё. Позаботься, чтобы моим людям выплатили всё, что им причитается; не хотел бы, чтобы в конце книги не сошлись.</translation>
+    </message>
+    <message>
+        <source>Your ally comes at my camp while you keep me busy. Neatly done. I would applaud, but I am rather occupied reciprocating.</source>
+        <translation>Твой союзник бьёт по моему лагерю, пока ты меня занимаешь. Чисто сработано. Я бы похлопал, но я занят ответными ударами.</translation>
+    </message>
+    <message>
+        <source>Your ally is at my camp as well. Two hands in my purse now. I shall bill you both and see which of you pays first.</source>
+        <translation>Твой союзник тоже у моего лагеря. Теперь в моём кошельке две руки. Выставлю счёт вам обоим и посмотрю, кто заплатит первым.</translation>
+    </message>
+    <message>
+        <source>Your ally is at my camp. Noted, and entered. I shall send the invoice to both of you, in case one of you is the sort who does not pay.</source>
+        <translation>Твой союзник у моего лагеря. Принято и записано. Счёт отправлю вам обоим — вдруг один из вас из тех, кто не платит.</translation>
+    </message>
+    <message>
+        <source>Your ally strikes my camp while you watch. Good. Two quarrels in the quiver are still only two, and I have thought about both.</source>
+        <translation>Твой союзник бьёт по моему лагерю, пока ты смотришь. Хорошо. Две стрелы в колчане — это всё равно только две, и я подумал об обеих.</translation>
+    </message>
+    <message>
+        <source>Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.</source>
+        <translation>Твой друг у моего лагеря. Отлично. Теперь вас двое, чтобы бить, и мне не нужно далеко идти.</translation>
+    </message>
 </context>
 <context>
     <name>Commanders</name>
@@ -2820,6 +2988,13 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Scatter and come again!</source>
         <translation>Рассыпаться — и снова в атаку!</translation>
+    </message>
+</context>
+<context>
+    <name>CompletedDifficultyChip</name>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>Пройдено на уровне «%1»</translation>
     </message>
 </context>
 <context>
@@ -8239,6 +8414,14 @@ to see preview</source>
         <source>There is no battle to fight again</source>
         <translation>Нет боя, который можно повторить</translation>
     </message>
+    <message>
+        <source>Player</source>
+        <translation>Игрок</translation>
+    </message>
+    <message>
+        <source>This battlefield has fewer than two slots to play</source>
+        <translation>На этом поле боя меньше двух мест для игры</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -8325,6 +8508,10 @@ to see preview</source>
     <message>
         <source>Controls ?</source>
         <translation>Управление ?</translation>
+    </message>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>Пройдено на уровне «%1»</translation>
     </message>
 </context>
 <context>
@@ -13718,6 +13905,14 @@ Right-click to cancel.</source>
         <source>&apos;%1&apos; is missing the units it should contain</source>
         <translation>В «%1» нет отрядов, которые должны там быть</translation>
     </message>
+    <message>
+        <source>Failed to add the best difficulty column</source>
+        <translation>Не удалось добавить столбец наивысшей сложности</translation>
+    </message>
+    <message>
+        <source>Failed to carry earlier difficulties forward</source>
+        <translation>Не удалось перенести прежние уровни сложности</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPanel</name>
@@ -14144,6 +14339,22 @@ Right-click to cancel.</source>
     <message>
         <source>Press the guard button once to raise the shield and once more to lower it, instead of holding it down.</source>
         <translation>Нажмите кнопку защиты один раз, чтобы поднять щит, и ещё раз, чтобы опустить его, вместо удержания.</translation>
+    </message>
+    <message>
+        <source>Fewer</source>
+        <translation>Меньше</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Все</translation>
+    </message>
+    <message>
+        <source>Commander chatter:</source>
+        <translation>Реплики командиров:</translation>
+    </message>
+    <message>
+        <source>How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.</source>
+        <translation>Как часто командиры сами комментируют бой. Представления, ответы вам и итог показываются всегда.</translation>
     </message>
 </context>
 <context>

@@ -534,7 +534,8 @@ auto main(int argc, char* argv[]) -> int {
 
   const bool direct_match_requested =
       !opts.direct_campaign_mission.isEmpty() || !opts.direct_mission_file.isEmpty() ||
-      !opts.observe_map_file.isEmpty() || !opts.replay_path.isEmpty();
+      !opts.observe_map_file.isEmpty() || !opts.play_skirmish_map_file.isEmpty() ||
+      !opts.replay_path.isEmpty();
   if (direct_match_requested || renderer_self_test || release_self_test ||
       !opts.screenshot_path.isEmpty()) {
     QObject::connect(game_engine.get(),
@@ -582,6 +583,15 @@ auto main(int argc, char* argv[]) -> int {
               if (!game_engine_ptr->start_replay(opts.replay_path)) {
                 qCritical() << "Replay could not be started:" << opts.replay_path;
                 QCoreApplication::exit(11);
+              }
+            } else if (!opts.play_skirmish_map_file.isEmpty()) {
+              qInfo() << "Starting a skirmish with you in the first slot on:"
+                      << opts.play_skirmish_map_file;
+              if (!game_engine_ptr->match_setup()->start_quick_skirmish(
+                      opts.play_skirmish_map_file)) {
+                qCritical() << "Skirmish could not be started:"
+                            << opts.play_skirmish_map_file;
+                QCoreApplication::exit(13);
               }
             } else if (!opts.observe_map_file.isEmpty()) {
               qInfo() << "Observing a computer-only skirmish on:"
@@ -792,9 +802,10 @@ auto main(int argc, char* argv[]) -> int {
   std::unique_ptr<App::Core::FilmRecorder> film_recorder;
   if (opts.film_config.has_value()) {
     if (opts.direct_campaign_mission.isEmpty() && opts.direct_mission_file.isEmpty() &&
-        opts.observe_map_file.isEmpty() && opts.replay_path.isEmpty()) {
+        opts.observe_map_file.isEmpty() && opts.play_skirmish_map_file.isEmpty() &&
+        opts.replay_path.isEmpty()) {
       qCritical() << "--film needs a directly launched match (--mission-file, "
-                     "--campaign-mission, --observe or --replay)";
+                     "--campaign-mission, --observe, --play-skirmish or --replay)";
       return 2;
     }
     film_recorder = std::make_unique<App::Core::FilmRecorder>(

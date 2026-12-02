@@ -316,10 +316,4 @@ void Backend::draw_collected_static_batch_shadow() {
   }
 }
 
-void Backend::draw_static_batch_shadow(const StaticBuildingBatch& batch,
-                                       const ShadowCascadeCull& cull) {
-  (void)collect_static_batch_shadow(batch, cull);
-  draw_collected_static_batch_shadow();
-}
-
 } // namespace Render::GL

@@ -51,81 +51,6 @@ to_quadruped_dimensions(const ElephantDimensions& d) noexcept -> Quadruped::Dime
   return dims;
 }
 
-[[nodiscard]] auto
-to_animation_vec(const QVector3D& v) noexcept -> Animation::PoseVec3 {
-  return {.x = v.x(), .y = v.y(), .z = v.z()};
-}
-
-[[nodiscard]] auto to_qvector(const Animation::PoseVec3& v) noexcept -> QVector3D {
-  return {v.x, v.y, v.z};
-}
-
-[[nodiscard]] constexpr auto to_animation_dimensions(
-    const ElephantDimensions& d) noexcept -> Animation::QuadrupedDimensions {
-  return {
-      .body_width = d.body_width,
-      .body_height = d.body_height,
-      .body_length = d.body_length,
-      .barrel_center_y = d.barrel_center_y,
-      .idle_bob_amplitude = d.idle_bob_amplitude,
-      .move_bob_amplitude = d.move_bob_amplitude,
-  };
-}
-
-[[nodiscard]] constexpr auto
-to_animation_gait(const ElephantGait& g) noexcept -> Animation::QuadrupedGait {
-  return {
-      .cycle_time = g.cycle_time,
-      .stride_swing = g.stride_swing,
-      .stride_lift = g.stride_lift,
-      .front_leg_phase = g.front_leg_phase,
-      .rear_leg_phase = g.rear_leg_phase,
-      .phase_offset = g.phase_offset,
-  };
-}
-
-[[nodiscard]] auto to_animation_elephant_gait_state(
-    const ElephantGaitState& state) noexcept -> Animation::ElephantGaitState {
-  Animation::ElephantGaitState core{};
-  for (int i = 0; i < 4; ++i) {
-    auto& core_leg = core.legs[static_cast<std::size_t>(i)];
-    const ElephantLegState& render_leg = state.legs[i];
-    core_leg.planted_foot = to_animation_vec(render_leg.planted_foot);
-    core_leg.swing_start = to_animation_vec(render_leg.swing_start);
-    core_leg.swing_target = to_animation_vec(render_leg.swing_target);
-    core_leg.swing_progress = render_leg.swing_progress;
-    core_leg.in_swing = render_leg.in_swing;
-  }
-  core.cycle_phase = state.cycle_phase;
-  core.weight_shift_x = state.weight_shift_x;
-  core.weight_shift_z = state.weight_shift_z;
-  core.shoulder_lag = state.shoulder_lag;
-  core.hip_lag = state.hip_lag;
-  core.initialized = state.initialized;
-  return core;
-}
-
-[[nodiscard]] auto to_render_elephant_gait_state(
-    const Animation::ElephantGaitState& core) noexcept -> ElephantGaitState {
-  ElephantGaitState state{};
-  for (int i = 0; i < 4; ++i) {
-    const auto& core_leg = core.legs[static_cast<std::size_t>(i)];
-    ElephantLegState& render_leg = state.legs[i];
-    render_leg.planted_foot = to_qvector(core_leg.planted_foot);
-    render_leg.swing_start = to_qvector(core_leg.swing_start);
-    render_leg.swing_target = to_qvector(core_leg.swing_target);
-    render_leg.swing_progress = core_leg.swing_progress;
-    render_leg.in_swing = core_leg.in_swing;
-  }
-  state.cycle_phase = core.cycle_phase;
-  state.weight_shift_x = core.weight_shift_x;
-  state.weight_shift_z = core.weight_shift_z;
-  state.shoulder_lag = core.shoulder_lag;
-  state.hip_lag = core.hip_lag;
-  state.initialized = core.initialized;
-  return state;
-}
-
 [[nodiscard]] constexpr auto
 elephant_motion_config() noexcept -> Quadruped::MotionConfig {
   Quadruped::MotionConfig config{};
@@ -138,7 +63,6 @@ elephant_motion_config() noexcept -> Quadruped::MotionConfig {
 } // namespace
 
 auto compute_howdah_frame(const ElephantProfile& profile) -> HowdahAttachmentFrame {
-  using namespace HowdahFrameConstants;
   HowdahAttachmentFrame frame{};
 
   frame.seat_forward = QVector3D(0.0F, 0.0F, 1.0F);
@@ -326,107 +250,6 @@ auto build_elephant_pose_motion(const ElephantMotionSample& motion,
       .combat_phase = anim.combat_phase,
       .combat_phase_progress = anim.combat_phase_progress,
   };
-}
-
-void apply_howdah_vertical_offset(HowdahAttachmentFrame& frame, float bob) {
-  QVector3D const offset(0.0F, bob, 0.0F);
-  frame.howdah_center += offset;
-  frame.seat_position += offset;
-}
-
-auto evaluate_swing_position(const ElephantLegState& leg,
-                             float lift_height) -> QVector3D {
-  float const t = leg.swing_progress;
-  float const eased_t = Quadruped::swing_ease(t, false);
-
-  QVector3D const horizontal =
-      leg.swing_start * (1.0F - eased_t) + leg.swing_target * eased_t;
-
-  float const lift = Quadruped::swing_arc(t, false) * lift_height;
-
-  return {horizontal.x(), horizontal.y() + lift, horizontal.z()};
-}
-
-auto solve_elephant_leg_ik(const QVector3D& hip,
-                           const QVector3D& foot_target,
-                           float upper_len,
-                           float lower_len,
-                           float lateral_sign) -> ElephantLegPose {
-  ElephantLegPose pose{};
-  pose.hip = hip;
-
-  QVector3D const to_foot = foot_target - hip;
-  float const reach = to_foot.length();
-
-  float const max_reach = upper_len + lower_len - 0.01F;
-  float const min_reach = std::abs(upper_len - lower_len) + 0.01F;
-  float const clamped_reach = std::clamp(reach, min_reach, max_reach);
-
-  QVector3D const reach_dir =
-      reach > 0.001F ? to_foot / reach : QVector3D(0.0F, -1.0F, 0.0F);
-
-  QVector3D const actual_foot = hip + reach_dir * clamped_reach;
-  pose.foot = actual_foot;
-  pose.ankle = actual_foot + QVector3D(0.0F, lower_len * 0.08F, 0.0F);
-
-  float const a2 = upper_len * upper_len;
-  float const b2 = lower_len * lower_len;
-  float const c2 = clamped_reach * clamped_reach;
-
-  float const cos_hip_angle = (a2 + c2 - b2) / (2.0F * upper_len * clamped_reach);
-  float const hip_angle = std::acos(std::clamp(cos_hip_angle, -1.0F, 1.0F));
-
-  QVector3D const up(0.0F, 1.0F, 0.0F);
-  QVector3D bend_axis = QVector3D::crossProduct(reach_dir, up);
-  if (bend_axis.lengthSquared() < 0.001F) {
-
-    bend_axis = QVector3D(lateral_sign, 0.0F, 0.0F);
-  }
-  bend_axis.normalize();
-
-  QMatrix4x4 rot;
-  rot.setToIdentity();
-  rot.rotate(hip_angle * 180.0F / std::numbers::pi_v<float>, bend_axis);
-
-  QVector3D const knee_dir = rot.map(reach_dir);
-  pose.knee = hip + knee_dir * upper_len;
-
-  return pose;
-}
-
-auto get_leg_phase_offset(int leg_index) -> float {
-  return Animation::elephant_leg_phase_offset(leg_index);
-}
-
-auto is_leg_in_swing(float cycle_phase, int leg_index) -> bool {
-  return Animation::elephant_leg_is_in_swing(cycle_phase, leg_index);
-}
-
-auto get_swing_progress(float cycle_phase, int leg_index) -> float {
-  return Animation::elephant_leg_swing_progress(cycle_phase, leg_index);
-}
-
-void update_elephant_gait(ElephantGaitState& state,
-                          const ElephantProfile& profile,
-                          const AnimationInputs& anim,
-                          const QVector3D& body_world_pos,
-                          float body_forward_z) {
-  Render::Creature::MovementAnimationState const movement_animation =
-      anim.movement_state;
-  bool const is_moving = Render::Creature::is_moving_animation(movement_animation);
-  bool const is_running = Render::Creature::is_running_animation(movement_animation);
-  Animation::ElephantGaitUpdateInputs const inputs{
-      .previous = to_animation_elephant_gait_state(state),
-      .dimensions = to_animation_dimensions(profile.dims),
-      .gait = to_animation_gait(profile.gait),
-      .sample_time = anim.time,
-      .body_world_x = body_world_pos.x(),
-      .body_world_z = body_world_pos.z(),
-      .body_forward_z = body_forward_z,
-      .is_moving = is_moving,
-      .is_running = is_running,
-  };
-  state = to_render_elephant_gait_state(Animation::resolve_elephant_gait_state(inputs));
 }
 
 } // namespace Render::GL

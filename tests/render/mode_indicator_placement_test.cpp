@@ -9,7 +9,6 @@
 #include "game/map/visibility_service.h"
 #include "render/creature/combat_animation_diagnostics.h"
 #include "render/entity/combat_dust_renderer.h"
-#include "render/frame/camera_visibility.h"
 #include "render/frame/combat_dust_defaults.h"
 #include "render/frame/draw_commands.h"
 #include "render/geom/mode_indicator.h"
@@ -22,7 +21,6 @@ protected:
     auto& fog = Game::Map::VisibilityService::instance();
     fog.initialize(256, 256, 1.0F);
     fog.reveal_all();
-    Render::GL::CameraVisibility::instance().clear_camera();
   }
 };
 

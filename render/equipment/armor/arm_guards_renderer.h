@@ -21,10 +21,6 @@ struct ArmGuardsConfig {
 
 inline constexpr std::uint32_t k_arm_guards_role_count = 2;
 
-auto arm_guards_fill_role_colors(const HumanoidPalette& palette,
-                                 QVector3D* out,
-                                 std::size_t max) -> std::uint32_t;
-
 auto arm_guards_make_static_attachments(std::uint16_t shoulder_l_bone_index,
                                         std::uint16_t shoulder_r_bone_index,
                                         std::uint8_t base_role_byte)

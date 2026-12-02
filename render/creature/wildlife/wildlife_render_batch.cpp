@@ -1,5 +1,3 @@
-
-
 #include "render/creature/wildlife/wildlife_render_batch.h"
 
 #include <algorithm>

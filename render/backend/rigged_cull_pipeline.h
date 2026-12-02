@@ -174,7 +174,6 @@ private:
   std::vector<std::size_t> m_owned_palette_by_cmd;
 
   Stats m_stats{};
-  std::uint32_t m_readback_counter{0};
 };
 
 } // namespace Render::GL::BackendPipelines

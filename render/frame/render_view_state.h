@@ -29,9 +29,6 @@ public:
   void set_order_marker_all_owners(bool enabled) noexcept {
     m_order_marker_all_owners = enabled;
   }
-  [[nodiscard]] auto order_marker_all_owners() const noexcept -> bool {
-    return m_order_marker_all_owners;
-  }
 
   [[nodiscard]] auto
   order_markers_visible_for_owner(int owner_id) const noexcept -> bool {

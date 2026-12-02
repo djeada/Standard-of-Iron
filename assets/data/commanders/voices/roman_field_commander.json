@@ -99,6 +99,23 @@
       ]
     },
     {
+      "id": "marcellus.enemy.under_attack_by_ally",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 44,
+      "once": false,
+      "trigger": {
+        "type": "under_attack",
+        "subject": "self",
+        "actor": "ally_of_player",
+        "cooldown": 60
+      },
+      "variants": [
+        "Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.",
+        "Allies, is it. Bring them forward. I would sooner break you both in one afternoon than chase you separately for a month."
+      ]
+    },
+    {
       "id": "marcellus.enemy.lost_camp",
       "relationship": "enemy",
       "pose": "cynical",
@@ -163,7 +180,8 @@
         "cooldown": 90
       },
       "variants": [
-        "My men are down in numbers. So be it. Blood is the coin, and I have always paid in full."
+        "My men are down in numbers. So be it. Blood is the coin, and I have always paid in full.",
+        "Good men down. I do not stop to count them. Counting is for afterwards, if there is one."
       ]
     },
     {
@@ -294,7 +312,8 @@
         "cooldown": 90
       },
       "variants": [
-        "I am losing men fast. Faster than I like, and I like it fast. Something has to change."
+        "I am losing men fast. Faster than I like, and I like it fast. Something has to change.",
+        "I am bleeding men. It is the price of speed and I will pay it, but not forever. Hit them from your side."
       ]
     },
     {
@@ -309,7 +328,8 @@
         "cooldown": 180
       },
       "variants": [
-        "I am down to the last of them. If you are coming, run."
+        "I am down to the last of them. If you are coming, run.",
+        "Almost nothing left. I go forward with it anyway. Come and finish what I started."
       ]
     },
     {
@@ -356,7 +376,8 @@
         "delay": 1.5
       },
       "variants": [
-        "Camp taken. At the run. Next one is yours, if you are quick."
+        "Camp taken. At the run. Next one is yours, if you are quick.",
+        "Their camp is ours. Took it before they finished lacing their boots. Hold it or burn it; I am moving on."
       ]
     },
     {
@@ -371,6 +392,20 @@
       },
       "variants": [
         "Your commander has fallen. Sorry. Keep your men moving; grief stands still and standing still kills."
+      ]
+    },
+    {
+      "id": "marcellus.ally.own_commander_fallen",
+      "relationship": "ally",
+      "pose": "cynical",
+      "priority": 80,
+      "trigger": {
+        "type": "commander_defeated",
+        "subject": "self",
+        "delay": 2.0
+      },
+      "variants": [
+        "I am down. Do not stop for me. Go forward, hit them hard, and make the ground I fell on worth the price."
       ]
     },
     {

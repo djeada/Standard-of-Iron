@@ -280,9 +280,9 @@ drawn.
 | Film CLI, render loop, encoder, outputs            | `tools/campaign_film/main.cpp`                                                    |
 | Spec schema, timeline, camera spline, route timing | `tools/campaign_film/campaign_film_spec.{h,cpp}`                                  |
 | Labels, markers, stamps                            | `tools/campaign_film/campaign_film_overlay.{h,cpp}`                               |
-| Route geometry, camera projection, frame state     | `ui/campaign_route_path.h`                                                        |
-| Terrain heights for draping and projection         | `ui/campaign_map_film.{h,cpp}`                                                    |
-| Film rendering in the map renderer                 | `ui/campaign_map_view.cpp` (`render_film`)                                        |
+| Route geometry, camera projection, frame state     | `render/geom/campaign_map/campaign_route_path.h`                                  |
+| Terrain heights for draping and projection         | `render/geom/campaign_map/campaign_map_film.{h,cpp}`                              |
+| Film rendering in the map renderer                 | `render/backend/campaign_map/campaign_map_film_draw.cpp` (`render_film`)          |
 | The march                                          | `tools/map_pipeline/hannibal_path.py` → `assets/campaign_map/hannibal_path.json`  |
 | Region catalogue                                   | `tools/campaign_film/regions.json`                                                |
 | Tests                                              | `tests/tools/campaign_film_spec_test.cpp`, `tests/scripts/test_hannibal_march.py` |

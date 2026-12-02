@@ -1,5 +1,3 @@
-
-
 #pragma once
 
 #include <QMatrix4x4>
@@ -105,8 +103,6 @@ struct CreatureRenderRequest {
       Render::Creature::Pipeline::RenderPassIntent::Main};
   bool world_already_grounded{false};
 
-  static constexpr std::size_t k_role_color_capacity =
-      Render::RoleColorPalette::k_capacity;
   std::shared_ptr<const Render::RoleColorPalette> role_colors{};
   std::uint8_t clip_variant{0};
   std::uint16_t clip_id{Animation::k_unmapped_clip};
@@ -118,10 +114,6 @@ struct CreatureRenderRequest {
   PlaybackLayerRequest full_body_blend{};
   PlaybackLayerRequest upper_body_overlay{};
   TransitionLayerRequest transition{};
-
-  [[nodiscard]] auto role_colors_view() const noexcept -> std::span<const QVector3D> {
-    return role_colors != nullptr ? role_colors->view() : std::span<const QVector3D>{};
-  }
 };
 
 } // namespace Render::Creature

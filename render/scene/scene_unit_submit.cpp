@@ -31,9 +31,6 @@
 #include "game/units/troop_catalog.h"
 #include "game/units/troop_config.h"
 #include "game/visuals/team_colors.h"
-#include "render/backend/backend.h"
-#include "render/backend/render_backend_factory.h"
-#include "render/backend/software_backend.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/combat_animation_diagnostics.h"
 #include "render/creature/elephant/dimensions.h"
@@ -76,7 +73,6 @@
 #include "render/frame/world_chunk.h"
 #include "render/geom/mode_indicator.h"
 #include "render/geom/primitives.h"
-#include "render/gl/buffer.h"
 #include "render/profiling/frame_profile.h"
 #include "render/scene/battle_render_optimizer.h"
 #include "render/scene/construction_preview_pass.h"
@@ -229,9 +225,9 @@ auto Renderer::plan_unit_entry(UnitRenderEntry& entry,
     draw_ctx.distance_sq = entry.distance_sq;
     draw_ctx.renderer_id = entry.renderer_key;
     draw_ctx.renderer_handle = entry.renderer_handle;
-    draw_ctx.environment_lighting =
-        m_gl_backend != nullptr ? &m_gl_backend->environment_lighting() : nullptr;
+    draw_ctx.environment_lighting = backend_lighting();
     draw_ctx.camera = m_camera;
+    draw_ctx.visibility_budget = &m_visibility_budget;
     draw_ctx.order_markers_visible =
         entry.unit != nullptr && order_markers_visible_for_owner(entry.unit->owner_id);
     draw_ctx.submission_visibility = &m_submission_visibility;
@@ -529,9 +525,9 @@ void Renderer::submit_non_unit_entry(const RenderEntry& entry,
       ctx.distance_sq = entry.distance_sq;
       ctx.renderer_id = entry.renderer_key;
       ctx.renderer_handle = entry.renderer_handle;
-      ctx.environment_lighting =
-          m_gl_backend != nullptr ? &m_gl_backend->environment_lighting() : nullptr;
+      ctx.environment_lighting = backend_lighting();
       ctx.camera = m_camera;
+      ctx.visibility_budget = &m_visibility_budget;
       ctx.order_markers_visible = entry.unit != nullptr &&
                                   order_markers_visible_for_owner(entry.unit->owner_id);
       ctx.animation_throttled = false;

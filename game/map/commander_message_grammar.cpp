@@ -130,6 +130,10 @@ auto parse_commander_message_owner(const QJsonValue& value,
     out_role = CommanderMessageRole::EnemyOfSpeaker;
     return true;
   }
+  if (name == QStringLiteral("ally_of_player")) {
+    out_role = CommanderMessageRole::AllyOfPlayer;
+    return true;
+  }
   if (name == QStringLiteral("any")) {
     out_role = CommanderMessageRole::Any;
     return true;

@@ -18,7 +18,7 @@
 #include <vector>
 
 #include "render/backend/mesh_buffers.h"
-#include "render/backend/prop_mesh_builder.h"
+#include "render/geom/props/prop_mesh_builder.h"
 #include "render/gl/gl_resource_tracking.h"
 #include "render/gl/platform_gl.h"
 #include "render/gl/render_constants.h"

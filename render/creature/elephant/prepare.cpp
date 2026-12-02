@@ -286,8 +286,6 @@ auto resolve_elephant_clip_blend(
 
 } // namespace Render::Elephant
 
-namespace {}
-
 namespace Render::GL {
 
 namespace {
@@ -297,14 +295,6 @@ auto elephant_stats() noexcept -> ElephantRenderStats& {
 }
 
 } // namespace
-
-auto get_elephant_render_stats() -> const ElephantRenderStats& {
-  return elephant_stats();
-}
-
-void reset_elephant_render_stats() {
-  elephant_stats().reset();
-}
 
 void ElephantRendererBase::render(const DrawContext& ctx,
                                   const AnimationInputs& anim,

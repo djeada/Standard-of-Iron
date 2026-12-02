@@ -34,13 +34,7 @@ struct HealerStyleConfig {
   std::string attachment_profile;
 };
 
-struct HealerStyleRegistration {
-  std::string_view key;
-  HealerStyleConfig style;
-};
-
 void register_healer_style(std::string_view style_key, const HealerStyleConfig& style);
-void register_healer_styles(std::span<const HealerStyleRegistration> styles);
 
 using HealerVisualSpecFactory = const Render::Creature::Pipeline::
     UnitVisualSpec& (*)(std::string_view renderer_key,

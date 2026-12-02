@@ -191,6 +191,7 @@ private:
       -> std::optional<std::size_t>;
   void queue_rule(std::size_t index, const CommanderMessageFact* fact = nullptr);
   void queue_intros(const std::vector<std::size_t>& choices);
+  [[nodiscard]] static auto chatter_is_muted() -> bool;
   [[nodiscard]] auto chatter_window_open(bool involves_local) const -> bool;
   void drop_pending_chatter();
 

@@ -4,12 +4,14 @@ set(RENDER_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/backend_frame_timing.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/backend_resources.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/banner_pipeline.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_draw.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_film_draw.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_layers.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/combat_dust_pipeline.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/cursed_gold_vein_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/cylinder_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/cylinder_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/cylinder_pipeline_draw.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/dead_tree_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/directional_shadow_pass.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/effects_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/effects_pipeline.cpp
@@ -17,31 +19,24 @@ set(RENDER_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/healer_aura_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/healing_beam_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/instance_draw_guard.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/iron_ore_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/mesh_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/mesh_instancing_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/mode_indicator_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/post_process_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/primitive_batch_pipeline.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/prop_mesh_builder.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/prop_parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/rain_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/render_backend_factory.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/rigged_character_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/rigged_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/rigged_cull_pipeline.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/ring_loft_builder.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/rock_outcrop_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/scatter_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/shader_uniform_cache.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/sky_box_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/software_backend.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/static_mesh_upload.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/tent_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/terrain_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/terrain_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/terrain_pipeline_draw.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/tree_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/vegetation_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/vegetation_pipeline_draw.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/vegetation_pipeline_natural.cpp
@@ -49,5 +44,4 @@ set(RENDER_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/water_linear_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/water_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/water_pipeline_draw.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/weapon_rack_mesh.cpp
 )

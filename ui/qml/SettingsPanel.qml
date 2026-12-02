@@ -62,6 +62,17 @@ Item {
         }
     }
 
+    function commander_chatter_label(mode) {
+        switch (mode) {
+        case "off":
+            return qsTr("Off");
+        case "fewer":
+            return qsTr("Fewer");
+        default:
+            return qsTr("All");
+        }
+    }
+
     function percent_text(value) {
         return Math.round(Number(value)) + "%";
     }
@@ -1235,6 +1246,36 @@ Item {
                             Label {
                                 Layout.columnSpan: 2
                                 text: qsTr("Numbers are a readout, not the feedback. Combat stays readable from motion, sound and hit reactions with them off.")
+                                color: Theme.textSub
+                                font.pixelSize: Design.Typography.caption
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+
+                            Label {
+                                text: qsTr("Commander chatter:")
+                                color: Theme.textSub
+                                font.pixelSize: Design.Typography.bodyLarge
+                            }
+
+                            StyledComboBox {
+                                id: commander_chatter_combo_box
+
+                                Layout.fillWidth: true
+                                model: UiPreferences.commanderChatterModes
+                                currentIndex: Math.max(0, UiPreferences.commanderChatterModes.indexOf(UiPreferences.commanderChatter))
+                                displayText: root.commander_chatter_label(currentText)
+                                onActivated: function (index) {
+                                    UiPreferences.commanderChatter = UiPreferences.commanderChatterModes[index];
+                                }
+                                delegate_text: function (data) {
+                                    return root.commander_chatter_label(data);
+                                }
+                            }
+
+                            Label {
+                                Layout.columnSpan: 2
+                                text: qsTr("How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.")
                                 color: Theme.textSub
                                 font.pixelSize: Design.Typography.caption
                                 wrapMode: Text.WordWrap

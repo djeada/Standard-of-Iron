@@ -185,7 +185,6 @@ public:
   void begin_frame(std::uint64_t frame_index);
 
   void record_unit_sample(const UnitAnimationDebugSample& sample);
-  void mark_elephant_override(std::uint32_t entity_id);
   void record_soldier_sample(std::uint32_t entity_id,
                              const SoldierAnimationDebugSample& sample);
   void record_submitted_body_pose(std::uint32_t entity_id,

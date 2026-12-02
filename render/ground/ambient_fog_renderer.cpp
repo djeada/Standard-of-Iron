@@ -22,18 +22,6 @@ void AmbientFogRenderer::configure(const std::vector<Game::Map::FogZone>& zones)
   m_dirty = true;
 }
 
-auto AmbientFogRenderer::is_point_in_fog(float world_x, float world_z) const -> bool {
-  for (const auto& zone : m_zones) {
-    const float half_w = zone.width * 0.5F;
-    const float half_h = zone.height * 0.5F;
-    if (world_x >= zone.x - half_w && world_x <= zone.x + half_w &&
-        world_z >= zone.z - half_h && world_z <= zone.z + half_h) {
-      return true;
-    }
-  }
-  return false;
-}
-
 void AmbientFogRenderer::submit(FrameSubmitter& renderer,
                                 const DrawResources* resources) {
   if (!m_enabled || m_instances.empty()) {

@@ -1,6 +1,12 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
+#include <memory>
+#include <span>
+#include <vector>
+
+#include "render/frame/world_render_mode.h"
 
 class QImage;
 class QString;
@@ -9,6 +15,9 @@ namespace Render {
 
 struct FrameBudgetConfig;
 class FrameTimeTracker;
+struct EnvironmentLightingState;
+struct MistVolume;
+struct GroundFogSettings;
 
 enum class ShaderQuality : std::uint8_t {
   Full = 0,
@@ -25,7 +34,24 @@ class DrawQueue;
 class Camera;
 class DrawResources;
 class Shader;
+class Mesh;
+class RiggedMesh;
+class InstanceBlock;
+struct MergedBuildingMesh;
+struct PlaybackStats;
 
+// Sources of CPU data the backend can upload ahead of the frame that needs it.
+// Each one calls the visitor it is given once per item; the backend decides
+// what that item becomes on the GPU.
+using MeshSource = std::function<void(const std::function<void(const Mesh&)>&)>;
+using InstanceBlockSource =
+    std::function<void(const std::function<void(const InstanceBlock&)>&)>;
+using RiggedMeshSource =
+    std::function<void(const std::function<void(const RiggedMesh&)>&)>;
+
+// Everything the scene layer asks of a backend. Scene code holds only this
+// interface: it never names a concrete backend, a GL handle or a GPU table.
+// A backend that has no GPU (the software rasteriser) keeps the defaults.
 class IRenderBackend {
 public:
   virtual ~IRenderBackend() = default;
@@ -51,6 +77,43 @@ public:
   [[nodiscard]] virtual auto shader_quality() const -> ShaderQuality = 0;
   [[nodiscard]] virtual auto
   frame_tracker() const -> const Render::FrameTimeTracker* = 0;
+
+  // The depth-only program the scene uses for troop contact shadows.
+  [[nodiscard]] virtual auto contact_shadow_shader() const noexcept -> Shader* {
+    return nullptr;
+  }
+
+  // Lighting and atmosphere the backend applies to every lit pipeline.
+  virtual void
+  apply_environment_lighting(const Render::EnvironmentLightingState& /*lighting*/) {}
+  // The lighting the backend is drawing with, or null when it draws unlit.
+  [[nodiscard]] virtual auto
+  lighting_state() const noexcept -> const Render::EnvironmentLightingState* {
+    return nullptr;
+  }
+  virtual void set_world_render_mode(WorldRenderMode /*mode*/) noexcept {}
+  virtual void reset_local_lights() noexcept {}
+  virtual void set_mist_volumes(const std::vector<Render::MistVolume>& /*volumes*/) {}
+  virtual void set_ground_fog(const Render::GroundFogSettings& /*fog*/) noexcept {}
+
+  // Counters from the last execute(), or null when the backend keeps none.
+  [[nodiscard]] virtual auto playback_stats() const noexcept -> const PlaybackStats* {
+    return nullptr;
+  }
+
+  // Upload ahead of time, so the first frame that draws these does not stall.
+  // Each returns false while something is still pending.
+  virtual auto prewarm_meshes(const MeshSource& /*source*/) -> bool { return true; }
+  virtual auto prewarm_instance_blocks(const InstanceBlockSource& /*source*/) -> bool {
+    return true;
+  }
+  virtual auto prewarm_rigged_meshes(const RiggedMeshSource& /*source*/) -> bool {
+    return true;
+  }
+  virtual auto prewarm_static_meshes(
+      std::span<const std::shared_ptr<const MergedBuildingMesh>> /*meshes*/) -> bool {
+    return true;
+  }
 };
 
 } // namespace Render::GL

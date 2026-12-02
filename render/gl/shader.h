@@ -50,7 +50,6 @@ public:
   static auto reload_all() -> std::size_t;
 
   static void set_global_defines(const QString& defines);
-  [[nodiscard]] static auto global_defines() -> QString;
 
   void use();
   void release();
@@ -89,8 +88,6 @@ public:
   void set_uniform(const QString& name, bool value);
 
   auto bind_uniform_block(const char* block_name, std::uint32_t binding_point) -> bool;
-  auto optional_bind_uniform_block(const char* block_name,
-                                   std::uint32_t binding_point) -> bool;
   [[nodiscard]] static auto preprocess_source(const QString& source) -> QString;
 
 private:

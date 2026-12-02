@@ -17,6 +17,7 @@ struct CommandLineOptions {
   QString direct_campaign_mission;
   QString direct_mission_file;
   QString observe_map_file;
+  QString play_skirmish_map_file;
   QString record_replay_path;
   QString replay_path;
   bool replay_verify = false;

@@ -99,6 +99,23 @@
       ]
     },
     {
+      "id": "hasdrubal.enemy.under_attack_by_ally",
+      "relationship": "enemy",
+      "pose": "cynical",
+      "priority": 44,
+      "once": false,
+      "trigger": {
+        "type": "under_attack",
+        "subject": "self",
+        "actor": "ally_of_player",
+        "cooldown": 60
+      },
+      "variants": [
+        "So you have brought friends to my hills. A hunter counts the pack before he counts the deer. Mine is a short count and an uncomfortable one.",
+        "Your ally strikes my camp while you watch. Good. Two quarrels in the quiver are still only two, and I have thought about both."
+      ]
+    },
+    {
       "id": "hasdrubal.enemy.lost_camp",
       "relationship": "enemy",
       "pose": "cynical",
@@ -163,7 +180,8 @@
         "cooldown": 90
       },
       "variants": [
-        "My men are falling. The line thins. I have fed armies on less and the hills have not run out of stone."
+        "My men are falling. The line thins. I have fed armies on less and the hills have not run out of stone.",
+        "My line gives ground and the ground gives nothing back. A hunter is not measured by one bad day in the grass."
       ]
     },
     {
@@ -294,7 +312,8 @@
         "cooldown": 90
       },
       "variants": [
-        "I am losing men and I cannot replace them out here. If you have spare, I have work for them."
+        "I am losing men and I cannot replace them out here. If you have spare, I have work for them.",
+        "The hills are taking more of mine than I meant to give. Send what you can spare; I would rather pay in thanks than in graves."
       ]
     },
     {
@@ -309,7 +328,8 @@
         "cooldown": 180
       },
       "variants": [
-        "This is the end of my line unless you reach me. I will not ask twice; there will not be time to."
+        "This is the end of my line unless you reach me. I will not ask twice; there will not be time to.",
+        "I am down to my last quiver and the patience to use it well. Come, and come quickly."
       ]
     },
     {
@@ -356,7 +376,8 @@
         "delay": 1.5
       },
       "variants": [
-        "That camp is ours. I will hold it and keep the road open behind you. Somebody has to."
+        "That camp is ours. I will hold it and keep the road open behind you. Somebody has to.",
+        "That camp is ours now. Good sightlines, quiet ground. I will watch the road while you make use of it."
       ]
     },
     {
@@ -371,6 +392,20 @@
       },
       "variants": [
         "Your commander has fallen. I know that grief. Keep your men together; scattered men are what the enemy is hunting."
+      ]
+    },
+    {
+      "id": "hasdrubal.ally.own_commander_fallen",
+      "relationship": "ally",
+      "pose": "cynical",
+      "priority": 80,
+      "trigger": {
+        "type": "commander_defeated",
+        "subject": "self",
+        "delay": 2.0
+      },
+      "variants": [
+        "The arrow finds me, then, as it finds every hunter in the end. Hold the roads, my friend, and tell my brother I held mine."
       ]
     },
     {

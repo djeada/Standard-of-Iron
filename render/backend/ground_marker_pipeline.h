@@ -64,7 +64,6 @@ private:
   void begin_batch();
   void
   add_instance(const InstanceGpu& instance, float outer_radius, float world_per_cell);
-  [[nodiscard]] auto batched_instance_count() const -> std::size_t;
   void flush_batch();
 
   void build_meshes();

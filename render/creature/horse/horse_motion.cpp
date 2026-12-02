@@ -183,23 +183,6 @@ auto compute_mount_frame(const HorseProfile& profile) -> MountedAttachmentFrame 
   return frame;
 }
 
-auto compute_rein_state(uint32_t horse_seed,
-                        const HumanoidAnimationContext& rider_ctx) -> ReinState {
-  using namespace ReinConstants;
-  float const base_slack =
-      hash01(horse_seed ^ k_slack_seed_salt) * k_base_slack_scale + k_base_slack_offset;
-  float rein_tension = rider_ctx.locomotion_normalized_speed();
-  if (rider_ctx.gait.has_target) {
-    rein_tension += k_target_tension_bonus;
-  }
-  if (rider_ctx.is_attacking()) {
-    rein_tension += k_attack_tension_bonus;
-  }
-  rein_tension = std::clamp(rein_tension, 0.0F, 1.0F);
-  float const rein_slack = std::max(k_min_slack, base_slack * (1.0F - rein_tension));
-  return ReinState{rein_slack, rein_tension};
-}
-
 auto compute_rein_handle(const MountedAttachmentFrame& mount,
                          Side side,
                          float slack,
@@ -546,19 +529,6 @@ auto evaluate_horse_motion(const HorseProfile& profile,
   }
 
   return sample;
-}
-
-void apply_mount_vertical_offset(MountedAttachmentFrame& frame, float bob) {
-  QVector3D const offset(0.0F, bob, 0.0F);
-  frame.saddle_center += offset;
-  frame.seat_position += offset;
-  frame.stirrup_attach_left += offset;
-  frame.stirrup_attach_right += offset;
-  frame.stirrup_bottom_left += offset;
-  frame.stirrup_bottom_right += offset;
-  frame.rein_bit_left += offset;
-  frame.rein_bit_right += offset;
-  frame.bridle_base += offset;
 }
 
 auto apply_authored_horse_mount_pose(const HorseMotionSample& motion,

@@ -69,14 +69,4 @@ auto ground_model_to_terrain(const Game::Map::TerrainService& terrain,
 
 void set_model_world_y(QMatrix4x4& model, float world_y) noexcept;
 
-[[nodiscard]] inline auto fast_random(std::uint32_t& state) noexcept -> float {
-  state = state * 1664525U + 1013904223U;
-  return static_cast<float>(state & 0x7FFFFFU) / static_cast<float>(0x7FFFFFU);
-}
-
-[[nodiscard]] inline auto instance_seed(std::uint32_t base_seed,
-                                        int index) noexcept -> std::uint32_t {
-  return base_seed ^ static_cast<std::uint32_t>(index * 9176);
-}
-
 } // namespace Render::Creature::Pipeline

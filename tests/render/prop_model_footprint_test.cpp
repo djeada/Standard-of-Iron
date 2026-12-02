@@ -7,16 +7,16 @@
 #include <vector>
 
 #include "game/map/map_definition.h"
-#include "render/backend/abandoned_home_parts.h"
-#include "render/backend/cursed_gold_vein_mesh.h"
-#include "render/backend/dead_tree_mesh.h"
-#include "render/backend/magic_shrine_parts.h"
-#include "render/backend/prop_parts.h"
-#include "render/backend/ruins_parts.h"
-#include "render/backend/statue_parts.h"
-#include "render/backend/supply_cart_parts.h"
-#include "render/backend/tent_mesh.h"
-#include "render/backend/weapon_rack_parts.h"
+#include "render/geom/props/abandoned_home_parts.h"
+#include "render/geom/props/cursed_gold_vein_mesh.h"
+#include "render/geom/props/dead_tree_mesh.h"
+#include "render/geom/props/magic_shrine_parts.h"
+#include "render/geom/props/prop_parts.h"
+#include "render/geom/props/ruins_parts.h"
+#include "render/geom/props/statue_parts.h"
+#include "render/geom/props/supply_cart_parts.h"
+#include "render/geom/props/tent_mesh.h"
+#include "render/geom/props/weapon_rack_parts.h"
 
 namespace {
 

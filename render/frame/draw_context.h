@@ -38,6 +38,10 @@ class Camera;
 struct AnimationInputs;
 } // namespace Render::GL
 
+namespace Render {
+class VisibilityBudgetTracker;
+}
+
 namespace Render::GL {
 
 using HumanoidLOD = ::Render::Creature::CreatureLOD;
@@ -64,6 +68,8 @@ struct DrawContext {
 
   const Render::EnvironmentLightingState* environment_lighting = nullptr;
   const Camera* camera = nullptr;
+  // The drawing renderer's per-frame detail budget; null draws without one.
+  Render::VisibilityBudgetTracker* visibility_budget = nullptr;
 
   Render::Pipeline::ScreenMetrics screen_metrics{};
 

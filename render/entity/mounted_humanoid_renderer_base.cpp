@@ -241,9 +241,10 @@ auto MountedHumanoidRendererBase::resolve_mount_lod(const DrawContext& ctx) cons
     const auto distance_lod =
         RCP::select_distance_lod(inputs.camera_distance, lod_config.thresholds);
     if (distance_lod == Render::Creature::CreatureLOD::Full) {
-      const auto granted =
-          Render::VisibilityBudgetTracker::instance().request_quadruped_lod(
-              Render::Creature::CreatureLOD::Full);
+      const auto granted = ctx.visibility_budget != nullptr
+                               ? ctx.visibility_budget->request_quadruped_lod(
+                                     Render::Creature::CreatureLOD::Full)
+                               : Render::Creature::CreatureLOD::Full;
       inputs.budget_grant_full = (granted == Render::Creature::CreatureLOD::Full);
     }
   }

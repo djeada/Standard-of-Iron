@@ -63,12 +63,13 @@ protected:
     QDir(Game::Systems::SaveLoadService::saves_directory()).removeRecursively();
   }
 
-  void win(const char* mission_id) {
+  void win(const char* mission_id, const QString& difficulty = QString()) {
     int player_id = 1;
     manager->start_campaign_mission(
         QStringLiteral("%1/%2").arg(QLatin1String(k_campaign_id),
                                     QLatin1String(mission_id)),
-        player_id);
+        player_id,
+        difficulty);
     ASSERT_EQ(manager->current_mission_id(), QLatin1String(mission_id))
         << "mission " << mission_id << " did not load";
     manager->mark_current_mission_completed();
@@ -99,6 +100,32 @@ protected:
       }
     }
     return {};
+  }
+
+  // What the campaign screen reads for one mission after the list is reloaded.
+  [[nodiscard]] auto listed_mission(const char* mission_id) -> QVariantMap {
+    manager->set_available_campaigns(service->list_campaigns());
+    for (const QVariant& entry : manager->available_campaigns()) {
+      const QVariantMap campaign = entry.toMap();
+      if (campaign.value(QStringLiteral("id")).toString() !=
+          QLatin1String(k_campaign_id)) {
+        continue;
+      }
+      for (const QVariant& mission :
+           campaign.value(QStringLiteral("missions")).toList()) {
+        if (mission.toMap().value(QStringLiteral("mission_id")).toString() ==
+            QLatin1String(mission_id)) {
+          return mission.toMap();
+        }
+      }
+    }
+    return {};
+  }
+
+  [[nodiscard]] auto won_on(const char* mission_id) -> QString {
+    return listed_mission(mission_id)
+        .value(QStringLiteral("completed_difficulty"))
+        .toString();
   }
 
   std::unique_ptr<Game::Systems::SaveLoadService> service;
@@ -346,4 +373,60 @@ TEST_F(CampaignManagerTest, ACustomMissionIsNeverSwappedForABundledOneWithTheSam
 
   EXPECT_FALSE(manager->current_mission_definition().has_value())
       << "the bundled mission with the same id was loaded in its place";
+}
+
+TEST_F(CampaignManagerTest, ACompletedMissionNamesTheDifficultyItWasWonOn) {
+  EXPECT_EQ(won_on(k_first_mission), QString()) << "nothing is won yet";
+
+  win(k_first_mission, QStringLiteral("hard"));
+
+  const QVariantMap listed = listed_mission(k_first_mission);
+  EXPECT_TRUE(listed.value(QStringLiteral("completed")).toBool());
+  EXPECT_EQ(listed.value(QStringLiteral("completed_difficulty")).toString(),
+            QStringLiteral("hard"));
+  EXPECT_EQ(won_on(k_second_mission), QString())
+      << "an unlocked mission that was never won shows no difficulty";
+}
+
+TEST_F(CampaignManagerTest, WinningOnAHigherDifficultyUpgradesTheIndicator) {
+  win(k_first_mission, QStringLiteral("easy"));
+  EXPECT_EQ(won_on(k_first_mission), QStringLiteral("easy"));
+
+  win(k_first_mission, QStringLiteral("normal"));
+  EXPECT_EQ(won_on(k_first_mission), QStringLiteral("normal"));
+
+  win(k_first_mission, QStringLiteral("very_hard"));
+  EXPECT_EQ(won_on(k_first_mission), QStringLiteral("very_hard"));
+}
+
+TEST_F(CampaignManagerTest, ReplayingOnALowerDifficultyKeepsTheHigherOne) {
+  win(k_first_mission, QStringLiteral("hard"));
+  win(k_first_mission, QStringLiteral("easy"));
+  win(k_first_mission, QStringLiteral("normal"));
+
+  EXPECT_EQ(won_on(k_first_mission), QStringLiteral("hard"));
+  EXPECT_TRUE(
+      listed_mission(k_first_mission).value(QStringLiteral("completed")).toBool());
+}
+
+TEST_F(CampaignManagerTest, ALostReplayNeverTouchesTheRecordedDifficulty) {
+  win(k_first_mission, QStringLiteral("hard"));
+
+  int player_id = 1;
+  manager->start_campaign_mission(
+      QStringLiteral("%1/%2").arg(QLatin1String(k_campaign_id),
+                                  QLatin1String(k_first_mission)),
+      player_id,
+      QStringLiteral("very_hard"));
+
+  EXPECT_EQ(won_on(k_first_mission), QStringLiteral("hard"))
+      << "starting, or losing, a harder replay must not award it";
+}
+
+TEST_F(CampaignManagerTest, EachMissionKeepsItsOwnDifficulty) {
+  win(k_first_mission, QStringLiteral("very_hard"));
+  win(k_second_mission, QStringLiteral("easy"));
+
+  EXPECT_EQ(won_on(k_first_mission), QStringLiteral("very_hard"));
+  EXPECT_EQ(won_on(k_second_mission), QStringLiteral("easy"));
 }

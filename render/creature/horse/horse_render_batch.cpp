@@ -1,5 +1,3 @@
-
-
 #include "render/creature/horse/horse_render_batch.h"
 
 #include <algorithm>

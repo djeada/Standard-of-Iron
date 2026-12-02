@@ -99,6 +99,23 @@
       ]
     },
     {
+      "id": "fabius.enemy.under_attack_by_ally",
+      "relationship": "enemy",
+      "pose": "cynical",
+      "priority": 44,
+      "once": false,
+      "trigger": {
+        "type": "under_attack",
+        "subject": "self",
+        "actor": "ally_of_player",
+        "cooldown": 60
+      },
+      "variants": [
+        "So your ally has come to knock as well. Let them. I have found that two impatient men tire twice as quickly as one.",
+        "Another banner at my walls, and not even yours. You are collecting allies the way other men collect debts. Do not ask me which ends worse."
+      ]
+    },
+    {
       "id": "fabius.enemy.lost_camp",
       "relationship": "enemy",
       "pose": "cynical",
@@ -163,7 +180,8 @@
         "cooldown": 90
       },
       "variants": [
-        "My cohorts are thinning. It is a cost, and I keep the books honestly. There is still more field than you have men."
+        "My cohorts are thinning. It is a cost, and I keep the books honestly. There is still more field than you have men.",
+        "A bad count today. The losses are real and I will not pretend otherwise. I have outlasted worse tallies than yours."
       ]
     },
     {
@@ -294,7 +312,8 @@
         "cooldown": 90
       },
       "variants": [
-        "I am losing men at a rate I do not care for. The ledger still balances. Do not let it stop balancing."
+        "I am losing men at a rate I do not care for. The ledger still balances. Do not let it stop balancing.",
+        "The losses are running past the estimate. I can endure them for a time. Send what you can to shorten the time."
       ]
     },
     {
@@ -309,7 +328,8 @@
         "cooldown": 180
       },
       "variants": [
-        "I am at the end of what patience can buy. Come, or write to my family. Either will do; only one is useful."
+        "I am at the end of what patience can buy. Come, or write to my family. Either will do; only one is useful.",
+        "My reserves are spent and my patience is following them. If you mean to help me, do it while it is still help."
       ]
     },
     {
@@ -356,7 +376,8 @@
         "delay": 1.5
       },
       "variants": [
-        "A camp gathered in. I shall keep it quiet and fed. That is what I am for."
+        "A camp gathered in. I shall keep it quiet and fed. That is what I am for.",
+        "The camp is ours and I will keep it in order. Take what you need from it; I will write down what you took."
       ]
     },
     {
@@ -371,6 +392,20 @@
       },
       "variants": [
         "Your commander has fallen. Grief later; line now. The field does not pause for either of us."
+      ]
+    },
+    {
+      "id": "fabius.ally.own_commander_fallen",
+      "relationship": "ally",
+      "pose": "cynical",
+      "priority": 80,
+      "trigger": {
+        "type": "commander_defeated",
+        "subject": "self",
+        "delay": 2.0
+      },
+      "variants": [
+        "So the old man falls at last. Do not be hurried by it. Hold your ground, make them tired, and let time finish what I started."
       ]
     },
     {

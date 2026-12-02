@@ -49,7 +49,6 @@
 #include "render/entity/production_completion_renderer.h"
 #include "render/entity/rpg_telegraph_renderer.h"
 #include "render/entity/wading_effects_renderer.h"
-#include "render/frame/camera_visibility.h"
 #include "render/geom/arrow.h"
 #include "render/overlay/arrow_renderer.h"
 #include "render/overlay/projectile_renderer.h"
@@ -149,7 +148,6 @@ ArenaViewport::ArenaViewport(Game::Session::SessionContext& session, QWidget* pa
 ArenaViewport::~ArenaViewport() {
   m_frame_timer.stop();
   m_units.clear();
-  Render::GL::CameraVisibility::instance().clear_camera();
   m_session.terrain().clear();
 
   if (context() != nullptr) {
@@ -366,7 +364,6 @@ void ArenaViewport::paintGL() {
     }
     return;
   }
-  Render::GL::CameraVisibility::instance().set_camera(m_camera.get());
 
   update_selected_entities();
   sync_selection_summary();

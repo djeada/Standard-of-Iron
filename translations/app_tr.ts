@@ -2174,6 +2174,174 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>{amount} {resource}. Thank you. I will spend it where it hurts them most.</source>
         <translation>{amount} {resource}. Sağ ol. Onları en çok acıtacak yerde harcayacağım.</translation>
     </message>
+    <message>
+        <source>A bad count today. The losses are real and I will not pretend otherwise. I have outlasted worse tallies than yours.</source>
+        <translation>Bugün kötü bir sayım. Kayıplar gerçek ve aksini iddia etmeyeceğim. Seninkinden daha kötü hesaplardan sağ çıktım.</translation>
+    </message>
+    <message>
+        <source>A consul&apos;s last stand is mostly paperwork and noise. I would be obliged if you arrived before the paperwork.</source>
+        <translation>Bir konsülün son direnişi çoğunlukla evrak ve gürültüdür. Evraktan önce gelirsen müteşekkir olurum.</translation>
+    </message>
+    <message>
+        <source>Almost nothing left. I go forward with it anyway. Come and finish what I started.</source>
+        <translation>Neredeyse hiçbir şey kalmadı. Yine de onunla ilerliyorum. Gel, başladığımı sen bitir.</translation>
+    </message>
+    <message>
+        <source>Another column of spears has gone to the ledger of the dead. I need replacements, and this time I will take them on credit.</source>
+        <translation>Bir mızrak sütunu daha ölüler defterine geçti. Yedek lazım ve bu sefer veresiye alırım.</translation>
+    </message>
+    <message>
+        <source>Cohorts fall faster than I would like. Rome can afford it; I cannot afford to look as though she cannot. Make it quick.</source>
+        <translation>Kohortlar istediğimden hızlı düşüyor. Roma buna katlanabilir; ben ise onun katlanamıyormuş gibi görünmeyi göze alamam. Çabuk ol.</translation>
+    </message>
+    <message>
+        <source>Good men down. I do not stop to count them. Counting is for afterwards, if there is one.</source>
+        <translation>İyi adamlar düştü. Saymak için durmam. Sayım sonraya kalır, eğer bir sonrası varsa.</translation>
+    </message>
+    <message>
+        <source>I am bleeding men. It is the price of speed and I will pay it, but not forever. Hit them from your side.</source>
+        <translation>Adam kaybediyorum. Bu hızın bedeli ve öderim, ama sonsuza dek değil. Sen kendi tarafından vur onlara.</translation>
+    </message>
+    <message>
+        <source>I am down to my last quiver and the patience to use it well. Come, and come quickly.</source>
+        <translation>Son okluğuma ve onu iyi kullanacak sabra kaldım. Gel, hem de çabuk gel.</translation>
+    </message>
+    <message>
+        <source>I have lost good men and I will lose more. An army is spent to buy something; I intend to see what this one bought.</source>
+        <translation>İyi adamlar kaybettim ve daha fazlasını kaybedeceğim. Bir ordu bir şey satın almak için harcanır; bunun neyi satın aldığını görmeye niyetliyim.</translation>
+    </message>
+    <message>
+        <source>Losses again. Each one is an entry I do not enjoy writing. Do not mistake my bookkeeping for a retreat.</source>
+        <translation>Yine kayıplar. Her biri yazmaktan hoşlanmadığım bir kayıt. Muhasebemi geri çekilme sanma.</translation>
+    </message>
+    <message>
+        <source>My accounts are nearly closed and I did not budget for this. Send help now and we will settle the cost afterwards.</source>
+        <translation>Hesaplarım neredeyse kapandı ve bunu bütçeye koymamıştım. Şimdi yardım gönder, bedelini sonra kapatırız.</translation>
+    </message>
+    <message>
+        <source>My line gives ground and the ground gives nothing back. A hunter is not measured by one bad day in the grass.</source>
+        <translation>Hattım gerilerken toprak hiçbir şey geri vermiyor. Bir avcı, otlar arasındaki tek bir kötü günle ölçülmez.</translation>
+    </message>
+    <message>
+        <source>My reserves are spent and my patience is following them. If you mean to help me, do it while it is still help.</source>
+        <translation>Yedeklerim tükendi, sabrım da peşlerinden gidiyor. Bana yardım edeceksen, hâlâ yardım olabilecekken et.</translation>
+    </message>
+    <message>
+        <source>One road left and I am standing on it. Come up behind me while there is still a road.</source>
+        <translation>Geriye tek bir yol kaldı ve ben onun üstünde duruyorum. Yol varken arkamdan gel.</translation>
+    </message>
+    <message>
+        <source>That camp is ours now. Good sightlines, quiet ground. I will watch the road while you make use of it.</source>
+        <translation>O ordugâh artık bizim. İyi görüş hattı, sakin zemin. Sen onu kullanırken ben yolu gözlerim.</translation>
+    </message>
+    <message>
+        <source>That camp is ours. They defended the front and left the hill. They always leave the hill.</source>
+        <translation>O ordugâh bizim. Cepheyi savundular, tepeyi boş bıraktılar. Tepeyi hep boş bırakırlar.</translation>
+    </message>
+    <message>
+        <source>The camp is Rome&apos;s now. Take what supplies you need, and thank me once the war is won.</source>
+        <translation>Ordugâh artık Roma&apos;nın. İhtiyacın olan erzağı al, savaş kazanılınca bana teşekkür edersin.</translation>
+    </message>
+    <message>
+        <source>The camp is ours and I will keep it in order. Take what you need from it; I will write down what you took.</source>
+        <translation>Ordugâh bizim ve onu düzenli tutacağım. İhtiyacın olanı al; neyi aldığını ben deftere yazarım.</translation>
+    </message>
+    <message>
+        <source>The camp is ours. I have valued it, found it adequate, and put a guard on the till. You are welcome to the surplus.</source>
+        <translation>Ordugâh bizim. Değerini biçtim, yeterli buldum ve kasanın başına bir nöbetçi koydum. Fazlası senin olsun.</translation>
+    </message>
+    <message>
+        <source>The hills are taking more of mine than I meant to give. Send what you can spare; I would rather pay in thanks than in graves.</source>
+        <translation>Tepeler benimkilerden vermek istediğimden fazlasını alıyor. Esirgeyebileceğini gönder; ben mezarla değil, şükranla ödemeyi yeğlerim.</translation>
+    </message>
+    <message>
+        <source>The losses are running past the estimate. I can endure them for a time. Send what you can to shorten the time.</source>
+        <translation>Kayıplar tahminin ötesine geçiyor. Bir süre dayanabilirim. Bu süreyi kısaltmak için elinden geleni gönder.</translation>
+    </message>
+    <message>
+        <source>Their camp is ours. Took it before they finished lacing their boots. Hold it or burn it; I am moving on.</source>
+        <translation>Onların ordugâhı bizim. Çizmelerinin bağını bitirmeden aldım. Tut ya da yak; ben yoluma devam ediyorum.</translation>
+    </message>
+    <message>
+        <source>They are grinding me thin where I least wanted it. Make them look elsewhere, and I will make them regret looking at me.</source>
+        <translation>Beni en az istediğim yerde eritiyorlar. Onları başka yöne baktır, ben de bana baktıklarına pişman edeyim.</translation>
+    </message>
+    <message>
+        <source>We are losing men. I notice it as I notice the tide: with respect, and without surprise. Rome returns.</source>
+        <translation>Adam kaybediyoruz. Bunu med gibi fark ediyorum: saygıyla ve şaşırmadan. Roma geri döner.</translation>
+    </message>
+    <message>
+        <source>A consul has fallen. Rome has more, but you have only the one army, so mind it. Keep your line straight; I shall be watching.</source>
+        <translation>Bir konsül düştü. Roma&apos;nın başkaları var ama sende tek ordu var, o yüzden ona iyi bak. Hattını dik tut; ben izliyor olacağım.</translation>
+    </message>
+    <message>
+        <source>Allies, is it. Bring them forward. I would sooner break you both in one afternoon than chase you separately for a month.</source>
+        <translation>Müttefik mi? Öne sür onları. İkinizi bir öğleden sonrada kırmayı, bir ay ayrı ayrı kovalamaya yeğlerim.</translation>
+    </message>
+    <message>
+        <source>Another banner at my walls, and not even yours. You are collecting allies the way other men collect debts. Do not ask me which ends worse.</source>
+        <translation>Surlarımda bir sancak daha, üstelik seninki bile değil. Müttefikleri, başkalarının borç biriktirdiği gibi biriktiriyorsun. Hangisinin daha kötü bittiğini sorma.</translation>
+    </message>
+    <message>
+        <source>Down, and by a blade. How unimaginative. Finish this without me, and do it cleverly; I should hate to be remembered for losing.</source>
+        <translation>Yere serildim, hem de bir kılıçla. Ne kadar hayalsiz. Bunu bensiz bitir, hem de akıllıca; yenilgiyle anılmaktan nefret ederim.</translation>
+    </message>
+    <message>
+        <source>I am down. Do not stop for me. Go forward, hit them hard, and make the ground I fell on worth the price.</source>
+        <translation>Düştüm. Benim için durma. İlerle, onlara sert vur ve düştüğüm toprağı bedeline değer kıl.</translation>
+    </message>
+    <message>
+        <source>So it is a partnership, this assault. Splendid. Partnerships always fall out over the spoils, and I shall be taking notes.</source>
+        <translation>Demek bu saldırı bir ortaklık. Harika. Ortaklıklar ganimet yüzünden hep bozulur, ben de not alacağım.</translation>
+    </message>
+    <message>
+        <source>So the old man falls at last. Do not be hurried by it. Hold your ground, make them tired, and let time finish what I started.</source>
+        <translation>Yaşlı adam sonunda düştü. Bu yüzden acele etme. Yerini koru, onları yor ve başladığımı zamanın bitirmesine izin ver.</translation>
+    </message>
+    <message>
+        <source>So you have brought friends to my hills. A hunter counts the pack before he counts the deer. Mine is a short count and an uncomfortable one.</source>
+        <translation>Demek tepelerime dost getirdin. Avcı, geyiği saymadan önce sürüyü sayar. Benim saymam kısa ve rahatsız edici.</translation>
+    </message>
+    <message>
+        <source>So you have come with company. How very Carthaginian of you. Rome prefers to arrive with one army and enough patience for two.</source>
+        <translation>Demek yanında eşlikçiyle geldin. Ne kadar Kartacalıca. Roma, tek orduyla ve iki kişilik sabırla gelmeyi yeğler.</translation>
+    </message>
+    <message>
+        <source>So your ally has come to knock as well. Let them. I have found that two impatient men tire twice as quickly as one.</source>
+        <translation>Demek müttefikin de kapıyı çalmaya geldi. Bırak gelsin. İki sabırsızın, birinden iki kat çabuk yorulduğunu gördüm.</translation>
+    </message>
+    <message>
+        <source>The arrow finds me, then, as it finds every hunter in the end. Hold the roads, my friend, and tell my brother I held mine.</source>
+        <translation>Ok beni buldu demek, sonunda her avcıyı bulduğu gibi. Yolları tut dostum ve kardeşime benimkini tuttuğumu söyle.</translation>
+    </message>
+    <message>
+        <source>Two armies on one fox. I have had worse odds and a worse breakfast. Let us see who tires first.</source>
+        <translation>Bir tilkiye iki ordu. Daha kötü ihtimaller ve daha kötü bir kahvaltı gördüm. Bakalım kim önce yorulacak.</translation>
+    </message>
+    <message>
+        <source>Well. That is that. Do see that my men are paid what they are owed; I should hate for the books to be wrong at the end.</source>
+        <translation>Eh. İş bu kadar. Adamlarıma hak ettiklerini ödetmeye bak; sonunda defterlerin yanlış çıkmasından nefret ederim.</translation>
+    </message>
+    <message>
+        <source>Your ally comes at my camp while you keep me busy. Neatly done. I would applaud, but I am rather occupied reciprocating.</source>
+        <translation>Sen beni oyalarken müttefikin ordugâhıma saldırıyor. Ustaca. Alkışlardım ama karşılık vermekle epey meşgulüm.</translation>
+    </message>
+    <message>
+        <source>Your ally is at my camp as well. Two hands in my purse now. I shall bill you both and see which of you pays first.</source>
+        <translation>Müttefikin de ordugâhımda. Şimdi kesemde iki el var. İkinize de fatura keserim, bakalım kim önce öder.</translation>
+    </message>
+    <message>
+        <source>Your ally is at my camp. Noted, and entered. I shall send the invoice to both of you, in case one of you is the sort who does not pay.</source>
+        <translation>Müttefikin ordugâhımda. Not edildi, deftere geçti. Faturayı ikinize de göndereceğim, biriniz ödemeyenlerden olabilir diye.</translation>
+    </message>
+    <message>
+        <source>Your ally strikes my camp while you watch. Good. Two quarrels in the quiver are still only two, and I have thought about both.</source>
+        <translation>Sen seyrederken müttefikin ordugâhıma vuruyor. İyi. Okluktaki iki ok yine de yalnızca iki ok ve ikisini de düşündüm.</translation>
+    </message>
+    <message>
+        <source>Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.</source>
+        <translation>Arkadaşın ordugâhımda. İyi. Artık vuracak iki kişi var ve uzağa yürümem gerekmiyor.</translation>
+    </message>
 </context>
 <context>
     <name>Commanders</name>
@@ -2820,6 +2988,13 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Scatter and come again!</source>
         <translation>Dağılın ve yeniden gelin!</translation>
+    </message>
+</context>
+<context>
+    <name>CompletedDifficultyChip</name>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>%1 zorluğunda tamamlandı</translation>
     </message>
 </context>
 <context>
@@ -8229,6 +8404,14 @@ bir harita seç</translation>
         <source>There is no battle to fight again</source>
         <translation>Yeniden savaşılacak bir savaş yok</translation>
     </message>
+    <message>
+        <source>Player</source>
+        <translation>Oyuncu</translation>
+    </message>
+    <message>
+        <source>This battlefield has fewer than two slots to play</source>
+        <translation>Bu savaş alanında oynamak için ikiden az yer var</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -8315,6 +8498,10 @@ bir harita seç</translation>
     <message>
         <source>Controls ?</source>
         <translation>Kontroller ?</translation>
+    </message>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>%1 zorluğunda tamamlandı</translation>
     </message>
 </context>
 <context>
@@ -13706,6 +13893,14 @@ Right-click to cancel.</source>
         <source>&apos;%1&apos; is missing the units it should contain</source>
         <translation>&apos;%1&apos; içermesi gereken birlikleri içermiyor</translation>
     </message>
+    <message>
+        <source>Failed to add the best difficulty column</source>
+        <translation>En yüksek zorluk sütunu eklenemedi</translation>
+    </message>
+    <message>
+        <source>Failed to carry earlier difficulties forward</source>
+        <translation>Önceki zorluklar aktarılamadı</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPanel</name>
@@ -14132,6 +14327,22 @@ Right-click to cancel.</source>
     <message>
         <source>Press the guard button once to raise the shield and once more to lower it, instead of holding it down.</source>
         <translation>Siper düğmesine basılı tutmak yerine, kalkanı kaldırmak için bir kez, indirmek için bir kez daha bas.</translation>
+    </message>
+    <message>
+        <source>Fewer</source>
+        <translation>Daha az</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Hepsi</translation>
+    </message>
+    <message>
+        <source>Commander chatter:</source>
+        <translation>Komutan konuşmaları:</translation>
+    </message>
+    <message>
+        <source>How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.</source>
+        <translation>Komutanların savaşı kendiliğinden ne sıklıkla yorumladığı. Tanıtımlar, sana verilen yanıtlar ve sonuç her zaman gösterilir.</translation>
     </message>
 </context>
 <context>

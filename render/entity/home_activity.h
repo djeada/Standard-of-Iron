@@ -105,8 +105,6 @@ struct HomeActivity {
 
   [[nodiscard]] auto doorstep_plan(std::uint64_t id, float time) const -> DoorstepVisit;
 
-  [[nodiscard]] auto doorstep_visit(std::uint64_t id, float time) const -> float;
-
   [[nodiscard]] auto curtain_parting(std::uint64_t id, float time) const -> float;
 
   [[nodiscard]] auto shutter_angle(std::uint64_t id, int window) const -> float;

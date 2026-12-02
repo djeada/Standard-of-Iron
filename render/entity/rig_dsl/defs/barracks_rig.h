@@ -1,5 +1,3 @@
-
-
 #pragma once
 
 #include "render/entity/rig_dsl/rig_def.h"

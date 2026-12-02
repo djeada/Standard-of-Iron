@@ -65,59 +65,6 @@ void sync_combat_visual_inputs(
   inputs.combat_phase_progress = scrubbed.progress;
 }
 
-void apply_combat_micro_variation(const HumanoidAnimationContext& anim_ctx,
-                                  std::uint32_t inst_seed,
-                                  bool multi_soldier_unit,
-                                  HumanoidPose& pose) {
-  auto const variation = Animation::resolve_humanoid_combat_micro_variation({
-      .multi_soldier_unit = multi_soldier_unit,
-      .authoritative_combat = anim_ctx.inputs.combat_visual.authoritative,
-      .is_dying = anim_ctx.inputs.is_dying,
-      .is_dead = anim_ctx.inputs.is_dead,
-      .lane = anim_ctx.inputs.combat_visual.lane,
-      .combat_phase = anim_ctx.inputs.combat_phase,
-      .is_attacking = anim_ctx.inputs.is_attacking,
-      .attack_phase = anim_ctx.attack_phase,
-      .sample_time = anim_ctx.inputs.time,
-      .inst_seed = inst_seed,
-  });
-  if (!variation.active) {
-    return;
-  }
-
-  pose.neck_base.setY(pose.neck_base.y() + variation.breath);
-  pose.head_pos.setY(pose.head_pos.y() + variation.breath * 1.4F);
-  pose.shoulder_l.setY(pose.shoulder_l.y() + variation.breath);
-  pose.shoulder_r.setY(pose.shoulder_r.y() + variation.breath * 0.9F);
-
-  pose.shoulder_l.setZ(pose.shoulder_l.z() - variation.torso_lean +
-                       variation.impact_stagger * 0.3F);
-  pose.shoulder_r.setZ(pose.shoulder_r.z() - variation.torso_lean +
-                       variation.impact_stagger * 0.3F);
-  pose.head_pos.setZ(pose.head_pos.z() - variation.torso_lean * 0.55F -
-                     variation.impact_stagger);
-  pose.pelvis_pos.setZ(pose.pelvis_pos.z() + variation.torso_lean * 0.30F +
-                       variation.impact_stagger * 0.7F);
-
-  pose.shoulder_l.setX(pose.shoulder_l.x() + variation.lateral_tilt +
-                       variation.head_tracking);
-  pose.shoulder_r.setX(pose.shoulder_r.x() + variation.lateral_tilt +
-                       variation.head_tracking);
-  pose.head_pos.setX(pose.head_pos.x() + variation.lateral_tilt * 0.55F +
-                     variation.head_tracking * variation.lane_sign);
-  pose.neck_base.setX(pose.neck_base.x() + variation.lateral_tilt * 0.35F);
-
-  pose.hand_r.setZ(pose.hand_r.z() + variation.shoulder_delay + variation.wrist_angle);
-  pose.elbow_r.setZ(pose.elbow_r.z() + variation.shoulder_delay * 0.6F);
-  pose.hand_l.setZ(pose.hand_l.z() - variation.shield_reaction);
-  pose.elbow_l.setZ(pose.elbow_l.z() - variation.shield_reaction * 0.6F);
-
-  pose.foot_l.setZ(pose.foot_l.z() + variation.foot_adjust);
-  pose.knee_l.setZ(pose.knee_l.z() + variation.foot_adjust * 0.6F);
-  pose.foot_r.setZ(pose.foot_r.z() - variation.foot_adjust * 0.5F);
-  pose.knee_r.setZ(pose.knee_r.z() - variation.foot_adjust * 0.3F);
-}
-
 auto resolve_visual_locomotion_sample(
     const Render::GL::VisualMovementState& movement_state,
     const QVector3D& entity_forward) noexcept -> VisualLocomotionSample {

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <gtest/gtest.h>
 
+#include "game/accessibility/commander_chatter_settings.h"
 #include "game/core/event_manager.h"
 #include "game/map/mission_definition.h"
 #include "game/mission/commander_message_director.h"
@@ -541,6 +542,118 @@ TEST_F(CommanderVoiceDirectorTest, AllyLinesCarryTheRelationshipAndOnlyBindToAll
   EXPECT_EQ(m_director.active().id, QStringLiteral("4:hannibal.ally.took_camp.1"));
   EXPECT_EQ(m_director.active().relationship, QStringLiteral("ally"));
   EXPECT_EQ(m_director.active().speaker_name, QStringLiteral("Hannibal Barca"));
+}
+
+TEST_F(CommanderVoiceDirectorTest, AnEnemyAnswersTheAlliesOfThePlayerNotJustThePlayer) {
+  auto hit = make_line(QStringLiteral("scipio.enemy.under_attack_by_ally"),
+                       Game::Mission::CommanderRelationship::Enemy,
+                       Game::Mission::CommanderMessageTrigger::UnderAttack,
+                       {QStringLiteral("You brought friends.")});
+  hit.condition.subject_role = Game::Mission::CommanderMessageRole::Self;
+  hit.condition.actor_role = Game::Mission::CommanderMessageRole::AllyOfPlayer;
+  hit.once = false;
+  hit.condition.cooldown = 1.0F;
+  m_scipio.lines.push_back(hit);
+  configure_script();
+
+  const auto under_attack = [this](int owner, int attacker) {
+    m_director.notify_fact(
+        {.trigger = Game::Mission::CommanderMessageTrigger::UnderAttack,
+         .subject_owner_id = owner,
+         .actor_owner_id = attacker});
+    m_director.update(0.0F);
+  };
+
+  under_attack(k_hill_fort_owner, k_local_owner);
+  EXPECT_FALSE(m_director.has_active()) << "the player is not their own ally";
+
+  under_attack(k_hill_fort_owner, k_river_town_owner);
+  EXPECT_FALSE(m_director.has_active()) << "a stranger's army is not the player's ally";
+
+  under_attack(k_river_town_owner, k_ally_owner);
+  EXPECT_FALSE(m_director.has_active()) << "it must be the speaker who is being hit";
+
+  under_attack(k_hill_fort_owner, k_ally_owner);
+  ASSERT_TRUE(m_director.has_active());
+  EXPECT_EQ(m_director.active().id,
+            QStringLiteral("2:scipio.enemy.under_attack_by_ally.1"));
+}
+
+struct ChatterLevelGuard {
+  explicit ChatterLevelGuard(Game::Accessibility::CommanderChatter::Level level) {
+    Game::Accessibility::CommanderChatter::set_level(level);
+  }
+  ~ChatterLevelGuard() {
+    Game::Accessibility::CommanderChatter::set_level(
+        Game::Accessibility::CommanderChatter::Level::Normal);
+  }
+  ChatterLevelGuard(const ChatterLevelGuard&) = delete;
+  auto operator=(const ChatterLevelGuard&) -> ChatterLevelGuard& = delete;
+};
+
+TEST_F(CommanderVoiceDirectorTest, TurningChatterOffSilencesReactionsButNotTheOpening) {
+  const ChatterLevelGuard off(Game::Accessibility::CommanderChatter::Level::Off);
+
+  auto opening = make_line(QStringLiteral("scipio.enemy.match_start"),
+                           Game::Mission::CommanderRelationship::Enemy,
+                           Game::Mission::CommanderMessageTrigger::MissionStart,
+                           {QStringLiteral("Hello.")});
+  m_scipio.lines.push_back(opening);
+  auto lost = make_line(QStringLiteral("scipio.enemy.lost_camp"),
+                        Game::Mission::CommanderRelationship::Enemy,
+                        Game::Mission::CommanderMessageTrigger::StructureCaptured,
+                        {QStringLiteral("You have that camp.")});
+  lost.condition.subject_role = Game::Mission::CommanderMessageRole::Self;
+  lost.condition.actor_role = Game::Mission::CommanderMessageRole::Player;
+  lost.once = false;
+  m_scipio.lines.push_back(lost);
+  configure_script();
+
+  m_director.notify_mission_start();
+  m_director.update(0.0F);
+  ASSERT_TRUE(m_director.has_active());
+  EXPECT_EQ(m_director.active().id, QStringLiteral("2:scipio.enemy.match_start.1"));
+  m_director.update(30.0F);
+
+  capture(k_hill_fort_owner, k_local_owner);
+  m_director.update(0.0F);
+  EXPECT_FALSE(m_director.has_active()) << "chatter is switched off";
+}
+
+TEST_F(CommanderVoiceDirectorTest, FewerChatterHalvesTheWindow) {
+  const auto count_shown = [this](Game::Accessibility::CommanderChatter::Level level) {
+    const ChatterLevelGuard guard(level);
+    m_scipio.lines.clear();
+    for (int i = 0; i < 6; ++i) {
+      auto line = make_line(QStringLiteral("scipio.enemy.lost_camp_%1").arg(i),
+                            Game::Mission::CommanderRelationship::Enemy,
+                            Game::Mission::CommanderMessageTrigger::StructureCaptured,
+                            {QStringLiteral("You have that camp.")});
+      line.condition.subject_role = Game::Mission::CommanderMessageRole::Self;
+      line.condition.actor_role = Game::Mission::CommanderMessageRole::Player;
+      line.once = false;
+      m_scipio.lines.push_back(line);
+    }
+    m_scipio.chatter_per_match = 50;
+    configure_script();
+    int shown = 0;
+    for (int step = 0; step < 6; ++step) {
+      capture(k_hill_fort_owner, k_local_owner);
+      m_director.update(0.0F);
+      if (m_director.has_active()) {
+        ++shown;
+      }
+      m_director.update(13.0F);
+      m_director.update(13.0F);
+    }
+    return shown;
+  };
+
+  const int normal = count_shown(Game::Accessibility::CommanderChatter::Level::Normal);
+  m_director.clear();
+  const int fewer = count_shown(Game::Accessibility::CommanderChatter::Level::Fewer);
+  EXPECT_GT(normal, fewer);
+  EXPECT_GT(fewer, 0);
 }
 
 TEST_F(CommanderVoiceDirectorTest, VariantsPlayInAuthoredOrderThenCycle) {

@@ -22,10 +22,7 @@ public:
   void set_enabled(bool enabled) { m_enabled = enabled; }
   [[nodiscard]] auto is_enabled() const -> bool { return m_enabled; }
 
-  void configure(float world_width,
-                 float world_height,
-                 std::uint32_t seed = 12345U,
-                 Game::Map::WeatherType type = Game::Map::WeatherType::Rain);
+  void configure(Game::Map::WeatherType type);
 
   void set_intensity(float intensity);
   void set_weather_type(Game::Map::WeatherType type);
@@ -46,12 +43,9 @@ private:
   void update_weather_params();
 
   bool m_enabled = false;
-  float m_world_width = 100.0F;
-  float m_world_height = 100.0F;
   float m_intensity = 0.0F;
   float m_target_intensity = 0.0F;
   float m_last_submit_time = -1.0F;
-  std::uint32_t m_seed = 12345U;
 
   QVector3D m_camera_position{0.0F, 0.0F, 0.0F};
 

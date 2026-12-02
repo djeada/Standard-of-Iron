@@ -15,7 +15,6 @@
 #include <vector>
 
 #include "game/systems/unit_activity.h"
-#include "render/backend/backend.h"
 #include "render/cache/static_building_batch.h"
 #include "render/cache/static_mesh_pack.h"
 #include "render/creature/gpu/rigged_mesh_cache.h"
@@ -33,15 +32,17 @@
 #include "render/frame/frame_budget.h"
 #include "render/frame/frame_submitter.h"
 #include "render/frame/i_render_backend.h"
+#include "render/frame/mist_volume.h"
 #include "render/frame/pass/frame_pass_runner.h"
 #include "render/frame/pipeline/screen_metrics.h"
+#include "render/frame/playback_stats.h"
 #include "render/frame/render_view_state.h"
 #include "render/frame/submission_visibility.h"
 #include "render/frame/submitter.h"
+#include "render/frame/visibility_budget.h"
 #include "render/frame/world_render_mode.h"
 #include "render/frame/world_view.h"
 #include "render/geom/mesh.h"
-#include "render/gl/texture.h"
 #include "render/ground/building_ground.h"
 #include "render/scene/async_template_prewarm.h"
 #include "render/scene/battle_render_optimizer.h"
@@ -86,7 +87,6 @@ class ArrowSystem;
 
 namespace Render::GL {
 
-class Backend;
 class EffectsSubmitter;
 struct UnitRenderEntry;
 struct RenderEntry;
@@ -119,13 +119,36 @@ public:
   void set_camera(Camera* camera);
   void set_clear_color(float r, float g, float b, float a = 1.0F);
   auto camera() const -> Camera* override { return m_camera; }
-  auto backend() -> Backend* { return m_gl_backend; }
+  // True when frames go to a GPU backend rather than the software rasteriser.
+  [[nodiscard]] auto has_gpu_backend() const -> bool {
+    return m_backend && m_backend->supports_shaders();
+  }
+  // The lighting the backend draws with, or null when it draws unlit.
+  [[nodiscard]] auto
+  backend_lighting() const noexcept -> const EnvironmentLightingState* {
+    return m_backend ? m_backend->lighting_state() : nullptr;
+  }
+
+  // Upload CPU data ahead of the frame that first draws it. Each returns false
+  // while an upload is still pending; without a GPU backend they do nothing.
+  auto prewarm_meshes(const MeshSource& source) -> bool {
+    return !m_backend || m_backend->prewarm_meshes(source);
+  }
+  auto prewarm_instance_blocks(const InstanceBlockSource& source) -> bool {
+    return !m_backend || m_backend->prewarm_instance_blocks(source);
+  }
+  auto prewarm_rigged_meshes(const RiggedMeshSource& source) -> bool {
+    return !m_backend || m_backend->prewarm_rigged_meshes(source);
+  }
+  auto prewarm_static_meshes(
+      std::span<const std::shared_ptr<const MergedBuildingMesh>> meshes) -> bool {
+    return !m_backend || m_backend->prewarm_static_meshes(meshes);
+  }
 
   void update_animation_time(float delta_time) {
     m_accumulated_time += delta_time;
     m_last_frame_delta = delta_time;
   }
-  [[nodiscard]] auto last_frame_delta() const -> float { return m_last_frame_delta; }
   auto get_animation_time() const -> float override { return m_accumulated_time; }
 
   void set_animation_time(float seconds) {
@@ -214,21 +237,13 @@ public:
   [[nodiscard]] auto last_draw_command_count() const -> std::size_t {
     return m_queues[m_render_queue_index].size();
   }
-  [[nodiscard]] auto last_playback_stats() const noexcept -> Backend::PlaybackStats;
+  [[nodiscard]] auto last_playback_stats() const noexcept -> PlaybackStats;
 
   void set_selected_entities(const std::vector<Engine::Core::EntityID>& ids) {
     m_selected_ids.clear();
     m_selected_ids.insert(ids.begin(), ids.end());
   }
 
-  auto get_mesh_quad() const -> Mesh* {
-    const DrawResources* shared = resources();
-    return shared != nullptr ? shared->quad() : nullptr;
-  }
-  auto get_mesh_plane() const -> Mesh* {
-    const DrawResources* shared = resources();
-    return shared != nullptr ? shared->ground() : nullptr;
-  }
   auto get_mesh_cube() const -> Mesh* override {
     const DrawResources* shared = resources();
     return shared != nullptr ? shared->unit() : nullptr;
@@ -237,16 +252,6 @@ public:
   auto get_white_texture() const -> Texture* override {
     const DrawResources* shared = resources();
     return shared != nullptr ? shared->white() : nullptr;
-  }
-
-  auto get_shader(const QString& name) const -> Shader* override {
-    return m_backend ? m_backend->shader(name) : nullptr;
-  }
-  auto load_shader(const QString& name,
-                   const QString& vert_path,
-                   const QString& frag_path) -> Shader* override {
-    return m_gl_backend ? m_gl_backend->get_or_load_shader(name, vert_path, frag_path)
-                        : nullptr;
   }
 
   void set_current_shader(Shader* shader) override { m_current_shader = shader; }
@@ -259,14 +264,13 @@ public:
     float extent = 50.0F;
   };
   void set_grid_params(const GridParams& gp) { m_grid_params = gp; }
-  auto grid_params() const -> const GridParams& { return m_grid_params; }
 
   void set_environment_lighting(const EnvironmentLightingState& lighting) {
     m_environment_lighting = lighting.sanitized();
     m_light_dir = m_environment_lighting.primary_direction;
     m_ambient_strength = m_environment_lighting.ambient_intensity;
-    if (m_gl_backend) {
-      m_gl_backend->set_environment_lighting(m_environment_lighting);
+    if (has_gpu_backend()) {
+      m_backend->apply_environment_lighting(m_environment_lighting);
       const float haze =
           std::clamp(m_environment_lighting.fog_density * 28.0F, 0.0F, 0.72F);
       const QVector3D sky =
@@ -274,19 +278,12 @@ public:
            (m_environment_lighting.fog_color - m_environment_lighting.sky_color) *
                haze) *
           m_environment_lighting.exposure;
-      m_gl_backend->set_clear_color(sky.x(), sky.y(), sky.z(), 1.0F);
+      m_backend->set_clear_color(sky.x(), sky.y(), sky.z(), 1.0F);
     }
   }
   [[nodiscard]] auto
   environment_lighting() const noexcept -> const EnvironmentLightingState& override {
     return m_environment_lighting;
-  }
-
-  void set_lighting(const QVector3D& light_dir, float ambient_strength) {
-    EnvironmentLightingState lighting = m_environment_lighting;
-    lighting.primary_direction = light_dir;
-    lighting.ambient_intensity = ambient_strength;
-    set_environment_lighting(lighting);
   }
 
   void pause() { m_paused = true; }
@@ -300,19 +297,19 @@ public:
     m_snapshot_mesh_cache.clear();
     m_animation_time_cache.clear();
     clear_missing_body_warnings();
-    if (m_gl_backend != nullptr) {
-      m_gl_backend->reset_local_lights();
+    if (m_backend) {
+      m_backend->reset_local_lights();
     }
   }
 
   void set_mist_volumes(const std::vector<Render::MistVolume>& volumes) {
-    if (m_gl_backend != nullptr) {
-      m_gl_backend->set_mist_volumes(volumes);
+    if (m_backend) {
+      m_backend->set_mist_volumes(volumes);
     }
   }
   void set_ground_fog(const Render::GroundFogSettings& fog) override {
-    if (m_gl_backend != nullptr) {
-      m_gl_backend->set_ground_fog(fog);
+    if (m_backend) {
+      m_backend->set_ground_fog(fog);
     }
   }
 
@@ -492,6 +489,9 @@ public:
       -> const Render::Ground::BuildingGroundSet& override {
     return m_building_ground;
   }
+  [[nodiscard]] auto stone_impacts() noexcept -> StoneImpactLog& override {
+    return m_stone_impacts;
+  }
 
 private:
   Render::Pass::FramePassRunner m_frame_passes;
@@ -580,7 +580,6 @@ private:
   std::unique_ptr<IRenderBackend> m_backend;
 
   Shader* m_contact_shadow_shader = nullptr;
-  Backend* m_gl_backend = nullptr;
   ShaderQuality m_shader_quality{ShaderQuality::Full};
   DrawQueue m_queues[2];
   DrawQueue* m_active_queue = nullptr;
@@ -650,6 +649,8 @@ private:
   std::uint32_t m_frame_counter{0};
 
   Render::BattleRenderOptimizer m_battle_optimizer;
+  Render::VisibilityBudgetTracker m_visibility_budget;
+  StoneImpactLog m_stone_impacts;
 
   Engine::Core::World* m_cached_world{nullptr};
 

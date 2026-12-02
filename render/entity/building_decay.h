@@ -67,18 +67,6 @@ struct ScorchPatch {
 
 void add_scorch_patch(BuildingArchetypeDesc& desc, const ScorchPatch& patch);
 
-struct CrackVeins {
-  QVector3D origin{0.0F, 0.0F, 0.0F};
-  QVector3D span{1.0F, 1.0F, 0.0F};
-  QVector3D color{0.20F, 0.18F, 0.16F};
-  float width{0.014F};
-  int count{4};
-  int seed{0};
-  BuildingStateMask states{BuildingStateMask::Damaged | BuildingStateMask::Destroyed};
-};
-
-void add_crack_veins(BuildingArchetypeDesc& desc, const CrackVeins& veins);
-
 struct RuinDressing {
   QVector3D center{0.0F, 0.0F, 0.0F};
   QVector3D extent{1.0F, 0.0F, 1.0F};

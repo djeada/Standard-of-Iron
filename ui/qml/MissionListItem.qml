@@ -146,6 +146,13 @@ Rectangle {
                     }
                 }
 
+                CompletedDifficultyChip {
+                    objectName: "missionCompletedDifficulty"
+                    height: 20
+                    icon_size: Design.Metrics.iconSmall - 2
+                    difficulty_id: mission_data && mission_data.completed && mission_data.completed_difficulty ? mission_data.completed_difficulty : ""
+                }
+
                 Rectangle {
                     visible: mission_data && mission_data.unlocked === false
                     width: sealed_label.implicitWidth + 16
