@@ -31,6 +31,7 @@ namespace MapEditor {
 class GeneratorPanel;
 class CampaignWorkspace;
 class ProblemsPanel;
+class ObjectsPanel;
 struct BattlefieldProblem;
 namespace Playtest {
 class Launcher;
@@ -63,6 +64,8 @@ public:
   auto offer_recovery() -> bool;
   // Opens the Battlefield Problems dock and checks the map now (#1646).
   void show_problems();
+  // Opens the Battlefield Objects explorer with the search focused (#1651).
+  void show_objects();
 
 private slots:
   void new_map();
@@ -95,6 +98,7 @@ private:
   void setup_ui();
   void setup_playtest();
   void setup_problems();
+  void setup_objects();
   void run_problem_checks();
   void go_to_problem(const BattlefieldProblem& problem);
   void watch_campaign_for_recovery();
@@ -158,6 +162,10 @@ private:
   QAction* m_problems_action = nullptr;
   QTimer* m_problems_timer = nullptr;
   bool m_problems_open_before_campaign = false;
+  ObjectsPanel* m_objects_panel = nullptr;
+  QDockWidget* m_objects_dock = nullptr;
+  QAction* m_objects_action = nullptr;
+  bool m_objects_open_before_campaign = false;
   QStackedWidget* m_stack = nullptr;
   QWidget* m_battlefield_page = nullptr;
   QToolBar* m_main_toolbar = nullptr;

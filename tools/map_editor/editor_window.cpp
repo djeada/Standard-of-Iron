@@ -451,6 +451,7 @@ EditorWindow::EditorWindow(QWidget* parent)
   setup_ui();
   setup_playtest();
   setup_problems();
+  setup_objects();
   setup_menus();
 
   connect(
@@ -1102,6 +1103,7 @@ void EditorWindow::setup_menus() {
     });
   }
   panels_menu->addAction(m_problems_action);
+  panels_menu->addAction(m_objects_action);
 
   auto* toolbar = addToolBar(QStringLiteral("Document"));
   m_main_toolbar = toolbar;
@@ -1128,6 +1130,7 @@ void EditorWindow::setup_menus() {
                      "(F5). Nothing is saved over your files."));
   connect(playtest_action, &QAction::triggered, this, &EditorWindow::playtest);
   toolbar->addAction(playtest_action);
+  toolbar->addAction(m_objects_action);
   toolbar->addAction(m_problems_action);
 
   auto* go_menu = menuBar()->addMenu("&Go");
@@ -1488,6 +1491,15 @@ void EditorWindow::set_workspace(Workspace workspace) {
       m_problems_dock->show();
     }
   }
+  if (m_objects_dock != nullptr) {
+    if (campaign && m_objects_dock->isVisible()) {
+      m_objects_open_before_campaign = true;
+      m_objects_dock->hide();
+    } else if (!campaign && m_objects_open_before_campaign) {
+      m_objects_open_before_campaign = false;
+      m_objects_dock->show();
+    }
+  }
   if (m_campaign != nullptr) {
     const auto policy = campaign ? QSizePolicy::Expanding : QSizePolicy::Ignored;
     m_campaign->setSizePolicy(policy, policy);
@@ -1747,6 +1759,9 @@ auto EditorWindow::palette_entries() -> QVector<PaletteEntry> {
             set_workspace(Workspace::Battlefield);
             check_road_network();
           });
+  command(QStringLiteral("Find Objects"),
+          QStringLiteral("Search the map's elements by type, owner or stage (Ctrl+Shift+O)"),
+          [this]() { show_objects(); });
   command(QStringLiteral("Show Problems"),
           QStringLiteral("Everything wrong with the map as it is now (Ctrl+Shift+M)"),
           [this]() { show_problems(); });

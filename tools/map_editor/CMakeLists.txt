@@ -28,6 +28,7 @@ add_library(
     playtest_launcher.cpp
     recovery_store.cpp
     battlefield_problems.cpp
+    object_index.cpp
 )
 target_include_directories(
     map_editor_core
@@ -48,6 +49,8 @@ add_library(
     editor_recovery.cpp
     editor_problems.cpp
     problems_panel.cpp
+    editor_objects.cpp
+    objects_panel.cpp
     mission_panel.cpp
     generator_panel.cpp
     generation_preview_dialog.cpp
