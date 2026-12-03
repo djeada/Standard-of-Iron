@@ -74,7 +74,7 @@ struct RouteCheck {
 
 // 8-connected, no corner cutting between two blocked cells, as the game's
 // grid pathfinder moves.
-[[nodiscard]] auto check_route(const WalkabilityGrid& grid, QPointF from, QPointF to)
-    -> RouteCheck;
+[[nodiscard]] auto
+check_route(const WalkabilityGrid& grid, QPointF from, QPointF to) -> RouteCheck;
 
 } // namespace MapEditor

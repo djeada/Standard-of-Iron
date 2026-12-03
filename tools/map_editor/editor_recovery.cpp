@@ -69,7 +69,8 @@ void EditorWindow::enable_recovery() {
   m_recovery_timer = new QTimer(this);
   m_recovery_timer->setSingleShot(true);
   m_recovery_timer->setInterval(k_snapshot_delay_ms);
-  connect(m_recovery_timer, &QTimer::timeout, this, &EditorWindow::write_recovery_snapshot);
+  connect(
+      m_recovery_timer, &QTimer::timeout, this, &EditorWindow::write_recovery_snapshot);
 
   const auto schedule = [this]() {
     if (m_recovery_timer != nullptr && !m_recovery_timer->isActive()) {
@@ -144,7 +145,8 @@ void EditorWindow::write_recovery_snapshot() {
   if (!m_recovery->save(dirty, &error) && !m_recovery_warned) {
     m_recovery_warned = true;
     show_action_feedback(
-        QStringLiteral("Crash recovery could not save a copy of your work: %1").arg(error),
+        QStringLiteral("Crash recovery could not save a copy of your work: %1")
+            .arg(error),
         false);
   }
 }
@@ -172,19 +174,19 @@ auto EditorWindow::offer_recovery() -> bool {
     const QString when =
         QLocale().toString(orphan.saved_at.toLocalTime(), QLocale::ShortFormat);
     if (orphan.intact()) {
-      box.setText(
-          QStringLiteral("The editor closed unexpectedly. A copy of the unsaved work from "
-                         "%1 was kept:")
-              .arg(when));
+      box.setText(QStringLiteral(
+                      "The editor closed unexpectedly. A copy of the unsaved work from "
+                      "%1 was kept:")
+                      .arg(when));
       box.setInformativeText(
           lines.join(QLatin1Char('\n')) +
           QStringLiteral("\n\nRestore opens it unsaved; your files on disk are not "
                          "changed until you save."));
     } else {
-      box.setText(
-          QStringLiteral("A copy of unsaved work from %1 was kept, but it is damaged (%2) "
-                         "and cannot be restored safely.")
-              .arg(when, orphan.damage));
+      box.setText(QStringLiteral(
+                      "A copy of unsaved work from %1 was kept, but it is damaged (%2) "
+                      "and cannot be restored safely.")
+                      .arg(when, orphan.damage));
       box.setInformativeText(lines.join(QLatin1Char('\n')));
     }
     QStringList details;
@@ -201,9 +203,12 @@ auto EditorWindow::offer_recovery() -> bool {
     if (orphan.intact()) {
       restore = box.addButton(QStringLiteral("Restore"), QMessageBox::AcceptRole);
     }
-    auto* inspect = box.addButton(QStringLiteral("Show Files"), QMessageBox::ActionRole);
-    auto* discard = box.addButton(QStringLiteral("Discard"), QMessageBox::DestructiveRole);
-    auto* later = box.addButton(QStringLiteral("Keep for Later"), QMessageBox::RejectRole);
+    auto* inspect =
+        box.addButton(QStringLiteral("Show Files"), QMessageBox::ActionRole);
+    auto* discard =
+        box.addButton(QStringLiteral("Discard"), QMessageBox::DestructiveRole);
+    auto* later =
+        box.addButton(QStringLiteral("Keep for Later"), QMessageBox::RejectRole);
     box.setDefaultButton(restore != nullptr ? restore : later);
     // Show Files opens the snapshot folder and asks again.
     while (true) {
@@ -252,7 +257,8 @@ auto EditorWindow::restore_recovery_snapshot(const Recovery::Snapshot& snapshot,
     QJsonObject mission_root;
     if (mission != nullptr) {
       QJsonParseError parse_error{};
-      const QJsonDocument parsed = QJsonDocument::fromJson(mission->bytes, &parse_error);
+      const QJsonDocument parsed =
+          QJsonDocument::fromJson(mission->bytes, &parse_error);
       if (parse_error.error != QJsonParseError::NoError || !parsed.isObject()) {
         if (out_error != nullptr) {
           *out_error = QStringLiteral("the mission copy is unreadable: %1")
@@ -295,8 +301,9 @@ auto EditorWindow::restore_recovery_snapshot(const Recovery::Snapshot& snapshot,
       }
       return false;
     }
-    if (!m_campaign->document()->recover(
-            campaign->snapshot_path, writable_original(campaign->original_path), out_error)) {
+    if (!m_campaign->document()->recover(campaign->snapshot_path,
+                                         writable_original(campaign->original_path),
+                                         out_error)) {
       return false;
     }
     if (map == nullptr) {
@@ -304,8 +311,10 @@ auto EditorWindow::restore_recovery_snapshot(const Recovery::Snapshot& snapshot,
     }
   }
   show_action_feedback(
-      QStringLiteral("Restored unsaved work from %1. It stays unsaved until you save it.")
-          .arg(QLocale().toString(snapshot.saved_at.toLocalTime(), QLocale::ShortFormat)));
+      QStringLiteral(
+          "Restored unsaved work from %1. It stays unsaved until you save it.")
+          .arg(QLocale().toString(snapshot.saved_at.toLocalTime(),
+                                  QLocale::ShortFormat)));
   return true;
 }
 

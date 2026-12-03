@@ -11,6 +11,7 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <set>
@@ -227,7 +228,8 @@ void ObjectsPanel::populate() {
   QSet<ElementRef> selected;
   for (const QTreeWidgetItem* item : m_tree->selectedItems()) {
     if (item->data(0, k_index_role).isValid()) {
-      selected.insert({item->data(0, k_kind_role).toInt(), item->data(0, k_index_role).toInt()});
+      selected.insert(
+          {item->data(0, k_kind_role).toInt(), item->data(0, k_index_role).toInt()});
     }
   }
 
@@ -252,15 +254,15 @@ void ObjectsPanel::populate() {
     const QString name = entry.id.isEmpty() || entry.id == entry.name
                              ? entry.name
                              : QStringLiteral("%1  (%2)").arg(entry.name, entry.id);
-    auto* item = new QTreeWidgetItem(group->second,
-                                     {name,
-                                      entry.type,
-                                      owner_text(entry.player_id) +
-                                          (entry.nation.isEmpty()
-                                               ? QString()
-                                               : QStringLiteral(" · ") + entry.nation),
-                                      where_text(entry.at),
-                                      entry.stage});
+    auto* item = new QTreeWidgetItem(
+        group->second,
+        {name,
+         entry.type,
+         owner_text(entry.player_id) + (entry.nation.isEmpty()
+                                            ? QString()
+                                            : QStringLiteral(" · ") + entry.nation),
+         where_text(entry.at),
+         entry.stage});
     item->setData(0, k_kind_role, entry.ref.kind);
     item->setData(0, k_index_role, entry.ref.index);
     if (m_layer_visible && !m_layer_visible(entry.ref.kind)) {
@@ -272,22 +274,25 @@ void ObjectsPanel::populate() {
     }
   }
   for (auto& [kind, heading] : groups) {
-    heading->setText(0, QStringLiteral("%1  (%2)").arg(heading->text(0)).arg(group_counts[kind]));
+    heading->setText(
+        0, QStringLiteral("%1  (%2)").arg(heading->text(0)).arg(group_counts[kind]));
     // Small groups open; a thousand props stay folded until asked for.
     heading->setExpanded(group_counts[kind] <= 200 || groups.size() == 1);
   }
   m_tree->setUpdatesEnabled(true);
   m_populating = false;
-  m_count->setText(m_shown == m_entries.size()
-                       ? QStringLiteral("%1 objects").arg(m_shown)
-                       : QStringLiteral("%1 of %2 objects").arg(m_shown).arg(m_entries.size()));
+  m_count->setText(
+      m_shown == m_entries.size()
+          ? QStringLiteral("%1 objects").arg(m_shown)
+          : QStringLiteral("%1 of %2 objects").arg(m_shown).arg(m_entries.size()));
 }
 
 void ObjectsPanel::emit_selection(bool frame) {
   QVector<ElementRef> refs;
   for (const QTreeWidgetItem* item : m_tree->selectedItems()) {
     if (item->data(0, k_index_role).isValid()) {
-      refs.append({item->data(0, k_kind_role).toInt(), item->data(0, k_index_role).toInt()});
+      refs.append(
+          {item->data(0, k_kind_role).toInt(), item->data(0, k_index_role).toInt()});
     }
   }
   if (!refs.isEmpty()) {

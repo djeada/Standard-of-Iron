@@ -1,13 +1,12 @@
 #pragma once
 
 #include <QColor>
-#include <QImage>
-#include <QRectF>
-
 #include <QElapsedTimer>
 #include <QHash>
+#include <QImage>
 #include <QPoint>
 #include <QPolygonF>
+#include <QRectF>
 #include <QSet>
 #include <QSizeF>
 #include <QTimer>
@@ -63,7 +62,9 @@ public:
     return static_cast<int>(m_selection.size());
   }
   void select_all();
-  [[nodiscard]] auto selection() const -> const QVector<ElementRef>& { return m_selection; }
+  [[nodiscard]] auto selection() const -> const QVector<ElementRef>& {
+    return m_selection;
+  }
   // Selects `refs` from outside the canvas (Problems, Objects); elements on
   // hidden layers and stale indices are skipped. With `frame`, the view
   // centres on the first of them. Returns how many were selected.

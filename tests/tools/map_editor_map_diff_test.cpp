@@ -1,7 +1,6 @@
 #include <QJsonObject>
 
 #include <gtest/gtest.h>
-
 #include <memory>
 
 #include "map_data.h"
@@ -70,9 +69,12 @@ TEST(MapDiff, ReorderingIsNotAChange) {
   auto after = std::make_unique<MapData>();
   after->set_grid(before->grid());
   after->add_world_prop(prop(QStringLiteral("well"), 50));
-  after->add_world_prop(prop(QStringLiteral("firecamp"), 30, QStringLiteral("dressing")));
-  after->add_forest(forest(QStringLiteral("south_wood"), 70, QStringLiteral("forests")));
-  after->add_forest(forest(QStringLiteral("north_wood"), 20, QStringLiteral("forests")));
+  after->add_world_prop(
+      prop(QStringLiteral("firecamp"), 30, QStringLiteral("dressing")));
+  after->add_forest(
+      forest(QStringLiteral("south_wood"), 70, QStringLiteral("forests")));
+  after->add_forest(
+      forest(QStringLiteral("north_wood"), 20, QStringLiteral("forests")));
   EXPECT_TRUE(diff_maps(*before, *after).unchanged());
 }
 
@@ -81,7 +83,8 @@ TEST(MapDiff, ARerolledStageShowsAsItsOwnChangesOnly) {
   const auto after = copy_of(*before);
   // The dressing stage rerolled: its firecamp went, two new props came.
   after->remove_world_prop(0);
-  after->add_world_prop(prop(QStringLiteral("firecamp"), 80, QStringLiteral("dressing")));
+  after->add_world_prop(
+      prop(QStringLiteral("firecamp"), 80, QStringLiteral("dressing")));
   after->add_world_prop(prop(QStringLiteral("cart"), 85, QStringLiteral("dressing")));
   const MapDiff diff = diff_maps(*before, *after, {QStringLiteral("forests")});
 
@@ -99,7 +102,8 @@ TEST(MapDiff, ARerolledStageShowsAsItsOwnChangesOnly) {
 TEST(MapDiff, ALockedStageThatMovesIsAWarning) {
   const auto before = base_map();
   const auto after = copy_of(*before);
-  after->update_forest(0, forest(QStringLiteral("north_wood"), 25, QStringLiteral("forests")));
+  after->update_forest(
+      0, forest(QStringLiteral("north_wood"), 25, QStringLiteral("forests")));
   const MapDiff diff = diff_maps(*before, *after, {QStringLiteral("forests")});
   ASSERT_EQ(diff.changes.size(), 1);
   EXPECT_EQ(diff.changes.first().kind, ChangeKind::Moved);
@@ -154,5 +158,6 @@ TEST(MapDiff, ElementsWithoutIdsThatMovedAndChangedAreNotGuessed) {
   const MapDiff diff = diff_maps(*before, *after);
   EXPECT_EQ(diff.count(ChangeKind::Removed), 1);
   EXPECT_EQ(diff.count(ChangeKind::Added), 1);
-  EXPECT_FALSE(diff.limitations.isEmpty()) << "the diff says why it could not pair them";
+  EXPECT_FALSE(diff.limitations.isEmpty())
+      << "the diff says why it could not pair them";
 }

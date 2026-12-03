@@ -22,14 +22,14 @@ auto entry(int player_id, const QString& type) -> QJsonObject {
 }
 
 auto two_sided_map() -> QJsonObject {
-  return {{QStringLiteral("name"), QStringLiteral("Unsaved")},
-          {QStringLiteral("spawns"),
-           QJsonArray{entry(2, QStringLiteral("archer")),
-                      entry(1, QStringLiteral("spearman")),
-                      entry(2, QStringLiteral("spearman")),
-                      entry(0, QStringLiteral("wolf"))}},
-          {QStringLiteral("structures"),
-           QJsonArray{entry(3, QStringLiteral("barracks"))}}};
+  return {
+      {QStringLiteral("name"), QStringLiteral("Unsaved")},
+      {QStringLiteral("spawns"),
+       QJsonArray{entry(2, QStringLiteral("archer")),
+                  entry(1, QStringLiteral("spearman")),
+                  entry(2, QStringLiteral("spearman")),
+                  entry(0, QStringLiteral("wolf"))}},
+      {QStringLiteral("structures"), QJsonArray{entry(3, QStringLiteral("barracks"))}}};
 }
 
 auto bytes(const QJsonObject& object) -> QByteArray {
@@ -101,7 +101,8 @@ TEST(Playtest, TheChosenSideIsSeatedFirst) {
   const Playtest::Snapshot snapshot =
       Playtest::write_snapshot(request, awkward_root(base));
   ASSERT_TRUE(snapshot.ok()) << snapshot.error.toStdString();
-  EXPECT_EQ(read_object(snapshot.map_path), Playtest::seat_player_first(two_sided_map(), 2));
+  EXPECT_EQ(read_object(snapshot.map_path),
+            Playtest::seat_player_first(two_sided_map(), 2));
 
   request.player_id = 7;
   EXPECT_FALSE(Playtest::write_snapshot(request, awkward_root(base)).ok())
@@ -137,7 +138,8 @@ TEST(Playtest, ALinkedMissionIsCopiedAndPointedAtTheSnapshotMap) {
   EXPECT_EQ(snapshot.arguments,
             (QStringList{QStringLiteral("--mission-file"), snapshot.mission_path}));
   const QJsonObject mission = read_object(snapshot.mission_path);
-  EXPECT_EQ(mission.value(QStringLiteral("id")).toString(), QStringLiteral("test_mission"));
+  EXPECT_EQ(mission.value(QStringLiteral("id")).toString(),
+            QStringLiteral("test_mission"));
   EXPECT_EQ(mission.value(QStringLiteral("map_path")).toString(),
             QStringLiteral("map.json"));
   EXPECT_EQ(QFileInfo(snapshot.mission_path).dir().filePath(QStringLiteral("map.json")),
@@ -170,10 +172,11 @@ TEST(Playtest, AGameThatCannotStartIsReportedAndItsSnapshotRemoved) {
 
   Playtest::Launcher launcher;
   QString error;
-  EXPECT_FALSE(launcher.launch(snapshot,
-                               QDir(base.path()).filePath(QStringLiteral("no_such_game")),
-                               base.path(),
-                               &error));
+  EXPECT_FALSE(
+      launcher.launch(snapshot,
+                      QDir(base.path()).filePath(QStringLiteral("no_such_game")),
+                      base.path(),
+                      &error));
   EXPECT_FALSE(error.isEmpty());
   EXPECT_EQ(launcher.running_count(), 0);
   EXPECT_FALSE(QDir(snapshot.directory).exists());
@@ -194,11 +197,13 @@ TEST(Playtest, TheGameIsFoundBesideTheEditorOrInTheRepositoryBuild) {
     ASSERT_TRUE(file.open(QIODevice::WriteOnly));
     file.write("#!/bin/sh\n");
     file.close();
-    file.setPermissions(file.permissions() | QFileDevice::ExeOwner | QFileDevice::ExeUser);
+    file.setPermissions(file.permissions() | QFileDevice::ExeOwner |
+                        QFileDevice::ExeUser);
   };
 
   const QString editor_dir = repo.filePath(QStringLiteral("editor"));
-  EXPECT_TRUE(Playtest::find_game_executable(editor_dir, repo.absolutePath()).isEmpty());
+  EXPECT_TRUE(
+      Playtest::find_game_executable(editor_dir, repo.absolutePath()).isEmpty());
 
   const QString built = repo.filePath(QStringLiteral("build/bin/") + name);
   make_executable(built);

@@ -7,9 +7,9 @@
 #include <cmath>
 #include <deque>
 
+#include "game/map/ground_type.h"
 #include "game/map/map_definition.h"
 #include "game/map/map_loader.h"
-#include "game/map/ground_type.h"
 #include "game/map/terrain_service.h"
 #include "map_data.h"
 
@@ -147,28 +147,33 @@ auto walkability_image(const WalkabilityGrid& grid) -> QImage {
 auto check_route(const WalkabilityGrid& grid, QPointF from, QPointF to) -> RouteCheck {
   RouteCheck check;
   if (!grid.loaded) {
-    check.explanation = QStringLiteral("The game would refuse this map: %1").arg(grid.error);
+    check.explanation =
+        QStringLiteral("The game would refuse this map: %1").arg(grid.error);
     return check;
   }
   const QPoint source = nearest_passable(grid, grid.cell_of(from));
   const QPoint target_cell = grid.cell_of(to);
   const QPoint target = nearest_passable(grid, target_cell);
   if (!grid.in_bounds(source)) {
-    check.explanation = QStringLiteral("The start is on water or blocked ground with no "
-                                       "open ground beside it.");
+    check.explanation =
+        QStringLiteral("The start is on water or blocked ground with no "
+                       "open ground beside it.");
     return check;
   }
   if (!grid.in_bounds(target)) {
     check.explanation =
         grid.in_bounds(target_cell) && grid.at(target_cell) == WalkCell::Water
             ? QStringLiteral("The destination is in water with no bridge or ford.")
-            : QStringLiteral("The destination is on blocked ground (a cliff, a mountain "
-                             "or a hill's steep side).");
+            : QStringLiteral(
+                  "The destination is on blocked ground (a cliff, a mountain "
+                  "or a hill's steep side).");
     return check;
   }
 
   QVector<int> came_from(grid.cells.size(), -1);
-  const auto index = [&grid](QPoint cell) { return cell.y() * grid.width + cell.x(); };
+  const auto index = [&grid](QPoint cell) {
+    return cell.y() * grid.width + cell.x();
+  };
   std::deque<QPoint> frontier{source};
   came_from[index(source)] = index(source);
   while (!frontier.empty()) {
@@ -185,9 +190,10 @@ auto check_route(const WalkabilityGrid& grid, QPointF from, QPointF to) -> Route
   }
   if (came_from[index(target)] < 0) {
     check.explanation =
-        QStringLiteral("No path: the start's open ground (%1 cells) does not reach the "
-                       "destination. Water without a bridge or ford, cliffs or a hill's "
-                       "steep side cut them apart.")
+        QStringLiteral(
+            "No path: the start's open ground (%1 cells) does not reach the "
+            "destination. Water without a bridge or ford, cliffs or a hill's "
+            "steep side cut them apart.")
             .arg(check.reachable_cells);
     return check;
   }

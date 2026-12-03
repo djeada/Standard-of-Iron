@@ -124,8 +124,8 @@ void EditorWindow::start_playtest(bool choose_side) {
   }
 
   const QString root = Playtest::preview_root();
-  Playtest::prune_snapshots(root, m_playtest->running_directories(),
-                            k_stale_snapshot_seconds);
+  Playtest::prune_snapshots(
+      root, m_playtest->running_directories(), k_stale_snapshot_seconds);
   const Playtest::Snapshot snapshot = Playtest::write_snapshot(request, root);
   if (!snapshot.ok()) {
     show_action_feedback(QStringLiteral("Playtest could not start."), false);
@@ -147,12 +147,11 @@ void EditorWindow::start_playtest(bool choose_side) {
           ? QStringLiteral("Playtest: the mission is opening in a new game window.")
           : QStringLiteral("Playtest: the map is opening in a new game window as "
                            "player %1.")
-                .arg(m_playtest_player != 0 ? m_playtest_player
-                                            : Playtest::player_slots(
-                                                  QJsonDocument::fromJson(
-                                                      request.map_json)
-                                                      .object())
-                                                  .value(0)));
+                .arg(m_playtest_player != 0
+                         ? m_playtest_player
+                         : Playtest::player_slots(
+                               QJsonDocument::fromJson(request.map_json).object())
+                               .value(0)));
 }
 
 } // namespace MapEditor

@@ -10,8 +10,8 @@
 #include <QPushButton>
 #include <QSplitter>
 #include <QTabWidget>
-#include <QToolButton>
 #include <QTimer>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -136,12 +136,12 @@ GenerationPreviewDialog::GenerationPreviewDialog(const QByteArray& candidate,
       m_view_buttons->addButton(button, static_cast<int>(mode));
       switcher->addWidget(button);
     }
-    auto* legend = new QLabel(
-        QStringLiteral("<span style='color:#6ec878'>● added</span>  "
-                       "<span style='color:#eb5f55'>● removed</span>  "
-                       "<span style='color:#e8a838'>● moved</span>  "
-                       "<span style='color:#6096dc'>● changed</span>"),
-        view_column);
+    auto* legend =
+        new QLabel(QStringLiteral("<span style='color:#6ec878'>● added</span>  "
+                                  "<span style='color:#eb5f55'>● removed</span>  "
+                                  "<span style='color:#e8a838'>● moved</span>  "
+                                  "<span style='color:#6096dc'>● changed</span>"),
+                   view_column);
     switcher->addWidget(legend);
     switcher->addStretch(1);
     view_layout->addLayout(switcher);
@@ -267,7 +267,8 @@ void GenerationPreviewDialog::set_view(View view) {
     return;
   }
   m_view = view;
-  if (m_view_buttons != nullptr && m_view_buttons->button(static_cast<int>(view)) != nullptr) {
+  if (m_view_buttons != nullptr &&
+      m_view_buttons->button(static_cast<int>(view)) != nullptr) {
     m_view_buttons->button(static_cast<int>(view))->setChecked(true);
   }
   // Keep the view where it is when swapping documents, so the two line up.
@@ -277,7 +278,8 @@ void GenerationPreviewDialog::set_view(View view) {
   QVector<MapCanvas::ProblemMarker> markers;
   if (view == View::Changes) {
     for (const ElementChange& change : m_diff.changes) {
-      const auto& at = change.kind == ChangeKind::Removed ? change.before_at : change.after_at;
+      const auto& at =
+          change.kind == ChangeKind::Removed ? change.before_at : change.after_at;
       if (at.has_value()) {
         markers.append({*at, 1, change_colour(change.kind)});
       }
@@ -321,7 +323,8 @@ void GenerationPreviewDialog::populate_changes() {
       if (change.category != counts.category) {
         continue;
       }
-      const auto& at = change.kind == ChangeKind::Removed ? change.before_at : change.after_at;
+      const auto& at =
+          change.kind == ChangeKind::Removed ? change.before_at : change.after_at;
       auto* item = new QTreeWidgetItem(
           heading,
           {change_kind_name(change.kind),
@@ -340,23 +343,25 @@ void GenerationPreviewDialog::populate_changes() {
     heading->setExpanded(heading->childCount() <= 50);
   }
   if (m_diff.unchanged()) {
-    new QTreeWidgetItem(m_changes, {QStringLiteral("No changes"),
-                                    QStringLiteral("The candidate is the open document.")});
+    new QTreeWidgetItem(m_changes,
+                        {QStringLiteral("No changes"),
+                         QStringLiteral("The candidate is the open document.")});
   }
   for (const QString& limitation : m_diff.limitations) {
     new QTreeWidgetItem(m_changes, {QStringLiteral("Note"), limitation});
   }
-  m_summary->setText(m_summary->text() +
-                     QStringLiteral("\nAgainst the open document: %1 added, %2 removed, "
-                                    "%3 moved, %4 changed%5.")
-                         .arg(m_diff.count(ChangeKind::Added))
-                         .arg(m_diff.count(ChangeKind::Removed))
-                         .arg(m_diff.count(ChangeKind::Moved))
-                         .arg(m_diff.count(ChangeKind::Changed))
-                         .arg(m_diff.warnings.isEmpty()
-                                  ? QString()
-                                  : QStringLiteral(" — %1 warning(s), see Changes")
-                                        .arg(m_diff.warnings.size())));
+  m_summary->setText(
+      m_summary->text() +
+      QStringLiteral("\nAgainst the open document: %1 added, %2 removed, "
+                     "%3 moved, %4 changed%5.")
+          .arg(m_diff.count(ChangeKind::Added))
+          .arg(m_diff.count(ChangeKind::Removed))
+          .arg(m_diff.count(ChangeKind::Moved))
+          .arg(m_diff.count(ChangeKind::Changed))
+          .arg(m_diff.warnings.isEmpty()
+                   ? QString()
+                   : QStringLiteral(" — %1 warning(s), see Changes")
+                         .arg(m_diff.warnings.size())));
 }
 
 auto GenerationPreviewDialog::accept_enabled() const -> bool {

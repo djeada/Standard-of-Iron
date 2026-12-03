@@ -5,7 +5,6 @@
 
 #include <gtest/gtest.h>
 
-
 #include "map_data.h"
 #include "recovery_store.h"
 
@@ -91,12 +90,15 @@ TEST(Recovery, AMissionAndItsBattlefieldComeBackTogether) {
   const QString root = awkward_root(base);
   {
     Recovery::Session session(root, QStringLiteral("1.0"));
-    ASSERT_TRUE(session.save(
-        {{Kind::Map, QStringLiteral("/maps/field.json"), map_bytes(QStringLiteral("F")), {}},
-         {Kind::Mission,
-          QStringLiteral("/missions/raid.json"),
-          QByteArrayLiteral(R"({"id":"raid","map_path":"field.json"})"),
-          {}}}));
+    ASSERT_TRUE(
+        session.save({{Kind::Map,
+                       QStringLiteral("/maps/field.json"),
+                       map_bytes(QStringLiteral("F")),
+                       {}},
+                      {Kind::Mission,
+                       QStringLiteral("/missions/raid.json"),
+                       QByteArrayLiteral(R"({"id":"raid","map_path":"field.json"})"),
+                       {}}}));
   }
   const auto orphans = Recovery::find_orphans(root);
   ASSERT_EQ(orphans.size(), 1);
@@ -167,7 +169,8 @@ TEST(Recovery, ARunawayDocumentIsNotSnapshotted) {
   Recovery::Session session(awkward_root(base), QStringLiteral("1.0"));
   QString error;
   EXPECT_FALSE(session.save(
-      {{Kind::Map, {}, QByteArray(Recovery::k_max_snapshot_bytes + 1, 'x'), {}}}, &error));
+      {{Kind::Map, {}, QByteArray(Recovery::k_max_snapshot_bytes + 1, 'x'), {}}},
+      &error));
   EXPECT_FALSE(error.isEmpty());
   EXPECT_FALSE(session.has_snapshot());
 }

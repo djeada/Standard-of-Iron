@@ -31,12 +31,13 @@ auto read_stage(const QJsonObject* fields) -> QString {
     if (value.isUndefined() || value.isNull()) {
       continue;
     }
-    const QString recorded = value.isString() ? value.toString()
-                             : value.isObject()
-                                 ? value.toObject().value(QStringLiteral("id")).toString()
-                                 : QString();
-    return recorded.isEmpty() ? QLatin1String(key)
-                              : QStringLiteral("%1: %2").arg(QLatin1String(key), recorded);
+    const QString recorded =
+        value.isString()   ? value.toString()
+        : value.isObject() ? value.toObject().value(QStringLiteral("id")).toString()
+                           : QString();
+    return recorded.isEmpty()
+               ? QLatin1String(key)
+               : QStringLiteral("%1: %2").arg(QLatin1String(key), recorded);
   }
   return {};
 }
@@ -57,7 +58,8 @@ auto fill_from(const ElementSnapshot& snap, ObjectEntry& entry) {
           }
           entry.stage = read_stage(fields);
           if (fields != nullptr) {
-            entry.generated_stage = fields->value(QStringLiteral("generated")).toString();
+            entry.generated_stage =
+                fields->value(QStringLiteral("generated")).toString();
           }
         }
       },
@@ -65,14 +67,15 @@ auto fill_from(const ElementSnapshot& snap, ObjectEntry& entry) {
 }
 
 auto haystack(const ObjectEntry& entry) -> QString {
-  QStringList parts = {entry.category, entry.type, entry.name, entry.id, entry.nation,
-                       entry.stage};
+  QStringList parts = {
+      entry.category, entry.type, entry.name, entry.id, entry.nation, entry.stage};
   if (entry.player_id > 0) {
     parts.append(QStringLiteral("player %1 p%1").arg(entry.player_id));
   } else if (entry.player_id == 0) {
     parts.append(QStringLiteral("neutral"));
   }
-  parts.append(entry.generated ? QStringLiteral("generated") : QStringLiteral("authored"));
+  parts.append(entry.generated ? QStringLiteral("generated")
+                               : QStringLiteral("authored"));
   return parts.join(QLatin1Char(' '));
 }
 
@@ -135,8 +138,8 @@ auto matches(const ObjectEntry& entry, const ObjectFilter& filter) -> bool {
   });
 }
 
-auto filter_objects(const QVector<ObjectEntry>& entries, const ObjectFilter& filter)
-    -> QVector<ObjectEntry> {
+auto filter_objects(const QVector<ObjectEntry>& entries,
+                    const ObjectFilter& filter) -> QVector<ObjectEntry> {
   QVector<ObjectEntry> kept;
   for (const ObjectEntry& entry : entries) {
     if (matches(entry, filter)) {

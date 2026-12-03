@@ -1,8 +1,7 @@
 #include <QStringList>
 
-#include <gtest/gtest.h>
-
 #include <algorithm>
+#include <gtest/gtest.h>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -15,8 +14,9 @@ namespace {
 
 using namespace MapEditor;
 
-auto road(QPointF a, QPointF b, const QString& type = QStringLiteral("road"))
-    -> LinearElement {
+auto road(QPointF a,
+          QPointF b,
+          const QString& type = QStringLiteral("road")) -> LinearElement {
   LinearElement element;
   element.type = type;
   element.start = QVector2D(static_cast<float>(a.x()), static_cast<float>(a.y()));
@@ -45,8 +45,8 @@ auto sound_map() -> std::unique_ptr<MapData> {
   return data;
 }
 
-auto with_check(const QVector<BattlefieldProblem>& problems, const QString& check_id)
-    -> QVector<BattlefieldProblem> {
+auto with_check(const QVector<BattlefieldProblem>& problems,
+                const QString& check_id) -> QVector<BattlefieldProblem> {
   QVector<BattlefieldProblem> found;
   std::copy_if(problems.begin(),
                problems.end(),
@@ -97,7 +97,8 @@ TEST(BattlefieldProblems, FixingOneProblemClearsOnlyThatOne) {
   EXPECT_EQ(unknown.first().severity, ProblemSeverity::Error);
   EXPECT_EQ(unknown.first().element,
             (ElementRef{static_cast<int>(ElementKind::TroopSpawn), 2}));
-  EXPECT_EQ(before.first().severity, ProblemSeverity::Error) << "errors are listed first";
+  EXPECT_EQ(before.first().severity, ProblemSeverity::Error)
+      << "errors are listed first";
 
   map->update_troop_spawn(2, troops(QStringLiteral("swordsman"), 2, {70, 30}));
   const auto after = collect_battlefield_problems(*map);

@@ -6,6 +6,8 @@
 #include <QTimer>
 #include <QWidget>
 
+#include <memory>
+
 #include "command_palette.h"
 #include "map_canvas.h"
 #include "map_data.h"
@@ -13,8 +15,6 @@
 #include "mission_panel.h"
 #include "recovery_store.h"
 #include "tool_panel.h"
-
-#include <memory>
 
 class QComboBox;
 class QDockWidget;

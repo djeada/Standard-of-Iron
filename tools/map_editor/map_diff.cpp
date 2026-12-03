@@ -37,8 +37,9 @@ auto signature(QJsonObject json, bool without_position) -> QByteArray {
   return QJsonDocument(json).toJson(QJsonDocument::Compact);
 }
 
-auto sides_of(const MapData& map, int category, const QVector<ObjectEntry>& entries)
-    -> QVector<Side> {
+auto sides_of(const MapData& map,
+              int category,
+              const QVector<ObjectEntry>& entries) -> QVector<Side> {
   QVector<Side> sides;
   for (const ObjectEntry& entry : entries) {
     if (entry.ref.kind != category) {
@@ -52,15 +53,18 @@ auto sides_of(const MapData& map, int category, const QVector<ObjectEntry>& entr
   return sides;
 }
 
-auto distance(const std::optional<QPointF>& a, const std::optional<QPointF>& b) -> double {
+auto distance(const std::optional<QPointF>& a,
+              const std::optional<QPointF>& b) -> double {
   if (!a.has_value() || !b.has_value()) {
     return std::numeric_limits<double>::max();
   }
   return std::hypot(a->x() - b->x(), a->y() - b->y());
 }
 
-auto change_between(ChangeKind kind, const Side* before, const Side* after, bool by_id)
-    -> ElementChange {
+auto change_between(ChangeKind kind,
+                    const Side* before,
+                    const Side* after,
+                    bool by_id) -> ElementChange {
   const Side& any = before != nullptr ? *before : *after;
   ElementChange change;
   change.kind = kind;
@@ -144,13 +148,15 @@ auto change_kind_name(ChangeKind kind) -> QString {
 }
 
 auto MapDiff::count(ChangeKind kind) const -> int {
-  return static_cast<int>(std::count_if(changes.begin(),
-                                        changes.end(),
-                                        [kind](const ElementChange& c) { return c.kind == kind; }));
+  return static_cast<int>(
+      std::count_if(changes.begin(), changes.end(), [kind](const ElementChange& c) {
+        return c.kind == kind;
+      }));
 }
 
-auto diff_maps(const MapData& before, const MapData& after, const QStringList& locked_stages)
-    -> MapDiff {
+auto diff_maps(const MapData& before,
+               const MapData& after,
+               const QStringList& locked_stages) -> MapDiff {
   MapDiff diff;
   const QVector<ObjectEntry> before_entries = index_objects(before);
   const QVector<ObjectEntry> after_entries = index_objects(after);
@@ -180,13 +186,20 @@ auto diff_maps(const MapData& before, const MapData& after, const QStringList& l
                      : QByteArray();
         },
         [&](Side& l, Side& r) {
-          changes.append(change_between(
-              l.shape == r.shape ? ChangeKind::Moved : ChangeKind::Changed, &l, &r, true));
+          changes.append(change_between(l.shape == r.shape ? ChangeKind::Moved
+                                                           : ChangeKind::Changed,
+                                        &l,
+                                        &r,
+                                        true));
         });
     // 3. Same content apart from where it is.
-    pair_by(left, right, [](const Side& s) { return s.shape; }, [&](Side& l, Side& r) {
-      changes.append(change_between(ChangeKind::Moved, &l, &r, false));
-    });
+    pair_by(
+        left,
+        right,
+        [](const Side& s) { return s.shape; },
+        [&](Side& l, Side& r) {
+          changes.append(change_between(ChangeKind::Moved, &l, &r, false));
+        });
     for (const Side& l : left) {
       if (!l.taken) {
         changes.append(change_between(ChangeKind::Removed, &l, nullptr, false));

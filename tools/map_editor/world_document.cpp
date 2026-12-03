@@ -97,9 +97,8 @@ auto WorldDocument::recover(const QString& snapshot_path,
                             const QString& original_path,
                             QString* error) -> bool {
   QString root;
-  for (const QString& start : {original_path,
-                               QDir::currentPath(),
-                               QCoreApplication::applicationDirPath()}) {
+  for (const QString& start :
+       {original_path, QDir::currentPath(), QCoreApplication::applicationDirPath()}) {
     if (!start.isEmpty()) {
       root = S::find_repository_root(start);
     }
@@ -112,7 +111,8 @@ auto WorldDocument::recover(const QString& snapshot_path,
     return false;
   }
   m_root = bundle->root;
-  adopt(std::move(bundle->definition), bundle->geometry, bundle->context, original_path);
+  adopt(
+      std::move(bundle->definition), bundle->geometry, bundle->context, original_path);
   set_modified(true);
   return true;
 }

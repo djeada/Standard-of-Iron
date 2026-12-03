@@ -43,8 +43,9 @@ auto kind_from_name(const QString& name, Kind* out) -> bool {
   return false;
 }
 
-auto write_atomically(const QString& path, const QByteArray& bytes, QString* out_error)
-    -> bool {
+auto write_atomically(const QString& path,
+                      const QByteArray& bytes,
+                      QString* out_error) -> bool {
   QSaveFile file(path);
   if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() ||
       !file.commit()) {
@@ -72,7 +73,8 @@ auto read_snapshot(const QString& directory) -> Snapshot {
     snapshot.damage = QStringLiteral("the manifest is missing");
     return snapshot;
   }
-  const QJsonObject manifest = QJsonDocument::fromJson(manifest_file.readAll()).object();
+  const QJsonObject manifest =
+      QJsonDocument::fromJson(manifest_file.readAll()).object();
   if (manifest.value(QStringLiteral("schema")).toInt() != k_schema_version) {
     snapshot.damage = QStringLiteral("the manifest is unreadable or from another "
                                      "editor version");
@@ -84,8 +86,10 @@ auto read_snapshot(const QString& directory) -> Snapshot {
   for (const auto& value : manifest.value(QStringLiteral("documents")).toArray()) {
     const QJsonObject entry = value.toObject();
     Document document;
-    if (!kind_from_name(entry.value(QStringLiteral("kind")).toString(), &document.kind)) {
-      snapshot.damage = QStringLiteral("it names a document kind this editor does not know");
+    if (!kind_from_name(entry.value(QStringLiteral("kind")).toString(),
+                        &document.kind)) {
+      snapshot.damage =
+          QStringLiteral("it names a document kind this editor does not know");
       continue;
     }
     document.original_path = entry.value(QStringLiteral("original_path")).toString();
@@ -93,8 +97,8 @@ auto read_snapshot(const QString& directory) -> Snapshot {
         QDir(directory).filePath(entry.value(QStringLiteral("file")).toString());
     QFile file(document.snapshot_path);
     if (!file.open(QIODevice::ReadOnly)) {
-      snapshot.damage =
-          QStringLiteral("%1 is missing").arg(QFileInfo(document.snapshot_path).fileName());
+      snapshot.damage = QStringLiteral("%1 is missing")
+                            .arg(QFileInfo(document.snapshot_path).fileName());
       continue;
     }
     document.bytes = file.readAll();
@@ -125,15 +129,16 @@ auto kind_name(Kind kind) -> QString {
 }
 
 auto Snapshot::document(Kind kind) const -> const Document* {
-  const auto found = std::find_if(documents.begin(),
-                                  documents.end(),
-                                  [kind](const Document& doc) { return doc.kind == kind; });
+  const auto found =
+      std::find_if(documents.begin(), documents.end(), [kind](const Document& doc) {
+        return doc.kind == kind;
+      });
   return found != documents.end() ? &*found : nullptr;
 }
 
 auto recovery_root() -> QString {
-  QString overridden =
-      QProcessEnvironment::systemEnvironment().value(QStringLiteral("SOI_EDITOR_RECOVERY_DIR"));
+  QString overridden = QProcessEnvironment::systemEnvironment().value(
+      QStringLiteral("SOI_EDITOR_RECOVERY_DIR"));
   if (!overridden.isEmpty()) {
     return overridden;
   }
@@ -152,8 +157,9 @@ auto disabled_by_environment() -> bool {
 
 Session::Session(const QString& root, QString editor_version)
     : m_editor_version(std::move(editor_version)) {
-  m_directory = QDir(root).filePath(
-      QStringLiteral("session-%1").arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
+  m_directory =
+      QDir(root).filePath(QStringLiteral("session-%1")
+                              .arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
   if (QDir().mkpath(m_directory)) {
     m_lock = make_lock(m_directory);
     if (!m_lock->tryLock(0)) {
@@ -179,8 +185,8 @@ auto Session::locked() const -> bool {
 auto Session::save(const QVector<Document>& documents, QString* out_error) -> bool {
   if (!locked()) {
     if (out_error != nullptr) {
-      *out_error = QStringLiteral("the recovery folder %1 could not be locked")
-                       .arg(m_directory);
+      *out_error =
+          QStringLiteral("the recovery folder %1 could not be locked").arg(m_directory);
     }
     return false;
   }
@@ -198,14 +204,16 @@ auto Session::save(const QVector<Document>& documents, QString* out_error) -> bo
   QJsonArray entries;
   for (const Document& document : documents) {
     const QString name = file_name(document.kind);
-    if (!write_atomically(QDir(m_directory).filePath(name), document.bytes, out_error)) {
+    if (!write_atomically(
+            QDir(m_directory).filePath(name), document.bytes, out_error)) {
       return false;
     }
-    entries.append(QJsonObject{{QStringLiteral("kind"), kind_name(document.kind)},
-                               {QStringLiteral("original_path"), document.original_path},
-                               {QStringLiteral("file"), name},
-                               {QStringLiteral("sha256"), hash_of(document.bytes)},
-                               {QStringLiteral("size"), document.bytes.size()}});
+    entries.append(
+        QJsonObject{{QStringLiteral("kind"), kind_name(document.kind)},
+                    {QStringLiteral("original_path"), document.original_path},
+                    {QStringLiteral("file"), name},
+                    {QStringLiteral("sha256"), hash_of(document.bytes)},
+                    {QStringLiteral("size"), document.bytes.size()}});
   }
   const QJsonObject manifest{
       {QStringLiteral("schema"), k_schema_version},
@@ -222,9 +230,10 @@ auto Session::save(const QVector<Document>& documents, QString* out_error) -> bo
   }
   // Files of kinds no longer dirty go.
   for (const Kind kind : {Kind::Map, Kind::Mission, Kind::Campaign}) {
-    const bool kept = std::any_of(documents.begin(),
-                                  documents.end(),
-                                  [kind](const Document& doc) { return doc.kind == kind; });
+    const bool kept =
+        std::any_of(documents.begin(), documents.end(), [kind](const Document& doc) {
+          return doc.kind == kind;
+        });
     if (!kept) {
       QFile::remove(QDir(m_directory).filePath(file_name(kind)));
     }
@@ -261,9 +270,8 @@ auto find_orphans(const QString& root) -> QVector<Snapshot> {
       continue;
     }
     Snapshot snapshot = read_snapshot(path);
-    const QDateTime stamp = snapshot.saved_at.isValid()
-                                ? snapshot.saved_at
-                                : entry.lastModified().toUTC();
+    const QDateTime stamp =
+        snapshot.saved_at.isValid() ? snapshot.saved_at : entry.lastModified().toUTC();
     if (stamp.daysTo(now) > k_orphan_lifetime_days) {
       QDir(path).removeRecursively();
       continue;

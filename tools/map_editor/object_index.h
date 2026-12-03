@@ -58,7 +58,8 @@ struct ObjectFilter {
 };
 
 [[nodiscard]] auto index_objects(const MapData& map) -> QVector<ObjectEntry>;
-[[nodiscard]] auto matches(const ObjectEntry& entry, const ObjectFilter& filter) -> bool;
+[[nodiscard]] auto matches(const ObjectEntry& entry,
+                           const ObjectFilter& filter) -> bool;
 [[nodiscard]] auto filter_objects(const QVector<ObjectEntry>& entries,
                                   const ObjectFilter& filter) -> QVector<ObjectEntry>;
 

@@ -25,9 +25,9 @@ void EditorWindow::setup_walkability() {
   m_walkability_action = new QAction(QStringLiteral("&Walkability Overlay"), this);
   m_walkability_action->setCheckable(true);
   m_walkability_action->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+W")));
-  m_walkability_action->setToolTip(
-      QStringLiteral("Colour every cell as the game sees it: open ground, bridge or ford "
-                     "crossings, hill entrances, water and blocked ground"));
+  m_walkability_action->setToolTip(QStringLiteral(
+      "Colour every cell as the game sees it: open ground, bridge or ford "
+      "crossings, hill entrances, water and blocked ground"));
   connect(m_walkability_action, &QAction::toggled, this, [this](bool on) {
     if (on) {
       refresh_walkability();
@@ -40,7 +40,8 @@ void EditorWindow::setup_walkability() {
   m_walkability_timer = new QTimer(this);
   m_walkability_timer->setSingleShot(true);
   m_walkability_timer->setInterval(k_walkability_delay_ms);
-  connect(m_walkability_timer, &QTimer::timeout, this, &EditorWindow::refresh_walkability);
+  connect(
+      m_walkability_timer, &QTimer::timeout, this, &EditorWindow::refresh_walkability);
   connect(m_map_data, &MapData::data_changed, this, [this]() {
     m_walkability_stale = true;
     if (m_walkability_action->isChecked()) {
@@ -99,7 +100,8 @@ void EditorWindow::check_route_between_selection() {
     refresh_walkability();
   }
   const RouteCheck route = check_route(*m_walkability, ends[0], ends[1]);
-  m_canvas->set_route_preview(route.reachable ? route.route : QVector<QPointF>{ends[0], ends[1]},
+  m_canvas->set_route_preview(route.reachable ? route.route
+                                              : QVector<QPointF>{ends[0], ends[1]},
                               route.reachable);
   show_action_feedback(route.explanation, route.reachable);
   if (!route.reachable) {

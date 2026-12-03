@@ -48,6 +48,7 @@ add_library(
     STATIC
     editor_window.cpp
     editor_playtest.cpp
+    editor_launch.cpp
     editor_recovery.cpp
     editor_problems.cpp
     problems_panel.cpp

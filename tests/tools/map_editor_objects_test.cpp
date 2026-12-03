@@ -1,7 +1,6 @@
 #include <QJsonObject>
 
 #include <gtest/gtest.h>
-
 #include <memory>
 
 #include "map_data.h"
@@ -11,8 +10,10 @@ namespace {
 
 using namespace MapEditor;
 
-auto troops(const QString& type, int player_id, const QString& nation, float x)
-    -> TroopSpawnElement {
+auto troops(const QString& type,
+            int player_id,
+            const QString& nation,
+            float x) -> TroopSpawnElement {
   TroopSpawnElement spawn;
   spawn.type = type;
   spawn.player_id = player_id;
@@ -22,8 +23,10 @@ auto troops(const QString& type, int player_id, const QString& nation, float x)
   return spawn;
 }
 
-auto building(const QString& type, int player_id, bool generated, float x)
-    -> StructureElement {
+auto building(const QString& type,
+              int player_id,
+              bool generated,
+              float x) -> StructureElement {
   StructureElement structure;
   structure.type = type;
   structure.player_id = player_id;
@@ -41,8 +44,10 @@ auto building(const QString& type, int player_id, bool generated, float x)
 auto crowded_map() -> std::unique_ptr<MapData> {
   auto map = std::make_unique<MapData>();
   map->set_grid({.width = 101, .height = 101, .tile_size = 1.0F});
-  map->add_troop_spawn(troops(QStringLiteral("spearman"), 1, QStringLiteral("roman"), 10));
-  map->add_troop_spawn(troops(QStringLiteral("spearman"), 1, QStringLiteral("roman"), 20));
+  map->add_troop_spawn(
+      troops(QStringLiteral("spearman"), 1, QStringLiteral("roman"), 10));
+  map->add_troop_spawn(
+      troops(QStringLiteral("spearman"), 1, QStringLiteral("roman"), 20));
   map->add_troop_spawn(
       troops(QStringLiteral("elephant"), 2, QStringLiteral("carthage"), 80));
   map->add_structure(building(QStringLiteral("home"), 0, true, 40));
@@ -78,16 +83,15 @@ TEST(ObjectIndex, EveryElementIsAnEntryEvenWithTheSameName) {
   const auto entries = index_objects(*map);
   ASSERT_EQ(entries.size(), 7);
   const auto spearmen = filter_objects(entries, {.text = QStringLiteral("spearman")});
-  EXPECT_EQ(refs_of(spearmen),
-            (QVector<ElementRef>{{k_troops, 0}, {k_troops, 1}}))
+  EXPECT_EQ(refs_of(spearmen), (QVector<ElementRef>{{k_troops, 0}, {k_troops, 1}}))
       << "two rows, told apart by their element, not their name";
 }
 
 TEST(ObjectIndex, AllCarthaginianSpawns) {
   const auto map = crowded_map();
   const auto entries = index_objects(*map);
-  const auto found = filter_objects(
-      entries, {.kind = k_troops, .nation = QStringLiteral("Carthage")});
+  const auto found =
+      filter_objects(entries, {.kind = k_troops, .nation = QStringLiteral("Carthage")});
   EXPECT_EQ(refs_of(found), (QVector<ElementRef>{{k_troops, 2}}));
   EXPECT_EQ(refs_of(filter_objects(entries, {.text = QStringLiteral("player 2")})),
             (QVector<ElementRef>{{k_troops, 2}}));
@@ -109,8 +113,9 @@ TEST(ObjectIndex, GeneratedAndAuthoredAreToldApartWithTheirStage) {
   ASSERT_EQ(refs_of(generated), (QVector<ElementRef>{{k_buildings, 0}}));
   EXPECT_EQ(generated.first().stage, QStringLiteral("settlement: hill_town"));
   EXPECT_EQ(filter_objects(entries, {.provenance = Provenance::Authored}).size(), 6);
-  EXPECT_EQ(refs_of(filter_objects(entries, {.text = QStringLiteral("hill_town home")})),
-            (QVector<ElementRef>{{k_buildings, 0}}));
+  EXPECT_EQ(
+      refs_of(filter_objects(entries, {.text = QStringLiteral("hill_town home")})),
+      (QVector<ElementRef>{{k_buildings, 0}}));
 }
 
 TEST(ObjectIndex, SparseIdsStillListEveryForest) {
@@ -119,8 +124,9 @@ TEST(ObjectIndex, SparseIdsStillListEveryForest) {
   ASSERT_EQ(forests.size(), 2);
   EXPECT_EQ(forests[0].id, QStringLiteral("grove_7"));
   EXPECT_TRUE(forests[1].id.isEmpty());
-  EXPECT_EQ(refs_of(filter_objects(index_objects(*map), {.text = QStringLiteral("grove_7")})),
-            (QVector<ElementRef>{{k_forests, 0}}));
+  EXPECT_EQ(
+      refs_of(filter_objects(index_objects(*map), {.text = QStringLiteral("grove_7")})),
+      (QVector<ElementRef>{{k_forests, 0}}));
 }
 
 TEST(ObjectIndex, OnlyTheNamedElements) {

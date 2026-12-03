@@ -78,8 +78,8 @@ void EditorWindow::show_problems() {
 
 void EditorWindow::run_problem_checks() {
   m_problems_timer->stop();
-  const QVector<BattlefieldProblem> problems =
-      collect_battlefield_problems(*m_map_data, m_mission_mode ? m_mission_data : nullptr);
+  const QVector<BattlefieldProblem> problems = collect_battlefield_problems(
+      *m_map_data, m_mission_mode ? m_mission_data : nullptr);
   m_problems_panel->set_problems(problems);
 
   QVector<MapCanvas::ProblemMarker> markers;
@@ -92,13 +92,12 @@ void EditorWindow::run_problem_checks() {
       markers.append({*problem.at, static_cast<int>(problem.severity)});
     }
   }
-  m_canvas->set_problem_markers(m_problems_dock->isVisible() ? markers
-                                                              : QVector<MapCanvas::ProblemMarker>{});
-  m_problems_action->setText(errors + warnings == 0
-                                 ? QStringLiteral("Problems")
-                                 : QStringLiteral("Problems  ✖ %1  ⚠ %2")
-                                       .arg(errors)
-                                       .arg(warnings));
+  m_canvas->set_problem_markers(
+      m_problems_dock->isVisible() ? markers : QVector<MapCanvas::ProblemMarker>{});
+  m_problems_action->setText(
+      errors + warnings == 0
+          ? QStringLiteral("Problems")
+          : QStringLiteral("Problems  ✖ %1  ⚠ %2").arg(errors).arg(warnings));
 }
 
 void EditorWindow::go_to_problem(const BattlefieldProblem& problem) {

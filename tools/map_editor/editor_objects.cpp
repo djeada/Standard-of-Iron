@@ -38,21 +38,25 @@ void EditorWindow::setup_objects() {
     }
     return refs;
   });
-  connect(m_canvas, &MapCanvas::layers_changed, m_objects_panel, &ObjectsPanel::schedule_rebuild);
-  connect(m_objects_panel,
-          &ObjectsPanel::selection_requested,
-          this,
-          [this](const QVector<ElementRef>& refs, bool frame) {
-            const int selected = m_canvas->select_elements(refs, frame);
-            if (selected < refs.size()) {
-              show_action_feedback(
-                  QStringLiteral("%1 of %2 picked objects are on hidden layers and were "
-                                 "not selected.")
-                      .arg(refs.size() - selected)
-                      .arg(refs.size()),
-                  false);
-            }
-          });
+  connect(m_canvas,
+          &MapCanvas::layers_changed,
+          m_objects_panel,
+          &ObjectsPanel::schedule_rebuild);
+  connect(
+      m_objects_panel,
+      &ObjectsPanel::selection_requested,
+      this,
+      [this](const QVector<ElementRef>& refs, bool frame) {
+        const int selected = m_canvas->select_elements(refs, frame);
+        if (selected < refs.size()) {
+          show_action_feedback(
+              QStringLiteral("%1 of %2 picked objects are on hidden layers and were "
+                             "not selected.")
+                  .arg(refs.size() - selected)
+                  .arg(refs.size()),
+              false);
+        }
+      });
 }
 
 void EditorWindow::show_objects() {

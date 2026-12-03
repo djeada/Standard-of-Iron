@@ -61,9 +61,9 @@ auto distance_to_polyline(const QVector<QPointF>& line, const QPointF& at) -> do
     const QPointF b = line[i + 1];
     const QPointF ab = b - a;
     const double length2 = QPointF::dotProduct(ab, ab);
-    const double t = length2 > 0.0
-                         ? std::clamp(QPointF::dotProduct(at - a, ab) / length2, 0.0, 1.0)
-                         : 0.0;
+    const double t =
+        length2 > 0.0 ? std::clamp(QPointF::dotProduct(at - a, ab) / length2, 0.0, 1.0)
+                      : 0.0;
     best = std::min(best, QLineF(at, a + ab * t).length());
   }
   if (line.size() == 1) {
@@ -72,13 +72,16 @@ auto distance_to_polyline(const QVector<QPointF>& line, const QPointF& at) -> do
   return best;
 }
 
-auto element_near(const MapData& map, const QString& type, const QPointF& at) -> ElementRef {
+auto element_near(const MapData& map,
+                  const QString& type,
+                  const QPointF& at) -> ElementRef {
   if (type.isEmpty()) {
     return {};
   }
-  const double reach = map.uses_world_coordinates()
-                           ? k_finding_reach_cells * std::max(0.0001F, map.grid().tile_size)
-                           : k_finding_reach_cells;
+  const double reach =
+      map.uses_world_coordinates()
+          ? k_finding_reach_cells * std::max(0.0001F, map.grid().tile_size)
+          : k_finding_reach_cells;
   ElementRef best;
   double best_distance = reach;
   const auto& lines = map.linear_elements();
@@ -138,7 +141,8 @@ void check_bounds(const QVector<Element>& elements,
     }
     out.append(make_problem(
         QStringLiteral("bounds.outside"),
-        QStringLiteral("%1 \"%2\" is outside the map at %3, %4; the game cannot reach it.")
+        QStringLiteral(
+            "%1 \"%2\" is outside the map at %3, %4; the game cannot reach it.")
             .arg(noun, label_of(element))
             .arg(element.x, 0, 'f', 1)
             .arg(element.z, 0, 'f', 1),
@@ -182,10 +186,11 @@ auto collect_battlefield_problems(const MapData& map, const MissionData* mission
         QStringLiteral("The game would refuse this map: %1").arg(terrain.load_error)));
   }
   for (const TerrainCheckFinding& finding : terrain.findings) {
-    problems.append(make_problem(finding.check_id,
-                                 finding.text,
-                                 finding.at,
-                                 element_near(map, line_type_for(finding.check_id), finding.at)));
+    problems.append(
+        make_problem(finding.check_id,
+                     finding.text,
+                     finding.at,
+                     element_near(map, line_type_for(finding.check_id), finding.at)));
   }
 
   const auto& spawns = map.troop_spawns();
@@ -203,14 +208,25 @@ auto collect_battlefield_problems(const MapData& map, const MissionData* mission
   }
 
   const Bounds bounds = bounds_of(map);
-  check_bounds(spawns, ElementKind::TroopSpawn, QStringLiteral("Troops"), bounds, problems);
-  check_bounds(map.structures(), ElementKind::Structure, QStringLiteral("Building"), bounds,
+  check_bounds(
+      spawns, ElementKind::TroopSpawn, QStringLiteral("Troops"), bounds, problems);
+  check_bounds(map.structures(),
+               ElementKind::Structure,
+               QStringLiteral("Building"),
+               bounds,
                problems);
-  check_bounds(map.world_props(), ElementKind::WorldProp, QStringLiteral("Prop"), bounds,
+  check_bounds(map.world_props(),
+               ElementKind::WorldProp,
+               QStringLiteral("Prop"),
+               bounds,
                problems);
-  check_bounds(map.terrain_elements(), ElementKind::Terrain, QStringLiteral("Terrain"), bounds,
+  check_bounds(map.terrain_elements(),
+               ElementKind::Terrain,
+               QStringLiteral("Terrain"),
+               bounds,
                problems);
-  check_bounds(map.forests(), ElementKind::Forest, QStringLiteral("Forest"), bounds, problems);
+  check_bounds(
+      map.forests(), ElementKind::Forest, QStringLiteral("Forest"), bounds, problems);
 
   if (mission != nullptr) {
     for (const QString& error : mission->validate()) {

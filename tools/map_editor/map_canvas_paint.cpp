@@ -957,8 +957,10 @@ void MapCanvas::draw_overlay_image(QPainter& painter) {
     return QPointF(grid_to_widget(static_cast<float>(x), static_cast<float>(z)));
   };
   const QPointF origin = widget_at(m_overlay_rect.left(), m_overlay_rect.top());
-  const QPointF along_x = widget_at(m_overlay_rect.right(), m_overlay_rect.top()) - origin;
-  const QPointF along_z = widget_at(m_overlay_rect.left(), m_overlay_rect.bottom()) - origin;
+  const QPointF along_x =
+      widget_at(m_overlay_rect.right(), m_overlay_rect.top()) - origin;
+  const QPointF along_z =
+      widget_at(m_overlay_rect.left(), m_overlay_rect.bottom()) - origin;
   const QTransform to_widget(along_x.x() / m_overlay_image.width(),
                              along_x.y() / m_overlay_image.width(),
                              along_z.x() / m_overlay_image.height(),
@@ -978,11 +980,13 @@ void MapCanvas::draw_route_preview(QPainter& painter) {
   }
   QPolygonF line;
   for (const QPointF& at : std::as_const(m_route_preview)) {
-    line.append(QPointF(grid_to_widget(static_cast<float>(at.x()), static_cast<float>(at.y()))));
+    line.append(QPointF(
+        grid_to_widget(static_cast<float>(at.x()), static_cast<float>(at.y()))));
   }
   painter.save();
   painter.setBrush(Qt::NoBrush);
-  painter.setPen(QPen(QColor(0, 0, 0, 140), 6.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+  painter.setPen(
+      QPen(QColor(0, 0, 0, 140), 6.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
   painter.drawPolyline(line);
   QPen pen(m_route_reachable ? QColor(120, 230, 140) : QColor(235, 95, 85),
            3.0,
@@ -1003,10 +1007,10 @@ void MapCanvas::draw_problem_markers(QPainter& painter) {
   painter.save();
   painter.setBrush(Qt::NoBrush);
   for (const ProblemMarker& marker : std::as_const(m_problem_markers)) {
-    const QColor colour =
-        marker.colour.isValid()
-            ? marker.colour
-            : k_marker_colours.at(static_cast<std::size_t>(std::clamp(marker.severity, 0, 2)));
+    const QColor colour = marker.colour.isValid()
+                              ? marker.colour
+                              : k_marker_colours.at(static_cast<std::size_t>(
+                                    std::clamp(marker.severity, 0, 2)));
     const QPointF at(grid_to_widget(static_cast<float>(marker.at.x()),
                                     static_cast<float>(marker.at.y())));
     painter.setPen(QPen(QColor(0, 0, 0, 120), 4.0));
