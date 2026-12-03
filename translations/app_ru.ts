@@ -11616,10 +11616,6 @@ to see preview</source>
         <translation>Тяните, чтобы наметить стену; сверните, чтобы сделать угол. Колесо или %1 меняет угол. Удерживайте Shift, чтобы продолжать.</translation>
     </message>
     <message>
-        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Щёлкните, чтобы поставить ворота. Колесо или %1 поворачивает их. Удерживайте Shift, чтобы ставить ещё.</translation>
-    </message>
-    <message>
         <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
         <translation>Щёлкните за своей стеной, чтобы приставить лестницу. Удерживайте Shift, чтобы ставить ещё.</translation>
     </message>
@@ -11646,6 +11642,14 @@ to see preview</source>
     <message>
         <source>Cancel</source>
         <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Нажмите на прямую стену, чтобы встроить ворота, или на свободное место, чтобы их построить. Поворачивайте колёсиком мыши или клавишей %1. Удерживайте Shift, чтобы разместить ещё.</translation>
+    </message>
+    <message>
+        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
+        <translation>Нажмите на готовую стену, чтобы встроить башню, или на свободное место, чтобы её построить.</translation>
     </message>
 </context>
 <context>
@@ -12425,6 +12429,14 @@ Civilians walk to a barracks with room and add to its reserve.</source>
     <message>
         <source>That would block the way through. Leave room to pass.</source>
         <translation>Это перекроет проход. Оставьте место, чтобы пройти.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replace %n wall(s) · Cost %1 · Recover %2 · Pay %3</source>
+        <translation>
+            <numerusform>Заменить %n стену · Стоимость %1 · Возврат %2 · К оплате %3</numerusform>
+            <numerusform>Заменить %n стены · Стоимость %1 · Возврат %2 · К оплате %3</numerusform>
+            <numerusform>Заменить %n стен · Стоимость %1 · Возврат %2 · К оплате %3</numerusform>
+        </translation>
     </message>
 </context>
 <context>

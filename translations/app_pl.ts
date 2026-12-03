@@ -11616,10 +11616,6 @@ by zobaczyć podgląd</translation>
         <translation>Przeciągnij, aby wytyczyć mur; skręć, aby zrobić narożnik. Kółko lub %1 zamienia narożnik. Przytrzymaj Shift, aby rysować dalej.</translation>
     </message>
     <message>
-        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Kliknij, aby postawić bramę. Kółko lub %1 ją obraca. Przytrzymaj Shift, aby stawiać kolejne.</translation>
-    </message>
-    <message>
         <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
         <translation>Kliknij za swoim murem, aby oprzeć o niego drabinę. Przytrzymaj Shift, aby stawiać kolejne.</translation>
     </message>
@@ -11646,6 +11642,14 @@ by zobaczyć podgląd</translation>
     <message>
         <source>Cancel</source>
         <translation>Anuluj</translation>
+    </message>
+    <message>
+        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Kliknij prosty mur, aby wstawić bramę, lub wolny teren, aby ją zbudować. Obróć ją kółkiem myszy lub klawiszem %1. Przytrzymaj Shift, aby umieścić więcej.</translation>
+    </message>
+    <message>
+        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
+        <translation>Kliknij ukończony mur, aby wstawić wieżę, lub wolny teren, aby ją zbudować.</translation>
     </message>
 </context>
 <context>
@@ -12425,6 +12429,14 @@ Cywile idą do koszar z wolnym miejscem i zasilają ich rezerwę.</translation>
     <message>
         <source>That would block the way through. Leave room to pass.</source>
         <translation>To zablokowałoby przejście. Zostaw miejsce, by przejść.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replace %n wall(s) · Cost %1 · Recover %2 · Pay %3</source>
+        <translation>
+            <numerusform>Zastąp %n mur · Koszt %1 · Odzysk %2 · Do zapłaty %3</numerusform>
+            <numerusform>Zastąp %n mury · Koszt %1 · Odzysk %2 · Do zapłaty %3</numerusform>
+            <numerusform>Zastąp %n murów · Koszt %1 · Odzysk %2 · Do zapłaty %3</numerusform>
+        </translation>
     </message>
 </context>
 <context>

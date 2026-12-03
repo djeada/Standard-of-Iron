@@ -11611,10 +11611,6 @@ to see preview</translation>
         <translation>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</translation>
     </message>
     <message>
-        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</translation>
-    </message>
-    <message>
         <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
         <translation>Click behind your wall to lean a ladder on it. Hold Shift to place more.</translation>
     </message>
@@ -11641,6 +11637,14 @@ to see preview</translation>
     <message>
         <source>Cancel</source>
         <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</translation>
+    </message>
+    <message>
+        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
+        <translation>Click a completed wall to insert a tower, or click open ground to build one.</translation>
     </message>
 </context>
 <context>
@@ -12420,6 +12424,13 @@ Civilians walk to a barracks with room and add to its reserve.</translation>
     <message>
         <source>That would block the way through. Leave room to pass.</source>
         <translation>That would block the way through. Leave room to pass.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replace %n wall(s) · Cost %1 · Recover %2 · Pay %3</source>
+        <translation>
+            <numerusform>Replace %n wall · Cost %1 · Recover %2 · Pay %3</numerusform>
+            <numerusform>Replace %n walls · Cost %1 · Recover %2 · Pay %3</numerusform>
+        </translation>
     </message>
 </context>
 <context>

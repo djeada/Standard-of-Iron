@@ -11611,10 +11611,6 @@ para ver a prévia</translation>
         <translation>Arraste para traçar a muralha; vire para fazer um canto. A roda ou %1 troca o canto. Segure Shift para continuar traçando.</translation>
     </message>
     <message>
-        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Clique para posicionar o portão. A roda ou %1 o gira. Segure Shift para colocar mais.</translation>
-    </message>
-    <message>
         <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
         <translation>Clique atrás da sua muralha para encostar uma escada nela. Segure Shift para colocar mais.</translation>
     </message>
@@ -11641,6 +11637,14 @@ para ver a prévia</translation>
     <message>
         <source>Cancel</source>
         <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Clique em uma muralha reta para inserir um portão ou em terreno livre para construir um. Use a roda do mouse ou %1 para girá-lo. Segure Shift para posicionar mais.</translation>
+    </message>
+    <message>
+        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
+        <translation>Clique em uma muralha concluída para inserir uma torre ou em terreno livre para construir uma.</translation>
     </message>
 </context>
 <context>
@@ -12420,6 +12424,13 @@ Civis vão a um quartel com espaço e somam à sua reserva.</translation>
     <message>
         <source>That would block the way through. Leave room to pass.</source>
         <translation>Isso bloquearia a passagem. Deixe espaço para passar.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replace %n wall(s) · Cost %1 · Recover %2 · Pay %3</source>
+        <translation>
+            <numerusform>Substituir %n muralha · Custo %1 · Recupera %2 · Paga %3</numerusform>
+            <numerusform>Substituir %n muralhas · Custo %1 · Recupera %2 · Paga %3</numerusform>
+        </translation>
     </message>
 </context>
 <context>

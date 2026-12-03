@@ -11611,10 +11611,6 @@ um die Vorschau zu sehen</translation>
         <translation>Ziehen, um die Mauer zu zeichnen; abbiegen, um eine Ecke zu bilden. Mausrad oder %1 tauscht die Ecke. Umschalt halten, um weiterzuzeichnen.</translation>
     </message>
     <message>
-        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Klicken, um das Tor zu setzen. Mausrad oder %1 dreht es. Umschalt halten, um weitere zu setzen.</translation>
-    </message>
-    <message>
         <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
         <translation>Hinter deine Mauer klicken, um eine Leiter anzulehnen. Umschalt halten, um weitere zu setzen.</translation>
     </message>
@@ -11641,6 +11637,14 @@ um die Vorschau zu sehen</translation>
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Klicke auf eine gerade Mauer, um ein Tor einzusetzen, oder auf freies Gelände, um eines zu bauen. Drehe es mit dem Mausrad oder %1. Halte die Umschalttaste gedrückt, um weitere zu platzieren.</translation>
+    </message>
+    <message>
+        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
+        <translation>Klicke auf eine fertige Mauer, um einen Turm einzusetzen, oder auf freies Gelände, um einen zu bauen.</translation>
     </message>
 </context>
 <context>
@@ -12420,6 +12424,13 @@ Zivilisten gehen zu einer Kaserne mit Platz und erhöhen ihre Reserve.</translat
     <message>
         <source>That would block the way through. Leave room to pass.</source>
         <translation>Das würde den Durchgang versperren. Lass Platz zum Durchkommen.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replace %n wall(s) · Cost %1 · Recover %2 · Pay %3</source>
+        <translation>
+            <numerusform>%n Mauer ersetzen · Kosten %1 · Rückgewinnung %2 · Zahlung %3</numerusform>
+            <numerusform>%n Mauern ersetzen · Kosten %1 · Rückgewinnung %2 · Zahlung %3</numerusform>
+        </translation>
     </message>
 </context>
 <context>
