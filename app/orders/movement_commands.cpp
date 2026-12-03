@@ -62,8 +62,11 @@ auto MovementCommands::on_attack_click(const PointerTarget& target,
   auto* target_unit = target_entity != nullptr
                           ? target_entity->get_component<Engine::Core::UnitComponent>()
                           : nullptr;
+  // A man hidden in a wood is not there as far as this side knows: the click
+  // lands on the ground, and the refusal must not give him away either.
   if (target_unit == nullptr ||
-      Game::Systems::Combat::is_warded_structure(target_entity)) {
+      Game::Systems::Combat::is_warded_structure(target_entity) ||
+      Game::Systems::Combat::concealed_from(target_entity, local_owner_id)) {
     result = attack_ground(target, selected, local_owner_id);
     result.reset_cursor_to_normal = true;
     return result;

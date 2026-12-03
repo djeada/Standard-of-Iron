@@ -140,6 +140,9 @@ auto group_selection_by_type(const QVariantList& units) -> std::vector<Selection
     if (health < 1.0) {
       match->wounded_count += 1;
     }
+    if (unit.value(QStringLiteral("hidden")).toBool()) {
+      match->hidden_count += 1;
+    }
 
     const QString activity =
         unit.value(QStringLiteral("activity"), QStringLiteral("idle")).toString();
@@ -236,6 +239,7 @@ auto selection_groups_to_variant(const std::vector<SelectionGroup>& groups)
     entry[QStringLiteral("nation")] = group.nation;
     entry[QStringLiteral("count")] = group.count;
     entry[QStringLiteral("woundedCount")] = group.wounded_count;
+    entry[QStringLiteral("hiddenCount")] = group.hidden_count;
     entry[QStringLiteral("soldiers")] = group.soldiers;
     entry[QStringLiteral("maxSoldiers")] = group.max_soldiers;
     entry[QStringLiteral("health")] = group.health;

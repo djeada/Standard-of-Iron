@@ -99,6 +99,11 @@ public:
   is_walkable(int x, int y, Passability passability = Passability::Light) const -> bool;
   auto is_tree(int x, int y) const -> bool;
   auto is_forest(int x, int y) const -> bool;
+  // Which wood a forest cell belongs to: authored forests that touch or
+  // overlap share one id, a road cut clean through a wood splits it. 0 for
+  // any cell that is not forest ground right now. Forest cover spots only
+  // between men standing in the same wood.
+  [[nodiscard]] auto forest_region(int x, int y) const -> std::uint32_t;
   auto is_boulder(int x, int y) const -> bool;
   auto is_iron_ore(int x, int y) const -> bool;
   auto cell_value(int x, int y) const -> CellValue;
@@ -210,6 +215,7 @@ private:
                                  float clearance_radius) const -> bool;
   void apply_forest_cells(int min_x, int max_x, int min_z, int max_z);
   void rebuild_forest_index();
+  void label_forest_regions();
   void force_map_passage_cells_walkable(int min_x, int max_x, int min_z, int max_z);
   void force_navigation_passages_walkable(int min_x, int max_x, int min_z, int max_z);
   void apply_gate_blocker_cells(int min_x, int max_x, int min_z, int max_z);
@@ -498,6 +504,7 @@ private:
   mutable std::mutex m_terrain_walkable_mutex;
   std::unordered_map<int, CellValue> m_world_prop_cells;
   std::vector<bool> m_forest_cells;
+  std::vector<std::uint32_t> m_forest_region;
   std::vector<std::uint8_t> m_clearance_penalty;
   std::vector<float> m_cell_height;
   std::vector<std::uint8_t> m_wade_penalty;

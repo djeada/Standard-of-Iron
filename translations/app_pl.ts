@@ -6795,6 +6795,14 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
         <source>Can be captured: keep your troops beside it for %1 s.</source>
         <translation>Można zdobyć: trzymaj przy nim wojsko przez %1 s.</translation>
     </message>
+    <message>
+        <source>Hidden in the woods</source>
+        <translation>Ukryci w lesie</translation>
+    </message>
+    <message>
+        <source>%1 hidden in the woods</source>
+        <translation>Ukrytych w lesie: %1</translation>
+    </message>
 </context>
 <context>
     <name>LevelLoader</name>
@@ -11584,6 +11592,14 @@ by zobaczyć podgląd</translation>
     <message>
         <source>%1 cannot climb and wait at its foot.</source>
         <translation>%1 nie może się wspiąć i czeka u stóp muru.</translation>
+    </message>
+    <message>
+        <source>Only light troops go into the woods. These halt at the tree line.</source>
+        <translation>Do lasu wchodzą tylko lekkie oddziały. Te zatrzymują się na skraju lasu.</translation>
+    </message>
+    <message>
+        <source>%1 cannot enter the woods and halt at the tree line.</source>
+        <translation>Nie mogą wejść do lasu i zatrzymują się na jego skraju: %1.</translation>
     </message>
 </context>
 <context>

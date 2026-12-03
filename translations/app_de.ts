@@ -6790,6 +6790,14 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
         <source>Can be captured: keep your troops beside it for %1 s.</source>
         <translation>Einnehmbar: Halte deine Truppen %1 s daneben.</translation>
     </message>
+    <message>
+        <source>Hidden in the woods</source>
+        <translation>Im Wald verborgen</translation>
+    </message>
+    <message>
+        <source>%1 hidden in the woods</source>
+        <translation>%1 im Wald verborgen</translation>
+    </message>
 </context>
 <context>
     <name>LevelLoader</name>
@@ -11579,6 +11587,14 @@ um die Vorschau zu sehen</translation>
     <message>
         <source>%1 cannot climb and wait at its foot.</source>
         <translation>%1 können nicht klettern und warten am Fuß der Mauer.</translation>
+    </message>
+    <message>
+        <source>Only light troops go into the woods. These halt at the tree line.</source>
+        <translation>Nur leichte Truppen gehen in den Wald. Diese halten am Waldrand.</translation>
+    </message>
+    <message>
+        <source>%1 cannot enter the woods and halt at the tree line.</source>
+        <translation>%1 können nicht in den Wald und halten am Waldrand.</translation>
     </message>
 </context>
 <context>

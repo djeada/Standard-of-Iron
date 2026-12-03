@@ -305,13 +305,13 @@ void MinimapManager::stage_units(Engine::Core::World* world,
       if (unit.health <= 0 || Game::Units::is_wildlife_spawn(unit.spawn_type)) {
         continue;
       }
-      if (const auto* cover =
-              world->try_get<Engine::Core::ForestCoverComponent>(entity_id);
-          cover != nullptr && cover->hidden_from(local_owner_id)) {
+      const auto* cover = world->try_get<Engine::Core::ForestCoverComponent>(entity_id);
+      if (cover != nullptr && cover->hidden_from(local_owner_id)) {
         continue;
       }
 
       Game::Map::Minimap::UnitMarker marker;
+      marker.sheltered = cover != nullptr && cover->shelters_for(local_owner_id);
       marker.world_x = transform.position.x;
       marker.world_z = transform.position.z;
       marker.owner_id = unit.owner_id;
@@ -379,7 +379,8 @@ void MinimapManager::stage_units(Engine::Core::World* world,
           hash_combine(unit_hash, static_cast<std::uint64_t>(marker.marker_class));
       unit_hash = hash_combine(unit_hash,
                                static_cast<std::uint64_t>(marker.capture_step) |
-                                   (marker.contested ? 0x100ULL : 0ULL));
+                                   (marker.contested ? 0x100ULL : 0ULL) |
+                                   (marker.sheltered ? 0x200ULL : 0ULL));
     }
   }
   unit_hash = hash_combine(unit_hash, static_cast<std::uint64_t>(markers.size()));

@@ -423,6 +423,8 @@ void Pathfinding::rebuild_forest_index() {
   m_forest_cells.assign(
       static_cast<std::size_t>(m_width) * static_cast<std::size_t>(m_height), false);
 
+  m_forest_region.assign(m_forest_cells.size(), 0U);
+
   auto& terrain_service = *m_terrain;
   if (!terrain_service.is_initialized() || terrain_service.forests().empty()) {
     return;
@@ -470,6 +472,46 @@ void Pathfinding::rebuild_forest_index() {
           continue;
         }
         m_forest_cells[static_cast<std::size_t>(to_index(grid_x, grid_z))] = true;
+      }
+    }
+  }
+  label_forest_regions();
+}
+
+void Pathfinding::label_forest_regions() {
+  // Eight-connected flood fill over the authored forest ground, in row order,
+  // so the same map always numbers its woods the same way. Cells a building
+  // later claims keep their label: the wood around a house is still one wood.
+  std::uint32_t next_region = 0U;
+  std::vector<int> frontier;
+  for (int grid_z = 0; grid_z < m_height; ++grid_z) {
+    for (int grid_x = 0; grid_x < m_width; ++grid_x) {
+      auto const seed = static_cast<std::size_t>(to_index(grid_x, grid_z));
+      if (!m_forest_cells[seed] || m_forest_region[seed] != 0U) {
+        continue;
+      }
+      ++next_region;
+      m_forest_region[seed] = next_region;
+      frontier.assign(1, static_cast<int>(seed));
+      while (!frontier.empty()) {
+        int const cell = frontier.back();
+        frontier.pop_back();
+        int const cell_x = cell % m_width;
+        int const cell_z = cell / m_width;
+        for (int dz = -1; dz <= 1; ++dz) {
+          for (int dx = -1; dx <= 1; ++dx) {
+            int const nx = cell_x + dx;
+            int const nz = cell_z + dz;
+            if ((dx == 0 && dz == 0) || !in_bounds(nx, nz)) {
+              continue;
+            }
+            auto const neighbour = static_cast<std::size_t>(to_index(nx, nz));
+            if (m_forest_cells[neighbour] && m_forest_region[neighbour] == 0U) {
+              m_forest_region[neighbour] = next_region;
+              frontier.push_back(static_cast<int>(neighbour));
+            }
+          }
+        }
       }
     }
   }

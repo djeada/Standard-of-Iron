@@ -214,7 +214,8 @@ auto fields(Component& component) {
                     component.stalled,
                     component.orbit);
   } else if constexpr (std::is_same_v<Type, ForestCoverComponent>) {
-    return std::tie(component.in_forest, component.concealed, component.seen_by);
+    return std::tie(
+        component.in_forest, component.concealed, component.seen_by, component.kin);
   } else if constexpr (std::is_same_v<Type, BuilderProductionComponent>) {
     return std::tie(component.site_approach_seconds,
                     component.site_closest_approach,

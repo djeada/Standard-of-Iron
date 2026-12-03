@@ -360,6 +360,9 @@ enum class ArenaExpectationKind : std::uint8_t {
   GroupDestroyed,
   GroupReachedDestination,
   GroupHeldOutsideDestination,
+  // Every living man of `group` is hidden in a wood from the owner of
+  // `target_group` when the scenario ends.
+  GroupConcealedFrom,
   GateOpenedObserved,
   GateRemainedClosed,
   SiegeTowerDocked,
@@ -598,6 +601,10 @@ struct ArenaScenarioDefinition {
   std::vector<Game::Map::Lake> lakes;
   std::vector<Game::Map::Bridge> bridges;
   std::vector<Game::Map::RoadSegment> roads;
+  // Authored woods, in world space like the roads: forest ground that hides
+  // the men in it and that only light troops may enter. They draw no trees;
+  // dress them with resource_patches.
+  std::vector<Game::Map::Forest> forests;
   std::vector<ArenaScenarioElevationPatch> elevation_patches;
 
   std::vector<Game::Map::TerrainFeature> terrain_features;

@@ -596,12 +596,20 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
          type == SpawnType::HorseSpearman;
 }
 
+// The one list of who may walk into an authored forest (#1661). A wood is a
+// skirmisher's ground: the light troops that fight in open order (archers,
+// slingers, velites) go in, and so they are the only fighting men that can
+// hunt an ambush hidden there. The line infantry - swordsmen and spearmen -
+// keep their ranks out of it, as do horse, elephants and siege engines.
+// Healers walk with the skirmishers, builders and civilians work the woods,
+// commanders go where they please, the Sepulcher's dead are not stopped by
+// trees, and wildlife lives there. Everything else is Heavy to the
+// pathfinder and is stopped at the tree line.
 [[nodiscard]] inline auto can_enter_forest(SpawnType type) noexcept -> bool {
   switch (type) {
   case SpawnType::Slinger:
   case SpawnType::Velites:
   case SpawnType::Archer:
-  case SpawnType::Swordsman:
   case SpawnType::Healer:
   case SpawnType::Builder:
   case SpawnType::Civilian:

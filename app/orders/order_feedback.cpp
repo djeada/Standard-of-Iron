@@ -229,6 +229,20 @@ auto wall_walk_note(std::size_t cannot_climb, std::size_t wall_full) -> QString 
   return parts.join(QLatin1Char(' '));
 }
 
+auto forest_entry_note(std::size_t cannot_enter, std::size_t ordered) -> QString {
+  if (cannot_enter == 0U) {
+    return {};
+  }
+  if (cannot_enter >= ordered) {
+    return QCoreApplication::translate(
+        "OrderFeedback",
+        "Only light troops go into the woods. These halt at the tree line.");
+  }
+  return QCoreApplication::translate(
+             "OrderFeedback", "%1 cannot enter the woods and halt at the tree line.")
+      .arg(static_cast<qulonglong>(cannot_enter));
+}
+
 auto out_of_range_reason() -> OrderRefusal {
   return {OrderFailure::OutOfRange,
           QCoreApplication::translate("OrderFeedback", "That target is out of range.")};

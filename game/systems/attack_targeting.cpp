@@ -104,6 +104,7 @@ auto classify_attack_target(Engine::Core::World* world,
 
   switch (ruling) {
   case Combat::TargetRefusal::NoTarget:
+  case Combat::TargetRefusal::Concealed:
     return AttackTargetVerdict::NoTarget;
   case Combat::TargetRefusal::SelfOrAllied:
     return AttackTargetVerdict::Ally;

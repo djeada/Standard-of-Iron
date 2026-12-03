@@ -49,6 +49,8 @@ struct ContextIntentRequest {
   // or what going up will do.
   QString wall_refusal;
   QString wall_hint;
+  // Set when the cursor is over a wood some of the selection may not enter.
+  QString forest_hint;
 };
 
 struct ContextIntentResolution {

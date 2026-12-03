@@ -13,6 +13,7 @@
 #include <qjsonobject.h>
 #include <qjsonvalue.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -81,17 +82,73 @@ auto Serialization::read_capture_stamp(const QJsonDocument& doc) -> CaptureStamp
 
 namespace {
 
+// Forests travel in grid cells: a loaded save restores its terrain in grid
+// space, so a world-space map's woods are converted on the way out, and back
+// again when a replay checkpoint keeps the world coord system.
+struct GridFrame {
+  float tile = 1.0F;
+  float half_x = 0.0F;
+  float half_z = 0.0F;
+};
+
+auto grid_frame_of(const Game::Map::TerrainHeightMap& height_map) -> GridFrame {
+  return {.tile = std::max(height_map.get_tile_size(), 0.0001F),
+          .half_x = (static_cast<float>(height_map.get_width()) * 0.5F) - 0.5F,
+          .half_z = (static_cast<float>(height_map.get_height()) * 0.5F) - 0.5F};
+}
+
+auto write_forests(const Game::Map::TerrainService& terrain) -> QJsonArray {
+  QJsonArray forests;
+  const GridFrame frame = grid_frame_of(*terrain.get_height_map());
+  const bool world_space = terrain.coord_system() == Game::Map::CoordSystem::World;
+  for (const auto& forest : terrain.forests()) {
+    QJsonObject entry;
+    entry["id"] = forest.id;
+    entry["x"] = world_space ? (forest.x / frame.tile) + frame.half_x : forest.x;
+    entry["z"] = world_space ? (forest.z / frame.tile) + frame.half_z : forest.z;
+    entry["radius"] = world_space ? forest.radius / frame.tile : forest.radius;
+    entry["outline_seed"] = forest.outline_seed;
+    forests.append(entry);
+  }
+  return forests;
+}
+
+void read_forests(Game::Map::TerrainService& terrain, const QJsonObject& terrain_obj) {
+  if (!terrain_obj.contains("forests") || terrain.get_height_map() == nullptr) {
+    return;
+  }
+  const GridFrame frame = grid_frame_of(*terrain.get_height_map());
+  const bool world_space = terrain.coord_system() == Game::Map::CoordSystem::World;
+  std::vector<Game::Map::Forest> forests;
+  for (const auto value : terrain_obj["forests"].toArray()) {
+    const auto entry = value.toObject();
+    Game::Map::Forest forest;
+    forest.id = entry["id"].toString();
+    const auto grid_x = static_cast<float>(entry["x"].toDouble());
+    const auto grid_z = static_cast<float>(entry["z"].toDouble());
+    const auto grid_radius = static_cast<float>(entry["radius"].toDouble(8.0));
+    forest.x = world_space ? (grid_x - frame.half_x) * frame.tile : grid_x;
+    forest.z = world_space ? (grid_z - frame.half_z) * frame.tile : grid_z;
+    forest.radius = world_space ? grid_radius * frame.tile : grid_radius;
+    forest.outline_seed = static_cast<float>(entry["outline_seed"].toDouble());
+    forests.push_back(forest);
+  }
+  terrain.restore_forests(std::move(forests));
+}
+
 void write_terrain(QJsonObject& world_obj,
                    const Game::Session::SessionContext& session) {
   const auto& terrain_service = session.terrain();
   if (terrain_service.is_initialized() &&
       (terrain_service.get_height_map() != nullptr)) {
-    world_obj["terrain"] =
+    QJsonObject terrain_obj =
         Serialization::serialize_terrain(terrain_service.get_height_map(),
                                          terrain_service.biome_settings(),
                                          terrain_service.road_segments(),
                                          terrain_service.world_props(),
                                          terrain_service.authored_world_props());
+    terrain_obj["forests"] = write_forests(terrain_service);
+    world_obj["terrain"] = terrain_obj;
   }
 }
 
@@ -161,6 +218,7 @@ void read_terrain(Game::Session::SessionContext& session,
       temp_height_map->hill_navigation(),
       temp_height_map->get_fords(),
       capture == Serialization::WorldCapture::ReplayCheckpoint);
+  read_forests(terrain_service, terrain_obj);
 }
 
 } // namespace

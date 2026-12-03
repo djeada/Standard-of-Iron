@@ -191,6 +191,100 @@ auto slinger_cast() -> ArenaScenarioDefinition {
   return s;
 }
 
+auto march(float time,
+           const QString& group_name,
+           QVector3D destination) -> ArenaScenarioStep {
+  auto step = at(time, Command::Move, group_name);
+  step.destination = destination;
+  return step;
+}
+
+// The forest-ambush example (#1661): Carthaginian bowmen hide in a wood beside
+// a road and shoot the Roman column marching along it. Nobody on the road can
+// see them, however close it passes, and the legionaries sent in after them
+// halt at the tree line - only light troops go into a wood.
+auto forest_ambush() -> ArenaScenarioDefinition {
+  auto s = definition(
+      QString::fromLatin1(k_forest_ambush_id),
+      QStringLiteral("Forest Ambush"),
+      QStringLiteral("Balearic slingers and archers wait in a wood beside the road. "
+                     "A Roman column marches past within bowshot and cannot find "
+                     "them; the legionaries ordered into the trees stop at the "
+                     "tree line, because only light troops go into a wood."),
+      30.0F,
+      {30.0F, 34.0F, -24.0F});
+  s.camera_focus = QVector3D(-4.0F, 0.0F, 0.0F);
+  s.ground_type = QStringLiteral("forest_mud");
+  s.owner_teams = {{.owner_id = k_rome_owner, .team_id = 1},
+                   {.owner_id = k_carthage_owner, .team_id = 2}};
+
+  s.roads.push_back(street({-1.0F, 0.0F, -30.0F}, {-1.0F, 0.0F, 30.0F}, 3.0F, "earth"));
+  Game::Map::Forest wood;
+  wood.id = QStringLiteral("ambush_wood");
+  wood.x = -11.0F;
+  wood.z = 0.0F;
+  wood.radius = 7.0F;
+  s.forests.push_back(wood);
+  s.resource_patches = {
+      patch("pine_tree", 6, {-16.0F, 0.0F, -6.0F}, {0.0F, 0.0F, 2.6F}, 1.15F),
+      patch("pine_tree", 5, {-13.0F, 0.0F, -5.0F}, {0.0F, 0.0F, 2.8F}, 1.1F),
+      patch("pine_tree", 4, {-10.0F, 0.0F, -6.5F}, {0.0F, 0.0F, 4.0F}, 1.2F),
+  };
+
+  s.groups = {
+      nation_group(QStringLiteral("bows"),
+                   Troop::Archer,
+                   Nation::Carthage,
+                   k_carthage_owner,
+                   1,
+                   {-7.0F, 0.0F, -1.5F}),
+      nation_group(QStringLiteral("slingers"),
+                   Troop::Slinger,
+                   Nation::Carthage,
+                   k_carthage_owner,
+                   1,
+                   {-7.5F, 0.0F, 2.0F}),
+      nation_group(QStringLiteral("column"),
+                   Troop::Spearman,
+                   Nation::RomanRepublic,
+                   k_rome_owner,
+                   1,
+                   {-1.0F, 0.0F, -24.0F}),
+      nation_group(QStringLiteral("legion"),
+                   Troop::Swordsman,
+                   Nation::RomanRepublic,
+                   k_rome_owner,
+                   1,
+                   {4.0F, 0.0F, -2.0F}),
+  };
+  s.steps = {
+      at(0.0F, Command::Hold, QStringLiteral("bows")),
+      at(0.0F, Command::Hold, QStringLiteral("slingers")),
+      march(0.5F, QStringLiteral("column"), {-1.0F, 0.0F, 26.0F}),
+      march(15.0F, QStringLiteral("legion"), {-11.0F, 0.0F, 0.0F}),
+  };
+
+  s.expectations.push_back(
+      expectation(Expect::GroupHealthReduced, QStringLiteral("column")));
+  s.expectations.push_back(expectation(Expect::ProjectileFlightObserved,
+                                       QStringLiteral("bows"),
+                                       QStringLiteral("column")));
+  s.expectations.push_back(expectation(
+      Expect::GroupConcealedFrom, QStringLiteral("bows"), QStringLiteral("column")));
+  s.expectations.push_back(expectation(Expect::GroupConcealedFrom,
+                                       QStringLiteral("slingers"),
+                                       QStringLiteral("column")));
+  auto held = expectation(Expect::GroupHeldOutsideDestination,
+                          QStringLiteral("legion"),
+                          {},
+                          0.0F,
+                          0.0F,
+                          3.0F);
+  held.position = QVector3D(-11.0F, 0.0F, 0.0F);
+  s.expectations.push_back(held);
+  return s;
+}
+
 } // namespace
 
 auto build_skirmisher_definitions() -> std::vector<ArenaScenarioDefinition> {
@@ -198,6 +292,7 @@ auto build_skirmisher_definitions() -> std::vector<ArenaScenarioDefinition> {
   result.push_back(skirmisher_lineup());
   result.push_back(skirmisher_screen());
   result.push_back(slinger_cast());
+  result.push_back(forest_ambush());
   return result;
 }
 
