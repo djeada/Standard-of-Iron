@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>

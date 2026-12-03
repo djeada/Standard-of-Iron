@@ -5,10 +5,12 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <ranges>
 #include <unordered_set>
 #include <utility>
 #include <vector>
 
+#include "construction_cost_catalog.h"
 #include "core/ambient_session.h"
 #include "core/component_core.h"
 #include "core/component_gameplay.h"
@@ -509,18 +511,55 @@ auto assess_ground(const Engine::Core::World& world,
                        facing_degrees);
 }
 
-auto assess_fortification_ground(const Engine::Core::World& world,
-                                 const std::string& building_type,
-                                 float x,
-                                 float z,
-                                 float facing_degrees,
-                                 std::span<const Engine::Core::EntityID> replaced,
-                                 Engine::Core::EntityID site_id) -> GroundVerdict {
+auto assess_fortification_site(Engine::Core::World& world,
+                               int owner_id,
+                               NationID nation_id,
+                               WallGridPosition target,
+                               bool gate,
+                               float rotation_y,
+                               std::span<const Engine::Core::EntityID> crew,
+                               Engine::Core::EntityID site_id) -> FortificationSite {
+  using Network = WallNetworkService;
+  Network::OwnerOccupancyMap connections;
+  Network::build_connection_occupancy(world, connections);
+  const auto& owned = connections[owner_id];
+  FortificationSite site;
+  const auto mask = Network::compute_connection_mask(owned, target.x, target.z);
+  site.appearance = Network::resolve_gate_appearance(nation_id, mask, rotation_y);
+  const float facing = site.appearance.rotation_y;
+  if (!Network::replacement_walls(
+          world, owner_id, target, gate, facing, site_id, site.replaced) ||
+      (!site.replaced.empty() && !dismantle_info("wall_segment").allowed)) {
+    site.replaced.clear();
+    return site;
+  }
+  if (gate) {
+    const auto transverse =
+        Engine::Core::GateComponent::spans_x_axis(facing)
+            ? Network::k_connection_north | Network::k_connection_south
+            : Network::k_connection_east | Network::k_connection_west;
+    for (const auto id : site.replaced) {
+      const auto* wall = world.try_get<Engine::Core::WallSegmentComponent>(id);
+      if (Network::compute_connection_mask(owned, wall->grid_x, wall->grid_z) &
+          transverse) {
+        return site;
+      }
+    }
+  }
+
+  // At completion only this reservation and the eligible walls may overlap.
   auto reserved = pending_sites(world, {});
   std::erase_if(reserved,
-                [site_id](const auto& site) { return site.entity_id == site_id; });
-  return assess_ground(
-      world, reserved, building_type, x, z, replaced, facing_degrees, true);
+                [site_id](const auto& other) { return other.entity_id == site_id; });
+  const auto point = NavGrid::grid_to_world({target.x, target.z});
+  const std::string product = gate ? "wall_gate" : "defense_tower";
+  site.verdict = assess_ground(
+      world, reserved, product, point.x(), point.z(), site.replaced, facing, true);
+  if (site.verdict == GroundVerdict::Clear) {
+    site.blocked_by_troops = troops_stand_on(
+        world, product, point.x(), point.z(), facing, crew, !site.replaced.empty());
+  }
+  return site;
 }
 
 auto find_clear_site(const Engine::Core::World& world,

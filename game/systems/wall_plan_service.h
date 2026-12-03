@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <ranges>
 #include <span>
 #include <string>
 #include <vector>
@@ -75,8 +76,7 @@ class WallPlanService {
 public:
   static auto plan(Engine::Core::World& world,
                    const WallPlanRequest& request,
-                   std::span<const Engine::Core::EntityID> crew = {},
-                   Engine::Core::EntityID existing_site = 0) -> WallPlan;
+                   std::span<const Engine::Core::EntityID> crew = {}) -> WallPlan;
 
   static auto commit(Engine::Core::World& world,
                      const WallPlanRequest& request,

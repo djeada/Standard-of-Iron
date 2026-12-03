@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <ranges>
+#include <span>
 
 #include "app/economy/construction_pointer.h"
 #include "game/core/world.h"

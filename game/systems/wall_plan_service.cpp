@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 
 #include <cmath>
+#include <utility>
 
 #include "../core/ambient_session.h"
 #include "../core/component_gameplay.h"
@@ -98,9 +99,7 @@ auto nation_of(const Engine::Core::World& world, int owner_id) -> NationID {
 
 auto plan_socket(Engine::Core::World& world,
                  const WallPlanRequest& request,
-                 std::span<const Engine::Core::EntityID> crew,
-                 Engine::Core::EntityID site_id) -> WallPlan {
-  using Network = WallNetworkService;
+                 std::span<const Engine::Core::EntityID> crew) -> WallPlan {
   WallPlan plan;
   auto& segment = plan.segments.emplace_back();
   segment.grid_x = request.target.x;
@@ -108,14 +107,16 @@ auto plan_socket(Engine::Core::World& world,
   segment.world_position = NavGrid::grid_to_world({segment.grid_x, segment.grid_z});
   const float x = segment.world_position.x();
   const float z = segment.world_position.z();
-  Network::OwnerOccupancyMap connections;
-  Network::build_connection_occupancy(world, connections);
-  const auto& owned = connections[request.owner_id];
-  segment.connection_mask =
-      Network::compute_connection_mask(owned, segment.grid_x, segment.grid_z);
-  const auto appearance = Network::resolve_gate_appearance(
-      nation_of(world, request.owner_id), segment.connection_mask, request.rotation_y);
-  segment.rotation_y = appearance.rotation_y;
+  auto site = assess_fortification_site(world,
+                                        request.owner_id,
+                                        nation_of(world, request.owner_id),
+                                        request.target,
+                                        request.gate,
+                                        request.rotation_y,
+                                        crew);
+  segment.connection_mask = site.appearance.connection_mask;
+  segment.rotation_y = site.appearance.rotation_y;
+  plan.replaced = std::move(site.replaced);
   auto& terrain = *Game::Session::services_for(world).terrain;
   if (terrain.is_initialized()) {
     segment.world_position = terrain.resolve_surface_world_position(x, z, 0.0F, 0.0F);
@@ -125,32 +126,6 @@ auto plan_socket(Engine::Core::World& world,
   plan.cost = construction_cost_info(product).resource_costs;
   plan.net_cost = plan.cost;
   plan.wood_per_segment = plan.cost.get(ResourceType::Wood);
-  segment.fault = WallSegmentFault::Occupied;
-  if (!Network::replacement_walls(world,
-                                  request.owner_id,
-                                  request.target,
-                                  request.gate,
-                                  segment.rotation_y,
-                                  site_id,
-                                  plan.replaced)) {
-    plan.replaced.clear();
-    return plan;
-  }
-  if (!plan.replaced.empty() && !dismantle_info("wall_segment").allowed) {
-    return plan;
-  }
-  const auto transverse =
-      Engine::Core::GateComponent::spans_x_axis(segment.rotation_y)
-          ? Network::k_connection_north | Network::k_connection_south
-          : Network::k_connection_east | Network::k_connection_west;
-  for (const auto id : plan.replaced) {
-    const auto* wall = world.try_get<Engine::Core::WallSegmentComponent>(id);
-    if (request.gate &&
-        (Network::compute_connection_mask(owned, wall->grid_x, wall->grid_z) &
-         transverse)) {
-      return plan;
-    }
-  }
   const auto refund = dismantle_refund("wall_segment");
   for (const auto type : k_all_resource_types) {
     plan.credit.set(
@@ -159,14 +134,13 @@ auto plan_socket(Engine::Core::World& world,
                  refund.get(type) * static_cast<int>(plan.replaced.size())));
     plan.net_cost.add(type, -plan.credit.get(type));
   }
-  segment.verdict = assess_fortification_ground(
-      world, product, x, z, segment.rotation_y, plan.replaced, site_id);
-  if (segment.verdict != GroundVerdict::Clear) {
-    segment.fault = WallSegmentFault::Invalid;
+  segment.verdict = site.verdict;
+  if (site.verdict != GroundVerdict::Clear) {
+    segment.fault = site.verdict == GroundVerdict::Occupied ? WallSegmentFault::Occupied
+                                                            : WallSegmentFault::Invalid;
     return plan;
   }
-  if (troops_stand_on(
-          world, product, x, z, segment.rotation_y, crew, !plan.replaced.empty())) {
+  if (site.blocked_by_troops) {
     segment.fault = WallSegmentFault::Invalid;
     segment.failure_reason =
         QCoreApplication::translate("ProductionManager",
@@ -174,8 +148,8 @@ auto plan_socket(Engine::Core::World& world,
             .toStdString();
     return plan;
   }
-  if (!site_id && !Game::Session::services_for(world).economy->has_at_least(
-                      request.owner_id, plan.net_cost)) {
+  if (!Game::Session::services_for(world).economy->has_at_least(request.owner_id,
+                                                                plan.net_cost)) {
     segment.fault = WallSegmentFault::NotEnoughWood;
     return plan;
   }
@@ -189,10 +163,9 @@ auto plan_socket(Engine::Core::World& world,
 
 auto WallPlanService::plan(Engine::Core::World& world,
                            const WallPlanRequest& request,
-                           std::span<const Engine::Core::EntityID> crew,
-                           Engine::Core::EntityID existing_site) -> WallPlan {
+                           std::span<const Engine::Core::EntityID> crew) -> WallPlan {
   if (request.gate || request.tower) {
-    return plan_socket(world, request, crew, existing_site);
+    return plan_socket(world, request, crew);
   }
   if (request.ladder) {
     return plan_ladder(world, request);

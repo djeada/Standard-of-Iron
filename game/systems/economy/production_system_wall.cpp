@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <utility>
 
 #include "build_site.h"
 #include "construction_cost_catalog.h"
@@ -14,7 +15,6 @@
 #include "systems/owner_queries.h"
 #include "systems/player_feedback.h"
 #include "systems/player_resource_registry.h"
-#include "systems/wall_plan_service.h"
 #include "units/spawn_type.h"
 
 namespace Game::Systems::ProductionTasks {
@@ -172,17 +172,18 @@ auto skip_invalid_wall_site(Engine::Core::World* world,
   if (!site->replaced_walls.empty()) {
     const auto target = WallNetworkService::snap_world_position(transform->position.x,
                                                                 transform->position.z);
-    const WallPlanRequest request{
-        .owner_id = site->owner_id,
-        .gate = site->product_type == Game::Units::SpawnType::WallGate,
-        .target = target,
-        .rotation_y = transform->rotation.y,
-        .tower = site->product_type == Game::Units::SpawnType::DefenseTower};
     const std::array crew{builder_entity->get_id()};
-    const auto plan =
-        WallPlanService::plan(*world, request, crew, site_entity->get_id());
-    if (plan.buildable() && plan.replaced == site->replaced_walls &&
-        plan.segments.front().rotation_y == transform->rotation.y) {
+    const auto checked = assess_fortification_site(*world,
+                                                   site->owner_id,
+                                                   site->nation_id,
+                                                   target,
+                                                   site->product_type ==
+                                                       Game::Units::SpawnType::WallGate,
+                                                   transform->rotation.y,
+                                                   crew,
+                                                   site_entity->get_id());
+    if (checked.valid() && checked.replaced == site->replaced_walls &&
+        checked.appearance.rotation_y == transform->rotation.y) {
       return false;
     }
   } else if (site->product_type == Game::Units::SpawnType::WallLadder) {
