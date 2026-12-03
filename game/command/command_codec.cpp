@@ -420,6 +420,12 @@ void encode(QJsonObject& o, const PlaceWallPlan& p) {
   o["pointer_x"] = static_cast<double>(p.pointer_x);
   o["pointer_z"] = static_cast<double>(p.pointer_z);
   o["corner"] = static_cast<int>(p.corner);
+  if (p.tower) {
+    o["tower"] = true;
+  }
+  if (!p.replaced_walls.empty()) {
+    o["replaced_walls"] = ids_to_json(p.replaced_walls);
+  }
 }
 void encode(QJsonObject& o, const PlaceBuilding& p) {
   o["building_type"] = QString::fromStdString(p.building_type);
@@ -690,7 +696,11 @@ auto decode<PlaceWallPlan>(Reader& r) -> PlaceWallPlan {
           .pointer_z = r.has("pointer_z") ? r.real("pointer_z") : 0.0F,
           .corner = r.has("corner")
                         ? r.enumeration("corner", Game::Systems::WallCorner::ZFirst)
-                        : Game::Systems::WallCorner::Straight};
+                        : Game::Systems::WallCorner::Straight,
+          .tower = r.has("tower") && r.boolean("tower"),
+          .replaced_walls = r.has("replaced_walls")
+                                ? r.ids("replaced_walls")
+                                : std::vector<Engine::Core::EntityID>{}};
 }
 template <>
 auto decode<PlaceBuilding>(Reader& r) -> PlaceBuilding {

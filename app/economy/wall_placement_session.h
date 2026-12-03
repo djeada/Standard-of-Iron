@@ -22,18 +22,21 @@ struct WallPlanSummary {
 class WallPlacementSession {
 public:
   void reset();
-  void clear_plan() { m_segments.clear(); }
+  void clear_plan() { m_plan = {}; }
 
   void hover_without_target();
   void hover_at(const QVector3D& world_position);
   void begin_drag(const QVector3D& world_position);
   void rotate(float quarter_turns);
 
-  [[nodiscard]] auto plan(Engine::Core::World& world,
-                          const QVector3D& pointer_world,
-                          int owner_id,
-                          bool gate,
-                          bool ladder = false) -> WallPlanSummary;
+  [[nodiscard]] auto
+  plan(Engine::Core::World& world,
+       const QVector3D& pointer_world,
+       int owner_id,
+       bool gate,
+       bool ladder = false,
+       bool tower = false,
+       std::span<const Engine::Core::EntityID> crew = {}) -> WallPlanSummary;
 
   [[nodiscard]] auto drag_active() const -> bool { return m_drag_active; }
   [[nodiscard]] auto anchor_set() const -> bool { return m_anchor_set; }
@@ -43,8 +46,9 @@ public:
   }
   [[nodiscard]] auto
   segments() const -> const std::vector<Game::Systems::PlannedWallSegment>& {
-    return m_segments;
+    return m_plan.segments;
   }
+  [[nodiscard]] auto quote() const -> const Game::Systems::WallPlan& { return m_plan; }
   [[nodiscard]] auto valid_segment_count() const -> int;
 
 private:
@@ -61,7 +65,7 @@ private:
   std::optional<bool> m_first_leg_along_x;
   bool m_corner_flipped = false;
   Game::Systems::WallPlanRequest m_request;
-  std::vector<Game::Systems::PlannedWallSegment> m_segments;
+  Game::Systems::WallPlan m_plan;
 };
 
 } // namespace App::Economy

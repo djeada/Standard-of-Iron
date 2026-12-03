@@ -1,6 +1,9 @@
 #include "wall_plan_service.h"
 
+#include <QCoreApplication>
+
 #include <cmath>
+#include <utility>
 
 #include "../core/ambient_session.h"
 #include "../core/component_gameplay.h"
@@ -40,6 +43,9 @@ auto is_vertical(float rotation_y) -> bool {
 }
 
 auto item_type(const WallPlanRequest& request) -> const char* {
+  if (request.tower) {
+    return "defense_tower";
+  }
   if (request.ladder) {
     return "wall_ladder";
   }
@@ -77,6 +83,8 @@ auto plan_ladder(Engine::Core::World& world,
     segment.fault = WallSegmentFault::Invalid;
     segment.failure_reason = placement.failure_reason;
   }
+  plan.cost = construction_cost_info(item_type(request)).resource_costs;
+  plan.net_cost = plan.cost;
   plan.segments.push_back(segment);
   return plan;
 }
@@ -89,10 +97,76 @@ auto nation_of(const Engine::Core::World& world, int owner_id) -> NationID {
   return nations.default_nation_id();
 }
 
+auto plan_socket(Engine::Core::World& world,
+                 const WallPlanRequest& request,
+                 std::span<const Engine::Core::EntityID> crew) -> WallPlan {
+  WallPlan plan;
+  auto& segment = plan.segments.emplace_back();
+  segment.grid_x = request.target.x;
+  segment.grid_z = request.target.z;
+  segment.world_position = NavGrid::grid_to_world({segment.grid_x, segment.grid_z});
+  const float x = segment.world_position.x();
+  const float z = segment.world_position.z();
+  auto site = assess_fortification_site(world,
+                                        request.owner_id,
+                                        nation_of(world, request.owner_id),
+                                        request.target,
+                                        request.gate,
+                                        request.rotation_y,
+                                        crew);
+  segment.connection_mask = site.appearance.connection_mask;
+  segment.rotation_y = site.appearance.rotation_y;
+  plan.replaced = std::move(site.replaced);
+  auto& terrain = *Game::Session::services_for(world).terrain;
+  if (terrain.is_initialized()) {
+    segment.world_position = terrain.resolve_surface_world_position(x, z, 0.0F, 0.0F);
+  }
+
+  const auto product = item_type(request);
+  plan.cost = construction_cost_info(product).resource_costs;
+  plan.net_cost = plan.cost;
+  plan.wood_per_segment = plan.cost.get(ResourceType::Wood);
+  const auto refund = dismantle_refund("wall_segment");
+  for (const auto type : k_all_resource_types) {
+    plan.credit.set(
+        type,
+        std::min(plan.cost.get(type),
+                 refund.get(type) * static_cast<int>(plan.replaced.size())));
+    plan.net_cost.add(type, -plan.credit.get(type));
+  }
+  segment.verdict = site.verdict;
+  if (site.verdict != GroundVerdict::Clear) {
+    segment.fault = site.verdict == GroundVerdict::Occupied ? WallSegmentFault::Occupied
+                                                            : WallSegmentFault::Invalid;
+    return plan;
+  }
+  if (site.blocked_by_troops) {
+    segment.fault = WallSegmentFault::Invalid;
+    segment.failure_reason =
+        QCoreApplication::translate("ProductionManager",
+                                    "Troops are standing here. Move them first.")
+            .toStdString();
+    return plan;
+  }
+  if (!Game::Session::services_for(world).economy->has_at_least(request.owner_id,
+                                                                plan.net_cost)) {
+    segment.fault = WallSegmentFault::NotEnoughWood;
+    return plan;
+  }
+  segment.fault = WallSegmentFault::None;
+  segment.valid = true;
+  plan.valid_count = 1;
+  return plan;
+}
+
 } // namespace
 
 auto WallPlanService::plan(Engine::Core::World& world,
-                           const WallPlanRequest& request) -> WallPlan {
+                           const WallPlanRequest& request,
+                           std::span<const Engine::Core::EntityID> crew) -> WallPlan {
+  if (request.gate || request.tower) {
+    return plan_socket(world, request, crew);
+  }
   if (request.ladder) {
     return plan_ladder(world, request);
   }
@@ -100,9 +174,8 @@ auto WallPlanService::plan(Engine::Core::World& world,
   plan.wood_per_segment =
       construction_cost_info(item_type(request)).resource_costs.get(ResourceType::Wood);
 
-  const auto chain = request.gate ? std::vector<WallGridPosition>{request.target}
-                                  : WallNetworkService::build_chain(
-                                        request.anchor, request.target, request.corner);
+  const auto chain =
+      WallNetworkService::build_chain(request.anchor, request.target, request.corner);
 
   WallNetworkService::OccupancySet occupancy;
   WallNetworkService::add_world_occupancy(world, occupancy, true);
@@ -120,7 +193,10 @@ auto WallPlanService::plan(Engine::Core::World& world,
     segment.grid_z = grid_pos.z;
     segment.world_position = NavGrid::grid_to_world(Point{grid_pos.x, grid_pos.z});
 
-    if (occupancy.find(key) != occupancy.end()) {
+    if (chain.size() > 1 &&
+        connection_occupancy_by_owner[request.owner_id].contains(key)) {
+      segment.existing_connection = true;
+    } else if (occupancy.find(key) != occupancy.end()) {
       segment.fault = WallSegmentFault::Occupied;
     } else if (const auto validation =
                    WallNetworkService::validate_wall_segment_placement(
@@ -137,9 +213,13 @@ auto WallPlanService::plan(Engine::Core::World& world,
       available_wood -= plan.wood_per_segment;
       occupancy.insert(key);
     }
+    if (!segment.existing_connection) {
+      plan.cost.add(ResourceType::Wood, plan.wood_per_segment);
+    }
     plan.segments.push_back(segment);
   }
 
+  plan.net_cost = plan.cost;
   const auto nation_id = nation_of(world, request.owner_id);
   auto preview_occupancy = connection_occupancy_by_owner.contains(request.owner_id)
                                ? connection_occupancy_by_owner.at(request.owner_id)
@@ -156,10 +236,7 @@ auto WallPlanService::plan(Engine::Core::World& world,
     segment.connection_mask = WallNetworkService::compute_connection_mask(
         preview_occupancy, segment.grid_x, segment.grid_z);
     const auto appearance =
-        request.gate ? WallNetworkService::resolve_gate_appearance(
-                           nation_id, segment.connection_mask, request.rotation_y)
-                     : WallNetworkService::resolve_appearance(nation_id,
-                                                              segment.connection_mask);
+        WallNetworkService::resolve_appearance(nation_id, segment.connection_mask);
     segment.rotation_y = appearance.rotation_y;
     if (chain.size() == 1U && segment.connection_mask == 0U) {
       segment.rotation_y = is_vertical(request.rotation_y) ? 90.0F : 0.0F;
@@ -174,20 +251,27 @@ auto WallPlanService::plan(Engine::Core::World& world,
 
 auto WallPlanService::commit(Engine::Core::World& world,
                              const WallPlanRequest& request,
-                             const WallPlan& plan,
+                             const WallPlan& preview,
                              const std::vector<Engine::Core::EntityID>& builders)
     -> std::vector<Engine::Core::EntityID> {
   std::vector<Engine::Core::EntityID> site_ids;
-  if (plan.valid_count <= 0 || builders.empty()) {
+  if (!preview.buildable() || builders.empty()) {
+    return site_ids;
+  }
+  for (const auto id : builders) {
+    const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    if (!unit || unit->health <= 0 || unit->owner_id != request.owner_id ||
+        unit->spawn_type != Game::Units::SpawnType::Builder ||
+        !world.has<Engine::Core::BuilderProductionComponent>(id)) {
+      return {};
+    }
+  }
+  const auto plan = WallPlanService::plan(world, request, builders);
+  if (!plan.buildable() || plan.replaced != preview.replaced ||
+      plan.net_cost.values != preview.net_cost.values) {
     return site_ids;
   }
 
-  ResourceAmounts total_cost;
-  total_cost.set(ResourceType::Wood, plan.wood_cost());
-  auto& resources = *Game::Session::services_for(world).economy;
-  if (!resources.has_at_least(request.owner_id, total_cost)) {
-    return site_ids;
-  }
   QVector3D plan_centroid;
   for (const auto& segment : plan.segments) {
     if (segment.valid) {
@@ -195,12 +279,6 @@ auto WallPlanService::commit(Engine::Core::World& world,
     }
   }
   plan_centroid /= static_cast<float>(plan.valid_count);
-  spend_resources_at(request.owner_id,
-                     plan_centroid.x(),
-                     plan_centroid.y(),
-                     plan_centroid.z(),
-                     total_cost);
-
   const auto nation_id = nation_of(world, request.owner_id);
   const std::string product = item_type(request);
   const float build_time = construction_build_time(product);
@@ -216,7 +294,7 @@ auto WallPlanService::commit(Engine::Core::World& world,
     }
     auto* transform = entity->add_component<Engine::Core::TransformComponent>();
     auto* renderable = entity->add_component<Engine::Core::RenderableComponent>();
-    if (request.ladder) {
+    if (request.ladder || !plan.replaced.empty()) {
 
       auto* site =
           world.emplace<Engine::Core::WallConstructionSiteComponent>(entity->get_id());
@@ -230,13 +308,14 @@ auto WallPlanService::commit(Engine::Core::World& world,
       transform->rotation = {0.0F, segment.rotation_y, 0.0F};
       transform->scale = {1.0F, 1.0F, 1.0F};
       renderable->visible = false;
-      renderable->renderer_id =
-          Game::Visuals::building_asset_key(nation_id, "wall_ladder");
+      renderable->renderer_id = Game::Visuals::building_asset_key(nation_id, product);
       site->owner_id = request.owner_id;
       site->nation_id = nation_id;
       site->build_time = build_time;
       site->progress = 0.0F;
-      site->product_type = Game::Units::SpawnType::WallLadder;
+      site->product_type = *Game::Units::spawn_typeFromString(product);
+      site->replaced_walls = plan.replaced;
+      site->paid = plan.net_cost;
       site_ids.push_back(entity->get_id());
       continue;
     }
@@ -276,6 +355,17 @@ auto WallPlanService::commit(Engine::Core::World& world,
     site_ids.push_back(entity->get_id());
   }
 
+  if (site_ids.size() != static_cast<std::size_t>(plan.valid_count)) {
+    for (const auto id : site_ids) {
+      world.destroy_entity(id);
+    }
+    return {};
+  }
+  spend_resources_at(request.owner_id,
+                     plan_centroid.x(),
+                     plan_centroid.y(),
+                     plan_centroid.z(),
+                     plan.net_cost);
   WallNetworkService::refresh_world(world);
 
   std::vector<std::vector<Engine::Core::EntityID>> assignments(builders.size());
@@ -289,10 +379,11 @@ auto WallPlanService::commit(Engine::Core::World& world,
         entity != nullptr
             ? entity->get_component<Engine::Core::BuilderProductionComponent>()
             : nullptr;
-    if (builder == nullptr) {
+    if (builder == nullptr || assignments[index].empty()) {
       continue;
     }
-    if (is_wall_builder_product(builder->product_type) &&
+    if ((is_wall_builder_product(builder->product_type) ||
+         builder->construction_site_entity_id != 0) &&
         (builder->has_construction_site ||
          !builder->queued_construction_site_ids.empty())) {
       builder->queued_construction_site_ids.insert(
@@ -306,10 +397,6 @@ auto WallPlanService::commit(Engine::Core::World& world,
     OrderService::clear_builder_task(world, entity);
     OrderService::clear_builder_gather_order(entity);
     builder->clear_auto_gather();
-    if (assignments[index].empty()) {
-      continue;
-    }
-
     builder->product_type = product;
     builder->build_time = build_time;
     builder->time_remaining = build_time;

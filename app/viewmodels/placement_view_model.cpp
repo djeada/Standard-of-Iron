@@ -97,6 +97,10 @@ void PlacementViewModel::publish_frame() {
                ? production->construction_preview_valid_segment_count()
                : 0;
   }();
+  if (m_context.production) {
+    readout.construction_preview_replacement =
+        m_context.production->construction_preview_replacement();
+  }
   readout.construction_preview_total_cost = [this]() -> int {
     auto* production = m_context.production;
     return production != nullptr ? production->construction_preview_total_cost() : 0;
@@ -141,6 +145,8 @@ void PlacementViewModel::publish_frame() {
           readout.construction_preview_segment_count ||
       previous->construction_preview_valid_segment_count !=
           readout.construction_preview_valid_segment_count ||
+      previous->construction_preview_replacement !=
+          readout.construction_preview_replacement ||
       previous->construction_preview_total_cost !=
           readout.construction_preview_total_cost;
   m_readout.publish(std::move(readout));
@@ -455,6 +461,11 @@ auto PlacementViewModel::construction_preview_segment_count() const -> int {
 auto PlacementViewModel::construction_preview_valid_segment_count() const -> int {
   const auto readout = m_readout.read();
   return readout ? readout->construction_preview_valid_segment_count : 0;
+}
+
+auto PlacementViewModel::construction_preview_replacement() const -> QString {
+  const auto readout = m_readout.read();
+  return readout ? readout->construction_preview_replacement : QString{};
 }
 
 auto PlacementViewModel::construction_preview_total_cost() const -> int {

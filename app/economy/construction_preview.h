@@ -35,12 +35,17 @@ public:
   void show_wall_plan(const std::vector<Game::Systems::PlannedWallSegment>& segments,
                       bool gate,
                       const PreviewOwner& owner,
-                      bool ladder = false);
+                      bool ladder = false,
+                      bool tower = false,
+                      std::span<const Engine::Core::EntityID> replaced = {});
 
   void set_active(bool active);
   void set_valid(bool valid);
   void set_ruling(bool valid, const QString& reason);
-  void set_summary(int segment_count, int valid_segment_count, int total_cost);
+  void set_summary(int segment_count,
+                   int valid_segment_count,
+                   int total_cost,
+                   const QString& replacement = {});
   void clear_summary() { set_summary(0, 0, 0); }
 
   [[nodiscard]] auto active() const -> bool { return m_active; }
@@ -50,6 +55,7 @@ public:
   [[nodiscard]] auto valid_segment_count() const -> int {
     return m_valid_segment_count;
   }
+  [[nodiscard]] auto replacement() const -> const QString& { return m_replacement; }
   [[nodiscard]] auto total_cost() const -> int { return m_total_cost; }
   [[nodiscard]] auto render_world() const -> std::shared_ptr<Engine::Core::World> {
     return m_render_world;
@@ -72,6 +78,7 @@ private:
   int m_segment_count = 0;
   int m_valid_segment_count = 0;
   int m_total_cost = 0;
+  QString m_replacement;
 };
 
 } // namespace App::Economy

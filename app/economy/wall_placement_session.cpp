@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <ranges>
+#include <span>
 
 #include "app/economy/construction_pointer.h"
 #include "game/core/world.h"
@@ -19,7 +21,7 @@ constexpr int k_first_leg_reach = 2 * k_spacing;
 } // namespace
 
 void WallPlacementSession::reset() {
-  m_segments.clear();
+  m_plan = {};
   m_drag_active = false;
   m_anchor_set = false;
   m_rotation_y = 0.0F;
@@ -30,7 +32,7 @@ void WallPlacementSession::reset() {
 }
 
 void WallPlacementSession::hover_without_target() {
-  m_segments.clear();
+  m_plan = {};
   if (!m_drag_active) {
     m_anchor_set = false;
   }
@@ -101,20 +103,22 @@ auto WallPlacementSession::shape_run(const Game::Systems::WallGridPosition& anch
 }
 
 auto WallPlacementSession::valid_segment_count() const -> int {
-  return static_cast<int>(std::count_if(
-      m_segments.begin(), m_segments.end(), [](const auto& s) { return s.valid; }));
+  return m_plan.valid_count;
 }
 
 auto WallPlacementSession::plan(Engine::Core::World& world,
                                 const QVector3D& pointer_world,
                                 int owner_id,
                                 bool gate,
-                                bool ladder) -> WallPlanSummary {
+                                bool ladder,
+                                bool tower,
+                                std::span<const Engine::Core::EntityID> crew)
+    -> WallPlanSummary {
   using Game::Systems::WallNetworkService;
-  m_segments.clear();
+  m_plan = {};
 
   QVector3D preview_world = pointer_world;
-  if (!m_drag_active && m_rotation_explicit) {
+  if (!m_drag_active && m_rotation_explicit && !gate && !tower) {
     preview_world = maybe_snap_rotated_wall_preview(
         &world, pointer_world, wall_preview_is_vertical(m_rotation_y));
   }
@@ -134,17 +138,19 @@ auto WallPlacementSession::plan(Engine::Core::World& world,
                                              .anchor = anchor,
                                              .target = target,
                                              .rotation_y = m_rotation_y,
-                                             .corner = corner};
+                                             .corner = corner,
+                                             .tower = tower};
   if (ladder) {
 
     m_request.ladder = true;
     m_request.pointer = pointer_world;
   }
-  const auto plan = Game::Systems::WallPlanService::plan(world, m_request);
-  m_segments = plan.segments;
-  return {.segment_count = static_cast<int>(m_segments.size()),
-          .valid_segment_count = plan.valid_count,
-          .total_cost = plan.valid_count * plan.wood_per_segment};
+  m_plan = Game::Systems::WallPlanService::plan(world, m_request, crew);
+  const int count = static_cast<int>(std::ranges::count_if(
+      m_plan.segments, [](const auto& s) { return !s.existing_connection; }));
+  return {.segment_count = count,
+          .valid_segment_count = m_plan.valid_count,
+          .total_cost = m_plan.net_cost.get(Game::Systems::ResourceType::Wood)};
 }
 
 } // namespace App::Economy

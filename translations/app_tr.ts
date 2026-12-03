@@ -11606,10 +11606,6 @@ bir harita seç</translation>
         <translation>Suru çizmek için sürükleyin; köşe yapmak için dönün. Tekerlek veya %1 köşeyi değiştirir. Çizmeye devam etmek için Shift tuşunu basılı tutun.</translation>
     </message>
     <message>
-        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Kapıyı yerleştirmek için tıklayın. Tekerlek veya %1 döndürür. Daha fazla yerleştirmek için Shift tuşunu basılı tutun.</translation>
-    </message>
-    <message>
         <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
         <translation>Merdiven dayamak için surunuzun arkasına tıklayın. Daha fazla yerleştirmek için Shift tuşunu basılı tutun.</translation>
     </message>
@@ -11636,6 +11632,14 @@ bir harita seç</translation>
     <message>
         <source>Cancel</source>
         <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Kapı eklemek için düz bir duvara, kapı inşa etmek için boş araziye tıkla. Fare tekerleği veya %1 ile döndür. Daha fazla yerleştirmek için Shift tuşunu basılı tut.</translation>
+    </message>
+    <message>
+        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
+        <translation>Kule eklemek için tamamlanmış bir duvara, kule inşa etmek için boş araziye tıkla.</translation>
     </message>
 </context>
 <context>
@@ -12415,6 +12419,12 @@ Siviller yeri olan bir kışlaya yürüyüp yedeğine katılır.</translation>
     <message>
         <source>That would block the way through. Leave room to pass.</source>
         <translation>Bu, geçidi kapatır. Geçmek için yer bırakın.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replace %n wall(s) · Cost %1 · Recover %2 · Pay %3</source>
+        <translation>
+            <numerusform>%n duvar değiştir · Maliyet %1 · Geri kazanım %2 · Ödeme %3</numerusform>
+        </translation>
     </message>
 </context>
 <context>

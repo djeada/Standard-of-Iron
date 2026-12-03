@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -289,6 +291,10 @@ class WallConstructionSiteComponent {
 public:
   WallConstructionSiteComponent() = default;
 
+  // A retrofit keeps these walls standing until the new structure is ready.
+  std::vector<EntityID> replaced_walls;
+  Game::Systems::ResourceAmounts paid;
+
   int owner_id{0};
   Game::Systems::NationID nation_id{Game::Systems::NationID::RomanRepublic};
   float build_time{0.0F};
@@ -455,6 +461,7 @@ public:
   int grid_z{0};
   bool valid{false};
 
+  std::vector<QVector3D> replacement_centers;
   bool site_ghost{false};
   std::string product_type{};
   float progress{0.0F};

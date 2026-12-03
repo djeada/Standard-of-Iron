@@ -55,6 +55,7 @@ struct PlacementReadout {
   bool construction_preview_rotatable = false;
   int construction_preview_segment_count = 0;
   int construction_preview_valid_segment_count = 0;
+  QString construction_preview_replacement;
   int construction_preview_total_cost = 0;
   QString pending_builder_construction_type;
   QString pending_building_type;

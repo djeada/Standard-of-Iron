@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -14,17 +15,22 @@
 #include "core/world.h"
 #include "game/map/map_transformer.h"
 #include "map/terrain_service.h"
+#include "save/serialization.h"
 #include "systems/ai_system/ai_strategy.h"
 #include "systems/ai_system/ai_types.h"
 #include "systems/building_collision_registry.h"
 #include "systems/combat_system/damage_processor.h"
 #include "systems/economy/build_site.h"
+#include "systems/economy/construction_cost_catalog.h"
 #include "systems/economy/production_system.h"
+#include "systems/economy/production_system_wall.h"
 #include "systems/nation_id.h"
+#include "systems/navigation/gate_service.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "systems/navigation/wall_network_service.h"
 #include "systems/player_resource_registry.h"
+#include "systems/wall_plan_service.h"
 #include "units/factory.h"
 #include "units/spawn_type.h"
 
@@ -76,6 +82,22 @@ protected:
     return wall;
   }
 
+  auto wall_at(World& world, int x, int z, int owner = 1) -> EntityID {
+    const auto at = NavGrid::grid_to_world({x, z});
+    return make_wall(world, at.x(), at.y(), at.z(), owner)->get_id();
+  }
+
+  auto builder_at_socket(World& world) -> EntityID {
+    const auto at = NavGrid::grid_to_world({4, 4});
+    auto* entity = world.create_entity();
+    entity->add_component<TransformComponent>(at.x(), at.y(), at.z());
+    entity->add_component<BuilderProductionComponent>();
+    auto* unit = entity->add_component<UnitComponent>(100, 100, 1.0F, 10.0F);
+    unit->spawn_type = Game::Units::SpawnType::Builder;
+    unit->owner_id = 1;
+    return entity->get_id();
+  }
+
   auto make_construction_site(Engine::Core::World& world,
                               float x,
                               float z,
@@ -114,6 +136,168 @@ protected:
 };
 
 } // namespace
+
+TEST_F(WallMechanicsTest, WallRunJoinsOwnedSocketsAndRejectsABlockedChain) {
+  World world;
+  auto& economy = PlayerResourceRegistry::instance();
+  const auto price =
+      construction_cost_info("wall_segment").resource_costs.get(ResourceType::Wood);
+  economy.set(1, ResourceType::Wood, price);
+  wall_at(world, 2, 4);
+  wall_at(world, 6, 4);
+  const WallPlanRequest run{.owner_id = 1, .anchor = {2, 4}, .target = {6, 4}};
+  const auto quote = WallPlanService::plan(world, run);
+  ASSERT_TRUE(quote.buildable());
+  EXPECT_EQ(quote.valid_count, 1);
+  EXPECT_EQ(quote.net_cost.get(ResourceType::Wood), price);
+  EXPECT_EQ(quote.segments[1].connection_mask,
+            WallNetworkService::k_connection_east |
+                WallNetworkService::k_connection_west);
+  const auto builder = builder_at_socket(world);
+  const auto blocker = wall_at(world, 4, 4, 2);
+  EXPECT_TRUE(WallPlanService::commit(world, run, quote, {builder}).empty());
+  EXPECT_NE(world.get_entity(blocker), nullptr);
+  EXPECT_EQ(economy.get(1, ResourceType::Wood), price);
+}
+
+TEST_F(WallMechanicsTest, GateReplacesOnlyItsThreeSocketsWhenConstructionFinishes) {
+  World world;
+  const auto end = wall_at(world, 4, 0);
+  const auto left = wall_at(world, 4, 2);
+  const auto center = wall_at(world, 4, 4);
+  const auto right = wall_at(world, 4, 6);
+  const auto builder = builder_at_socket(world);
+  const WallPlanRequest gate{.owner_id = 1, .gate = true, .target = {4, 4}};
+  const auto gross =
+      construction_cost_info("wall_gate").resource_costs.get(ResourceType::Wood);
+  const auto credit = 3 * dismantle_refund("wall_segment").get(ResourceType::Wood);
+  auto& economy = PlayerResourceRegistry::instance();
+  economy.set(1, ResourceType::Wood, gross - credit);
+  const auto quote = WallPlanService::plan(world, gate, std::array{builder});
+  ASSERT_TRUE(quote.buildable());
+  EXPECT_FLOAT_EQ(quote.segments.front().rotation_y, 90.0F);
+  EXPECT_EQ(quote.replaced, (std::vector<EntityID>{left, center, right}));
+  EXPECT_EQ(quote.credit.get(ResourceType::Wood), credit);
+  const auto sites = WallPlanService::commit(world, gate, quote, {builder});
+  ASSERT_EQ(sites.size(), 1U);
+  EXPECT_EQ(economy.get(1, ResourceType::Wood), 0);
+  EXPECT_NE(world.get_entity(center), nullptr);
+  EXPECT_TRUE(WallPlanService::commit(world, gate, quote, {builder}).empty());
+  auto* work = world.try_get<BuilderProductionComponent>(builder);
+  work->at_construction_site = true;
+  work->in_progress = true;
+  work->time_remaining = 0.0F;
+  ProductionSystem system;
+  system.update(&world, 0.1F);
+  EXPECT_EQ(world.get_entity(sites.front()), nullptr);
+  for (const auto id : quote.replaced) {
+    EXPECT_EQ(world.get_entity(id), nullptr);
+    EXPECT_EQ(BuildingCollisionRegistry::instance().find_building(id), nullptr);
+  }
+  EXPECT_NE(world.get_entity(end), nullptr);
+  EXPECT_EQ(world.try_get<WallSegmentComponent>(end)->connection_mask,
+            WallNetworkService::k_connection_south);
+  const auto gates = world.entities_with<GateComponent>();
+  ASSERT_EQ(gates.size(), 1U);
+  EXPECT_FLOAT_EQ(world.try_get<TransformComponent>(gates.front())->rotation.y, 90.0F);
+  const auto axis = QVector3D(4.0F, 0.0F, 0.0F);
+  const auto position = quote.segments.front().world_position;
+  GateService::refresh_blockers(world);
+  EXPECT_TRUE(GateService::blocks_line(position - axis, position + axis));
+  world.try_get<GateComponent>(gates.front())->open_amount = 1.0F;
+  GateService::refresh_blockers(world);
+  EXPECT_FALSE(GateService::blocks_line(position - axis, position + axis));
+  EXPECT_EQ(economy.get(1, ResourceType::Wood), 0);
+}
+
+TEST_F(WallMechanicsTest,
+       TowerReservationPersistsAndCancellationRefundsOnlyNetPayment) {
+  World world;
+  const auto wall = wall_at(world, 4, 4);
+  world.try_get<UnitComponent>(wall)->health = 1;
+  const auto builder = builder_at_socket(world);
+  const std::array crew{builder};
+  const WallPlanRequest tower{.owner_id = 1, .target = {4, 4}, .tower = true};
+  auto& economy = PlayerResourceRegistry::instance();
+  const auto cost = construction_cost_info("defense_tower").resource_costs;
+  economy.set(1, ResourceType::Wood, cost.get(ResourceType::Wood));
+  economy.set(1, ResourceType::Stone, 0);
+  const auto short_quote = WallPlanService::plan(world, tower, crew);
+  EXPECT_FALSE(short_quote.buildable());
+  EXPECT_TRUE(WallPlanService::commit(world, tower, short_quote, {builder}).empty());
+  economy.set(1, ResourceType::Stone, cost.get(ResourceType::Stone));
+  const auto quote = WallPlanService::plan(world, tower, crew);
+  ASSERT_TRUE(quote.buildable());
+  EXPECT_EQ(quote.replaced, (std::vector<EntityID>{wall}));
+  EXPECT_EQ(quote.credit.values, dismantle_refund("wall_segment").values);
+  const auto sites = WallPlanService::commit(world, tower, quote, {builder});
+  ASSERT_EQ(sites.size(), 1U);
+  const auto saved = Serialization::serialize_entity(world.get_entity(sites.front()));
+  World restored;
+  auto* copy = restored.create_entity();
+  Serialization::deserialize_entity(copy, saved);
+  const auto* site = copy->get_component<WallConstructionSiteComponent>();
+  ASSERT_NE(site, nullptr);
+  EXPECT_EQ(site->replaced_walls, quote.replaced);
+  EXPECT_EQ(site->paid.values, quote.net_cost.values);
+  ProductionTasks::release_wall_sites(world, builder);
+  ProductionTasks::release_wall_sites(world, builder);
+  EXPECT_EQ(economy.get(1, ResourceType::Wood), cost.get(ResourceType::Wood));
+  EXPECT_EQ(economy.get(1, ResourceType::Stone), cost.get(ResourceType::Stone));
+  EXPECT_NE(world.get_entity(wall), nullptr);
+  EXPECT_EQ(world.get_entity(sites.front()), nullptr);
+}
+
+TEST_F(WallMechanicsTest, TowerCompletesInPlaceAndJoinsTheRemainingWall) {
+  World world;
+  const auto wall = wall_at(world, 4, 4);
+  const auto end = wall_at(world, 2, 4);
+  const auto builder = builder_at_socket(world);
+  const WallPlanRequest tower{.owner_id = 1, .target = {4, 4}, .tower = true};
+  auto& economy = PlayerResourceRegistry::instance();
+  economy.set(1, ResourceType::Wood, 100);
+  economy.set(1, ResourceType::Stone, 100);
+  const auto quote = WallPlanService::plan(world, tower, std::array{builder});
+  const auto sites = WallPlanService::commit(world, tower, quote, {builder});
+  ASSERT_EQ(sites.size(), 1U);
+  auto* work = world.try_get<BuilderProductionComponent>(builder);
+  work->at_construction_site = true;
+  work->in_progress = true;
+  work->time_remaining = 0.0F;
+  ProductionSystem system;
+  system.update(&world, 0.1F);
+  EXPECT_EQ(world.get_entity(wall), nullptr);
+  EXPECT_EQ(world.get_entity(sites.front()), nullptr);
+  EXPECT_EQ(world.try_get<WallSegmentComponent>(end)->connection_mask,
+            WallNetworkService::k_connection_east);
+  const auto units = world.entities_with<UnitComponent>();
+  EXPECT_EQ(
+      std::ranges::count_if(units,
+                            [&](auto id) {
+                              return world.try_get<UnitComponent>(id)->spawn_type ==
+                                     Game::Units::SpawnType::DefenseTower;
+                            }),
+      1);
+  EXPECT_EQ(economy.get(1, ResourceType::Wood),
+            100 - quote.net_cost.get(ResourceType::Wood));
+  EXPECT_EQ(economy.get(1, ResourceType::Stone),
+            100 - quote.net_cost.get(ResourceType::Stone));
+}
+
+TEST_F(WallMechanicsTest, GateCannotClaimEnemyOrUnfinishedFlanks) {
+  World world;
+  PlayerResourceRegistry::instance().set(1, ResourceType::Wood, 100);
+  const auto center = wall_at(world, 4, 4);
+  const auto enemy = wall_at(world, 6, 4, 2);
+  const WallPlanRequest gate{.owner_id = 1, .gate = true, .target = {4, 4}};
+  EXPECT_FALSE(WallPlanService::plan(world, gate).buildable());
+  world.destroy_entity(enemy);
+  const auto flank = NavGrid::grid_to_world({6, 4});
+  make_construction_site(world, flank.x(), flank.z(), 1);
+  EXPECT_FALSE(WallPlanService::plan(world, gate).buildable());
+  EXPECT_NE(world.get_entity(center), nullptr);
+  EXPECT_EQ(PlayerResourceRegistry::instance().get(1, ResourceType::Wood), 100);
+}
 
 TEST_F(WallMechanicsTest, WallSegmentUsesDedicatedFootprint) {
   const auto size = BuildingCollisionRegistry::get_building_size("wall_segment");

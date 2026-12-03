@@ -61,6 +61,9 @@ auto wall_plan_refusal_text(
       return QCoreApplication::translate("ProductionManager",
                                          "A wall already stands here.");
     case WallSegmentFault::Invalid:
+      if (segment.verdict == Game::Systems::GroundVerdict::Clear) {
+        return QString::fromStdString(segment.failure_reason);
+      }
       return placement_refusal_text(
           Game::Systems::StructurePlacementService::ruling_for(segment.verdict),
           context);

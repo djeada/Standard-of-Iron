@@ -104,6 +104,12 @@ auto maybe_snap_tower_to_wall_socket(Engine::Core::World* world,
     return world_position;
   }
 
+  using Network = Game::Systems::WallNetworkService;
+  const auto cell =
+      Network::snap_world_position(world_position.x(), world_position.z());
+  if (Network::has_wall_at(*world, cell)) {
+    return Game::Systems::NavGrid::grid_to_world({cell.x, cell.z});
+  }
   const auto snapped = Game::Systems::WallNetworkService::find_tower_snap_socket(
       *world,
       owner_id,

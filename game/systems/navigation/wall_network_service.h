@@ -122,6 +122,15 @@ public:
                                      const GroundProbe& ground,
                                      float max_snap_distance = 1.5F)
       -> std::optional<WallGridPosition>;
+  // Collect only ordinary completed walls inside the requested socket(s).
+  static auto has_wall_at(Engine::Core::World& world, WallGridPosition cell) -> bool;
+  static auto replacement_walls(Engine::Core::World& world,
+                                int owner_id,
+                                WallGridPosition center,
+                                bool gate,
+                                float rotation_y,
+                                Engine::Core::EntityID site_id,
+                                std::vector<Engine::Core::EntityID>& walls) -> bool;
   static auto resolve_appearance(Game::Systems::NationID nation_id,
                                  std::uint8_t mask) -> WallAppearance;
 

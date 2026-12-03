@@ -185,6 +185,18 @@ void write_wall_construction_site(const Entity* entity, QJsonObject& entity_obj)
     site_obj["progress"] = static_cast<double>(site->progress);
     site_obj["product_type"] =
         QString::fromStdString(Game::Units::spawn_typeToString(site->product_type));
+    if (!site->replaced_walls.empty()) {
+      QJsonArray walls;
+      for (const auto id : site->replaced_walls) {
+        walls.append(static_cast<qint64>(id));
+      }
+      site_obj["replaced_walls"] = walls;
+      QJsonObject paid;
+      for (const auto type : Game::Systems::k_all_resource_types) {
+        paid[Game::Systems::resource_type_key(type)] = site->paid.get(type);
+      }
+      site_obj["paid"] = paid;
+    }
     entity_obj["wall_construction_site"] = site_obj;
   }
 }
@@ -193,6 +205,13 @@ void read_wall_construction_site(Entity* entity, const QJsonObject& json) {
   if (json.contains("wall_construction_site")) {
     const auto site_obj = json["wall_construction_site"].toObject();
     auto* site = entity->add_component<WallConstructionSiteComponent>();
+    for (const auto id : site_obj["replaced_walls"].toArray()) {
+      site->replaced_walls.push_back(id.toVariant().toULongLong());
+    }
+    const auto paid = site_obj["paid"].toObject();
+    for (const auto type : Game::Systems::k_all_resource_types) {
+      site->paid.set(type, paid[Game::Systems::resource_type_key(type)].toInt());
+    }
     site->owner_id = site_obj["owner_id"].toInt(0);
     site->nation_id = static_cast<Game::Systems::NationID>(site_obj["nation_id"].toInt(
         static_cast<int>(Game::Systems::NationID::RomanRepublic)));

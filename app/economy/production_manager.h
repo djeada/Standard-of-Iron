@@ -77,6 +77,9 @@ public:
   [[nodiscard]] int construction_preview_valid_segment_count() const {
     return m_preview.valid_segment_count();
   }
+  [[nodiscard]] QString construction_preview_replacement() const {
+    return m_preview.replacement();
+  }
   [[nodiscard]] int construction_preview_total_cost() const {
     return m_preview.total_cost();
   }
@@ -130,7 +133,7 @@ private:
   void hover_nothing();
   void release_structure(qreal sx, qreal sy, const ViewportState& viewport);
   void release_wall(qreal sx, qreal sy, const ViewportState& viewport);
-  void replan_wall(const QVector3D& pointer_world);
+  void replan_wall(const QVector3D& pointer_world, bool tower = false);
   void show_structure_preview(const QVector3D& world_position);
   void show_structure_hover(const QVector3D& world_position);
   void drop_structure_preview();

@@ -530,7 +530,11 @@ void apply_place_wall_plan(World& world, int owner_id, const PlaceWallPlan& orde
       crew.push_back(id);
     }
   }
-  if (crew.empty()) {
+  if (crew.empty() ||
+      (order.tower && (order.gate || order.ladder || order.replaced_walls.empty())) ||
+      (order.gate && order.ladder) ||
+      (order.tower &&
+       !Game::Systems::nation_may_build(world, owner_id, "defense_tower"))) {
     return;
   }
   const Game::Systems::WallPlanRequest request{
@@ -541,8 +545,12 @@ void apply_place_wall_plan(World& world, int owner_id, const PlaceWallPlan& orde
       .anchor = {order.anchor_x, order.anchor_z},
       .target = {order.target_x, order.target_z},
       .rotation_y = order.rotation_y,
-      .corner = order.corner};
-  const auto plan = Game::Systems::WallPlanService::plan(world, request);
+      .corner = order.corner,
+      .tower = order.tower};
+  const auto plan = Game::Systems::WallPlanService::plan(world, request, crew);
+  if (plan.replaced != order.replaced_walls) {
+    return;
+  }
   if (!Game::Systems::WallPlanService::commit(world, request, plan, crew).empty()) {
     Game::Formation::ArmyFormationService::release(world, crew);
   }

@@ -86,20 +86,26 @@ void ConstructionPreview::show_wall_plan(
     const std::vector<Game::Systems::PlannedWallSegment>& segments,
     bool gate,
     const PreviewOwner& owner,
-    bool ladder) {
+    bool ladder,
+    bool tower,
+    std::span<const Engine::Core::EntityID> replaced) {
   using Game::Systems::WallNetworkService;
   clear_entities();
   if (m_world == nullptr || segments.empty()) {
     return;
   }
 
-  const char* product_type = ladder ? "wall_ladder"
-                             : gate ? "wall_gate"
-                                    : "wall_segment";
+  const char* product_type = tower    ? "defense_tower"
+                             : ladder ? "wall_ladder"
+                             : gate   ? "wall_gate"
+                                      : "wall_segment";
   const QVector3D scale = Game::Units::building_transform_scale(product_type);
 
   auto preview_world = Engine::Core::World::make_render_world();
   for (const auto& segment : segments) {
+    if (segment.existing_connection) {
+      continue;
+    }
     auto* entity = preview_world->create_entity();
     if (entity == nullptr) {
       continue;
@@ -120,8 +126,8 @@ void ConstructionPreview::show_wall_plan(
 
     renderable->visible = false;
     renderable->renderer_id =
-        ladder
-            ? Game::Visuals::building_asset_key(owner.nation_id, "wall_ladder")
+        (ladder || tower)
+            ? Game::Visuals::building_asset_key(owner.nation_id, product_type)
             : (gate ? WallNetworkService::resolve_gate_appearance(
                           owner.nation_id, segment.connection_mask, segment.rotation_y)
                     : WallNetworkService::resolve_appearance(owner.nation_id,
@@ -132,7 +138,13 @@ void ConstructionPreview::show_wall_plan(
     preview->nation_id = owner.nation_id;
     preview->grid_x = segment.grid_x;
     preview->grid_z = segment.grid_z;
-    preview->valid = segment.valid;
+    preview->valid = segment.valid || segment.existing_connection;
+    for (const auto id : replaced) {
+      if (const auto* wall = m_world->try_get<Engine::Core::TransformComponent>(id)) {
+        preview->replacement_centers.emplace_back(
+            wall->position.x, wall->position.y, wall->position.z);
+      }
+    }
     preview->product_type = product_type;
   }
   m_render_world = std::move(preview_world);
@@ -172,14 +184,17 @@ void ConstructionPreview::set_ruling(bool valid, const QString& reason) {
 
 void ConstructionPreview::set_summary(int segment_count,
                                       int valid_segment_count,
-                                      int total_cost) {
+                                      int total_cost,
+                                      const QString& replacement) {
   if (m_segment_count == segment_count &&
-      m_valid_segment_count == valid_segment_count && m_total_cost == total_cost) {
+      m_valid_segment_count == valid_segment_count && m_total_cost == total_cost &&
+      m_replacement == replacement) {
     return;
   }
   m_segment_count = segment_count;
   m_valid_segment_count = valid_segment_count;
   m_total_cost = total_cost;
+  m_replacement = replacement;
   emit summary_changed();
 }
 

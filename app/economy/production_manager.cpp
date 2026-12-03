@@ -375,6 +375,19 @@ void ProductionManager::show_structure_hover(const QVector3D& world_position) {
     return;
   }
 
+  if (!m_session.direct() &&
+      m_session.construction_type() == QStringLiteral("defense_tower")) {
+    using Game::Systems::WallNetworkService;
+    const auto cell =
+        WallNetworkService::snap_world_position(world_position.x(), world_position.z());
+    if (WallNetworkService::has_wall_at(*m_world, cell)) {
+      m_wall.hover_at(world_position);
+      replan_wall(world_position, true);
+      return;
+    }
+  }
+  m_wall.reset();
+  m_preview.clear_summary();
   m_preview.set_active(true);
   const QVector3D site = nearest_legal_site(world_position);
   const QString reason = hover_refusal(site);
@@ -393,7 +406,7 @@ void ProductionManager::show_structure_preview(const QVector3D& world_position) 
                            preview_owner());
 }
 
-void ProductionManager::replan_wall(const QVector3D& pointer_world) {
+void ProductionManager::replan_wall(const QVector3D& pointer_world, bool tower) {
   m_wall.clear_plan();
   m_preview.clear_entities();
 
@@ -406,18 +419,51 @@ void ProductionManager::replan_wall(const QVector3D& pointer_world) {
 
   const bool gate = m_session.is_gate();
   const bool ladder = m_session.is_ladder();
-  const auto summary =
-      m_wall.plan(*m_world, pointer_world, m_session.owner_id(m_world), gate, ladder);
-  const bool any_valid = summary.valid_segment_count > 0;
-
-  m_preview.set_active(!m_wall.segments().empty());
-  m_preview.set_ruling(
-      any_valid,
-      any_valid ? QString()
-                : wall_plan_refusal_text(m_wall.segments(), refusal_context()));
-  m_preview.set_summary(
-      summary.segment_count, summary.valid_segment_count, summary.total_cost);
-  m_preview.show_wall_plan(m_wall.segments(), gate, preview_owner(), ladder);
+  const auto summary = m_wall.plan(*m_world,
+                                   pointer_world,
+                                   m_session.owner_id(m_world),
+                                   gate,
+                                   ladder,
+                                   tower,
+                                   m_session.builders());
+  const auto& quote = m_wall.quote();
+  const bool valid = quote.buildable();
+  QString reason;
+  if (!valid) {
+    reason = wall_plan_refusal_text(quote.segments, refusal_context());
+    if (!Game::Session::session_for(*m_world).economy().has_at_least(
+            m_session.owner_id(m_world), quote.net_cost)) {
+      reason =
+          insufficient_resources_reason(Game::Session::session_for(*m_world).economy(),
+                                        m_session.owner_id(m_world),
+                                        quote.net_cost);
+    }
+  }
+  QString replacement;
+  if (!quote.replaced.empty()) {
+    const auto amounts = [](const Game::Systems::ResourceAmounts& cost) {
+      QStringList parts;
+      for (const auto type : Game::Systems::k_all_resource_types) {
+        if (cost.get(type) > 0) {
+          parts << QStringLiteral("%1 %2").arg(cost.get(type)).arg(resource_name(type));
+        }
+      }
+      return parts.isEmpty() ? QStringLiteral("0") : parts.join(QStringLiteral(", "));
+    };
+    replacement =
+        tr("Replace %n wall(s) · Cost %1 · Recover %2 · Pay %3",
+           nullptr,
+           static_cast<int>(quote.replaced.size()))
+            .arg(amounts(quote.cost), amounts(quote.credit), amounts(quote.net_cost));
+  }
+  m_preview.set_active(!quote.segments.empty());
+  m_preview.set_ruling(valid, reason);
+  m_preview.set_summary(summary.segment_count,
+                        summary.valid_segment_count,
+                        summary.total_cost,
+                        replacement);
+  m_preview.show_wall_plan(
+      quote.segments, gate, preview_owner(), ladder, tower, quote.replaced);
 }
 
 void ProductionManager::on_construction_pointer_pressed(qreal sx,
@@ -549,7 +595,9 @@ void ProductionManager::on_construction_confirm() {
     return;
   }
 
-  if (m_session.direct()) {
+  if (!m_wall.segments().empty() && m_wall.request().tower) {
+    confirm_wall();
+  } else if (m_session.direct()) {
     confirm_direct_building();
   } else if (harvesting && m_session.food_target_id() != 0) {
     confirm_food_harvest();
@@ -685,35 +733,22 @@ void ProductionManager::confirm_direct_building() {
 }
 
 void ProductionManager::confirm_wall() {
-  const int valid_segment_count = m_wall.valid_segment_count();
-  if (valid_segment_count <= 0) {
-    reject(wall_confirm_refusal_text(m_wall.segments()));
-    m_preview.set_active(!m_wall.segments().empty());
-    m_preview.set_valid(false);
+  if (!m_wall.quote().buildable()) {
+    reject(m_preview.reason().isEmpty() ? wall_confirm_refusal_text(m_wall.segments())
+                                        : m_preview.reason());
     return;
   }
-
   const int owner_id = m_session.owner_id(m_world);
-  Game::Systems::ResourceAmounts total_cost;
-  total_cost.set(Game::Systems::ResourceType::Wood,
-                 valid_segment_count *
-                     wood_per_wall_segment(m_session.construction_type()));
-  const auto& economy = Game::Session::session_for(*m_world).economy();
-  if (!economy.has_at_least(owner_id, total_cost)) {
-    reject(insufficient_resources_reason(economy, owner_id, total_cost));
-    m_preview.set_active(!m_wall.segments().empty());
-    m_preview.set_valid(false);
-    return;
-  }
-
   if (m_session.builders().empty()) {
     reject(QCoreApplication::translate("ProductionManager", "No available builder."));
     return;
   }
 
-  submit_order(
-      owner_id,
-      wall_plan_order(m_session.builders(), m_wall.request(), m_session.position()));
+  submit_order(owner_id,
+               wall_plan_order(m_session.builders(),
+                               m_wall.request(),
+                               m_session.position(),
+                               m_wall.quote().replaced));
   if ((QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) != 0) {
     m_wall.reset();
     m_preview.clear_entities();

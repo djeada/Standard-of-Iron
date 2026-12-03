@@ -7,6 +7,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <vector>
 
 #include "core/entity.h"
 #include "systems/ground_verdict.h"
@@ -43,6 +44,27 @@ assess_ground(const Engine::Core::World& world,
               float facing_degrees = 0.0F,
               std::span<const Engine::Core::EntityID> crew = {}) -> GroundVerdict;
 
+struct FortificationSite {
+  WallAppearance appearance;
+  std::vector<Engine::Core::EntityID> replaced;
+  GroundVerdict verdict = GroundVerdict::Occupied;
+  bool blocked_by_troops = false;
+
+  [[nodiscard]] auto valid() const -> bool {
+    return verdict == GroundVerdict::Clear && !blocked_by_troops;
+  }
+};
+
+[[nodiscard]] auto
+assess_fortification_site(Engine::Core::World& world,
+                          int owner_id,
+                          NationID nation_id,
+                          WallGridPosition target,
+                          bool gate,
+                          float rotation_y,
+                          std::span<const Engine::Core::EntityID> crew,
+                          Engine::Core::EntityID site_id = 0) -> FortificationSite;
+
 [[nodiscard]] auto
 find_clear_site(const Engine::Core::World& world,
                 const std::string& building_type,
@@ -54,13 +76,13 @@ find_clear_site(const Engine::Core::World& world,
                 bool clear_of_troops = false,
                 const SiteAcceptor& acceptable = {}) -> std::optional<QVector3D>;
 
-[[nodiscard]] auto
-troops_stand_on(const Engine::Core::World& world,
-                const std::string& building_type,
-                float x,
-                float z,
-                float facing_degrees,
-                std::span<const Engine::Core::EntityID> crew) -> bool;
+[[nodiscard]] auto troops_stand_on(const Engine::Core::World& world,
+                                   const std::string& building_type,
+                                   float x,
+                                   float z,
+                                   float facing_degrees,
+                                   std::span<const Engine::Core::EntityID> crew,
+                                   bool replacing_walls = false) -> bool;
 
 [[nodiscard]] auto wall_ground_probe(const Engine::Core::World& world) -> GroundProbe;
 

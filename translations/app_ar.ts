@@ -11631,10 +11631,6 @@ to see preview</source>
         <translation>اسحب لرسم السور، وانعطف لتشكيل زاوية. العجلة أو %1 تبدّل الزاوية. اضغط Shift باستمرار لمواصلة الرسم.</translation>
     </message>
     <message>
-        <source>Click to set the gate. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>انقر لوضع البوابة. العجلة أو %1 تديرها. اضغط Shift باستمرار لوضع المزيد.</translation>
-    </message>
-    <message>
         <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
         <translation>انقر خلف سورك لإسناد سلّم إليه. اضغط Shift باستمرار لوضع المزيد.</translation>
     </message>
@@ -11661,6 +11657,14 @@ to see preview</source>
     <message>
         <source>Cancel</source>
         <translation>إلغاء</translation>
+    </message>
+    <message>
+        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>انقر على سور مستقيم لإدراج بوابة، أو على أرض خالية لبناء بوابة. استخدم عجلة الفأرة أو %1 لتدويرها. اضغط مطولًا على Shift لوضع المزيد.</translation>
+    </message>
+    <message>
+        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
+        <translation>انقر على سور مكتمل لإدراج برج، أو على أرض خالية لبناء برج.</translation>
     </message>
 </context>
 <context>
@@ -12440,6 +12444,17 @@ Civilians walk to a barracks with room and add to its reserve.</source>
     <message>
         <source>That would block the way through. Leave room to pass.</source>
         <translation>هذا سيسد الممر. اترك مساحة للمرور.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Replace %n wall(s) · Cost %1 · Recover %2 · Pay %3</source>
+        <translation>
+            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
+            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
+            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
+            <numerusform>استبدال %n مقاطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
+            <numerusform>استبدال %n مقطعًا من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
+            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
+        </translation>
     </message>
 </context>
 <context>

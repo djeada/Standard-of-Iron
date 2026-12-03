@@ -5,10 +5,12 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <ranges>
 #include <unordered_set>
 #include <utility>
 #include <vector>
 
+#include "construction_cost_catalog.h"
 #include "core/ambient_session.h"
 #include "core/component_core.h"
 #include "core/component_gameplay.h"
@@ -229,11 +231,12 @@ reserved_footprint(const std::string& building_type,
                                  float z,
                                  float half_width,
                                  float half_depth,
-                                 Engine::Core::EntityID ignore_entity_id) -> bool {
+                                 std::span<const Engine::Core::EntityID> ignored,
+                                 bool replacement) -> bool {
   const bool wall_link = is_wall_link_building_type(building_type);
   const bool wall_tower = is_wall_tower_building_type(building_type);
   const auto blocked_by = [&](const BuildingFootprint& other) {
-    if (ignore_entity_id != 0 && other.entity_id == ignore_entity_id) {
+    if (std::ranges::find(ignored, other.entity_id) != ignored.end()) {
       return false;
     }
 
@@ -260,7 +263,8 @@ reserved_footprint(const std::string& building_type,
     return true;
   }
   if (std::any_of(reserved.begin(), reserved.end(), [&](const BuildingFootprint& site) {
-        return !same_site(site, building_type, x, z) && blocked_by(site);
+        return (replacement || !same_site(site, building_type, x, z)) &&
+               blocked_by(site);
       })) {
     return true;
   }
@@ -399,21 +403,14 @@ constexpr int k_passage_open_area_cells = 1024;
   return open_areas(true) > open_areas(false);
 }
 
-[[nodiscard]] auto assess_ground(const Engine::Core::World& world,
-                                 std::span<const BuildingFootprint> reserved,
-                                 const std::string& building_type,
-                                 float x,
-                                 float z,
-                                 Engine::Core::EntityID ignore_entity_id,
-                                 float facing_degrees) -> GroundVerdict;
-
 auto assess_ground(const Engine::Core::World& world,
                    std::span<const BuildingFootprint> reserved,
                    const std::string& building_type,
                    float x,
                    float z,
-                   Engine::Core::EntityID ignore_entity_id,
-                   float facing_degrees) -> GroundVerdict {
+                   std::span<const Engine::Core::EntityID> ignored,
+                   float facing_degrees,
+                   bool replacement = false) -> GroundVerdict {
   const auto size = BuildingCollisionRegistry::axis_aligned_size(
       BuildingCollisionRegistry::get_building_size(building_type), facing_degrees);
   const float half_width = (size.width * 0.5F) + k_site_margin;
@@ -427,7 +424,8 @@ auto assess_ground(const Engine::Core::World& world,
                     z,
                     half_width,
                     half_depth,
-                    ignore_entity_id)) {
+                    ignored,
+                    replacement)) {
     return GroundVerdict::Occupied;
   }
 
@@ -503,8 +501,65 @@ auto assess_ground(const Engine::Core::World& world,
                    float facing_degrees,
                    std::span<const Engine::Core::EntityID> crew) -> GroundVerdict {
   const auto reserved = pending_sites(world, crew);
-  return assess_ground(
-      world, reserved, building_type, x, z, ignore_entity_id, facing_degrees);
+  return assess_ground(world,
+                       reserved,
+                       building_type,
+                       x,
+                       z,
+                       ignore_entity_id ? std::span(&ignore_entity_id, 1)
+                                        : std::span<const Engine::Core::EntityID>{},
+                       facing_degrees);
+}
+
+auto assess_fortification_site(Engine::Core::World& world,
+                               int owner_id,
+                               NationID nation_id,
+                               WallGridPosition target,
+                               bool gate,
+                               float rotation_y,
+                               std::span<const Engine::Core::EntityID> crew,
+                               Engine::Core::EntityID site_id) -> FortificationSite {
+  using Network = WallNetworkService;
+  Network::OwnerOccupancyMap connections;
+  Network::build_connection_occupancy(world, connections);
+  const auto& owned = connections[owner_id];
+  FortificationSite site;
+  const auto mask = Network::compute_connection_mask(owned, target.x, target.z);
+  site.appearance = Network::resolve_gate_appearance(nation_id, mask, rotation_y);
+  const float facing = site.appearance.rotation_y;
+  if (!Network::replacement_walls(
+          world, owner_id, target, gate, facing, site_id, site.replaced) ||
+      (!site.replaced.empty() && !dismantle_info("wall_segment").allowed)) {
+    site.replaced.clear();
+    return site;
+  }
+  if (gate) {
+    const auto transverse =
+        Engine::Core::GateComponent::spans_x_axis(facing)
+            ? Network::k_connection_north | Network::k_connection_south
+            : Network::k_connection_east | Network::k_connection_west;
+    for (const auto id : site.replaced) {
+      const auto* wall = world.try_get<Engine::Core::WallSegmentComponent>(id);
+      if (Network::compute_connection_mask(owned, wall->grid_x, wall->grid_z) &
+          transverse) {
+        return site;
+      }
+    }
+  }
+
+  // At completion only this reservation and the eligible walls may overlap.
+  auto reserved = pending_sites(world, {});
+  std::erase_if(reserved,
+                [site_id](const auto& other) { return other.entity_id == site_id; });
+  const auto point = NavGrid::grid_to_world({target.x, target.z});
+  const std::string product = gate ? "wall_gate" : "defense_tower";
+  site.verdict = assess_ground(
+      world, reserved, product, point.x(), point.z(), site.replaced, facing, true);
+  if (site.verdict == GroundVerdict::Clear) {
+    site.blocked_by_troops = troops_stand_on(
+        world, product, point.x(), point.z(), facing, crew, !site.replaced.empty());
+  }
+  return site;
 }
 
 auto find_clear_site(const Engine::Core::World& world,
@@ -529,7 +584,7 @@ auto find_clear_site(const Engine::Core::World& world,
   };
   const auto usable = [&](float x, float z) {
     return !kept_out(x, z) && (!acceptable || acceptable(x, z)) &&
-           assess_ground(world, reserved, building_type, x, z, 0, facing_degrees) ==
+           assess_ground(world, reserved, building_type, x, z, {}, facing_degrees) ==
                GroundVerdict::Clear &&
            (!clear_of_troops ||
             !troops_stand_on(world, building_type, x, z, facing_degrees, crew));
@@ -598,8 +653,9 @@ auto troops_stand_on(const Engine::Core::World& world,
                      float x,
                      float z,
                      float facing_degrees,
-                     std::span<const Engine::Core::EntityID> crew) -> bool {
-  if (is_wall_link_building_type(building_type)) {
+                     std::span<const Engine::Core::EntityID> crew,
+                     bool replacing_walls) -> bool {
+  if (!replacing_walls && is_wall_link_building_type(building_type)) {
     return false;
   }
   const auto& collision = *Game::Session::services_for(world).building_collision;
