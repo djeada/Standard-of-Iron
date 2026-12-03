@@ -32,6 +32,8 @@ struct ObjectEntry {
   // Which generator stage made it ("settlement", "landmark", "dressing" or
   // "generated"), and the value it recorded there; empty when authored.
   QString stage;
+  // The generator stage id recorded in "generated", empty when authored.
+  QString generated_stage;
   std::optional<QPointF> at;
 };
 

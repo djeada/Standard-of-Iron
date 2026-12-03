@@ -29,6 +29,7 @@ add_library(
     recovery_store.cpp
     battlefield_problems.cpp
     object_index.cpp
+    map_diff.cpp
 )
 target_include_directories(
     map_editor_core

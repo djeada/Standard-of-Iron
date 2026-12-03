@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QColor>
+
 #include <QElapsedTimer>
 #include <QHash>
 #include <QPoint>
@@ -69,8 +71,19 @@ public:
   struct ProblemMarker {
     QPointF at;
     int severity = 1;
+    // Overrides the severity colour when valid (the generation diff's
+    // added / removed / moved / changed).
+    QColor colour;
   };
   void set_problem_markers(QVector<ProblemMarker> markers);
+
+  // Zoom and pan, so two documents can be shown in turn at the same view.
+  struct ViewState {
+    float zoom = 1.0F;
+    QPointF pan;
+  };
+  [[nodiscard]] auto view_state() const -> ViewState { return {m_zoom, m_pan_offset}; }
+  void set_view_state(const ViewState& view);
 
   [[nodiscard]] float zoom() const { return m_zoom; }
   void set_zoom(float zoom);

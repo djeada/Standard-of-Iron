@@ -1,5 +1,6 @@
 #include "generation_preview_dialog.h"
 
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
@@ -9,9 +10,13 @@
 #include <QPushButton>
 #include <QSplitter>
 #include <QTabWidget>
+#include <QToolButton>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QVBoxLayout>
+
+#include <array>
+#include <utility>
 
 #include "map_canvas.h"
 #include "map_data.h"
@@ -59,6 +64,20 @@ auto metric_text(const QJsonValue& value) -> QString {
   return value.toVariant().toString();
 }
 
+auto change_colour(ChangeKind kind) -> QColor {
+  switch (kind) {
+  case ChangeKind::Added:
+    return {110, 200, 120};
+  case ChangeKind::Removed:
+    return {235, 95, 85};
+  case ChangeKind::Moved:
+    return {232, 168, 56};
+  case ChangeKind::Changed:
+    return {96, 150, 220};
+  }
+  return {};
+}
+
 auto make_tree(const QStringList& headers, QWidget* parent) -> QTreeWidget* {
   auto* tree = new QTreeWidget(parent);
   tree->setHeaderLabels(headers);
@@ -73,7 +92,9 @@ auto make_tree(const QStringList& headers, QWidget* parent) -> QTreeWidget* {
 GenerationPreviewDialog::GenerationPreviewDialog(const QByteArray& candidate,
                                                  const Generator::Report& report,
                                                  const QString& title,
-                                                 QWidget* parent)
+                                                 QWidget* parent,
+                                                 const QByteArray& base,
+                                                 const QStringList& locked_stages)
     : QDialog(parent)
     , m_report(report) {
   setWindowTitle(title);
@@ -86,10 +107,53 @@ GenerationPreviewDialog::GenerationPreviewDialog(const QByteArray& candidate,
   auto* layout = new QVBoxLayout(this);
   auto* splitter = new QSplitter(Qt::Horizontal, this);
 
-  m_canvas = new MapCanvas(splitter);
+  if (!base.isEmpty()) {
+    m_base = new MapData(this);
+    if (!m_base->load_from_bytes(base) || !m_candidate_loaded) {
+      delete m_base;
+      m_base = nullptr;
+    } else {
+      m_diff = diff_maps(*m_base, *m_candidate, locked_stages);
+    }
+  }
+
+  auto* view_column = new QWidget(splitter);
+  auto* view_layout = new QVBoxLayout(view_column);
+  view_layout->setContentsMargins(0, 0, 0, 0);
+  view_layout->setSpacing(4);
+  if (m_base != nullptr) {
+    auto* switcher = new QHBoxLayout;
+    m_view_buttons = new QButtonGroup(this);
+    const std::array<std::pair<View, QString>, 3> views = {
+        std::pair{View::After, QStringLiteral("After")},
+        std::pair{View::Before, QStringLiteral("Before")},
+        std::pair{View::Changes, QStringLiteral("Highlight changes")}};
+    for (const auto& [mode, text] : views) {
+      auto* button = new QToolButton(view_column);
+      button->setText(text);
+      button->setCheckable(true);
+      button->setChecked(mode == View::After);
+      m_view_buttons->addButton(button, static_cast<int>(mode));
+      switcher->addWidget(button);
+    }
+    auto* legend = new QLabel(
+        QStringLiteral("<span style='color:#6ec878'>● added</span>  "
+                       "<span style='color:#eb5f55'>● removed</span>  "
+                       "<span style='color:#e8a838'>● moved</span>  "
+                       "<span style='color:#6096dc'>● changed</span>"),
+        view_column);
+    switcher->addWidget(legend);
+    switcher->addStretch(1);
+    view_layout->addLayout(switcher);
+    connect(m_view_buttons, &QButtonGroup::idClicked, this, [this](int id) {
+      set_view(static_cast<View>(id));
+    });
+  }
+  m_canvas = new MapCanvas(view_column);
   m_canvas->set_read_only(true);
   m_canvas->set_map_data(m_candidate);
-  splitter->addWidget(m_canvas);
+  view_layout->addWidget(m_canvas, 1);
+  splitter->addWidget(view_column);
 
   auto* side = new QWidget(splitter);
   auto* side_layout = new QVBoxLayout(side);
@@ -113,6 +177,24 @@ GenerationPreviewDialog::GenerationPreviewDialog(const QByteArray& candidate,
   tabs->addTab(m_checks, QStringLiteral("Validation"));
   tabs->addTab(m_stages, QStringLiteral("Stages"));
   tabs->addTab(m_metrics, QStringLiteral("Metrics"));
+  if (m_base != nullptr) {
+    m_changes = make_tree({QStringLiteral("Change"),
+                           QStringLiteral("Category"),
+                           QStringLiteral("Element"),
+                           QStringLiteral("Stage"),
+                           QStringLiteral("Where")},
+                          tabs);
+    tabs->insertTab(1, m_changes, QStringLiteral("Changes"));
+    connect(m_changes,
+            &QTreeWidget::itemActivated,
+            this,
+            [this](QTreeWidgetItem* item, int) {
+              const QVariant at = item->data(0, k_object_role);
+              if (at.isValid()) {
+                m_canvas->center_on(at.toPointF());
+              }
+            });
+  }
   side_layout->addWidget(tabs, 1);
 
   m_override = new QCheckBox(QStringLiteral("Developer override: accept a map that "
@@ -176,7 +258,105 @@ GenerationPreviewDialog::GenerationPreviewDialog(const QByteArray& candidate,
   populate_checks();
   populate_stages();
   populate_metrics();
+  populate_changes();
   refresh_accept();
+}
+
+void GenerationPreviewDialog::set_view(View view) {
+  if (m_base == nullptr) {
+    return;
+  }
+  m_view = view;
+  if (m_view_buttons != nullptr && m_view_buttons->button(static_cast<int>(view)) != nullptr) {
+    m_view_buttons->button(static_cast<int>(view))->setChecked(true);
+  }
+  // Keep the view where it is when swapping documents, so the two line up.
+  const MapCanvas::ViewState kept = m_canvas->view_state();
+  m_canvas->set_map_data(view == View::Before ? m_base : m_candidate);
+  m_canvas->set_view_state(kept);
+  QVector<MapCanvas::ProblemMarker> markers;
+  if (view == View::Changes) {
+    for (const ElementChange& change : m_diff.changes) {
+      const auto& at = change.kind == ChangeKind::Removed ? change.before_at : change.after_at;
+      if (at.has_value()) {
+        markers.append({*at, 1, change_colour(change.kind)});
+      }
+    }
+  }
+  m_canvas->set_problem_markers(markers);
+}
+
+void GenerationPreviewDialog::populate_changes() {
+  if (m_changes == nullptr) {
+    return;
+  }
+  m_changes->clear();
+  if (!m_diff.warnings.isEmpty()) {
+    auto* warnings = new QTreeWidgetItem(
+        m_changes,
+        {QStringLiteral("⚠ %1 warning(s)").arg(m_diff.warnings.size()),
+         QStringLiteral("Authored or locked content would change")});
+    warnings->setForeground(0, change_colour(ChangeKind::Removed));
+    for (const QString& warning : m_diff.warnings) {
+      auto* item = new QTreeWidgetItem(warnings, {QString(), warning});
+      item->setForeground(1, change_colour(ChangeKind::Removed));
+      item->setFirstColumnSpanned(false);
+    }
+    warnings->setExpanded(true);
+  }
+  for (const CategoryCounts& counts : m_diff.categories) {
+    if (counts.added + counts.removed + counts.moved + counts.changed == 0) {
+      continue;
+    }
+    auto* heading = new QTreeWidgetItem(
+        m_changes,
+        {ElementOps::category_label(counts.category),
+         QStringLiteral("%1 → %2").arg(counts.before).arg(counts.after),
+         QStringLiteral("+%1  −%2  moved %3  changed %4")
+             .arg(counts.added)
+             .arg(counts.removed)
+             .arg(counts.moved)
+             .arg(counts.changed)});
+    for (const ElementChange& change : m_diff.changes) {
+      if (change.category != counts.category) {
+        continue;
+      }
+      const auto& at = change.kind == ChangeKind::Removed ? change.before_at : change.after_at;
+      auto* item = new QTreeWidgetItem(
+          heading,
+          {change_kind_name(change.kind),
+           ElementOps::category_label(change.category),
+           change.label,
+           change.authored ? QStringLiteral("authored") : change.stage,
+           at.has_value() ? QStringLiteral("%1, %2")
+                                .arg(at->x(), 0, 'f', 1)
+                                .arg(at->y(), 0, 'f', 1)
+                          : QString()});
+      item->setForeground(0, change_colour(change.kind));
+      if (at.has_value()) {
+        item->setData(0, k_object_role, *at);
+      }
+    }
+    heading->setExpanded(heading->childCount() <= 50);
+  }
+  if (m_diff.unchanged()) {
+    new QTreeWidgetItem(m_changes, {QStringLiteral("No changes"),
+                                    QStringLiteral("The candidate is the open document.")});
+  }
+  for (const QString& limitation : m_diff.limitations) {
+    new QTreeWidgetItem(m_changes, {QStringLiteral("Note"), limitation});
+  }
+  m_summary->setText(m_summary->text() +
+                     QStringLiteral("\nAgainst the open document: %1 added, %2 removed, "
+                                    "%3 moved, %4 changed%5.")
+                         .arg(m_diff.count(ChangeKind::Added))
+                         .arg(m_diff.count(ChangeKind::Removed))
+                         .arg(m_diff.count(ChangeKind::Moved))
+                         .arg(m_diff.count(ChangeKind::Changed))
+                         .arg(m_diff.warnings.isEmpty()
+                                  ? QString()
+                                  : QStringLiteral(" — %1 warning(s), see Changes")
+                                        .arg(m_diff.warnings.size())));
 }
 
 auto GenerationPreviewDialog::accept_enabled() const -> bool {

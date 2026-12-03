@@ -954,7 +954,9 @@ void MapCanvas::draw_problem_markers(QPainter& painter) {
   painter.setBrush(Qt::NoBrush);
   for (const ProblemMarker& marker : std::as_const(m_problem_markers)) {
     const QColor colour =
-        k_marker_colours.at(static_cast<std::size_t>(std::clamp(marker.severity, 0, 2)));
+        marker.colour.isValid()
+            ? marker.colour
+            : k_marker_colours.at(static_cast<std::size_t>(std::clamp(marker.severity, 0, 2)));
     const QPointF at(grid_to_widget(static_cast<float>(marker.at.x()),
                                     static_cast<float>(marker.at.y())));
     painter.setPen(QPen(QColor(0, 0, 0, 120), 4.0));

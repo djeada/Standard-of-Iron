@@ -56,6 +56,9 @@ auto fill_from(const ElementSnapshot& snap, ObjectEntry& entry) {
             entry.nation = element.nation;
           }
           entry.stage = read_stage(fields);
+          if (fields != nullptr) {
+            entry.generated_stage = fields->value(QStringLiteral("generated")).toString();
+          }
         }
       },
       snap);

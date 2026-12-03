@@ -560,6 +560,13 @@ void MapCanvas::set_problem_markers(QVector<ProblemMarker> markers) {
   update();
 }
 
+void MapCanvas::set_view_state(const ViewState& view) {
+  m_zoom = view.zoom;
+  m_pan_offset = view.pan;
+  emit zoom_changed(m_zoom);
+  update();
+}
+
 void MapCanvas::frame_selection() {
   const std::optional<QPointF> pos = ElementOps::position(selected_snapshot());
   if (!pos.has_value()) {
