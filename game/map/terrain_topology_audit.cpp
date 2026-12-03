@@ -452,6 +452,31 @@ auto audit_terrain_topology(const MapDefinition& map) -> TerrainTopologyAudit {
 
   audit.river_components = river_component_count(map.rivers, join_distance);
   const auto river_chains = chains_of(map.rivers);
+  const auto end_of = [&](std::size_t chain, bool at_start) -> const RiverSegment& {
+    return map.rivers[at_start ? river_chains[chain].first : river_chains[chain].last];
+  };
+  const auto end_tolerance = [&](const RiverSegment& segment) {
+    return std::max(std::max(tile_size * 2.0F, segment.width), 0.25F);
+  };
+  // The loader cuts a river where it runs through a lake. A lake a river
+  // flows into and out of again is a pond on the stream, fed and drained,
+  // however small: its shore anchors both cut ends.
+  std::vector<int> river_ends_on_lake(map.lakes.size(), 0);
+  for (std::size_t chain = 0; chain < river_chains.size(); ++chain) {
+    if (river_chains[chain].closed) {
+      continue;
+    }
+    for (const bool at_start : {true, false}) {
+      const auto& segment = end_of(chain, at_start);
+      const QVector3D endpoint = at_start ? segment.start : segment.end;
+      for (std::size_t lake = 0; lake < map.lakes.size(); ++lake) {
+        if (point_on_lake_boundary(
+                map.lakes[lake], endpoint.x(), endpoint.z(), end_tolerance(segment))) {
+          ++river_ends_on_lake[lake];
+        }
+      }
+    }
+  }
   for (std::size_t chain = 0; chain < river_chains.size(); ++chain) {
     if (river_chains[chain].closed) {
       continue;
@@ -480,14 +505,14 @@ auto audit_terrain_topology(const MapDefinition& map) -> TerrainTopologyAudit {
         }
       }
       const float water_tolerance = std::max(tile_size * 2.0F, segment.width);
-      const bool at_open_water =
-          std::any_of(map.lakes.begin(), map.lakes.end(), [&](const Lake& lake) {
-            return lake_takes_river(lake, map, segment.width, tile_size) &&
-                   point_on_lake_boundary(lake,
-                                          endpoint.x(),
-                                          endpoint.z(),
-                                          std::max(water_tolerance, 0.25F));
-          });
+      bool at_open_water = false;
+      for (std::size_t lake = 0; lake < map.lakes.size() && !at_open_water; ++lake) {
+        at_open_water =
+            (river_ends_on_lake[lake] >= 2 ||
+             lake_takes_river(map.lakes[lake], map, segment.width, tile_size)) &&
+            point_on_lake_boundary(
+                map.lakes[lake], endpoint.x(), endpoint.z(), end_tolerance(segment));
+      }
       if (joined || at_open_water ||
           touches_map_boundary(endpoint, map, water_tolerance)) {
         continue;

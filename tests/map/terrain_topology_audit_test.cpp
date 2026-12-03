@@ -151,6 +151,17 @@ TEST(TerrainTopologyAuditTest, AFountainPondNeitherFeedsNorDrainsAStream) {
   EXPECT_EQ(audit.invalid_river_endpoints, 0) << "a 40 m lake takes a stream";
 }
 
+TEST(TerrainTopologyAuditTest, AStreamMayRunThroughAPond) {
+  auto map = open_map();
+  // The loader cuts a river at a lake's shore, so a stream through a pond
+  // arrives as two pieces: one into the pond, one out of it.
+  map.rivers = {{{-50, 0, 0}, {-4.5F, 0, 0}, 3.0F}, {{4.5F, 0, 0}, {50, 0, 0}, 3.0F}};
+  map.lakes = {{{0, 0, 0}, 9.0F, 9.0F}};
+  auto audit = Game::Map::audit_terrain_topology(map);
+  EXPECT_EQ(audit.invalid_river_endpoints, 0)
+      << "the pond is fed and drained: " << audit.details.join("; ").toStdString();
+}
+
 TEST(TerrainTopologyAuditTest, ARoadAcrossARiverNeedsABridgeOrAFord) {
   auto map = open_map();
   map.roads = {{{-50, 0, 0}, {50, 0, 0}, 4.0F}};
