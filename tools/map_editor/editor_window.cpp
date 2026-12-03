@@ -448,6 +448,7 @@ EditorWindow::EditorWindow(QWidget* parent)
     , m_mission_data(new MissionData(this)) {
 
   setup_ui();
+  setup_playtest();
   setup_menus();
 
   connect(
@@ -1116,6 +1117,14 @@ void EditorWindow::setup_menus() {
   toolbar->addSeparator();
   toolbar->addAction(m_undo_action);
   toolbar->addAction(m_redo_action);
+  toolbar->addSeparator();
+  auto* playtest_action = new QAction(QStringLiteral("Playtest"), this);
+  playtest_action->setShortcut(QKeySequence(Qt::Key_F5));
+  playtest_action->setToolTip(
+      QStringLiteral("Open this map, unsaved changes and all, in a new game window "
+                     "(F5). Nothing is saved over your files."));
+  connect(playtest_action, &QAction::triggered, this, &EditorWindow::playtest);
+  toolbar->addAction(playtest_action);
 
   auto* go_menu = menuBar()->addMenu("&Go");
   const auto add_go = [&](const QString& text, const QKeySequence& key, auto&& slot) {
@@ -1147,6 +1156,13 @@ void EditorWindow::setup_menus() {
   });
 
   auto* test_menu = menuBar()->addMenu("&Test");
+  test_menu->addAction(playtest_action);
+  auto* playtest_as_action = new QAction("Playtest &As…", this);
+  playtest_as_action->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F5));
+  playtest_as_action->setToolTip("Choose which side to command, then playtest");
+  connect(playtest_as_action, &QAction::triggered, this, &EditorWindow::playtest_as);
+  test_menu->addAction(playtest_as_action);
+  test_menu->addSeparator();
   auto* roads_action = new QAction("Check &Roads and Rivers…", this);
   roads_action->setToolTip("Find roads that lead nowhere or do not join the network, "
                            "rivers that stop inside the map and roads that run into "
@@ -1368,6 +1384,7 @@ void EditorWindow::ensure_campaign() {
           &CampaignWorkspace::open_battlefield_requested,
           this,
           &EditorWindow::open_battlefield_from_campaign);
+  watch_campaign_for_recovery();
   connect(
       m_campaign,
       &CampaignWorkspace::generate_battlefield_requested,
@@ -1711,6 +1728,12 @@ auto EditorWindow::palette_entries() -> QVector<PaletteEntry> {
             set_workspace(Workspace::Battlefield);
             check_road_network();
           });
+  command(QStringLiteral("Playtest"),
+          QStringLiteral("Open the unsaved map in a new game window (F5)"),
+          [this]() { playtest(); });
+  command(QStringLiteral("Playtest As…"),
+          QStringLiteral("Choose the side to command, then playtest"),
+          [this]() { playtest_as(); });
   command(QStringLiteral("Validate Mission"), QStringLiteral("Mission"), [this]() {
     validate_mission();
   });
@@ -2650,6 +2673,8 @@ void EditorWindow::closeEvent(QCloseEvent* event) {
     return;
   }
   if (maybe_save()) {
+    // Everything was saved or deliberately thrown away.
+    retire_recovery_snapshot();
     event->accept();
   } else {
     event->ignore();

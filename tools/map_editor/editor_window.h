@@ -11,7 +11,10 @@
 #include "map_data.h"
 #include "mission_data.h"
 #include "mission_panel.h"
+#include "recovery_store.h"
 #include "tool_panel.h"
+
+#include <memory>
 
 class QComboBox;
 class QProgressBar;
@@ -26,6 +29,9 @@ namespace MapEditor {
 
 class GeneratorPanel;
 class CampaignWorkspace;
+namespace Playtest {
+class Launcher;
+}
 class CommandPalette;
 
 class EditorWindow : public QMainWindow {
@@ -47,6 +53,11 @@ public:
   [[nodiscard]] auto workspace() const -> Workspace { return m_workspace; }
   void open_command_palette();
   void select_sidebar_tab(const QString& title);
+  // Crash recovery (#1649): keep a copy of unsaved work in the per-user
+  // recovery folder. main() switches it on; tests and screenshots leave it off.
+  void enable_recovery();
+  // Offers back work an editor that died left behind; true if any was restored.
+  auto offer_recovery() -> bool;
 
 private slots:
   void new_map();
@@ -72,9 +83,18 @@ private slots:
   void check_road_network();
   void launch_mission_game();
   void launch_mission_arena();
+  void playtest();
+  void playtest_as();
 
 private:
   void setup_ui();
+  void setup_playtest();
+  void watch_campaign_for_recovery();
+  void write_recovery_snapshot();
+  void retire_recovery_snapshot();
+  auto restore_recovery_snapshot(const Recovery::Snapshot& snapshot,
+                                 QString* out_error) -> bool;
+  void start_playtest(bool choose_side);
   auto build_viewport(QWidget* parent) -> QWidget*;
   auto build_inspector(QWidget* parent) -> QWidget*;
   auto build_workspace_bar() -> QWidget*;
@@ -119,6 +139,12 @@ private:
   GeneratorPanel* m_generator_panel = nullptr;
   CampaignWorkspace* m_campaign = nullptr;
   CommandPalette* m_palette = nullptr;
+  Playtest::Launcher* m_playtest = nullptr;
+  int m_playtest_player = 0;
+  std::unique_ptr<Recovery::Session> m_recovery;
+  QTimer* m_recovery_timer = nullptr;
+  bool m_campaign_recovery_watched = false;
+  bool m_recovery_warned = false;
   QStackedWidget* m_stack = nullptr;
   QWidget* m_battlefield_page = nullptr;
   QToolBar* m_main_toolbar = nullptr;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QByteArray>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -30,6 +31,14 @@ public:
              const QString& path = {});
   auto save(QString* error = nullptr) -> bool;
   auto save_as(const QString& path, QString* error = nullptr) -> bool;
+  // The world as save() would write it.
+  [[nodiscard]] auto to_bytes() const -> QByteArray;
+  // Loads a crash-recovery snapshot of the world saved at `original_path`
+  // (empty for a world never saved). The result is unsaved: save() writes to
+  // `original_path`, never back into the snapshot.
+  auto recover(const QString& snapshot_path,
+               const QString& original_path,
+               QString* error = nullptr) -> bool;
 
   [[nodiscard]] auto path() const -> const QString& { return m_path; }
   [[nodiscard]] auto root() const -> const QString& { return m_root; }

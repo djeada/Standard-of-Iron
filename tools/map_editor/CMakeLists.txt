@@ -25,6 +25,8 @@ add_library(
     json_text.cpp
     world_backdrop.cpp
     world_sprites.cpp
+    playtest_launcher.cpp
+    recovery_store.cpp
 )
 target_include_directories(
     map_editor_core
@@ -41,6 +43,8 @@ add_library(
     map_editor_widgets
     STATIC
     editor_window.cpp
+    editor_playtest.cpp
+    editor_recovery.cpp
     mission_panel.cpp
     generator_panel.cpp
     generation_preview_dialog.cpp

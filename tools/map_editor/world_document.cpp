@@ -89,6 +89,34 @@ void WorldDocument::adopt(S::WorldDefinition definition,
   emit selection_changed(m_selection);
 }
 
+auto WorldDocument::to_bytes() const -> QByteArray {
+  return S::definition_to_bytes(m_def);
+}
+
+auto WorldDocument::recover(const QString& snapshot_path,
+                            const QString& original_path,
+                            QString* error) -> bool {
+  QString root;
+  for (const QString& start : {original_path,
+                               QDir::currentPath(),
+                               QCoreApplication::applicationDirPath()}) {
+    if (!start.isEmpty()) {
+      root = S::find_repository_root(start);
+    }
+    if (!root.isEmpty()) {
+      break;
+    }
+  }
+  auto bundle = S::load_world_bundle(snapshot_path, root, error);
+  if (!bundle.has_value()) {
+    return false;
+  }
+  m_root = bundle->root;
+  adopt(std::move(bundle->definition), bundle->geometry, bundle->context, original_path);
+  set_modified(true);
+  return true;
+}
+
 auto WorldDocument::save(QString* error) -> bool {
   return save_as(m_path, error);
 }
