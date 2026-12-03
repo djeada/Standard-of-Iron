@@ -1,6 +1,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
+#include <algorithm>
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <memory>
@@ -168,8 +169,12 @@ protected:
     return {position.x, position.y, position.z};
   }
 
-  auto health_of(EntityID id) -> int {
-    return entity(id)->get_component<Engine::Core::UnitComponent>()->health;
+  // Health as a share of the most the unit can have: stance and formation
+  // bonuses raise max_health in play and scale health with it.
+  auto health_of(EntityID id) -> float {
+    const auto* unit = entity(id)->get_component<Engine::Core::UnitComponent>();
+    return static_cast<float>(unit->health) /
+           static_cast<float>(std::max(1, unit->max_health));
   }
 
   auto target_of(EntityID id) -> EntityID {
@@ -303,7 +308,7 @@ TEST_F(ForestCoverTest, ShootingFromTheWoodDoesNotGiveHimAway) {
   ASSERT_NE(column, 0U);
   hold(archer);
   hold(column);
-  const int before = health_of(column);
+  const float before = health_of(column);
 
   bool ever_seen = false;
   for (int step = 0; step < 16; ++step) {
