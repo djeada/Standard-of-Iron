@@ -50,6 +50,10 @@ struct TerrainCheckFinding {
   // Where the problem is, in the document's own coordinates.
   QPointF at;
   QString text;
+  // Stable id of the rule, shared with map_cli audit: roads.dead_end,
+  // roads.detached, rivers.inland, roads.through_water, hills.one_approach,
+  // lakes.unanchored.
+  QString check_id;
 };
 
 struct TerrainCheckReport {

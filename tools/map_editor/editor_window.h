@@ -17,6 +17,7 @@
 #include <memory>
 
 class QComboBox;
+class QDockWidget;
 class QProgressBar;
 class QScrollArea;
 class QStackedWidget;
@@ -29,6 +30,8 @@ namespace MapEditor {
 
 class GeneratorPanel;
 class CampaignWorkspace;
+class ProblemsPanel;
+struct BattlefieldProblem;
 namespace Playtest {
 class Launcher;
 }
@@ -58,6 +61,8 @@ public:
   void enable_recovery();
   // Offers back work an editor that died left behind; true if any was restored.
   auto offer_recovery() -> bool;
+  // Opens the Battlefield Problems dock and checks the map now (#1646).
+  void show_problems();
 
 private slots:
   void new_map();
@@ -89,6 +94,9 @@ private slots:
 private:
   void setup_ui();
   void setup_playtest();
+  void setup_problems();
+  void run_problem_checks();
+  void go_to_problem(const BattlefieldProblem& problem);
   void watch_campaign_for_recovery();
   void write_recovery_snapshot();
   void retire_recovery_snapshot();
@@ -145,6 +153,11 @@ private:
   QTimer* m_recovery_timer = nullptr;
   bool m_campaign_recovery_watched = false;
   bool m_recovery_warned = false;
+  ProblemsPanel* m_problems_panel = nullptr;
+  QDockWidget* m_problems_dock = nullptr;
+  QAction* m_problems_action = nullptr;
+  QTimer* m_problems_timer = nullptr;
+  bool m_problems_open_before_campaign = false;
   QStackedWidget* m_stack = nullptr;
   QWidget* m_battlefield_page = nullptr;
   QToolBar* m_main_toolbar = nullptr;

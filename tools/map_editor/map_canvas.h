@@ -59,6 +59,18 @@ public:
     return static_cast<int>(m_selection.size());
   }
   void select_all();
+  // Selects `refs` from outside the canvas (Problems, Objects); elements on
+  // hidden layers and stale indices are skipped. With `frame`, the view
+  // centres on the first of them. Returns how many were selected.
+  auto select_elements(const QVector<ElementRef>& refs, bool frame) -> int;
+
+  // Faint rings drawn over the map where the Problems panel found something;
+  // severity 0 error, 1 warning, 2 info.
+  struct ProblemMarker {
+    QPointF at;
+    int severity = 1;
+  };
+  void set_problem_markers(QVector<ProblemMarker> markers);
 
   [[nodiscard]] float zoom() const { return m_zoom; }
   void set_zoom(float zoom);
@@ -154,6 +166,7 @@ private:
   [[nodiscard]] QPolygonF linear_polyline_px(const LinearElement& elem) const;
   [[nodiscard]] QRectF ford_marker_bounds(const LinearElement& elem) const;
   void draw_crossing_markers(QPainter& painter);
+  void draw_problem_markers(QPainter& painter);
   void
   draw_undead_zone_element(QPainter& painter, int index, const UndeadZoneElement& elem);
   void draw_wildlife_area_element(QPainter& painter,
@@ -282,6 +295,7 @@ private:
   QPointF m_linear_start;
 
   QVector<ElementRef> m_selection;
+  QVector<ProblemMarker> m_problem_markers;
   QSet<ElementRef> m_selected_refs;
   ElementRef m_hovered;
   MoveHandle m_active_handle = MoveHandle::None;

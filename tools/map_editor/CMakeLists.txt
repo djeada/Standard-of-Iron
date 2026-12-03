@@ -27,6 +27,7 @@ add_library(
     world_sprites.cpp
     playtest_launcher.cpp
     recovery_store.cpp
+    battlefield_problems.cpp
 )
 target_include_directories(
     map_editor_core
@@ -45,6 +46,8 @@ add_library(
     editor_window.cpp
     editor_playtest.cpp
     editor_recovery.cpp
+    editor_problems.cpp
+    problems_panel.cpp
     mission_panel.cpp
     generator_panel.cpp
     generation_preview_dialog.cpp

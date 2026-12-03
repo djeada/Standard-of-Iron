@@ -190,6 +190,7 @@ void MapCanvas::paintEvent(QPaintEvent*) {
   }
 
   draw_crossing_markers(painter);
+  draw_problem_markers(painter);
   draw_selection_overlay(painter);
   draw_linear_preview(painter);
   draw_current_placement(painter);
@@ -939,6 +940,27 @@ void MapCanvas::draw_crossing_markers(QPainter& painter) {
     painter.setPen(QPen(ink, 1));
     painter.drawRoundedRect(bounds, 4, 4);
     painter.drawText(bounds, Qt::AlignCenter, QStringLiteral("Ford"));
+  }
+  painter.restore();
+}
+
+void MapCanvas::draw_problem_markers(QPainter& painter) {
+  if (m_problem_markers.isEmpty()) {
+    return;
+  }
+  static const std::array<QColor, 3> k_marker_colours = {
+      QColor(226, 76, 64), QColor(232, 168, 56), QColor(96, 150, 220)};
+  painter.save();
+  painter.setBrush(Qt::NoBrush);
+  for (const ProblemMarker& marker : std::as_const(m_problem_markers)) {
+    const QColor colour =
+        k_marker_colours.at(static_cast<std::size_t>(std::clamp(marker.severity, 0, 2)));
+    const QPointF at(grid_to_widget(static_cast<float>(marker.at.x()),
+                                    static_cast<float>(marker.at.y())));
+    painter.setPen(QPen(QColor(0, 0, 0, 120), 4.0));
+    painter.drawEllipse(at, 9.0, 9.0);
+    painter.setPen(QPen(colour, 2.0));
+    painter.drawEllipse(at, 9.0, 9.0);
   }
   painter.restore();
 }

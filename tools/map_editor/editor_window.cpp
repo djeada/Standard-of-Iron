@@ -6,6 +6,7 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDir>
+#include <QDockWidget>
 #include <QDirIterator>
 #include <QDoubleSpinBox>
 #include <QFile>
@@ -449,6 +450,7 @@ EditorWindow::EditorWindow(QWidget* parent)
 
   setup_ui();
   setup_playtest();
+  setup_problems();
   setup_menus();
 
   connect(
@@ -1099,6 +1101,7 @@ void EditorWindow::setup_menus() {
       select_sidebar_tab(name);
     });
   }
+  panels_menu->addAction(m_problems_action);
 
   auto* toolbar = addToolBar(QStringLiteral("Document"));
   m_main_toolbar = toolbar;
@@ -1125,6 +1128,7 @@ void EditorWindow::setup_menus() {
                      "(F5). Nothing is saved over your files."));
   connect(playtest_action, &QAction::triggered, this, &EditorWindow::playtest);
   toolbar->addAction(playtest_action);
+  toolbar->addAction(m_problems_action);
 
   auto* go_menu = menuBar()->addMenu("&Go");
   const auto add_go = [&](const QString& text, const QKeySequence& key, auto&& slot) {
@@ -1169,6 +1173,10 @@ void EditorWindow::setup_menus() {
                            "water, and snap near misses closed");
   connect(roads_action, &QAction::triggered, this, &EditorWindow::check_road_network);
   test_menu->addAction(roads_action);
+  auto* problems_action = new QAction("Show &Problems", this);
+  problems_action->setToolTip("Check the map as it is now and list what is wrong");
+  connect(problems_action, &QAction::triggered, this, &EditorWindow::show_problems);
+  test_menu->addAction(problems_action);
   test_menu->addSeparator();
   auto* validate_action = new QAction("&Validate Mission", this);
   connect(validate_action, &QAction::triggered, this, &EditorWindow::validate_mission);
@@ -1469,6 +1477,17 @@ void EditorWindow::set_workspace(Workspace workspace) {
   }
   m_workspace = workspace;
   const bool campaign = workspace == Workspace::Campaign;
+  if (m_problems_dock != nullptr) {
+    // The Problems dock belongs to the battlefield; it steps aside for the
+    // campaign and comes back with the battlefield.
+    if (campaign && m_problems_dock->isVisible()) {
+      m_problems_open_before_campaign = true;
+      m_problems_dock->hide();
+    } else if (!campaign && m_problems_open_before_campaign) {
+      m_problems_open_before_campaign = false;
+      m_problems_dock->show();
+    }
+  }
   if (m_campaign != nullptr) {
     const auto policy = campaign ? QSizePolicy::Expanding : QSizePolicy::Ignored;
     m_campaign->setSizePolicy(policy, policy);
@@ -1728,6 +1747,9 @@ auto EditorWindow::palette_entries() -> QVector<PaletteEntry> {
             set_workspace(Workspace::Battlefield);
             check_road_network();
           });
+  command(QStringLiteral("Show Problems"),
+          QStringLiteral("Everything wrong with the map as it is now (Ctrl+Shift+M)"),
+          [this]() { show_problems(); });
   command(QStringLiteral("Playtest"),
           QStringLiteral("Open the unsaved map in a new game window (F5)"),
           [this]() { playtest(); });

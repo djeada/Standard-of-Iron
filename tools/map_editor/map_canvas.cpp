@@ -547,6 +547,19 @@ void MapCanvas::center_on_grid_pos(const QPointF& grid_pos) {
   update();
 }
 
+auto MapCanvas::select_elements(const QVector<ElementRef>& refs, bool frame) -> int {
+  set_selection(refs);
+  if (frame && !m_selection.isEmpty()) {
+    frame_selection();
+  }
+  return static_cast<int>(m_selection.size());
+}
+
+void MapCanvas::set_problem_markers(QVector<ProblemMarker> markers) {
+  m_problem_markers = std::move(markers);
+  update();
+}
+
 void MapCanvas::frame_selection() {
   const std::optional<QPointF> pos = ElementOps::position(selected_snapshot());
   if (!pos.has_value()) {
