@@ -2,6 +2,7 @@
 
 #include <QPointF>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 #include "map_data.h"
@@ -39,5 +40,30 @@ analyse_road_network(const QVector<LinearElement>& elements,
 
 [[nodiscard]] auto snapped(const LinearElement& element,
                            const RoadNearMiss& miss) -> LinearElement;
+
+// The game's own terrain topology audit (game/map/terrain_topology_audit.h)
+// run on the document as it stands in the editor, unsaved edits included:
+// road ends that lead nowhere, rivers that stop inside the map, roads that
+// run into a river without a bridge or ford. The same rule map_cli audit and
+// the map tests apply.
+struct TerrainCheckFinding {
+  // Where the problem is, in the document's own coordinates.
+  QPointF at;
+  QString text;
+};
+
+struct TerrainCheckReport {
+  bool loaded = false;
+  QString load_error;
+  int dead_road_ends = 0;
+  int river_ends_inland = 0;
+  int roads_through_water = 0;
+  QStringList issues;
+  QVector<TerrainCheckFinding> findings;
+
+  [[nodiscard]] auto passed() const -> bool { return loaded && issues.isEmpty(); }
+};
+
+[[nodiscard]] auto check_terrain_topology(const MapData& data) -> TerrainCheckReport;
 
 } // namespace MapEditor

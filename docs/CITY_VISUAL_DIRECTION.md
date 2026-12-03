@@ -487,6 +487,12 @@ each learnt the hard way:
 - Bridges are laid square to the river (the game refits them so on load) and
   their approach roads run onto the deck.
 - Walls end in the water or at the map edge.
+- Every road end goes somewhere: the map edge, another street, a bridge, a
+  square laid as strips of paving, or the door of a building (within 4 m of its
+  walls). A river runs from the map edge to the sea, into another river or to
+  the shore of a real lake - a fountain pond does not feed a stream. A road
+  that crosses a river does so on a bridge or a ford. `map_cli audit` and
+  `CityMapTopology` hold both cities to this.
 
 `tests/headless/city_map_passage_test.cpp` loads both maps into a live world
 and marches troops through every gate and from the roads outside to the Forum

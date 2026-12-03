@@ -6,7 +6,10 @@
 #include <cmath>
 #include <limits>
 #include <numeric>
+#include <optional>
 #include <vector>
+
+#include "../units/building_body.h"
 
 namespace Game::Map {
 namespace {
@@ -178,16 +181,161 @@ auto touches_map_boundary(const QVector3D& point,
          std::abs(point.z()) >= half_height - tolerance;
 }
 
-auto touches_lake(const QVector3D& point,
-                  const std::vector<Lake>& lakes,
-                  float tolerance) -> bool {
-  for (const auto& lake : lakes) {
-    if (point_on_lake_boundary(
-            lake, point.x(), point.z(), std::max(tolerance, 0.25F))) {
+// One authored road or river: the loader splits a polyline into segments
+// laid end to end, so a chain is a run of segments each starting where the
+// previous one ended.
+struct Chain {
+  std::size_t first = 0;
+  std::size_t last = 0;
+  bool closed = false;
+};
+
+template <typename Segment>
+auto chains_of(const std::vector<Segment>& segments) -> std::vector<Chain> {
+  constexpr float k_same_point_sq = 0.0001F;
+  std::vector<Chain> chains;
+  for (std::size_t index = 0; index < segments.size(); ++index) {
+    if (index == 0 || chains.empty() ||
+        xz_distance_sq(segments[index].start, segments[index - 1].end) >
+            k_same_point_sq) {
+      chains.push_back({index, index, false});
+    } else {
+      chains.back().last = index;
+    }
+  }
+  for (auto& chain : chains) {
+    chain.closed = chain.last > chain.first &&
+                   xz_distance_sq(segments[chain.first].start,
+                                  segments[chain.last].end) <= k_same_point_sq;
+  }
+  return chains;
+}
+
+auto proper_crossing(const QVector3D& a0,
+                     const QVector3D& a1,
+                     const QVector3D& b0,
+                     const QVector3D& b1) -> std::optional<QVector3D> {
+  auto cross = [](const QVector3D& o, const QVector3D& p, const QVector3D& q) {
+    return (p.x() - o.x()) * (q.z() - o.z()) - (p.z() - o.z()) * (q.x() - o.x());
+  };
+  const float d1 = cross(a0, a1, b0);
+  const float d2 = cross(a0, a1, b1);
+  const float d3 = cross(b0, b1, a0);
+  const float d4 = cross(b0, b1, a1);
+  if (((d1 > 0.0F) == (d2 > 0.0F)) || ((d3 > 0.0F) == (d4 > 0.0F))) {
+    return std::nullopt;
+  }
+  const float t = d3 / (d3 - d4);
+  return a0 + (a1 - a0) * t;
+}
+
+struct BuildingReach {
+  QVector3D centre;
+  float radius = 0.0F;
+};
+
+// Every building on the map as a circle round its drawn footprint. Walls are
+// not destinations: a road that stops at a wall, away from a gate, stops at
+// nothing.
+auto building_reaches(const MapDefinition& map) -> std::vector<BuildingReach> {
+  constexpr float k_unlisted_building_side = 8.0F;
+  std::vector<BuildingReach> reaches;
+  reaches.reserve(map.structures.size());
+  for (const auto& structure : map.structures) {
+    if (structure.type == Game::Units::SpawnType::WallSegment ||
+        structure.type == Game::Units::SpawnType::WallLadder) {
+      continue;
+    }
+    const auto* point = std::get_if<PointStructureGeometry>(&structure.geometry);
+    if (point == nullptr) {
+      continue;
+    }
+    const auto extent = Game::Units::find_building_body_world_extent(
+        Game::Units::spawn_type_name(structure.type));
+    const float width = extent ? extent->width : k_unlisted_building_side;
+    const float depth = extent ? extent->depth : k_unlisted_building_side;
+    reaches.push_back({point->position, std::hypot(width, depth) * 0.5F});
+  }
+  return reaches;
+}
+
+// Whether the road end at the start (or end) of `chain` meets something: the
+// map edge, another road's paving - a crossing street or a square laid as
+// strips of road - a bridge deck, its own road further along (a loop), or a
+// building it leads to.
+auto road_end_is_met(const MapDefinition& map,
+                     const std::vector<Chain>& chains,
+                     std::size_t chain_index,
+                     bool at_start,
+                     const std::vector<BuildingReach>& buildings,
+                     float join_distance) -> bool {
+  const Chain& chain = chains[chain_index];
+  const auto& roads = map.roads;
+  const RoadSegment& own = roads[at_start ? chain.first : chain.last];
+  const QVector3D end = at_start ? own.start : own.end;
+  const float own_half = std::max(own.width * 0.5F, join_distance);
+  const float tile_size = std::max(map.grid.tile_size, 0.1F);
+
+  if (touches_map_boundary(end, map, std::max(tile_size * 2.0F, own.width))) {
+    return true;
+  }
+  for (std::size_t other = 0; other < chains.size(); ++other) {
+    if (other == chain_index) {
+      continue;
+    }
+    for (std::size_t index = chains[other].first; index <= chains[other].last;
+         ++index) {
+      const float reach = roads[index].width * 0.5F + own_half;
+      if (segment_distance_sq(end, roads[index].start, roads[index].end) <=
+          reach * reach) {
+        return true;
+      }
+    }
+  }
+  for (const auto& bridge : map.bridges) {
+    const float reach = bridge.width * 0.5F + own_half;
+    if (segment_distance_sq(end, bridge.start, bridge.end) <= reach * reach) {
       return true;
     }
   }
-  return false;
+
+  const float loop_reach = own.width * 0.5F + join_distance;
+  float walked = 0.0F;
+  const std::size_t count = chain.last - chain.first + 1;
+  for (std::size_t step = 0; step < count; ++step) {
+    const std::size_t index = at_start ? chain.first + step : chain.last - step;
+    if (walked > loop_reach * 3.0F + 2.0F &&
+        segment_distance_sq(end, roads[index].start, roads[index].end) <=
+            loop_reach * loop_reach) {
+      return true;
+    }
+    walked += std::sqrt(xz_distance_sq(roads[index].start, roads[index].end));
+  }
+
+  return std::any_of(buildings.begin(), buildings.end(), [&](const auto& building) {
+    const float reach = building.radius + k_road_doorstep_reach;
+    return xz_distance_sq(end, building.centre) <= reach * reach;
+  });
+}
+
+// Whether `lake` is open water a river can rise from or run into: the sea at
+// the map's edge, or a lake big enough for the river, not a fountain pond.
+auto lake_takes_river(const Lake& lake,
+                      const MapDefinition& map,
+                      float river_width,
+                      float tile_size) -> bool {
+  if (touches_map_boundary(
+          lake.center, map, std::max(lake.width, lake.depth) * 0.5F + tile_size)) {
+    return true;
+  }
+  return std::min(lake.width, lake.depth) >=
+         std::max(k_min_river_lake_extent, river_width * k_lake_river_width_ratio);
+}
+
+auto format_point(const QVector3D& point) -> QString {
+  return QStringLiteral("(%1, %2)")
+      .arg(static_cast<double>(point.x()), 0, 'f', 1)
+      .arg(static_cast<double>(point.z()), 0, 'f', 1);
 }
 
 auto entrance_cluster_count(const TerrainFeature& hill, float tile_size) -> int {
@@ -269,43 +417,128 @@ auto audit_terrain_topology(const MapDefinition& map) -> TerrainTopologyAudit {
               .arg(static_cast<double>(road.start.z()), 0, 'f', 1)
               .arg(static_cast<double>(road.end.x()), 0, 'f', 1)
               .arg(static_cast<double>(road.end.z()), 0, 'f', 1));
+      audit.findings.push_back(
+          {TopologyProblem::DetachedRoads, road.start, audit.details.back()});
     }
   }
 
+  const auto road_chains = chains_of(map.roads);
+  const auto buildings = building_reaches(map);
+  for (std::size_t chain = 0; chain < road_chains.size(); ++chain) {
+    if (road_chains[chain].closed) {
+      continue;
+    }
+    for (const bool at_start : {true, false}) {
+      if (road_end_is_met(
+              map, road_chains, chain, at_start, buildings, join_distance)) {
+        continue;
+      }
+      const auto& segment =
+          map.roads[at_start ? road_chains[chain].first : road_chains[chain].last];
+      const QVector3D end = at_start ? segment.start : segment.end;
+      ++audit.dead_road_ends;
+      audit.details.push_back(
+          QStringLiteral("road ends in nothing at %1: carry it on to a road, a "
+                         "building or the map edge, or cut it back")
+              .arg(format_point(end)));
+      audit.findings.push_back(
+          {TopologyProblem::DeadRoadEnd, end, audit.details.back()});
+    }
+  }
+  if (audit.dead_road_ends > 0) {
+    audit.issues.push_back(
+        QStringLiteral("%1 road ends lead nowhere").arg(audit.dead_road_ends));
+  }
+
   audit.river_components = river_component_count(map.rivers, join_distance);
-  for (std::size_t segment_index = 0; segment_index < map.rivers.size();
-       ++segment_index) {
-    const auto& segment = map.rivers[segment_index];
-    for (const QVector3D* endpoint : {&segment.start, &segment.end}) {
+  const auto river_chains = chains_of(map.rivers);
+  for (std::size_t chain = 0; chain < river_chains.size(); ++chain) {
+    if (river_chains[chain].closed) {
+      continue;
+    }
+    for (const bool at_start : {true, false}) {
+      const auto& segment =
+          map.rivers[at_start ? river_chains[chain].first : river_chains[chain].last];
+      const QVector3D endpoint = at_start ? segment.start : segment.end;
+      // A river's own reach does not join it: on a broad river drawn in short
+      // pieces the last piece but one lies within a bank's width of the end.
       bool joined = false;
-      for (std::size_t other_index = 0; other_index < map.rivers.size();
-           ++other_index) {
-        if (other_index == segment_index) {
+      for (std::size_t other = 0; other < river_chains.size() && !joined; ++other) {
+        if (other == chain) {
           continue;
         }
-        const auto& other = map.rivers[other_index];
-        const float bank_reach = other.width * 0.5F + join_distance;
-        if (segment_distance_sq(*endpoint, other.start, other.end) <=
-            bank_reach * bank_reach) {
-          joined = true;
-          break;
+        for (std::size_t index = river_chains[other].first;
+             index <= river_chains[other].last;
+             ++index) {
+          const float bank_reach = map.rivers[index].width * 0.5F + join_distance;
+          if (segment_distance_sq(endpoint,
+                                  map.rivers[index].start,
+                                  map.rivers[index].end) <= bank_reach * bank_reach) {
+            joined = true;
+            break;
+          }
         }
       }
       const float water_tolerance = std::max(tile_size * 2.0F, segment.width);
-      if (!joined && !touches_map_boundary(*endpoint, map, water_tolerance) &&
-          !touches_lake(*endpoint, map.lakes, water_tolerance)) {
-        ++audit.invalid_river_endpoints;
-        audit.details.push_back(
-            QStringLiteral("river %1 ends inside the map at (%2, %3)")
-                .arg(segment_index)
-                .arg(static_cast<double>(endpoint->x()), 0, 'f', 1)
-                .arg(static_cast<double>(endpoint->z()), 0, 'f', 1));
+      const bool at_open_water =
+          std::any_of(map.lakes.begin(), map.lakes.end(), [&](const Lake& lake) {
+            return lake_takes_river(lake, map, segment.width, tile_size) &&
+                   point_on_lake_boundary(lake,
+                                          endpoint.x(),
+                                          endpoint.z(),
+                                          std::max(water_tolerance, 0.25F));
+          });
+      if (joined || at_open_water ||
+          touches_map_boundary(endpoint, map, water_tolerance)) {
+        continue;
       }
+      ++audit.invalid_river_endpoints;
+      audit.details.push_back(
+          QStringLiteral("river ends inside the map at %1: run it to the map "
+                         "edge, into another river or to the shore of open water")
+              .arg(format_point(endpoint)));
+      audit.findings.push_back(
+          {TopologyProblem::RiverEndsInland, endpoint, audit.details.back()});
     }
   }
   if (audit.invalid_river_endpoints > 0) {
     audit.issues.push_back(QStringLiteral("%1 river endpoints terminate inside the map")
                                .arg(audit.invalid_river_endpoints));
+  }
+
+  for (const auto& river : map.rivers) {
+    for (const auto& road : map.roads) {
+      const auto crossing =
+          proper_crossing(road.start, road.end, river.start, river.end);
+      if (!crossing) {
+        continue;
+      }
+      const bool bridged =
+          std::any_of(map.bridges.begin(), map.bridges.end(), [&](const auto& bridge) {
+            const float reach = bridge.width * 0.5F + 2.0F;
+            return segment_distance_sq(*crossing, bridge.start, bridge.end) <=
+                   reach * reach;
+          });
+      const bool forded =
+          std::any_of(map.fords.begin(), map.fords.end(), [&](const auto& ford) {
+            const float reach = ford.length * 0.5F + river.width;
+            return xz_distance_sq(*crossing, ford.position) <= reach * reach;
+          });
+      if (bridged || forded) {
+        continue;
+      }
+      ++audit.roads_through_water;
+      audit.details.push_back(
+          QStringLiteral("road runs into the river at %1 with no bridge or ford")
+              .arg(format_point(*crossing)));
+      audit.findings.push_back(
+          {TopologyProblem::RoadThroughWater, *crossing, audit.details.back()});
+    }
+  }
+  if (audit.roads_through_water > 0) {
+    audit.issues.push_back(
+        QStringLiteral("%1 roads cross a river with no bridge or ford")
+            .arg(audit.roads_through_water));
   }
 
   for (std::size_t index = 0; index < map.terrain.size(); ++index) {
@@ -324,6 +557,9 @@ auto audit_terrain_topology(const MapDefinition& map) -> TerrainTopologyAudit {
               .arg(static_cast<double>(feature.width), 0, 'f', 0)
               .arg(static_cast<double>(feature.depth), 0, 'f', 0)
               .arg(approaches));
+      audit.findings.push_back({TopologyProblem::HillWithOneApproach,
+                                QVector3D(feature.center_x, 0.0F, feature.center_z),
+                                audit.details.back()});
     }
   }
   if (audit.hills_without_two_approaches > 0) {
@@ -351,6 +587,8 @@ auto audit_terrain_topology(const MapDefinition& map) -> TerrainTopologyAudit {
           QStringLiteral("lake at (%1, %2) constrains no route and touches no edge")
               .arg(static_cast<double>(lake.center.x()), 0, 'f', 1)
               .arg(static_cast<double>(lake.center.z()), 0, 'f', 1));
+      audit.findings.push_back(
+          {TopologyProblem::UnanchoredLake, lake.center, audit.details.back()});
     }
   }
   if (audit.tactically_unanchored_lakes > 0) {

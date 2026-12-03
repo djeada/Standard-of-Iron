@@ -135,7 +135,9 @@ auto run_audit(const QString& path) -> int {
   const auto audit = Game::Map::audit_terrain_topology(map);
   out() << "road components: " << audit.road_components << "\n"
         << "river components: " << audit.river_components << "\n"
+        << "road ends leading nowhere: " << audit.dead_road_ends << "\n"
         << "river ends inside the map: " << audit.invalid_river_endpoints << "\n"
+        << "roads through water: " << audit.roads_through_water << "\n"
         << "hills without two approaches: " << audit.hills_without_two_approaches
         << "\n"
         << "unanchored lakes: " << audit.tactically_unanchored_lakes << "\n";
