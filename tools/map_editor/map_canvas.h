@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QColor>
+#include <QImage>
+#include <QRectF>
 
 #include <QElapsedTimer>
 #include <QHash>
@@ -61,6 +63,7 @@ public:
     return static_cast<int>(m_selection.size());
   }
   void select_all();
+  [[nodiscard]] auto selection() const -> const QVector<ElementRef>& { return m_selection; }
   // Selects `refs` from outside the canvas (Problems, Objects); elements on
   // hidden layers and stale indices are skipped. With `frame`, the view
   // centres on the first of them. Returns how many were selected.
@@ -76,6 +79,13 @@ public:
     QColor colour;
   };
   void set_problem_markers(QVector<ProblemMarker> markers);
+
+  // A translucent image laid over the map, one pixel per cell of
+  // `document_rect` (the walkability overlay); a null image clears it.
+  void set_overlay_image(QImage image, QRectF document_rect);
+  // A route drawn over the map: solid when reachable, dashed to the target
+  // when not. An empty route clears it.
+  void set_route_preview(QVector<QPointF> route, bool reachable);
 
   // Zoom and pan, so two documents can be shown in turn at the same view.
   struct ViewState {
@@ -180,6 +190,8 @@ private:
   [[nodiscard]] QRectF ford_marker_bounds(const LinearElement& elem) const;
   void draw_crossing_markers(QPainter& painter);
   void draw_problem_markers(QPainter& painter);
+  void draw_overlay_image(QPainter& painter);
+  void draw_route_preview(QPainter& painter);
   void
   draw_undead_zone_element(QPainter& painter, int index, const UndeadZoneElement& elem);
   void draw_wildlife_area_element(QPainter& painter,
@@ -309,6 +321,10 @@ private:
 
   QVector<ElementRef> m_selection;
   QVector<ProblemMarker> m_problem_markers;
+  QImage m_overlay_image;
+  QRectF m_overlay_rect;
+  QVector<QPointF> m_route_preview;
+  bool m_route_reachable = false;
   QSet<ElementRef> m_selected_refs;
   ElementRef m_hovered;
   MoveHandle m_active_handle = MoveHandle::None;

@@ -32,6 +32,7 @@ class GeneratorPanel;
 class CampaignWorkspace;
 class ProblemsPanel;
 class ObjectsPanel;
+struct WalkabilityGrid;
 struct BattlefieldProblem;
 namespace Playtest {
 class Launcher;
@@ -99,6 +100,9 @@ private:
   void setup_playtest();
   void setup_problems();
   void setup_objects();
+  void setup_walkability();
+  void refresh_walkability();
+  void check_route_between_selection();
   void run_problem_checks();
   void go_to_problem(const BattlefieldProblem& problem);
   void watch_campaign_for_recovery();
@@ -166,6 +170,10 @@ private:
   QDockWidget* m_objects_dock = nullptr;
   QAction* m_objects_action = nullptr;
   bool m_objects_open_before_campaign = false;
+  QAction* m_walkability_action = nullptr;
+  QTimer* m_walkability_timer = nullptr;
+  std::unique_ptr<WalkabilityGrid> m_walkability;
+  bool m_walkability_stale = true;
   QStackedWidget* m_stack = nullptr;
   QWidget* m_battlefield_page = nullptr;
   QToolBar* m_main_toolbar = nullptr;

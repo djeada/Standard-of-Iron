@@ -4,6 +4,7 @@
 #include <QPainterPathStroker>
 #include <QPolygonF>
 #include <QSizeF>
+#include <QTransform>
 
 #include <algorithm>
 #include <array>
@@ -189,7 +190,9 @@ void MapCanvas::paintEvent(QPaintEvent*) {
     draw_one_element(painter, ref);
   }
 
+  draw_overlay_image(painter);
   draw_crossing_markers(painter);
+  draw_route_preview(painter);
   draw_problem_markers(painter);
   draw_selection_overlay(painter);
   draw_linear_preview(painter);
@@ -941,6 +944,53 @@ void MapCanvas::draw_crossing_markers(QPainter& painter) {
     painter.drawRoundedRect(bounds, 4, 4);
     painter.drawText(bounds, Qt::AlignCenter, QStringLiteral("Ford"));
   }
+  painter.restore();
+}
+
+void MapCanvas::draw_overlay_image(QPainter& painter) {
+  if (m_overlay_image.isNull() || m_overlay_rect.isEmpty()) {
+    return;
+  }
+  // Map the image's corners through the canvas transform, which may flip or
+  // turn the map, rather than assume an axis-aligned rectangle.
+  const auto widget_at = [this](double x, double z) {
+    return QPointF(grid_to_widget(static_cast<float>(x), static_cast<float>(z)));
+  };
+  const QPointF origin = widget_at(m_overlay_rect.left(), m_overlay_rect.top());
+  const QPointF along_x = widget_at(m_overlay_rect.right(), m_overlay_rect.top()) - origin;
+  const QPointF along_z = widget_at(m_overlay_rect.left(), m_overlay_rect.bottom()) - origin;
+  const QTransform to_widget(along_x.x() / m_overlay_image.width(),
+                             along_x.y() / m_overlay_image.width(),
+                             along_z.x() / m_overlay_image.height(),
+                             along_z.y() / m_overlay_image.height(),
+                             origin.x(),
+                             origin.y());
+  painter.save();
+  painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
+  painter.setTransform(to_widget, true);
+  painter.drawImage(QPointF(0, 0), m_overlay_image);
+  painter.restore();
+}
+
+void MapCanvas::draw_route_preview(QPainter& painter) {
+  if (m_route_preview.size() < 2) {
+    return;
+  }
+  QPolygonF line;
+  for (const QPointF& at : std::as_const(m_route_preview)) {
+    line.append(QPointF(grid_to_widget(static_cast<float>(at.x()), static_cast<float>(at.y()))));
+  }
+  painter.save();
+  painter.setBrush(Qt::NoBrush);
+  painter.setPen(QPen(QColor(0, 0, 0, 140), 6.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+  painter.drawPolyline(line);
+  QPen pen(m_route_reachable ? QColor(120, 230, 140) : QColor(235, 95, 85),
+           3.0,
+           m_route_reachable ? Qt::SolidLine : Qt::DashLine,
+           Qt::RoundCap,
+           Qt::RoundJoin);
+  painter.setPen(pen);
+  painter.drawPolyline(line);
   painter.restore();
 }
 

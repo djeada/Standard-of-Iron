@@ -560,6 +560,18 @@ void MapCanvas::set_problem_markers(QVector<ProblemMarker> markers) {
   update();
 }
 
+void MapCanvas::set_overlay_image(QImage image, QRectF document_rect) {
+  m_overlay_image = std::move(image);
+  m_overlay_rect = document_rect;
+  update();
+}
+
+void MapCanvas::set_route_preview(QVector<QPointF> route, bool reachable) {
+  m_route_preview = std::move(route);
+  m_route_reachable = reachable;
+  update();
+}
+
 void MapCanvas::set_view_state(const ViewState& view) {
   m_zoom = view.zoom;
   m_pan_offset = view.pan;

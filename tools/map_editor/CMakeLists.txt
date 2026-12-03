@@ -30,6 +30,7 @@ add_library(
     battlefield_problems.cpp
     object_index.cpp
     map_diff.cpp
+    walkability_preview.cpp
 )
 target_include_directories(
     map_editor_core
@@ -52,6 +53,7 @@ add_library(
     problems_panel.cpp
     editor_objects.cpp
     objects_panel.cpp
+    editor_walkability.cpp
     mission_panel.cpp
     generator_panel.cpp
     generation_preview_dialog.cpp

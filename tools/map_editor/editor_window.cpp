@@ -1,4 +1,5 @@
 #include "editor_window.h"
+#include "walkability_preview.h"
 
 #include <QAction>
 #include <QButtonGroup>
@@ -452,6 +453,7 @@ EditorWindow::EditorWindow(QWidget* parent)
   setup_playtest();
   setup_problems();
   setup_objects();
+  setup_walkability();
   setup_menus();
 
   connect(
@@ -1104,6 +1106,7 @@ void EditorWindow::setup_menus() {
   }
   panels_menu->addAction(m_problems_action);
   panels_menu->addAction(m_objects_action);
+  view_menu->addAction(m_walkability_action);
 
   auto* toolbar = addToolBar(QStringLiteral("Document"));
   m_main_toolbar = toolbar;
@@ -1180,6 +1183,14 @@ void EditorWindow::setup_menus() {
   problems_action->setToolTip("Check the map as it is now and list what is wrong");
   connect(problems_action, &QAction::triggered, this, &EditorWindow::show_problems);
   test_menu->addAction(problems_action);
+  auto* route_action = new QAction("Check R&oute Between Selection", this);
+  route_action->setToolTip("Can troops walk from the first selected element to the "
+                           "second, by the game's terrain rules?");
+  connect(route_action,
+          &QAction::triggered,
+          this,
+          &EditorWindow::check_route_between_selection);
+  test_menu->addAction(route_action);
   test_menu->addSeparator();
   auto* validate_action = new QAction("&Validate Mission", this);
   connect(validate_action, &QAction::triggered, this, &EditorWindow::validate_mission);
@@ -1759,6 +1770,12 @@ auto EditorWindow::palette_entries() -> QVector<PaletteEntry> {
             set_workspace(Workspace::Battlefield);
             check_road_network();
           });
+  command(QStringLiteral("Walkability Overlay"),
+          QStringLiteral("Colour the map by what the game lets troops walk on (Ctrl+Shift+W)"),
+          [this]() { m_walkability_action->toggle(); });
+  command(QStringLiteral("Check Route Between Selection"),
+          QStringLiteral("Walk from the first selected element to the second"),
+          [this]() { check_route_between_selection(); });
   command(QStringLiteral("Find Objects"),
           QStringLiteral("Search the map's elements by type, owner or stage (Ctrl+Shift+O)"),
           [this]() { show_objects(); });
