@@ -1,5 +1,6 @@
 #include "map_loader.h"
 
+#include <QByteArray>
 #include <QFile>
 #include <QIODevice>
 #include <QJsonDocument>
@@ -14,19 +15,9 @@ namespace Game::Map {
 
 namespace {
 
-auto read_root_object(const QString& path,
-                      QJsonObject& root,
-                      QString* out_error) -> bool {
-  QFile map_file(path);
-  if (!map_file.open(QIODevice::ReadOnly)) {
-    if (out_error != nullptr) {
-      *out_error = QString("Failed to open map file: %1").arg(path);
-    }
-    return false;
-  }
-  auto data = map_file.readAll();
-  map_file.close();
-
+auto parse_root_object(const QByteArray& data,
+                       QJsonObject& root,
+                       QString* out_error) -> bool {
   QJsonParseError perr;
   auto doc = QJsonDocument::fromJson(data, &perr);
   if (perr.error != QJsonParseError::NoError) {
@@ -47,6 +38,21 @@ auto read_root_object(const QString& path,
   return true;
 }
 
+auto read_root_object(const QString& path,
+                      QJsonObject& root,
+                      QString* out_error) -> bool {
+  QFile map_file(path);
+  if (!map_file.open(QIODevice::ReadOnly)) {
+    if (out_error != nullptr) {
+      *out_error = QString("Failed to open map file: %1").arg(path);
+    }
+    return false;
+  }
+  const QByteArray data = map_file.readAll();
+  map_file.close();
+  return parse_root_object(data, root, out_error);
+}
+
 auto reject_retired_keys(const QJsonObject& root, QString* out_error) -> bool {
   if (root.contains(QStringLiteral("buildings")) ||
       root.contains(QStringLiteral("walls"))) {
@@ -59,20 +65,14 @@ auto reject_retired_keys(const QJsonObject& root, QString* out_error) -> bool {
   return true;
 }
 
-} // namespace
-
-auto MapLoader::load_from_json_file(const QString& path,
-                                    MapDefinition& out_map,
-                                    QString* out_error) -> bool {
+auto load_from_root(const QJsonObject& root,
+                    MapDefinition& out_map,
+                    QString* out_error) -> bool {
   using namespace loader_detail;
 
-  out_map = MapDefinition{};
-  QJsonObject root;
-  if (!read_root_object(path, root, out_error) ||
-      !reject_retired_keys(root, out_error)) {
+  if (!reject_retired_keys(root, out_error)) {
     return false;
   }
-
   if (!read_map_header(root, out_map, out_error) ||
       !read_map_units(root, out_map, out_error)) {
     return false;
@@ -86,6 +86,26 @@ auto MapLoader::load_from_json_file(const QString& path,
   read_map_clock_and_resources(root, out_map);
   finish_map_wildlife(out_map, wildlife_authored);
   return true;
+}
+
+} // namespace
+
+auto MapLoader::load_from_json_file(const QString& path,
+                                    MapDefinition& out_map,
+                                    QString* out_error) -> bool {
+  out_map = MapDefinition{};
+  QJsonObject root;
+  return read_root_object(path, root, out_error) &&
+         load_from_root(root, out_map, out_error);
+}
+
+auto MapLoader::load_from_json_bytes(const QByteArray& data,
+                                     MapDefinition& out_map,
+                                     QString* out_error) -> bool {
+  out_map = MapDefinition{};
+  QJsonObject root;
+  return parse_root_object(data, root, out_error) &&
+         load_from_root(root, out_map, out_error);
 }
 
 } // namespace Game::Map

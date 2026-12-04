@@ -1147,9 +1147,10 @@ void EditorWindow::setup_menus() {
   });
 
   auto* test_menu = menuBar()->addMenu("&Test");
-  auto* roads_action = new QAction("Check &Road Network…", this);
-  roads_action->setToolTip("Find roads that do not join the rest of the network, and "
-                           "snap near misses closed");
+  auto* roads_action = new QAction("Check &Roads and Rivers…", this);
+  roads_action->setToolTip("Find roads that lead nowhere or do not join the network, "
+                           "rivers that stop inside the map and roads that run into "
+                           "water, and snap near misses closed");
   connect(roads_action, &QAction::triggered, this, &EditorWindow::check_road_network);
   test_menu->addAction(roads_action);
   test_menu->addSeparator();
@@ -1172,6 +1173,20 @@ void EditorWindow::setup_menus() {
 
 void EditorWindow::check_road_network() {
   const RoadNetworkReport report = analyse_road_network(m_map_data->linear_elements());
+  // The game's own rule on the map as it stands, unsaved edits included: the
+  // same check map_cli audit and the map tests run.
+  const TerrainCheckReport terrain = check_terrain_topology(*m_map_data);
+  const bool sound = report.connected() && terrain.passed();
+  QString summary = report.summary();
+  if (!terrain.loaded) {
+    summary +=
+        QStringLiteral(" The game could not read this map: %1").arg(terrain.load_error);
+  } else if (!terrain.issues.isEmpty()) {
+    summary += QStringLiteral(" %1.").arg(terrain.issues.join(QStringLiteral("; ")));
+  } else {
+    summary += QStringLiteral(" Every road and river end reaches the edge, the "
+                              "network, a building or open water.");
+  }
   QString details = report.summary();
   for (int g = 1; g < report.groups.size(); ++g) {
     const auto& group = report.groups[g];
@@ -1191,16 +1206,24 @@ void EditorWindow::check_road_network() {
                    .arg(miss.end.x(), 0, 'f', 0)
                    .arg(miss.end.y(), 0, 'f', 0);
   }
+  for (const auto& finding : terrain.findings) {
+    details += QStringLiteral("\n• %1 [map (%2, %3)]")
+                   .arg(finding.text)
+                   .arg(finding.at.x(), 0, 'f', 0)
+                   .arg(finding.at.y(), 0, 'f', 0);
+  }
   if (!report.near_misses.isEmpty()) {
     m_canvas->center_on(report.near_misses.first().end);
   } else if (report.groups.size() > 1) {
     const auto& stray = m_map_data->linear_elements().at(report.groups[1].first());
     m_canvas->center_on(QPointF(stray.start.x(), stray.start.y()));
+  } else if (!terrain.findings.isEmpty()) {
+    m_canvas->center_on(terrain.findings.first().at);
   }
   QMessageBox box(this);
-  box.setWindowTitle(QStringLiteral("Road Network"));
-  box.setIcon(report.connected() ? QMessageBox::Information : QMessageBox::Warning);
-  box.setText(report.summary());
+  box.setWindowTitle(QStringLiteral("Roads and Rivers"));
+  box.setIcon(sound ? QMessageBox::Information : QMessageBox::Warning);
+  box.setText(summary);
   box.setDetailedText(details);
   QPushButton* snap = nullptr;
   if (!report.near_misses.isEmpty()) {
@@ -1211,7 +1234,7 @@ void EditorWindow::check_road_network() {
   box.addButton(QMessageBox::Close);
   box.exec();
   if (snap == nullptr || box.clickedButton() != snap) {
-    show_action_feedback(report.summary(), report.connected());
+    show_action_feedback(summary, sound);
     return;
   }
   std::vector<std::unique_ptr<Command>> commands;
@@ -1682,8 +1705,8 @@ auto EditorWindow::palette_entries() -> QVector<PaletteEntry> {
   command(QStringLiteral("New Mission"), QStringLiteral("Mission"), [this]() {
     new_mission();
   });
-  command(QStringLiteral("Check Road Network"),
-          QStringLiteral("Battlefield roads, bridges and fords"),
+  command(QStringLiteral("Check Roads and Rivers"),
+          QStringLiteral("Battlefield roads, rivers, bridges and fords"),
           [this]() {
             set_workspace(Workspace::Battlefield);
             check_road_network();

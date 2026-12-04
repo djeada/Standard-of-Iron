@@ -5,6 +5,10 @@
 #include <limits>
 #include <numeric>
 
+#include "game/map/map_definition.h"
+#include "game/map/map_loader.h"
+#include "game/map/terrain_topology_audit.h"
+
 namespace MapEditor {
 
 namespace {
@@ -203,6 +207,34 @@ auto snapped(const LinearElement& element, const RoadNearMiss& miss) -> LinearEl
     out.end = target;
   }
   return out;
+}
+
+auto check_terrain_topology(const MapData& data) -> TerrainCheckReport {
+  TerrainCheckReport report;
+  Game::Map::MapDefinition map;
+  if (!Game::Map::MapLoader::load_from_json_bytes(
+          data.to_json_bytes(), map, &report.load_error)) {
+    return report;
+  }
+  report.loaded = true;
+  const auto audit = Game::Map::audit_terrain_topology(map);
+  report.dead_road_ends = audit.dead_road_ends;
+  report.river_ends_inland = audit.invalid_river_endpoints;
+  report.roads_through_water = audit.roads_through_water;
+  report.issues = audit.issues;
+
+  const GridSettings& grid = data.grid();
+  const double tile = std::max(0.0001, static_cast<double>(grid.tile_size));
+  const bool world = data.uses_world_coordinates();
+  report.findings.reserve(static_cast<int>(audit.findings.size()));
+  for (const auto& finding : audit.findings) {
+    const QPointF at =
+        world ? QPointF(finding.position.x(), finding.position.z())
+              : QPointF(finding.position.x() / tile + (grid.width * 0.5 - 0.5),
+                        finding.position.z() / tile + (grid.height * 0.5 - 0.5));
+    report.findings.push_back({at, finding.detail});
+  }
+  return report;
 }
 
 } // namespace MapEditor

@@ -50,3 +50,21 @@ TEST(CampaignMapTopology, RoadNetworksAndHillApproachesMatchTheReview) {
     EXPECT_EQ(audit.invalid_river_endpoints, 0) << reviewed.file;
   }
 }
+
+TEST(CityMapTopology, RomeAndCarthageRoadsAndRiversAllLeadSomewhere) {
+  const QDir maps(QStringLiteral("assets/maps"));
+  for (const char* file : {"map_rome.json", "map_carthage.json"}) {
+    Game::Map::MapDefinition map;
+    QString error;
+    ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+        maps.filePath(QString::fromLatin1(file)), map, &error))
+        << file << ": " << error.toStdString();
+
+    const auto audit = Game::Map::audit_terrain_topology(map);
+    EXPECT_EQ(audit.dead_road_ends, 0) << file;
+    EXPECT_EQ(audit.invalid_river_endpoints, 0) << file;
+    EXPECT_EQ(audit.roads_through_water, 0) << file;
+    EXPECT_TRUE(audit.passed())
+        << file << ": " << audit.details.join("\n").toStdString();
+  }
+}

@@ -202,4 +202,44 @@ TEST(RoadNetwork, ShippedRoadsListTheirEndpointsAsWaypoints) {
   }
 }
 
+TEST(RoadNetwork, TheTerrainCheckFindsAnUnsavedRoadThatStopsInAField) {
+  MapEditor::MapData data;
+  data.set_name(QStringLiteral("check"));
+  data.set_grid({.width = 101, .height = 101, .tile_size = 1.0F});
+  data.add_linear_element(road({0, 50}, {50, 50}));
+
+  const auto stub = MapEditor::check_terrain_topology(data);
+  ASSERT_TRUE(stub.loaded) << stub.load_error.toStdString();
+  EXPECT_FALSE(stub.passed());
+  EXPECT_EQ(stub.dead_road_ends, 1);
+  ASSERT_EQ(stub.findings.size(), 1);
+  EXPECT_NEAR(stub.findings.first().at.x(), 50.0, 0.5)
+      << "the finding is reported in the document's own grid cells";
+  EXPECT_NEAR(stub.findings.first().at.y(), 50.0, 0.5);
+
+  data.update_linear_element(0, road({0, 50}, {100, 50}));
+  const auto through = MapEditor::check_terrain_topology(data);
+  EXPECT_TRUE(through.passed()) << through.issues.join("; ").toStdString();
+}
+
+TEST(RoadNetwork, TheTerrainCheckFindsARoadDrawnThroughARiver) {
+  MapEditor::MapData data;
+  data.set_name(QStringLiteral("check"));
+  data.set_grid({.width = 101, .height = 101, .tile_size = 1.0F});
+  data.add_linear_element(road({0, 50}, {100, 50}));
+  auto river = road({50, 0}, {50, 100}, QStringLiteral("river"));
+  river.width = 6.0F;
+  data.add_linear_element(river);
+
+  const auto wet = MapEditor::check_terrain_topology(data);
+  ASSERT_TRUE(wet.loaded) << wet.load_error.toStdString();
+  EXPECT_EQ(wet.roads_through_water, 1);
+
+  auto bridge = road({42, 50}, {58, 50}, QStringLiteral("bridge"));
+  bridge.width = 5.0F;
+  data.add_linear_element(bridge);
+  const auto bridged = MapEditor::check_terrain_topology(data);
+  EXPECT_EQ(bridged.roads_through_water, 0) << bridged.issues.join("; ").toStdString();
+}
+
 } // namespace

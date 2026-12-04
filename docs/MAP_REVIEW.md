@@ -46,6 +46,22 @@ map_cli backdrop <map> <out.png>       # the editor's painted world
 map_cli new      <out> <width> <height> [name]   # a blank world-space map
 ```
 
+`map_cli audit` runs the game's terrain topology audit
+(`game/map/terrain_topology_audit.h`), the same check the editor's **Test >
+Check Roads and Rivers** runs on the unsaved map and the map tests run on the
+shipped ones. It fails a map where:
+
+- a road end leads nowhere - not the map edge, another road's paving, a bridge
+  or a building within 4 m (a square laid as side-by-side strips of road is
+  one paved surface, so its strip ends are fine);
+- a river ends inside the map - not at the edge, another river, or the shore of
+  the sea or of a lake at least 16 m (and three river widths) across;
+- a road crosses a river with no bridge or ford;
+- the road network falls apart, a contested hill has one approach, or a lake
+  neither shapes a route nor touches the edge.
+
+Every offender is named with its position.
+
 Kinds are `terrain`, `prop`, `linear` (rivers, roads, bridges), `structure`,
 `spawn`, `undead_zone`, `wildlife` and `forest`. An operations file is a JSON
 array applied in order; an element is addressed by `index` or by `id`:
