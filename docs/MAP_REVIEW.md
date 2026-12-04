@@ -281,3 +281,32 @@ blueprint used to draw half of it outside the grid.
 A ridge authored as a spine has no centre of its own. Dragging one used to
 measure from (0, 0) and throw it off the map; it now moves by the distance the
 cursor travelled.
+
+## Checking a map from the editor window
+
+These work on the map in memory, unsaved changes included, and use the rules
+the game and CI already apply rather than editor-only ones.
+
+| Command (shortcut)                         | What it does                                                                                                                                                                                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Playtest (`F5`), Playtest As… (`Shift+F5`) | Writes the map, or the mission and its battlefield, to a fresh folder under the user's app data and opens it in a new game window (`--play-skirmish` / `--mission-file`). Your files are not touched; the folder goes when that game closes.          |
+| Problems (`Ctrl+Shift+M`)                  | A dock of errors and warnings from the map loader, `audit_terrain_topology` (the `map_cli audit` rule), the loader's troop type rule, a bounds check and mission validation. Click one to select and frame its element. Rechecks 0.7 s after an edit. |
+| Objects (`Ctrl+Shift+O`)                   | Every element by category, searchable by type, name, id, nation, owner or generator stage, filtered to generated, authored or "with problems". Picking rows selects them on the canvas.                                                               |
+| Walkability Overlay (`Ctrl+Shift+W`)       | Colours each cell by the game's `TerrainService::is_walkable`: open, bridge or ford crossing, hill entrance, water, blocked. Buildings, runtime props and formation width are not part of it.                                                         |
+| Test > Check Route Between Selection       | Walks the same grid from the first selected element to the second and draws the route, or says what cuts them apart.                                                                                                                                  |
+
+The generator's preview compares the candidate with the open document: Before,
+After and Highlight changes share one view, and the Changes tab lists what was
+added, removed, moved or changed per category. Elements pair by identical
+content, then unique id, then identical content elsewhere; an element without an
+id that was both moved and edited shows as a removal and an addition, and the
+tab says so. Authored or locked-stage content the candidate touches is a
+warning.
+
+While a document has unsaved changes the editor keeps a copy in a locked
+per-session folder under the user's app data (`recovery/`), written a few
+seconds after an edit. After a crash the next editor offers it back: Restore
+(opened unsaved, saved only when you save), Show Files or Discard. A copy whose
+files do not match their recorded hashes is reported as damaged.
+`SOI_EDITOR_NO_RECOVERY=1` switches recovery off; `SOI_EDITOR_RECOVERY_DIR` and
+`SOI_EDITOR_PLAYTEST_DIR` move the folders.

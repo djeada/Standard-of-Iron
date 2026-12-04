@@ -782,7 +782,12 @@ void GeneratorPanel::show_candidate(const QByteArray& candidate,
   const QString title = QStringLiteral("Generated map preview — %1, seed %2")
                             .arg(m_preset_box->currentText())
                             .arg(m_running_request.seed);
-  GenerationPreviewDialog dialog(candidate, report, title, window());
+  GenerationPreviewDialog dialog(candidate,
+                                 report,
+                                 title,
+                                 window(),
+                                 m_map_data->to_json_bytes(),
+                                 m_running_request.locks);
   dialog.exec();
 
   switch (dialog.choice()) {

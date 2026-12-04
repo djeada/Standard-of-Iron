@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
+#include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QFileDialog>
@@ -62,6 +63,7 @@
 #include "road_network.h"
 #include "tool_catalog.h"
 #include "ui/theme.h"
+#include "walkability_preview.h"
 #include "world_canvas.h"
 #include "world_document.h"
 
@@ -448,6 +450,10 @@ EditorWindow::EditorWindow(QWidget* parent)
     , m_mission_data(new MissionData(this)) {
 
   setup_ui();
+  setup_playtest();
+  setup_problems();
+  setup_objects();
+  setup_walkability();
   setup_menus();
 
   connect(
@@ -1098,6 +1104,9 @@ void EditorWindow::setup_menus() {
       select_sidebar_tab(name);
     });
   }
+  panels_menu->addAction(m_problems_action);
+  panels_menu->addAction(m_objects_action);
+  view_menu->addAction(m_walkability_action);
 
   auto* toolbar = addToolBar(QStringLiteral("Document"));
   m_main_toolbar = toolbar;
@@ -1116,6 +1125,16 @@ void EditorWindow::setup_menus() {
   toolbar->addSeparator();
   toolbar->addAction(m_undo_action);
   toolbar->addAction(m_redo_action);
+  toolbar->addSeparator();
+  auto* playtest_action = new QAction(QStringLiteral("Playtest"), this);
+  playtest_action->setShortcut(QKeySequence(Qt::Key_F5));
+  playtest_action->setToolTip(
+      QStringLiteral("Open this map, unsaved changes and all, in a new game window "
+                     "(F5). Nothing is saved over your files."));
+  connect(playtest_action, &QAction::triggered, this, &EditorWindow::playtest);
+  toolbar->addAction(playtest_action);
+  toolbar->addAction(m_objects_action);
+  toolbar->addAction(m_problems_action);
 
   auto* go_menu = menuBar()->addMenu("&Go");
   const auto add_go = [&](const QString& text, const QKeySequence& key, auto&& slot) {
@@ -1147,12 +1166,31 @@ void EditorWindow::setup_menus() {
   });
 
   auto* test_menu = menuBar()->addMenu("&Test");
+  test_menu->addAction(playtest_action);
+  auto* playtest_as_action = new QAction("Playtest &As…", this);
+  playtest_as_action->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F5));
+  playtest_as_action->setToolTip("Choose which side to command, then playtest");
+  connect(playtest_as_action, &QAction::triggered, this, &EditorWindow::playtest_as);
+  test_menu->addAction(playtest_as_action);
+  test_menu->addSeparator();
   auto* roads_action = new QAction("Check &Roads and Rivers…", this);
   roads_action->setToolTip("Find roads that lead nowhere or do not join the network, "
                            "rivers that stop inside the map and roads that run into "
                            "water, and snap near misses closed");
   connect(roads_action, &QAction::triggered, this, &EditorWindow::check_road_network);
   test_menu->addAction(roads_action);
+  auto* problems_action = new QAction("Show &Problems", this);
+  problems_action->setToolTip("Check the map as it is now and list what is wrong");
+  connect(problems_action, &QAction::triggered, this, &EditorWindow::show_problems);
+  test_menu->addAction(problems_action);
+  auto* route_action = new QAction("Check R&oute Between Selection", this);
+  route_action->setToolTip("Can troops walk from the first selected element to the "
+                           "second, by the game's terrain rules?");
+  connect(route_action,
+          &QAction::triggered,
+          this,
+          &EditorWindow::check_route_between_selection);
+  test_menu->addAction(route_action);
   test_menu->addSeparator();
   auto* validate_action = new QAction("&Validate Mission", this);
   connect(validate_action, &QAction::triggered, this, &EditorWindow::validate_mission);
@@ -1368,6 +1406,7 @@ void EditorWindow::ensure_campaign() {
           &CampaignWorkspace::open_battlefield_requested,
           this,
           &EditorWindow::open_battlefield_from_campaign);
+  watch_campaign_for_recovery();
   connect(
       m_campaign,
       &CampaignWorkspace::generate_battlefield_requested,
@@ -1452,6 +1491,26 @@ void EditorWindow::set_workspace(Workspace workspace) {
   }
   m_workspace = workspace;
   const bool campaign = workspace == Workspace::Campaign;
+  if (m_problems_dock != nullptr) {
+    // The Problems dock belongs to the battlefield; it steps aside for the
+    // campaign and comes back with the battlefield.
+    if (campaign && m_problems_dock->isVisible()) {
+      m_problems_open_before_campaign = true;
+      m_problems_dock->hide();
+    } else if (!campaign && m_problems_open_before_campaign) {
+      m_problems_open_before_campaign = false;
+      m_problems_dock->show();
+    }
+  }
+  if (m_objects_dock != nullptr) {
+    if (campaign && m_objects_dock->isVisible()) {
+      m_objects_open_before_campaign = true;
+      m_objects_dock->hide();
+    } else if (!campaign && m_objects_open_before_campaign) {
+      m_objects_open_before_campaign = false;
+      m_objects_dock->show();
+    }
+  }
   if (m_campaign != nullptr) {
     const auto policy = campaign ? QSizePolicy::Expanding : QSizePolicy::Ignored;
     m_campaign->setSizePolicy(policy, policy);
@@ -1711,6 +1770,26 @@ auto EditorWindow::palette_entries() -> QVector<PaletteEntry> {
             set_workspace(Workspace::Battlefield);
             check_road_network();
           });
+  command(QStringLiteral("Walkability Overlay"),
+          QStringLiteral(
+              "Colour the map by what the game lets troops walk on (Ctrl+Shift+W)"),
+          [this]() { m_walkability_action->toggle(); });
+  command(QStringLiteral("Check Route Between Selection"),
+          QStringLiteral("Walk from the first selected element to the second"),
+          [this]() { check_route_between_selection(); });
+  command(QStringLiteral("Find Objects"),
+          QStringLiteral(
+              "Search the map's elements by type, owner or stage (Ctrl+Shift+O)"),
+          [this]() { show_objects(); });
+  command(QStringLiteral("Show Problems"),
+          QStringLiteral("Everything wrong with the map as it is now (Ctrl+Shift+M)"),
+          [this]() { show_problems(); });
+  command(QStringLiteral("Playtest"),
+          QStringLiteral("Open the unsaved map in a new game window (F5)"),
+          [this]() { playtest(); });
+  command(QStringLiteral("Playtest As…"),
+          QStringLiteral("Choose the side to command, then playtest"),
+          [this]() { playtest_as(); });
   command(QStringLiteral("Validate Mission"), QStringLiteral("Mission"), [this]() {
     validate_mission();
   });
@@ -2425,129 +2504,6 @@ bool EditorWindow::load_linked_map(const QString& authored_path, QString* out_er
   return true;
 }
 
-QString EditorWindow::tool_executable(const QString& name) const {
-#ifdef Q_OS_WIN
-  const QString executable_name = name + QStringLiteral(".exe");
-#else
-  const QString& executable_name = name;
-#endif
-  const QString alongside =
-      QDir(QCoreApplication::applicationDirPath()).filePath(executable_name);
-  if (QFileInfo::exists(alongside)) {
-    return alongside;
-  }
-  const QString root = repository_root();
-  const QStringList build_dirs = {QStringLiteral("build-debug/bin"),
-                                  QStringLiteral("build/bin"),
-                                  QStringLiteral("build-release/bin")};
-  for (const QString& build_dir : build_dirs) {
-    const QString candidate =
-        QDir(root).filePath(build_dir + QLatin1Char('/') + executable_name);
-    if (QFileInfo::exists(candidate)) {
-      return candidate;
-    }
-  }
-  return {};
-}
-
-bool EditorWindow::validate_current_mission(bool show_success) {
-  if (!m_mission_mode) {
-    show_action_feedback(QStringLiteral("Open or create a mission first."), false);
-    return false;
-  }
-  QStringList errors = m_mission_data->validate();
-  const QString resolved_map = resolve_authored_path(m_mission_data->map_path());
-  if (!QFileInfo::exists(resolved_map)) {
-    errors.append(QStringLiteral("Linked battlefield map does not exist: %1")
-                      .arg(m_mission_data->map_path()));
-  }
-  if (!errors.isEmpty()) {
-    show_action_feedback(QStringLiteral("Mission validation failed with %1 issue(s).")
-                             .arg(errors.size()),
-                         false);
-    QMessageBox::critical(
-        this,
-        QStringLiteral("Mission Validation Failed"),
-        errors.join(QStringLiteral("\n• ")).prepend(QStringLiteral("• ")));
-    return false;
-  }
-
-  if (!m_current_file_path.isEmpty()) {
-    const QString validator = tool_executable(QStringLiteral("content_validator"));
-    if (!validator.isEmpty()) {
-      QProcess process;
-      process.setWorkingDirectory(repository_root());
-      process.start(validator, {QStringLiteral("--mission"), m_current_file_path});
-      if (!process.waitForFinished(30000) ||
-          process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-        const QString output = QString::fromUtf8(process.readAllStandardError()) +
-                               QString::fromUtf8(process.readAllStandardOutput());
-        show_action_feedback(QStringLiteral("content_validator rejected the mission."),
-                             false);
-        QMessageBox::critical(
-            this, QStringLiteral("Content Validation Failed"), output.trimmed());
-        return false;
-      }
-    }
-  }
-
-  if (show_success) {
-    show_action_feedback(QStringLiteral("Mission and linked battlefield are valid."));
-    QMessageBox::information(
-        this,
-        QStringLiteral("Mission Valid"),
-        QStringLiteral(
-            "The mission uses supported runtime options and passed validation."));
-  }
-  return true;
-}
-
-void EditorWindow::validate_mission() {
-  validate_current_mission(true);
-}
-
-void EditorWindow::launch_mission_game() {
-  if (!m_mission_mode || !save_current_document() || !validate_current_mission(false)) {
-    return;
-  }
-  const QString game = tool_executable(QStringLiteral("standard_of_iron"));
-  if (game.isEmpty()) {
-    QMessageBox::warning(
-        this,
-        QStringLiteral("Game Not Built"),
-        QStringLiteral("Build standard_of_iron before launching a mission preview."));
-    return;
-  }
-  if (!QProcess::startDetached(game,
-                               {QStringLiteral("--mission-file"), m_current_file_path},
-                               repository_root())) {
-    show_action_feedback(QStringLiteral("Could not launch the game."), false);
-    return;
-  }
-  show_action_feedback(QStringLiteral("Mission launched in the game."));
-}
-
-void EditorWindow::launch_mission_arena() {
-  if (!m_mission_mode || !save_current_document() || !validate_current_mission(false)) {
-    return;
-  }
-  const QString arena = tool_executable(QStringLiteral("arena_app"));
-  if (arena.isEmpty()) {
-    QMessageBox::warning(
-        this,
-        QStringLiteral("Arena Not Built"),
-        QStringLiteral("Build arena_app before launching a battlefield preview."));
-    return;
-  }
-  const QString map_path = resolve_authored_path(m_mission_data->map_path());
-  if (!QProcess::startDetached(
-          arena, {QStringLiteral("--terrain-map"), map_path}, repository_root())) {
-    show_action_feedback(QStringLiteral("Could not launch Arena."), false);
-    return;
-  }
-  show_action_feedback(QStringLiteral("Linked battlefield launched in Arena."));
-}
-
 void EditorWindow::on_mission_map_path_changed(const QString& map_path) {
   if (!m_mission_mode) {
     return;
@@ -2650,6 +2606,8 @@ void EditorWindow::closeEvent(QCloseEvent* event) {
     return;
   }
   if (maybe_save()) {
+    // Everything was saved or deliberately thrown away.
+    retire_recovery_snapshot();
     event->accept();
   } else {
     event->ignore();

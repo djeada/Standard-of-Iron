@@ -6,14 +6,18 @@
 #include <QTimer>
 #include <QWidget>
 
+#include <memory>
+
 #include "command_palette.h"
 #include "map_canvas.h"
 #include "map_data.h"
 #include "mission_data.h"
 #include "mission_panel.h"
+#include "recovery_store.h"
 #include "tool_panel.h"
 
 class QComboBox;
+class QDockWidget;
 class QProgressBar;
 class QScrollArea;
 class QStackedWidget;
@@ -26,6 +30,13 @@ namespace MapEditor {
 
 class GeneratorPanel;
 class CampaignWorkspace;
+class ProblemsPanel;
+class ObjectsPanel;
+struct WalkabilityGrid;
+struct BattlefieldProblem;
+namespace Playtest {
+class Launcher;
+}
 class CommandPalette;
 
 class EditorWindow : public QMainWindow {
@@ -47,6 +58,15 @@ public:
   [[nodiscard]] auto workspace() const -> Workspace { return m_workspace; }
   void open_command_palette();
   void select_sidebar_tab(const QString& title);
+  // Crash recovery (#1649): keep a copy of unsaved work in the per-user
+  // recovery folder. main() switches it on; tests and screenshots leave it off.
+  void enable_recovery();
+  // Offers back work an editor that died left behind; true if any was restored.
+  auto offer_recovery() -> bool;
+  // Opens the Battlefield Problems dock and checks the map now (#1646).
+  void show_problems();
+  // Opens the Battlefield Objects explorer with the search focused (#1651).
+  void show_objects();
 
 private slots:
   void new_map();
@@ -72,9 +92,25 @@ private slots:
   void check_road_network();
   void launch_mission_game();
   void launch_mission_arena();
+  void playtest();
+  void playtest_as();
 
 private:
   void setup_ui();
+  void setup_playtest();
+  void setup_problems();
+  void setup_objects();
+  void setup_walkability();
+  void refresh_walkability();
+  void check_route_between_selection();
+  void run_problem_checks();
+  void go_to_problem(const BattlefieldProblem& problem);
+  void watch_campaign_for_recovery();
+  void write_recovery_snapshot();
+  void retire_recovery_snapshot();
+  auto restore_recovery_snapshot(const Recovery::Snapshot& snapshot,
+                                 QString* out_error) -> bool;
+  void start_playtest(bool choose_side);
   auto build_viewport(QWidget* parent) -> QWidget*;
   auto build_inspector(QWidget* parent) -> QWidget*;
   auto build_workspace_bar() -> QWidget*;
@@ -119,6 +155,25 @@ private:
   GeneratorPanel* m_generator_panel = nullptr;
   CampaignWorkspace* m_campaign = nullptr;
   CommandPalette* m_palette = nullptr;
+  Playtest::Launcher* m_playtest = nullptr;
+  int m_playtest_player = 0;
+  std::unique_ptr<Recovery::Session> m_recovery;
+  QTimer* m_recovery_timer = nullptr;
+  bool m_campaign_recovery_watched = false;
+  bool m_recovery_warned = false;
+  ProblemsPanel* m_problems_panel = nullptr;
+  QDockWidget* m_problems_dock = nullptr;
+  QAction* m_problems_action = nullptr;
+  QTimer* m_problems_timer = nullptr;
+  bool m_problems_open_before_campaign = false;
+  ObjectsPanel* m_objects_panel = nullptr;
+  QDockWidget* m_objects_dock = nullptr;
+  QAction* m_objects_action = nullptr;
+  bool m_objects_open_before_campaign = false;
+  QAction* m_walkability_action = nullptr;
+  QTimer* m_walkability_timer = nullptr;
+  std::unique_ptr<WalkabilityGrid> m_walkability;
+  bool m_walkability_stale = true;
   QStackedWidget* m_stack = nullptr;
   QWidget* m_battlefield_page = nullptr;
   QToolBar* m_main_toolbar = nullptr;

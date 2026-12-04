@@ -209,6 +209,29 @@ auto snapped(const LinearElement& element, const RoadNearMiss& miss) -> LinearEl
   return out;
 }
 
+namespace {
+
+auto topology_check_id(Game::Map::TopologyProblem problem) -> QString {
+  using Game::Map::TopologyProblem;
+  switch (problem) {
+  case TopologyProblem::DetachedRoads:
+    return QStringLiteral("roads.detached");
+  case TopologyProblem::DeadRoadEnd:
+    return QStringLiteral("roads.dead_end");
+  case TopologyProblem::RiverEndsInland:
+    return QStringLiteral("rivers.inland");
+  case TopologyProblem::RoadThroughWater:
+    return QStringLiteral("roads.through_water");
+  case TopologyProblem::HillWithOneApproach:
+    return QStringLiteral("hills.one_approach");
+  case TopologyProblem::UnanchoredLake:
+    return QStringLiteral("lakes.unanchored");
+  }
+  return QStringLiteral("terrain.topology");
+}
+
+} // namespace
+
 auto check_terrain_topology(const MapData& data) -> TerrainCheckReport {
   TerrainCheckReport report;
   Game::Map::MapDefinition map;
@@ -232,7 +255,7 @@ auto check_terrain_topology(const MapData& data) -> TerrainCheckReport {
         world ? QPointF(finding.position.x(), finding.position.z())
               : QPointF(finding.position.x() / tile + (grid.width * 0.5 - 0.5),
                         finding.position.z() / tile + (grid.height * 0.5 - 0.5));
-    report.findings.push_back({at, finding.detail});
+    report.findings.push_back({at, finding.detail, topology_check_id(finding.problem)});
   }
   return report;
 }

@@ -23,6 +23,12 @@ add_executable(
     tools/campaign_film_spec_test.cpp
     tools/map_editor_world_document_test.cpp
     tools/map_editor_road_network_test.cpp
+    tools/map_editor_playtest_test.cpp
+    tools/map_editor_recovery_test.cpp
+    tools/map_editor_problems_test.cpp
+    tools/map_editor_objects_test.cpp
+    tools/map_editor_map_diff_test.cpp
+    tools/map_editor_walkability_test.cpp
     tools/map_editor_lossless_save_test.cpp
     tools/map_editor_town_ops_test.cpp
     tools/map_editor_world_backdrop_test.cpp
