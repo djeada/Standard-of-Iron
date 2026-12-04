@@ -411,6 +411,10 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
       }
       entry.owner_id = unit_comp->owner_id;
       entry.indicator_height = cached.indicator_height;
+      if (auto const* cover =
+              world.try_get<Engine::Core::ForestCoverComponent>(entity_id)) {
+        entry.sheltered = cover->shelters_for(m_view.local_owner_id());
+      }
 
       out.push_back(std::move(entry));
     }

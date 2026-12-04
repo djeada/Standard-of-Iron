@@ -6790,6 +6790,14 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
         <source>Can be captured: keep your troops beside it for %1 s.</source>
         <translation>Pode ser capturado: mantenha suas tropas ao lado por %1 s.</translation>
     </message>
+    <message>
+        <source>Hidden in the woods</source>
+        <translation>Escondidos na floresta</translation>
+    </message>
+    <message>
+        <source>%1 hidden in the woods</source>
+        <translation>%1 escondidos na floresta</translation>
+    </message>
 </context>
 <context>
     <name>LevelLoader</name>
@@ -11579,6 +11587,14 @@ para ver a prévia</translation>
     <message>
         <source>%1 cannot climb and wait at its foot.</source>
         <translation>%1 não podem subir e esperam ao pé da muralha.</translation>
+    </message>
+    <message>
+        <source>Only light troops go into the woods. These halt at the tree line.</source>
+        <translation>Só tropas leves entram na floresta. Estas param na orla.</translation>
+    </message>
+    <message>
+        <source>%1 cannot enter the woods and halt at the tree line.</source>
+        <translation>%1 não podem entrar na floresta e param na orla.</translation>
     </message>
 </context>
 <context>

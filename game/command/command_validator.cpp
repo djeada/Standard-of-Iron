@@ -141,6 +141,7 @@ auto validate_attack(Engine::Core::World& world,
   case TargetRefusal::None:
     break;
   case TargetRefusal::NoTarget:
+  case TargetRefusal::Concealed:
     return Rejection::DeadTarget;
   case TargetRefusal::SelfOrAllied:
     return Rejection::FriendlyTarget;

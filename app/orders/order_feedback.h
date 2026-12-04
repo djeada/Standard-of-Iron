@@ -105,6 +105,11 @@ struct OrderOutcome {
 // and companies the wall has no room for. Empty when everyone goes up.
 [[nodiscard]] auto wall_walk_note(std::size_t cannot_climb,
                                   std::size_t wall_full) -> QString;
+// What a move into a wood says about the troops that may not follow: only
+// the light troops can_enter_forest lists go in, the rest halt at the tree
+// line. Empty when everyone can go.
+[[nodiscard]] auto forest_entry_note(std::size_t cannot_enter,
+                                     std::size_t ordered) -> QString;
 [[nodiscard]] auto out_of_range_reason() -> OrderRefusal;
 [[nodiscard]] auto unit_busy_reason() -> OrderRefusal;
 [[nodiscard]] auto hauling_load_reason() -> OrderRefusal;

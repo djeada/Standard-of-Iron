@@ -80,7 +80,8 @@ auto ground_move(const ContextIntentRequest& request) -> ContextIntentResolution
   resolution.intent = ContextIntent::Move;
   resolution.has_position = true;
   resolution.position = request.ground;
-  resolution.reason = request.wall_hint;
+  resolution.reason =
+      request.wall_hint.isEmpty() ? request.forest_hint : request.wall_hint;
   return resolution;
 }
 

@@ -6785,6 +6785,14 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <source>Can be captured: keep your troops beside it for %1 s.</source>
         <translation>Ele geçirilebilir: birliklerini %1 sn boyunca yanında tut.</translation>
     </message>
+    <message>
+        <source>Hidden in the woods</source>
+        <translation>Ormanda gizli</translation>
+    </message>
+    <message>
+        <source>%1 hidden in the woods</source>
+        <translation>%1 ormanda gizli</translation>
+    </message>
 </context>
 <context>
     <name>LevelLoader</name>
@@ -11574,6 +11582,14 @@ bir harita seç</translation>
     <message>
         <source>%1 cannot climb and wait at its foot.</source>
         <translation>%1 birlik tırmanamaz ve surun dibinde bekler.</translation>
+    </message>
+    <message>
+        <source>Only light troops go into the woods. These halt at the tree line.</source>
+        <translation>Ormana yalnızca hafif birlikler girer. Bunlar orman kenarında durur.</translation>
+    </message>
+    <message>
+        <source>%1 cannot enter the woods and halt at the tree line.</source>
+        <translation>%1 ormana giremez ve orman kenarında durur.</translation>
     </message>
 </context>
 <context>

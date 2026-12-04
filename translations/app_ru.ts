@@ -6795,6 +6795,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Can be captured: keep your troops beside it for %1 s.</source>
         <translation>Можно захватить: держите рядом войска в течение %1 с.</translation>
     </message>
+    <message>
+        <source>Hidden in the woods</source>
+        <translation>Скрыты в лесу</translation>
+    </message>
+    <message>
+        <source>%1 hidden in the woods</source>
+        <translation>Скрыто в лесу: %1</translation>
+    </message>
 </context>
 <context>
     <name>LevelLoader</name>
@@ -11584,6 +11592,14 @@ to see preview</source>
     <message>
         <source>%1 cannot climb and wait at its foot.</source>
         <translation>%1 не могут подняться и ждут у подножия стены.</translation>
+    </message>
+    <message>
+        <source>Only light troops go into the woods. These halt at the tree line.</source>
+        <translation>В лес входят только лёгкие войска. Эти остановятся на опушке.</translation>
+    </message>
+    <message>
+        <source>%1 cannot enter the woods and halt at the tree line.</source>
+        <translation>Не могут войти в лес и остановятся на опушке: %1.</translation>
     </message>
 </context>
 <context>

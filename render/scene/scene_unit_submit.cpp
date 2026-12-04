@@ -417,9 +417,13 @@ void Renderer::submit_unit_entry(
       return;
     }
 
-    if (entry.selected || entry.hovered) {
-      enqueue_selection_ring(
-          entry.entity, entry.transform, entry.unit, entry.selected, entry.hovered);
+    if (entry.selected || entry.hovered || entry.sheltered) {
+      enqueue_selection_ring(entry.entity,
+                             entry.transform,
+                             entry.unit,
+                             entry.selected,
+                             entry.hovered,
+                             entry.sheltered);
     }
 
     enqueue_activity_indicator(entry.entity_id,
@@ -434,9 +438,13 @@ void Renderer::submit_unit_entry(
   Mesh* mesh_to_draw = (ctx.resources != nullptr) ? ctx.resources->unit() : nullptr;
   QVector3D const color = Render::entity_color(*entry.entity);
 
-  if (entry.selected || entry.hovered) {
-    enqueue_selection_ring(
-        entry.entity, entry.transform, entry.unit, entry.selected, entry.hovered);
+  if (entry.selected || entry.hovered || entry.sheltered) {
+    enqueue_selection_ring(entry.entity,
+                           entry.transform,
+                           entry.unit,
+                           entry.selected,
+                           entry.hovered,
+                           entry.sheltered);
   }
   enqueue_activity_indicator(entry.entity_id,
                              entry.transform,

@@ -29,7 +29,9 @@ enum class TargetRefusal : std::uint8_t {
   Structure,
   Warded,
 
-  NotAStructure
+  NotAStructure,
+  // Standing in a wood no man of the asking side has walked into.
+  Concealed
 };
 
 struct TargetQuery {
@@ -70,6 +72,12 @@ owners_are_hostile(const OwnerRegistry& owners, int owner_a, int owner_b) -> boo
                               TargetQuery query) -> bool;
 
 [[nodiscard]] auto target_refusal_key(TargetRefusal refusal) -> std::string_view;
+
+// True when the target stands hidden in a forest from every unit of
+// `viewer_owner_id`'s side. ForestCoverComponent::hidden_from is the one
+// answer; this only spares callers the component lookup.
+[[nodiscard]] auto concealed_from(const Engine::Core::Entity* target,
+                                  int viewer_owner_id) -> bool;
 
 [[nodiscard]] auto is_building(const Engine::Core::Entity* entity) -> bool;
 

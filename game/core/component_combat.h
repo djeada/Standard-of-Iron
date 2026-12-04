@@ -36,7 +36,11 @@ public:
 
   bool in_forest{false};
   bool concealed{false};
+  // Owners that can see the unit: its own side and allies always, and any
+  // army with a man standing in the same wood close enough to pick it out.
   std::uint64_t seen_by{0};
+  // Its own side and allies, the owners that are shown it is hiding.
+  std::uint64_t kin{0};
 
   [[nodiscard]] static constexpr auto
   owner_bit(int owner_id) noexcept -> std::uint64_t {
@@ -45,6 +49,13 @@ public:
 
   [[nodiscard]] auto hidden_from(int owner_id) const noexcept -> bool {
     return concealed && (seen_by & owner_bit(owner_id)) == 0U;
+  }
+
+  // True for the owners that should see the friendly "hidden in the woods"
+  // marker: the unit's own side and allies, while it is concealed. An enemy
+  // never gets this answer, even one that has found it.
+  [[nodiscard]] auto shelters_for(int owner_id) const noexcept -> bool {
+    return concealed && (kin & owner_bit(owner_id)) != 0U;
   }
 };
 

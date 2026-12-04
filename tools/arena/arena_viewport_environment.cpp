@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "arena_scenario.h"
@@ -231,6 +232,16 @@ void ArenaViewport::regenerate_terrain() {
                                               runtime_lakes,
                                               hills,
                                               runtime_fords);
+  // The restored terrain reads forests in grid cells; scenarios author them
+  // in world space, centred on the middle of the grid.
+  std::vector<Game::Map::Forest> forests = m_arena_forests;
+  float const half_extent = (static_cast<float>(m_terrain_grid_extent) * 0.5F) - 0.5F;
+  for (auto& forest : forests) {
+    forest.x = (forest.x / k_terrain_tile_size) + half_extent;
+    forest.z = (forest.z / k_terrain_tile_size) + half_extent;
+    forest.radius /= k_terrain_tile_size;
+  }
+  m_session.terrain().restore_forests(std::move(forests));
   Game::Systems::NavGrid::initialize(m_terrain_grid_extent, m_terrain_grid_extent);
   apply_initial_visibility();
   sync_camera_map_bounds(m_camera.get(), m_session.visibility());

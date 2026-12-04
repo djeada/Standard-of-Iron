@@ -1071,8 +1071,8 @@ void ArenaViewport::reset_arena() {
   }
   const bool had_custom_terrain =
       !m_arena_rivers.empty() || !m_arena_lakes.empty() || !m_arena_bridges.empty() ||
-      !m_arena_roads.empty() || !m_arena_elevation_patches.empty() ||
-      m_terrain_grid_extent != k_terrain_width ||
+      !m_arena_roads.empty() || !m_arena_forests.empty() ||
+      !m_arena_elevation_patches.empty() || m_terrain_grid_extent != k_terrain_width ||
       m_arena_floor_half_extent != k_default_floor_extent ||
       m_terrain_settings.height_scale != k_default_terrain_height_scale ||
       m_ground_type != m_ground_type_baseline ||
@@ -1085,6 +1085,7 @@ void ArenaViewport::reset_arena() {
   m_arena_lakes.clear();
   m_arena_bridges.clear();
   m_arena_roads.clear();
+  m_arena_forests.clear();
   m_arena_elevation_patches.clear();
   m_arena_floor_half_extent = k_default_floor_extent;
   m_terrain_grid_extent = k_terrain_width;

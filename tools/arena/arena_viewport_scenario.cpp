@@ -669,6 +669,7 @@ auto ArenaViewport::apply_scenario_terrain(
   m_arena_lakes = scenario.lakes;
   m_arena_bridges = scenario.bridges;
   m_arena_roads = scenario.roads;
+  m_arena_forests = scenario.forests;
   m_arena_elevation_patches = scenario.elevation_patches;
   m_arena_terrain_features = scenario.terrain_features;
   m_arena_floor_half_extent = scenario.arena_floor_half_extent;
@@ -702,7 +703,8 @@ auto ArenaViewport::apply_scenario_terrain(
     }
   } else if (snow_changed || m_terrain_snowbound || !m_arena_rivers.empty() ||
              !m_arena_lakes.empty() || !m_arena_bridges.empty() ||
-             !m_arena_roads.empty() || !m_arena_elevation_patches.empty() ||
+             !m_arena_roads.empty() || !m_arena_forests.empty() ||
+             !m_arena_elevation_patches.empty() ||
              m_terrain_grid_extent != k_terrain_width ||
              m_arena_floor_half_extent != k_default_floor_extent ||
              m_terrain_settings.height_scale != k_default_terrain_height_scale ||

@@ -6790,6 +6790,14 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <source>Can be captured: keep your troops beside it for %1 s.</source>
         <translation>Se puede capturar: mantén tus tropas junto a él durante %1 s.</translation>
     </message>
+    <message>
+        <source>Hidden in the woods</source>
+        <translation>Ocultos en el bosque</translation>
+    </message>
+    <message>
+        <source>%1 hidden in the woods</source>
+        <translation>%1 ocultos en el bosque</translation>
+    </message>
 </context>
 <context>
     <name>LevelLoader</name>
@@ -11579,6 +11587,14 @@ para ver la vista previa</translation>
     <message>
         <source>%1 cannot climb and wait at its foot.</source>
         <translation>%1 no pueden subir y esperan al pie de la muralla.</translation>
+    </message>
+    <message>
+        <source>Only light troops go into the woods. These halt at the tree line.</source>
+        <translation>Solo las tropas ligeras entran en el bosque. Estas se detienen en la linde.</translation>
+    </message>
+    <message>
+        <source>%1 cannot enter the woods and halt at the tree line.</source>
+        <translation>%1 no pueden entrar en el bosque y se detienen en la linde.</translation>
     </message>
 </context>
 <context>

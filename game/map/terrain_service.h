@@ -140,6 +140,9 @@ public:
     return m_navigation_topology_revision;
   }
   [[nodiscard]] auto forests() const -> const std::vector<Forest>& { return m_forests; }
+  // Puts back the authored forests a save carried (restore_from_serialized does
+  // not know them). Their coordinates are in this terrain's coord_system().
+  void restore_forests(std::vector<Forest> forests);
 
   [[nodiscard]] auto authored_world_props() const -> const std::vector<WorldProp>& {
     return m_authored_world_props;

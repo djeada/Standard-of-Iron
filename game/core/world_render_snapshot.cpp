@@ -449,6 +449,7 @@ void compute_render_signatures(const World& world,
       [](std::uint64_t& signature, const ForestCoverComponent& cover) {
         render_hash_combine(signature, cover.concealed ? 1U : 0U);
         render_hash_combine(signature, cover.seen_by);
+        render_hash_combine(signature, cover.kin);
       });
   fold_signatures<WadingComponent>(
       world,

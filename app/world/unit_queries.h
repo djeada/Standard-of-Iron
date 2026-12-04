@@ -40,6 +40,12 @@ struct UnitStamina {
                                          Engine::Core::EntityID id,
                                          UnitStamina& out) -> bool;
 
+// True when the unit is one of `viewer_owner_id`'s own or allied men hiding
+// in a wood (ForestCoverComponent::shelters_for). Never true for an enemy.
+[[nodiscard]] auto sheltered_in_forest(const Engine::Core::World* world,
+                                       Engine::Core::EntityID id,
+                                       int viewer_owner_id) -> bool;
+
 [[nodiscard]] auto
 unit_activity(const Engine::Core::World* world,
               Engine::Core::EntityID id) -> Game::Systems::UnitActivity;

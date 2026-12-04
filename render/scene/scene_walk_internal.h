@@ -36,6 +36,9 @@ struct UnitRenderEntry {
   bool in_frustum{true};
   bool fog_visible{true};
   bool fog_unseen{false};
+  // One of the viewer's own or allied units hiding in a wood: it gets the
+  // friendly cover ring. Never set for an enemy.
+  bool sheltered{false};
   Game::Systems::UnitActivity activity{};
   int owner_id{0};
   float indicator_height{0.0F};

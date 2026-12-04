@@ -68,6 +68,12 @@ struct WallWalkHover {
                                    int owner_id,
                                    const QVector3D& ground) -> WallWalkHover;
 
+// What hovering a selection over forest ground should say about who may not
+// follow it into the trees; empty off the woods or when everyone may go.
+[[nodiscard]] auto forest_entry_hint(const Engine::Core::World& world,
+                                     const std::vector<Engine::Core::EntityID>& units,
+                                     const QVector3D& ground) -> QString;
+
 auto submit_ground_move(
     Engine::Core::World& world,
     const std::vector<Engine::Core::EntityID>& units,

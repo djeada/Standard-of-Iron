@@ -236,11 +236,24 @@ enum class Passability : std::uint8_t { Light, Heavy };
 `is_walkable`, `is_world_position_walkable`, `is_world_segment_walkable` and
 `find_nearest_walkable_point` all take a `Passability`, defaulting to `Light`.
 
-Which units are light is decided by `Game::Units::can_enter_forest`: commanders, archers,
-swordsmen, healers, builders, civilians, the Sepulcher's dead and wildlife. Spearmen,
-cavalry, catapults, ballistae and elephants are heavy. The answer is stamped onto
-`MovementComponent` once at spawn, in `UnitFactoryRegistry::create`, so no call site has to
-look up a spawn type to path.
+Which units are light is decided by `Game::Units::can_enter_forest`, the one explicit
+list (#1661): of the fighting troops only the skirmishers - archers, slingers and
+velites - go into a wood. Healers, builders and civilians, commanders, the
+Sepulcher's dead and wildlife are light too. Swordsmen, spearmen, cavalry,
+catapults, ballistae, rams, siege towers and elephants are heavy. The answer is
+stamped onto `MovementComponent` once at spawn, in `UnitFactoryRegistry::create`, so
+no call site has to look up a spawn type to path, and loading a save re-derives it
+from the spawn type rather than trusting the saved flag. Every route to the wood
+passes through that flag: a player's move and formation orders, AI commands,
+spawn placement (`spawn_placement.cpp` places a heavy unit on heavy-walkable ground),
+local avoidance and route following. A move ordered into a wood says which of the
+selection cannot follow (`forest_entry_note`), on the cursor and in the order
+feedback; those halt at the tree line.
+
+Forest cells also carry a region id (`Pathfinding::forest_region`): an eight-connected
+flood fill over the authored forest cells, so touching or overlapping forests are one
+wood and a road through a wood splits it. Forest cover spots only between units in
+the same region (see `COMBAT_SYSTEM.md`, "Forest cover").
 
 Three details that matter:
 
