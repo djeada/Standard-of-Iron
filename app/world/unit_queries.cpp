@@ -1,5 +1,6 @@
 #include "app/world/unit_queries.h"
 
+#include "game/core/component_combat.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "game/systems/formation_combat_geometry.h"
@@ -85,6 +86,16 @@ auto unit_type_key(const Engine::Core::World* world,
   }
   out = Game::Units::spawn_typeToQString(unit->spawn_type);
   return true;
+}
+
+auto sheltered_in_forest(const Engine::Core::World* world,
+                         Engine::Core::EntityID id,
+                         int viewer_owner_id) -> bool {
+  auto* entity = find_unit(world, id);
+  const auto* cover = entity != nullptr
+                          ? entity->get_component<Engine::Core::ForestCoverComponent>()
+                          : nullptr;
+  return cover != nullptr && cover->shelters_for(viewer_owner_id);
 }
 
 auto describe_unit_stamina(const Engine::Core::World* world,

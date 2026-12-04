@@ -54,6 +54,20 @@ TEST(SelectionGroupingTest, UnitsOfOneTypeCollapseIntoASingleRow) {
   EXPECT_NEAR(groups[0].health, (1.0 + 0.5 + 0.25) / 3.0, 1e-9);
 }
 
+TEST(SelectionGroupingTest, HiddenMembersAreCountedPerRow) {
+  QVariantMap hidden = unit("archer", "Archer", 1.0).toMap();
+  hidden[QStringLiteral("hidden")] = true;
+  const QVariantList units{hidden, unit("archer", "Archer", 1.0), hidden};
+
+  const auto groups = group_selection_by_type(units);
+
+  ASSERT_EQ(groups.size(), 1U);
+  EXPECT_EQ(groups[0].hidden_count, 2)
+      << "the card says how many of the row hide in the woods";
+  const auto rows = selection_groups_to_variant(groups);
+  EXPECT_EQ(rows.front().toMap().value(QStringLiteral("hiddenCount")).toInt(), 2);
+}
+
 TEST(SelectionGroupingTest, RowsKeepFirstSeenOrder) {
   const QVariantList units{unit("spearman", "Spearman", 1.0),
                            unit("archer", "Archer", 1.0),

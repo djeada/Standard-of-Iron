@@ -31,6 +31,9 @@ struct UnitMarker {
   std::uint8_t capture_step = 0;
   int capture_owner_id = 0;
   bool contested = false;
+  // One of the viewer's own or allied troops hiding in a wood: drawn with a
+  // leaf-green ring. Never set for an enemy.
+  bool sheltered = false;
 };
 
 using VisibilityCheckFn = std::function<bool(float world_x, float world_z)>;

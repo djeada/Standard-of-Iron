@@ -637,7 +637,13 @@ void Serialization::read_movement(Entity* entity, const QJsonObject& json) {
         static_cast<float>(movement_obj["requested_goal_z"].toDouble());
     movement->issuer_retargets = movement_obj["issuer_retargets"].toBool();
     movement->structure_approach_target_id = id_field("structure_approach_target_id");
-    movement->can_enter_forest = movement_obj["can_enter_forest"].toBool(true);
+    // The spawn type, not the save, says who may walk into a wood, so a save
+    // written before the forest list narrowed cannot carry a swordsman in.
+    const auto* unit =
+        entity->registry()->try_get<const UnitComponent>(entity->get_id());
+    movement->can_enter_forest = unit != nullptr
+                                     ? Game::Units::can_enter_forest(unit->spawn_type)
+                                     : movement_obj["can_enter_forest"].toBool(true);
     movement->order_sequence = id_field("order_sequence");
     movement->route_revision = id_field("route_revision");
     movement->topology_revision = id_field("topology_revision");

@@ -31,7 +31,6 @@ inline constexpr float k_high_ground_armor_multiplier = 0.85F;
 inline constexpr float k_high_ground_health_multiplier = 1.15F;
 inline constexpr float k_high_ground_height_threshold = 0.5F;
 inline constexpr float k_forest_spot_distance = 5.5F;
-inline constexpr float k_forest_reveal_after_strike = 4.0F;
 inline constexpr float k_forest_ranged_cover_multiplier = 0.6F;
 
 inline constexpr float k_wall_walk_ranged_cover_multiplier = 0.65F;

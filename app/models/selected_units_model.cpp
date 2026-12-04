@@ -142,6 +142,8 @@ auto SelectedUnitsModel::grouped_by_type() const -> QVariantList {
     unit[QStringLiteral("can_run")] = stamina.can_run;
     unit[QStringLiteral("activity")] = activity_text(activity, false);
     unit[QStringLiteral("activity_state")] = activity_text(activity, true);
+    unit[QStringLiteral("hidden")] =
+        App::World::sheltered_in_forest(m_context.world, id, m_context.local_owner_id);
     units.append(unit);
   }
   auto groups = App::Models::group_selection_by_type(units);

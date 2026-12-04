@@ -188,23 +188,53 @@ gives every unit standing on a forest navigation cell a `ForestCoverComponent`:
 - **`in_forest`** - the unit stands among the trees. Ranged hits on it are scaled by
   `k_forest_ranged_cover_multiplier` (0.6) in `calculate_tactical_damage_multiplier`,
   whether or not it has been seen.
-- **`concealed`** - it is in the wood, not locked in melee, and has not struck for
-  `k_forest_reveal_after_strike` (4 s). A unit that has just loosed a volley is marked
-  by its own arrows.
+- **`concealed`** - it is in the wood. Shooting, charging or fighting in melee do not
+  give it away: a unit stays concealed for as long as it stays among the trees.
 - **`seen_by`** - a bitmask of the owners that can see it anyway: its own side and
-  allies always, and any army with a living unit within `k_forest_spot_distance`
-  (5.5 m), close enough to look in past the tree line. Alliances are folded into the
-  mask when it is computed, so every consumer tests one bit.
+  allies always, and any army with a living unit **standing in the same wood** within
+  `k_forest_spot_distance` (5.5 m) of it. Alliances are folded into the mask when it
+  is computed, so every consumer tests one bit.
+- **`kin`** - its own side and allies: the owners shown that it is hiding.
 
-`hidden_from(owner)` is the one question every consumer asks. Automatic acquisition
-(`find_nearest_enemy`) skips a hidden unit; the AI's `visible_enemies` leave it out;
-an automatically acquired target that slips into cover is dropped (a player's
-explicit attack order is kept); and the renderer, minimap, hover and selection treat
-an unseen enemy in a wood as fogged. Spotting distance is deliberately shorter than a
-bow's reach (archers shoot 7.5 m): an archer line in a wood beside a road sees and
-hits the column on it before the column can see where the arrows come from, and
-answering needs infantry willing to walk in. Spearmen, cavalry and siege engines
-cannot enter a forest at all.
+"The same wood" is `Pathfinding::forest_region`: forest cells are flood-filled
+(eight-connected) into regions when the forest index is built, so authored forests
+that touch or overlap are one wood, and a road cut clean through a wood splits it in
+two. A unit is inside a wood only when the cell under its position is a forest cell;
+standing on the tree line, on a road through the wood, or a metre outside it is
+outside, and **nothing outside a wood can spot anything inside it, however close**.
+To find an ambush, send a unit that may enter forests into that wood; once inside it
+spots what is within 5.5 m of it there, not the whole wood at once. Leaving the trees
+gives the cover up on the next tick and ordinary fog-of-war rules apply again.
+
+`hidden_from(owner)` is the one question every consumer asks, and
+`Combat::evaluate_target` asks it for every owner-aware target check, refusing a
+hidden unit with `TargetRefusal::Concealed`. So automatic acquisition, answering an
+attacker or a neighbour's alarm, melee locks and contact hits, arrow release, the
+RPG commander's bow and AI attack commands all treat a hidden enemy as not there;
+an attack command on one is rejected as a dead target (`Rejection::DeadTarget`, so
+the refusal does not give him away either), and an attack click on one lands on the
+ground. A target - player-ordered or not - that slips into cover is dropped on the
+next tick (`ForestCoverSystem::lose_track_of_the_hidden`, and `select_ordered_target`
+re-checking `may_attack`). The AI's `visible_enemies` leave hidden units out; the
+renderer, minimap, hover, inspection and selection treat them as fogged.
+
+A hidden unit's own side and allies see it marked: a dotted leaf-green ring under
+each of its men in the scene (`shelters_for(owner)`, drawn with the selection-ring
+layout), a dotted green ring round its minimap dot, and a green badge and "Hidden in
+the woods" line on its selection card. An enemy never gets the marker, even one that
+has found the unit.
+
+The wood is a skirmisher's ground: only archers, slingers and velites among the
+fighting troops may enter it (`Game::Units::can_enter_forest`, see
+`PATHFINDING_ARCHITECTURE.md`), so an archer line hidden beside a road shoots the
+column on it, and the column has to send its light troops into the trees to find it.
+
+The Arena scenario `forest_ambush` (`tools/arena/arena_skirmisher_scenarios.cpp`) plays
+exactly that: archers and slingers in a wood beside a road shoot a passing column that
+cannot see them, and the legionaries ordered in after them halt at the tree line.
+Arena scenarios author woods in world space through `ArenaScenarioDefinition::forests`,
+and `Expect::GroupConcealedFrom` checks who is still hidden at the end.
+`tests/headless/forest_cover_test.cpp` covers the rules one by one.
 
 ## Combat state processing
 

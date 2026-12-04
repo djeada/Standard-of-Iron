@@ -662,6 +662,29 @@ TEST(ArenaScenariosTest, SkirmisherScenesFieldVelitesAndSlingers) {
   }
 }
 
+TEST(ArenaScenariosTest, TheForestAmbushHidesOnlyTroopsThatMayEnterAWood) {
+  auto const* scenario = Arena::Scenarios::find_definition(
+      QString::fromLatin1(Arena::Scenarios::k_forest_ambush_id));
+  ASSERT_NE(scenario, nullptr);
+  ASSERT_FALSE(scenario->forests.empty());
+  int in_the_wood = 0;
+  for (auto const& group : scenario->groups) {
+    bool inside = false;
+    for (auto const& wood : scenario->forests) {
+      inside = inside || std::hypot(group.origin.x() - wood.x,
+                                    group.origin.z() - wood.z) < wood.radius;
+    }
+    if (!inside) {
+      continue;
+    }
+    ++in_the_wood;
+    EXPECT_TRUE(Game::Units::can_enter_forest(
+        Game::Units::spawn_typeFromTroopType(group.troop_type)))
+        << group.name.toStdString() << " waits in the wood but may not enter one";
+  }
+  EXPECT_GE(in_the_wood, 2) << "the ambush needs someone hiding in the trees";
+}
+
 TEST(ArenaScenariosTest, CannaeAlliesFightOnCarthagesTeam) {
   using Game::Systems::NationID;
   auto const* scenario = Arena::Scenarios::find_definition(

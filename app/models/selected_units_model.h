@@ -20,6 +20,8 @@ struct SelectionGroup {
   QString nation;
   int count = 0;
   int wounded_count = 0;
+  // Members hiding in a wood, out of sight of every enemy outside it.
+  int hidden_count = 0;
   int soldiers = 0;
   int max_soldiers = 0;
 

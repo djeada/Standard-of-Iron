@@ -59,16 +59,10 @@ auto may_take_cover(const Engine::Core::Entity& entity,
          !entity.has_component<Engine::Core::PendingRemovalComponent>();
 }
 
-auto stands_in_forest(const Engine::Core::TransformComponent& transform,
-                      const Pathfinding& pathfinder) -> bool {
+auto forest_region_at(const Engine::Core::TransformComponent& transform,
+                      const Pathfinding& pathfinder) -> std::uint32_t {
   const Point cell = NavGrid::world_to_grid(transform.position.x, transform.position.z);
-  return pathfinder.is_forest(cell.x, cell.y);
-}
-
-auto gives_itself_away(const Engine::Core::Entity& entity) -> bool {
-  const auto* attack = entity.get_component<Engine::Core::AttackComponent>();
-  return attack != nullptr && (attack->in_melee_lock ||
-                               attack->time_since_last < k_forest_reveal_after_strike);
+  return pathfinder.forest_region(cell.x, cell.y);
 }
 
 } // namespace
@@ -80,56 +74,52 @@ void ForestCoverSystem::update(Engine::Core::World* world, float) {
   const auto* pathfinder = NavGrid::get_pathfinder();
   const auto units = world->collect_entities_with<Engine::Core::UnitComponent>();
 
-  std::vector<Engine::Core::Entity*> covered;
+  std::vector<Covered> covered;
   std::vector<Engine::Core::Entity*> sheltered;
   for (auto* entity : units) {
     const auto* unit = entity->get_component<Engine::Core::UnitComponent>();
     const auto* transform = entity->get_component<Engine::Core::TransformComponent>();
     auto* cover = entity->get_component<ForestCoverComponent>();
-    const bool in_forest = pathfinder != nullptr && unit != nullptr &&
-                           transform != nullptr && may_take_cover(*entity, *unit) &&
-                           stands_in_forest(*transform, *pathfinder);
-    if (!in_forest) {
+    const std::uint32_t region = pathfinder != nullptr && unit != nullptr &&
+                                         transform != nullptr &&
+                                         may_take_cover(*entity, *unit)
+                                     ? forest_region_at(*transform, *pathfinder)
+                                     : 0U;
+    if (region == 0U) {
       if (cover != nullptr) {
         cover->in_forest = false;
         cover->concealed = false;
         cover->seen_by = 0U;
+        cover->kin = 0U;
       }
       continue;
     }
     if (cover == nullptr) {
       sheltered.push_back(entity);
     }
-    if (gives_itself_away(*entity)) {
-      if (cover != nullptr) {
-        cover->in_forest = true;
-        cover->concealed = false;
-        cover->seen_by = 0U;
-      }
-      continue;
-    }
-    covered.push_back(entity);
+    covered.push_back({entity, region});
   }
   for (auto* entity : sheltered) {
-    auto* cover = entity->add_component<ForestCoverComponent>();
-    cover->in_forest = true;
+    entity->add_component<ForestCoverComponent>();
   }
   if (covered.empty()) {
     return;
   }
-  spot(*world, covered);
+  spot(*world, *pathfinder, covered);
   lose_track_of_the_hidden(*world);
 }
 
 void ForestCoverSystem::spot(Engine::Core::World& world,
-                             const std::vector<Engine::Core::Entity*>& covered) {
+                             const Pathfinding& pathfinder,
+                             const std::vector<Covered>& covered) {
 
   FellowMasks fellows(Game::Session::services_for(world).owners);
-  for (auto* entity : covered) {
+  for (const auto& [entity, region] : covered) {
     const auto* unit = entity->get_component<Engine::Core::UnitComponent>();
     const auto& position =
         entity->get_component<Engine::Core::TransformComponent>()->position;
-    std::uint64_t seen_by = fellows.of(unit->owner_id);
+    const std::uint64_t kin = fellows.of(unit->owner_id);
+    std::uint64_t seen_by = kin;
     world.spatial_index().for_each_in_radius(
         position.x,
         position.z,
@@ -149,13 +139,18 @@ void ForestCoverSystem::spot(Engine::Core::World& world,
                   ? watcher->get_component<Engine::Core::TransformComponent>()
                   : nullptr;
           if (watcher_unit == nullptr || watcher_transform == nullptr ||
-              watcher_unit->health <= 0 ||
-              watcher->has_component<Engine::Core::WildlifeComponent>()) {
+              !may_take_cover(*watcher, *watcher_unit)) {
             return;
           }
           const float dx = watcher_transform->position.x - position.x;
           const float dz = watcher_transform->position.z - position.z;
           if ((dx * dx) + (dz * dz) > k_forest_spot_distance * k_forest_spot_distance) {
+            return;
+          }
+          // Only a man among the same trees can pick out another: from the
+          // tree line, or from the road cut through the wood, the shadows
+          // hide everything, however close.
+          if (forest_region_at(*watcher_transform, pathfinder) != region) {
             return;
           }
           seen_by |= fellows.of(watcher_unit->owner_id);
@@ -165,13 +160,14 @@ void ForestCoverSystem::spot(Engine::Core::World& world,
     cover->in_forest = true;
     cover->concealed = true;
     cover->seen_by = seen_by;
+    cover->kin = kin;
   }
 }
 
 void ForestCoverSystem::lose_track_of_the_hidden(Engine::Core::World& world) {
   std::vector<Engine::Core::Entity*> lost;
   for (auto [id, target] : world.view<Engine::Core::AttackTargetComponent>()) {
-    if (target.is_player_command || target.target_id == 0) {
+    if (target.target_id == 0) {
       continue;
     }
     const auto* prey = world.get_entity(target.target_id);

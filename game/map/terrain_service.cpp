@@ -210,6 +210,11 @@ void TerrainService::clear() {
   bump_navigation_topology_revision();
 }
 
+void TerrainService::restore_forests(std::vector<Forest> forests) {
+  m_forests = std::move(forests);
+  bump_navigation_topology_revision();
+}
+
 void TerrainService::seal() {
   m_sealed = true;
 }

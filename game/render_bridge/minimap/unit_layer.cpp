@@ -286,7 +286,8 @@ auto UnitLayer::structure_signature(const PlayerColorFn& player_color_fn)
           mix_signature(signature, static_cast<std::uint64_t>(marker.marker_class));
       signature = mix_signature(signature,
                                 static_cast<std::uint64_t>(marker.capture_step) |
-                                    (marker.contested ? 0x100ULL : 0ULL));
+                                    (marker.contested ? 0x100ULL : 0ULL) |
+                                    (marker.sheltered ? 0x200ULL : 0ULL));
       signature =
           mix_signature(signature, static_cast<std::uint64_t>(marker.capture_owner_id));
       for (const int owner : {placed.owner_id, marker.capture_owner_id}) {
@@ -377,6 +378,7 @@ void UnitLayer::draw_troops(QPainter& painter, const PlayerColorFn& player_color
   std::sort(m_troops.begin(), m_troops.end(), by_owner);
 
   QImage sprite;
+  QImage cover_sprite;
   int current_owner = 0;
   for (const auto& placed : m_troops) {
     if (sprite.isNull() || placed.owner_id != current_owner) {
@@ -389,6 +391,15 @@ void UnitLayer::draw_troops(QPainter& painter, const PlayerColorFn& player_color
                              k_troop_pen_width));
     }
     blit_dot_sprite(painter, sprite, placed.px, placed.py);
+    if (placed.marker->sheltered) {
+      if (cover_sprite.isNull()) {
+        QPen leaf_pen(QColor(118, 219, 97, 230));
+        leaf_pen.setWidthF(1.2);
+        leaf_pen.setStyle(Qt::DotLine);
+        render_ring_sprite(cover_sprite, m_unit_radius + 1.4F, leaf_pen);
+      }
+      blit_dot_sprite(painter, cover_sprite, placed.px, placed.py);
+    }
   }
 }
 

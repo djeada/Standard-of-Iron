@@ -20,6 +20,7 @@
 #include "game/systems/economy/construction_cost_catalog.h"
 #include "game/systems/movement/command_service.h"
 #include "game/systems/navigation/nav_grid.h"
+#include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/wall_walk_orders.h"
 #include "game/units/spawn_type.h"
 #include "scene/camera.h"
@@ -239,6 +240,33 @@ auto is_hauling_a_load(const Engine::Core::World& world,
 
 } // namespace
 
+auto forest_entry_hint(const Engine::Core::World& world,
+                       const std::vector<Engine::Core::EntityID>& units,
+                       const QVector3D& ground) -> QString {
+  const auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();
+  if (pathfinder == nullptr) {
+    return {};
+  }
+  const auto cell = Game::Systems::NavGrid::world_to_grid(ground.x(), ground.z());
+  if (!pathfinder->is_forest(cell.x, cell.y)) {
+    return {};
+  }
+  std::size_t ordered = 0;
+  std::size_t cannot_enter = 0;
+  for (auto const id : units) {
+    auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    auto const* movement = world.try_get<Engine::Core::MovementComponent>(id);
+    if (unit == nullptr || unit->health <= 0 || movement == nullptr) {
+      continue;
+    }
+    ++ordered;
+    if (!movement->get_can_enter_forest()) {
+      ++cannot_enter;
+    }
+  }
+  return App::Core::forest_entry_note(cannot_enter, ordered);
+}
+
 auto wall_walk_hover(Engine::Core::World& world,
                      const std::vector<Engine::Core::EntityID>& units,
                      int owner_id,
@@ -368,6 +396,9 @@ auto submit_ground_move(Engine::Core::World& world,
   auto outcome = App::Core::submit_player_order(world, owner_id, std::move(request));
   if (outcome.accepted()) {
     outcome.reason = App::Core::wall_walk_note(plan.wall_cannot_climb, plan.wall_full);
+    if (outcome.reason.isEmpty()) {
+      outcome.reason = forest_entry_hint(world, orderable, destination);
+    }
   }
   return outcome;
 }

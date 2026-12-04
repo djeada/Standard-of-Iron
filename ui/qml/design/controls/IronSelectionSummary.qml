@@ -874,6 +874,7 @@ Design.IronPanel {
                             "nation": "",
                             "health": 0,
                             "woundedCount": 0,
+                            "hiddenCount": 0,
                             "count": 0,
                             "mixedActivity": false
                         })
@@ -887,16 +888,19 @@ Design.IronPanel {
 
                     readonly property string activityText: Design.ActivityIcons.summary(root.groupActivity(groupCard.row), root.groupActivityState(groupCard.row)) + (groupCard.row.mixedActivity ? qsTr(" (mixed)") : "")
 
+                    readonly property bool hidden: (groupCard.row.hiddenCount || 0) > 0
+                    readonly property string hiddenText: !groupCard.hidden ? "" : groupCard.row.hiddenCount >= groupCard.row.count ? qsTr("Hidden in the woods") : qsTr("%1 hidden in the woods").arg(groupCard.row.hiddenCount)
+
                     readonly property bool showsStrength: root.hasSoldierCount(groupCard.row)
                     readonly property string strength: groupCard.showsStrength ? root.strengthTextCompact(groupCard.row) : ""
 
                     Accessible.role: Accessible.Button
                     Accessible.name: groupCard.row.name + " ×" + groupCard.row.count
-                    Accessible.description: (groupCard.showsStrength ? groupCard.strength + qsTr(" soldiers — ") : Math.round(groupCard.row.health * 100) + "% — ") + groupCard.activityText
+                    Accessible.description: (groupCard.showsStrength ? groupCard.strength + qsTr(" soldiers — ") : Math.round(groupCard.row.health * 100) + "% — ") + groupCard.activityText + (groupCard.hidden ? " — " + groupCard.hiddenText : "")
 
                     ToolTip.visible: groupMouse.containsMouse
                     ToolTip.delay: Design.Metrics.tooltipDelay
-                    ToolTip.text: groupCard.row.name + " ×" + groupCard.row.count + (groupCard.showsStrength ? " — " + qsTr("%1 soldiers").arg(groupCard.strength) : "") + "\n" + groupCard.activityText
+                    ToolTip.text: groupCard.row.name + " ×" + groupCard.row.count + (groupCard.showsStrength ? " — " + qsTr("%1 soldiers").arg(groupCard.strength) : "") + "\n" + groupCard.activityText + (groupCard.hidden ? "\n" + groupCard.hiddenText : "")
 
                     Rectangle {
                         id: portraitFrame
@@ -942,6 +946,29 @@ Design.IronPanel {
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.caption
                                 font.weight: Design.Typography.bold
+                            }
+                        }
+
+                        Rectangle {
+                            objectName: "selectionGroupHidden_" + groupCard.row.typeKey
+
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.margins: -Design.Metrics.space2
+                            width: Design.Metrics.space12
+                            height: width
+                            radius: width / 2
+                            visible: groupCard.hidden
+                            color: Design.Theme.backgroundDeep
+                            border.width: Design.Metrics.borderFocus
+                            border.color: Design.Theme.success
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: parent.width / 3
+                                height: width
+                                radius: width / 2
+                                color: Design.Theme.success
                             }
                         }
 

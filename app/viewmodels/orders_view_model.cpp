@@ -396,6 +396,7 @@ void OrdersViewModel::refresh_context_intent(qreal sx, qreal sy) {
         *world, selection, m_context.local_owner_id, ground);
     request.wall_refusal = wall.refusal;
     request.wall_hint = wall.hint;
+    request.forest_hint = App::Utils::forest_entry_hint(*world, selection, ground);
     request.ground_is_walkable =
         Game::Systems::NavGrid::is_world_position_walkable(settled) ||
         !wall.hint.isEmpty();

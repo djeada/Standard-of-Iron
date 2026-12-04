@@ -1,6 +1,7 @@
 #include "target_rules.h"
 
 #include "../../core/ambient_session.h"
+#include "../../core/component_combat.h"
 #include "../../core/component_core.h"
 #include "../../core/component_economy.h"
 #include "../../core/component_gameplay.h"
@@ -96,7 +97,18 @@ auto evaluate_target(const OwnerRegistry& owners,
                          : nullptr;
   const bool hostile =
       unit != nullptr && owners_are_hostile(owners, attacker_owner_id, unit->owner_id);
-  return evaluate_target(target, hostile, query);
+  const TargetRefusal refusal = evaluate_target(target, hostile, query);
+  if (refusal == TargetRefusal::None && concealed_from(target, attacker_owner_id)) {
+    return TargetRefusal::Concealed;
+  }
+  return refusal;
+}
+
+auto concealed_from(const Engine::Core::Entity* target, int viewer_owner_id) -> bool {
+  const auto* cover = target != nullptr
+                          ? target->get_component<Engine::Core::ForestCoverComponent>()
+                          : nullptr;
+  return cover != nullptr && cover->hidden_from(viewer_owner_id);
 }
 
 auto evaluate_target(int attacker_owner_id,
@@ -159,6 +171,8 @@ auto target_refusal_key(TargetRefusal refusal) -> std::string_view {
     return "warded";
   case TargetRefusal::NotAStructure:
     return "not_a_structure";
+  case TargetRefusal::Concealed:
+    return "concealed";
   }
   return "no_target";
 }

@@ -1,4 +1,5 @@
 #include "arena_scenario_internal.h"
+#include "game/core/component_combat.h"
 #include "game/formation/army_formation_registry.h"
 
 namespace Arena {
@@ -176,6 +177,35 @@ void ArenaScenarioRunner::Impl::check_movement_expectation(
                 QStringLiteral("%1 reached a destination it should have been "
                                "held out of")
                     .arg(expectation.group));
+    }
+    break;
+  }
+  case ArenaExpectationKind::GroupConcealedFrom: {
+    int observer = -1;
+    for (auto entity_id : ids(expectation.target_group)) {
+      if (auto const* unit = world.try_get<Engine::Core::UnitComponent>(entity_id)) {
+        observer = unit->owner_id;
+        break;
+      }
+    }
+    int living = 0;
+    int concealed = 0;
+    for (auto entity_id : ids(expectation.group)) {
+      if (!entity_alive(entity_id)) {
+        continue;
+      }
+      ++living;
+      auto const* cover = world.try_get<Engine::Core::ForestCoverComponent>(entity_id);
+      if (cover != nullptr && cover->hidden_from(observer)) {
+        ++concealed;
+      }
+    }
+    if (observer < 0 || living == 0 || concealed < living) {
+      add_issue(QStringLiteral("group_not_concealed"),
+                QStringLiteral("%1 of %2 living %3 were hidden from %4 at the end")
+                    .arg(concealed)
+                    .arg(living)
+                    .arg(expectation.group, expectation.target_group));
     }
     break;
   }

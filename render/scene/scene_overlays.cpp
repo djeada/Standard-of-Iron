@@ -95,6 +95,10 @@ constexpr float k_selected_marker_alpha = 0.64F;
 constexpr float k_hovered_marker_alpha = 0.55F;
 const QVector3D k_selected_marker_color(1.0F, 0.80F, 0.42F);
 const QVector3D k_hovered_marker_color(0.96F, 0.93F, 0.80F);
+// The friendly "hidden in the woods" ring: leaf green and dotted, so it reads
+// apart from the warm selection ring by pattern as well as by colour.
+constexpr float k_sheltered_marker_alpha = 0.50F;
+const QVector3D k_sheltered_marker_color(0.46F, 0.86F, 0.38F);
 
 auto resolved_individuals_per_unit(const Engine::Core::UnitComponent& unit_comp)
     -> int {
@@ -131,8 +135,9 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
                                       Engine::Core::TransformComponent* transform,
                                       Engine::Core::UnitComponent* unit_comp,
                                       bool selected,
-                                      bool hovered) {
-  if ((!selected && !hovered) || (transform == nullptr) ||
+                                      bool hovered,
+                                      bool sheltered) {
+  if ((!selected && !hovered && !sheltered) || (transform == nullptr) ||
       !selection_markers_visible()) {
     return;
   }
@@ -235,7 +240,7 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
         0.0F,
         transform->position.y - ground_offset * scale_y);
 
-    if (!selected && !hovered) {
+    if (!selected && !hovered && !sheltered) {
       continue;
     }
     if (hide_in_fog && !m_submission_visibility
@@ -256,6 +261,11 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
     marker.pattern = ring_pattern;
     marker.color = selected ? k_selected_marker_color : k_hovered_marker_color;
     marker.alpha = selected ? k_selected_marker_alpha : k_hovered_marker_alpha;
+    if (!selected && !hovered) {
+      marker.pattern = Game::Accessibility::TeamPattern::Dotted;
+      marker.color = k_sheltered_marker_color;
+      marker.alpha = k_sheltered_marker_alpha;
+    }
     marker.focused = hovered;
     ground_marker(marker);
   }

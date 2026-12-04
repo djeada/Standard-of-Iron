@@ -544,7 +544,8 @@ private:
                               Engine::Core::TransformComponent* transform,
                               Engine::Core::UnitComponent* unit_comp,
                               bool selected,
-                              bool hovered);
+                              bool hovered,
+                              bool sheltered = false);
   void enqueue_activity_indicator(Engine::Core::EntityID entity_id,
                                   Engine::Core::TransformComponent* transform,
                                   const Game::Systems::UnitActivity& activity,

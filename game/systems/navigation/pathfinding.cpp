@@ -137,6 +137,14 @@ auto Pathfinding::is_forest(int x, int y) const -> bool {
   return cell_is(x, y, CellValue::Forest);
 }
 
+auto Pathfinding::forest_region(int x, int y) const -> std::uint32_t {
+  if (!in_bounds(x, y) || !is_forest(x, y)) {
+    return 0U;
+  }
+  auto const index = static_cast<std::size_t>(to_index(x, y));
+  return index < m_forest_region.size() ? m_forest_region[index] : 0U;
+}
+
 auto Pathfinding::is_tree(int x, int y) const -> bool {
   return cell_is(x, y, CellValue::Tree);
 }
