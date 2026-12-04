@@ -122,13 +122,13 @@ TestCase {
         var list = command_list(host);
         verify(list !== null);
         tryVerify(function () {
-            return list.currentItem !== null;
-        });
+                return list.currentItem !== null;
+            });
         var description = findChild(list.currentItem, "menuCommandDescription");
         verify(description !== null);
         tryVerify(function () {
-            return description.visible && description.height > 0;
-        });
+                return description.visible && description.height > 0;
+            });
         host.destroy();
     }
 
