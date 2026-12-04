@@ -96,8 +96,8 @@ TestCase {
         return null;
     }
 
-    function test_every_command_fits_on_common_laptop_screens() {
-        var sizes = [[1280, 720], [1366, 768]];
+    function test_every_command_fits_on_compact_and_laptop_screens() {
+        var sizes = [[390, 740], [820, 720], [1280, 720], [1366, 768]];
         for (var k = 0; k < sizes.length; ++k) {
             var host = sizedMenuComponent.createObject(testCase, {
                     "width": sizes[k][0],
@@ -106,6 +106,8 @@ TestCase {
             wait(50);
             var list = command_list(host);
             verify(list !== null, "the command list was not found");
+            var origin = list.mapToItem(host, 0, 0);
+            verify(origin.x >= 0 && origin.x + list.width <= host.width + 1, sizes[k][0] + "px wide window clips the command list");
             verify(list.contentHeight <= list.height + 1, sizes[k][0] + "x" + sizes[k][1] + " hides commands below the fold: " + list.contentHeight + " > " + list.height);
             host.destroy();
         }
@@ -183,13 +185,34 @@ TestCase {
         host.destroy();
     }
 
+    function test_laptop_menu_keeps_command_descriptions_visible() {
+        var host = sizedMenuComponent.createObject(testCase, {
+                "width": 1280,
+                "height": 720,
+                "inBattle": false
+            });
+        var list = command_list(host);
+        verify(list !== null);
+        tryVerify(function () {
+                return list.currentItem !== null;
+            });
+        var description = findChild(list.currentItem, "menuCommandDescription");
+        verify(description !== null);
+        tryVerify(function () {
+                return description.visible && description.height > 0;
+            });
+        host.destroy();
+    }
+
     Component {
         id: sizedMenuComponent
 
         Item {
+            property bool inBattle: true
+
             MainMenu {
                 anchors.fill: parent
-                game_started: true
+                game_started: parent.inBattle
             }
         }
     }
