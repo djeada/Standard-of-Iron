@@ -31,7 +31,7 @@ auto prepare_move(Engine::Core::World& world,
                   Engine::Core::EntityID unit_id,
                   const CommandService::MoveOptions& options) -> PreparedMove {
   auto* entity = world.get_entity(unit_id);
-  if (entity == nullptr) {
+  if (entity == nullptr || world.has<Engine::Core::BuildingComponent>(unit_id)) {
     return {};
   }
 

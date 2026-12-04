@@ -6,6 +6,7 @@
 #include <unordered_map>
 
 #include "../core/ambient_session.h"
+#include "../core/component_commander.h"
 #include "../core/component_core.h"
 #include "../core/ownership_constants.h"
 #include "../core/world.h"
@@ -53,6 +54,66 @@ auto killer_is_contender(int killer_owner_id) -> bool {
 
 } // namespace
 
+auto troop_class_of(Game::Units::SpawnType spawn_type) -> TroopClass {
+  using Game::Units::SpawnType;
+  switch (spawn_type) {
+  case SpawnType::Archer:
+  case SpawnType::SkeletonArcher:
+  case SpawnType::Slinger:
+  case SpawnType::Velites:
+    return TroopClass::Ranged;
+  case SpawnType::MountedSwordsman:
+  case SpawnType::HorseArcher:
+  case SpawnType::HorseSpearman:
+    return TroopClass::Cavalry;
+  case SpawnType::Elephant:
+    return TroopClass::Elephants;
+  case SpawnType::Catapult:
+  case SpawnType::Ballista:
+  case SpawnType::Ram:
+  case SpawnType::SiegeTower:
+    return TroopClass::Siege;
+  case SpawnType::Healer:
+  case SpawnType::GravePriest:
+    return TroopClass::Support;
+  case SpawnType::RomanLegionOrganizer:
+  case SpawnType::RomanVeteranConsul:
+  case SpawnType::RomanFieldCommander:
+  case SpawnType::CarthageSpearCommander:
+  case SpawnType::CarthageBowCommander:
+  case SpawnType::CarthageSwordCommander:
+    return TroopClass::Commanders;
+  case SpawnType::Builder:
+  case SpawnType::Civilian:
+  case SpawnType::SupplyWagon:
+    return TroopClass::Workers;
+  default:
+    return TroopClass::Infantry;
+  }
+}
+
+auto troop_class_key(TroopClass troop_class) -> std::string_view {
+  switch (troop_class) {
+  case TroopClass::Infantry:
+    return "infantry";
+  case TroopClass::Ranged:
+    return "ranged";
+  case TroopClass::Cavalry:
+    return "cavalry";
+  case TroopClass::Elephants:
+    return "elephants";
+  case TroopClass::Siege:
+    return "siege";
+  case TroopClass::Support:
+    return "support";
+  case TroopClass::Commanders:
+    return "commanders";
+  case TroopClass::Workers:
+    return "workers";
+  }
+  return "infantry";
+}
+
 auto GlobalStatsRegistry::instance() -> GlobalStatsRegistry& {
   return *Game::Session::ambient_services().stats;
 }
@@ -75,6 +136,10 @@ void GlobalStatsRegistry::initialize() {
           [this](const Engine::Core::BarrackCapturedEvent& e) {
             on_barrack_captured(e);
           });
+
+  m_combat_hit_subscription =
+      Engine::Core::ScopedEventSubscription<Engine::Core::CombatHitEvent>(
+          [this](const Engine::Core::CombatHitEvent& e) { on_combat_hit(e); });
 }
 
 void GlobalStatsRegistry::clear() {
@@ -90,6 +155,22 @@ auto GlobalStatsRegistry::serialize_counters() const -> QJsonArray {
     entry["enemies_killed"] = stats.enemies_killed;
     entry["losses"] = stats.losses;
     entry["losses_to_wild"] = stats.losses_to_wild;
+    QJsonObject by_class;
+    for (std::size_t i = 0; i < k_troop_class_count; ++i) {
+      if (stats.losses_by_class[i] != 0) {
+        by_class[QString::fromLatin1(
+            troop_class_key(static_cast<TroopClass>(i)).data())] =
+            stats.losses_by_class[i];
+      }
+    }
+    if (!by_class.isEmpty()) {
+      entry["losses_by_class"] = by_class;
+    }
+    if (stats.commander_damage != 0 || stats.commander_structure_damage != 0) {
+      entry["commander_damage"] = stats.commander_damage;
+      entry["commander_men_felled"] = stats.commander_men_felled;
+      entry["commander_structure_damage"] = stats.commander_structure_damage;
+    }
     counters.append(entry);
   }
   return counters;
@@ -106,6 +187,18 @@ void GlobalStatsRegistry::restore_counters(const QJsonArray& counters) {
     stats.enemies_killed = entry.value("enemies_killed").toInt();
     stats.losses = entry.value("losses").toInt();
     stats.losses_to_wild = entry.value("losses_to_wild").toInt();
+    const QJsonObject by_class = entry.value("losses_by_class").toObject();
+    for (std::size_t i = 0; i < k_troop_class_count; ++i) {
+      stats.losses_by_class[i] =
+          by_class
+              .value(QString::fromLatin1(
+                  troop_class_key(static_cast<TroopClass>(i)).data()))
+              .toInt();
+    }
+    stats.commander_damage = entry.value("commander_damage").toInt();
+    stats.commander_men_felled = entry.value("commander_men_felled").toInt();
+    stats.commander_structure_damage =
+        entry.value("commander_structure_damage").toInt();
   }
 }
 
@@ -178,6 +271,8 @@ void GlobalStatsRegistry::on_unit_died(const Engine::Core::UnitDiedEvent& event)
     if (it != m_player_stats.end()) {
       if (!event.disbanded) {
         it->second.losses += men;
+        it->second.losses_by_class[static_cast<std::size_t>(
+            troop_class_of(event.spawn_type))] += men;
         if (men > 0 && !killer_is_contender(event.killer_owner_id)) {
           it->second.losses_to_wild += men;
         }
@@ -223,30 +318,48 @@ void GlobalStatsRegistry::on_barrack_captured(
   new_stats.barracks_owned++;
 }
 
+void GlobalStatsRegistry::on_combat_hit(const Engine::Core::CombatHitEvent& event) {
+  if (event.attacker_id == 0 || event.damage <= 0 ||
+      event.attacker_owner_id == event.target_owner_id ||
+      is_frozen(event.attacker_owner_id)) {
+    return;
+  }
+  const auto* world = Game::Session::ambient_services().world;
+  const auto* commander =
+      world != nullptr
+          ? world->try_get<Engine::Core::CommanderComponent>(event.attacker_id)
+          : nullptr;
+  if (commander == nullptr || !commander->fpv_controlled) {
+    return;
+  }
+  auto& stats = m_player_stats[event.attacker_owner_id];
+  if (event.target_is_structure) {
+    stats.commander_structure_damage += event.damage;
+    return;
+  }
+  stats.commander_damage += event.damage;
+  stats.commander_men_felled += event.men_felled;
+}
+
 void GlobalStatsRegistry::rebuild_from_world(Engine::Core::World& world) {
-
-  std::unordered_map<int, double> start_times;
-  std::unordered_map<int, int> troops_recruited_values;
-  std::unordered_map<int, int> enemies_killed_values;
-  std::unordered_map<int, int> losses_values;
-  std::unordered_map<int, int> wild_losses_values;
+  // Counters are kept; only what the world itself says (barracks held, the
+  // game-end freeze) is recounted.
+  std::unordered_map<int, PlayerStats> kept;
   for (auto& [owner_id, stats] : m_player_stats) {
-    start_times[owner_id] = stats.game_start_sim_sec;
-    troops_recruited_values[owner_id] = stats.troops_recruited;
-    enemies_killed_values[owner_id] = stats.enemies_killed;
-    losses_values[owner_id] = stats.losses;
-    wild_losses_values[owner_id] = stats.losses_to_wild;
+    PlayerStats counters;
+    counters.game_start_sim_sec = stats.game_start_sim_sec;
+    counters.troops_recruited = stats.troops_recruited;
+    counters.enemies_killed = stats.enemies_killed;
+    counters.losses = stats.losses;
+    counters.losses_to_wild = stats.losses_to_wild;
+    counters.losses_by_class = stats.losses_by_class;
+    counters.commander_damage = stats.commander_damage;
+    counters.commander_men_felled = stats.commander_men_felled;
+    counters.commander_structure_damage = stats.commander_structure_damage;
+    kept.emplace(owner_id, counters);
   }
 
-  m_player_stats.clear();
-
-  for (auto& [owner_id, start_time] : start_times) {
-    m_player_stats[owner_id].game_start_sim_sec = start_time;
-    m_player_stats[owner_id].troops_recruited = troops_recruited_values[owner_id];
-    m_player_stats[owner_id].enemies_killed = enemies_killed_values[owner_id];
-    m_player_stats[owner_id].losses = losses_values[owner_id];
-    m_player_stats[owner_id].losses_to_wild = wild_losses_values[owner_id];
-  }
+  m_player_stats = std::move(kept);
 
   for (auto [entity_id, unit] : world.view<Engine::Core::UnitComponent>()) {
     (void)entity_id;

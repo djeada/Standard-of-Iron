@@ -125,6 +125,7 @@ class TutorialDirector : public QObject {
   Q_PROPERTY(QString progress_text READ progress_text NOTIFY state_changed)
   Q_PROPERTY(QString hint READ hint NOTIFY state_changed)
   Q_PROPERTY(bool step_complete READ step_complete NOTIFY state_changed)
+  Q_PROPERTY(QString completion_note READ completion_note NOTIFY state_changed)
   Q_PROPERTY(bool holds_mission_clock READ holds_mission_clock NOTIFY state_changed)
   Q_PROPERTY(QVariantList steps READ steps NOTIFY state_changed)
   Q_PROPERTY(QStringList focus_actions READ focus_actions NOTIFY state_changed)
@@ -176,6 +177,9 @@ public:
   [[nodiscard]] auto progress_text() const -> QString { return m_progress_text; }
   [[nodiscard]] auto hint() const -> QString { return m_hint; }
   [[nodiscard]] auto step_complete() const -> bool { return m_step_complete; }
+  // What the finished step taught when the player got there another way, e.g.
+  // scouts shot by troops firing on their own before any Attack order.
+  [[nodiscard]] auto completion_note() const -> QString { return m_completion_note; }
   [[nodiscard]] auto holds_mission_clock() const -> bool;
   [[nodiscard]] auto steps() const -> QVariantList;
   [[nodiscard]] auto focus_actions() const -> QStringList { return m_focus.actions; }
@@ -247,6 +251,8 @@ private:
   qreal m_progress = -1.0;
   QString m_progress_text;
   QString m_hint;
+  QString m_completion_note;
+  bool m_attack_ordered = false;
   TutorialFocus m_focus;
   QVariantList m_focus_points;
 };

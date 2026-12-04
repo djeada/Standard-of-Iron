@@ -161,9 +161,13 @@ ApplicationWindow {
             var tutorial = (typeof game !== 'undefined') ? game.tutorial : null;
             if (tutorial && !mainWindow.capture_tutorial_requested) {
                 mainWindow.capture_tutorial_requested = true;
-                mainWindow.start_tutorial();
+                if (tutorial.start)
+                    tutorial.start();
+                help_panel.visible = false;
+                mainWindow.game_paused = false;
+                gameViewItem.forceActiveFocus();
             }
-            mainWindow.capture_view_ready = !!tutorial && tutorial.active && !game.is_loading;
+            mainWindow.capture_view_ready = gameViewItem.renderer_ready && !!tutorial && tutorial.active && !game.is_loading && !load_screen.visible;
             mainWindow.sync_audio_context();
             return;
         }
@@ -171,11 +175,11 @@ ApplicationWindow {
             mainWindow.game_paused = false;
             if (typeof game !== 'undefined' && game.commander.mode_state !== "active" && game.commander.toggle_mode)
                 game.commander.toggle_mode();
-            mainWindow.capture_view_ready = typeof game !== 'undefined' && !game.is_loading && game.commander.mode_state === "active";
+            mainWindow.capture_view_ready = gameViewItem.renderer_ready && typeof game !== 'undefined' && !game.is_loading && !load_screen.visible && game.commander.mode_state === "active";
         } else if (name === "hud") {
-            mainWindow.capture_view_ready = typeof game !== 'undefined' && !game.is_loading;
+            mainWindow.capture_view_ready = gameViewItem.renderer_ready && typeof game !== 'undefined' && !game.is_loading && !load_screen.visible;
         } else {
-            mainWindow.capture_view_ready = true;
+            mainWindow.capture_view_ready = gameViewItem.renderer_ready;
         }
         mainWindow.sync_audio_context();
     }
@@ -425,6 +429,7 @@ ApplicationWindow {
         onHelp_requested: mainWindow.open_help(false)
         onCamera_settings_requested: mainWindow.show_view("settings")
         onRetry_requested: mainWindow.restart_current_match()
+        left_overlay_right: tutorial_overlay.visible ? Math.round(tutorial_overlay.x + tutorial_overlay.width + Design.Metrics.space8) : 0
     }
 
     MouseArea {
@@ -448,7 +453,7 @@ ApplicationWindow {
         anchors.left: parent.left
         anchors.topMargin: hud.left_stack_bottom + Design.Metrics.space8
         anchors.leftMargin: Design.Metrics.hudZoneMargin
-        max_height: Math.max(Design.Metrics.space24 * 6, hud.height - hud.bottom_panel_height - anchors.topMargin - Design.Metrics.space12)
+        max_height: Math.max(Design.Metrics.space24 * 6, hud.height - hud.bottom_panel_height - hud.bottom_left_badge_height - anchors.topMargin - Design.Metrics.space12)
         z: 10.5
         visible: active && mainWindow.game_started && !mainWindow.overlay_active && !hud.commander_rpg_mode && !hud.modal_panel_open
         game_is_paused: mainWindow.game_paused
@@ -584,7 +589,17 @@ ApplicationWindow {
                 });
         }
         onOpen_skirmish: function () {
+            mapSelect.prefer_human_commander("", "");
             mapSelect.visible = true;
+            mainWindow.menu_visible = false;
+        }
+        onOpen_commander: function (commander_key) {
+            if (commander_key === "hannibal") {
+                campaign_screen.visible = true;
+            } else {
+                mapSelect.prefer_human_commander("roman_republic", "roman_veteran_consul");
+                mapSelect.visible = true;
+            }
             mainWindow.menu_visible = false;
         }
         onOpen_missions: function () {

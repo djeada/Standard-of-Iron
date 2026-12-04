@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import StandardOfIron 1.0
 import StandardOfIron.Core 1.0
+import StandardOfIron.Design 1.0 as Design
 
 Item {
     id: root
@@ -118,6 +119,14 @@ Item {
                 root.commander.trigger_rally();
             return true;
         case "commander.toggle_weapon":
+            if (root.commander.status) {
+                var st = root.commander.status();
+                if (st && st.can_switch_weapon === false) {
+                    Design.UiSound.warning();
+                    Design.Notifications.ambient(qsTr("No secondary weapon carried"));
+                    return true;
+                }
+            }
             if (root.commander.toggle_weapon_stance)
                 root.commander.toggle_weapon_stance();
             return true;

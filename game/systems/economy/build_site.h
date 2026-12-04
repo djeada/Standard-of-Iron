@@ -76,13 +76,36 @@ find_clear_site(const Engine::Core::World& world,
                 bool clear_of_troops = false,
                 const SiteAcceptor& acceptable = {}) -> std::optional<QVector3D>;
 
+// True when troops stand on the footprint. Troops of `yielding_owner` that can
+// walk do not count: the builder's own men step aside when the work is ordered
+// (see troops_to_step_aside / step_aside_point) instead of refusing the site.
 [[nodiscard]] auto troops_stand_on(const Engine::Core::World& world,
                                    const std::string& building_type,
                                    float x,
                                    float z,
                                    float facing_degrees,
                                    std::span<const Engine::Core::EntityID> crew,
-                                   bool replacing_walls = false) -> bool;
+                                   bool replacing_walls = false,
+                                   int yielding_owner = -1) -> bool;
+
+// The walking troops of `owner_id` standing on the footprint, crew excluded.
+[[nodiscard]] auto
+troops_to_step_aside(const Engine::Core::World& world,
+                     const std::string& building_type,
+                     float x,
+                     float z,
+                     float facing_degrees,
+                     std::span<const Engine::Core::EntityID> crew,
+                     int owner_id) -> std::vector<Engine::Core::EntityID>;
+
+// Where a troop at `from` should walk to clear the footprint: straight out
+// through the nearest edge, its own clearance plus a margin beyond it.
+[[nodiscard]] auto step_aside_point(const Engine::Core::World& world,
+                                    const std::string& building_type,
+                                    float x,
+                                    float z,
+                                    float facing_degrees,
+                                    Engine::Core::EntityID unit_id) -> QVector3D;
 
 [[nodiscard]] auto wall_ground_probe(const Engine::Core::World& world) -> GroundProbe;
 

@@ -73,6 +73,7 @@ auto AudioSystem::initialize() -> bool {
 
   m_music_player = &Game::Audio::MusicPlayer::get_instance();
   if (!m_music_player->initialize()) {
+    m_music_player = nullptr;
     qWarning() << "Failed to initialize MusicPlayer";
     return false;
   }

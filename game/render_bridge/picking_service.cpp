@@ -356,7 +356,8 @@ auto PickingService::pick_nearest(float sx,
                                   const Render::GL::Camera& camera,
                                   int view_w,
                                   int view_h,
-                                  int owner_filter) -> NearestPicks {
+                                  int owner_filter,
+                                  const EntityFilter& accept) -> NearestPicks {
 
   const float base_unit_pick_radius = 30.0F;
   const float base_building_pick_radius = 30.0F;
@@ -380,6 +381,9 @@ auto PickingService::pick_nearest(float sx,
     }
 
     if (u->health <= 0 && world.has<Engine::Core::BuildingComponent>(e->get_id())) {
+      continue;
+    }
+    if (accept && !accept(e->get_id())) {
       continue;
     }
 
@@ -484,7 +488,28 @@ auto PickingService::pick_single(float sx,
                                  int owner_filter,
                                  bool prefer_buildings_first)
     -> Engine::Core::EntityID {
-  auto const picks = pick_nearest(sx, sy, world, camera, view_w, view_h, owner_filter);
+  return pick_single(sx,
+                     sy,
+                     world,
+                     camera,
+                     view_w,
+                     view_h,
+                     owner_filter,
+                     prefer_buildings_first,
+                     EntityFilter{});
+}
+
+auto PickingService::pick_single(float sx,
+                                 float sy,
+                                 Engine::Core::World& world,
+                                 const Render::GL::Camera& camera,
+                                 int view_w,
+                                 int view_h,
+                                 int owner_filter,
+                                 bool prefer_buildings_first,
+                                 const EntityFilter& accept) -> Engine::Core::EntityID {
+  auto const picks =
+      pick_nearest(sx, sy, world, camera, view_w, view_h, owner_filter, accept);
   if (prefer_buildings_first) {
     if ((picks.building_id != 0U) &&
         ((picks.unit_id == 0U) || picks.building_dist2 <= picks.unit_dist2)) {

@@ -375,6 +375,70 @@
         <source>%1 fell to wild beasts and the restless dead, and are credited to no army.</source>
         <translation>%1 пали от диких зверей и беспокойных мертвецов и не засчитываются ни одной армии.</translation>
     </message>
+    <message>
+        <source>Men under arms</source>
+        <translation>Людей под оружием</translation>
+    </message>
+    <message>
+        <source>Goods gathered</source>
+        <translation>Собрано добра</translation>
+    </message>
+    <message>
+        <source>Infantry</source>
+        <translation>Пехота</translation>
+    </message>
+    <message>
+        <source>Missile troops</source>
+        <translation>Стрелки</translation>
+    </message>
+    <message>
+        <source>Cavalry</source>
+        <translation>Конница</translation>
+    </message>
+    <message>
+        <source>Elephants</source>
+        <translation>Слоны</translation>
+    </message>
+    <message>
+        <source>Siege engines</source>
+        <translation>Осадные машины</translation>
+    </message>
+    <message>
+        <source>Healers and priests</source>
+        <translation>Целители и жрецы</translation>
+    </message>
+    <message>
+        <source>Commanders</source>
+        <translation>Полководцы</translation>
+    </message>
+    <message>
+        <source>Workers</source>
+        <translation>Работники</translation>
+    </message>
+    <message>
+        <source>%1 enemy men cut down by his own hand</source>
+        <translation>%1 врагов сражено его собственной рукой</translation>
+    </message>
+    <message>
+        <source>%1 damage dealt to troops</source>
+        <translation>%1 урона по войскам</translation>
+    </message>
+    <message>
+        <source>%1 damage dealt to buildings</source>
+        <translation>%1 урона по зданиям</translation>
+    </message>
+    <message>
+        <source>COURSE OF THE BATTLE</source>
+        <translation>ХОД СРАЖЕНИЯ</translation>
+    </message>
+    <message>
+        <source>YOUR LOSSES BY ARM</source>
+        <translation>ВАШИ ПОТЕРИ ПО РОДАМ ВОЙСК</translation>
+    </message>
+    <message>
+        <source>YOUR COMMANDER, IN PERSON</source>
+        <translation>ВАШ ПОЛКОВОДЕЦ ЛИЧНО</translation>
+    </message>
 </context>
 <context>
     <name>BattleSummary</name>
@@ -389,6 +453,17 @@
     <message>
         <source>Fight it again</source>
         <translation>Сразиться снова</translation>
+    </message>
+</context>
+<context>
+    <name>BattleTimelineChart</name>
+    <message>
+        <source>The battle was too short to chart.</source>
+        <translation>Сражение было слишком коротким для графика.</translation>
+    </message>
+    <message>
+        <source>Course of the battle</source>
+        <translation>Ход сражения</translation>
     </message>
 </context>
 <context>
@@ -860,6 +935,13 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>The velites run before they throw, and Scipio is carried from the field across his son&apos;s saddle. Rome falls back over the Po to Placentia. The Insubres see that Carthage can defeat Rome on Italian ground - but pale bowmen still haunt the abandoned ford.</source>
         <translation>Велиты бегут, не успев метнуть дротики, и Сципиона увозят с поля поперёк седла его сына. Рим отходит за По, к Плаценции. Инсубры видят, что Карфаген может побеждать Рим на италийской земле, — но бледные лучники всё ещё бродят у брошенного брода.</translation>
+    </message>
+</context>
+<context>
+    <name>CommanderInputLayer</name>
+    <message>
+        <source>No secondary weapon carried</source>
+        <translation>Нет запасного оружия</translation>
     </message>
 </context>
 <context>
@@ -5591,14 +5673,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>TARGET</source>
         <translation>ЦЕЛЬ</translation>
     </message>
-    <message>
-        <source>%1 · Enemy</source>
-        <translation>%1 · Враг</translation>
-    </message>
-    <message>
-        <source>%1 · Yours</source>
-        <translation>%1 · Ваши</translation>
-    </message>
     <message numerus="yes">
         <source>%n attacking</source>
         <translation>
@@ -5690,6 +5764,42 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Move troops next to a river raft</source>
         <translation>Подведите войска к речному плоту</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Древесина</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Камень</translation>
+    </message>
+    <message>
+        <source>Iron</source>
+        <translation>Железо</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>Еда</translation>
+    </message>
+    <message>
+        <source>Any</source>
+        <translation>Любой</translation>
+    </message>
+    <message>
+        <source>Order given: %1</source>
+        <translation>Приказ отдан: %1</translation>
+    </message>
+    <message>
+        <source>Refused: %1</source>
+        <translation>Отклонено: %1</translation>
+    </message>
+    <message>
+        <source>Enemy</source>
+        <translation>Враг</translation>
+    </message>
+    <message>
+        <source>Yours</source>
+        <translation>Ваш</translation>
     </message>
 </context>
 <context>
@@ -6215,10 +6325,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Выделение</translation>
     </message>
     <message>
-        <source>Left-click a unit to select it, or hold the left button and drag a box around several. Hold Ctrl to add to the selection. Selected units show a ring at their feet, and the panel at the bottom lists them by type - click a type to keep only those.</source>
-        <translation>Щёлкните по отряду левой кнопкой, чтобы выделить его, или зажмите левую и обведите рамкой несколько. Удерживайте Ctrl, чтобы добавить к выделению. У выделенных под ногами кольцо, а нижняя панель перечисляет их по типам — щёлкните тип, чтобы оставить только его.</translation>
-    </message>
-    <message>
         <source>Giving orders</source>
         <translation>Как отдавать приказы</translation>
     </message>
@@ -6469,6 +6575,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Hold Ctrl and press a number from 1 to 9 to store the selected troops as that group. Press the number alone to select the group again, or hold Shift to add it to what is already selected; press it twice quickly to swing the camera onto the group. Fallen soldiers drop out of their group, and groups last until the battle ends. Tab centres the camera on whatever is selected. All of these keys can be rebound under Settings › Controls.</source>
         <translation>Удерживайте Ctrl и нажмите цифру от 1 до 9, чтобы сохранить выбранные войска в этой группе. Нажмите одну цифру, чтобы снова выбрать группу, или удерживайте Shift, чтобы добавить её к уже выбранному; нажмите её дважды быстро, чтобы перевести камеру на группу. Павшие солдаты выбывают из группы, а группы сохраняются до конца битвы. Tab центрирует камеру на выбранном. Все эти клавиши можно переназначить в разделе Настройки › Управление.</translation>
+    </message>
+    <message>
+        <source>Left-click a unit to select it, or hold the left button and drag a box around several. Hold Shift to add to the selection. Selected units show a ring at their feet, and the panel at the bottom lists them by type - click a type to keep only those.</source>
+        <translation>Щёлкните левой кнопкой по отряду, чтобы выделить его, или зажмите левую кнопку и обведите рамкой несколько. Удерживайте Shift, чтобы добавить к выделению. У выделенных отрядов под ногами появляется кольцо, а нижняя панель перечисляет их по типам – щёлкните тип, чтобы оставить только его.</translation>
+    </message>
+    <message>
+        <source>Hide tutorial card</source>
+        <translation>Скрыть карточку обучения</translation>
     </message>
 </context>
 <context>
@@ -6802,6 +6916,42 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>%1 hidden in the woods</source>
         <translation>Скрыто в лесу: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Defended by %n soldiers nearby</source>
+        <translation>
+            <numerusform>Обороняет %n солдат поблизости</numerusform>
+            <numerusform>Обороняют %n солдата поблизости</numerusform>
+            <numerusform>Обороняют %n солдат поблизости</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No troops defending it</source>
+        <translation>Его никто не обороняет</translation>
+    </message>
+    <message>
+        <source>Front guard: none - open to a frontal charge</source>
+        <translation>Защита фронта: нет – открыт для лобовой атаки</translation>
+    </message>
+    <message>
+        <source>Front guard: -%1% melee, -%2% arrows</source>
+        <translation>Защита фронта: -%1% ближний бой, -%2% стрелы</translation>
+    </message>
+    <message>
+        <source>Strong: %1</source>
+        <translation>Силён: %1</translation>
+    </message>
+    <message>
+        <source>Weak: %1</source>
+        <translation>Слаб: %1</translation>
+    </message>
+    <message>
+        <source>%1 builders ready</source>
+        <translation>Строителей готово: %1</translation>
+    </message>
+    <message>
+        <source>%1 civilians</source>
+        <translation>Гражданских: %1</translation>
     </message>
 </context>
 <context>
@@ -7891,6 +8041,22 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Legions, war elephants, walled towns, and contested supply lines</source>
         <translation>Легионы, боевые слоны, обнесённые стенами города и спорные пути снабжения</translation>
     </message>
+    <message>
+        <source>March with Hannibal Barca on The Barcid Road</source>
+        <translation>Пройдите с Ганнибалом Баркой по Дороге Баркидов</translation>
+    </message>
+    <message>
+        <source>Command Scipio&apos;s legions in a skirmish</source>
+        <translation>Командуйте легионами Сципиона в стычке</translation>
+    </message>
+    <message>
+        <source>Campaign  ›</source>
+        <translation>Кампания  ›</translation>
+    </message>
+    <message>
+        <source>Skirmish  ›</source>
+        <translation>Стычка  ›</translation>
+    </message>
 </context>
 <context>
     <name>MapBases</name>
@@ -8216,6 +8382,10 @@ to see preview</source>
     <message>
         <source>Needs a rival</source>
         <translation>Нужен соперник</translation>
+    </message>
+    <message>
+        <source>This side holds the map&apos;s city, so it always plays %1</source>
+        <translation>Эта сторона владеет городом карты, поэтому всегда играет за %1</translation>
     </message>
 </context>
 <context>
@@ -8762,8 +8932,8 @@ to see preview</source>
         <translation>Открыть приказ</translation>
     </message>
     <message>
-        <source>Difficulty:</source>
-        <translation>Сложность:</translation>
+        <source>Challenge:</source>
+        <translation>Испытание:</translation>
     </message>
 </context>
 <context>
@@ -9140,7 +9310,7 @@ to see preview</source>
         <translation>Сберегите рынок и четыре дома: Кампанию обороняют ради её людей и припасов, а не одних лишь стен.</translation>
     </message>
     <message>
-        <source>Reach the Rhone crossing</source>
+        <source>Reach the Rhône crossing</source>
         <translation>Выйдите к переправе через Родан</translation>
     </message>
     <message>
@@ -9378,10 +9548,6 @@ to see preview</source>
     <message>
         <source>Your command falls — and the wings fold inward.</source>
         <translation>Ваше командование падает — и крылья складываются внутрь.</translation>
-    </message>
-    <message>
-        <source>Your commander falls - and every line collapses behind him.</source>
-        <translation>Ваш полководец падает — и каждая линия за ним рушится.</translation>
     </message>
     <message>
         <source>Cut and carry home eight hundred of timber and two hundred and ten of stone. The near stand was stripped bare; the deep pines and the east screen are the only timber left standing.</source>
@@ -11123,6 +11289,14 @@ to see preview</source>
         <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
         <translation>Римский лагерь стоит к западу от Тунетских ворот, за башнями и собственными легионами Сципиона. Выступайте, когда его штурмы обескровят его, не раньше.</translation>
     </message>
+    <message>
+        <source>You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more.</source>
+        <translation>Вы также проигрываете, если у вас остался только полководец: все прочие войска погибли и нет казарм, чтобы набрать новые.</translation>
+    </message>
+    <message>
+        <source>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</source>
+        <translation>Вы проигрываете, если гибнет ваш полководец. Держите его за копьями: если он падёт, всё войско дрогнет и битва окончена.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11265,6 +11439,14 @@ to see preview</source>
     <message>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Carthage</source>
+        <translation>Карфаген</translation>
+    </message>
+    <message>
+        <source>Rome</source>
+        <translation>Рим</translation>
     </message>
 </context>
 <context>
@@ -13467,6 +13649,14 @@ Right-click to cancel.</source>
         <source>Equipment</source>
         <translation>Снаряжение</translation>
     </message>
+    <message>
+        <source>Guard broken</source>
+        <translation>Защита сломана</translation>
+    </message>
+    <message>
+        <source>Posture</source>
+        <translation>Стойка</translation>
+    </message>
 </context>
 <context>
     <name>SaveFile</name>
@@ -14384,6 +14574,18 @@ Right-click to cancel.</source>
         <source>How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.</source>
         <translation>Как часто командиры сами комментируют бой. Представления, ответы вам и итог показываются всегда.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <translation>Звук</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Экран</translation>
+    </message>
+    <message>
+        <source>Language &amp; About</source>
+        <translation>Язык и об игре</translation>
+    </message>
 </context>
 <context>
     <name>SkirmishLoader</name>
@@ -14723,6 +14925,10 @@ Right-click to cancel.</source>
     <message>
         <source>Kill the Roman commander and take the camp</source>
         <translation>Убейте римского полководца и возьмите лагерь</translation>
+    </message>
+    <message>
+        <source>Your troops shot the scouts on their own: soldiers fight any enemy that comes within reach, even without an order. Right-click an enemy when you want to choose the target yourself.</source>
+        <translation>Ваши войска сами обстреляли разведчиков: солдаты бьются с любым врагом в пределах досягаемости, даже без приказа. Щёлкните правой кнопкой по врагу, когда хотите сами выбрать цель.</translation>
     </message>
 </context>
 <context>
@@ -15709,6 +15915,7 @@ This usually means:
 
 To fix:
 - Run run_debug_softwaregl.cmd or set QT_OPENGL=software
+- Run with --force-software or set LIBGL_ALWAYS_SOFTWARE=1
 - Update graphics drivers
 - On VMs: Enable 3D acceleration in VM settings</source>
         <translation>Не удалось запустить отрисовщик OpenGL.
@@ -15720,6 +15927,7 @@ To fix:
 
 Как починить:
 - Запустите run_debug_softwaregl.cmd или задайте QT_OPENGL=software
+- Запустите с --force-software или задайте LIBGL_ALWAYS_SOFTWARE=1
 - Обновите драйверы видеокарты
 - В виртуальных машинах включите 3D-ускорение в настройках</translation>
     </message>

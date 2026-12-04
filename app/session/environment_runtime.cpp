@@ -109,8 +109,11 @@ struct LocalTree {
   float y{0.0F};
 };
 
+// Off the platform (it reaches x 1.92, z 1.62) and far enough from the keep
+// and its corner towers that the fronds clear the merlons: nearer in, the
+// trunk rose out of the front tower and the crowns sat in the walls.
 constexpr std::array<LocalTree, 2> k_punic_barracks_palms{
-    {{1.96F, 1.66F, 0.42F}, {-1.86F, -0.50F, 0.50F}}};
+    {{1.70F, 2.45F, 0.42F}, {-2.55F, -0.55F, 0.50F}}};
 constexpr LocalTree k_punic_roof_cypress{0.62F, 0.62F, 0.17F, 1.33F};
 constexpr int k_punic_light_well_variant = 4;
 

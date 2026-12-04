@@ -89,16 +89,19 @@ void SelectionController::on_click_select(qreal sx,
   }
 
   if (!additive) {
-    Engine::Core::EntityID const foreign =
-        Game::Systems::PickingService::pick_single(float(sx),
-                                                   float(sy),
-                                                   *m_world,
-                                                   *cam,
-                                                   viewport_width,
-                                                   viewport_height,
-                                                   0,
-                                                   false);
-    if (foreign != 0U && can_inspect(foreign, local_owner_id)) {
+    Engine::Core::EntityID const foreign = Game::Systems::PickingService::pick_single(
+        float(sx),
+        float(sy),
+        *m_world,
+        *cam,
+        viewport_width,
+        viewport_height,
+        0,
+        false,
+        [this, local_owner_id](Engine::Core::EntityID id) {
+          return can_inspect(id, local_owner_id);
+        });
+    if (foreign != 0U) {
       const bool changed = m_selection_system->inspected_entity() != foreign ||
                            !m_selection_system->get_selected_units().empty();
       m_selection_system->clear_selection();

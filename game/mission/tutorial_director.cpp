@@ -12,6 +12,8 @@ namespace Game::Mission {
 namespace {
 
 constexpr float k_step_complete_hold_seconds = 4.0F;
+// Long enough to read a completion note before the next step replaces it.
+constexpr float k_noted_step_complete_hold_seconds = 10.0F;
 constexpr int k_save_version = 1;
 
 constexpr std::array k_steps = {
@@ -185,6 +187,8 @@ void TutorialDirector::enter_step(std::size_t index, bool from_replay) {
   m_progress = -1.0;
   m_progress_text.clear();
   m_hint.clear();
+  m_completion_note.clear();
+  m_attack_ordered = false;
   m_focus = TutorialFocus{};
   if (!m_focus_points.isEmpty()) {
     m_focus_points.clear();
@@ -411,16 +415,28 @@ void TutorialDirector::advance(const TutorialObservation& observation, float rea
 
   if (m_step_complete) {
     m_complete_timer += std::max(0.0F, real_dt);
-    if (m_complete_timer >= k_step_complete_hold_seconds) {
+    const float hold = m_completion_note.isEmpty() ? k_step_complete_hold_seconds
+                                                   : k_noted_step_complete_hold_seconds;
+    if (m_complete_timer >= hold) {
       go_to_next_step();
     }
     return;
+  }
+
+  if (step() == TutorialStepId::AttackScouts && observation.attack_order_accepted) {
+    m_attack_ordered = true;
   }
 
   qreal progress = -1.0;
   QString progress_text;
   const bool completed = evaluate(observation, progress, progress_text);
   if (completed) {
+    if (step() == TutorialStepId::AttackScouts && !m_attack_ordered) {
+      m_completion_note =
+          tr("Your troops shot the scouts on their own: soldiers fight any enemy "
+             "that comes within reach, even without an order. Right-click an enemy "
+             "when you want to choose the target yourself.");
+    }
     publish(1.0, progress_text, {}, {});
     mark_step_complete();
     if (step() == TutorialStepId::Assault) {

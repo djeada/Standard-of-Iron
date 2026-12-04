@@ -5,10 +5,13 @@
 
 #include "app/core/entity_cache.h"
 #include "app/world/battle_stats.h"
+#include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/event_manager.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
+#include "game/session/simulation_clock.h"
+#include "game/systems/global_stats_registry.h"
 #include "game/systems/owner_registry.h"
 #include "game/units/spawn_type.h"
 
@@ -95,6 +98,79 @@ TEST_F(BattleStatsTest, PlayerStatsAreZeroForAnUnknownOwner) {
   const QVariantMap stats = App::World::BattleStats::player_stats(m_session, 99);
   EXPECT_EQ(stats.value("troopsRecruited").toInt(), 0);
   EXPECT_FALSE(stats.value("gameEnded").toBool());
+}
+
+TEST_F(BattleStatsTest, TheTimelineSamplesEachArmyOncePerIntervalAndSurvivesASave) {
+  auto& world = m_session.world();
+  auto* troop = world.create_entity();
+  auto* unit = troop->add_component<Engine::Core::UnitComponent>(100, 100, 1.0F, 12.0F);
+  unit->owner_id = k_local;
+  unit->spawn_type = SpawnType::Swordsman;
+
+  m_stats.sample_timeline(m_session, world);
+  m_stats.sample_timeline(m_session, world);
+  ASSERT_EQ(m_stats.timeline_of(k_local).size(), 1) << "one point per interval";
+  EXPECT_GT(m_stats.timeline_of(k_local).front().toMap().value("army").toInt(), 0);
+
+  const auto ticks =
+      static_cast<std::uint64_t>((App::World::BattleStats::k_timeline_interval + 1.0) /
+                                 m_session.clock().tick_seconds());
+  m_session.clock().restore(ticks);
+  unit->health = 0;
+  m_stats.sample_timeline(m_session, world);
+  const auto points = m_stats.timeline_of(k_local);
+  ASSERT_EQ(points.size(), 2);
+  EXPECT_EQ(points.back().toMap().value("army").toInt(), 0)
+      << "an army that has lost everything still gets its point";
+  EXPECT_GT(points.back().toMap().value("seconds").toDouble(), 30.0);
+
+  App::World::BattleStats restored;
+  (void)restored.restore(m_stats.serialize(&m_session), &m_session);
+  EXPECT_EQ(restored.timeline_of(k_local).size(), 2);
+  (void)m_stats.reset();
+  EXPECT_TRUE(m_stats.timeline_of(k_local).isEmpty())
+      << "a new battle starts a new chart";
+}
+
+TEST(BattleStatsTroopClassTest, EveryTroopIsFiledUnderOneArm) {
+  using Game::Systems::TroopClass;
+  EXPECT_EQ(Game::Systems::troop_class_of(SpawnType::Swordsman), TroopClass::Infantry);
+  EXPECT_EQ(Game::Systems::troop_class_of(SpawnType::Slinger), TroopClass::Ranged);
+  EXPECT_EQ(Game::Systems::troop_class_of(SpawnType::HorseArcher), TroopClass::Cavalry);
+  EXPECT_EQ(Game::Systems::troop_class_of(SpawnType::Elephant), TroopClass::Elephants);
+  EXPECT_EQ(Game::Systems::troop_class_of(SpawnType::Ram), TroopClass::Siege);
+  EXPECT_EQ(Game::Systems::troop_class_of(SpawnType::Builder), TroopClass::Workers);
+  EXPECT_EQ(Game::Systems::troop_class_of(SpawnType::RomanVeteranConsul),
+            TroopClass::Commanders);
+  for (std::size_t i = 0; i < Game::Systems::k_troop_class_count; ++i) {
+    EXPECT_FALSE(Game::Systems::troop_class_key(static_cast<TroopClass>(i)).empty());
+  }
+}
+
+TEST(BattleStatsTroopClassTest, ClassLossesAndTheCommandersTallySurviveASave) {
+  Game::Systems::GlobalStatsRegistry registry;
+  QJsonObject entry;
+  entry["owner_id"] = k_local;
+  entry["losses"] = 52;
+  entry["losses_by_class"] = QJsonObject{{"infantry", 40}, {"cavalry", 12}};
+  entry["commander_damage"] = 340;
+  entry["commander_men_felled"] = 11;
+  entry["commander_structure_damage"] = 25;
+  registry.restore_counters(QJsonArray{entry});
+
+  Game::Systems::GlobalStatsRegistry copy;
+  copy.restore_counters(registry.serialize_counters());
+  const auto* stats = copy.get_stats(k_local);
+  ASSERT_NE(stats, nullptr);
+  EXPECT_EQ(stats->losses_by_class[static_cast<std::size_t>(
+                Game::Systems::TroopClass::Infantry)],
+            40);
+  EXPECT_EQ(stats->losses_by_class[static_cast<std::size_t>(
+                Game::Systems::TroopClass::Cavalry)],
+            12);
+  EXPECT_EQ(stats->commander_damage, 340);
+  EXPECT_EQ(stats->commander_men_felled, 11);
+  EXPECT_EQ(stats->commander_structure_damage, 25);
 }
 
 TEST(BattleStatsDefeatTextTest, TheAnnouncementNamesTheCommanderWhenThereIsOne) {

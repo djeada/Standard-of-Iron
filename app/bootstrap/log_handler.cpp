@@ -138,8 +138,13 @@ void log_message_handler(QtMsgType type,
             context.line,
             function);
     fprintf(out, "[FATAL] === RECOVERY SUGGESTION ===\n");
+#ifdef Q_OS_WIN
     fprintf(out, "[FATAL] Run: run_debug_softwaregl.cmd\n");
     fprintf(out, "[FATAL] Or set: QT_OPENGL=software\n");
+#else
+    fprintf(out, "[FATAL] Try software rendering: standard_of_iron --force-software\n");
+    fprintf(out, "[FATAL] Or set: LIBGL_ALWAYS_SOFTWARE=1\n");
+#endif
     abort();
   }
   fflush(out);

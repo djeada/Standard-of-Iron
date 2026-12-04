@@ -188,11 +188,13 @@ Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Theme.spacingSmall
-            anchors.rightMargin: Theme.spacingSmall
+            anchors.leftMargin: Theme.spacingTiny
+            anchors.rightMargin: Theme.spacingTiny
             text: root.legend_text
             color: Theme.textSubLite
             font.pixelSize: Design.Typography.caption
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Design.Typography.minimumSize
             font.italic: true
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight

@@ -10,6 +10,7 @@
 #include "../systems/combat_rules.h"
 #include "../systems/movement/command_service.h"
 #include "../systems/movement/order_service.h"
+#include "../systems/movement/queued_move_system.h"
 #include "../systems/navigation/gate_service.h"
 #include "../systems/raft_system.h"
 #include "../systems/rockfall_system.h"
@@ -50,23 +51,41 @@ auto owned_subjects(World& world,
 
 void apply_move(World& world, const Move& move) {
   std::vector<Game::Systems::CommandService::MoveIntent> intents;
+  std::vector<Engine::Core::EntityID> moving;
   intents.reserve(move.units.size());
+  moving.reserve(move.units.size());
   for (std::size_t i = 0; i < move.units.size(); ++i) {
+    if (move.queue &&
+        Game::Systems::QueuedMoveSystem::is_marching(world, move.units[i])) {
+      Game::Systems::QueuedMoveSystem::enqueue(
+          world,
+          move.units[i],
+          move.targets[i],
+          move.kind == Game::Systems::MoveOrderKind::AttackMove);
+      continue;
+    }
     intents.push_back({.unit_id = move.units[i],
                        .target = move.targets[i],
                        .facing_angle = i < move.facing_angles.size()
                                            ? std::optional<float>(move.facing_angles[i])
                                            : std::nullopt});
+    moving.push_back(move.units[i]);
+  }
+  if (!move.queue) {
+    Game::Systems::QueuedMoveSystem::clear(world, move.units);
+  }
+  if (intents.empty()) {
+    return;
   }
 
   if (Game::Systems::OrderService::move_ends_builder_job(move.kind)) {
-    drop_builder_jobs(world, move.units);
+    drop_builder_jobs(world, moving);
   }
 
   if (move.kind == Game::Systems::MoveOrderKind::PlayerMove ||
       move.kind == Game::Systems::MoveOrderKind::FormationMove ||
       move.kind == Game::Systems::MoveOrderKind::AttackMove) {
-    Game::Formation::ArmyFormationService::release(world, move.units);
+    Game::Formation::ArmyFormationService::release(world, moving);
   }
 
   Game::Systems::CommandService::MoveOptions options;

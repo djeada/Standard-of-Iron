@@ -123,15 +123,31 @@ Item {
         return parts.join("  •  ");
     }
 
+    function player_faction_label(mission) {
+        if (!mission)
+            return "";
+        var raw = String(mission.player_nation || mission.player_faction || "").toLowerCase();
+        if (raw.length === 0)
+            return "";
+        if (raw.indexOf("carth") !== -1)
+            return qsTr("Carthage");
+        if (raw.indexOf("roman") !== -1 || raw.indexOf("rome") !== -1)
+            return qsTr("Rome");
+        return Design.Icons.humanise(raw);
+    }
+
     function preview_configs(mission) {
         if (!mission || !mission.map_path)
             return [];
+        var nation = String(mission.player_nation || "");
+        if (nation.length === 0 && String(mission.player_faction || "").toLowerCase().indexOf("carth") !== -1)
+            nation = "carthage";
         return [{
                 "player_id": 1,
                 "playerName": qsTr("You"),
-                "colorIndex": 0,
+                "colorIndex": nation === "carthage" ? 1 : 0,
                 "team_id": 1,
-                "nationId": "roman_republic",
+                "nationId": nation.length > 0 ? nation : "roman_republic",
                 "isHuman": true
             }];
     }
@@ -492,8 +508,9 @@ Item {
                             ListView {
                                 id: mission_list
 
+                                readonly property int gutter: Design.Metrics.scrollBarThickness + Design.Metrics.space4
+
                                 anchors.fill: parent
-                                anchors.rightMargin: Design.Metrics.scrollBarThickness + Design.Metrics.space4
                                 model: root.missions
                                 spacing: Design.Metrics.space8
                                 clip: true
@@ -516,7 +533,7 @@ Item {
                                     readonly property bool is_done: !!(row.modelData && row.modelData.completed)
                                     readonly property color tone: row.is_done ? Design.Theme.success : Design.Theme.accent
 
-                                    width: mission_list.width
+                                    width: Math.max(0, mission_list.width - mission_list.gutter)
                                     implicitHeight: Math.max(Design.A11y.scaled(76), row_layout.implicitHeight + Design.Metrics.space16)
                                     radius: Design.Metrics.radiusSmall
                                     color: row.is_selected ? Qt.rgba(row.tone.r, row.tone.g, row.tone.b, Design.Theme.highContrast ? 0.24 : 0.15) : (row_mouse.containsMouse ? Design.Theme.panelLeather : Design.Theme.backgroundDeep)
@@ -721,6 +738,13 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: Design.Metrics.space8
+
+                            Design.IronBadge {
+                                objectName: "missionPlayerFactionBadge"
+                                visible: root.player_faction_label(root.selected).length > 0
+                                text: root.player_faction_label(root.selected)
+                                tone: Design.Theme.accent
+                            }
 
                             Text {
                                 text: Design.Icons.map

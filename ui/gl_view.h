@@ -82,7 +82,6 @@ private:
     bool m_ready_reported = false;
 
     bool m_item_visible = true;
-    QStringList m_pending_commander_speakers;
     QSize m_size;
     std::chrono::steady_clock::time_point m_last_frame_time{};
     std::chrono::steady_clock::time_point m_last_render_end{};
@@ -149,7 +148,6 @@ private:
 
     int m_film_fps{0};
 
-    void warm_commander_portraits();
     [[nodiscard]] auto scaled_framebuffer_size(const QSize& item_pixels) const -> QSize;
     void observe_runtime_benchmark(std::chrono::steady_clock::time_point frame_start,
                                    double update_ms,

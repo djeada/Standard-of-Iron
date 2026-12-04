@@ -92,6 +92,9 @@ public:
   static auto get_instance() -> AudioSystem&;
 
   auto initialize() -> bool;
+  [[nodiscard]] auto is_initialized() const -> bool {
+    return is_running.load(std::memory_order_acquire);
+  }
   void shutdown();
 
   void play_sound(const std::string& sound_id,

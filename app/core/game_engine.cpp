@@ -423,6 +423,17 @@ void GameEngine::remember_first_launch_graphics_quality() {
   if (graphics.quality_chosen_by_user()) {
     return;
   }
+  const bool forced_software_gl =
+      QCoreApplication::arguments().contains(QStringLiteral("--force-software")) ||
+      qEnvironmentVariableIntValue("LIBGL_ALWAYS_SOFTWARE") != 0 ||
+      qEnvironmentVariable("QT_OPENGL")
+              .compare(QStringLiteral("software"), Qt::CaseInsensitive) == 0;
+  if (forced_software_gl) {
+    qInfo() << "GameEngine: software OpenGL was forced for this session; leaving"
+            << Render::graphics_quality_key(graphics.quality())
+            << "unsaved so hardware launches still pick their own default";
+    return;
+  }
   App::Core::UserSettings::save_graphics_quality_level(
       static_cast<int>(graphics.quality()));
   qInfo() << "GameEngine: first launch, keeping the"
@@ -474,7 +485,9 @@ auto GameEngine::scene_context() const -> AppSceneContext {
 
 auto GameEngine::get_player_stats(int owner_id) -> QVariantMap {
   const std::lock_guard<std::recursive_mutex> frame_lock(m_lifecycle.frame_mutex());
-  return App::World::BattleStats::player_stats(*m_session, owner_id);
+  auto stats = App::World::BattleStats::player_stats(*m_session, owner_id);
+  stats["timeline"] = m_battle_stats->timeline_of(owner_id);
+  return stats;
 }
 
 void GameEngine::note_dropped_simulation_ticks(std::uint64_t dropped, float real_dt) {
@@ -698,6 +711,9 @@ void GameEngine::update_presentation(float dt) {
 
   m_order_feedback->update_markers(dt);
   announce_player_defeats(dt);
+  if (m_world != nullptr && m_session != nullptr) {
+    m_battle_stats->sample_timeline(*m_session, *m_world);
+  }
   m_ally_announcements->announce_all(m_session.get(),
                                      m_level.is_spectator_mode
                                          ? Game::Core::NEUTRAL_OWNER_ID
@@ -1051,6 +1067,7 @@ void GameEngine::render_effects_pass(const App::Core::PresentationFrame& present
        .formation_placement = presentation.formation_placement.has_value()
                                   ? &*presentation.formation_placement
                                   : nullptr,
+       .selected_ids = &presentation.selected_ids,
        .attack_targeting = &presentation.attack_targeting,
        .attack_range_rings = &presentation.attack_range_rings,
        .order_markers = &presentation.order_markers,
@@ -2258,10 +2275,6 @@ QString GameEngine::loading_stage_text() const {
     return stage_name;
   }
   return {};
-}
-
-auto GameEngine::commander_message_speakers() const -> const QStringList& {
-  return m_commander_messages->speaker_ids();
 }
 
 auto GameEngine::camera_view_model() const -> QObject* {

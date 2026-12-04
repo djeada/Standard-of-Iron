@@ -10,7 +10,7 @@ Rectangle {
     property bool has_home: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("home")))
 
     width: parent.width
-    height: homeProductionContent.height + 16
+    height: homeProductionContent.height + 12
     color: hs.parchmentLight
     radius: 6
     border.color: hs.bronzeDeep
@@ -24,9 +24,9 @@ Rectangle {
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.margins: 8
-        spacing: 8
-        width: parent.width - 16
+        anchors.margins: 6
+        spacing: 5
+        width: parent.width - 12
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -60,8 +60,8 @@ Rectangle {
             property bool is_enabled: homeProductionContent.prod.has_home === true && has_capacity && recruit_state.enabled === true
             property bool is_hovered: civilianMouseArea.containsMouse
 
-            width: 110
-            height: 80
+            width: 108
+            height: 70
             anchors.horizontalCenter: parent.horizontalCenter
             radius: 6
             color: panel.recruit_card_color(is_enabled, is_hovered)

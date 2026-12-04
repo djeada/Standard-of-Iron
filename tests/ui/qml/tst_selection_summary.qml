@@ -482,6 +482,48 @@ TestCase {
         summary.destroy();
     }
 
+    function test_inspecting_an_enemy_shows_its_front_guard_and_counters() {
+        var summary = summaryComponent.createObject(testCase, {
+                "unitCount": 0,
+                "groups": [],
+                "profileLookup": function (typeKey, nation) {
+                    return {
+                        "valid": true,
+                        "strengths": "Out-trades everything at range.",
+                        "weaknesses": "Cavalry overruns it."
+                    };
+                },
+                "inspected": makeFocus({
+                        "meleeGuardPercent": 30,
+                        "missileGuardPercent": 55
+                    })
+            });
+        var guard = findChild(summary, "inspectGuardSummary");
+        verify(guard !== null && guard.visible, "the card must say how well the enemy is guarded");
+        verify(guard.text.indexOf("30") >= 0 && guard.text.indexOf("55") >= 0, "guard line lost its numbers: " + guard.text);
+        var counters = findChild(summary, "inspectCounters");
+        verify(counters !== null && counters.visible, "the card must say what the enemy is strong and weak against");
+        verify(counters.text.indexOf("Cavalry overruns it.") >= 0, counters.text);
+        summary.destroy();
+    }
+
+    function test_inspecting_an_enemy_building_counts_its_defenders() {
+        var summary = summaryComponent.createObject(testCase, {
+                "unitCount": 0,
+                "groups": [],
+                "inspected": makeFocus({
+                        "name": "Barracks",
+                        "typeKey": "barracks",
+                        "isBuilding": true,
+                        "defenders": 24
+                    })
+            });
+        var guard = findChild(summary, "inspectGuardSummary");
+        verify(guard.text.indexOf("24") >= 0, "the card must count the building's defenders: " + guard.text);
+        verify(!findChild(summary, "inspectCounters").visible, "buildings carry no counters line");
+        summary.destroy();
+    }
+
     function test_own_building_inspect_uses_the_friendly_header_and_health_bands() {
         var summary = summaryComponent.createObject(testCase, {
                 "unitCount": 0,
@@ -760,6 +802,33 @@ TestCase {
         compare(focused.count, 1, "the second click may land on a chip once the roster narrows");
         compare(focused.signalArguments[0][0], null, "a group centres on the whole selection");
         summary.destroy();
+    }
+
+    function test_multiple_squads_of_one_type_keep_the_type_name_visible_and_name_builders() {
+        var spearmen = summaryComponent.createObject(testCase, {
+                "unitCount": 2,
+                "groups": makeGroups([{
+                            "typeKey": "spearman",
+                            "name": "Liby-Phoenician Spear",
+                            "count": 2,
+                            "soldiers": 56,
+                            "maxSoldiers": 56
+                        }]),
+                "profileLookup": testCase.spearmanLookup
+            });
+        var statName = findChild(spearmen, "selectionStatTypeName");
+        verify(statName !== null && statName.visible, "selecting two squads of one type hid the unit type name");
+        compare(statName.text, "Liby-Phoenician Spear");
+        spearmen.destroy();
+        var builders = makeSummary(2, makeGroups([{
+                        "typeKey": "builder",
+                        "name": "Builder",
+                        "count": 2,
+                        "soldiers": 24,
+                        "maxSoldiers": 24
+                    }]));
+        compare(findChild(builders, "selectionSubtitle").text, "24 builders ready");
+        builders.destroy();
     }
 
     Component {

@@ -97,6 +97,7 @@ auto validate_move(Engine::Core::World& world,
   for (std::size_t i = 0; i < payload.units.size(); ++i) {
     auto const id = payload.units[i];
     if (!is_commandable(world, id, owner_id) ||
+        world.has<Engine::Core::BuildingComponent>(id) ||
         is_committed_skirmisher_move(world.get_entity(id), source)) {
       continue;
     }

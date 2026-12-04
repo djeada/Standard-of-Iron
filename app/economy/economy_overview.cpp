@@ -544,7 +544,10 @@ auto capture_economy_coach_baseline(const EconomyOverviewRequest& request)
   const bool match_under_way =
       request.resources != nullptr &&
       !request.resources->get_harvested_all(request.owner_id).empty();
-  if (match_under_way) {
+  const bool prebuilt_settlement =
+      scan.home_count >= 3 &&
+      baseline.troop_manpower >= k_economy_coach_army_manpower * 2;
+  if (match_under_way || prebuilt_settlement) {
     baseline.steps_done.fill(true);
   }
   return baseline;

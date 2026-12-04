@@ -9,6 +9,7 @@
 #include "app/input/rts_camera_controller.h"
 #include "app/mission/commander_message_runtime.h"
 #include "app/mission/mission_runtime.h"
+#include "app/mission/tutorial_runtime.h"
 #include "app/models/selected_units_model.h"
 #include "app/orders/command_controller.h"
 #include "app/orders/order_feedback.h"
@@ -165,9 +166,14 @@ void GameEngine::wire_loading_and_saves() {
           .report_error = [this](const QString& message) { set_error(message); },
           .autosave_allowed =
               [this]() {
+                // The guided tutorial keeps out of the autosave rotation: a
+                // first lesson must not push a real campaign's autosaves out.
+                const bool tutorial_running = m_tutorial != nullptr &&
+                                              m_tutorial->director() != nullptr &&
+                                              m_tutorial->director()->active();
                 return !renderer_has_failed() && m_runtime.initialized &&
                        !m_runtime.loading && !m_level.map_path.isEmpty() &&
-                       m_runtime.victory_state.isEmpty();
+                       m_runtime.victory_state.isEmpty() && !tutorial_running;
               }},
       this);
   m_saves->connect_view_model();

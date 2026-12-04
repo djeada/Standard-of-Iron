@@ -2,7 +2,10 @@
 
 #include <QJsonArray>
 
+#include <array>
 #include <chrono>
+#include <cstddef>
+#include <string_view>
 #include <unordered_map>
 
 #include "../core/event_manager.h"
@@ -12,6 +15,24 @@ class World;
 }
 
 namespace Game::Systems {
+
+// The kinds of troop a battle report breaks losses down by.
+enum class TroopClass : std::uint8_t {
+  Infantry,
+  Ranged,
+  Cavalry,
+  Elephants,
+  Siege,
+  Support,
+  Commanders,
+  Workers,
+};
+inline constexpr std::size_t k_troop_class_count =
+    static_cast<std::size_t>(TroopClass::Workers) + 1U;
+
+[[nodiscard]] auto troop_class_of(Game::Units::SpawnType spawn_type) -> TroopClass;
+// Stable key for saves and the battle report: "infantry", "ranged", ...
+[[nodiscard]] auto troop_class_key(TroopClass troop_class) -> std::string_view;
 
 struct PlayerStats {
 
@@ -23,6 +44,15 @@ struct PlayerStats {
 
   int losses_to_wild = 0;
   int barracks_owned = 0;
+
+  // Men lost, by the kind of troop they served in.
+  std::array<int, k_troop_class_count> losses_by_class{};
+
+  // What the player's own commander did while they fought him in Direct
+  // Commander mode: damage dealt, and enemy men and buildings it cost.
+  int commander_damage = 0;
+  int commander_men_felled = 0;
+  int commander_structure_damage = 0;
 
   double game_start_sim_sec = 0.0;
   double game_end_sim_sec = 0.0;
@@ -55,6 +85,7 @@ public:
   void on_unit_recruited(const Engine::Core::UnitRecruitedEvent& event);
   void on_unit_died(const Engine::Core::UnitDiedEvent& event);
   void on_barrack_captured(const Engine::Core::BarrackCapturedEvent& event);
+  void on_combat_hit(const Engine::Core::CombatHitEvent& event);
 
   void rebuild_from_world(Engine::Core::World& world);
 
@@ -74,6 +105,8 @@ private:
       m_unit_died_subscription;
   Engine::Core::ScopedEventSubscription<Engine::Core::BarrackCapturedEvent>
       m_barrack_captured_subscription;
+  Engine::Core::ScopedEventSubscription<Engine::Core::CombatHitEvent>
+      m_combat_hit_subscription;
 };
 
 } // namespace Game::Systems

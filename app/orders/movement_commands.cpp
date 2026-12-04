@@ -1,5 +1,6 @@
 #include "app/orders/movement_commands.h"
 
+#include <QGuiApplication>
 #include <QPointF>
 
 #include <vector>
@@ -16,6 +17,16 @@
 #include "scene/camera.h"
 
 namespace App::Controllers {
+
+namespace {
+
+// Shift on a ground order joins it to the end of the troops' march instead of
+// replacing it.
+auto queue_modifier_held() -> bool {
+  return (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) != 0;
+}
+
+} // namespace
 
 MovementCommands::MovementCommands(Engine::Core::World* world,
                                    Game::Session::SelectionService* selection,
@@ -106,7 +117,8 @@ auto MovementCommands::attack_ground(
                                      attackers,
                                      hit,
                                      local_owner_id,
-                                     Game::Systems::MoveOrderKind::AttackMove));
+                                     Game::Systems::MoveOrderKind::AttackMove,
+                                     queue_modifier_held()));
   result.input_consumed = result.order.accepted();
   return result;
 }
@@ -198,7 +210,8 @@ auto MovementCommands::on_move_or_attack_click(const PointerTarget& target,
                                                                 target.sy,
                                                                 target.viewport_width,
                                                                 target.viewport_height,
-                                                                local_owner_id));
+                                                                local_owner_id,
+                                                                queue_modifier_held()));
   result.input_consumed = result.order.issued();
   return result;
 }

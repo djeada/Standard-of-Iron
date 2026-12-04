@@ -12,6 +12,7 @@ Item {
     readonly property bool commander_pointer_owned: commanderLayer.pointer_owned
     readonly property bool renderer_ready: renderArea.rendererReady
     property real game_speed: 1
+    property real saved_rts_speed: 0
     property string cursor_mode: "normal"
     property bool is_placing_formation: false
     property bool is_placing_construction: false
@@ -425,8 +426,15 @@ Item {
                     selectionBox.visible = false;
                     if (game_view.cursor_mode === "place_barracks_rally" && game.commander.cancel_barracks_rally)
                         game.commander.cancel_barracks_rally();
+                    if (game.time_scale > 1.0 && game.set_game_speed) {
+                        game_view.saved_rts_speed = game.time_scale;
+                        game.set_game_speed(1.0);
+                    }
                 } else {
                     renderArea.mouse_pan_active = false;
+                    if (game_view.saved_rts_speed > 1.0 && game.time_scale === 1.0 && game.set_game_speed)
+                        game.set_game_speed(game_view.saved_rts_speed);
+                    game_view.saved_rts_speed = 0;
                 }
                 if (typeof mainWindow === 'undefined' || !mainWindow.overlay_active)
                     game_view.forceActiveFocus();

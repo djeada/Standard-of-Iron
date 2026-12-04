@@ -111,6 +111,78 @@ TestCase {
         }
     }
 
+    function test_starting_a_battle_selects_resume_battle_instead_of_the_front_menu_mode() {
+        var menu = make_menu(false);
+        var list = command_list(menu);
+        verify(list !== null, "the command list was not found");
+        list.currentIndex = menu.index_of_entry("skirmish");
+        compare(list.model.get(list.currentIndex).idStr, "skirmish");
+        menu.game_started = true;
+        compare(list.model.get(list.currentIndex).idStr, "resume", "opening the pause menu kept Play Skirmish selected instead of Resume battle");
+        menu.destroy();
+    }
+
+    function find_named(item, name) {
+        if (!item)
+            return null;
+        if (item.objectName === name)
+            return item;
+        for (var i = 0; i < item.children.length; ++i) {
+            var found = find_named(item.children[i], name);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    function test_the_pause_menu_keeps_only_battle_actions() {
+        var menu = make_menu(true);
+        var list = command_list(menu);
+        verify(list !== null, "the command list was not found");
+        var ids = [];
+        for (var i = 0; i < list.model.count; ++i)
+            ids.push(list.model.get(i).idStr);
+        compare(ids.join(","), "resume,objectives,save,load,restart,settings,help,abandon,exit", "the pause menu still offers front-menu modes");
+        menu.destroy();
+    }
+
+    function test_the_pause_menu_lets_the_battlefield_show_through() {
+        var menu = make_menu(true);
+        var base = find_named(menu, "mainMenuBase");
+        var backdrop = find_named(menu, "mainMenuBackdrop");
+        verify(base !== null && backdrop !== null, "menu base layers not found");
+        verify(base.opacity < 0.6, "the pause menu still paints an opaque base over the battle: " + base.opacity);
+        verify(!backdrop.visible, "the pause menu still paints the painted backdrop over the battle");
+        menu.game_started = false;
+        compare(base.opacity, 1, "the front menu lost its opaque base");
+        verify(backdrop.visible, "the front menu lost its painted backdrop");
+        menu.destroy();
+    }
+
+    function test_hero_plaques_open_their_commander() {
+        var host = sizedMenuComponent.createObject(testCase, {
+                "width": 1600,
+                "height": 900
+            });
+        var menu = host.children[0];
+        menu.game_started = false;
+        var spy = spyComponent.createObject(testCase, {
+                "target": menu,
+                "signalName": "open_commander"
+            });
+        wait(800);
+        var keys = ["hannibal", "scipio"];
+        for (var k = 0; k < keys.length; ++k) {
+            var plaque = find_named(menu, "mainMenuHeroPlaque_" + keys[k]);
+            verify(plaque !== null, "plaque " + keys[k] + " not found");
+            mouseClick(plaque, plaque.width / 2, plaque.height / 2);
+            compare(spy.count, k + 1, "clicking the " + keys[k] + " plaque did nothing");
+            compare(spy.signalArguments[k][0], keys[k]);
+        }
+        spy.destroy();
+        host.destroy();
+    }
+
     Component {
         id: sizedMenuComponent
 

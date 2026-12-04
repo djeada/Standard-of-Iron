@@ -68,6 +68,31 @@ TestCase {
         source.destroy();
     }
 
+    function test_the_speaker_is_shown_in_his_painted_portrait() {
+        var source = testCase.makeSource("Advance.");
+        source.speaker_id = "carthage_sword_commander";
+        var panel = testCase.makePanel(source);
+        var portrait = findChild(panel, "commanderPortrait");
+        verify(portrait !== null, "the commander portrait was not created");
+        verify(String(portrait.source).indexOf("carthage_sword_commander") !== -1, "the portrait should be the speaker's painted art, got " + portrait.source);
+        source.speaker_id = "roman_field_commander";
+        wait(1);
+        verify(String(portrait.source).indexOf("roman_field_commander") !== -1, "a new speaker should bring his own art");
+        panel.destroy();
+        source.destroy();
+    }
+
+    function test_a_speaker_without_art_falls_back_to_the_commander_glyph() {
+        var source = testCase.makeSource("Advance.");
+        source.speaker_id = "nobody_we_know";
+        var panel = testCase.makePanel(source);
+        var glyph = findChild(panel, "commanderPortraitGlyph");
+        verify(glyph !== null, "the fallback glyph was not created");
+        compare(glyph.visible, true, "a speaker with no painted art should show the glyph");
+        panel.destroy();
+        source.destroy();
+    }
+
     function test_an_ally_line_is_tagged_and_an_enemy_line_is_not() {
         var source = testCase.makeSource("Hold the flank.");
         var panel = testCase.makePanel(source);

@@ -202,8 +202,11 @@ What syncs, and why:
     - `saves.sqlite.unreadable-*`: a quarantined database; syncing it would
       spread the damage.
     - `saves/exports/`: packages the player exported to share by hand.
-- Settings (`djeada/StandardOfIron.ini`: graphics, display, audio levels) are
-  per machine. They live outside the synced directory on purpose.
+- Settings (`standard_of_iron/settings.ini` under the platform's config
+  folder, e.g. `~/.config/standard_of_iron/settings.ini`: graphics, display,
+  audio levels) are per machine. They live outside the synced directory on
+  purpose. Profiles from older builds sat at `djeada/StandardOfIron.ini`; the
+  game copies one across on first start (`UserSettings::migrate_legacy_profile`).
 
 The path has not moved since v0.1.0. Pre-Steam saves are therefore already in
 the synced location, and need no migration.

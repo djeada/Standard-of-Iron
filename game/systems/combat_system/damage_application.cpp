@@ -20,6 +20,7 @@
 #include "../formation_combat_geometry.h"
 #include "../movement/order_service.h"
 #include "../navigation/wall_network_service.h"
+#include "../troop_count_registry.h"
 #include "combat_utils.h"
 #include "formation_casualties.h"
 #include "game/core/presentation_coverage.h"
@@ -315,6 +316,7 @@ struct HitContext {
   bool structure{false};
   int effective_damage{0};
   bool killing_blow{false};
+  int men_felled{0};
 };
 
 void present_formation_hit(const HitContext& hit,
@@ -354,7 +356,8 @@ void publish_hit_event(const HitContext& hit) {
                                    hit.killing_blow,
                                    hit.attacker.owner_id,
                                    hit.unit->owner_id,
-                                   hit.structure));
+                                   hit.structure,
+                                   hit.men_felled));
 }
 
 void react_to_survived_hit(const HitContext& hit,
@@ -467,7 +470,12 @@ apply_unit_damage(Engine::Core::World* world,
   hit.killing_blow = result.previous_health <= hit.effective_damage;
   auto const previous_layout = FormationCombat::resolve_layout(*target);
 
+  int const men_before = hit.structure ? 0 : Game::Systems::squad_men(*unit);
   unit->health = result.new_health;
+  if (!hit.structure) {
+    int const men_after = unit->health > 0 ? Game::Systems::squad_men(*unit) : 0;
+    hit.men_felled = std::max(0, men_before - men_after);
+  }
 
   present_formation_hit(hit, result, preferred_soldier_slot, previous_layout);
   publish_hit_event(hit);

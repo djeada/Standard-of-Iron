@@ -18,6 +18,8 @@ Item {
     readonly property real top_reserved_height: rpgFpvOverlay.visible ? rpgFpvOverlay.reservedTop : Math.max(topPanel.height, hudTop.barHeight)
 
     readonly property int left_stack_bottom: convoyTracker.visible ? convoyTracker.y + convoyTracker.height : (waveTracker.visible ? waveTracker.y + waveTracker.height : topPanel.height)
+    property int left_overlay_right: 0
+    readonly property int bottom_left_badge_height: formationStatusBadge.visible ? formationStatusBadge.height + Design.Metrics.space12 : 0
 
     readonly property int right_stack_bottom: hudTop.minimapZone.height > 0 ? Math.round(hudTop.minimapZone.y + hudTop.minimapZone.height + Design.Metrics.space8) : topPanel.height + Design.Metrics.space8
 
@@ -130,7 +132,7 @@ Item {
         }
         if (hud.blocks_edge_scroll(x, y))
             return true;
-        var floating = [cameraLegendDock, commanderMessage, convoyTracker, waveTracker, economyCoach, allyAppeals, objectivesCard, hudVictory.strip];
+        var floating = [cameraLegendDock, commanderMessage, convoyTracker, waveTracker, economyCoach, allyAppeals, objectivesCard, placementHintBar, hudVictory.strip];
         for (var i = 0; i < floating.length; ++i) {
             if (hud.item_covers_pointer(floating[i], x, y))
                 return true;
@@ -498,12 +500,17 @@ Item {
     }
 
     PlacementHintBar {
+        id: placementHintBar
+
+        readonly property int leftClearance: Math.max(Design.Metrics.hudZoneMargin, hud.left_overlay_right)
+        readonly property int availableCenterWidth: Math.max(0, hud.width - leftClearance - Design.Metrics.hudZoneMargin)
+
         anchors.bottom: bottomPanel.top
         anchors.bottomMargin: Design.Metrics.space12
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: Math.round(leftClearance + Math.max(0, (availableCenterWidth - width) / 2))
 
         placement: typeof game !== 'undefined' ? game.placement : null
-        maximumWidth: Math.min(Design.Metrics.space24 * 30, hud.width - Design.Metrics.hudZoneMargin * 2)
+        maximumWidth: Math.min(Design.Metrics.space24 * 30, availableCenterWidth)
     }
 
     AllyAppealPanel {
@@ -792,10 +799,10 @@ Item {
         bottomInset: bottomPanel.height
         topInset: convoyTracker.visible ? Math.max(topPanel.height, hudTop.barHeight) : topPanel.height
         topSideInset: {
-            if (!convoyTracker.visible)
-                return 0;
+            var leftInset = convoyTracker.visible ? convoyTracker.x + convoyTracker.width : (activeObjectiveCard.visible ? activeObjectiveCard.x + activeObjectiveCard.width : 0);
             var minimapInset = hudTop.minimapZone.width > 0 ? hud.width - hudTop.minimapZone.x : 0;
-            return Math.max(convoyTracker.x + convoyTracker.width, minimapInset) + Design.Metrics.space8;
+            var maxInset = Math.max(leftInset, minimapInset);
+            return maxInset > 0 ? maxInset + Design.Metrics.space8 : 0;
         }
         status: hud.commander_status
         projector: worldProjector

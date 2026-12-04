@@ -49,6 +49,7 @@
 #include "systems/movement/formation_move_dispatch_system.h"
 #include "systems/movement/local_avoidance_system.h"
 #include "systems/movement/movement_system.h"
+#include "systems/movement/queued_move_system.h"
 #include "systems/movement/route_follow_system.h"
 #include "systems/movement/unit_traversal_layout_system.h"
 #include "systems/navigation/terrain_alignment_system.h"
@@ -133,6 +134,8 @@ void register_runtime_systems(Engine::Core::World& world) {
   world.add_system(std::make_unique<GuardSystem>(),
                    Engine::Core::SystemPhase::Movement);
   world.add_system(std::make_unique<OrderResumeSystem>(),
+                   Engine::Core::SystemPhase::Movement);
+  world.add_system(std::make_unique<QueuedMoveSystem>(),
                    Engine::Core::SystemPhase::Movement);
   world.add_system(std::make_unique<SkirmishScreenSystem>(
                        SkirmishScreenSystem::Services{.owners = session.owners()}),

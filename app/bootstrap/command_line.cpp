@@ -10,10 +10,30 @@
 
 #include <algorithm>
 #include <optional>
+#include <string_view>
 
 #include "render/frame/graphics_settings.h"
 
 namespace App::Bootstrap {
+
+auto help_requested_from_argv(int argc, char* argv[]) -> bool {
+  for (int index = 1; index < argc; ++index) {
+    if (argv[index] == nullptr) {
+      continue;
+    }
+    const std::string_view arg(argv[index]);
+    if (arg == "-h" || arg == "--help") {
+      return true;
+    }
+  }
+  return false;
+}
+
+auto print_help(int argc, char* argv[]) -> int {
+  QCoreApplication app(argc, argv);
+  CommandLineOptions opts;
+  return parse_command_line(app, false, opts);
+}
 
 auto parse_command_line(QCoreApplication& app,
                         bool release_self_test,

@@ -401,3 +401,41 @@ TEST_F(SettingsPersistenceTest,
 }
 
 } // namespace
+
+TEST_F(SettingsPersistenceTest, LegacyProfileMovesToTheUnifiedFolderOnce) {
+  const QString target = App::Core::UserSettings::open().fileName();
+  QFile::remove(target);
+  {
+    auto legacy = App::Core::UserSettings::open_legacy();
+    legacy.setValue(QStringLiteral("audio/master_volume"), 0.25);
+    legacy.setValue(QStringLiteral("ui/language"), QStringLiteral("de"));
+    legacy.sync();
+  }
+  EXPECT_TRUE(target.endsWith(QStringLiteral("standard_of_iron/settings.ini")))
+      << target.toStdString();
+
+  ASSERT_TRUE(App::Core::UserSettings::migrate_legacy_profile());
+
+  auto settings = App::Core::UserSettings::open();
+  EXPECT_DOUBLE_EQ(settings.value(QStringLiteral("audio/master_volume")).toDouble(),
+                   0.25);
+  EXPECT_EQ(settings.value(QStringLiteral("ui/language")).toString(),
+            QStringLiteral("de"));
+  EXPECT_TRUE(QFileInfo::exists(App::Core::UserSettings::open_legacy().fileName()))
+      << "the legacy profile must stay for older builds";
+
+  settings.setValue(QStringLiteral("ui/language"), QStringLiteral("pl"));
+  settings.sync();
+  EXPECT_FALSE(App::Core::UserSettings::migrate_legacy_profile())
+      << "a second start must not overwrite the unified profile";
+  EXPECT_EQ(
+      App::Core::UserSettings::open().value(QStringLiteral("ui/language")).toString(),
+      QStringLiteral("pl"));
+  QFile::remove(App::Core::UserSettings::open_legacy().fileName());
+}
+
+TEST_F(SettingsPersistenceTest, FreshMachineHasNoLegacyProfileToMove) {
+  QFile::remove(App::Core::UserSettings::open().fileName());
+  QFile::remove(App::Core::UserSettings::open_legacy().fileName());
+  EXPECT_FALSE(App::Core::UserSettings::migrate_legacy_profile());
+}

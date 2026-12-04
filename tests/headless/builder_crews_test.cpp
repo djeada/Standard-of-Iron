@@ -84,10 +84,10 @@ protected:
     return unit ? unit->id() : 0;
   }
 
-  auto spawn_squad(int grid_x, int grid_z) -> EntityID {
+  auto spawn_squad(int grid_x, int grid_z, int owner_id = k_player) -> EntityID {
     Game::Units::SpawnParams params;
     params.position = Game::Systems::NavGrid::grid_to_world({grid_x, grid_z});
-    params.player_id = k_player;
+    params.player_id = owner_id;
     params.spawn_type = Game::Units::SpawnType::Spearman;
     params.is_initial_spawn = true;
     auto unit =
@@ -359,10 +359,10 @@ TEST_F(BuilderCrewsTest, ACrewThatCannotWalkStraightToItsTreeWorksFromWhereItSta
   EXPECT_NE(builder_of(crew)->fault, Engine::Core::BuilderTaskFault::Unreachable);
 }
 
-TEST_F(BuilderCrewsTest, AHouseCannotBeOrderedOnTopOfStandingTroops) {
+TEST_F(BuilderCrewsTest, AHouseCannotBeOrderedOnTopOfRivalTroops) {
 
   const EntityID crew = spawn_builder(48, 48);
-  const EntityID squad = spawn_squad(50, 48);
+  const EntityID squad = spawn_squad(50, 48, k_rival);
   ASSERT_NE(crew, 0U);
   ASSERT_NE(squad, 0U);
   auto& economy = m_session->economy();
@@ -370,12 +370,19 @@ TEST_F(BuilderCrewsTest, AHouseCannotBeOrderedOnTopOfStandingTroops) {
   economy.add(k_player, Game::Systems::ResourceType::Stone, 500);
 
   const QVector3D site = Game::Systems::NavGrid::grid_to_world({48, 48});
-  EXPECT_TRUE(Game::Systems::troops_stand_on(
-      m_session->world(), "home", site.x(), site.z(), 0.0F, {&crew, 1}));
-  EXPECT_EQ(Game::Systems::StructurePlacementService::ground_ruling(
-                m_session->world(), "home", site.x(), site.z(), 0.0F, {&crew, 1}),
-            Game::Systems::PlacementRuling::BlockedByTroops)
-      << "the player is told a building stands where only his own men do";
+  EXPECT_TRUE(Game::Systems::troops_stand_on(m_session->world(),
+                                             "home",
+                                             site.x(),
+                                             site.z(),
+                                             0.0F,
+                                             {&crew, 1},
+                                             false,
+                                             k_player));
+  EXPECT_EQ(
+      Game::Systems::StructurePlacementService::ground_ruling(
+          m_session->world(), "home", site.x(), site.z(), 0.0F, {&crew, 1}, k_player),
+      Game::Systems::PlacementRuling::BlockedByTroops)
+      << "a rival squad on the site must still refuse it";
   ASSERT_TRUE(Game::Command::submit(
       m_session->world(),
       Game::Command::Source::LocalPlayer,
@@ -387,12 +394,55 @@ TEST_F(BuilderCrewsTest, AHouseCannotBeOrderedOnTopOfStandingTroops) {
   const auto* builder = builder_of(crew);
   ASSERT_NE(builder, nullptr);
   EXPECT_FALSE(builder->has_construction_site)
-      << "the house was ordered on ground a squad is standing on";
+      << "the house was ordered on ground a rival squad is standing on";
 
   const QVector3D clear = Game::Systems::NavGrid::grid_to_world({70, 48});
   EXPECT_FALSE(Game::Systems::troops_stand_on(
       m_session->world(), "home", clear.x(), clear.z(), 0.0F, {&crew, 1}))
       << "open ground away from the squad must stay buildable";
+}
+
+TEST_F(BuilderCrewsTest, OwnTroopsOnTheSiteStepAsideForTheHouse) {
+
+  const EntityID crew = spawn_builder(48, 48);
+  const EntityID squad = spawn_squad(50, 48);
+  ASSERT_NE(crew, 0U);
+  ASSERT_NE(squad, 0U);
+  auto& economy = m_session->economy();
+  economy.add(k_player, Game::Systems::ResourceType::Wood, 500);
+  economy.add(k_player, Game::Systems::ResourceType::Stone, 500);
+
+  const QVector3D site = Game::Systems::NavGrid::grid_to_world({48, 48});
+  ASSERT_TRUE(Game::Systems::troops_stand_on(
+      m_session->world(), "home", site.x(), site.z(), 0.0F, {&crew, 1}))
+      << "the squad is meant to start on the footprint";
+  EXPECT_EQ(
+      Game::Systems::StructurePlacementService::ground_ruling(
+          m_session->world(), "home", site.x(), site.z(), 0.0F, {&crew, 1}, k_player),
+      Game::Systems::PlacementRuling::Ok)
+      << "the player was refused a site only his own men stand on";
+  ASSERT_TRUE(Game::Command::submit(
+      m_session->world(),
+      Game::Command::Source::LocalPlayer,
+      k_player,
+      Game::Command::StartConstruction{
+          .units = {crew}, .construction_type = "home", .site = site}));
+  step();
+
+  const auto* builder = builder_of(crew);
+  ASSERT_NE(builder, nullptr);
+  EXPECT_TRUE(builder->has_construction_site)
+      << "the house was not ordered although only the player's own squad stood there";
+
+  const double tick = m_session->clock().tick_seconds();
+  for (double elapsed = 0.0; elapsed < 15.0; elapsed += tick) {
+    step();
+  }
+  EXPECT_TRUE(
+      Game::Systems::troops_to_step_aside(
+          m_session->world(), "home", site.x(), site.z(), 0.0F, {&crew, 1}, k_player)
+          .empty())
+      << "the squad was never moved off the house footprint";
 }
 
 TEST_F(BuilderCrewsTest, CrewsSentToOneTreeSpreadOverTheGroveApart) {

@@ -35,6 +35,7 @@ add_executable(
     systems/structure_fire_test.cpp
     systems/guard_system_test.cpp
     systems/order_resume_system_test.cpp
+    systems/queued_move_system_test.cpp
     systems/skirmish_screen_system_test.cpp
     systems/stamina_system_test.cpp
     systems/attack_range_test.cpp

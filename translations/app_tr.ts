@@ -375,6 +375,70 @@
         <source>%1 fell to wild beasts and the restless dead, and are credited to no army.</source>
         <translation>%1 kişi yabani hayvanlara ve huzursuz ölülere yenik düştü; hiçbir orduya sayılmaz.</translation>
     </message>
+    <message>
+        <source>Men under arms</source>
+        <translation>Silah altındaki adamlar</translation>
+    </message>
+    <message>
+        <source>Goods gathered</source>
+        <translation>Toplanan mallar</translation>
+    </message>
+    <message>
+        <source>Infantry</source>
+        <translation>Piyade</translation>
+    </message>
+    <message>
+        <source>Missile troops</source>
+        <translation>Menzilli birlikler</translation>
+    </message>
+    <message>
+        <source>Cavalry</source>
+        <translation>Süvari</translation>
+    </message>
+    <message>
+        <source>Elephants</source>
+        <translation>Filler</translation>
+    </message>
+    <message>
+        <source>Siege engines</source>
+        <translation>Kuşatma makineleri</translation>
+    </message>
+    <message>
+        <source>Healers and priests</source>
+        <translation>Şifacılar ve rahipler</translation>
+    </message>
+    <message>
+        <source>Commanders</source>
+        <translation>Komutanlar</translation>
+    </message>
+    <message>
+        <source>Workers</source>
+        <translation>İşçiler</translation>
+    </message>
+    <message>
+        <source>%1 enemy men cut down by his own hand</source>
+        <translation>Kendi eliyle %1 düşman askerini yere serdi</translation>
+    </message>
+    <message>
+        <source>%1 damage dealt to troops</source>
+        <translation>Birliklere %1 hasar</translation>
+    </message>
+    <message>
+        <source>%1 damage dealt to buildings</source>
+        <translation>Binalara %1 hasar</translation>
+    </message>
+    <message>
+        <source>COURSE OF THE BATTLE</source>
+        <translation>SAVAŞIN SEYRİ</translation>
+    </message>
+    <message>
+        <source>YOUR LOSSES BY ARM</source>
+        <translation>SINIFA GÖRE KAYIPLARIN</translation>
+    </message>
+    <message>
+        <source>YOUR COMMANDER, IN PERSON</source>
+        <translation>KOMUTANIN, BİZZAT</translation>
+    </message>
 </context>
 <context>
     <name>BattleSummary</name>
@@ -389,6 +453,17 @@
     <message>
         <source>Fight it again</source>
         <translation>Yeniden savaş</translation>
+    </message>
+</context>
+<context>
+    <name>BattleTimelineChart</name>
+    <message>
+        <source>The battle was too short to chart.</source>
+        <translation>Savaş grafiğe dökülemeyecek kadar kısaydı.</translation>
+    </message>
+    <message>
+        <source>Course of the battle</source>
+        <translation>Savaşın seyri</translation>
     </message>
 </context>
 <context>
@@ -860,6 +935,13 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>The velites run before they throw, and Scipio is carried from the field across his son&apos;s saddle. Rome falls back over the Po to Placentia. The Insubres see that Carthage can defeat Rome on Italian ground - but pale bowmen still haunt the abandoned ford.</source>
         <translation>Velitler cirit atmadan kaçıyor ve Scipio oğlunun eyerinin üstünde alandan taşınıyor. Roma, Po&apos;nun öte yakasına, Placentia&apos;ya çekiliyor. İnsubrlar, Kartaca&apos;nın Roma&apos;yı İtalya topraklarında yenebileceğini görüyor - ama solgun okçular hâlâ terk edilmiş geçidin başında dolaşıyor.</translation>
+    </message>
+</context>
+<context>
+    <name>CommanderInputLayer</name>
+    <message>
+        <source>No secondary weapon carried</source>
+        <translation>İkincil silah taşınmıyor</translation>
     </message>
 </context>
 <context>
@@ -5587,14 +5669,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>TARGET</source>
         <translation>HEDEF</translation>
     </message>
-    <message>
-        <source>%1 · Enemy</source>
-        <translation>%1 · Düşman</translation>
-    </message>
-    <message>
-        <source>%1 · Yours</source>
-        <translation>%1 · Senin</translation>
-    </message>
     <message numerus="yes">
         <source>%n attacking</source>
         <translation>
@@ -5684,6 +5758,42 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Move troops next to a river raft</source>
         <translation>Birlikleri bir nehir salının yanına götür</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Odun</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Taş</translation>
+    </message>
+    <message>
+        <source>Iron</source>
+        <translation>Demir</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>Yiyecek</translation>
+    </message>
+    <message>
+        <source>Any</source>
+        <translation>Herhangi</translation>
+    </message>
+    <message>
+        <source>Order given: %1</source>
+        <translation>Emir verildi: %1</translation>
+    </message>
+    <message>
+        <source>Refused: %1</source>
+        <translation>Reddedildi: %1</translation>
+    </message>
+    <message>
+        <source>Enemy</source>
+        <translation>Düşman</translation>
+    </message>
+    <message>
+        <source>Yours</source>
+        <translation>Senin</translation>
     </message>
 </context>
 <context>
@@ -6209,10 +6319,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Seçme</translation>
     </message>
     <message>
-        <source>Left-click a unit to select it, or hold the left button and drag a box around several. Hold Ctrl to add to the selection. Selected units show a ring at their feet, and the panel at the bottom lists them by type - click a type to keep only those.</source>
-        <translation>Bir birimi seçmek için sol tıkla ya da sol tuşu basılı tutup birkaçının çevresine kutu çiz. Seçime eklemek için Ctrl&apos;ü basılı tut. Seçili birimlerin ayaklarında bir halka belirir ve alttaki panel onları türlerine göre sıralar - yalnızca birini tutmak için bir türe tıkla.</translation>
-    </message>
-    <message>
         <source>Giving orders</source>
         <translation>Emir verme</translation>
     </message>
@@ -6463,6 +6569,14 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Hold Ctrl and press a number from 1 to 9 to store the selected troops as that group. Press the number alone to select the group again, or hold Shift to add it to what is already selected; press it twice quickly to swing the camera onto the group. Fallen soldiers drop out of their group, and groups last until the battle ends. Tab centres the camera on whatever is selected. All of these keys can be rebound under Settings › Controls.</source>
         <translation>Seçili birlikleri o grup olarak kaydetmek için Ctrl&apos;yi basılı tutup 1&apos;den 9&apos;a kadar bir rakama basın. Grubu yeniden seçmek için yalnızca rakama basın ya da zaten seçili olanlara eklemek için Shift&apos;i basılı tutun; kamerayı gruba çevirmek için rakama hızlıca iki kez basın. Düşen askerler gruplarından çıkar ve gruplar savaş bitene kadar korunur. Tab, kamerayı seçili olana ortalar. Bu tuşların hepsi Ayarlar › Kontroller altından yeniden atanabilir.</translation>
+    </message>
+    <message>
+        <source>Left-click a unit to select it, or hold the left button and drag a box around several. Hold Shift to add to the selection. Selected units show a ring at their feet, and the panel at the bottom lists them by type - click a type to keep only those.</source>
+        <translation>Bir birimi seçmek için sol tıkla ya da sol tuşu basılı tutup birkaçının etrafına kutu çiz. Seçime eklemek için Shift tuşunu basılı tut. Seçili birimlerin ayaklarının dibinde bir halka görünür ve alttaki panel onları türe göre listeler - yalnızca o türü tutmak için bir türe tıkla.</translation>
+    </message>
+    <message>
+        <source>Hide tutorial card</source>
+        <translation>Eğitim kartını gizle</translation>
     </message>
 </context>
 <context>
@@ -6792,6 +6906,40 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>%1 hidden in the woods</source>
         <translation>%1 ormanda gizli</translation>
+    </message>
+    <message numerus="yes">
+        <source>Defended by %n soldiers nearby</source>
+        <translation>
+            <numerusform>Yakındaki %n asker tarafından savunuluyor</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No troops defending it</source>
+        <translation>Onu savunan birlik yok</translation>
+    </message>
+    <message>
+        <source>Front guard: none - open to a frontal charge</source>
+        <translation>Ön koruma: yok - cepheden hücuma açık</translation>
+    </message>
+    <message>
+        <source>Front guard: -%1% melee, -%2% arrows</source>
+        <translation>Ön koruma: -%1% yakın dövüş, -%2% ok</translation>
+    </message>
+    <message>
+        <source>Strong: %1</source>
+        <translation>Güçlü: %1</translation>
+    </message>
+    <message>
+        <source>Weak: %1</source>
+        <translation>Zayıf: %1</translation>
+    </message>
+    <message>
+        <source>%1 builders ready</source>
+        <translation>%1 inşaatçı hazır</translation>
+    </message>
+    <message>
+        <source>%1 civilians</source>
+        <translation>%1 sivil</translation>
     </message>
 </context>
 <context>
@@ -7881,6 +8029,22 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <source>Legions, war elephants, walled towns, and contested supply lines</source>
         <translation>Lejyonlar, savaş filleri, surlu kentler ve çekişmeli ikmal hatları</translation>
     </message>
+    <message>
+        <source>March with Hannibal Barca on The Barcid Road</source>
+        <translation>Hannibal Barka ile Barka Yolu’nda yürü</translation>
+    </message>
+    <message>
+        <source>Command Scipio&apos;s legions in a skirmish</source>
+        <translation>Bir çatışmada Scipio’nun lejyonlarını yönet</translation>
+    </message>
+    <message>
+        <source>Campaign  ›</source>
+        <translation>Sefer  ›</translation>
+    </message>
+    <message>
+        <source>Skirmish  ›</source>
+        <translation>Çatışma  ›</translation>
+    </message>
 </context>
 <context>
     <name>MapBases</name>
@@ -8206,6 +8370,10 @@ bir harita seç</translation>
     <message>
         <source>Needs a rival</source>
         <translation>Rakip gerekir</translation>
+    </message>
+    <message>
+        <source>This side holds the map&apos;s city, so it always plays %1</source>
+        <translation>Bu taraf haritanın şehrini elinde tutuyor, bu yüzden hep %1 olarak oynar</translation>
     </message>
 </context>
 <context>
@@ -8752,7 +8920,7 @@ bir harita seç</translation>
         <translation>Emri Aç</translation>
     </message>
     <message>
-        <source>Difficulty:</source>
+        <source>Challenge:</source>
         <translation>Zorluk:</translation>
     </message>
 </context>
@@ -9130,7 +9298,7 @@ bir harita seç</translation>
         <translation>Pazarı ve dört evi koru: Campania yalnızca surları için değil, halkı ve erzağı için savunuluyor.</translation>
     </message>
     <message>
-        <source>Reach the Rhone crossing</source>
+        <source>Reach the Rhône crossing</source>
         <translation>Rhône geçidine ulaş</translation>
     </message>
     <message>
@@ -9368,10 +9536,6 @@ bir harita seç</translation>
     <message>
         <source>Your command falls — and the wings fold inward.</source>
         <translation>Komutan düşer — ve kanatlar içeri kapanır.</translation>
-    </message>
-    <message>
-        <source>Your commander falls - and every line collapses behind him.</source>
-        <translation>Komutanın düşer - ve arkasındaki her hat çöker.</translation>
     </message>
     <message>
         <source>Cut and carry home eight hundred of timber and two hundred and ten of stone. The near stand was stripped bare; the deep pines and the east screen are the only timber left standing.</source>
@@ -11113,6 +11277,14 @@ bir harita seç</translation>
         <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
         <translation>Roma ordugâhı Tunus Kapısı&apos;nın batısında, kulelerin ve Scipio&apos;nun kendi lejyonlarının ardında. Saldırıları onu tükettiğinde çık, daha önce değil.</translation>
     </message>
+    <message>
+        <source>You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more.</source>
+        <translation>Elinde yalnızca komutanın kalırsa da kaybedersin: diğer bütün birlikler ölmüş ve yenilerini toplayacak kışla kalmamışsa.</translation>
+    </message>
+    <message>
+        <source>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</source>
+        <translation>Komutanın ölürse kaybedersin. Onu mızrakların arkasında tut: düşerse bütün ordu dağılır ve savaş biter.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11255,6 +11427,14 @@ bir harita seç</translation>
     <message>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Carthage</source>
+        <translation>Kartaca</translation>
+    </message>
+    <message>
+        <source>Rome</source>
+        <translation>Roma</translation>
     </message>
 </context>
 <context>
@@ -13455,6 +13635,14 @@ Right-click to cancel.</source>
         <source>Equipment</source>
         <translation>Ekipman</translation>
     </message>
+    <message>
+        <source>Guard broken</source>
+        <translation>Siper kırıldı</translation>
+    </message>
+    <message>
+        <source>Posture</source>
+        <translation>Duruş</translation>
+    </message>
 </context>
 <context>
     <name>SaveFile</name>
@@ -14370,6 +14558,18 @@ Right-click to cancel.</source>
         <source>How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.</source>
         <translation>Komutanların savaşı kendiliğinden ne sıklıkla yorumladığı. Tanıtımlar, sana verilen yanıtlar ve sonuç her zaman gösterilir.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <translation>Ses</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Ekran</translation>
+    </message>
+    <message>
+        <source>Language &amp; About</source>
+        <translation>Dil ve Hakkında</translation>
+    </message>
 </context>
 <context>
     <name>SkirmishLoader</name>
@@ -14709,6 +14909,10 @@ Right-click to cancel.</source>
     <message>
         <source>Kill the Roman commander and take the camp</source>
         <translation>Roma komutanını öldür ve kampı al</translation>
+    </message>
+    <message>
+        <source>Your troops shot the scouts on their own: soldiers fight any enemy that comes within reach, even without an order. Right-click an enemy when you want to choose the target yourself.</source>
+        <translation>Birliklerin keşifçileri kendiliğinden vurdu: askerler emir olmasa da menzile giren her düşmanla savaşır. Hedefi kendin seçmek istediğinde bir düşmana sağ tıkla.</translation>
     </message>
 </context>
 <context>
@@ -15693,6 +15897,7 @@ This usually means:
 
 To fix:
 - Run run_debug_softwaregl.cmd or set QT_OPENGL=software
+- Run with --force-software or set LIBGL_ALWAYS_SOFTWARE=1
 - Update graphics drivers
 - On VMs: Enable 3D acceleration in VM settings</source>
         <translation>OpenGL görüntüleyici hazırlanamadı.
@@ -15704,6 +15909,7 @@ Bu genellikle şu anlama gelir:
 
 Çözüm için:
 - run_debug_softwaregl.cmd dosyasını çalıştır ya da QT_OPENGL=software ayarla
+- --force-software ile çalıştır ya da LIBGL_ALWAYS_SOFTWARE=1 ayarla
 - Ekran kartı sürücülerini güncelle
 - Sanal makinelerde: VM ayarlarından 3D hızlandırmayı aç</translation>
     </message>

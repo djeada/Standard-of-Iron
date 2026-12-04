@@ -11,6 +11,54 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Fixed
 
+- **Playtest fixes, December 2026.**
+  - Leading the commander, the damage vignette glows at the screen edges instead
+    of a stripe down the middle. The health readout no longer shows `HP 0/0`
+    before he reports in, and it no longer covers the minimap.
+  - Two or more squads of one kind keep their name in the selection panel.
+    Builders and civilians are counted as builders and civilians, not soldiers.
+  - The Field Manual says `Shift` adds to a selection (it said `Ctrl`).
+  - `Esc` during a battle opens on *Resume battle*, not on whatever the front
+    menu last had selected.
+  - Without a sound device the game no longer retries every sound every frame
+    and floods the log.
+  - `--help` works without a display. On Linux and macOS the renderer failure
+    message no longer points at a Windows script.
+  - The campaign list loads even when the save database cannot be opened.
+  - `Enter` closes the mission briefing. The tutorial no longer spotlights
+    *Build* on troops that cannot build. Settings links are readable.
+  - Right-clicking the ground with a building selected does nothing, instead of
+    marking the building blocked.
+  - A first launch forced onto software rendering no longer fixes the graphics
+    at Low for good.
+  - The HUD, Main Menu, skirmish setup, missions, campaign and settings screens
+    fit at 1280×720 without clipped or truncated text. Arabic mirrors the Main
+    Menu correctly.
+  - A prebuilt city (Rome) no longer starts the economy coach asking for three
+    homes.
+- **Your own troops step aside for a building.** Placing a structure over
+  idle troops of yours moves them clear of the site instead of refusing with
+  "Troops are standing here". Rival troops still block it.
+- **Tutorial pacing.** The banner over the command grid confirms each order
+  (*Order given: …* or *Refused: …*). When your archers shoot the scouts before
+  you order an attack, the tutorial explains that troops fight anything in
+  reach and holds the note long enough to read. The defeat conditions say
+  plainly what loses the battle. The tutorial no longer takes an autosave slot
+  from your campaign.
+- **Camp props and palms stay out of buildings.** Supply carts, tents and
+  weapon racks a map places against a building are drawn just clear of it.
+  The Carthaginian barracks' palms stand off the platform instead of growing
+  out of its towers.
+- **Commander messages show the commander's painted portrait.** The live 3D
+  close-up of the battlefield model, with faces painted on top of it, gave
+  every commander goggle eyes and a floating face. The message panel now uses
+  the same painted figure as the rest of the interface, with a gentle push-in
+  while he speaks.
+- **Rome stays Roman.** In a skirmish, the side that holds a map's authored
+  city (Rome, Carthage, Aurelia Magna) always plays that city's nation. Picking
+  Carthage for Rome's side used to raise Punic homes and temples among the
+  Roman insulae.
+
 - **A large lake no longer has mud flats far out from its shore.** The shallows
   were drawn in proportion to the lake, so the bigger the water the further
   they ran; on a sea-sized lake they reached tens of metres.
@@ -55,6 +103,21 @@ may change in any release — see [Save compatibility](#save-compatibility).
   ground.**
 
 ### Added
+
+- **Shift queues orders.** Hold `Shift` while ordering a move or an attack-move
+  and the troops walk each leg in turn. A dashed line and a post at every stop
+  show the selected troops' queued march, and a builder's queued sites are
+  drawn the same way. Any order without `Shift`, a stop or a hold clears the
+  queue, and a fight pauses it. Queues survive a save.
+- **The battle report charts the battle.** A timeline of men under arms, goods
+  gathered, kills and losses for every side, your losses by arm (infantry,
+  missile troops, cavalry, elephants, siege, support, commanders, workers), and
+  what your commander did with his own hand while you led him.
+- **The hero plaques on the Main Menu are buttons.** Hannibal opens *The
+  Barcid Road*; Scipio opens a skirmish as Rome.
+- **Inspecting enemy and neutral units.** Left-clicking an enemy or neutral
+  squad or building with nothing of yours selected opens its card: health,
+  defenders, front guard, and what it is strong and weak against.
 
 - **Rome and Carthage.** Two new maps, each a whole city. Rome stands on the
   Tiber: the Forum between its basilicas, the Capitol and its temples, the
@@ -101,6 +164,16 @@ may change in any release — see [Save compatibility](#save-compatibility).
   Settings → Controls. The mouse wheel sets the camera distance during play.
 
 ### Changed
+
+- **The pause menu shows the battle.** During a match the menu is drawn over a
+  dimmed battlefield. It lists only what a battle needs: resume, objectives,
+  save, load, restart, settings, Field Manual, leave the battle, exit.
+- **One folder for everything on Linux.** Settings move from
+  `~/.config/djeada/StandardOfIron.ini` to
+  `~/.config/standard_of_iron/settings.ini`, next to the saves in
+  `~/.local/share/standard_of_iron`, and support bundles are written to its
+  `support` folder. An existing settings file is copied over on first start;
+  the old one is left for older builds.
 
 - **Led in person, the commander walks up hillsides.** A grassy bank no longer
   stops him like a wall. Climbing slows him, the steepest faces will not let
