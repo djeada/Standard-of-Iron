@@ -113,13 +113,34 @@ TestCase {
         }
     }
 
+    function test_laptop_menu_keeps_command_descriptions_visible() {
+        var host = sizedMenuComponent.createObject(testCase, {
+                "width": 1280,
+                "height": 720,
+                "inBattle": false
+            });
+        var list = command_list(host);
+        verify(list !== null);
+        tryVerify(function () {
+            return list.currentItem !== null;
+        });
+        var description = findChild(list.currentItem, "menuCommandDescription");
+        verify(description !== null);
+        tryVerify(function () {
+            return description.visible && description.height > 0;
+        });
+        host.destroy();
+    }
+
     Component {
         id: sizedMenuComponent
 
         Item {
+            property bool inBattle: true
+
             MainMenu {
                 anchors.fill: parent
-                game_started: true
+                game_started: parent.inBattle
             }
         }
     }

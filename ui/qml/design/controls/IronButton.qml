@@ -55,8 +55,11 @@ Button {
 
     contentItem: Text {
         text: control.text
-        color: !control.interactive ? Design.Theme.textDisabled : control.destructive ? Design.Theme.danger : Design.Theme.textPrimary
-        font.family: Design.Typography.family
+        color: !control.interactive ? Design.Theme.textDisabled : control.destructive && !Design.Theme.highContrast ? Qt.lighter(Design.Theme.danger, 1.8) : Design.Theme.textPrimary
+        font.family: control.primary ? Design.Typography.displayFamily : Design.Typography.family
+        font.letterSpacing: control.primary ? Design.Typography.trackingTitle : Design.Typography.trackingNormal
+        style: control.primary && control.interactive && !Design.Theme.highContrast ? Text.Raised : Text.Normal
+        styleColor: Design.Theme.backgroundDeep
         font.pixelSize: Design.Typography.label
         font.weight: Design.Typography.medium
         horizontalAlignment: Text.AlignHCenter
@@ -67,12 +70,24 @@ Button {
     background: Rectangle {
         id: face
 
-        readonly property color primaryFill: Qt.darker(Design.Theme.accent, 1.65)
+        readonly property color primaryFill: Qt.darker(Design.Theme.selection, Design.Theme.highContrast ? 2.5 : 1.65)
+        readonly property bool decorated: control.primary && control.interactive && !Design.Theme.highContrast
 
-        color: !control.interactive ? Design.Theme.panelIron : control.down ? Qt.darker(Design.Theme.accent, 1.35) : control.primary ? (control.hovered ? Qt.darker(Design.Theme.accent, 1.42) : face.primaryFill) : control.hovered ? Design.Theme.panelLeather : Design.Theme.panelIron
+        color: {
+            if (!control.interactive)
+                return Design.Theme.panelIron;
+            if (control.primary) {
+                if (control.down)
+                    return Qt.darker(face.primaryFill, 1.4);
+                return control.hovered ? Qt.lighter(face.primaryFill, 1.24) : face.primaryFill;
+            }
+            if (control.down)
+                return Qt.darker(Design.Theme.panelLeather, 1.4);
+            return control.hovered ? Design.Theme.panelLeather : Design.Theme.panelIron;
+        }
         radius: Design.Metrics.radiusSmall
         border.width: control.showFocusRing ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-        border.color: !control.interactive ? Design.Theme.borderSubtle : control.destructive ? Design.Theme.danger : control.showFocusRing ? Design.Theme.focus : control.hovered ? Design.Theme.accent : Design.Theme.borderStrong
+        border.color: !control.interactive ? Design.Theme.borderSubtle : control.showFocusRing ? Design.Theme.focus : control.destructive ? Design.Theme.danger : control.hovered ? Design.Theme.accent : Design.Theme.borderStrong
 
         gradient: Gradient {
             GradientStop {
@@ -96,6 +111,31 @@ Button {
             height: Design.Metrics.borderThin
             color: Design.Theme.edgeHighlight
             visible: control.interactive && !control.down
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: Design.Metrics.space4
+            visible: face.decorated
+            color: "transparent"
+            border.color: control.down ? Design.Theme.backgroundDeep : Design.Theme.focus
+            opacity: control.hovered ? 0.7 : 0.36
+        }
+
+        // Leave both ends clear when the caption needs the full button width.
+        Repeater {
+            model: face.decorated && control.width >= control.contentItem.implicitWidth + Design.Metrics.space24 * 2 ? 2 : 0
+
+            Rectangle {
+                required property int index
+
+                anchors.verticalCenter: parent.verticalCenter
+                x: index === 0 ? Design.Metrics.space12 : parent.width - Design.Metrics.space12 - width
+                width: Design.Metrics.space4
+                height: width
+                rotation: 45
+                color: control.down ? Design.Theme.borderStrong : Design.Theme.focus
+            }
         }
 
         Behavior on color  {

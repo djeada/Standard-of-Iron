@@ -210,6 +210,10 @@ Item {
             anchors.margins: 4
         }
 
+        Design.IronInlay {
+            anchors.fill: parent
+        }
+
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: root.short_screen ? Theme.spacingMedium : Theme.spacingLarge
@@ -228,7 +232,8 @@ Item {
                         color: Theme.textMain
                         font.pixelSize: root.short_screen ? Design.Typography.title : Design.Typography.hero
                         font.bold: true
-                        font.family: "serif"
+                        font.family: Design.Typography.titleFamily
+                        font.letterSpacing: Design.Typography.trackingTitle
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                     }
@@ -241,7 +246,7 @@ Item {
                         visible: text.length > 0
                         color: Theme.textSubLite
                         font.pixelSize: root.short_screen ? Design.Typography.label : Design.Typography.body
-                        font.family: "serif"
+                        font.family: Design.Typography.displayFamily
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
                     }
@@ -298,7 +303,7 @@ Item {
                             color: Theme.textMain
                             font.pixelSize: Design.Typography.heading
                             font.bold: true
-                            font.family: "serif"
+                            font.family: Design.Typography.displayFamily
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                         }
@@ -324,7 +329,7 @@ Item {
                                     color: Theme.textMain
                                     font.pixelSize: Design.Typography.body
                                     font.bold: true
-                                    font.family: "serif"
+                                    font.family: Design.Typography.displayFamily
                                 }
 
                                 Rectangle {
@@ -426,7 +431,7 @@ Item {
                                 color: "#f0dfbc"
                                 font.pixelSize: Design.Typography.bodyLarge
                                 font.bold: true
-                                font.family: "serif"
+                                font.family: Design.Typography.displayFamily
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
                             }

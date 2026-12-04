@@ -1043,6 +1043,10 @@ Item {
             opacity: 0.72
         }
 
+        Design.IronInlay {
+            anchors.fill: parent
+        }
+
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: Theme.spacingLarge
@@ -1061,7 +1065,8 @@ Item {
                         color: Theme.textMain
                         font.pixelSize: Design.Typography.hero
                         font.bold: true
-                        font.family: "serif"
+                        font.family: Design.Typography.titleFamily
+                        font.letterSpacing: Design.Typography.trackingTitle
                         Layout.fillWidth: true
                     }
 
@@ -1069,7 +1074,7 @@ Item {
                         text: qsTr("Pick a battlefield, then set the colours, nations and commanders that take the field.")
                         color: Theme.textSubLite
                         font.pixelSize: Design.Typography.bodyLarge
-                        font.family: "serif"
+                        font.family: Design.Typography.displayFamily
                         wrapMode: Text.WordWrap
                         elide: Text.ElideRight
                         maximumLineCount: 2
@@ -1151,7 +1156,7 @@ Item {
                                 color: Theme.textMain
                                 font.pixelSize: Design.Typography.heading
                                 font.bold: true
-                                font.family: "serif"
+                                font.family: Design.Typography.displayFamily
                             }
 
                             Item {
@@ -1282,7 +1287,7 @@ Item {
                                             color: map_card.current ? Theme.textMain : Theme.textBright
                                             font.pixelSize: Design.Typography.body
                                             font.bold: true
-                                            font.family: "serif"
+                                            font.family: Design.Typography.displayFamily
                                             elide: Text.ElideRight
 
                                             anchors {
@@ -1452,7 +1457,7 @@ Item {
                                     color: Theme.textMain
                                     font.pixelSize: Design.Typography.heading
                                     font.bold: true
-                                    font.family: "serif"
+                                    font.family: Design.Typography.displayFamily
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
@@ -1579,7 +1584,7 @@ Item {
                                     color: Theme.textMain
                                     font.pixelSize: Design.Typography.heading
                                     font.bold: true
-                                    font.family: "serif"
+                                    font.family: Design.Typography.displayFamily
                                 }
 
                                 Label {
@@ -1832,7 +1837,7 @@ Item {
                                             color: Theme.accentBright
                                             font.pixelSize: Design.Typography.body
                                             font.bold: true
-                                            font.family: "serif"
+                                            font.family: Design.Typography.displayFamily
                                         }
 
                                         Design.IronBadge {

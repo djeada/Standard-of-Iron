@@ -538,6 +538,43 @@ Item {
         opacity: 0.35
     }
 
+    // Keep the command surface fixed while the painted landscape moves behind it.
+    Rectangle {
+        id: commandPanel
+
+        readonly property int overhang: Math.min(24, root.side_margin - 7)
+
+        x: stage.x + commandColumn.x - overhang
+        y: stage.y - Math.min(24, root.top_margin - 5)
+        width: commandColumn.width + 2 * overhang
+        height: root.height - y * 2
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: Qt.alpha(Qt.darker(Design.Theme.selection, 2.7), 0.94)
+            }
+
+            GradientStop {
+                position: 0.25
+                color: Qt.alpha(Design.Theme.panelLeather, 0.92)
+            }
+
+            GradientStop {
+                position: 0.8
+                color: Qt.alpha(root.ink, 0.91)
+            }
+
+            GradientStop {
+                position: 1
+                color: Qt.alpha(Design.Theme.panelLeather, 0.95)
+            }
+        }
+
+        Design.IronInlay {
+            anchors.fill: parent
+        }
+    }
+
     RowLayout {
         id: stage
 
@@ -751,6 +788,10 @@ Item {
                         })
                     readonly property bool selected: ListView.isCurrentItem && item_enabled
                     readonly property bool hovered: menuMouse.containsMouse && item_enabled
+                    readonly property bool pressed: menuMouse.pressed && item_enabled
+                    readonly property bool recommends_tutorial: idStr === "tutorial" && root.tutorial_pending
+                    readonly property bool show_description: height >= Design.Typography.bodyLarge + Design.Typography.caption + 14
+                    readonly property bool tight_description: show_description && height < 50
 
                     width: commandList.width - commandList.gutter
                     height: root.command_row_height
@@ -761,6 +802,13 @@ Item {
 
                         anchors.fill: parent
                         opacity: 0
+                        scale: commandItem.pressed ? 0.985 : 1
+
+                        Behavior on scale  {
+                            NumberAnimation {
+                                duration: Design.Motion.fast
+                            }
+                        }
 
                         transform: Translate {
                             id: rowSlide
@@ -770,7 +818,7 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 2
+                            radius: 3
                             border.width: 1
                             border.color: commandItem.selected ? Design.Theme.focus : (commandItem.hovered ? root.bronze : Qt.alpha(root.bronze, 0.32))
 
@@ -779,7 +827,7 @@ Item {
 
                                 GradientStop {
                                     position: 0
-                                    color: commandItem.selected ? Qt.darker(Design.Theme.selection, 1.6) : Design.Theme.panelLeather
+                                    color: commandItem.selected ? Qt.darker(Design.Theme.selection, 1.35) : Qt.lighter(Design.Theme.panelLeather, 1.38)
                                 }
 
                                 GradientStop {
@@ -799,6 +847,43 @@ Item {
                                 visible: commandItem.selected
                                 color: "transparent"
                                 border.color: Qt.alpha(Design.Theme.focus, 0.42)
+                            }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 1
+                                gradient: Gradient {
+                                    GradientStop {
+                                        position: 0
+                                        color: Qt.alpha(Design.Theme.focus, commandItem.pressed ? 0 : 0.13)
+                                    }
+
+                                    GradientStop {
+                                        position: 0.45
+                                        color: "transparent"
+                                    }
+
+                                    GradientStop {
+                                        position: 1
+                                        color: Qt.alpha(root.ink, commandItem.pressed ? 0.7 : 0.34)
+                                    }
+                                }
+                            }
+
+                            // Enamel at the spine ties the wax seal to its command.
+                            Rectangle {
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                anchors.left: parent.left
+                                anchors.margins: 3
+                                width: commandItem.selected ? 5 : 3
+                                color: commandItem.selected ? Design.Theme.focus : commandItem.accent
+
+                                Behavior on width  {
+                                    NumberAnimation {
+                                        duration: Design.Motion.fast
+                                    }
+                                }
                             }
 
                             Behavior on border.color  {
@@ -823,7 +908,22 @@ Item {
                                 Layout.preferredHeight: diameter
                                 Layout.alignment: Qt.AlignVCenter
                                 radius: diameter / 2
-                                color: commandItem.selected ? Design.Theme.focus : Qt.tint(root.ink, Qt.alpha(commandItem.accent, 0.24))
+                                gradient: Gradient {
+                                    GradientStop {
+                                        position: 0
+                                        color: commandItem.selected ? Design.Theme.textPrimary : Qt.darker(commandItem.accent, 1.25)
+                                    }
+
+                                    GradientStop {
+                                        position: 0.6
+                                        color: commandItem.selected ? Design.Theme.focus : Qt.darker(commandItem.accent, 2.8)
+                                    }
+
+                                    GradientStop {
+                                        position: 1
+                                        color: commandItem.selected ? root.bronze : root.ink
+                                    }
+                                }
                                 border.color: commandItem.selected ? root.ink : root.bronze
                                 visible: !root.narrow || commandItem.width > 330
 
@@ -853,14 +953,14 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                spacing: 2
+                                spacing: 0
 
                                 Text {
                                     Layout.fillWidth: true
                                     text: qsTr(commandItem.title)
                                     color: commandItem.selected ? Design.Theme.textPrimary : Theme.textBright
                                     font.family: Design.Typography.displayFamily
-                                    font.pixelSize: root.narrow || root.command_row_height < 56 ? Design.Typography.bodyLarge : Design.Typography.subheading
+                                    font.pixelSize: commandItem.tight_description ? Design.Typography.scaled(17) : (root.narrow || root.command_row_height < 56 ? Design.Typography.bodyLarge : Design.Typography.subheading)
                                     font.bold: true
                                     font.letterSpacing: Design.Typography.trackingTitle
                                     elide: Text.ElideRight
@@ -869,36 +969,72 @@ Item {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    visible: root.command_row_height >= 50
+                                    objectName: "menuCommandDescription"
+                                    visible: commandItem.show_description
                                     text: commandItem.idStr === "continue" && root.continue_label !== "" ? root.continue_label : qsTr(commandItem.subtitle)
                                     color: commandItem.selected ? Design.Theme.focus : Design.Theme.textSecondary
-                                    font.pixelSize: root.narrow ? Design.Typography.caption : Design.Typography.label
+                                    font.pixelSize: root.narrow || commandItem.height < 56 ? Design.Typography.caption : Design.Typography.label
                                     elide: Text.ElideRight
                                     maximumLineCount: 1
                                 }
                             }
 
-                            Text {
-                                readonly property bool recommends_tutorial: commandItem.idStr === "tutorial" && root.tutorial_pending
-
-                                Layout.alignment: Qt.AlignVCenter
-                                Layout.maximumWidth: commandItem.width * 0.3
-                                visible: commandItem.width > 400
-                                text: (recommends_tutorial ? qsTr("Start here") : qsTr(commandItem.detail)).toUpperCase()
-                                color: recommends_tutorial || commandItem.selected ? Design.Theme.focus : Design.Theme.textSecondary
-                                font.pixelSize: Design.Typography.caption
-                                font.bold: recommends_tutorial
-                                font.letterSpacing: Design.Typography.trackingWide
-                                elide: Text.ElideRight
-                            }
-
                             Rectangle {
                                 Layout.alignment: Qt.AlignVCenter
-                                Layout.preferredWidth: 6
-                                Layout.preferredHeight: 6
-                                rotation: 45
-                                color: Design.Theme.focus
-                                opacity: commandItem.selected ? 1 : 0
+                                Layout.preferredWidth: detailLabel.implicitWidth + 16
+                                Layout.maximumWidth: commandItem.width * 0.3
+                                Layout.preferredHeight: detailLabel.implicitHeight + 5
+                                visible: commandItem.width > 400
+                                radius: 2
+                                color: commandItem.recommends_tutorial ? Qt.darker(commandItem.accent, 1.9) : Qt.alpha(root.ink, 0.4)
+                                border.color: commandItem.recommends_tutorial || commandItem.selected ? Design.Theme.focus : Qt.alpha(root.bronze, 0.6)
+
+                                Text {
+                                    id: detailLabel
+
+                                    anchors.centerIn: parent
+                                    width: parent.width - 12
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: (commandItem.recommends_tutorial ? qsTr("Start here") : qsTr(commandItem.detail)).toUpperCase()
+                                    color: commandItem.recommends_tutorial || commandItem.selected ? Design.Theme.focus : Design.Theme.textSecondary
+                                    font.pixelSize: Design.Typography.caption
+                                    font.bold: commandItem.recommends_tutorial
+                                    font.letterSpacing: Design.Typography.trackingTitle
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Item {
+                                Layout.alignment: Qt.AlignVCenter
+                                Layout.preferredWidth: 12
+                                Layout.preferredHeight: 16
+                                opacity: commandItem.selected ? 1 : 0.65
+
+                                transform: Translate {
+                                    x: commandItem.selected ? 3 : 0
+
+                                    Behavior on x  {
+                                        NumberAnimation {
+                                            duration: Design.Motion.normal
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                }
+
+                                Repeater {
+                                    model: 2
+
+                                    Rectangle {
+                                        required property int index
+
+                                        x: 2
+                                        y: index === 0 ? 5 : 10
+                                        width: 9
+                                        height: 2
+                                        rotation: index === 0 ? 40 : -40
+                                        color: commandItem.selected ? Design.Theme.focus : root.bronze
+                                    }
+                                }
                             }
                         }
                     }
@@ -1041,7 +1177,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
-                    readonly property real crest_size: Math.min(parent.width * 0.68, crestFrame.height * 0.86, 360)
+                    readonly property real crest_size: Math.min(parent.width * 0.8, crestFrame.height * 0.8, 385)
 
                     Canvas {
                         id: crestGlow
@@ -1083,6 +1219,12 @@ Item {
                                 easing.type: Easing.InOutSine
                             }
                         }
+                    }
+
+                    Design.IronWreath {
+                        anchors.centerIn: parent
+                        width: Math.min(crestFrame.width, crestFrame.height, 510)
+                        height: width
                     }
 
                     Image {
@@ -1215,6 +1357,25 @@ Item {
                             border.width: 1
                             border.color: Qt.rgba(root.bronze.r, root.bronze.g, root.bronze.b, 0.55)
 
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 4
+                                border.color: Qt.alpha(root.bronze, 0.46)
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+
+                                    GradientStop {
+                                        position: 0
+                                        color: Qt.alpha(Design.FactionTheme.accentFor(plaque.carthaginian ? "carthage" : "roman_republic"), 0.38)
+                                    }
+
+                                    GradientStop {
+                                        position: 1
+                                        color: "transparent"
+                                    }
+                                }
+                            }
+
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.margins: 10
@@ -1331,8 +1492,8 @@ Item {
 
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.rightMargin: 14
-        anchors.bottomMargin: 8
+        anchors.rightMargin: root.compact ? root.side_margin : 14
+        anchors.bottomMargin: root.compact ? commandPanel.y + 16 : 8
         text: "v" + Qt.application.version
         color: Theme.textDim
         font.pixelSize: Design.Typography.caption

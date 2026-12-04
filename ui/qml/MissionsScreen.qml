@@ -295,6 +295,10 @@ Item {
             }
         }
 
+        Design.IronInlay {
+            anchors.fill: parent
+        }
+
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: root.shallow ? Design.Metrics.space16 : Design.Metrics.space24
