@@ -26,6 +26,7 @@ Rectangle {
     property string command_banner_text: is_player_carthaginian ? qsTr("Carthaginian High Command") : qsTr("Roman High Command")
     readonly property int base_casualty_forecast: 420
     readonly property int casualty_per_difficulty_step: 95
+    readonly property bool compact_height: height > 0 && height < Design.A11y.scaled(640)
     readonly property int tactical_rating_min: ScenarioChallenge.minRating
     readonly property int tactical_rating_max: ScenarioChallenge.maxRating
     property string tactical_rating: calculate_tactical_rating()
@@ -233,7 +234,7 @@ Rectangle {
                     id: mission_content_column
 
                     width: parent.width
-                    spacing: Theme.spacingMedium
+                    spacing: root.compact_height ? Theme.spacingSmall : Theme.spacingMedium
 
                     Label {
                         text: {
@@ -352,7 +353,7 @@ Rectangle {
                         color: Theme.textSubLite
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
-                        font.pixelSize: Design.Typography.bodyLarge
+                        font.pixelSize: root.compact_height ? Design.Typography.body : Design.Typography.bodyLarge
                         font.family: "serif"
                     }
 

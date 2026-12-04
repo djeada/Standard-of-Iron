@@ -212,7 +212,8 @@ protected:
 
   auto measure(const std::vector<EntityID>& units,
                const std::vector<SolidProp>& props,
-               double seconds) -> PropHit {
+               double seconds,
+               float body_radius = k_soldier_radius) -> PropHit {
     PropHit hit;
     std::map<EntityID, double> pileup_seconds;
     double const step = m_session->clock().tick_seconds();
@@ -254,7 +255,7 @@ protected:
                                                                solid.prop.rotation,
                                                                anchor.world_x,
                                                                anchor.world_z,
-                                                               k_soldier_radius));
+                                                               body_radius));
             }
             if (deepest > 0.05F) {
               hit.soldier_seconds += static_cast<float>(step);
@@ -320,6 +321,58 @@ TEST_F(FormationPropClearance, SoldiersMarchAroundSolidProps) {
       << "five squadmates repeatedly occupy one body width";
   EXPECT_LT(hit.worst_depth, 0.45F);
   EXPECT_LT(hit.soldier_seconds, 4.0F);
+}
+
+// The playtest saw infantry, riders and elephants standing inside cypress and
+// pine trunks once they halted in a wood. Each kind is ordered into the
+// thickest stand of trees near the Rhone crossing and left there; men may
+// stand under the boughs but not inside a stem.
+TEST_F(FormationPropClearance, TroopsHaltedInAWoodStandClearOfTheTrunks) {
+  ASSERT_TRUE(open_map("map_crossing_rhone.json"));
+  std::vector<SolidProp> trees;
+  for (const auto& solid : solid_props()) {
+    if (Game::Map::world_prop_blocks_only_its_stem(solid.prop.type)) {
+      trees.push_back(solid);
+    }
+  }
+  ASSERT_FALSE(trees.empty());
+  QVector3D const wood = densest_prop_patch(trees, 12.0F);
+
+  for (SpawnType const kind :
+       {SpawnType::Spearman, SpawnType::MountedSwordsman, SpawnType::Elephant}) {
+    std::vector<EntityID> units;
+    for (int i = 0; i < 2; ++i) {
+      auto const id = spawn(kind, wood + spawn_offset(i + 1));
+      if (id != 0U) {
+        units.push_back(id);
+      }
+    }
+    ASSERT_EQ(units.size(), 2U);
+    // A rider or an elephant is measured by its own bulk, not a man's.
+    auto* first = m_session->world().get_entity(units.front());
+    ASSERT_NE(first, nullptr);
+    float const body =
+        Game::Systems::FormationCombat::layout_reach_for_files(*first, 1).body_radius;
+    march(units, wood);
+    (void)measure(units, trees, 40.0, body);
+    auto const halted = measure(units, trees, 10.0, body);
+    std::printf(
+        "[prop-clearance] %s halted in the wood at (%.1f, %.1f): "
+        "body=%.2fm in_trunks=%.2f soldier-seconds worst_depth=%.2fm samples=%d\n",
+        Game::Units::spawn_typeToString(kind).c_str(),
+        wood.x(),
+        wood.z(),
+        body,
+        halted.soldier_seconds,
+        halted.worst_depth,
+        halted.soldiers_sampled);
+    EXPECT_LT(halted.worst_depth, 0.15F)
+        << Game::Units::spawn_typeToString(kind) << " stood inside a trunk";
+    for (auto const id : units) {
+      m_session->world().destroy_entity(id);
+    }
+    m_session->world().update(0.0F);
+  }
 }
 
 } // namespace

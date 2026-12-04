@@ -13,8 +13,14 @@
 
 namespace Game::Audio::Settings {
 
-inline constexpr char k_organization[] = "djeada";
-inline constexpr char k_application[] = "StandardOfIron";
+// One folder per platform for everything the game keeps: settings sit at
+// <config>/standard_of_iron/settings.ini, next to the data folder of the same
+// name. Profiles from before the move live at the legacy pair below and are
+// copied across once by App::Core::UserSettings::migrate_legacy_profile().
+inline constexpr char k_organization[] = "standard_of_iron";
+inline constexpr char k_application[] = "settings";
+inline constexpr char k_legacy_organization[] = "djeada";
+inline constexpr char k_legacy_application[] = "StandardOfIron";
 inline constexpr char k_listening_preset_key[] = "audio/listening_preset";
 inline constexpr char k_master_volume_key[] = "audio/master_volume";
 inline constexpr char k_sound_volume_key[] = "audio/sound_volume";

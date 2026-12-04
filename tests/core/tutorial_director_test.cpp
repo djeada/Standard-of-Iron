@@ -646,3 +646,44 @@ TEST(TutorialDirectorTest, ContinueWaitsForTheFrameAndThenAdvancesOnlyOnce) {
       << "a single Continue must never skip the step after the one it was pressed on";
   EXPECT_FALSE(director.step_complete());
 }
+
+TEST(TutorialDirectorTest, ScoutsShotWithoutAnOrderExplainAutoFire) {
+  TutorialDirector director;
+  director.begin();
+  director.skip_step();
+  director.skip_step();
+  ASSERT_EQ(director.step(), TutorialStepId::AttackScouts);
+
+  director.advance(running(), 0.2F);
+  TutorialObservation o = running();
+  o.enemy_units_defeated = Game::Mission::k_tutorial_scout_count;
+  director.advance(o, 0.2F);
+  ASSERT_TRUE(director.step_complete());
+  EXPECT_FALSE(director.completion_note().isEmpty())
+      << "the scout step finished on auto-fire without saying what happened";
+
+  director.advance(running(), 5.0F);
+  EXPECT_EQ(director.step(), TutorialStepId::AttackScouts)
+      << "the note must stay up long enough to be read";
+  director.advance(running(), 6.0F);
+  EXPECT_EQ(director.step(), TutorialStepId::GatherWood);
+  EXPECT_TRUE(director.completion_note().isEmpty());
+}
+
+TEST(TutorialDirectorTest, AnOrderedAttackOnTheScoutsNeedsNoNote) {
+  TutorialDirector director;
+  director.begin();
+  director.skip_step();
+  director.skip_step();
+  ASSERT_EQ(director.step(), TutorialStepId::AttackScouts);
+
+  director.advance(running(), 0.2F);
+  TutorialObservation o = running();
+  o.attack_order_accepted = true;
+  director.advance(o, 0.2F);
+  o = running();
+  o.enemy_units_defeated = Game::Mission::k_tutorial_scout_count;
+  director.advance(o, 0.2F);
+  ASSERT_TRUE(director.step_complete());
+  EXPECT_TRUE(director.completion_note().isEmpty());
+}

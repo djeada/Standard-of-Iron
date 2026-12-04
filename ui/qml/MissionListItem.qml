@@ -211,7 +211,8 @@ Rectangle {
                 visible: !!mission_data && ScenarioChallenge.has_rating(mission_data.difficulty_modifier)
 
                 Label {
-                    text: qsTr("Difficulty:")
+                    objectName: "missionChallengeLabel"
+                    text: qsTr("Challenge:")
                     color: Theme.textDim
                     font.pixelSize: Design.Typography.label
                 }

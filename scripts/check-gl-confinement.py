@@ -85,15 +85,6 @@ HOSTS: dict[str, Host] = {
     "ui/campaign_map_view.cpp": Host(
         "the campaign map Qt Quick item hands Qt a framebuffer", FBO_ITEM
     ),
-    "ui/commander_portrait_view.cpp": Host(
-        "the commander portrait Qt Quick item hands Qt a framebuffer", FBO_ITEM
-    ),
-    "ui/commander_portrait_scenes.cpp": Host(
-        "warms portrait scenes in an offscreen framebuffer and restores the"
-        " binding Qt had",
-        FBO_ITEM + ("QOpenGLFunctions",),
-        calls=True,
-    ),
 }
 
 RENDER_INTERNAL = re.compile(

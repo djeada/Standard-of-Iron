@@ -257,7 +257,8 @@ auto CueRegistry::play(const std::string& cue_id,
     resource_id = choose_resource_locked(cue_id, binding);
     if (resource_id.empty()) {
       trace_cue_drop(cue_id, CueOutcome::NoLoadedResource, source);
-      if (++m_silent_requests[cue_id] == 1U) {
+      if (++m_silent_requests[cue_id] == 1U &&
+          AudioSystem::get_instance().is_initialized()) {
         qWarning() << "audio cue" << QString::fromStdString(cue_id)
                    << "has bindings but none are loaded; check its load_policy";
       }

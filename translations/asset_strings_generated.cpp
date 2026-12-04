@@ -13,8 +13,8 @@ namespace {
 
 // clang-format off
 [[maybe_unused]] const char* const k_asset_strings[] = {
-    // 1313 strings across 9 contexts.
-    // ---- Missions (568) ----
+    // 1314 strings across 9 contexts.
+    // ---- Missions (569) ----
     QT_TRANSLATE_NOOP("Missions", "202 BC, near Zama in Africa: Publius Cornelius Scipio - son of the consul of 218, soon to be called Africanus - drew up his maniples one behind another instead of in the usual chequer, leaving straight lanes held by velites through which Hannibal's eighty elephants could be driven or let pass. Masinissa's Numidian horse on the right and Laelius's Italian cavalry on the left drove Hannibal's cavalry off the field. Hannibal's three lines - Ligurian, Gallic, Balearic and Moorish mercenaries; Carthaginian and African levies; his veterans of Italy held back in the third - fought the legions to a standstill until the Roman and Numidian cavalry returned and struck the third line from behind. The Iron Sepulcher's intervention is the campaign's deliberate dark-fantasy break from history."),
     QT_TRANSLATE_NOOP("Missions", "203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold."),
     QT_TRANSLATE_NOOP("Missions", "211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in."),
@@ -298,7 +298,7 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "Quiet again. Count the living, bring the builders up, and find out what the dead were sitting on. Then look at that shrine and tell me you want to go up there."),
     QT_TRANSLATE_NOOP("Missions", "Raise a marketplace at the watch camp. Gold buys nothing buried in a barrow."),
     QT_TRANSLATE_NOOP("Missions", "Raise the siege engines"),
-    QT_TRANSLATE_NOOP("Missions", "Reach the Rhone crossing"),
+    QT_TRANSLATE_NOOP("Missions", "Reach the Rhône crossing"),
     QT_TRANSLATE_NOOP("Missions", "Rear guard deployment detected across the southern wadi. This is the final phase."),
     QT_TRANSLATE_NOOP("Missions", "Ride down the commanders once the crossings break."),
     QT_TRANSLATE_NOOP("Missions", "Riders in the pasture"),
@@ -562,6 +562,7 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "We will not climb your wall, consul. We will stand on your fields and wait, and you will open the gate yourself to go and cut your own wheat."),
     QT_TRANSLATE_NOOP("Missions", "Winter 218 BC: after the victory on the Trebia, Hannibal attacked the depot near Placentia and then stormed Victumulae, a fortified market of the Insubrian plain where the people of the district had gathered for safety. Livy records that it fell to assault and was sacked. This altered history gives the town a Roman praefect, a citadel garrison and a relief force on the Placentia road."),
     QT_TRANSLATE_NOOP("Missions", "Write it down as the weather. Sleet, a river in spate, a morning without bread. Ten thousand of mine cut through your Gauls and walked on to Placentia, and Rome will hear that the storm robbed us, not you."),
+    QT_TRANSLATE_NOOP("Missions", "You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more."),
     QT_TRANSLATE_NOOP("Missions", "You bent us and we did not break, and that is the only sentence anyone will need. Gather your dead off the Aufidus. The river runs slow here; they will be a long time going by."),
     QT_TRANSLATE_NOOP("Missions", "You cannot cover every gate. Watch the telegraph and move on interior lines."),
     QT_TRANSLATE_NOOP("Missions", "You found my scouts. Two men sent to count your tents, and you answer with the whole camp. Go on, then - but I will want to know who killed them."),
@@ -570,12 +571,12 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "You have the allied camp. Socii - allies. I promised them land for this war, and you have just handed them the first piece of it face down."),
     QT_TRANSLATE_NOOP("Missions", "You have the river town. My congratulations - you now own three hundred mouths, two wells, and a temple whose god has lately been asking after Carthage by name. Feed them. I shall come back in the spring and count what is left."),
     QT_TRANSLATE_NOOP("Missions", "You killed a consul. Good. Rome keeps forty more in cupboards in the city, and I promise you the ones still in the cupboards are worse. He will be missed - briefly, and only by his creditors."),
+    QT_TRANSLATE_NOOP("Missions", "You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over."),
     QT_TRANSLATE_NOOP("Missions", "Your Senate swore a truce and then took my grain ships. I have come to collect them, and the city they were taken to."),
     QT_TRANSLATE_NOOP("Missions", "Your camp falls — the field goes with it."),
     QT_TRANSLATE_NOOP("Missions", "Your camp is under the screen's spears. A camp on the wrong bank of a cold river - I would not have chosen it, and now you cannot un-choose it."),
     QT_TRANSLATE_NOOP("Missions", "Your centre is going down. Of course it is: you put the Gauls there, and Gauls are for spending. My legions will walk through the hole by noon."),
     QT_TRANSLATE_NOOP("Missions", "Your command falls — and the wings fold inward."),
-    QT_TRANSLATE_NOOP("Missions", "Your commander falls - and every line collapses behind him."),
     QT_TRANSLATE_NOOP("Missions", "Your garrison is bleeding. You cannot replace those men from Africa in time, and I can replace mine from the next valley. That is the whole war."),
     QT_TRANSLATE_NOOP("Missions", "Your line is bleeding along the bank. Wet ground is slow ground, and slow men are what spears are for."),
     QT_TRANSLATE_NOOP("Missions", "Your men are dying on the ice. Not from spears - from cold, and hunger, and the arithmetic of a road that is longer than your grain."),

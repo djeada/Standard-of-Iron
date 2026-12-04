@@ -3,7 +3,6 @@ import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
-import StandardOfIron.Views 1.0
 
 Item {
     id: messageRoot
@@ -118,8 +117,10 @@ Item {
 
             Item {
                 Layout.alignment: Qt.AlignTop
-                implicitWidth: Design.Metrics.space24 * (messageRoot.compact ? 2.5 : 5)
-                implicitHeight: Design.Metrics.space24 * (messageRoot.compact ? 3 : 6)
+                // The painted commander art the rest of the UI uses, near its
+                // native 105 px so it is never blown up into mush.
+                implicitWidth: Design.Metrics.space24 * (messageRoot.compact ? 2.5 : 4.5)
+                implicitHeight: implicitWidth
 
                 Rectangle {
                     id: portraitFrame
@@ -131,33 +132,38 @@ Item {
                     border.color: messageRoot.accent
                     clip: true
 
-                    CommanderPortraitView {
+                    Image {
                         id: portrait
+
+                        readonly property bool talking: messageRoot.showing && messageRoot.revealed < fullText.length
 
                         objectName: "commanderPortrait"
                         anchors.fill: parent
                         anchors.margins: Design.Metrics.borderFocus
-                        troopType: messageRoot.speakerType
-                        nation: messageRoot.source ? messageRoot.source.nation : ""
-                        pose: messageRoot.speakerPose
-                        speaking: messageRoot.showing
-                        talking: messageRoot.showing && !Design.A11y.reducedMotion && messageRoot.revealed < fullText.length
-                    }
+                        source: Design.Icons.unit(messageRoot.speakerType, messageRoot.source ? messageRoot.source.nation : "")
+                        visible: status === Image.Ready
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                        asynchronous: false
+                        // A slow push-in while he speaks; still when motion is reduced.
+                        scale: portrait.talking && Design.Motion.allowAmbientLoops ? 1.04 : 1.0
 
-                    Rectangle {
-                        anchors.fill: parent
-
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0.0
-                                color: Qt.rgba(0.06, 0.05, 0.04, 0.35)
-                            }
-
-                            GradientStop {
-                                position: 0.42
-                                color: "transparent"
+                        Behavior on scale  {
+                            NumberAnimation {
+                                duration: 900
+                                easing.type: Easing.InOutSine
                             }
                         }
+                    }
+
+                    Text {
+                        objectName: "commanderPortraitGlyph"
+                        anchors.centerIn: parent
+                        visible: !portrait.visible
+                        text: Design.Icons.commander
+                        color: messageRoot.accent
+                        font.pixelSize: parent.height * 0.5
                     }
 
                     Rectangle {
@@ -171,34 +177,15 @@ Item {
                             loops: Animation.Infinite
 
                             NumberAnimation {
-                                to: 0.12
+                                to: 0.10
                                 duration: 1700
                                 easing.type: Easing.InOutSine
                             }
 
                             NumberAnimation {
-                                to: 0.02
+                                to: 0.0
                                 duration: 2300
                                 easing.type: Easing.InOutSine
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: parent.height * 0.45
-
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0.0
-                                color: "transparent"
-                            }
-
-                            GradientStop {
-                                position: 1.0
-                                color: Design.Theme.shadow
                             }
                         }
                     }

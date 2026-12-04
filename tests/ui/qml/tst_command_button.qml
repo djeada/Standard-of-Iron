@@ -274,6 +274,19 @@ TestCase {
         button.destroy();
     }
 
+    function test_collect_fits_without_truncating_on_a_720p_command_card() {
+        var button = makeButton({
+                "actionId": "collect",
+                "label": "Collect",
+                "width": 76,
+                "height": 36
+            });
+        var label = findChild(button, "commandButtonLabel");
+        verify(label !== null && label.visible);
+        verify(!label.truncated, "Collect truncated at 720p card width: " + label.text);
+        button.destroy();
+    }
+
     Component {
         id: detachedItemComponent
 

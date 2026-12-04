@@ -92,6 +92,7 @@ void copy_authoritative_snapshot_components(const Entity& source, Entity& destin
   copy_snapshot_component<RpgCommanderTargetComponent>(source, destination);
   copy_snapshot_component<HealerComponent>(source, destination);
   copy_snapshot_component<PatrolComponent>(source, destination);
+  copy_snapshot_component<QueuedMovesComponent>(source, destination);
   copy_snapshot_component<GuardModeComponent>(source, destination);
   copy_snapshot_component<HoldModeComponent>(source, destination);
   copy_snapshot_component<FormationModeComponent>(source, destination);
@@ -215,6 +216,12 @@ void mark_unstable_render_entities(const World& world,
       world, unstable, [](const MovementComponent& movement) {
         return movement.get_has_target() || movement.has_waypoints() ||
                std::hypot(movement.get_vx(), movement.get_vz()) > 0.001F;
+      });
+  // Queued march lines are drawn from the legs; a troop holding a queue is
+  // copied on every publish so a leg taken or cleared shows at once.
+  mark_unstable_where<QueuedMovesComponent>(
+      world, unstable, [](const QueuedMovesComponent& queued) {
+        return !queued.legs.empty();
       });
   mark_unstable_where<MotionPresentationComponent>(
       world, unstable, [](const MotionPresentationComponent& motion) {

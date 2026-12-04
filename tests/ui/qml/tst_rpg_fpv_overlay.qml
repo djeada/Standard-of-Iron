@@ -615,6 +615,17 @@ TestCase {
         host.destroy();
     }
 
+    function test_empty_status_hides_zero_hp_readout_and_keeps_side_vignette_unrotated() {
+        var host = makeOverlay(1280, 720, ({}));
+        var hp = findChild(host.overlay, "rpgHealthValue");
+        verify(hp !== null, "health readout is missing");
+        verify(!hp.visible, "HP 0/0 must not show before commander status arrives");
+        var sides = findChild(host.overlay, "rpgDamageVignetteSides");
+        verify(sides !== null, "side damage vignette is missing");
+        compare(sides.rotation, 0, "side vignette must use a horizontal gradient rather than rotating a 16:9 box");
+        host.destroy();
+    }
+
     Component {
         id: hostComponent
 

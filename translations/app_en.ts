@@ -375,6 +375,70 @@
         <source>%1 fell to wild beasts and the restless dead, and are credited to no army.</source>
         <translation>%1 fell to wild beasts and the restless dead, and are credited to no army.</translation>
     </message>
+    <message>
+        <source>Men under arms</source>
+        <translation>Men under arms</translation>
+    </message>
+    <message>
+        <source>Goods gathered</source>
+        <translation>Goods gathered</translation>
+    </message>
+    <message>
+        <source>Infantry</source>
+        <translation>Infantry</translation>
+    </message>
+    <message>
+        <source>Missile troops</source>
+        <translation>Missile troops</translation>
+    </message>
+    <message>
+        <source>Cavalry</source>
+        <translation>Cavalry</translation>
+    </message>
+    <message>
+        <source>Elephants</source>
+        <translation>Elephants</translation>
+    </message>
+    <message>
+        <source>Siege engines</source>
+        <translation>Siege engines</translation>
+    </message>
+    <message>
+        <source>Healers and priests</source>
+        <translation>Healers and priests</translation>
+    </message>
+    <message>
+        <source>Commanders</source>
+        <translation>Commanders</translation>
+    </message>
+    <message>
+        <source>Workers</source>
+        <translation>Workers</translation>
+    </message>
+    <message>
+        <source>%1 enemy men cut down by his own hand</source>
+        <translation>%1 enemy men cut down by his own hand</translation>
+    </message>
+    <message>
+        <source>%1 damage dealt to troops</source>
+        <translation>%1 damage dealt to troops</translation>
+    </message>
+    <message>
+        <source>%1 damage dealt to buildings</source>
+        <translation>%1 damage dealt to buildings</translation>
+    </message>
+    <message>
+        <source>COURSE OF THE BATTLE</source>
+        <translation>COURSE OF THE BATTLE</translation>
+    </message>
+    <message>
+        <source>YOUR LOSSES BY ARM</source>
+        <translation>YOUR LOSSES BY ARM</translation>
+    </message>
+    <message>
+        <source>YOUR COMMANDER, IN PERSON</source>
+        <translation>YOUR COMMANDER, IN PERSON</translation>
+    </message>
 </context>
 <context>
     <name>BattleSummary</name>
@@ -389,6 +453,17 @@
     <message>
         <source>Fight it again</source>
         <translation>Fight it again</translation>
+    </message>
+</context>
+<context>
+    <name>BattleTimelineChart</name>
+    <message>
+        <source>The battle was too short to chart.</source>
+        <translation>The battle was too short to chart.</translation>
+    </message>
+    <message>
+        <source>Course of the battle</source>
+        <translation>Course of the battle</translation>
     </message>
 </context>
 <context>
@@ -860,6 +935,13 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>The velites run before they throw, and Scipio is carried from the field across his son&apos;s saddle. Rome falls back over the Po to Placentia. The Insubres see that Carthage can defeat Rome on Italian ground - but pale bowmen still haunt the abandoned ford.</source>
         <translation>The velites run before they throw, and Scipio is carried from the field across his son&apos;s saddle. Rome falls back over the Po to Placentia. The Insubres see that Carthage can defeat Rome on Italian ground - but pale bowmen still haunt the abandoned ford.</translation>
+    </message>
+</context>
+<context>
+    <name>CommanderInputLayer</name>
+    <message>
+        <source>No secondary weapon carried</source>
+        <translation>No secondary weapon carried</translation>
     </message>
 </context>
 <context>
@@ -5137,14 +5219,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>TARGET</source>
         <translation>TARGET</translation>
     </message>
-    <message>
-        <source>%1 · Enemy</source>
-        <translation>%1 · Enemy</translation>
-    </message>
-    <message>
-        <source>%1 · Yours</source>
-        <translation>%1 · Yours</translation>
-    </message>
     <message numerus="yes">
         <source>%n attacking</source>
         <translation>
@@ -5688,6 +5762,42 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Move troops next to a river raft</source>
         <translation>Move troops next to a river raft</translation>
     </message>
+    <message>
+        <source>Wood</source>
+        <translation>Wood</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Stone</translation>
+    </message>
+    <message>
+        <source>Iron</source>
+        <translation>Iron</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>Food</translation>
+    </message>
+    <message>
+        <source>Any</source>
+        <translation>Any</translation>
+    </message>
+    <message>
+        <source>Order given: %1</source>
+        <translation>Order given: %1</translation>
+    </message>
+    <message>
+        <source>Refused: %1</source>
+        <translation>Refused: %1</translation>
+    </message>
+    <message>
+        <source>Enemy</source>
+        <translation>Enemy</translation>
+    </message>
+    <message>
+        <source>Yours</source>
+        <translation>Yours</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomCommander</name>
@@ -6212,10 +6322,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Selecting</translation>
     </message>
     <message>
-        <source>Left-click a unit to select it, or hold the left button and drag a box around several. Hold Ctrl to add to the selection. Selected units show a ring at their feet, and the panel at the bottom lists them by type - click a type to keep only those.</source>
-        <translation>Left-click a unit to select it, or hold the left button and drag a box around several. Hold Ctrl to add to the selection. Selected units show a ring at their feet, and the panel at the bottom lists them by type - click a type to keep only those.</translation>
-    </message>
-    <message>
         <source>Giving orders</source>
         <translation>Giving orders</translation>
     </message>
@@ -6466,6 +6572,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Hold Ctrl and press a number from 1 to 9 to store the selected troops as that group. Press the number alone to select the group again, or hold Shift to add it to what is already selected; press it twice quickly to swing the camera onto the group. Fallen soldiers drop out of their group, and groups last until the battle ends. Tab centres the camera on whatever is selected. All of these keys can be rebound under Settings › Controls.</source>
         <translation>Hold Ctrl and press a number from 1 to 9 to store the selected troops as that group. Press the number alone to select the group again, or hold Shift to add it to what is already selected; press it twice quickly to swing the camera onto the group. Fallen soldiers drop out of their group, and groups last until the battle ends. Tab centres the camera on whatever is selected. All of these keys can be rebound under Settings › Controls.</translation>
+    </message>
+    <message>
+        <source>Left-click a unit to select it, or hold the left button and drag a box around several. Hold Shift to add to the selection. Selected units show a ring at their feet, and the panel at the bottom lists them by type - click a type to keep only those.</source>
+        <translation>Left-click a unit to select it, or hold the left button and drag a box around several. Hold Shift to add to the selection. Selected units show a ring at their feet, and the panel at the bottom lists them by type - click a type to keep only those.</translation>
+    </message>
+    <message>
+        <source>Hide tutorial card</source>
+        <translation>Hide tutorial card</translation>
     </message>
 </context>
 <context>
@@ -6797,6 +6911,41 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>%1 hidden in the woods</source>
         <translation>%1 hidden in the woods</translation>
+    </message>
+    <message numerus="yes">
+        <source>Defended by %n soldiers nearby</source>
+        <translation>
+            <numerusform>Defended by %n soldier nearby</numerusform>
+            <numerusform>Defended by %n soldiers nearby</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No troops defending it</source>
+        <translation>No troops defending it</translation>
+    </message>
+    <message>
+        <source>Front guard: none - open to a frontal charge</source>
+        <translation>Front guard: none - open to a frontal charge</translation>
+    </message>
+    <message>
+        <source>Front guard: -%1% melee, -%2% arrows</source>
+        <translation>Front guard: -%1% melee, -%2% arrows</translation>
+    </message>
+    <message>
+        <source>Strong: %1</source>
+        <translation>Strong: %1</translation>
+    </message>
+    <message>
+        <source>Weak: %1</source>
+        <translation>Weak: %1</translation>
+    </message>
+    <message>
+        <source>%1 builders ready</source>
+        <translation>%1 builders ready</translation>
+    </message>
+    <message>
+        <source>%1 civilians</source>
+        <translation>%1 civilians</translation>
     </message>
 </context>
 <context>
@@ -7886,6 +8035,22 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Legions, war elephants, walled towns, and contested supply lines</source>
         <translation>Legions, war elephants, walled towns, and contested supply lines</translation>
     </message>
+    <message>
+        <source>March with Hannibal Barca on The Barcid Road</source>
+        <translation>March with Hannibal Barca on The Barcid Road</translation>
+    </message>
+    <message>
+        <source>Command Scipio&apos;s legions in a skirmish</source>
+        <translation>Command Scipio&apos;s legions in a skirmish</translation>
+    </message>
+    <message>
+        <source>Campaign  ›</source>
+        <translation>Campaign  ›</translation>
+    </message>
+    <message>
+        <source>Skirmish  ›</source>
+        <translation>Skirmish  ›</translation>
+    </message>
 </context>
 <context>
     <name>MapBases</name>
@@ -8211,6 +8376,10 @@ to see preview</translation>
     <message>
         <source>Needs a rival</source>
         <translation>Needs a rival</translation>
+    </message>
+    <message>
+        <source>This side holds the map&apos;s city, so it always plays %1</source>
+        <translation>This side holds the map&apos;s city, so it always plays %1</translation>
     </message>
 </context>
 <context>
@@ -8757,8 +8926,8 @@ to see preview</translation>
         <translation>Open Order</translation>
     </message>
     <message>
-        <source>Difficulty:</source>
-        <translation>Difficulty:</translation>
+        <source>Challenge:</source>
+        <translation>Challenge:</translation>
     </message>
 </context>
 <context>
@@ -9131,10 +9300,6 @@ to see preview</translation>
         <translation>Learn to command before Rome comes looking for you: select and move troops, drive off a scouting party, put builders to work on timber, stone and ore, raise a Home, recruit an army, break a Roman raid, and take the enemy camp.</translation>
     </message>
     <message>
-        <source>Your commander falls - and every line collapses behind him.</source>
-        <translation>Your commander falls - and every line collapses behind him.</translation>
-    </message>
-    <message>
         <source>A camp is taken by holding its yard, not by levelling it.</source>
         <translation>A camp is taken by holding its yard, not by levelling it.</translation>
     </message>
@@ -9219,8 +9384,8 @@ to see preview</translation>
         <translation>Nothing on the shore road survives once both ends are held.</translation>
     </message>
     <message>
-        <source>Reach the Rhone crossing</source>
-        <translation>Reach the Rhone crossing</translation>
+        <source>Reach the Rhône crossing</source>
+        <translation>Reach the Rhône crossing</translation>
     </message>
     <message>
         <source>Ride down the commanders once the crossings break.</source>
@@ -11118,6 +11283,14 @@ to see preview</translation>
         <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
         <translation>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</translation>
     </message>
+    <message>
+        <source>You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more.</source>
+        <translation>You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more.</translation>
+    </message>
+    <message>
+        <source>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</source>
+        <translation>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11260,6 +11433,14 @@ to see preview</translation>
     <message>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Carthage</source>
+        <translation>Carthage</translation>
+    </message>
+    <message>
+        <source>Rome</source>
+        <translation>Rome</translation>
     </message>
 </context>
 <context>
@@ -13461,6 +13642,14 @@ Right-click to cancel.</translation>
         <source>Equipment</source>
         <translation>Equipment</translation>
     </message>
+    <message>
+        <source>Guard broken</source>
+        <translation>Guard broken</translation>
+    </message>
+    <message>
+        <source>Posture</source>
+        <translation>Posture</translation>
+    </message>
 </context>
 <context>
     <name>SaveFile</name>
@@ -14377,6 +14566,18 @@ Right-click to cancel.</translation>
         <source>How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.</source>
         <translation>How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Display</translation>
+    </message>
+    <message>
+        <source>Language &amp; About</source>
+        <translation>Language &amp; About</translation>
+    </message>
 </context>
 <context>
     <name>SkirmishLoader</name>
@@ -14716,6 +14917,10 @@ Right-click to cancel.</translation>
     <message>
         <source>Your commander carries the standard. Troops near him fight with higher morale, and while he is selected two commands appear: Aura empowers every soldier in a ring around him for a stretch and then recharges - the button prints the radius, how long it lasts and how long until it returns - and Rally plants a flag that the army marches to. If he dies, your lines break and the mission is lost - keep him behind the spears. Trigger the Aura now.</source>
         <translation>Your commander carries the standard. Troops near him fight with higher morale, and while he is selected two commands appear: Aura empowers every soldier in a ring around him for a stretch and then recharges - the button prints the radius, how long it lasts and how long until it returns - and Rally plants a flag that the army marches to. If he dies, your lines break and the mission is lost - keep him behind the spears. Trigger the Aura now.</translation>
+    </message>
+    <message>
+        <source>Your troops shot the scouts on their own: soldiers fight any enemy that comes within reach, even without an order. Right-click an enemy when you want to choose the target yourself.</source>
+        <translation>Your troops shot the scouts on their own: soldiers fight any enemy that comes within reach, even without an order. Right-click an enemy when you want to choose the target yourself.</translation>
     </message>
 </context>
 <context>
@@ -15701,6 +15906,7 @@ This usually means:
 
 To fix:
 - Run run_debug_softwaregl.cmd or set QT_OPENGL=software
+- Run with --force-software or set LIBGL_ALWAYS_SOFTWARE=1
 - Update graphics drivers
 - On VMs: Enable 3D acceleration in VM settings</source>
         <translation>Failed to initialize OpenGL renderer.
@@ -15712,6 +15918,7 @@ This usually means:
 
 To fix:
 - Run run_debug_softwaregl.cmd or set QT_OPENGL=software
+- Run with --force-software or set LIBGL_ALWAYS_SOFTWARE=1
 - Update graphics drivers
 - On VMs: Enable 3D acceleration in VM settings</translation>
     </message>

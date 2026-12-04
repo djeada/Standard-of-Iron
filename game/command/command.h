@@ -36,6 +36,10 @@ struct Move {
   std::vector<float> facing_angles;
   Game::Systems::MoveOrderKind kind = Game::Systems::MoveOrderKind::PlayerMove;
   bool preserve_formation_mode = false;
+
+  // Shift: each troop still marching walks there after its current walk and
+  // earlier queued legs; an idle troop sets off at once.
+  bool queue = false;
 };
 
 struct AttackTarget {

@@ -208,6 +208,9 @@ void encode(QJsonObject& o, const Move& p) {
   o["facing_angles"] = floats_to_json(p.facing_angles);
   o["kind"] = enum_value(p.kind);
   o["preserve_formation_mode"] = p.preserve_formation_mode;
+  if (p.queue) {
+    o["queue"] = true;
+  }
 }
 void encode(QJsonObject& o, const AttackTarget& p) {
   o["units"] = ids_to_json(p.units);
@@ -444,6 +447,9 @@ auto decode<Move>(Reader& r) -> Move {
   p.facing_angles = r.floats("facing_angles");
   p.kind = r.enumeration("kind", Game::Systems::MoveOrderKind::PlannerMove);
   p.preserve_formation_mode = r.boolean("preserve_formation_mode");
+  if (r.has("queue")) {
+    p.queue = r.boolean("queue");
+  }
   return p;
 }
 template <>

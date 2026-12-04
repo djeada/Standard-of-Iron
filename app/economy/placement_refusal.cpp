@@ -94,10 +94,15 @@ auto ground_refusal_text(const Engine::Core::World& world,
                          float rotation_y,
                          const std::vector<std::uint64_t>& builders,
                          const RefusalContext& context) -> QString {
-  return placement_refusal_text(
-      Game::Systems::StructurePlacementService::ground_ruling(
-          world, building_type.toStdString(), world_x, world_z, rotation_y, builders),
-      context);
+  return placement_refusal_text(Game::Systems::StructurePlacementService::ground_ruling(
+                                    world,
+                                    building_type.toStdString(),
+                                    world_x,
+                                    world_z,
+                                    rotation_y,
+                                    builders,
+                                    context.owner_id),
+                                context);
 }
 
 auto affordability_refusal_text(const RefusalContext& context) -> QString {

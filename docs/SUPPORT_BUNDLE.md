@@ -7,7 +7,9 @@ say at the end" without asking the reporter to find four things in four places.
 
 Nothing is uploaded. There is no network code on this path at all: the archive is
 written where the reporter points it, and they attach it to the issue
-themselves.
+themselves. The suggested folder is `~/.local/share/standard_of_iron/support` on
+Linux (the game's one XDG data folder, next to `saves/`) and
+`Documents/Standard of Iron/support` on Windows and macOS.
 
 ## What is in it
 

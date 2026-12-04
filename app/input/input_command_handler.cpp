@@ -64,6 +64,17 @@ auto right_click_cancels_mode(CursorMode mode) -> bool {
 
 constexpr float k_max_click_nudge = 3.0F;
 
+auto has_non_building_selected(const Engine::Core::World* world,
+                               const std::vector<Engine::Core::EntityID>& selected)
+    -> bool {
+  if (world == nullptr) {
+    return false;
+  }
+  return std::any_of(selected.begin(), selected.end(), [world](auto id) {
+    return !world->has<Engine::Core::BuildingComponent>(id);
+  });
+}
+
 } // namespace
 
 void InputCommandHandler::reset_order_modes() {
@@ -123,8 +134,8 @@ void InputCommandHandler::on_right_click(qreal sx,
     return;
   }
 
-  if (selection().get_selected_units().empty() || (m_command_controller == nullptr) ||
-      (m_camera == nullptr)) {
+  if (!has_non_building_selected(m_world, selection().get_selected_units()) ||
+      (m_command_controller == nullptr) || (m_camera == nullptr)) {
     return;
   }
 
@@ -186,7 +197,8 @@ void InputCommandHandler::on_minimap_right_click(const QVector3D& world_target,
     return;
   }
 
-  if (selection().get_selected_units().empty() || (m_command_controller == nullptr)) {
+  if (!has_non_building_selected(m_world, selection().get_selected_units()) ||
+      (m_command_controller == nullptr)) {
     return;
   }
 
@@ -211,8 +223,8 @@ void InputCommandHandler::on_right_double_click(qreal sx,
     return;
   }
 
-  if (selection().get_selected_units().empty() || (m_command_controller == nullptr) ||
-      (m_camera == nullptr)) {
+  if (!has_non_building_selected(m_world, selection().get_selected_units()) ||
+      (m_command_controller == nullptr) || (m_camera == nullptr)) {
     return;
   }
 
@@ -236,7 +248,7 @@ auto InputCommandHandler::on_right_press(qreal sx,
     return true;
   }
 
-  if (selection().get_selected_units().empty()) {
+  if (!has_non_building_selected(m_world, selection().get_selected_units())) {
     return false;
   }
 

@@ -575,7 +575,8 @@ public:
                  bool is_killing_blow,
                  int attacker_owner_id = 0,
                  int target_owner_id = 0,
-                 bool target_is_structure = false)
+                 bool target_is_structure = false,
+                 int men_felled = 0)
       : attacker_id(attacker_id)
       , target_id(target_id)
       , damage(damage)
@@ -583,7 +584,8 @@ public:
       , is_killing_blow(is_killing_blow)
       , attacker_owner_id(attacker_owner_id)
       , target_owner_id(target_owner_id)
-      , target_is_structure(target_is_structure) {}
+      , target_is_structure(target_is_structure)
+      , men_felled(men_felled) {}
   EntityID attacker_id;
   EntityID target_id;
   int damage;
@@ -592,6 +594,8 @@ public:
   int attacker_owner_id;
   int target_owner_id;
   bool target_is_structure;
+  // Men of a squad this blow struck down (0 for a structure).
+  int men_felled;
   [[nodiscard]] auto get_type_name() const -> const char* override {
     return "COMBAT_HIT";
   }

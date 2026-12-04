@@ -85,7 +85,6 @@
 #include "render/profiling/profiling_hud.h"
 #include "ui/brand_fonts.h"
 #include "ui/campaign_map_view.h"
-#include "ui/commander_portrait_view.h"
 #include "ui/edge_scroll.h"
 #include "ui/game_speeds.h"
 #include "ui/gl_view.h"
@@ -104,6 +103,10 @@ auto main(int argc, char* argv[]) -> int {
     return App::Bootstrap::print_version();
   }
 
+  if (App::Bootstrap::help_requested_from_argv(argc, argv)) {
+    return App::Bootstrap::print_help(argc, argv);
+  }
+
   if (App::Bootstrap::data_paths_requested_from_argv(argc, argv)) {
     return App::Bootstrap::print_data_paths(argc, argv);
   }
@@ -111,6 +114,10 @@ auto main(int argc, char* argv[]) -> int {
   if (App::Bootstrap::campaign_mission_list_requested_from_argv(argc, argv)) {
     return App::Bootstrap::print_campaign_mission_list(argc, argv);
   }
+
+  // Before anything reads a setting: profiles from older builds live under
+  // <config>/djeada/StandardOfIron.ini and move to the unified folder once.
+  App::Core::UserSettings::migrate_legacy_profile();
 
 #if defined(Q_OS_MACOS)
   auto surface_gl_version = Render::GL::ContextRequirements::apple_maximum;

@@ -203,6 +203,44 @@ TestCase {
         host.destroy();
     }
 
+    function test_missions_brief_surfaces_player_faction_badge() {
+        var customMissions = [];
+        for (var k = 0; k < 8; ++k) {
+            customMissions.push({
+                    "mission_id": "crossing_rhone_" + k,
+                    "title": "Crossing the Rhône " + (k + 1),
+                    "player_nation": k === 0 ? "carthage" : "roman_republic",
+                    "map_name": "Rhône Valley",
+                    "map_width": 400,
+                    "map_height": 400,
+                    "objectives": [{
+                            "description": "Reach the crossing."
+                        }]
+                });
+        }
+        var host = make(missionsComponent, {
+                "missions": customMissions,
+                "selected_index": 0
+            });
+        findChild(host, "missionDifficultySelector").presets = testCase.presets;
+        wait(60);
+        var factionBadge = findChild(host, "missionPlayerFactionBadge");
+        verify(factionBadge !== null && factionBadge.visible);
+        compare(factionBadge.text, qsTr("Carthage"));
+        var scrollBar = findChild(host, "missionListScrollBar");
+        verify(scrollBar !== null && scrollBar.visible, "8 missions should overflow at 720p");
+        var texts = visible_texts(host, []);
+        for (var j = 0; j < texts.length; ++j) {
+            if (texts[j].objectName === "missionRowTitle") {
+                var card = texts[j].parent.parent.parent.parent;
+                var cardRight = card.mapToItem(host, card.width, 0).x;
+                var barLeft = scrollBar.mapToItem(host, 0, 0).x;
+                verify(cardRight <= barLeft + 0.5, "mission card overlaps scrollbar (cardW=" + card.width + " cardRight=" + cardRight + " barLeft=" + barLeft + " barW=" + scrollBar.width + " barX=" + scrollBar.x + ")");
+            }
+        }
+        host.destroy();
+    }
+
     function test_campaign_war_table_fits_720p() {
         var host = make(campaignComponent, {
                 "campaigns": [testCase.campaign],
@@ -298,9 +336,13 @@ TestCase {
                     "order_index": 2,
                     "unlocked": cases[i].unlocked,
                     "completed": cases[i].completed,
-                    "completed_difficulty": "hard"
+                    "completed_difficulty": "hard",
+                    "difficulty_modifier": 1.2
                 });
             verify(!findChild(row, "missionCompletedDifficulty").visible, "an unwon mission shows a difficulty");
+            var challengeLabel = findChild(row, "missionChallengeLabel");
+            verify(challengeLabel !== null && challengeLabel.visible);
+            compare(challengeLabel.text, qsTr("Challenge:"));
             row.destroy();
         }
     }

@@ -7,6 +7,7 @@
 #include "game/map/scatter/ground_utils.h"
 #include "game/map/terrain_service.h"
 #include "render/frame/decoration_gpu.h"
+#include "render/ground/scatter/building_clearance.h"
 #include "render/ground/scatter/scatter_generators.h"
 #include "render/ground/scatter_runtime.h"
 
@@ -34,8 +35,11 @@ auto generate_tents(const ScatterRequest& request) -> std::vector<PropInstanceGp
     }
     const float tent_scale = prop.scale * Game::Map::world_prop_render_scale(
                                               Game::Map::WorldProp::Type::Tent);
-    const QVector3D resolved = terrain_service.world_prop_footprint_world_position(
-        prop, tent_scale * k_tent_footprint_radius);
+    const QVector3D resolved =
+        clear_of_buildings(request,
+                           terrain_service.world_prop_footprint_world_position(
+                               prop, tent_scale * k_tent_footprint_radius),
+                           tent_scale * k_tent_footprint_radius);
 
     uint32_t state = hash_coords(static_cast<int>(prop.x),
                                  static_cast<int>(prop.z),

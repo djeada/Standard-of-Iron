@@ -26,7 +26,9 @@
 #include <qtmetamacros.h>
 
 #include <algorithm>
+#include <string_view>
 
+#include "authored_city.h"
 #include "game/util/asset_text.h"
 #include "json_keys.h"
 #include "mission_catalog.h"
@@ -147,6 +149,7 @@ auto MapCatalog::load_single_map(const QString& path) -> QVariantMap {
   QString name = QFileInfo(resolved_path).fileName();
   QString desc;
   QSet<int> player_ids;
+  AuthoredCityTally cities;
   bool solo_playable = false;
   QString thumbnail;
 
@@ -182,6 +185,11 @@ auto MapCatalog::load_single_map(const QString& path) -> QVariantMap {
                 if (player_id > 0) {
                   player_ids.insert(player_id);
                 }
+                if (std::string_view(collection) == STRUCTURES) {
+                  cities.add(player_id,
+                             entry.value(QStringLiteral("type")).toString(),
+                             entry.value(QStringLiteral("nation")).toString());
+                }
               }
             }
           }
@@ -204,6 +212,12 @@ auto MapCatalog::load_single_map(const QString& path) -> QVariantMap {
     player_id_list.append(id);
   }
   entry["player_ids"] = player_id_list;
+
+  QVariantMap city_nations;
+  for (const auto& [player_id, nation] : cities.city_nations()) {
+    city_nations[QString::number(player_id)] = nation;
+  }
+  entry["city_nations"] = city_nations;
 
   if (thumbnail.isEmpty()) {
     QString const base_name = QFileInfo(resolved_path).baseName();

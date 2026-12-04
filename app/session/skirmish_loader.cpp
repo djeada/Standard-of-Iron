@@ -38,6 +38,7 @@
 #include "game/command/replay.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
+#include "game/map/authored_city.h"
 #include "game/map/json_keys.h"
 #include "game/map/map_context.h"
 #include "game/map/map_transformer.h"
@@ -281,6 +282,7 @@ auto SkirmishLoader::start(const QString& map_path,
   pump_events();
 
   QSet<int> map_player_ids;
+  std::map<int, QString> city_nations;
   QString map_error;
   const Game::Map::MapContext map_context =
       Game::Map::MapContextStore::acquire(map_path, &map_error);
@@ -290,11 +292,16 @@ auto SkirmishLoader::start(const QString& map_path,
         map_player_ids.insert(spawn.player_id);
       }
     }
+    Game::Map::AuthoredCityTally cities;
     for (const auto& structure : map_def->structures) {
       if (structure.player_id > 0) {
         map_player_ids.insert(structure.player_id);
       }
+      cities.add(structure.player_id,
+                 Game::Units::spawn_typeToQString(structure.type),
+                 structure.nation);
     }
+    city_nations = cities.city_nations();
   } else {
     qWarning() << "Could not load map for reading player IDs:" << map_path << map_error;
   }
@@ -366,6 +373,12 @@ auto SkirmishLoader::start(const QString& map_path,
           chosen_nation = parsed.value_or(session.nations().default_nation_id());
         } else {
           chosen_nation = session.nations().default_nation_id();
+        }
+        if (const auto city = city_nations.find(player_id);
+            city != city_nations.end()) {
+          // A side that holds an authored city keeps the city's nation.
+          chosen_nation =
+              Game::Systems::authored_nation_or(city->second, chosen_nation);
         }
         nation_overrides[player_id] = chosen_nation;
         if (!base_key.isEmpty()) {

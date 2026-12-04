@@ -9,6 +9,7 @@
 #include "../formation/army_formation_service.h"
 #include "../systems/economy/production_service.h"
 #include "../systems/movement/command_service.h"
+#include "../systems/movement/queued_move_system.h"
 #include "../systems/siege_tower_system.h"
 #include "../units/spawn_type.h"
 #include "command_handlers.h"
@@ -22,6 +23,17 @@ void dispatch(World& world, const Command& command) {
   std::visit(
       [&](const auto& payload) {
         using T = std::decay_t<decltype(payload)>;
+
+        // A new order to these troops replaces whatever march they had
+        // queued with Shift; only toggles that leave the march running keep it.
+        if constexpr (requires { payload.units; } && !std::is_same_v<T, Move> &&
+                      !std::is_same_v<T, SetRunMode> &&
+                      !std::is_same_v<T, SetFormationMode> &&
+                      !std::is_same_v<T, SetAutoGather> &&
+                      !std::is_same_v<T, DivideSquads> &&
+                      !std::is_same_v<T, MergeSquads>) {
+          Game::Systems::QueuedMoveSystem::clear(world, payload.units);
+        }
 
         if constexpr (std::is_same_v<T, Move>) {
           apply_move(world, payload);

@@ -19,6 +19,7 @@ TestCase {
         id: game
 
         signal selected_units_changed
+        signal order_feedback(string kind, bool accepted, string message, string failure)
 
         property var orders: ({
                 "action_states": function () {
@@ -128,6 +129,25 @@ TestCase {
         game.selected_units_model.groups = troops(13, 0.25);
         game.selected_units_model.dataChanged();
         compare(panel.selection_groups[0].health, 0.25, "health and activity in the SELECTION zone went stale");
+    }
+
+    function bannerText() {
+        var found = collect(panel, function (item) {
+                return item.objectName === "commandBannerText";
+            });
+        compare(found.length, 1, "expected one command banner text");
+        return found[0].text;
+    }
+
+    function test_the_command_banner_confirms_an_accepted_move() {
+        panel.has_movable_units = true;
+        compare(bannerText(), "Orders ready");
+        game.order_feedback("move", true, "Move", "");
+        verify(bannerText().indexOf("Move") >= 0, "the banner did not confirm the move order: " + bannerText());
+        game.order_feedback("move", false, "Cannot reach that spot.", "unreachable");
+        verify(bannerText().indexOf("Cannot reach that spot.") >= 0, "the banner did not say why the order was refused: " + bannerText());
+        tryCompare(panel, "recent_order_text", "", 6000, "the order confirmation never cleared");
+        compare(bannerText(), "Orders ready");
     }
 
     Component {

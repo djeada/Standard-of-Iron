@@ -51,7 +51,7 @@ AbstractButton {
     readonly property string displayLabel: control.showsShortLabel ? control.shortLabel : control.label
     readonly property int labelWeight: control.highlighted ? Design.Typography.bold : Design.Typography.medium
 
-    readonly property real labelChromeWidth: Design.Metrics.iconMedium + Design.Metrics.space8 + Design.Metrics.space8 + Design.Metrics.space4 + hotkeyWidth
+    readonly property real labelChromeWidth: Design.Metrics.iconMedium + Design.Metrics.space8 + Design.Metrics.space8 + Design.Metrics.space4 + Design.Metrics.space4 + hotkeyWidth
     readonly property real minimumLabelledWidth: labelChromeWidth + Math.ceil(Math.max(labelMetrics.width, labelMetrics.advanceWidth))
     readonly property real minimumShortWidth: control.shortLabel !== "" ? labelChromeWidth + Math.ceil(Math.max(shortLabelMetrics.width, shortLabelMetrics.advanceWidth)) : minimumLabelledWidth
     readonly property real hotkeyWidth: control.hotkey !== "" ? hotkeyLabel.implicitWidth + Design.Metrics.space4 : 0
@@ -261,12 +261,15 @@ AbstractButton {
             spacing: 0
 
             Text {
+                objectName: "commandButtonLabel"
                 width: parent.width
                 text: control.displayLabel
                 color: control.interactive ? Design.Theme.textPrimary : Design.Theme.textDisabled
                 font.family: Design.Typography.family
                 font.pixelSize: control.tightLabel ? Design.Typography.caption : Design.Typography.label
                 font.weight: control.labelWeight
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Design.Typography.minimumSize
                 elide: Text.ElideRight
             }
 

@@ -410,6 +410,23 @@ public:
   float resume_z{0.0F};
 };
 
+// The legs of a march the player queued with Shift, front first. The leg being
+// walked is the movement's own goal; QueuedMoveSystem starts the next once the
+// troop stands idle. Any order given without Shift clears the queue.
+class QueuedMovesComponent {
+public:
+  struct Leg {
+    float x{0.0F};
+    float y{0.0F};
+    float z{0.0F};
+    // Fight whatever is met on the way, as an attack-move does.
+    bool attack_move{false};
+  };
+  static constexpr std::size_t k_max_legs = 16;
+
+  std::vector<Leg> legs;
+};
+
 enum class MotionPresentationSource : std::uint8_t {
   None,
   Navigation,

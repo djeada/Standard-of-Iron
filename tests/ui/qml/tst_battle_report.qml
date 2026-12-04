@@ -384,6 +384,81 @@ TestCase {
         host.destroy();
     }
 
+    function timeline(points) {
+        var out = [];
+        for (var i = 0; i < points.length; ++i)
+            out.push({
+                    "seconds": i * 30,
+                    "army": points[i],
+                    "harvested": i * 100,
+                    "kills": i * 5,
+                    "losses": i * 2
+                });
+        return out;
+    }
+
+    function chartedField() {
+        var field = testCase.modestField();
+        field[0].timeline = testCase.timeline([120, 160, 140, 90]);
+        field[0].lossesByClass = {
+            "infantry": 40,
+            "cavalry": 12,
+            "workers": 0
+        };
+        field[0].commanderDamage = 340;
+        field[0].commanderMenFelled = 11;
+        field[0].commanderStructureDamage = 0;
+        field[1].timeline = testCase.timeline([150, 110, 60, 20]);
+        return field;
+    }
+
+    function test_the_course_of_the_battle_is_charted() {
+        var host = testCase.makeReport(1280, 720, testCase.chartedField());
+        var chart = findChild(host.report, "battleReportTimelineChart");
+        verify(chart !== null, "the timeline chart is missing");
+        verify(chart.charted, "two armies with four points each were not charted");
+        compare(chart.metric, "army");
+        compare(chart.peak, 160);
+        compare(chart.lastSeconds, 90);
+        var tabs = findChild(host.report, "battleReportTimelineTabs");
+        tabs.currentIndex = 3;
+        compare(chart.metric, "losses");
+        compare(chart.peak, 6);
+        host.destroy();
+    }
+
+    function test_a_battle_without_samples_says_so_instead_of_drawing_nothing() {
+        var host = testCase.makeReport(1280, 720);
+        var chart = findChild(host.report, "battleReportTimelineChart");
+        verify(!chart.charted);
+        verify(findChild(chart, "battleTimelineEmpty").visible);
+        host.destroy();
+    }
+
+    function test_losses_are_broken_down_by_arm_largest_first() {
+        var host = testCase.makeReport(1280, 720, testCase.chartedField());
+        var rows = host.report.localClassLosses;
+        compare(rows.length, 2, "an arm with no losses is left out");
+        compare(rows[0].key, "infantry");
+        compare(rows[0].men, 40);
+        compare(rows[1].key, "cavalry");
+        compare(testCase.collect(host.report, "battleReportClassRow").length, 2);
+        host.destroy();
+    }
+
+    function test_the_commanders_own_fight_is_credited() {
+        var host = testCase.makeReport(1280, 720, testCase.chartedField());
+        var card = findChild(host.report, "battleReportCommander");
+        verify(card.visible, "a commander who fought in person gets a card");
+        var figures = findChild(host.report, "battleReportCommanderFigures");
+        verify(figures.text.indexOf("11") >= 0, figures.text);
+        verify(figures.text.indexOf("340") >= 0, figures.text);
+        host.destroy();
+        var quiet = testCase.makeReport(1280, 720);
+        verify(!findChild(quiet.report, "battleReportCommander").visible, "a commander who never fought in person gets no card");
+        quiet.destroy();
+    }
+
     function test_the_winner_and_the_routed_read_differently() {
         var armies = testCase.modestField();
         verify(host_verdict(armies[0]) !== host_verdict(armies[1]));

@@ -74,11 +74,11 @@
   "defeat_conditions": [
     {
       "type": "lose_commander",
-      "description": "Your commander falls - and every line collapses behind him."
+      "description": "You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over."
     },
     {
       "type": "only_commander_remaining",
-      "description": "A general alone on a dead field is just the last corpse standing."
+      "description": "You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more."
     }
   ],
   "optional_objectives": [],

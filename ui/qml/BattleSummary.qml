@@ -112,6 +112,25 @@ Item {
         return entry.teamId + "|" + entry.name.replace(/ \(\d+\)$/, "");
     }
 
+    // Every army is sampled at the same moments, so two halves of one army
+    // add up point by point.
+    function merge_timelines(a, b) {
+        var left = a || [];
+        var right = b || [];
+        var count = Math.min(left.length, right.length);
+        var merged = [];
+        for (var i = 0; i < count; ++i) {
+            merged.push({
+                    "seconds": left[i].seconds,
+                    "army": (left[i].army || 0) + (right[i].army || 0),
+                    "harvested": (left[i].harvested || 0) + (right[i].harvested || 0),
+                    "kills": (left[i].kills || 0) + (right[i].kills || 0),
+                    "losses": (left[i].losses || 0) + (right[i].losses || 0)
+                });
+        }
+        return count > 0 ? merged : left.length > 0 ? left : right;
+    }
+
     function merge_duplicate_armies(roster) {
         var merged = [];
         var byKey = {};
@@ -131,6 +150,11 @@ Item {
             into.trained += entry.trained;
             into.barracks += entry.barracks;
             into.score += entry.score;
+            into.timeline = summaryOverlay.merge_timelines(into.timeline, entry.timeline);
+            var classes = Object.assign({}, into.lossesByClass);
+            for (var cls in entry.lossesByClass)
+                classes[cls] = (Number(classes[cls]) || 0) + (Number(entry.lossesByClass[cls]) || 0);
+            into.lossesByClass = classes;
         }
         return merged;
     }
@@ -177,6 +201,11 @@ Item {
                     "losses": stats.losses,
                     "trained": stats.troopsRecruited,
                     "barracks": stats.barracksOwned,
+                    "timeline": stats.timeline || [],
+                    "lossesByClass": stats.lossesByClass || {},
+                    "commanderDamage": stats.commanderDamage || 0,
+                    "commanderMenFelled": stats.commanderMenFelled || 0,
+                    "commanderStructureDamage": stats.commanderStructureDamage || 0,
                     "score": 0
                 });
         }

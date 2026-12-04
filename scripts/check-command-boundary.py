@@ -79,7 +79,6 @@ COMPONENT_MUTATION_ALLOWED = {
         "RenderableComponent",
         "TransformComponent",
     },
-    "ui/commander_portrait_scenes.cpp": {"ShowcaseRoutineComponent"},
     "app/commander/commander_presentation.cpp": {
         "CommanderPresentationSampleComponent"
     },

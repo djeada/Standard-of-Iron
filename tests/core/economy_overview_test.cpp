@@ -436,6 +436,21 @@ TEST_F(EconomyOverviewTest, AResumedMatchDoesNotRestartTheCoach) {
       << coach.value(QStringLiteral("step")).toString().toStdString();
 }
 
+TEST_F(EconomyOverviewTest, APrebuiltCityDoesNotPromptToBuildThreeHomes) {
+  for (int i = 0; i < 4; ++i) {
+    add_unit(Game::Units::SpawnType::Home);
+  }
+  for (int i = 0; i < 12; ++i) {
+    add_unit(Game::Units::SpawnType::Archer);
+  }
+  ASSERT_GE(Game::Systems::troop_count_for(world, k_owner),
+            App::Core::k_economy_coach_army_manpower * 2);
+
+  auto baseline = App::Core::capture_economy_coach_baseline(request());
+  const QVariantMap coach = App::Core::build_economy_coach_state(request(), baseline);
+  EXPECT_TRUE(coach.value(QStringLiteral("complete")).toBool());
+}
+
 TEST_F(EconomyOverviewTest, AnotherOwnersWorkForceIsNotCounted) {
   auto* builder = add_unit(Game::Units::SpawnType::Builder, 2);
   auto* production = builder->add_component<Engine::Core::BuilderProductionComponent>();

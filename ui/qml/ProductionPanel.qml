@@ -397,7 +397,7 @@ Rectangle {
                 readonly property var type: structure.building_type || ""
 
                 structure: productionPanel.structure_state
-                visible: type !== "" && type !== productionPanel.hiring_state.building_type
+                visible: type !== "" && type !== productionPanel.hiring_state.building_type && !["home", "temple", "marketplace", "farm"].includes(type)
                 detail: ["defense_tower", "wall_segment", "wall_gate", "wall_ladder", "fabrica", "castra"].includes(type) ? EconomyGuide.item_purpose(type) : ""
             }
 
@@ -419,7 +419,7 @@ Rectangle {
                 width: parent.width
                 height: 1
                 color: "#3B2F24"
-                visible: has_barracks || (productionPanel.production && productionPanel.production.has_selected_type && productionPanel.production.has_selected_type("home"))
+                visible: has_barracks
             }
 
             ProductionRallySection {

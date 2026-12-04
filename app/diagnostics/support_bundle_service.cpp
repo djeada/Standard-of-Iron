@@ -110,6 +110,24 @@ auto describe_directory(const QString& label, const QString& path) -> QString {
   return QStringLiteral("%1: present (%2 files)").arg(label).arg(files);
 }
 
+// On Linux the bundle sits in the game's own XDG data folder
+// (~/.local/share/standard_of_iron/support), next to saves and exports, so the
+// game owns exactly one data and one config folder. Elsewhere it stays in
+// Documents, where a reporter on Windows or macOS looks for a file to attach.
+auto support_folder() -> QString {
+#if defined(Q_OS_LINUX)
+  const QString data_dir =
+      QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+  if (!data_dir.isEmpty()) {
+    return QDir(data_dir).filePath(QStringLiteral("support"));
+  }
+#endif
+  const QString documents =
+      QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+  return QDir(documents.isEmpty() ? QDir::homePath() : documents)
+      .filePath(QStringLiteral("Standard of Iron/support"));
+}
+
 auto startup_log_path() -> QString {
   const QString override_path = QString::fromLocal8Bit(qgetenv("SOI_STARTUP_LOG_PATH"));
   if (!override_path.isEmpty()) {
@@ -246,12 +264,7 @@ auto settings_values() -> QList<QPair<QString, QString>> {
 
 SupportBundleService::SupportBundleService(QObject* parent)
     : QObject(parent) {
-  const QString documents =
-      QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-  // Documents, not the save folder: a support bundle is something the reporter
-  // is about to attach to a message, not game state.
-  const QString folder = QDir(documents.isEmpty() ? QDir::homePath() : documents)
-                             .filePath(QStringLiteral("Standard of Iron/support"));
+  const QString folder = support_folder();
   m_default_path = QDir(folder).filePath(
       default_archive_name(QDateTime::currentDateTime(), m_version, m_commit));
   refresh();
@@ -265,10 +278,7 @@ void SupportBundleService::set_build_info(const QString& version,
   m_build_type = build_type;
   const auto details_known = !m_version.isEmpty() || !m_commit.isEmpty();
   if (details_known) {
-    const QString documents =
-        QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-    const QString folder = QDir(documents.isEmpty() ? QDir::homePath() : documents)
-                               .filePath(QStringLiteral("Standard of Iron/support"));
+    const QString folder = support_folder();
     const QString path = QDir(folder).filePath(
         default_archive_name(QDateTime::currentDateTime(), m_version, m_commit));
     if (path != m_default_path) {

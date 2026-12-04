@@ -13,6 +13,7 @@ Item {
 
     readonly property bool active: tutorial !== null && tutorial.active
     readonly property bool collapsed: tutorial !== null && !tutorial.visible
+    readonly property bool compactHeight: max_height < Design.A11y.scaled(460)
     readonly property int panelWidth: Math.min(Design.Metrics.space24 * 17, Math.max(Design.Metrics.space24 * 12, parent ? parent.width * 0.3 : 360))
 
     signal pause_requested
@@ -47,7 +48,17 @@ Item {
     readonly property int skip_arm_delay_ms: 1200
     property double skip_armed_at: 0
     readonly property string skip_arm_key: tutorial ? (tutorial.step_index + ":" + tutorial.step_complete) : ""
-    onSkip_arm_keyChanged: root.skip_armed_at = Date.now() + root.skip_arm_delay_ms
+    onSkip_arm_keyChanged: {
+        root.skip_armed_at = Date.now() + root.skip_arm_delay_ms;
+        Qt.callLater(function () {
+                if (!root.tutorial)
+                    return;
+                if (root.tutorial.step_complete && cardScroller.contentHeight > cardScroller.height)
+                    cardScroller.contentY = cardScroller.contentHeight - cardScroller.height;
+                else if (!root.tutorial.step_complete)
+                    cardScroller.contentY = 0;
+            });
+    }
 
     function request_skip() {
         if (!root.tutorial || Date.now() < root.skip_armed_at)
@@ -113,8 +124,9 @@ Item {
         anchors.bottom: parent.bottom
         visible: !root.collapsed
         raised: true
+        contentPadding: root.compactHeight ? Design.Metrics.space12 : Design.Metrics.space16
         border.color: root.tutorial && root.tutorial.step_complete ? Design.Theme.success : Design.Theme.borderStrong
-        implicitHeight: column.implicitHeight + Design.Metrics.space8 + actions.implicitHeight + card.contentPadding * 2
+        implicitHeight: column.implicitHeight + (root.compactHeight ? Design.Metrics.space4 : Design.Metrics.space8) + actions.implicitHeight + card.contentPadding * 2
         accessibleName: qsTr("Tutorial step")
 
         Flickable {
@@ -124,7 +136,7 @@ Item {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: actions.top
-            anchors.bottomMargin: Design.Metrics.space8
+            anchors.bottomMargin: root.compactHeight ? Design.Metrics.space4 : Design.Metrics.space8
             contentWidth: width
             contentHeight: column.implicitHeight
             clip: true
@@ -139,7 +151,7 @@ Item {
                 id: column
 
                 width: cardScroller.width - (cardScroller.contentHeight > cardScroller.height ? Design.Metrics.space8 : 0)
-                spacing: Design.Metrics.space8
+                spacing: root.compactHeight ? Design.Metrics.space4 : Design.Metrics.space8
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -189,7 +201,7 @@ Item {
                     text: root.tutorial ? root.tutorial.title : ""
                     color: Design.Theme.textPrimary
                     font.family: Design.Typography.displayFamily
-                    font.pixelSize: Design.Typography.heading
+                    font.pixelSize: root.compactHeight ? Design.Typography.subheading : Design.Typography.heading
                     font.weight: Design.Typography.bold
                     wrapMode: Text.WordWrap
                 }
@@ -199,7 +211,7 @@ Item {
                     text: root.tutorial ? root.tutorial.body : ""
                     color: Design.Theme.textSecondary
                     font.family: Design.Typography.family
-                    font.pixelSize: Design.Typography.body
+                    font.pixelSize: root.compactHeight ? Design.Typography.label : Design.Typography.body
                     wrapMode: Text.WordWrap
                 }
 
@@ -249,7 +261,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     visible: root.tutorial && root.tutorial.step_complete
-                    text: root.tutorial && root.tutorial.step_index + 1 >= root.tutorial.step_count ? qsTr("Well done - the tutorial is complete.") : qsTr("Well done. The next step follows in a moment, or press Continue.")
+                    text: root.tutorial && root.tutorial.completion_note ? root.tutorial.completion_note : root.tutorial && root.tutorial.step_index + 1 >= root.tutorial.step_count ? qsTr("Well done - the tutorial is complete.") : qsTr("Well done. The next step follows in a moment, or press Continue.")
                     color: Design.Theme.success
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.label

@@ -93,11 +93,20 @@ Item {
         var win = root.host_window;
         if (!win)
             return UiPreferences.displayWindowMode;
-        if (win.visibility === Window.FullScreen)
+        var coversScreen = !win.screen || (win.width >= win.screen.width && win.height >= win.screen.height);
+        if (win.visibility === Window.FullScreen && coversScreen)
             return "fullscreen";
-        if (UiPreferences.displayWindowMode === "borderless" && win.visibility === Window.Maximized)
+        if (UiPreferences.displayWindowMode === "borderless" && (win.visibility === Window.Maximized || coversScreen))
             return "borderless";
         return "windowed";
+    }
+
+    function scroll_to_section(sectionItem) {
+        if (!sectionItem || !settings_scroll.contentItem)
+            return;
+        var flick = settings_scroll.contentItem;
+        var maxScroll = Math.max(0, flick.contentHeight - settings_scroll.availableHeight);
+        flick.contentY = Math.max(0, Math.min(maxScroll, sectionItem.y));
     }
 
     function apply_window_mode(mode) {
@@ -239,6 +248,41 @@ Item {
                 }
             }
 
+            RowLayout {
+                objectName: "settingsSectionNav"
+                Layout.fillWidth: true
+                spacing: Design.Metrics.space8
+
+                Repeater {
+                    model: [{
+                            "label": qsTr("Audio"),
+                            "target": audio_section
+                        }, {
+                            "label": qsTr("Display"),
+                            "target": display_section
+                        }, {
+                            "label": qsTr("Controls"),
+                            "target": controls_section
+                        }, {
+                            "label": qsTr("Accessibility"),
+                            "target": accessibility_section
+                        }, {
+                            "label": qsTr("Language & About"),
+                            "target": language_section
+                        }]
+
+                    delegate: Design.IronButton {
+                        required property var modelData
+                        required property int index
+
+                        objectName: "settingsSectionTab" + index
+                        Layout.fillWidth: true
+                        text: modelData.label
+                        onClicked: root.scroll_to_section(modelData.target)
+                    }
+                }
+            }
+
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
@@ -253,6 +297,10 @@ Item {
                 clip: true
                 contentWidth: availableWidth
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                Component.onCompleted: {
+                    if (settings_scroll.contentItem && settings_scroll.contentItem.interactive !== undefined)
+                        settings_scroll.contentItem.interactive = false;
+                }
 
                 ScrollBar.vertical: Design.IronScrollBar {
                     objectName: "settingsScrollBar"
@@ -267,6 +315,8 @@ Item {
                     spacing: Theme.spacingLarge
 
                     ColumnLayout {
+                        id: audio_section
+
                         Layout.fillWidth: true
                         spacing: Theme.spacingMedium
 
@@ -493,6 +543,8 @@ Item {
                     }
 
                     ColumnLayout {
+                        id: display_section
+
                         Layout.fillWidth: true
                         spacing: Theme.spacingMedium
 
@@ -625,6 +677,8 @@ Item {
                     }
 
                     ColumnLayout {
+                        id: controls_section
+
                         Layout.fillWidth: true
                         spacing: Theme.spacingMedium
 
@@ -1113,6 +1167,8 @@ Item {
                     }
 
                     ColumnLayout {
+                        id: accessibility_section
+
                         Layout.fillWidth: true
                         spacing: Theme.spacingMedium
 
@@ -1402,6 +1458,8 @@ Item {
                     }
 
                     ColumnLayout {
+                        id: language_section
+
                         Layout.fillWidth: true
                         spacing: Theme.spacingMedium
 
@@ -1743,6 +1801,7 @@ Item {
                             Label {
                                 text: "<a href='https://www.gnu.org/licenses/lgpl-3.0.html'>" + qsTr("LGPL v3 License") + "</a> | <a href='https://www.qt.io'>" + qsTr("Qt Website") + "</a>"
                                 color: Theme.textSub
+                                linkColor: Design.Theme.accent
                                 font.pixelSize: Design.Typography.body
                                 textFormat: Text.RichText
                                 onLinkActivated: function (link) {
@@ -1775,6 +1834,7 @@ Item {
                             Label {
                                 text: "<a href='https://elevenlabs.io'>" + qsTr("ElevenLabs") + "</a>"
                                 color: Theme.textSub
+                                linkColor: Design.Theme.accent
                                 font.pixelSize: Design.Typography.body
                                 textFormat: Text.RichText
                                 onLinkActivated: function (link) {

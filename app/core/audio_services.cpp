@@ -23,9 +23,9 @@ constexpr float k_playlist_lead_seconds = 0.25F;
 } // namespace
 
 void AudioServices::initialize_audio_system(QObject* proxy_parent) {
+  AudioResourceLoader::load_audio_cues();
   if (AudioSystem::get_instance().initialize()) {
     AudioResourceLoader::load_audio_resources();
-    AudioResourceLoader::load_audio_cues();
   } else {
     qWarning() << "Failed to initialize AudioSystem";
   }
@@ -41,8 +41,10 @@ void AudioServices::create_event_handling(Engine::Core::World* world,
 
 void AudioServices::initialize_event_handler(int local_owner_id) {
   if (m_event_handler->initialize()) {
-    AudioResourceLoader::load_audio_resources(AudioLoadPolicy::Screen);
-    m_coordinator->configure_audio_manifest_mappings(local_owner_id);
+    if (AudioSystem::get_instance().is_initialized()) {
+      AudioResourceLoader::load_audio_resources(AudioLoadPolicy::Screen);
+      m_coordinator->configure_audio_manifest_mappings(local_owner_id);
+    }
 
     qInfo() << "Audio mappings configured";
   } else {

@@ -126,13 +126,6 @@ Item {
         return root.ember;
     }
 
-    Timer {
-        interval: 33
-        repeat: true
-        running: root.visible && typeof game !== 'undefined' && game.commander.status
-        onTriggered: root.status = game.commander.status()
-    }
-
     property bool focusProjected: false
     property real focusScreenX: 0
     property real focusScreenY: 0
@@ -216,9 +209,11 @@ Item {
         }
 
         Rectangle {
+            objectName: "rpgDamageVignetteSides"
             anchors.fill: parent
-            rotation: 90
             gradient: Gradient {
+                orientation: Gradient.Horizontal
+
                 GradientStop {
                     position: 0.0
                     color: root.shade(root.ember, 0.42)
@@ -1083,7 +1078,10 @@ Item {
             var controls = [[movement, qsTr("Move")], [root.key_for("commander.primary_action"), root.bowStance ? qsTr("Draw, release to shoot") : qsTr("Strike")], [root.key_for("commander.secondary_action"), qsTr("Guard")]];
             if (!root.bowStance)
                 controls.push([root.key_for("commander.heavy_action"), qsTr("Heavy")]);
-            controls.push([root.key_for("commander.cycle_lock_on"), qsTr("Lock on")], [root.key_for("commander.dodge"), qsTr("Dodge")], [root.key_for("commander.toggle_weapon"), qsTr("Swap weapon")], [root.key_for("commander.equipment_bag"), qsTr("Equipment")], [root.key_for("global.toggle_control_mode"), qsTr("Army view")], [root.key_for("commander.pause"), qsTr("Pause")]);
+            controls.push([root.key_for("commander.cycle_lock_on"), qsTr("Lock on")], [root.key_for("commander.dodge"), qsTr("Dodge")]);
+            if (root.status_value("can_switch_weapon", false) === true)
+                controls.push([root.key_for("commander.toggle_weapon"), qsTr("Swap weapon")]);
+            controls.push([root.key_for("commander.equipment_bag"), qsTr("Equipment")], [root.key_for("global.toggle_control_mode"), qsTr("Army view")], [root.key_for("commander.pause"), qsTr("Pause")]);
             return controls;
         }
 
@@ -1287,7 +1285,9 @@ Item {
                     }
 
                     Text {
+                        objectName: "rpgHealthValue"
                         Layout.alignment: Qt.AlignVCenter
+                        visible: Number(root.status_value("max_health", 0)) > 0
                         text: qsTr("HP %1/%2").arg(Number(root.status_value("health", 0))).arg(Number(root.status_value("max_health", 0)))
                         color: root.shade(root.bone, 0.96)
                         font.family: Design.Typography.family
@@ -1341,14 +1341,13 @@ Item {
                     }
                 }
 
-                Item {
+                RowLayout {
                     id: postureBar
                     objectName: "rpgPostureBar"
 
                     Layout.fillWidth: true
-                    Layout.maximumWidth: vitalsColumn.width * 0.66
-                    Layout.preferredHeight: root.scaled(8)
-                    opacity: root.postureRatio > 0.05 ? 1.0 : 0.0
+                    spacing: root.scaled(6)
+                    opacity: root.postureRatio > 0.05 || root.guardBroken ? 1.0 : 0.0
 
                     Behavior on opacity  {
                         NumberAnimation {
@@ -1357,13 +1356,26 @@ Item {
                     }
 
                     RpgMeter {
-                        anchors.fill: parent
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: vitalsColumn.width * 0.66
+                        Layout.preferredHeight: root.scaled(8)
                         value: root.postureRatio
                         fillColor: root.postureRatio > 0.75 ? root.ember : Design.Theme.warning
                         frameColor: Design.Theme.warning
                         frameOpacity: 0.35
                         crest: false
                         segments: 6
+                    }
+
+                    Text {
+                        objectName: "rpgPostureLabel"
+                        text: root.guardBroken ? qsTr("Guard broken") : qsTr("Posture")
+                        color: root.guardBroken || root.postureRatio > 0.75 ? root.ember : Design.Theme.warning
+                        elide: Text.ElideRight
+                        font.family: Design.Typography.family
+                        font.pixelSize: root.fontSize(Design.Typography.caption)
+                        font.weight: Design.Typography.bold
+                        font.letterSpacing: Design.Typography.trackingWide
                     }
                 }
             }
