@@ -5,6 +5,7 @@
 #include <QVector3D>
 
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <vector>
 
@@ -93,6 +94,21 @@ public:
                           int owner_filter,
                           bool prefer_buildings_first) -> Engine::Core::EntityID;
 
+  using EntityFilter = std::function<bool(Engine::Core::EntityID)>;
+
+  // pick_single over only the entities `accept` admits: the nearest one it
+  // takes wins, so a corpse or one of the player's own men under the cursor
+  // no longer hides the enemy standing beside it.
+  static auto pick_single(float sx,
+                          float sy,
+                          Engine::Core::World& world,
+                          const Render::GL::Camera& camera,
+                          int view_w,
+                          int view_h,
+                          int owner_filter,
+                          bool prefer_buildings_first,
+                          const EntityFilter& accept) -> Engine::Core::EntityID;
+
   static auto pick_unit_first(float sx,
                               float sy,
                               Engine::Core::World& world,
@@ -131,7 +147,8 @@ private:
                            const Render::GL::Camera& camera,
                            int view_w,
                            int view_h,
-                           int owner_filter) -> NearestPicks;
+                           int owner_filter,
+                           const EntityFilter& accept = {}) -> NearestPicks;
 
   Engine::Core::EntityID m_prev_hover_id = 0;
   int m_hover_grace_ticks = 0;

@@ -8,44 +8,6 @@ Rectangle {
     required property var panel
     readonly property var hs: StyleGuide.historical
     readonly property var card_specs: [{
-            "item_type": "catapult",
-            "label": qsTr("Catapult"),
-            "description": qsTr("Long-range siege weapon\nEffective against structures"),
-            "tooltip": qsTr("Build Catapult\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 15
-        }, {
-            "item_type": "ballista",
-            "label": qsTr("Ballista"),
-            "description": qsTr("Precision siege weapon\nEffective against units"),
-            "tooltip": qsTr("Build Ballista\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 12
-        }, {
-            "item_type": "ram",
-            "label": qsTr("Battering Ram"),
-            "short_label": qsTr("Ram"),
-            "description": qsTr("Gate-breaking siege engine\nImmune to most arrows"),
-            "tooltip": qsTr("Build Battering Ram\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 14
-        }, {
-            "item_type": "siege_tower",
-            "label": qsTr("Siege Tower"),
-            "description": qsTr("Docks against an enemy wall\nInfantry beside it climb up and cross"),
-            "tooltip": qsTr("Build Siege Tower\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 22
-        }, {
-            "item_type": "defense_tower",
-            "label": qsTr("Defense Tower"),
-            "short_label": qsTr("Tower"),
-            "description": qsTr("Stationary defense structure\nShoots arrows at enemies"),
-            "tooltip": qsTr("Build Defense Tower\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 20
-        }, {
-            "item_type": "barracks",
-            "label": EconomyGuide.item_label("barracks"),
-            "description": EconomyGuide.item_purpose("barracks"),
-            "tooltip": qsTr("Build Barracks\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 20
-        }, {
             "item_type": "home",
             "label": qsTr("Home"),
             "description": qsTr("Residential building\nAdds +50 reserve to the nearest barracks"),
@@ -56,6 +18,32 @@ Rectangle {
             "label": qsTr("Farm"),
             "description": qsTr("Grows grain in cycles\nBuilders reap it for the food that recruits civilians"),
             "tooltip": qsTr("Build Farm\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 10
+        }, {
+            "item_type": "barracks",
+            "label": EconomyGuide.item_label("barracks"),
+            "description": EconomyGuide.item_purpose("barracks"),
+            "tooltip": qsTr("Build Barracks\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 20
+        }, {
+            "item_type": "marketplace",
+            "label": qsTr("Marketplace"),
+            "short_label": qsTr("Market"),
+            "description": qsTr("Trade building\nBuy or sell resources for gold"),
+            "tooltip": qsTr("Build Marketplace\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 10
+        }, {
+            "item_type": "defense_tower",
+            "label": qsTr("Defense Tower"),
+            "short_label": qsTr("Tower"),
+            "description": qsTr("Stationary defense structure\nShoots arrows at enemies"),
+            "tooltip": qsTr("Build Defense Tower\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 20
+        }, {
+            "item_type": "temple",
+            "label": qsTr("Temple"),
+            "description": qsTr("Sanctuary of the nation\nWide vision and a durable settlement anchor"),
+            "tooltip": qsTr("Build Temple\n%1\nCost: %2\nBuild time: %3s"),
             "default_build_time": 10
         }, {
             "item_type": "wall_segment",
@@ -77,19 +65,6 @@ Rectangle {
             "description": qsTr("Leans on the town side of your wall\nAnother way up onto the wall walk"),
             "tooltip": qsTr("Build Ladder\n%1\nCost: %2\nBuild time: %3s"),
             "default_build_time": 6
-        }, {
-            "item_type": "marketplace",
-            "label": qsTr("Marketplace"),
-            "short_label": qsTr("Market"),
-            "description": qsTr("Trade building\nBuy or sell resources for gold"),
-            "tooltip": qsTr("Build Marketplace\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 10
-        }, {
-            "item_type": "temple",
-            "label": qsTr("Temple"),
-            "description": qsTr("Sanctuary of the nation\nWide vision and a durable settlement anchor"),
-            "tooltip": qsTr("Build Temple\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 10
         }, {
             "item_type": "mercenary_camp",
             "label": qsTr("Mercenary Camp"),
@@ -120,11 +95,36 @@ Rectangle {
             "tooltip": qsTr("Build Castra\n%1\nCost: %2\nBuild time: %3s"),
             "default_build_time": 14,
             "nation_building": true
+        }, {
+            "item_type": "catapult",
+            "label": qsTr("Catapult"),
+            "description": qsTr("Long-range siege weapon\nEffective against structures"),
+            "tooltip": qsTr("Build Catapult\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 15
+        }, {
+            "item_type": "ballista",
+            "label": qsTr("Ballista"),
+            "description": qsTr("Precision siege weapon\nEffective against units"),
+            "tooltip": qsTr("Build Ballista\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 12
+        }, {
+            "item_type": "ram",
+            "label": qsTr("Battering Ram"),
+            "short_label": qsTr("Ram"),
+            "description": qsTr("Gate-breaking siege engine\nImmune to most arrows"),
+            "tooltip": qsTr("Build Battering Ram\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 14
+        }, {
+            "item_type": "siege_tower",
+            "label": qsTr("Siege Tower"),
+            "description": qsTr("Docks against an enemy wall\nInfantry beside it climb up and cross"),
+            "tooltip": qsTr("Build Siege Tower\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 22
         }]
     property bool has_builder: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("builder")))
 
     width: parent.width
-    height: builderProductionContent.height + 16
+    height: builderProductionContent.height + 8
     color: "#120D09"
     radius: 6
     border.color: hs.bronzeDeep
@@ -143,9 +143,9 @@ Rectangle {
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.margins: 6
-        spacing: 5
-        width: parent.width - 12
+        anchors.margins: 4
+        spacing: 4
+        width: parent.width - 8
 
         Rectangle {
             width: parent.width - 20
@@ -269,7 +269,8 @@ Rectangle {
             readonly property int minCardWidth: Design.A11y.scaled(88)
             readonly property int cardWidth: Math.floor((parent.width - (columns - 1) * columnSpacing) / columns)
             readonly property real cardHeight: {
-                let requiredHeight = Design.A11y.scaled(84);
+                let compactPanel = panel && panel.height > 0 && panel.height < Design.A11y.scaled(205);
+                let requiredHeight = Design.A11y.scaled(compactPanel ? 70 : 84);
                 for (let i = 0; i < children.length; ++i) {
                     let card = children[i];
                     if (card.visible)

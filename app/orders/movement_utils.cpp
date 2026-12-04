@@ -313,16 +313,29 @@ auto submit_ground_move(Engine::Core::World& world,
                         const std::vector<Engine::Core::EntityID>& units,
                         const QVector3D& destination,
                         int owner_id,
-                        Game::Systems::MoveOrderKind kind) -> App::Core::OrderOutcome {
+                        Game::Systems::MoveOrderKind kind,
+                        bool queue) -> App::Core::OrderOutcome {
   using App::Core::OrderKind;
   if (units.empty()) {
     return App::Core::rejected_order_at(
         OrderKind::Move, App::Core::no_selection_reason(), destination);
   }
 
-  std::vector<Engine::Core::EntityID> movable;
-  movable.reserve(units.size());
+  std::vector<Engine::Core::EntityID> non_buildings;
+  non_buildings.reserve(units.size());
   for (auto const id : units) {
+    if (!world.has<Engine::Core::BuildingComponent>(id)) {
+      non_buildings.push_back(id);
+    }
+  }
+  if (non_buildings.empty()) {
+    return App::Core::rejected_order_at(
+        OrderKind::Move, App::Core::no_selection_reason(), destination);
+  }
+
+  std::vector<Engine::Core::EntityID> movable;
+  movable.reserve(non_buildings.size());
+  for (auto const id : non_buildings) {
     if (!is_hauling_a_load(world, id)) {
       movable.push_back(id);
     }
@@ -381,6 +394,8 @@ auto submit_ground_move(Engine::Core::World& world,
   move.preserve_formation_mode = plan.preserve_formation_mode;
 
   bool const onto_wall = plan.wall_climbing > 0U;
+  // A climb is planned from where the troops stand now, so it is never queued.
+  move.queue = queue && !onto_wall;
   App::Core::OrderRequest request;
   request.kind = OrderKind::Move;
   request.payload = std::move(move);
@@ -522,7 +537,8 @@ auto issue_move_or_attack_command(Engine::Core::World* world,
                                   qreal sy,
                                   int viewport_width,
                                   int viewport_height,
-                                  int local_owner_id) -> App::Core::OrderOutcome {
+                                  int local_owner_id,
+                                  bool queue) -> App::Core::OrderOutcome {
   using App::Core::OrderKind;
   if ((world == nullptr) || selected.empty() || (picking_service == nullptr) ||
       (camera == nullptr) || (viewport_width <= 0) || (viewport_height <= 0)) {
@@ -557,7 +573,12 @@ auto issue_move_or_attack_command(Engine::Core::World* world,
     return App::Core::rejected_order(OrderKind::Move,
                                      App::Core::no_ground_under_cursor_reason());
   }
-  return submit_ground_move(*world, selected, hit, local_owner_id);
+  return submit_ground_move(*world,
+                            selected,
+                            hit,
+                            local_owner_id,
+                            Game::Systems::MoveOrderKind::FormationMove,
+                            queue);
 }
 
 } // namespace App::Utils

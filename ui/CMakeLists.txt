@@ -73,27 +73,20 @@ if(QT_VERSION_MAJOR EQUAL 6)
     target_compile_definitions(ui_shell PRIVATE QT_STATICPLUGIN)
 endif()
 
-# ---- StandardOfIron.Views: the three QQuickFramebufferObject views ----------
+# ---- StandardOfIron.Views: the two QQuickFramebufferObject views ------------
 #
-# GLView, CampaignMapView and CommanderPortraitView are QML types backed by C++,
+# GLView and CampaignMapView are QML types backed by C++,
 # and they used to reach QML through qmlRegisterType calls in main.cpp. An
 # executable cannot carry a QML plugin, so a module declared on the executable
-# registers nothing the type loader will look at -- which is why these three sat
+# registers nothing the type loader will look at -- which is why these sat
 # unresolved in every tool that reads the UI. A static library can carry one, so
 # they live in their own module here.
 #
 # They are not part of ui_shell: ui_shell is the shared theme/preferences layer
-# that the map editor and the arena link, and these three pull in the renderer
+# that the map editor and the arena link, and these pull in the renderer
 # and the running match.
 if(QT_VERSION_MAJOR EQUAL 6)
-    add_library(
-        soi_qml_views
-        STATIC
-        gl_view.cpp
-        campaign_map_view.cpp
-        commander_portrait_view.cpp
-        commander_portrait_scenes.cpp
-    )
+    add_library(soi_qml_views STATIC gl_view.cpp campaign_map_view.cpp)
     target_include_directories(soi_qml_views PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_link_libraries(
         soi_qml_views

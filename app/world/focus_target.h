@@ -41,6 +41,13 @@ struct FocusTargetInfo {
   int attackers_incoming = 0;
 
   double capture_seconds = 0.0;
+
+  // Percent of a frontal melee / missile blow the troop shrugs off right now
+  // (defensive layout and army formation); 0 when it stands unguarded.
+  int melee_guard_percent = 0;
+  int missile_guard_percent = 0;
+  // Buildings: the owner's troops standing guard within reach of it.
+  int defenders = 0;
 };
 
 [[nodiscard]] auto

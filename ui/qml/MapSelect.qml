@@ -117,6 +117,56 @@ Item {
         return available_nations[offset % available_nations.length];
     }
 
+    property string preferred_human_nation: ""
+    property string preferred_human_commander: ""
+
+    function nation_entry_by_id(nationId) {
+        if (!available_nations)
+            return null;
+        for (let i = 0; i < available_nations.length; i++) {
+            if (available_nations[i].id === nationId)
+                return available_nations[i];
+        }
+        return null;
+    }
+
+    function commander_entry_by_troop(nationId, troop) {
+        let commanders = commanders_for_nation(nationId);
+        for (let i = 0; i < commanders.length; i++) {
+            if (commanders[i].troop === troop)
+                return commanders[i];
+        }
+        return commanders.length > 0 ? commanders[0] : null;
+    }
+
+    function apply_human_preference() {
+        if (root.preferred_human_nation === "")
+            return;
+        let nation = nation_entry_by_id(root.preferred_human_nation);
+        if (!nation)
+            return;
+        for (let i = 0; i < players_model.count; i++) {
+            if (!players_model.get(i).isHuman)
+                continue;
+            players_model.setProperty(i, "nationId", nation.id);
+            players_model.setProperty(i, "nationName", nation.name);
+            let commander = commander_entry_by_troop(nation.id, root.preferred_human_commander);
+            if (commander)
+                apply_commander(i, commander);
+            let usedColors = used_player_colors(i);
+            set_player_color(i, preferred_color_index(nation.id, usedColors));
+            update_validation_error();
+            refresh_map_preview();
+            return;
+        }
+    }
+
+    function prefer_human_commander(nationId, troop) {
+        root.preferred_human_nation = nationId || "";
+        root.preferred_human_commander = troop || "";
+        apply_human_preference();
+    }
+
     function refresh_commander_dossier() {
         for (let i = 0; i < players_model.count; i++) {
             let p = players_model.get(i);
@@ -544,6 +594,7 @@ Item {
             game.selected_player_id = ids[0];
         if (players_model.count === 1 && playerIds.length > 1)
             add_cpu();
+        enforce_city_nations();
         ensure_focus_is_seated();
         reseat_bases();
         refresh_commander_dossier();
@@ -590,8 +641,10 @@ Item {
                 "baseKey": "",
                 "baseName": ""
             });
+        apply_human_preference();
         if (playerIds.length > 1)
             add_cpu();
+        enforce_city_nations();
         reseat_bases();
         update_validation_error();
         refresh_map_preview();
@@ -648,6 +701,7 @@ Item {
                 "baseKey": "",
                 "baseName": ""
             });
+        enforce_city_nations();
         reseat_bases();
         update_validation_error();
         refresh_map_preview();
@@ -760,8 +814,38 @@ Item {
         refresh_map_preview();
     }
 
+    function city_nation_for(playerId) {
+        let cities = value_for(selected_map_data, "city_nations");
+        if (!cities)
+            return "";
+        let nation = cities[String(playerId)];
+        return nation ? String(nation) : "";
+    }
+
+    // A side the map hands an authored city keeps that city's nation, so new
+    // homes and temples match the streets around them.
+    function enforce_city_nations() {
+        for (let i = 0; i < players_model.count; i++) {
+            let p = players_model.get(i);
+            let wanted = city_nation_for(p.player_id);
+            if (wanted === "" || p.nationId === wanted)
+                continue;
+            let nation = nation_entry_by_id(wanted);
+            if (!nation)
+                continue;
+            players_model.setProperty(i, "nationId", nation.id);
+            players_model.setProperty(i, "nationName", nation.name);
+            apply_commander(i, least_used_commander_entry(nation.id, i));
+            let usedColors = used_player_colors(i);
+            if (usedColors.indexOf(p.colorIndex) !== -1)
+                set_player_color(i, preferred_color_index(nation.id, usedColors));
+        }
+    }
+
     function cycle_player_nation(index) {
         if (index < 0 || index >= players_model.count)
+            return;
+        if (city_nation_for(players_model.get(index).player_id) !== "")
             return;
         if (!available_nations || available_nations.length === 0)
             return;
@@ -849,6 +933,7 @@ Item {
         players_model.setProperty(humanIndex, "player_id", nextId);
         if (typeof game !== "undefined")
             game.selected_player_id = nextId;
+        enforce_city_nations();
         update_validation_error();
         refresh_map_preview();
     }
@@ -1679,8 +1764,8 @@ Item {
 
                                         ColumnLayout {
                                             Layout.fillWidth: true
-                                            Layout.preferredWidth: 120
-                                            Layout.minimumWidth: 72
+                                            Layout.preferredWidth: 146
+                                            Layout.minimumWidth: 92
                                             spacing: 0
 
                                             Label {
@@ -1696,6 +1781,10 @@ Item {
                                                 text: model.isHuman ? qsTr("Slot %1 • click to move seat").arg(Design.Numerals.roman(model.player_id)) : qsTr("Slot %1 • AI").arg(Design.Numerals.roman(model.player_id))
                                                 color: Theme.textSubLite
                                                 font.pixelSize: Design.Typography.caption
+                                                fontSizeMode: Text.HorizontalFit
+                                                minimumPixelSize: Design.Typography.minimumSize
+                                                wrapMode: Text.WordWrap
+                                                maximumLineCount: 2
                                                 elide: Text.ElideRight
                                                 Layout.fillWidth: true
 
@@ -1714,8 +1803,8 @@ Item {
 
                                         SkirmishChip {
                                             Layout.fillWidth: true
-                                            Layout.preferredWidth: 104
-                                            Layout.minimumWidth: 68
+                                            Layout.preferredWidth: 84
+                                            Layout.minimumWidth: 64
                                             caption: qsTr("Colour")
                                             value: model.colorName || qsTr("Colour")
                                             value_color: model.colorHex || Theme.textMain
@@ -1727,8 +1816,8 @@ Item {
 
                                         SkirmishChip {
                                             Layout.fillWidth: true
-                                            Layout.preferredWidth: 148
-                                            Layout.minimumWidth: 76
+                                            Layout.preferredWidth: 118
+                                            Layout.minimumWidth: 72
                                             caption: qsTr("Base")
                                             value: model.baseName || qsTr("None")
                                             value_color: model.baseName ? Theme.textMain : Theme.removeColor
@@ -1744,20 +1833,20 @@ Item {
 
                                         SkirmishChip {
                                             Layout.fillWidth: true
-                                            Layout.preferredWidth: 170
+                                            Layout.preferredWidth: 168
                                             Layout.minimumWidth: 100
                                             caption: qsTr("Nation")
                                             value: model.nationName || qsTr("Nation")
                                             emblem_source: root.nation_emblem_for(model.nationId)
-                                            interactive: true
-                                            tooltip_text: qsTr("Nation — click to change")
+                                            interactive: root.city_nation_for(model.player_id) === ""
+                                            tooltip_text: interactive ? qsTr("Nation — click to change") : qsTr("This side holds the map's city, so it always plays %1").arg(model.nationName)
                                             onActivated: cycle_player_nation(index)
                                         }
 
                                         SkirmishChip {
                                             Layout.fillWidth: true
-                                            Layout.preferredWidth: 170
-                                            Layout.minimumWidth: 100
+                                            Layout.preferredWidth: 204
+                                            Layout.minimumWidth: 116
                                             caption: qsTr("Commander")
                                             value: model.commanderName || qsTr("Commander")
                                             interactive: true
@@ -1767,8 +1856,8 @@ Item {
 
                                         SkirmishChip {
                                             Layout.fillWidth: true
-                                            Layout.preferredWidth: 150
-                                            Layout.minimumWidth: 84
+                                            Layout.preferredWidth: 158
+                                            Layout.minimumWidth: 92
                                             visible: !model.isHuman
                                             caption: DifficultyCatalog.label
                                             value: DifficultyCatalog.name_for(model.difficulty)
@@ -1782,8 +1871,8 @@ Item {
 
                                         SkirmishChip {
                                             Layout.fillWidth: true
-                                            Layout.preferredWidth: 92
-                                            Layout.minimumWidth: 68
+                                            Layout.preferredWidth: 86
+                                            Layout.minimumWidth: 66
                                             caption: model.teamIcon || Theme.teamIcons[1]
                                             value: qsTr("Team %1").arg(Design.Numerals.roman(model.team_id + 1))
                                             interactive: true

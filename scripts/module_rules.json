@@ -276,6 +276,7 @@
         "game/systems/movement/body_contact_system",
         "game/systems/movement/body_profile",
         "game/systems/movement/command_service",
+        "game/systems/movement/queued_move_system",
         "game/systems/movement/order_service",
         "game/systems/movement/formation_move_dispatch_system",
         "game/systems/movement/unit_traversal_layout_system",

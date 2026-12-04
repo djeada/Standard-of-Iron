@@ -24,6 +24,7 @@
 #include "game/session/session_context.h"
 #include "game/systems/nation_id.h"
 #include "game/systems/nation_registry.h"
+#include "game/systems/persistence/save_campaign_catalog.h"
 #include "game/systems/persistence/save_load_service.h"
 #include "game/units/commander_catalog.h"
 #include "game/units/troop_type.h"
@@ -223,15 +224,27 @@ auto MatchSetupViewModel::map_bases(const QString& map_path) const -> QVariantLi
 void MatchSetupViewModel::load_campaigns() {
   auto* saves = m_context.saves;
   auto* campaign = m_context.campaign;
-  if (saves == nullptr || campaign == nullptr) {
+  if (campaign == nullptr) {
     return;
   }
 
-  QString error;
-  auto campaigns = saves->list_campaigns(&error);
-  if (!error.isEmpty()) {
-    qWarning() << "Failed to load campaigns:" << error;
-    return;
+  QVariantList campaigns;
+  if (saves != nullptr) {
+    QString error;
+    campaigns = saves->list_campaigns(&error);
+    if (!error.isEmpty()) {
+      qWarning() << "Failed to load campaigns from save storage, falling back to "
+                    "campaign catalog:"
+                 << error;
+      campaigns.clear();
+    }
+  }
+  if (campaigns.isEmpty()) {
+    for (const auto& def :
+         Game::Systems::SaveCampaignCatalog::load_campaign_definitions()) {
+      campaigns.append(
+          Game::Systems::SaveCampaignCatalog::build_campaign_entry(def, {}));
+    }
   }
   campaign->set_available_campaigns(campaigns);
 }

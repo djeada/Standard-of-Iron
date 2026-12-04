@@ -182,6 +182,25 @@ TEST(CommandCodecTest, ADeployWithTheLastValueOfEveryOptionSurvivesTheRoundTrip)
   EXPECT_TRUE(same_wire(original, *decoded));
 }
 
+TEST(CommandCodecTest, AShiftQueuedMoveKeepsItsQueueFlag) {
+  Game::Command::Move move{
+      .units = {1}, .targets = {QVector3D(4.0F, 0.0F, 5.0F)}, .queue = true};
+  const Command original{.owner_id = 1, .payload = move};
+  const auto object = Game::Command::to_json(original);
+  const auto decoded = Game::Command::from_json(object);
+  ASSERT_TRUE(decoded.has_value());
+  EXPECT_TRUE(std::get<Game::Command::Move>(decoded->payload).queue);
+
+  // A move recorded before queues existed has no key and is an ordinary move.
+  auto body = object["payload"].toObject();
+  body.remove("queue");
+  auto legacy = object;
+  legacy["payload"] = body;
+  const auto old = Game::Command::from_json(legacy);
+  ASSERT_TRUE(old.has_value());
+  EXPECT_FALSE(std::get<Game::Command::Move>(old->payload).queue);
+}
+
 TEST(CommandCodecTest, RefusesAnUnknownTypeOrAMissingField) {
   auto object = Game::Command::to_json(
       Command{.owner_id = 1, .payload = Game::Command::Stop{.units = {1}}});

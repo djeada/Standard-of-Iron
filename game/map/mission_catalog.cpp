@@ -276,6 +276,8 @@ auto MissionCatalog::standalone_missions() -> QVariantList {
     entry[QStringLiteral("summary")] =
         Util::tr_asset(Util::k_missions_context, mission.summary);
     entry[QStringLiteral("victory_mode")] = mission.victory_mode;
+    entry[QStringLiteral("player_nation")] = mission.player_setup.nation;
+    entry[QStringLiteral("player_faction")] = mission.player_setup.faction;
     entry[QStringLiteral("starting_force")] =
         build_starting_force(map_object, mission.player_setup.starting_units);
     entry[QStringLiteral("starting_resources")] =

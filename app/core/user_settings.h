@@ -1,6 +1,9 @@
 #pragma once
 
 #include <QDebug>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QSettings>
 #include <QString>
 
@@ -15,8 +18,12 @@
 
 namespace App::Core::UserSettings {
 
-inline constexpr char kOrganization[] = "djeada";
-inline constexpr char kApplication[] = "StandardOfIron";
+inline constexpr const char* kOrganization = Game::Audio::Settings::k_organization;
+inline constexpr const char* kApplication = Game::Audio::Settings::k_application;
+inline constexpr const char* kLegacyOrganization =
+    Game::Audio::Settings::k_legacy_organization;
+inline constexpr const char* kLegacyApplication =
+    Game::Audio::Settings::k_legacy_application;
 inline constexpr char kGraphicsQualityKey[] = "graphics/quality_level";
 
 inline constexpr char kAutoGraphicsQualityKey[] = "graphics/auto_quality_level";
@@ -109,6 +116,34 @@ inline auto open() -> QSettings {
                    QSettings::UserScope,
                    QString::fromLatin1(kOrganization),
                    QString::fromLatin1(kApplication));
+}
+
+inline auto open_legacy() -> QSettings {
+  return QSettings(QSettings::IniFormat,
+                   QSettings::UserScope,
+                   QString::fromLatin1(kLegacyOrganization),
+                   QString::fromLatin1(kLegacyApplication));
+}
+
+// Copies a pre-unification profile (<config>/djeada/StandardOfIron.ini) to
+// the unified <config>/standard_of_iron/settings.ini the first time the new
+// file is missing. The old file is left in place so an older build still finds
+// its settings. Returns true when a profile was copied.
+inline auto migrate_legacy_profile() -> bool {
+  const QString target = open().fileName();
+  const QString legacy = open_legacy().fileName();
+  if (target.isEmpty() || legacy.isEmpty() || target == legacy ||
+      QFileInfo::exists(target) || !QFileInfo::exists(legacy)) {
+    return false;
+  }
+  if (!QDir().mkpath(QFileInfo(target).absolutePath()) ||
+      !QFile::copy(legacy, target)) {
+    qWarning() << "Settings: could not copy the legacy profile" << legacy << "to"
+               << target << "- starting from default settings";
+    return false;
+  }
+  qInfo() << "Settings: moved the profile from" << legacy << "to" << target;
+  return true;
 }
 
 inline void clear() {

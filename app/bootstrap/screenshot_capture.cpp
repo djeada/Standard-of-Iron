@@ -1,12 +1,16 @@
 #include "app/bootstrap/screenshot_capture.h"
 
 #include <QDebug>
+#include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QImage>
 #include <QMetaObject>
 #include <QQuickWindow>
 #include <QTimer>
 #include <QVariant>
+
+#include <algorithm>
+#include <memory>
 
 namespace App::Bootstrap {
 
@@ -20,7 +24,12 @@ void capture_screenshot_and_exit(QQuickWindow* window,
   window->setWidth(size.width());
   window->setHeight(size.height());
 
-  auto grab_and_exit = [window, path]() {
+  auto finished = std::make_shared<bool>(false);
+  auto grab_and_exit = [window, path, finished]() {
+    if (*finished) {
+      return;
+    }
+    *finished = true;
     const QImage frame = window->grabWindow();
     if (frame.isNull()) {
       qCritical() << "SOI_SCREENSHOT: FAIL - the window produced no frame";
@@ -42,41 +51,45 @@ void capture_screenshot_and_exit(QQuickWindow* window,
     return;
   }
 
+  auto elapsed = std::make_shared<QElapsedTimer>();
+  elapsed->start();
+
   auto* settle = new QTimer(window);
-  settle->setInterval(400);
-  QObject::connect(
-      settle, &QTimer::timeout, window, [window, view, settle, delay_ms]() {
-        QMetaObject::invokeMethod(window, "show_view", Q_ARG(QVariant, QVariant(view)));
-        if (window->property("capture_view_ready").toBool()) {
-          settle->stop();
-          QTimer::singleShot(delay_ms / 8, window, [window]() {
-            window->setProperty("capture_view_settled", true);
-          });
-        }
-      });
+  settle->setInterval(100);
+  auto poll_view = [window, view, settle, delay_ms, elapsed, grab_and_exit]() {
+    QMetaObject::invokeMethod(window, "show_view", Q_ARG(QVariant, QVariant(view)));
+    if (window->property("capture_view_ready").toBool()) {
+      settle->stop();
+      const int remaining_ms =
+          std::max(0, delay_ms - static_cast<int>(elapsed->elapsed()));
+      const int settle_ms =
+          std::min(750, std::max(150, std::min(delay_ms - 120, remaining_ms - 80)));
+      QTimer::singleShot(settle_ms, window, grab_and_exit);
+    }
+  };
+  QObject::connect(settle, &QTimer::timeout, window, poll_view);
+  QTimer::singleShot(0, window, poll_view);
   settle->start();
 
-  auto* deadline = new QTimer(window);
-  deadline->setInterval(200);
-  QObject::connect(
-      deadline, &QTimer::timeout, window, [window, settle, deadline, grab_and_exit]() {
-        if (!window->property("capture_view_settled").toBool()) {
-          return;
-        }
-        settle->stop();
-        deadline->stop();
-        grab_and_exit();
-      });
-  deadline->start();
-
-  QTimer::singleShot(delay_ms, window, [settle, deadline, grab_and_exit]() {
-    if (!deadline->isActive()) {
-      return;
-    }
-    settle->stop();
-    deadline->stop();
-    grab_and_exit();
-  });
+  QTimer::singleShot(delay_ms,
+                     window,
+                     [window, path, view, delay_ms, settle, finished, grab_and_exit]() {
+                       if (*finished) {
+                         return;
+                       }
+                       settle->stop();
+                       if (window->property("capture_view_ready").toBool()) {
+                         grab_and_exit();
+                         return;
+                       }
+                       *finished = true;
+                       if (const QImage frame = window->grabWindow(); !frame.isNull()) {
+                         (void)frame.save(path);
+                       }
+                       qCritical() << "SOI_SCREENSHOT: FAIL - view" << view
+                                   << "was not ready within" << delay_ms << "ms";
+                       QGuiApplication::exit(13);
+                     });
 }
 
 } // namespace App::Bootstrap

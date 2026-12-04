@@ -71,6 +71,38 @@ FocusScope {
         return null;
     }
 
+    readonly property var timelineMetrics: [{
+            "key": "army",
+            "label": qsTr("Men under arms")
+        }, {
+            "key": "harvested",
+            "label": qsTr("Goods gathered")
+        }, {
+            "key": "kills",
+            "label": qsTr("Kills")
+        }, {
+            "key": "losses",
+            "label": qsTr("Losses")
+        }]
+
+    readonly property var localClassLosses: {
+        var rows = [];
+        var losses = root.localArmy && root.localArmy.lossesByClass ? root.localArmy.lossesByClass : {};
+        for (var key in losses) {
+            var men = Number(losses[key]) || 0;
+            if (men > 0)
+                rows.push({
+                        "key": key,
+                        "label": root.class_label(key),
+                        "men": men
+                    });
+        }
+        rows.sort(function (a, b) {
+                return b.men - a.men;
+            });
+        return rows;
+    }
+
     signal dismissed
     signal menuRequested
     signal retryRequested
@@ -107,6 +139,44 @@ FocusScope {
         if (army && army.factionId)
             return Design.FactionTheme.accentFor(army.factionId);
         return Design.Theme.borderSubtle;
+    }
+
+    function class_label(key) {
+        switch (key) {
+        case "infantry":
+            return qsTr("Infantry");
+        case "ranged":
+            return qsTr("Missile troops");
+        case "cavalry":
+            return qsTr("Cavalry");
+        case "elephants":
+            return qsTr("Elephants");
+        case "siege":
+            return qsTr("Siege engines");
+        case "support":
+            return qsTr("Healers and priests");
+        case "commanders":
+            return qsTr("Commanders");
+        case "workers":
+            return qsTr("Workers");
+        }
+        return key;
+    }
+
+    function commander_summary(army) {
+        if (!army)
+            return "";
+        var parts = [];
+        var felled = Number(army.commanderMenFelled) || 0;
+        var damage = Number(army.commanderDamage) || 0;
+        var walls = Number(army.commanderStructureDamage) || 0;
+        if (felled > 0)
+            parts.push(qsTr("%1 enemy men cut down by his own hand").arg(Design.Numerals.grouped(felled)));
+        if (damage > 0)
+            parts.push(qsTr("%1 damage dealt to troops").arg(Design.Numerals.grouped(damage)));
+        if (walls > 0)
+            parts.push(qsTr("%1 damage dealt to buildings").arg(Design.Numerals.grouped(walls)));
+        return parts.join(" · ");
     }
 
     function verdict(army) {
@@ -651,6 +721,145 @@ FocusScope {
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         wrapMode: Text.WordWrap
+                    }
+                }
+
+                Column {
+                    objectName: "battleReportTimeline"
+                    width: parent.width
+                    visible: root.armies.length > 0
+                    spacing: Design.Metrics.space8
+
+                    Text {
+                        text: qsTr("COURSE OF THE BATTLE")
+                        color: Design.Theme.textSecondary
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        font.weight: Design.Typography.bold
+                        font.letterSpacing: Design.Typography.trackingWide
+                    }
+
+                    Design.IronTabBar {
+                        id: timelineTabs
+
+                        objectName: "battleReportTimelineTabs"
+                        width: parent.width
+                        tabs: root.timelineMetrics.map(function (m) {
+                                return m.label;
+                            })
+                    }
+
+                    Design.BattleTimelineChart {
+                        objectName: "battleReportTimelineChart"
+                        width: parent.width
+                        armies: root.armies
+                        metric: root.timelineMetrics[Math.max(0, timelineTabs.currentIndex)].key
+                    }
+                }
+
+                Column {
+                    objectName: "battleReportLossesByClass"
+                    width: parent.width
+                    visible: root.localClassLosses.length > 0
+                    spacing: Design.Metrics.space4
+
+                    Text {
+                        text: qsTr("YOUR LOSSES BY ARM")
+                        color: Design.Theme.textSecondary
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        font.weight: Design.Typography.bold
+                        font.letterSpacing: Design.Typography.trackingWide
+                    }
+
+                    Repeater {
+                        model: root.localClassLosses
+
+                        delegate: Item {
+                            id: classRow
+
+                            required property var modelData
+
+                            objectName: "battleReportClassRow"
+                            width: parent.width
+                            height: classLabel.implicitHeight + Design.Metrics.space4
+
+                            Text {
+                                id: classLabel
+
+                                width: Design.A11y.scaled(110)
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: classRow.modelData.label
+                                color: Design.Theme.textPrimary
+                                font.family: Design.Typography.family
+                                font.pixelSize: Design.Typography.label
+                                elide: Text.ElideRight
+                            }
+
+                            Rectangle {
+                                anchors.left: classLabel.right
+                                anchors.leftMargin: Design.Metrics.space8
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.max(Design.Metrics.space4, (parent.width - classLabel.width - classCount.width - Design.Metrics.space8 * 2) * root.share(classRow.modelData.men, root.localClassLosses[0].men))
+                                height: Design.Metrics.space8
+                                radius: height / 2
+                                color: Design.Theme.danger
+                                opacity: 0.75
+                            }
+
+                            Text {
+                                id: classCount
+
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: root.figureCellWidth
+                                text: Design.Numerals.grouped(classRow.modelData.men)
+                                color: Design.Theme.textSecondary
+                                font.family: Design.Typography.family
+                                font.pixelSize: Design.Typography.label
+                                horizontalAlignment: Text.AlignRight
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    objectName: "battleReportCommander"
+                    width: parent.width
+                    visible: root.localArmy !== null && ((Number(root.localArmy.commanderDamage) || 0) > 0 || (Number(root.localArmy.commanderStructureDamage) || 0) > 0)
+                    height: commanderColumn.implicitHeight + Design.Metrics.space12 * 2
+                    radius: Design.Metrics.radiusSmall
+                    color: Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.08)
+                    border.width: Design.Metrics.borderThin
+                    border.color: Design.Theme.accent
+
+                    Column {
+                        id: commanderColumn
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: Design.Metrics.space12
+                        spacing: Design.Metrics.space4
+
+                        Text {
+                            text: qsTr("YOUR COMMANDER, IN PERSON")
+                            color: Design.Theme.accent
+                            font.family: Design.Typography.family
+                            font.pixelSize: Design.Typography.caption
+                            font.weight: Design.Typography.bold
+                            font.letterSpacing: Design.Typography.trackingWide
+                        }
+
+                        Text {
+                            objectName: "battleReportCommanderFigures"
+                            width: parent.width
+                            text: root.commander_summary(root.localArmy)
+                            color: Design.Theme.textPrimary
+                            font.family: Design.Typography.family
+                            font.pixelSize: Design.Typography.label
+                            wrapMode: Text.WordWrap
+                        }
                     }
                 }
             }

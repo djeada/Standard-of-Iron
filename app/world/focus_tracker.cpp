@@ -1,6 +1,7 @@
 #include "app/world/focus_tracker.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 #include "app/viewmodels/activity_view_model.h"
@@ -9,14 +10,56 @@
 #include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
+#include "game/formation/army_formation_registry.h"
 #include "game/session/selection_service.h"
 #include "game/session/session_context.h"
 #include "game/systems/alliance_board.h"
+#include "game/systems/building_collision_registry.h"
+#include "game/systems/defensive_unit_layout_service.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/unit_activity.h"
 #include "game/units/spawn_type.h"
 
 namespace App::World {
+
+namespace {
+
+// Troops of the building's owner close enough to fight for it: the garrison a
+// player weighs before an assault. Reach is the footprint plus a short stride.
+auto count_defenders(const Engine::Core::World& world,
+                     Engine::Core::EntityID building_id,
+                     int owner_id) -> int {
+  constexpr float k_defender_reach = 8.0F;
+  const auto* building = world.try_get<Engine::Core::TransformComponent>(building_id);
+  const auto* building_unit = world.try_get<Engine::Core::UnitComponent>(building_id);
+  if (building == nullptr || building_unit == nullptr) {
+    return 0;
+  }
+  const auto footprint = Game::Systems::BuildingCollisionRegistry::get_building_size(
+      building_unit->spawn_type);
+  const float reach =
+      (0.5F * std::max(footprint.width, footprint.depth)) + k_defender_reach;
+  int defenders = 0;
+  for (const auto id : world.entities_with<Engine::Core::UnitComponent>()) {
+    if (id == building_id || world.has<Engine::Core::BuildingComponent>(id)) {
+      continue;
+    }
+    const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    const auto* transform = world.try_get<Engine::Core::TransformComponent>(id);
+    if (unit == nullptr || transform == nullptr || unit->health <= 0 ||
+        unit->owner_id != owner_id || !Game::Units::is_troop_spawn(unit->spawn_type)) {
+      continue;
+    }
+    const float dx = transform->position.x - building->position.x;
+    const float dz = transform->position.z - building->position.z;
+    if ((dx * dx) + (dz * dz) <= reach * reach) {
+      defenders += std::max(1, unit->squad_strength);
+    }
+  }
+  return defenders;
+}
+
+} // namespace
 
 auto FocusTracker::describe(const FocusInputs& inputs,
                             Engine::Core::EntityID id) -> App::Core::FocusTargetInfo {
@@ -85,6 +128,23 @@ auto FocusTracker::describe(const FocusInputs& inputs,
           ? static_cast<double>(std::clamp(described.health, 0, described.max_health)) /
                 static_cast<double>(described.max_health)
           : 0.0;
+  if (auto* entity = world->get_entity(id);
+      entity != nullptr && !described.is_building) {
+    const float formation =
+        Game::Formation::ArmyFormationRuntime::damage_taken_multiplier(*entity);
+    const auto guard_percent = [&](bool missile) {
+      const float taken =
+          Game::Systems::DefensiveUnitLayoutService::frontal_damage_multiplier(
+              *entity, missile) *
+          formation;
+      return std::clamp(static_cast<int>(std::lround((1.0F - taken) * 100.0F)), 0, 100);
+    };
+    info.melee_guard_percent = guard_percent(false);
+    info.missile_guard_percent = guard_percent(true);
+  }
+  if (described.is_building) {
+    info.defenders = count_defenders(*world, id, unit->owner_id);
+  }
   const auto activity = App::World::unit_activity(world, id);
   info.activity =
       QString::fromUtf8(Game::Systems::activity_kind_id(activity.kind).data());

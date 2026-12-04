@@ -13,6 +13,8 @@ Item {
     property bool has_movable_units
     property var action_states: ({})
     property var selection_groups: []
+    property string recent_order_text: ""
+    property bool recent_order_accepted: true
     property int selection_count: 0
 
     readonly property int zoneMinimumWidth: Design.A11y.scaled(170)
@@ -117,6 +119,18 @@ Item {
         return bottomRoot.tutorialFocusActions.indexOf(actionId) >= 0;
     }
 
+    function gather_priority_short(priority) {
+        if (priority === "cut_tree")
+            return qsTr("Wood");
+        if (priority === "collect_stone")
+            return qsTr("Stone");
+        if (priority === "collect_iron_ore")
+            return qsTr("Iron");
+        if (priority === "harvest_grain")
+            return qsTr("Food");
+        return qsTr("Any");
+    }
+
     function gather_priority_label(priority) {
         if (priority === "cut_tree")
             return qsTr("Wood only");
@@ -196,11 +210,20 @@ Item {
         return entry.unavailable;
     }
 
+    function note_order_feedback(kind, accepted, message) {
+        if (!message || message.length === 0)
+            return;
+        bottomRoot.recent_order_accepted = accepted;
+        bottomRoot.recent_order_text = accepted ? qsTr("Order given: %1").arg(message) : qsTr("Refused: %1").arg(message);
+        recentOrderClear.interval = accepted ? 2800 : 4200;
+        recentOrderClear.restart();
+    }
+
     function command_banner_text() {
         if (!has_movable_units)
             return qsTr("No troops selected");
         if (current_command_mode === "normal")
-            return qsTr("Orders ready");
+            return bottomRoot.recent_order_text !== "" ? bottomRoot.recent_order_text : qsTr("Orders ready");
         if (current_command_mode === "patrol") {
             var stage = bottomRoot.detail_of(bottomRoot.action_state("patrol")).waypointStage;
             if (stage === 2)
@@ -231,6 +254,8 @@ Item {
     function banner_tone() {
         if (!has_movable_units)
             return Design.Theme.textDisabled;
+        if (current_command_mode === "normal" && bottomRoot.recent_order_text !== "")
+            return bottomRoot.recent_order_accepted ? Design.Theme.success : Design.Theme.danger;
         if (current_command_mode === "normal")
             return Design.Theme.borderSubtle;
         if (current_command_mode === "attack")
@@ -626,7 +651,7 @@ Item {
                 continue;
             var state = bottomRoot.action_state(entry.id);
             var isCurrentMode = entry.mode && bottomRoot.current_command_mode === entry.mode;
-            if (state.eligibleCount > 0 || state.active || state.mixed || state.placing || state.passive || isCurrentMode || bottomRoot.tutorial_spotlights(entry.id))
+            if (state.eligibleCount > 0 || state.active || state.mixed || state.placing || state.passive || isCurrentMode)
                 out.push(entry.id);
         }
         return out;
@@ -690,7 +715,18 @@ Item {
         anchors.fill: parent
         spacing: bottomRoot.spacing
 
+        Timer {
+            id: recentOrderClear
+
+            repeat: false
+            onTriggered: bottomRoot.recent_order_text = ""
+        }
+
         Connections {
+            function onOrder_feedback(kind, accepted, message, failure) {
+                bottomRoot.note_order_feedback(kind, accepted, message);
+            }
+
             function onCursor_mode_changed() {
                 bottomRoot.update_action_states();
             }
@@ -871,6 +907,7 @@ Item {
                     }
 
                     Text {
+                        objectName: "commandBannerText"
                         Layout.fillWidth: true
                         text: bottomRoot.command_banner_text()
                         color: bottomRoot.has_movable_units ? Design.Theme.textPrimary : Design.Theme.textDisabled
@@ -895,7 +932,7 @@ Item {
                     anchors.leftMargin: Design.Metrics.space8
                     anchors.rightMargin: Design.Metrics.space8
                     visible: commandBanner.showTarget
-                    spacing: Design.Metrics.space8
+                    spacing: Design.Metrics.space4
 
                     Text {
                         text: qsTr("TARGET")
@@ -907,14 +944,24 @@ Item {
                     }
 
                     Text {
+                        objectName: "commandBannerTargetName"
                         Layout.fillWidth: true
-                        text: !commandBanner.showTarget ? "" : commandBanner.target.isEnemy === true ? qsTr("%1 · Enemy").arg(commandBanner.target.name) : commandBanner.target.isOwn === true ? qsTr("%1 · Yours").arg(commandBanner.target.name) : commandBanner.target.name
-
+                        text: !commandBanner.showTarget ? "" : commandBanner.target.name
                         color: !commandBanner.showTarget ? Design.Theme.textPrimary : commandBanner.target.isEnemy === true ? Design.Theme.danger : commandBanner.target.isOwn === true ? Design.Theme.success : Design.Theme.textPrimary
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
                         elide: Text.ElideRight
+                    }
+
+                    Text {
+                        objectName: "commandBannerTargetSide"
+                        visible: commandBanner.showTarget && (commandBanner.target.isEnemy === true || commandBanner.target.isOwn === true)
+                        text: !commandBanner.showTarget ? "" : "· " + (commandBanner.target.isEnemy === true ? qsTr("Enemy") : qsTr("Yours"))
+                        color: !commandBanner.showTarget ? Design.Theme.textPrimary : commandBanner.target.isEnemy === true ? Design.Theme.danger : Design.Theme.success
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        font.weight: Design.Typography.bold
                     }
 
                     Text {
@@ -926,7 +973,7 @@ Item {
                     }
 
                     Design.IronProgressBar {
-                        Layout.preferredWidth: Math.max(Design.A11y.scaled(56), commandBanner.width * 0.2)
+                        Layout.preferredWidth: Math.max(Design.A11y.scaled(44), commandBanner.width * 0.14)
                         Layout.preferredHeight: Design.Metrics.space4
                         value: commandBanner.showTarget ? commandBanner.target.healthRatio : 0
                         fillColor: Design.Theme.danger
@@ -1020,7 +1067,7 @@ Item {
                             iconOnly: false
 
                             actionId: contextualCommandButton.modelData.id
-                            label: contextualCommandButton.modelData.label
+                            label: contextualCommandButton.modelData.id === "auto_gather" && contextualCommandButton.state.active ? (contextualCommandButton.modelData.label + " · " + bottomRoot.gather_priority_short(bottomRoot.detail_of(contextualCommandButton.state).priority || "")) : contextualCommandButton.modelData.label
                             shortLabel: contextualCommandButton.modelData.shortLabel || ""
                             hotkey: bottomRoot.hotkey_for(contextualCommandButton.modelData)
                             hint: contextualCommandButton.modelData.hint || ""

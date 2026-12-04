@@ -343,6 +343,7 @@ add_library(
     systems/movement/local_avoidance_system.cpp
     systems/movement/body_contact_system.cpp
     systems/movement/formation_move_dispatch_system.cpp
+    systems/movement/queued_move_system.cpp
 )
 target_include_directories(soi_movement PUBLIC .)
 target_link_libraries(soi_movement PUBLIC soi_formations)

@@ -547,6 +547,38 @@ void MapCanvas::center_on_grid_pos(const QPointF& grid_pos) {
   update();
 }
 
+auto MapCanvas::select_elements(const QVector<ElementRef>& refs, bool frame) -> int {
+  set_selection(refs);
+  if (frame && !m_selection.isEmpty()) {
+    frame_selection();
+  }
+  return static_cast<int>(m_selection.size());
+}
+
+void MapCanvas::set_problem_markers(QVector<ProblemMarker> markers) {
+  m_problem_markers = std::move(markers);
+  update();
+}
+
+void MapCanvas::set_overlay_image(QImage image, QRectF document_rect) {
+  m_overlay_image = std::move(image);
+  m_overlay_rect = document_rect;
+  update();
+}
+
+void MapCanvas::set_route_preview(QVector<QPointF> route, bool reachable) {
+  m_route_preview = std::move(route);
+  m_route_reachable = reachable;
+  update();
+}
+
+void MapCanvas::set_view_state(const ViewState& view) {
+  m_zoom = view.zoom;
+  m_pan_offset = view.pan;
+  emit zoom_changed(m_zoom);
+  update();
+}
+
 void MapCanvas::frame_selection() {
   const std::optional<QPointF> pos = ElementOps::position(selected_snapshot());
   if (!pos.has_value()) {

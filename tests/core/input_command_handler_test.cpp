@@ -12,6 +12,8 @@
 #include "app/orders/command_controller.h"
 #include "app/orders/order_feedback.h"
 #include "game/command/command_queue.h"
+#include "game/command/command_validator.h"
+#include "game/core/ambient_session.h"
 #include "game/core/component_economy.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/component_structures.h"
@@ -24,7 +26,9 @@
 #include "game/session/selection_utils.h"
 #include "game/session/session_context.h"
 #include "game/systems/building_collision_registry.h"
+#include "game/systems/movement/command_service.h"
 #include "game/systems/navigation/nav_grid.h"
+#include "game/systems/unit_activity.h"
 #include "scene/camera.h"
 
 namespace {
@@ -1286,6 +1290,46 @@ TEST_F(InputCommandHandlerTest, ACapturedBuildingLeavesTheSelection) {
   EXPECT_EQ(selection_system->get_selected_units(),
             (std::vector<Engine::Core::EntityID>{archer->get_id()}))
       << "the recruit panel kept listing a barracks the player had lost";
+}
+
+TEST_F(InputCommandHandlerTest,
+       RightClickGroundIgnoresSelectedBuildingWithoutAttachingMovement) {
+  auto* barracks = world.create_entity();
+  ASSERT_NE(barracks, nullptr);
+  barracks->add_component<Engine::Core::TransformComponent>(-2.0F, 0.0F, 0.0F);
+  auto* unit = barracks->add_component<Engine::Core::UnitComponent>();
+  unit->owner_id = 1;
+  unit->spawn_type = Game::Units::SpawnType::Barracks;
+  unit->health = 2000;
+  unit->max_health = 2000;
+  barracks->add_component<Engine::Core::BuildingComponent>();
+
+  selection_system->select_unit(barracks->get_id());
+  QPointF const target_screen = world_to_screen(QVector3D(3.0F, 0.0F, 2.0F));
+
+  EXPECT_FALSE(
+      input_handler->on_right_press(target_screen.x(), target_screen.y(), 1, viewport));
+  input_handler->on_right_click(target_screen.x(), target_screen.y(), 1, viewport);
+  input_handler->on_right_double_click(
+      target_screen.x(), target_screen.y(), 1, viewport);
+  input_handler->on_minimap_right_click(QVector3D(3.0F, 0.0F, 2.0F), 1);
+
+  EXPECT_EQ(barracks->get_component<Engine::Core::MovementComponent>(), nullptr)
+      << "a right-click with only a building selected must never attach movement";
+
+  Game::Command::Command move_cmd;
+  move_cmd.owner_id = 1;
+  move_cmd.source = Game::Command::Source::LocalPlayer;
+  move_cmd.payload = Game::Command::Move{.units = {barracks->get_id()},
+                                         .targets = {QVector3D(3.0F, 0.0F, 2.0F)}};
+  EXPECT_EQ(Game::Command::validate(world, move_cmd).rejection,
+            Game::Command::Rejection::NoSubjects);
+
+  Game::Systems::CommandService::move_unit(
+      world, barracks->get_id(), QVector3D(3.0F, 0.0F, 2.0F));
+  EXPECT_EQ(barracks->get_component<Engine::Core::MovementComponent>(), nullptr);
+  EXPECT_EQ(Game::Systems::classify_unit_activity(*barracks).kind,
+            Game::Systems::ActivityKind::Idle);
 }
 
 } // namespace

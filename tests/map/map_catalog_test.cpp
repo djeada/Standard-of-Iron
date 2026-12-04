@@ -44,3 +44,23 @@ TEST(MapCatalogTest, MapsHiddenFromSkirmishAreNotListed) {
   EXPECT_TRUE(entry.isEmpty())
       << "the tutorial map is a scripted mission stage, not a free-play choice";
 }
+
+TEST(MapCatalogTest, AnAuthoredCityFixesItsSidesNation) {
+  const QVariantMap entry = load_map_entry(QStringLiteral("map_rome.json"));
+
+  ASSERT_FALSE(entry.isEmpty());
+  const QVariantMap cities = entry.value(QStringLiteral("city_nations")).toMap();
+  EXPECT_EQ(cities.value(QStringLiteral("1")).toString(),
+            QStringLiteral("roman_republic"))
+      << "the side handed Rome's insulae must play Rome, or its new homes rise "
+         "Punic among the Roman streets";
+  EXPECT_FALSE(cities.contains(QStringLiteral("2")))
+      << "a lone authored barracks is a camp, not a city: that side picks freely";
+}
+
+TEST(MapCatalogTest, ConventionalMapsFixNoNation) {
+  const QVariantMap entry = load_map_entry(QStringLiteral("map_rivers.json"));
+
+  ASSERT_FALSE(entry.isEmpty());
+  EXPECT_TRUE(entry.value(QStringLiteral("city_nations")).toMap().isEmpty());
+}

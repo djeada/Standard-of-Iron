@@ -79,8 +79,8 @@ auto submit_ground_move(
     const std::vector<Engine::Core::EntityID>& units,
     const QVector3D& destination,
     int owner_id,
-    Game::Systems::MoveOrderKind kind = Game::Systems::MoveOrderKind::FormationMove)
-    -> App::Core::OrderOutcome;
+    Game::Systems::MoveOrderKind kind = Game::Systems::MoveOrderKind::FormationMove,
+    bool queue = false) -> App::Core::OrderOutcome;
 
 [[nodiscard]] auto
 pick_enemy_unit_at_screen(Engine::Core::World* world,
@@ -118,6 +118,7 @@ auto issue_move_or_attack_command(Engine::Core::World* world,
                                   qreal sy,
                                   int viewport_width,
                                   int viewport_height,
-                                  int local_owner_id) -> App::Core::OrderOutcome;
+                                  int local_owner_id,
+                                  bool queue = false) -> App::Core::OrderOutcome;
 
 } // namespace App::Utils

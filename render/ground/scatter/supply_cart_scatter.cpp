@@ -7,6 +7,7 @@
 #include "game/map/scatter/ground_utils.h"
 #include "game/map/terrain_service.h"
 #include "render/frame/decoration_gpu.h"
+#include "render/ground/scatter/building_clearance.h"
 #include "render/ground/scatter/scatter_generators.h"
 #include "render/ground/scatter_runtime.h"
 
@@ -30,8 +31,12 @@ auto generate_supply_carts(const ScatterRequest& request)
     if (prop.type != Game::Map::WorldProp::Type::SupplyCart) {
       continue;
     }
-    const QVector3D resolved = terrain_service.world_prop_footprint_world_position(
-        prop, Game::Map::world_prop_ground_bounding_radius(prop.type, prop.scale));
+    const float footprint =
+        Game::Map::world_prop_ground_bounding_radius(prop.type, prop.scale);
+    const QVector3D resolved = clear_of_buildings(
+        request,
+        terrain_service.world_prop_footprint_world_position(prop, footprint),
+        footprint);
 
     uint32_t state = hash_coords(static_cast<int>(prop.x),
                                  static_cast<int>(prop.z),

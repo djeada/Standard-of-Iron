@@ -94,6 +94,8 @@ Rectangle {
                 visible: chip.caption !== ""
                 color: Theme.textSubLite
                 font.pixelSize: Design.Typography.caption
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Design.Typography.minimumSize
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
             }
@@ -105,7 +107,9 @@ Rectangle {
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
                 horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
+                wrapMode: Text.WordWrap
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: Design.Typography.minimumSize
                 maximumLineCount: chip.value_fits ? 1 : 2
                 elide: Text.ElideRight
             }

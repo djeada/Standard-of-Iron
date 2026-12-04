@@ -36,6 +36,10 @@ struct CommandLineOptions {
   QString language_override;
 };
 
+auto help_requested_from_argv(int argc, char* argv[]) -> bool;
+
+auto print_help(int argc, char* argv[]) -> int;
+
 auto parse_command_line(QCoreApplication& app,
                         bool release_self_test,
                         CommandLineOptions& opts) -> int;

@@ -111,6 +111,19 @@ auto DefensiveUnitLayoutService::damage_multiplier(
   return multiplier;
 }
 
+auto DefensiveUnitLayoutService::frontal_damage_multiplier(
+    const Engine::Core::Entity& target, bool missile) -> float {
+  if (!is_formed(target)) {
+    return 1.0F;
+  }
+  const auto* profile = profile_for(target);
+  if (profile == nullptr) {
+    return 1.0F;
+  }
+  return missile ? profile->frontal_missile_multiplier
+                 : profile->frontal_melee_multiplier;
+}
+
 auto DefensiveUnitLayoutService::attack_output_multiplier(
     const Engine::Core::Entity& entity) -> float {
   const auto* profile = profile_for(entity);

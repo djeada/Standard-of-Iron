@@ -171,10 +171,19 @@ auto main(int argc, char* argv[]) -> int {
   }
 
   const QStringList args = parser.positionalArguments();
-  if (!args.isEmpty()) {
-    const QString& file_path = args.first();
-    QTimer::singleShot(0, [&window, file_path]() { window.load_file(file_path); });
+  if (!parser.isSet(screenshot_opt)) {
+    window.enable_recovery();
   }
+  QTimer::singleShot(0, [&window, args, screenshot = parser.isSet(screenshot_opt)]() {
+    // Work a crashed editor left behind is offered first; restoring it takes
+    // the place of the file named on the command line.
+    if (!screenshot && window.offer_recovery()) {
+      return;
+    }
+    if (!args.isEmpty()) {
+      window.load_file(args.first());
+    }
+  });
 
   return QApplication::exec();
 }

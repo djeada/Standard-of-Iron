@@ -375,6 +375,70 @@
         <source>%1 fell to wild beasts and the restless dead, and are credited to no army.</source>
         <translation>سقط %1 أمام الوحوش والموتى القلقين، ولا يُحسبون لأي جيش.</translation>
     </message>
+    <message>
+        <source>Men under arms</source>
+        <translation>رجال تحت السلاح</translation>
+    </message>
+    <message>
+        <source>Goods gathered</source>
+        <translation>الموارد المجموعة</translation>
+    </message>
+    <message>
+        <source>Infantry</source>
+        <translation>المشاة</translation>
+    </message>
+    <message>
+        <source>Missile troops</source>
+        <translation>قوات الرمي</translation>
+    </message>
+    <message>
+        <source>Cavalry</source>
+        <translation>الفرسان</translation>
+    </message>
+    <message>
+        <source>Elephants</source>
+        <translation>الفيلة</translation>
+    </message>
+    <message>
+        <source>Siege engines</source>
+        <translation>آلات الحصار</translation>
+    </message>
+    <message>
+        <source>Healers and priests</source>
+        <translation>المعالجون والكهنة</translation>
+    </message>
+    <message>
+        <source>Commanders</source>
+        <translation>القادة</translation>
+    </message>
+    <message>
+        <source>Workers</source>
+        <translation>العمال</translation>
+    </message>
+    <message>
+        <source>%1 enemy men cut down by his own hand</source>
+        <translation>%1 من رجال العدو صرعهم بيده</translation>
+    </message>
+    <message>
+        <source>%1 damage dealt to troops</source>
+        <translation>%1 ضرر أُلحق بالقوات</translation>
+    </message>
+    <message>
+        <source>%1 damage dealt to buildings</source>
+        <translation>%1 ضرر أُلحق بالمباني</translation>
+    </message>
+    <message>
+        <source>COURSE OF THE BATTLE</source>
+        <translation>مجرى المعركة</translation>
+    </message>
+    <message>
+        <source>YOUR LOSSES BY ARM</source>
+        <translation>خسائرك حسب الصنف</translation>
+    </message>
+    <message>
+        <source>YOUR COMMANDER, IN PERSON</source>
+        <translation>قائدك بنفسه</translation>
+    </message>
 </context>
 <context>
     <name>BattleSummary</name>
@@ -389,6 +453,17 @@
     <message>
         <source>Fight it again</source>
         <translation>قاتل مرة أخرى</translation>
+    </message>
+</context>
+<context>
+    <name>BattleTimelineChart</name>
+    <message>
+        <source>The battle was too short to chart.</source>
+        <translation>كانت المعركة أقصر من أن تُرسم.</translation>
+    </message>
+    <message>
+        <source>Course of the battle</source>
+        <translation>مجرى المعركة</translation>
     </message>
 </context>
 <context>
@@ -860,6 +935,13 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>The velites run before they throw, and Scipio is carried from the field across his son&apos;s saddle. Rome falls back over the Po to Placentia. The Insubres see that Carthage can defeat Rome on Italian ground - but pale bowmen still haunt the abandoned ford.</source>
         <translation>يفرّ الفيليتس قبل أن يرموا، ويُحمل سكيبيو من الميدان على سرج ابنه. تتراجع روما عبر البو إلى بلاسنتيا. يرى الإنسوبريون أن قرطاج قادرة على هزيمة روما على أرض إيطالية - لكن رماة شاحبين ما زالوا يسكنون المخاضة المهجورة.</translation>
+    </message>
+</context>
+<context>
+    <name>CommanderInputLayer</name>
+    <message>
+        <source>No secondary weapon carried</source>
+        <translation>لا يحمل سلاحاً ثانوياً</translation>
     </message>
 </context>
 <context>
@@ -5145,14 +5227,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>TARGET</source>
         <translation>الهدف</translation>
     </message>
-    <message>
-        <source>%1 · Enemy</source>
-        <translation>%1 · عدو</translation>
-    </message>
-    <message>
-        <source>%1 · Yours</source>
-        <translation>%1 · لك</translation>
-    </message>
     <message numerus="yes">
         <source>%n attacking</source>
         <translation>
@@ -5700,6 +5774,42 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Move troops next to a river raft</source>
         <translation>حرّك القوات إلى جانب طوف النهر</translation>
     </message>
+    <message>
+        <source>Wood</source>
+        <translation>خشب</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>حجر</translation>
+    </message>
+    <message>
+        <source>Iron</source>
+        <translation>حديد</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>طعام</translation>
+    </message>
+    <message>
+        <source>Any</source>
+        <translation>أي مورد</translation>
+    </message>
+    <message>
+        <source>Order given: %1</source>
+        <translation>صدر الأمر: %1</translation>
+    </message>
+    <message>
+        <source>Refused: %1</source>
+        <translation>مرفوض: %1</translation>
+    </message>
+    <message>
+        <source>Enemy</source>
+        <translation>عدو</translation>
+    </message>
+    <message>
+        <source>Yours</source>
+        <translation>لك</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomCommander</name>
@@ -6224,10 +6334,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>التحديد</translation>
     </message>
     <message>
-        <source>Left-click a unit to select it, or hold the left button and drag a box around several. Hold Ctrl to add to the selection. Selected units show a ring at their feet, and the panel at the bottom lists them by type - click a type to keep only those.</source>
-        <translation>انقر بالزر الأيسر على وحدة لتحديدها، أو اضغط الزر الأيسر مطولًا واسحب إطارًا حول عدة وحدات. اضغط Ctrl للإضافة إلى التحديد. تظهر حلقة عند أقدام الوحدات المحددة، وتعرضها اللوحة السفلية بحسب النوع؛ انقر على نوع للإبقاء عليه وحده.</translation>
-    </message>
-    <message>
         <source>Giving orders</source>
         <translation>إصدار الأوامر</translation>
     </message>
@@ -6478,6 +6584,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Hold Ctrl and press a number from 1 to 9 to store the selected troops as that group. Press the number alone to select the group again, or hold Shift to add it to what is already selected; press it twice quickly to swing the camera onto the group. Fallen soldiers drop out of their group, and groups last until the battle ends. Tab centres the camera on whatever is selected. All of these keys can be rebound under Settings › Controls.</source>
         <translation>اضغط مع الاستمرار على Ctrl واضغط رقمًا من 1 إلى 9 لحفظ القوات المحددة في تلك المجموعة. اضغط الرقم وحده لتحديد المجموعة مجددًا، أو اضغط مع الاستمرار على Shift لإضافتها إلى ما هو محدد بالفعل؛ واضغطه مرتين بسرعة لتوجيه الكاميرا إلى المجموعة. يخرج الجنود القتلى من مجموعتهم، وتبقى المجموعات حتى نهاية المعركة. يضع Tab الكاميرا في وسط ما هو محدد. يمكن إعادة تعيين كل هذه المفاتيح من الإعدادات › التحكّم.</translation>
+    </message>
+    <message>
+        <source>Left-click a unit to select it, or hold the left button and drag a box around several. Hold Shift to add to the selection. Selected units show a ring at their feet, and the panel at the bottom lists them by type - click a type to keep only those.</source>
+        <translation>انقر بالزر الأيسر على وحدة لتحديدها، أو اضغط الزر الأيسر واسحب مربعاً حول عدة وحدات. اضغط Shift لإضافتها إلى التحديد. تظهر حلقة عند أقدام الوحدات المحددة، وتعرضها اللوحة السفلية حسب النوع - انقر نوعاً لتبقي عليه وحده.</translation>
+    </message>
+    <message>
+        <source>Hide tutorial card</source>
+        <translation>أخفِ بطاقة الدليل</translation>
     </message>
 </context>
 <context>
@@ -6817,6 +6931,45 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>%1 hidden in the woods</source>
         <translation>%1 مختبئون في الغابة</translation>
+    </message>
+    <message numerus="yes">
+        <source>Defended by %n soldiers nearby</source>
+        <translation>
+            <numerusform>لا يدافع عنه أي جندي قريب</numerusform>
+            <numerusform>يدافع عنه جندي واحد قريب</numerusform>
+            <numerusform>يدافع عنه جنديان قريبان</numerusform>
+            <numerusform>يدافع عنه %n جنود قريبين</numerusform>
+            <numerusform>يدافع عنه %n جندياً قريباً</numerusform>
+            <numerusform>يدافع عنه %n جندي قريب</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No troops defending it</source>
+        <translation>لا قوات تدافع عنه</translation>
+    </message>
+    <message>
+        <source>Front guard: none - open to a frontal charge</source>
+        <translation>الحماية الأمامية: لا شيء - مكشوف لهجوم أمامي</translation>
+    </message>
+    <message>
+        <source>Front guard: -%1% melee, -%2% arrows</source>
+        <translation>الحماية الأمامية: ‎-%1% التحام، ‎-%2% سهام</translation>
+    </message>
+    <message>
+        <source>Strong: %1</source>
+        <translation>قوي: %1</translation>
+    </message>
+    <message>
+        <source>Weak: %1</source>
+        <translation>ضعيف: %1</translation>
+    </message>
+    <message>
+        <source>%1 builders ready</source>
+        <translation>%1 بنّائين جاهزون</translation>
+    </message>
+    <message>
+        <source>%1 civilians</source>
+        <translation>%1 مدنيين</translation>
     </message>
 </context>
 <context>
@@ -7906,6 +8059,22 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Legions, war elephants, walled towns, and contested supply lines</source>
         <translation>فيالق، وفيلة حرب، ومدن مسوّرة، وطرق إمداد متنازع عليها</translation>
     </message>
+    <message>
+        <source>March with Hannibal Barca on The Barcid Road</source>
+        <translation>سِر مع حنبعل برقة في طريق البرقيين</translation>
+    </message>
+    <message>
+        <source>Command Scipio&apos;s legions in a skirmish</source>
+        <translation>قُد فيالق سكيبيو في مناوشة</translation>
+    </message>
+    <message>
+        <source>Campaign  ›</source>
+        <translation>الحملة  ›</translation>
+    </message>
+    <message>
+        <source>Skirmish  ›</source>
+        <translation>مناوشة  ›</translation>
+    </message>
 </context>
 <context>
     <name>MapBases</name>
@@ -8231,6 +8400,10 @@ to see preview</source>
     <message>
         <source>Needs a rival</source>
         <translation>يحتاج إلى خصم</translation>
+    </message>
+    <message>
+        <source>This side holds the map&apos;s city, so it always plays %1</source>
+        <translation>يملك هذا الطرف مدينة الخريطة، لذا يلعب دائماً بـ%1</translation>
     </message>
 </context>
 <context>
@@ -8777,8 +8950,8 @@ to see preview</source>
         <translation>أمر مفتوح</translation>
     </message>
     <message>
-        <source>Difficulty:</source>
-        <translation>الصعوبة:</translation>
+        <source>Challenge:</source>
+        <translation>التحدي:</translation>
     </message>
 </context>
 <context>
@@ -9151,10 +9324,6 @@ to see preview</source>
         <translation>تعلّم القيادة قبل أن تأتي روما تبحث عنك: حدّد القوات وحرّكها، واطرد فرقة كشافة، وشغّل البنّائين في الخشب والحجر والخام، وابنِ منزلًا، وجنّد جيشًا، واكسر غارة رومانية، واستولِ على معسكر العدو.</translation>
     </message>
     <message>
-        <source>Your commander falls - and every line collapses behind him.</source>
-        <translation>يسقط قائدك، فينهار كل صف من خلفه.</translation>
-    </message>
-    <message>
         <source>A camp is taken by holding its yard, not by levelling it.</source>
         <translation>يُؤخذ المعسكر بالثبات في ساحته، لا بهدمه.</translation>
     </message>
@@ -9239,7 +9408,7 @@ to see preview</source>
         <translation>لا ينجو شيء على طريق الشاطئ متى أُمسك طرفاه.</translation>
     </message>
     <message>
-        <source>Reach the Rhone crossing</source>
+        <source>Reach the Rhône crossing</source>
         <translation>بلوغ معبر الرون</translation>
     </message>
     <message>
@@ -11138,6 +11307,14 @@ to see preview</source>
         <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
         <translation>يقع المعسكر الروماني غرب بوابة تونس، خلف الأبراج وفيالق سكيبيو نفسه. اخرج حين تستنزفه هجماته، لا قبل ذلك.</translation>
     </message>
+    <message>
+        <source>You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more.</source>
+        <translation>تخسر أيضاً إذا لم يبقَ لك سوى قائدك: كل القوات الأخرى قتلى ولا ثكنة قائمة لتجنيد المزيد.</translation>
+    </message>
+    <message>
+        <source>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</source>
+        <translation>تخسر إذا مات قائدك. أبقه خلف الرماح: إذا سقط انهار الجيش كله وانتهت المعركة.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11280,6 +11457,14 @@ to see preview</source>
     <message>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Carthage</source>
+        <translation>قرطاج</translation>
+    </message>
+    <message>
+        <source>Rome</source>
+        <translation>روما</translation>
     </message>
 </context>
 <context>
@@ -13485,6 +13670,14 @@ Right-click to cancel.</source>
         <source>Equipment</source>
         <translation>العتاد</translation>
     </message>
+    <message>
+        <source>Guard broken</source>
+        <translation>انكسرت الحراسة</translation>
+    </message>
+    <message>
+        <source>Posture</source>
+        <translation>الاتزان</translation>
+    </message>
 </context>
 <context>
     <name>SaveFile</name>
@@ -14405,6 +14598,18 @@ Right-click to cancel.</source>
         <source>How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.</source>
         <translation>عدد المرات التي يعلّق فيها القادة على القتال من تلقاء أنفسهم. تظهر دائمًا التعريفات والردود عليك والنتيجة.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <translation>الصوت</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>العرض</translation>
+    </message>
+    <message>
+        <source>Language &amp; About</source>
+        <translation>اللغة وحول اللعبة</translation>
+    </message>
 </context>
 <context>
     <name>SkirmishLoader</name>
@@ -14744,6 +14949,10 @@ Right-click to cancel.</source>
     <message>
         <source>Your commander carries the standard. Troops near him fight with higher morale, and while he is selected two commands appear: Aura empowers every soldier in a ring around him for a stretch and then recharges - the button prints the radius, how long it lasts and how long until it returns - and Rally plants a flag that the army marches to. If he dies, your lines break and the mission is lost - keep him behind the spears. Trigger the Aura now.</source>
         <translation>يحمل قائدك الراية. تقاتل القوات القريبة منه بمعنويات أعلى، وما دام محدّداً يظهر أمران: الهالة تقوّي كل جندي في حلقة حوله لفترة ثم تُعاد شحنها — ويعرض الزر نصف القطر ومدة بقائها والوقت حتى عودتها — والتجميع يغرس راية يسير إليها الجيش. إن مات انكسرت صفوفك وخسرت المهمة — أبقِه خلف الرماح. فعّل الهالة الآن.</translation>
+    </message>
+    <message>
+        <source>Your troops shot the scouts on their own: soldiers fight any enemy that comes within reach, even without an order. Right-click an enemy when you want to choose the target yourself.</source>
+        <translation>أطلقت قواتك النار على الكشافة من تلقاء نفسها: يقاتل الجنود أي عدو يقترب منهم حتى دون أمر. انقر بالزر الأيمن على عدو عندما تريد أن تختار الهدف بنفسك.</translation>
     </message>
 </context>
 <context>
@@ -15733,6 +15942,7 @@ This usually means:
 
 To fix:
 - Run run_debug_softwaregl.cmd or set QT_OPENGL=software
+- Run with --force-software or set LIBGL_ALWAYS_SOFTWARE=1
 - Update graphics drivers
 - On VMs: Enable 3D acceleration in VM settings</source>
         <translation>فشلت تهيئة محرك عرض OpenGL.
@@ -15744,6 +15954,7 @@ To fix:
 
 للإصلاح:
 - شغّل run_debug_softwaregl.cmd أو اضبط QT_OPENGL=software
+- شغّل اللعبة مع --force-software أو اضبط LIBGL_ALWAYS_SOFTWARE=1
 - حدّث تعريفات الرسوميات
 - في الآلات الافتراضية: فعّل تسريع الرسوم ثلاثية الأبعاد في إعداداتها</translation>
     </message>

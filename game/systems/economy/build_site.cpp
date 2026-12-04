@@ -20,6 +20,7 @@
 #include "map/terrain_service.h"
 #include "systems/builder_product_types.h"
 #include "systems/building_collision_registry.h"
+#include "systems/formation_combat_geometry.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "units/spawn_type.h"
@@ -648,23 +649,49 @@ auto site_access_on_foot(float from_x,
                                                            : SiteAccess::CutOff;
 }
 
-auto troops_stand_on(const Engine::Core::World& world,
-                     const std::string& building_type,
-                     float x,
-                     float z,
-                     float facing_degrees,
-                     std::span<const Engine::Core::EntityID> crew,
-                     bool replacing_walls) -> bool {
-  if (!replacing_walls && is_wall_link_building_type(building_type)) {
-    return false;
-  }
-  const auto& collision = *Game::Session::services_for(world).building_collision;
+namespace {
+
+struct SiteHalfExtents {
+  float half_width{0.0F};
+  float half_depth{0.0F};
+};
+
+auto site_half_extents(const std::string& building_type,
+                       float facing_degrees) -> SiteHalfExtents {
   const auto size = BuildingCollisionRegistry::axis_aligned_size(
       BuildingCollisionRegistry::get_building_size(building_type), facing_degrees);
   const float padding =
       BuildingCollisionRegistry::get_building_grid_padding(building_type);
-  const float half_width = (size.width * 0.5F) + padding;
-  const float half_depth = (size.depth * 0.5F) + padding;
+  return {.half_width = (size.width * 0.5F) + padding,
+          .half_depth = (size.depth * 0.5F) + padding};
+}
+
+// How far a troop's men reach from its centre. The movement's cached
+// clearance is only refreshed once the troop walks, so a squad that has stood
+// still since it was raised still carries the default.
+auto troop_reach(const Engine::Core::World& world, Engine::Core::EntityID id) -> float {
+  const auto* movement = world.try_get<Engine::Core::MovementComponent>(id);
+  float reach = movement != nullptr ? movement->get_navigation_clearance() : 0.0F;
+  // get_entity only looks the id up; the world has no const overload.
+  if (const auto* entity = const_cast<Engine::Core::World&>(world).get_entity(id);
+      entity != nullptr && movement != nullptr) {
+    reach = std::max(reach, FormationCombat::formation_navigation_clearance(*entity));
+  }
+  return reach;
+}
+
+// Calls `visit(id, unit)` for every living, owned troop whose body reaches the
+// footprint; `visit` returns true to stop the walk.
+template <typename Visit>
+void for_each_troop_on_site(const Engine::Core::World& world,
+                            const std::string& building_type,
+                            float x,
+                            float z,
+                            float facing_degrees,
+                            std::span<const Engine::Core::EntityID> crew,
+                            Visit&& visit) {
+  const auto& collision = *Game::Session::services_for(world).building_collision;
+  const auto extents = site_half_extents(building_type, facing_degrees);
   for (const auto id : world.entities_with<Engine::Core::UnitComponent>()) {
     if (std::find(crew.begin(), crew.end(), id) != crew.end() ||
         collision.find_building(id) != nullptr) {
@@ -676,18 +703,106 @@ auto troops_stand_on(const Engine::Core::World& world,
         Game::Core::is_neutral_owner(unit->owner_id)) {
       continue;
     }
-    const auto* movement = world.try_get<Engine::Core::MovementComponent>(id);
-    const float reach =
-        movement != nullptr ? movement->get_navigation_clearance() : 0.0F;
+    const float reach = troop_reach(world, id);
     const float outside_x =
-        std::max(0.0F, std::abs(transform->position.x - x) - half_width);
+        std::max(0.0F, std::abs(transform->position.x - x) - extents.half_width);
     const float outside_z =
-        std::max(0.0F, std::abs(transform->position.z - z) - half_depth);
-    if (std::hypot(outside_x, outside_z) <= reach) {
-      return true;
+        std::max(0.0F, std::abs(transform->position.z - z) - extents.half_depth);
+    if (std::hypot(outside_x, outside_z) <= reach && visit(id, *unit)) {
+      return;
     }
   }
-  return false;
+}
+
+auto can_step_aside(const Engine::Core::World& world,
+                    Engine::Core::EntityID id) -> bool {
+  return world.try_get<Engine::Core::MovementComponent>(id) != nullptr;
+}
+
+} // namespace
+
+auto troops_stand_on(const Engine::Core::World& world,
+                     const std::string& building_type,
+                     float x,
+                     float z,
+                     float facing_degrees,
+                     std::span<const Engine::Core::EntityID> crew,
+                     bool replacing_walls,
+                     int yielding_owner) -> bool {
+  if (!replacing_walls && is_wall_link_building_type(building_type)) {
+    return false;
+  }
+  bool blocked = false;
+  for_each_troop_on_site(
+      world,
+      building_type,
+      x,
+      z,
+      facing_degrees,
+      crew,
+      [&](Engine::Core::EntityID id, const Engine::Core::UnitComponent& unit) {
+        if (unit.owner_id == yielding_owner && can_step_aside(world, id)) {
+          return false;
+        }
+        blocked = true;
+        return true;
+      });
+  return blocked;
+}
+
+auto troops_to_step_aside(const Engine::Core::World& world,
+                          const std::string& building_type,
+                          float x,
+                          float z,
+                          float facing_degrees,
+                          std::span<const Engine::Core::EntityID> crew,
+                          int owner_id) -> std::vector<Engine::Core::EntityID> {
+  std::vector<Engine::Core::EntityID> troops;
+  if (is_wall_link_building_type(building_type)) {
+    return troops;
+  }
+  for_each_troop_on_site(
+      world,
+      building_type,
+      x,
+      z,
+      facing_degrees,
+      crew,
+      [&](Engine::Core::EntityID id, const Engine::Core::UnitComponent& unit) {
+        if (unit.owner_id == owner_id && can_step_aside(world, id)) {
+          troops.push_back(id);
+        }
+        return false;
+      });
+  return troops;
+}
+
+auto step_aside_point(const Engine::Core::World& world,
+                      const std::string& building_type,
+                      float x,
+                      float z,
+                      float facing_degrees,
+                      Engine::Core::EntityID unit_id) -> QVector3D {
+  constexpr float k_step_aside_margin = 1.0F;
+  const auto* transform = world.try_get<Engine::Core::TransformComponent>(unit_id);
+  if (transform == nullptr) {
+    return {x, 0.0F, z};
+  }
+  const float reach = troop_reach(world, unit_id) + k_step_aside_margin;
+  const auto extents = site_half_extents(building_type, facing_degrees);
+  const float dx = transform->position.x - x;
+  const float dz = transform->position.z - z;
+  const float to_x_edge = extents.half_width - std::abs(dx);
+  const float to_z_edge = extents.half_depth - std::abs(dz);
+  QVector3D target(transform->position.x, transform->position.y, transform->position.z);
+  if (to_x_edge <= to_z_edge) {
+    const float side = dx < 0.0F ? -1.0F : 1.0F;
+    target.setX(x + side * (extents.half_width + reach));
+  } else {
+    const float side = dz < 0.0F ? -1.0F : 1.0F;
+    target.setZ(z + side * (extents.half_depth + reach));
+  }
+  return target;
 }
 
 auto wall_ground_probe(const Engine::Core::World& world) -> GroundProbe {

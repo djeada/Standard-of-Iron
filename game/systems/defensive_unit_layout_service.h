@@ -28,6 +28,11 @@ public:
   damage_multiplier(const Engine::Core::Entity& target,
                     const DefensiveUnitLayoutDamageContext& context) -> float;
 
+  // What a blow struck at the troop's front is scaled by while it holds its
+  // defensive layout (1 when it does not): the "front guard" a player reads.
+  [[nodiscard]] static auto
+  frontal_damage_multiplier(const Engine::Core::Entity& target, bool missile) -> float;
+
   [[nodiscard]] static auto
   attack_output_multiplier(const Engine::Core::Entity& entity) -> float;
 

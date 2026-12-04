@@ -43,6 +43,7 @@ struct RenderEffectsContext {
   std::optional<QVector3D> commander_rally_preview_pos;
   std::optional<QVector3D> patrol_preview_waypoint;
   const Render::GL::FormationPlacementInfo* formation_placement = nullptr;
+  const std::vector<Engine::Core::EntityID>* selected_ids = nullptr;
 
   const Game::Systems::AttackTargetingHighlights* attack_targeting = nullptr;
   const std::vector<Game::Systems::AttackRangeRing>* attack_range_rings = nullptr;

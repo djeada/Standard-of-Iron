@@ -18,6 +18,8 @@ thread_local const AmbientServices* t_thread_services = nullptr;
 
 std::mutex g_world_services_mutex;
 std::unordered_map<const Engine::Core::World*, const AmbientServices*> g_world_services;
+std::unordered_map<const Engine::Core::World*, const Engine::Core::World*>
+    g_snapshot_sources;
 
 std::atomic<std::uint64_t> g_unbound_world_lookups{0};
 
@@ -70,6 +72,36 @@ void unbind_world_services(const Engine::Core::World& world) {
   refresh_solo_world_locked();
 }
 
+namespace Detail {
+
+void bind_render_snapshot_source(const Engine::Core::World& snapshot,
+                                 const Engine::Core::World* source) {
+  const std::lock_guard<std::mutex> lock(g_world_services_mutex);
+  if (source != nullptr) {
+    g_snapshot_sources[&snapshot] = source;
+  } else {
+    g_snapshot_sources.erase(&snapshot);
+  }
+}
+
+void unbind_render_snapshot_source(const Engine::Core::World& snapshot) {
+  const std::lock_guard<std::mutex> lock(g_world_services_mutex);
+  g_snapshot_sources.erase(&snapshot);
+}
+
+void unbind_render_snapshot_sources_for(const Engine::Core::World& source) {
+  const std::lock_guard<std::mutex> lock(g_world_services_mutex);
+  for (auto it = g_snapshot_sources.begin(); it != g_snapshot_sources.end();) {
+    if (it->second == &source) {
+      it = g_snapshot_sources.erase(it);
+    } else {
+      ++it;
+    }
+  }
+}
+
+} // namespace Detail
+
 auto services_for_or_null(const Engine::Core::World& world) -> const AmbientServices* {
   if (g_solo_world.load(std::memory_order_acquire) == &world) {
     if (const auto* solo = g_solo_services.load(std::memory_order_relaxed)) {
@@ -77,8 +109,17 @@ auto services_for_or_null(const Engine::Core::World& world) -> const AmbientServ
     }
   }
   const std::lock_guard<std::mutex> lock(g_world_services_mutex);
-  const auto it = g_world_services.find(&world);
-  return it != g_world_services.end() ? it->second : nullptr;
+  if (const auto it = g_world_services.find(&world); it != g_world_services.end()) {
+    return it->second;
+  }
+  if (const auto snap_it = g_snapshot_sources.find(&world);
+      snap_it != g_snapshot_sources.end()) {
+    if (const auto src_it = g_world_services.find(snap_it->second);
+        src_it != g_world_services.end()) {
+      return src_it->second;
+    }
+  }
+  return nullptr;
 }
 
 auto services_for(const Engine::Core::World& world) -> const AmbientServices& {

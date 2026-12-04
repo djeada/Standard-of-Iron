@@ -13,6 +13,7 @@ Rectangle {
     property int cardWidth: 150
 
     readonly property bool compact: cardWidth < Design.A11y.scaled(110)
+    readonly property bool compactHeight: panel !== null && panel.height > 0 && panel.height < Design.A11y.scaled(205)
     readonly property string item_type: spec.item_type
     readonly property var hs: StyleGuide.historical
 
@@ -38,7 +39,7 @@ Rectangle {
 
     objectName: "constructionCard_" + item_type
     width: cardWidth
-    implicitHeight: Math.max(Design.A11y.scaled(84), cardContent.implicitHeight + Design.Metrics.space4 * 2)
+    implicitHeight: Math.max(Design.A11y.scaled(card.compactHeight ? 70 : 84), cardContent.implicitHeight + Design.Metrics.space4 * 2)
     height: implicitHeight
     radius: 6
     color: panel ? panel.recruit_card_color(is_enabled, is_hovered) : "transparent"
@@ -57,7 +58,7 @@ Rectangle {
 
         Item {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(parent.width, Design.A11y.scaled(40))
+            width: Math.min(parent.width, Design.A11y.scaled(card.compactHeight ? 28 : 40))
             height: width
 
             Image {

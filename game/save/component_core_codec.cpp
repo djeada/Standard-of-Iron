@@ -230,6 +230,56 @@ void read_patrol(Entity* entity, const QJsonObject& json) {
   }
 }
 
+void write_queued_moves(const Entity* entity, QJsonObject& entity_obj) {
+  auto const* registry = entity->registry();
+  auto const* queued = registry != nullptr
+                           ? registry->try_get<QueuedMovesComponent>(entity->get_id())
+                           : nullptr;
+  if (queued == nullptr || queued->legs.empty()) {
+    return;
+  }
+  QJsonArray legs;
+  for (const auto& leg : queued->legs) {
+    QJsonObject leg_obj;
+    leg_obj["x"] = leg.x;
+    leg_obj["y"] = leg.y;
+    leg_obj["z"] = leg.z;
+    if (leg.attack_move) {
+      leg_obj["attack_move"] = true;
+    }
+    legs.append(leg_obj);
+  }
+  entity_obj["queued_moves"] = legs;
+}
+
+void read_queued_moves(Entity* entity, const QJsonObject& json) {
+  if (!json.contains("queued_moves")) {
+    return;
+  }
+  auto* registry = entity->registry();
+  if (registry == nullptr) {
+    return;
+  }
+  auto* queued = registry->try_get<QueuedMovesComponent>(entity->get_id());
+  if (queued == nullptr) {
+    queued = registry->emplace<QueuedMovesComponent>(entity->get_id());
+  }
+  if (queued == nullptr) {
+    return;
+  }
+  queued->legs.clear();
+  for (const auto value : json["queued_moves"].toArray()) {
+    if (queued->legs.size() >= QueuedMovesComponent::k_max_legs) {
+      break;
+    }
+    const auto leg_obj = value.toObject();
+    queued->legs.push_back({.x = static_cast<float>(leg_obj["x"].toDouble()),
+                            .y = static_cast<float>(leg_obj["y"].toDouble()),
+                            .z = static_cast<float>(leg_obj["z"].toDouble()),
+                            .attack_move = leg_obj["attack_move"].toBool(false)});
+  }
+}
+
 void write_ai_controlled(const Entity* entity,
                          QJsonObject& entity_obj,
                          bool replay_checkpoint) {
@@ -520,6 +570,7 @@ void write_core(const Entity* entity, QJsonObject& entity_obj, bool replay_check
   write_unit(entity, entity_obj);
   write_player_order_intent(entity, entity_obj);
   write_patrol(entity, entity_obj);
+  write_queued_moves(entity, entity_obj);
   write_ai_controlled(entity, entity_obj, replay_checkpoint);
   write_formation_mode(entity, entity_obj);
   write_army_formation_membership(entity, entity_obj);
@@ -538,6 +589,7 @@ void read_core(Entity* entity, const QJsonObject& json) {
   read_unit(entity, json);
   read_player_order_intent(entity, json);
   read_patrol(entity, json);
+  read_queued_moves(entity, json);
   read_ai_controlled(entity, json);
   read_formation_mode(entity, json);
   read_army_formation_membership(entity, json);

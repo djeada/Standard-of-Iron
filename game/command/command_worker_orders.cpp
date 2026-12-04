@@ -220,9 +220,19 @@ void apply_start_construction(World& world,
                                      order.site.x(),
                                      order.site.z(),
                                      order.rotation_y,
-                                     order.units)) {
+                                     order.units,
+                                     false,
+                                     owner_id)) {
     return;
   }
+  // The builder's own idle men on the site walk off it rather than refuse it.
+  Game::Systems::StructurePlacementService::clear_own_troops(world,
+                                                             owner_id,
+                                                             order.construction_type,
+                                                             order.site.x(),
+                                                             order.site.z(),
+                                                             order.rotation_y,
+                                                             order.units);
 
   bool assigned_any = false;
   for (const EntityID id : order.units) {

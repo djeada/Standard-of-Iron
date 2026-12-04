@@ -495,6 +495,35 @@ TestCase {
         screen.destroy();
     }
 
+    readonly property var city_map: [{
+            "name": "Rome",
+            "description": "An authored Roman city against a Punic camp.",
+            "path": "assets/maps/map_rome.json",
+            "playerCount": 2,
+            "soloPlayable": false,
+            "player_ids": [1, 2],
+            "city_nations": {
+                "1": "roman_republic"
+            }
+        }]
+
+    function test_a_side_holding_an_authored_city_keeps_the_city_nation() {
+        var screen = make_screen(city_map);
+        screen.available_nations = two_nations;
+        screen.initialize_players(screen.selected_map_data);
+        compare(screen.roster.get(0).player_id, 1);
+        compare(screen.roster.get(0).nationId, "roman_republic", "the city side opens as the city's nation");
+        screen.cycle_player_nation(0);
+        compare(screen.roster.get(0).nationId, "roman_republic", "the city side's nation cannot be cycled away");
+        var cpuNation = screen.roster.get(1).nationId;
+        screen.cycle_player_nation(1);
+        verify(screen.roster.get(1).nationId !== cpuNation, "a side without a city still picks freely");
+        screen.cycle_human_slot();
+        compare(screen.roster.get(1).player_id, 1, "the AI inherited the city slot");
+        compare(screen.roster.get(1).nationId, "roman_republic", "whoever holds the city plays its nation");
+        screen.destroy();
+    }
+
     Component {
         id: screenComponent
 

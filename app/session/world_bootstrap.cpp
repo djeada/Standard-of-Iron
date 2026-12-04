@@ -21,7 +21,11 @@ auto WorldBootstrap::initialize(Render::GL::Renderer& renderer,
           "2. Running in a VM with incomplete OpenGL support\n"
           "3. Qt software OpenGL fallback is unavailable or failed to initialize\n\n"
           "To fix:\n"
+#ifdef Q_OS_WIN
           "- Run run_debug_softwaregl.cmd or set QT_OPENGL=software\n"
+#else
+          "- Run with --force-software or set LIBGL_ALWAYS_SOFTWARE=1\n"
+#endif
           "- Update graphics drivers\n"
           "- On VMs: Enable 3D acceleration in VM settings");
     }

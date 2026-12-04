@@ -28,6 +28,13 @@
 #include "world_motion_presentation.h"
 #include "world_render_snapshot.h"
 
+namespace Game::Session::Detail {
+void bind_render_snapshot_source(const Engine::Core::World& snapshot,
+                                 const Engine::Core::World* source);
+void unbind_render_snapshot_source(const Engine::Core::World& snapshot);
+void unbind_render_snapshot_sources_for(const Engine::Core::World& source);
+} // namespace Game::Session::Detail
+
 namespace Engine::Core {
 
 namespace {
@@ -78,12 +85,20 @@ World::World(bool presentation_enabled, bool render_snapshot)
     this->on_component_changed(entity_id, type_id, component_type, added);
   });
   if (!m_is_render_snapshot) {
+    auto initial_snapshot = make_render_world();
+    Game::Session::Detail::bind_render_snapshot_source(*initial_snapshot, this);
     std::atomic_store_explicit(
-        &m_render_snapshot, make_render_world(), std::memory_order_release);
+        &m_render_snapshot, std::move(initial_snapshot), std::memory_order_release);
   }
 }
 
-World::~World() = default;
+World::~World() {
+  if (m_is_render_snapshot) {
+    Game::Session::Detail::unbind_render_snapshot_source(*this);
+  } else {
+    Game::Session::Detail::unbind_render_snapshot_sources_for(*this);
+  }
+}
 
 auto World::make_render_world() -> std::shared_ptr<World> {
   return std::shared_ptr<World>(new World(false, true));
@@ -487,6 +502,7 @@ void World::publish_render_snapshot() {
     auto& candidate = m_render_snapshot_buffers[index];
     if (candidate == nullptr) {
       candidate = make_render_world();
+      Game::Session::Detail::bind_render_snapshot_source(*candidate, this);
       return true;
     }
     return candidate != published && candidate.use_count() <= 1;

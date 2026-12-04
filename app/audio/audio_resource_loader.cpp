@@ -278,6 +278,10 @@ auto load_cached_entry(AudioSystem& audio_sys, const CachedAudioEntry& entry) ->
     return false;
   }
 
+  if (!audio_sys.is_initialized()) {
+    return false;
+  }
+
   if (audio_sys.has_resource(entry.id.toStdString())) {
     return true;
   }
@@ -320,6 +324,9 @@ void AudioResourceLoader::load_audio_resources(AudioLoadPolicy load_policy) {
 
   std::lock_guard<std::mutex> const lock(registry_mutex());
   cache_manifest_locked();
+  if (!audio_sys.is_initialized()) {
+    return;
+  }
 
   auto& registry = manifest_registry();
   int loaded_count = 0;
@@ -343,6 +350,9 @@ void AudioResourceLoader::unload_audio_resources(AudioLoadPolicy load_policy) {
 
   std::lock_guard<std::mutex> const lock(registry_mutex());
   cache_manifest_locked();
+  if (!audio_sys.is_initialized()) {
+    return;
+  }
 
   bool stop_music = false;
   auto& registry = manifest_registry();

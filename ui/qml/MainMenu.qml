@@ -79,9 +79,9 @@ Item {
             commandList.select_first_available();
     }
 
-    function rebuild_menu() {
+    function rebuild_menu(reset_selection) {
         var order = root.game_started ? root.match_menu_order : root.front_menu_order;
-        var previous = menuModel.count > 0 && commandList.currentIndex >= 0 && commandList.currentIndex < menuModel.count ? menuModel.get(commandList.currentIndex).idStr : "";
+        var previous = !reset_selection && menuModel.count > 0 && commandList.currentIndex >= 0 && commandList.currentIndex < menuModel.count ? menuModel.get(commandList.currentIndex).idStr : "";
         menuModel.clear();
         for (var i = 0; i < order.length; ++i) {
             for (var j = 0; j < menuCatalog.count; ++j) {
@@ -100,7 +100,7 @@ Item {
         }
         if (typeof commandList === 'undefined' || !commandList)
             return;
-        var restored = root.index_of_entry(previous);
+        var restored = previous !== "" ? root.index_of_entry(previous) : -1;
         if (restored >= 0 && root.entry_available(menuModel.get(restored)))
             commandList.currentIndex = restored;
         else
@@ -117,7 +117,11 @@ Item {
 
     onHas_continue_saveChanged: reselect_if_unavailable()
     onCan_restartChanged: reselect_if_unavailable()
-    onGame_startedChanged: rebuild_menu()
+    onGame_startedChanged: rebuild_menu(true)
+    onVisibleChanged: {
+        if (visible && root.game_started && typeof commandList !== 'undefined' && commandList)
+            commandList.select_first_available();
+    }
 
     signal continue_requested
     signal open_skirmish
@@ -133,6 +137,7 @@ Item {
     signal resume_requested
     signal restart_requested
     signal abandon_requested
+    signal open_commander(string commander_key)
 
     anchors.fill: parent
     z: 10
@@ -218,8 +223,8 @@ Item {
     }
 
     readonly property var front_menu_order: ["continue", "skirmish", "missions", "campaign", "tutorial", "load", "settings", "help", "exit"]
-    readonly property var match_menu_order: ["resume", "objectives", "save", "load", "restart", "settings", "help", "skirmish", "missions", "campaign", "abandon", "exit"]
-    readonly property var leaves_battle: ["skirmish", "missions", "campaign", "exit"]
+    readonly property var match_menu_order: ["resume", "objectives", "save", "load", "restart", "settings", "help", "abandon", "exit"]
+    readonly property var leaves_battle: ["exit"]
 
     ListModel {
         id: menuCatalog
@@ -363,13 +368,19 @@ Item {
     }
 
     Rectangle {
+        objectName: "mainMenuBase"
+
         anchors.fill: parent
         color: root.ink
+        opacity: root.game_started ? 0.42 : 1
     }
 
     Item {
+        objectName: "mainMenuBackdrop"
+
         anchors.fill: parent
         clip: true
+        visible: !root.game_started
 
         Item {
             id: backdrop
@@ -433,7 +444,12 @@ Item {
     }
 
     Rectangle {
+        objectName: "mainMenuScrimHorizontal"
         anchors.fill: parent
+        transform: Scale {
+            origin.x: root.width / 2
+            xScale: root.LayoutMirroring.enabled ? -1 : 1
+        }
         gradient: Gradient {
             orientation: Gradient.Horizontal
 
@@ -508,6 +524,10 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         height: 2
+        transform: Scale {
+            origin.x: root.width / 2
+            xScale: root.LayoutMirroring.enabled ? -1 : 1
+        }
         gradient: Gradient {
             orientation: Gradient.Horizontal
 
@@ -1005,20 +1025,14 @@ Item {
                             }
 
                             Item {
+                                objectName: "mainMenuRowChevron"
                                 Layout.alignment: Qt.AlignVCenter
                                 Layout.preferredWidth: 12
                                 Layout.preferredHeight: 16
                                 opacity: commandItem.selected ? 1 : 0.65
-
-                                transform: Translate {
-                                    x: commandItem.selected ? 3 : 0
-
-                                    Behavior on x  {
-                                        NumberAnimation {
-                                            duration: Design.Motion.normal
-                                            easing.type: Easing.OutCubic
-                                        }
-                                    }
+                                transform: Scale {
+                                    origin.x: 6
+                                    xScale: root.LayoutMirroring.enabled ? -1 : 1
                                 }
 
                                 Repeater {
@@ -1027,12 +1041,19 @@ Item {
                                     Rectangle {
                                         required property int index
 
-                                        x: 2
+                                        x: commandItem.selected ? 5 : 2
                                         y: index === 0 ? 5 : 10
                                         width: 9
                                         height: 2
                                         rotation: index === 0 ? 40 : -40
                                         color: commandItem.selected ? Design.Theme.focus : root.bronze
+
+                                        Behavior on x  {
+                                            NumberAnimation {
+                                                duration: Design.Motion.normal
+                                                easing.type: Easing.OutCubic
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1164,7 +1185,7 @@ Item {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: !root.compact
+            visible: !root.compact && !root.game_started
 
             ColumnLayout {
                 anchors.fill: parent
@@ -1348,14 +1369,47 @@ Item {
                             required property string modelData
 
                             readonly property bool carthaginian: modelData === "hannibal"
+                            readonly property bool hovered: plaqueMouse.containsMouse
 
+                            objectName: "mainMenuHeroPlaque_" + modelData
                             Layout.fillWidth: true
                             Layout.preferredWidth: 268
                             Layout.preferredHeight: 82
                             radius: 2
-                            color: "#E0140E09"
+                            color: plaque.hovered ? "#F0221710" : "#E0140E09"
                             border.width: 1
-                            border.color: Qt.rgba(root.bronze.r, root.bronze.g, root.bronze.b, 0.55)
+                            border.color: Qt.rgba(root.bronze.r, root.bronze.g, root.bronze.b, plaque.hovered ? 0.95 : 0.55)
+                            Accessible.role: Accessible.Button
+                            Accessible.name: plaque.carthaginian ? qsTr("March with Hannibal Barca on The Barcid Road") : qsTr("Command Scipio's legions in a skirmish")
+
+                            function activate() {
+                                if (typeof game !== "undefined")
+                                    UiAudio.play_click(game.audio_system);
+                                root.open_commander(plaque.modelData);
+                            }
+
+                            MouseArea {
+                                id: plaqueMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    if (typeof game !== "undefined")
+                                        UiAudio.play_hover(game.audio_system);
+                                }
+                                onClicked: plaque.activate()
+                            }
+
+                            ToolTip.visible: plaque.hovered
+                            ToolTip.delay: 450
+                            ToolTip.text: plaque.Accessible.name
+
+                            Behavior on color  {
+                                ColorAnimation {
+                                    duration: Design.Motion.fast
+                                }
+                            }
 
                             Rectangle {
                                 anchors.fill: parent
@@ -1447,8 +1501,8 @@ Item {
 
                                     Text {
                                         width: parent.width
-                                        text: plaque.carthaginian ? qsTr("CARTHAGE") : qsTr("ROME")
-                                        color: Design.Theme.textSecondary
+                                        text: plaque.hovered ? (plaque.carthaginian ? qsTr("Campaign  ›") : qsTr("Skirmish  ›")) : (plaque.carthaginian ? qsTr("CARTHAGE") : qsTr("ROME"))
+                                        color: plaque.hovered ? Design.Theme.focus : Design.Theme.textSecondary
                                         font.pixelSize: Design.Typography.caption
                                         font.letterSpacing: 1.6
                                         elide: Text.ElideRight

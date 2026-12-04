@@ -66,6 +66,31 @@ Design.IronPanel {
         root.armFocus(null);
     }
 
+    function guardSummary(info) {
+        if (!info || !info.valid)
+            return "";
+        if (info.isBuilding) {
+            var defenders = Number(info.defenders || 0);
+            return defenders > 0 ? qsTr("Defended by %n soldiers nearby", "", defenders) : qsTr("No troops defending it");
+        }
+        var melee = Number(info.meleeGuardPercent || 0);
+        var missile = Number(info.missileGuardPercent || 0);
+        if (melee <= 0 && missile <= 0)
+            return qsTr("Front guard: none - open to a frontal charge");
+        return qsTr("Front guard: -%1% melee, -%2% arrows").arg(melee).arg(missile);
+    }
+
+    function countersSummary(profile) {
+        if (!profile)
+            return "";
+        var parts = [];
+        if (profile.strengths)
+            parts.push(qsTr("Strong: %1").arg(profile.strengths));
+        if (profile.weaknesses)
+            parts.push(qsTr("Weak: %1").arg(profile.weaknesses));
+        return parts.join("\n");
+    }
+
     function captureHint(info) {
         if (!info || !(info.captureSeconds > 0))
             return "";
@@ -113,6 +138,34 @@ Design.IronPanel {
         for (var i = 0; i < root.groups.length; ++i)
             total += root.maxSoldiersOf(root.groups[i]);
         return total;
+    }
+
+    readonly property bool allBuilders: {
+        if (root.groups.length === 0)
+            return false;
+        for (var i = 0; i < root.groups.length; ++i) {
+            if (root.groups[i].typeKey !== "builder")
+                return false;
+        }
+        return true;
+    }
+
+    readonly property bool allCivilians: {
+        if (root.groups.length === 0)
+            return false;
+        for (var i = 0; i < root.groups.length; ++i) {
+            if (root.groups[i].typeKey !== "civilian")
+                return false;
+        }
+        return true;
+    }
+
+    function forceReadyLabel(count) {
+        if (root.allBuilders)
+            return qsTr("%1 builders ready").arg(count);
+        if (root.allCivilians)
+            return qsTr("%1 civilians").arg(count);
+        return qsTr("%1 soldiers ready").arg(count);
     }
 
     accessibleName: qsTr("Selected units")
@@ -263,7 +316,7 @@ Design.IronPanel {
                     Text {
                         visible: !root.empty || root.inspecting
                         objectName: "selectionSubtitle"
-                        text: root.inspecting ? root.inspected.name : root.singleUnit && root.groups.length > 0 ? root.groups[0].name : qsTr("%1 soldiers ready").arg(root.soldierMax > 0 ? root.soldierCount : root.unitCount)
+                        text: root.inspecting ? root.inspected.name : root.singleUnit && root.groups.length > 0 ? root.groups[0].name : root.forceReadyLabel(root.soldierMax > 0 ? root.soldierCount : root.unitCount)
                         color: Design.Theme.textPrimary
                         font.family: Design.Typography.displayFamily
                         font.pixelSize: Design.Typography.label
@@ -340,8 +393,9 @@ Design.IronPanel {
                 visible: root.canShowProfile && (!root.empty || root.inspecting)
 
                 Text {
+                    objectName: "selectionStatTypeName"
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: !root.profileCoversWholeSelection && root.focusTypeName !== ""
+                    visible: !root.singleUnit && !root.inspecting && root.focusTypeName !== ""
                     text: root.focusTypeName
                     color: Design.Theme.accent
                     elide: Text.ElideRight
@@ -400,7 +454,7 @@ Design.IronPanel {
 
             objectName: "selectionInspectCard"
             width: parent.width
-            height: Design.Metrics.space24 * 4 + (root.hasSoldierCount(root.inspected) ? Design.Metrics.space16 : 0) + (allyCallButton.visible ? allyCallButton.implicitHeight + Design.Metrics.space4 : 0) + (captureHintText.visible ? captureHintText.implicitHeight + Design.Metrics.space4 : 0)
+            height: Design.Metrics.space24 * 4 + (root.hasSoldierCount(root.inspected) ? Design.Metrics.space16 : 0) + (allyCallButton.visible ? allyCallButton.implicitHeight + Design.Metrics.space4 : 0) + (captureHintText.visible ? captureHintText.implicitHeight + Design.Metrics.space4 : 0) + (guardText.visible ? guardText.implicitHeight + Design.Metrics.space4 : 0) + (countersText.visible ? countersText.implicitHeight + Design.Metrics.space4 : 0)
             radius: Design.Metrics.radiusMedium
             color: Design.Theme.backgroundDeep
             border.width: Design.Metrics.borderThin
@@ -504,6 +558,34 @@ Design.IronPanel {
                     color: root.inspected.isEnemy && root.inspected.attackedByLocal > 0 ? Design.Theme.warning : Design.Theme.textSecondary
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    id: guardText
+
+                    objectName: "inspectGuardSummary"
+                    width: parent.width
+                    visible: text !== ""
+                    text: root.guardSummary(root.inspected)
+                    color: Design.Theme.textSecondary
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.caption
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    id: countersText
+
+                    objectName: "inspectCounters"
+                    width: parent.width
+                    visible: text !== "" && !root.inspected.isBuilding
+                    text: root.countersSummary(root.focusProfile)
+                    color: Design.Theme.textSecondary
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.caption
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 4
                     elide: Text.ElideRight
                 }
 
