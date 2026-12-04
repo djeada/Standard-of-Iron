@@ -86,12 +86,7 @@ endif()
 # that the map editor and the arena link, and these pull in the renderer
 # and the running match.
 if(QT_VERSION_MAJOR EQUAL 6)
-    add_library(
-        soi_qml_views
-        STATIC
-        gl_view.cpp
-        campaign_map_view.cpp
-    )
+    add_library(soi_qml_views STATIC gl_view.cpp campaign_map_view.cpp)
     target_include_directories(soi_qml_views PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_link_libraries(
         soi_qml_views

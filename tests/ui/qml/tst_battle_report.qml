@@ -454,10 +454,8 @@ TestCase {
         verify(figures.text.indexOf("11") >= 0, figures.text);
         verify(figures.text.indexOf("340") >= 0, figures.text);
         host.destroy();
-
         var quiet = testCase.makeReport(1280, 720);
-        verify(!findChild(quiet.report, "battleReportCommander").visible,
-               "a commander who never fought in person gets no card");
+        verify(!findChild(quiet.report, "battleReportCommander").visible, "a commander who never fought in person gets no card");
         quiet.destroy();
     }
 

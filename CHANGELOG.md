@@ -12,35 +12,35 @@ may change in any release — see [Save compatibility](#save-compatibility).
 ### Fixed
 
 - **Playtest fixes, December 2026.**
-  - Leading the commander, the damage vignette glows at the screen edges instead
-    of a stripe down the middle. The health readout no longer shows `HP 0/0`
-    before he reports in, and it no longer covers the minimap.
-  - Two or more squads of one kind keep their name in the selection panel.
-    Builders and civilians are counted as builders and civilians, not soldiers.
-  - The Field Manual says `Shift` adds to a selection (it said `Ctrl`).
-  - `Esc` during a battle opens on *Resume battle*, not on whatever the front
-    menu last had selected.
-  - Without a sound device the game no longer retries every sound every frame
-    and floods the log.
-  - `--help` works without a display. On Linux and macOS the renderer failure
-    message no longer points at a Windows script.
-  - The campaign list loads even when the save database cannot be opened.
-  - `Enter` closes the mission briefing. The tutorial no longer spotlights
-    *Build* on troops that cannot build. Settings links are readable.
-  - Right-clicking the ground with a building selected does nothing, instead of
-    marking the building blocked.
-  - A first launch forced onto software rendering no longer fixes the graphics
-    at Low for good.
-  - The HUD, Main Menu, skirmish setup, missions, campaign and settings screens
-    fit at 1280×720 without clipped or truncated text. Arabic mirrors the Main
-    Menu correctly.
-  - A prebuilt city (Rome) no longer starts the economy coach asking for three
-    homes.
+    - Leading the commander, the damage vignette glows at the screen edges instead
+      of a stripe down the middle. The health readout no longer shows `HP 0/0`
+      before he reports in, and it no longer covers the minimap.
+    - Two or more squads of one kind keep their name in the selection panel.
+      Builders and civilians are counted as builders and civilians, not soldiers.
+    - The Field Manual says `Shift` adds to a selection (it said `Ctrl`).
+    - `Esc` during a battle opens on _Resume battle_, not on whatever the front
+      menu last had selected.
+    - Without a sound device the game no longer retries every sound every frame
+      and floods the log.
+    - `--help` works without a display. On Linux and macOS the renderer failure
+      message no longer points at a Windows script.
+    - The campaign list loads even when the save database cannot be opened.
+    - `Enter` closes the mission briefing. The tutorial no longer spotlights
+      _Build_ on troops that cannot build. Settings links are readable.
+    - Right-clicking the ground with a building selected does nothing, instead of
+      marking the building blocked.
+    - A first launch forced onto software rendering no longer fixes the graphics
+      at Low for good.
+    - The HUD, Main Menu, skirmish setup, missions, campaign and settings screens
+      fit at 1280×720 without clipped or truncated text. Arabic mirrors the Main
+      Menu correctly.
+    - A prebuilt city (Rome) no longer starts the economy coach asking for three
+      homes.
 - **Your own troops step aside for a building.** Placing a structure over
   idle troops of yours moves them clear of the site instead of refusing with
   "Troops are standing here". Rival troops still block it.
 - **Tutorial pacing.** The banner over the command grid confirms each order
-  (*Order given: …* or *Refused: …*). When your archers shoot the scouts before
+  (_Order given: …_ or _Refused: …_). When your archers shoot the scouts before
   you order an attack, the tutorial explains that troops fight anything in
   reach and holds the note long enough to read. The defeat conditions say
   plainly what loses the battle. The tutorial no longer takes an autosave slot
@@ -113,8 +113,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
   gathered, kills and losses for every side, your losses by arm (infantry,
   missile troops, cavalry, elephants, siege, support, commanders, workers), and
   what your commander did with his own hand while you led him.
-- **The hero plaques on the Main Menu are buttons.** Hannibal opens *The
-  Barcid Road*; Scipio opens a skirmish as Rome.
+- **The hero plaques on the Main Menu are buttons.** Hannibal opens _The
+  Barcid Road_; Scipio opens a skirmish as Rome.
 - **Inspecting enemy and neutral units.** Left-clicking an enemy or neutral
   squad or building with nothing of yours selected opens its card: health,
   defenders, front guard, and what it is strong and weak against.

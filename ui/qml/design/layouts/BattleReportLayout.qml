@@ -745,8 +745,8 @@ FocusScope {
                         objectName: "battleReportTimelineTabs"
                         width: parent.width
                         tabs: root.timelineMetrics.map(function (m) {
-                            return m.label;
-                        })
+                                return m.label;
+                            })
                     }
 
                     Design.BattleTimelineChart {
