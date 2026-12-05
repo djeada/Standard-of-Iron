@@ -202,7 +202,7 @@ class BuildIncrementalityTest(unittest.TestCase):
             "project(ReplayIncrementality LANGUAGES CXX)\n"
             "set(CMAKE_EXPORT_COMPILE_COMMANDS ON)\n"
             "set(QT_VERSION_MAJOR 6)\n"
-            "foreach(component IN ITEMS Core Gui Sql)\n"
+            "foreach(component IN ITEMS Core Gui Network Sql)\n"
             "  add_library(Qt6::${component} INTERFACE IMPORTED)\n"
             "endforeach()\n"
             f'add_subdirectory("{ROOT.as_posix()}/game" game)\n'

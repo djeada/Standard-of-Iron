@@ -17,6 +17,9 @@ add_subdirectory(mesh_preview)
 add_subdirectory(building_preview)
 add_subdirectory(humanoid_preview)
 add_subdirectory(wildlife_preview)
+if(TARGET soi_commander_portrait)
+    add_subdirectory(commander_portrait_preview)
+endif()
 
 add_executable(battlefield_gameplay_verifier battlefield_capture_main.cpp)
 # soi_runtime is what this drives: the production system registry, one tick at a
@@ -82,6 +85,25 @@ target_link_libraries(
 )
 target_include_directories(soi_headless PRIVATE ${CMAKE_SOURCE_DIR})
 set_target_properties(soi_headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+# ---- soi_netplay: a networked player with no window -------------------------
+#
+# Hosts or joins a lockstep skirmish and takes one-line commands on a local
+# port, so a script or an agent can play against another peer.
+add_executable(soi_netplay netplay/main.cpp netplay/match_view.cpp)
+target_link_libraries(
+    soi_netplay
+    PRIVATE
+        Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Network
+        soi_net
+        soi_mission_runtime
+        soi_runtime
+        soi_ai
+        game_sim
+        soi_persistence
+)
+target_include_directories(soi_netplay PRIVATE ${CMAKE_SOURCE_DIR})
+set_target_properties(soi_netplay PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 if(BUILD_TESTING)
     # Record a bot skirmish headless, replay it, and require every digest to
     # match: the round trip a networked match depends on, with no display.

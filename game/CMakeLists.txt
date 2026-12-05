@@ -546,6 +546,7 @@ add_library(
     command/replay.cpp
     map/match_loader.cpp
     map/skirmish_camp_start.cpp
+    map/skirmish_roster.cpp
     systems/forest_cover_system.cpp
     systems/ford_system.cpp
     session/map_session.cpp
@@ -861,6 +862,7 @@ add_library(
     mission/mission_wave_director.cpp
     mission/mission_wave_runtime.cpp
     mission/mission_waves.cpp
+    mission/skirmish_setup.cpp
     mission/spawn_placement.cpp
 )
 target_include_directories(soi_mission_runtime PUBLIC .)
@@ -882,6 +884,26 @@ set_target_properties(soi_mission_runtime PROPERTIES AUTOMOC ON)
 add_library(soi_runtime STATIC systems/runtime_system_registry.cpp systems/battlefield_capture.cpp)
 target_include_directories(soi_runtime PUBLIC .)
 target_link_libraries(soi_runtime PUBLIC game_sim soi_ai)
+
+# ---- soi_net: matches between processes ------------------------------------
+#
+# The wire protocol, the TCP transport, the lobby and the two sides of a
+# lockstep match. soi_persistence because a returning player is sent a
+# checkpoint.
+add_library(
+    soi_net
+    STATIC
+    net/guest_session.cpp
+    net/host_session.cpp
+    net/link.cpp
+    net/lobby.cpp
+    net/lobby_builder.cpp
+    net/match.cpp
+    net/protocol.cpp
+    net/tcp_link.cpp
+)
+target_include_directories(soi_net PUBLIC .)
+target_link_libraries(soi_net PUBLIC game_sim soi_persistence Qt${QT_VERSION_MAJOR}::Network)
 
 # ---- game_view: the render bridge --------------------------------------------
 #

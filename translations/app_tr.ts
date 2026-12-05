@@ -861,6 +861,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
+    <message>
+        <source>WAR TABLE · CAMPAIGN CHRONICLE</source>
+        <translation>SAVAŞ MASASI · SEFER VAKAYİNAMESİ</translation>
+    </message>
 </context>
 <context>
     <name>Campaigns</name>
@@ -4975,6 +4979,50 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Timed out waiting for the battlefield to render. The last loading stage was %1.</source>
         <translation>Savaş alanının görüntülenmesi beklenirken süre doldu. Son yükleme aşaması %1.</translation>
     </message>
+    <message>
+        <source>This replay uses a simulation seed or tick rate the match cannot load.</source>
+        <translation>Bu tekrar, maçın yükleyemeyeceği bir simülasyon tohumu veya tik hızı kullanıyor.</translation>
+    </message>
+    <message>
+        <source>Cannot load the replay battlefield: %1</source>
+        <translation>Tekrarın savaş alanı yüklenemiyor: %1</translation>
+    </message>
+    <message>
+        <source>Could not restore this replay position. Try watching from the beginning.</source>
+        <translation>Tekrarın bu konumu geri yüklenemedi. Baştan izlemeyi deneyin.</translation>
+    </message>
+    <message>
+        <source>Playback diverged at tick %1 (%2). Try a fresh copy from the original build.</source>
+        <translation>Oynatma %1 tikinde saptı (%2). Özgün sürümden yeni bir kopya deneyin.</translation>
+    </message>
+    <message>
+        <source>This replay is no longer in the library. Refresh the list or import it again.</source>
+        <translation>Bu tekrar artık kitaplıkta değil. Listeyi yenileyin veya yeniden içe aktarın.</translation>
+    </message>
+    <message>
+        <source>The replay needs the battlefield %1. Restore it and try again.</source>
+        <translation>Tekrar için %1 savaş alanı gerekli. Geri yükleyip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>The replay could not start.</source>
+        <translation>Tekrar başlatılamadı.</translation>
+    </message>
+    <message>
+        <source>Could not create the replay folder. Check available storage.</source>
+        <translation>Tekrar klasörü oluşturulamadı. Kullanılabilir depolama alanını denetleyin.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost while loading.</source>
+        <translation>Yükleme sırasında kurucuyla bağlantı koptu.</translation>
+    </message>
+    <message>
+        <source>Your copy of this battlefield differs from the host&apos;s.</source>
+        <translation>Bu savaş alanının sizdeki kopyası kurucununkinden farklı.</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot be saved.</source>
+        <translation>Çok oyunculu maç kaydedilemez.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -6578,6 +6626,10 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <source>Hide tutorial card</source>
         <translation>Eğitim kartını gizle</translation>
     </message>
+    <message>
+        <source>CODEX · TACTICS, ECONOMY &amp; COMMAND</source>
+        <translation>KODEKS · TAKTİK, EKONOMİ VE KOMUTA</translation>
+    </message>
 </context>
 <context>
     <name>HintCard</name>
@@ -7097,6 +7149,14 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Import failed: %1</source>
         <translation>İçe aktarma başarısız: %1</translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RESUME COMMAND</source>
+        <translation>SAVAŞ ARŞİVİ · KOMUTAYA DÖN</translation>
+    </message>
+    <message>
+        <source>Load Game</source>
+        <translation>Oyun Yükle</translation>
     </message>
 </context>
 <context>
@@ -7794,6 +7854,14 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <source>Quit</source>
         <translation>Çık</translation>
     </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>Çok oyunculu maçta kayıt yüklenemez.</translation>
+    </message>
+    <message>
+        <source>You will leave the shared battle. If you are hosting, it ends for every player.</source>
+        <translation>Ortak savaştan ayrılacaksınız. Kurucu sizseniz savaş herkes için biter.</translation>
+    </message>
 </context>
 <context>
     <name>MainMenu</name>
@@ -8044,6 +8112,42 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Skirmish  ›</source>
         <translation>Çatışma  ›</translation>
+    </message>
+    <message>
+        <source>Replays</source>
+        <translation>Tekrarlar</translation>
+    </message>
+    <message>
+        <source>Watch your recorded matches</source>
+        <translation>Kaydedilmiş maçlarınızı izleyin</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Kitaplık</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Çok oyunculu</translation>
+    </message>
+    <message>
+        <source>Play against others over the network</source>
+        <translation>Ağ üzerinden başkalarıyla oynayın</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Ağ</translation>
+    </message>
+    <message>
+        <source>COMMAND</source>
+        <translation>KOMUTA</translation>
+    </message>
+    <message>
+        <source>CAMPAIGN &amp; BATTLE</source>
+        <translation>SEFER VE MUHAREBE</translation>
+    </message>
+    <message>
+        <source>ARCHIVE &amp; OPTIONS</source>
+        <translation>ARŞİV VE SEÇENEKLER</translation>
     </message>
 </context>
 <context>
@@ -8374,6 +8478,10 @@ bir harita seç</translation>
     <message>
         <source>This side holds the map&apos;s city, so it always plays %1</source>
         <translation>Bu taraf haritanın şehrini elinde tutuyor, bu yüzden hep %1 olarak oynar</translation>
+    </message>
+    <message>
+        <source>WAR TABLE · CUSTOM BATTLE</source>
+        <translation>SAVAŞ MASASI · ÖZEL MUHAREBE</translation>
     </message>
 </context>
 <context>
@@ -11353,10 +11461,6 @@ bir harita seç</translation>
         <translation>Görev emirleri</translation>
     </message>
     <message>
-        <source>FIELD ORDERS  /  SECOND PUNIC WAR</source>
-        <translation>SAHA EMİRLERİ  /  İKİNCİ PÖN SAVAŞI</translation>
-    </message>
-    <message>
         <source>ORDERS FULFILLED</source>
         <translation>EMİRLER YERİNE GETİRİLDİ</translation>
     </message>
@@ -11365,20 +11469,8 @@ bir harita seç</translation>
         <translation>Görev tamamlanması</translation>
     </message>
     <message>
-        <source>Back ›</source>
-        <translation>Geri ›</translation>
-    </message>
-    <message>
-        <source>‹ Back</source>
-        <translation>‹ Geri</translation>
-    </message>
-    <message>
         <source>Back</source>
         <translation>Geri</translation>
-    </message>
-    <message>
-        <source>AVAILABLE DISPATCHES</source>
-        <translation>MEVCUT SEVK YAZILARI</translation>
     </message>
     <message>
         <source>DONE</source>
@@ -11435,6 +11527,483 @@ bir harita seç</translation>
     <message>
         <source>Rome</source>
         <translation>Roma</translation>
+    </message>
+    <message>
+        <source>FIELD ORDERS · SECOND PUNIC WAR</source>
+        <translation>SAHRA EMİRLERİ · İKİNCİ PÖN SAVAŞI</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Geri</translation>
+    </message>
+    <message>
+        <source>Dispatches</source>
+        <translation>Tebliğler</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerPanel</name>
+    <message>
+        <source>Player</source>
+        <translation>Oyuncu</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Bilgisayar</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>Kapalı</translation>
+    </message>
+    <message>
+        <source>Map default</source>
+        <translation>Harita varsayılanı</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Çok oyunculu</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation>Adınız</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>Komutan</translation>
+    </message>
+    <message>
+        <source>Battlefield</source>
+        <translation>Savaş alanı</translation>
+    </message>
+    <message>
+        <source>Loading maps…</source>
+        <translation>Haritalar yükleniyor…</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Bağlantı noktası</translation>
+    </message>
+    <message>
+        <source>Host&apos;s address</source>
+        <translation>Kurucunun adresi</translation>
+    </message>
+    <message>
+        <source>Starting gold</source>
+        <translation>Başlangıç altını</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>Yer</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Ulus</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>Takım</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>Takım %1</translation>
+    </message>
+    <message>
+        <source>%1 gold</source>
+        <translation>%1 altın</translation>
+    </message>
+    <message>
+        <source>Computer Commander</source>
+        <translation>Bilgisayar Komutanı</translation>
+    </message>
+    <message>
+        <source>Closed Seat</source>
+        <translation>Kapalı Yer</translation>
+    </message>
+    <message>
+        <source>Open Seat — waiting for player…</source>
+        <translation>Açık Yer — oyuncu bekleniyor…</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · HOSTING LOBBY</source>
+        <translation>SAVAŞ MECLİSİ · LOBİ SAHİBİ</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · JOINED LOBBY</source>
+        <translation>SAVAŞ MECLİSİ · LOBİYE KATILDIN</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · CONNECTING</source>
+        <translation>SAVAŞ MECLİSİ · BAĞLANILIYOR</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · DEPLOYING</source>
+        <translation>SAVAŞ MECLİSİ · MEVZİLENİLİYOR</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · DIRECT MULTIPLAYER</source>
+        <translation>SAVAŞ MECLİSİ · DOĞRUDAN ÇOK OYUNCULU</translation>
+    </message>
+    <message>
+        <source>Host a war room or join a commander over LAN or direct IP. All players must run the same version and OS.</source>
+        <translation>Bir savaş odası aç veya LAN ya da doğrudan IP üzerinden bir komutana katıl. Tüm oyuncular aynı sürümü ve aynı işletim sistemini kullanmalıdır.</translation>
+    </message>
+    <message>
+        <source>COMMANDER</source>
+        <translation>KOMUTAN</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Geri</translation>
+    </message>
+    <message>
+        <source>Leave Lobby</source>
+        <translation>Lobiden Ayrıl</translation>
+    </message>
+    <message>
+        <source>STEP 1 · IDENTITY</source>
+        <translation>ADIM 1 · KİMLİK</translation>
+    </message>
+    <message>
+        <source>Your Commander Name</source>
+        <translation>Komutan Adın</translation>
+    </message>
+    <message>
+        <source>Enter your callsign…</source>
+        <translation>Çağrı adını gir…</translation>
+    </message>
+    <message>
+        <source>Shown to allies and rivals in the lobby and during battle.</source>
+        <translation>Lobide ve muharebe sırasında müttefiklere ve rakiplere gösterilir.</translation>
+    </message>
+    <message>
+        <source>Host a Battle</source>
+        <translation>Muharebe Kur</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield, open a war room, and invite others.</source>
+        <translation>Bir savaş alanı seç, savaş odası aç ve başkalarını davet et.</translation>
+    </message>
+    <message>
+        <source>Preparing battlefield map…</source>
+        <translation>Savaş alanı haritası hazırlanıyor…</translation>
+    </message>
+    <message>
+        <source>Loading battlefields…</source>
+        <translation>Savaş alanları yükleniyor…</translation>
+    </message>
+    <message>
+        <source>HOST</source>
+        <translation>KURUCU</translation>
+    </message>
+    <message>
+        <source>BATTLEFIELD</source>
+        <translation>SAVAŞ ALANI</translation>
+    </message>
+    <message>
+        <source>TCP PORT</source>
+        <translation>TCP BAĞLANTI NOKTASI</translation>
+    </message>
+    <message>
+        <source>Keep the default port unless your network requires another.</source>
+        <translation>Ağın başka bir tane gerektirmedikçe varsayılan bağlantı noktasını kullan.</translation>
+    </message>
+    <message>
+        <source>Open War Room</source>
+        <translation>Savaş Odasını Aç</translation>
+    </message>
+    <message>
+        <source>Join a Battle</source>
+        <translation>Muharebeye Katıl</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s IP address or hostname to take a seat.</source>
+        <translation>Yer almak için kurucunun IP adresini veya ana bilgisayar adını gir.</translation>
+    </message>
+    <message>
+        <source>HOST ADDRESS</source>
+        <translation>KURUCU ADRESİ</translation>
+    </message>
+    <message>
+        <source>e.g. 192.168.1.42 or host:port</source>
+        <translation>örn. 192.168.1.42 veya host:port</translation>
+    </message>
+    <message>
+        <source>Paste address:port above and the port fills automatically.</source>
+        <translation>Yukarıya adres:port yapıştır, bağlantı noktası kendiliğinden dolar.</translation>
+    </message>
+    <message>
+        <source>CONNECTION GUIDE</source>
+        <translation>BAĞLANTI KILAVUZU</translation>
+    </message>
+    <message>
+        <source>• Same Wi-Fi / LAN: ask the host for their local IP shown inside the lobby.</source>
+        <translation>• Aynı Wi-Fi / LAN: kurucudan lobide gösterilen yerel IP adresini iste.</translation>
+    </message>
+    <message>
+        <source>• Over the internet: the host must forward TCP port %1 on their router.</source>
+        <translation>• İnternet üzerinden: kurucu, yönlendiricisinde %1 numaralı TCP bağlantı noktasını yönlendirmelidir.</translation>
+    </message>
+    <message>
+        <source>Join War Room</source>
+        <translation>Savaş Odasına Katıl</translation>
+    </message>
+    <message>
+        <source>Connecting to War Room…</source>
+        <translation>Savaş Odasına bağlanılıyor…</translation>
+    </message>
+    <message>
+        <source>Marshaling Forces…</source>
+        <translation>Kuvvetler toplanıyor…</translation>
+    </message>
+    <message>
+        <source>Reaching %1 on port %2</source>
+        <translation>%1 adresine %2 numaralı bağlantı noktasından ulaşılıyor</translation>
+    </message>
+    <message>
+        <source>Synchronizing battlefield %1 with all commanders.</source>
+        <translation>%1 savaş alanı tüm komutanlarla eşitleniyor.</translation>
+    </message>
+    <message>
+        <source>BATTLEFIELD &amp; RULES</source>
+        <translation>SAVAŞ ALANI VE KURALLAR</translation>
+    </message>
+    <message>
+        <source>MAP</source>
+        <translation>HARİTA</translation>
+    </message>
+    <message>
+        <source>STARTING TREASURY</source>
+        <translation>BAŞLANGIÇ HAZİNESİ</translation>
+    </message>
+    <message>
+        <source>INVITE COMMANDERS</source>
+        <translation>KOMUTANLARI DAVET ET</translation>
+    </message>
+    <message>
+        <source>CONNECTION</source>
+        <translation>BAĞLANTI</translation>
+    </message>
+    <message>
+        <source>PORT %1</source>
+        <translation>BAĞLANTI NOKTASI %1</translation>
+    </message>
+    <message>
+        <source>Share an address below with players on your network:</source>
+        <translation>Aşağıdaki adreslerden birini ağındaki oyuncularla paylaş:</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Kopyalandı</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopyala</translation>
+    </message>
+    <message>
+        <source>Connected to %1 on port %2.</source>
+        <translation>%1 adresine %2 numaralı bağlantı noktasından bağlanıldı.</translation>
+    </message>
+    <message>
+        <source>host</source>
+        <translation>kurucu</translation>
+    </message>
+    <message>
+        <source>COMMAND ROSTER</source>
+        <translation>KOMUTA LİSTESİ</translation>
+    </message>
+    <message>
+        <source>Forces &amp; Alliances</source>
+        <translation>Kuvvetler ve İttifaklar</translation>
+    </message>
+    <message>
+        <source>%1 / %2 SEATS</source>
+        <translation>%1 / %2 YER</translation>
+    </message>
+    <message>
+        <source>%1 / %2 READY</source>
+        <translation>%1 / %2 HAZIR</translation>
+    </message>
+    <message>
+        <source>YOU</source>
+        <translation>SEN</translation>
+    </message>
+    <message>
+        <source>AI</source>
+        <translation>YZ</translation>
+    </message>
+    <message>
+        <source>READY</source>
+        <translation>HAZIR</translation>
+    </message>
+    <message>
+        <source>NOT READY</source>
+        <translation>HAZIR DEĞİL</translation>
+    </message>
+    <message>
+        <source>All forces are ready for deployment.</source>
+        <translation>Tüm kuvvetler mevzilenmeye hazır.</translation>
+    </message>
+    <message>
+        <source>You are ready. Waiting for the host to launch the battle.</source>
+        <translation>Hazırsın. Kurucunun muharebeyi başlatması bekleniyor.</translation>
+    </message>
+    <message>
+        <source>Choose your nation above, then mark yourself Ready.</source>
+        <translation>Yukarıdan ulusunu seç, sonra kendini hazır olarak işaretle.</translation>
+    </message>
+    <message>
+        <source>Start Battle</source>
+        <translation>Muharebeyi Başlat</translation>
+    </message>
+    <message>
+        <source>Cancel Ready</source>
+        <translation>Hazırı İptal Et</translation>
+    </message>
+    <message>
+        <source>Mark Ready</source>
+        <translation>Hazır Ol</translation>
+    </message>
+    <message>
+        <source>Rejoin Battle</source>
+        <translation>Muharebeye Yeniden Katıl</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerStatus</name>
+    <message>
+        <source>The match is over.</source>
+        <translation>Maç bitti.</translation>
+    </message>
+    <message>
+        <source>%1 lost the connection. Their seat is kept.</source>
+        <translation>%1 bağlantısını kaybetti. Yeri saklanıyor.</translation>
+    </message>
+    <message>
+        <source>A player&apos;s game no longer agreed with yours and left the match.</source>
+        <translation>Bir oyuncunun oyunu sizinkiyle uyuşmaz oldu ve maçtan ayrıldı.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to load…</source>
+        <translation>Tüm oyuncuların yüklemesi bekleniyor…</translation>
+    </message>
+    <message>
+        <source>You asked to pause. Waiting for the other players.</source>
+        <translation>Duraklatma istediniz. Diğer oyuncular bekleniyor.</translation>
+    </message>
+    <message>
+        <source>Match Ended</source>
+        <translation>Maç Bitti</translation>
+    </message>
+    <message>
+        <source>Synchronization Notice</source>
+        <translation>Eşitleme Bildirimi</translation>
+    </message>
+    <message>
+        <source>Connection Interrupted</source>
+        <translation>Bağlantı Kesildi</translation>
+    </message>
+    <message>
+        <source>Synchronizing Commanders</source>
+        <translation>Komutanlar Eşitleniyor</translation>
+    </message>
+    <message>
+        <source>Battle Paused</source>
+        <translation>Muharebe Duraklatıldı</translation>
+    </message>
+    <message>
+        <source>Pause Requested</source>
+        <translation>Duraklatma İstendi</translation>
+    </message>
+    <message>
+        <source>The match resumes when any commander unpauses.</source>
+        <translation>Herhangi bir komutan duraklatmayı kaldırınca maç sürer.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Press Pause to agree.</source>
+        <translation>%1 duraklatmak istiyor. Kabul etmek için Duraklat&apos;a bas.</translation>
+    </message>
+    <message>
+        <source>Rejoin Battle</source>
+        <translation>Muharebeye Yeniden Katıl</translation>
+    </message>
+    <message>
+        <source>Leave Match</source>
+        <translation>Maçtan Ayrıl</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerViewModel</name>
+    <message>
+        <source>Choose a port between 1 and 65535.</source>
+        <translation>1 ile 65535 arasında bir bağlantı noktası seçin.</translation>
+    </message>
+    <message>
+        <source>This battlefield cannot be played over the network.</source>
+        <translation>Bu savaş alanı ağ üzerinden oynanamaz.</translation>
+    </message>
+    <message>
+        <source>Cannot open port %1: %2</source>
+        <translation>%1 bağlantı noktası açılamıyor: %2</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s address and a port between 1 and 65535.</source>
+        <translation>Kurucunun adresini ve 1 ile 65535 arasında bir bağlantı noktası girin.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached. Check the address, the port and the host&apos;s firewall.</source>
+        <translation>Kurucuya ulaşılamadı. Adresi, bağlantı noktasını ve kurucunun güvenlik duvarını denetleyin.</translation>
+    </message>
+    <message>
+        <source>The host&apos;s game files differ from yours.</source>
+        <translation>Kurucunun oyun dosyaları sizinkilerden farklı.</translation>
+    </message>
+    <message>
+        <source>The host has no free seat.</source>
+        <translation>Kurucuda boş yer yok.</translation>
+    </message>
+    <message>
+        <source>That match has already started.</source>
+        <translation>O maç zaten başladı.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost.</source>
+        <translation>Kurucuyla bağlantı koptu.</translation>
+    </message>
+    <message>
+        <source>The host sent something this game could not read.</source>
+        <translation>Kurucu bu oyunun okuyamadığı bir veri gönderdi.</translation>
+    </message>
+    <message>
+        <source>The host left, so the match is over.</source>
+        <translation>Kurucu ayrıldı, maç bitti.</translation>
+    </message>
+    <message>
+        <source>Your game and the host&apos;s no longer agree, so the match cannot go on.</source>
+        <translation>Sizin oyununuzla kurucununki artık uyuşmuyor, maç sürdürülemez.</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield.</source>
+        <translation>Bir savaş alanı seçin.</translation>
+    </message>
+    <message>
+        <source>Waiting for a player to join. Close the seat or give it to the computer to start without one.</source>
+        <translation>Bir oyuncunun katılması bekleniyor. Onsuz başlamak için yeri kapatın veya bilgisayara verin.</translation>
+    </message>
+    <message>
+        <source>At least two seats must be filled.</source>
+        <translation>En az iki yer dolu olmalı.</translation>
+    </message>
+    <message>
+        <source>At least two teams are needed.</source>
+        <translation>En az iki takım gerekli.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to be ready.</source>
+        <translation>Tüm oyuncuların hazır olması bekleniyor.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>Kurucu farklı bir oyun sürümü veya işletim sistemi kullanıyor.</translation>
     </message>
 </context>
 <context>
@@ -11519,6 +12088,10 @@ bir harita seç</translation>
     <message>
         <source>To Battle</source>
         <translation>Savaşa</translation>
+    </message>
+    <message>
+        <source>FIELD ORDERS · ACTIVE OBJECTIVES</source>
+        <translation>SAHRA EMİRLERİ · ETKİN HEDEFLER</translation>
     </message>
 </context>
 <context>
@@ -13323,6 +13896,253 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>ReplayControls</name>
+    <message>
+        <source>Replay controls</source>
+        <translation>Tekrar denetimleri</translation>
+    </message>
+    <message>
+        <source>Tick %1 / %2</source>
+        <translation>Tik %1 / %2</translation>
+    </message>
+    <message>
+        <source>Replay position</source>
+        <translation>Tekrar konumu</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Oynat</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Duraklat</translation>
+    </message>
+    <message>
+        <source>Rewind</source>
+        <translation>Başa sar</translation>
+    </message>
+    <message>
+        <source>Playback speed</source>
+        <translation>Oynatma hızı</translation>
+    </message>
+    <message>
+        <source>Free camera</source>
+        <translation>Serbest kamera</translation>
+    </message>
+    <message>
+        <source>Follow recorded view</source>
+        <translation>Kayıtlı görünümü izle</translation>
+    </message>
+    <message>
+        <source>Exit playback</source>
+        <translation>Oynatmadan çık</translation>
+    </message>
+    <message>
+        <source>Reached the last complete tick</source>
+        <translation>Son tamamlanan tike ulaşıldı</translation>
+    </message>
+    <message>
+        <source>Playback complete</source>
+        <translation>Oynatma tamamlandı</translation>
+    </message>
+    <message>
+        <source>Free camera · no recorded view</source>
+        <translation>Serbest kamera · kayıtlı görünüm yok</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayCoordinator</name>
+    <message>
+        <source>Invalid replay launch or seek position.</source>
+        <translation>Geçersiz tekrar başlatma veya atlama konumu.</translation>
+    </message>
+    <message>
+        <source>Cannot write the replay to %1. Check available storage.</source>
+        <translation>Tekrar %1 konumuna yazılamıyor. Kullanılabilir depolama alanını denetleyin.</translation>
+    </message>
+    <message>
+        <source>The match is recording. The camera track could not be saved.</source>
+        <translation>Maç kaydediliyor. Kamera izi kaydedilemedi.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibrary</name>
+    <message>
+        <source>This recording cannot be opened in the game (%1).</source>
+        <translation>Bu kayıt oyunda açılamıyor (%1).</translation>
+    </message>
+    <message>
+        <source>Open with the original build and content. %1.</source>
+        <translation>Özgün sürüm ve içerikle açın. %1.</translation>
+    </message>
+    <message>
+        <source>Cannot read this replay. Try importing another copy. %1.</source>
+        <translation>Bu tekrar okunamıyor. Başka bir kopya içe aktarmayı deneyin. %1.</translation>
+    </message>
+    <message>
+        <source>No complete simulation ticks were recorded.</source>
+        <translation>Tamamlanmış hiçbir simülasyon tiki kaydedilmedi.</translation>
+    </message>
+    <message>
+        <source>Choose a local replay file to import.</source>
+        <translation>İçe aktarmak için yerel bir tekrar dosyası seçin.</translation>
+    </message>
+    <message>
+        <source>Could not copy the replay. Check the file and available storage.</source>
+        <translation>Tekrar kopyalanamadı. Dosyayı ve kullanılabilir depolama alanını denetleyin.</translation>
+    </message>
+    <message>
+        <source>Choose a local destination and an existing replay.</source>
+        <translation>Yerel bir hedef ve var olan bir tekrar seçin.</translation>
+    </message>
+    <message>
+        <source>Could not export the replay. Choose a new filename in a writable folder.</source>
+        <translation>Tekrar dışa aktarılamadı. Yazılabilir bir klasörde yeni bir dosya adı seçin.</translation>
+    </message>
+    <message>
+        <source>Could not remove the replay from the library.</source>
+        <translation>Tekrar kitaplıktan kaldırılamadı.</translation>
+    </message>
+    <message>
+        <source>The replay was removed, but its camera track could not be deleted.</source>
+        <translation>Tekrar kaldırıldı ancak kamera izi silinemedi.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibraryPanel</name>
+    <message>
+        <source>Replays</source>
+        <translation>Tekrarlar</translation>
+    </message>
+    <message>
+        <source>Recordings stay on this device. Watching a replay requires the build and game content that recorded it.</source>
+        <translation>Kayıtlar bu cihazda kalır. Bir tekrarı izlemek için onu kaydeden sürüm ve oyun içeriği gerekir.</translation>
+    </message>
+    <message>
+        <source>%1 · %2 ticks</source>
+        <translation>%1 · %2 tik</translation>
+    </message>
+    <message>
+        <source>Camera track</source>
+        <translation>Kamera izi</translation>
+    </message>
+    <message>
+        <source>Game %1</source>
+        <translation>Oyun %1</translation>
+    </message>
+    <message>
+        <source>Format %1</source>
+        <translation>Biçim %1</translation>
+    </message>
+    <message>
+        <source>Build %1</source>
+        <translation>Derleme %1</translation>
+    </message>
+    <message>
+        <source>Recovered through the last complete tick</source>
+        <translation>Son tamamlanan tike kadar kurtarıldı</translation>
+    </message>
+    <message>
+        <source>Compatible</source>
+        <translation>Uyumlu</translation>
+    </message>
+    <message>
+        <source>Checking recordings…</source>
+        <translation>Kayıtlar denetleniyor…</translation>
+    </message>
+    <message>
+        <source>No recordings yet. Enable Record match when setting up a skirmish or mission.</source>
+        <translation>Henüz kayıt yok. Çarpışma veya görev hazırlarken “Maçı kaydet” seçeneğini açın.</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>İçe aktar…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Dışa aktar…</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Kaldır…</translation>
+    </message>
+    <message>
+        <source>Import replay</source>
+        <translation>Tekrarı içe aktar</translation>
+    </message>
+    <message>
+        <source>Standard of Iron replay (*.soireplay)</source>
+        <translation>Standard of Iron tekrarı (*.soireplay)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Tüm dosyalar (*)</translation>
+    </message>
+    <message>
+        <source>Replay copied to the library.</source>
+        <translation>Tekrar kitaplığa kopyalandı.</translation>
+    </message>
+    <message>
+        <source>Export replay</source>
+        <translation>Tekrarı dışa aktar</translation>
+    </message>
+    <message>
+        <source>Replay exported.</source>
+        <translation>Tekrar dışa aktarıldı.</translation>
+    </message>
+    <message>
+        <source>Remove replay?</source>
+        <translation>Tekrar kaldırılsın mı?</translation>
+    </message>
+    <message>
+        <source>Remove “%1” and its camera track from the library? Any copies outside the library will stay where they are.</source>
+        <translation>“%1” ve kamera izi kitaplıktan kaldırılsın mı? Kitaplık dışındaki kopyalar yerinde kalır.</translation>
+    </message>
+    <message>
+        <source>Remove replay</source>
+        <translation>Tekrarı kaldır</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Replay removed.</source>
+        <translation>Tekrar kaldırıldı.</translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RECORDED BATTLES</source>
+        <translation>SAVAŞ ARŞİVİ · KAYDEDİLMİŞ MUHAREBELER</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Geri</translation>
+    </message>
+    <message>
+        <source>Watch Replay</source>
+        <translation>Tekrarı İzle</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayRecordingOptions</name>
+    <message>
+        <source>Record match</source>
+        <translation>Maçı kaydet</translation>
+    </message>
+    <message>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Bu maçın komut günlüğünü bu cihazda sakla.</translation>
+    </message>
+    <message>
+        <source>Include camera and selection</source>
+        <translation>Kamera ve seçimi ekle</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Kamerayı, seçimleri ve imleci maçın yanında ayrı bir dosyaya kaydet.</translation>
+    </message>
+</context>
+<context>
     <name>Resources</name>
     <message>
         <source>Gold</source>
@@ -13806,6 +14626,14 @@ Right-click to cancel.</source>
         <translation>
             <numerusform>%n kayıt</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RECORD COMMAND</source>
+        <translation>SAVAŞ ARŞİVİ · KOMUTAYI KAYDET</translation>
+    </message>
+    <message>
+        <source>Save Game</source>
+        <translation>Oyunu Kaydet</translation>
     </message>
 </context>
 <context>
@@ -14569,6 +15397,30 @@ Right-click to cancel.</source>
     <message>
         <source>Language &amp; About</source>
         <translation>Dil ve Hakkında</translation>
+    </message>
+    <message>
+        <source>Volumes and listening preset</source>
+        <translation>Ses düzeyleri ve dinleme ön ayarı</translation>
+    </message>
+    <message>
+        <source>Window, frame pacing and graphics quality</source>
+        <translation>Pencere, kare hızı ve grafik kalitesi</translation>
+    </message>
+    <message>
+        <source>Camera, commander view and key bindings</source>
+        <translation>Kamera, komutan görünümü ve tuş atamaları</translation>
+    </message>
+    <message>
+        <source>Scale, colour vision, prompts and motion</source>
+        <translation>Ölçek, renk görüşü, ipuçları ve hareket</translation>
+    </message>
+    <message>
+        <source>Language, autosaves, diagnostics and credits</source>
+        <translation>Dil, otomatik kayıtlar, tanılama ve emeği geçenler</translation>
+    </message>
+    <message>
+        <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
+        <translation>KOMUTA TERCİHLERİ · GÖRÜNTÜ, SES VE KONTROLLER</translation>
     </message>
 </context>
 <context>

@@ -42,8 +42,9 @@ auto read_text(const std::filesystem::path& path) -> std::string {
   return buffer.str();
 }
 
-auto simulate_body(const std::string& source) -> std::string {
-  const std::size_t begin = source.find("void GameEngine::simulate(float dt) {");
+auto member_body(const std::string& source,
+                 const std::string& signature) -> std::string {
+  const std::size_t begin = source.find(signature);
   if (begin == std::string::npos) {
     return {};
   }
@@ -52,27 +53,33 @@ auto simulate_body(const std::string& source) -> std::string {
                        end == std::string::npos ? std::string::npos : end - begin);
 }
 
+auto simulate_body(const std::string& source) -> std::string {
+  return member_body(source, "void GameEngine::simulate(float dt) {");
+}
+
 } // namespace
 
 TEST(MissionTickOwnershipTest, WavesAndStagesAdvanceOnTheConsumedSimulationStep) {
   const auto root = find_repo_root();
   ASSERT_FALSE(root.empty());
-  const std::string body =
-      simulate_body(read_text(root / "app" / "core" / "game_engine.cpp"));
+  const std::string source = read_text(root / "app" / "core" / "game_engine.cpp");
+  const std::string body = simulate_body(source);
   ASSERT_FALSE(body.empty());
 
+  // Live play and replay seeking share one fixed step.
   const std::size_t step_lambda = body.find("[this](float step_dt) {");
   ASSERT_NE(step_lambda, std::string::npos);
+  const std::size_t tick = body.find("advance_match_tick(step_dt);");
+  ASSERT_NE(tick, std::string::npos);
+  EXPECT_GT(tick, step_lambda);
 
-  const std::size_t waves = body.find("update_mission_waves(step_dt);");
-  const std::size_t stages = body.find("update_mission_stages(step_dt);");
-
-  EXPECT_NE(waves, std::string::npos)
+  const std::string step =
+      member_body(source, "void GameEngine::advance_match_tick(float dt) {");
+  ASSERT_FALSE(step.empty());
+  EXPECT_NE(step.find("update_mission_waves(dt);"), std::string::npos)
       << "mission waves must be advanced by the fixed simulation step, not by the "
          "variable wall delta times the time scale";
-  EXPECT_NE(stages, std::string::npos);
-  EXPECT_GT(waves, step_lambda);
-  EXPECT_GT(stages, step_lambda);
+  EXPECT_NE(step.find("update_mission_stages(dt);"), std::string::npos);
 }
 
 TEST(MissionTickOwnershipTest, NoMissionProgressionRunsOnTheScaledWallDelta) {

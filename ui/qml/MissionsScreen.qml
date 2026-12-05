@@ -16,7 +16,9 @@ Item {
     readonly property bool compact: width < Design.A11y.scaled(1080)
     readonly property bool shallow: height < Design.A11y.scaled(720)
     readonly property int frame_margin: Math.max(Design.Metrics.space12, Math.min(Design.Metrics.space32, Math.round(Math.min(width, height) * 0.032)))
-    readonly property color selected_tone: (selected && selected.completed) ? Design.Theme.success : Design.Theme.accent
+    // Brass marks what is picked; green is kept for what is already won.
+    readonly property color selected_tone: Design.Theme.accent
+    readonly property color status_tone: (selected && selected.completed) ? Design.Theme.success : Design.Theme.accent
     readonly property int completed_count: {
         var count = 0;
         for (var i = 0; i < missions.length; i++) {
@@ -202,166 +204,29 @@ Item {
         target: (typeof game !== "undefined") ? game.setup : null
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        hoverEnabled: true
-        onWheel: wheel => wheel.accepted = true
+    Design.IronScreenBackdrop {
+        art: StyleGuide.backdrops[2]
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Design.Theme.backgroundDeep
-        opacity: 0.9
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-
-            GradientStop {
-                position: 0
-                color: Qt.rgba(Design.Theme.backgroundDeep.r, Design.Theme.backgroundDeep.g, Design.Theme.backgroundDeep.b, 0.96)
-            }
-
-            GradientStop {
-                position: 0.48
-                color: Qt.rgba(Design.Theme.panelLeather.r, Design.Theme.panelLeather.g, Design.Theme.panelLeather.b, 0.78)
-            }
-
-            GradientStop {
-                position: 1
-                color: Qt.rgba(Design.Theme.backgroundDeep.r, Design.Theme.backgroundDeep.g, Design.Theme.backgroundDeep.b, 0.96)
-            }
-        }
-    }
-
-    Rectangle {
-        width: container.width
-        height: container.height
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.horizontalCenterOffset: Design.Metrics.space8
-        anchors.verticalCenterOffset: Design.Metrics.space8
-        radius: container.radius
-        color: Design.Theme.shadow
-        opacity: 0.65
-    }
-
-    Rectangle {
+    Design.IronScreenFrame {
         id: container
 
-        width: Math.max(Design.A11y.scaled(420), Math.min(parent.width - root.frame_margin * 2, Design.A11y.scaled(1420)))
-        height: Math.max(Design.A11y.scaled(460), Math.min(parent.height - root.frame_margin * 2, Design.A11y.scaled(940)))
+        width: Math.max(Design.A11y.scaled(420), Math.min(parent.width - root.frame_margin * 2, Design.A11y.scaled(1560)))
+        height: Math.max(Design.A11y.scaled(460), Math.min(parent.height - root.frame_margin * 2, Design.A11y.scaled(980)))
         anchors.centerIn: parent
-        radius: Design.Metrics.radiusLarge
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Qt.lighter(Design.Theme.panelLeather, 1.08)
-            }
-
-            GradientStop {
-                position: 1
-                color: Design.Theme.backgroundDeep
-            }
-        }
-        border.color: Design.Theme.borderStrong
-        border.width: Design.Metrics.borderFocus
-        clip: true
-        Accessible.role: Accessible.Pane
-        Accessible.name: qsTr("Mission orders")
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: Design.Metrics.space4
-            color: "transparent"
-            border.color: Design.Theme.borderSubtle
-            border.width: Design.Metrics.borderThin
-            radius: Math.max(Design.Metrics.radiusSmall, container.radius - Design.Metrics.space4)
-            opacity: 0.6
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            height: Design.Metrics.borderFocus
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-
-                GradientStop {
-                    position: 0
-                    color: "transparent"
-                }
-
-                GradientStop {
-                    position: 0.22
-                    color: Design.Theme.accent
-                }
-
-                GradientStop {
-                    position: 0.78
-                    color: Design.Theme.accent
-                }
-
-                GradientStop {
-                    position: 1
-                    color: "transparent"
-                }
-            }
-        }
-
-        Design.IronInlay {
-            anchors.fill: parent
-        }
+        framePadding: root.shallow ? Design.Metrics.space16 : Design.Metrics.space24
+        accessibleName: qsTr("Mission orders")
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: root.shallow ? Design.Metrics.space16 : Design.Metrics.space24
             spacing: root.shallow ? Design.Metrics.space12 : Design.Metrics.space16
 
-            RowLayout {
+            Design.IronScreenHeader {
                 Layout.fillWidth: true
-                spacing: Design.Metrics.space16
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Design.Metrics.space4
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: qsTr("FIELD ORDERS  /  SECOND PUNIC WAR")
-                        color: Design.Theme.accent
-                        font.family: Design.Typography.titleFamily
-                        font.capitalization: Font.AllUppercase
-                        font.pixelSize: Design.Typography.caption
-                        font.weight: Design.Typography.bold
-                        font.hintingPreference: Design.Typography.titleHinting
-                        font.kerning: true
-                        font.letterSpacing: Design.Typography.trackingWide
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        text: qsTr("Missions")
-                        color: Design.Theme.textPrimary
-                        font.family: Design.Typography.displayFamily
-                        font.pixelSize: root.shallow ? Design.Typography.title : Design.Typography.hero
-                        font.weight: Design.Typography.bold
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        visible: !root.shallow
-                        text: qsTr("One small field, one order to carry out. No campaign to lose, no second army to worry about.")
-                        color: Design.Theme.textSecondary
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.bodyLarge
-                        wrapMode: Text.WordWrap
-                    }
-                }
+                eyebrow: qsTr("FIELD ORDERS · SECOND PUNIC WAR")
+                title: qsTr("Missions")
+                subtitle: qsTr("One small field, one order to carry out. No campaign to lose, no second army to worry about.")
+                compact: root.shallow
 
                 ColumnLayout {
                     Layout.preferredWidth: Design.A11y.scaled(190)
@@ -375,11 +240,11 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: qsTr("ORDERS FULFILLED")
-                            color: Design.Theme.textDisabled
+                            color: Design.Theme.textSecondary
                             font.family: Design.Typography.family
-                            font.pixelSize: Design.Typography.caption
-                            font.weight: Design.Typography.medium
-                            font.letterSpacing: Design.Typography.trackingWide
+                            font.pixelSize: Design.Typography.eyebrow
+                            font.weight: Design.Typography.bold
+                            font.letterSpacing: Design.Typography.trackingEyebrow
                         }
 
                         Text {
@@ -400,33 +265,12 @@ Item {
                     }
                 }
 
-                Design.IronButton {
-                    text: Design.Icons.mirrored ? qsTr("Back ›") : qsTr("‹ Back")
+                StyledButton {
+                    button_style: "secondary"
+                    uiSound: "none"
+                    text: qsTr("← Back")
                     accessibleName: qsTr("Back")
                     onClicked: root.cancelled()
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Design.Metrics.borderThin
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-
-                    GradientStop {
-                        position: 0
-                        color: Design.Theme.accent
-                    }
-
-                    GradientStop {
-                        position: 0.34
-                        color: Design.Theme.borderStrong
-                    }
-
-                    GradientStop {
-                        position: 1
-                        color: "transparent"
-                    }
                 }
             }
 
@@ -460,15 +304,11 @@ Item {
 
                             Text {
                                 Layout.fillWidth: true
-                                text: qsTr("AVAILABLE DISPATCHES")
-                                color: Design.Theme.textSecondary
-                                font.family: Design.Typography.titleFamily
-                                font.capitalization: Font.AllUppercase
-                                font.pixelSize: Design.Typography.caption
+                                text: qsTr("Dispatches")
+                                color: Design.Theme.textPrimary
+                                font.family: Design.Typography.displayFamily
+                                font.pixelSize: Design.Typography.subheading
                                 font.weight: Design.Typography.bold
-                                font.hintingPreference: Design.Typography.titleHinting
-                                font.kerning: true
-                                font.letterSpacing: Design.Typography.trackingWide
                                 elide: Text.ElideRight
                             }
 
@@ -542,9 +382,9 @@ Item {
                                     width: Math.max(0, mission_list.width - mission_list.gutter)
                                     implicitHeight: Math.max(Design.A11y.scaled(76), row_layout.implicitHeight + Design.Metrics.space16)
                                     radius: Design.Metrics.radiusSmall
-                                    color: row.is_selected ? Qt.rgba(row.tone.r, row.tone.g, row.tone.b, Design.Theme.highContrast ? 0.24 : 0.15) : (row_mouse.containsMouse ? Design.Theme.panelLeather : Design.Theme.backgroundDeep)
-                                    border.color: row.is_selected ? row.tone : (row_mouse.containsMouse ? Design.Theme.borderStrong : Design.Theme.borderSubtle)
-                                    border.width: row.is_selected ? Design.Metrics.borderFocus : Design.Metrics.borderThin
+                                    color: Design.Theme.rowColor(row.is_selected, row_mouse.containsMouse)
+                                    border.color: Design.Theme.rowEdge(row.is_selected, row_mouse.containsMouse)
+                                    border.width: Design.Metrics.borderThin
                                     Accessible.role: Accessible.ListItem
                                     Accessible.name: row.modelData ? String(row.modelData.title) : ""
                                     Accessible.description: row.is_done ? qsTr("Carried out") : root.mission_meta(row.modelData)
@@ -556,7 +396,7 @@ Item {
                                         anchors.bottom: parent.bottom
                                         width: row.is_selected ? Design.Metrics.space4 : Design.Metrics.space2
                                         radius: width / 2
-                                        color: row.tone
+                                        color: row.is_selected ? Design.Theme.accent : row.tone
                                         opacity: row.is_selected ? 1 : 0.55
                                     }
 
@@ -630,7 +470,7 @@ Item {
                                         Text {
                                             Layout.alignment: Qt.AlignVCenter
                                             text: Design.Icons.chevronForward
-                                            color: row.is_selected ? row.tone : Design.Theme.textDisabled
+                                            color: row.is_selected ? Design.Theme.accent : Design.Theme.textDisabled
                                             font.family: Design.Typography.family
                                             font.pixelSize: Design.Typography.subheading
                                         }
@@ -679,8 +519,8 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: Design.Metrics.radiusMedium
-                    color: Design.Theme.panelLeather
-                    border.color: root.selected ? root.selected_tone : Design.Theme.borderSubtle
+                    color: Design.Theme.panelIron
+                    border.color: Design.Theme.borderSubtle
                     border.width: Design.Metrics.borderThin
                     clip: true
 
@@ -688,7 +528,7 @@ Item {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        height: Design.Metrics.space4
+                        height: Design.Metrics.borderFocus
                         color: root.selected_tone
                         opacity: root.selected ? 0.85 : 0
 
@@ -713,19 +553,17 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: qsTr("MISSION BRIEF")
-                                color: root.selected_tone
-                                font.family: Design.Typography.titleFamily
+                                color: Design.Theme.accent
+                                font.family: Design.Typography.family
                                 font.capitalization: Font.AllUppercase
-                                font.pixelSize: Design.Typography.caption
+                                font.pixelSize: Design.Typography.eyebrow
                                 font.weight: Design.Typography.bold
-                                font.hintingPreference: Design.Typography.titleHinting
-                                font.kerning: true
-                                font.letterSpacing: Design.Typography.trackingWide
+                                font.letterSpacing: Design.Typography.trackingEyebrow
                             }
 
                             Design.IronBadge {
                                 text: (root.selected && root.selected.completed) ? qsTr("ORDER FULFILLED") : qsTr("OPEN ORDER")
-                                tone: root.selected_tone
+                                tone: root.status_tone
                             }
                         }
 
@@ -1107,20 +945,32 @@ Item {
                                 Layout.fillWidth: true
                             }
 
-                            Text {
-                                text: (root.selected && root.selected.completed) ? qsTr("Previously carried out") : ""
-                                color: Design.Theme.success
-                                font.family: Design.Typography.family
-                                font.pixelSize: Design.Typography.caption
-                                font.weight: Design.Typography.medium
-                            }
+                            // The note and the button are one right-hand group that
+                            // sizes itself: as two cells of this layout the note was
+                            // squeezed under the button once a mission was picked.
+                            Row {
+                                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                spacing: Design.Metrics.space12
 
-                            Design.IronButton {
-                                objectName: "missionDeployButton"
-                                text: (root.selected && root.selected.completed) ? qsTr("Take it again") : qsTr("Take the field")
-                                tone: "primary"
-                                accessibleName: text
-                                onClicked: root.start_selected()
+                                Text {
+                                    objectName: "missionCarriedOutNote"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: !!(root.selected && root.selected.completed) && !root.compact
+                                    text: qsTr("Previously carried out")
+                                    color: Design.Theme.success
+                                    font.family: Design.Typography.family
+                                    font.pixelSize: Design.Typography.caption
+                                    font.weight: Design.Typography.medium
+                                }
+
+                                Design.IronButton {
+                                    objectName: "missionDeployButton"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: (root.selected && root.selected.completed) ? qsTr("Take it again") : qsTr("Take the field")
+                                    tone: "primary"
+                                    accessibleName: text
+                                    onClicked: root.start_selected()
+                                }
                             }
                         }
                     }

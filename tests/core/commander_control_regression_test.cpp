@@ -318,6 +318,51 @@ TEST(CommanderControlRegressionTest,
   EXPECT_TRUE(contains(source, "m_right_mouse.started_formation_placement ="));
 }
 
+TEST(CommanderControlRegressionTest, CommanderPortraitBakesItsOwnBodyMeshes) {
+  const auto root = find_repo_root();
+  const auto scenes = read_text(root / "ui" / "commander_portrait_scenes.cpp");
+  const auto stage = read_text(root / "ui" / "commander_portrait_stage.cpp");
+  const auto view = read_text(root / "ui" / "commander_portrait_view.cpp");
+  ASSERT_FALSE(scenes.empty());
+  ASSERT_FALSE(stage.empty());
+  ASSERT_FALSE(view.empty());
+
+  // The portrait unit is not in the match the loading screen prewarmed, so
+  // every path that draws it has to be allowed to bake its body.
+  for (const auto& source : {scenes, stage, view}) {
+    EXPECT_TRUE(contains(source, "render/creature/runtime_bake_guard.h"));
+    EXPECT_TRUE(contains(source, "Render::Creature::RuntimeBakeAllowScope"));
+  }
+}
+
+TEST(CommanderControlRegressionTest, HiddenCommanderPortraitRendersNothing) {
+  const auto root = find_repo_root();
+  const auto view = read_text(root / "ui" / "commander_portrait_view.cpp");
+  ASSERT_FALSE(view.empty());
+
+  EXPECT_TRUE(contains(view, "m_speaking = view->speaking() && view->isVisible();"));
+}
+
+TEST(CommanderControlRegressionTest, CommanderPortraitScenesTakeDistinctEntityIds) {
+  const auto root = find_repo_root();
+  const auto scenes = read_text(root / "ui" / "commander_portrait_scenes.cpp");
+  ASSERT_FALSE(scenes.empty());
+
+  EXPECT_TRUE(contains(scenes, "entry.world->set_next_entity_id("));
+}
+
+TEST(CommanderControlRegressionTest, CommanderPortraitShowsTheUnitNotAPaintedOnFace) {
+  const auto root = find_repo_root();
+  const auto stage = read_text(root / "ui" / "commander_portrait_stage.cpp");
+  ASSERT_FALSE(stage.empty());
+
+  // The face the portrait animates is the one the unit's head already has:
+  // every piece is placed from the baked face's own layout and skin, never
+  // from numbers of its own.
+  EXPECT_TRUE(contains(stage, "Render::Humanoid::humanoid_face_layout()"));
+  EXPECT_TRUE(contains(stage, "Render::Humanoid::humanoid_face_point("));
+}
+
 TEST(CommanderControlRegressionTest, CommanderRallyKeyReachesTheCommanderSlice) {
   const auto root = find_repo_root();
   const auto layer_source = read_text(root / "ui" / "qml" / "CommanderInputLayer.qml");
@@ -540,11 +585,14 @@ TEST(CommanderControlRegressionTest, CommanderRpgHudUsesSingleOverlayPresentatio
                        "visible: hud.commander_rpg_mode && "
                        "!hud.commander_rally_overlay_blocked"));
 
-  EXPECT_TRUE(
-      contains(game_view_source,
-               "visible: typeof game !== 'undefined' && game.commander.mode_state === "
-               "\"active\" && game.commander.game_mode !== \"rpg\" && "
-               "!game_view.is_rally_placement()"));
+  EXPECT_TRUE(contains(game_view_source,
+                       "visible: game_view.is_commander_mode() && "
+                       "game.commander.game_mode !== \"rpg\" && "
+                       "!game_view.is_rally_placement()"));
+  // Nothing of the commander's own view is drawn over a replay.
+  EXPECT_TRUE(contains(game_view_source,
+                       "return !replay_active && typeof game !== 'undefined' && "
+                       "game.commander.mode_state === \"active\";"));
 
   EXPECT_TRUE(contains(commander_hud_source,
                        "readonly property bool fpv_mode: typeof game !== "

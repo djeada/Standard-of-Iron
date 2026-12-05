@@ -20,8 +20,8 @@ Rectangle {
     objectName: "marketplaceSection"
     width: parent.width
     height: marketplaceContent.implicitHeight + Design.Metrics.space8 * 2
-    color: "#120D09"
-    radius: 6
+    color: Design.Theme.backgroundRaised
+    radius: Design.Metrics.radiusMedium
     border.color: hs.bronzeDeep
     border.width: 1
     visible: has_marketplace_selected
@@ -74,7 +74,7 @@ Rectangle {
                 objectName: "marketplaceGold"
                 visible: marketplaceSection.trading
                 text: marketplaceSection.gold
-                color: "#F4E7C8"
+                color: Design.Theme.textPrimary
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
             }
@@ -82,7 +82,7 @@ Rectangle {
             Text {
                 visible: marketplaceSection.trading
                 text: qsTr("· lots of %1").arg(marketplaceSection.lot)
-                color: "#8D7146"
+                color: Design.Theme.textSecondary
                 font.pixelSize: Design.Typography.caption
             }
         }
@@ -91,7 +91,7 @@ Rectangle {
             visible: !marketplaceSection.trading
             width: parent.width
             text: qsTr("Only your own marketplace can trade. Select it to buy or sell.")
-            color: "#8D7146"
+            color: Design.Theme.textSecondary
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
@@ -115,7 +115,7 @@ Rectangle {
                 width: marketplaceContent.width
                 height: marketplaceSection.row_height
                 radius: 4
-                color: "#1A120C"
+                color: Design.Theme.panelIron
                 border.color: hs.bronzeDeep
                 border.width: 1
 
@@ -139,7 +139,7 @@ Rectangle {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: qsTr("%1 %2").arg(tradeRow.resource_label).arg(tradeRow.stock)
-                        color: "#F4E7C8"
+                        color: Design.Theme.textPrimary
                         font.pixelSize: Design.Typography.caption
                         font.bold: true
                         elide: Text.ElideRight
@@ -162,10 +162,10 @@ Rectangle {
                             objectName: (buying ? "marketplaceBuy_" : "marketplaceSell_") + tradeRow.resource_key
                             Layout.fillHeight: true
                             Layout.preferredWidth: Math.max(tradeLabel.implicitWidth + Design.Metrics.space12, Math.round(tradeRow.width * 0.3))
-                            radius: 3
-                            color: !allowed ? "#140E0A" : tradeMouse.pressed ? "#4A3520" : tradeMouse.containsMouse ? "#3A2A1A" : "#2A1D12"
+                            radius: Design.Metrics.radiusSmall
+                            color: !allowed ? Design.Theme.backgroundDeep : tradeMouse.pressed ? Design.Theme.borderSubtle : tradeMouse.containsMouse ? Qt.lighter(Design.Theme.panelLeather, 1.45) : Design.Theme.panelLeather
                             border.width: 1
-                            border.color: !allowed ? "#3B2F24" : tradeMouse.containsMouse ? Theme.accent : hs.bronze
+                            border.color: !allowed ? Design.Theme.borderSubtle : tradeMouse.containsMouse ? Theme.accent : hs.bronze
                             Accessible.role: Accessible.Button
                             Accessible.name: tradeLabel.text
 
@@ -174,7 +174,7 @@ Rectangle {
 
                                 anchors.centerIn: parent
                                 text: tradeButton.buying ? qsTr("Buy %1 · %2g").arg(marketplaceSection.lot).arg(tradeButton.price) : qsTr("Sell %1 · +%2g").arg(marketplaceSection.lot).arg(tradeButton.price)
-                                color: tradeButton.allowed ? "#F4E7C8" : "#5E4B36"
+                                color: tradeButton.allowed ? Design.Theme.textPrimary : Design.Theme.textDisabled
                                 font.pixelSize: Design.Typography.caption
                                 font.bold: true
                             }
@@ -280,7 +280,7 @@ Rectangle {
                         width: marketplaceSection.row_height
                         height: marketplaceSection.row_height
                         radius: 4
-                        color: allyExchange.resource_key === modelData ? "#553A2410" : "transparent"
+                        color: allyExchange.resource_key === modelData ? Qt.alpha(Design.Theme.accent, 0.18) : "transparent"
                         border.color: allyExchange.resource_key === modelData ? hs.bronze : hs.bronzeDeep
                         border.width: 1
 

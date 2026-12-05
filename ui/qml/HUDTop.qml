@@ -11,6 +11,8 @@ Item {
 
     property bool game_is_paused: false
     property real current_speed: 1
+    // A match shared with others runs at one speed for everybody.
+    property bool speed_locked: false
 
     readonly property bool compact: width < 1000
     readonly property bool ultraCompact: width < 620
@@ -180,8 +182,10 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: Math.max(Design.Metrics.controlHeight + Design.Metrics.space24, Design.Metrics.space24 * 3)
-        raised: true
+        height: Math.max(Design.Metrics.controlHeight + Design.Metrics.space16, Design.Metrics.space24 * 2 + Design.Metrics.space12)
+        raised: false
+        translucent: true
+        radius: 0
 
         border.color: Design.FactionTheme.activeFaction === "" ? Design.Theme.borderStrong : Design.FactionTheme.accentDeep
 
@@ -215,7 +219,7 @@ Item {
                         Design.IronDivider {
                             vertical: true
                             Layout.fillHeight: true
-                            visible: !topRoot.ultraCompact
+                            visible: !topRoot.ultraCompact && !topRoot.speed_locked
                         }
 
                         Repeater {
@@ -228,7 +232,7 @@ Item {
                                 readonly property bool isCurrent: topRoot.current_speed === speedButton.modelData
 
                                 objectName: "speedButton"
-                                visible: !topRoot.compact
+                                visible: !topRoot.compact && !topRoot.speed_locked
                                 Layout.preferredWidth: Design.Metrics.space24 * 2
                                 implicitWidth: Design.Metrics.space24 * 2
                                 text: topRoot.speed_label(modelData)
@@ -256,7 +260,7 @@ Item {
                         }
 
                         Design.IronDropdown {
-                            visible: topRoot.compact
+                            visible: topRoot.compact && !topRoot.speed_locked
                             Layout.preferredWidth: Design.Metrics.space24 * 4
                             model: topRoot.speed_labels()
                             currentIndex: topRoot.speed_index(topRoot.current_speed)

@@ -26,8 +26,8 @@ Item {
     property int group_notice_id: 0
 
     readonly property bool camera_pan_active: renderArea.key_pan_count > 0 || renderArea.mouse_pan_active
-    readonly property bool replay_active: typeof game !== "undefined" && game.replay_active
-    readonly property bool replay_free_camera: replay_active && !game.replay_following_view && !game.is_loading
+    readonly property bool replay_active: typeof game !== "undefined" && game.setup.replay.active
+    readonly property bool replay_free_camera: replay_active && !game.setup.replay.following_view && !game.is_loading
     readonly property bool command_input_suspended: replay_active || (typeof mainWindow !== 'undefined' && mainWindow.simulation_suspended) || (typeof game !== 'undefined' && game.victory_state !== "")
 
     onReplay_free_cameraChanged: reset_rts_pan_keys()

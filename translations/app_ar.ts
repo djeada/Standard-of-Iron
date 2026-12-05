@@ -861,6 +861,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
+    <message>
+        <source>WAR TABLE · CAMPAIGN CHRONICLE</source>
+        <translation>طاولة الحرب · سجل الحملة</translation>
+    </message>
 </context>
 <context>
     <name>Campaigns</name>
@@ -4980,6 +4984,50 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Timed out waiting for the battlefield to render. The last loading stage was %1.</source>
         <translation>انتهت مهلة انتظار عرض ساحة المعركة. كانت مرحلة التحميل الأخيرة %1.</translation>
     </message>
+    <message>
+        <source>This replay uses a simulation seed or tick rate the match cannot load.</source>
+        <translation>تستخدم هذه الإعادة بذرة محاكاة أو معدل نبضات لا تستطيع المباراة تحميله.</translation>
+    </message>
+    <message>
+        <source>Cannot load the replay battlefield: %1</source>
+        <translation>تعذّر تحميل ساحة معركة الإعادة: %1</translation>
+    </message>
+    <message>
+        <source>Could not restore this replay position. Try watching from the beginning.</source>
+        <translation>تعذّرت استعادة هذا الموضع من الإعادة. حاول المشاهدة من البداية.</translation>
+    </message>
+    <message>
+        <source>Playback diverged at tick %1 (%2). Try a fresh copy from the original build.</source>
+        <translation>انحرف العرض عند النبضة %1 (%2). جرّب نسخة جديدة من الإصدار الأصلي.</translation>
+    </message>
+    <message>
+        <source>This replay is no longer in the library. Refresh the list or import it again.</source>
+        <translation>لم تعد هذه الإعادة في المكتبة. حدّث القائمة أو استوردها من جديد.</translation>
+    </message>
+    <message>
+        <source>The replay needs the battlefield %1. Restore it and try again.</source>
+        <translation>تحتاج الإعادة إلى ساحة المعركة %1. استعدها ثم حاول مجددًا.</translation>
+    </message>
+    <message>
+        <source>The replay could not start.</source>
+        <translation>تعذّر بدء الإعادة.</translation>
+    </message>
+    <message>
+        <source>Could not create the replay folder. Check available storage.</source>
+        <translation>تعذّر إنشاء مجلد الإعادات. تحقّق من مساحة التخزين المتاحة.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost while loading.</source>
+        <translation>انقطع الاتصال بالمضيف أثناء التحميل.</translation>
+    </message>
+    <message>
+        <source>Your copy of this battlefield differs from the host&apos;s.</source>
+        <translation>نسختك من ساحة المعركة هذه تختلف عن نسخة المضيف.</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot be saved.</source>
+        <translation>لا يمكن حفظ مباراة متعددة اللاعبين.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -6593,6 +6641,10 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Hide tutorial card</source>
         <translation>أخفِ بطاقة الدليل</translation>
     </message>
+    <message>
+        <source>CODEX · TACTICS, ECONOMY &amp; COMMAND</source>
+        <translation>المخطوطة · التكتيك والاقتصاد والقيادة</translation>
+    </message>
 </context>
 <context>
     <name>HintCard</name>
@@ -7127,6 +7179,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Import failed: %1</source>
         <translation>فشل الاستيراد: %1</translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RESUME COMMAND</source>
+        <translation>أرشيف الحرب · استئناف القيادة</translation>
+    </message>
+    <message>
+        <source>Load Game</source>
+        <translation>تحميل اللعبة</translation>
     </message>
 </context>
 <context>
@@ -7824,6 +7884,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Quit</source>
         <translation>خروج</translation>
     </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>لا يمكن تحميل حفظ أثناء مباراة متعددة اللاعبين.</translation>
+    </message>
+    <message>
+        <source>You will leave the shared battle. If you are hosting, it ends for every player.</source>
+        <translation>ستغادر المعركة المشتركة. وإن كنت المضيف فستنتهي لدى جميع اللاعبين.</translation>
+    </message>
 </context>
 <context>
     <name>MainMenu</name>
@@ -8074,6 +8142,42 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Skirmish  ›</source>
         <translation>مناوشة  ›</translation>
+    </message>
+    <message>
+        <source>Replays</source>
+        <translation>الإعادات</translation>
+    </message>
+    <message>
+        <source>Watch your recorded matches</source>
+        <translation>شاهد مبارياتك المسجّلة</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>المكتبة</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>تعدد اللاعبين</translation>
+    </message>
+    <message>
+        <source>Play against others over the network</source>
+        <translation>العب ضد آخرين عبر الشبكة</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>الشبكة</translation>
+    </message>
+    <message>
+        <source>COMMAND</source>
+        <translation>القيادة</translation>
+    </message>
+    <message>
+        <source>CAMPAIGN &amp; BATTLE</source>
+        <translation>الحملة والمعركة</translation>
+    </message>
+    <message>
+        <source>ARCHIVE &amp; OPTIONS</source>
+        <translation>الأرشيف والخيارات</translation>
     </message>
 </context>
 <context>
@@ -8404,6 +8508,10 @@ to see preview</source>
     <message>
         <source>This side holds the map&apos;s city, so it always plays %1</source>
         <translation>يملك هذا الطرف مدينة الخريطة، لذا يلعب دائماً بـ%1</translation>
+    </message>
+    <message>
+        <source>WAR TABLE · CUSTOM BATTLE</source>
+        <translation>طاولة الحرب · معركة مخصصة</translation>
     </message>
 </context>
 <context>
@@ -11383,10 +11491,6 @@ to see preview</source>
         <translation>أوامر المهمة</translation>
     </message>
     <message>
-        <source>FIELD ORDERS  /  SECOND PUNIC WAR</source>
-        <translation>أوامر ميدانية  /  الحرب البونيقية الثانية</translation>
-    </message>
-    <message>
         <source>ORDERS FULFILLED</source>
         <translation>نُفّذت الأوامر</translation>
     </message>
@@ -11395,20 +11499,8 @@ to see preview</source>
         <translation>إتمام المهمة</translation>
     </message>
     <message>
-        <source>Back ›</source>
-        <translation>رجوع ›</translation>
-    </message>
-    <message>
-        <source>‹ Back</source>
-        <translation>‹ رجوع</translation>
-    </message>
-    <message>
         <source>Back</source>
         <translation>رجوع</translation>
-    </message>
-    <message>
-        <source>AVAILABLE DISPATCHES</source>
-        <translation>الإرساليات المتاحة</translation>
     </message>
     <message>
         <source>DONE</source>
@@ -11465,6 +11557,483 @@ to see preview</source>
     <message>
         <source>Rome</source>
         <translation>روما</translation>
+    </message>
+    <message>
+        <source>FIELD ORDERS · SECOND PUNIC WAR</source>
+        <translation>أوامر الميدان · الحرب البونيقية الثانية</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>→ رجوع</translation>
+    </message>
+    <message>
+        <source>Dispatches</source>
+        <translation>الرسائل الميدانية</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerPanel</name>
+    <message>
+        <source>Player</source>
+        <translation>لاعب</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>الحاسوب</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>مغلق</translation>
+    </message>
+    <message>
+        <source>Map default</source>
+        <translation>افتراضي الخريطة</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>تعدد اللاعبين</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation>اسمك</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>القائد</translation>
+    </message>
+    <message>
+        <source>Battlefield</source>
+        <translation>ساحة المعركة</translation>
+    </message>
+    <message>
+        <source>Loading maps…</source>
+        <translation>جارٍ تحميل الخرائط…</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>المنفذ</translation>
+    </message>
+    <message>
+        <source>Host&apos;s address</source>
+        <translation>عنوان المضيف</translation>
+    </message>
+    <message>
+        <source>Starting gold</source>
+        <translation>الذهب الابتدائي</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>المقعد</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>الأمة</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>الفريق</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>الفريق %1</translation>
+    </message>
+    <message>
+        <source>%1 gold</source>
+        <translation>%1 ذهب</translation>
+    </message>
+    <message>
+        <source>Computer Commander</source>
+        <translation>قائد حاسوبي</translation>
+    </message>
+    <message>
+        <source>Closed Seat</source>
+        <translation>مقعد مغلق</translation>
+    </message>
+    <message>
+        <source>Open Seat — waiting for player…</source>
+        <translation>مقعد شاغر — بانتظار لاعب…</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · HOSTING LOBBY</source>
+        <translation>مجلس الحرب · تستضيف الردهة</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · JOINED LOBBY</source>
+        <translation>مجلس الحرب · انضممت إلى الردهة</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · CONNECTING</source>
+        <translation>مجلس الحرب · جارٍ الاتصال</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · DEPLOYING</source>
+        <translation>مجلس الحرب · جارٍ الانتشار</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · DIRECT MULTIPLAYER</source>
+        <translation>مجلس الحرب · لعب جماعي مباشر</translation>
+    </message>
+    <message>
+        <source>Host a war room or join a commander over LAN or direct IP. All players must run the same version and OS.</source>
+        <translation>استضف غرفة حرب أو انضم إلى قائد عبر الشبكة المحلية أو عنوان IP مباشر. يجب أن يستخدم جميع اللاعبين الإصدار نفسه ونظام التشغيل نفسه.</translation>
+    </message>
+    <message>
+        <source>COMMANDER</source>
+        <translation>القائد</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>→ رجوع</translation>
+    </message>
+    <message>
+        <source>Leave Lobby</source>
+        <translation>مغادرة الردهة</translation>
+    </message>
+    <message>
+        <source>STEP 1 · IDENTITY</source>
+        <translation>الخطوة 1 · الهوية</translation>
+    </message>
+    <message>
+        <source>Your Commander Name</source>
+        <translation>اسمك كقائد</translation>
+    </message>
+    <message>
+        <source>Enter your callsign…</source>
+        <translation>أدخل اسمك الحركي…</translation>
+    </message>
+    <message>
+        <source>Shown to allies and rivals in the lobby and during battle.</source>
+        <translation>يظهر للحلفاء والخصوم في الردهة وأثناء المعركة.</translation>
+    </message>
+    <message>
+        <source>Host a Battle</source>
+        <translation>استضافة معركة</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield, open a war room, and invite others.</source>
+        <translation>اختر ساحة معركة، وافتح غرفة حرب، وادعُ الآخرين.</translation>
+    </message>
+    <message>
+        <source>Preparing battlefield map…</source>
+        <translation>جارٍ تجهيز خريطة ساحة المعركة…</translation>
+    </message>
+    <message>
+        <source>Loading battlefields…</source>
+        <translation>جارٍ تحميل ساحات المعارك…</translation>
+    </message>
+    <message>
+        <source>HOST</source>
+        <translation>المستضيف</translation>
+    </message>
+    <message>
+        <source>BATTLEFIELD</source>
+        <translation>ساحة المعركة</translation>
+    </message>
+    <message>
+        <source>TCP PORT</source>
+        <translation>منفذ TCP</translation>
+    </message>
+    <message>
+        <source>Keep the default port unless your network requires another.</source>
+        <translation>أبقِ المنفذ الافتراضي ما لم تتطلب شبكتك منفذًا آخر.</translation>
+    </message>
+    <message>
+        <source>Open War Room</source>
+        <translation>افتح غرفة الحرب</translation>
+    </message>
+    <message>
+        <source>Join a Battle</source>
+        <translation>الانضمام إلى معركة</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s IP address or hostname to take a seat.</source>
+        <translation>أدخل عنوان IP أو اسم المضيف الخاص بالمستضيف لتأخذ مقعدًا.</translation>
+    </message>
+    <message>
+        <source>HOST ADDRESS</source>
+        <translation>عنوان المستضيف</translation>
+    </message>
+    <message>
+        <source>e.g. 192.168.1.42 or host:port</source>
+        <translation>مثال: 192.168.1.42 أو host:port</translation>
+    </message>
+    <message>
+        <source>Paste address:port above and the port fills automatically.</source>
+        <translation>الصق العنوان:المنفذ أعلاه وسيُملأ المنفذ تلقائيًا.</translation>
+    </message>
+    <message>
+        <source>CONNECTION GUIDE</source>
+        <translation>دليل الاتصال</translation>
+    </message>
+    <message>
+        <source>• Same Wi-Fi / LAN: ask the host for their local IP shown inside the lobby.</source>
+        <translation>• الشبكة نفسها (Wi-Fi / LAN): اطلب من المستضيف عنوان IP المحلي الظاهر داخل الردهة.</translation>
+    </message>
+    <message>
+        <source>• Over the internet: the host must forward TCP port %1 on their router.</source>
+        <translation>• عبر الإنترنت: على المستضيف إعادة توجيه منفذ TCP %1 في موجّهه.</translation>
+    </message>
+    <message>
+        <source>Join War Room</source>
+        <translation>انضم إلى غرفة الحرب</translation>
+    </message>
+    <message>
+        <source>Connecting to War Room…</source>
+        <translation>جارٍ الاتصال بغرفة الحرب…</translation>
+    </message>
+    <message>
+        <source>Marshaling Forces…</source>
+        <translation>جارٍ حشد القوات…</translation>
+    </message>
+    <message>
+        <source>Reaching %1 on port %2</source>
+        <translation>جارٍ الوصول إلى %1 عبر المنفذ %2</translation>
+    </message>
+    <message>
+        <source>Synchronizing battlefield %1 with all commanders.</source>
+        <translation>جارٍ مزامنة ساحة المعركة %1 مع جميع القادة.</translation>
+    </message>
+    <message>
+        <source>BATTLEFIELD &amp; RULES</source>
+        <translation>ساحة المعركة والقواعد</translation>
+    </message>
+    <message>
+        <source>MAP</source>
+        <translation>الخريطة</translation>
+    </message>
+    <message>
+        <source>STARTING TREASURY</source>
+        <translation>الخزينة الابتدائية</translation>
+    </message>
+    <message>
+        <source>INVITE COMMANDERS</source>
+        <translation>دعوة القادة</translation>
+    </message>
+    <message>
+        <source>CONNECTION</source>
+        <translation>الاتصال</translation>
+    </message>
+    <message>
+        <source>PORT %1</source>
+        <translation>المنفذ %1</translation>
+    </message>
+    <message>
+        <source>Share an address below with players on your network:</source>
+        <translation>شارك أحد العناوين أدناه مع اللاعبين على شبكتك:</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>تم النسخ</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>نسخ</translation>
+    </message>
+    <message>
+        <source>Connected to %1 on port %2.</source>
+        <translation>متصل بـ %1 عبر المنفذ %2.</translation>
+    </message>
+    <message>
+        <source>host</source>
+        <translation>المستضيف</translation>
+    </message>
+    <message>
+        <source>COMMAND ROSTER</source>
+        <translation>قائمة القيادة</translation>
+    </message>
+    <message>
+        <source>Forces &amp; Alliances</source>
+        <translation>القوات والتحالفات</translation>
+    </message>
+    <message>
+        <source>%1 / %2 SEATS</source>
+        <translation>%1 / %2 مقاعد</translation>
+    </message>
+    <message>
+        <source>%1 / %2 READY</source>
+        <translation>%1 / %2 جاهزون</translation>
+    </message>
+    <message>
+        <source>YOU</source>
+        <translation>أنت</translation>
+    </message>
+    <message>
+        <source>AI</source>
+        <translation>ذكاء اصطناعي</translation>
+    </message>
+    <message>
+        <source>READY</source>
+        <translation>جاهز</translation>
+    </message>
+    <message>
+        <source>NOT READY</source>
+        <translation>غير جاهز</translation>
+    </message>
+    <message>
+        <source>All forces are ready for deployment.</source>
+        <translation>جميع القوات جاهزة للانتشار.</translation>
+    </message>
+    <message>
+        <source>You are ready. Waiting for the host to launch the battle.</source>
+        <translation>أنت جاهز. بانتظار أن يبدأ المستضيف المعركة.</translation>
+    </message>
+    <message>
+        <source>Choose your nation above, then mark yourself Ready.</source>
+        <translation>اختر أمتك أعلاه، ثم أعلن جاهزيتك.</translation>
+    </message>
+    <message>
+        <source>Start Battle</source>
+        <translation>ابدأ المعركة</translation>
+    </message>
+    <message>
+        <source>Cancel Ready</source>
+        <translation>إلغاء الجاهزية</translation>
+    </message>
+    <message>
+        <source>Mark Ready</source>
+        <translation>أعلن الجاهزية</translation>
+    </message>
+    <message>
+        <source>Rejoin Battle</source>
+        <translation>العودة إلى المعركة</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerStatus</name>
+    <message>
+        <source>The match is over.</source>
+        <translation>انتهت المباراة.</translation>
+    </message>
+    <message>
+        <source>%1 lost the connection. Their seat is kept.</source>
+        <translation>فقد %1 الاتصال. مقعده محجوز.</translation>
+    </message>
+    <message>
+        <source>A player&apos;s game no longer agreed with yours and left the match.</source>
+        <translation>لم تعد لعبة أحد اللاعبين مطابقة للعبتك فغادر المباراة.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to load…</source>
+        <translation>في انتظار تحميل جميع اللاعبين…</translation>
+    </message>
+    <message>
+        <source>You asked to pause. Waiting for the other players.</source>
+        <translation>طلبت إيقافًا مؤقتًا. في انتظار بقية اللاعبين.</translation>
+    </message>
+    <message>
+        <source>Match Ended</source>
+        <translation>انتهت المباراة</translation>
+    </message>
+    <message>
+        <source>Synchronization Notice</source>
+        <translation>تنبيه المزامنة</translation>
+    </message>
+    <message>
+        <source>Connection Interrupted</source>
+        <translation>انقطع الاتصال</translation>
+    </message>
+    <message>
+        <source>Synchronizing Commanders</source>
+        <translation>جارٍ مزامنة القادة</translation>
+    </message>
+    <message>
+        <source>Battle Paused</source>
+        <translation>المعركة متوقفة مؤقتًا</translation>
+    </message>
+    <message>
+        <source>Pause Requested</source>
+        <translation>طُلب إيقاف مؤقت</translation>
+    </message>
+    <message>
+        <source>The match resumes when any commander unpauses.</source>
+        <translation>تُستأنف المباراة عندما يلغي أي قائد الإيقاف المؤقت.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Press Pause to agree.</source>
+        <translation>%1 يطلب إيقافًا مؤقتًا. اضغط إيقاف مؤقت للموافقة.</translation>
+    </message>
+    <message>
+        <source>Rejoin Battle</source>
+        <translation>العودة إلى المعركة</translation>
+    </message>
+    <message>
+        <source>Leave Match</source>
+        <translation>مغادرة المباراة</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerViewModel</name>
+    <message>
+        <source>Choose a port between 1 and 65535.</source>
+        <translation>اختر منفذًا بين 1 و65535.</translation>
+    </message>
+    <message>
+        <source>This battlefield cannot be played over the network.</source>
+        <translation>لا يمكن لعب ساحة المعركة هذه عبر الشبكة.</translation>
+    </message>
+    <message>
+        <source>Cannot open port %1: %2</source>
+        <translation>تعذّر فتح المنفذ %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s address and a port between 1 and 65535.</source>
+        <translation>أدخل عنوان المضيف ومنفذًا بين 1 و65535.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached. Check the address, the port and the host&apos;s firewall.</source>
+        <translation>تعذّر الوصول إلى المضيف. تحقّق من العنوان والمنفذ وجدار الحماية لدى المضيف.</translation>
+    </message>
+    <message>
+        <source>The host&apos;s game files differ from yours.</source>
+        <translation>ملفات اللعبة لدى المضيف تختلف عن ملفاتك.</translation>
+    </message>
+    <message>
+        <source>The host has no free seat.</source>
+        <translation>لا يوجد مقعد شاغر لدى المضيف.</translation>
+    </message>
+    <message>
+        <source>That match has already started.</source>
+        <translation>بدأت تلك المباراة بالفعل.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost.</source>
+        <translation>انقطع الاتصال بالمضيف.</translation>
+    </message>
+    <message>
+        <source>The host sent something this game could not read.</source>
+        <translation>أرسل المضيف شيئًا تعذّر على هذه اللعبة قراءته.</translation>
+    </message>
+    <message>
+        <source>The host left, so the match is over.</source>
+        <translation>غادر المضيف فانتهت المباراة.</translation>
+    </message>
+    <message>
+        <source>Your game and the host&apos;s no longer agree, so the match cannot go on.</source>
+        <translation>لم تعد لعبتك ولعبة المضيف متطابقتين، فلا يمكن متابعة المباراة.</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield.</source>
+        <translation>اختر ساحة معركة.</translation>
+    </message>
+    <message>
+        <source>Waiting for a player to join. Close the seat or give it to the computer to start without one.</source>
+        <translation>في انتظار انضمام لاعب. أغلق المقعد أو أسنده إلى الحاسوب للبدء دونه.</translation>
+    </message>
+    <message>
+        <source>At least two seats must be filled.</source>
+        <translation>يجب شغل مقعدين على الأقل.</translation>
+    </message>
+    <message>
+        <source>At least two teams are needed.</source>
+        <translation>يلزم فريقان على الأقل.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to be ready.</source>
+        <translation>في انتظار جاهزية جميع اللاعبين.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>يستخدم المضيف إصدارًا مختلفًا من اللعبة أو نظام تشغيل مختلفًا.</translation>
     </message>
 </context>
 <context>
@@ -11549,6 +12118,10 @@ to see preview</source>
     <message>
         <source>To Battle</source>
         <translation>إلى المعركة</translation>
+    </message>
+    <message>
+        <source>FIELD ORDERS · ACTIVE OBJECTIVES</source>
+        <translation>أوامر الميدان · الأهداف الحالية</translation>
     </message>
 </context>
 <context>
@@ -13358,6 +13931,253 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>ReplayControls</name>
+    <message>
+        <source>Replay controls</source>
+        <translation>عناصر التحكم بالإعادة</translation>
+    </message>
+    <message>
+        <source>Tick %1 / %2</source>
+        <translation>النبضة %1 / %2</translation>
+    </message>
+    <message>
+        <source>Replay position</source>
+        <translation>موضع الإعادة</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>تشغيل</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>إيقاف مؤقت</translation>
+    </message>
+    <message>
+        <source>Rewind</source>
+        <translation>إرجاع</translation>
+    </message>
+    <message>
+        <source>Playback speed</source>
+        <translation>سرعة العرض</translation>
+    </message>
+    <message>
+        <source>Free camera</source>
+        <translation>كاميرا حرة</translation>
+    </message>
+    <message>
+        <source>Follow recorded view</source>
+        <translation>تتبّع العرض المسجّل</translation>
+    </message>
+    <message>
+        <source>Exit playback</source>
+        <translation>الخروج من العرض</translation>
+    </message>
+    <message>
+        <source>Reached the last complete tick</source>
+        <translation>تم بلوغ آخر نبضة مكتملة</translation>
+    </message>
+    <message>
+        <source>Playback complete</source>
+        <translation>اكتمل العرض</translation>
+    </message>
+    <message>
+        <source>Free camera · no recorded view</source>
+        <translation>كاميرا حرة · لا يوجد عرض مسجّل</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayCoordinator</name>
+    <message>
+        <source>Invalid replay launch or seek position.</source>
+        <translation>تشغيل الإعادة أو موضع الانتقال غير صالح.</translation>
+    </message>
+    <message>
+        <source>Cannot write the replay to %1. Check available storage.</source>
+        <translation>تعذّرت كتابة الإعادة إلى %1. تحقّق من مساحة التخزين المتاحة.</translation>
+    </message>
+    <message>
+        <source>The match is recording. The camera track could not be saved.</source>
+        <translation>يجري تسجيل المباراة. تعذّر حفظ مسار الكاميرا.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibrary</name>
+    <message>
+        <source>This recording cannot be opened in the game (%1).</source>
+        <translation>لا يمكن فتح هذا التسجيل في اللعبة (%1).</translation>
+    </message>
+    <message>
+        <source>Open with the original build and content. %1.</source>
+        <translation>افتحه بالإصدار والمحتوى الأصليين. %1.</translation>
+    </message>
+    <message>
+        <source>Cannot read this replay. Try importing another copy. %1.</source>
+        <translation>تعذّرت قراءة هذه الإعادة. جرّب استيراد نسخة أخرى. %1.</translation>
+    </message>
+    <message>
+        <source>No complete simulation ticks were recorded.</source>
+        <translation>لم تُسجَّل أي نبضة محاكاة مكتملة.</translation>
+    </message>
+    <message>
+        <source>Choose a local replay file to import.</source>
+        <translation>اختر ملف إعادة محليًا لاستيراده.</translation>
+    </message>
+    <message>
+        <source>Could not copy the replay. Check the file and available storage.</source>
+        <translation>تعذّر نسخ الإعادة. تحقّق من الملف ومساحة التخزين المتاحة.</translation>
+    </message>
+    <message>
+        <source>Choose a local destination and an existing replay.</source>
+        <translation>اختر وجهة محلية وإعادة موجودة.</translation>
+    </message>
+    <message>
+        <source>Could not export the replay. Choose a new filename in a writable folder.</source>
+        <translation>تعذّر تصدير الإعادة. اختر اسم ملف جديدًا في مجلد قابل للكتابة.</translation>
+    </message>
+    <message>
+        <source>Could not remove the replay from the library.</source>
+        <translation>تعذّرت إزالة الإعادة من المكتبة.</translation>
+    </message>
+    <message>
+        <source>The replay was removed, but its camera track could not be deleted.</source>
+        <translation>أُزيلت الإعادة، لكن تعذّر حذف مسار الكاميرا الخاص بها.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibraryPanel</name>
+    <message>
+        <source>Replays</source>
+        <translation>الإعادات</translation>
+    </message>
+    <message>
+        <source>Recordings stay on this device. Watching a replay requires the build and game content that recorded it.</source>
+        <translation>تبقى التسجيلات على هذا الجهاز. تتطلب مشاهدة الإعادة الإصدار ومحتوى اللعبة اللذين سجّلاها.</translation>
+    </message>
+    <message>
+        <source>%1 · %2 ticks</source>
+        <translation>%1 · %2 نبضة</translation>
+    </message>
+    <message>
+        <source>Camera track</source>
+        <translation>مسار الكاميرا</translation>
+    </message>
+    <message>
+        <source>Game %1</source>
+        <translation>اللعبة %1</translation>
+    </message>
+    <message>
+        <source>Format %1</source>
+        <translation>التنسيق %1</translation>
+    </message>
+    <message>
+        <source>Build %1</source>
+        <translation>البنية %1</translation>
+    </message>
+    <message>
+        <source>Recovered through the last complete tick</source>
+        <translation>استُعيدت حتى آخر نبضة مكتملة</translation>
+    </message>
+    <message>
+        <source>Compatible</source>
+        <translation>متوافق</translation>
+    </message>
+    <message>
+        <source>Checking recordings…</source>
+        <translation>جارٍ فحص التسجيلات…</translation>
+    </message>
+    <message>
+        <source>No recordings yet. Enable Record match when setting up a skirmish or mission.</source>
+        <translation>لا توجد تسجيلات بعد. فعّل «تسجيل المباراة» عند إعداد مناوشة أو مهمة.</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>استيراد…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>تصدير…</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>إزالة…</translation>
+    </message>
+    <message>
+        <source>Import replay</source>
+        <translation>استيراد إعادة</translation>
+    </message>
+    <message>
+        <source>Standard of Iron replay (*.soireplay)</source>
+        <translation>إعادة Standard of Iron ‏(*.soireplay)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>كل الملفات (*)</translation>
+    </message>
+    <message>
+        <source>Replay copied to the library.</source>
+        <translation>نُسخت الإعادة إلى المكتبة.</translation>
+    </message>
+    <message>
+        <source>Export replay</source>
+        <translation>تصدير الإعادة</translation>
+    </message>
+    <message>
+        <source>Replay exported.</source>
+        <translation>صُدِّرت الإعادة.</translation>
+    </message>
+    <message>
+        <source>Remove replay?</source>
+        <translation>إزالة الإعادة؟</translation>
+    </message>
+    <message>
+        <source>Remove “%1” and its camera track from the library? Any copies outside the library will stay where they are.</source>
+        <translation>هل تريد إزالة «%1» ومسار الكاميرا من المكتبة؟ ستبقى أي نسخ خارج المكتبة في مكانها.</translation>
+    </message>
+    <message>
+        <source>Remove replay</source>
+        <translation>إزالة الإعادة</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>إلغاء</translation>
+    </message>
+    <message>
+        <source>Replay removed.</source>
+        <translation>أُزيلت الإعادة.</translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RECORDED BATTLES</source>
+        <translation>أرشيف الحرب · المعارك المسجّلة</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>→ رجوع</translation>
+    </message>
+    <message>
+        <source>Watch Replay</source>
+        <translation>مشاهدة الإعادة</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayRecordingOptions</name>
+    <message>
+        <source>Record match</source>
+        <translation>تسجيل المباراة</translation>
+    </message>
+    <message>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>الاحتفاظ بسجل أوامر هذه المباراة على هذا الجهاز.</translation>
+    </message>
+    <message>
+        <source>Include camera and selection</source>
+        <translation>تضمين الكاميرا والتحديد</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>حفظ الكاميرا والتحديدات والمؤشر في ملف منفصل بجانب المباراة.</translation>
+    </message>
+</context>
+<context>
     <name>Resources</name>
     <message>
         <source>Gold</source>
@@ -13846,6 +14666,14 @@ Right-click to cancel.</source>
             <numerusform>%n ملف حفظ</numerusform>
             <numerusform>%n ملف حفظ</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RECORD COMMAND</source>
+        <translation>أرشيف الحرب · حفظ القيادة</translation>
+    </message>
+    <message>
+        <source>Save Game</source>
+        <translation>حفظ اللعبة</translation>
     </message>
 </context>
 <context>
@@ -14609,6 +15437,30 @@ Right-click to cancel.</source>
     <message>
         <source>Language &amp; About</source>
         <translation>اللغة وحول اللعبة</translation>
+    </message>
+    <message>
+        <source>Volumes and listening preset</source>
+        <translation>مستويات الصوت ونمط الاستماع</translation>
+    </message>
+    <message>
+        <source>Window, frame pacing and graphics quality</source>
+        <translation>النافذة ووتيرة الإطارات وجودة الرسوم</translation>
+    </message>
+    <message>
+        <source>Camera, commander view and key bindings</source>
+        <translation>الكاميرا ومنظور القائد وتعيين المفاتيح</translation>
+    </message>
+    <message>
+        <source>Scale, colour vision, prompts and motion</source>
+        <translation>المقياس ورؤية الألوان والتلميحات والحركة</translation>
+    </message>
+    <message>
+        <source>Language, autosaves, diagnostics and credits</source>
+        <translation>اللغة والحفظ التلقائي والتشخيص والشكر</translation>
+    </message>
+    <message>
+        <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
+        <translation>تفضيلات القيادة · العرض والصوت والتحكم</translation>
     </message>
 </context>
 <context>

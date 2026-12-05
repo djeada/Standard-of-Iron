@@ -420,7 +420,11 @@
     "session": {
       "targets": ["game_sim"],
       "paths": ["game/session/", "game/command/", "game/commander/"],
-      "files": ["game/map/match_loader", "game/map/skirmish_camp_start"],
+      "files": [
+        "game/map/match_loader",
+        "game/map/skirmish_camp_start",
+        "game/map/skirmish_roster"
+      ],
       "may_use": [
         "domain_types",
         "components",
@@ -602,7 +606,8 @@
         "game/mission/mission_wave_runtime",
         "game/mission/commander_speaker_roster",
         "game/mission/commander_voice_observer",
-        "game/mission/spawn_placement"
+        "game/mission/spawn_placement",
+        "game/mission/skirmish_setup"
       ],
       "may_use": [
         "domain_types",
@@ -677,6 +682,34 @@
         "It was five loose files in game/systems/ plus game/view/ and",
         "game/map/minimap/, which meant the module could only be seen by reading three",
         "lists. One directory now, so 'paths' is the whole description."
+      ]
+    },
+    "net": {
+      "targets": ["soi_net"],
+      "paths": ["game/net/"],
+      "_comment": [
+        "Networked matches: the wire protocol, the links that carry it, the lobby and",
+        "the host and guest sides of a lockstep match. It sits on the session's",
+        "command log; nothing below it may know a match is networked."
+      ],
+      "may_use": [
+        "domain_types",
+        "components",
+        "unit_catalog",
+        "registries",
+        "world",
+        "navigation",
+        "units",
+        "formations",
+        "movement",
+        "economy",
+        "combat",
+        "wildlife",
+        "simulation",
+        "session",
+        "campaign",
+        "missions",
+        "persistence"
       ]
     },
     "audio": {

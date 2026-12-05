@@ -42,9 +42,9 @@ ItemDelegate {
         elide: Text.ElideRight
     }
     background: Rectangle {
-        color: control.checked ? Design.Theme.selection : control.hovered ? Design.Theme.panelLeather : Design.Theme.panelIron
+        color: Design.Theme.rowColor(control.checked, control.hovered)
         border.width: control.activeFocus ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-        border.color: control.activeFocus ? Design.Theme.focus : Design.Theme.borderSubtle
+        border.color: control.activeFocus ? Design.Theme.focus : Design.Theme.rowEdge(control.checked, control.hovered)
 
         Behavior on color  {
             ColorAnimation {

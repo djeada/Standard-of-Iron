@@ -48,8 +48,10 @@
 #endif
 
 #include "app/core/game_engine.h"
+#include "commander_portrait_scenes.h"
 #include "game/core/nav_profile.h"
 #include "game/core/presentation_coverage.h"
+#include "game/units/commander_catalog.h"
 #include "render/backend/render_backend_factory.h"
 #include "render/frame/draw_cmd_traits.h"
 #include "render/frame/graphics_settings.h"
@@ -236,6 +238,7 @@ GLView::GLRenderer::GLRenderer(QPointer<GLView> view, QPointer<GameEngine> engin
     Engine::Core::nav_profile().set_enabled(true);
     m_benchmark_created_time = std::chrono::steady_clock::now();
   }
+  UI::CommanderPortraitScenes::instance().add_reference();
 }
 
 GLView::GLRenderer::~GLRenderer() {
@@ -243,6 +246,7 @@ GLView::GLRenderer::~GLRenderer() {
     m_engine->stop_simulation_thread();
     m_engine->cleanup_opengl_resources();
   }
+  UI::CommanderPortraitScenes::instance().release_reference();
 }
 
 void GLView::GLRenderer::render() {
@@ -329,8 +333,15 @@ void GLView::GLRenderer::render() {
     auto const frame_work_start = std::chrono::steady_clock::now();
     const double thread_cpu_start_ms = render_thread_cpu_ms();
 
+    const auto portrait_start = std::chrono::steady_clock::now();
+    warm_commander_portraits();
+    const auto portrait_us = std::chrono::duration_cast<std::chrono::microseconds>(
+                                 std::chrono::steady_clock::now() - portrait_start)
+                                 .count();
     auto& profile = Render::Profiling::global_profile();
     profile.begin_frame();
+    profile.add_phase_us(Render::Profiling::Phase::PortraitPrewarm,
+                         static_cast<std::uint64_t>(portrait_us));
     if (m_last_render_end.time_since_epoch().count() != 0) {
       profile.add_phase_us(Render::Profiling::Phase::Present,
                            static_cast<std::uint64_t>(
@@ -417,6 +428,25 @@ void GLView::GLRenderer::render() {
   if (m_item_visible) {
     update();
   }
+}
+
+void GLView::GLRenderer::warm_commander_portraits() {
+  auto& scenes = UI::CommanderPortraitScenes::instance();
+
+  if (scenes.warmed_signature().isEmpty() && m_engine != nullptr &&
+      m_engine->is_loading()) {
+    for (const auto& commander : Game::Units::all_commander_definitions()) {
+      const auto type = Game::Units::troop_typeToQString(commander.troop_type);
+      if (!m_pending_commander_speakers.contains(type)) {
+        m_pending_commander_speakers.push_back(type);
+      }
+    }
+  }
+  if (m_pending_commander_speakers.isEmpty()) {
+    return;
+  }
+  scenes.warm(m_pending_commander_speakers);
+  m_pending_commander_speakers.clear();
 }
 
 void GLView::GLRenderer::reset_runtime_benchmark_samples() {
@@ -1007,5 +1037,9 @@ void GLView::GLRenderer::synchronize(QQuickFramebufferObject* item) {
 
       invalidateFramebufferObject();
     }
+  }
+
+  if (m_engine != nullptr) {
+    m_pending_commander_speakers = m_engine->commander_message_speakers();
   }
 }

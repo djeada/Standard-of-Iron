@@ -73,9 +73,37 @@ if(QT_VERSION_MAJOR EQUAL 6)
     target_compile_definitions(ui_shell PRIVATE QT_STATICPLUGIN)
 endif()
 
-# ---- StandardOfIron.Views: the two QQuickFramebufferObject views ------------
+# ---- The commander's talking head -------------------------------------------
 #
-# GLView and CampaignMapView are QML types backed by C++,
+# The commander message portrait draws the unit the game fields for that
+# commander, framed as a bust, with his face animated while he speaks. The
+# drawing lives in its own library, apart from the QML item that hosts it, so
+# commander_portrait_preview can render the very same frames offscreen: the
+# face is reviewed as a contact sheet, not by playing until someone speaks.
+if(QT_VERSION_MAJOR EQUAL 6)
+    add_library(
+        soi_commander_portrait
+        STATIC
+        commander_portrait_stage.cpp
+        commander_portrait_scenes.cpp
+    )
+    target_include_directories(soi_commander_portrait PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+    target_link_libraries(
+        soi_commander_portrait
+        PUBLIC
+            Qt${QT_VERSION_MAJOR}::Core
+            Qt${QT_VERSION_MAJOR}::Gui
+            Qt${QT_VERSION_MAJOR}::OpenGL
+            render_gl
+            animation_core
+            engine_core
+            game_sim
+    )
+endif()
+
+# ---- StandardOfIron.Views: the three QQuickFramebufferObject views ----------
+#
+# GLView, CampaignMapView and CommanderPortraitView are QML types backed by C++,
 # and they used to reach QML through qmlRegisterType calls in main.cpp. An
 # executable cannot carry a QML plugin, so a module declared on the executable
 # registers nothing the type loader will look at -- which is why these sat
@@ -86,7 +114,7 @@ endif()
 # that the map editor and the arena link, and these pull in the renderer
 # and the running match.
 if(QT_VERSION_MAJOR EQUAL 6)
-    add_library(soi_qml_views STATIC gl_view.cpp campaign_map_view.cpp)
+    add_library(soi_qml_views STATIC gl_view.cpp campaign_map_view.cpp commander_portrait_view.cpp)
     target_include_directories(soi_qml_views PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_link_libraries(
         soi_qml_views
@@ -98,6 +126,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             Qt${QT_VERSION_MAJOR}::OpenGL
             ui_shell
             app_core
+            soi_commander_portrait
             render_gl
             animation_core
     )

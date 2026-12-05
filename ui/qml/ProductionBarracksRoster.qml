@@ -10,7 +10,7 @@ Rectangle {
     width: parent.width
     height: unitGridContent.height + 12
     color: hs.parchmentLight
-    radius: 6
+    radius: Design.Metrics.radiusMedium
     border.color: hs.bronzeDeep
     border.width: 1
     visible: has_barracks

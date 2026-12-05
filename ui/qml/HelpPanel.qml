@@ -9,6 +9,7 @@ Item {
     id: root
 
     property bool from_menu: false
+    property bool over_battle: false
     property int current_tab: 0
 
     signal close_requested
@@ -174,43 +175,28 @@ Item {
         }
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        hoverEnabled: true
-        onWheel: wheel => wheel.accepted = true
+    Design.IronScreenBackdrop {
+        art: StyleGuide.backdrops[1]
+        overBattle: root.over_battle
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Design.Theme.scrim
-    }
-
-    Design.IronPanel {
+    Design.IronScreenFrame {
         id: container
 
         width: Math.min(parent.width * 0.82, Design.Metrics.space24 * 44)
         height: Math.min(parent.height * 0.9, Design.Metrics.space24 * 40)
         anchors.centerIn: parent
-        raised: true
         accessibleName: qsTr("Field manual")
 
         ColumnLayout {
             anchors.fill: parent
             spacing: Design.Metrics.space12
 
-            RowLayout {
+            Design.IronScreenHeader {
                 Layout.fillWidth: true
-                spacing: Design.Metrics.space12
-
-                Text {
-                    Layout.fillWidth: true
-                    text: qsTr("Field Manual")
-                    color: Design.Theme.textPrimary
-                    font.family: Design.Typography.displayFamily
-                    font.pixelSize: Design.Typography.title
-                    font.weight: Design.Typography.bold
-                }
+                eyebrow: qsTr("CODEX · TACTICS, ECONOMY & COMMAND")
+                title: qsTr("Field Manual")
+                ruled: false
 
                 Design.IronIconButton {
                     uiSound: "none"

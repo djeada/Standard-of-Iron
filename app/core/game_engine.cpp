@@ -64,6 +64,7 @@
 #include "app/viewmodels/match_setup_view_model.h"
 #include "app/viewmodels/minimap_view_model.h"
 #include "app/viewmodels/mission_view_model.h"
+#include "app/viewmodels/multiplayer_view_model.h"
 #include "app/viewmodels/orders_view_model.h"
 #include "app/viewmodels/placement_view_model.h"
 #include "app/viewmodels/production_view_model.h"
@@ -476,6 +477,13 @@ auto GameEngine::selected_player_state() const -> QVariantMap {
 }
 
 void GameEngine::set_selected_player_id(int id) {
+  // In a shared match the seat is the lobby's to decide.
+  if (!networked_match()) {
+    set_selected_player_id_for_match(id);
+  }
+}
+
+void GameEngine::set_selected_player_id_for_match(int id) {
   if (m_selected_player_id == id) {
     return;
   }
@@ -691,10 +699,20 @@ void GameEngine::simulate(float dt) {
 
   const bool overlay_up = m_loading_overlay.waiting_for_first_frame();
 
+  const bool networked = networked_match();
+  if (networked) {
+    m_multiplayer_view_model->pump_match();
+  }
   const auto* replay = m_session->replay_player();
-  const float game_speed = m_runtime.time_scale;
+  const float game_speed = networked ? 1.0F : m_runtime.time_scale;
   float pacing_scale = 0.0F;
-  if (!m_runtime.paused && !overlay_up) {
+  if (networked) {
+    // A shared match runs at one speed, and its clock is stopped by the match
+    // rather than by anything on this screen.
+    if (!overlay_up && m_multiplayer_view_model->match().may_tick()) {
+      pacing_scale = 1.0F;
+    }
+  } else if (!m_runtime.paused && !overlay_up) {
     if (replay == nullptr) {
       pacing_scale = m_commander_view_model->time_effect_scale(dt * game_speed, false);
     } else if (!replay->divergence() &&
@@ -720,7 +738,8 @@ void GameEngine::simulate(float dt) {
       });
   note_dropped_simulation_ticks(frame_state.dropped_simulation_ticks, dt);
 
-  if (m_runtime.paused && !overlay_up && m_world != nullptr) {
+  const bool clock_stopped = networked ? m_session->clock().paused() : m_runtime.paused;
+  if (clock_stopped && !overlay_up && m_world != nullptr) {
 
     Game::Session::session_for(*m_world).service_stopped_clock();
   }
@@ -1316,6 +1335,12 @@ void GameEngine::set_audio_frontend_context(const QString& context) {
 
 void GameEngine::set_paused(bool paused) {
   const auto frame_lock = lock_frame();
+  if (networked_match()) {
+    // Nobody stops a shared match alone: this is one vote.
+    m_multiplayer_view_model->match().set_pause_vote(paused);
+    m_multiplayer_view_model->publish();
+    return;
+  }
   if (m_runtime.paused == paused) {
     return;
   }
@@ -1329,6 +1354,10 @@ void GameEngine::set_paused(bool paused) {
 void GameEngine::set_game_speed(float speed) {
   const auto frame_lock = lock_frame();
   const float sanitized = App::Core::GameSpeed::sanitize(speed);
+  if (networked_match() && !qFuzzyCompare(sanitized, App::Core::GameSpeed::k_default)) {
+    emit time_scale_changed();
+    return;
+  }
   if (qFuzzyCompare(m_runtime.time_scale, sanitized)) {
     return;
   }
@@ -1357,6 +1386,9 @@ void GameEngine::launch_match(const App::Core::MatchLaunch& launch) {
     return;
   }
   clear_error();
+  if (!m_launching_multiplayer) {
+    drop_multiplayer_match();
+  }
   if (const auto* header = m_replay->pending_header();
       header != nullptr &&
       (header->rng_seed != m_session->rng_seed() ||
@@ -1488,6 +1520,7 @@ void GameEngine::handle_first_frames_timeout() {
 }
 
 void GameEngine::fail_loading(const QString& error) {
+  drop_multiplayer_match();
   set_error(error);
   m_runtime.loading = false;
   m_loading_overlay.abort();
@@ -1590,8 +1623,13 @@ void GameEngine::configure_loaded_match(const QString& map_path,
       m_campaign_manager.get(),
       resolved_player_configs.isEmpty() ? player_configs : resolved_player_configs));
   const auto& difficulty = m_mission->difficulty();
+  // Every player of a shared match must scale the forces and the stock from the
+  // same seat, which is the host's.
+  const auto* shared = m_multiplayer_view_model->match().match_start();
+  const int anchor_owner =
+      shared != nullptr ? shared->lobby.host_owner : m_runtime.local_owner_id;
   App::Core::SkirmishRuntimeCoordinator::apply_difficulty_forces(
-      *m_world, difficulty, m_runtime.local_owner_id);
+      *m_world, difficulty, anchor_owner);
   {
     const Engine::Core::ScopedStartupPhase phase("audio.mission_ambience");
     m_audio->coordinator().apply_mission_ambience(
@@ -1611,9 +1649,12 @@ void GameEngine::configure_loaded_match(const QString& map_path,
       header != nullptr && header->launch.contains("starting_gold")) {
     replay_starting_gold = header->launch.value("starting_gold").toInt(-1);
   }
+  if (shared != nullptr) {
+    replay_starting_gold = shared->lobby.starting_gold;
+  }
   m_skirmish_runtime->initialize_player_resources({*m_session,
                                                    m_level,
-                                                   m_runtime.local_owner_id,
+                                                   anchor_owner,
                                                    authored_mission_definition(),
                                                    &difficulty,
                                                    replay_starting_gold});
@@ -1630,7 +1671,8 @@ void GameEngine::configure_loaded_match(const QString& map_path,
       set_active_camera(m_rts_camera.get());
       apply_game_mode_render_policy();
     }
-  } else {
+  } else if (m_multiplayer_view_model->match().role() !=
+             App::Session::MultiplayerCoordinator::Role::Guest) {
     App::Core::SkirmishRuntimeCoordinator::prepare_ai_state(m_world, m_session.get());
   }
   App::Core::SkirmishRuntimeCoordinator::record_startup_counters(*m_world);
@@ -1671,11 +1713,18 @@ void GameEngine::finalize_match_load() {
   if (finalize_effects.emit_spectator_mode_changed) {
     emit spectator_mode_changed();
   }
-  arm_match_recording();
+  const bool networked = networked_match();
+  if (!networked) {
+    arm_match_recording();
+  } else if (!attach_multiplayer_match()) {
+    end_match_after_failed_load();
+    set_error(tr("The connection to the host was lost while loading."));
+    return;
+  }
   if (m_session != nullptr && !m_session->log_follower()) {
     m_session->submit_clock_change({.speed = m_runtime.time_scale});
   }
-  if (!replay_playing()) {
+  if (!replay_playing() && !networked) {
     m_tutorial->activate_if_configured(m_campaign_manager.get());
     apply_mission_starting_control();
   }
@@ -1955,6 +2004,9 @@ auto GameEngine::capture_save_to_slot(const QString& slot_name,
                                       Game::Systems::Save::SlotKind kind,
                                       int autosave_retention)
     -> App::Core::SaveToSlotEffects {
+  if (networked_match()) {
+    return {.error = GameEngine::tr("A multiplayer match cannot be saved.")};
+  }
   const Game::Systems::RuntimeSnapshot runtime_snapshot = to_runtime_snapshot();
   Game::Systems::LevelSnapshot level_snapshot = m_level;
   m_environment->capture_into(level_snapshot);
@@ -2006,6 +2058,7 @@ void GameEngine::submit_frame_image(const QImage& image) {
 }
 
 void GameEngine::end_match_after_failed_load() {
+  drop_multiplayer_match();
   m_runtime.loading = false;
   m_session->set_replay_recorder(nullptr);
   m_session->set_replay_player(nullptr);
@@ -2055,6 +2108,7 @@ void GameEngine::load_game_from_slot(const QString& slot_name) {
     set_error(world_freeze_refused_message());
     return;
   }
+  drop_multiplayer_match();
 
   if (!m_runtime.initialized) {
     ensure_initialized();
@@ -2343,6 +2397,10 @@ QString GameEngine::loading_stage_text() const {
   return {};
 }
 
+auto GameEngine::commander_message_speakers() const -> const QStringList& {
+  return m_commander_messages->speaker_ids();
+}
+
 auto GameEngine::camera_view_model() const -> QObject* {
   return m_camera_view_model.get();
 }
@@ -2404,6 +2462,7 @@ void GameEngine::publish_client_context() {
   m_client.world = m_world;
   m_client.level = &m_level;
   m_client.local_owner_id = m_runtime.local_owner_id;
+  m_client.networked = m_multiplayer_view_model != nullptr && networked_match();
 
   m_client.renderer = m_renderer.get();
   m_client.active_camera = m_camera;

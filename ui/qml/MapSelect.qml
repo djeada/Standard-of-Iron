@@ -1045,165 +1045,33 @@ Item {
         id: players_model
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        hoverEnabled: true
-        onWheel: wheel => wheel.accepted = true
+    Design.IronScreenBackdrop {
+        art: StyleGuide.backdrops[1]
     }
 
-    Item {
-        anchors.fill: parent
-        z: -2
-
-        Image {
-            anchors.fill: parent
-            source: StyleGuide.backdrops[Math.floor(Math.random() * StyleGuide.backdrops.length)]
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            smooth: true
-            mipmap: true
-            opacity: 0.88
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop {
-                    position: 0
-                    color: "#700b0b0d"
-                }
-
-                GradientStop {
-                    position: 0.55
-                    color: "#bd120d09"
-                }
-
-                GradientStop {
-                    position: 1
-                    color: "#e80a0806"
-                }
-            }
-        }
-    }
-
-    Rectangle {
-        width: container.width
-        height: container.height
-        anchors.centerIn: parent
-        anchors.horizontalCenterOffset: 9
-        anchors.verticalCenterOffset: 12
-        radius: container.radius + 2
-        color: "#80000000"
-        z: -1
-    }
-
-    Rectangle {
+    Design.IronScreenFrame {
         id: container
 
-        width: Math.min(parent.width * 0.935, 1560)
-        height: Math.min(parent.height * 0.93, 980)
+        width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(1560))
+        height: Math.min(parent.height - Design.Metrics.space24 * 2, Design.A11y.scaled(980))
         anchors.centerIn: parent
-        radius: Theme.radiusPanel
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: "#dc281f18"
-            }
-
-            GradientStop {
-                position: 1
-                color: "#ec130e0b"
-            }
-        }
-        border.color: "#8b683d"
-        border.width: 1
-        clip: true
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 4
-            color: "transparent"
-            border.color: "#704d29"
-            border.width: 1
-            radius: Math.max(2, container.radius - 4)
-            opacity: 0.72
-        }
-
-        Design.IronInlay {
-            anchors.fill: parent
-        }
+        accessibleName: qsTr("Skirmish")
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: Theme.spacingLarge
-            spacing: Theme.spacingMedium
+            spacing: Design.Metrics.space16
 
-            RowLayout {
+            Design.IronScreenHeader {
                 Layout.fillWidth: true
-                spacing: Theme.spacingMedium
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Theme.spacingTiny
-
-                    Label {
-                        text: qsTr("Skirmish")
-                        color: Theme.textMain
-                        font.pixelSize: Design.Typography.hero
-                        font.bold: true
-                        font.family: Design.Typography.titleFamily
-                        font.capitalization: Font.AllUppercase
-                        font.hintingPreference: Design.Typography.titleHinting
-                        font.kerning: true
-                        font.letterSpacing: Design.Typography.trackingTitle
-                        Layout.fillWidth: true
-                    }
-
-                    Label {
-                        text: qsTr("Pick a battlefield, then set the colours, nations and commanders that take the field.")
-                        color: Theme.textSubLite
-                        font.pixelSize: Design.Typography.bodyLarge
-                        font.family: Design.Typography.displayFamily
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideRight
-                        maximumLineCount: 2
-                        Layout.fillWidth: true
-                    }
-                }
+                eyebrow: qsTr("WAR TABLE · CUSTOM BATTLE")
+                title: qsTr("Skirmish")
+                subtitle: qsTr("Pick a battlefield, then set the colours, nations and commanders that take the field.")
 
                 StyledButton {
+                    button_style: "secondary"
                     uiSound: "none"
                     text: qsTr("← Back")
                     onClicked: root.cancelled()
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 1
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-
-                    GradientStop {
-                        position: 0
-                        color: "#00b88b4c"
-                    }
-
-                    GradientStop {
-                        position: 0.12
-                        color: "#a8b88b4c"
-                    }
-
-                    GradientStop {
-                        position: 0.68
-                        color: "#4fb88b4c"
-                    }
-
-                    GradientStop {
-                        position: 1
-                        color: "#00b88b4c"
-                    }
                 }
             }
 
@@ -1217,19 +1085,9 @@ Item {
 
                     Layout.preferredWidth: Math.max(360, container.width * 0.285)
                     Layout.fillHeight: true
-                    radius: Theme.radiusMedium
-                    gradient: Gradient {
-                        GradientStop {
-                            position: 0
-                            color: "#d52b231b"
-                        }
-
-                        GradientStop {
-                            position: 1
-                            color: "#e514100d"
-                        }
-                    }
-                    border.color: "#59432d"
+                    radius: Design.Metrics.radiusMedium
+                    color: Design.Theme.panelIron
+                    border.color: Design.Theme.borderSubtle
                     border.width: 1
 
                     ColumnLayout {
@@ -1243,8 +1101,8 @@ Item {
 
                             Label {
                                 text: qsTr("Battlefields")
-                                color: Theme.textMain
-                                font.pixelSize: Design.Typography.heading
+                                color: Design.Theme.textPrimary
+                                font.pixelSize: Design.Typography.subheading
                                 font.bold: true
                                 font.family: Design.Typography.displayFamily
                             }
@@ -1256,7 +1114,7 @@ Item {
                             Text {
                                 text: qsTr("Loading maps...")
                                 visible: maps_loading && list.count > 0
-                                color: Theme.textSubLite
+                                color: Design.Theme.textSecondary
                                 font.pixelSize: Design.Typography.caption
                             }
 
@@ -1271,9 +1129,9 @@ Item {
 
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            color: "#a8120f0c"
-                            radius: Theme.radiusSmall
-                            border.color: "#493521"
+                            color: Design.Theme.backgroundRaised
+                            radius: Design.Metrics.radiusSmall
+                            border.color: Design.Theme.borderSubtle
                             border.width: 1
                             clip: true
 
@@ -1302,18 +1160,18 @@ Item {
 
                                     width: list.width - (list.ScrollBar.vertical.visible ? Theme.spacingMedium : 0)
                                     height: 84
-                                    radius: Theme.radiusSmall
+                                    radius: Design.Metrics.radiusSmall
                                     clip: true
-                                    color: map_card.current ? "#4a251e" : (map_mouse.containsMouse ? "#3b2c20" : "#292018")
+                                    color: Design.Theme.rowColor(map_card.current, map_mouse.containsMouse)
                                     border.width: 1
-                                    border.color: map_card.current ? "#b98549" : (map_mouse.containsMouse ? Theme.accentBr : "#574027")
+                                    border.color: Design.Theme.rowEdge(map_card.current, map_mouse.containsMouse)
 
                                     Rectangle {
                                         width: map_card.current ? 4 : 2
                                         anchors.left: parent.left
                                         anchors.top: parent.top
                                         anchors.bottom: parent.bottom
-                                        color: map_card.current ? "#c44332" : "transparent"
+                                        color: map_card.current ? Design.Theme.accent : "transparent"
 
                                         Behavior on width  {
                                             NumberAnimation {
@@ -1327,9 +1185,9 @@ Item {
 
                                         width: 92
                                         height: 64
-                                        radius: Theme.radiusSmall
-                                        color: Theme.cardBase
-                                        border.color: Theme.thumbBr
+                                        radius: Design.Metrics.radiusSmall
+                                        color: Design.Theme.panelIron
+                                        border.color: Design.Theme.borderStrong
                                         border.width: 1
                                         clip: true
 
@@ -1354,7 +1212,7 @@ Item {
                                             visible: !thumb_image.visible
                                             text: Design.Icons.map
                                             font.pixelSize: Design.Typography.glyphSmall
-                                            color: map_card.current ? Theme.accentBright : Theme.textDim
+                                            color: map_card.current ? Design.Theme.focus : Design.Theme.textDisabled
                                         }
                                     }
 
@@ -1374,7 +1232,7 @@ Item {
                                             id: map_name
 
                                             text: (typeof name !== "undefined") ? String(name) : (typeof modelData === "string" ? modelData : (modelData && modelData.name ? String(modelData.name) : ""))
-                                            color: map_card.current ? Theme.textMain : Theme.textBright
+                                            color: map_card.current ? Design.Theme.textPrimary : Design.Theme.textPrimary
                                             font.pixelSize: Design.Typography.body
                                             font.bold: true
                                             font.family: Design.Typography.displayFamily
@@ -1392,7 +1250,7 @@ Item {
                                             id: slot_badge
 
                                             text: Design.Icons.population + " " + Design.Numerals.grouped(map_card.slot_count)
-                                            tone: map_card.current ? Theme.accentBright : Theme.textSub
+                                            tone: map_card.current ? Design.Theme.focus : Design.Theme.textSecondary
                                             visible: map_card.slot_count > 0
 
                                             anchors {
@@ -1403,7 +1261,7 @@ Item {
 
                                         Text {
                                             text: (typeof description !== "undefined") ? String(description) : (modelData && modelData.description ? String(modelData.description) : "")
-                                            color: map_card.current ? Theme.textSubLite : Theme.textSub
+                                            color: map_card.current ? Design.Theme.textSecondary : Design.Theme.textSecondary
                                             font.pixelSize: Design.Typography.caption
                                             wrapMode: Text.WordWrap
                                             maximumLineCount: 2
@@ -1460,7 +1318,7 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: Design.Icons.autoGather
                                     font.pixelSize: Design.Typography.glyph
-                                    color: Theme.accent
+                                    color: Design.Theme.accent
 
                                     RotationAnimator on rotation  {
                                         from: 0
@@ -1474,7 +1332,7 @@ Item {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: qsTr("Loading maps...")
-                                    color: Theme.textSubLite
+                                    color: Design.Theme.textSecondary
                                     font.pixelSize: Design.Typography.label
                                 }
                             }
@@ -1483,7 +1341,7 @@ Item {
                                 anchors.centerIn: parent
                                 visible: !maps_loading && list.count === 0
                                 text: qsTr("No maps available")
-                                color: Theme.textSub
+                                color: Design.Theme.textSecondary
                                 font.pixelSize: Design.Typography.label
                             }
                         }
@@ -1502,19 +1360,9 @@ Item {
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: Math.min(286, Math.max(190, right_column.height - 470))
-                        radius: Theme.radiusMedium
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0
-                                color: "#d52b231b"
-                            }
-
-                            GradientStop {
-                                position: 1
-                                color: "#e514100d"
-                            }
-                        }
-                        border.color: "#59432d"
+                        radius: Design.Metrics.radiusMedium
+                        color: Design.Theme.panelIron
+                        border.color: Design.Theme.borderSubtle
                         border.width: 1
 
                         RowLayout {
@@ -1544,7 +1392,7 @@ Item {
 
                                 Label {
                                     text: field(selected_map_data, "name")
-                                    color: Theme.textMain
+                                    color: Design.Theme.textPrimary
                                     font.pixelSize: Design.Typography.heading
                                     font.bold: true
                                     font.family: Design.Typography.displayFamily
@@ -1554,7 +1402,7 @@ Item {
 
                                 Label {
                                     text: field(selected_map_data, "description")
-                                    color: Theme.textSubLite
+                                    color: Design.Theme.textSecondary
                                     font.pixelSize: Design.Typography.label
                                     wrapMode: Text.WordWrap
                                     maximumLineCount: 4
@@ -1581,7 +1429,7 @@ Item {
                                         height: implicitHeight
                                         caption: qsTr("In play")
                                         value: Design.Numerals.grouped(roster_revision >= 0 ? enabled_player_count() : 0)
-                                        outline: validation_error === "" ? Theme.thumbBr : Theme.removeColor
+                                        outline: validation_error === "" ? Design.Theme.borderStrong : Design.Theme.danger
                                         tooltip_text: qsTr("Players that will take the field")
                                     }
 
@@ -1592,7 +1440,7 @@ Item {
                                         height: implicitHeight
                                         caption: qsTr("Sides")
                                         value: Design.Numerals.grouped(sides)
-                                        outline: (sides >= 2 || map_is_solo_playable(selected_map_data)) ? Theme.thumbBr : Theme.removeColor
+                                        outline: (sides >= 2 || map_is_solo_playable(selected_map_data)) ? Design.Theme.borderStrong : Design.Theme.danger
                                         tooltip_text: qsTr("Distinct teams among the players in play")
                                     }
 
@@ -1626,13 +1474,13 @@ Item {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: Design.Icons.map
                                 font.pixelSize: Design.Typography.glyph
-                                color: Theme.textDim
+                                color: Design.Theme.textDisabled
                             }
 
                             Text {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: maps_loading ? qsTr("Loading maps...") : qsTr("Select a battlefield to continue")
-                                color: Theme.textHint
+                                color: Design.Theme.textDisabled
                                 font.pixelSize: Design.Typography.label
                                 font.italic: true
                             }
@@ -1644,19 +1492,9 @@ Item {
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Theme.radiusMedium
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0
-                                color: "#d52b231b"
-                            }
-
-                            GradientStop {
-                                position: 1
-                                color: "#e514100d"
-                            }
-                        }
-                        border.color: "#59432d"
+                        radius: Design.Metrics.radiusMedium
+                        color: Design.Theme.panelIron
+                        border.color: Design.Theme.borderSubtle
                         border.width: 1
                         visible: root.has_selection
 
@@ -1671,15 +1509,15 @@ Item {
 
                                 Label {
                                     text: qsTr("Order of Battle")
-                                    color: Theme.textMain
-                                    font.pixelSize: Design.Typography.heading
+                                    color: Design.Theme.textPrimary
+                                    font.pixelSize: Design.Typography.subheading
                                     font.bold: true
                                     font.family: Design.Typography.displayFamily
                                 }
 
                                 Label {
                                     text: root.map_bases.length > 1 ? qsTr("Click any chip to change it • pick a base on the map for the highlighted seat") : qsTr("Click any chip to change it")
-                                    color: Theme.textSubLite
+                                    color: Design.Theme.textSecondary
                                     font.pixelSize: Design.Typography.caption
                                     font.italic: true
                                     Layout.fillWidth: true
@@ -1724,9 +1562,9 @@ Item {
                                     objectName: "rosterSeatCard"
                                     width: players_list.width - (players_list.ScrollBar.vertical.visible ? Theme.spacingMedium : 0)
                                     height: 84
-                                    radius: Theme.radiusSmall
-                                    color: player_card.focused ? "#493126" : (model.isHuman ? "#30231a" : "#251d17")
-                                    border.color: player_card.focused ? Theme.accentBright : (model.isEnabled ? "#61482e" : "#463522")
+                                    radius: Design.Metrics.radiusSmall
+                                    color: Design.Theme.rowColor(player_card.focused, false)
+                                    border.color: player_card.focused ? Design.Theme.accent : (model.isEnabled ? Design.Theme.borderStrong : Design.Theme.borderSubtle)
                                     border.width: player_card.focused ? 2 : 1
                                     opacity: model.isEnabled ? 1 : 0.55
                                     enabled: true
@@ -1754,13 +1592,13 @@ Item {
                                             Layout.preferredWidth: 8
                                             Layout.preferredHeight: player_card.height - Theme.spacingMedium
                                             radius: 4
-                                            color: model.colorHex || Theme.textDim
+                                            color: model.colorHex || Design.Theme.textDisabled
                                         }
 
                                         Label {
                                             Layout.preferredWidth: Theme.spacingMedium
                                             text: player_card.focused ? "▸" : ""
-                                            color: Theme.accentBright
+                                            color: Design.Theme.focus
                                             font.pixelSize: Design.Typography.body
                                             font.bold: true
                                             visible: root.map_bases.length > 1
@@ -1775,7 +1613,7 @@ Item {
 
                                             Label {
                                                 text: model.playerName || ""
-                                                color: model.isHuman ? Theme.accentBright : Theme.textBright
+                                                color: model.isHuman ? Design.Theme.focus : Design.Theme.textPrimary
                                                 font.pixelSize: Design.Typography.body
                                                 font.bold: true
                                                 elide: Text.ElideRight
@@ -1784,7 +1622,7 @@ Item {
 
                                             Label {
                                                 text: model.isHuman ? qsTr("Slot %1 • click to move seat").arg(Design.Numerals.roman(model.player_id)) : qsTr("Slot %1 • AI").arg(Design.Numerals.roman(model.player_id))
-                                                color: Theme.textSubLite
+                                                color: Design.Theme.textSecondary
                                                 font.pixelSize: Design.Typography.caption
                                                 fontSizeMode: Text.HorizontalFit
                                                 minimumPixelSize: Design.Typography.minimumSize
@@ -1812,8 +1650,8 @@ Item {
                                             Layout.minimumWidth: 64
                                             caption: qsTr("Colour")
                                             value: model.colorName || qsTr("Colour")
-                                            value_color: model.colorHex || Theme.textMain
-                                            outline: model.colorHex || Theme.thumbBr
+                                            value_color: model.colorHex || Design.Theme.textPrimary
+                                            outline: model.colorHex || Design.Theme.borderStrong
                                             interactive: true
                                             tooltip_text: qsTr("Player colour — click to change")
                                             onActivated: cycle_player_color(index)
@@ -1825,8 +1663,8 @@ Item {
                                             Layout.minimumWidth: 72
                                             caption: qsTr("Base")
                                             value: model.baseName || qsTr("None")
-                                            value_color: model.baseName ? Theme.textMain : Theme.removeColor
-                                            outline: player_card.focused ? Theme.accentBright : Theme.thumbBr
+                                            value_color: model.baseName ? Design.Theme.textPrimary : Design.Theme.danger
+                                            outline: player_card.focused ? Design.Theme.focus : Design.Theme.borderStrong
                                             interactive: root.map_bases.length > 1
                                             visible: root.map_bases.length > 0
                                             tooltip_text: qsTr("Starting base — click for the next free one, or pick it on the map")
@@ -1907,9 +1745,9 @@ Item {
 
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: dossier_column.implicitHeight + Theme.spacingMedium * 2
-                                radius: Theme.radiusSmall
-                                color: "#b817120e"
-                                border.color: "#59432d"
+                                radius: Design.Metrics.radiusSmall
+                                color: Design.Theme.backgroundRaised
+                                border.color: Design.Theme.borderSubtle
                                 border.width: 1
                                 visible: human_commander_name !== "" && roster_panel.height >= dossier_column.implicitHeight + Theme.spacingMedium * 2 + 68 * 2 + 96
 
@@ -1928,7 +1766,7 @@ Item {
 
                                         Label {
                                             text: Design.Icons.commander + " " + human_commander_name
-                                            color: Theme.accentBright
+                                            color: Design.Theme.focus
                                             font.pixelSize: Design.Typography.body
                                             font.bold: true
                                             font.family: Design.Typography.displayFamily
@@ -1936,7 +1774,7 @@ Item {
 
                                         Design.IronBadge {
                                             text: human_nation_name
-                                            tone: Theme.textSub
+                                            tone: Design.Theme.textSecondary
                                             visible: human_nation_name !== ""
                                         }
 
@@ -1948,7 +1786,7 @@ Item {
                                     Label {
                                         text: human_commander_role
                                         visible: human_commander_role !== ""
-                                        color: Theme.textSub
+                                        color: Design.Theme.textSecondary
                                         font.pixelSize: Design.Typography.caption
                                         font.italic: true
                                         wrapMode: Text.WordWrap
@@ -1958,7 +1796,7 @@ Item {
                                     Label {
                                         text: human_commander_bonus
                                         visible: human_commander_bonus !== ""
-                                        color: Theme.textSubLite
+                                        color: Design.Theme.textSecondary
                                         font.pixelSize: Design.Typography.caption
                                         wrapMode: Text.WordWrap
                                         Layout.fillWidth: true
@@ -1967,7 +1805,7 @@ Item {
                                     Label {
                                         text: human_commander_aura !== "" ? Design.Icons.aura + " " + human_commander_aura : ""
                                         visible: human_commander_aura !== ""
-                                        color: Theme.textSub
+                                        color: Design.Theme.textSecondary
                                         font.pixelSize: Design.Typography.caption
                                         wrapMode: Text.WordWrap
                                         Layout.fillWidth: true
@@ -1976,7 +1814,7 @@ Item {
                                     Label {
                                         text: human_commander_rally !== "" ? Design.Icons.rally + " " + human_commander_rally : ""
                                         visible: human_commander_rally !== ""
-                                        color: Theme.textSub
+                                        color: Design.Theme.textSecondary
                                         font.pixelSize: Design.Typography.caption
                                         wrapMode: Text.WordWrap
                                         Layout.fillWidth: true
@@ -1991,7 +1829,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: "#684c2d"
+                color: Design.Theme.borderSubtle
             }
 
             ReplayRecordingOptions {
@@ -2023,7 +1861,7 @@ Item {
                 Label {
                     text: validation_error
                     visible: validation_error !== "" && root.has_selection
-                    color: Theme.removeColor
+                    color: Design.Theme.danger
                     font.pixelSize: Design.Typography.label
                     font.bold: true
                     horizontalAlignment: Text.AlignRight

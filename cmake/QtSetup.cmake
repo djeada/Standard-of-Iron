@@ -4,7 +4,7 @@ list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 find_package(
     Qt6
     QUIET
-    COMPONENTS Core Widgets OpenGL OpenGLWidgets Quick Qml QuickControls2 Sql
+    COMPONENTS Core Network Widgets OpenGL OpenGLWidgets Quick Qml QuickControls2 Sql
     OPTIONAL_COMPONENTS Multimedia
 )
 if(Qt6_FOUND)

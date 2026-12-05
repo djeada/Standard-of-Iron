@@ -24,7 +24,7 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Standard of Iron is an open-source, single-player real-time strategy game in which Rome and Carthage fight across an altered Second Punic War. The player commands formations from the strategic view, can take direct control of a battlefield commander, runs a settlement economy, assaults fortified positions, and encounters the supernatural Iron Sepulcher during the campaign.
+Standard of Iron is an open-source real-time strategy game in which Rome and Carthage fight across an altered Second Punic War. The player commands formations from the strategic view, can take direct control of a battlefield commander, runs a settlement economy, assaults fortified positions, and encounters the supernatural Iron Sepulcher during the campaign.
 
 The game is written in C++20 with Qt 6 and a custom tiered OpenGL renderer. Its simulation kernel is separate from presentation, so the same gameplay systems are used by the live game, headless simulation, deterministic replay verification, balance tooling, and developer scenarios.
 
@@ -53,7 +53,7 @@ The game is written in C++20 with Qt 6 and a custom tiered OpenGL renderer. Its 
 | Formations  | Nation doctrine, troop roles, authored layouts, shield formations, cavalry wedges, and army-level grouping      |
 | Languages   | Translation catalogues for English, German, Spanish, Brazilian Portuguese, Arabic, Turkish, Polish, and Russian |
 | Platforms   | Linux, macOS, and Windows                                                                                       |
-| Multiplayer | The shipped application is single-player; no network multiplayer mode is wired into the current game            |
+| Multiplayer | Skirmish over a local network or a direct internet address, with computer opponents on the host                 |
 | Replay      | Command recording, replay, deterministic verification, and headless replay are implemented                      |
 
 ## Gameplay
@@ -95,6 +95,29 @@ Missions use data-driven objectives, waves, commander rules, map regions, reward
 - The repository ships translation catalogues for eight languages listed above.
 
 See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) and [docs/CAMERA_CONTROLS.md](docs/CAMERA_CONTROLS.md).
+
+## Multiplayer
+
+Choose **Multiplayer** in the main menu. One player hosts a skirmish map on a TCP
+port (47624 by default) and the others join with the host's address. There is no
+matchmaking or relay: over the internet the host must be reachable on that port.
+
+Every player needs the same build, which means the same game version on the same
+operating system, and the same map files. Windows, Linux and macOS players cannot
+join each other. A shared match
+runs at normal speed and pauses only when every connected player asks. Saving,
+loading, restarting, replay recording and direct commander control are off. A
+player who loses the connection can take the seat back; when the host leaves, the
+match ends.
+
+`soi_netplay` plays the same matches without graphics, driven by commands sent to
+a local control port. It can host or join, so one machine can test both sides:
+
+```sh
+build/bin/soi_netplay host --control 47700
+build/bin/soi_netplay join --address 127.0.0.1 --control 47701
+build/bin/soi_netplay send 47701 help
+```
 
 ## Replays and headless simulation
 
@@ -298,7 +321,7 @@ Start with [tests/README.md](tests/README.md), [tools/arena/README.md](tools/are
 
 ## Current product scope
 
-The current application provides campaign, tutorial, and skirmish play for a local player and AI opponents. It does not expose a network multiplayer mode.
+The current application provides campaign, tutorial, and skirmish play against AI opponents, and skirmish play between people over a direct network connection. It has no matchmaking, relay, invitations, or spectators.
 
 Replay recording is implemented and is not a project limitation. Save storage also includes schema migration, compressed snapshots, asynchronous save jobs, integrity checks, and database quarantine/recovery; those capabilities should not be described as future work.
 

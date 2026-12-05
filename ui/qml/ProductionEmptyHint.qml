@@ -32,7 +32,7 @@ Item {
         Text {
             width: parent.width
             text: Design.Icons.unitGlyph("defense_tower")
-            color: "#3B2F24"
+            color: Design.Theme.borderSubtle
             font.pixelSize: Design.Typography.glyphSmall
             horizontalAlignment: Text.AlignHCenter
         }
@@ -40,7 +40,7 @@ Item {
         Text {
             width: parent.width
             text: owned_barracks > 0 ? qsTr("Barracks") : qsTr("No Barracks")
-            color: "#8D7146"
+            color: Design.Theme.textSecondary
             font.pixelSize: Design.Typography.label
             font.bold: true
             horizontalAlignment: Text.AlignHCenter

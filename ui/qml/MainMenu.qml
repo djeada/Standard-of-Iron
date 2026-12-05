@@ -11,6 +11,7 @@ Item {
     id: root
 
     property bool game_started: false
+    property bool networked: false
     readonly property bool compact: width < 820
     readonly property bool narrow: width < 620
     readonly property bool short_screen: height < 760
@@ -18,8 +19,21 @@ Item {
     readonly property int top_margin: Math.max(20, Math.min(54, height * 0.058))
     readonly property int command_width: root.compact ? width - side_margin * 2 : Math.min(600, Math.max(460, width * 0.40))
     readonly property var hs: StyleGuide.historical
-    readonly property int command_row_spacing: commandList.height < menuModel.count * 70 ? 4 : 9
-    readonly property int command_row_height: Math.max(34, Math.min(root.narrow ? 62 : 70, Math.floor((commandList.height - command_row_spacing * (menuModel.count - 1)) / Math.max(1, menuModel.count))))
+    readonly property var primary_entries: ["resume", "continue", "skirmish", "campaign", "multiplayer", "missions", "tutorial", "objectives"]
+    readonly property int primary_count: {
+        var c = 0;
+        for (var i = 0; i < menuModel.count; ++i) {
+            if (menuModel.get(i).section === "play")
+                c++;
+        }
+        return c;
+    }
+    readonly property int utility_count: Math.max(0, menuModel.count - primary_count)
+    readonly property int command_row_spacing: commandList.height < 560 ? 4 : 7
+    readonly property real weighted_slots: primary_count + utility_count * 0.68
+    readonly property int available_rows_height: Math.max(200, commandList.height - 54 - command_row_spacing * Math.max(0, menuModel.count - 1))
+    readonly property int command_row_height: Math.max(46, Math.min(root.narrow ? 56 : 62, Math.floor(available_rows_height / Math.max(1, weighted_slots))))
+    readonly property int utility_row_height: Math.max(32, Math.min(40, Math.floor(command_row_height * 0.66)))
     property bool tutorial_started: false
     property bool can_restart: false
     readonly property bool tutorial_pending: !Core.UiPreferences.tutorialCompleted && !root.tutorial_started && !root.game_started
@@ -94,7 +108,8 @@ Item {
                         "subtitle": root.game_started && root.leaves_battle.indexOf(entry.idStr) !== -1 ? (entry.idStr === "exit" ? QT_TR_NOOP("Abandon this battle and close the game") : QT_TR_NOOP("Leaves the battle in progress - you will be asked first")) : entry.subtitle,
                         "detail": entry.detail,
                         "requiresSave": entry.requiresSave,
-                        "accent": entry.accent
+                        "accent": entry.accent,
+                        "section": root.primary_entries.indexOf(entry.idStr) !== -1 ? "play" : "utility"
                     });
             }
         }
@@ -118,6 +133,7 @@ Item {
     onHas_continue_saveChanged: reselect_if_unavailable()
     onCan_restartChanged: reselect_if_unavailable()
     onGame_startedChanged: rebuild_menu(true)
+    onMatch_menu_orderChanged: rebuild_menu(true)
     onVisibleChanged: {
         if (visible && root.game_started && typeof commandList !== 'undefined' && commandList)
             commandList.select_first_available();
@@ -127,6 +143,7 @@ Item {
     signal open_skirmish
     signal open_missions
     signal open_replays
+    signal open_multiplayer
     signal open_campaign
     signal open_tutorial
     signal open_help
@@ -184,6 +201,8 @@ Item {
             root.load_save();
         else if (m.idStr === "replays")
             root.open_replays();
+        else if (m.idStr === "multiplayer")
+            root.open_multiplayer();
         else if (m.idStr === "settings")
             root.open_settings();
         else if (m.idStr === "exit")
@@ -225,8 +244,9 @@ Item {
         }
     }
 
-    readonly property var front_menu_order: ["continue", "skirmish", "missions", "campaign", "tutorial", "load", "replays", "settings", "help", "exit"]
-    readonly property var match_menu_order: ["resume", "objectives", "save", "load", "restart", "settings", "help", "abandon", "exit"]
+    readonly property var front_menu_order: ["continue", "skirmish", "multiplayer", "missions", "campaign", "tutorial", "load", "replays", "settings", "help", "exit"]
+    // A match shared with others cannot be saved, loaded or restarted.
+    readonly property var match_menu_order: root.networked ? ["resume", "objectives", "settings", "help", "abandon", "exit"] : ["resume", "objectives", "save", "load", "restart", "settings", "help", "abandon", "exit"]
     readonly property var leaves_battle: ["exit"]
 
     ListModel {
@@ -238,7 +258,7 @@ Item {
             subtitle: QT_TR_NOOP("Close this menu and carry on fighting")
             detail: QT_TR_NOOP("Battle")
             requiresSave: false
-            accent: "#C29555"
+            accent: "#D9A657"
         }
 
         ListElement {
@@ -247,7 +267,7 @@ Item {
             subtitle: QT_TR_NOOP("Return to the most recent save")
             detail: QT_TR_NOOP("Resume")
             requiresSave: true
-            accent: "#C29555"
+            accent: "#D9A657"
         }
 
         ListElement {
@@ -256,7 +276,7 @@ Item {
             subtitle: QT_TR_NOOP("Choose the field and deploy armies")
             detail: QT_TR_NOOP("Battle")
             requiresSave: false
-            accent: "#B6362F"
+            accent: "#8E2520"
         }
 
         ListElement {
@@ -265,7 +285,7 @@ Item {
             subtitle: QT_TR_NOOP("One small field, one order to carry out")
             detail: QT_TR_NOOP("Detail")
             requiresSave: false
-            accent: "#7C5F8F"
+            accent: "#BA8B44"
         }
 
         ListElement {
@@ -274,7 +294,16 @@ Item {
             subtitle: QT_TR_NOOP("March through the Second Punic War")
             detail: QT_TR_NOOP("War Map")
             requiresSave: false
-            accent: "#C29555"
+            accent: "#D9A657"
+        }
+
+        ListElement {
+            idStr: "multiplayer"
+            title: QT_TR_NOOP("Multiplayer")
+            subtitle: QT_TR_NOOP("Play against others over the network")
+            detail: QT_TR_NOOP("Network")
+            requiresSave: false
+            accent: "#BA8B44"
         }
 
         ListElement {
@@ -283,7 +312,7 @@ Item {
             subtitle: QT_TR_NOOP("Watch your recorded matches")
             detail: QT_TR_NOOP("Library")
             requiresSave: false
-            accent: "#7C5F8F"
+            accent: "#6E5536"
         }
 
         ListElement {
@@ -292,7 +321,7 @@ Item {
             subtitle: QT_TR_NOOP("Learn to command in a guided first battle")
             detail: QT_TR_NOOP("Training")
             requiresSave: false
-            accent: "#7E8F4E"
+            accent: "#D9A657"
         }
 
         ListElement {
@@ -301,7 +330,7 @@ Item {
             subtitle: QT_TR_NOOP("Review active orders")
             detail: QT_TR_NOOP("Orders")
             requiresSave: false
-            accent: "#8C6A3E"
+            accent: "#BA8B44"
         }
 
         ListElement {
@@ -310,7 +339,7 @@ Item {
             subtitle: QT_TR_NOOP("Record the current campaign state")
             detail: QT_TR_NOOP("Archive")
             requiresSave: false
-            accent: "#A7814A"
+            accent: "#6E5536"
         }
 
         ListElement {
@@ -319,7 +348,7 @@ Item {
             subtitle: QT_TR_NOOP("Return to a saved command")
             detail: QT_TR_NOOP("Return")
             requiresSave: false
-            accent: "#8A7047"
+            accent: "#6E5536"
         }
 
         ListElement {
@@ -328,7 +357,7 @@ Item {
             subtitle: QT_TR_NOOP("Fight this battle again from the start")
             detail: QT_TR_NOOP("Again")
             requiresSave: false
-            accent: "#8A5A2E"
+            accent: "#6E5536"
         }
 
         ListElement {
@@ -337,7 +366,7 @@ Item {
             subtitle: QT_TR_NOOP("Display, audio, and controls")
             detail: QT_TR_NOOP("Options")
             requiresSave: false
-            accent: "#8C6A3E"
+            accent: "#6E5536"
         }
 
         ListElement {
@@ -346,7 +375,7 @@ Item {
             subtitle: QT_TR_NOOP("How selection, economy, buildings and armies work")
             detail: QT_TR_NOOP("Help")
             requiresSave: false
-            accent: "#6F7F8C"
+            accent: "#6E5536"
         }
 
         ListElement {
@@ -355,7 +384,7 @@ Item {
             subtitle: QT_TR_NOOP("Abandon this battle and return to the war table")
             detail: QT_TR_NOOP("Abandon")
             requiresSave: false
-            accent: "#7A3A2A"
+            accent: "#8E2520"
         }
 
         ListElement {
@@ -364,7 +393,7 @@ Item {
             subtitle: QT_TR_NOOP("Leave the war table")
             detail: QT_TR_NOOP("Retire")
             requiresSave: false
-            accent: "#6E2B25"
+            accent: "#8E2520"
         }
     }
 
@@ -583,22 +612,22 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: Qt.alpha(Qt.darker(Design.Theme.selection, 2.7), 0.94)
+                color: Qt.alpha(Design.Theme.panelLeather, 0.94)
             }
 
             GradientStop {
-                position: 0.25
-                color: Qt.alpha(Design.Theme.panelLeather, 0.92)
+                position: 0.22
+                color: Qt.alpha(Design.Theme.panelIron, 0.93)
             }
 
             GradientStop {
-                position: 0.8
-                color: Qt.alpha(root.ink, 0.91)
+                position: 0.85
+                color: Qt.alpha(root.ink, 0.94)
             }
 
             GradientStop {
                 position: 1
-                color: Qt.alpha(Design.Theme.panelLeather, 0.95)
+                color: Qt.alpha(Design.Theme.backgroundRaised, 0.96)
             }
         }
 
@@ -794,6 +823,39 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 interactive: contentHeight > height
 
+                section.property: "section"
+                section.criteria: ViewSection.FullString
+                section.delegate: Item {
+                    required property string section
+
+                    width: commandList.width - commandList.gutter
+                    height: section === "utility" ? 28 : 22
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.topMargin: section === "utility" ? 8 : 2
+                        anchors.bottomMargin: 2
+                        spacing: 10
+
+                        Text {
+                            text: section === "play" ? (root.game_started ? qsTr("COMMAND") : qsTr("CAMPAIGN & BATTLE")) : qsTr("ARCHIVE & OPTIONS")
+                            color: Design.Theme.textDisabled
+                            font.family: Design.Typography.family
+                            font.pixelSize: Design.Typography.scaled(11)
+                            font.bold: true
+                            font.letterSpacing: 1.8
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            height: 1
+                            color: Design.Theme.borderSubtle
+                            opacity: 0.7
+                        }
+                    }
+                }
+
                 ScrollBar.vertical: Design.IronScrollBar {
                     id: menuScrollBar
 
@@ -813,7 +875,9 @@ Item {
                     required property string detail
                     required property bool requiresSave
                     required property string accent
+                    required property string section
 
+                    readonly property bool is_primary_tier: section === "play"
                     readonly property bool item_enabled: root.entry_available({
                             "idStr": idStr,
                             "requiresSave": requiresSave
@@ -822,12 +886,19 @@ Item {
                     readonly property bool hovered: menuMouse.containsMouse && item_enabled
                     readonly property bool pressed: menuMouse.pressed && item_enabled
                     readonly property bool recommends_tutorial: idStr === "tutorial" && root.tutorial_pending
-                    readonly property bool show_description: height >= Design.Typography.bodyLarge + Design.Typography.caption + 14
-                    readonly property bool tight_description: show_description && height < 50
+                    readonly property bool show_description: is_primary_tier ? (height >= Design.Typography.bodyLarge + Design.Typography.caption + 12) : (commandItem.selected && height >= Design.Typography.body + Design.Typography.caption + 8)
+                    readonly property bool tight_description: show_description && height < 52
 
                     width: commandList.width - commandList.gutter
-                    height: root.command_row_height
-                    opacity: item_enabled ? 1 : 0.38
+                    height: is_primary_tier ? root.command_row_height : (commandItem.selected ? Math.max(root.utility_row_height, 50) : root.utility_row_height)
+                    opacity: item_enabled ? 1 : 0.36
+
+                    Behavior on height  {
+                        NumberAnimation {
+                            duration: Design.Motion.fast
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
                     Item {
                         id: rowBody
@@ -850,26 +921,26 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 3
+                            radius: Design.Metrics.radiusSmall
                             border.width: 1
-                            border.color: commandItem.selected ? Design.Theme.focus : (commandItem.hovered ? root.bronze : Qt.alpha(root.bronze, 0.32))
+                            border.color: commandItem.selected ? Design.Theme.focus : (commandItem.hovered ? Design.Theme.borderStrong : (commandItem.is_primary_tier ? Design.Theme.borderSubtle : Qt.alpha(Design.Theme.borderSubtle, 0.55)))
 
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
 
                                 GradientStop {
                                     position: 0
-                                    color: commandItem.selected ? Qt.darker(Design.Theme.selection, 1.35) : Qt.lighter(Design.Theme.panelLeather, 1.38)
+                                    color: commandItem.selected ? Qt.darker(Design.Theme.selection, 1.32) : (commandItem.is_primary_tier ? Design.Theme.panelLeather : Qt.alpha(Design.Theme.panelIron, 0.72))
                                 }
 
                                 GradientStop {
                                     position: 0.55
-                                    color: commandItem.selected ? Qt.darker(Design.Theme.selection, 2.8) : Qt.alpha(Design.Theme.backgroundDeep, 0.86)
+                                    color: commandItem.selected ? Qt.darker(Design.Theme.selection, 2.7) : (commandItem.is_primary_tier ? Qt.alpha(Design.Theme.panelIron, 0.92) : Qt.alpha(Design.Theme.backgroundDeep, 0.62))
                                 }
 
                                 GradientStop {
                                     position: 1
-                                    color: Qt.alpha(root.ink, 0.8)
+                                    color: Qt.alpha(root.ink, commandItem.is_primary_tier ? 0.84 : 0.55)
                                 }
                             }
 
@@ -934,12 +1005,13 @@ Item {
                             spacing: 13
 
                             Rectangle {
-                                readonly property int diameter: Math.min(root.command_row_height - 8, root.narrow ? 28 : 36)
+                                readonly property int diameter: Math.min(commandItem.height - 10, commandItem.is_primary_tier ? (root.narrow ? 28 : 36) : 26)
 
                                 Layout.preferredWidth: diameter
                                 Layout.preferredHeight: diameter
                                 Layout.alignment: Qt.AlignVCenter
                                 radius: diameter / 2
+                                opacity: commandItem.is_primary_tier || commandItem.selected ? 1.0 : 0.72
                                 gradient: Gradient {
                                     GradientStop {
                                         position: 0

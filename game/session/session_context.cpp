@@ -24,8 +24,14 @@
 #include "deterministic_rng.h"
 #include "selection_service.h"
 #include "simulation_clock.h"
+#include "world_digest.h"
 
 namespace Game::Session {
+
+namespace {
+// 100 ms at 60 Hz: enough to absorb network jitter without adding much delay.
+constexpr int k_follower_cushion_ticks = 6;
+} // namespace
 
 struct SessionContext::State {
   explicit State(const Config& config)
@@ -58,6 +64,8 @@ struct SessionContext::State {
   Game::Command::CommandQueue commands;
   std::unique_ptr<Game::Command::ReplayPlayer> replay_player;
   std::unique_ptr<Game::Command::ReplayRecorder> replay_recorder;
+  std::uint32_t digest_interval = 0;
+  std::optional<Game::Command::ReplayDivergence> divergence;
 
   AmbientServices services;
 };
@@ -238,7 +246,7 @@ auto SessionContext::human_owners() const -> std::vector<int> {
 
 auto SessionContext::local_owner() const -> std::optional<int> {
   const int owner = m_state->owners.get_local_player_id();
-  if (log_follower() || !m_state->owners.is_player(owner)) {
+  if ((log_follower() && !live_follower()) || !m_state->owners.is_player(owner)) {
     return std::nullopt;
   }
   return owner;
@@ -279,6 +287,50 @@ auto SessionContext::log_follower() const -> bool {
   return m_state->commands.replay_only();
 }
 
+void SessionContext::follow_authority() {
+  m_state->commands.clear(m_state->clock.tick());
+  m_state->commands.set_replay_only(true);
+  m_state->divergence.reset();
+}
+
+void SessionContext::stop_following() {
+  m_state->commands.log().set_forwarder({});
+  m_state->commands.set_replay_only(false);
+  m_state->commands.clear(m_state->clock.tick());
+}
+
+auto SessionContext::live_follower() const -> bool {
+  return m_state->commands.log().forwarding();
+}
+
+void SessionContext::set_digest_interval(std::uint32_t ticks) {
+  m_state->digest_interval = ticks;
+}
+
+auto SessionContext::divergence() const -> const Game::Command::ReplayDivergence* {
+  return m_state->divergence.has_value() ? &*m_state->divergence : nullptr;
+}
+
+void SessionContext::check_against_authority(std::uint64_t tick) {
+  if (m_state->divergence.has_value()) {
+    return;
+  }
+  for (const auto& entry : m_state->commands.log().entries_at(tick)) {
+    const auto* expected = std::get_if<SubsystemDigests>(&entry->payload);
+    if (expected == nullptr) {
+      continue;
+    }
+    const auto observed = subsystem_digests(*this);
+    if (const char* subsystem = name_of_first_difference(*expected, observed)) {
+      m_state->divergence = Game::Command::ReplayDivergence{.tick = tick,
+                                                            .recorded = expected->root,
+                                                            .observed = observed.root,
+                                                            .subsystem = subsystem};
+    }
+    return;
+  }
+}
+
 void SessionContext::prepare_tick() {
   const auto tick = m_state->clock.tick() + 1;
   if (auto* player = replay_player()) {
@@ -316,7 +368,10 @@ void SessionContext::run_tick(const TickFn& per_tick) {
   const auto tick = clock.tick();
   auto* recorder = replay_recorder();
   auto* player = replay_player();
-  const bool record_digest = recorder != nullptr && recorder->digest_due(tick);
+  const bool peers_check_here = m_state->digest_interval != 0 && !log.follower() &&
+                                tick % m_state->digest_interval == 0;
+  const bool record_digest =
+      peers_check_here || (recorder != nullptr && recorder->digest_due(tick));
   const bool check_digest = player != nullptr && player->digest_due(tick);
   if (record_digest || check_digest) {
     const auto digests = subsystem_digests(*this);
@@ -336,6 +391,9 @@ void SessionContext::run_tick(const TickFn& per_tick) {
       }
     }
   }
+  if (live_follower()) {
+    check_against_authority(tick);
+  }
   if (recorder != nullptr) {
     if (auto checkpoint = recorder->checkpoint_at(tick)) {
       log.append(tick, Game::Command::Source::Script, 0, std::move(*checkpoint));
@@ -346,6 +404,10 @@ void SessionContext::run_tick(const TickFn& per_tick) {
 
 auto SessionContext::rng_seed() const -> std::uint64_t {
   return m_state->seed;
+}
+
+void SessionContext::set_rng_seed(std::uint64_t seed) {
+  m_state->seed = seed;
 }
 
 auto SessionContext::advance(double real_dt,
@@ -362,6 +424,9 @@ auto SessionContext::advance(double real_dt,
     return 0;
   }
   clock.advance(real_dt, following, pacing, playback_speed);
+  if (live_follower()) {
+    clock.follow(log.available_tick(), k_follower_cushion_ticks);
+  }
   int steps = 0;
   while (steps < max_steps && !clock.paused() &&
          (!following || clock.tick() < log.available_tick()) && clock.consume_tick()) {
@@ -377,7 +442,9 @@ auto SessionContext::advance(double real_dt,
 
 void SessionContext::service_stopped_clock() {
   auto& world = m_state->world;
-  const bool recorded = m_state->replay_recorder != nullptr ||
+  // Withdrawing a record a recorder or a peer already holds would split them from
+  // this simulation, so a mirrored log keeps its orders until the clock moves.
+  const bool recorded = m_state->commands.log().mirrored() ||
                         replay_player() != nullptr || m_state->commands.replay_only();
   world.service_stopped_frame([&] {
     if (!recorded) {
@@ -413,7 +480,12 @@ void SessionContext::reset() {
   m_state->commands.log().finish_match();
   m_state->replay_recorder.reset();
   set_replay_player(nullptr);
+  m_state->commands.log().set_forwarder({});
+  m_state->commands.log().clear_sinks();
+  m_state->commands.set_replay_only(false);
   m_state->commands.clear();
+  m_state->digest_interval = 0;
+  m_state->divergence.reset();
   m_state->visibility.shutdown();
   m_state->world.clear();
   m_state->terrain.clear();

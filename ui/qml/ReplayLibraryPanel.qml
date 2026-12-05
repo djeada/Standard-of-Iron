@@ -2,6 +2,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Dialogs as Dialogs
 import QtQuick.Layouts 1.15
+import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 
 FocusScope {
@@ -44,124 +45,132 @@ FocusScope {
     Keys.onReturnPressed: root.watch()
     Keys.onEnterPressed: root.watch()
 
-    Rectangle {
-        anchors.fill: parent
-        color: Design.Theme.backgroundDeep
+    Design.IronScreenBackdrop {
+        art: StyleGuide.backdrops[2]
+        z: -2
     }
 
-    Design.IronPanel {
+    Design.IronScreenFrame {
         anchors.centerIn: parent
-        width: Math.min(parent.width - Design.Metrics.space24 * 2, 960)
-        height: parent.height - Design.Metrics.space24 * 2
-        raised: true
+        width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(1120))
+        height: Math.min(parent.height - Design.Metrics.space24 * 2, Design.A11y.scaled(820))
+        accessibleName: qsTr("Replays")
 
         ColumnLayout {
             anchors.fill: parent
-            spacing: Design.Metrics.space12
+            spacing: Design.Metrics.space16
 
-            Label {
-                text: qsTr("Replays")
-                color: Design.Theme.textPrimary
-                font.family: Design.Typography.displayFamily
-                font.pixelSize: Design.Typography.title
-            }
-
-            Label {
+            Design.IronScreenHeader {
                 Layout.fillWidth: true
-                text: qsTr("Recordings stay on this device. Watching a replay requires the build and game content that recorded it.")
-                color: Design.Theme.textSecondary
-                wrapMode: Text.WordWrap
+                eyebrow: qsTr("WAR ARCHIVE · RECORDED BATTLES")
+                title: qsTr("Replays")
+                subtitle: qsTr("Recordings stay on this device. Watching a replay requires the build and game content that recorded it.")
+
+                StyledButton {
+                    button_style: "secondary"
+                    uiSound: "back"
+                    text: qsTr("← Back")
+                    onClicked: root.cancelled()
+                }
             }
 
-            ListView {
-                id: list
-
-                objectName: "recordedMatches"
+            Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                clip: true
-                spacing: Design.Metrics.space4
-                model: root.library ? root.library.entries : []
-                keyNavigationEnabled: true
-                keyNavigationWraps: false
-                ScrollBar.vertical: ScrollBar {
-                }
+                color: Design.Theme.backgroundRaised
+                border.width: Design.Metrics.borderThin
+                border.color: Design.Theme.borderSubtle
+                radius: Design.Metrics.radiusMedium
 
-                delegate: ItemDelegate {
-                    id: entry
+                ListView {
+                    id: list
 
-                    required property var modelData
-                    required property int index
-                    width: ListView.view.width
-                    highlighted: ListView.isCurrentItem
-                    padding: Design.Metrics.space12
-                    Accessible.name: modelData.title
-                    onClicked: list.currentIndex = index
-
-                    background: Rectangle {
-                        color: entry.highlighted ? Design.Theme.backgroundRaised : Design.Theme.panelIron
-                        border.color: entry.highlighted ? Design.Theme.accent : Design.Theme.borderSubtle
-                        radius: Design.Metrics.radiusSmall
+                    objectName: "recordedMatches"
+                    anchors.fill: parent
+                    anchors.margins: Design.Metrics.space8
+                    clip: true
+                    spacing: Design.Metrics.space8
+                    model: root.library ? root.library.entries : []
+                    keyNavigationEnabled: true
+                    keyNavigationWraps: false
+                    ScrollBar.vertical: ScrollBar {
                     }
 
-                    contentItem: ColumnLayout {
-                        spacing: Design.Metrics.space4
+                    delegate: ItemDelegate {
+                        id: entry
 
-                        RowLayout {
-                            Layout.fillWidth: true
+                        required property var modelData
+                        required property int index
+                        width: ListView.view.width
+                        highlighted: ListView.isCurrentItem
+                        padding: Design.Metrics.space12
+                        Accessible.name: modelData.title
+                        onClicked: list.currentIndex = index
+
+                        background: Rectangle {
+                            color: Design.Theme.rowColor(entry.highlighted, entry.hovered)
+                            border.color: Design.Theme.rowEdge(entry.highlighted, entry.hovered)
+                            radius: Design.Metrics.radiusSmall
+                        }
+
+                        contentItem: ColumnLayout {
+                            spacing: Design.Metrics.space4
+
+                            RowLayout {
+                                Layout.fillWidth: true
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: entry.modelData.title
+                                    textFormat: Text.PlainText
+                                    color: Design.Theme.textPrimary
+                                    font.family: Design.Typography.displayFamily
+                                    font.pixelSize: Design.Typography.subheading
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                }
+
+                                Label {
+                                    text: Qt.formatDateTime(entry.modelData.date, Qt.locale(), Locale.ShortFormat)
+                                    color: Design.Theme.textSecondary
+                                }
+                            }
 
                             Label {
                                 Layout.fillWidth: true
-                                text: entry.modelData.title
+                                text: [entry.modelData.faction, entry.modelData.ticks > 0 ? qsTr("%1 · %2 ticks").arg(root.duration(entry.modelData.seconds)).arg(entry.modelData.ticks) : "", entry.modelData.has_view ? qsTr("Camera track") : ""].filter(Boolean).join("  ·  ")
                                 textFormat: Text.PlainText
-                                color: Design.Theme.textPrimary
-                                font.pixelSize: Design.Typography.bodyLarge
-                                font.bold: true
-                                elide: Text.ElideRight
+                                color: Design.Theme.textSecondary
+                                visible: text.length > 0
+                                wrapMode: Text.Wrap
                             }
 
                             Label {
-                                text: Qt.formatDateTime(entry.modelData.date, Qt.locale(), Locale.ShortFormat)
+                                Layout.fillWidth: true
+                                text: [entry.modelData.game_version ? qsTr("Game %1").arg(entry.modelData.game_version) : "", entry.modelData.format ? qsTr("Format %1").arg(entry.modelData.format) : "", entry.modelData.build ? qsTr("Build %1").arg(entry.modelData.build) : ""].filter(Boolean).join("  ·  ")
+                                textFormat: Text.PlainText
                                 color: Design.Theme.textSecondary
+                                visible: text.length > 0
+                                wrapMode: Text.Wrap
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                text: entry.modelData.error || (entry.modelData.recovered ? qsTr("Recovered through the last complete tick") : qsTr("Compatible"))
+                                textFormat: Text.PlainText
+                                color: entry.modelData.error ? Design.Theme.warning : Design.Theme.textSecondary
+                                wrapMode: Text.WordWrap
                             }
                         }
-
-                        Label {
-                            Layout.fillWidth: true
-                            text: [entry.modelData.faction, entry.modelData.ticks > 0 ? qsTr("%1 · %2 ticks").arg(root.duration(entry.modelData.seconds)).arg(entry.modelData.ticks) : "", entry.modelData.has_view ? qsTr("Camera track") : ""].filter(Boolean).join("  ·  ")
-                            textFormat: Text.PlainText
-                            color: Design.Theme.textSecondary
-                            visible: text.length > 0
-                            wrapMode: Text.Wrap
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            text: [entry.modelData.game_version ? qsTr("Game %1").arg(entry.modelData.game_version) : "", entry.modelData.format ? qsTr("Format %1").arg(entry.modelData.format) : "", entry.modelData.build ? qsTr("Build %1").arg(entry.modelData.build) : ""].filter(Boolean).join("  ·  ")
-                            textFormat: Text.PlainText
-                            color: Design.Theme.textSecondary
-                            visible: text.length > 0
-                            wrapMode: Text.Wrap
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            text: entry.modelData.error || (entry.modelData.recovered ? qsTr("Recovered through the last complete tick") : qsTr("Compatible"))
-                            textFormat: Text.PlainText
-                            color: entry.modelData.error ? Design.Theme.warning : Design.Theme.textSecondary
-                            wrapMode: Text.WordWrap
-                        }
                     }
-                }
 
-                Label {
-                    anchors.centerIn: parent
-                    width: parent.width - Design.Metrics.space24
-                    visible: list.count === 0
-                    text: root.library && root.library.scanning ? qsTr("Checking recordings…") : qsTr("No recordings yet. Enable Record match when setting up a skirmish or mission.")
-                    color: Design.Theme.textSecondary
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
+                    Design.IronEmptyState {
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(520))
+                        visible: list.count === 0
+                        glyph: Design.Icons.spectator
+                        text: root.library && root.library.scanning ? qsTr("Checking recordings…") : qsTr("No recordings yet. Enable Record match when setting up a skirmish or mission.")
+                    }
                 }
             }
 
@@ -173,25 +182,26 @@ FocusScope {
                 wrapMode: Text.WordWrap
             }
 
-            Flow {
+            Rectangle {
+                Layout.fillWidth: true
+                height: 1
+                color: Design.Theme.borderSubtle
+                opacity: 0.85
+            }
+
+            RowLayout {
                 Layout.fillWidth: true
                 spacing: Design.Metrics.space8
 
                 Design.IronButton {
-                    objectName: "watchReplayButton"
-                    text: qsTr("Watch")
-                    tone: "primary"
-                    enabled: !!root.selected && !root.selected.error
-                    onClicked: root.watch()
-                }
-
-                Design.IronButton {
                     text: qsTr("Import…")
+                    tone: "secondary"
                     onClicked: import_dialog.open()
                 }
 
                 Design.IronButton {
                     text: qsTr("Export…")
+                    tone: "secondary"
                     enabled: !!root.selected
                     onClicked: {
                         export_dialog.source = root.selected.path;
@@ -201,6 +211,7 @@ FocusScope {
 
                 Design.IronButton {
                     text: qsTr("Remove…")
+                    tone: "destructive"
                     enabled: !!root.selected
                     onClicked: {
                         remove_dialog.path = root.selected.path;
@@ -209,9 +220,17 @@ FocusScope {
                     }
                 }
 
+                Item {
+                    Layout.fillWidth: true
+                }
+
                 Design.IronButton {
-                    text: qsTr("Back")
-                    onClicked: root.cancelled()
+                    objectName: "watchReplayButton"
+                    implicitWidth: 160
+                    text: qsTr("Watch Replay")
+                    tone: "primary"
+                    enabled: !!root.selected && !root.selected.error
+                    onClicked: root.watch()
                 }
             }
         }

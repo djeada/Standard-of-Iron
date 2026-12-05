@@ -31,6 +31,24 @@ QtObject {
     readonly property color surfaceDisabled: highContrast ? "#1a1a1a" : Core.Theme.disabledBg
     readonly property color scrim: Core.Theme.dim
 
+    // One language for anything picked from a list - a battlefield, a mission,
+    // a save, a settings page: iron at rest, lifted on hover, leather and a
+    // brass edge when chosen. Red stays the colour of the order to march.
+    readonly property color rowFill: root.panelIron
+    readonly property color rowHoverFill: highContrast ? "#262626" : Qt.lighter(Core.Theme.panelIron, 1.28)
+    readonly property color rowSelectedFill: highContrast ? "#2b2410" : Qt.lighter(Core.Theme.panelLeather, 1.32)
+    readonly property color rowBorder: root.borderSubtle
+    readonly property color rowHoverBorder: root.borderStrong
+    readonly property color rowSelectedBorder: root.accent
+
+    function rowColor(selected, hovered) {
+        return selected ? root.rowSelectedFill : hovered ? root.rowHoverFill : root.rowFill;
+    }
+
+    function rowEdge(selected, hovered) {
+        return selected ? root.rowSelectedBorder : hovered ? root.rowHoverBorder : root.rowBorder;
+    }
+
     readonly property color edgeHighlight: highContrast ? "transparent" : Qt.rgba(1, 0.93, 0.78, 0.09)
     readonly property real shadowStrength: highContrast ? 0 : 1
 

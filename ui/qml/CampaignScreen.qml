@@ -168,97 +168,36 @@ Item {
         target: (typeof game !== "undefined") ? game.setup : null
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        hoverEnabled: true
-        onWheel: wheel => wheel.accepted = true
+    Design.IronScreenBackdrop {
+        art: StyleGuide.backdrops[0]
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.dim
-    }
-
-    Rectangle {
+    Design.IronScreenFrame {
         id: container
 
-        width: Math.min(parent.width * 0.975, 1660)
-        height: Math.min(parent.height * 0.975, 1040)
+        width: Math.min(parent.width - Design.Metrics.space16 * 2, Design.A11y.scaled(1660))
+        height: Math.min(parent.height - Design.Metrics.space16 * 2, Design.A11y.scaled(1040))
         anchors.centerIn: parent
-        radius: Theme.radiusPanel
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: "#2b2118"
-            }
-
-            GradientStop {
-                position: 1
-                color: "#1a140f"
-            }
-        }
-        border.color: "#8f6d43"
-        border.width: 2
-        opacity: 0.98
-        clip: true
-
-        Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            border.color: "#4a3722"
-            border.width: 1
-            radius: Math.max(2, container.radius - 4)
-            anchors.margins: 4
-        }
-
-        Design.IronInlay {
-            anchors.fill: parent
-        }
+        framePadding: root.short_screen ? Design.Metrics.space16 : Design.Metrics.space24
+        accessibleName: qsTr("Campaign")
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: root.short_screen ? Theme.spacingMedium : Theme.spacingLarge
-            spacing: root.short_screen ? Theme.spacingSmall : Theme.spacingMedium
+            spacing: root.short_screen ? Design.Metrics.space8 : Design.Metrics.space16
 
-            RowLayout {
+            Design.IronScreenHeader {
                 Layout.fillWidth: true
-                spacing: Theme.spacingMedium
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Theme.spacingTiny
-
-                    Label {
-                        text: current_campaign ? current_campaign.title : qsTr("Campaign")
-                        color: Theme.textMain
-                        font.pixelSize: root.short_screen ? Design.Typography.title : Design.Typography.hero
-                        font.bold: true
-                        font.family: Design.Typography.titleFamily
-                        font.capitalization: Font.AllUppercase
-                        font.hintingPreference: Design.Typography.titleHinting
-                        font.kerning: true
-                        font.letterSpacing: Design.Typography.trackingTitle
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                    }
-
-                    Label {
-                        id: campaign_description
-
-                        objectName: "campaignDescription"
-                        text: current_campaign ? current_campaign.description : ""
-                        visible: text.length > 0
-                        color: Theme.textSubLite
-                        font.pixelSize: root.short_screen ? Design.Typography.label : Design.Typography.body
-                        font.family: Design.Typography.displayFamily
-                        wrapMode: Text.WordWrap
-                        Layout.fillWidth: true
-                    }
-                }
+                eyebrow: root.short_screen ? "" : qsTr("WAR TABLE · CAMPAIGN CHRONICLE")
+                title: current_campaign ? current_campaign.title : qsTr("Campaign")
+                subtitle: current_campaign ? current_campaign.description : ""
+                subtitleObjectName: "campaignDescription"
+                subtitleLines: 3
+                subtitleSize: root.short_screen ? Design.Typography.caption : Design.Typography.label
+                compact: root.short_screen
+                showSubtitle: true
 
                 StyledButton {
-                    Layout.alignment: Qt.AlignTop
+                    button_style: "secondary"
                     uiSound: "none"
                     text: qsTr("← Back")
                     onClicked: root.cancelled()
@@ -282,31 +221,31 @@ Item {
                     Layout.fillHeight: true
                     Layout.preferredWidth: campaign_columns.chronicle_width
                     Layout.maximumWidth: campaign_columns.chronicle_width
-                    radius: Theme.radiusMedium
+                    radius: Design.Metrics.radiusMedium
                     gradient: Gradient {
                         GradientStop {
                             position: 0
-                            color: "#3a2f23"
+                            color: Design.Theme.panelIron
                         }
 
                         GradientStop {
                             position: 1
-                            color: "#241b14"
+                            color: Design.Theme.backgroundRaised
                         }
                     }
-                    border.color: "#a7814a"
-                    border.width: 2
+                    border.color: Design.Theme.borderSubtle
+                    border.width: 1
                     clip: true
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: Theme.spacingSmall
+                        anchors.margins: Theme.spacingMedium
                         spacing: Theme.spacingSmall
 
                         Label {
                             text: qsTr("Campaign Chronicle")
-                            color: Theme.textMain
-                            font.pixelSize: Design.Typography.heading
+                            color: Design.Theme.textPrimary
+                            font.pixelSize: Design.Typography.subheading
                             font.bold: true
                             font.family: Design.Typography.displayFamily
                             Layout.fillWidth: true
@@ -317,9 +256,9 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: progress_layout.implicitHeight + Theme.spacingSmall * 2
                             Layout.preferredHeight: implicitHeight
-                            radius: Theme.radiusSmall
-                            color: "#241c14"
-                            border.color: "#8f6d43"
+                            radius: Design.Metrics.radiusSmall
+                            color: Design.Theme.backgroundDeep
+                            border.color: Design.Theme.borderSubtle
                             border.width: 1
 
                             RowLayout {
@@ -331,27 +270,25 @@ Item {
 
                                 Label {
                                     text: qsTr("Progress")
-                                    color: Theme.textMain
-                                    font.pixelSize: Design.Typography.body
+                                    color: Design.Theme.textSecondary
+                                    font.pixelSize: Design.Typography.caption
                                     font.bold: true
-                                    font.family: Design.Typography.displayFamily
+                                    font.letterSpacing: 0.6
                                 }
 
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: 12
-                                    radius: 6
-                                    color: Theme.disabledBg
-                                    border.color: Theme.border
+                                    Layout.preferredHeight: 8
+                                    radius: 4
+                                    color: Design.Theme.panelIron
+                                    border.color: Design.Theme.borderSubtle
                                     border.width: 1
 
                                     Rectangle {
                                         width: parent.width * (root.total_count > 0 ? root.completed_count / root.total_count : 0)
                                         height: parent.height
                                         radius: parent.radius
-                                        color: Theme.successBg
-                                        border.color: Theme.successBr
-                                        border.width: 1
+                                        color: Design.Theme.accent
 
                                         Behavior on width  {
                                             NumberAnimation {
@@ -364,8 +301,8 @@ Item {
                                 Label {
                                     objectName: "campaignProgressCount"
                                     text: qsTr("%1 / %2").arg(root.completed_count).arg(root.total_count)
-                                    color: Theme.textMain
-                                    font.pixelSize: Design.Typography.body
+                                    color: Design.Theme.focus
+                                    font.pixelSize: Design.Typography.label
                                     font.bold: true
                                 }
                             }
@@ -407,9 +344,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumWidth: 0
-                    radius: Theme.radiusMedium
-                    color: "#201913"
-                    border.color: "#8f6d43"
+                    radius: Design.Metrics.radiusMedium
+                    color: Design.Theme.backgroundRaised
+                    border.color: Design.Theme.borderSubtle
                     border.width: 1
 
                     ColumnLayout {
@@ -420,9 +357,23 @@ Item {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: theater_label.implicitHeight + Theme.spacingSmall * 2
-                            radius: Theme.radiusSmall
-                            color: "#5a2f23"
-                            border.color: "#a7814a"
+                            radius: Design.Metrics.radiusSmall
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop {
+                                    position: 0.0
+                                    color: Design.Theme.panelIron
+                                }
+                                GradientStop {
+                                    position: 0.5
+                                    color: Design.Theme.panelLeather
+                                }
+                                GradientStop {
+                                    position: 1.0
+                                    color: Design.Theme.panelIron
+                                }
+                            }
+                            border.color: Design.Theme.borderSubtle
                             border.width: 1
 
                             Label {
@@ -433,9 +384,10 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 anchors.margins: Theme.spacingSmall
                                 text: root.theater_heading
-                                color: "#f0dfbc"
-                                font.pixelSize: Design.Typography.bodyLarge
+                                color: Design.Theme.focus
+                                font.pixelSize: Design.Typography.label
                                 font.bold: true
+                                font.letterSpacing: 1.2
                                 font.family: Design.Typography.displayFamily
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight

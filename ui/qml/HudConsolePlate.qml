@@ -10,10 +10,10 @@ Item {
     readonly property int cornerRadius: plate.reachesRightEdge ? 0 : Design.A11y.scaled(12)
     readonly property int edgeWidth: Design.A11y.scaled(2)
     readonly property int shadowReach: Design.A11y.scaled(22)
-    readonly property color iron: Qt.rgba(0.095, 0.078, 0.06, 0.94)
-    readonly property color ironDeep: Qt.rgba(0.045, 0.037, 0.03, 0.97)
-    readonly property color gilt: Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.82)
-    readonly property color giltSoft: Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.42)
+    readonly property color iron: Qt.rgba(0.082, 0.066, 0.051, 0.96)
+    readonly property color ironDeep: Qt.rgba(0.039, 0.031, 0.024, 0.98)
+    readonly property color gilt: Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.72)
+    readonly property color giltSoft: Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.34)
 
     Accessible.ignored: true
 

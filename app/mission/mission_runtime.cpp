@@ -14,6 +14,7 @@
 #include "game/core/event_manager.h"
 #include "game/core/world.h"
 #include "game/mission/campaign_manager.h"
+#include "game/mission/skirmish_setup.h"
 #include "game/session/session_context.h"
 #include "game/systems/player_feedback.h"
 #include "game/systems/victory_service.h"
@@ -60,24 +61,13 @@ MissionRuntime::MissionRuntime(App::ViewModels::MissionViewModel* mission_view_m
 auto MissionRuntime::resolve_difficulty(const CampaignManager* campaign,
                                         const QVariantList& player_configs)
     -> Game::Mission::MatchDifficulty {
-  Game::Mission::MatchDifficulty difficulty;
   if (campaign != nullptr && campaign->current_mission_context().has_mission()) {
+    Game::Mission::MatchDifficulty difficulty;
     difficulty.set_baseline(campaign->current_mission_context().difficulty);
     return difficulty;
   }
 
-  for (const QVariant& config_value : player_configs) {
-    const QVariantMap config = config_value.toMap();
-    if (config.value(QStringLiteral("isHuman"), false).toBool()) {
-      continue;
-    }
-    const QString id = config.value(QStringLiteral("difficulty")).toString();
-    if (id.isEmpty()) {
-      continue;
-    }
-    difficulty.set_owner(config.value(QStringLiteral("player_id"), -1).toInt(), id);
-  }
-  return difficulty;
+  return Game::Mission::skirmish_difficulty(player_configs);
 }
 
 void MissionRuntime::reset() {

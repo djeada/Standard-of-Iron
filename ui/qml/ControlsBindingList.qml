@@ -133,7 +133,7 @@ Item {
             Label {
                 Layout.fillWidth: true
                 text: root.capturing_action !== "" ? qsTr("Press a key or click a mouse button. Backspace clears it, Esc cancels.") : qsTr("Select a command to rebind it. Each one takes two keys, so the camera can answer to the arrows and to WASD at once.")
-                color: root.capturing_action !== "" ? Theme.accent : Theme.textSub
+                color: root.capturing_action !== "" ? Design.Theme.accent : Design.Theme.textSecondary
                 font.pixelSize: Design.Typography.body
                 wrapMode: Text.WordWrap
             }
@@ -154,8 +154,8 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: conflictBanner.implicitHeight + Theme.spacingMedium * 2
             visible: root.pending_action !== ""
-            radius: Theme.radiusMedium
-            color: Theme.cardBase
+            radius: Design.Metrics.radiusMedium
+            color: Design.Theme.panelIron
             border.width: 1
             border.color: Theme.warning
 
@@ -169,7 +169,7 @@ Item {
                 Label {
                     Layout.fillWidth: true
                     text: qsTr("%1 is already used by %2.").arg(InputBindings.describe(root.pending_shortcut)).arg(root.conflict_summary(root.pending_conflicts))
-                    color: Theme.textMain
+                    color: Design.Theme.textPrimary
                     font.pixelSize: Design.Typography.bodyLarge
                     wrapMode: Text.WordWrap
                 }
@@ -193,7 +193,7 @@ Item {
                 Label {
                     Layout.fillWidth: true
                     text: qsTr("Taking it leaves the other command unbound.")
-                    color: Theme.textSub
+                    color: Design.Theme.textSecondary
                     font.pixelSize: Design.Typography.body
                     wrapMode: Text.WordWrap
                 }
@@ -222,7 +222,7 @@ Item {
                     Layout.topMargin: bindingRow.index === 0 ? 0 : Theme.spacingMedium
                     visible: bindingRow.starts_category
                     text: modelData.category
-                    color: Theme.textMain
+                    color: Design.Theme.textPrimary
                     font.pixelSize: Design.Typography.bodyLarge
                     font.bold: true
                 }
@@ -239,7 +239,7 @@ Item {
                         Label {
                             Layout.fillWidth: true
                             text: modelData.name
-                            color: Theme.textSub
+                            color: Design.Theme.textSecondary
                             font.pixelSize: Design.Typography.bodyLarge
                             wrapMode: Text.WordWrap
                         }
@@ -248,7 +248,7 @@ Item {
                             Layout.fillWidth: true
                             visible: modelData.description !== "" || bindingRow.all_conflicts.length > 0
                             text: bindingRow.all_conflicts.length > 0 ? qsTr("Conflicts with %1").arg(root.conflict_summary(bindingRow.all_conflicts)) : modelData.description
-                            color: bindingRow.all_conflicts.length > 0 ? Theme.warning : Theme.textSub
+                            color: bindingRow.all_conflicts.length > 0 ? Theme.warning : Design.Theme.textSecondary
                             font.pixelSize: Design.Typography.body
                             opacity: bindingRow.all_conflicts.length > 0 ? 1.0 : 0.7
                             wrapMode: Text.WordWrap

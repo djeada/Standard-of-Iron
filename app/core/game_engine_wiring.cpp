@@ -178,7 +178,7 @@ void GameEngine::wire_loading_and_saves() {
                 return !renderer_has_failed() && m_runtime.initialized &&
                        !m_runtime.loading && !m_level.map_path.isEmpty() &&
                        m_runtime.victory_state.isEmpty() && !tutorial_running &&
-                       !replay_playing();
+                       !replay_playing() && !networked_match();
               }},
       this);
   m_saves->connect_view_model();

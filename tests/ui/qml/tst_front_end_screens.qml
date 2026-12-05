@@ -3,6 +3,7 @@ import QtQuick.Window 2.15
 import QtTest 1.15
 import StandardOfIron 1.0
 import StandardOfIron.Core 1.0
+import StandardOfIron.Design 1.0 as Design
 import "../../../ui/qml"
 
 TestCase {
@@ -156,6 +157,8 @@ TestCase {
 
     function test_camera_speed_description_introduces_the_group() {
         var host = make(settingsComponent);
+        host.children[0].show_page(2);
+        wait(60);
         var description = findChild(host, "cameraSpeedGroupDescription");
         verify(description !== null);
         verify(description.text.indexOf("three") !== -1, description.text);
@@ -172,9 +175,157 @@ TestCase {
 
     function test_settings_scrollbar_is_visible_when_the_panel_scrolls() {
         var host = make(settingsComponent);
+        host.children[0].show_page(2);
+        wait(60);
         var bar = findChild(host, "settingsScrollBar");
         verify(bar !== null);
         verify(bar.visible && bar.width > 0, "the settings panel scrolls without a visible scrollbar");
+        host.destroy();
+    }
+
+    function section_headings(host) {
+        var texts = visible_texts(host, []);
+        var out = [];
+        for (var i = 0; i < texts.length; ++i) {
+            if (texts[i].objectName === "sectionHeadingText")
+                out.push(texts[i].text);
+        }
+        return out;
+    }
+
+    function test_settings_rail_shows_one_page_at_a_time() {
+        var host = make(settingsComponent);
+        var screen = host.children[0];
+        var seen = {};
+        for (var page = 0; page < screen.pages.length; ++page) {
+            screen.show_page(page);
+            wait(60);
+            var tab = findChild(host, "settingsSectionTab" + page);
+            verify(tab !== null, "page " + page + " has no entry in the rail");
+            verify(tab.selected, "the rail does not mark the page it is showing");
+            verify(!findChild(tab, "navRowLabel").truncated, "rail label clipped: " + tab.text);
+            for (var other = 0; other < screen.pages.length; ++other) {
+                if (other !== page)
+                    verify(!findChild(host, "settingsSectionTab" + other).selected, "two pages are marked at once");
+            }
+            var headings = section_headings(host);
+            verify(headings.length > 0, "page " + page + " is empty");
+            for (var i = 0; i < headings.length; ++i) {
+                verify(seen[headings[i]] === undefined, headings[i] + " is shown on two pages");
+                seen[headings[i]] = page;
+            }
+        }
+        compare(Object.keys(seen).length, 9, "a settings group fell off every page");
+        host.destroy();
+    }
+
+    function test_settings_rail_is_clicked_not_scrolled_to() {
+        var host = make(settingsComponent);
+        var screen = host.children[0];
+        var tab = findChild(host, "settingsSectionTab3");
+        mouseClick(tab);
+        wait(60);
+        compare(screen.current_page, 3);
+        verify(section_headings(host).indexOf(qsTr("Accessibility")) !== -1);
+        verify(section_headings(host).indexOf(qsTr("Audio Settings")) === -1, "the page left behind is still on screen");
+        host.destroy();
+    }
+
+    function test_every_screen_is_headed_the_same_way() {
+        var c = testCase.campaign;
+        var screens = [{
+                "name": "settings",
+                "component": settingsComponent,
+                "props": {}
+            }, {
+                "name": "missions",
+                "component": missionsComponent,
+                "props": {
+                    "missions": testCase.missions,
+                    "selected_index": 0
+                }
+            }, {
+                "name": "campaign",
+                "component": campaignComponent,
+                "props": {
+                    "campaigns": [c],
+                    "current_campaign": c,
+                    "selected_mission_index": 0
+                }
+            }, {
+                "name": "help",
+                "component": helpComponent,
+                "props": {}
+            }, {
+                "name": "load",
+                "component": loadComponent,
+                "props": {}
+            }, {
+                "name": "save",
+                "component": saveComponent,
+                "props": {}
+            }, {
+                "name": "briefing",
+                "component": briefingComponent,
+                "props": {}
+            }];
+        var family = "";
+        var eyebrow_size = 0;
+        for (var i = 0; i < screens.length; ++i) {
+            var host = make(screens[i].component, screens[i].props);
+            var title = findChild(host, "screenHeaderTitle");
+            var eyebrow = findChild(host, "screenHeaderEyebrow");
+            verify(title !== null && eyebrow !== null, screens[i].name + " builds its own header");
+            verify(title.text.length > 0 && !title.truncated, screens[i].name + ": the title is cut off");
+            // The campaign gives its eyebrow's line to the war table on a short screen.
+            if (eyebrow.text.length > 0)
+                verify(eyebrow.visible && !eyebrow.truncated, screens[i].name + ": the eyebrow is cut off");
+            else
+                compare(screens[i].name, "campaign", "only the campaign may drop its eyebrow");
+            if (i === 0) {
+                family = title.font.family;
+                eyebrow_size = eyebrow.font.pixelSize;
+            }
+            compare(title.font.family, family, screens[i].name + " titles itself in another face");
+            compare(eyebrow.font.pixelSize, eyebrow_size, screens[i].name + " sizes its eyebrow differently");
+            host.destroy();
+        }
+    }
+
+    function test_a_picked_mission_wears_brass_even_when_it_is_won() {
+        var host = make(missionsComponent, {
+                "missions": testCase.missions,
+                "selected_index": 0
+            });
+        var screen = host.children[0];
+        verify(testCase.missions[0].completed, "the first sample mission is the completed one");
+        verify(Qt.colorEqual(screen.selected_tone, Design.Theme.accent), "selection takes the colour of the mission's status");
+        verify(Qt.colorEqual(screen.status_tone, Design.Theme.success), "a won mission no longer says so");
+        screen.selected_index = 1;
+        wait(30);
+        verify(Qt.colorEqual(screen.selected_tone, Design.Theme.accent));
+        verify(Qt.colorEqual(screen.status_tone, Design.Theme.accent));
+        host.destroy();
+    }
+
+    // The note used to be drawn underneath the button: it was picked after the
+    // row was laid out, starting from a mission that is not won.
+    function test_a_won_mission_says_so_beside_the_button_not_under_it() {
+        var host = make(missionsComponent, {
+                "missions": testCase.missions,
+                "selected_index": 1
+            });
+        var screen = host.children[0];
+        var note = findChild(host, "missionCarriedOutNote");
+        var button = findChild(host, "missionDeployButton");
+        verify(!note.visible, "an open order claims it was carried out");
+        screen.selected_index = 0;
+        wait(60);
+        verify(note.visible, "a won mission no longer says it was carried out");
+        verify(note.width >= note.implicitWidth, "the note is cut short");
+        var note_right = note.mapToItem(host, note.width, 0).x;
+        var button_left = button.mapToItem(host, 0, 0).x;
+        verify(note_right <= button_left, "the note runs under the button");
         host.destroy();
     }
 
@@ -497,6 +648,27 @@ TestCase {
         id: slotRowComponent
 
         SaveSlotRow {
+        }
+    }
+
+    Component {
+        id: loadComponent
+
+        LoadGamePanel {
+        }
+    }
+
+    Component {
+        id: saveComponent
+
+        SaveGamePanel {
+        }
+    }
+
+    Component {
+        id: briefingComponent
+
+        ObjectivesPanel {
         }
     }
 

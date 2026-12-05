@@ -8,7 +8,9 @@ class World;
 
 namespace Game::Systems {
 class OwnerRegistry;
-}
+class PlayerResourceRegistry;
+struct ResourceAmounts;
+} // namespace Game::Systems
 
 namespace Game::Mission {
 
@@ -22,6 +24,14 @@ struct DifficultyForceResult {
 
   int units_capped = 0;
 };
+
+// Gives every player and computer seat its opening stock, scaled for the
+// opponents the difficulty applies to.
+void endow_players(const Game::Systems::OwnerRegistry& owners,
+                   Game::Systems::PlayerResourceRegistry& resources,
+                   const Game::Systems::ResourceAmounts& stock,
+                   const MatchDifficulty* difficulty,
+                   int local_owner_id);
 
 [[nodiscard]] auto difficulty_applies_to(const MatchDifficulty& difficulty,
                                          const Game::Systems::OwnerRegistry& owners,

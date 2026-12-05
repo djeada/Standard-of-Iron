@@ -9,6 +9,7 @@ Item {
     id: hud
 
     property bool game_is_paused: false
+    property bool speed_locked: false
     readonly property real current_speed: (typeof game !== 'undefined' && game && game.time_scale > 0) ? game.time_scale : 1
     property string current_command_mode: "normal"
     property int top_panel_height: topPanel.height
@@ -274,6 +275,7 @@ Item {
             anchors.fill: parent
             game_is_paused: hud.game_is_paused
             current_speed: hud.current_speed
+            speed_locked: hud.speed_locked
             onPause_toggled: {
                 hud.pause_toggled();
             }

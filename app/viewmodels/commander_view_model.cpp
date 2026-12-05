@@ -142,7 +142,7 @@ auto CommanderViewModel::controlled_commander_entity() const -> Engine::Core::En
 }
 
 void CommanderViewModel::toggle_mode() {
-  if (ignores_player_input()) {
+  if (ignores_player_input() || m_context.networked) {
     return;
   }
   const auto frame_lock = m_host.lock_frame();
@@ -214,7 +214,7 @@ void CommanderViewModel::restore_view_state(const QJsonObject& state) {
 void CommanderViewModel::enter_mode() {
   m_host.ensure_initialized();
   const auto frame_lock = m_host.lock_frame();
-  if (ignores_player_input() ||
+  if (ignores_player_input() || m_context.networked ||
       queue_action(Game::Command::CommanderAction::EnterControl)) {
     return;
   }

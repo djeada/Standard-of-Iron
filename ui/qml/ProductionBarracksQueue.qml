@@ -10,7 +10,7 @@ Rectangle {
     width: parent.width
     height: productionContent.height + 12
     color: hs.parchmentLight
-    radius: 6
+    radius: Design.Metrics.radiusMedium
     border.color: hs.bronzeDeep
     border.width: 1
     visible: has_barracks
@@ -48,7 +48,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: productionContent.queue_total + " / 5"
-                    color: productionContent.queue_total >= 5 ? "#C0403B" : "#D4B57C"
+                    color: productionContent.queue_total >= 5 ? Design.Theme.danger : Design.Theme.accent
                     font.pixelSize: Design.Typography.caption
                     font.bold: productionContent.queue_total >= 5
                 }
@@ -78,9 +78,9 @@ Rectangle {
 
                         width: Design.A11y.scaled(32)
                         height: Design.A11y.scaled(32)
-                        radius: 5
-                        color: is_producing ? "#7F9A5F" : (is_occupied ? "#2F251D" : "#120D09")
-                        border.color: is_producing ? "#8FA46B" : (is_occupied ? "#6F8E8C" : "#3B2F24")
+                        radius: Design.Metrics.radiusMedium
+                        color: is_producing ? panel.workFill : (is_occupied ? Design.Theme.panelLeather : Design.Theme.backgroundRaised)
+                        border.color: is_producing ? Design.Theme.success : (is_occupied ? Design.Theme.borderStrong : Design.Theme.borderSubtle)
                         border.width: 2
 
                         Image {
@@ -98,7 +98,7 @@ Rectangle {
                         Text {
                             anchors.centerIn: parent
                             text: parent.is_occupied ? panel.unit_icon_emoji(parent.queue_unit_type) : "·"
-                            color: parent.is_producing ? "#F4E7C8" : (parent.is_occupied ? "#D4B57C" : "#6B5231")
+                            color: parent.is_producing ? Design.Theme.textPrimary : (parent.is_occupied ? Design.Theme.accent : Design.Theme.textDisabled)
                             font.pixelSize: Design.Typography.subheading
                             font.bold: parent.is_producing
                             visible: !queueIconImage.visible
@@ -109,13 +109,13 @@ Rectangle {
                             anchors.bottom: parent.bottom
                             anchors.margins: 2
                             text: (index + 1).toString()
-                            color: parent.is_occupied ? "#8D7146" : "#3B2F24"
+                            color: parent.is_occupied ? Design.Theme.textSecondary : Design.Theme.borderSubtle
                             font.pixelSize: Design.Typography.caption
                             font.bold: true
                         }
 
                         SequentialAnimation on opacity  {
-                            running: is_producing
+                            running: is_producing && Design.Motion.allowAmbientLoops
                             loops: Animation.Infinite
 
                             NumberAnimation {
@@ -139,7 +139,7 @@ Rectangle {
                 height: productionContent.queueSlotSize
                 verticalAlignment: Text.AlignVCenter
                 text: qsTr("Barracks reserve: %1 / %2").arg(productionContent.prod.manpower_available || 0).arg(productionContent.prod.max_units || 0)
-                color: (productionContent.prod.manpower_available <= 0) ? "#C0403B" : "#D4B57C"
+                color: (productionContent.prod.manpower_available <= 0) ? Design.Theme.danger : Design.Theme.accent
                 font.pixelSize: Design.Typography.caption
             }
         }
@@ -147,9 +147,9 @@ Rectangle {
         Rectangle {
             width: parent.width
             height: Math.max(Design.A11y.scaled(14), Design.Typography.caption + 2)
-            radius: 8
-            color: "#120D09"
-            border.color: "#2F251D"
+            radius: Design.Metrics.radiusLarge
+            color: Design.Theme.backgroundDeep
+            border.color: Design.Theme.borderSubtle
             border.width: 1
             visible: productionContent.prod.in_progress === true
 
@@ -164,11 +164,11 @@ Rectangle {
                     var progress = 1 - (Math.max(0, productionContent.prod.time_remaining) / productionContent.prod.build_time);
                     return Math.max(0, (parent.width - 4) * progress);
                 }
-                color: "#7F9A5F"
-                radius: 8
+                color: panel.workFill
+                radius: Design.Metrics.radiusLarge
 
                 SequentialAnimation on opacity  {
-                    running: parent.width > 0
+                    running: parent.width > 0 && Design.Motion.allowAmbientLoops
                     loops: Animation.Infinite
 
                     NumberAnimation {
@@ -188,11 +188,11 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: productionContent.prod.in_progress ? qsTr("%1s").arg(Math.max(0, productionContent.prod.time_remaining).toFixed(1)) : qsTr("Idle")
-                color: "#F4E7C8"
+                color: Design.Theme.textPrimary
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
                 style: Text.Outline
-                styleColor: "#120D09"
+                styleColor: Design.Theme.backgroundDeep
             }
         }
     }

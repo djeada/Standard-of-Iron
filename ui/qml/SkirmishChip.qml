@@ -11,9 +11,9 @@ Rectangle {
     property string value: ""
     property string emblem_source: ""
     property string vector_icon: ""
-    property color vector_accent: Theme.accent
-    property color value_color: Theme.textMain
-    property color outline: Theme.thumbBr
+    property color vector_accent: Design.Theme.accent
+    property color value_color: Design.Theme.textPrimary
+    property color outline: Design.Theme.borderStrong
     property bool interactive: false
     property bool dimmed: false
     property string tooltip_text: ""
@@ -26,9 +26,9 @@ Rectangle {
 
     implicitWidth: Design.Metrics.space24 * 4
     implicitHeight: Math.max(Design.Metrics.controlHeight + Design.Metrics.space8, text_column.implicitHeight + Design.Metrics.space8)
-    radius: Theme.radiusSmall
-    color: engaged ? Qt.lighter(Theme.cardBaseB, 1.18) : Theme.cardBaseB
-    border.color: engaged ? Theme.selectedBr : outline
+    radius: Design.Metrics.radiusSmall
+    color: engaged ? Qt.lighter(Design.Theme.backgroundRaised, 1.18) : Design.Theme.backgroundRaised
+    border.color: engaged ? Design.Theme.selection : outline
     border.width: engaged ? 2 : 1
     opacity: dimmed ? 0.45 : 1
     ToolTip.visible: chip_mouse.containsMouse && tooltip_text !== ""
@@ -92,7 +92,7 @@ Rectangle {
                 width: parent.width
                 text: chip.caption
                 visible: chip.caption !== ""
-                color: Theme.textSubLite
+                color: Design.Theme.textSecondary
                 font.pixelSize: Design.Typography.caption
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: Design.Typography.minimumSize
