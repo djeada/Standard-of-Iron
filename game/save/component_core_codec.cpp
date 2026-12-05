@@ -231,10 +231,7 @@ void read_patrol(Entity* entity, const QJsonObject& json) {
 }
 
 void write_queued_moves(const Entity* entity, QJsonObject& entity_obj) {
-  auto const* registry = entity->registry();
-  auto const* queued = registry != nullptr
-                           ? registry->try_get<QueuedMovesComponent>(entity->get_id())
-                           : nullptr;
+  const auto* queued = entity->get_component<QueuedMovesComponent>();
   if (queued == nullptr || queued->legs.empty()) {
     return;
   }
@@ -256,13 +253,9 @@ void read_queued_moves(Entity* entity, const QJsonObject& json) {
   if (!json.contains("queued_moves")) {
     return;
   }
-  auto* registry = entity->registry();
-  if (registry == nullptr) {
-    return;
-  }
-  auto* queued = registry->try_get<QueuedMovesComponent>(entity->get_id());
+  auto* queued = entity->get_component<QueuedMovesComponent>();
   if (queued == nullptr) {
-    queued = registry->emplace<QueuedMovesComponent>(entity->get_id());
+    queued = entity->add_component<QueuedMovesComponent>();
   }
   if (queued == nullptr) {
     return;
