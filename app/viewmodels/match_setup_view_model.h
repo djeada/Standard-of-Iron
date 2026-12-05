@@ -48,11 +48,16 @@ class MatchSetupViewModel : public QObject {
                  set_preferred_difficulty NOTIFY preferred_difficulty_changed)
   Q_PROPERTY(
       QString active_difficulty READ active_difficulty NOTIFY current_mission_changed)
+  Q_PROPERTY(QObject* replay READ replay CONSTANT)
 
 public:
   MatchSetupViewModel(const App::Core::ClientContext& context,
                       App::Core::ClientHost& host,
                       QObject* parent = nullptr);
+
+  // Watching a recording is one more way to start a match.
+  [[nodiscard]] auto replay() const -> QObject* { return m_replay; }
+  void set_replay(QObject* replay) { m_replay = replay; }
 
   Q_INVOKABLE void start_loading_maps();
   Q_INVOKABLE [[nodiscard]] QVariantList maps() const { return m_maps.maps(); }
@@ -158,6 +163,7 @@ private:
 
   const App::Core::ClientContext& m_context;
   App::Core::ClientHost& m_host;
+  QObject* m_replay = nullptr;
   MapList m_maps;
   QVariantList m_missions;
   bool m_maps_loading = false;

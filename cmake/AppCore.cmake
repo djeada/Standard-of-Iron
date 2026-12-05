@@ -157,6 +157,7 @@ add_library(
     app/viewmodels/orders_view_model.cpp
     app/viewmodels/placement_view_model.cpp
     app/viewmodels/production_view_model.cpp
+    app/viewmodels/replay_view_model.h
     app/viewmodels/save_slots_view_model.cpp
     app/viewmodels/wave_view_model.cpp
     # app/models -- Qt item models and image providers.

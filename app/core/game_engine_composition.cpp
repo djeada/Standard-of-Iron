@@ -21,6 +21,7 @@
 #include "app/viewmodels/orders_view_model.h"
 #include "app/viewmodels/placement_view_model.h"
 #include "app/viewmodels/production_view_model.h"
+#include "app/viewmodels/replay_view_model.h"
 #include "app/viewmodels/save_slots_view_model.h"
 #include "app/viewmodels/wave_view_model.h"
 #include "app/world/ally_announcements.h"
@@ -114,6 +115,13 @@ void GameEngine::create_feature_runtimes() {
   m_focus = std::make_unique<App::World::FocusTracker>();
   m_replay = std::make_unique<App::Session::ReplayCoordinator>();
   m_replay_library = std::make_unique<App::Session::ReplayLibrary>();
+  App::ViewModels::ReplayPlayback& playback = *this;
+  m_replay_view_model = std::make_unique<App::ViewModels::ReplayViewModel>(playback);
+  m_match_setup_view_model->set_replay(m_replay_view_model.get());
+  connect(this,
+          &GameEngine::replay_changed,
+          m_replay_view_model.get(),
+          &App::ViewModels::ReplayViewModel::changed);
   m_environment = std::make_unique<App::Session::EnvironmentRuntime>();
   m_ally_announcements = std::make_unique<App::World::AllyAnnouncementPresenter>(
       App::World::AllyAnnouncementSink{

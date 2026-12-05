@@ -4980,6 +4980,38 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Timed out waiting for the battlefield to render. The last loading stage was %1.</source>
         <translation>انتهت مهلة انتظار عرض ساحة المعركة. كانت مرحلة التحميل الأخيرة %1.</translation>
     </message>
+    <message>
+        <source>This replay uses a simulation seed or tick rate the match cannot load.</source>
+        <translation>تستخدم هذه الإعادة بذرة محاكاة أو معدل نبضات لا تستطيع المباراة تحميله.</translation>
+    </message>
+    <message>
+        <source>Cannot load the replay battlefield: %1</source>
+        <translation>تعذّر تحميل ساحة معركة الإعادة: %1</translation>
+    </message>
+    <message>
+        <source>Could not restore this replay position. Try watching from the beginning.</source>
+        <translation>تعذّرت استعادة هذا الموضع من الإعادة. حاول المشاهدة من البداية.</translation>
+    </message>
+    <message>
+        <source>Playback diverged at tick %1 (%2). Try a fresh copy from the original build.</source>
+        <translation>انحرف العرض عند النبضة %1 (%2). جرّب نسخة جديدة من الإصدار الأصلي.</translation>
+    </message>
+    <message>
+        <source>This replay is no longer in the library. Refresh the list or import it again.</source>
+        <translation>لم تعد هذه الإعادة في المكتبة. حدّث القائمة أو استوردها من جديد.</translation>
+    </message>
+    <message>
+        <source>The replay needs the battlefield %1. Restore it and try again.</source>
+        <translation>تحتاج الإعادة إلى ساحة المعركة %1. استعدها ثم حاول مجددًا.</translation>
+    </message>
+    <message>
+        <source>The replay could not start.</source>
+        <translation>تعذّر بدء الإعادة.</translation>
+    </message>
+    <message>
+        <source>Could not create the replay folder. Check available storage.</source>
+        <translation>تعذّر إنشاء مجلد الإعادات. تحقّق من مساحة التخزين المتاحة.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -8074,6 +8106,18 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Skirmish  ›</source>
         <translation>مناوشة  ›</translation>
+    </message>
+    <message>
+        <source>Replays</source>
+        <translation>الإعادات</translation>
+    </message>
+    <message>
+        <source>Watch your recorded matches</source>
+        <translation>شاهد مبارياتك المسجّلة</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>المكتبة</translation>
     </message>
 </context>
 <context>
@@ -13355,6 +13399,249 @@ Right-click to cancel.</source>
     <message>
         <source>Recruiting on repeat. Ctrl-click to stop.</source>
         <translation>التجنيد متكرر. انقر مع Ctrl للإيقاف.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayControls</name>
+    <message>
+        <source>Replay controls</source>
+        <translation>عناصر التحكم بالإعادة</translation>
+    </message>
+    <message>
+        <source>Tick %1 / %2</source>
+        <translation>النبضة %1 / %2</translation>
+    </message>
+    <message>
+        <source>Replay position</source>
+        <translation>موضع الإعادة</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>تشغيل</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>إيقاف مؤقت</translation>
+    </message>
+    <message>
+        <source>Rewind</source>
+        <translation>إرجاع</translation>
+    </message>
+    <message>
+        <source>Playback speed</source>
+        <translation>سرعة العرض</translation>
+    </message>
+    <message>
+        <source>Free camera</source>
+        <translation>كاميرا حرة</translation>
+    </message>
+    <message>
+        <source>Follow recorded view</source>
+        <translation>تتبّع العرض المسجّل</translation>
+    </message>
+    <message>
+        <source>Exit playback</source>
+        <translation>الخروج من العرض</translation>
+    </message>
+    <message>
+        <source>Reached the last complete tick</source>
+        <translation>تم بلوغ آخر نبضة مكتملة</translation>
+    </message>
+    <message>
+        <source>Playback complete</source>
+        <translation>اكتمل العرض</translation>
+    </message>
+    <message>
+        <source>Free camera · no recorded view</source>
+        <translation>كاميرا حرة · لا يوجد عرض مسجّل</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayCoordinator</name>
+    <message>
+        <source>Invalid replay launch or seek position.</source>
+        <translation>تشغيل الإعادة أو موضع الانتقال غير صالح.</translation>
+    </message>
+    <message>
+        <source>Cannot write the replay to %1. Check available storage.</source>
+        <translation>تعذّرت كتابة الإعادة إلى %1. تحقّق من مساحة التخزين المتاحة.</translation>
+    </message>
+    <message>
+        <source>The match is recording. The camera track could not be saved.</source>
+        <translation>يجري تسجيل المباراة. تعذّر حفظ مسار الكاميرا.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibrary</name>
+    <message>
+        <source>This recording cannot be opened in the game (%1).</source>
+        <translation>لا يمكن فتح هذا التسجيل في اللعبة (%1).</translation>
+    </message>
+    <message>
+        <source>Open with the original build and content. %1.</source>
+        <translation>افتحه بالإصدار والمحتوى الأصليين. %1.</translation>
+    </message>
+    <message>
+        <source>Cannot read this replay. Try importing another copy. %1.</source>
+        <translation>تعذّرت قراءة هذه الإعادة. جرّب استيراد نسخة أخرى. %1.</translation>
+    </message>
+    <message>
+        <source>No complete simulation ticks were recorded.</source>
+        <translation>لم تُسجَّل أي نبضة محاكاة مكتملة.</translation>
+    </message>
+    <message>
+        <source>Choose a local replay file to import.</source>
+        <translation>اختر ملف إعادة محليًا لاستيراده.</translation>
+    </message>
+    <message>
+        <source>Could not copy the replay. Check the file and available storage.</source>
+        <translation>تعذّر نسخ الإعادة. تحقّق من الملف ومساحة التخزين المتاحة.</translation>
+    </message>
+    <message>
+        <source>Choose a local destination and an existing replay.</source>
+        <translation>اختر وجهة محلية وإعادة موجودة.</translation>
+    </message>
+    <message>
+        <source>Could not export the replay. Choose a new filename in a writable folder.</source>
+        <translation>تعذّر تصدير الإعادة. اختر اسم ملف جديدًا في مجلد قابل للكتابة.</translation>
+    </message>
+    <message>
+        <source>Could not remove the replay from the library.</source>
+        <translation>تعذّرت إزالة الإعادة من المكتبة.</translation>
+    </message>
+    <message>
+        <source>The replay was removed, but its camera track could not be deleted.</source>
+        <translation>أُزيلت الإعادة، لكن تعذّر حذف مسار الكاميرا الخاص بها.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibraryPanel</name>
+    <message>
+        <source>Replays</source>
+        <translation>الإعادات</translation>
+    </message>
+    <message>
+        <source>Recordings stay on this device. Watching a replay requires the build and game content that recorded it.</source>
+        <translation>تبقى التسجيلات على هذا الجهاز. تتطلب مشاهدة الإعادة الإصدار ومحتوى اللعبة اللذين سجّلاها.</translation>
+    </message>
+    <message>
+        <source>%1 · %2 ticks</source>
+        <translation>%1 · %2 نبضة</translation>
+    </message>
+    <message>
+        <source>Camera track</source>
+        <translation>مسار الكاميرا</translation>
+    </message>
+    <message>
+        <source>Game %1</source>
+        <translation>اللعبة %1</translation>
+    </message>
+    <message>
+        <source>Format %1</source>
+        <translation>التنسيق %1</translation>
+    </message>
+    <message>
+        <source>Build %1</source>
+        <translation>البنية %1</translation>
+    </message>
+    <message>
+        <source>Recovered through the last complete tick</source>
+        <translation>استُعيدت حتى آخر نبضة مكتملة</translation>
+    </message>
+    <message>
+        <source>Compatible</source>
+        <translation>متوافق</translation>
+    </message>
+    <message>
+        <source>Checking recordings…</source>
+        <translation>جارٍ فحص التسجيلات…</translation>
+    </message>
+    <message>
+        <source>No recordings yet. Enable Record match when setting up a skirmish or mission.</source>
+        <translation>لا توجد تسجيلات بعد. فعّل «تسجيل المباراة» عند إعداد مناوشة أو مهمة.</translation>
+    </message>
+    <message>
+        <source>Watch</source>
+        <translation>مشاهدة</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>استيراد…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>تصدير…</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>إزالة…</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>رجوع</translation>
+    </message>
+    <message>
+        <source>Import replay</source>
+        <translation>استيراد إعادة</translation>
+    </message>
+    <message>
+        <source>Standard of Iron replay (*.soireplay)</source>
+        <translation>إعادة Standard of Iron ‏(*.soireplay)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>كل الملفات (*)</translation>
+    </message>
+    <message>
+        <source>Replay copied to the library.</source>
+        <translation>نُسخت الإعادة إلى المكتبة.</translation>
+    </message>
+    <message>
+        <source>Export replay</source>
+        <translation>تصدير الإعادة</translation>
+    </message>
+    <message>
+        <source>Replay exported.</source>
+        <translation>صُدِّرت الإعادة.</translation>
+    </message>
+    <message>
+        <source>Remove replay?</source>
+        <translation>إزالة الإعادة؟</translation>
+    </message>
+    <message>
+        <source>Remove “%1” and its camera track from the library? Any copies outside the library will stay where they are.</source>
+        <translation>هل تريد إزالة «%1» ومسار الكاميرا من المكتبة؟ ستبقى أي نسخ خارج المكتبة في مكانها.</translation>
+    </message>
+    <message>
+        <source>Remove replay</source>
+        <translation>إزالة الإعادة</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>إلغاء</translation>
+    </message>
+    <message>
+        <source>Replay removed.</source>
+        <translation>أُزيلت الإعادة.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayRecordingOptions</name>
+    <message>
+        <source>Record match</source>
+        <translation>تسجيل المباراة</translation>
+    </message>
+    <message>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>الاحتفاظ بسجل أوامر هذه المباراة على هذا الجهاز.</translation>
+    </message>
+    <message>
+        <source>Include camera and selection</source>
+        <translation>تضمين الكاميرا والتحديد</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>حفظ الكاميرا والتحديدات والمؤشر في ملف منفصل بجانب المباراة.</translation>
     </message>
 </context>
 <context>
