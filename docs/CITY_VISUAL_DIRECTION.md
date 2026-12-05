@@ -75,7 +75,7 @@ has to be listed here.
 | Roof tile          | 0.35-0.55, red-orange to brown      | matte, course and cover-tile relief, per-house tone | one flat orange sheet                 |
 | Timber             | 0.15-0.35                           | grain along the member, dark in recesses            | yellow planks                         |
 | Cloth              | 0.35-0.70, dyed                     | matte, striped or plain, one accent per house       | neon, glossy                          |
-| Paving             | 0.35-0.50                           | joints readable near, uniform far                   | noise that shimmers in motion         |
+| Paving             | 0.40-0.60, tufa grey to pale lime   | joints readable near, uniform far                   | noise that shimmers in motion         |
 | Beaten earth       | 0.30-0.45, pale dusty brown         | darker where damp or rutted                         | lawn green inside a town              |
 
 Team colour is an accent only (a shop sign, a lintel tablet, a standard). A wall
@@ -398,9 +398,13 @@ into the court.
 
 **Town ground is derived.** The terrain's cover mask already stamps a trodden
 yard around every building. Where buildings crowd together their weights add up
-and the ground between them becomes beaten earth
-(`TerrainRenderer::stamp_building_ground`); nothing is authored per map, and a
-dense AI-built town gets it as well.
+(`TerrainRenderer::stamp_building_ground`) and the terrain shader paves the
+ground between them: worn stones, a little smaller and warmer than the
+flagstones of the streets, with dust and trodden earth lying over them in drifts
+and beaten earth with pebbles where the town thins out. The stones are only
+drawn where a pixel can resolve them; beyond that, and with surface detail off,
+paving is its average tone. Nothing is authored per map, and a dense AI-built
+town gets it as well.
 
 **Simulation owns structures, terrain and obstacles.** Awnings, balconies,
 pavement slabs, jars, pots and washing are baked into the building mesh or drawn

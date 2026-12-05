@@ -81,6 +81,11 @@ const float k_soi_forest_margin_amount = 0.55;
 const float k_soi_wall_foot_amount = 0.68;
 const float k_soi_yard_amount = 0.78;
 const float k_soi_town_ground_amount = 0.95;
+const float k_soi_paving_frequency = 3.1;
+const float k_soi_paving_relief = 0.55;
+const vec3 k_soi_paving_stone = vec3(0.54, 0.51, 0.46);
+const vec3 k_soi_paving_stone_dry = vec3(0.63, 0.58, 0.49);
+const vec3 k_soi_town_earth = vec3(0.50, 0.42, 0.31);
 const float k_soi_road_verge_amount = 0.52;
 const float k_soi_talus_amount = 0.50;
 const vec3 k_soi_terrain_hue_warm = vec3(1.045, 1.018, 0.940);
@@ -184,6 +189,39 @@ float gradient_fbm_with_footprint(vec2 p, float footprint) {
 
 vec2 cellular_distances(vec2 p) {
   return soi_terrain_cellular_distances_9e14b7(p);
+}
+
+// One paving stone per cell. xy points across the nearest joint into the stone,
+// z is the distance to that joint and w tells the stones apart.
+vec4 soi_paving_cells(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 local = fract(p);
+  vec2 first = vec2(8.0);
+  vec2 second = vec2(8.0);
+  float first_sq = 64.0;
+  float second_sq = 64.0;
+  vec2 first_cell = cell;
+  for (int y = -1; y <= 1; ++y) {
+    for (int x = -1; x <= 1; ++x) {
+      vec2 offset = vec2(float(x), float(y));
+      vec2 to_point = offset + 0.5 + 0.40 * hash22(cell + offset) - local;
+      float distance_sq = dot(to_point, to_point);
+      if (distance_sq < first_sq) {
+        second = first;
+        second_sq = first_sq;
+        first = to_point;
+        first_sq = distance_sq;
+        first_cell = cell + offset;
+      } else if (distance_sq < second_sq) {
+        second = to_point;
+        second_sq = distance_sq;
+      }
+    }
+  }
+  vec2 between = second - first;
+  float span = max(length(between), 1e-4);
+  float to_joint = (second_sq - first_sq) / (2.0 * span);
+  return vec4(-between / span, to_joint, noise21(first_cell * 1.37 + vec2(19.0, 71.0)));
 }
 
 vec2 soi_grass_clump(vec2 p) {
@@ -1686,6 +1724,8 @@ void main() {
             forest_margin * (1.0 - forest_floor) * open_ground *
                 smoothstep(-0.20, 0.20, understory_patch) * k_soi_forest_margin_amount);
   }
+  vec2 paving_gradient = vec2(0.0);
+  float paving_occlusion = 1.0;
   float verge_reach = 0.64 + verge_drift * 0.90 + verge_breakup * 0.32;
   float verge_shape = smoothstep(verge_reach - 0.10, verge_reach + 0.08, road_verge);
   float verge_weight = verge_shape * (1.0 - rock_mask * 0.7) *
@@ -1710,14 +1750,71 @@ void main() {
 
       float town_edge = smoothstep(
           0.10 + verge_breakup * 0.30, 0.55 + verge_breakup * 0.30, town_ground);
-      vec3 beaten_earth = mix(u_soil_color, vec3(0.60, 0.53, 0.42), 0.70) *
+      vec3 beaten_earth = mix(u_soil_color, k_soi_town_earth, 0.70) *
                           (0.92 + 0.13 * smoothstep(-0.30, 0.30, talus_breakup));
       beaten_earth = mix(beaten_earth,
                          beaten_earth * vec3(0.80, 0.78, 0.76),
                          smoothstep(0.18, 0.46, verge_drift) * 0.55);
+
+      // Where the houses crowd together the ground is paved. Dust and trodden
+      // earth lie over the stones in drifts, so a quarter is never one sheet.
+      float paved = smoothstep(0.40, 0.74, town_ground + verge_breakup * 0.30);
+      float drift = smoothstep(0.04, 0.38, verge_drift * 0.85 + talus_breakup * 0.55);
+      float paving = paved * (1.0 - drift * 0.88);
+      vec3 stone_base = mix(mix(k_soi_paving_stone, k_soi_paving_stone_dry, biome_dry),
+                            u_soil_color,
+                            0.16);
+      vec3 town_color = beaten_earth;
+#if SOI_SURFACE_DETAIL
+      float grit_fade = band_limit(coord_footprint, 9.0);
+      if (grit_fade > k_soi_band_epsilon) {
+        // Pebbles and the tops of buried stones keep trodden earth from
+        // reading as one flat wash at walking height.
+        vec2 pebble = cellular_distances(world_coord * 9.0 + vec2(31.0, -53.0));
+        float pebble_mask = (1.0 - smoothstep(0.10, 0.22, pebble.x)) *
+                            smoothstep(0.02, 0.30, verge_breakup + 0.18);
+        town_color = mix(town_color,
+                         stone_base * (0.86 + 0.30 * fract(pebble.y * 5.7)),
+                         pebble_mask * grit_fade * 0.55);
+      }
+#endif
+      if (paving > 0.004) {
+        float stone_mask = 0.84;
+        float stone_tone = 1.0;
+        vec3 mineral = vec3(1.0);
+#if SOI_SURFACE_DETAIL
+        vec2 paving_warp = vec2(verge_breakup, talus_breakup) * 0.55;
+        vec2 paving_coord = world_coord * k_soi_paving_frequency + paving_warp;
+        float paving_footprint = coord_footprint * k_soi_paving_frequency;
+        float resolved = 1.0 - smoothstep(0.28, 0.85, paving_footprint);
+        if (resolved > 0.002) {
+          vec4 stone = soi_paving_cells(paving_coord);
+          float joint_aa = clamp(paving_footprint * 0.75, 0.004, 0.20);
+          // Dust fills the joints first, so they close before the stones go.
+          float joint_width = mix(0.045, 0.020, drift);
+          float cut = smoothstep(0.010 - joint_aa, joint_width + joint_aa, stone.z);
+          stone_mask = mix(stone_mask, cut, resolved);
+          stone_tone += (stone.w - 0.5) * 0.24 * resolved;
+          stone_tone *= 1.0 - 0.20 * step(0.90, stone.w) * resolved;
+          mineral = mix(vec3(0.96, 0.99, 1.03),
+                        vec3(1.08, 1.03, 0.94),
+                        mix(0.5, fract(stone.w * 7.31), resolved));
+          float bevel =
+              smoothstep(0.0, 0.02, stone.z) * (1.0 - smoothstep(0.03, 0.10, stone.z));
+          paving_gradient = stone.xy * bevel * resolved * paving * town_edge;
+          paving_occlusion =
+              1.0 - 0.10 * (1.0 - smoothstep(0.0, 0.16, stone.z)) * resolved * paving;
+        }
+#endif
+        vec3 stone_color = stone_base * mineral * stone_tone *
+                           (0.94 + 0.12 * smoothstep(-0.30, 0.30, talus_breakup));
+        stone_color = mix(stone_color, beaten_earth * 1.06, 0.07 + 0.30 * drift);
+        vec3 joint_color = beaten_earth * 0.62;
+        town_color = mix(town_color, mix(joint_color, stone_color, stone_mask), paving);
+      }
       terrain_color =
           mix(terrain_color,
-              beaten_earth,
+              town_color,
               town_edge * (1.0 - rock_mask * 0.7) * k_soi_town_ground_amount);
     }
   }
@@ -1804,6 +1901,8 @@ void main() {
       relief_side_offset;
   vec3 detail_normal =
       normalize(normal - relief_offset * relief_amp -
+                vec3(paving_gradient.x, 0.0, paving_gradient.y) * k_soi_paving_relief *
+                    (1.0 - snow_cover) -
                 vec3(snow_drift_gradient.x, 0.0, snow_drift_gradient.y) *
                     k_soi_snow_drift_relief);
 
@@ -1813,6 +1912,7 @@ void main() {
   float ambient_occlusion = mix(1.0, 0.74, concavity * (1.0 - 0.55 * entry_mask));
 
   ambient_occlusion *= 1.0 - relief_lost * relief_amp * 0.30;
+  ambient_occlusion *= paving_occlusion;
   ambient_occlusion *= 1.0 - 0.10 * smoothstep(0.20, 0.75, slope);
   ambient_occlusion *=
       mix(1.0, max(sheltered_ground, 0.38), 0.60 * (1.0 - 0.45 * entry_mask));
