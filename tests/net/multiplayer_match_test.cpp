@@ -138,8 +138,12 @@ struct Pair {
       return false;
     }
     guest.join(QStringLiteral("127.0.0.1"), host.port(), QStringLiteral("Guest"), {});
+    // The seats arrive a message after the welcome that opens the lobby.
     return wait_for(
-        [this] { return guest.phase() == MultiplayerCoordinator::Phase::Lobby; },
+        [this] {
+          return guest.phase() == MultiplayerCoordinator::Phase::Lobby &&
+                 guest.lobby()->seat(guest.local_owner()) != nullptr;
+        },
         [this] { step(); });
   }
 
