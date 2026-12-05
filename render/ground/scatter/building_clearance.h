@@ -6,7 +6,6 @@
 #include <cmath>
 
 #include "game/map/scatter/scatter_world.h"
-#include "game/systems/building_collision_registry.h"
 #include "render/ground/scatter/scatter_request.h"
 
 namespace Render::Ground::Scatter {

@@ -73,6 +73,7 @@ private:
   quint64 m_load_sequence = 0;
   int m_frames_remaining = 0;
   QElapsedTimer m_timer;
+  QElapsedTimer m_visible_timer;
   QTimer m_first_frames_timer;
   std::chrono::milliseconds m_first_frames_timeout;
   std::chrono::milliseconds m_first_frames_remaining{0};

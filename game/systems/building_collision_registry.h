@@ -1,7 +1,10 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <atomic>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -101,9 +104,77 @@ struct NavigationPassage {
   Engine::Core::EntityID source_entity_id{0};
 };
 
+// Footprints binned by the cells their rectangles cover. A city holds
+// thousands of footprints and the ground scatter asks about hundreds of
+// thousands of spots, so a spot is tested against the few footprints that
+// stand near it instead of against the whole town.
+class FootprintGrid {
+public:
+  static constexpr float k_cell_size = 8.0F;
+  static constexpr std::uint32_t k_obstacle_ref = 1U << 31U;
+
+  void build(const std::vector<BuildingFootprint>& buildings,
+             const std::vector<BuildingFootprint>& obstacles);
+
+  // True when the grid was built from lists of exactly these sizes; a
+  // snapshot whose lists were edited afterwards falls back to the full scan.
+  [[nodiscard]] auto covers(std::size_t building_count,
+                            std::size_t obstacle_count) const noexcept -> bool {
+    return m_built && building_count == m_building_count &&
+           obstacle_count == m_obstacle_count;
+  }
+
+  // Calls fn(ref) for every footprint whose rectangle may lie within reach of
+  // the spot, until one call returns true. A ref with k_obstacle_ref set
+  // indexes the obstacle list, any other the building list.
+  template <typename Fn>
+  [[nodiscard]] auto any_near(float x, float z, float reach, Fn&& fn) const -> bool {
+    if (m_cols <= 0 || m_rows <= 0) {
+      return false;
+    }
+    int const min_col = std::max(cell_of(x - reach, m_origin_x), 0);
+    int const max_col = std::min(cell_of(x + reach, m_origin_x), m_cols - 1);
+    int const min_row = std::max(cell_of(z - reach, m_origin_z), 0);
+    int const max_row = std::min(cell_of(z + reach, m_origin_z), m_rows - 1);
+    for (int row = min_row; row <= max_row; ++row) {
+      for (int col = min_col; col <= max_col; ++col) {
+        auto const cell =
+            static_cast<std::size_t>(row) * static_cast<std::size_t>(m_cols) +
+            static_cast<std::size_t>(col);
+        for (std::uint32_t at = m_cell_start[cell]; at < m_cell_start[cell + 1]; ++at) {
+          if (fn(m_refs[at])) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+private:
+  [[nodiscard]] static auto cell_of(float coordinate, float origin) -> int {
+    return static_cast<int>(std::floor((coordinate - origin) / k_cell_size));
+  }
+
+  float m_origin_x{0.0F};
+  float m_origin_z{0.0F};
+  int m_cols{0};
+  int m_rows{0};
+  std::vector<std::uint32_t> m_cell_start;
+  std::vector<std::uint32_t> m_refs;
+  std::size_t m_building_count{0};
+  std::size_t m_obstacle_count{0};
+  bool m_built{false};
+};
+
 struct BuildingFootprintSnapshot {
   std::vector<BuildingFootprint> buildings;
   std::vector<BuildingFootprint> obstacles;
+  FootprintGrid grid;
+
+  // Bins the lists as they stand now. Queries are correct without it, only
+  // slower: they scan every footprint.
+  void build_grid() { grid.build(buildings, obstacles); }
 
   [[nodiscard]] auto is_point_in_building(float x, float z) const -> bool;
   [[nodiscard]] auto

@@ -620,6 +620,7 @@ private:
   int m_selected_player_id = 1;
 
   App::Session::LoadingOverlay m_loading_overlay;
+  std::atomic<quint64> m_load_with_standing_snapshot{0};
   std::atomic_bool m_renderer_failed{false};
   App::Core::SimulationLifecycle m_lifecycle;
   mutable App::Core::DeferredPresentationQueue m_deferred_presentation;

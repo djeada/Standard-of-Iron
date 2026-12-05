@@ -9,6 +9,7 @@
 #include <fstream>
 #include <gtest/gtest.h>
 #include <regex>
+#include <set>
 #include <sstream>
 #include <string>
 
@@ -746,6 +747,55 @@ TEST_F(InputBindingsTest, TheSelectionCanBeCentredWithoutLosingPause) {
             QStringList{QStringLiteral("rts.center_on_selection")});
   EXPECT_EQ(bindings->actions_for_key(Qt::Key_Space, Qt::NoModifier, rts),
             QStringList{QStringLiteral("rts.pause")});
+}
+
+TEST_F(InputBindingsTest, TheRevisionMovesWithEveryChangeAndOnlyThen) {
+  auto* bindings = InputBindings::instance();
+  const int before = bindings->revision();
+  (void)bindings->actions();
+  (void)bindings->display_shortcut_for(QStringLiteral("rts.order_stop"));
+  EXPECT_EQ(bindings->revision(), before) << "reading is not a change";
+
+  ASSERT_TRUE(
+      bindings->assign(QStringLiteral("rts.order_stop"), QStringLiteral("Ctrl+T")));
+  const int assigned = bindings->revision();
+  EXPECT_GT(assigned, before);
+
+  bindings->reset_action(QStringLiteral("rts.order_stop"));
+  EXPECT_GT(bindings->revision(), assigned);
+}
+
+// The commander HUD re-runs its key labels whenever the commander's status
+// moves, which is many times a second. Reading `actions` there to stay in
+// step with rebinding rebuilt the whole catalogue, conflicts and all, for each
+// label each time and kept the interface thread half busy.
+TEST(InputBindingsQml, OnlyTheScreensThatListEveryBindingReadTheCatalogue) {
+  const auto qml_dir = find_repo_root() / "ui" / "qml";
+  const std::set<std::string> listing_screens{"ControlsBindingList.qml",
+                                              "HelpPanel.qml"};
+  // The property, not the actions_for_key and actions_for_mouse lookups.
+  const std::regex catalogue_read(R"(InputBindings\.actions\b)");
+  int revision_readers = 0;
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(qml_dir)) {
+    if (entry.path().extension() != ".qml") {
+      continue;
+    }
+    std::ifstream file(entry.path());
+    std::stringstream text;
+    text << file.rdbuf();
+    const std::string source = text.str();
+    if (source.find("InputBindings.revision") != std::string::npos) {
+      ++revision_readers;
+    }
+    if (listing_screens.contains(entry.path().filename().string())) {
+      continue;
+    }
+    EXPECT_FALSE(std::regex_search(source, catalogue_read))
+        << entry.path().filename().string()
+        << " reads the whole binding catalogue; use InputBindings.revision to "
+           "follow rebinding";
+  }
+  EXPECT_GE(revision_readers, 2) << "the commander HUD follows rebinding by revision";
 }
 
 } // namespace

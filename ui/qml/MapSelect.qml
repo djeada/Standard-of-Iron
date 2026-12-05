@@ -1151,6 +1151,9 @@ Item {
                         font.pixelSize: Design.Typography.hero
                         font.bold: true
                         font.family: Design.Typography.titleFamily
+                        font.capitalization: Font.AllUppercase
+                        font.hintingPreference: Design.Typography.titleHinting
+                        font.kerning: true
                         font.letterSpacing: Design.Typography.trackingTitle
                         Layout.fillWidth: true
                     }

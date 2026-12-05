@@ -103,8 +103,29 @@ auto segment_component_count(
   }
   DisjointSet sets(segments.size());
   const float join_sq = join_distance * join_distance;
+  // A city has thousands of road segments and nearly every pair lies streets
+  // apart. Two segments whose boxes are further apart than they could join
+  // across need none of the five tests below.
+  struct Box {
+    float min_x, max_x, min_z, max_z;
+  };
+  const float box_margin = join_distance + 1.0F;
+  std::vector<Box> boxes;
+  boxes.reserve(segments.size());
+  for (const auto& segment : segments) {
+    boxes.push_back({std::min(segment.start.x(), segment.end.x()) - box_margin,
+                     std::max(segment.start.x(), segment.end.x()) + box_margin,
+                     std::min(segment.start.z(), segment.end.z()) - box_margin,
+                     std::max(segment.start.z(), segment.end.z()) + box_margin});
+  }
   for (std::size_t first = 0; first < segments.size(); ++first) {
+    const Box& a = boxes[first];
     for (std::size_t second = first + 1; second < segments.size(); ++second) {
+      const Box& b = boxes[second];
+      if (a.max_x < b.min_x || b.max_x < a.min_x || a.max_z < b.min_z ||
+          b.max_z < a.min_z) {
+        continue;
+      }
       if (segments_intersect(segments[first].start,
                              segments[first].end,
                              segments[second].start,

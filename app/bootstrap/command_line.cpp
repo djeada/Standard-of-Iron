@@ -114,7 +114,8 @@ auto parse_command_line(QCoreApplication& app,
       "menu");
   QCommandLineOption const screenshot_delay_opt(
       "screenshot-delay",
-      "Milliseconds to let the surface settle before capturing.",
+      "Longest wait, in milliseconds, for the surface to be ready; the capture "
+      "is taken as soon as it settles and fails if it never does.",
       "ms",
       "1200");
   QCommandLineOption const screenshot_size_opt(

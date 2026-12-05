@@ -17,6 +17,10 @@ class InputBindings : public QObject {
   Q_PROPERTY(QVariantList actions READ actions NOTIFY bindings_changed)
   Q_PROPERTY(bool hasConflicts READ has_conflicts NOTIFY bindings_changed)
   Q_PROPERTY(bool isDefault READ is_default NOTIFY bindings_changed)
+  // Counts the changes. A binding that shows one shortcut reads this to be
+  // re-run when the bindings change; reading `actions` for that rebuilds the
+  // whole catalogue, conflicts and all, on every evaluation.
+  Q_PROPERTY(int revision READ revision NOTIFY bindings_changed)
 
 public:
   static constexpr char kContextGlobal[] = "global";
@@ -65,6 +69,7 @@ public:
   [[nodiscard]] auto actions() const -> QVariantList;
   [[nodiscard]] auto has_conflicts() const -> bool;
   [[nodiscard]] auto is_default() const -> bool;
+  [[nodiscard]] auto revision() const noexcept -> int { return m_revision; }
 
   Q_INVOKABLE [[nodiscard]] QString shortcut_for(const QString& action_id,
                                                  int slot = Primary) const;
@@ -133,6 +138,7 @@ private:
   static InputBindings* m_instance;
 
   QHash<QString, QString> m_overrides;
+  int m_revision = 0;
 };
 
 #endif

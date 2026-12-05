@@ -89,7 +89,7 @@ or programmatically with:
 Game::Session::set_strict_world_binding(true);
 ```
 
-`SessionServiceOwnershipDeathTest.StrictBindingRefusesAWorldWithNoSession` covers the strict path.
+`SessionServiceOwnershipDeathTest.StrictBindingRefuses*` cover the strict path.
 
 The compatibility fallback exists so older call sites can continue to resolve match services, but it is not equivalent to explicit ownership. The repository tracks the remaining ambient access sites and prevents that count from increasing unnoticed.
 

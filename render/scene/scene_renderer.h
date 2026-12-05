@@ -456,6 +456,7 @@ public:
   void run_frame_source_overlays();
   void prewarm_unit_templates(Engine::Core::World* world = nullptr,
                               TemplatePrewarmProgressCallback progress_callback = {});
+  void prime_building_ground(Engine::Core::World& world);
 
   void lock_world_for_modification() { m_world_mutex.lock(); }
   void unlock_world_for_modification() { m_world_mutex.unlock(); }
@@ -512,6 +513,7 @@ private:
 
   [[nodiscard]] auto
   compute_rpg_lens_gap(Engine::Core::World& world) const -> LensGapExclusion;
+  void refresh_building_ground_from(Engine::Core::World& world);
 
   void collect_unit_entries(Engine::Core::World& world,
                             std::span<const Engine::Core::EntityID> entity_ids,

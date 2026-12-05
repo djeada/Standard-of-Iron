@@ -71,6 +71,7 @@ add_executable(
     render/road_network_geometry_test.cpp
     render/linear_feature_visibility_test.cpp
     render/ground_utils_test.cpp
+    render/building_ground_cover_test.cpp
     render/dead_tree_mesh_test.cpp
     render/tree_mesh_test.cpp
     render/prop_mesh_builder_test.cpp

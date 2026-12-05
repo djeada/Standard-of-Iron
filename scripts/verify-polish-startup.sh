@@ -37,7 +37,7 @@ run_check() {
   shift 3
 
   printf '>> %s\n' "$label"
-  if ! timeout 45s "${runner[@]}" env \
+  if ! timeout 90s "${runner[@]}" env \
     "XDG_CONFIG_HOME=$profile_dir" \
     "LIBGL_ALWAYS_SOFTWARE=1" \
     "QT_OPENGL=desktop" \
@@ -53,12 +53,20 @@ run_check() {
   fi
 }
 
+# --screenshot-delay is the longest the capture waits for the view to be ready;
+# it fires as soon as the view settles, so a generous deadline costs a fast
+# machine nothing. A Debug build on a software rasteriser needs several seconds
+# before the renderer reports ready, and a tight deadline there is a coin toss.
+ready_deadline_ms=20000
+
 run_check "Polish main menu frame" "SOI_SCREENSHOT: PASS" \
   "$profile_dir/menu.log" \
-  --screenshot "$profile_dir/menu.png" --screenshot-view menu --screenshot-delay 1000
+  --screenshot "$profile_dir/menu.png" --screenshot-view menu \
+  --screenshot-delay "$ready_deadline_ms"
 run_check "Polish campaign screen frame" "SOI_SCREENSHOT: PASS" \
   "$profile_dir/campaign.log" \
-  --screenshot "$profile_dir/campaign.png" --screenshot-view campaign --screenshot-delay 1200
+  --screenshot "$profile_dir/campaign.png" --screenshot-view campaign \
+  --screenshot-delay "$ready_deadline_ms"
 run_check "Polish gameplay frame" "SOI_RENDERER_SELF_TEST: PASS" \
   "$profile_dir/renderer.log" --renderer-self-test
 

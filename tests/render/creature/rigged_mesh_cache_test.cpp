@@ -3,6 +3,7 @@
 #include <QMatrix4x4>
 
 #include <condition_variable>
+#include <cstring>
 #include <gtest/gtest.h>
 #include <memory>
 #include <mutex>
@@ -518,7 +519,90 @@ TEST(RiggedMeshCache, APaletteBlockWritesTheBindPoseForFramesItsAtlasLacks) {
   std::vector<std::byte> bytes(block.size_bytes());
   block.write_to(bytes);
   const auto* floats = reinterpret_cast<const float*>(bytes.data());
-  const std::size_t last_frame = 5U * Render::GL::BonePaletteArena::k_palette_floats;
+  const std::size_t last_frame =
+      5U * entry->skin_atlas->frame_stride_bytes / sizeof(float);
   EXPECT_FLOAT_EQ(floats[0], 2.0F) << "a covered frame carries the atlas pose";
   EXPECT_FLOAT_EQ(floats[last_frame], 1.0F) << "an uncovered frame is the identity";
+}
+
+TEST(RiggedMeshCache, BakedPaletteFramesTakeTheRoomTheirBonesNeed) {
+  using Arena = Render::GL::BonePaletteArena;
+  RuntimeBakeGuardReset const reset;
+  RiggedMeshCache cache;
+  cache.set_palette_blocks_enabled(true);
+  auto const& spec = Render::Humanoid::humanoid_creature_spec();
+  const auto* entry =
+      cache.get_or_bake_prehashed(spec,
+                                  CreatureLOD::Full,
+                                  Render::Humanoid::humanoid_bind_palette(),
+                                  0U,
+                                  {},
+                                  0x79U,
+                                  1U,
+                                  32U);
+  ASSERT_NE(entry, nullptr);
+  constexpr std::uint32_t k_frames = 7U;
+  constexpr std::uint32_t k_bones = 21U;
+  // Every matrix differs, so one written to the wrong frame or bone shows.
+  auto poses = std::make_shared<std::vector<QMatrix4x4>>();
+  for (std::uint32_t frame = 0; frame < k_frames; ++frame) {
+    for (std::uint32_t bone = 0; bone < k_bones; ++bone) {
+      QMatrix4x4 pose;
+      pose.translate(
+          static_cast<float>(frame + 1U), static_cast<float>(bone + 1U), 0.5F);
+      poses->push_back(pose);
+    }
+  }
+  auto& atlas = *entry->skin_atlas;
+  atlas.palette_storage = poses;
+  atlas.palettes = *poses;
+  atlas.frame_total = k_frames;
+  atlas.bone_count = k_bones;
+  Render::GL::rigged_entry_ensure_skin_ubo(*entry);
+  ASSERT_NE(atlas.palette_block, nullptr);
+
+  const std::size_t stride = atlas.frame_stride_bytes;
+  constexpr std::size_t k_matrix_bytes = Arena::k_matrix_floats * sizeof(float);
+  EXPECT_GE(stride, atlas.bone_count * k_matrix_bytes);
+  EXPECT_LT(stride, Arena::k_palette_bytes)
+      << "a soldier has far fewer than the 64 bones the shader's block declares";
+  EXPECT_EQ(stride % Arena::k_offset_step_bytes, 0U)
+      << "every frame must start where a uniform buffer range may start";
+
+  const auto& block = *atlas.palette_block;
+  EXPECT_GE(block.size_bytes(), (k_frames - 1U) * stride + Arena::k_palette_bytes)
+      << "the range a draw binds from the last frame must lie inside the buffer";
+  EXPECT_LT(block.size_bytes(), k_frames * Arena::k_palette_bytes / 2U);
+
+  std::vector<std::byte> bytes(block.size_bytes());
+  block.write_to(bytes);
+  const auto* floats = reinterpret_cast<const float*>(bytes.data());
+  for (std::uint32_t frame = 0; frame < k_frames; ++frame) {
+    for (std::uint32_t bone = 0; bone < atlas.bone_count; ++bone) {
+      const float* written =
+          floats + (frame * stride + bone * k_matrix_bytes) / sizeof(float);
+      const float* baked = atlas.palettes[frame * atlas.bone_count + bone].constData();
+      ASSERT_EQ(std::memcmp(written, baked, k_matrix_bytes), 0)
+          << "frame " << frame << " bone " << bone;
+    }
+  }
+  for (std::size_t at = k_frames * stride; at < bytes.size(); at += k_matrix_bytes) {
+    EXPECT_FLOAT_EQ(floats[at / sizeof(float)], 1.0F)
+        << "the room behind the last frame is identity, not stale memory";
+  }
+}
+
+TEST(RiggedMeshCache, BakedFrameStrideNeverLeavesTheShadersBlock) {
+  using Arena = Render::GL::BonePaletteArena;
+  for (std::size_t bones = 0; bones <= 80U; ++bones) {
+    const std::size_t stride = Arena::baked_frame_stride_bytes(bones);
+    EXPECT_EQ(stride % Arena::k_offset_step_bytes, 0U) << bones;
+    EXPECT_GT(stride, 0U) << bones;
+    EXPECT_LE(stride, Arena::k_palette_bytes) << bones;
+    if (bones <= Arena::k_palette_width) {
+      EXPECT_GE(stride, bones * Arena::k_matrix_floats * sizeof(float)) << bones;
+    }
+  }
+  EXPECT_EQ(Arena::baked_palette_bytes(0U, 20U), 0U);
+  EXPECT_EQ(Arena::baked_palette_bytes(1U, 64U), Arena::k_palette_bytes);
 }
