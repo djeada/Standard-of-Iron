@@ -64,8 +64,8 @@ Item {
         width: 320
         height: content.implicitHeight + Theme.spacingLarge * 2
         radius: Theme.radiusPanel
-        color: Theme.panelBase
-        border.color: root.notice_is_bad && !root.saving ? Theme.dangerBr : Theme.panelBr
+        color: Design.Theme.panelLeather
+        border.color: root.notice_is_bad && !root.saving ? Design.Theme.danger : Design.Theme.borderStrong
         border.width: 1
         opacity: 0.96
 
@@ -78,7 +78,7 @@ Item {
 
             Label {
                 text: root.saving ? qsTr("Saving \"%1\"").arg(root.saves ? root.display_name(root.saves.save_progress_slot) : "") : root.notice_is_bad ? qsTr("Save failed") : qsTr("Saved")
-                color: Theme.textMain
+                color: Design.Theme.textPrimary
                 font.pixelSize: Design.Typography.bodyLarge
                 font.bold: true
                 Layout.fillWidth: true
@@ -87,7 +87,7 @@ Item {
 
             Label {
                 text: root.saving ? (root.saves ? root.saves.save_progress_stage : "") : root.notice_text
-                color: root.notice_is_bad && !root.saving ? Theme.dangerBr : Theme.textSub
+                color: root.notice_is_bad && !root.saving ? Design.Theme.danger : Design.Theme.textSecondary
                 font.pixelSize: Design.Typography.body
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true

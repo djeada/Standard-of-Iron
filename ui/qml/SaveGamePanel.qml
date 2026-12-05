@@ -10,6 +10,7 @@ Item {
     id: root
 
     signal cancelled
+    property bool over_battle: false
     signal save_requested(string slot_name)
 
     property var saves: (typeof game !== 'undefined' && game) ? game.saves : null
@@ -70,69 +71,27 @@ Item {
         target: root.saves
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        hoverEnabled: true
-        onWheel: wheel => wheel.accepted = true
+    Design.IronScreenBackdrop {
+        art: StyleGuide.backdrops[2]
+        overBattle: root.over_battle
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.dim
-    }
-
-    Rectangle {
+    Design.IronScreenFrame {
         id: container
 
         width: Math.min(parent.width * 0.7, 900)
         height: Math.min(parent.height * 0.8, 640)
         anchors.centerIn: parent
-        radius: Theme.radiusPanel
-        color: Theme.panelBase
-        border.color: Theme.panelBr
-        border.width: 1
-        opacity: 0.98
-
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Design.Theme.sheenTop(container.color)
-            }
-
-            GradientStop {
-                position: 0.3
-                color: container.color
-            }
-
-            GradientStop {
-                position: 1
-                color: Design.Theme.sheenBottom(container.color)
-            }
-        }
-
-        Design.IronShadow {
-            cornerRadius: container.radius
-            spread: Design.Metrics.space24
-            lift: Design.Metrics.space8
-        }
+        accessibleName: qsTr("Save game")
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: Theme.spacingXLarge
-            spacing: Theme.spacingLarge
+            spacing: Design.Metrics.space16
 
-            RowLayout {
+            Design.IronScreenHeader {
                 Layout.fillWidth: true
-                spacing: Theme.spacingMedium
-
-                Label {
-                    text: qsTr("Save game")
-                    color: Theme.textMain
-                    font.pixelSize: Design.Typography.hero
-                    font.bold: true
-                    Layout.fillWidth: true
-                }
+                eyebrow: qsTr("WAR ARCHIVE · RECORD COMMAND")
+                title: qsTr("Save Game")
 
                 StyledButton {
                     uiSound: "none"
@@ -144,16 +103,10 @@ Item {
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 1
-                color: Theme.border
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
                 visible: !root.storage_ready
-                radius: Theme.radiusMedium
-                color: Qt.rgba(0.55, 0.16, 0.14, 0.18)
-                border.color: Theme.dangerBr
+                radius: Design.Metrics.radiusMedium
+                color: Qt.alpha(Design.Theme.danger, 0.16)
+                border.color: Design.Theme.danger
                 border.width: 1
                 implicitHeight: storage_warning.implicitHeight + Theme.spacingMedium * 2
 
@@ -165,7 +118,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.margins: Theme.spacingMedium
                     text: qsTr("Saves are unavailable: %1").arg(root.saves ? root.saves.storage_error : "")
-                    color: Theme.textMain
+                    color: Design.Theme.textPrimary
                     font.pixelSize: Design.Typography.body
                     wrapMode: Text.WordWrap
                 }
@@ -182,8 +135,9 @@ Item {
 
                     Label {
                         text: qsTr("Save name")
-                        color: Theme.textSub
-                        font.pixelSize: Design.Typography.bodyLarge
+                        color: Design.Theme.textPrimary
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.body
                     }
 
                     TextField {
@@ -191,18 +145,22 @@ Item {
 
                         Layout.fillWidth: true
                         placeholderText: qsTr("Name this save...")
-                        font.pixelSize: Design.Typography.bodyLarge
-                        color: Theme.textMain
+                        placeholderTextColor: Design.Theme.textDisabled
+                        implicitHeight: Design.Metrics.controlHeight
+                        leftPadding: Design.Metrics.space12
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.body
+                        color: Design.Theme.textPrimary
                         selectByMouse: true
                         maximumLength: 64
                         onTextChanged: root.refresh_name_state()
                         onAccepted: root.submit()
 
                         background: Rectangle {
-                            color: Theme.cardBase
-                            border.color: root.name_problem !== "" ? Theme.dangerBr : saveNameField.activeFocus ? Theme.accent : Theme.border
+                            color: Design.Theme.backgroundRaised
+                            border.color: root.name_problem !== "" ? Design.Theme.danger : saveNameField.activeFocus ? Design.Theme.accent : Design.Theme.borderStrong
                             border.width: 1
-                            radius: Theme.radiusMedium
+                            radius: Design.Metrics.radiusSmall
                         }
                     }
 
@@ -218,47 +176,40 @@ Item {
                 Label {
                     Layout.fillWidth: true
                     text: root.name_problem !== "" ? root.name_problem : root.overwrite_target !== "" ? qsTr("A save called \"%1\" already exists. Saving replaces it.").arg(root.overwrite_target) : qsTr("Press Enter to save.")
-                    color: root.name_problem !== "" ? Theme.dangerBr : root.overwrite_target !== "" ? Theme.textSub : Theme.textHint
-                    font.pixelSize: Design.Typography.body
+                    color: root.name_problem !== "" ? Design.Theme.danger : root.overwrite_target !== "" ? Design.Theme.warning : Design.Theme.textSecondary
+                    font.pixelSize: Design.Typography.caption
                     wrapMode: Text.WordWrap
                 }
             }
 
-            RowLayout {
+            Design.IronSectionHeading {
                 Layout.fillWidth: true
-                spacing: Theme.spacingMedium
-
-                Label {
-                    text: qsTr("Existing saves")
-                    color: Theme.textSub
-                    font.pixelSize: Design.Typography.bodyLarge
-                    Layout.fillWidth: true
-                }
+                Layout.topMargin: Design.Metrics.space4
+                text: qsTr("Existing saves")
+                ruled: false
 
                 Label {
                     text: qsTr("%n save(s)", "", saveListModel.count)
-                    color: Theme.textHint
-                    font.pixelSize: Design.Typography.body
+                    color: Design.Theme.textSecondary
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.caption
                 }
             }
 
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                color: Theme.cardBase
-                border.color: Theme.border
+                color: Design.Theme.backgroundRaised
+                border.color: Design.Theme.borderSubtle
                 border.width: 1
-                radius: Theme.radiusLarge
+                radius: Design.Metrics.radiusMedium
 
-                Label {
+                Design.IronEmptyState {
                     anchors.centerIn: parent
-                    width: parent.width - Theme.spacingXLarge * 2
+                    width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(520))
                     visible: saveListModel.count === 0
+                    glyph: Design.Icons.briefing
                     text: qsTr("No saves yet. The name above will create the first one.")
-                    color: Theme.textHint
-                    font.pixelSize: Design.Typography.bodyLarge
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
                 }
 
                 ScrollView {

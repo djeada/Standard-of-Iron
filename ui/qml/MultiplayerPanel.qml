@@ -185,9 +185,9 @@ FocusScope {
     component Eyebrow: Label {
         color: Design.Theme.accent
         font.family: Design.Typography.family
-        font.pixelSize: Design.Typography.scaled(11)
+        font.pixelSize: Design.Typography.eyebrow
         font.bold: true
-        font.letterSpacing: 1.8
+        font.letterSpacing: Design.Typography.trackingEyebrow
         textFormat: Text.PlainText
     }
 
@@ -233,7 +233,7 @@ FocusScope {
             border.color: field.activeFocus ? Design.Theme.focus : (field.hovered ? Design.Theme.borderStrong : Design.Theme.borderSubtle)
             radius: Design.Metrics.radiusSmall
 
-            Behavior on border.color {
+            Behavior on border.color  {
                 ColorAnimation {
                     duration: Design.Motion.fast
                 }
@@ -241,58 +241,21 @@ FocusScope {
         }
     }
 
-    // Atmospheric backdrop matching Standard of Iron's war-table screens.
-    Item {
-        anchors.fill: parent
+    Design.IronScreenBackdrop {
+        art: StyleGuide.backdrops[1]
         z: -2
-
-        Image {
-            anchors.fill: parent
-            source: StyleGuide.backdrops[1]
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            smooth: true
-            mipmap: true
-            opacity: 0.35
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.alpha(Design.Theme.backgroundDeep, 0.86) }
-                GradientStop { position: 0.5; color: Qt.alpha(Design.Theme.backgroundDeep, 0.93) }
-                GradientStop { position: 1.0; color: Qt.alpha(Design.Theme.backgroundDeep, 0.98) }
-            }
-        }
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        hoverEnabled: true
-        onWheel: function (wheel) { wheel.accepted = true; }
-    }
-
-    Design.IronPanel {
+    Design.IronScreenFrame {
         id: frame
 
         anchors.centerIn: parent
         width: Math.min(parent.width - root.frame_margin * 2, Design.A11y.scaled(1240))
         height: Math.min(parent.height - root.frame_margin * 2, Design.A11y.scaled(860))
-        raised: true
-        contentPadding: 0
-
-        Design.IronInlay {
-            anchors.fill: parent
-            z: 2
-        }
+        accessibleName: qsTr("Multiplayer")
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.leftMargin: Design.Metrics.space24
-            anchors.rightMargin: Design.Metrics.space24
-            anchors.topMargin: Design.Metrics.space24
-            anchors.bottomMargin: Design.Metrics.space24
             spacing: Design.Metrics.space16
 
             // ── TOP HEADER BAR ─────────────────────────────────────────
@@ -308,8 +271,8 @@ FocusScope {
                         spacing: Design.Metrics.space8
 
                         Rectangle {
-                            width: 8
-                            height: 8
+                            implicitWidth: 8
+                            implicitHeight: 8
                             radius: 4
                             color: root.phase === "lobby" ? Design.Theme.success : (root.phase === "connecting" || root.phase === "starting" ? Design.Theme.warning : Design.Theme.accent)
                             Layout.alignment: Qt.AlignVCenter
@@ -344,7 +307,7 @@ FocusScope {
                         Layout.fillWidth: true
                         visible: root.phase === "idle"
                         text: qsTr("Host a war room or join a commander over LAN or direct IP. All players must run the same version and OS.")
-                        font.pixelSize: Design.Typography.caption
+                        font.pixelSize: Design.Typography.label
                     }
                 }
 
@@ -390,11 +353,8 @@ FocusScope {
                 }
             }
 
-            Rectangle {
+            Design.IronRule {
                 Layout.fillWidth: true
-                height: 1
-                color: Design.Theme.borderSubtle
-                opacity: 0.85
             }
 
             // ── ERROR ALERT BANNER ─────────────────────────────────────
@@ -441,7 +401,8 @@ FocusScope {
                 visible: root.phase === "idle"
                 clip: true
                 contentWidth: availableWidth
-                ScrollBar.vertical: Design.IronScrollBar {}
+                ScrollBar.vertical: Design.IronScrollBar {
+                }
 
                 ColumnLayout {
                     width: idle_scroll.availableWidth
@@ -465,7 +426,9 @@ FocusScope {
 
                             ColumnLayout {
                                 spacing: 2
-                                Eyebrow { text: qsTr("STEP 1 · IDENTITY") }
+                                Eyebrow {
+                                    text: qsTr("STEP 1 · IDENTITY")
+                                }
                                 Label {
                                     text: qsTr("Your Commander Name")
                                     color: Design.Theme.textPrimary
@@ -533,8 +496,8 @@ FocusScope {
                                     spacing: Design.Metrics.space12
 
                                     Rectangle {
-                                        width: 34
-                                        height: 34
+                                        implicitWidth: 34
+                                        implicitHeight: 34
                                         radius: 17
                                         color: Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.16)
                                         border.color: Design.Theme.accent
@@ -553,7 +516,9 @@ FocusScope {
                                         Layout.fillWidth: true
                                         spacing: 2
 
-                                        Heading { text: qsTr("Host a Battle") }
+                                        Heading {
+                                            text: qsTr("Host a Battle")
+                                        }
                                         Caption {
                                             Layout.fillWidth: true
                                             font.pixelSize: Design.Typography.caption
@@ -584,9 +549,18 @@ FocusScope {
                                     Rectangle {
                                         anchors.fill: parent
                                         gradient: Gradient {
-                                            GradientStop { position: 0.0; color: "#10000000" }
-                                            GradientStop { position: 0.65; color: "#35000000" }
-                                            GradientStop { position: 1.0; color: "#D90D0A08" }
+                                            GradientStop {
+                                                position: 0.0
+                                                color: "#10000000"
+                                            }
+                                            GradientStop {
+                                                position: 0.65
+                                                color: "#35000000"
+                                            }
+                                            GradientStop {
+                                                position: 1.0
+                                                color: "#D90D0A08"
+                                            }
                                         }
                                     }
 
@@ -626,7 +600,9 @@ FocusScope {
                                     Layout.fillWidth: true
                                     spacing: Design.Metrics.space4
 
-                                    FieldLabel { text: qsTr("BATTLEFIELD") }
+                                    FieldLabel {
+                                        text: qsTr("BATTLEFIELD")
+                                    }
 
                                     Design.IronDropdown {
                                         id: host_map
@@ -650,7 +626,9 @@ FocusScope {
                                         Layout.preferredWidth: 130
                                         spacing: Design.Metrics.space4
 
-                                        FieldLabel { text: qsTr("TCP PORT") }
+                                        FieldLabel {
+                                            text: qsTr("TCP PORT")
+                                        }
 
                                         Field {
                                             id: host_port
@@ -674,7 +652,10 @@ FocusScope {
                                     }
                                 }
 
-                                Item { Layout.fillHeight: true; Layout.minimumHeight: Design.Metrics.space4 }
+                                Item {
+                                    Layout.fillHeight: true
+                                    Layout.minimumHeight: Design.Metrics.space4
+                                }
 
                                 Design.IronButton {
                                     objectName: "multiplayerHostButton"
@@ -719,8 +700,8 @@ FocusScope {
                                     spacing: Design.Metrics.space12
 
                                     Rectangle {
-                                        width: 34
-                                        height: 34
+                                        implicitWidth: 34
+                                        implicitHeight: 34
                                         radius: 17
                                         color: Qt.rgba(Design.Theme.borderStrong.r, Design.Theme.borderStrong.g, Design.Theme.borderStrong.b, 0.2)
                                         border.color: Design.Theme.borderStrong
@@ -739,7 +720,9 @@ FocusScope {
                                         Layout.fillWidth: true
                                         spacing: 2
 
-                                        Heading { text: qsTr("Join a Battle") }
+                                        Heading {
+                                            text: qsTr("Join a Battle")
+                                        }
                                         Caption {
                                             Layout.fillWidth: true
                                             font.pixelSize: Design.Typography.caption
@@ -752,7 +735,9 @@ FocusScope {
                                     Layout.fillWidth: true
                                     spacing: Design.Metrics.space4
 
-                                    FieldLabel { text: qsTr("HOST ADDRESS") }
+                                    FieldLabel {
+                                        text: qsTr("HOST ADDRESS")
+                                    }
 
                                     Field {
                                         id: join_address
@@ -773,7 +758,9 @@ FocusScope {
                                         Layout.preferredWidth: 130
                                         spacing: Design.Metrics.space4
 
-                                        FieldLabel { text: qsTr("TCP PORT") }
+                                        FieldLabel {
+                                            text: qsTr("TCP PORT")
+                                        }
 
                                         Field {
                                             id: join_port
@@ -812,7 +799,9 @@ FocusScope {
                                         anchors.margins: Design.Metrics.space12
                                         spacing: Design.Metrics.space4
 
-                                        Eyebrow { text: qsTr("CONNECTION GUIDE") }
+                                        Eyebrow {
+                                            text: qsTr("CONNECTION GUIDE")
+                                        }
 
                                         Caption {
                                             Layout.fillWidth: true
@@ -828,7 +817,10 @@ FocusScope {
                                     }
                                 }
 
-                                Item { Layout.fillHeight: true; Layout.minimumHeight: Design.Metrics.space4 }
+                                Item {
+                                    Layout.fillHeight: true
+                                    Layout.minimumHeight: Design.Metrics.space4
+                                }
 
                                 Design.IronButton {
                                     objectName: "multiplayerJoinButton"
@@ -868,8 +860,8 @@ FocusScope {
                         // Animated bronze ring crest
                         Item {
                             Layout.alignment: Qt.AlignHCenter
-                            width: 56
-                            height: 56
+                            implicitWidth: 56
+                            implicitHeight: 56
 
                             Rectangle {
                                 anchors.fill: parent
@@ -888,11 +880,21 @@ FocusScope {
                                 border.color: Design.Theme.accent
                                 opacity: 0.85
 
-                                SequentialAnimation on opacity {
+                                SequentialAnimation on opacity  {
                                     running: (root.phase === "connecting" || root.phase === "starting") && Design.Motion.allowAmbientLoops
                                     loops: Animation.Infinite
-                                    NumberAnimation { from: 0.35; to: 1.0; duration: 900; easing.type: Easing.InOutSine }
-                                    NumberAnimation { from: 1.0; to: 0.35; duration: 900; easing.type: Easing.InOutSine }
+                                    NumberAnimation {
+                                        from: 0.35
+                                        to: 1.0
+                                        duration: 900
+                                        easing.type: Easing.InOutSine
+                                    }
+                                    NumberAnimation {
+                                        from: 1.0
+                                        to: 0.35
+                                        duration: 900
+                                        easing.type: Easing.InOutSine
+                                    }
                                 }
                             }
 
@@ -912,9 +914,7 @@ FocusScope {
                         Caption {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
-                            text: root.phase === "connecting"
-                                ? qsTr("Reaching %1 on port %2").arg(root.info.address || "").arg(root.info.port || 0)
-                                : qsTr("Synchronizing battlefield %1 with all commanders.").arg(root.map_name(root.info.map))
+                            text: root.phase === "connecting" ? qsTr("Reaching %1 on port %2").arg(root.info.address || "").arg(root.info.port || 0) : qsTr("Synchronizing battlefield %1 with all commanders.").arg(root.map_name(root.info.map))
                         }
                     }
                 }
@@ -951,7 +951,9 @@ FocusScope {
                             anchors.margins: Design.Metrics.space16
                             spacing: Design.Metrics.space12
 
-                            Eyebrow { text: qsTr("BATTLEFIELD & RULES") }
+                            Eyebrow {
+                                text: qsTr("BATTLEFIELD & RULES")
+                            }
 
                             // Framed Map Preview
                             Rectangle {
@@ -975,8 +977,14 @@ FocusScope {
                                 Rectangle {
                                     anchors.fill: parent
                                     gradient: Gradient {
-                                        GradientStop { position: 0.0; color: "#10000000" }
-                                        GradientStop { position: 1.0; color: "#CC0D0A08" }
+                                        GradientStop {
+                                            position: 0.0
+                                            color: "#10000000"
+                                        }
+                                        GradientStop {
+                                            position: 1.0
+                                            color: "#CC0D0A08"
+                                        }
                                     }
                                 }
 
@@ -994,7 +1002,9 @@ FocusScope {
                                 Layout.fillWidth: true
                                 spacing: Design.Metrics.space4
 
-                                FieldLabel { text: qsTr("MAP") }
+                                FieldLabel {
+                                    text: qsTr("MAP")
+                                }
 
                                 Label {
                                     visible: !root.hosting
@@ -1027,7 +1037,9 @@ FocusScope {
                                 Layout.fillWidth: true
                                 spacing: Design.Metrics.space4
 
-                                FieldLabel { text: qsTr("STARTING TREASURY") }
+                                FieldLabel {
+                                    text: qsTr("STARTING TREASURY")
+                                }
 
                                 Label {
                                     visible: !root.hosting
@@ -1139,7 +1151,9 @@ FocusScope {
                         }
                     }
 
-                    Item { Layout.fillHeight: !root.compact }
+                    Item {
+                        Layout.fillHeight: !root.compact
+                    }
                 }
 
                 // RIGHT COLUMN: COMMAND ROSTER (SEATS)
@@ -1162,8 +1176,12 @@ FocusScope {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 2
-                                Eyebrow { text: qsTr("COMMAND ROSTER") }
-                                Heading { text: qsTr("Forces & Alliances") }
+                                Eyebrow {
+                                    text: qsTr("COMMAND ROSTER")
+                                }
+                                Heading {
+                                    text: qsTr("Forces & Alliances")
+                                }
                             }
 
                             Design.IronBadge {
@@ -1185,7 +1203,8 @@ FocusScope {
                             Layout.fillHeight: true
                             clip: true
                             contentWidth: availableWidth
-                            ScrollBar.vertical: Design.IronScrollBar {}
+                            ScrollBar.vertical: Design.IronScrollBar {
+                            }
 
                             ColumnLayout {
                                 width: seats_scroll.availableWidth
@@ -1239,8 +1258,8 @@ FocusScope {
                                                 spacing: Design.Metrics.space12
 
                                                 Rectangle {
-                                                    width: 34
-                                                    height: 34
+                                                    implicitWidth: 34
+                                                    implicitHeight: 34
                                                     radius: 17
                                                     color: Design.Theme.backgroundDeep
                                                     border.color: seat_card.faction_accent
@@ -1410,8 +1429,8 @@ FocusScope {
                     visible: root.phase === "lobby"
 
                     Rectangle {
-                        width: 10
-                        height: 10
+                        implicitWidth: 10
+                        implicitHeight: 10
                         radius: 5
                         color: {
                             if (root.hosting)
@@ -1426,9 +1445,7 @@ FocusScope {
                         text: {
                             if (root.hosting)
                                 return root.info.can_start === true ? qsTr("All forces are ready for deployment.") : (root.info.blocker || "");
-                            return root.local_seat && root.local_seat.ready
-                                ? qsTr("You are ready. Waiting for the host to launch the battle.")
-                                : qsTr("Choose your nation above, then mark yourself Ready.");
+                            return root.local_seat && root.local_seat.ready ? qsTr("You are ready. Waiting for the host to launch the battle.") : qsTr("Choose your nation above, then mark yourself Ready.");
                         }
                     }
                 }

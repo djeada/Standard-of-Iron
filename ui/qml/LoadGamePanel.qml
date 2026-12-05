@@ -10,6 +10,7 @@ Item {
     id: root
 
     signal cancelled
+    property bool over_battle: false
     signal load_requested(string slot_name)
 
     property var saves: (typeof game !== 'undefined' && game) ? game.saves : null
@@ -91,71 +92,29 @@ Item {
         target: root.saves
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        hoverEnabled: true
-        onWheel: wheel => wheel.accepted = true
+    Design.IronScreenBackdrop {
+        art: StyleGuide.backdrops[2]
+        overBattle: root.over_battle
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.dim
-    }
-
-    Rectangle {
+    Design.IronScreenFrame {
         id: container
 
         width: Math.min(parent.width * 0.72, Design.Metrics.space24 * 54)
-        height: Math.min(parent.height * 0.86, Design.Metrics.space24 * 36, content_column.implicitHeight + Theme.spacingXLarge * 2)
+        height: Math.min(parent.height * 0.86, Design.Metrics.space24 * 36, content_column.implicitHeight + Design.Metrics.space24 * 2)
         anchors.centerIn: parent
-        radius: Theme.radiusPanel
-        color: Theme.panelBase
-        border.color: Theme.panelBr
-        border.width: 1
-        opacity: 0.98
-
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Design.Theme.sheenTop(container.color)
-            }
-
-            GradientStop {
-                position: 0.3
-                color: container.color
-            }
-
-            GradientStop {
-                position: 1
-                color: Design.Theme.sheenBottom(container.color)
-            }
-        }
-
-        Design.IronShadow {
-            cornerRadius: container.radius
-            spread: Design.Metrics.space24
-            lift: Design.Metrics.space8
-        }
+        accessibleName: qsTr("Load game")
 
         ColumnLayout {
             id: content_column
 
             anchors.fill: parent
-            anchors.margins: Theme.spacingXLarge
-            spacing: Theme.spacingLarge
+            spacing: Design.Metrics.space16
 
-            RowLayout {
+            Design.IronScreenHeader {
                 Layout.fillWidth: true
-                spacing: Theme.spacingMedium
-
-                Label {
-                    text: qsTr("Load game")
-                    color: Theme.textMain
-                    font.pixelSize: Design.Typography.hero
-                    font.bold: true
-                    Layout.fillWidth: true
-                }
+                eyebrow: qsTr("WAR ARCHIVE · RESUME COMMAND")
+                title: qsTr("Load Game")
 
                 StyledButton {
                     uiSound: "none"
@@ -167,16 +126,10 @@ Item {
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 1
-                color: Theme.border
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
                 visible: !root.storage_ready || (root.saves && root.saves.recovered_database_path !== "")
-                radius: Theme.radiusMedium
-                color: Qt.rgba(0.55, 0.16, 0.14, 0.18)
-                border.color: Theme.dangerBr
+                radius: Design.Metrics.radiusMedium
+                color: Qt.alpha(Design.Theme.danger, 0.16)
+                border.color: Design.Theme.danger
                 border.width: 1
                 implicitHeight: storage_notice.implicitHeight + Theme.spacingMedium * 2
 
@@ -188,7 +141,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.margins: Theme.spacingMedium
                     text: !root.storage_ready ? qsTr("Saves are unavailable: %1").arg(root.saves ? root.saves.storage_error : "") : qsTr("The save database could not be read and a new one was started. Your previous file was kept at %1.").arg(root.saves ? root.saves.recovered_database_path : "")
-                    color: Theme.textMain
+                    color: Design.Theme.textPrimary
                     font.pixelSize: Design.Typography.body
                     wrapMode: Text.WordWrap
                 }
@@ -197,21 +150,18 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.preferredHeight: Math.max(Design.Metrics.space24 * 8, loadListView.contentHeight + Theme.spacingSmall * 2)
-                color: Theme.cardBase
-                border.color: Theme.border
+                Layout.preferredHeight: Math.max(Design.Metrics.space24 * 9, loadListView.contentHeight + Theme.spacingSmall * 2)
+                color: Design.Theme.backgroundRaised
+                border.color: Design.Theme.borderSubtle
                 border.width: 1
-                radius: Theme.radiusLarge
+                radius: Design.Metrics.radiusMedium
 
-                Label {
+                Design.IronEmptyState {
                     anchors.centerIn: parent
-                    width: parent.width - Theme.spacingXLarge * 2
+                    width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(520))
                     visible: loadListModel.count === 0
+                    glyph: Design.Icons.briefing
                     text: qsTr("No saved games yet. Save a battle from the menu, or press the quicksave key while you play.")
-                    color: Theme.textHint
-                    font.pixelSize: Design.Typography.subheading
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
                 }
 
                 ScrollView {
@@ -344,7 +294,7 @@ Item {
 
                 Label {
                     text: root.status_message
-                    color: Theme.textHint
+                    color: Design.Theme.textSecondary
                     font.pixelSize: Design.Typography.body
                     Layout.fillWidth: true
                     elide: Label.ElideMiddle
@@ -402,7 +352,7 @@ Item {
         onOpened: importModel.reload()
 
         contentItem: Rectangle {
-            color: Theme.cardBase
+            color: Design.Theme.panelIron
             implicitHeight: 260
 
             ColumnLayout {
@@ -412,7 +362,7 @@ Item {
 
                 Label {
                     text: qsTr("Save files found in the exports folder:")
-                    color: Theme.textSub
+                    color: Design.Theme.textSecondary
                     font.pixelSize: Design.Typography.body
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
@@ -446,7 +396,7 @@ Item {
 
                         Label {
                             text: model.name
-                            color: Theme.textMain
+                            color: Design.Theme.textPrimary
                             font.pixelSize: Design.Typography.body
                             Layout.fillWidth: true
                             elide: Label.ElideMiddle
@@ -467,7 +417,7 @@ Item {
 
                 Label {
                     text: qsTr("No importable save files were found.")
-                    color: Theme.textHint
+                    color: Design.Theme.textSecondary
                     font.pixelSize: Design.Typography.body
                     visible: importModel.count === 0
                     Layout.fillWidth: true

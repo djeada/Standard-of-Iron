@@ -849,6 +849,7 @@ ApplicationWindow {
         id: save_game_panel
 
         anchors.fill: parent
+        over_battle: mainWindow.game_started
         z: 22
         visible: false
         onVisibleChanged: {
@@ -875,6 +876,7 @@ ApplicationWindow {
         id: load_game_panel
 
         anchors.fill: parent
+        over_battle: mainWindow.game_started
         z: 22
         visible: false
         onVisibleChanged: {
@@ -924,6 +926,7 @@ ApplicationWindow {
         id: settingsPanel
 
         anchors.fill: parent
+        over_battle: mainWindow.game_started
         z: 22
         visible: false
         onVisibleChanged: {
@@ -944,6 +947,7 @@ ApplicationWindow {
         id: objectivesPanel
 
         anchors.fill: parent
+        over_battle: mainWindow.game_started
         z: 22
         visible: false
         onVisibleChanged: {
@@ -969,6 +973,7 @@ ApplicationWindow {
         id: help_panel
 
         anchors.fill: parent
+        over_battle: mainWindow.game_started
         z: 22
         visible: false
         onVisibleChanged: {

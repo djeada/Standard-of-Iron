@@ -186,7 +186,7 @@ Rectangle {
     }
 
     onMission_dataChanged: load_mission_definition()
-    radius: Theme.radiusMedium
+    radius: Design.Metrics.radiusMedium
     gradient: Gradient {
         GradientStop {
             position: 0
@@ -244,7 +244,7 @@ Rectangle {
                                 return mission_definition.title;
                             return mission_data && mission_data.mission_id ? titleize(mission_data.mission_id) : "";
                         }
-                        color: Theme.textMain
+                        color: Design.Theme.textPrimary
                         font.pixelSize: Design.Typography.heading
                         font.bold: true
                         font.family: "serif"
@@ -260,8 +260,8 @@ Rectangle {
                         Rectangle {
                             Layout.preferredHeight: 24
                             Layout.preferredWidth: difficulty_badge.implicitWidth + Theme.spacingMedium
-                            radius: Theme.radiusSmall
-                            color: Theme.cardBaseB
+                            radius: Design.Metrics.radiusSmall
+                            color: Design.Theme.backgroundRaised
                             border.color: DifficultyCatalog.accent_for(root.difficulty_id)
                             border.width: 1
 
@@ -310,7 +310,7 @@ Rectangle {
                             visible: !!(mission_definition && mission_definition.terrain_type)
                             Layout.preferredWidth: terrain_badge_layout.implicitWidth + 14
                             Layout.preferredHeight: 24
-                            radius: Theme.radiusSmall
+                            radius: Design.Metrics.radiusSmall
                             color: Design.Theme.backgroundDeep
                             border.color: Design.Theme.borderSubtle
                             border.width: 1
@@ -360,7 +360,7 @@ Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: historical_context_text.implicitHeight + Theme.spacingSmall * 2
                         Layout.preferredHeight: implicitHeight
-                        radius: Theme.radiusSmall
+                        radius: Design.Metrics.radiusSmall
                         color: Design.Theme.backgroundDeep
                         border.color: Design.Theme.borderSubtle
                         border.width: 1
@@ -491,7 +491,7 @@ Rectangle {
                         Label {
                             visible: !mission_definition || objectives_empty()
                             text: qsTr("• Complete the mission successfully")
-                            color: Theme.textSubLite
+                            color: Design.Theme.textSecondary
                             font.pixelSize: Design.Typography.body
                         }
                     }
@@ -503,7 +503,7 @@ Rectangle {
 
                         Label {
                             text: qsTr("Army Composition:")
-                            color: Theme.textDim
+                            color: Design.Theme.textDisabled
                             font.pixelSize: Design.Typography.body
                             font.bold: true
                         }
@@ -536,7 +536,7 @@ Rectangle {
                                 delegate: Rectangle {
                                     width: unit_label.implicitWidth + 12
                                     height: 22
-                                    radius: Theme.radiusSmall
+                                    radius: Design.Metrics.radiusSmall
                                     color: Theme.infoBg
                                     border.color: Theme.infoBr
                                     border.width: 1
@@ -560,7 +560,7 @@ Rectangle {
 
                         Label {
                             text: qsTr("Historical Ledger:")
-                            color: Theme.textDim
+                            color: Design.Theme.textDisabled
                             font.pixelSize: Design.Typography.body
                             font.bold: true
                         }
@@ -581,7 +581,7 @@ Rectangle {
                                 delegate: Rectangle {
                                     width: stat_label.implicitWidth + 16
                                     height: 24
-                                    radius: Theme.radiusSmall
+                                    radius: Design.Metrics.radiusSmall
                                     color: "#2f241a"
                                     border.color: "#8f6d43"
                                     border.width: 1
@@ -591,7 +591,7 @@ Rectangle {
 
                                         anchors.centerIn: parent
                                         text: modelData.text
-                                        color: Theme.textSubLite
+                                        color: Design.Theme.textSecondary
                                         font.pixelSize: Design.Typography.label
                                     }
                                 }
@@ -603,7 +603,7 @@ Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: command_panel_layout.implicitHeight + Theme.spacingMedium * 2
                         Layout.preferredHeight: implicitHeight
-                        radius: Theme.radiusSmall
+                        radius: Design.Metrics.radiusSmall
                         color: "#281e16"
                         border.color: "#8f6d43"
                         border.width: 1
@@ -617,7 +617,7 @@ Rectangle {
 
                             Label {
                                 text: commander_title
-                                color: Theme.textMain
+                                color: Design.Theme.textPrimary
                                 font.pixelSize: Design.Typography.body
                                 font.bold: true
                                 font.family: "serif"
@@ -627,7 +627,7 @@ Rectangle {
 
                             Label {
                                 text: root.player_commander && root.player_commander.display_name ? root.player_commander.display_name : root.command_banner_text
-                                color: Theme.textMain
+                                color: Design.Theme.textPrimary
                                 font.pixelSize: Design.Typography.bodyLarge
                                 font.bold: true
                                 Layout.fillWidth: true
@@ -636,7 +636,7 @@ Rectangle {
 
                             Label {
                                 text: root.player_commander && root.player_commander.battlefield_role ? root.player_commander.battlefield_role : root.commander_title
-                                color: Theme.textDim
+                                color: Design.Theme.textDisabled
                                 font.pixelSize: Design.Typography.label
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
@@ -645,7 +645,7 @@ Rectangle {
                             Label {
                                 visible: !!(root.player_commander && root.player_commander.bonus_summary)
                                 text: root.player_commander && root.player_commander.bonus_summary ? root.player_commander.bonus_summary : ""
-                                color: Theme.textSubLite
+                                color: Design.Theme.textSecondary
                                 wrapMode: Text.WordWrap
                                 font.pixelSize: Design.Typography.label
                                 Layout.fillWidth: true
@@ -654,7 +654,7 @@ Rectangle {
                             Label {
                                 text: root.historical_commanders_text(root.player_historical_commanders)
                                 visible: text.length > 0
-                                color: Theme.textDim
+                                color: Design.Theme.textDisabled
                                 wrapMode: Text.WordWrap
                                 font.pixelSize: Design.Typography.label
                                 font.italic: true
@@ -663,7 +663,7 @@ Rectangle {
 
                             Label {
                                 text: root.reward_summary
-                                color: Theme.textSubLite
+                                color: Design.Theme.textSecondary
                                 wrapMode: Text.WordWrap
                                 font.pixelSize: Design.Typography.label
                                 Layout.fillWidth: true
@@ -672,7 +672,7 @@ Rectangle {
                             Label {
                                 visible: root.opposing_forces.length > 0
                                 text: qsTr("Opposition Command")
-                                color: Theme.textDim
+                                color: Design.Theme.textDisabled
                                 font.pixelSize: Design.Typography.body
                                 font.bold: true
                                 Layout.fillWidth: true
@@ -685,7 +685,7 @@ Rectangle {
                                     Layout.fillWidth: true
                                     implicitHeight: opposition_force_layout.implicitHeight + Theme.spacingSmall * 2
                                     Layout.preferredHeight: implicitHeight
-                                    radius: Theme.radiusSmall
+                                    radius: Design.Metrics.radiusSmall
                                     color: "#2f241a"
                                     border.color: "#8f6d43"
                                     border.width: 1
@@ -711,7 +711,7 @@ Rectangle {
                                             Label {
                                                 Layout.fillWidth: true
                                                 text: modelData.commander && modelData.commander.display_name ? modelData.commander.display_name : qsTr("Field Command Pending")
-                                                color: Theme.textMain
+                                                color: Design.Theme.textPrimary
                                                 font.pixelSize: Design.Typography.body
                                                 font.bold: true
                                                 wrapMode: Text.WordWrap
@@ -721,7 +721,7 @@ Rectangle {
                                         Label {
                                             Layout.fillWidth: true
                                             text: root.setup_summary(modelData)
-                                            color: Theme.textDim
+                                            color: Design.Theme.textDisabled
                                             font.pixelSize: Design.Typography.label
                                             wrapMode: Text.WordWrap
                                             visible: text.length > 0
@@ -730,7 +730,7 @@ Rectangle {
                                         Label {
                                             Layout.fillWidth: true
                                             text: modelData.commander && modelData.commander.battlefield_role ? modelData.commander.battlefield_role : root.command_banner_for_setup(modelData)
-                                            color: Theme.textSubLite
+                                            color: Design.Theme.textSecondary
                                             font.pixelSize: Design.Typography.label
                                             wrapMode: Text.WordWrap
                                         }
@@ -738,7 +738,7 @@ Rectangle {
                                         Label {
                                             Layout.fillWidth: true
                                             text: modelData.commander && modelData.commander.bonus_summary ? modelData.commander.bonus_summary : qsTr("No named commander assigned to this force.")
-                                            color: Theme.textSubLite
+                                            color: Design.Theme.textSecondary
                                             font.pixelSize: Design.Typography.label
                                             wrapMode: Text.WordWrap
                                         }
@@ -747,7 +747,7 @@ Rectangle {
                                             Layout.fillWidth: true
                                             text: root.historical_commanders_text(modelData.historical_commanders)
                                             visible: text.length > 0
-                                            color: Theme.textDim
+                                            color: Design.Theme.textDisabled
                                             font.pixelSize: Design.Typography.label
                                             font.italic: true
                                             wrapMode: Text.WordWrap
@@ -763,7 +763,7 @@ Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: tempo_row.implicitHeight + Theme.spacingSmall * 2
                         Layout.preferredHeight: implicitHeight
-                        radius: Theme.radiusSmall
+                        radius: Design.Metrics.radiusSmall
                         color: "#2f241a"
                         border.color: "#8f6d43"
                         border.width: 1
@@ -783,7 +783,7 @@ Rectangle {
 
                             Label {
                                 text: qsTr("Battle tempo: the speed buttons sit on the top bar beside pause, from %1 up to %2. Press %3 or %4 to change speed without leaving the field.").arg(root.speed_label(root.speed_options[0])).arg(root.speed_label(root.speed_options[root.speed_options.length - 1])).arg(root.speed_shortcut("rts.speed_down")).arg(root.speed_shortcut("rts.speed_up"))
-                                color: Theme.textSubLite
+                                color: Design.Theme.textSecondary
                                 wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
                                 font.pixelSize: Design.Typography.label
@@ -798,7 +798,7 @@ Rectangle {
             Layout.fillWidth: true
             implicitHeight: readiness_text.implicitHeight + Theme.spacingSmall * 2
             Layout.preferredHeight: implicitHeight
-            radius: Theme.radiusSmall
+            radius: Design.Metrics.radiusSmall
             color: "#2f241a"
             border.color: "#8f6d43"
             border.width: 1
@@ -809,7 +809,7 @@ Rectangle {
                 anchors.fill: parent
                 anchors.margins: Theme.spacingSmall
                 text: mission_data && !mission_data.unlocked ? qsTr("Orders sealed until prior victories are secured.") : (mission_data && mission_data.completed ? qsTr("Victory recorded. You may replay this engagement at will.") : qsTr("Orders issued. Deploy when ready."))
-                color: Theme.textSubLite
+                color: Design.Theme.textSecondary
                 wrapMode: Text.WordWrap
                 font.pixelSize: Design.Typography.label
                 verticalAlignment: Text.AlignVCenter
@@ -842,7 +842,7 @@ Rectangle {
         Label {
             visible: !!(mission_data && !mission_data.unlocked)
             text: Design.Icons.locked + " " + qsTr("Locked")
-            color: Theme.textDim
+            color: Design.Theme.textDisabled
             font.pixelSize: Design.Typography.body
             horizontalAlignment: Text.AlignHCenter
             Layout.alignment: Qt.AlignHCenter
@@ -851,7 +851,7 @@ Rectangle {
         Label {
             visible: !!(mission_data && mission_data.completed)
             text: qsTr("✓ Completed")
-            color: Theme.successText
+            color: Design.Theme.success
             font.pixelSize: Design.Typography.body
             font.bold: true
             horizontalAlignment: Text.AlignHCenter

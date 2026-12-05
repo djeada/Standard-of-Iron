@@ -43,7 +43,7 @@ Rectangle {
 
     implicitHeight: Math.max(112, item_layout.implicitHeight + Theme.spacingMedium * 2)
     height: implicitHeight
-    radius: Theme.radiusMedium
+    radius: Design.Metrics.radiusMedium
     gradient: Gradient {
         GradientStop {
             position: 0
@@ -111,7 +111,7 @@ Rectangle {
             Label {
                 objectName: "missionListTitle"
                 text: mission_glyph_prefix + root.mission_title
-                color: Theme.textMain
+                color: Design.Theme.textPrimary
                 font.pixelSize: Design.Typography.bodyLarge
                 font.bold: true
                 font.family: "serif"
@@ -131,7 +131,7 @@ Rectangle {
                     visible: mission_data && mission_data.completed
                     width: archived_label.implicitWidth + 16
                     height: 20
-                    radius: Theme.radiusSmall
+                    radius: Design.Metrics.radiusSmall
                     color: Theme.successBg
                     border.color: Theme.successBr
                     border.width: 1
@@ -141,7 +141,7 @@ Rectangle {
 
                         anchors.centerIn: parent
                         text: qsTr("✓ Archived")
-                        color: Theme.successText
+                        color: Design.Theme.success
                         font.pixelSize: Design.Typography.label
                         font.bold: true
                     }
@@ -158,9 +158,9 @@ Rectangle {
                     visible: mission_data && mission_data.unlocked === false
                     width: sealed_label.implicitWidth + 16
                     height: 20
-                    radius: Theme.radiusSmall
-                    color: Theme.disabledBg
-                    border.color: Theme.border
+                    radius: Design.Metrics.radiusSmall
+                    color: Design.Theme.surfaceDisabled
+                    border.color: Design.Theme.borderSubtle
                     border.width: 1
 
                     Label {
@@ -168,7 +168,7 @@ Rectangle {
 
                         anchors.centerIn: parent
                         text: Design.Icons.locked + " " + qsTr("Sealed")
-                        color: Theme.textDim
+                        color: Design.Theme.textDisabled
                         font.pixelSize: Design.Typography.label
                     }
                 }
@@ -177,7 +177,7 @@ Rectangle {
                     visible: mission_data && mission_data.unlocked && !mission_data.completed
                     width: open_order_label.implicitWidth + 16
                     height: 20
-                    radius: Theme.radiusSmall
+                    radius: Design.Metrics.radiusSmall
                     color: Theme.infoBg
                     border.color: Theme.infoBr
                     border.width: 1
@@ -198,7 +198,7 @@ Rectangle {
                 id: mission_intro_label
 
                 text: mission_data && mission_data.intro_text ? mission_data.intro_text : ""
-                color: Theme.textSubLite
+                color: Design.Theme.textSecondary
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
@@ -214,7 +214,7 @@ Rectangle {
                 Label {
                     objectName: "missionChallengeLabel"
                     text: qsTr("Challenge:")
-                    color: Theme.textDim
+                    color: Design.Theme.textDisabled
                     font.pixelSize: Design.Typography.label
                 }
 
@@ -228,7 +228,7 @@ Rectangle {
                         readonly property int filled: ScenarioChallenge.rating(mission_data ? mission_data.difficulty_modifier : 0)
 
                         text: index < filled ? "★" : "☆"
-                        color: index < filled ? Theme.warningText : Theme.textDim
+                        color: index < filled ? Design.Theme.warning : Design.Theme.textDisabled
                         font.pixelSize: Design.Typography.label
                     }
                 }

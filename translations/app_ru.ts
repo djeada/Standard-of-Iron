@@ -861,6 +861,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
+    <message>
+        <source>WAR TABLE · CAMPAIGN CHRONICLE</source>
+        <translation>ШТАБНОЙ СТОЛ · ХРОНИКА КАМПАНИИ</translation>
+    </message>
 </context>
 <context>
     <name>Campaigns</name>
@@ -6628,6 +6632,10 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Hide tutorial card</source>
         <translation>Скрыть карточку обучения</translation>
     </message>
+    <message>
+        <source>CODEX · TACTICS, ECONOMY &amp; COMMAND</source>
+        <translation>КОДЕКС · ТАКТИКА, ХОЗЯЙСТВО И КОМАНДОВАНИЕ</translation>
+    </message>
 </context>
 <context>
     <name>HintCard</name>
@@ -7153,6 +7161,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Import failed: %1</source>
         <translation>Не удалось импортировать: %1</translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RESUME COMMAND</source>
+        <translation>ВОЕННЫЙ АРХИВ · ВЕРНУТЬСЯ К КОМАНДОВАНИЮ</translation>
+    </message>
+    <message>
+        <source>Load Game</source>
+        <translation>Загрузить игру</translation>
     </message>
 </context>
 <context>
@@ -8133,6 +8149,18 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Network</source>
         <translation>Сеть</translation>
     </message>
+    <message>
+        <source>COMMAND</source>
+        <translation>КОМАНДОВАНИЕ</translation>
+    </message>
+    <message>
+        <source>CAMPAIGN &amp; BATTLE</source>
+        <translation>КАМПАНИЯ И БИТВА</translation>
+    </message>
+    <message>
+        <source>ARCHIVE &amp; OPTIONS</source>
+        <translation>АРХИВ И НАСТРОЙКИ</translation>
+    </message>
 </context>
 <context>
     <name>MapBases</name>
@@ -8462,6 +8490,10 @@ to see preview</source>
     <message>
         <source>This side holds the map&apos;s city, so it always plays %1</source>
         <translation>Эта сторона владеет городом карты, поэтому всегда играет за %1</translation>
+    </message>
+    <message>
+        <source>WAR TABLE · CUSTOM BATTLE</source>
+        <translation>ШТАБНОЙ СТОЛ · СВОЯ БИТВА</translation>
     </message>
 </context>
 <context>
@@ -11441,10 +11473,6 @@ to see preview</source>
         <translation>Приказы задания</translation>
     </message>
     <message>
-        <source>FIELD ORDERS  /  SECOND PUNIC WAR</source>
-        <translation>ПОЛЕВЫЕ ПРИКАЗЫ  /  ВТОРАЯ ПУНИЧЕСКАЯ ВОЙНА</translation>
-    </message>
-    <message>
         <source>ORDERS FULFILLED</source>
         <translation>ПРИКАЗЫ ИСПОЛНЕНЫ</translation>
     </message>
@@ -11453,20 +11481,8 @@ to see preview</source>
         <translation>Завершение задания</translation>
     </message>
     <message>
-        <source>Back ›</source>
-        <translation>Назад ›</translation>
-    </message>
-    <message>
-        <source>‹ Back</source>
-        <translation>‹ Назад</translation>
-    </message>
-    <message>
         <source>Back</source>
         <translation>Назад</translation>
-    </message>
-    <message>
-        <source>AVAILABLE DISPATCHES</source>
-        <translation>ДОСТУПНЫЕ ДЕПЕШИ</translation>
     </message>
     <message>
         <source>DONE</source>
@@ -11524,6 +11540,18 @@ to see preview</source>
         <source>Rome</source>
         <translation>Рим</translation>
     </message>
+    <message>
+        <source>FIELD ORDERS · SECOND PUNIC WAR</source>
+        <translation>ПОЛЕВЫЕ ПРИКАЗЫ · ВТОРАЯ ПУНИЧЕСКАЯ ВОЙНА</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Назад</translation>
+    </message>
+    <message>
+        <source>Dispatches</source>
+        <translation>Депеши</translation>
+    </message>
 </context>
 <context>
     <name>MultiplayerPanel</name>
@@ -11544,22 +11572,6 @@ to see preview</source>
         <translation>По карте</translation>
     </message>
     <message>
-        <source>Waiting for a player…</source>
-        <translation>Ожидание игрока…</translation>
-    </message>
-    <message>
-        <source>%1 (host)</source>
-        <translation>%1 (хост)</translation>
-    </message>
-    <message>
-        <source>%1 · ready</source>
-        <translation>%1 · готов</translation>
-    </message>
-    <message>
-        <source>%1 · not ready</source>
-        <translation>%1 · не готов</translation>
-    </message>
-    <message>
         <source>Multiplayer</source>
         <translation>Сетевая игра</translation>
     </message>
@@ -11570,10 +11582,6 @@ to see preview</source>
     <message>
         <source>Commander</source>
         <translation>Командир</translation>
-    </message>
-    <message>
-        <source>Host a match</source>
-        <translation>Создать матч</translation>
     </message>
     <message>
         <source>Battlefield</source>
@@ -11588,44 +11596,12 @@ to see preview</source>
         <translation>Порт</translation>
     </message>
     <message>
-        <source>Host</source>
-        <translation>Создать</translation>
-    </message>
-    <message>
-        <source>Join a match</source>
-        <translation>Присоединиться к матчу</translation>
-    </message>
-    <message>
         <source>Host&apos;s address</source>
         <translation>Адрес хоста</translation>
     </message>
     <message>
-        <source>Join</source>
-        <translation>Присоединиться</translation>
-    </message>
-    <message>
-        <source>Connecting to the host…</source>
-        <translation>Подключение к хосту…</translation>
-    </message>
-    <message>
-        <source>The match is starting…</source>
-        <translation>Матч начинается…</translation>
-    </message>
-    <message>
-        <source>Others join with your address and port %1. Your addresses: %2</source>
-        <translation>Другие подключаются по вашему адресу и порту %1. Ваши адреса: %2</translation>
-    </message>
-    <message>
-        <source>Battlefield: %1</source>
-        <translation>Поле битвы: %1</translation>
-    </message>
-    <message>
         <source>Starting gold</source>
         <translation>Начальное золото</translation>
-    </message>
-    <message>
-        <source>Starting gold: %1</source>
-        <translation>Начальное золото: %1</translation>
     </message>
     <message>
         <source>Seat</source>
@@ -11644,36 +11620,264 @@ to see preview</source>
         <translation>Команда %1</translation>
     </message>
     <message>
-        <source>The host starts the match once everyone is ready.</source>
-        <translation>Хост начнёт матч, когда все будут готовы.</translation>
+        <source>%1 gold</source>
+        <translation>%1 золота</translation>
     </message>
     <message>
-        <source>Start match</source>
-        <translation>Начать матч</translation>
+        <source>Computer Commander</source>
+        <translation>Компьютерный полководец</translation>
     </message>
     <message>
-        <source>Not ready</source>
-        <translation>Не готов</translation>
+        <source>Closed Seat</source>
+        <translation>Закрытое место</translation>
     </message>
     <message>
-        <source>Ready</source>
+        <source>Open Seat — waiting for player…</source>
+        <translation>Свободное место — ожидание игрока…</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · HOSTING LOBBY</source>
+        <translation>ВОЕННЫЙ СОВЕТ · ВЫ ХОЗЯИН ЛОББИ</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · JOINED LOBBY</source>
+        <translation>ВОЕННЫЙ СОВЕТ · ВЫ В ЛОББИ</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · CONNECTING</source>
+        <translation>ВОЕННЫЙ СОВЕТ · ПОДКЛЮЧЕНИЕ</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · DEPLOYING</source>
+        <translation>ВОЕННЫЙ СОВЕТ · РАЗВЁРТЫВАНИЕ</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · DIRECT MULTIPLAYER</source>
+        <translation>ВОЕННЫЙ СОВЕТ · ПРЯМАЯ СЕТЕВАЯ ИГРА</translation>
+    </message>
+    <message>
+        <source>Host a war room or join a commander over LAN or direct IP. All players must run the same version and OS.</source>
+        <translation>Откройте военный зал или присоединитесь к полководцу по локальной сети или по прямому IP. У всех игроков должны быть одна версия и одна операционная система.</translation>
+    </message>
+    <message>
+        <source>COMMANDER</source>
+        <translation>ПОЛКОВОДЕЦ</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Назад</translation>
+    </message>
+    <message>
+        <source>Leave Lobby</source>
+        <translation>Покинуть лобби</translation>
+    </message>
+    <message>
+        <source>STEP 1 · IDENTITY</source>
+        <translation>ШАГ 1 · ИМЯ</translation>
+    </message>
+    <message>
+        <source>Your Commander Name</source>
+        <translation>Ваше имя полководца</translation>
+    </message>
+    <message>
+        <source>Enter your callsign…</source>
+        <translation>Введите позывной…</translation>
+    </message>
+    <message>
+        <source>Shown to allies and rivals in the lobby and during battle.</source>
+        <translation>Видно союзникам и соперникам в лобби и во время битвы.</translation>
+    </message>
+    <message>
+        <source>Host a Battle</source>
+        <translation>Создать битву</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield, open a war room, and invite others.</source>
+        <translation>Выберите поле боя, откройте военный зал и пригласите других.</translation>
+    </message>
+    <message>
+        <source>Preparing battlefield map…</source>
+        <translation>Подготовка карты поля боя…</translation>
+    </message>
+    <message>
+        <source>Loading battlefields…</source>
+        <translation>Загрузка полей боя…</translation>
+    </message>
+    <message>
+        <source>HOST</source>
+        <translation>ХОЗЯИН</translation>
+    </message>
+    <message>
+        <source>BATTLEFIELD</source>
+        <translation>ПОЛЕ БОЯ</translation>
+    </message>
+    <message>
+        <source>TCP PORT</source>
+        <translation>ПОРТ TCP</translation>
+    </message>
+    <message>
+        <source>Keep the default port unless your network requires another.</source>
+        <translation>Оставьте порт по умолчанию, если ваша сеть не требует другого.</translation>
+    </message>
+    <message>
+        <source>Open War Room</source>
+        <translation>Открыть военный зал</translation>
+    </message>
+    <message>
+        <source>Join a Battle</source>
+        <translation>Присоединиться к битве</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s IP address or hostname to take a seat.</source>
+        <translation>Введите IP-адрес или имя узла хозяина, чтобы занять место.</translation>
+    </message>
+    <message>
+        <source>HOST ADDRESS</source>
+        <translation>АДРЕС ХОЗЯИНА</translation>
+    </message>
+    <message>
+        <source>e.g. 192.168.1.42 or host:port</source>
+        <translation>напр. 192.168.1.42 или host:port</translation>
+    </message>
+    <message>
+        <source>Paste address:port above and the port fills automatically.</source>
+        <translation>Вставьте выше адрес:порт, и порт заполнится сам.</translation>
+    </message>
+    <message>
+        <source>CONNECTION GUIDE</source>
+        <translation>КАК ПОДКЛЮЧИТЬСЯ</translation>
+    </message>
+    <message>
+        <source>• Same Wi-Fi / LAN: ask the host for their local IP shown inside the lobby.</source>
+        <translation>• Одна сеть Wi-Fi / LAN: спросите у хозяина локальный IP, показанный в лобби.</translation>
+    </message>
+    <message>
+        <source>• Over the internet: the host must forward TCP port %1 on their router.</source>
+        <translation>• Через интернет: хозяин должен пробросить TCP-порт %1 на своём роутере.</translation>
+    </message>
+    <message>
+        <source>Join War Room</source>
+        <translation>Войти в военный зал</translation>
+    </message>
+    <message>
+        <source>Connecting to War Room…</source>
+        <translation>Подключение к военному залу…</translation>
+    </message>
+    <message>
+        <source>Marshaling Forces…</source>
+        <translation>Сбор войск…</translation>
+    </message>
+    <message>
+        <source>Reaching %1 on port %2</source>
+        <translation>Соединение с %1 через порт %2</translation>
+    </message>
+    <message>
+        <source>Synchronizing battlefield %1 with all commanders.</source>
+        <translation>Синхронизация поля боя %1 со всеми полководцами.</translation>
+    </message>
+    <message>
+        <source>BATTLEFIELD &amp; RULES</source>
+        <translation>ПОЛЕ БОЯ И ПРАВИЛА</translation>
+    </message>
+    <message>
+        <source>MAP</source>
+        <translation>КАРТА</translation>
+    </message>
+    <message>
+        <source>STARTING TREASURY</source>
+        <translation>НАЧАЛЬНАЯ КАЗНА</translation>
+    </message>
+    <message>
+        <source>INVITE COMMANDERS</source>
+        <translation>ПРИГЛАСИТЬ ПОЛКОВОДЦЕВ</translation>
+    </message>
+    <message>
+        <source>CONNECTION</source>
+        <translation>ПОДКЛЮЧЕНИЕ</translation>
+    </message>
+    <message>
+        <source>PORT %1</source>
+        <translation>ПОРТ %1</translation>
+    </message>
+    <message>
+        <source>Share an address below with players on your network:</source>
+        <translation>Передайте один из адресов ниже игрокам в вашей сети:</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Скопировано</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>Connected to %1 on port %2.</source>
+        <translation>Подключено к %1 через порт %2.</translation>
+    </message>
+    <message>
+        <source>host</source>
+        <translation>хозяин</translation>
+    </message>
+    <message>
+        <source>COMMAND ROSTER</source>
+        <translation>СПИСОК ПОЛКОВОДЦЕВ</translation>
+    </message>
+    <message>
+        <source>Forces &amp; Alliances</source>
+        <translation>Войска и союзы</translation>
+    </message>
+    <message>
+        <source>%1 / %2 SEATS</source>
+        <translation>%1 / %2 МЕСТ</translation>
+    </message>
+    <message>
+        <source>%1 / %2 READY</source>
+        <translation>%1 / %2 ГОТОВЫ</translation>
+    </message>
+    <message>
+        <source>YOU</source>
+        <translation>ВЫ</translation>
+    </message>
+    <message>
+        <source>AI</source>
+        <translation>ИИ</translation>
+    </message>
+    <message>
+        <source>READY</source>
+        <translation>ГОТОВО</translation>
+    </message>
+    <message>
+        <source>NOT READY</source>
+        <translation>НЕ ГОТОВО</translation>
+    </message>
+    <message>
+        <source>All forces are ready for deployment.</source>
+        <translation>Все войска готовы к развёртыванию.</translation>
+    </message>
+    <message>
+        <source>You are ready. Waiting for the host to launch the battle.</source>
+        <translation>Вы готовы. Ожидание, пока хозяин начнёт битву.</translation>
+    </message>
+    <message>
+        <source>Choose your nation above, then mark yourself Ready.</source>
+        <translation>Выберите свой народ выше, затем отметьте готовность.</translation>
+    </message>
+    <message>
+        <source>Start Battle</source>
+        <translation>Начать битву</translation>
+    </message>
+    <message>
+        <source>Cancel Ready</source>
+        <translation>Отменить готовность</translation>
+    </message>
+    <message>
+        <source>Mark Ready</source>
         <translation>Готов</translation>
     </message>
     <message>
-        <source>Rejoin</source>
-        <translation>Вернуться</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Назад</translation>
-    </message>
-    <message>
-        <source>Leave</source>
-        <translation>Выйти</translation>
-    </message>
-    <message>
-        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
-        <translation>Играйте по локальной сети или по прямому интернет-адресу. У всех должна быть одна версия игры на одной операционной системе.</translation>
+        <source>Rejoin Battle</source>
+        <translation>Вернуться в битву</translation>
     </message>
 </context>
 <context>
@@ -11695,23 +11899,47 @@ to see preview</source>
         <translation>Ждём, пока все загрузятся…</translation>
     </message>
     <message>
-        <source>Paused. The match resumes when anyone unpauses.</source>
-        <translation>Пауза. Матч продолжится, когда кто-нибудь снимет паузу.</translation>
-    </message>
-    <message>
         <source>You asked to pause. Waiting for the other players.</source>
         <translation>Вы запросили паузу. Ждём остальных игроков.</translation>
     </message>
     <message>
-        <source>%1 asks to pause. Pause to agree.</source>
-        <translation>%1: просьба о паузе. Поставьте паузу, чтобы согласиться.</translation>
+        <source>Match Ended</source>
+        <translation>Матч окончен</translation>
     </message>
     <message>
-        <source>Rejoin</source>
-        <translation>Вернуться</translation>
+        <source>Synchronization Notice</source>
+        <translation>Уведомление о синхронизации</translation>
     </message>
     <message>
-        <source>Leave match</source>
+        <source>Connection Interrupted</source>
+        <translation>Соединение прервано</translation>
+    </message>
+    <message>
+        <source>Synchronizing Commanders</source>
+        <translation>Синхронизация полководцев</translation>
+    </message>
+    <message>
+        <source>Battle Paused</source>
+        <translation>Битва приостановлена</translation>
+    </message>
+    <message>
+        <source>Pause Requested</source>
+        <translation>Запрошена пауза</translation>
+    </message>
+    <message>
+        <source>The match resumes when any commander unpauses.</source>
+        <translation>Матч продолжится, когда любой полководец снимет паузу.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Press Pause to agree.</source>
+        <translation>%1 просит паузу. Нажмите «Пауза», чтобы согласиться.</translation>
+    </message>
+    <message>
+        <source>Rejoin Battle</source>
+        <translation>Вернуться в битву</translation>
+    </message>
+    <message>
+        <source>Leave Match</source>
         <translation>Покинуть матч</translation>
     </message>
 </context>
@@ -11872,6 +12100,10 @@ to see preview</source>
     <message>
         <source>To Battle</source>
         <translation>В бой</translation>
+    </message>
+    <message>
+        <source>FIELD ORDERS · ACTIVE OBJECTIVES</source>
+        <translation>ПОЛЕВЫЕ ПРИКАЗЫ · ТЕКУЩИЕ ЦЕЛИ</translation>
     </message>
 </context>
 <context>
@@ -13837,10 +14069,6 @@ Right-click to cancel.</source>
         <translation>Записей пока нет. Включите «Записать матч» при настройке стычки или миссии.</translation>
     </message>
     <message>
-        <source>Watch</source>
-        <translation>Смотреть</translation>
-    </message>
-    <message>
         <source>Import…</source>
         <translation>Импорт…</translation>
     </message>
@@ -13851,10 +14079,6 @@ Right-click to cancel.</source>
     <message>
         <source>Remove…</source>
         <translation>Удалить…</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Назад</translation>
     </message>
     <message>
         <source>Import replay</source>
@@ -13899,6 +14123,18 @@ Right-click to cancel.</source>
     <message>
         <source>Replay removed.</source>
         <translation>Повтор удалён.</translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RECORDED BATTLES</source>
+        <translation>ВОЕННЫЙ АРХИВ · ЗАПИСАННЫЕ БИТВЫ</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Назад</translation>
+    </message>
+    <message>
+        <source>Watch Replay</source>
+        <translation>Смотреть повтор</translation>
     </message>
 </context>
 <context>
@@ -14406,6 +14642,14 @@ Right-click to cancel.</source>
             <numerusform>%n сохранения</numerusform>
             <numerusform>%n сохранений</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RECORD COMMAND</source>
+        <translation>ВОЕННЫЙ АРХИВ · СОХРАНИТЬ КОМАНДОВАНИЕ</translation>
+    </message>
+    <message>
+        <source>Save Game</source>
+        <translation>Сохранить игру</translation>
     </message>
 </context>
 <context>
@@ -15169,6 +15413,30 @@ Right-click to cancel.</source>
     <message>
         <source>Language &amp; About</source>
         <translation>Язык и об игре</translation>
+    </message>
+    <message>
+        <source>Volumes and listening preset</source>
+        <translation>Громкость и профиль звука</translation>
+    </message>
+    <message>
+        <source>Window, frame pacing and graphics quality</source>
+        <translation>Окно, частота кадров и качество графики</translation>
+    </message>
+    <message>
+        <source>Camera, commander view and key bindings</source>
+        <translation>Камера, вид полководца и назначение клавиш</translation>
+    </message>
+    <message>
+        <source>Scale, colour vision, prompts and motion</source>
+        <translation>Масштаб, цветовое зрение, подсказки и движение</translation>
+    </message>
+    <message>
+        <source>Language, autosaves, diagnostics and credits</source>
+        <translation>Язык, автосохранения, диагностика и авторы</translation>
+    </message>
+    <message>
+        <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
+        <translation>НАСТРОЙКИ КОМАНДОВАНИЯ · ЭКРАН, ЗВУК И УПРАВЛЕНИЕ</translation>
     </message>
 </context>
 <context>

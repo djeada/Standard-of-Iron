@@ -149,6 +149,27 @@ TestCase {
             }, {
                 "tag": "ComponentGallery",
                 "qml": "ComponentGallery {}"
+            }, {
+                "tag": "IronScreenBackdrop",
+                "qml": "IronScreenBackdrop {}"
+            }, {
+                "tag": "IronScreenFrame",
+                "qml": "IronScreenFrame {}"
+            }, {
+                "tag": "IronScreenHeader",
+                "qml": "IronScreenHeader { eyebrow: \"War table\"; title: \"Skirmish\" }"
+            }, {
+                "tag": "IronSectionHeading",
+                "qml": "IronSectionHeading { text: \"Battlefields\" }"
+            }, {
+                "tag": "IronRule",
+                "qml": "IronRule {}"
+            }, {
+                "tag": "IronNavRow",
+                "qml": "IronNavRow { text: \"Audio\"; numeral: \"I\" }"
+            }, {
+                "tag": "IronEmptyState",
+                "qml": "IronEmptyState { text: \"Nothing recorded yet.\" }"
             }];
     }
 
@@ -190,6 +211,48 @@ TestCase {
         button.destroy();
     }
 
+    function test_a_screen_backdrop_keeps_clicks_and_wheel_from_what_is_below() {
+        var host = createTemporaryObject(backdropHostComponent, testCase);
+        verify(host !== null);
+        mouseClick(host, 40, 40);
+        mouseWheel(host, 40, 40, 0, -120);
+        compare(host.clicks, 0, "a click went through the screen to what is behind it");
+        compare(host.wheelEvents, 0, "the wheel scrolled what is behind the screen");
+        verify(!host.backdrop.showsArt, "a backdrop with no art claims to show some");
+        host.backdrop.art = "qrc:/missing.png";
+        verify(host.backdrop.showsArt);
+        host.backdrop.overBattle = true;
+        verify(!host.backdrop.showsArt, "the camp is painted over a running battle");
+    }
+
+    function test_a_screen_frame_pads_whatever_is_put_in_it() {
+        var host = createTemporaryObject(frameHostComponent, testCase);
+        verify(host !== null);
+        var inside = host.inside.mapToItem(host.frame, 0, 0);
+        compare(inside.x, host.frame.framePadding);
+        compare(inside.y, host.frame.framePadding);
+        compare(host.inside.width, host.frame.width - host.frame.framePadding * 2);
+    }
+
+    function test_a_screen_header_drops_its_subtitle_when_compact() {
+        var header = Qt.createQmlObject("import QtQuick 2.15\nimport StandardOfIron.Design 1.0\nIronScreenHeader { width: 600; eyebrow: \"War table\"; title: \"Skirmish\"; subtitle: \"Pick a battlefield.\" }", testCase, "header");
+        var subtitle = findChild(header, "screenHeaderSubtitle");
+        var title = findChild(header, "screenHeaderTitle");
+        verify(subtitle.visible);
+        var full = title.font.pixelSize;
+        header.compact = true;
+        verify(!subtitle.visible, "a compact header still spends a line on its subtitle");
+        verify(title.font.pixelSize < full, "a compact header keeps the full-size title");
+        header.destroy();
+    }
+
+    function test_a_picked_row_is_brass_not_red() {
+        verify(Qt.colorEqual(Theme.rowEdge(true, false), Theme.accent));
+        verify(!Qt.colorEqual(Theme.rowColor(true, false), Theme.rowColor(false, false)), "a picked row looks like the rest");
+        verify(!Qt.colorEqual(Theme.rowColor(false, true), Theme.rowColor(false, false)), "hovering a row shows nothing");
+        verify(!Qt.colorEqual(Theme.rowColor(true, false), Theme.selection), "selection borrowed the colour of the order to march");
+    }
+
     function test_a_panel_can_pass_wheel_input_without_passing_clicks() {
         var host = createTemporaryObject(panelHostComponent, testCase);
         verify(host !== null);
@@ -225,6 +288,55 @@ TestCase {
                 id: panel
 
                 anchors.fill: parent
+            }
+        }
+    }
+
+    Component {
+        id: backdropHostComponent
+
+        Item {
+            id: backdropHost
+
+            property alias backdrop: backdrop
+            property int wheelEvents: 0
+            property int clicks: 0
+
+            width: 120
+            height: 120
+
+            MouseArea {
+                anchors.fill: parent
+                onWheel: backdropHost.wheelEvents++
+                onClicked: backdropHost.clicks++
+            }
+
+            IronScreenBackdrop {
+                id: backdrop
+            }
+        }
+    }
+
+    Component {
+        id: frameHostComponent
+
+        Item {
+            property alias frame: frame
+            property alias inside: inside
+
+            width: 400
+            height: 300
+
+            IronScreenFrame {
+                id: frame
+
+                anchors.fill: parent
+
+                Item {
+                    id: inside
+
+                    anchors.fill: parent
+                }
             }
         }
     }

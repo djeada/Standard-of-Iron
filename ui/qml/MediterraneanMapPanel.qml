@@ -644,7 +644,7 @@ Rectangle {
     }
 
     color: "#20170f"
-    radius: Theme.radiusMedium
+    radius: Design.Metrics.radiusMedium
     Component.onCompleted: {
         load_provinces();
         load_campaign_state();

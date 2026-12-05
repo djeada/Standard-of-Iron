@@ -10,6 +10,7 @@ Item {
     property var mission_objectives: null
 
     signal close_requested
+    property bool over_battle: false
 
     function game_ready() {
         return typeof game !== 'undefined' && game !== null;
@@ -51,53 +52,33 @@ Item {
         target: root.game_ready() ? game.setup : null
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        hoverEnabled: true
-        onWheel: wheel => wheel.accepted = true
+    Design.IronScreenBackdrop {
+        art: StyleGuide.backdrops[0]
+        overBattle: root.over_battle
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Design.Theme.scrim
-    }
-
-    Design.IronPanel {
+    Design.IronScreenFrame {
         id: container
 
         width: Math.min(parent.width * 0.7, Design.Metrics.space24 * 34)
         height: Math.min(parent.height * 0.8, Design.Metrics.space24 * 26)
         anchors.centerIn: parent
-        raised: true
         accessibleName: qsTr("Mission briefing")
 
         ColumnLayout {
             anchors.fill: parent
             spacing: Design.Metrics.space12
 
-            RowLayout {
+            Design.IronScreenHeader {
                 Layout.fillWidth: true
-                spacing: Design.Metrics.space12
-
-                Text {
-                    Layout.fillWidth: true
-                    text: qsTr("Mission Briefing")
-                    color: Design.Theme.textPrimary
-                    font.family: Design.Typography.displayFamily
-                    font.pixelSize: Design.Typography.title
-                    font.weight: Design.Typography.bold
-                }
+                eyebrow: qsTr("FIELD ORDERS · ACTIVE OBJECTIVES")
+                title: qsTr("Mission Briefing")
 
                 Design.IronIconButton {
                     iconText: Design.Icons.close
                     tooltip: qsTr("Close the briefing")
                     onClicked: root.close_requested()
                 }
-            }
-
-            Design.IronDivider {
-                Layout.fillWidth: true
             }
 
             Design.BriefingLayout {

@@ -20,9 +20,20 @@ Item {
     readonly property int command_width: root.compact ? width - side_margin * 2 : Math.min(600, Math.max(460, width * 0.40))
     readonly property var hs: StyleGuide.historical
     readonly property var primary_entries: ["resume", "continue", "skirmish", "campaign", "multiplayer", "missions", "tutorial", "objectives"]
-    readonly property int command_row_spacing: commandList.height < menuModel.count * 62 ? 5 : 8
-    readonly property int command_row_height: Math.max(46, Math.min(root.narrow ? 60 : 66, Math.floor((commandList.height - command_row_spacing * (menuModel.count - 1) - 36) / Math.max(1, menuModel.count))))
-    readonly property int utility_row_height: Math.max(36, Math.min(44, Math.round(command_row_height * 0.72)))
+    readonly property int primary_count: {
+        var c = 0;
+        for (var i = 0; i < menuModel.count; ++i) {
+            if (menuModel.get(i).section === "play")
+                c++;
+        }
+        return c;
+    }
+    readonly property int utility_count: Math.max(0, menuModel.count - primary_count)
+    readonly property int command_row_spacing: commandList.height < 560 ? 4 : 7
+    readonly property real weighted_slots: primary_count + utility_count * 0.68
+    readonly property int available_rows_height: Math.max(200, commandList.height - 54 - command_row_spacing * Math.max(0, menuModel.count - 1))
+    readonly property int command_row_height: Math.max(46, Math.min(root.narrow ? 56 : 62, Math.floor(available_rows_height / Math.max(1, weighted_slots))))
+    readonly property int utility_row_height: Math.max(32, Math.min(40, Math.floor(command_row_height * 0.66)))
     property bool tutorial_started: false
     property bool can_restart: false
     readonly property bool tutorial_pending: !Core.UiPreferences.tutorialCompleted && !root.tutorial_started && !root.game_started
@@ -882,7 +893,7 @@ Item {
                     height: is_primary_tier ? root.command_row_height : (commandItem.selected ? Math.max(root.utility_row_height, 50) : root.utility_row_height)
                     opacity: item_enabled ? 1 : 0.36
 
-                    Behavior on height {
+                    Behavior on height  {
                         NumberAnimation {
                             duration: Design.Motion.fast
                             easing.type: Easing.OutCubic

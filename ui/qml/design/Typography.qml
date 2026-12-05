@@ -23,6 +23,7 @@ QtObject {
         return A11y.scaledFont(px);
     }
 
+    readonly property int eyebrow: scaled(12)
     readonly property int caption: scaled(13)
     readonly property int label: scaled(15)
     readonly property int body: scaled(16)
@@ -41,6 +42,7 @@ QtObject {
     readonly property int bold: Font.Bold
     readonly property int titleHinting: Font.PreferVerticalHinting
 
+    readonly property real trackingEyebrow: 1.8
     readonly property real trackingWide: 1.5
     readonly property real trackingTitle: 0.6
     readonly property real trackingHero: 1.0

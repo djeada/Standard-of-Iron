@@ -861,6 +861,10 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
+    <message>
+        <source>WAR TABLE · CAMPAIGN CHRONICLE</source>
+        <translation>STÓŁ WOJENNY · KRONIKA KAMPANII</translation>
+    </message>
 </context>
 <context>
     <name>Campaigns</name>
@@ -6628,6 +6632,10 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
         <source>Hide tutorial card</source>
         <translation>Ukryj kartę samouczka</translation>
     </message>
+    <message>
+        <source>CODEX · TACTICS, ECONOMY &amp; COMMAND</source>
+        <translation>KODEKS · TAKTYKA, GOSPODARKA I DOWODZENIE</translation>
+    </message>
 </context>
 <context>
     <name>HintCard</name>
@@ -7153,6 +7161,14 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
     <message>
         <source>Import failed: %1</source>
         <translation>Import nie powiódł się: %1</translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RESUME COMMAND</source>
+        <translation>ARCHIWUM WOJENNE · WZNÓW DOWODZENIE</translation>
+    </message>
+    <message>
+        <source>Load Game</source>
+        <translation>Wczytaj grę</translation>
     </message>
 </context>
 <context>
@@ -8133,6 +8149,18 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
         <source>Network</source>
         <translation>Sieć</translation>
     </message>
+    <message>
+        <source>COMMAND</source>
+        <translation>DOWÓDZTWO</translation>
+    </message>
+    <message>
+        <source>CAMPAIGN &amp; BATTLE</source>
+        <translation>KAMPANIA I BITWA</translation>
+    </message>
+    <message>
+        <source>ARCHIVE &amp; OPTIONS</source>
+        <translation>ARCHIWUM I OPCJE</translation>
+    </message>
 </context>
 <context>
     <name>MapBases</name>
@@ -8462,6 +8490,10 @@ by zobaczyć podgląd</translation>
     <message>
         <source>This side holds the map&apos;s city, so it always plays %1</source>
         <translation>Ta strona trzyma miasto na mapie, więc zawsze gra jako %1</translation>
+    </message>
+    <message>
+        <source>WAR TABLE · CUSTOM BATTLE</source>
+        <translation>STÓŁ WOJENNY · WŁASNA BITWA</translation>
     </message>
 </context>
 <context>
@@ -11441,10 +11473,6 @@ by zobaczyć podgląd</translation>
         <translation>Rozkazy misji</translation>
     </message>
     <message>
-        <source>FIELD ORDERS  /  SECOND PUNIC WAR</source>
-        <translation>ROZKAZY POLOWE  /  DRUGA WOJNA PUNICKA</translation>
-    </message>
-    <message>
         <source>ORDERS FULFILLED</source>
         <translation>ROZKAZY WYKONANE</translation>
     </message>
@@ -11453,20 +11481,8 @@ by zobaczyć podgląd</translation>
         <translation>Ukończenie misji</translation>
     </message>
     <message>
-        <source>Back ›</source>
-        <translation>Wstecz ›</translation>
-    </message>
-    <message>
-        <source>‹ Back</source>
-        <translation>‹ Wstecz</translation>
-    </message>
-    <message>
         <source>Back</source>
         <translation>Wstecz</translation>
-    </message>
-    <message>
-        <source>AVAILABLE DISPATCHES</source>
-        <translation>DOSTĘPNE DEPESZE</translation>
     </message>
     <message>
         <source>DONE</source>
@@ -11524,6 +11540,18 @@ by zobaczyć podgląd</translation>
         <source>Rome</source>
         <translation>Rzym</translation>
     </message>
+    <message>
+        <source>FIELD ORDERS · SECOND PUNIC WAR</source>
+        <translation>ROZKAZY POLOWE · DRUGA WOJNA PUNICKA</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Wstecz</translation>
+    </message>
+    <message>
+        <source>Dispatches</source>
+        <translation>Depesze</translation>
+    </message>
 </context>
 <context>
     <name>MultiplayerPanel</name>
@@ -11544,22 +11572,6 @@ by zobaczyć podgląd</translation>
         <translation>Domyślne mapy</translation>
     </message>
     <message>
-        <source>Waiting for a player…</source>
-        <translation>Oczekiwanie na gracza…</translation>
-    </message>
-    <message>
-        <source>%1 (host)</source>
-        <translation>%1 (gospodarz)</translation>
-    </message>
-    <message>
-        <source>%1 · ready</source>
-        <translation>%1 · gotowy</translation>
-    </message>
-    <message>
-        <source>%1 · not ready</source>
-        <translation>%1 · niegotowy</translation>
-    </message>
-    <message>
         <source>Multiplayer</source>
         <translation>Gra wieloosobowa</translation>
     </message>
@@ -11570,10 +11582,6 @@ by zobaczyć podgląd</translation>
     <message>
         <source>Commander</source>
         <translation>Dowódca</translation>
-    </message>
-    <message>
-        <source>Host a match</source>
-        <translation>Załóż mecz</translation>
     </message>
     <message>
         <source>Battlefield</source>
@@ -11588,44 +11596,12 @@ by zobaczyć podgląd</translation>
         <translation>Port</translation>
     </message>
     <message>
-        <source>Host</source>
-        <translation>Załóż</translation>
-    </message>
-    <message>
-        <source>Join a match</source>
-        <translation>Dołącz do meczu</translation>
-    </message>
-    <message>
         <source>Host&apos;s address</source>
         <translation>Adres gospodarza</translation>
     </message>
     <message>
-        <source>Join</source>
-        <translation>Dołącz</translation>
-    </message>
-    <message>
-        <source>Connecting to the host…</source>
-        <translation>Łączenie z gospodarzem…</translation>
-    </message>
-    <message>
-        <source>The match is starting…</source>
-        <translation>Mecz się rozpoczyna…</translation>
-    </message>
-    <message>
-        <source>Others join with your address and port %1. Your addresses: %2</source>
-        <translation>Inni dołączają, podając twój adres i port %1. Twoje adresy: %2</translation>
-    </message>
-    <message>
-        <source>Battlefield: %1</source>
-        <translation>Pole bitwy: %1</translation>
-    </message>
-    <message>
         <source>Starting gold</source>
         <translation>Złoto na start</translation>
-    </message>
-    <message>
-        <source>Starting gold: %1</source>
-        <translation>Złoto na start: %1</translation>
     </message>
     <message>
         <source>Seat</source>
@@ -11644,36 +11620,264 @@ by zobaczyć podgląd</translation>
         <translation>Drużyna %1</translation>
     </message>
     <message>
-        <source>The host starts the match once everyone is ready.</source>
-        <translation>Gospodarz rozpocznie mecz, gdy wszyscy będą gotowi.</translation>
+        <source>%1 gold</source>
+        <translation>%1 złota</translation>
     </message>
     <message>
-        <source>Start match</source>
-        <translation>Rozpocznij mecz</translation>
+        <source>Computer Commander</source>
+        <translation>Dowódca komputerowy</translation>
     </message>
     <message>
-        <source>Not ready</source>
-        <translation>Niegotowy</translation>
+        <source>Closed Seat</source>
+        <translation>Miejsce zamknięte</translation>
     </message>
     <message>
-        <source>Ready</source>
-        <translation>Gotowy</translation>
+        <source>Open Seat — waiting for player…</source>
+        <translation>Wolne miejsce — oczekiwanie na gracza…</translation>
     </message>
     <message>
-        <source>Rejoin</source>
-        <translation>Wróć do meczu</translation>
+        <source>WAR COUNCIL · HOSTING LOBBY</source>
+        <translation>RADA WOJENNA · PROWADZISZ POCZEKALNIĘ</translation>
     </message>
     <message>
-        <source>Back</source>
-        <translation>Wstecz</translation>
+        <source>WAR COUNCIL · JOINED LOBBY</source>
+        <translation>RADA WOJENNA · W POCZEKALNI</translation>
     </message>
     <message>
-        <source>Leave</source>
-        <translation>Wyjdź</translation>
+        <source>WAR COUNCIL · CONNECTING</source>
+        <translation>RADA WOJENNA · ŁĄCZENIE</translation>
     </message>
     <message>
-        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
-        <translation>Graj w sieci lokalnej lub przez bezpośredni adres internetowy. Każdy gracz musi mieć tę samą wersję gry na tym samym systemie operacyjnym.</translation>
+        <source>WAR COUNCIL · DEPLOYING</source>
+        <translation>RADA WOJENNA · ROZSTAWIANIE</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · DIRECT MULTIPLAYER</source>
+        <translation>RADA WOJENNA · BEZPOŚREDNIA GRA WIELOOSOBOWA</translation>
+    </message>
+    <message>
+        <source>Host a war room or join a commander over LAN or direct IP. All players must run the same version and OS.</source>
+        <translation>Otwórz salę wojenną albo dołącz do dowódcy przez LAN lub bezpośredni adres IP. Wszyscy gracze muszą mieć tę samą wersję i ten sam system operacyjny.</translation>
+    </message>
+    <message>
+        <source>COMMANDER</source>
+        <translation>DOWÓDCA</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Wstecz</translation>
+    </message>
+    <message>
+        <source>Leave Lobby</source>
+        <translation>Opuść poczekalnię</translation>
+    </message>
+    <message>
+        <source>STEP 1 · IDENTITY</source>
+        <translation>KROK 1 · TOŻSAMOŚĆ</translation>
+    </message>
+    <message>
+        <source>Your Commander Name</source>
+        <translation>Twoje imię dowódcy</translation>
+    </message>
+    <message>
+        <source>Enter your callsign…</source>
+        <translation>Wpisz swój kryptonim…</translation>
+    </message>
+    <message>
+        <source>Shown to allies and rivals in the lobby and during battle.</source>
+        <translation>Widoczne dla sojuszników i rywali w poczekalni i podczas bitwy.</translation>
+    </message>
+    <message>
+        <source>Host a Battle</source>
+        <translation>Załóż bitwę</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield, open a war room, and invite others.</source>
+        <translation>Wybierz pole bitwy, otwórz salę wojenną i zaproś innych.</translation>
+    </message>
+    <message>
+        <source>Preparing battlefield map…</source>
+        <translation>Przygotowywanie mapy pola bitwy…</translation>
+    </message>
+    <message>
+        <source>Loading battlefields…</source>
+        <translation>Wczytywanie pól bitew…</translation>
+    </message>
+    <message>
+        <source>HOST</source>
+        <translation>GOSPODARZ</translation>
+    </message>
+    <message>
+        <source>BATTLEFIELD</source>
+        <translation>POLE BITWY</translation>
+    </message>
+    <message>
+        <source>TCP PORT</source>
+        <translation>PORT TCP</translation>
+    </message>
+    <message>
+        <source>Keep the default port unless your network requires another.</source>
+        <translation>Zostaw domyślny port, chyba że twoja sieć wymaga innego.</translation>
+    </message>
+    <message>
+        <source>Open War Room</source>
+        <translation>Otwórz salę wojenną</translation>
+    </message>
+    <message>
+        <source>Join a Battle</source>
+        <translation>Dołącz do bitwy</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s IP address or hostname to take a seat.</source>
+        <translation>Wpisz adres IP lub nazwę hosta gospodarza, aby zająć miejsce.</translation>
+    </message>
+    <message>
+        <source>HOST ADDRESS</source>
+        <translation>ADRES GOSPODARZA</translation>
+    </message>
+    <message>
+        <source>e.g. 192.168.1.42 or host:port</source>
+        <translation>np. 192.168.1.42 lub host:port</translation>
+    </message>
+    <message>
+        <source>Paste address:port above and the port fills automatically.</source>
+        <translation>Wklej powyżej adres:port, a port uzupełni się sam.</translation>
+    </message>
+    <message>
+        <source>CONNECTION GUIDE</source>
+        <translation>PORADNIK POŁĄCZENIA</translation>
+    </message>
+    <message>
+        <source>• Same Wi-Fi / LAN: ask the host for their local IP shown inside the lobby.</source>
+        <translation>• Ta sama sieć Wi-Fi / LAN: poproś gospodarza o lokalny adres IP widoczny w poczekalni.</translation>
+    </message>
+    <message>
+        <source>• Over the internet: the host must forward TCP port %1 on their router.</source>
+        <translation>• Przez internet: gospodarz musi przekierować port TCP %1 na swoim routerze.</translation>
+    </message>
+    <message>
+        <source>Join War Room</source>
+        <translation>Dołącz do sali wojennej</translation>
+    </message>
+    <message>
+        <source>Connecting to War Room…</source>
+        <translation>Łączenie z salą wojenną…</translation>
+    </message>
+    <message>
+        <source>Marshaling Forces…</source>
+        <translation>Zbieranie sił…</translation>
+    </message>
+    <message>
+        <source>Reaching %1 on port %2</source>
+        <translation>Łączenie z %1 na porcie %2</translation>
+    </message>
+    <message>
+        <source>Synchronizing battlefield %1 with all commanders.</source>
+        <translation>Synchronizowanie pola bitwy %1 ze wszystkimi dowódcami.</translation>
+    </message>
+    <message>
+        <source>BATTLEFIELD &amp; RULES</source>
+        <translation>POLE BITWY I ZASADY</translation>
+    </message>
+    <message>
+        <source>MAP</source>
+        <translation>MAPA</translation>
+    </message>
+    <message>
+        <source>STARTING TREASURY</source>
+        <translation>SKARBIEC POCZĄTKOWY</translation>
+    </message>
+    <message>
+        <source>INVITE COMMANDERS</source>
+        <translation>ZAPROŚ DOWÓDCÓW</translation>
+    </message>
+    <message>
+        <source>CONNECTION</source>
+        <translation>POŁĄCZENIE</translation>
+    </message>
+    <message>
+        <source>PORT %1</source>
+        <translation>PORT %1</translation>
+    </message>
+    <message>
+        <source>Share an address below with players on your network:</source>
+        <translation>Podaj jeden z poniższych adresów graczom w swojej sieci:</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Skopiowano</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopiuj</translation>
+    </message>
+    <message>
+        <source>Connected to %1 on port %2.</source>
+        <translation>Połączono z %1 na porcie %2.</translation>
+    </message>
+    <message>
+        <source>host</source>
+        <translation>gospodarz</translation>
+    </message>
+    <message>
+        <source>COMMAND ROSTER</source>
+        <translation>LISTA DOWÓDCÓW</translation>
+    </message>
+    <message>
+        <source>Forces &amp; Alliances</source>
+        <translation>Siły i sojusze</translation>
+    </message>
+    <message>
+        <source>%1 / %2 SEATS</source>
+        <translation>%1 / %2 MIEJSC</translation>
+    </message>
+    <message>
+        <source>%1 / %2 READY</source>
+        <translation>%1 / %2 GOTOWYCH</translation>
+    </message>
+    <message>
+        <source>YOU</source>
+        <translation>TY</translation>
+    </message>
+    <message>
+        <source>AI</source>
+        <translation>SI</translation>
+    </message>
+    <message>
+        <source>READY</source>
+        <translation>GOTOWE</translation>
+    </message>
+    <message>
+        <source>NOT READY</source>
+        <translation>NIEGOTOWE</translation>
+    </message>
+    <message>
+        <source>All forces are ready for deployment.</source>
+        <translation>Wszystkie siły są gotowe do rozstawienia.</translation>
+    </message>
+    <message>
+        <source>You are ready. Waiting for the host to launch the battle.</source>
+        <translation>Jesteś gotowy. Oczekiwanie, aż gospodarz rozpocznie bitwę.</translation>
+    </message>
+    <message>
+        <source>Choose your nation above, then mark yourself Ready.</source>
+        <translation>Wybierz powyżej swój naród, a potem zgłoś gotowość.</translation>
+    </message>
+    <message>
+        <source>Start Battle</source>
+        <translation>Rozpocznij bitwę</translation>
+    </message>
+    <message>
+        <source>Cancel Ready</source>
+        <translation>Cofnij gotowość</translation>
+    </message>
+    <message>
+        <source>Mark Ready</source>
+        <translation>Zgłoś gotowość</translation>
+    </message>
+    <message>
+        <source>Rejoin Battle</source>
+        <translation>Wróć do bitwy</translation>
     </message>
 </context>
 <context>
@@ -11695,23 +11899,47 @@ by zobaczyć podgląd</translation>
         <translation>Czekamy, aż wszyscy wczytają grę…</translation>
     </message>
     <message>
-        <source>Paused. The match resumes when anyone unpauses.</source>
-        <translation>Pauza. Mecz ruszy, gdy ktokolwiek ją wyłączy.</translation>
-    </message>
-    <message>
         <source>You asked to pause. Waiting for the other players.</source>
         <translation>Poproszono o pauzę. Czekamy na pozostałych graczy.</translation>
     </message>
     <message>
-        <source>%1 asks to pause. Pause to agree.</source>
-        <translation>%1 prosi o pauzę. Włącz pauzę, aby się zgodzić.</translation>
+        <source>Match Ended</source>
+        <translation>Mecz zakończony</translation>
     </message>
     <message>
-        <source>Rejoin</source>
-        <translation>Wróć do meczu</translation>
+        <source>Synchronization Notice</source>
+        <translation>Uwaga o synchronizacji</translation>
     </message>
     <message>
-        <source>Leave match</source>
+        <source>Connection Interrupted</source>
+        <translation>Połączenie przerwane</translation>
+    </message>
+    <message>
+        <source>Synchronizing Commanders</source>
+        <translation>Synchronizowanie dowódców</translation>
+    </message>
+    <message>
+        <source>Battle Paused</source>
+        <translation>Bitwa wstrzymana</translation>
+    </message>
+    <message>
+        <source>Pause Requested</source>
+        <translation>Prośba o pauzę</translation>
+    </message>
+    <message>
+        <source>The match resumes when any commander unpauses.</source>
+        <translation>Mecz zostanie wznowiony, gdy dowolny dowódca wyłączy pauzę.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Press Pause to agree.</source>
+        <translation>%1 prosi o pauzę. Naciśnij Pauzę, aby się zgodzić.</translation>
+    </message>
+    <message>
+        <source>Rejoin Battle</source>
+        <translation>Wróć do bitwy</translation>
+    </message>
+    <message>
+        <source>Leave Match</source>
         <translation>Opuść mecz</translation>
     </message>
 </context>
@@ -11872,6 +12100,10 @@ by zobaczyć podgląd</translation>
     <message>
         <source>To Battle</source>
         <translation>Do boju</translation>
+    </message>
+    <message>
+        <source>FIELD ORDERS · ACTIVE OBJECTIVES</source>
+        <translation>ROZKAZY POLOWE · AKTYWNE CELE</translation>
     </message>
 </context>
 <context>
@@ -13837,10 +14069,6 @@ Prawy przycisk anuluje.</translation>
         <translation>Brak nagrań. Włącz „Nagraj mecz” podczas przygotowywania potyczki lub misji.</translation>
     </message>
     <message>
-        <source>Watch</source>
-        <translation>Oglądaj</translation>
-    </message>
-    <message>
         <source>Import…</source>
         <translation>Importuj…</translation>
     </message>
@@ -13851,10 +14079,6 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Remove…</source>
         <translation>Usuń…</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Wstecz</translation>
     </message>
     <message>
         <source>Import replay</source>
@@ -13899,6 +14123,18 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Replay removed.</source>
         <translation>Powtórkę usunięto.</translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RECORDED BATTLES</source>
+        <translation>ARCHIWUM WOJENNE · NAGRANE BITWY</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Wstecz</translation>
+    </message>
+    <message>
+        <source>Watch Replay</source>
+        <translation>Obejrzyj powtórkę</translation>
     </message>
 </context>
 <context>
@@ -14406,6 +14642,14 @@ Prawy przycisk anuluje.</translation>
             <numerusform>%n zapisy</numerusform>
             <numerusform>%n zapisów</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RECORD COMMAND</source>
+        <translation>ARCHIWUM WOJENNE · ZAPISZ DOWODZENIE</translation>
+    </message>
+    <message>
+        <source>Save Game</source>
+        <translation>Zapisz grę</translation>
     </message>
 </context>
 <context>
@@ -15169,6 +15413,30 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Language &amp; About</source>
         <translation>Język i informacje</translation>
+    </message>
+    <message>
+        <source>Volumes and listening preset</source>
+        <translation>Głośność i profil odsłuchu</translation>
+    </message>
+    <message>
+        <source>Window, frame pacing and graphics quality</source>
+        <translation>Okno, tempo klatek i jakość grafiki</translation>
+    </message>
+    <message>
+        <source>Camera, commander view and key bindings</source>
+        <translation>Kamera, widok dowódcy i przypisania klawiszy</translation>
+    </message>
+    <message>
+        <source>Scale, colour vision, prompts and motion</source>
+        <translation>Skala, widzenie barw, podpowiedzi i ruch</translation>
+    </message>
+    <message>
+        <source>Language, autosaves, diagnostics and credits</source>
+        <translation>Język, autozapisy, diagnostyka i autorzy</translation>
+    </message>
+    <message>
+        <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
+        <translation>USTAWIENIA DOWODZENIA · OBRAZ, DŹWIĘK I STEROWANIE</translation>
     </message>
 </context>
 <context>

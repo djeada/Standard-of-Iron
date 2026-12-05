@@ -74,7 +74,7 @@ Rectangle {
         return entry === undefined ? null : entry;
     }
 
-    radius: Theme.radiusSmall
+    radius: Design.Metrics.radiusSmall
     color: "#b814100d"
     border.color: "#6b5032"
     border.width: 1
@@ -132,7 +132,7 @@ Rectangle {
                     radius: width / 2
                     color: "transparent"
                     border.width: marker.focused ? 3 : 2
-                    border.color: marker.focused ? Theme.accentBright : (marker_mouse.containsMouse ? Theme.textMain : "transparent")
+                    border.color: marker.focused ? Design.Theme.focus : (marker_mouse.containsMouse ? Design.Theme.textPrimary : "transparent")
                     opacity: marker.focused || marker_mouse.containsMouse ? 1 : 0
 
                     Behavior on opacity  {
@@ -191,7 +191,7 @@ Rectangle {
             anchors.leftMargin: Theme.spacingTiny
             anchors.rightMargin: Theme.spacingTiny
             text: root.legend_text
-            color: Theme.textSubLite
+            color: Design.Theme.textSecondary
             font.pixelSize: Design.Typography.caption
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Design.Typography.minimumSize
@@ -206,7 +206,7 @@ Rectangle {
         width: parent.width - Theme.spacingMedium * 2
         visible: !loading && !preview_image.visible
         text: map_path === "" ? qsTr("Select a map\nto see preview") : qsTr("No preview available")
-        color: Theme.textHint
+        color: Design.Theme.textDisabled
         font.pixelSize: Design.Typography.caption
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
@@ -217,7 +217,7 @@ Rectangle {
         visible: loading
         text: Design.Icons.autoGather
         font.pixelSize: Design.Typography.glyph
-        color: Theme.accent
+        color: Design.Theme.accent
 
         RotationAnimator on rotation  {
             from: 0

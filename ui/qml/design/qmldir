@@ -19,6 +19,8 @@ IronPanel 1.0 surfaces/IronPanel.qml
 IronShadow 1.0 surfaces/IronShadow.qml
 IronWreath 1.0 surfaces/IronWreath.qml
 IronInlay 1.0 surfaces/IronInlay.qml
+IronScreenBackdrop 1.0 surfaces/IronScreenBackdrop.qml
+IronScreenFrame 1.0 surfaces/IronScreenFrame.qml
 
 IronButton 1.0 controls/IronButton.qml
 IronIconButton 1.0 controls/IronIconButton.qml
@@ -34,6 +36,10 @@ IronTreeRow 1.0 controls/IronTreeRow.qml
 IronContextMenu 1.0 controls/IronContextMenu.qml
 IronBadge 1.0 controls/IronBadge.qml
 IronDivider 1.0 controls/IronDivider.qml
+IronEmptyState 1.0 controls/IronEmptyState.qml
+IronNavRow 1.0 controls/IronNavRow.qml
+IronRule 1.0 controls/IronRule.qml
+IronSectionHeading 1.0 controls/IronSectionHeading.qml
 IronSearchField 1.0 controls/IronSearchField.qml
 IronHotkeyLabel 1.0 controls/IronHotkeyLabel.qml
 IronUnitCard 1.0 controls/IronUnitCard.qml
@@ -53,6 +59,7 @@ IronNotification 1.0 overlays/IronNotification.qml
 NotificationHost 1.0 overlays/NotificationHost.qml
 
 GameShell 1.0 layouts/GameShell.qml
+IronScreenHeader 1.0 layouts/IronScreenHeader.qml
 BriefingLayout 1.0 layouts/BriefingLayout.qml
 OutcomeLayout 1.0 layouts/OutcomeLayout.qml
 BattleReportLayout 1.0 layouts/BattleReportLayout.qml

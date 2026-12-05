@@ -83,10 +83,10 @@ Rectangle {
     }
 
     height: Math.max(112, layout.implicitHeight + Theme.spacingMedium * 2)
-    radius: Theme.radiusMedium
-    color: row.selected ? Qt.rgba(0.86, 0.72, 0.40, 0.15) : hover_area.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0)
-    border.color: row.selected ? Theme.accent : hover_area.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Theme.cardBorder
-    border.width: row.selected ? 2 : 1
+    radius: Design.Metrics.radiusMedium
+    color: Design.Theme.rowColor(row.selected, hover_area.containsMouse)
+    border.color: Design.Theme.rowEdge(row.selected, hover_area.containsMouse)
+    border.width: Design.Metrics.borderThin
     opacity: row.loadable ? 1 : 0.72
 
     MouseArea {
@@ -115,9 +115,9 @@ Rectangle {
         Rectangle {
             Layout.preferredWidth: 128
             Layout.preferredHeight: 80
-            radius: Theme.radiusSmall
-            color: Theme.cardBase
-            border.color: Theme.cardBorder
+            radius: Design.Metrics.radiusSmall
+            color: Design.Theme.panelIron
+            border.color: Design.Theme.borderStrong
             border.width: 1
             clip: true
 
@@ -138,7 +138,7 @@ Rectangle {
                 anchors.centerIn: parent
                 visible: !preview.visible
                 text: qsTr("No preview")
-                color: Theme.textHint
+                color: Design.Theme.textDisabled
                 font.pixelSize: Design.Typography.label
             }
         }
@@ -156,7 +156,8 @@ Rectangle {
 
                     objectName: "saveSlotTitle"
                     text: row.display_title
-                    color: Theme.textMain
+                    color: Design.Theme.textPrimary
+                    font.family: Design.Typography.displayFamily
                     font.pixelSize: Design.Typography.subheading
                     font.bold: true
                     Layout.fillWidth: true
@@ -165,9 +166,9 @@ Rectangle {
 
                 Rectangle {
                     visible: row.kind_label() !== ""
-                    radius: Theme.radiusSmall
-                    color: Theme.cardBaseB
-                    border.color: Theme.thumbBr
+                    radius: Design.Metrics.radiusSmall
+                    color: Design.Theme.backgroundRaised
+                    border.color: Design.Theme.borderStrong
                     border.width: 1
                     implicitWidth: kind_text.implicitWidth + Theme.spacingSmall * 2
 
@@ -178,7 +179,7 @@ Rectangle {
 
                         anchors.centerIn: parent
                         text: row.kind_label()
-                        color: Theme.textSubLite
+                        color: Design.Theme.textSecondary
                         font.pixelSize: Design.Typography.caption
                     }
                 }
@@ -186,8 +187,8 @@ Rectangle {
 
             Label {
                 text: row.mission_label !== "" && !row.same_place(row.mission_label, row.map_name) ? qsTr("%1 · %2 · %3").arg(row.mission_label).arg(row.describe_mode()).arg(row.map_name) : qsTr("%1 · %2").arg(row.mission_label !== "" ? row.mission_label : row.map_name).arg(row.describe_mode())
-                color: row.highlighted ? Theme.textBright : Theme.textSub
-                font.pixelSize: Design.Typography.bodyLarge
+                color: row.highlighted ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                font.pixelSize: Design.Typography.body
                 Layout.fillWidth: true
                 elide: Label.ElideRight
             }
@@ -199,16 +200,16 @@ Rectangle {
                 Label {
                     objectName: "saveSlotSavedAt"
                     text: qsTr("Saved %1").arg(row.format_timestamp(row.timestamp))
-                    color: row.highlighted ? Theme.textMain : Theme.textSubLite
-                    font.pixelSize: Design.Typography.body
+                    color: Design.Theme.textSecondary
+                    font.pixelSize: Design.Typography.caption
                     elide: Label.ElideRight
                 }
 
                 Label {
                     objectName: "saveSlotPlayed"
                     text: qsTr("Played %1").arg(row.format_play_time(row.play_time_seconds))
-                    color: row.highlighted ? Theme.textMain : Theme.textSubLite
-                    font.pixelSize: Design.Typography.body
+                    color: Design.Theme.textSecondary
+                    font.pixelSize: Design.Typography.caption
                     visible: row.format_play_time(row.play_time_seconds) !== ""
                 }
 
@@ -219,7 +220,7 @@ Rectangle {
 
             Label {
                 text: row.blocked_reason
-                color: Theme.dangerBr
+                color: Design.Theme.danger
                 font.pixelSize: Design.Typography.body
                 visible: !row.loadable && row.blocked_reason !== ""
                 Layout.fillWidth: true

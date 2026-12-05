@@ -24,6 +24,8 @@
         <file alias="surfaces/IronShadow.qml">ui/qml/design/surfaces/IronShadow.qml</file>
         <file alias="surfaces/IronWreath.qml">ui/qml/design/surfaces/IronWreath.qml</file>
         <file alias="surfaces/IronInlay.qml">ui/qml/design/surfaces/IronInlay.qml</file>
+        <file alias="surfaces/IronScreenBackdrop.qml">ui/qml/design/surfaces/IronScreenBackdrop.qml</file>
+        <file alias="surfaces/IronScreenFrame.qml">ui/qml/design/surfaces/IronScreenFrame.qml</file>
         <file alias="controls/IronButton.qml">ui/qml/design/controls/IronButton.qml</file>
         <file alias="controls/IronIconButton.qml">ui/qml/design/controls/IronIconButton.qml</file>
         <file alias="controls/IronTabBar.qml">ui/qml/design/controls/IronTabBar.qml</file>
@@ -38,6 +40,10 @@
         <file alias="controls/IronContextMenu.qml">ui/qml/design/controls/IronContextMenu.qml</file>
         <file alias="controls/IronBadge.qml">ui/qml/design/controls/IronBadge.qml</file>
         <file alias="controls/IronDivider.qml">ui/qml/design/controls/IronDivider.qml</file>
+        <file alias="controls/IronEmptyState.qml">ui/qml/design/controls/IronEmptyState.qml</file>
+        <file alias="controls/IronNavRow.qml">ui/qml/design/controls/IronNavRow.qml</file>
+        <file alias="controls/IronRule.qml">ui/qml/design/controls/IronRule.qml</file>
+        <file alias="controls/IronSectionHeading.qml">ui/qml/design/controls/IronSectionHeading.qml</file>
         <file alias="controls/IronSearchField.qml">ui/qml/design/controls/IronSearchField.qml</file>
         <file alias="controls/IronHotkeyLabel.qml">ui/qml/design/controls/IronHotkeyLabel.qml</file>
         <file alias="controls/IronUnitCard.qml">ui/qml/design/controls/IronUnitCard.qml</file>
@@ -55,6 +61,7 @@
         <file alias="overlays/IronNotification.qml">ui/qml/design/overlays/IronNotification.qml</file>
         <file alias="overlays/NotificationHost.qml">ui/qml/design/overlays/NotificationHost.qml</file>
         <file alias="layouts/GameShell.qml">ui/qml/design/layouts/GameShell.qml</file>
+        <file alias="layouts/IronScreenHeader.qml">ui/qml/design/layouts/IronScreenHeader.qml</file>
         <file alias="layouts/BriefingLayout.qml">ui/qml/design/layouts/BriefingLayout.qml</file>
         <file alias="layouts/OutcomeLayout.qml">ui/qml/design/layouts/OutcomeLayout.qml</file>
         <file alias="layouts/BattleReportLayout.qml">ui/qml/design/layouts/BattleReportLayout.qml</file>

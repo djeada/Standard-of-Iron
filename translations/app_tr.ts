@@ -861,6 +861,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
     </message>
+    <message>
+        <source>WAR TABLE · CAMPAIGN CHRONICLE</source>
+        <translation>SAVAŞ MASASI · SEFER VAKAYİNAMESİ</translation>
+    </message>
 </context>
 <context>
     <name>Campaigns</name>
@@ -6622,6 +6626,10 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <source>Hide tutorial card</source>
         <translation>Eğitim kartını gizle</translation>
     </message>
+    <message>
+        <source>CODEX · TACTICS, ECONOMY &amp; COMMAND</source>
+        <translation>KODEKS · TAKTİK, EKONOMİ VE KOMUTA</translation>
+    </message>
 </context>
 <context>
     <name>HintCard</name>
@@ -7141,6 +7149,14 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Import failed: %1</source>
         <translation>İçe aktarma başarısız: %1</translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RESUME COMMAND</source>
+        <translation>SAVAŞ ARŞİVİ · KOMUTAYA DÖN</translation>
+    </message>
+    <message>
+        <source>Load Game</source>
+        <translation>Oyun Yükle</translation>
     </message>
 </context>
 <context>
@@ -8121,6 +8137,18 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <source>Network</source>
         <translation>Ağ</translation>
     </message>
+    <message>
+        <source>COMMAND</source>
+        <translation>KOMUTA</translation>
+    </message>
+    <message>
+        <source>CAMPAIGN &amp; BATTLE</source>
+        <translation>SEFER VE MUHAREBE</translation>
+    </message>
+    <message>
+        <source>ARCHIVE &amp; OPTIONS</source>
+        <translation>ARŞİV VE SEÇENEKLER</translation>
+    </message>
 </context>
 <context>
     <name>MapBases</name>
@@ -8450,6 +8478,10 @@ bir harita seç</translation>
     <message>
         <source>This side holds the map&apos;s city, so it always plays %1</source>
         <translation>Bu taraf haritanın şehrini elinde tutuyor, bu yüzden hep %1 olarak oynar</translation>
+    </message>
+    <message>
+        <source>WAR TABLE · CUSTOM BATTLE</source>
+        <translation>SAVAŞ MASASI · ÖZEL MUHAREBE</translation>
     </message>
 </context>
 <context>
@@ -11429,10 +11461,6 @@ bir harita seç</translation>
         <translation>Görev emirleri</translation>
     </message>
     <message>
-        <source>FIELD ORDERS  /  SECOND PUNIC WAR</source>
-        <translation>SAHA EMİRLERİ  /  İKİNCİ PÖN SAVAŞI</translation>
-    </message>
-    <message>
         <source>ORDERS FULFILLED</source>
         <translation>EMİRLER YERİNE GETİRİLDİ</translation>
     </message>
@@ -11441,20 +11469,8 @@ bir harita seç</translation>
         <translation>Görev tamamlanması</translation>
     </message>
     <message>
-        <source>Back ›</source>
-        <translation>Geri ›</translation>
-    </message>
-    <message>
-        <source>‹ Back</source>
-        <translation>‹ Geri</translation>
-    </message>
-    <message>
         <source>Back</source>
         <translation>Geri</translation>
-    </message>
-    <message>
-        <source>AVAILABLE DISPATCHES</source>
-        <translation>MEVCUT SEVK YAZILARI</translation>
     </message>
     <message>
         <source>DONE</source>
@@ -11512,6 +11528,18 @@ bir harita seç</translation>
         <source>Rome</source>
         <translation>Roma</translation>
     </message>
+    <message>
+        <source>FIELD ORDERS · SECOND PUNIC WAR</source>
+        <translation>SAHRA EMİRLERİ · İKİNCİ PÖN SAVAŞI</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Geri</translation>
+    </message>
+    <message>
+        <source>Dispatches</source>
+        <translation>Tebliğler</translation>
+    </message>
 </context>
 <context>
     <name>MultiplayerPanel</name>
@@ -11532,22 +11560,6 @@ bir harita seç</translation>
         <translation>Harita varsayılanı</translation>
     </message>
     <message>
-        <source>Waiting for a player…</source>
-        <translation>Oyuncu bekleniyor…</translation>
-    </message>
-    <message>
-        <source>%1 (host)</source>
-        <translation>%1 (kurucu)</translation>
-    </message>
-    <message>
-        <source>%1 · ready</source>
-        <translation>%1 · hazır</translation>
-    </message>
-    <message>
-        <source>%1 · not ready</source>
-        <translation>%1 · hazır değil</translation>
-    </message>
-    <message>
         <source>Multiplayer</source>
         <translation>Çok oyunculu</translation>
     </message>
@@ -11558,10 +11570,6 @@ bir harita seç</translation>
     <message>
         <source>Commander</source>
         <translation>Komutan</translation>
-    </message>
-    <message>
-        <source>Host a match</source>
-        <translation>Maç kur</translation>
     </message>
     <message>
         <source>Battlefield</source>
@@ -11576,44 +11584,12 @@ bir harita seç</translation>
         <translation>Bağlantı noktası</translation>
     </message>
     <message>
-        <source>Host</source>
-        <translation>Kur</translation>
-    </message>
-    <message>
-        <source>Join a match</source>
-        <translation>Maça katıl</translation>
-    </message>
-    <message>
         <source>Host&apos;s address</source>
         <translation>Kurucunun adresi</translation>
     </message>
     <message>
-        <source>Join</source>
-        <translation>Katıl</translation>
-    </message>
-    <message>
-        <source>Connecting to the host…</source>
-        <translation>Kurucuya bağlanılıyor…</translation>
-    </message>
-    <message>
-        <source>The match is starting…</source>
-        <translation>Maç başlıyor…</translation>
-    </message>
-    <message>
-        <source>Others join with your address and port %1. Your addresses: %2</source>
-        <translation>Diğerleri adresiniz ve %1 bağlantı noktasıyla katılır. Adresleriniz: %2</translation>
-    </message>
-    <message>
-        <source>Battlefield: %1</source>
-        <translation>Savaş alanı: %1</translation>
-    </message>
-    <message>
         <source>Starting gold</source>
         <translation>Başlangıç altını</translation>
-    </message>
-    <message>
-        <source>Starting gold: %1</source>
-        <translation>Başlangıç altını: %1</translation>
     </message>
     <message>
         <source>Seat</source>
@@ -11632,36 +11608,264 @@ bir harita seç</translation>
         <translation>Takım %1</translation>
     </message>
     <message>
-        <source>The host starts the match once everyone is ready.</source>
-        <translation>Herkes hazır olunca kurucu maçı başlatır.</translation>
+        <source>%1 gold</source>
+        <translation>%1 altın</translation>
     </message>
     <message>
-        <source>Start match</source>
-        <translation>Maçı başlat</translation>
+        <source>Computer Commander</source>
+        <translation>Bilgisayar Komutanı</translation>
     </message>
     <message>
-        <source>Not ready</source>
-        <translation>Hazır değilim</translation>
+        <source>Closed Seat</source>
+        <translation>Kapalı Yer</translation>
     </message>
     <message>
-        <source>Ready</source>
-        <translation>Hazır</translation>
+        <source>Open Seat — waiting for player…</source>
+        <translation>Açık Yer — oyuncu bekleniyor…</translation>
     </message>
     <message>
-        <source>Rejoin</source>
-        <translation>Yeniden katıl</translation>
+        <source>WAR COUNCIL · HOSTING LOBBY</source>
+        <translation>SAVAŞ MECLİSİ · LOBİ SAHİBİ</translation>
     </message>
     <message>
-        <source>Back</source>
-        <translation>Geri</translation>
+        <source>WAR COUNCIL · JOINED LOBBY</source>
+        <translation>SAVAŞ MECLİSİ · LOBİYE KATILDIN</translation>
     </message>
     <message>
-        <source>Leave</source>
-        <translation>Ayrıl</translation>
+        <source>WAR COUNCIL · CONNECTING</source>
+        <translation>SAVAŞ MECLİSİ · BAĞLANILIYOR</translation>
     </message>
     <message>
-        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
-        <translation>Yerel ağ veya doğrudan internet adresi üzerinden oynayın. Her oyuncunun aynı işletim sisteminde aynı oyun sürümüne sahip olması gerekir.</translation>
+        <source>WAR COUNCIL · DEPLOYING</source>
+        <translation>SAVAŞ MECLİSİ · MEVZİLENİLİYOR</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL · DIRECT MULTIPLAYER</source>
+        <translation>SAVAŞ MECLİSİ · DOĞRUDAN ÇOK OYUNCULU</translation>
+    </message>
+    <message>
+        <source>Host a war room or join a commander over LAN or direct IP. All players must run the same version and OS.</source>
+        <translation>Bir savaş odası aç veya LAN ya da doğrudan IP üzerinden bir komutana katıl. Tüm oyuncular aynı sürümü ve aynı işletim sistemini kullanmalıdır.</translation>
+    </message>
+    <message>
+        <source>COMMANDER</source>
+        <translation>KOMUTAN</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Geri</translation>
+    </message>
+    <message>
+        <source>Leave Lobby</source>
+        <translation>Lobiden Ayrıl</translation>
+    </message>
+    <message>
+        <source>STEP 1 · IDENTITY</source>
+        <translation>ADIM 1 · KİMLİK</translation>
+    </message>
+    <message>
+        <source>Your Commander Name</source>
+        <translation>Komutan Adın</translation>
+    </message>
+    <message>
+        <source>Enter your callsign…</source>
+        <translation>Çağrı adını gir…</translation>
+    </message>
+    <message>
+        <source>Shown to allies and rivals in the lobby and during battle.</source>
+        <translation>Lobide ve muharebe sırasında müttefiklere ve rakiplere gösterilir.</translation>
+    </message>
+    <message>
+        <source>Host a Battle</source>
+        <translation>Muharebe Kur</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield, open a war room, and invite others.</source>
+        <translation>Bir savaş alanı seç, savaş odası aç ve başkalarını davet et.</translation>
+    </message>
+    <message>
+        <source>Preparing battlefield map…</source>
+        <translation>Savaş alanı haritası hazırlanıyor…</translation>
+    </message>
+    <message>
+        <source>Loading battlefields…</source>
+        <translation>Savaş alanları yükleniyor…</translation>
+    </message>
+    <message>
+        <source>HOST</source>
+        <translation>KURUCU</translation>
+    </message>
+    <message>
+        <source>BATTLEFIELD</source>
+        <translation>SAVAŞ ALANI</translation>
+    </message>
+    <message>
+        <source>TCP PORT</source>
+        <translation>TCP BAĞLANTI NOKTASI</translation>
+    </message>
+    <message>
+        <source>Keep the default port unless your network requires another.</source>
+        <translation>Ağın başka bir tane gerektirmedikçe varsayılan bağlantı noktasını kullan.</translation>
+    </message>
+    <message>
+        <source>Open War Room</source>
+        <translation>Savaş Odasını Aç</translation>
+    </message>
+    <message>
+        <source>Join a Battle</source>
+        <translation>Muharebeye Katıl</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s IP address or hostname to take a seat.</source>
+        <translation>Yer almak için kurucunun IP adresini veya ana bilgisayar adını gir.</translation>
+    </message>
+    <message>
+        <source>HOST ADDRESS</source>
+        <translation>KURUCU ADRESİ</translation>
+    </message>
+    <message>
+        <source>e.g. 192.168.1.42 or host:port</source>
+        <translation>örn. 192.168.1.42 veya host:port</translation>
+    </message>
+    <message>
+        <source>Paste address:port above and the port fills automatically.</source>
+        <translation>Yukarıya adres:port yapıştır, bağlantı noktası kendiliğinden dolar.</translation>
+    </message>
+    <message>
+        <source>CONNECTION GUIDE</source>
+        <translation>BAĞLANTI KILAVUZU</translation>
+    </message>
+    <message>
+        <source>• Same Wi-Fi / LAN: ask the host for their local IP shown inside the lobby.</source>
+        <translation>• Aynı Wi-Fi / LAN: kurucudan lobide gösterilen yerel IP adresini iste.</translation>
+    </message>
+    <message>
+        <source>• Over the internet: the host must forward TCP port %1 on their router.</source>
+        <translation>• İnternet üzerinden: kurucu, yönlendiricisinde %1 numaralı TCP bağlantı noktasını yönlendirmelidir.</translation>
+    </message>
+    <message>
+        <source>Join War Room</source>
+        <translation>Savaş Odasına Katıl</translation>
+    </message>
+    <message>
+        <source>Connecting to War Room…</source>
+        <translation>Savaş Odasına bağlanılıyor…</translation>
+    </message>
+    <message>
+        <source>Marshaling Forces…</source>
+        <translation>Kuvvetler toplanıyor…</translation>
+    </message>
+    <message>
+        <source>Reaching %1 on port %2</source>
+        <translation>%1 adresine %2 numaralı bağlantı noktasından ulaşılıyor</translation>
+    </message>
+    <message>
+        <source>Synchronizing battlefield %1 with all commanders.</source>
+        <translation>%1 savaş alanı tüm komutanlarla eşitleniyor.</translation>
+    </message>
+    <message>
+        <source>BATTLEFIELD &amp; RULES</source>
+        <translation>SAVAŞ ALANI VE KURALLAR</translation>
+    </message>
+    <message>
+        <source>MAP</source>
+        <translation>HARİTA</translation>
+    </message>
+    <message>
+        <source>STARTING TREASURY</source>
+        <translation>BAŞLANGIÇ HAZİNESİ</translation>
+    </message>
+    <message>
+        <source>INVITE COMMANDERS</source>
+        <translation>KOMUTANLARI DAVET ET</translation>
+    </message>
+    <message>
+        <source>CONNECTION</source>
+        <translation>BAĞLANTI</translation>
+    </message>
+    <message>
+        <source>PORT %1</source>
+        <translation>BAĞLANTI NOKTASI %1</translation>
+    </message>
+    <message>
+        <source>Share an address below with players on your network:</source>
+        <translation>Aşağıdaki adreslerden birini ağındaki oyuncularla paylaş:</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Kopyalandı</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopyala</translation>
+    </message>
+    <message>
+        <source>Connected to %1 on port %2.</source>
+        <translation>%1 adresine %2 numaralı bağlantı noktasından bağlanıldı.</translation>
+    </message>
+    <message>
+        <source>host</source>
+        <translation>kurucu</translation>
+    </message>
+    <message>
+        <source>COMMAND ROSTER</source>
+        <translation>KOMUTA LİSTESİ</translation>
+    </message>
+    <message>
+        <source>Forces &amp; Alliances</source>
+        <translation>Kuvvetler ve İttifaklar</translation>
+    </message>
+    <message>
+        <source>%1 / %2 SEATS</source>
+        <translation>%1 / %2 YER</translation>
+    </message>
+    <message>
+        <source>%1 / %2 READY</source>
+        <translation>%1 / %2 HAZIR</translation>
+    </message>
+    <message>
+        <source>YOU</source>
+        <translation>SEN</translation>
+    </message>
+    <message>
+        <source>AI</source>
+        <translation>YZ</translation>
+    </message>
+    <message>
+        <source>READY</source>
+        <translation>HAZIR</translation>
+    </message>
+    <message>
+        <source>NOT READY</source>
+        <translation>HAZIR DEĞİL</translation>
+    </message>
+    <message>
+        <source>All forces are ready for deployment.</source>
+        <translation>Tüm kuvvetler mevzilenmeye hazır.</translation>
+    </message>
+    <message>
+        <source>You are ready. Waiting for the host to launch the battle.</source>
+        <translation>Hazırsın. Kurucunun muharebeyi başlatması bekleniyor.</translation>
+    </message>
+    <message>
+        <source>Choose your nation above, then mark yourself Ready.</source>
+        <translation>Yukarıdan ulusunu seç, sonra kendini hazır olarak işaretle.</translation>
+    </message>
+    <message>
+        <source>Start Battle</source>
+        <translation>Muharebeyi Başlat</translation>
+    </message>
+    <message>
+        <source>Cancel Ready</source>
+        <translation>Hazırı İptal Et</translation>
+    </message>
+    <message>
+        <source>Mark Ready</source>
+        <translation>Hazır Ol</translation>
+    </message>
+    <message>
+        <source>Rejoin Battle</source>
+        <translation>Muharebeye Yeniden Katıl</translation>
     </message>
 </context>
 <context>
@@ -11683,24 +11887,48 @@ bir harita seç</translation>
         <translation>Tüm oyuncuların yüklemesi bekleniyor…</translation>
     </message>
     <message>
-        <source>Paused. The match resumes when anyone unpauses.</source>
-        <translation>Duraklatıldı. Biri duraklatmayı kaldırınca maç sürer.</translation>
-    </message>
-    <message>
         <source>You asked to pause. Waiting for the other players.</source>
         <translation>Duraklatma istediniz. Diğer oyuncular bekleniyor.</translation>
     </message>
     <message>
-        <source>%1 asks to pause. Pause to agree.</source>
-        <translation>%1 duraklatma istiyor. Onaylamak için duraklatın.</translation>
+        <source>Match Ended</source>
+        <translation>Maç Bitti</translation>
     </message>
     <message>
-        <source>Rejoin</source>
-        <translation>Yeniden katıl</translation>
+        <source>Synchronization Notice</source>
+        <translation>Eşitleme Bildirimi</translation>
     </message>
     <message>
-        <source>Leave match</source>
-        <translation>Maçtan ayrıl</translation>
+        <source>Connection Interrupted</source>
+        <translation>Bağlantı Kesildi</translation>
+    </message>
+    <message>
+        <source>Synchronizing Commanders</source>
+        <translation>Komutanlar Eşitleniyor</translation>
+    </message>
+    <message>
+        <source>Battle Paused</source>
+        <translation>Muharebe Duraklatıldı</translation>
+    </message>
+    <message>
+        <source>Pause Requested</source>
+        <translation>Duraklatma İstendi</translation>
+    </message>
+    <message>
+        <source>The match resumes when any commander unpauses.</source>
+        <translation>Herhangi bir komutan duraklatmayı kaldırınca maç sürer.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Press Pause to agree.</source>
+        <translation>%1 duraklatmak istiyor. Kabul etmek için Duraklat&apos;a bas.</translation>
+    </message>
+    <message>
+        <source>Rejoin Battle</source>
+        <translation>Muharebeye Yeniden Katıl</translation>
+    </message>
+    <message>
+        <source>Leave Match</source>
+        <translation>Maçtan Ayrıl</translation>
     </message>
 </context>
 <context>
@@ -11860,6 +12088,10 @@ bir harita seç</translation>
     <message>
         <source>To Battle</source>
         <translation>Savaşa</translation>
+    </message>
+    <message>
+        <source>FIELD ORDERS · ACTIVE OBJECTIVES</source>
+        <translation>SAHRA EMİRLERİ · ETKİN HEDEFLER</translation>
     </message>
 </context>
 <context>
@@ -13823,10 +14055,6 @@ Right-click to cancel.</source>
         <translation>Henüz kayıt yok. Çarpışma veya görev hazırlarken “Maçı kaydet” seçeneğini açın.</translation>
     </message>
     <message>
-        <source>Watch</source>
-        <translation>İzle</translation>
-    </message>
-    <message>
         <source>Import…</source>
         <translation>İçe aktar…</translation>
     </message>
@@ -13837,10 +14065,6 @@ Right-click to cancel.</source>
     <message>
         <source>Remove…</source>
         <translation>Kaldır…</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Geri</translation>
     </message>
     <message>
         <source>Import replay</source>
@@ -13885,6 +14109,18 @@ Right-click to cancel.</source>
     <message>
         <source>Replay removed.</source>
         <translation>Tekrar kaldırıldı.</translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RECORDED BATTLES</source>
+        <translation>SAVAŞ ARŞİVİ · KAYDEDİLMİŞ MUHAREBELER</translation>
+    </message>
+    <message>
+        <source>← Back</source>
+        <translation>← Geri</translation>
+    </message>
+    <message>
+        <source>Watch Replay</source>
+        <translation>Tekrarı İzle</translation>
     </message>
 </context>
 <context>
@@ -14390,6 +14626,14 @@ Right-click to cancel.</source>
         <translation>
             <numerusform>%n kayıt</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>WAR ARCHIVE · RECORD COMMAND</source>
+        <translation>SAVAŞ ARŞİVİ · KOMUTAYI KAYDET</translation>
+    </message>
+    <message>
+        <source>Save Game</source>
+        <translation>Oyunu Kaydet</translation>
     </message>
 </context>
 <context>
@@ -15153,6 +15397,30 @@ Right-click to cancel.</source>
     <message>
         <source>Language &amp; About</source>
         <translation>Dil ve Hakkında</translation>
+    </message>
+    <message>
+        <source>Volumes and listening preset</source>
+        <translation>Ses düzeyleri ve dinleme ön ayarı</translation>
+    </message>
+    <message>
+        <source>Window, frame pacing and graphics quality</source>
+        <translation>Pencere, kare hızı ve grafik kalitesi</translation>
+    </message>
+    <message>
+        <source>Camera, commander view and key bindings</source>
+        <translation>Kamera, komutan görünümü ve tuş atamaları</translation>
+    </message>
+    <message>
+        <source>Scale, colour vision, prompts and motion</source>
+        <translation>Ölçek, renk görüşü, ipuçları ve hareket</translation>
+    </message>
+    <message>
+        <source>Language, autosaves, diagnostics and credits</source>
+        <translation>Dil, otomatik kayıtlar, tanılama ve emeği geçenler</translation>
+    </message>
+    <message>
+        <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
+        <translation>KOMUTA TERCİHLERİ · GÖRÜNTÜ, SES VE KONTROLLER</translation>
     </message>
 </context>
 <context>

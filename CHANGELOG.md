@@ -169,6 +169,22 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Changed
 
+- **Every menu screen is built the same way.** Skirmish, Missions, Campaign,
+  Multiplayer, Replays, Load, Save, Settings, the Field Manual and the mission
+  briefing now share one backdrop, one engraved frame and one header: where you
+  are, what the screen is, and the way out in the same corner. Opened from the
+  Main Menu they stand on the camp at night instead of a black void; opened
+  during a battle they dim the field.
+    - **Settings has a side rail.** Audio, Display, Controls, Accessibility and
+      Language & About are separate pages instead of one long scroll, labels and
+      values line up in columns, and the small print is readable.
+    - **Brass means picked.** A chosen battlefield, mission, save, replay or
+      seat is marked the same way everywhere. Red is kept for the order to
+      march and green for what is already won, so a completed mission no longer
+      turns the whole Missions screen green when selected.
+    - Empty lists say what they are waiting for under a seal instead of in a
+      line of grey text, and _Previously carried out_ is no longer hidden
+      behind the _Take it again_ button.
 - **Building panels follow the theme.** The barracks queue, farm, marketplace,
   temple, home and builder sections had their own hard-coded browns and greens.
   They now use the same colours as the rest of the HUD, so their small print is

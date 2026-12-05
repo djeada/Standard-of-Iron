@@ -190,15 +190,17 @@ Item {
                 }
             }
 
-            Text {
+            Item {
+                width: parent.width
+                height: Design.Metrics.space24
+                visible: !root.hasObjectives
+            }
+
+            Design.IronEmptyState {
                 width: parent.width
                 visible: !root.hasObjectives
+                glyph: Design.Icons.objective
                 text: qsTr("No mission objectives available.\nThis may be a skirmish, or objectives have not been configured.")
-                color: Design.Theme.textDisabled
-                font.family: Design.Typography.family
-                font.pixelSize: Design.Typography.body
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
             }
         }
     }
