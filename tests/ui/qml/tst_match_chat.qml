@@ -92,15 +92,48 @@ TestCase {
         compare(chat.open, false);
     }
 
-    function test_a_new_line_shows_for_a_while_and_old_ones_do_not() {
-        var session = createTemporaryObject(sessionComponent, testCase, {
-                "chat": [line(1, "Host", "said in the lobby")]
-            });
+    function strip(chat) {
+        return findChild(chat, "matchChatRecent");
+    }
+
+    function test_the_newest_message_stays_on_screen_while_closed() {
+        var session = createTemporaryObject(sessionComponent, testCase);
         var chat = make(session);
         chat.line_lifetime = 100;
-        compare(chat.showing_recent, false);
+        compare(strip(chat).visible, false);
+        session.chat = [line(1, "Guest", "attack the north gate")];
+        compare(chat.fresh, true);
+        compare(strip(chat).visible, true);
+        session.chat = session.chat.concat([line(2, "Guest", "now")]);
+        compare(chat.shown_lines.length, 2);
+        tryCompare(chat, "fresh", false);
+        compare(strip(chat).visible, true);
+        compare(chat.shown_lines.length, 1);
+        compare(chat.shown_lines[0].text, "now");
+        compare(chat.open, false);
+    }
+
+    function test_what_was_said_in_the_lobby_is_not_carried_into_the_battle() {
+        var session = createTemporaryObject(sessionComponent, testCase);
+        var chat = createTemporaryObject(chatComponent, testCase, {
+                "session": session,
+                "in_battle": false
+            });
+        session.chat = [line(1, "Host", "said in the lobby")];
+        chat.in_battle = true;
+        compare(chat.shown_lines.length, 0);
+        compare(chat.fresh, false);
         session.chat = session.chat.concat([line(2, "Guest", "incoming")]);
-        compare(chat.showing_recent, true);
-        tryCompare(chat, "showing_recent", false);
+        compare(chat.shown_lines.length, 1);
+        compare(chat.shown_lines[0].text, "incoming");
+    }
+
+    function test_clicking_the_message_opens_the_chat() {
+        var session = createTemporaryObject(sessionComponent, testCase);
+        var chat = make(session);
+        session.chat = [line(1, "Guest", "hello")];
+        waitForRendering(chat);
+        mouseClick(strip(chat));
+        compare(chat.open, true);
     }
 }

@@ -8804,8 +8804,8 @@ to see preview</source>
         <translation>الدردشة</translation>
     </message>
     <message>
-        <source>Message — Enter sends, Esc closes</source>
-        <translation>الرسالة — Enter للإرسال وEsc للإغلاق</translation>
+        <source>To all players — Enter sends, Esc closes</source>
+        <translation>إلى جميع اللاعبين — Enter للإرسال وEsc للإغلاق</translation>
     </message>
 </context>
 <context>

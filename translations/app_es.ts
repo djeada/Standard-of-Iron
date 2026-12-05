@@ -8780,8 +8780,8 @@ para ver la vista previa</translation>
         <translation>Chat</translation>
     </message>
     <message>
-        <source>Message — Enter sends, Esc closes</source>
-        <translation>Mensaje: Intro envía, Esc cierra</translation>
+        <source>To all players — Enter sends, Esc closes</source>
+        <translation>A todos los jugadores: Intro envía, Esc cierra</translation>
     </message>
 </context>
 <context>

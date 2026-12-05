@@ -9,8 +9,22 @@ RowLayout {
     id: root
 
     required property var line
+    // Cut to one line with an ellipsis instead of wrapping.
+    property bool single_line: false
 
     spacing: Design.Metrics.space8
+
+    // The colour the speaker wears on the battlefield.
+    Rectangle {
+        objectName: "chatLineColor"
+        Layout.alignment: Qt.AlignTop
+        Layout.topMargin: Design.Metrics.space4
+        implicitWidth: Design.Metrics.space8
+        implicitHeight: Design.Metrics.space8
+        visible: !!root.line.color_hex
+        color: root.line.color_hex || "transparent"
+        border.color: Design.Theme.textSecondary
+    }
 
     Label {
         Layout.alignment: Qt.AlignTop
@@ -25,10 +39,12 @@ RowLayout {
     }
 
     Label {
+        objectName: "chatLineText"
         Layout.fillWidth: true
         text: root.line.text || ""
         textFormat: Text.PlainText
-        wrapMode: Text.Wrap
+        wrapMode: root.single_line ? Text.NoWrap : Text.Wrap
+        elide: root.single_line ? Text.ElideRight : Text.ElideNone
         color: Design.Theme.textPrimary
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.label

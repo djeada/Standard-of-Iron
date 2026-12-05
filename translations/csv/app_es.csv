@@ -2130,7 +2130,7 @@
 "Salt Road","Camino de la Sal"
 "Chat (%1)","Chat (%1)"
 "Chat","Chat"
-"Message — Enter sends, Esc closes","Mensaje: Intro envía, Esc cierra"
+"To all players — Enter sends, Esc closes","A todos los jugadores: Intro envía, Esc cierra"
 "Campaign manager not initialized","El gestor de campaña no está inicializado"
 "Failed to load mission","No se pudo cargar la misión"
 "Failed to load mission preview: %1","No se pudo cargar la vista previa de la misión: %1"

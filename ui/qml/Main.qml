@@ -745,6 +745,7 @@ ApplicationWindow {
         anchors.bottomMargin: hud.bottom_reserved_height + hud.bottom_left_badge_height + Design.Metrics.space8
         z: 30
         session: mainWindow.network_session
+        in_battle: mainWindow.game_started && mainWindow.network_phase === "playing"
         shortcut_hint: InputBindings.revision >= 0 ? InputBindings.display_shortcut_for("global.chat") : ""
         visible: mainWindow.game_started && mainWindow.network_phase === "playing" && !mainWindow.overlay_active && !load_screen.visible
         onClosed: gameViewItem.forceActiveFocus()

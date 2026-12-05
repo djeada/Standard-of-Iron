@@ -20,7 +20,8 @@ Item {
 
     readonly property int left_stack_bottom: convoyTracker.visible ? convoyTracker.y + convoyTracker.height : (waveTracker.visible ? waveTracker.y + waveTracker.height : topPanel.height)
     property int left_overlay_right: 0
-    readonly property int bottom_left_badge_height: formationStatusBadge.visible ? formationStatusBadge.height + Design.Metrics.space12 : 0
+    // What else is stacked on the bottom panel's left end, for overlays to clear.
+    readonly property int bottom_left_badge_height: formationPanel.visible ? formationPanel.height + Design.Metrics.space12 : (formationStatusBadge.visible ? formationStatusBadge.height + Design.Metrics.space12 : 0)
 
     readonly property int right_stack_bottom: hudTop.minimapZone.height > 0 ? Math.round(hudTop.minimapZone.y + hudTop.minimapZone.height + Design.Metrics.space8) : topPanel.height + Design.Metrics.space8
 

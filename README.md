@@ -117,8 +117,9 @@ map, treasury, teams, computer opponents and closed seats. A side the map gives
 an authored city keeps that city's nation. Every player, the host included, marks
 Ready before the battle can start, and changing a side clears its mark.
 
-The lobby's chat is always open. In battle, `Shift+Enter` or the tilde key opens
-it and `Esc` closes it.
+The lobby's chat is always open. In battle the newest message stays at the bottom
+left, and `Shift+Enter` or the tilde key opens the history and message line; `Esc`
+closes it. Chat goes to every player, opponents included.
 
 `soi_netplay` plays the same matches without graphics, driven by commands sent to
 a local control port. It can host or join, so one machine can test both sides:

@@ -276,7 +276,7 @@ auto Lobby::from_json(const QJsonObject& object) -> std::optional<Lobby> {
   if (offered.size() > k_max_bases) {
     return std::nullopt;
   }
-  for (const auto& value : offered) {
+  for (const auto value : offered) {
     lobby.bases.push_back(value.toString().left(k_longest_identifier));
   }
   for (const auto& value : rows) {

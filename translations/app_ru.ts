@@ -8786,8 +8786,8 @@ to see preview</source>
         <translation>Чат</translation>
     </message>
     <message>
-        <source>Message — Enter sends, Esc closes</source>
-        <translation>Сообщение — Enter отправляет, Esc закрывает</translation>
+        <source>To all players — Enter sends, Esc closes</source>
+        <translation>Всем игрокам — Enter отправляет, Esc закрывает</translation>
     </message>
 </context>
 <context>

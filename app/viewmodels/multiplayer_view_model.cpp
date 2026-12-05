@@ -386,8 +386,12 @@ void MultiplayerViewModel::publish_chat() {
   m_chat_revision = revision;
   QVariantList lines;
   if (log != nullptr) {
+    const auto* lobby = m_coordinator.lobby();
     for (const auto& line : log->lines()) {
+      const auto* seat = lobby != nullptr ? lobby->seat(line.owner_id) : nullptr;
       lines.append(QVariantMap{
+          {QStringLiteral("color_hex"),
+           seat != nullptr ? Game::Net::color_hex(seat->color) : QString{}},
           {QStringLiteral("id"), static_cast<double>(line.id)},
           {QStringLiteral("owner"), line.owner_id},
           {QStringLiteral("name"), line.name},

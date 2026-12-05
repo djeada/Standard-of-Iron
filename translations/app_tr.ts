@@ -8774,8 +8774,8 @@ bir harita seç</translation>
         <translation>Sohbet</translation>
     </message>
     <message>
-        <source>Message — Enter sends, Esc closes</source>
-        <translation>Mesaj — Enter gönderir, Esc kapatır</translation>
+        <source>To all players — Enter sends, Esc closes</source>
+        <translation>Tüm oyunculara — Enter gönderir, Esc kapatır</translation>
     </message>
 </context>
 <context>
