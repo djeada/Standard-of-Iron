@@ -7,7 +7,10 @@ namespace App::Session {
 namespace {
 
 constexpr int k_frames_before_release = 5;
-constexpr qint64 k_min_duration_after_load_ms = 1000;
+// Long enough that a quick load does not flash the screen up and away again.
+// Counted from when the screen went up: a load that already kept it up for
+// longer than this owes the player no more waiting.
+constexpr qint64 k_min_visible_ms = 1000;
 constexpr qint64 k_pending_components_wait_ms = 15000;
 
 } // namespace
@@ -36,6 +39,7 @@ auto LoadingOverlay::describe(bool renderer_up,
 auto LoadingOverlay::begin() -> quint64 {
   abort();
   ++m_load_sequence;
+  m_visible_timer.restart();
   m_active.store(true, std::memory_order_release);
   return m_load_sequence;
 }
@@ -80,17 +84,20 @@ auto LoadingOverlay::poll(quint64 rendered_load,
     return {};
   }
 
-  if (m_frames_remaining > 0) {
-    m_frames_remaining--;
-  }
-
-  const qint64 elapsed = m_timer.elapsed();
-  if (elapsed < k_min_duration_after_load_ms || m_frames_remaining > 0) {
+  const qint64 since_load = m_timer.elapsed();
+  const QStringList pending = pending_components();
+  if (!pending.isEmpty() && since_load < k_pending_components_wait_ms) {
+    // Frames drawn before the match was ready warmed nothing up.
+    m_frames_remaining = k_frames_before_release;
     return {};
   }
 
-  const QStringList pending = pending_components();
-  if (!pending.isEmpty() && elapsed < k_pending_components_wait_ms) {
+  if (m_frames_remaining > 0) {
+    m_frames_remaining--;
+  }
+  const qint64 visible =
+      m_visible_timer.isValid() ? m_visible_timer.elapsed() : since_load;
+  if (pending.isEmpty() && (m_frames_remaining > 0 || visible < k_min_visible_ms)) {
     return {};
   }
   if (!pending.isEmpty()) {

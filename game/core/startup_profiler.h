@@ -18,11 +18,21 @@ public:
     double duration_ms = 0.0;
     std::uint64_t entries = 0;
     std::int64_t items = 0;
+    // When it last ended, since the run began. Durations alone hide the time
+    // spent between phases, and phases nest, so they do not add up either.
+    double ended_at_ms = 0.0;
   };
 
   struct Counter {
     std::string name;
     std::int64_t value = 0;
+  };
+
+  // Something the loading screen was held for after the load itself was done,
+  // and how long into the run it was last seen unready.
+  struct Wait {
+    std::string name;
+    double until_ms = 0.0;
   };
 
   struct FrameWindow {
@@ -34,6 +44,7 @@ public:
     std::string label;
     std::vector<PhaseRecord> phases;
     std::vector<Counter> counters;
+    std::vector<Wait> waits;
     double overlay_released_ms = -1.0;
     double first_playable_frame_ms = -1.0;
     double first_frame_duration_ms = -1.0;
@@ -52,6 +63,8 @@ public:
   void record_phase(std::string_view name, double duration_ms, std::int64_t items = 0);
 
   void add_counter(std::string_view name, std::int64_t value);
+
+  void note_waiting_for(std::string_view name);
 
   void mark_overlay_released();
 
@@ -85,6 +98,7 @@ private:
   std::chrono::steady_clock::time_point m_run_started;
   std::vector<PhaseRecord> m_phases;
   std::vector<Counter> m_counters;
+  std::vector<Wait> m_waits;
   double m_overlay_released_ms = -1.0;
   double m_first_playable_frame_ms = -1.0;
   std::vector<FrameSample> m_frames;

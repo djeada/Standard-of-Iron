@@ -707,9 +707,10 @@ void GameEngine::simulate(float dt) {
   // first tick ends: 0.4 s in Rome, followed by the hitch of a whole city
   // arriving at once.
   if (const quint64 load = m_loading_overlay.armed_load();
-      load != 0 && load != m_load_with_standing_snapshot && m_world != nullptr &&
-      m_world->publish_standing_snapshot()) {
-    m_load_with_standing_snapshot = load;
+      load != 0 &&
+      load != m_load_with_standing_snapshot.load(std::memory_order_acquire) &&
+      m_world != nullptr && m_world->publish_standing_snapshot()) {
+    m_load_with_standing_snapshot.store(load, std::memory_order_release);
   }
   m_replay->finish_verification_if_done(m_session.get());
 }
@@ -1110,8 +1111,14 @@ void GameEngine::update_loading_overlay(quint64 rendered_load) {
     return;
   }
 
-  const auto release = m_loading_overlay.poll(
-      rendered_load, [this]() { return mission_startup_pending_components(); });
+  const auto release = m_loading_overlay.poll(rendered_load, [this]() {
+    QStringList pending = mission_startup_pending_components();
+    for (const QString& component : pending) {
+      Engine::Core::StartupProfiler::instance().note_waiting_for(
+          component.toStdString());
+    }
+    return pending;
+  });
   if (!release.released) {
     return;
   }
@@ -1596,6 +1603,7 @@ void GameEngine::configure_loaded_match(const QString& map_path,
 }
 
 void GameEngine::finalize_match_load() {
+  const Engine::Core::ScopedStartupPhase phase("match.finalize");
   const auto finalize_effects =
       m_skirmish_runtime->finalize_load({m_runtime.loading,
                                          m_loading_overlay,
@@ -1720,6 +1728,11 @@ void GameEngine::apply_skirmish_commander_setup(const QVariantList& player_confi
 
 auto GameEngine::mission_startup_pending_components() const -> QStringList {
   QStringList pending;
+  if (m_world != nullptr &&
+      m_load_with_standing_snapshot.load(std::memory_order_acquire) !=
+          m_loading_overlay.armed_load()) {
+    pending << QStringLiteral("match snapshot");
+  }
   if (m_scatter != nullptr && !m_scatter->is_gpu_ready()) {
     pending << QStringLiteral("terrain scatter");
   }

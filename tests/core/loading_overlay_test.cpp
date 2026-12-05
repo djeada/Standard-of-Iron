@@ -220,6 +220,11 @@ TEST(LoadingOverlayTest, ReleaseNeedsFramesTimeAndStartupReadiness) {
   EXPECT_FALSE(overlay.poll(first_load, blocked).released)
       << "a pending startup component holds the overlay";
   EXPECT_TRUE(overlay.active());
+  EXPECT_EQ(overlay.frames_remaining(), 5)
+      << "the frames that count are the ones drawn once the match is ready";
+  for (int i = 0; i < 4; ++i) {
+    EXPECT_FALSE(overlay.poll(first_load, ready).released);
+  }
 
   const auto release = overlay.poll(first_load, ready);
   EXPECT_TRUE(release.released);
@@ -235,9 +240,26 @@ TEST(LoadingOverlayTest, ReleaseNeedsFramesTimeAndStartupReadiness) {
   for (int i = 0; i < 6; ++i) {
     (void)overlay.poll(second_load, blocked);
   }
+  for (int i = 0; i < 4; ++i) {
+    (void)overlay.poll(second_load, ready);
+  }
   const auto second = overlay.poll(second_load, ready);
   EXPECT_TRUE(second.released);
   EXPECT_FALSE(second.show_objectives) << "objective display is consumed by a release";
+}
+
+TEST(LoadingOverlayTest, ALoadLongerThanTheMinimumIsNotHeldAnyLonger) {
+  LoadingOverlay overlay;
+  overlay.begin();
+  QThread::msleep(1050);
+  overlay.arm_after_load();
+  const auto load = overlay.armed_load();
+  for (int i = 0; i < 4; ++i) {
+    EXPECT_FALSE(overlay.poll(load, ready).released)
+        << "the match is still drawn a few times under the screen";
+  }
+  EXPECT_TRUE(overlay.poll(load, ready).released)
+      << "the screen has been up for its minimum already, while the match loaded";
 }
 
 TEST(LoadingOverlayTest, AbortDropsEveryPendingFlag) {
