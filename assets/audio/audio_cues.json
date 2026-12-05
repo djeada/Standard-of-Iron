@@ -610,7 +610,7 @@
       "description": "An enemy commander opens a message to the player and the portrait panel slides in.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.9,
+      "volume": 0.63,
       "priority": 7,
       "cooldown_ms": 600,
       "resources": [
