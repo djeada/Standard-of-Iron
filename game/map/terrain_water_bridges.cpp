@@ -16,6 +16,11 @@ namespace Game::Map {
 namespace {
 
 constexpr float k_river_bed_depth = 0.10F;
+constexpr float k_quay_wall_cells = 0.85F;
+
+// A channel whose water lies this far below its banks is deep enough to moor
+// at and gets a quay. Shallower, it is a stream to wade, and shelves.
+constexpr float k_quay_min_drop = 0.45F;
 constexpr float k_minimum_bank_blend_cells = 4.5F;
 constexpr float k_connected_endpoint_epsilon_sq = 0.0001F;
 
@@ -128,6 +133,9 @@ void TerrainHeightMap::carve_river_channel(const RiverSegment& river,
     float const grid_center_z = (center_pos.z() / m_tile_size) + grid_half_height;
 
     float const half_width = river.width * 0.5F / m_tile_size;
+    bool const cut_channel = river.elevation_mode == WaterElevationMode::Authored;
+    float const quay_half_width =
+        cut_channel_quay_half_width(river.width) / m_tile_size;
     float const bank_blend_width =
         std::max(campaign_bank_blend_cells, half_width * 0.90F);
 
@@ -179,6 +187,16 @@ void TerrainHeightMap::carve_river_channel(const RiverSegment& river,
         }
 
         float const land_height = land_before_rivers[idx];
+        if (cut_channel &&
+            land_height - (bed_height + k_river_bed_depth) >= k_quay_min_drop) {
+          // The quay wall stands one cell wide, as a lake's does, so the
+          // water meets stone instead of lapping up a beach.
+          if (dist_along_perp <= quay_half_width + k_quay_wall_cells) {
+            m_heights[idx] = std::min(m_heights[idx], bed_height);
+          }
+          continue;
+        }
+
         float const drop = std::abs(land_height - bed_height);
         float const run_for_grade =
             (drop / k_river_bank_max_grade) / std::max(m_tile_size, 0.01F);

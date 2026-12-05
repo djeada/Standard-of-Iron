@@ -72,6 +72,18 @@ inline constexpr float k_water_bank_clearance = 0.6F;
          ((0.5F * k_river_drawn_edge_scale) + k_river_drawn_meander_reach);
 }
 
+// A river given its own water level, deep below its banks, is a cut channel:
+// a harbour arm, a canal, a moat. Its bed runs flat out to this line and the
+// land stands above it as a quay, where a river that follows the terrain
+// shelves away over many metres. Docks are planned against this line, 2.25 m
+// inland of it.
+inline constexpr float k_cut_channel_quay_scale = 1.15F;
+
+[[nodiscard]] inline constexpr auto
+cut_channel_quay_half_width(float river_width) -> float {
+  return river_width * 0.5F * k_cut_channel_quay_scale;
+}
+
 [[nodiscard]] inline constexpr auto
 river_bank_standing_half_width(float river_width) -> float {
   return river_drawn_half_width(river_width) + k_water_bank_clearance;

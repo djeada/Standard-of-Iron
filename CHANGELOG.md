@@ -12,6 +12,21 @@ may change in any release — see [Save compatibility](#save-compatibility).
 ### Fixed
 
 - **Playtest fixes, December 2026.**
+    - Leading the commander through a town, a house built at an angle is as
+      wide as its walls. It used to be as wide as the upright box around
+      them, so four invisible corners stood in the street beside every turned
+      house and pushed him sideways as he walked past. Along the edges of
+      Carthage's streets that stopped one step in twenty-three; it is now one
+      in two hundred.
+    - Walking into a wall at an angle slides him along that wall. He used to
+      be carried due north, south, east or west, whichever was free.
+    - The chase camera, his line of sight and his bow use the same turned
+      walls, so pressing against one no longer drops the camera onto his head.
+    - The ships of Carthage's round harbour and of Rome's river docks float.
+      A harbour channel shelved away over sixteen metres like a river bank, so
+      the docks stood 0.6 m down the slope and took their ships under with
+      them. A channel cut deep below its banks now meets them as a quay, the
+      way a harbour basin does. Shallow streams keep their banks.
     - Leading the commander, the damage vignette glows at the screen edges instead
       of a stripe down the middle. The health readout no longer shows `HP 0/0`
       before he reports in, and it no longer covers the minimap.

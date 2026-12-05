@@ -146,3 +146,47 @@ TEST(RiverBankWalkabilityTest, AParapetStopsAPersonBeforeItCutsThroughHim) {
   EXPECT_EQ(Game::Map::bridge_parapet_penetration(bridge, 3.2F, -4.0F, k_radius), 0.0F)
       << "past the span the rail has ramped away and the bank is open";
 }
+
+namespace {
+
+auto cut_at(float level, float width) -> Game::Map::TerrainHeightMap {
+  Game::Map::TerrainHeightMap terrain(k_cells, k_cells, k_tile);
+  terrain.build_from_features({});
+  Game::Map::RiverSegment channel{{-80.0F, level, 0.0F}, {80.0F, level, 0.0F}, width};
+  channel.elevation_mode = Game::Map::WaterElevationMode::Authored;
+  terrain.add_river_segments({channel});
+  return terrain;
+}
+
+} // namespace
+
+// A dock is planned 2.25 m inland of the quay line and carries its ship at a
+// fixed depth below its own floor. Standing on a shelving bank it sinks with
+// the bank, and the ship goes under.
+TEST(RiverBankWalkabilityTest, AHarbourChannelMeetsItsBankAsAQuay) {
+  constexpr float k_level = -0.6F;
+  constexpr float k_width = 12.0F;
+  auto const terrain = cut_at(k_level, k_width);
+  float const quay = Game::Map::cut_channel_quay_half_width(k_width);
+
+  for (float const side : {-1.0F, 1.0F}) {
+    EXPECT_FLOAT_EQ(terrain.get_height_at(0.0F, side * (quay + 2.25F)), 0.0F)
+        << "the dock's ground is not level with the town";
+    EXPECT_FLOAT_EQ(terrain.get_height_at(0.0F, side * (quay + 2.0F)), 0.0F)
+        << "the quay front shelves";
+    EXPECT_LT(terrain.get_height_at(0.0F, side * (quay - 0.5F)), k_level)
+        << "there is no water under the hull";
+  }
+}
+
+TEST(RiverBankWalkabilityTest, AShallowStreamStillShelvesToItsBanks) {
+  constexpr float k_level = -0.25F;
+  constexpr float k_width = 3.0F;
+  auto const terrain = cut_at(k_level, k_width);
+  float const beyond_the_quay_line =
+      Game::Map::cut_channel_quay_half_width(k_width) + 2.5F;
+
+  float const bank = terrain.get_height_at(0.0F, beyond_the_quay_line);
+  EXPECT_LT(bank, 0.0F) << "a stream to wade was given a wall";
+  EXPECT_GT(bank, k_level - 0.1F);
+}
