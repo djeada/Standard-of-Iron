@@ -66,6 +66,7 @@ struct Options {
   std::uint16_t port = Game::Net::k_default_port;
   std::uint16_t control = k_default_control_port;
   std::set<int> computers;
+  std::set<int> allies;
   int starting_gold = -1;
   std::uint64_t seed = Game::Session::SessionContext::Config{}.rng_seed;
   bool think_pause = false;
@@ -77,7 +78,7 @@ void usage() {
   std::fputs(
       "usage: soi_netplay host [--map path] [--port p] [--control p] [--name n]\n"
       "                        [--nation id] [--computer seat]... [--difficulty d]\n"
-      "                        [--gold n] [--seed n] [--think-pause]"
+      "                        [--ally seat]... [--gold n] [--seed n] [--think-pause]"
       " [--manual-start] [--solo]\n"
       "       soi_netplay join [--address host] [--port p] [--control p] [--name n]\n"
       "                        [--nation id] [--think-pause] [--rejoin token]\n"
@@ -127,6 +128,8 @@ auto parse(const QStringList& args, Options& out) -> bool {
       out.control = static_cast<std::uint16_t>(value.toUInt());
     } else if (arg == QLatin1String("--computer")) {
       out.computers.insert(value.toInt());
+    } else if (arg == QLatin1String("--ally")) {
+      out.allies.insert(value.toInt());
     } else if (arg == QLatin1String("--gold")) {
       out.starting_gold = value.toInt();
     } else if (arg == QLatin1String("--seed")) {
@@ -164,6 +167,12 @@ auto make_lobby(const Options& options, QString& why) -> std::optional<Lobby> {
       guest_seat_open = true;
     } else {
       seat.kind = Game::Net::SeatKind::Closed;
+    }
+  }
+  const auto* host_seat = lobby->seat(lobby->host_owner);
+  for (auto& seat : lobby->seats) {
+    if (host_seat != nullptr && options.allies.contains(seat.owner_id)) {
+      seat.team_id = host_seat->team_id;
     }
   }
   return lobby;
@@ -231,6 +240,7 @@ const char* const k_help =
     "mercenary_camp. A build reply states the cost and where it went, which is\n"
     "the nearest clear ground. Refused orders are listed in status.\n"
     "gather sets what builders prefer; they take other work if none is left.\n"
+    "wait ends early when another player says something and lists it.\n"
     "troops counts soldiers against the army limit. manpower is the recruits a\n"
     "building has ready; homes send civilians to refill the barracks. roster\n"
     "gives each recruit's price. lobby, nation, ready and start work only\n"
@@ -344,6 +354,21 @@ private:
     return m_guest && m_guest->phase() == GuestSession::Phase::Ended;
   }
 
+  [[nodiscard]] auto chat_log() const -> const Game::Net::ChatLog& {
+    return m_host ? m_host->chat() : m_guest->chat();
+  }
+
+  // Lines other players said since `wait` last reported them.
+  [[nodiscard]] auto unheard() const -> QJsonArray {
+    QJsonArray lines;
+    for (const auto& line : chat_log().lines()) {
+      if (line.id > m_heard && line.owner_id != m_owner) {
+        lines.append(QJsonObject{{"name", line.name}, {"text", line.text}});
+      }
+    }
+    return lines;
+  }
+
   [[nodiscard]] auto status() -> QJsonObject {
     QJsonObject body{{"ok", true},
                      {"role", m_options.mode},
@@ -411,7 +436,7 @@ private:
       reply(socket, {{"ok", true}});
     } else if (verb == QLatin1String("chat")) {
       QJsonArray lines;
-      for (const auto& line : (m_host ? m_host->chat() : m_guest->chat()).lines()) {
+      for (const auto& line : chat_log().lines()) {
         lines.append(QJsonObject{{"name", line.name}, {"text", line.text}});
       }
       reply(socket, {{"ok", true}, {"chat", lines}});
@@ -516,11 +541,14 @@ private:
       const auto found = now.find(entry.first);
       return found == now.end() || found->second.health < entry.second.health;
     });
+    const auto messages = unheard();
     QString reason;
     if (ended()) {
       reason = QStringLiteral("match ended");
     } else if (m_victory.is_game_over()) {
       reason = QStringLiteral("game over");
+    } else if (!messages.isEmpty()) {
+      reason = QStringLiteral("a message arrived");
     } else if (!m_alarmed && hurt) {
       reason = QStringLiteral("your forces are taking damage");
       m_alarmed = true;
@@ -545,6 +573,8 @@ private:
     auto body = status();
     body["reason"] = reason;
     body["lost"] = lost;
+    body["messages"] = messages;
+    m_heard = chat_log().revision();
     reply(m_waiting->socket, body);
     m_waiting.reset();
   }
@@ -683,6 +713,7 @@ private:
   QTimer m_frame;
   QElapsedTimer m_frame_clock;
   QStringList m_rejections;
+  std::uint64_t m_heard = 0;
   Throttle m_ready_asked;
   int m_owner = 0;
   int m_width = 0;

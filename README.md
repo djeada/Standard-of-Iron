@@ -130,6 +130,9 @@ build/bin/soi_netplay join --address 127.0.0.1 --control 47701
 build/bin/soi_netplay send 47701 help
 ```
 
+`say <text>` talks to the other players, `wait` returns as soon as one of them
+says something, and the host's `--ally <seat>` puts a seat on its team.
+
 ## Replays and headless simulation
 
 Every match runs commands from an in-memory log. Recording saves the log to disk.
