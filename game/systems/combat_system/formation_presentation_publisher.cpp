@@ -181,11 +181,13 @@ auto buildings_around(const EntityFrame& frame,
       frame.actor->position.x,
       frame.actor->position.z,
       reach * 2.0F + k_soldier_building_awareness,
-      [](float center_x, float center_z, float half_x, float half_z) {
-        bodies.push_back({center_x - half_x,
-                          center_x + half_x,
-                          center_z - half_z,
-                          center_z + half_z});
+      [](const BuildingBodyBox& body) {
+        float const half_x = body.bounds_half_x();
+        float const half_z = body.bounds_half_z();
+        bodies.push_back({body.center_x - half_x,
+                          body.center_x + half_x,
+                          body.center_z - half_z,
+                          body.center_z + half_z});
       });
   join_touching_bodies(bodies);
   return bodies.empty() ? nullptr : &bodies;

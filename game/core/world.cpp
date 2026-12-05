@@ -381,7 +381,7 @@ void World::verify_system_access(std::size_t slot, System& system, float delta_t
   (void)slot;
 }
 
-void World::update(float delta_time) {
+void World::update(float delta_time, const std::function<void()>& before_publish) {
   const bool profiling = m_system_profiler.enabled();
   const auto update_entered = std::chrono::steady_clock::now();
   const EntityLock lock(*this);
@@ -440,6 +440,9 @@ void World::update(float delta_time) {
   }
   publish_movement_trace_frame(*this, delta_time);
   const auto presentation_ended = std::chrono::steady_clock::now();
+  if (before_publish) {
+    before_publish();
+  }
   if (!m_is_render_snapshot &&
       m_render_snapshots_requested.load(std::memory_order_acquire)) {
     publish_render_snapshot();

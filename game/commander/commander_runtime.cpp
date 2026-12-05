@@ -114,6 +114,9 @@ auto CommanderRuntime::capture_checkpoint() const -> QJsonObject {
   return {{"state", Game::CheckpointValues::write_tuple(checkpoint_fields(*this))},
           {"velocity", vector(m_locomotion.m_planar_velocity)},
           {"dodge", vector(m_locomotion.m_dodge_direction)},
+          {"leap",
+           Game::CheckpointValues::write(
+               m_locomotion.m_dodge_span, m_locomotion.m_dodge_reach, 0.0F)},
           {"carried_dodge", vector(m_input_port.m_carried_dodge_direction)}};
 }
 
@@ -128,6 +131,13 @@ auto CommanderRuntime::restore_checkpoint(const QJsonObject& state) -> bool {
     out = QVector3D(x, y, z);
     return true;
   };
+  // Checkpoints from before the dodge became a leap carry no span or reach; the
+  // short leap's stand in for them.
+  QVector3D leap(m_locomotion.m_dodge_span, m_locomotion.m_dodge_reach, 0.0F);
+  if (state.contains("leap") && vector(state.value("leap"), leap)) {
+    m_locomotion.m_dodge_span = leap.x();
+    m_locomotion.m_dodge_reach = leap.y();
+  }
   return Game::CheckpointValues::read_tuple(state.value("state"),
                                             checkpoint_fields(*this)) &&
          vector(state.value("velocity"), m_locomotion.m_planar_velocity) &&

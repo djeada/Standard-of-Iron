@@ -108,6 +108,9 @@ public:
 
   [[nodiscard]] auto dodge_state() const -> DodgeState { return m_dodge_state; }
   [[nodiscard]] auto dodge_timer() const -> float { return m_dodge_timer; }
+  // How long the leap under way lasts, and how far it carries on open ground.
+  [[nodiscard]] auto dodge_span() const -> float { return m_dodge_span; }
+  [[nodiscard]] auto dodge_reach() const -> float { return m_dodge_reach; }
   [[nodiscard]] auto dodge_direction() const -> const QVector3D& {
     return m_dodge_direction;
   }
@@ -187,6 +190,8 @@ private:
 
   DodgeState m_dodge_state = DodgeState::None;
   float m_dodge_timer = 0.0F;
+  float m_dodge_span = 0.5F;
+  float m_dodge_reach = 2.5F;
   QVector3D m_dodge_direction{0.0F, 0.0F, 1.0F};
   float m_dodge_fov_kick = 0.0F;
 

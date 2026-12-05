@@ -21,9 +21,26 @@ constexpr float k_dive_fall_velocity = -11.0F;
 
 constexpr float k_fov_kick_decay = 22.0F;
 constexpr float k_dodge_fov_kick = 14.0F;
-constexpr float k_dodge_speed = 6.5F;
 
-constexpr float k_dodge_front_load = 0.6F;
+// A dodge is a leap. He springs off the ground, turns over once in the air and
+// lands still going the way he was moving. Off a run he clears more ground, stays
+// up longer and pays more breath for it.
+struct DodgeLeap {
+  float seconds;
+  float reach;
+  float stamina;
+};
+constexpr DodgeLeap k_standing_leap{
+    .seconds = Game::Systems::CombatActions::k_commander_dodge_timeline.roll_seconds,
+    .reach = 2.5F,
+    .stamina = Engine::Core::CombatStateComponent::k_stamina_cost_dodge};
+constexpr DodgeLeap k_running_leap{
+    .seconds = 0.62F,
+    .reach = 3.9F,
+    .stamina = Engine::Core::CombatStateComponent::k_stamina_cost_running_dodge};
+
+// He leaves the ground faster than he comes down on it.
+constexpr float k_dodge_front_load = 0.25F;
 
 auto dodge_travel_fraction(float phase) -> float {
   float const p = std::clamp(phase, 0.0F, 1.0F);
@@ -271,11 +288,15 @@ auto CommanderLocomotion::advance_jump(const CommanderHandles& body,
 auto CommanderLocomotion::try_start_dodge(const CommanderHandles& body,
                                           const DodgeStartInput& input,
                                           CommanderLatencyProbe* probe) -> EdgeOutcome {
-  const bool should_dodge =
-      input.pressed && !input.staggered && m_dodge_state == DodgeState::None &&
-      m_jump_timer <= 0.0F && body_allows_now(body.entity).accepts_dodge &&
-      can_pay_movement_action(body.entity,
-                              Engine::Core::CombatStateComponent::k_stamina_cost_dodge);
+  // A running start makes the long leap, when there is breath left to pay for
+  // it. Short of that he still gets the short one.
+  bool const from_a_run = m_move_running && input.move.lengthSquared() > 0.0001F &&
+                          can_pay_movement_action(body.entity, k_running_leap.stamina);
+  const DodgeLeap& leap = from_a_run ? k_running_leap : k_standing_leap;
+  const bool should_dodge = input.pressed && !input.staggered &&
+                            m_dodge_state == DodgeState::None && m_jump_timer <= 0.0F &&
+                            body_allows_now(body.entity).accepts_dodge &&
+                            can_pay_movement_action(body.entity, leap.stamina);
   const bool dodge_refused = input.pressed && !should_dodge;
   EdgeOutcome outcome = EdgeOutcome::None;
   if (should_dodge) {
@@ -299,7 +320,9 @@ auto CommanderLocomotion::try_start_dodge(const CommanderHandles& body,
     probe->note_pose_response();
   }
   publish_cue(body.entity, Game::Audio::Cue::k_combat_dodge);
-  m_dodge_timer = Game::Systems::CombatActions::k_commander_dodge_timeline.roll_seconds;
+  m_dodge_span = leap.seconds;
+  m_dodge_reach = leap.reach;
+  m_dodge_timer = m_dodge_span;
   m_dodge_fov_kick = k_dodge_fov_kick;
   if (auto* rpg = body.entity.get_component<Engine::Core::RpgHealthComponent>()) {
     rpg->dodge_grace_remaining =
@@ -309,7 +332,7 @@ auto CommanderLocomotion::try_start_dodge(const CommanderHandles& body,
   }
 
   if (auto* stamina = body.entity.get_component<Engine::Core::StaminaComponent>()) {
-    stamina->spend(Engine::Core::CombatStateComponent::k_stamina_cost_dodge);
+    stamina->spend(leap.stamina);
   }
   return outcome;
 }
@@ -320,15 +343,14 @@ void CommanderLocomotion::roll(const CommanderHandles& body,
                                MotorReport& report) {
   float const dt = input.dt;
   auto& transform = body.transform;
-  float const roll_seconds =
-      Game::Systems::CombatActions::k_commander_dodge_timeline.roll_seconds;
+  float const roll_seconds = std::max(m_dodge_span, 0.05F);
   float const phase_before =
       1.0F - std::clamp(m_dodge_timer / roll_seconds, 0.0F, 1.0F);
   m_dodge_timer -= dt;
   report.dodge_pose_active = true;
   report.dodge_pose_phase = 1.0F - std::clamp(m_dodge_timer / roll_seconds, 0.0F, 1.0F);
 
-  float const travel = k_dodge_speed * roll_seconds *
+  float const travel = m_dodge_reach *
                        Game::Systems::FordRules::speed_multiplier(input.wading) *
                        (dodge_travel_fraction(report.dodge_pose_phase) -
                         dodge_travel_fraction(phase_before));

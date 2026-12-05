@@ -14,23 +14,27 @@ auto first_building_intersection_fraction(const BuildingCollisionRegistry& regis
                                           const QVector3D& start,
                                           const QVector3D& end,
                                           unsigned int ignore_entity_id) -> float {
-  auto const& buildings = registry.get_all_buildings();
   float best_fraction = 1.0F;
   const QVector3D delta = end - start;
-  for (const auto& building : buildings) {
-    if (ignore_entity_id != 0 && building.entity_id == ignore_entity_id) {
-      continue;
-    }
+  float const min_x = std::min(start.x(), end.x());
+  float const max_x = std::max(start.x(), end.x());
+  float const min_z = std::min(start.z(), end.z());
+  float const max_z = std::max(start.z(), end.z());
+  registry.for_each_building_in_region(
+      min_x, max_x, min_z, max_z, [&](const BuildingFootprint& building) {
+        if (ignore_entity_id != 0 && building.entity_id == ignore_entity_id) {
+          return;
+        }
 
-    if (auto const span = segment_box_span(start.x() - building.center_x,
-                                           start.z() - building.center_z,
-                                           delta.x(),
-                                           delta.z(),
-                                           building.width * 0.5F,
-                                           building.depth * 0.5F)) {
-      best_fraction = std::min(best_fraction, span->enter);
-    }
-  }
+        if (auto const span = segment_box_span(start.x() - building.center_x,
+                                               start.z() - building.center_z,
+                                               delta.x(),
+                                               delta.z(),
+                                               building.width * 0.5F,
+                                               building.depth * 0.5F)) {
+          best_fraction = std::min(best_fraction, span->enter);
+        }
+      });
   return best_fraction;
 }
 
@@ -41,39 +45,47 @@ auto first_building_body_intersection_fraction(
     float radius,
     unsigned int ignore_entity_id,
     bool skip_wall_links) -> float {
-  auto const& buildings = registry.get_all_buildings();
   float best_fraction = 1.0F;
   const QVector3D delta = end - start;
   float const grow = std::max(0.0F, radius);
+  float const min_x = std::min(start.x(), end.x()) - grow;
+  float const max_x = std::max(start.x(), end.x()) + grow;
+  float const min_z = std::min(start.z(), end.z()) - grow;
+  float const max_z = std::max(start.z(), end.z()) + grow;
 
-  for (const auto& building : buildings) {
-    if (!building.blocks_navigation) {
-      continue;
-    }
-    if (ignore_entity_id != 0 && building.entity_id == ignore_entity_id) {
-      continue;
-    }
-    if (skip_wall_links && building.wall_link) {
-      continue;
-    }
+  registry.for_each_building_blocker_in_region(
+      min_x, max_x, min_z, max_z, [&](const BuildingFootprint& building) {
+        if (best_fraction <= 0.0F || !building.blocks_navigation) {
+          return;
+        }
+        if (ignore_entity_id != 0 && building.entity_id == ignore_entity_id) {
+          return;
+        }
+        if (skip_wall_links && building.wall_link) {
+          return;
+        }
 
-    float const half_width = (building.body_width * 0.5F) + grow;
-    float const half_depth = (building.body_depth * 0.5F) + grow;
+        BuildingBodyBox const body = body_box_of(building);
+        float const half_x = body.half_x + grow;
+        float const half_z = body.half_z + grow;
+        auto const local_start =
+            body.into_body(start.x() - body.center_x, start.z() - body.center_z);
 
-    if (std::abs(start.x() - building.body_center_x) <= half_width &&
-        std::abs(start.z() - building.body_center_z) <= half_depth) {
-      return 0.0F;
-    }
+        if (std::abs(local_start.x) <= half_x && std::abs(local_start.z) <= half_z) {
+          best_fraction = 0.0F;
+          return;
+        }
 
-    if (auto const span = segment_box_span(start.x() - building.body_center_x,
-                                           start.z() - building.body_center_z,
-                                           delta.x(),
-                                           delta.z(),
-                                           half_width,
-                                           half_depth)) {
-      best_fraction = std::min(best_fraction, span->enter);
-    }
-  }
+        auto const local_delta = body.into_body(delta.x(), delta.z());
+        if (auto const span = segment_box_span(local_start.x,
+                                               local_start.z,
+                                               local_delta.x,
+                                               local_delta.z,
+                                               half_x,
+                                               half_z)) {
+          best_fraction = std::min(best_fraction, span->enter);
+        }
+      });
   return best_fraction;
 }
 
@@ -81,35 +93,41 @@ auto depenetrate_from_building_bodies(const BuildingCollisionRegistry& registry,
                                       const QVector3D& point,
                                       float radius,
                                       bool skip_wall_links) -> QVector3D {
-  auto const& buildings = registry.get_all_buildings();
   QVector3D resolved = point;
   float const grow = std::max(0.0F, radius);
 
   for (int pass = 0; pass < 4; ++pass) {
     bool moved = false;
-    for (const auto& building : buildings) {
-      if (!building.blocks_navigation || (skip_wall_links && building.wall_link)) {
-        continue;
-      }
-      float const half_width = (building.body_width * 0.5F) + grow;
-      float const half_depth = (building.body_depth * 0.5F) + grow;
-      float const offset_x = resolved.x() - building.body_center_x;
-      float const offset_z = resolved.z() - building.body_center_z;
-      float const overlap_x = half_width - std::abs(offset_x);
-      float const overlap_z = half_depth - std::abs(offset_z);
-      if (overlap_x <= 0.0F || overlap_z <= 0.0F) {
-        continue;
-      }
+    registry.for_each_building_blocker_in_region(
+        resolved.x() - grow,
+        resolved.x() + grow,
+        resolved.z() - grow,
+        resolved.z() + grow,
+        [&](const BuildingFootprint& building) {
+          if (!building.blocks_navigation || (skip_wall_links && building.wall_link)) {
+            return;
+          }
+          BuildingBodyBox const body = body_box_of(building);
+          float const half_x = body.half_x + grow;
+          float const half_z = body.half_z + grow;
+          auto local = body.into_body(resolved.x() - body.center_x,
+                                      resolved.z() - body.center_z);
+          float const overlap_x = half_x - std::abs(local.x);
+          float const overlap_z = half_z - std::abs(local.z);
+          if (overlap_x <= 0.0F || overlap_z <= 0.0F) {
+            return;
+          }
 
-      if (overlap_x <= overlap_z) {
-        float const sign = offset_x >= 0.0F ? 1.0F : -1.0F;
-        resolved.setX(building.body_center_x + (sign * half_width));
-      } else {
-        float const sign = offset_z >= 0.0F ? 1.0F : -1.0F;
-        resolved.setZ(building.body_center_z + (sign * half_depth));
-      }
-      moved = true;
-    }
+          if (overlap_x <= overlap_z) {
+            local.x = local.x >= 0.0F ? half_x : -half_x;
+          } else {
+            local.z = local.z >= 0.0F ? half_z : -half_z;
+          }
+          auto const world = body.out_of_body(local.x, local.z);
+          resolved.setX(body.center_x + world.x);
+          resolved.setZ(body.center_z + world.z);
+          moved = true;
+        });
     if (!moved) {
       break;
     }
@@ -120,16 +138,16 @@ auto depenetrate_from_building_bodies(const BuildingCollisionRegistry& registry,
 auto nearest_building_body_clearance(const BuildingCollisionRegistry& registry,
                                      const QVector3D& point,
                                      bool skip_wall_links) -> float {
-  auto const& buildings = registry.get_all_buildings();
   float clearance = std::numeric_limits<float>::max();
-  for (const auto& building : buildings) {
+  auto consider = [&](const BuildingFootprint& building) {
     if (!building.blocks_navigation || (skip_wall_links && building.wall_link)) {
-      continue;
+      return;
     }
-    float const half_width = building.body_width * 0.5F;
-    float const half_depth = building.body_depth * 0.5F;
-    float const offset_x = std::abs(point.x() - building.body_center_x) - half_width;
-    float const offset_z = std::abs(point.z() - building.body_center_z) - half_depth;
+    BuildingBodyBox const body = body_box_of(building);
+    auto const local =
+        body.into_body(point.x() - body.center_x, point.z() - body.center_z);
+    float const offset_x = std::abs(local.x) - body.half_x;
+    float const offset_z = std::abs(local.z) - body.half_z;
 
     float distance = 0.0F;
     if (offset_x > 0.0F || offset_z > 0.0F) {
@@ -140,8 +158,19 @@ auto nearest_building_body_clearance(const BuildingCollisionRegistry& registry,
       distance = std::max(offset_x, offset_z);
     }
     clearance = std::min(clearance, distance);
+  };
+
+  for (float const reach : {8.0F, 24.0F}) {
+    registry.for_each_building_blocker_in_region(point.x() - reach,
+                                                 point.x() + reach,
+                                                 point.z() - reach,
+                                                 point.z() + reach,
+                                                 consider);
+    if (clearance <= reach) {
+      return clearance;
+    }
   }
-  return clearance;
+  return std::min(clearance, 24.0F);
 }
 
 auto has_clear_building_los(const BuildingCollisionRegistry& buildings,

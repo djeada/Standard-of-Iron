@@ -62,6 +62,51 @@ auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
 
   float const delta_x = to_x - from_x;
   float const delta_z = to_z - from_z;
+
+  // Stopped by something drawn. Step to where he was going and let whatever
+  // he ran into push him back out along its own face: a wall at any angle is
+  // then walked along. The axis slides below only know walls that run north
+  // or east, and a town built on a curve has almost none of those.
+  {
+    constexpr float k_probe = 0.04F;
+    constexpr float k_skin = 0.004F;
+    constexpr int k_passes = 3;
+    const auto depth_at = [&profile](float x, float z) {
+      return Game::Systems::Walkability::penetration(QVector3D(x, 0.0F, z), profile);
+    };
+    float slid_x = to_x;
+    float slid_z = to_z;
+    bool resolved = true;
+    for (int pass = 0; pass < k_passes; ++pass) {
+      float const depth = depth_at(slid_x, slid_z);
+      if (depth <= 0.0F) {
+        break;
+      }
+      float const rise_x =
+          depth_at(slid_x + k_probe, slid_z) - depth_at(slid_x - k_probe, slid_z);
+      float const rise_z =
+          depth_at(slid_x, slid_z + k_probe) - depth_at(slid_x, slid_z - k_probe);
+      float const rise = std::hypot(rise_x, rise_z);
+      if (rise <= 1.0e-5F) {
+        resolved = false;
+        break;
+      }
+      slid_x -= rise_x / rise * (depth + k_skin);
+      slid_z -= rise_z / rise * (depth + k_skin);
+    }
+    float const slid_dx = slid_x - from_x;
+    float const slid_dz = slid_z - from_z;
+    float const progress = (slid_dx * delta_x) + (slid_dz * delta_z);
+    // A slide is the step with its blocked part taken away, so it is never
+    // longer than the step. Ground that answers in whole cells can push much
+    // further than that, and following it would throw the body sideways.
+    float const reach = std::hypot(delta_x, delta_z) + (2.0F * k_skin);
+    bool const within_step = std::hypot(slid_dx, slid_dz) <= reach;
+    if (resolved && within_step && progress > 1.0e-6F && traversable(slid_x, slid_z)) {
+      return {.x = slid_x, .z = slid_z, .moved = true};
+    }
+  }
+
   bool const slide_x_free = std::abs(delta_x) > 1.0e-5F && traversable(to_x, from_z);
   bool const slide_z_free = std::abs(delta_z) > 1.0e-5F && traversable(from_x, to_z);
 

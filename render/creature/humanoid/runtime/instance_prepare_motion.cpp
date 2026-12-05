@@ -494,30 +494,38 @@ void apply_soldier_wading(const SoldierScope& sc,
   anim_ctx.inputs.wade_amount = amount * amount * (3.0F - (2.0F * amount));
 }
 
-void apply_dodge_roll(const Engine::Core::CreaturePresentationComponent& presentation,
+// The dodge is a leap with one turn in the air, head first the way he is going:
+// a front flip running forward, a side flip strafing. The body turns about its
+// own middle while that middle rides the arc of the jump, so the feet leave the
+// ground at the start and find it again at the end.
+void apply_dodge_leap(const Engine::Core::CreaturePresentationComponent& presentation,
                       const QVector3D& fallback_axis,
                       DrawContext& inst_ctx) {
+  constexpr float k_takeoff = 0.10F;
+  constexpr float k_landing = 0.92F;
+  constexpr float k_apex_height = 0.44F;
+  constexpr float k_body_middle = 0.50F;
+
   float const phase = std::clamp(presentation.dodge_phase, 0.0F, 1.0F);
-  float const eased = phase * phase * (3.0F - 2.0F * phase);
+  float const air =
+      std::clamp((phase - k_takeoff) / (k_landing - k_takeoff), 0.0F, 1.0F);
+  float const turned = air * air * (3.0F - 2.0F * air);
+  float const lift = k_apex_height * 4.0F * air * (1.0F - air);
+
   QVector3D const root = RCP::model_world_origin(inst_ctx.model);
-  QVector3D const pivot = root + QVector3D(0.0F, 0.68F, 0.0F);
-  QVector3D roll_axis = QVector3D::crossProduct(
+  QVector3D const middle = root + QVector3D(0.0F, k_body_middle, 0.0F);
+  QVector3D turn_axis = QVector3D::crossProduct(
       QVector3D(0.0F, 1.0F, 0.0F),
       QVector3D(presentation.dodge_dir_x, 0.0F, presentation.dodge_dir_z));
-  if (roll_axis.lengthSquared() < 1.0e-4F) {
-    roll_axis = fallback_axis;
+  if (turn_axis.lengthSquared() < 1.0e-4F) {
+    turn_axis = fallback_axis;
   }
-  QMatrix4x4 roll;
-  roll.translate(pivot);
-  roll.rotate(-360.0F * eased, roll_axis.normalized());
-  roll.translate(-pivot);
-  inst_ctx.model = roll * inst_ctx.model;
-
-  QVector3D const rolled_root = RCP::model_world_origin(inst_ctx.model);
-  QMatrix4x4 anchor_correction;
-  anchor_correction.translate(
-      root.x() - rolled_root.x(), 0.0F, root.z() - rolled_root.z());
-  inst_ctx.model = anchor_correction * inst_ctx.model;
+  QMatrix4x4 leap;
+  leap.translate(0.0F, lift, 0.0F);
+  leap.translate(middle);
+  leap.rotate(360.0F * turned, turn_axis.normalized());
+  leap.translate(-middle);
+  inst_ctx.model = leap * inst_ctx.model;
 }
 
 auto commander_jump_pitch_target(const SoldierScope& sc) -> float {
@@ -553,7 +561,7 @@ auto apply_commander_airborne_pose(const SoldierScope& sc,
   bool const dodging =
       creature_presentation != nullptr && creature_presentation->dodge_active;
   if (dodging) {
-    apply_dodge_roll(*creature_presentation, basis.right, inst_ctx);
+    apply_dodge_leap(*creature_presentation, basis.right, inst_ctx);
   }
   float const jump_pitch_target =
       !dodging && commander_jump.active ? commander_jump_pitch_target(sc) : 0.0F;

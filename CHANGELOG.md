@@ -12,6 +12,41 @@ may change in any release — see [Save compatibility](#save-compatibility).
 ### Fixed
 
 - **Playtest fixes, December 2026.**
+    - The commander's dodge is a leap. He springs off the ground, turns over
+      once in the air head first the way he is moving, and lands: a front flip
+      running forward, a side flip strafing. It used to be a roll that turned
+      feet first on the spot, so dodging forward looked like tumbling backwards.
+      Off a sprint the leap is the long one, 3.9 m instead of 2.5 m and quicker
+      than the sprint, for 27 stamina instead of 18; out of breath he still gets
+      the short one.
+    - Walking the commander through a city no longer hitches. His body was
+      drawn from one moment and the camera placed from another, so the two
+      slipped against each other on frames that carried no tick or two; both
+      now use the same pose.
+    - A city costs less to stand in. Sight lines, camera collision and the
+      crowd around the commander look up only the buildings and people near
+      him instead of every one of Carthage's 2,636 buildings and 2,900 people,
+      and the homes no longer sort their whole census every frame.
+    - A building wholly hidden behind a nearer one's solid walls is not drawn,
+      and casts no shadow when everything its shadow could fall on is hidden
+      too. On a walk through Carthage's streets that is four in ten of the
+      buildings in view, 1.1 million triangles a frame. The picture is the
+      same to the pixel.
+    - Leading the commander through a town, a house built at an angle is as
+      wide as its walls. It used to be as wide as the upright box around
+      them, so four invisible corners stood in the street beside every turned
+      house and pushed him sideways as he walked past. Along the edges of
+      Carthage's streets that stopped one step in twenty-three; it is now one
+      in two hundred.
+    - Walking into a wall at an angle slides him along that wall. He used to
+      be carried due north, south, east or west, whichever was free.
+    - The chase camera, his line of sight and his bow use the same turned
+      walls, so pressing against one no longer drops the camera onto his head.
+    - The ships of Carthage's round harbour and of Rome's river docks float.
+      A harbour channel shelved away over sixteen metres like a river bank, so
+      the docks stood 0.6 m down the slope and took their ships under with
+      them. A channel cut deep below its banks now meets them as a quay, the
+      way a harbour basin does. Shallow streams keep their banks.
     - Leading the commander, the damage vignette glows at the screen edges instead
       of a stripe down the middle. The health readout no longer shows `HP 0/0`
       before he reports in, and it no longer covers the minimap.

@@ -259,6 +259,20 @@ void Renderer::render_world(Engine::Core::World* world) {
 
   std::lock_guard<std::recursive_mutex> const guard(world->get_entity_mutex());
 
+  if (m_presented_commander_id != 0) {
+    if (auto* commander = world->get_entity(m_presented_commander_id)) {
+      if (auto* sample = Engine::Core::get_or_add_component<
+              Engine::Core::CommanderPresentationSampleComponent>(commander)) {
+        sample->presented_position = {m_presented_commander_position.x(),
+                                      m_presented_commander_position.y(),
+                                      m_presented_commander_position.z()};
+        sample->presented_yaw = m_presented_commander_yaw;
+        sample->presented_valid = true;
+        sample->valid = true;
+      }
+    }
+  }
+
   m_farm_activity.begin_frame(world, m_accumulated_time, simulation_world);
 
   {

@@ -515,8 +515,14 @@ void Backend::render_shadow_cascade_static(const ShadowCascadeTarget& target,
     }
   }
   if (static_batch != nullptr) {
+    // The widest filter a receiver may read this cascade with: the soft shadow
+    // spread and the blocker search around it, with room to spare.
+    constexpr float k_blur_texels = 16.0F;
+    float const blur_reach =
+        0.25F + (k_blur_texels * 2.0F * cull.radius /
+                 static_cast<float>(std::max(target.resolution, 1)));
     static_content = shadow_content_mix(
-        static_content, collect_static_batch_shadow(*static_batch, cull));
+        static_content, collect_static_batch_shadow(*static_batch, cull, blur_reach));
     static_triangles += m_static_shadow_triangles;
   }
 

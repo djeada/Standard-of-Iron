@@ -13,7 +13,8 @@ struct DodgeTimeline {
   float startup_seconds{0.0F};
   float invulnerable_start_seconds{0.0F};
   float invulnerable_end_seconds{0.20F};
-  float roll_seconds{0.36F};
+  // Long enough in the air to turn over once and be seen doing it.
+  float roll_seconds{0.50F};
   float recovery_seconds{0.16F};
 
   [[nodiscard]] constexpr auto invulnerable_seconds() const noexcept -> float {

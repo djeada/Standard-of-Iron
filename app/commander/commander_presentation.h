@@ -32,9 +32,11 @@ public:
   [[nodiscard]] auto pose() const -> const Engine::Core::PresentationPose& {
     return m_pose;
   }
+  [[nodiscard]] auto pose_valid() const -> bool { return m_pose_valid; }
 
 private:
   Engine::Core::PresentationPose m_pose;
+  bool m_pose_valid = false;
   bool m_snap_requested = true;
   Engine::Core::PresentationClock m_clock;
 };
@@ -49,6 +51,7 @@ struct CameraFeed {
   float dodge_fov_kick{0.0F};
   bool dodge_rolling{false};
   float dodge_timer{0.0F};
+  float dodge_span{0.5F};
   QVector3D dodge_direction{0.0F, 0.0F, 1.0F};
   std::optional<QVector3D> lock_target_position;
 };

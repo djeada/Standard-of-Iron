@@ -47,6 +47,7 @@ add_executable(
     render/market_lot_test.cpp
     render/nation_motifs_test.cpp
     render/building_render_common_test.cpp
+    render/building_occlusion_test.cpp
     render/static_building_batch_test.cpp
     render/static_mesh_pack_test.cpp
     render/attachment_mesh_pack_test.cpp

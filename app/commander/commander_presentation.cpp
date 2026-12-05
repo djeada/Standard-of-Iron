@@ -97,26 +97,32 @@ auto crowd_density(Engine::Core::World& world,
   constexpr float k_unit_reach = 18.0F;
   constexpr float k_crowded_bodies = 9.0F;
   int bodies = 0;
-  for (auto [candidate, unit, transform] :
-       world.entity_view<Engine::Core::UnitComponent,
-                         Engine::Core::TransformComponent>()) {
-    if (candidate.get_id() == commander_id || unit.health <= 0) {
-      continue;
-    }
-    float const unit_dx = transform.position.x - centre.x();
-    float const unit_dz = transform.position.z - centre.z();
-    if ((unit_dx * unit_dx) + (unit_dz * unit_dz) > k_unit_reach * k_unit_reach) {
-      continue;
-    }
-    for (auto const& soldier :
-         Game::Systems::RpgCombat::live_soldier_targets(candidate)) {
-      float const dx = soldier.position.x() - centre.x();
-      float const dz = soldier.position.z() - centre.z();
-      if ((dx * dx) + (dz * dz) <= k_crowd_radius * k_crowd_radius) {
-        ++bodies;
-      }
-    }
-  }
+  world.spatial_index().for_each_in_radius(
+      centre.x(),
+      centre.z(),
+      k_unit_reach,
+      [&](const Engine::Core::WorldSpatialIndex::Entry& entry) {
+        if (entry.id == commander_id ||
+            world.has<Engine::Core::BuildingComponent>(entry.id)) {
+          return;
+        }
+        auto const* unit = world.try_get<Engine::Core::UnitComponent>(entry.id);
+        if (unit == nullptr || unit->health <= 0) {
+          return;
+        }
+        auto* candidate = world.get_entity(entry.id);
+        if (candidate == nullptr) {
+          return;
+        }
+        for (auto const& soldier :
+             Game::Systems::RpgCombat::live_soldier_targets(*candidate)) {
+          float const dx = soldier.position.x() - centre.x();
+          float const dz = soldier.position.z() - centre.z();
+          if ((dx * dx) + (dz * dz) <= k_crowd_radius * k_crowd_radius) {
+            ++bodies;
+          }
+        }
+      });
   return std::clamp(static_cast<float>(bodies) / k_crowded_bodies, 0.0F, 1.0F);
 }
 
@@ -163,11 +169,13 @@ auto CommanderPresentation::advance_pose(
     m_pose.yaw = transform.rotation.y;
     m_pose.alpha = 1.0F;
     m_pose.extrapolated = false;
+    m_pose_valid = true;
     return m_pose;
   }
 
   float const age = m_clock.advance(*sample, dt);
   m_pose = Engine::Core::resolve_presentation_pose(*sample, age);
+  m_pose_valid = true;
   sample->presented_position = m_pose.position;
   sample->presented_yaw = m_pose.yaw;
   sample->presented_valid = true;
@@ -176,6 +184,7 @@ auto CommanderPresentation::advance_pose(
 
 void CommanderPresentation::snap() {
   m_snap_requested = true;
+  m_pose_valid = false;
   m_clock.reset();
 }
 
@@ -203,11 +212,7 @@ auto build_camera_inputs(Engine::Core::World& world,
   inputs.dodge_rolling = feed.dodge_rolling;
   inputs.dodge_tilt_progress =
       1.0F -
-      std::clamp(
-          feed.dodge_timer /
-              Game::Systems::CombatActions::k_commander_dodge_timeline.roll_seconds,
-          0.0F,
-          1.0F);
+      std::clamp(feed.dodge_timer / std::max(feed.dodge_span, 0.05F), 0.0F, 1.0F);
   inputs.dodge_direction = feed.dodge_direction;
   inputs.commander_position =
       QVector3D(pose.position.x, pose.position.y, pose.position.z);

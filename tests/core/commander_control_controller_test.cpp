@@ -205,7 +205,7 @@ TEST_F(CommanderControlControllerTest, ScriptedDodgeUsesRequestedWorldDirection)
   ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 0.10F));
 
   EXPECT_NEAR(transform->position.x, 0.0F, 0.0001F);
-  EXPECT_LT(transform->position.z, -0.60F);
+  EXPECT_LT(transform->position.z, -0.50F);
   EXPECT_TRUE(controller.is_dodge_rolling());
   EXPECT_TRUE(commander_data->dodge_active);
   EXPECT_GT(commander_data->dodge_phase, 0.0F);

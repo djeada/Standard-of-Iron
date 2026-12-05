@@ -10,6 +10,7 @@
 #include <span>
 #include <vector>
 
+#include "render/cache/building_occlusion.h"
 #include "render/frame/render_archetype.h"
 
 namespace Render::GL {
@@ -67,6 +68,10 @@ struct StaticBatchDraw {
   Texture* default_texture = nullptr;
   std::uint32_t first = 0;
   std::uint32_t count = 0;
+  // The first `seen` of the `count` instances can be seen from the camera. The
+  // rest stand wholly behind a nearer building and are kept only for the
+  // shadows they may still throw into view.
+  std::uint32_t seen = 0;
   bool ghost = false;
 };
 
@@ -84,7 +89,17 @@ public:
 
   auto place(const RenderInstance& instance, float coverage = 0.0F) -> bool;
 
-  void finish_frame();
+  // With an eye, buildings that stand wholly behind a nearer building's solid
+  // walls are sorted to the end of their draw and left out of `seen`.
+  void finish_frame(const OcclusionEye* eye = nullptr);
+  // True when instance `index` is hidden from the eye together with the whole
+  // shadow it throws along `to_light`, blurred by up to `blur_reach` metres.
+  [[nodiscard]] auto shadow_hidden(std::size_t index,
+                                   const QVector3D& to_light,
+                                   float blur_reach) const -> bool;
+  [[nodiscard]] auto hidden_count() const noexcept -> std::size_t {
+    return m_hidden_count;
+  }
 
   [[nodiscard]] auto
   instances() const noexcept -> const std::vector<BuildingInstanceGpu>& {
@@ -103,9 +118,19 @@ private:
     Texture* default_texture = nullptr;
     BuildingInstanceGpu record;
     StaticBatchBounds bounds;
+    const RenderArchetypeCover* cover = nullptr;
+    int hidden_by = BuildingOcclusion::k_none;
+    std::uint32_t corners = 0;
   };
 
+  void find_hidden(const OcclusionEye& eye);
+
   std::vector<Placed> m_placed;
+  BuildingOcclusion m_occlusion;
+  std::vector<BoxCorners> m_corners;
+  std::vector<int> m_hidden_by;
+  std::vector<std::uint32_t> m_corners_of;
+  std::size_t m_hidden_count = 0;
   std::vector<BuildingInstanceGpu> m_instances;
   std::vector<StaticBatchBounds> m_bounds;
   std::vector<StaticBatchDraw> m_draws;

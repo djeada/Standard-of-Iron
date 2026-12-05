@@ -99,7 +99,7 @@ public:
 
   void add_system(std::unique_ptr<System> system, SystemPhase phase);
 
-  void update(float delta_time);
+  void update(float delta_time, const std::function<void()>& before_publish = {});
 
   [[nodiscard]] auto deferred() -> DeferredMutations& { return m_deferred; }
 

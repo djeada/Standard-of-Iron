@@ -55,11 +55,8 @@ auto building_body_penetration(float x, float z, float radius) -> float {
       x,
       z,
       std::max(radius, 0.0F),
-      [x, z, radius, &deepest](
-          float center_x, float center_z, float half_x, float half_z) {
-        float const dx = x - std::clamp(x, center_x - half_x, center_x + half_x);
-        float const dz = z - std::clamp(z, center_z - half_z, center_z + half_z);
-        deepest = std::max(deepest, radius - Game::Systems::planar_length(dx, dz));
+      [x, z, radius, &deepest](const BuildingBodyBox& body) {
+        deepest = std::max(deepest, body.overlap_depth(x, z, radius));
       });
   return std::max(0.0F, deepest);
 }

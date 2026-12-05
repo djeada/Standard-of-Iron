@@ -453,7 +453,7 @@ void apply_soldier_wading(const SoldierScope& sc,
                           const DrawContext& inst_ctx,
                           HumanoidAnimationContext& anim_ctx);
 
-void apply_dodge_roll(const Engine::Core::CreaturePresentationComponent& presentation,
+void apply_dodge_leap(const Engine::Core::CreaturePresentationComponent& presentation,
                       const QVector3D& fallback_axis,
                       DrawContext& inst_ctx);
 

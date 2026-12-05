@@ -8,6 +8,7 @@
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/building_collision_registry.h"
+#include "game/systems/combat_actions/commander_defense_timeline.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "scene/camera.h"
@@ -356,7 +357,14 @@ TEST_F(CommanderPresentationTraceTest, ADodgePressedDuringRecoveryChainsOneRoll)
   EXPECT_EQ(controller.input_edges().dodge_refused_sequence, 1U)
       << "a press at the start of the roll is outside the buffer";
 
-  for (int tick = 0; tick < 24; ++tick) {
+  // Run on to just before the leap and its recovery are over, where a press is
+  // near enough to the end to be held for it.
+  const auto& timeline = Game::Systems::CombatActions::k_commander_dodge_timeline;
+  const int until_nearly_free =
+      static_cast<int>(std::lround(
+          (timeline.roll_seconds + timeline.recovery_seconds - 0.09F) / k_dt)) -
+      2;
+  for (int tick = 0; tick < until_nearly_free; ++tick) {
     ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, k_dt));
   }
   controller.request_dodge();

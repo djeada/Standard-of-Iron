@@ -215,6 +215,10 @@ void Backend::execute_static_batch(const StaticBuildingBatch& batch,
     context.state.polygon_offset_enabled = false;
   }
   for (const StaticBatchDraw& draw : batch.draws()) {
+    m_last_playback_stats.static_batch_hidden += draw.count - draw.seen;
+    if (draw.seen == 0U) {
+      continue;
+    }
     Shader* const shader =
         draw.ghost ? m_building_ghost_shader : m_building_merged_shader;
     for (const MergedBuildingRange& range : draw.mesh->ranges) {
@@ -226,12 +230,12 @@ void Backend::execute_static_batch(const StaticBuildingBatch& batch,
       m_mesh_instancing_pipeline->draw_merged(
           *draw.mesh,
           byte_offset + std::size_t{draw.first} * sizeof(BuildingInstanceGpu),
-          draw.count,
+          draw.seen,
           range.first_index,
           range.index_count);
       m_last_playback_stats.static_batch_draws += 1;
     }
-    m_last_playback_stats.static_batch_instances += draw.count;
+    m_last_playback_stats.static_batch_instances += draw.seen;
   }
 }
 
@@ -251,8 +255,9 @@ namespace {
 
 } // namespace
 
-auto Backend::collect_static_batch_shadow(
-    const StaticBuildingBatch& batch, const ShadowCascadeCull& cull) -> std::uint64_t {
+auto Backend::collect_static_batch_shadow(const StaticBuildingBatch& batch,
+                                          const ShadowCascadeCull& cull,
+                                          float blur_reach) -> std::uint64_t {
   m_static_shadow_instances.clear();
   m_static_shadow_draws.clear();
   m_static_shadow_triangles = 0;
@@ -265,6 +270,12 @@ auto Backend::collect_static_batch_shadow(
       if (batch.instances()[index].state[2] <= 0.0F &&
           bounds.radius >= cull.min_caster_radius &&
           cull.accepts(bounds.center, bounds.radius)) {
+        // A building nobody can see still shades the street beside it. It is
+        // dropped only when everything its shadow could fall on is hidden too.
+        if (batch.shadow_hidden(index, m_shadow_light_direction, blur_reach)) {
+          ++m_last_playback_stats.shadow_static_hidden;
+          continue;
+        }
         const BuildingInstanceGpu& instance = batch.instances()[index];
         m_static_shadow_instances.push_back(instance);
         signature = mix_shadow_signature(

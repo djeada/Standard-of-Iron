@@ -132,29 +132,28 @@ void HomeActivity::begin_frame(Engine::Core::World* snapshot,
   remaining_actors = actors_allowed ? (max_plumes >= 32 ? 10 : 6) : 0;
   remaining_ambient_actors = actors_allowed ? (max_plumes >= 32 ? 48 : 28) : 0;
   homes.clear();
-  if (snapshot == nullptr || max_plumes == 0) {
-    return;
-  }
-
-  for (auto [id, unit] : snapshot->view<Engine::Core::UnitComponent>()) {
-    if (unit.spawn_type != Game::Units::SpawnType::Home || unit.health <= 0 ||
-        get_building_state(static_cast<float>(unit.health) /
-                           static_cast<float>(std::max(1, unit.max_health))) ==
-            BuildingState::Destroyed ||
-        Game::Core::is_neutral_owner(unit.owner_id) ||
-        snapshot->has<Engine::Core::PendingRemovalComponent>(id) ||
-        snapshot->has<Engine::Core::DeathAnimationComponent>(id) ||
-        snapshot->has<Engine::Core::DismantleSiteComponent>(id) ||
-        snapshot->has<Engine::Core::ConstructionPreviewComponent>(id)) {
-      continue;
-    }
-    homes.push_back(id);
-  }
-  std::sort(homes.begin(), homes.end());
+  snapshot_world = (snapshot != nullptr && max_plumes > 0) ? snapshot : nullptr;
 }
 
 auto HomeActivity::inhabited(std::uint64_t id) const -> bool {
-  return std::binary_search(homes.begin(), homes.end(), id);
+  if (snapshot_world == nullptr) {
+    return false;
+  }
+  const auto entity_id = static_cast<Engine::Core::EntityID>(id);
+  const auto* unit = snapshot_world->try_get<Engine::Core::UnitComponent>(entity_id);
+  if (unit == nullptr || unit->spawn_type != Game::Units::SpawnType::Home ||
+      unit->health <= 0 ||
+      get_building_state(static_cast<float>(unit->health) /
+                         static_cast<float>(std::max(1, unit->max_health))) ==
+          BuildingState::Destroyed ||
+      Game::Core::is_neutral_owner(unit->owner_id) ||
+      snapshot_world->has<Engine::Core::PendingRemovalComponent>(entity_id) ||
+      snapshot_world->has<Engine::Core::DeathAnimationComponent>(entity_id) ||
+      snapshot_world->has<Engine::Core::DismantleSiteComponent>(entity_id) ||
+      snapshot_world->has<Engine::Core::ConstructionPreviewComponent>(entity_id)) {
+    return false;
+  }
+  return true;
 }
 
 auto HomeActivity::meal_bias() const noexcept -> float {

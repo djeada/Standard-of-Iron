@@ -271,47 +271,54 @@ void for_each_wall_crest(const CameraObstructionField& field,
       !field.terrain->is_initialized()) {
     return;
   }
-  for (auto const& building : field.buildings->get_all_buildings()) {
-    if (!building.blocks_navigation || !building.wall_link) {
-      continue;
-    }
-    float const reach =
-        (building.wall_gate
-             ? Engine::Core::GateComponent::k_structure_half_span
-             : std::hypot(building.body_width, building.body_depth) * 0.5F) +
-        field.radius;
-    if (building.body_center_x + reach < min_x ||
-        building.body_center_x - reach > max_x ||
-        building.body_center_z + reach < min_z ||
-        building.body_center_z - reach > max_z) {
-      continue;
-    }
-    if (!building.wall_gate) {
-      fn(wall_crest_occluder(building, *field.terrain));
-      continue;
-    }
-    for (PropOccluder const& tower : gate_tower_occluders(building, *field.terrain)) {
-      fn(tower);
-    }
-    for (GateBlocker const& shut : field.shut_gates) {
-      if (shut.entity_id != building.entity_id) {
-        continue;
-      }
-      bool const along_x = building.width >= building.depth;
-      PropOccluder doors;
-      doors.x = building.center_x;
-      doors.z = building.center_z;
-      doors.half_x = along_x ? Engine::Core::GateComponent::k_passage_half_width
-                             : k_shut_door_half_thickness;
-      doors.half_z = along_x ? k_shut_door_half_thickness
-                             : Engine::Core::GateComponent::k_passage_half_width;
-      doors.top_y =
-          field.terrain->resolve_surface_world_y(doors.x, doors.z, 0.0F, 0.0F) +
-          WallWalk::k_gate_crest_height;
-      doors.bounding_radius = std::hypot(doors.half_x, doors.half_z);
-      fn(doors);
-    }
-  }
+  float const pad = std::max(0.0F, field.radius);
+  field.buildings->for_each_building_blocker_in_region(
+      min_x - pad,
+      max_x + pad,
+      min_z - pad,
+      max_z + pad,
+      [&](const BuildingFootprint& building) {
+        if (!building.blocks_navigation || !building.wall_link) {
+          return;
+        }
+        float const reach =
+            (building.wall_gate
+                 ? Engine::Core::GateComponent::k_structure_half_span
+                 : std::hypot(building.body_width, building.body_depth) * 0.5F) +
+            field.radius;
+        if (building.body_center_x + reach < min_x ||
+            building.body_center_x - reach > max_x ||
+            building.body_center_z + reach < min_z ||
+            building.body_center_z - reach > max_z) {
+          return;
+        }
+        if (!building.wall_gate) {
+          fn(wall_crest_occluder(building, *field.terrain));
+          return;
+        }
+        for (PropOccluder const& tower :
+             gate_tower_occluders(building, *field.terrain)) {
+          fn(tower);
+        }
+        for (GateBlocker const& shut : field.shut_gates) {
+          if (shut.entity_id != building.entity_id) {
+            continue;
+          }
+          bool const along_x = building.width >= building.depth;
+          PropOccluder doors;
+          doors.x = building.center_x;
+          doors.z = building.center_z;
+          doors.half_x = along_x ? Engine::Core::GateComponent::k_passage_half_width
+                                 : k_shut_door_half_thickness;
+          doors.half_z = along_x ? k_shut_door_half_thickness
+                                 : Engine::Core::GateComponent::k_passage_half_width;
+          doors.top_y =
+              field.terrain->resolve_surface_world_y(doors.x, doors.z, 0.0F, 0.0F) +
+              WallWalk::k_gate_crest_height;
+          doors.bounding_radius = std::hypot(doors.half_x, doors.half_z);
+          fn(doors);
+        }
+      });
 }
 
 auto walls_are_crest_limited(const CameraObstructionField& field) -> bool {

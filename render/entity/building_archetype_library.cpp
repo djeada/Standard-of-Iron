@@ -3,16 +3,67 @@
 #include <QDebug>
 
 #include <array>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
+#include <vector>
 
+#include "render/cache/building_occlusion.h"
+#include "render/cache/static_building_batch.h"
 #include "render/creature/runtime_bake_guard.h"
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/nation_motifs.h"
+#include "render/frame/draw_commands.h"
 #include "render/frame/submitter.h"
 
 namespace Render::GL {
+namespace {
+
+// The authored boxes of a standing building that the bake draws whole and
+// opaque. Only these are trusted to block a line of sight.
+auto opaque_boxes(const BuildingArchetypeDesc& desc) -> std::vector<BoundingBox> {
+  std::vector<BoundingBox> boxes;
+  for (const BuildingPartDesc& part : desc.parts()) {
+    const bool box =
+        part.kind == BuildingPartKind::Box || part.kind == BuildingPartKind::PaletteBox;
+    if (!box || part.alpha < k_opaque_threshold || part.material != nullptr ||
+        part.material_id < 0 ||
+        (part.states & BuildingStateMask::Normal) == BuildingStateMask::None) {
+      continue;
+    }
+    boxes.push_back(
+        {.min = part.point_a - part.point_b, .max = part.point_a + part.point_b});
+  }
+  return boxes;
+}
+
+auto mesh_bounds(const MergedBuildingMesh& mesh) -> BoundingBox {
+  float const inf = std::numeric_limits<float>::infinity();
+  BoundingBox bounds{.min = {inf, inf, inf}, .max = {-inf, -inf, -inf}};
+  for (const MergedBuildingVertex& vertex : mesh.vertices) {
+    bounds.expand({vertex.position[0], vertex.position[1], vertex.position[2]});
+  }
+  return bounds;
+}
+
+} // namespace
+
+auto building_cover(const BuildingArchetypeDesc& desc,
+                    BuildingState state,
+                    const MergedBuildingMesh& mesh) -> RenderArchetypeCover {
+  RenderArchetypeCover cover;
+  if (mesh.vertices.empty()) {
+    return cover;
+  }
+  cover.bounds = mesh_bounds(mesh);
+  // A damaged building is drawn with its walls broken open.
+  if (state == BuildingState::Normal) {
+    cover.solids = solids_within(opaque_boxes(desc));
+  }
+  return cover;
+}
+
 namespace {
 
 constexpr std::array<BuildingState, 3> k_states{
@@ -58,6 +109,9 @@ auto build_set(const BuildingArchetypeCatalogEntry& entry) -> BuildingArchetypeS
             : (state == BuildingState::Damaged ? BuildingStateMask::Damaged
                                                : BuildingStateMask::Destroyed);
     const BuildingArchetypeDesc desc = entry.build(state);
+    if (set.states[i].merged_full != nullptr) {
+      set.states[i].cover = building_cover(desc, state, *set.states[i].merged_full);
+    }
     for (const BuildingPartDesc& part : desc.parts()) {
       if ((part.states & visible) == BuildingStateMask::None ||
           !part.name.starts_with(Motif::k_fire_label)) {

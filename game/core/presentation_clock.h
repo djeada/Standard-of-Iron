@@ -21,6 +21,14 @@ public:
   [[nodiscard]] auto age_seconds() const -> float { return m_seconds; }
 
   template <typename SampleT>
+  void sync(const SampleT& sample) {
+    m_seeded = true;
+    m_seen_sequence = sample.tick_sequence;
+    m_previous_tick_seconds = sample.tick_seconds;
+    m_seconds = sample.tick_seconds;
+  }
+
+  template <typename SampleT>
   auto advance(const SampleT& sample, float frame_delta_seconds) -> float {
     float const tick = sample.tick_seconds;
     if (!m_seeded || sample.snap || tick <= 0.0F) {

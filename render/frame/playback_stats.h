@@ -30,6 +30,8 @@ struct PlaybackStats {
   std::size_t shadow_static_cache_bypasses{0};
   std::size_t static_batch_draws{0};
   std::size_t static_batch_instances{0};
+  std::size_t static_batch_hidden{0};
+  std::size_t shadow_static_hidden{0};
   double gpu_shadow_ms{0.0};
   double gpu_color_ms{0.0};
   double gpu_wait_ms{0.0};
