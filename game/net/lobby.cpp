@@ -272,13 +272,6 @@ auto Lobby::from_json(const QJsonObject& object) -> std::optional<Lobby> {
       object.value(QLatin1String("map_hash")).toString().toLatin1());
   lobby.host_owner = object.value(QLatin1String("host")).toInt();
   lobby.starting_gold = object.value(QLatin1String("gold")).toInt(-1);
-  const auto offered = object.value(QLatin1String("bases")).toArray();
-  if (offered.size() > k_max_bases) {
-    return std::nullopt;
-  }
-  for (const auto value : offered) {
-    lobby.bases.push_back(value.toString().left(k_longest_identifier));
-  }
   for (const auto value : rows) {
     const auto row = value.toObject();
     const int kind = row.value(QLatin1String("kind")).toInt(-1);
@@ -302,6 +295,13 @@ auto Lobby::from_json(const QJsonObject& object) -> std::optional<Lobby> {
     entry.difficulty = row.value(QLatin1String("difficulty")).toString();
     entry.ready = row.value(QLatin1String("ready")).toBool();
     lobby.seats.push_back(std::move(entry));
+  }
+  const auto offered = object.value(QLatin1String("bases")).toArray();
+  if (offered.size() > k_max_bases) {
+    return std::nullopt;
+  }
+  for (const auto value : offered) {
+    lobby.bases.push_back(value.toString().left(k_longest_identifier));
   }
   return lobby;
 }
