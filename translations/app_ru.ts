@@ -7850,6 +7850,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Quit</source>
         <translation>Выйти</translation>
     </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>В сетевом матче нельзя загрузить сохранение.</translation>
+    </message>
+    <message>
+        <source>You will leave the shared battle. If you are hosting, it ends for every player.</source>
+        <translation>Вы покинете общую битву. Если вы хост, она закончится для всех.</translation>
+    </message>
 </context>
 <context>
     <name>MainMenu</name>

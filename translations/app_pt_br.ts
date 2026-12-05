@@ -7844,6 +7844,14 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
         <source>Quit</source>
         <translation>Sair</translation>
     </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>Uma partida multijogador não pode carregar um jogo salvo.</translation>
+    </message>
+    <message>
+        <source>You will leave the shared battle. If you are hosting, it ends for every player.</source>
+        <translation>Você sairá da batalha compartilhada. Se for o anfitrião, ela termina para todos.</translation>
+    </message>
 </context>
 <context>
     <name>MainMenu</name>

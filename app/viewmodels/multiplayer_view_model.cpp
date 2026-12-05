@@ -19,13 +19,30 @@ namespace {
 
 constexpr int k_lobby_pump_milliseconds = 16;
 
+// Container and virtual machine bridges lead nowhere for another player.
+auto is_virtual_bridge(const QNetworkInterface& adapter) -> bool {
+  const QString name = adapter.name();
+  return name.startsWith(QLatin1String("docker")) ||
+         name.startsWith(QLatin1String("br-")) ||
+         name.startsWith(QLatin1String("veth")) ||
+         name.startsWith(QLatin1String("virbr"));
+}
+
 // The addresses another player on the same network could type in.
 auto local_addresses() -> QStringList {
   QStringList result;
-  for (const auto& address : QNetworkInterface::allAddresses()) {
-    if (address.protocol() == QAbstractSocket::IPv4Protocol && !address.isLoopback() &&
-        !address.isLinkLocal()) {
-      result.append(address.toString());
+  for (const auto& adapter : QNetworkInterface::allInterfaces()) {
+    const auto flags = adapter.flags();
+    if (!flags.testFlag(QNetworkInterface::IsRunning) ||
+        flags.testFlag(QNetworkInterface::IsLoopBack) || is_virtual_bridge(adapter)) {
+      continue;
+    }
+    for (const auto& entry : adapter.addressEntries()) {
+      const auto address = entry.ip();
+      if (address.protocol() == QAbstractSocket::IPv4Protocol &&
+          !address.isLinkLocal()) {
+        result.append(address.toString());
+      }
     }
   }
   return result;

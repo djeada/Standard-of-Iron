@@ -255,6 +255,10 @@ ApplicationWindow {
     function request_quickload() {
         if (typeof game === 'undefined' || !game.saves.has_save_slot)
             return false;
+        if (mainMenu.networked) {
+            save_progress_overlay.show_notice(qsTr("A multiplayer match cannot load a save."), true);
+            return true;
+        }
         if (!game.saves.has_save_slot("quicksave")) {
             save_progress_overlay.show_notice(qsTr("There is no quicksave to load."), true);
             return true;
@@ -409,6 +413,7 @@ ApplicationWindow {
         id: hud
 
         objectName: "gameHud"
+        speed_locked: mainWindow.network_phase !== "idle"
         anchors.fill: parent
         z: 1
         visible: !mainWindow.menu_visible && game_started && !mainWindow.watching_replay
@@ -538,7 +543,7 @@ ApplicationWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.topMargin: Math.max(hud.center_stack_bottom, hud.top_reserved_height) + Design.Metrics.space8
         z: 10
-        visible: mainWindow.game_paused && game_started && !mainWindow.watching_replay && !mainWindow.overlay_active && !hud.modal_panel_open
+        visible: mainWindow.game_paused && game_started && mainWindow.network_phase === "idle" && !mainWindow.watching_replay && !mainWindow.overlay_active && !hud.modal_panel_open
         width: pauseRow.implicitWidth + Design.Metrics.space24 * 2
         height: pauseRow.implicitHeight + Design.Metrics.space12
         radius: height / 2
@@ -1175,7 +1180,7 @@ ApplicationWindow {
         width: Math.min(parent.width * 0.6, 520)
         title: restarting ? qsTr("Restart this battle?") : qsTr("Leave this battle?")
         tone: "warning"
-        message: restarting ? qsTr("The battle starts again from the beginning and everything won since is lost. Save it first if you want to come back to it.") : qsTr("The battle in progress will be lost. Save it first if you want to come back to it.")
+        message: mainMenu.networked ? qsTr("You will leave the shared battle. If you are hosting, it ends for every player.") : restarting ? qsTr("The battle starts again from the beginning and everything won since is lost. Save it first if you want to come back to it.") : qsTr("The battle in progress will be lost. Save it first if you want to come back to it.")
         primaryAction: restarting ? qsTr("Restart the battle") : qsTr("Leave the battle")
         secondaryAction: qsTr("Keep fighting")
         onPrimaryActivated: {

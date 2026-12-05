@@ -119,7 +119,7 @@ Item {
     onHas_continue_saveChanged: reselect_if_unavailable()
     onCan_restartChanged: reselect_if_unavailable()
     onGame_startedChanged: rebuild_menu(true)
-    onNetworkedChanged: rebuild_menu(true)
+    onMatch_menu_orderChanged: rebuild_menu(true)
     onVisibleChanged: {
         if (visible && root.game_started && typeof commandList !== 'undefined' && commandList)
             commandList.select_first_available();

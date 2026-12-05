@@ -1905,6 +1905,8 @@
 "Roman field commander","Римский полевой командир"
 "%1 for the army view","%1 — вид армии"
 "Quit","Выйти"
+"A multiplayer match cannot load a save.","В сетевом матче нельзя загрузить сохранение."
+"You will leave the shared battle. If you are hosting, it ends for every player.","Вы покинете общую битву. Если вы хост, она закончится для всех."
 "Play Skirmish","Сыграть стычку"
 "Choose the field and deploy armies","Выберите поле и расставьте армии"
 "Battle","Бой"

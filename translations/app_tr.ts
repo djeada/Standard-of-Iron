@@ -7838,6 +7838,14 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <source>Quit</source>
         <translation>Çık</translation>
     </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>Çok oyunculu maçta kayıt yüklenemez.</translation>
+    </message>
+    <message>
+        <source>You will leave the shared battle. If you are hosting, it ends for every player.</source>
+        <translation>Ortak savaştan ayrılacaksınız. Kurucu sizseniz savaş herkes için biter.</translation>
+    </message>
 </context>
 <context>
     <name>MainMenu</name>

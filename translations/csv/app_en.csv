@@ -1905,6 +1905,8 @@
 "Roman field commander","Roman field commander"
 "%1 for the army view","%1 for the army view"
 "Quit","Quit"
+"A multiplayer match cannot load a save.","A multiplayer match cannot load a save."
+"You will leave the shared battle. If you are hosting, it ends for every player.","You will leave the shared battle. If you are hosting, it ends for every player."
 "STANDARD OF IRON","STANDARD OF IRON"
 "Settings","Settings"
 "Exit","Exit"

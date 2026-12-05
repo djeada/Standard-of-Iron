@@ -114,6 +114,7 @@ FocusScope {
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.bodyLarge
         selectByMouse: true
+        placeholderTextColor: Design.Theme.textDisabled
         implicitHeight: Design.Metrics.controlHeight
 
         background: Rectangle {
@@ -355,6 +356,13 @@ FocusScope {
                                         textFormat: Text.PlainText
                                         color: Design.Theme.textPrimary
                                         elide: Text.ElideRight
+                                    }
+
+                                    // Keeps the host's own row in line with the others.
+                                    Item {
+                                        visible: root.hosting && seat_row.seat.host === true
+                                        width: 140
+                                        height: Design.Metrics.controlHeight
                                     }
 
                                     Design.IronDropdown {

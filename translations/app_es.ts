@@ -7844,6 +7844,14 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <source>Quit</source>
         <translation>Salir</translation>
     </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>En una partida multijugador no se puede cargar una partida guardada.</translation>
+    </message>
+    <message>
+        <source>You will leave the shared battle. If you are hosting, it ends for every player.</source>
+        <translation>Abandonarás la batalla compartida. Si eres el anfitrión, termina para todos.</translation>
+    </message>
 </context>
 <context>
     <name>MainMenu</name>

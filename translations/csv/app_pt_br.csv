@@ -1905,6 +1905,8 @@
 "Roman field commander","Comandante de campo romano"
 "%1 for the army view","%1 para a visão do exército"
 "Quit","Sair"
+"A multiplayer match cannot load a save.","Uma partida multijogador não pode carregar um jogo salvo."
+"You will leave the shared battle. If you are hosting, it ends for every player.","Você sairá da batalha compartilhada. Se for o anfitrião, ela termina para todos."
 "STANDARD OF IRON","STANDARD OF IRON"
 "Settings","Configurações"
 "Exit","Sair"

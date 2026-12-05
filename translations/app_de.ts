@@ -7844,6 +7844,14 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
         <source>Quit</source>
         <translation>Beenden</translation>
     </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>In einer Mehrspielerpartie kann kein Spielstand geladen werden.</translation>
+    </message>
+    <message>
+        <source>You will leave the shared battle. If you are hosting, it ends for every player.</source>
+        <translation>Du verlässt die gemeinsame Schlacht. Wenn du der Host bist, endet sie für alle.</translation>
+    </message>
 </context>
 <context>
     <name>MainMenu</name>

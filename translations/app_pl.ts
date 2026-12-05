@@ -7850,6 +7850,14 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
         <source>Quit</source>
         <translation>Zakończ grę</translation>
     </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>W meczu wieloosobowym nie można wczytać zapisu.</translation>
+    </message>
+    <message>
+        <source>You will leave the shared battle. If you are hosting, it ends for every player.</source>
+        <translation>Opuścisz wspólną bitwę. Jeśli jesteś gospodarzem, zakończy się ona dla wszystkich.</translation>
+    </message>
 </context>
 <context>
     <name>MainMenu</name>

@@ -1905,6 +1905,8 @@
 "Roman field commander","قائد ميداني روماني"
 "%1 for the army view","%1 لعرض الجيش"
 "Quit","خروج"
+"A multiplayer match cannot load a save.","لا يمكن تحميل حفظ أثناء مباراة متعددة اللاعبين."
+"You will leave the shared battle. If you are hosting, it ends for every player.","ستغادر المعركة المشتركة. وإن كنت المضيف فستنتهي لدى جميع اللاعبين."
 "STANDARD OF IRON","STANDARD OF IRON"
 "Settings","الإعدادات"
 "Exit","خروج"
