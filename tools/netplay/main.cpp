@@ -35,6 +35,7 @@
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
 #include "game/session/world_digest.h"
+#include "game/systems/global_stats_registry.h"
 #include "game/systems/nation_id.h"
 #include "game/systems/runtime_system_registry.h"
 #include "game/systems/victory_service.h"
@@ -59,6 +60,7 @@ struct Options {
   QString address = QStringLiteral("127.0.0.1");
   QString name;
   QString nation;
+  QString rejoin;
   QString difficulty = QStringLiteral("normal");
   std::uint16_t port = Game::Net::k_default_port;
   std::uint16_t control = k_default_control_port;
@@ -67,6 +69,7 @@ struct Options {
   std::uint64_t seed = 1;
   bool think_pause = false;
   bool manual_start = false;
+  bool solo = false;
 };
 
 void usage() {
@@ -74,9 +77,9 @@ void usage() {
       "usage: soi_netplay host [--map path] [--port p] [--control p] [--name n]\n"
       "                        [--nation id] [--computer seat]... [--difficulty d]\n"
       "                        [--gold n] [--seed n] [--think-pause]"
-      " [--manual-start]\n"
+      " [--manual-start] [--solo]\n"
       "       soi_netplay join [--address host] [--port p] [--control p] [--name n]\n"
-      "                        [--nation id] [--think-pause]\n"
+      "                        [--nation id] [--think-pause] [--rejoin token]\n"
       "       soi_netplay send <control port> <command...>\n"
       "Run it from the repository root so the assets are found.\n",
       stderr);
@@ -97,6 +100,10 @@ auto parse(const QStringList& args, Options& out) -> bool {
       out.manual_start = true;
       continue;
     }
+    if (arg == QLatin1String("--solo")) {
+      out.solo = true;
+      continue;
+    }
     if (i + 1 >= args.size()) {
       return false;
     }
@@ -107,6 +114,8 @@ auto parse(const QStringList& args, Options& out) -> bool {
       out.address = value;
     } else if (arg == QLatin1String("--name")) {
       out.name = value;
+    } else if (arg == QLatin1String("--rejoin")) {
+      out.rejoin = value;
     } else if (arg == QLatin1String("--nation")) {
       out.nation = value;
     } else if (arg == QLatin1String("--difficulty")) {
@@ -132,8 +141,9 @@ auto parse(const QStringList& args, Options& out) -> bool {
   return true;
 }
 
-// The first seat of the map is the host's, the next one waits for a player and
-// the rest stay closed unless a computer was asked for.
+// The first seat of the map is the host's, the next one a computer was not asked
+// for waits for a player, and the rest stay closed. A solo match has no player
+// seat to wait on.
 auto make_lobby(const Options& options, QString& why) -> std::optional<Lobby> {
   const QString resolved = Utils::Resources::resolve_resource_path(options.map);
   const auto context = Game::Map::MapContextStore::acquire(resolved, &why);
@@ -177,7 +187,7 @@ auto make_lobby(const Options& options, QString& why) -> std::optional<Lobby> {
     } else if (options.computers.contains(owner)) {
       seat.kind = SeatKind::Computer;
       seat.difficulty = options.difficulty;
-    } else if (!guest_seat_open && options.computers.empty()) {
+    } else if (!guest_seat_open && !options.solo) {
       seat.kind = SeatKind::Human;
       guest_seat_open = true;
     }
@@ -247,8 +257,13 @@ const char* const k_help =
     "wait <seconds> | pause | resume | quit\n"
     "<ids> is a list such as 3,7 or a troop type, army or all.\n"
     "Buildable: home farm barracks defense_tower temple marketplace\n"
-    "mercenary_camp. A build reply states the cost. Refused orders are listed\n"
-    "in status under rejections.";
+    "mercenary_camp. A build reply states the cost and where it went, which is\n"
+    "the nearest clear ground. Refused orders are listed in status.\n"
+    "gather sets what builders prefer; they take other work if none is left.\n"
+    "troops counts soldiers against the army limit. manpower is the recruits a\n"
+    "building has ready; homes send civilians to refill the barracks. roster\n"
+    "gives each recruit's price. lobby, nation, ready and start work only\n"
+    "before the match. wait also lists what you lost since your last wait.";
 
 class Peer : public QObject {
 public:
@@ -260,6 +275,7 @@ public:
                    .owners = m_session.owners(),
                    .nations = m_session.nations(),
                    .economy = m_session.economy()}) {
+    m_session.stats().initialize();
     Game::Systems::register_runtime_systems(m_session.world());
     m_session.commands().set_rejection_observer(
         [this](const Game::Command::Command& command, Game::Command::Rejection reason) {
@@ -300,7 +316,8 @@ public:
       m_guest = std::make_unique<GuestSession>(
           Game::Net::connect_tcp(m_options.address, m_options.port),
           m_options.name,
-          Game::Net::Identity::current());
+          Game::Net::Identity::current(),
+          m_options.rejoin);
     }
     if (!m_control.listen(QHostAddress::LocalHost, m_options.control)) {
       std::fprintf(stderr,
@@ -321,8 +338,7 @@ private:
   struct Waiting {
     QPointer<QTcpSocket> socket;
     std::uint64_t until_tick = 0;
-    long long health = 0;
-    int count = 0;
+    Netplay::MatchView::Holdings before;
     QElapsedTimer stalled;
     std::uint64_t last_tick = 0;
   };
@@ -362,15 +378,21 @@ private:
                      {"role", m_options.mode},
                      {"seat", m_owner},
                      {"phase",
-                      ended()  ? "ended"
-                      : m_view ? "playing"
-                               : "lobby"},
+                      ended()                    ? "ended"
+                      : m_victory.is_game_over() ? "over"
+                      : m_view                   ? "playing"
+                                                 : "lobby"},
                      {"tick", static_cast<qint64>(m_session.clock().tick())},
                      {"seconds",
                       static_cast<int>(static_cast<double>(m_session.clock().tick()) *
                                        m_session.clock().tick_seconds())}};
     if (m_guest) {
       body["failure"] = failure_name(m_guest->failure());
+      body["rejoin_token"] = m_guest->rejoin_token();
+    }
+    // Peers at the same tick must report the same value.
+    if (m_view) {
+      body["digest"] = QString::number(Game::Session::session_digest(m_session), 16);
     }
     const auto& desync = m_host ? m_host->desync() : m_guest->desync();
     if (desync) {
@@ -483,13 +505,11 @@ private:
       reply(socket, {{"ok", false}, {"error", "already waiting"}});
       return;
     }
-    const auto strength = m_view->strength();
     m_waiting = Waiting{.socket = socket,
                         .until_tick = m_session.clock().tick() +
                                       static_cast<std::uint64_t>(
                                           wanted / m_session.clock().tick_seconds()),
-                        .health = strength.health,
-                        .count = strength.count,
+                        .before = m_view->holdings(),
                         .stalled = {},
                         .last_tick = m_session.clock().tick()};
     m_waiting->stalled.start();
@@ -508,28 +528,41 @@ private:
       m_waiting->last_tick = tick;
       m_waiting->stalled.restart();
     }
-    const auto strength = m_view->strength();
+    const auto now = m_view->holdings();
+    // Health is compared unit by unit, so fresh recruits cannot hide a loss.
+    const bool hurt = std::ranges::any_of(m_waiting->before, [&now](const auto& entry) {
+      const auto found = now.find(entry.first);
+      return found == now.end() || found->second.health < entry.second.health;
+    });
     QString reason;
     if (ended()) {
       reason = QStringLiteral("match ended");
     } else if (m_victory.is_game_over()) {
       reason = QStringLiteral("game over");
-    } else if (!m_alarmed && (strength.health < m_waiting->health ||
-                              strength.count < m_waiting->count)) {
+    } else if (!m_alarmed && hurt) {
       reason = QStringLiteral("your forces are taking damage");
       m_alarmed = true;
     } else if (tick >= m_waiting->until_tick) {
       reason = QStringLiteral("time passed");
-      m_alarmed = strength.health < m_waiting->health;
+      m_alarmed = hurt;
     } else if (m_waiting->stalled.elapsed() > 30000) {
       reason = QStringLiteral("the clock is not moving");
     } else {
       return;
     }
+    // The clock also runs while the other player waits, so losses are counted
+    // from the last report rather than from the start of this wait.
+    QJsonArray lost;
+    for (const auto& [id, holding] : m_reported) {
+      if (!now.contains(id)) {
+        lost.append(
+            QJsonObject{{"id", static_cast<qint64>(id)}, {"type", holding.type}});
+      }
+    }
+    m_reported = now;
     auto body = status();
     body["reason"] = reason;
-    body["own_health"] = static_cast<qint64>(strength.health);
-    body["own_count"] = strength.count;
+    body["lost"] = lost;
     reply(m_waiting->socket, body);
     m_waiting.reset();
   }
@@ -586,6 +619,7 @@ private:
             return Game::Save::capture_replay_checkpoint(m_session);
           });
           m_view.emplace(m_session, m_owner);
+          m_reported = m_view->holdings();
         }
       }
     } else {
@@ -605,6 +639,7 @@ private:
           return;
         }
         m_view.emplace(m_session, m_owner);
+        m_reported = m_view->holdings();
       }
     }
     if (m_view) {
@@ -655,6 +690,7 @@ private:
   std::unique_ptr<GuestSession> m_guest;
   std::optional<Netplay::MatchView> m_view;
   std::optional<Waiting> m_waiting;
+  Netplay::MatchView::Holdings m_reported;
   QTcpServer m_control;
   QTimer m_frame;
   QElapsedTimer m_frame_clock;

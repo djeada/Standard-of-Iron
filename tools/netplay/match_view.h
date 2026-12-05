@@ -4,6 +4,9 @@
 #include <QString>
 #include <QStringList>
 
+#include <cstdint>
+#include <map>
+
 namespace Game::Session {
 class SessionContext;
 }
@@ -25,12 +28,14 @@ public:
   // the simulation enforces later shows up in the rejections.
   [[nodiscard]] auto order(const QStringList& words) -> QJsonObject;
 
-  // Summed health of everything this seat owns, and how much of it there is.
-  struct Strength {
-    long long health = 0;
-    int count = 0;
+  // The troops and buildings this seat holds, by id. Civilians are left out:
+  // they come and go as the barracks takes them in.
+  struct Holding {
+    QString type;
+    int health = 0;
   };
-  [[nodiscard]] auto strength() const -> Strength;
+  using Holdings = std::map<std::uint64_t, Holding>;
+  [[nodiscard]] auto holdings() const -> Holdings;
 
 private:
   Game::Session::SessionContext& m_session;

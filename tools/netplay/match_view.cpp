@@ -20,6 +20,7 @@
 #include "game/systems/combat_system/target_rules.h"
 #include "game/systems/economy/build_site.h"
 #include "game/systems/economy/construction_cost_catalog.h"
+#include "game/systems/economy/nation_recruitment.h"
 #include "game/systems/economy/production_service.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
@@ -244,17 +245,29 @@ auto MatchView::roster(const QString& building) const -> QJsonObject {
     default:
       continue;
     }
-    rows[Game::Units::troop_typeToQString(type)] = state;
+    const auto quote = Game::Systems::quote_recruit(m_session.world(), m_owner, type);
+    QJsonObject row{{"state", state}, {"manpower", quote.manpower}};
+    for (const auto resource : Game::Systems::k_all_resource_types) {
+      if (quote.resources.get(resource) > 0) {
+        row[QLatin1String(Game::Systems::resource_type_key(resource))] =
+            quote.resources.get(resource);
+      }
+    }
+    if (result == Result::NeedsBuilding && quote.requires_building.has_value()) {
+      row["needs"] = type_name(*quote.requires_building);
+    }
+    rows[Game::Units::troop_typeToQString(type)] = row;
   }
   return {{"ok", true}, {"recruits", rows}};
 }
 
-auto MatchView::strength() const -> Strength {
-  Strength result;
+auto MatchView::holdings() const -> Holdings {
+  Holdings result;
   for (auto [id, unit] : m_session.world().view<const Engine::Core::UnitComponent>()) {
-    if (unit.owner_id == m_owner && unit.health > 0) {
-      result.health += unit.health;
-      ++result.count;
+    if (unit.owner_id == m_owner && unit.health > 0 &&
+        unit.spawn_type != Game::Units::SpawnType::Civilian) {
+      result[static_cast<std::uint64_t>(id)] = {type_name(unit.spawn_type),
+                                                unit.health};
     }
   }
   return result;
@@ -414,6 +427,9 @@ auto MatchView::order(const QStringList& words) -> QJsonObject {
         count);
     reply["x"] = rounded(site->x());
     reply["z"] = rounded(site->z());
+    if ((*site - wanted).length() > 1.0F) {
+      reply["note"] = "placed on the nearest clear ground";
+    }
     QJsonObject cost;
     const auto info = Game::Systems::construction_cost_info(type);
     for (const auto resource : Game::Systems::k_all_resource_types) {
