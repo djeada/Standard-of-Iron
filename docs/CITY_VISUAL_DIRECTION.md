@@ -422,7 +422,7 @@ path. Nothing a tenement draws at walking height stands outside the lot.
 | 2. Punic pilot block          | Done: the Punic tall house on the same style, lot geometry and shell as the insula.                                                        |
 | 3. City integration           | Rome and Carthage done as new maps (below): civic styles, docks, masonry walls, harbours. Aurelia Magna itself is not converted yet.       |
 | 4. Atmosphere and activity    | Open.                                                                                                                                      |
-| 5. Optimisation and QA        | Open.                                                                                                                                      |
+| 5. Optimisation and QA        | Started: loading, the first frames and commander-view pacing (below). Open: mesh upload size, per-load mesh reduction, frame budgets.      |
 
 ### Roman pilot block
 
@@ -523,6 +523,49 @@ build: at gameplay zoom Rome 11.0 ms both, Carthage 10.7 to 11.6 ms; at night
 Rome 10.6 to 12.4 ms, Carthage 10.5 to 13.8 ms (more lights in view, and Punic
 fixtures throw sea-green light a little further); a 330 m skyline view 12.5 to
 16.8 ms and 11.6 to 17.7 ms, with about three times the buildings in frame.
+
+### Loading and the first frames
+
+Measured on Rome (`hannibal_ad_portas`) with `SOI_STARTUP_TRACE=1`, High,
+1280x720, from the start of the mission load to the loading screen coming down.
+The desktop session was locked for most of this work, which throttles the GPU.
+The two "before" load times were taken before it locked and everything else
+after, so the load comparison understates the gain if anything; the rest compares
+runs made back to back, and none of it is an absolute figure for this machine.
+
+| What                                    | Before             | After              |
+| --------------------------------------- | ------------------ | ------------------ |
+| Map and spawns (`world.map_and_spawns`) | 8.7 s              | 2.8 s              |
+| Loading screen down                     | 12.3 s             | 6.9 s              |
+| Worst frame in the first second         | 91.6 ms            | 4.3 - 6.3 ms       |
+| Baked bone palettes on the GPU          | 554 MB             | 174 MB             |
+| A building going up or coming down      | 10 MB mask, ~90 ms | the block round it |
+
+Carthage (`hannibal_comes_home`) loads in 5.3 s and its screen comes down at
+7.0 s; its worst frame in the first second is 5.5 ms.
+
+What was wrong, in the order it was found:
+
+- Scatter placement asked every building whether it stood on each candidate
+  cell. The collision registry now keeps a grid of footprints.
+- In commander view the HUD rebuilt the whole key-binding catalogue, conflicts
+  included, on every status tick, to read one key name. The GUI thread was busy
+  58 % of the time and stalled frame sync every few seconds; it now reads
+  `InputBindings.revision` and is busy 3.5 % of the time.
+- The town-ground mask (801 x 801, four floats a cell) was rebuilt and uploaded
+  whole whenever any building changed. Only the blocks round the changed
+  footprints are rebaked now, one a frame (`render/ground/building_ground_cover.h`).
+- Nothing published the loaded world to the renderer until the first simulation
+  tick ended, after the loading screen was gone, so the city arrived in view of
+  the player. It is published, and its ground baked, behind the screen.
+- Every baked animation frame was uploaded as 64 matrices; a soldier has about
+  twenty bones. Frames are packed to the bones a rig has.
+
+Known and not done: the rigged meshes (341 MB, 0.4 s) and merged building meshes
+(259 MB, 0.3 s) uploaded under the loading screen; `reduce_rigged_mesh`, which
+spends 1.3 s of every load reducing the same meshes again; one 363 ms
+`RouteFollowSystem` tick seen in the simulation profile. Commander-view frame
+pacing has to be measured again on an unlocked desktop.
 
 ### Numbers
 
