@@ -17,6 +17,9 @@ add_subdirectory(mesh_preview)
 add_subdirectory(building_preview)
 add_subdirectory(humanoid_preview)
 add_subdirectory(wildlife_preview)
+if(TARGET soi_commander_portrait)
+    add_subdirectory(commander_portrait_preview)
+endif()
 
 add_executable(battlefield_gameplay_verifier battlefield_capture_main.cpp)
 # soi_runtime is what this drives: the production system registry, one tick at a

@@ -56,28 +56,69 @@ TestCase {
         source.destroy();
     }
 
-    function test_speech_animation_is_owned_by_the_portrait() {
+    function test_the_commander_is_shown_live_and_talks_while_his_line_is_spoken() {
         var source = testCase.makeSource("Advance.");
+        source.speaker_id = "carthage_sword_commander";
+        source.pose = "dismissive";
         var panel = testCase.makePanel(source);
         var portrait = findChild(panel, "commanderPortrait");
         verify(portrait !== null, "the commander portrait was not created");
-        compare(portrait.talking, !A11y.reducedMotion, "the portrait should animate while text arrives");
+        compare(portrait.troopType, "carthage_sword_commander", "the portrait must draw the speaking commander's own unit");
+        compare(portrait.nation, "carthage");
+        compare(portrait.pose, "dismissive");
+        compare(portrait.speaking, true, "a shown message must put the commander on screen");
+        compare(portrait.talking, !A11y.reducedMotion, "the commander should talk while his line is spoken");
         panel.revealed = source.text.length;
-        compare(portrait.talking, false, "the portrait should close its mouth when the line is complete");
+        compare(portrait.talking, !A11y.reducedMotion, "he speaks at a speaking pace, not at the pace the text is typed");
+        panel.speakingLine = false;
+        compare(portrait.talking, false, "the commander should close his mouth when the line is over");
+        source.speaker_id = "roman_field_commander";
+        wait(1);
+        compare(portrait.troopType, "roman_field_commander", "a new speaker must bring his own unit");
         panel.destroy();
         source.destroy();
     }
 
-    function test_the_speaker_is_shown_in_his_painted_portrait() {
+    function test_a_new_line_starts_him_talking_again() {
+        var source = testCase.makeSource("Advance.");
+        var panel = testCase.makePanel(source);
+        panel.speakingLine = false;
+        source.text = "Hold the ridge until the cavalry returns.";
+        wait(1);
+        compare(panel.speakingLine, true, "a new line must start the commander talking again");
+        verify(panel.speechMilliseconds >= 1600, "even a short line is spoken for a moment");
+        verify(panel.speechMilliseconds <= 9000, "a long line must not keep his mouth moving for ever");
+        panel.destroy();
+        source.destroy();
+    }
+
+    function test_a_hidden_message_takes_the_commander_off_screen() {
+        var source = testCase.makeSource("Advance.");
+        var panel = testCase.makePanel(source);
+        var portrait = findChild(panel, "commanderPortrait");
+        verify(portrait !== null, "the commander portrait was not created");
+        source.active = false;
+        wait(1);
+        compare(portrait.speaking, false, "a hidden message must not keep rendering the commander");
+        compare(portrait.talking, false);
+        panel.destroy();
+        source.destroy();
+    }
+
+    function test_painted_art_holds_the_frame_until_the_live_bust_is_drawn() {
         var source = testCase.makeSource("Advance.");
         source.speaker_id = "carthage_sword_commander";
         var panel = testCase.makePanel(source);
         var portrait = findChild(panel, "commanderPortrait");
+        var painted = findChild(panel, "commanderPaintedPortrait");
         verify(portrait !== null, "the commander portrait was not created");
-        verify(String(portrait.source).indexOf("carthage_sword_commander") !== -1, "the portrait should be the speaker's painted art, got " + portrait.source);
-        source.speaker_id = "roman_field_commander";
-        wait(1);
-        verify(String(portrait.source).indexOf("roman_field_commander") !== -1, "a new speaker should bring his own art");
+        verify(painted !== null, "the painted stand-in was not created");
+        if (!portrait.live) {
+            verify(String(painted.source).indexOf("carthage_sword_commander") !== -1, "the stand-in should be the speaker's painted art, got " + painted.source);
+            compare(painted.visible, true, "the frame must not be empty before the live bust arrives");
+        } else {
+            compare(painted.visible, false, "the painted art must step aside for the live commander");
+        }
         panel.destroy();
         source.destroy();
     }
@@ -88,7 +129,7 @@ TestCase {
         var panel = testCase.makePanel(source);
         var glyph = findChild(panel, "commanderPortraitGlyph");
         verify(glyph !== null, "the fallback glyph was not created");
-        compare(glyph.visible, true, "a speaker with no painted art should show the glyph");
+        tryCompare(glyph, "visible", true, 2000, "a speaker with no unit and no painted art should show the glyph");
         panel.destroy();
         source.destroy();
     }

@@ -215,6 +215,22 @@ struct SmoothBodyParts {
                                               jaw.params.head_offset,
                                               jaw.params.half_extents * 2.0F));
     parts.back() = face_primitive(meshes.back().get());
+    struct HeadShellPart {
+      std::string_view name;
+      HumanoidHeadShell shell;
+    };
+    for (auto const& shell :
+         {HeadShellPart{"humanoid_full_cranium", HumanoidHeadShell::Cranium},
+          HeadShellPart{"humanoid_full_jaw", HumanoidHeadShell::Jaw},
+          HeadShellPart{"humanoid_full_brow", HumanoidHeadShell::Brow},
+          HeadShellPart{"humanoid_full_nose", HumanoidHeadShell::Nose}}) {
+      for (auto& part : parts) {
+        if (std::string_view(part.debug_name) == shell.name) {
+          meshes.push_back(build_humanoid_head_shell_mesh(shell.shell));
+          part.custom_mesh = meshes.back().get();
+        }
+      }
+    }
     for (auto& part : parts) {
       if (part.params.anchor_bone == bone(HumanoidBone::Pelvis) &&
           std::string_view(part.debug_name) == "humanoid_full_pelvis_block") {

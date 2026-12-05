@@ -49,11 +49,15 @@ may change in any release — see [Save compatibility](#save-compatibility).
   weapon racks a map places against a building are drawn just clear of it.
   The Carthaginian barracks' palms stand off the platform instead of growing
   out of its towers.
-- **Commander messages show the commander's painted portrait.** The live 3D
-  close-up of the battlefield model, with faces painted on top of it, gave
-  every commander goggle eyes and a floating face. The message panel now uses
-  the same painted figure as the rest of the interface, with a gentle push-in
-  while he speaks.
+- **Commanders speak to you in person again.** A commander's message shows
+  the commander himself: the same unit he is on the battlefield, framed as a
+  bust, talking for as long as his line takes to say, with his hands busy
+  while he speaks and at rest when he has finished. The old close-up painted a
+  second face over the head, which gave everyone goggle eyes and a floating
+  face; this one animates the face the model already has — the mouth opens on
+  his own lips, the lids close over his own eyes. The head itself is lit as
+  one form instead of a skull with a jaw stuck on, on the battlefield too.
+  His painted figure only holds the frame until the first live frame is drawn.
 - **Rome stays Roman.** In a skirmish, the side that holds a map's authored
   city (Rome, Carthage, Aurelia Magna) always plays that city's nation. Picking
   Carthage for Rome's side used to raise Punic homes and temples among the

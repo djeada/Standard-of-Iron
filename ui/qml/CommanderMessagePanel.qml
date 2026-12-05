@@ -3,6 +3,7 @@ import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
 import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
+import StandardOfIron.Views 1.0
 
 Item {
     id: messageRoot
@@ -55,7 +56,23 @@ Item {
 
     readonly property string bodyText: messageRoot.source ? messageRoot.source.text : ""
 
-    onBodyTextChanged: messageRoot.revealed = Design.A11y.reducedMotion ? 9999 : 0
+    // He speaks at a speaking pace, not at the pace the text is typed out:
+    // the line is on screen long before he has finished saying it.
+    property bool speakingLine: false
+    readonly property int speechMilliseconds: Math.max(1600, Math.min(9000, bodyText.length * 62))
+
+    onBodyTextChanged: {
+        messageRoot.revealed = Design.A11y.reducedMotion ? 9999 : 0;
+        messageRoot.speakingLine = messageRoot.bodyText.length > 0;
+        speechClock.restart();
+    }
+
+    Timer {
+        id: speechClock
+
+        interval: messageRoot.speechMilliseconds
+        onTriggered: messageRoot.speakingLine = false
+    }
 
     Timer {
         id: typewriter
@@ -117,10 +134,8 @@ Item {
 
             Item {
                 Layout.alignment: Qt.AlignTop
-                // The painted commander art the rest of the UI uses, near its
-                // native 105 px so it is never blown up into mush.
-                implicitWidth: Design.Metrics.space24 * (messageRoot.compact ? 2.5 : 4.5)
-                implicitHeight: implicitWidth
+                implicitWidth: Design.Metrics.space24 * (messageRoot.compact ? 2.5 : 5.5)
+                implicitHeight: Design.Metrics.space24 * (messageRoot.compact ? 3 : 6.5)
 
                 Rectangle {
                     id: portraitFrame
@@ -132,38 +147,74 @@ Item {
                     border.color: messageRoot.accent
                     clip: true
 
-                    Image {
+                    // The commander himself: the unit the game fields for him,
+                    // framed as a bust and talking while his line is spoken.
+                    CommanderPortraitView {
                         id: portrait
-
-                        readonly property bool talking: messageRoot.showing && messageRoot.revealed < fullText.length
 
                         objectName: "commanderPortrait"
                         anchors.fill: parent
                         anchors.margins: Design.Metrics.borderFocus
-                        source: Design.Icons.unit(messageRoot.speakerType, messageRoot.source ? messageRoot.source.nation : "")
-                        visible: status === Image.Ready
+                        troopType: messageRoot.speakerType
+                        nation: messageRoot.source ? messageRoot.source.nation : ""
+                        pose: messageRoot.speakerPose
+                        speaking: messageRoot.showing
+                        talking: messageRoot.showing && messageRoot.speakingLine && !Design.A11y.reducedMotion
+                    }
+
+                    // Until the live bust has drawn its first frame, and for a
+                    // speaker the game fields no unit for, his painted art holds
+                    // the frame so it is never an empty box.
+                    Image {
+                        id: paintedPortrait
+
+                        objectName: "commanderPaintedPortrait"
+                        anchors.fill: parent
+                        anchors.margins: Design.Metrics.borderFocus
+                        source: portrait.live ? "" : Design.Icons.unit(messageRoot.speakerType, messageRoot.source ? messageRoot.source.nation : "")
+                        visible: !portrait.live && status === Image.Ready
                         fillMode: Image.PreserveAspectFit
                         smooth: true
                         mipmap: true
                         asynchronous: false
-                        // A slow push-in while he speaks; still when motion is reduced.
-                        scale: portrait.talking && Design.Motion.allowAmbientLoops ? 1.04 : 1.0
-
-                        Behavior on scale  {
-                            NumberAnimation {
-                                duration: 900
-                                easing.type: Easing.InOutSine
-                            }
-                        }
                     }
 
                     Text {
                         objectName: "commanderPortraitGlyph"
                         anchors.centerIn: parent
-                        visible: !portrait.visible
+                        visible: !portrait.live && !paintedPortrait.visible
                         text: Design.Icons.commander
                         color: messageRoot.accent
                         font.pixelSize: parent.height * 0.5
+                    }
+
+                    // Seats the bust in the frame: the corners fall away into
+                    // the panel instead of ending on a hard rectangle.
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: portrait.live
+
+                        gradient: Gradient {
+                            GradientStop {
+                                position: 0.0
+                                color: Qt.rgba(0.04, 0.03, 0.03, 0.30)
+                            }
+
+                            GradientStop {
+                                position: 0.30
+                                color: "transparent"
+                            }
+
+                            GradientStop {
+                                position: 0.72
+                                color: "transparent"
+                            }
+
+                            GradientStop {
+                                position: 1.0
+                                color: Qt.rgba(0.04, 0.03, 0.03, 0.62)
+                            }
+                        }
                     }
 
                     Rectangle {
@@ -177,7 +228,7 @@ Item {
                             loops: Animation.Infinite
 
                             NumberAnimation {
-                                to: 0.10
+                                to: 0.08
                                 duration: 1700
                                 easing.type: Easing.InOutSine
                             }

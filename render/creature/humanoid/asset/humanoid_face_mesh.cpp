@@ -1,17 +1,21 @@
 #include "render/creature/humanoid/asset/humanoid_face_mesh.h"
 
+#include <QMatrix4x4>
 #include <QVector2D>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <span>
 #include <vector>
 
 #include "animation/rig/humanoid_proportions.h"
+#include "render/creature/humanoid/asset/humanoid_body_primitives.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/geom/mesh.h"
+#include "render/geom/primitives.h"
 
 namespace Render::Humanoid {
 
@@ -75,6 +79,91 @@ struct Feature {
   float rim_lift = 0.0F;
   float bulge = 0.0F;
 };
+
+// How far across a join the two shells' shading is blended, in metres.
+constexpr float k_jaw_blend = 0.050F;
+constexpr float k_brow_blend = 0.022F;
+constexpr float k_nose_blend = 0.012F;
+
+constexpr float k_hidden_margin = 0.96F;
+
+struct HeadShell {
+  Ellipsoid shape;
+  float blend;
+};
+
+constexpr auto head_shell(const Render::Creature::PrimitiveInstance& part,
+                          float blend) noexcept -> HeadShell {
+  return {{part.params.head_offset, part.params.half_extents * 2.0F}, blend};
+}
+
+auto head_shells() noexcept -> const std::array<HeadShell, 4>& {
+  static const std::array<HeadShell, 4> shells{
+      head_shell(humanoid_spec_detail::make_full_cranium(), 0.0F),
+      head_shell(humanoid_spec_detail::make_full_jaw(), k_jaw_blend),
+      head_shell(humanoid_spec_detail::make_full_brow(), k_brow_blend),
+      head_shell(humanoid_spec_detail::make_full_nose(), k_nose_blend)};
+  return shells;
+}
+
+auto shell_level(const Ellipsoid& shell, const QVector3D& p) noexcept -> float {
+  QVector3D const q = (p - shell.centre) / shell.radii;
+  return q.length();
+}
+
+auto shell_distance(const Ellipsoid& shell, const QVector3D& p) noexcept -> float {
+  QVector3D const d = p - shell.centre;
+  float const k0 = (d / shell.radii).length();
+  float const k1 = (d / (shell.radii * shell.radii)).length();
+  if (k1 < 1.0e-6F) {
+    return -std::min({shell.radii.x(), shell.radii.y(), shell.radii.z()});
+  }
+  return k0 * (k0 - 1.0F) / k1;
+}
+
+auto smooth_min(float a, float b, float k) noexcept -> float {
+  if (k <= 0.0F) {
+    return std::min(a, b);
+  }
+  float const h = std::max(k - std::abs(a - b), 0.0F) / k;
+  return std::min(a, b) - (h * h * k * 0.25F);
+}
+
+auto head_distance(const QVector3D& p) noexcept -> float {
+  auto const& shells = head_shells();
+  float d = shell_distance(shells.front().shape, p);
+  for (std::size_t i = 1; i < shells.size(); ++i) {
+    d = smooth_min(d, shell_distance(shells[i].shape, p), shells[i].blend);
+  }
+  return d;
+}
+
+auto shell_surface(std::span<const Ellipsoid> shells,
+                   QVector2D xy,
+                   QVector3D& normal) noexcept -> QVector3D {
+  float best_z = -1.0e9F;
+  for (auto const& shell : shells) {
+    float const nx = xy.x() / shell.radii.x();
+    float const ny = (xy.y() - shell.centre.y()) / shell.radii.y();
+    float const inside = 1.0F - (nx * nx) - (ny * ny);
+    if (inside < 0.0F) {
+      continue;
+    }
+    float const nz = std::sqrt(inside);
+    float const z = shell.centre.z() + (shell.radii.z() * nz);
+    if (z > best_z) {
+      best_z = z;
+      normal =
+          QVector3D(nx / shell.radii.x(), ny / shell.radii.y(), nz / shell.radii.z())
+              .normalized();
+    }
+  }
+  if (best_z < -1.0e8F) {
+    normal = QVector3D(0.0F, 0.0F, 1.0F);
+    best_z = shells.front().centre.z();
+  }
+  return {xy.x(), xy.y(), best_z};
+}
 
 class FaceBuilder {
 public:
@@ -141,28 +230,7 @@ public:
 
 private:
   auto surface(QVector2D xy, QVector3D& normal) const -> QVector3D {
-    float best_z = -1.0e9F;
-    for (auto const& shell : m_shells) {
-      float const nx = xy.x() / shell.radii.x();
-      float const ny = (xy.y() - shell.centre.y()) / shell.radii.y();
-      float const inside = 1.0F - (nx * nx) - (ny * ny);
-      if (inside < 0.0F) {
-        continue;
-      }
-      float const nz = std::sqrt(inside);
-      float const z = shell.centre.z() + (shell.radii.z() * nz);
-      if (z > best_z) {
-        best_z = z;
-        normal =
-            QVector3D(nx / shell.radii.x(), ny / shell.radii.y(), nz / shell.radii.z())
-                .normalized();
-      }
-    }
-    if (best_z < -1.0e8F) {
-      normal = QVector3D(0.0F, 0.0F, 1.0F);
-      best_z = m_shells.front().centre.z();
-    }
-    return {xy.x(), xy.y(), best_z};
+    return shell_surface(m_shells, xy, normal);
   }
 
   void add(const Feature& f,
@@ -180,6 +248,7 @@ private:
     QVector3D normal;
     QVector3D const skin = surface(xy, normal);
     QVector3D const p = skin + (normal * (f.rim_lift + (f.bulge * t) + extra_lift));
+    normal = humanoid_head_normal(skin);
     Vertex v{};
     v.position = {p.x(), p.y(), p.z()};
     v.normal = {normal.x(), normal.y(), normal.z()};
@@ -212,6 +281,84 @@ private:
 };
 
 } // namespace
+
+auto humanoid_head_normal(const QVector3D& position) noexcept -> QVector3D {
+  constexpr float k_step = 2.0e-4F;
+  QVector3D const gradient(head_distance(position + QVector3D(k_step, 0.0F, 0.0F)) -
+                               head_distance(position - QVector3D(k_step, 0.0F, 0.0F)),
+                           head_distance(position + QVector3D(0.0F, k_step, 0.0F)) -
+                               head_distance(position - QVector3D(0.0F, k_step, 0.0F)),
+                           head_distance(position + QVector3D(0.0F, 0.0F, k_step)) -
+                               head_distance(position - QVector3D(0.0F, 0.0F, k_step)));
+  if (gradient.lengthSquared() < 1.0e-16F) {
+    return {0.0F, 0.0F, 1.0F};
+  }
+  return gradient.normalized();
+}
+
+auto build_humanoid_head_shell_mesh(HumanoidHeadShell shell)
+    -> std::unique_ptr<Render::GL::Mesh> {
+  auto const& shells = head_shells();
+  auto const self = static_cast<std::size_t>(shell);
+  Ellipsoid const& shape = shells[self].shape;
+
+  // The tessellation the baker would have picked for this ellipsoid, so the
+  // head costs the triangles it always did.
+  QMatrix4x4 model;
+  model.scale(shape.radii);
+  Render::GL::Mesh const* const unit =
+      Render::GL::bake_tessellated_mesh(Render::GL::get_unit_sphere(), model);
+
+  std::vector<Vertex> vertices = unit->get_vertices();
+  std::vector<bool> hidden(vertices.size(), false);
+  for (std::size_t i = 0; i < vertices.size(); ++i) {
+    auto& v = vertices[i];
+    QVector3D const p =
+        shape.centre +
+        (QVector3D(v.position[0], v.position[1], v.position[2]) * shape.radii);
+    // The baker maps unit normals through the inverse scale; pre-scale so the
+    // head's normal is what comes out.
+    QVector3D const n = (humanoid_head_normal(p) * shape.radii).normalized();
+    v.normal = {n.x(), n.y(), n.z()};
+    for (std::size_t other = 0; other < shells.size(); ++other) {
+      if (other != self && shell_level(shells[other].shape, p) < k_hidden_margin) {
+        hidden[i] = true;
+        break;
+      }
+    }
+  }
+
+  // A triangle wholly inside another shell is never seen.
+  auto const& source = unit->get_indices();
+  std::vector<unsigned int> indices;
+  indices.reserve(source.size());
+  for (std::size_t i = 0; i + 2 < source.size(); i += 3) {
+    if (hidden[source[i]] && hidden[source[i + 1]] && hidden[source[i + 2]]) {
+      continue;
+    }
+    indices.insert(indices.end(), {source[i], source[i + 1], source[i + 2]});
+  }
+  return std::make_unique<Render::GL::Mesh>(vertices, indices);
+}
+
+auto humanoid_face_layout() noexcept -> HumanoidFaceLayout {
+  return {.eye_centre = {k_eye_x, k_eye_y},
+          .eye_extent = k_white_extent,
+          .mouth_centre = {0.0F, k_mouth_y},
+          .mouth_extent = k_mouth_extent,
+          .feature_lift = k_eye_rim_lift + k_eye_bulge + k_catchlight_lift};
+}
+
+auto humanoid_face_point(QVector2D xy) noexcept -> HumanoidFacePoint {
+  constexpr auto cranium = humanoid_spec_detail::make_full_cranium();
+  constexpr auto jaw = humanoid_spec_detail::make_full_jaw();
+  std::array<Ellipsoid, 2> const shells{
+      Ellipsoid{cranium.params.head_offset, cranium.params.half_extents * 2.0F},
+      Ellipsoid{jaw.params.head_offset, jaw.params.half_extents * 2.0F}};
+  HumanoidFacePoint point;
+  point.position = shell_surface(shells, xy, point.normal);
+  return point;
+}
 
 auto build_humanoid_face_mesh(const QVector3D& cranium_centre,
                               const QVector3D& cranium_radii,

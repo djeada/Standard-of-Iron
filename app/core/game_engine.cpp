@@ -2397,6 +2397,10 @@ QString GameEngine::loading_stage_text() const {
   return {};
 }
 
+auto GameEngine::commander_message_speakers() const -> const QStringList& {
+  return m_commander_messages->speaker_ids();
+}
+
 auto GameEngine::camera_view_model() const -> QObject* {
   return m_camera_view_model.get();
 }
