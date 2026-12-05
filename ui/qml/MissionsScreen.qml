@@ -30,6 +30,8 @@ Item {
 
     signal mission_chosen(string file_path, string difficulty)
     signal cancelled
+    readonly property alias record_replay: recording_options.record_match
+    readonly property alias record_replay_view: recording_options.record_view
 
     function refresh_missions() {
         if (typeof game === "undefined" || !game.setup)
@@ -1061,6 +1063,12 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Design.Metrics.borderThin
                             color: Design.Theme.borderSubtle
+                        }
+
+                        ReplayRecordingOptions {
+                            id: recording_options
+
+                            Layout.fillWidth: true
                         }
 
                         RowLayout {

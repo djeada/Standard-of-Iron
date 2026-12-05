@@ -61,7 +61,8 @@ void RuntimeFrameOrchestrator::advance_simulation(
         &Render::Profiling::global_profile().world_update_us);
     session.advance(
         static_cast<double>(frame_seconds),
-        simulation_step_budget(time_scale * session.clock().time_scale()),
+        simulation_step_budget(
+            time_scale * state.playback_speed.value_or(session.clock().time_scale())),
         Game::Session::SessionContext::OverloadPolicy::DiscardBacklog,
         [&](float step) {
           if (simulation_step) {
@@ -73,7 +74,8 @@ void RuntimeFrameOrchestrator::advance_simulation(
             scene.victory_service->update(*scene.world, step);
           }
         },
-        time_scale);
+        time_scale,
+        state.playback_speed);
   }
 
   state.dropped_simulation_ticks = session.clock().consume_dropped_ticks();

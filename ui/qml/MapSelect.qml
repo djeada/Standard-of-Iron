@@ -40,6 +40,8 @@ Item {
     readonly property int starting_gold: (typeof game !== 'undefined' && game.setup) ? game.setup.starting_gold : 500
     signal observe_requested(string map_path)
     signal cancelled
+    readonly property alias record_replay: recording_options.record_match
+    readonly property alias record_replay_view: recording_options.record_view
 
     MapThumbnails {
         id: map_thumbnails
@@ -1990,6 +1992,12 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
                 color: "#684c2d"
+            }
+
+            ReplayRecordingOptions {
+                id: recording_options
+
+                Layout.fillWidth: true
             }
 
             RowLayout {

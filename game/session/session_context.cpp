@@ -352,7 +352,8 @@ auto SessionContext::advance(double real_dt,
                              int max_steps,
                              OverloadPolicy overload,
                              const TickFn& per_tick,
-                             double pacing) -> int {
+                             double pacing,
+                             std::optional<double> playback_speed) -> int {
   auto& clock = m_state->clock;
   const auto& log = m_state->commands.log();
   const bool following = log.follower();
@@ -360,7 +361,7 @@ auto SessionContext::advance(double real_dt,
   if (pacing <= 0.0) {
     return 0;
   }
-  clock.advance(real_dt, following, pacing);
+  clock.advance(real_dt, following, pacing, playback_speed);
   int steps = 0;
   while (steps < max_steps && !clock.paused() &&
          (!following || clock.tick() < log.available_tick()) && clock.consume_tick()) {

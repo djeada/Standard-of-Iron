@@ -232,6 +232,11 @@ void SkirmishLoader::reset_game_state() {
   m_renderer.set_hovered_entity_id(0);
 
   m_world.clear();
+  // A new battlefield starts with the same entity IDs and tick as a fresh world.
+  // The replay log addresses entities by their full generational IDs.
+  (void)m_world.registry().restore_checkpoint(
+      {.generations = {0}, .free_slots = {}, .component_orders = {}});
+  m_world.restore_tick_id(0);
 
   m_world.shutdown_systems();
 

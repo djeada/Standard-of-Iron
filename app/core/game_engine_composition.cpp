@@ -9,6 +9,7 @@
 #include "app/session/environment_runtime.h"
 #include "app/session/renderer_bootstrap.h"
 #include "app/session/replay_coordinator.h"
+#include "app/session/replay_library.h"
 #include "app/viewmodels/activity_view_model.h"
 #include "app/viewmodels/camera_view_model.h"
 #include "app/viewmodels/commander_message_view_model.h"
@@ -112,6 +113,7 @@ void GameEngine::create_feature_runtimes() {
   m_targeting = std::make_unique<App::World::TargetingPresentation>();
   m_focus = std::make_unique<App::World::FocusTracker>();
   m_replay = std::make_unique<App::Session::ReplayCoordinator>();
+  m_replay_library = std::make_unique<App::Session::ReplayLibrary>();
   m_environment = std::make_unique<App::Session::EnvironmentRuntime>();
   m_ally_announcements = std::make_unique<App::World::AllyAnnouncementPresenter>(
       App::World::AllyAnnouncementSink{

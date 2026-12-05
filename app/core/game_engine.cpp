@@ -3,7 +3,9 @@
 #include <QColor>
 #include <QCoreApplication>
 #include <QDebug>
+#include <QDir>
 #include <QEventLoop>
+#include <QFileInfo>
 #include <QImage>
 #include <QJsonArray>
 #include <QPointer>
@@ -50,6 +52,7 @@
 #include "app/session/loading_progress_tracker.h"
 #include "app/session/renderer_bootstrap.h"
 #include "app/session/replay_coordinator.h"
+#include "app/session/replay_library.h"
 #include "app/session/skirmish_runtime_coordinator.h"
 #include "app/session/world_bootstrap.h"
 #include "app/utils/engine_view_helpers.h"
@@ -126,11 +129,22 @@
 #include "render/profiling/performance_report.h"
 #include "render/scene/scene_renderer.h"
 #include "render/scene/terrain_scene_proxy.h"
+#include "utils/resource_utils.h"
 
 namespace {
 
 constexpr auto k_render_frame_wait_budget = std::chrono::milliseconds(2000);
 constexpr auto k_render_frame_wait_poll = std::chrono::microseconds(250);
+
+auto portable_replay_reference(const QString& path) -> QString {
+  const QDir assets(
+      Utils::Resources::resolve_resource_path(QStringLiteral(":/assets")));
+  const QString relative = assets.relativeFilePath(QFileInfo(path).absoluteFilePath());
+  if (!QDir::isAbsolutePath(relative) && !relative.startsWith(QStringLiteral("../"))) {
+    return QStringLiteral(":/assets/") + relative;
+  }
+  return path;
+}
 
 } // namespace
 
@@ -234,7 +248,8 @@ QString GameEngine::release_self_test_pending_reason() const {
 }
 
 void GameEngine::apply_game_mode_render_policy() {
-  const bool rpg = m_commander_view_model->rpg_mode();
+  const bool rpg = m_commander_view_model->rpg_mode() &&
+                   (!replay_playing() || m_replay->following_view());
   if (m_renderer != nullptr) {
     m_renderer->set_world_render_mode(rpg ? Render::GL::Renderer::WorldRenderMode::Rpg
                                           : Render::GL::Renderer::WorldRenderMode::Rts);
@@ -247,6 +262,9 @@ void GameEngine::apply_game_mode_render_policy() {
 }
 
 void GameEngine::set_active_camera(Render::GL::Camera* camera) {
+  if (replay_playing() && !m_replay->following_view()) {
+    camera = m_rts_camera.get();
+  }
   m_camera = camera;
   publish_client_context();
   sync_render_camera();
@@ -326,11 +344,19 @@ void GameEngine::set_error(const QString& error_message) {
 void GameEngine::setWindow(QQuickWindow* window) {
   if (m_window != nullptr) {
     disconnect(m_window, &QWindow::visibilityChanged, &m_loading_overlay, nullptr);
+    if (m_replay_pointer_tap != nullptr) {
+      m_window->removeEventFilter(m_replay_pointer_tap);
+    }
   }
   m_window = window;
   m_loading_overlay.set_window_minimized(window != nullptr &&
                                          window->visibility() == QWindow::Minimized);
   if (window != nullptr) {
+    if (m_replay_pointer_tap == nullptr) {
+      m_replay_pointer_tap =
+          new App::Session::ReplayPointerTap(m_replay->view_track(), this);
+    }
+    window->installEventFilter(m_replay_pointer_tap);
     connect(window,
             &QWindow::visibilityChanged,
             &m_loading_overlay,
@@ -665,12 +691,16 @@ void GameEngine::simulate(float dt) {
 
   const bool overlay_up = m_loading_overlay.waiting_for_first_frame();
 
-  const float game_speed = replay_playing()
-                               ? static_cast<float>(m_session->clock().time_scale())
-                               : m_runtime.time_scale;
+  const auto* replay = m_session->replay_player();
+  const float game_speed = m_runtime.time_scale;
   float pacing_scale = 0.0F;
   if (!m_runtime.paused && !overlay_up) {
-    pacing_scale = m_commander_view_model->time_effect_scale(dt * game_speed, false);
+    if (replay == nullptr) {
+      pacing_scale = m_commander_view_model->time_effect_scale(dt * game_speed, false);
+    } else if (!replay->divergence() &&
+               m_session->clock().tick() < replay->file().last_tick()) {
+      pacing_scale = 1.0F;
+    }
   }
   const float simulation_time_scale = game_speed * pacing_scale;
   m_simulation_time_scale.store(simulation_time_scale, std::memory_order_release);
@@ -680,20 +710,13 @@ void GameEngine::simulate(float dt) {
   update_commander_messages(
       m_runtime.victory_state.isEmpty() ? dt * simulation_time_scale : dt);
 
-  RuntimeFrameState frame_state{.simulation_time_scale = pacing_scale};
+  RuntimeFrameState frame_state{
+      .simulation_time_scale = pacing_scale,
+      .playback_speed =
+          replay != nullptr ? std::optional<double>{game_speed} : std::nullopt};
   m_frame_orchestrator.advance_simulation(
       scene_context(), frame_state, dt, [this](float step_dt) {
-        update_mission_waves(step_dt);
-        update_mission_stages(step_dt);
-        update_active_runtime_simulation(step_dt);
-        if (m_world != nullptr && m_visibility_coordinator != nullptr) {
-          m_visibility_coordinator->advance_simulation(
-              *m_world,
-              m_runtime.local_owner_id,
-              step_dt,
-              Game::GameConfig::instance().gameplay().visibility_update_interval,
-              m_level.is_spectator_mode);
-        }
+        advance_match_tick(step_dt);
       });
   note_dropped_simulation_ticks(frame_state.dropped_simulation_ticks, dt);
 
@@ -713,6 +736,20 @@ void GameEngine::simulate(float dt) {
     m_load_with_standing_snapshot.store(load, std::memory_order_release);
   }
   m_replay->finish_verification_if_done(m_session.get());
+}
+
+void GameEngine::advance_match_tick(float dt) {
+  update_mission_waves(dt);
+  update_mission_stages(dt);
+  update_active_runtime_simulation(dt);
+  if (m_world != nullptr && m_visibility_coordinator != nullptr) {
+    m_visibility_coordinator->advance_simulation(
+        *m_world,
+        m_runtime.local_owner_id,
+        dt,
+        Game::GameConfig::instance().gameplay().visibility_update_interval,
+        m_level.is_spectator_mode);
+  }
 }
 
 void GameEngine::update_presentation(float dt) {
@@ -808,6 +845,9 @@ void GameEngine::advance_frame_orchestrator(float dt) {
 }
 
 void GameEngine::update_control_presentation(float dt) {
+  if (replay_playing() && !m_replay->following_view()) {
+    return;
+  }
   if (m_commander_view_model->active()) {
     m_commander_view_model->sample_frame_intent();
     m_commander_view_model->update_camera_presentation(dt);
@@ -922,8 +962,10 @@ void GameEngine::update(float dt) {
     const std::lock_guard<std::recursive_mutex> frame_lock(m_lifecycle.frame_mutex());
     simulate(dt);
     update_presentation(dt);
-    m_match_stats.note_army_size(m_entity_cache.player_troop_count);
-    m_achievements.army_size(m_entity_cache.player_troop_count);
+    if (!replay_playing()) {
+      m_match_stats.note_army_size(m_entity_cache.player_troop_count);
+      m_achievements.army_size(m_entity_cache.player_troop_count);
+    }
   }
   (void)m_deferred_presentation.drain();
 }
@@ -1278,7 +1320,7 @@ void GameEngine::set_paused(bool paused) {
     return;
   }
   m_runtime.paused = paused;
-  if (m_session != nullptr) {
+  if (m_session != nullptr && !m_session->log_follower()) {
     m_session->submit_clock_change({.paused = paused});
   }
   m_tutorial->notes().speed_changed = true;
@@ -1291,7 +1333,7 @@ void GameEngine::set_game_speed(float speed) {
     return;
   }
   m_runtime.time_scale = sanitized;
-  if (m_session != nullptr) {
+  if (m_session != nullptr && !m_session->log_follower()) {
     m_session->submit_clock_change({.speed = sanitized});
   }
   m_tutorial->notes().speed_changed = true;
@@ -1310,64 +1352,30 @@ auto GameEngine::player_troop_count() const -> int {
   return m_entity_cache.player_troop_count;
 }
 
-void GameEngine::set_replay_record_path(const QString& path) {
-  m_replay->set_record_path(path);
-  if (m_window != nullptr && !path.isEmpty()) {
-    m_window->installEventFilter(
-        new App::Session::ReplayPointerTap(m_replay->view_track(), this));
-  }
-}
-
-auto GameEngine::replay_view_pointer() const
-    -> std::optional<App::Session::ReplayViewPointer> {
-  return m_replay->view_track().pointer();
-}
-
-void GameEngine::set_replay_verify_exit(bool enabled) {
-  m_replay->set_verify_exit(enabled);
-}
-
-auto GameEngine::replay_playing() const -> bool {
-  return m_session != nullptr && m_session->replay_player() != nullptr;
-}
-
-auto GameEngine::start_replay(const QString& path) -> bool {
-  auto* setup = m_match_setup_view_model.get();
-  const auto result = m_replay->begin_playback(
-      path,
-      {.campaign_mission =
-           [setup](const QString& reference, const QString& difficulty) {
-             setup->start_campaign_mission(reference, difficulty, false);
-           },
-       .mission_file =
-           [setup](const QString& reference, const QString& difficulty) {
-             setup->start_mission_file(reference, difficulty, false);
-           },
-       .skirmish =
-           [setup](const QString& reference, const QVariantList& player_configs) {
-             setup->start_skirmish(reference, player_configs);
-           }});
-  switch (result.failure) {
-  case App::Session::ReplayPlaybackResult::Failure::None:
-    return true;
-  case App::Session::ReplayPlaybackResult::Failure::LoadFailed:
-    set_error(tr("Cannot play replay: %1").arg(result.detail));
-    return false;
-  case App::Session::ReplayPlaybackResult::Failure::UnknownKind:
-    set_error(tr("Cannot play replay: unknown launch kind '%1'").arg(result.detail));
-    return false;
-  }
-  return false;
-}
-
 void GameEngine::launch_match(const App::Core::MatchLaunch& launch) {
   if (renderer_has_failed()) {
     return;
   }
   clear_error();
-  set_game_speed(App::Core::GameSpeed::k_default);
-  m_replay->note_launch(
-      {launch.kind, launch.reference, launch.player_configs, launch.difficulty});
+  if (const auto* header = m_replay->pending_header();
+      header != nullptr &&
+      (header->rng_seed != m_session->rng_seed() ||
+       header->tick_seconds != m_session->clock().tick_seconds())) {
+    set_error(
+        tr("This replay uses a simulation seed or tick rate the match cannot load."));
+    return;
+  }
+  if (!m_replay->seek_tick()) {
+    set_game_speed(App::Core::GameSpeed::k_default);
+  }
+  m_replay->note_launch({.kind = launch.kind,
+                         .reference = launch.kind == QLatin1String("campaign-mission")
+                                          ? launch.reference
+                                          : portable_replay_reference(launch.reference),
+                         .player_configs = launch.player_configs,
+                         .difficulty = launch.difficulty,
+                         .record_match = launch.record_replay,
+                         .record_view = launch.record_replay_view});
   start_skirmish_internal(
       launch.map_path, launch.player_configs, launch.set_skirmish_context);
 }
@@ -1510,12 +1518,17 @@ void GameEngine::complete_match_load(const QString& map_path,
 
   const auto load_effects = load_match_world(map_path, player_configs);
 
-  if (load_effects.selected_player_changed) {
+  if (load_effects.updated_player_id != m_selected_player_id) {
     m_selected_player_id = load_effects.updated_player_id;
     emit selected_player_id_changed();
   }
 
   if (!load_effects.success) {
+    if (m_replay->playback_pending()) {
+      end_match_after_failed_load();
+      set_error(tr("Cannot load the replay battlefield: %1").arg(load_effects.error));
+      return;
+    }
     fail_loading(load_effects.error);
     return;
   }
@@ -1526,6 +1539,12 @@ void GameEngine::complete_match_load(const QString& map_path,
 
   configure_loaded_match(
       map_path, player_configs, load_effects.resolved_player_configs);
+  if (!seek_loaded_replay()) {
+    end_match_after_failed_load();
+    set_error(
+        tr("Could not restore this replay position. Try watching from the beginning."));
+    return;
+  }
   if (renderer_has_failed()) {
     m_runtime.loading = false;
   } else {
@@ -1539,6 +1558,11 @@ auto GameEngine::load_match_world(const QString& map_path,
   const bool is_campaign_mission =
       m_campaign_manager && m_campaign_manager->current_mission_context().has_mission();
   const bool allow_default_player_barracks = !is_campaign_mission;
+  const auto* replay_header = m_replay->pending_header();
+  const int selected_player_id =
+      replay_header != nullptr
+          ? replay_header->launch.value("local_owner_id").toInt(m_selected_player_id)
+          : m_selected_player_id;
   const Engine::Core::ScopedStartupPhase world_phase("world.load");
   return m_skirmish_runtime->perform_load(
       {*m_world,
@@ -1546,7 +1570,7 @@ auto GameEngine::load_match_world(const QString& map_path,
        m_entity_cache,
        map_path,
        player_configs,
-       m_selected_player_id,
+       selected_player_id,
        scene_context(),
        m_victory_service.get(),
        m_minimap_manager.get(),
@@ -1582,11 +1606,17 @@ void GameEngine::configure_loaded_match(const QString& map_path,
     const Engine::Core::ScopedStartupPhase phase("mission.setup");
     apply_mission_setup();
   }
+  std::optional<int> replay_starting_gold;
+  if (const auto* header = m_replay->pending_header();
+      header != nullptr && header->launch.contains("starting_gold")) {
+    replay_starting_gold = header->launch.value("starting_gold").toInt(-1);
+  }
   m_skirmish_runtime->initialize_player_resources({*m_session,
                                                    m_level,
                                                    m_runtime.local_owner_id,
                                                    authored_mission_definition(),
-                                                   &difficulty});
+                                                   &difficulty,
+                                                   replay_starting_gold});
   configure_mission_victory_conditions();
 
   m_mission->publish_stages(mission_binding());
@@ -1596,6 +1626,10 @@ void GameEngine::configure_loaded_match(const QString& map_path,
 
   if (m_replay->playback_pending()) {
     m_replay->arm_for_started_match(m_session.get());
+    if (!m_replay->following_view()) {
+      set_active_camera(m_rts_camera.get());
+      apply_game_mode_render_policy();
+    }
   } else {
     App::Core::SkirmishRuntimeCoordinator::prepare_ai_state(m_world, m_session.get());
   }
@@ -1604,10 +1638,10 @@ void GameEngine::configure_loaded_match(const QString& map_path,
 
 void GameEngine::finalize_match_load() {
   const Engine::Core::ScopedStartupPhase phase("match.finalize");
-  const auto finalize_effects =
-      m_skirmish_runtime->finalize_load({m_runtime.loading,
-                                         m_loading_overlay,
-                                         m_match_setup_view_model->is_mission_match()});
+  const auto finalize_effects = m_skirmish_runtime->finalize_load(
+      {m_runtime.loading,
+       m_loading_overlay,
+       !replay_playing() && m_match_setup_view_model->is_mission_match()});
 
   if (finalize_effects.emit_is_loading_changed) {
     emit is_loading_changed();
@@ -1629,7 +1663,7 @@ void GameEngine::finalize_match_load() {
     m_environment->reset_ambient();
   }
   if (finalize_effects.apply_spectator_mode && m_input_handler) {
-    m_input_handler->set_spectator_mode(m_level.is_spectator_mode);
+    m_input_handler->set_spectator_mode(m_level.is_spectator_mode || replay_playing());
   }
   if (finalize_effects.emit_owner_info_changed) {
     emit owner_info_changed();
@@ -1637,12 +1671,15 @@ void GameEngine::finalize_match_load() {
   if (finalize_effects.emit_spectator_mode_changed) {
     emit spectator_mode_changed();
   }
-  m_replay->arm_for_started_match(m_session.get());
+  arm_match_recording();
   if (m_session != nullptr && !m_session->log_follower()) {
     m_session->submit_clock_change({.speed = m_runtime.time_scale});
   }
-  m_tutorial->activate_if_configured(m_campaign_manager.get());
-  apply_mission_starting_control();
+  if (!replay_playing()) {
+    m_tutorial->activate_if_configured(m_campaign_manager.get());
+    apply_mission_starting_control();
+  }
+  emit replay_changed();
 }
 
 void GameEngine::apply_mission_starting_control() {
@@ -1970,6 +2007,9 @@ void GameEngine::submit_frame_image(const QImage& image) {
 
 void GameEngine::end_match_after_failed_load() {
   m_runtime.loading = false;
+  m_session->set_replay_recorder(nullptr);
+  m_session->set_replay_player(nullptr);
+  m_replay->reset_match();
   m_loading_overlay.abort();
   emit is_loading_changed();
 
@@ -1997,6 +2037,7 @@ void GameEngine::end_match_after_failed_load() {
   emit selected_units_changed();
   m_timeline.match_ended();
   m_match_stats.match_ended();
+  emit replay_changed();
   emit match_ended();
 }
 
@@ -2060,6 +2101,8 @@ void GameEngine::begin_load_transition() {
 
 void GameEngine::finish_successful_load(const QString& slot_name,
                                         const App::Core::LoadFromSlotEffects& effects) {
+  m_replay->reset_match();
+  emit replay_changed();
   m_mission->set_difficulty(effects.match_difficulty);
   if (m_world != nullptr) {
     (void)Game::Mission::apply_undead_wave_difficulty(*m_world,

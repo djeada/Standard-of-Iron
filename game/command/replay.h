@@ -89,6 +89,14 @@ struct ReplayDivergence {
   const char* subsystem = nullptr;
 };
 
+struct ReplayInfo {
+  std::optional<ReplayHeader> header;
+  std::uint64_t completed_tick = 0;
+  bool recovered_tail = false;
+  bool incompatible = false;
+  QString error;
+};
+
 struct ReplayFile {
   ReplayHeader header;
   CommandLog::Entries records;
@@ -97,6 +105,9 @@ struct ReplayFile {
 
   static auto load(const QString& path,
                    QString* error = nullptr) -> std::optional<ReplayFile>;
+  // Validate the same framed log as load() without retaining its commands or
+  // checkpoints.
+  [[nodiscard]] static auto inspect(const QString& path) -> ReplayInfo;
 
   [[nodiscard]] auto last_tick() const -> std::uint64_t { return completed_tick; }
   [[nodiscard]] auto

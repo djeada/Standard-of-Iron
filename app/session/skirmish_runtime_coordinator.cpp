@@ -48,8 +48,6 @@ auto SkirmishRuntimeCoordinator::perform_load(
   return {.success = load_result.success,
           .error = load_result.error_message,
           .updated_player_id = load_result.updated_player_id,
-          .selected_player_changed =
-              load_result.updated_player_id != ctx.selected_player_id,
           .resolved_player_configs = load_result.resolved_player_configs};
 }
 
@@ -130,6 +128,10 @@ void SkirmishRuntimeCoordinator::initialize_player_resources(
   Game::Systems::ResourceAmounts stock = ctx.level.starting_resources;
   if (is_mission) {
     ctx.mission_definition->player_setup.starting_resources.apply_to(stock);
+  } else if (ctx.replay_starting_gold.has_value()) {
+    if (*ctx.replay_starting_gold >= 0) {
+      stock.set(Game::Systems::ResourceType::Gold, *ctx.replay_starting_gold);
+    }
   } else if (Game::GameConfig::instance().has_chosen_starting_gold()) {
     stock.set(Game::Systems::ResourceType::Gold,
               Game::GameConfig::instance().get_starting_gold());

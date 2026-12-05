@@ -133,6 +133,7 @@ struct MissionBinding;
 namespace Session {
 class EnvironmentRuntime;
 class ReplayCoordinator;
+class ReplayLibrary;
 } // namespace Session
 namespace World {
 class AllyAnnouncementPresenter;
@@ -194,6 +195,10 @@ public:
   Q_PROPERTY(QObject* commander READ commander_view_model CONSTANT)
   Q_PROPERTY(QObject* minimap READ minimap_view_model CONSTANT)
   Q_PROPERTY(QObject* saves READ save_slots_view_model CONSTANT)
+  Q_PROPERTY(QObject* replays READ replay_library CONSTANT)
+  Q_PROPERTY(bool replay_active READ replay_active NOTIFY replay_changed)
+  Q_PROPERTY(
+      bool replay_following_view READ replay_following_view NOTIFY replay_changed)
   Q_PROPERTY(QObject* placement READ placement_view_model CONSTANT)
   Q_PROPERTY(QObject* waves READ wave_view_model CONSTANT)
   Q_PROPERTY(QObject* mission READ mission_view_model CONSTANT)
@@ -241,6 +246,13 @@ public:
   void set_replay_record_path(const QString& path);
   auto start_replay(const QString& path) -> bool;
   [[nodiscard]] auto replay_playing() const -> bool;
+  [[nodiscard]] auto replay_library() const -> QObject*;
+  [[nodiscard]] auto replay_active() const -> bool;
+  [[nodiscard]] auto replay_following_view() const -> bool;
+  Q_INVOKABLE bool watch_replay(const QString& path);
+  Q_INVOKABLE bool seek_replay(double tick);
+  Q_INVOKABLE QVariantMap replay_status() const;
+  Q_INVOKABLE void set_replay_following_view(bool following);
   [[nodiscard]] auto
   replay_view_pointer() const -> std::optional<App::Session::ReplayViewPointer>;
 
@@ -428,6 +440,10 @@ private:
   void run_simulation_tick(float dt);
   void note_dropped_simulation_ticks(std::uint64_t dropped, float real_dt);
   void update_active_runtime_simulation(float dt);
+  void advance_match_tick(float dt);
+  auto start_replay_at(const QString& path, std::optional<std::uint64_t> tick) -> bool;
+  auto seek_loaded_replay() -> bool;
+  void arm_match_recording();
   void advance_frame_orchestrator(float dt);
   void update_control_presentation(float dt);
   void sync_render_camera();
@@ -596,6 +612,8 @@ private:
   std::unique_ptr<CampaignManager> m_campaign_manager;
   std::unique_ptr<SelectionQueryService> m_selection_query_service;
   std::unique_ptr<App::Session::ReplayCoordinator> m_replay;
+  std::unique_ptr<App::Session::ReplayLibrary> m_replay_library;
+  QObject* m_replay_pointer_tap = nullptr;
   std::unique_ptr<App::Mission::MissionRuntime> m_mission;
   std::unique_ptr<App::Mission::CommanderMessageRuntime> m_commander_messages;
   App::Platform::AchievementTracker m_achievements{
@@ -651,6 +669,7 @@ signals:
   void enemy_troops_defeated_changed();
   void victory_state_changed();
   void time_scale_changed();
+  void replay_changed();
   void cursor_mode_changed();
   void global_cursor_changed();
   void troop_count_changed();

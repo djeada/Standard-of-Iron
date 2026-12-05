@@ -47,6 +47,9 @@ if(QT_VERSION_MAJOR EQUAL 6)
         QML_FILES
             ui/qml/Main.qml
             ui/qml/MainMenu.qml
+            ui/qml/ReplayControls.qml
+            ui/qml/ReplayLibraryPanel.qml
+            ui/qml/ReplayRecordingOptions.qml
             ui/qml/MapSelect.qml
             ui/qml/MapPreview.qml
             ui/qml/DifficultyCatalog.qml

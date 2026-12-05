@@ -12,12 +12,13 @@ ApplicationWindow {
     property alias game_view: gameViewItem
     property bool menu_visible: true
     property bool game_started: false
+    readonly property bool watching_replay: typeof game !== "undefined" && game.replay_active
     property bool game_paused: false
     readonly property bool edge_scroll_disabled: gameViewItem.camera_pan_active || !mainWindow.active || mainWindow.overlay_active || hud.commander_rpg_mode || hud.minimap_drag_active
 
     property bool suppress_modals: false
 
-    readonly property bool overlay_active: mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || campaign_screen.visible || save_game_panel.visible || load_game_panel.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible || commander_preview.visible || abandon_battle_dialog.visible || quickload_dialog.visible || error_dialog.visible
+    readonly property bool overlay_active: mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || campaign_screen.visible || save_game_panel.visible || load_game_panel.visible || replay_library.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible || commander_preview.visible || abandon_battle_dialog.visible || quickload_dialog.visible || error_dialog.visible
     readonly property bool simulation_suspended: mainWindow.game_started && (mainWindow.game_paused || mainWindow.overlay_active || hud.modal_panel_open)
 
     property bool capture_view_ready: false
@@ -81,7 +82,7 @@ ApplicationWindow {
     function keyboard_focus_target() {
         if (mainWindow.menu_visible)
             return mainMenu;
-        var overlays = [commander_preview, load_game_panel, save_game_panel, settingsPanel, objectivesPanel, help_panel, mapSelect, campaign_screen, missions_screen];
+        var overlays = [commander_preview, load_game_panel, replay_library, save_game_panel, settingsPanel, objectivesPanel, help_panel, mapSelect, campaign_screen, missions_screen];
         for (var i = 0; i < overlays.length; ++i) {
             if (overlays[i].visible)
                 return overlays[i];
@@ -149,6 +150,7 @@ ApplicationWindow {
         campaign_screen.visible = (name === "campaign");
         settingsPanel.visible = (name === "settings");
         load_game_panel.visible = (name === "load");
+        replay_library.visible = (name === "replays");
         save_game_panel.visible = (name === "save");
         objectivesPanel.visible = (name === "briefing");
         help_panel.visible = (name === "help");
@@ -290,6 +292,10 @@ ApplicationWindow {
     }
 
     function request_menu_toggle() {
+        if (mainWindow.watching_replay) {
+            game.setup.abandon_current_match();
+            return true;
+        }
         if (typeof game !== 'undefined' && game.placement) {
             if (game.placement.is_placing_construction && game.placement.on_construction_cancel) {
                 game.placement.on_construction_cancel();
@@ -325,7 +331,7 @@ ApplicationWindow {
             return;
         if (campaign_screen.visible) {
             game.set_audio_frontend_context("campaign");
-        } else if (mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || (!mainWindow.game_started && (save_game_panel.visible || load_game_panel.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible))) {
+        } else if (mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || replay_library.visible || (!mainWindow.game_started && (save_game_panel.visible || load_game_panel.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible))) {
             game.set_audio_frontend_context("menu");
         } else {
             game.set_audio_frontend_context("battle");
@@ -388,7 +394,7 @@ ApplicationWindow {
         objectName: "gameHud"
         anchors.fill: parent
         z: 1
-        visible: !mainWindow.menu_visible && game_started
+        visible: !mainWindow.menu_visible && game_started && !mainWindow.watching_replay
         overlay_active: mainWindow.overlay_active
         game_is_paused: mainWindow.game_paused
         onActiveFocusChanged: {
@@ -432,6 +438,28 @@ ApplicationWindow {
         left_overlay_right: tutorial_overlay.visible ? Math.round(tutorial_overlay.x + tutorial_overlay.width + Design.Metrics.space8) : 0
     }
 
+    ReplayControls {
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Design.Metrics.space12
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(parent.width - Design.Metrics.space24, 800)
+        z: 11
+        visible: mainWindow.game_started && mainWindow.watching_replay && !mainWindow.overlay_active && !game.is_loading
+        engine: game
+        paused: mainWindow.game_paused
+        onPause_requested: {
+            mainWindow.game_paused = !mainWindow.game_paused;
+            gameViewItem.forceActiveFocus();
+        }
+        onSeek_requested: function (tick) {
+            if (game.seek_replay(tick)) {
+                mainWindow.game_paused = true;
+                gameViewItem.forceActiveFocus();
+            }
+        }
+        onExit_requested: game.setup.abandon_current_match()
+    }
+
     MouseArea {
         id: commanderCursorOverlay
 
@@ -455,7 +483,7 @@ ApplicationWindow {
         anchors.leftMargin: Design.Metrics.hudZoneMargin
         max_height: Math.max(Design.Metrics.space24 * 6, hud.height - hud.bottom_panel_height - hud.bottom_left_badge_height - anchors.topMargin - Design.Metrics.space12)
         z: 10.5
-        visible: active && mainWindow.game_started && !mainWindow.overlay_active && !hud.commander_rpg_mode && !hud.modal_panel_open
+        visible: active && mainWindow.game_started && !mainWindow.watching_replay && !mainWindow.overlay_active && !hud.commander_rpg_mode && !hud.modal_panel_open
         game_is_paused: mainWindow.game_paused
         onPause_requested: {
             mainWindow.game_paused = !mainWindow.game_paused;
@@ -473,7 +501,7 @@ ApplicationWindow {
         anchors.rightMargin: Design.Metrics.space16
         maxHeight: hud.visible && hud.commander_rpg_mode ? Math.max(0, hud.height - hud.bottom_reserved_height - anchors.topMargin - Design.Metrics.space8) : -1
         z: 12
-        visible: mainWindow.game_started && !mainWindow.menu_visible && game.victory_state === ""
+        visible: mainWindow.game_started && !mainWindow.watching_replay && !mainWindow.menu_visible && game.victory_state === ""
 
         opacity: hud.visible && hud.commander_finale ? 0.0 : 1.0
 
@@ -492,7 +520,7 @@ ApplicationWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.topMargin: Math.max(hud.center_stack_bottom, hud.top_reserved_height) + Design.Metrics.space8
         z: 10
-        visible: mainWindow.game_paused && game_started && !mainWindow.overlay_active && !hud.modal_panel_open
+        visible: mainWindow.game_paused && game_started && !mainWindow.watching_replay && !mainWindow.overlay_active && !hud.modal_panel_open
         width: pauseRow.implicitWidth + Design.Metrics.space24 * 2
         height: pauseRow.implicitHeight + Design.Metrics.space12
         radius: height / 2
@@ -606,6 +634,10 @@ ApplicationWindow {
             missions_screen.visible = true;
             mainWindow.menu_visible = false;
         }
+        onOpen_replays: function () {
+            replay_library.visible = true;
+            mainWindow.menu_visible = false;
+        }
         onOpen_campaign: function () {
             campaign_screen.visible = true;
             mainWindow.menu_visible = false;
@@ -661,7 +693,7 @@ ApplicationWindow {
             console.log("Main: onMap_chosen received", map_path, "with", player_configs.length, "player configs");
             mainWindow.confirm_leaving_battle(function () {
                     if (typeof game !== 'undefined' && game.setup.start_skirmish)
-                        game.setup.start_skirmish(map_path, player_configs);
+                        game.setup.start_skirmish(map_path, player_configs, mapSelect.record_replay, mapSelect.record_replay_view);
                     mapSelect.visible = false;
                     mainWindow.menu_visible = false;
                     mainWindow.game_started = true;
@@ -673,7 +705,7 @@ ApplicationWindow {
             if (typeof game === 'undefined' || !game.setup.start_observed_skirmish)
                 return;
             mainWindow.confirm_leaving_battle(function () {
-                    if (!game.setup.start_observed_skirmish(map_path))
+                    if (!game.setup.start_observed_skirmish(map_path, mapSelect.record_replay, mapSelect.record_replay_view))
                         return;
                     mapSelect.visible = false;
                     mainWindow.menu_visible = false;
@@ -706,7 +738,7 @@ ApplicationWindow {
             console.log("Main: Campaign mission selected:", campaign_id + "/" + mission_id, "at", difficulty);
             if (typeof game !== 'undefined' && game.setup.start_campaign_mission) {
                 mainWindow.confirm_leaving_battle(function () {
-                        game.setup.start_campaign_mission(campaign_id + "/" + mission_id, difficulty);
+                        game.setup.start_campaign_mission(campaign_id + "/" + mission_id, difficulty, true, campaign_screen.record_replay, campaign_screen.record_replay_view);
                         campaign_screen.visible = false;
                         mainWindow.menu_visible = false;
                         mainWindow.game_started = true;
@@ -739,7 +771,7 @@ ApplicationWindow {
             if (typeof game === 'undefined' || !game.setup.start_mission_file)
                 return;
             mainWindow.confirm_leaving_battle(function () {
-                    game.setup.start_mission_file(file_path, difficulty);
+                    game.setup.start_mission_file(file_path, difficulty, true, missions_screen.record_replay, missions_screen.record_replay_view);
                     missions_screen.visible = false;
                     mainWindow.menu_visible = false;
                     mainWindow.game_started = true;
@@ -801,6 +833,30 @@ ApplicationWindow {
         onCancelled: function () {
             Design.UiSound.back();
             load_game_panel.visible = false;
+            mainWindow.return_to_main_menu();
+        }
+    }
+
+    ReplayLibraryPanel {
+        id: replay_library
+
+        anchors.fill: parent
+        z: 22
+        visible: false
+        library: game.replays
+        onVisibleChanged: mainWindow.sync_audio_context()
+        onWatch_requested: function (path) {
+            if (!game.watch_replay(path))
+                return;
+            replay_library.visible = false;
+            mainWindow.menu_visible = false;
+            mainWindow.game_started = true;
+            mainWindow.game_paused = false;
+            mainWindow.push_simulation_suspended();
+            gameViewItem.forceActiveFocus();
+        }
+        onCancelled: {
+            replay_library.visible = false;
             mainWindow.return_to_main_menu();
         }
     }
@@ -980,7 +1036,7 @@ ApplicationWindow {
 
         anchors.fill: parent
         z: 0.5
-        visible: !mainWindow.menu_visible && !mapSelect.visible && !missions_screen.visible
+        visible: !mainWindow.menu_visible && !mapSelect.visible && !missions_screen.visible && !replay_library.visible && !mainWindow.watching_replay
         enabled: visible
 
         MouseArea {
@@ -1162,7 +1218,7 @@ ApplicationWindow {
 
     Connections {
         function onCurrent_mission_changed() {
-            if (mainWindow.suppress_modals)
+            if (mainWindow.suppress_modals || mainWindow.watching_replay)
                 return;
             if (typeof game !== 'undefined' && typeof game.setup.is_mission_match !== 'undefined' && game.setup.is_mission_match && !game.is_loading) {
                 mainWindow.game_paused = true;

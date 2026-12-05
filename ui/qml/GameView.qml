@@ -26,7 +26,11 @@ Item {
     property int group_notice_id: 0
 
     readonly property bool camera_pan_active: renderArea.key_pan_count > 0 || renderArea.mouse_pan_active
-    readonly property bool command_input_suspended: (typeof mainWindow !== 'undefined' && mainWindow.simulation_suspended) || (typeof game !== 'undefined' && game.victory_state !== "")
+    readonly property bool replay_active: typeof game !== "undefined" && game.replay_active
+    readonly property bool replay_free_camera: replay_active && !game.replay_following_view && !game.is_loading
+    readonly property bool command_input_suspended: replay_active || (typeof mainWindow !== 'undefined' && mainWindow.simulation_suspended) || (typeof game !== 'undefined' && game.victory_state !== "")
+
+    onReplay_free_cameraChanged: reset_rts_pan_keys()
 
     onConstruction_preview_activeChanged: {
         if (cursorLayer)
@@ -107,7 +111,7 @@ Item {
     }
 
     function is_commander_mode() {
-        return typeof game !== 'undefined' && game.commander.mode_state === "active";
+        return !replay_active && typeof game !== 'undefined' && game.commander.mode_state === "active";
     }
 
     function is_commander_rally_placement() {
@@ -346,6 +350,13 @@ Item {
     }
 
     function dispatch_key_action(actionId, event) {
+        if (replay_active) {
+            if (actionId === "global.menu")
+                return perform_global_action(actionId, event);
+            if (actionId === "rts.pause" || (replay_free_camera && actionId.indexOf("rts.camera_") === 0))
+                return perform_rts_action(actionId, event);
+            return false;
+        }
         if (actionId.indexOf("global.") === 0)
             return perform_global_action(actionId, event);
         if (is_commander_mode())
@@ -359,7 +370,7 @@ Item {
         if (typeof game === 'undefined' || (typeof mainWindow !== 'undefined' && mainWindow.overlay_active))
             return;
         var digit_key = InputBindings.digit_row_key(event.key, event.nativeScanCode);
-        if (game.placement.is_placing_formation && digit_key >= Qt.Key_0 && digit_key <= Qt.Key_9) {
+        if (!replay_active && game.placement.is_placing_formation && digit_key >= Qt.Key_0 && digit_key <= Qt.Key_9) {
             game_view.select_formation_intent_slot(digit_key === Qt.Key_0 ? 9 : digit_key - Qt.Key_1);
             event.accepted = true;
             return;
@@ -419,7 +430,7 @@ Item {
             }
 
             function onControl_mode_changed() {
-                if (typeof game === 'undefined')
+                if (typeof game === 'undefined' || game_view.replay_active)
                     return;
                 if (game.commander.mode_state === "active") {
                     mouseArea.is_selecting = false;
@@ -468,22 +479,24 @@ Item {
             property real start_x: 0
             property real start_y: 0
             anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            acceptedButtons: game_view.replay_active ? Qt.MiddleButton : Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             hoverEnabled: true
             propagateComposedEvents: true
             preventStealing: true
             cursorShape: cursorLayer.replacesPointer ? Qt.BlankCursor : Qt.ArrowCursor
-            enabled: game_view.visible && typeof game !== 'undefined' && (game.commander.mode_state !== "active" || game_view.is_rally_placement())
+            enabled: game_view.visible && typeof game !== 'undefined' && (game_view.replay_active ? game_view.replay_free_camera : (game.commander.mode_state !== "active" || game_view.is_rally_placement()))
             onEntered: {
-                if (typeof game !== 'undefined' && game.orders.set_hover_at_screen)
+                if (!game_view.replay_active && typeof game !== 'undefined' && game.orders.set_hover_at_screen)
                     game.orders.set_hover_at_screen(0, 0);
             }
             onExited: {
                 cursorLayer.clear_order_feedback();
-                if (typeof game !== 'undefined' && game.orders.set_hover_at_screen)
+                if (!game_view.replay_active && typeof game !== 'undefined' && game.orders.set_hover_at_screen)
                     game.orders.set_hover_at_screen(-1, -1);
             }
             onPositionChanged: function (mouse) {
+                if (game_view.replay_active && !(mouse.buttons & Qt.MiddleButton))
+                    return;
                 if (is_selecting) {
                     var endX = mouse.x;
                     var endY = mouse.y;
@@ -492,7 +505,7 @@ Item {
                     selectionBox.width = Math.abs(endX - start_x);
                     selectionBox.height = Math.abs(endY - start_y);
                 } else {
-                    if (typeof game !== 'undefined' && game.orders.set_hover_at_screen)
+                    if (!game_view.replay_active && typeof game !== 'undefined' && game.orders.set_hover_at_screen)
                         game.orders.set_hover_at_screen(mouse.x, mouse.y);
                     if ((mouse.buttons & Qt.MiddleButton) && typeof game !== 'undefined') {
                         if (mouseArea.middle_orbit)
@@ -516,13 +529,13 @@ Item {
             }
             onWheel: function (w) {
                 var dy = (w.angleDelta ? w.angleDelta.y / 120 : w.delta / 120);
-                if (typeof game !== 'undefined' && game.placement.construction_preview_rotatable && game.placement.construction_preview_rotatable()) {
+                if (!game_view.replay_active && typeof game !== 'undefined' && game.placement.construction_preview_rotatable && game.placement.construction_preview_rotatable()) {
                     if (game.placement.on_construction_scroll)
                         game.placement.on_construction_scroll(dy);
                     w.accepted = true;
                     return;
                 }
-                if (typeof game !== 'undefined' && game.placement.is_placing_formation) {
+                if (!game_view.replay_active && typeof game !== 'undefined' && game.placement.is_placing_formation) {
                     if ((w.modifiers & Qt.ControlModifier) && game.placement.adjust_formation_depth)
                         game.placement.adjust_formation_depth(dy);
                     else if (game.placement.on_formation_scroll)
@@ -687,7 +700,7 @@ Item {
         id: commanderLayer
 
         anchors.fill: parent
-        active: game_view.visible && typeof game !== 'undefined' && !game.is_loading && game.commander.mode_state === "active" && !game_view.is_rally_placement()
+        active: game_view.visible && !game_view.replay_active && typeof game !== 'undefined' && !game.is_loading && game.commander.mode_state === "active" && !game_view.is_rally_placement()
         commander: typeof game !== 'undefined' ? game.commander : null
         gameView: game_view
         mainWindowRef: mainWindow
@@ -701,6 +714,7 @@ Item {
         id: playerFeedbackLayer
 
         anchors.fill: parent
+        visible: !game_view.replay_active
         activity: typeof game !== 'undefined' ? game.activity : null
     }
 
@@ -716,7 +730,7 @@ Item {
     Item {
         id: commanderReticle
 
-        visible: typeof game !== 'undefined' && game.commander.mode_state === "active" && game.commander.game_mode !== "rpg" && !game_view.is_rally_placement()
+        visible: game_view.is_commander_mode() && game.commander.game_mode !== "rpg" && !game_view.is_rally_placement()
         width: 22
         height: 22
         anchors.centerIn: parent

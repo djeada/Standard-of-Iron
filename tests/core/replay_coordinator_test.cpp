@@ -1,20 +1,43 @@
+#include <QEventLoop>
+#include <QFile>
+#include <QFileInfo>
 #include <QJsonObject>
 #include <QString>
 #include <QTemporaryDir>
+#include <QTimer>
+#include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
 
 #include <gtest/gtest.h>
 
 #include "app/session/replay_coordinator.h"
+#include "app/session/replay_library.h"
+#include "game/command/command_queue.h"
+#include "game/save/replay_checkpoint.h"
 #include "game/session/session_context.h"
+#include "game/session/simulation_clock.h"
 
 namespace {
 
 using App::Session::ReplayCoordinator;
 using App::Session::ReplayLaunch;
+using App::Session::ReplayLibrary;
 using App::Session::ReplayPlaybackResult;
 using App::Session::ReplayStarters;
+
+auto refresh_library(ReplayLibrary& library) -> bool {
+  QEventLoop loop;
+  QObject::connect(&library, &ReplayLibrary::scanning_changed, &loop, [&] {
+    if (!library.scanning()) {
+      loop.quit();
+    }
+  });
+  QTimer::singleShot(5000, &loop, &QEventLoop::quit);
+  library.refresh();
+  loop.exec();
+  return !library.scanning();
+}
 
 struct Calls {
   QString campaign_reference;
@@ -165,6 +188,199 @@ TEST(ReplayCoordinatorTest, RecordingIsArmedFromTheNoteLaunchAndPath) {
   ASSERT_NE(session.replay_recorder(), nullptr);
   EXPECT_TRUE(session.replay_recorder()->recording());
   EXPECT_EQ(session.replay_player(), nullptr);
+}
+
+TEST(ReplayLibraryTest, RecordedMatchCanBeFoundAndWatchedRepeatedlyWithoutASidecar) {
+  using Game::Command::Source;
+  using Game::Session::SessionContext;
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  ReplayLibrary library(directory.filePath("replays"));
+  ReplayCoordinator coordinator;
+  SessionContext match;
+  const auto path = library.new_recording_path();
+  ASSERT_FALSE(path.isEmpty());
+  coordinator.note_launch(
+      {.kind = QStringLiteral("skirmish"), .reference = QStringLiteral("arena.json")});
+  coordinator.set_match_record_path(path, false);
+  ASSERT_TRUE(coordinator
+                  .arm_for_started_match(
+                      &match, {}, {{"title", "Arena"}, {"faction", "Romans"}})
+                  .isEmpty());
+  ASSERT_NE(match.replay_recorder(), nullptr);
+  ASSERT_TRUE(match.commands().submit(Source::AI, 2, Game::Command::Stop{}));
+  match.submit_clock_change({.speed = 2.0});
+  ASSERT_EQ(match.advance(0.25, 30, SessionContext::OverloadPolicy::DiscardBacklog),
+            30);
+  const auto recorded = Game::Session::subsystem_digests(match);
+  match.reset();
+  coordinator.reset_match();
+
+  ASSERT_TRUE(refresh_library(library));
+  ASSERT_EQ(library.entries().size(), 1);
+  const auto entry = library.entries().front().toMap();
+  EXPECT_EQ(entry.value("path").toString(), path);
+  EXPECT_EQ(entry.value("title").toString(), "Arena");
+  EXPECT_EQ(entry.value("faction").toString(), "Romans");
+  EXPECT_EQ(entry.value("ticks").toULongLong(), 30U);
+  EXPECT_EQ(entry.value("build").toString(), Game::Command::simulation_build_id());
+  EXPECT_TRUE(entry.value("error").toString().isEmpty());
+  EXPECT_FALSE(entry.value("has_view").toBool());
+  EXPECT_FALSE(entry.value("recovered").toBool());
+
+  for (int attempt = 0; attempt < 2; ++attempt) {
+    Calls calls;
+    ASSERT_TRUE(
+        coordinator
+            .begin_playback(entry.value("path").toString(), recording_starters(calls))
+            .ok());
+    ASSERT_EQ(calls.skirmish_reference, "arena.json");
+    ASSERT_TRUE(coordinator.arm_for_started_match(&match).isEmpty());
+    auto* player = match.replay_player();
+    ASSERT_NE(player, nullptr);
+    EXPECT_FALSE(coordinator.has_view());
+    EXPECT_FALSE(coordinator.following_view());
+    EXPECT_EQ(match.replay_recorder(), nullptr);
+    EXPECT_FALSE(
+        match.commands().submit(Source::LocalPlayer, 1, Game::Command::Stop{}));
+    EXPECT_FALSE(match.commands().submit(Source::AI, 2, Game::Command::Stop{}));
+    EXPECT_EQ(match.advance(
+                  0.25, 30, SessionContext::OverloadPolicy::KeepBacklog, {}, 0.0, 0.5),
+              0);
+    EXPECT_EQ(match.advance(
+                  0.25, 30, SessionContext::OverloadPolicy::KeepBacklog, {}, 1.0, 0.5),
+              7);
+    EXPECT_DOUBLE_EQ(match.clock().time_scale(), 2.0);
+    EXPECT_EQ(match.advance_from_log(30), 23);
+    EXPECT_TRUE(player->finished());
+    EXPECT_FALSE(player->divergence());
+    EXPECT_EQ(player->checked_count(), 1U);
+    EXPECT_EQ(Game::Session::subsystem_digests(match).root, recorded.root);
+    match.reset();
+    coordinator.reset_match();
+    EXPECT_FALSE(match.log_follower());
+  }
+}
+
+TEST(ReplayLibraryTest, ImportAndExportCopyTheReplayAndItsViewTrack) {
+  using App::Session::ReplayViewTrack;
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  const auto source = directory.filePath("source.soireplay");
+  ASSERT_TRUE(record_launch(
+      source,
+      {.kind = QStringLiteral("skirmish"), .reference = QStringLiteral("arena.json")}));
+  ASSERT_TRUE(QFileInfo::exists(ReplayViewTrack::sidecar_path(source)));
+  ReplayLibrary library(directory.filePath("replays"));
+  ASSERT_TRUE(library.import_replay(QUrl::fromLocalFile(source)).isEmpty());
+  ASSERT_TRUE(refresh_library(library));
+  ASSERT_EQ(library.entries().size(), 1);
+  const auto copy = library.entries().front().toMap().value("path").toString();
+  EXPECT_NE(copy, source);
+  EXPECT_TRUE(library.contains(copy));
+  EXPECT_FALSE(library.contains(source));
+  const auto destination = directory.filePath("export.soireplay");
+  EXPECT_TRUE(library.export_replay(copy, QUrl::fromLocalFile(destination)).isEmpty());
+  EXPECT_FALSE(library.export_replay(copy, QUrl::fromLocalFile(destination)).isEmpty());
+  EXPECT_FALSE(library.remove_replay(source).isEmpty());
+  EXPECT_TRUE(library.remove_replay(copy).isEmpty());
+  EXPECT_FALSE(QFileInfo::exists(copy));
+  EXPECT_FALSE(QFileInfo::exists(ReplayViewTrack::sidecar_path(copy)));
+  EXPECT_TRUE(QFileInfo::exists(source));
+  EXPECT_TRUE(QFileInfo::exists(ReplayViewTrack::sidecar_path(source)));
+  EXPECT_TRUE(QFileInfo::exists(destination));
+  EXPECT_TRUE(QFileInfo::exists(ReplayViewTrack::sidecar_path(destination)));
+}
+
+TEST(ReplayLibraryTest, IncompatibleAndCorruptRecordingsCanBeBrowsedButCannotLaunch) {
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  ReplayLibrary library(directory.filePath("replays"));
+  const auto incompatible = library.new_recording_path();
+  const auto corrupt = library.new_recording_path();
+  Game::Session::SessionContext match;
+  Game::Command::ReplayHeader header;
+  header.kind = QStringLiteral("skirmish");
+  header.reference = QStringLiteral("arena.json");
+  header.build_id = QStringLiteral("original-build");
+  ++header.format_version;
+  {
+    Game::Command::ReplayRecorder recorder;
+    ASSERT_TRUE(recorder.begin(incompatible, header, match.commands()));
+  }
+  {
+    QFile file(corrupt);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    ASSERT_GT(file.write("invalid replay"), 0);
+  }
+  ASSERT_TRUE(refresh_library(library));
+  ASSERT_EQ(library.entries().size(), 2);
+  for (const auto& value : library.entries()) {
+    const auto entry = value.toMap();
+    EXPECT_FALSE(entry.value("error").toString().isEmpty());
+    if (entry.value("path").toString() == incompatible) {
+      EXPECT_EQ(entry.value("format").toInt(), header.format_version);
+      EXPECT_EQ(entry.value("build").toString(), header.build_id);
+    }
+    ReplayCoordinator coordinator;
+    Calls calls;
+    EXPECT_FALSE(
+        coordinator
+            .begin_playback(entry.value("path").toString(), recording_starters(calls))
+            .ok());
+    EXPECT_EQ(calls.total, 0);
+    EXPECT_FALSE(coordinator.playback_pending());
+  }
+}
+
+TEST(ReplayCoordinatorTest,
+     SeekRestoresTheNearestCheckpointAndRunsTheSameTickCallback) {
+  using Game::Session::SessionContext;
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  const auto path = directory.filePath("match.soireplay");
+  SessionContext match;
+  int live_ticks = 0;
+  Game::Command::ReplayHeader header;
+  header.kind = QStringLiteral("skirmish");
+  header.reference = QStringLiteral("arena.json");
+  header.checkpoint_interval = 2;
+  header.digest_interval = 1;
+  auto recorder = std::make_unique<Game::Command::ReplayRecorder>();
+  ASSERT_TRUE(recorder->begin(path, header, match.commands(), [&] {
+    return Game::Save::capture_replay_checkpoint(match, {{"app_ticks", live_ticks}});
+  }));
+  match.set_replay_recorder(std::move(recorder));
+  ASSERT_EQ(match.advance(0.091,
+                          5,
+                          SessionContext::OverloadPolicy::DiscardBacklog,
+                          [&](float) {
+                            ++live_ticks;
+                            match.step();
+                          }),
+            5);
+  const auto recorded = Game::Session::subsystem_digests(match);
+  match.reset();
+
+  ReplayCoordinator coordinator;
+  Calls calls;
+  ASSERT_TRUE(coordinator.begin_playback(path, recording_starters(calls), 5).ok());
+  ASSERT_TRUE(coordinator.arm_for_started_match(&match).isEmpty());
+  int replay_ticks = 0;
+  const auto checkpoint = Game::Save::seek_replay(
+      match,
+      5,
+      [&](float) {
+        ++replay_ticks;
+        match.step();
+      },
+      [&](const QJsonObject& runtime) {
+        replay_ticks = runtime.value("app_ticks").toInt();
+      });
+  ASSERT_TRUE(checkpoint);
+  EXPECT_EQ(*checkpoint, 4U);
+  EXPECT_EQ(replay_ticks, live_ticks);
+  EXPECT_EQ(Game::Session::subsystem_digests(match).root, recorded.root);
 }
 
 } // namespace

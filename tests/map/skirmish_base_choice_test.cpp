@@ -18,6 +18,7 @@
 #include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
 #include "game/session/session_context.h"
+#include "game/session/world_digest.h"
 #include "game/systems/default_content.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/nation_registry.h"
@@ -125,6 +126,25 @@ protected:
 };
 
 } // namespace
+
+TEST_F(SkirmishBaseChoiceTest, ReloadingABattlefieldRecreatesItsInitialIdentity) {
+  const auto initial = load(QString::fromLatin1(k_chosen_base));
+  ASSERT_TRUE(initial.ok) << initial.error_message.toStdString();
+  const auto digest = Game::Session::world_digest(m_world);
+  m_world.create_entity();
+  m_world.restore_tick_id(987);
+
+  int selected_player_id = k_local_player_id;
+  const auto restarted =
+      m_loader.start(QString::fromLatin1(k_map_path),
+                     player_configs(QString::fromLatin1(k_chosen_base)),
+                     k_local_player_id,
+                     true,
+                     selected_player_id);
+  ASSERT_TRUE(restarted.ok) << restarted.error_message.toStdString();
+  EXPECT_EQ(m_world.tick_id(), 0U);
+  EXPECT_EQ(Game::Session::world_digest(m_world), digest);
+}
 
 TEST_F(SkirmishBaseChoiceTest, ObservingSixSeatsGetsDistinctColorsInEveryVisionMode) {
   QVariantList configs;

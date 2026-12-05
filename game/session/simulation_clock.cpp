@@ -38,7 +38,8 @@ void SimulationClock::set_time_scale(double scale) {
 
 auto SimulationClock::advance(double real_delta_seconds,
                               bool keep_elapsed,
-                              double pacing) -> int {
+                              double pacing,
+                              std::optional<double> playback_speed) -> int {
   if (m_paused || real_delta_seconds <= 0.0 || !std::isfinite(real_delta_seconds) ||
       pacing <= 0.0 || !std::isfinite(pacing)) {
     if (!keep_elapsed) {
@@ -50,7 +51,7 @@ auto SimulationClock::advance(double real_delta_seconds,
   const double clamped = keep_elapsed
                              ? real_delta_seconds
                              : std::min(real_delta_seconds, k_max_frame_seconds);
-  const double scale = m_time_scale * pacing;
+  const double scale = playback_speed.value_or(m_time_scale) * pacing;
   if (clamped < real_delta_seconds) {
     const double discarded = (real_delta_seconds - clamped) * scale;
     m_dropped_ticks += static_cast<std::uint64_t>(discarded / m_tick_seconds);

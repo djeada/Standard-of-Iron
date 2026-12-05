@@ -167,7 +167,8 @@ auto decode_rng(const QJsonObject& state)
 
 } // namespace
 
-auto capture_replay_checkpoint(Game::Session::SessionContext& session) -> QByteArray {
+auto capture_replay_checkpoint(Game::Session::SessionContext& session,
+                               const QJsonObject& runtime) -> QByteArray {
   using Engine::Core::Serialization;
   auto& world = session.world();
   const auto& clock = session.clock();
@@ -191,7 +192,7 @@ auto capture_replay_checkpoint(Game::Session::SessionContext& session) -> QByteA
   for (const auto word : rng.words) {
     words.append(u64_to_json(word));
   }
-  const QJsonObject state{
+  QJsonObject state{
       {"version", 4},
       {"tick", u64_to_json(clock.tick())},
       {"world_tick", u64_to_json(world.tick_id())},
@@ -238,12 +239,17 @@ auto capture_replay_checkpoint(Game::Session::SessionContext& session) -> QByteA
        wildlife != nullptr ? QJsonValue(wildlife->capture_checkpoint()) : QJsonValue()},
       {"resources", encode_resources(session.economy().snapshot())},
       {"harvested", encode_resources(session.economy().harvested_snapshot())}};
+  if (!runtime.isEmpty()) {
+    state["runtime"] = runtime;
+  }
   const auto bytes = QJsonDocument(state).toJson(QJsonDocument::Compact);
   return bytes.size() <= k_max_checkpoint_bytes ? qCompress(bytes, 3) : QByteArray{};
 }
 
-auto restore_replay_checkpoint(Game::Session::SessionContext& session,
-                               const QByteArray& snapshot) -> bool {
+auto restore_replay_checkpoint(
+    Game::Session::SessionContext& session,
+    const QByteArray& snapshot,
+    const std::function<void(const QJsonObject&)>& restore_runtime) -> bool {
   if (session.clock().tick() != 0 || snapshot.size() < 4 ||
       qFromBigEndian<std::uint32_t>(snapshot.constData()) > k_max_checkpoint_bytes) {
     return false;
@@ -404,11 +410,17 @@ auto restore_replay_checkpoint(Game::Session::SessionContext& session,
       !wildlife->restore_checkpoint(state.value("wildlife").toObject())) {
     return false;
   }
+  if (restore_runtime) {
+    restore_runtime(state.value("runtime").toObject());
+  }
   return true;
 }
 
 auto seek_replay(Game::Session::SessionContext& session,
-                 std::uint64_t target_tick) -> std::optional<std::uint64_t> {
+                 std::uint64_t target_tick,
+                 const std::function<void(float)>& per_tick,
+                 const std::function<void(const QJsonObject&)>& restore_runtime)
+    -> std::optional<std::uint64_t> {
   auto* player = session.replay_player();
   if (player == nullptr || session.clock().tick() != 0 ||
       target_tick > player->file().last_tick()) {
@@ -418,7 +430,8 @@ auto seek_replay(Game::Session::SessionContext& session,
   if (const auto* checkpoint = player->file().checkpoint_at_or_before(target_tick)) {
     if (!restore_replay_checkpoint(
             session,
-            std::get<Game::Command::Checkpoint>(checkpoint->payload).snapshot) ||
+            std::get<Game::Command::Checkpoint>(checkpoint->payload).snapshot,
+            restore_runtime) ||
         session.clock().tick() != checkpoint->tick) {
       return std::nullopt;
     }
@@ -432,7 +445,7 @@ auto seek_replay(Game::Session::SessionContext& session,
   while (session.clock().tick() < target_tick) {
     const auto steps =
         std::min<std::uint64_t>(target_tick - session.clock().tick(), 120);
-    if (session.advance_from_log(static_cast<int>(steps)) == 0 ||
+    if (session.advance_from_log(static_cast<int>(steps), per_tick) == 0 ||
         player->divergence()) {
       return std::nullopt;
     }

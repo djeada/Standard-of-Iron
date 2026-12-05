@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 namespace Game::Session {
 
@@ -16,7 +17,8 @@ public:
 
   auto advance(double real_delta_seconds,
                bool keep_elapsed = false,
-               double pacing = 1.0) -> int;
+               double pacing = 1.0,
+               std::optional<double> playback_speed = {}) -> int;
   void queue_through(std::uint64_t available_tick, int max_steps);
 
   auto consume_tick() -> bool;

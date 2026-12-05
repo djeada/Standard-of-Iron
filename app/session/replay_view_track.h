@@ -64,6 +64,7 @@ public:
 
   auto load(const QString& path) -> bool;
   void clear();
+  void reset_application();
   [[nodiscard]] auto loaded() const -> bool { return !m_samples.empty(); }
 
   [[nodiscard]] auto

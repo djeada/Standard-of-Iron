@@ -30,6 +30,8 @@ Item {
 
     signal mission_selected(string campaign_id, string mission_id, string difficulty)
     signal cancelled
+    readonly property alias record_replay: mission_detail_panel.record_replay
+    readonly property alias record_replay_view: mission_detail_panel.record_replay_view
 
     function refresh_campaigns() {
         if (typeof game !== "undefined" && game.setup.campaigns) {

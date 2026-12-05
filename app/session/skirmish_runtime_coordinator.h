@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <functional>
+#include <optional>
 
 #include "app/core/app_scene_context.h"
 #include "app/core/entity_cache.h"
@@ -61,7 +62,6 @@ struct PerformSkirmishLoadEffects {
   bool success = false;
   QString error;
   int updated_player_id = 1;
-  bool selected_player_changed = false;
 
   QVariantList resolved_player_configs;
 };
@@ -79,6 +79,7 @@ struct InitializePlayerResourcesContext {
   const Game::Mission::MissionDefinition* mission_definition = nullptr;
 
   const Game::Mission::MatchDifficulty* difficulty = nullptr;
+  std::optional<int> replay_starting_gold = {};
 };
 
 struct FinalizeSkirmishLoadContext {

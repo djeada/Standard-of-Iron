@@ -10,6 +10,8 @@
 #include <QWindow>
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 #include "game/session/selection_service.h"
 #include "scene/camera.h"
@@ -29,9 +31,19 @@ auto vector_from_json(const QJsonValue& value, QVector3D& out) -> bool {
   if (array.size() != 3) {
     return false;
   }
-  out = QVector3D(static_cast<float>(array[0].toDouble()),
-                  static_cast<float>(array[1].toDouble()),
-                  static_cast<float>(array[2].toDouble()));
+  const auto component = [](const QJsonValue& number) {
+    return number.toDouble(std::numeric_limits<double>::quiet_NaN());
+  };
+  const double x = component(array[0]);
+  const double y = component(array[1]);
+  const double z = component(array[2]);
+  // Keep the vector length representable when the camera normalizes it.
+  constexpr double max_component = 1.0e18;
+  if (!(std::abs(x) < max_component && std::abs(y) < max_component &&
+        std::abs(z) < max_component)) {
+    return false;
+  }
+  out = QVector3D(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
   return true;
 }
 
@@ -128,14 +140,17 @@ auto ReplayViewTrack::load(const QString& path) -> bool {
       continue;
     }
     const QJsonObject line = QJsonDocument::fromJson(text.toUtf8()).object();
-    const auto tick = static_cast<std::uint64_t>(line.value("t").toDouble(-1.0));
-    if (!line.value("t").isDouble()) {
+    const auto recorded_tick = line.value("t").toInteger(-1);
+    if (recorded_tick < 0) {
       continue;
     }
+    const auto tick = static_cast<std::uint64_t>(recorded_tick);
     if (line.contains("sel")) {
       ReplayViewSelection entry{.tick = tick};
       for (const QJsonValue id : line.value("sel").toArray()) {
-        entry.units.push_back(static_cast<Engine::Core::EntityID>(id.toDouble()));
+        if (const auto entity = id.toInteger(); entity > 0) {
+          entry.units.push_back(static_cast<Engine::Core::EntityID>(entity));
+        }
       }
       m_selections.push_back(std::move(entry));
       continue;
@@ -163,6 +178,10 @@ auto ReplayViewTrack::load(const QString& path) -> bool {
 void ReplayViewTrack::clear() {
   m_samples.clear();
   m_selections.clear();
+  reset_application();
+}
+
+void ReplayViewTrack::reset_application() {
   m_applied_selection = nullptr;
   m_applied_pointer.reset();
 }

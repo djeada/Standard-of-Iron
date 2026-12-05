@@ -100,7 +100,13 @@ See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) and [docs/CAMERA_CONTROLS.md]
 
 Every match runs commands from an in-memory log. Recording saves the log to disk.
 
-Record a match:
+Enable **Record match** in the skirmish or mission setup. Recordings stay on
+your device and appear under **Replays** in the main menu. You can watch, pause,
+change speed, rewind, and scrub the recording. The optional camera track adds
+the recorded viewpoint, selections, and pointer, and travels beside the replay
+when you import or export it. You can switch to a free camera while watching.
+
+To record from the command line:
 
 ```sh
 standard_of_iron --record-replay match.soireplay
