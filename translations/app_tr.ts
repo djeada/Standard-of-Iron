@@ -5007,6 +5007,18 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Could not create the replay folder. Check available storage.</source>
         <translation>Tekrar klasörü oluşturulamadı. Kullanılabilir depolama alanını denetleyin.</translation>
     </message>
+    <message>
+        <source>The connection to the host was lost while loading.</source>
+        <translation>Yükleme sırasında kurucuyla bağlantı koptu.</translation>
+    </message>
+    <message>
+        <source>Your copy of this battlefield differs from the host&apos;s.</source>
+        <translation>Bu savaş alanının sizdeki kopyası kurucununkinden farklı.</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot be saved.</source>
+        <translation>Çok oyunculu maç kaydedilemez.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -8088,6 +8100,18 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Library</source>
         <translation>Kitaplık</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Çok oyunculu</translation>
+    </message>
+    <message>
+        <source>Play against others over the network</source>
+        <translation>Ağ üzerinden başkalarıyla oynayın</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Ağ</translation>
     </message>
 </context>
 <context>
@@ -11479,6 +11503,271 @@ bir harita seç</translation>
     <message>
         <source>Rome</source>
         <translation>Roma</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerPanel</name>
+    <message>
+        <source>Player</source>
+        <translation>Oyuncu</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Bilgisayar</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>Kapalı</translation>
+    </message>
+    <message>
+        <source>Map default</source>
+        <translation>Harita varsayılanı</translation>
+    </message>
+    <message>
+        <source>Waiting for a player…</source>
+        <translation>Oyuncu bekleniyor…</translation>
+    </message>
+    <message>
+        <source>%1 (host)</source>
+        <translation>%1 (kurucu)</translation>
+    </message>
+    <message>
+        <source>%1 · ready</source>
+        <translation>%1 · hazır</translation>
+    </message>
+    <message>
+        <source>%1 · not ready</source>
+        <translation>%1 · hazır değil</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Çok oyunculu</translation>
+    </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
+        <translation>Yerel ağ veya doğrudan internet adresi üzerinden oynayın. Her oyuncunun aynı oyun sürümüne sahip olması gerekir.</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation>Adınız</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>Komutan</translation>
+    </message>
+    <message>
+        <source>Host a match</source>
+        <translation>Maç kur</translation>
+    </message>
+    <message>
+        <source>Battlefield</source>
+        <translation>Savaş alanı</translation>
+    </message>
+    <message>
+        <source>Loading maps…</source>
+        <translation>Haritalar yükleniyor…</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Bağlantı noktası</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>Kur</translation>
+    </message>
+    <message>
+        <source>Join a match</source>
+        <translation>Maça katıl</translation>
+    </message>
+    <message>
+        <source>Host&apos;s address</source>
+        <translation>Kurucunun adresi</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Katıl</translation>
+    </message>
+    <message>
+        <source>Connecting to the host…</source>
+        <translation>Kurucuya bağlanılıyor…</translation>
+    </message>
+    <message>
+        <source>The match is starting…</source>
+        <translation>Maç başlıyor…</translation>
+    </message>
+    <message>
+        <source>Others join with your address and port %1. Your addresses: %2</source>
+        <translation>Diğerleri adresiniz ve %1 bağlantı noktasıyla katılır. Adresleriniz: %2</translation>
+    </message>
+    <message>
+        <source>Battlefield: %1</source>
+        <translation>Savaş alanı: %1</translation>
+    </message>
+    <message>
+        <source>Starting gold</source>
+        <translation>Başlangıç altını</translation>
+    </message>
+    <message>
+        <source>Starting gold: %1</source>
+        <translation>Başlangıç altını: %1</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>Yer</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Ulus</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>Takım</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>Takım %1</translation>
+    </message>
+    <message>
+        <source>The host starts the match once everyone is ready.</source>
+        <translation>Herkes hazır olunca kurucu maçı başlatır.</translation>
+    </message>
+    <message>
+        <source>Start match</source>
+        <translation>Maçı başlat</translation>
+    </message>
+    <message>
+        <source>Not ready</source>
+        <translation>Hazır değilim</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Hazır</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Yeniden katıl</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Geri</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Ayrıl</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerStatus</name>
+    <message>
+        <source>The match is over.</source>
+        <translation>Maç bitti.</translation>
+    </message>
+    <message>
+        <source>%1 lost the connection. Their seat is kept.</source>
+        <translation>%1 bağlantısını kaybetti. Yeri saklanıyor.</translation>
+    </message>
+    <message>
+        <source>A player&apos;s game no longer agreed with yours and left the match.</source>
+        <translation>Bir oyuncunun oyunu sizinkiyle uyuşmaz oldu ve maçtan ayrıldı.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to load…</source>
+        <translation>Tüm oyuncuların yüklemesi bekleniyor…</translation>
+    </message>
+    <message>
+        <source>Paused. The match resumes when anyone unpauses.</source>
+        <translation>Duraklatıldı. Biri duraklatmayı kaldırınca maç sürer.</translation>
+    </message>
+    <message>
+        <source>You asked to pause. Waiting for the other players.</source>
+        <translation>Duraklatma istediniz. Diğer oyuncular bekleniyor.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Pause to agree.</source>
+        <translation>%1 duraklatma istiyor. Onaylamak için duraklatın.</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Yeniden katıl</translation>
+    </message>
+    <message>
+        <source>Leave match</source>
+        <translation>Maçtan ayrıl</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerViewModel</name>
+    <message>
+        <source>Choose a port between 1 and 65535.</source>
+        <translation>1 ile 65535 arasında bir bağlantı noktası seçin.</translation>
+    </message>
+    <message>
+        <source>This battlefield cannot be played over the network.</source>
+        <translation>Bu savaş alanı ağ üzerinden oynanamaz.</translation>
+    </message>
+    <message>
+        <source>Cannot open port %1: %2</source>
+        <translation>%1 bağlantı noktası açılamıyor: %2</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s address and a port between 1 and 65535.</source>
+        <translation>Kurucunun adresini ve 1 ile 65535 arasında bir bağlantı noktası girin.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached. Check the address, the port and the host&apos;s firewall.</source>
+        <translation>Kurucuya ulaşılamadı. Adresi, bağlantı noktasını ve kurucunun güvenlik duvarını denetleyin.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version.</source>
+        <translation>Kurucu farklı bir oyun sürümü kullanıyor.</translation>
+    </message>
+    <message>
+        <source>The host&apos;s game files differ from yours.</source>
+        <translation>Kurucunun oyun dosyaları sizinkilerden farklı.</translation>
+    </message>
+    <message>
+        <source>The host has no free seat.</source>
+        <translation>Kurucuda boş yer yok.</translation>
+    </message>
+    <message>
+        <source>That match has already started.</source>
+        <translation>O maç zaten başladı.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost.</source>
+        <translation>Kurucuyla bağlantı koptu.</translation>
+    </message>
+    <message>
+        <source>The host sent something this game could not read.</source>
+        <translation>Kurucu bu oyunun okuyamadığı bir veri gönderdi.</translation>
+    </message>
+    <message>
+        <source>The host left, so the match is over.</source>
+        <translation>Kurucu ayrıldı, maç bitti.</translation>
+    </message>
+    <message>
+        <source>Your game and the host&apos;s no longer agree, so the match cannot go on.</source>
+        <translation>Sizin oyununuzla kurucununki artık uyuşmuyor, maç sürdürülemez.</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield.</source>
+        <translation>Bir savaş alanı seçin.</translation>
+    </message>
+    <message>
+        <source>Waiting for a player to join. Close the seat or give it to the computer to start without one.</source>
+        <translation>Bir oyuncunun katılması bekleniyor. Onsuz başlamak için yeri kapatın veya bilgisayara verin.</translation>
+    </message>
+    <message>
+        <source>At least two seats must be filled.</source>
+        <translation>En az iki yer dolu olmalı.</translation>
+    </message>
+    <message>
+        <source>At least two teams are needed.</source>
+        <translation>En az iki takım gerekli.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to be ready.</source>
+        <translation>Tüm oyuncuların hazır olması bekleniyor.</translation>
     </message>
 </context>
 <context>

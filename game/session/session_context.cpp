@@ -406,6 +406,10 @@ auto SessionContext::rng_seed() const -> std::uint64_t {
   return m_state->seed;
 }
 
+void SessionContext::set_rng_seed(std::uint64_t seed) {
+  m_state->seed = seed;
+}
+
 auto SessionContext::advance(double real_dt,
                              int max_steps,
                              OverloadPolicy overload,

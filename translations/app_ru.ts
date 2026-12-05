@@ -5009,6 +5009,18 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Could not create the replay folder. Check available storage.</source>
         <translation>Не удалось создать папку повторов. Проверьте свободное место.</translation>
     </message>
+    <message>
+        <source>The connection to the host was lost while loading.</source>
+        <translation>Во время загрузки потеряна связь с хостом.</translation>
+    </message>
+    <message>
+        <source>Your copy of this battlefield differs from the host&apos;s.</source>
+        <translation>Ваша копия этого поля битвы отличается от копии хоста.</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot be saved.</source>
+        <translation>Сетевой матч нельзя сохранить.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -8100,6 +8112,18 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Library</source>
         <translation>Библиотека</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Сетевая игра</translation>
+    </message>
+    <message>
+        <source>Play against others over the network</source>
+        <translation>Играйте с другими по сети</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Сеть</translation>
     </message>
 </context>
 <context>
@@ -11491,6 +11515,271 @@ to see preview</source>
     <message>
         <source>Rome</source>
         <translation>Рим</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerPanel</name>
+    <message>
+        <source>Player</source>
+        <translation>Игрок</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Компьютер</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>Закрыто</translation>
+    </message>
+    <message>
+        <source>Map default</source>
+        <translation>По карте</translation>
+    </message>
+    <message>
+        <source>Waiting for a player…</source>
+        <translation>Ожидание игрока…</translation>
+    </message>
+    <message>
+        <source>%1 (host)</source>
+        <translation>%1 (хост)</translation>
+    </message>
+    <message>
+        <source>%1 · ready</source>
+        <translation>%1 · готов</translation>
+    </message>
+    <message>
+        <source>%1 · not ready</source>
+        <translation>%1 · не готов</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Сетевая игра</translation>
+    </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
+        <translation>Играйте по локальной сети или по прямому интернет-адресу. У всех должна быть одна версия игры.</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation>Ваше имя</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>Командир</translation>
+    </message>
+    <message>
+        <source>Host a match</source>
+        <translation>Создать матч</translation>
+    </message>
+    <message>
+        <source>Battlefield</source>
+        <translation>Поле битвы</translation>
+    </message>
+    <message>
+        <source>Loading maps…</source>
+        <translation>Загрузка карт…</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Порт</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>Создать</translation>
+    </message>
+    <message>
+        <source>Join a match</source>
+        <translation>Присоединиться к матчу</translation>
+    </message>
+    <message>
+        <source>Host&apos;s address</source>
+        <translation>Адрес хоста</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Присоединиться</translation>
+    </message>
+    <message>
+        <source>Connecting to the host…</source>
+        <translation>Подключение к хосту…</translation>
+    </message>
+    <message>
+        <source>The match is starting…</source>
+        <translation>Матч начинается…</translation>
+    </message>
+    <message>
+        <source>Others join with your address and port %1. Your addresses: %2</source>
+        <translation>Другие подключаются по вашему адресу и порту %1. Ваши адреса: %2</translation>
+    </message>
+    <message>
+        <source>Battlefield: %1</source>
+        <translation>Поле битвы: %1</translation>
+    </message>
+    <message>
+        <source>Starting gold</source>
+        <translation>Начальное золото</translation>
+    </message>
+    <message>
+        <source>Starting gold: %1</source>
+        <translation>Начальное золото: %1</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>Место</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Народ</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>Команда</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>Команда %1</translation>
+    </message>
+    <message>
+        <source>The host starts the match once everyone is ready.</source>
+        <translation>Хост начнёт матч, когда все будут готовы.</translation>
+    </message>
+    <message>
+        <source>Start match</source>
+        <translation>Начать матч</translation>
+    </message>
+    <message>
+        <source>Not ready</source>
+        <translation>Не готов</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Готов</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Вернуться</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Выйти</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerStatus</name>
+    <message>
+        <source>The match is over.</source>
+        <translation>Матч окончен.</translation>
+    </message>
+    <message>
+        <source>%1 lost the connection. Their seat is kept.</source>
+        <translation>%1: связь потеряна. Место сохранено.</translation>
+    </message>
+    <message>
+        <source>A player&apos;s game no longer agreed with yours and left the match.</source>
+        <translation>Игра одного из участников разошлась с вашей, и он покинул матч.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to load…</source>
+        <translation>Ждём, пока все загрузятся…</translation>
+    </message>
+    <message>
+        <source>Paused. The match resumes when anyone unpauses.</source>
+        <translation>Пауза. Матч продолжится, когда кто-нибудь снимет паузу.</translation>
+    </message>
+    <message>
+        <source>You asked to pause. Waiting for the other players.</source>
+        <translation>Вы запросили паузу. Ждём остальных игроков.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Pause to agree.</source>
+        <translation>%1: просьба о паузе. Поставьте паузу, чтобы согласиться.</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Вернуться</translation>
+    </message>
+    <message>
+        <source>Leave match</source>
+        <translation>Покинуть матч</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerViewModel</name>
+    <message>
+        <source>Choose a port between 1 and 65535.</source>
+        <translation>Выберите порт от 1 до 65535.</translation>
+    </message>
+    <message>
+        <source>This battlefield cannot be played over the network.</source>
+        <translation>На этом поле битвы нельзя играть по сети.</translation>
+    </message>
+    <message>
+        <source>Cannot open port %1: %2</source>
+        <translation>Не удаётся открыть порт %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s address and a port between 1 and 65535.</source>
+        <translation>Введите адрес хоста и порт от 1 до 65535.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached. Check the address, the port and the host&apos;s firewall.</source>
+        <translation>Не удалось связаться с хостом. Проверьте адрес, порт и брандмауэр хоста.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version.</source>
+        <translation>У хоста другая версия игры.</translation>
+    </message>
+    <message>
+        <source>The host&apos;s game files differ from yours.</source>
+        <translation>Файлы игры хоста отличаются от ваших.</translation>
+    </message>
+    <message>
+        <source>The host has no free seat.</source>
+        <translation>У хоста нет свободных мест.</translation>
+    </message>
+    <message>
+        <source>That match has already started.</source>
+        <translation>Этот матч уже начался.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost.</source>
+        <translation>Связь с хостом потеряна.</translation>
+    </message>
+    <message>
+        <source>The host sent something this game could not read.</source>
+        <translation>Хост прислал данные, которые эта игра не смогла прочитать.</translation>
+    </message>
+    <message>
+        <source>The host left, so the match is over.</source>
+        <translation>Хост вышел, матч окончен.</translation>
+    </message>
+    <message>
+        <source>Your game and the host&apos;s no longer agree, so the match cannot go on.</source>
+        <translation>Ваша игра и игра хоста разошлись, продолжать матч нельзя.</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield.</source>
+        <translation>Выберите поле битвы.</translation>
+    </message>
+    <message>
+        <source>Waiting for a player to join. Close the seat or give it to the computer to start without one.</source>
+        <translation>Ждём игрока. Закройте место или отдайте его компьютеру, чтобы начать без него.</translation>
+    </message>
+    <message>
+        <source>At least two seats must be filled.</source>
+        <translation>Должны быть заняты хотя бы два места.</translation>
+    </message>
+    <message>
+        <source>At least two teams are needed.</source>
+        <translation>Нужны хотя бы две команды.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to be ready.</source>
+        <translation>Ждём готовности всех игроков.</translation>
     </message>
 </context>
 <context>

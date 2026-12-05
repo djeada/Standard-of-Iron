@@ -5012,6 +5012,18 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Could not create the replay folder. Check available storage.</source>
         <translation>تعذّر إنشاء مجلد الإعادات. تحقّق من مساحة التخزين المتاحة.</translation>
     </message>
+    <message>
+        <source>The connection to the host was lost while loading.</source>
+        <translation>انقطع الاتصال بالمضيف أثناء التحميل.</translation>
+    </message>
+    <message>
+        <source>Your copy of this battlefield differs from the host&apos;s.</source>
+        <translation>نسختك من ساحة المعركة هذه تختلف عن نسخة المضيف.</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot be saved.</source>
+        <translation>لا يمكن حفظ مباراة متعددة اللاعبين.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -8118,6 +8130,18 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Library</source>
         <translation>المكتبة</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>تعدد اللاعبين</translation>
+    </message>
+    <message>
+        <source>Play against others over the network</source>
+        <translation>العب ضد آخرين عبر الشبكة</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>الشبكة</translation>
     </message>
 </context>
 <context>
@@ -11509,6 +11533,271 @@ to see preview</source>
     <message>
         <source>Rome</source>
         <translation>روما</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerPanel</name>
+    <message>
+        <source>Player</source>
+        <translation>لاعب</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>الحاسوب</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>مغلق</translation>
+    </message>
+    <message>
+        <source>Map default</source>
+        <translation>افتراضي الخريطة</translation>
+    </message>
+    <message>
+        <source>Waiting for a player…</source>
+        <translation>في انتظار لاعب…</translation>
+    </message>
+    <message>
+        <source>%1 (host)</source>
+        <translation>%1 (المضيف)</translation>
+    </message>
+    <message>
+        <source>%1 · ready</source>
+        <translation>%1 · جاهز</translation>
+    </message>
+    <message>
+        <source>%1 · not ready</source>
+        <translation>%1 · غير جاهز</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>تعدد اللاعبين</translation>
+    </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
+        <translation>العب عبر شبكة محلية أو عنوان إنترنت مباشر. يحتاج كل لاعب إلى إصدار اللعبة نفسه.</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation>اسمك</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>القائد</translation>
+    </message>
+    <message>
+        <source>Host a match</source>
+        <translation>استضافة مباراة</translation>
+    </message>
+    <message>
+        <source>Battlefield</source>
+        <translation>ساحة المعركة</translation>
+    </message>
+    <message>
+        <source>Loading maps…</source>
+        <translation>جارٍ تحميل الخرائط…</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>المنفذ</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>استضافة</translation>
+    </message>
+    <message>
+        <source>Join a match</source>
+        <translation>الانضمام إلى مباراة</translation>
+    </message>
+    <message>
+        <source>Host&apos;s address</source>
+        <translation>عنوان المضيف</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>انضمام</translation>
+    </message>
+    <message>
+        <source>Connecting to the host…</source>
+        <translation>جارٍ الاتصال بالمضيف…</translation>
+    </message>
+    <message>
+        <source>The match is starting…</source>
+        <translation>المباراة على وشك البدء…</translation>
+    </message>
+    <message>
+        <source>Others join with your address and port %1. Your addresses: %2</source>
+        <translation>ينضم الآخرون بعنوانك والمنفذ %1. عناوينك: %2</translation>
+    </message>
+    <message>
+        <source>Battlefield: %1</source>
+        <translation>ساحة المعركة: %1</translation>
+    </message>
+    <message>
+        <source>Starting gold</source>
+        <translation>الذهب الابتدائي</translation>
+    </message>
+    <message>
+        <source>Starting gold: %1</source>
+        <translation>الذهب الابتدائي: %1</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>المقعد</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>الأمة</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>الفريق</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>الفريق %1</translation>
+    </message>
+    <message>
+        <source>The host starts the match once everyone is ready.</source>
+        <translation>يبدأ المضيف المباراة عندما يصبح الجميع جاهزين.</translation>
+    </message>
+    <message>
+        <source>Start match</source>
+        <translation>بدء المباراة</translation>
+    </message>
+    <message>
+        <source>Not ready</source>
+        <translation>لست جاهزًا</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>جاهز</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>العودة إلى المباراة</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>رجوع</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>مغادرة</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerStatus</name>
+    <message>
+        <source>The match is over.</source>
+        <translation>انتهت المباراة.</translation>
+    </message>
+    <message>
+        <source>%1 lost the connection. Their seat is kept.</source>
+        <translation>فقد %1 الاتصال. مقعده محجوز.</translation>
+    </message>
+    <message>
+        <source>A player&apos;s game no longer agreed with yours and left the match.</source>
+        <translation>لم تعد لعبة أحد اللاعبين مطابقة للعبتك فغادر المباراة.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to load…</source>
+        <translation>في انتظار تحميل جميع اللاعبين…</translation>
+    </message>
+    <message>
+        <source>Paused. The match resumes when anyone unpauses.</source>
+        <translation>متوقفة مؤقتًا. تُستأنف المباراة حين يلغي أي لاعب الإيقاف.</translation>
+    </message>
+    <message>
+        <source>You asked to pause. Waiting for the other players.</source>
+        <translation>طلبت إيقافًا مؤقتًا. في انتظار بقية اللاعبين.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Pause to agree.</source>
+        <translation>يطلب %1 إيقافًا مؤقتًا. أوقف اللعبة للموافقة.</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>العودة إلى المباراة</translation>
+    </message>
+    <message>
+        <source>Leave match</source>
+        <translation>مغادرة المباراة</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerViewModel</name>
+    <message>
+        <source>Choose a port between 1 and 65535.</source>
+        <translation>اختر منفذًا بين 1 و65535.</translation>
+    </message>
+    <message>
+        <source>This battlefield cannot be played over the network.</source>
+        <translation>لا يمكن لعب ساحة المعركة هذه عبر الشبكة.</translation>
+    </message>
+    <message>
+        <source>Cannot open port %1: %2</source>
+        <translation>تعذّر فتح المنفذ %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s address and a port between 1 and 65535.</source>
+        <translation>أدخل عنوان المضيف ومنفذًا بين 1 و65535.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached. Check the address, the port and the host&apos;s firewall.</source>
+        <translation>تعذّر الوصول إلى المضيف. تحقّق من العنوان والمنفذ وجدار الحماية لدى المضيف.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version.</source>
+        <translation>يستخدم المضيف إصدارًا مختلفًا من اللعبة.</translation>
+    </message>
+    <message>
+        <source>The host&apos;s game files differ from yours.</source>
+        <translation>ملفات اللعبة لدى المضيف تختلف عن ملفاتك.</translation>
+    </message>
+    <message>
+        <source>The host has no free seat.</source>
+        <translation>لا يوجد مقعد شاغر لدى المضيف.</translation>
+    </message>
+    <message>
+        <source>That match has already started.</source>
+        <translation>بدأت تلك المباراة بالفعل.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost.</source>
+        <translation>انقطع الاتصال بالمضيف.</translation>
+    </message>
+    <message>
+        <source>The host sent something this game could not read.</source>
+        <translation>أرسل المضيف شيئًا تعذّر على هذه اللعبة قراءته.</translation>
+    </message>
+    <message>
+        <source>The host left, so the match is over.</source>
+        <translation>غادر المضيف فانتهت المباراة.</translation>
+    </message>
+    <message>
+        <source>Your game and the host&apos;s no longer agree, so the match cannot go on.</source>
+        <translation>لم تعد لعبتك ولعبة المضيف متطابقتين، فلا يمكن متابعة المباراة.</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield.</source>
+        <translation>اختر ساحة معركة.</translation>
+    </message>
+    <message>
+        <source>Waiting for a player to join. Close the seat or give it to the computer to start without one.</source>
+        <translation>في انتظار انضمام لاعب. أغلق المقعد أو أسنده إلى الحاسوب للبدء دونه.</translation>
+    </message>
+    <message>
+        <source>At least two seats must be filled.</source>
+        <translation>يجب شغل مقعدين على الأقل.</translation>
+    </message>
+    <message>
+        <source>At least two teams are needed.</source>
+        <translation>يلزم فريقان على الأقل.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to be ready.</source>
+        <translation>في انتظار جاهزية جميع اللاعبين.</translation>
     </message>
 </context>
 <context>

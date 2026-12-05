@@ -150,6 +150,8 @@ public:
   divergence() const -> const Game::Command::ReplayDivergence*;
 
   [[nodiscard]] auto rng_seed() const -> std::uint64_t;
+  // The seed the next match starts from. A networked match uses the host's.
+  void set_rng_seed(std::uint64_t seed);
 
   void set_idle_builders_gather(bool enabled);
   [[nodiscard]] auto idle_builders_gather() const -> bool;

@@ -897,6 +897,7 @@ add_library(
     net/host_session.cpp
     net/link.cpp
     net/lobby.cpp
+    net/lobby_builder.cpp
     net/match.cpp
     net/protocol.cpp
     net/tcp_link.cpp

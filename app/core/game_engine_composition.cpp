@@ -18,6 +18,7 @@
 #include "app/viewmodels/match_setup_view_model.h"
 #include "app/viewmodels/minimap_view_model.h"
 #include "app/viewmodels/mission_view_model.h"
+#include "app/viewmodels/multiplayer_view_model.h"
 #include "app/viewmodels/orders_view_model.h"
 #include "app/viewmodels/placement_view_model.h"
 #include "app/viewmodels/production_view_model.h"
@@ -98,6 +99,9 @@ void GameEngine::create_view_models() {
   m_commander_message_view_model =
       std::make_unique<App::ViewModels::CommanderMessageViewModel>(this);
   m_economy_view_model = std::make_unique<App::ViewModels::EconomyViewModel>(this);
+  m_multiplayer_view_model =
+      std::make_unique<App::ViewModels::MultiplayerViewModel>(m_client, host, this);
+  m_match_setup_view_model->set_multiplayer(m_multiplayer_view_model.get());
 }
 
 void GameEngine::create_feature_runtimes() {
@@ -172,6 +176,14 @@ void GameEngine::wire_view_models() {
             reset_preload_interaction_state();
             end_match_after_failed_load();
           });
+  connect(m_multiplayer_view_model.get(),
+          &App::ViewModels::MultiplayerViewModel::match_ready,
+          this,
+          &GameEngine::launch_multiplayer_match);
+  connect(m_multiplayer_view_model.get(),
+          &App::ViewModels::MultiplayerViewModel::match_dropped,
+          this,
+          &GameEngine::end_dropped_multiplayer_match);
   connect(m_match_setup_view_model.get(),
           &App::ViewModels::MatchSetupViewModel::failed,
           this,

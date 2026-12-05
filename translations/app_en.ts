@@ -5008,6 +5008,18 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Could not create the replay folder. Check available storage.</source>
         <translation>Could not create the replay folder. Check available storage.</translation>
     </message>
+    <message>
+        <source>The connection to the host was lost while loading.</source>
+        <translation>The connection to the host was lost while loading.</translation>
+    </message>
+    <message>
+        <source>Your copy of this battlefield differs from the host&apos;s.</source>
+        <translation>Your copy of this battlefield differs from the host&apos;s.</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot be saved.</source>
+        <translation>A multiplayer match cannot be saved.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -8094,6 +8106,18 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Library</source>
         <translation>Library</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Multiplayer</translation>
+    </message>
+    <message>
+        <source>Play against others over the network</source>
+        <translation>Play against others over the network</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Network</translation>
     </message>
 </context>
 <context>
@@ -11485,6 +11509,271 @@ to see preview</translation>
     <message>
         <source>Rome</source>
         <translation>Rome</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerPanel</name>
+    <message>
+        <source>Player</source>
+        <translation>Player</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Computer</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>Closed</translation>
+    </message>
+    <message>
+        <source>Map default</source>
+        <translation>Map default</translation>
+    </message>
+    <message>
+        <source>Waiting for a player…</source>
+        <translation>Waiting for a player…</translation>
+    </message>
+    <message>
+        <source>%1 (host)</source>
+        <translation>%1 (host)</translation>
+    </message>
+    <message>
+        <source>%1 · ready</source>
+        <translation>%1 · ready</translation>
+    </message>
+    <message>
+        <source>%1 · not ready</source>
+        <translation>%1 · not ready</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Multiplayer</translation>
+    </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
+        <translation>Play over a local network or a direct internet address. Every player needs the same game version.</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation>Your name</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>Commander</translation>
+    </message>
+    <message>
+        <source>Host a match</source>
+        <translation>Host a match</translation>
+    </message>
+    <message>
+        <source>Battlefield</source>
+        <translation>Battlefield</translation>
+    </message>
+    <message>
+        <source>Loading maps…</source>
+        <translation>Loading maps…</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>Host</translation>
+    </message>
+    <message>
+        <source>Join a match</source>
+        <translation>Join a match</translation>
+    </message>
+    <message>
+        <source>Host&apos;s address</source>
+        <translation>Host&apos;s address</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Join</translation>
+    </message>
+    <message>
+        <source>Connecting to the host…</source>
+        <translation>Connecting to the host…</translation>
+    </message>
+    <message>
+        <source>The match is starting…</source>
+        <translation>The match is starting…</translation>
+    </message>
+    <message>
+        <source>Others join with your address and port %1. Your addresses: %2</source>
+        <translation>Others join with your address and port %1. Your addresses: %2</translation>
+    </message>
+    <message>
+        <source>Battlefield: %1</source>
+        <translation>Battlefield: %1</translation>
+    </message>
+    <message>
+        <source>Starting gold</source>
+        <translation>Starting gold</translation>
+    </message>
+    <message>
+        <source>Starting gold: %1</source>
+        <translation>Starting gold: %1</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>Seat</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Nation</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>Team</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>Team %1</translation>
+    </message>
+    <message>
+        <source>The host starts the match once everyone is ready.</source>
+        <translation>The host starts the match once everyone is ready.</translation>
+    </message>
+    <message>
+        <source>Start match</source>
+        <translation>Start match</translation>
+    </message>
+    <message>
+        <source>Not ready</source>
+        <translation>Not ready</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Ready</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Rejoin</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Back</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Leave</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerStatus</name>
+    <message>
+        <source>The match is over.</source>
+        <translation>The match is over.</translation>
+    </message>
+    <message>
+        <source>%1 lost the connection. Their seat is kept.</source>
+        <translation>%1 lost the connection. Their seat is kept.</translation>
+    </message>
+    <message>
+        <source>A player&apos;s game no longer agreed with yours and left the match.</source>
+        <translation>A player&apos;s game no longer agreed with yours and left the match.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to load…</source>
+        <translation>Waiting for every player to load…</translation>
+    </message>
+    <message>
+        <source>Paused. The match resumes when anyone unpauses.</source>
+        <translation>Paused. The match resumes when anyone unpauses.</translation>
+    </message>
+    <message>
+        <source>You asked to pause. Waiting for the other players.</source>
+        <translation>You asked to pause. Waiting for the other players.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Pause to agree.</source>
+        <translation>%1 asks to pause. Pause to agree.</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Rejoin</translation>
+    </message>
+    <message>
+        <source>Leave match</source>
+        <translation>Leave match</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerViewModel</name>
+    <message>
+        <source>Choose a port between 1 and 65535.</source>
+        <translation>Choose a port between 1 and 65535.</translation>
+    </message>
+    <message>
+        <source>This battlefield cannot be played over the network.</source>
+        <translation>This battlefield cannot be played over the network.</translation>
+    </message>
+    <message>
+        <source>Cannot open port %1: %2</source>
+        <translation>Cannot open port %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s address and a port between 1 and 65535.</source>
+        <translation>Enter the host&apos;s address and a port between 1 and 65535.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached. Check the address, the port and the host&apos;s firewall.</source>
+        <translation>The host could not be reached. Check the address, the port and the host&apos;s firewall.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version.</source>
+        <translation>The host runs a different game version.</translation>
+    </message>
+    <message>
+        <source>The host&apos;s game files differ from yours.</source>
+        <translation>The host&apos;s game files differ from yours.</translation>
+    </message>
+    <message>
+        <source>The host has no free seat.</source>
+        <translation>The host has no free seat.</translation>
+    </message>
+    <message>
+        <source>That match has already started.</source>
+        <translation>That match has already started.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost.</source>
+        <translation>The connection to the host was lost.</translation>
+    </message>
+    <message>
+        <source>The host sent something this game could not read.</source>
+        <translation>The host sent something this game could not read.</translation>
+    </message>
+    <message>
+        <source>The host left, so the match is over.</source>
+        <translation>The host left, so the match is over.</translation>
+    </message>
+    <message>
+        <source>Your game and the host&apos;s no longer agree, so the match cannot go on.</source>
+        <translation>Your game and the host&apos;s no longer agree, so the match cannot go on.</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield.</source>
+        <translation>Choose a battlefield.</translation>
+    </message>
+    <message>
+        <source>Waiting for a player to join. Close the seat or give it to the computer to start without one.</source>
+        <translation>Waiting for a player to join. Close the seat or give it to the computer to start without one.</translation>
+    </message>
+    <message>
+        <source>At least two seats must be filled.</source>
+        <translation>At least two seats must be filled.</translation>
+    </message>
+    <message>
+        <source>At least two teams are needed.</source>
+        <translation>At least two teams are needed.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to be ready.</source>
+        <translation>Waiting for every player to be ready.</translation>
     </message>
 </context>
 <context>

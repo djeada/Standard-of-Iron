@@ -25,6 +25,7 @@ add_library(
     app/core/frame_ui_coordinator.cpp
     app/core/game_engine.cpp
     app/core/game_engine_composition.cpp
+    app/core/game_engine_multiplayer.cpp
     app/core/game_engine_replay.cpp
     app/core/game_engine_wiring.cpp
     app/core/language_manager.cpp
@@ -54,6 +55,7 @@ add_library(
     app/session/level_orchestrator.cpp
     app/session/loading_overlay.cpp
     app/session/loading_progress_tracker.cpp
+    app/session/multiplayer_coordinator.cpp
     app/session/renderer_bootstrap.cpp
     app/session/replay_coordinator.cpp
     app/session/replay_library.cpp
@@ -153,6 +155,7 @@ add_library(
     app/viewmodels/economy_view_model.cpp
     app/viewmodels/match_setup_view_model.cpp
     app/viewmodels/minimap_view_model.cpp
+    app/viewmodels/multiplayer_view_model.cpp
     app/viewmodels/mission_view_model.cpp
     app/viewmodels/orders_view_model.cpp
     app/viewmodels/placement_view_model.cpp
@@ -218,6 +221,7 @@ target_link_libraries(
         soi_mission_runtime
         soi_campaign
         soi_persistence
+        soi_net
         audio_system
 )
 set_target_properties(app_core PROPERTIES AUTOMOC ON)

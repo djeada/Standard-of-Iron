@@ -30,6 +30,7 @@
 #include "game/mission/skirmish_setup.h"
 #include "game/net/guest_session.h"
 #include "game/net/host_session.h"
+#include "game/net/lobby_builder.h"
 #include "game/net/tcp_link.h"
 #include "game/save/replay_checkpoint.h"
 #include "game/session/session_context.h"
@@ -66,7 +67,7 @@ struct Options {
   std::uint16_t control = k_default_control_port;
   std::set<int> computers;
   int starting_gold = -1;
-  std::uint64_t seed = 1;
+  std::uint64_t seed = Game::Session::SessionContext::Config{}.rng_seed;
   bool think_pause = false;
   bool manual_start = false;
   bool solo = false;
@@ -141,62 +142,29 @@ auto parse(const QStringList& args, Options& out) -> bool {
   return true;
 }
 
-// The first seat of the map is the host's, the next one a computer was not asked
-// for waits for a player, and the rest stay closed. A solo match has no player
-// seat to wait on.
+// The shared opening lobby, with computers in the seats that were asked for and
+// the first other seat left open for a player unless the match is solo.
 auto make_lobby(const Options& options, QString& why) -> std::optional<Lobby> {
-  const QString resolved = Utils::Resources::resolve_resource_path(options.map);
-  const auto context = Game::Map::MapContextStore::acquire(resolved, &why);
-  if (!context.valid()) {
+  auto lobby = Game::Net::lobby_for_map(options.map, options.name, &why);
+  if (!lobby) {
     return std::nullopt;
   }
-  std::set<int> seats;
-  for (const auto& spawn : context.definition()->spawns) {
-    if (spawn.player_id > 0) {
-      seats.insert(spawn.player_id);
-    }
-  }
-  for (const auto& structure : context.definition()->structures) {
-    if (structure.player_id > 0) {
-      seats.insert(structure.player_id);
-    }
-  }
-  Lobby lobby;
-  lobby.map = options.map;
-  lobby.map_hash = Game::Net::hash_map_file(resolved);
-  lobby.starting_gold = options.starting_gold;
+  lobby->starting_gold = options.starting_gold;
   bool guest_seat_open = false;
-  int index = 0;
-  for (const int owner : seats) {
-    if (index >= Game::Net::k_max_seats) {
-      break;
-    }
-    Game::Net::Seat seat;
-    seat.owner_id = owner;
-    seat.team_id = index + 1;
-    seat.nation_id =
-        index % 2 == 0 ? QStringLiteral("roman_republic") : QStringLiteral("carthage");
-    if (lobby.host_owner == 0) {
-      lobby.host_owner = owner;
-      seat.kind = SeatKind::Human;
-      seat.player_name = options.name;
-      seat.ready = true;
+  for (auto& seat : lobby->seats) {
+    if (seat.owner_id == lobby->host_owner) {
       if (!options.nation.isEmpty()) {
         seat.nation_id = options.nation;
       }
-    } else if (options.computers.contains(owner)) {
-      seat.kind = SeatKind::Computer;
+    } else if (options.computers.contains(seat.owner_id)) {
+      seat.kind = Game::Net::SeatKind::Computer;
       seat.difficulty = options.difficulty;
     } else if (!guest_seat_open && !options.solo) {
-      seat.kind = SeatKind::Human;
+      seat.kind = Game::Net::SeatKind::Human;
       guest_seat_open = true;
+    } else {
+      seat.kind = Game::Net::SeatKind::Closed;
     }
-    lobby.seats.push_back(seat);
-    ++index;
-  }
-  if (lobby.host_owner == 0) {
-    why = QStringLiteral("the map has no seats");
-    return std::nullopt;
   }
   return lobby;
 }

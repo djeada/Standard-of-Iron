@@ -76,6 +76,10 @@ struct MissionDefinition;
 } // namespace Mission
 } // namespace Game
 
+namespace Game::Net {
+struct MatchStart;
+} // namespace Game::Net
+
 namespace Render::GL {
 class Renderer;
 class TerrainSceneProxy;
@@ -107,6 +111,7 @@ class CommanderMessageViewModel;
 class MissionViewModel;
 class ActivityViewModel;
 class EconomyViewModel;
+class MultiplayerViewModel;
 } // namespace ViewModels
 namespace Controllers {
 class CommandController;
@@ -443,6 +448,13 @@ private:
   auto start_replay_at(const QString& path, std::optional<std::uint64_t> tick) -> bool;
   auto seek_loaded_replay() -> bool;
   void arm_match_recording();
+  // Playing with others, from loading the shared match until leaving it.
+  [[nodiscard]] auto networked_match() const -> bool;
+  void launch_multiplayer_match(const Game::Net::MatchStart& start);
+  [[nodiscard]] auto attach_multiplayer_match() -> bool;
+  void drop_multiplayer_match();
+  void end_dropped_multiplayer_match();
+  void set_selected_player_id_for_match(int id);
   void advance_frame_orchestrator(float dt);
   void update_control_presentation(float dt);
   void sync_render_camera();
@@ -614,6 +626,10 @@ private:
   std::unique_ptr<App::Session::ReplayLibrary> m_replay_library;
   std::unique_ptr<App::ViewModels::ReplayViewModel> m_replay_view_model;
   QObject* m_replay_pointer_tap = nullptr;
+  // Holds the connections to a shared match, so it goes before the session.
+  std::unique_ptr<App::ViewModels::MultiplayerViewModel> m_multiplayer_view_model;
+  bool m_launching_multiplayer = false;
+  std::optional<int> m_player_id_before_multiplayer;
   std::unique_ptr<App::Mission::MissionRuntime> m_mission;
   std::unique_ptr<App::Mission::CommanderMessageRuntime> m_commander_messages;
   App::Platform::AchievementTracker m_achievements{

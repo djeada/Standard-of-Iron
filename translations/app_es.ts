@@ -5008,6 +5008,18 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <source>Could not create the replay folder. Check available storage.</source>
         <translation>No se pudo crear la carpeta de repeticiones. Comprueba el espacio disponible.</translation>
     </message>
+    <message>
+        <source>The connection to the host was lost while loading.</source>
+        <translation>Se perdió la conexión con el anfitrión durante la carga.</translation>
+    </message>
+    <message>
+        <source>Your copy of this battlefield differs from the host&apos;s.</source>
+        <translation>Tu copia de este campo de batalla difiere de la del anfitrión.</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot be saved.</source>
+        <translation>Una partida multijugador no se puede guardar.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -8094,6 +8106,18 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
     <message>
         <source>Library</source>
         <translation>Biblioteca</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Multijugador</translation>
+    </message>
+    <message>
+        <source>Play against others over the network</source>
+        <translation>Juega contra otros por la red</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Red</translation>
     </message>
 </context>
 <context>
@@ -11485,6 +11509,271 @@ para ver la vista previa</translation>
     <message>
         <source>Rome</source>
         <translation>Roma</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerPanel</name>
+    <message>
+        <source>Player</source>
+        <translation>Jugador</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Ordenador</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>Cerrado</translation>
+    </message>
+    <message>
+        <source>Map default</source>
+        <translation>Valor del mapa</translation>
+    </message>
+    <message>
+        <source>Waiting for a player…</source>
+        <translation>Esperando a un jugador…</translation>
+    </message>
+    <message>
+        <source>%1 (host)</source>
+        <translation>%1 (anfitrión)</translation>
+    </message>
+    <message>
+        <source>%1 · ready</source>
+        <translation>%1 · listo</translation>
+    </message>
+    <message>
+        <source>%1 · not ready</source>
+        <translation>%1 · no está listo</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Multijugador</translation>
+    </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
+        <translation>Juega por una red local o una dirección de internet directa. Todos necesitan la misma versión del juego.</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation>Tu nombre</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>Comandante</translation>
+    </message>
+    <message>
+        <source>Host a match</source>
+        <translation>Crear una partida</translation>
+    </message>
+    <message>
+        <source>Battlefield</source>
+        <translation>Campo de batalla</translation>
+    </message>
+    <message>
+        <source>Loading maps…</source>
+        <translation>Cargando mapas…</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Puerto</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>Crear</translation>
+    </message>
+    <message>
+        <source>Join a match</source>
+        <translation>Unirse a una partida</translation>
+    </message>
+    <message>
+        <source>Host&apos;s address</source>
+        <translation>Dirección del anfitrión</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Unirse</translation>
+    </message>
+    <message>
+        <source>Connecting to the host…</source>
+        <translation>Conectando con el anfitrión…</translation>
+    </message>
+    <message>
+        <source>The match is starting…</source>
+        <translation>La partida está empezando…</translation>
+    </message>
+    <message>
+        <source>Others join with your address and port %1. Your addresses: %2</source>
+        <translation>Los demás se unen con tu dirección y el puerto %1. Tus direcciones: %2</translation>
+    </message>
+    <message>
+        <source>Battlefield: %1</source>
+        <translation>Campo de batalla: %1</translation>
+    </message>
+    <message>
+        <source>Starting gold</source>
+        <translation>Oro inicial</translation>
+    </message>
+    <message>
+        <source>Starting gold: %1</source>
+        <translation>Oro inicial: %1</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>Puesto</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Nación</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>Equipo</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>Equipo %1</translation>
+    </message>
+    <message>
+        <source>The host starts the match once everyone is ready.</source>
+        <translation>El anfitrión inicia la partida cuando todos estén listos.</translation>
+    </message>
+    <message>
+        <source>Start match</source>
+        <translation>Iniciar partida</translation>
+    </message>
+    <message>
+        <source>Not ready</source>
+        <translation>No estoy listo</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Listo</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Reincorporarse</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Atrás</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Salir</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerStatus</name>
+    <message>
+        <source>The match is over.</source>
+        <translation>La partida ha terminado.</translation>
+    </message>
+    <message>
+        <source>%1 lost the connection. Their seat is kept.</source>
+        <translation>%1 perdió la conexión. Su puesto se conserva.</translation>
+    </message>
+    <message>
+        <source>A player&apos;s game no longer agreed with yours and left the match.</source>
+        <translation>La partida de un jugador dejó de coincidir con la tuya y abandonó el combate.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to load…</source>
+        <translation>Esperando a que carguen todos los jugadores…</translation>
+    </message>
+    <message>
+        <source>Paused. The match resumes when anyone unpauses.</source>
+        <translation>En pausa. La partida continúa cuando alguien la reanude.</translation>
+    </message>
+    <message>
+        <source>You asked to pause. Waiting for the other players.</source>
+        <translation>Has pedido una pausa. Esperando a los demás jugadores.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Pause to agree.</source>
+        <translation>%1 pide una pausa. Pausa para aceptar.</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Reincorporarse</translation>
+    </message>
+    <message>
+        <source>Leave match</source>
+        <translation>Abandonar la partida</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerViewModel</name>
+    <message>
+        <source>Choose a port between 1 and 65535.</source>
+        <translation>Elige un puerto entre 1 y 65535.</translation>
+    </message>
+    <message>
+        <source>This battlefield cannot be played over the network.</source>
+        <translation>Este campo de batalla no se puede jugar en red.</translation>
+    </message>
+    <message>
+        <source>Cannot open port %1: %2</source>
+        <translation>No se puede abrir el puerto %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s address and a port between 1 and 65535.</source>
+        <translation>Escribe la dirección del anfitrión y un puerto entre 1 y 65535.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached. Check the address, the port and the host&apos;s firewall.</source>
+        <translation>No se pudo contactar con el anfitrión. Comprueba la dirección, el puerto y el cortafuegos del anfitrión.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version.</source>
+        <translation>El anfitrión usa otra versión del juego.</translation>
+    </message>
+    <message>
+        <source>The host&apos;s game files differ from yours.</source>
+        <translation>Los archivos del juego del anfitrión difieren de los tuyos.</translation>
+    </message>
+    <message>
+        <source>The host has no free seat.</source>
+        <translation>El anfitrión no tiene puestos libres.</translation>
+    </message>
+    <message>
+        <source>That match has already started.</source>
+        <translation>Esa partida ya ha empezado.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost.</source>
+        <translation>Se perdió la conexión con el anfitrión.</translation>
+    </message>
+    <message>
+        <source>The host sent something this game could not read.</source>
+        <translation>El anfitrión envió algo que este juego no pudo leer.</translation>
+    </message>
+    <message>
+        <source>The host left, so the match is over.</source>
+        <translation>El anfitrión se fue, así que la partida ha terminado.</translation>
+    </message>
+    <message>
+        <source>Your game and the host&apos;s no longer agree, so the match cannot go on.</source>
+        <translation>Tu partida y la del anfitrión ya no coinciden, así que no se puede continuar.</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield.</source>
+        <translation>Elige un campo de batalla.</translation>
+    </message>
+    <message>
+        <source>Waiting for a player to join. Close the seat or give it to the computer to start without one.</source>
+        <translation>Esperando a que se una un jugador. Cierra el puesto o dáselo al ordenador para empezar sin él.</translation>
+    </message>
+    <message>
+        <source>At least two seats must be filled.</source>
+        <translation>Deben ocuparse al menos dos puestos.</translation>
+    </message>
+    <message>
+        <source>At least two teams are needed.</source>
+        <translation>Se necesitan al menos dos equipos.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to be ready.</source>
+        <translation>Esperando a que todos estén listos.</translation>
     </message>
 </context>
 <context>

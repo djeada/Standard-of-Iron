@@ -51,6 +51,8 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/ReplayLibraryPanel.qml
             ui/qml/ReplayRecordingOptions.qml
             ui/qml/MapSelect.qml
+            ui/qml/MultiplayerPanel.qml
+            ui/qml/MultiplayerStatus.qml
             ui/qml/MapPreview.qml
             ui/qml/DifficultyCatalog.qml
             ui/qml/ScenarioChallenge.qml

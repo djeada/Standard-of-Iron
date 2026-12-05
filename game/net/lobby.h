@@ -42,7 +42,7 @@ enum class StartBlocker : std::uint8_t {
 };
 
 struct Lobby {
-  // Path of the battlefield as every installation spells it ("assets/maps/..").
+  // Path of the battlefield as every installation spells it (":/assets/maps/..").
   QString map;
   QByteArray map_hash;
   int host_owner = 0;

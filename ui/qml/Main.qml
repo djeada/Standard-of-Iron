@@ -13,12 +13,14 @@ ApplicationWindow {
     property bool menu_visible: true
     property bool game_started: false
     readonly property bool watching_replay: typeof game !== "undefined" && game.setup.replay.active
+    readonly property var network_session: typeof game !== "undefined" ? game.setup.multiplayer : null
+    readonly property string network_phase: network_session ? network_session.state.phase : "idle"
     property bool game_paused: false
     readonly property bool edge_scroll_disabled: gameViewItem.camera_pan_active || !mainWindow.active || mainWindow.overlay_active || hud.commander_rpg_mode || hud.minimap_drag_active
 
     property bool suppress_modals: false
 
-    readonly property bool overlay_active: mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || campaign_screen.visible || save_game_panel.visible || load_game_panel.visible || replay_library.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible || commander_preview.visible || abandon_battle_dialog.visible || quickload_dialog.visible || error_dialog.visible
+    readonly property bool overlay_active: mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || campaign_screen.visible || save_game_panel.visible || load_game_panel.visible || replay_library.visible || multiplayer_screen.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible || commander_preview.visible || abandon_battle_dialog.visible || quickload_dialog.visible || error_dialog.visible
     readonly property bool simulation_suspended: mainWindow.game_started && (mainWindow.game_paused || mainWindow.overlay_active || hud.modal_panel_open)
 
     property bool capture_view_ready: false
@@ -82,7 +84,7 @@ ApplicationWindow {
     function keyboard_focus_target() {
         if (mainWindow.menu_visible)
             return mainMenu;
-        var overlays = [commander_preview, load_game_panel, replay_library, save_game_panel, settingsPanel, objectivesPanel, help_panel, mapSelect, campaign_screen, missions_screen];
+        var overlays = [commander_preview, load_game_panel, replay_library, multiplayer_screen, save_game_panel, settingsPanel, objectivesPanel, help_panel, mapSelect, campaign_screen, missions_screen];
         for (var i = 0; i < overlays.length; ++i) {
             if (overlays[i].visible)
                 return overlays[i];
@@ -151,6 +153,7 @@ ApplicationWindow {
         settingsPanel.visible = (name === "settings");
         load_game_panel.visible = (name === "load");
         replay_library.visible = (name === "replays");
+        multiplayer_screen.visible = (name === "multiplayer");
         save_game_panel.visible = (name === "save");
         objectivesPanel.visible = (name === "briefing");
         help_panel.visible = (name === "help");
@@ -321,6 +324,20 @@ ApplicationWindow {
         return true;
     }
 
+    // The lobby has agreed on a battle: hand the screen to it, as starting a
+    // skirmish does.
+    onNetwork_phaseChanged: {
+        if (mainWindow.network_phase !== "starting" && mainWindow.network_phase !== "playing")
+            return;
+        if (mainWindow.game_started && !multiplayer_screen.visible)
+            return;
+        multiplayer_screen.visible = false;
+        mainWindow.menu_visible = false;
+        mainWindow.game_started = true;
+        mainWindow.game_paused = false;
+        gameViewItem.forceActiveFocus();
+    }
+
     function note_objectives_opened() {
         if (typeof game !== 'undefined' && game.tutorial && game.tutorial.note_objectives_opened)
             game.tutorial.note_objectives_opened();
@@ -331,7 +348,7 @@ ApplicationWindow {
             return;
         if (campaign_screen.visible) {
             game.set_audio_frontend_context("campaign");
-        } else if (mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || replay_library.visible || (!mainWindow.game_started && (save_game_panel.visible || load_game_panel.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible))) {
+        } else if (mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || replay_library.visible || multiplayer_screen.visible || (!mainWindow.game_started && (save_game_panel.visible || load_game_panel.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible))) {
             game.set_audio_frontend_context("menu");
         } else {
             game.set_audio_frontend_context("battle");
@@ -580,6 +597,7 @@ ApplicationWindow {
         z: 20
         visible: mainWindow.menu_visible
         game_started: mainWindow.game_started
+        networked: mainWindow.game_started && mainWindow.network_phase !== "idle"
         Component.onCompleted: {
             if (mainWindow.menu_visible)
                 mainMenu.forceActiveFocus();
@@ -639,6 +657,10 @@ ApplicationWindow {
             replay_library.visible = true;
             mainWindow.menu_visible = false;
         }
+        onOpen_multiplayer: function () {
+            multiplayer_screen.visible = true;
+            mainWindow.menu_visible = false;
+        }
         onOpen_campaign: function () {
             campaign_screen.visible = true;
             mainWindow.menu_visible = false;
@@ -675,6 +697,37 @@ ApplicationWindow {
                         game.exit_game();
                 });
         }
+    }
+
+    MultiplayerPanel {
+        id: multiplayer_screen
+
+        anchors.fill: parent
+        z: 21
+        visible: false
+        session: mainWindow.network_session
+        setup: typeof game !== "undefined" ? game.setup : null
+        onVisibleChanged: {
+            if (visible)
+                Design.UiSound.panelOpen();
+            mainWindow.sync_audio_context();
+        }
+        onCancelled: {
+            Design.UiSound.back();
+            multiplayer_screen.visible = false;
+            mainWindow.return_to_main_menu();
+        }
+    }
+
+    MultiplayerStatus {
+        anchors.top: parent.top
+        anchors.topMargin: 96
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 30
+        session: mainWindow.network_session
+        visible: lines.length > 0 && mainWindow.game_started && !mainWindow.menu_visible
+        onRejoin_requested: mainWindow.network_session.rejoin()
+        onLeave_requested: mainWindow.network_session.leave()
     }
 
     MapSelect {
@@ -1037,7 +1090,7 @@ ApplicationWindow {
 
         anchors.fill: parent
         z: 0.5
-        visible: !mainWindow.menu_visible && !mapSelect.visible && !missions_screen.visible && !replay_library.visible && !mainWindow.watching_replay
+        visible: !mainWindow.menu_visible && !mapSelect.visible && !missions_screen.visible && !replay_library.visible && !multiplayer_screen.visible && !mainWindow.watching_replay
         enabled: visible
 
         MouseArea {
