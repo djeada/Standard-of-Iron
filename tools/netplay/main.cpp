@@ -439,6 +439,8 @@ private:
       for (const auto& line : chat_log().lines()) {
         lines.append(QJsonObject{{"name", line.name}, {"text", line.text}});
       }
+      // Read here, so `wait` has nothing left to say about these.
+      m_heard = chat_log().revision();
       reply(socket, {{"ok", true}, {"chat", lines}});
     } else if (verb == QLatin1String("nation") || verb == QLatin1String("ready") ||
                verb == QLatin1String("unready") || verb == QLatin1String("start")) {
