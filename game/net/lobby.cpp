@@ -279,7 +279,7 @@ auto Lobby::from_json(const QJsonObject& object) -> std::optional<Lobby> {
   for (const auto value : offered) {
     lobby.bases.push_back(value.toString().left(k_longest_identifier));
   }
-  for (const auto& value : rows) {
+  for (const auto value : rows) {
     const auto row = value.toObject();
     const int kind = row.value(QLatin1String("kind")).toInt(-1);
     Seat entry;
