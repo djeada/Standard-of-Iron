@@ -121,6 +121,7 @@ struct HomeActivity {
   int remaining_ambient_actors{0};
   std::vector<std::uint64_t> homes;
   Engine::Core::World* world{nullptr};
+  Engine::Core::World* snapshot_world{nullptr};
   float previous_time{0.0F};
   float frame_time{0.0F};
   float gag_started{0.0F};

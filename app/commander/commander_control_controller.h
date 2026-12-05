@@ -134,6 +134,9 @@ public:
   presentation_pose() const -> const Engine::Core::PresentationPose& {
     return m_presentation.pose();
   }
+  [[nodiscard]] auto presentation_pose_valid() const -> bool {
+    return m_presentation.pose_valid();
+  }
 
   void set_presentation_trace_enabled(bool enabled);
   [[nodiscard]] auto presentation_trace_enabled() const -> bool {

@@ -413,6 +413,30 @@ public:
     }
   }
 
+  template <typename Fn>
+  void for_each_building_blocker_in_region(
+      float min_x, float max_x, float min_z, float max_z, Fn&& fn) const {
+    ensure_blocker_index();
+    int const cell_min_x = blocker_cell(min_x);
+    int const cell_max_x = blocker_cell(max_x);
+    int const cell_min_z = blocker_cell(min_z);
+    int const cell_max_z = blocker_cell(max_z);
+    for (int cell_z = cell_min_z; cell_z <= cell_max_z; ++cell_z) {
+      for (int cell_x = cell_min_x; cell_x <= cell_max_x; ++cell_x) {
+        auto const bucket = m_blocker_cells.find(bucket_key(cell_x, cell_z));
+        if (bucket == m_blocker_cells.end()) {
+          continue;
+        }
+        for (std::uint32_t const ref : bucket->second) {
+          if ((ref & k_authored_ref) != 0U) {
+            continue;
+          }
+          fn(m_buildings[ref]);
+        }
+      }
+    }
+  }
+
   // Moves whenever a blocking footprint is added, removed or reshaped, and is
   // never shared between two registries, so a caller that remembers what it
   // found near a spot can tell when to look again.

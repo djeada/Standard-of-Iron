@@ -1359,6 +1359,19 @@ auto CommanderViewModel::overlay_frame() const
                                           .session = m_overlay_session};
 }
 
+auto CommanderViewModel::presented_pose() const
+    -> std::optional<App::Core::PresentedCommanderPose> {
+  if (!active() || m_controlled_commander_id == 0 || m_finale.active() ||
+      !m_control.presentation_pose_valid()) {
+    return std::nullopt;
+  }
+  const auto& pose = m_control.presentation_pose();
+  return App::Core::PresentedCommanderPose{
+      .entity_id = m_controlled_commander_id,
+      .position = QVector3D(pose.position.x, pose.position.y, pose.position.z),
+      .yaw = pose.yaw};
+}
+
 void CommanderViewModel::reset_for_new_match() {
   m_skip_entry_dive = false;
   m_center_first_army_view = false;

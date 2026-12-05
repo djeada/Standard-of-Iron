@@ -160,6 +160,8 @@ public:
   [[nodiscard]] auto follows_replay() const -> bool;
   [[nodiscard]] auto
   overlay_frame() const -> std::optional<App::Core::CommanderOverlayFrame>;
+  [[nodiscard]] auto
+  presented_pose() const -> std::optional<App::Core::PresentedCommanderPose>;
   [[nodiscard]] auto time_effect_scale(float scaled_dt, bool paused) -> float;
 
   enum class HitRouting : std::uint8_t {

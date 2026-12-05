@@ -176,7 +176,7 @@ auto UnitRenderCache::update_model_matrix(CachedUnitData& data,
   auto const* sample = data.presentation;
   if (sample != nullptr && sample->valid) {
     if (sample->presented_valid) {
-
+      data.presentation_clock.sync(*sample);
       pos = sample->presented_position;
       rot.y = sample->presented_yaw;
     } else {

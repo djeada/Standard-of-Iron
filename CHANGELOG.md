@@ -12,6 +12,14 @@ may change in any release — see [Save compatibility](#save-compatibility).
 ### Fixed
 
 - **Playtest fixes, December 2026.**
+    - Walking the commander through a city no longer hitches. His body was
+      drawn from one moment and the camera placed from another, so the two
+      slipped against each other on frames that carried no tick or two; both
+      now use the same pose.
+    - A city costs less to stand in. Sight lines, camera collision and the
+      crowd around the commander look up only the buildings and people near
+      him instead of every one of Carthage's 2,636 buildings and 2,900 people,
+      and the homes no longer sort their whole census every frame.
     - A building wholly hidden behind a nearer one's solid walls is not drawn,
       and casts no shadow when everything its shadow could fall on is hidden
       too. On a walk through Carthage's streets that is four in ten of the

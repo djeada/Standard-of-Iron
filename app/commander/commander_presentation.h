@@ -32,9 +32,11 @@ public:
   [[nodiscard]] auto pose() const -> const Engine::Core::PresentationPose& {
     return m_pose;
   }
+  [[nodiscard]] auto pose_valid() const -> bool { return m_pose_valid; }
 
 private:
   Engine::Core::PresentationPose m_pose;
+  bool m_pose_valid = false;
   bool m_snap_requested = true;
   Engine::Core::PresentationClock m_clock;
 };

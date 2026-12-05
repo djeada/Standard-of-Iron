@@ -28,6 +28,12 @@ struct CommanderOverlayFrame {
   std::uint64_t session{0};
 };
 
+struct PresentedCommanderPose {
+  Engine::Core::EntityID entity_id{0};
+  QVector3D position{0.0F, 0.0F, 0.0F};
+  float yaw{0.0F};
+};
+
 struct PresentationFrame {
   Render::GL::Camera camera;
   std::shared_ptr<Engine::Core::World> construction_previews;
@@ -40,6 +46,7 @@ struct PresentationFrame {
   std::optional<QVector3D> objective_marker;
   std::optional<QVector3D> commander_rally_preview_pos;
   std::optional<CommanderOverlayFrame> commander_overlay;
+  std::optional<PresentedCommanderPose> commander_pose;
   std::optional<Render::GL::FormationPlacementInfo> formation_placement;
   std::optional<QVector3D> patrol_preview_waypoint;
   Engine::Core::EntityID hovered_entity_id{0};

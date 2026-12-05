@@ -606,8 +606,8 @@ void GameEngine::update_active_runtime_simulation(float dt) {
   m_commander_view_model->apply_logged_actions();
   if (m_commander_view_model->active()) {
     m_commander_view_model->update_control_mode(dt);
-    m_world->update(dt);
-    m_commander_view_model->publish_commander_tick(dt);
+    m_world->update(
+        dt, [this, dt]() { m_commander_view_model->publish_commander_tick(dt); });
     m_commander_view_model->restore_direct_control_if_ready();
   } else {
     m_world->update(dt);
@@ -930,6 +930,7 @@ void GameEngine::publish_presentation_frame() {
   frame->objective_marker = m_mission->stages().active_target();
   frame->commander_rally_preview_pos = m_commander_view_model->rally_preview_position();
   frame->commander_overlay = m_commander_view_model->overlay_frame();
+  frame->commander_pose = m_commander_view_model->presented_pose();
   frame->formation_placement =
       App::Core::FrameUiCoordinator::capture_formation_placement(
           m_command_controller.get(), m_session.get(), m_runtime.local_owner_id);
@@ -1018,6 +1019,13 @@ auto GameEngine::render(int pixel_width, int pixel_height) -> quint64 {
     prewarm_overlay_gpu_resources();
   }
   m_renderer->set_hovered_entity_id(presentation->hovered_entity_id);
+  if (presentation->commander_pose.has_value()) {
+    m_renderer->set_presented_commander_pose(presentation->commander_pose->entity_id,
+                                             presentation->commander_pose->position,
+                                             presentation->commander_pose->yaw);
+  } else {
+    m_renderer->clear_presented_commander_pose();
+  }
   m_renderer->set_local_owner_id(presentation->local_owner_id);
   m_renderer->set_order_marker_spectator_mode(presentation->spectator_mode);
 

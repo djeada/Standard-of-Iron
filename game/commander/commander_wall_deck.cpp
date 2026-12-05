@@ -126,19 +126,19 @@ auto gather(Engine::Core::World& world, int owner_id, float x, float z, float re
     -> std::vector<Node> {
   std::vector<Node> nodes;
   auto const& owners = Game::Session::session_for(world).owners();
-  for (auto [id, unit, transform] :
-       world.view<const Engine::Core::UnitComponent,
+  for (auto [id, wall, unit, transform] :
+       world.view<const Engine::Core::WallSegmentComponent,
+                  const Engine::Core::UnitComponent,
                   const Engine::Core::TransformComponent>()) {
     if (unit.spawn_type != Game::Units::SpawnType::WallSegment || unit.health <= 0 ||
         world.has<Engine::Core::PendingRemovalComponent>(id)) {
       continue;
     }
-    if (std::abs(transform.position.x - x) > reach ||
-        std::abs(transform.position.z - z) > reach) {
+    if (wall.inner_x == 0 && wall.inner_z == 0) {
       continue;
     }
-    auto const* wall = world.try_get<Engine::Core::WallSegmentComponent>(id);
-    if (wall == nullptr || (wall->inner_x == 0 && wall->inner_z == 0)) {
+    if (std::abs(transform.position.x - x) > reach ||
+        std::abs(transform.position.z - z) > reach) {
       continue;
     }
     bool const friendly =
@@ -146,10 +146,10 @@ auto gather(Engine::Core::World& world, int owner_id, float x, float z, float re
     nodes.push_back({.id = id,
                      .x = transform.position.x,
                      .z = transform.position.z,
-                     .inner_x = wall->inner_x,
-                     .inner_z = wall->inner_z,
-                     .stair = friendly && wall->has_stair,
-                     .ladder = wall->ladder ==
+                     .inner_x = wall.inner_x,
+                     .inner_z = wall.inner_z,
+                     .stair = friendly && wall.has_stair,
+                     .ladder = wall.ladder ==
                                Engine::Core::WallSegmentComponent::Ladder::Standing});
   }
   return nodes;
