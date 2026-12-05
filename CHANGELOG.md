@@ -12,6 +12,13 @@ may change in any release — see [Save compatibility](#save-compatibility).
 ### Fixed
 
 - **Playtest fixes, December 2026.**
+    - The commander's dodge is a leap. He springs off the ground, turns over
+      once in the air head first the way he is moving, and lands: a front flip
+      running forward, a side flip strafing. It used to be a roll that turned
+      feet first on the spot, so dodging forward looked like tumbling backwards.
+      Off a sprint the leap is the long one, 3.9 m instead of 2.5 m and quicker
+      than the sprint, for 27 stamina instead of 18; out of breath he still gets
+      the short one.
     - Walking the commander through a city no longer hitches. His body was
       drawn from one moment and the camera placed from another, so the two
       slipped against each other on frames that carried no tick or two; both

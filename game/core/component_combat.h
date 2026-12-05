@@ -633,6 +633,8 @@ public:
   static constexpr float k_light_attack_regen_delay_seconds = 0.5F;
   static constexpr float k_connected_blow_stamina_refund = 0.25F;
   static constexpr float k_stamina_cost_dodge = 18.0F;
+  // A leap off a run clears half as much ground again and is paid for.
+  static constexpr float k_stamina_cost_running_dodge = 27.0F;
   static constexpr float k_stamina_cost_guard_per_second = 8.0F;
   static constexpr float k_stamina_cost_shield_bash = 20.0F;
   static constexpr float k_stamina_cost_jump = 10.0F;

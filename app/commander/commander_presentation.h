@@ -51,6 +51,7 @@ struct CameraFeed {
   float dodge_fov_kick{0.0F};
   bool dodge_rolling{false};
   float dodge_timer{0.0F};
+  float dodge_span{0.5F};
   QVector3D dodge_direction{0.0F, 0.0F, 1.0F};
   std::optional<QVector3D> lock_target_position;
 };

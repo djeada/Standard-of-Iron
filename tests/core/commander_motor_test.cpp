@@ -1149,7 +1149,7 @@ TEST_F(CommanderMotorTest, FordBridgeAndDeepWaterKeepTheirSharedTraversalRules) 
   }
 }
 
-TEST_F(CommanderMotorTest, FrontLoadedRollKeepsItsDistanceAcrossTickRatesAndHitches) {
+TEST_F(CommanderMotorTest, ALeapKeepsItsDistanceAcrossTickRatesAndHitches) {
   for (const auto& steps :
        std::vector<std::vector<float>>{{1.0F / 30.0F},
                                        {1.0F / 60.0F},
@@ -1185,10 +1185,9 @@ TEST_F(CommanderMotorTest, FrontLoadedRollKeepsItsDistanceAcrossTickRatesAndHitc
       }
       ASSERT_GT(roll_ticks, 0);
       EXPECT_FALSE(data->dodge_active);
-      EXPECT_NEAR(transform->position.z, 2.34F * (wet ? 0.55F : 1.0F), 0.001F);
-      EXPECT_GT(first_speed, final_speed * 2.0F)
-          << "the roll must lose speed before recovery instead of stopping at full "
-             "speed";
+      EXPECT_NEAR(transform->position.z, 2.5F * (wet ? 0.55F : 1.0F), 0.001F);
+      EXPECT_GT(first_speed, final_speed * 1.3F)
+          << "he must leave the ground faster than he comes down on it";
     }
   }
 }
@@ -1202,14 +1201,69 @@ TEST_F(CommanderMotorTest, BackwardRollKeepsTakeoffFacingWhileTheCameraTurns) {
   Render::GL::Camera camera;
   ASSERT_TRUE(controller.update(world, entity->get_id(), 1, camera, 1.0F / 60.0F));
   controller.request_dodge(QVector3D(0.0F, 0.0F, -1.0F));
-  for (int tick = 0; tick < 21; ++tick) {
+  for (int tick = 0; tick < 29; ++tick) {
     controller.set_view_yaw(static_cast<float>(tick) * 4.0F);
     ASSERT_TRUE(controller.update(world, entity->get_id(), 1, camera, 1.0F / 60.0F));
     ASSERT_TRUE(data->dodge_active);
     EXPECT_NEAR(transform->rotation.y, 0.0F, 0.01F)
         << "body yaw must not twist the rendered somersault";
   }
-  EXPECT_LT(transform->position.z, -2.0F);
+  EXPECT_LT(transform->position.z, -2.2F);
+}
+
+TEST_F(CommanderMotorTest, ARunningStartLeapsFurtherAndCostsMoreBreath) {
+  struct Leap {
+    float distance{0.0F};
+    float spent{0.0F};
+    float seconds{0.0F};
+  };
+  auto leap = [&](bool running, float stamina_left) {
+    Engine::Core::World world;
+    auto* entity = create_commander(world, 0.0F, 0.0F);
+    auto* stamina = entity->add_component<Engine::Core::StaminaComponent>();
+    auto* transform = entity->get_component<Engine::Core::TransformComponent>();
+    const auto* data = entity->get_component<Engine::Core::CommanderComponent>();
+    CommanderControlController controller;
+    Render::GL::Camera camera;
+    constexpr float k_dt = 1.0F / 60.0F;
+    controller.key_down(Qt::Key_W);
+    if (running) {
+      controller.key_down(Qt::Key_Shift);
+    }
+    for (int tick = 0; tick < 45; ++tick) {
+      EXPECT_TRUE(controller.update(world, entity->get_id(), 1, camera, k_dt));
+    }
+    Leap result;
+    float const from = transform->position.z;
+    stamina->stamina = stamina_left;
+    float const before = stamina->stamina;
+    controller.request_dodge();
+    for (int tick = 0; tick < 120; ++tick) {
+      EXPECT_TRUE(controller.update(world, entity->get_id(), 1, camera, k_dt));
+      if (tick == 0) {
+        result.spent = before - stamina->stamina;
+      }
+      if (!data->dodge_active) {
+        break;
+      }
+      result.seconds += k_dt;
+    }
+    result.distance = std::abs(transform->position.z - from);
+    return result;
+  };
+
+  const Leap walking = leap(false, 100.0F);
+  const Leap running = leap(true, 100.0F);
+  const Leap winded = leap(true, 20.0F);
+
+  EXPECT_NEAR(walking.distance, 2.5F, 0.05F);
+  EXPECT_GT(running.distance, walking.distance * 1.4F)
+      << "a run-up has to carry the leap further";
+  EXPECT_GT(running.seconds, walking.seconds) << "the longer leap is longer in the air";
+  EXPECT_GT(running.spent, walking.spent + 5.0F)
+      << "the extra ground has to be paid for in stamina";
+  EXPECT_NEAR(winded.distance, walking.distance, 0.6F)
+      << "without breath for the long leap he still gets the short one";
 }
 
 } // namespace

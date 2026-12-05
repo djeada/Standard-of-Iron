@@ -212,11 +212,7 @@ auto build_camera_inputs(Engine::Core::World& world,
   inputs.dodge_rolling = feed.dodge_rolling;
   inputs.dodge_tilt_progress =
       1.0F -
-      std::clamp(
-          feed.dodge_timer /
-              Game::Systems::CombatActions::k_commander_dodge_timeline.roll_seconds,
-          0.0F,
-          1.0F);
+      std::clamp(feed.dodge_timer / std::max(feed.dodge_span, 0.05F), 0.0F, 1.0F);
   inputs.dodge_direction = feed.dodge_direction;
   inputs.commander_position =
       QVector3D(pose.position.x, pose.position.y, pose.position.z);

@@ -294,6 +294,7 @@ void CommanderControlController::update_camera(Engine::Core::World& world,
   feed.dodge_fov_kick = m_runtime->locomotion().dodge_fov_kick();
   feed.dodge_rolling = m_runtime->locomotion().dodge_state() == DodgeState::Rolling;
   feed.dodge_timer = m_runtime->locomotion().dodge_timer();
+  feed.dodge_span = m_runtime->locomotion().dodge_span();
   feed.dodge_direction = m_runtime->locomotion().dodge_direction();
   feed.lock_target_position = m_runtime->targeting().locked_position(world);
 
