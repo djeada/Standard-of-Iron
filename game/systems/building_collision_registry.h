@@ -66,6 +66,16 @@ struct BuildingFootprint {
   float body_width{0.0F};
   float body_depth{0.0F};
 
+  // The body as it stands: half extents along its own axes and the turn that
+  // carries them into the world. body_width and body_depth are the box around
+  // that, for callers that only need bounds; anyone who walks beside the
+  // building asks for the turned body, or a house built at an angle has four
+  // invisible corners standing in the street.
+  float body_half_x{0.0F};
+  float body_half_z{0.0F};
+  float body_cosine{1.0F};
+  float body_sine{0.0F};
+
   BuildingFootprint(float x,
                     float z,
                     float w,
@@ -83,8 +93,63 @@ struct BuildingFootprint {
       , body_center_x(x)
       , body_center_z(z)
       , body_width(w)
-      , body_depth(d) {}
+      , body_depth(d)
+      , body_half_x(w * 0.5F)
+      , body_half_z(d * 0.5F) {}
 };
+
+// A building's solid body: a box turned about its centre.
+struct BuildingBodyBox {
+  float center_x{0.0F};
+  float center_z{0.0F};
+  float half_x{0.0F};
+  float half_z{0.0F};
+  float cosine{1.0F};
+  float sine{0.0F};
+
+  // Half extents of the axis-aligned box around the turned one.
+  [[nodiscard]] auto bounds_half_x() const noexcept -> float {
+    return (std::abs(cosine) * half_x) + (std::abs(sine) * half_z);
+  }
+  [[nodiscard]] auto bounds_half_z() const noexcept -> float {
+    return (std::abs(sine) * half_x) + (std::abs(cosine) * half_z);
+  }
+
+  struct Planar {
+    float x{0.0F};
+    float z{0.0F};
+  };
+
+  // A world direction or offset seen along the body's own axes, and back.
+  [[nodiscard]] auto into_body(float dx, float dz) const noexcept -> Planar {
+    return {.x = (dx * cosine) - (dz * sine), .z = (dx * sine) + (dz * cosine)};
+  }
+  [[nodiscard]] auto out_of_body(float local_x,
+                                 float local_z) const noexcept -> Planar {
+    return {.x = (local_x * cosine) + (local_z * sine),
+            .z = (local_z * cosine) - (local_x * sine)};
+  }
+
+  // How far a circle of `radius` at (x, z) reaches into the body; 0 or less
+  // when it stands clear.
+  [[nodiscard]] auto
+  overlap_depth(float x, float z, float radius) const noexcept -> float {
+    Planar const local = into_body(x - center_x, z - center_z);
+    float const out_x = local.x - std::clamp(local.x, -half_x, half_x);
+    float const out_z = local.z - std::clamp(local.z, -half_z, half_z);
+    return radius - std::sqrt((out_x * out_x) + (out_z * out_z));
+  }
+};
+
+[[nodiscard]] inline auto
+body_box_of(const BuildingFootprint& building) noexcept -> BuildingBodyBox {
+  return {.center_x = building.body_center_x,
+          .center_z = building.body_center_z,
+          .half_x = building.body_half_x,
+          .half_z = building.body_half_z,
+          .cosine = building.body_cosine,
+          .sine = building.body_sine};
+}
 
 struct GateTowerBody {
   float center_x{0.0F};
@@ -363,14 +428,12 @@ public:
       }
       if (footprint.wall_gate) {
         for (GateTowerBody const& tower : gate_tower_bodies(footprint)) {
-          fn(tower.center_x, tower.center_z, tower.half_x, tower.half_z);
+          fn(BuildingBodyBox{
+              tower.center_x, tower.center_z, tower.half_x, tower.half_z});
         }
         return;
       }
-      fn(footprint.body_center_x,
-         footprint.body_center_z,
-         footprint.body_width * 0.5F,
-         footprint.body_depth * 0.5F);
+      fn(body_box_of(footprint));
     });
   }
 

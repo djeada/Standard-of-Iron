@@ -289,6 +289,92 @@ TEST_F(CommanderMotorTest, WalkingStraightIntoABoulderGlancesAroundIt) {
       << transform->position.z << "; he must glance off it";
 }
 
+// A town laid out on a curve turns nearly every house. Collided with as the
+// box around it, a house at 45 degrees grows four invisible corners that stand
+// a metre and a half out into the street.
+TEST_F(CommanderMotorTest, ATurnedHouseIsOnlyAsWideAsItsWalls) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  ASSERT_NE(commander, nullptr);
+
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  registry.register_building(900, "home", 0.0F, 8.0F, 1, 45.0F);
+  auto const* house = registry.find_building(900);
+  ASSERT_NE(house, nullptr);
+  ASSERT_GT(house->body_width, house->body_half_x * 2.0F + 1.0F)
+      << "the bounds of a turned house must be wider than the house";
+
+  float const corner = (house->body_width * 0.5F) - 0.5F;
+  EXPECT_TRUE(Game::Commander::CommanderMotor::is_walkable_at(
+      *commander, corner, 8.0F + corner))
+      << "the empty corner of the box around a turned house is still solid";
+  EXPECT_TRUE(Game::Commander::CommanderMotor::is_walkable_at(
+      *commander, -corner, 8.0F - corner));
+
+  float const inside = house->body_half_x * 0.7F * 0.70710678F;
+  EXPECT_FALSE(Game::Commander::CommanderMotor::is_walkable_at(
+      *commander, inside, 8.0F + inside))
+      << "the house itself no longer stops him";
+  EXPECT_FALSE(Game::Commander::CommanderMotor::is_walkable_at(*commander, 0.0F, 8.0F));
+}
+
+TEST_F(CommanderMotorTest, AWallAtAnAngleIsWalkedAlongNotBouncedOff) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, -1.2F, 0.0F);
+  ASSERT_NE(commander, nullptr);
+  auto* transform = commander->get_component<Engine::Core::TransformComponent>();
+  ASSERT_NE(transform, nullptr);
+
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  registry.register_building(901, "home", 0.0F, 8.0F, 1, 45.0F);
+  auto const* house = registry.find_building(901);
+  ASSERT_NE(house, nullptr);
+  Game::Systems::BuildingBodyBox const body{house->body_center_x,
+                                            house->body_center_z,
+                                            house->body_half_x,
+                                            house->body_half_z,
+                                            house->body_cosine,
+                                            house->body_sine};
+
+  CommanderControlController controller;
+  controller.set_presentation_trace_enabled(true);
+  Render::GL::Camera camera;
+  controller.input().forward = true;
+
+  int sliding_frames = 0;
+  int axis_snapped_frames = 0;
+  int stalled_frames = 0;
+  for (int frame = 0; frame < 420; ++frame) {
+    QVector3D const before(transform->position.x, 0.0F, transform->position.z);
+    ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 1.0F / 60.0F));
+    float const step_x = transform->position.x - before.x();
+    float const step_z = transform->position.z - before.z();
+    ASSERT_LE(body.overlap_depth(transform->position.x, transform->position.z, 0.30F),
+              0.0F)
+        << "frame " << frame << " put him inside the house";
+    auto const& motor = controller.presentation_trace().motor;
+    if (!motor.slid) {
+      stalled_frames += motor.blocked ? 1 : 0;
+      continue;
+    }
+    ++sliding_frames;
+    float const along = std::max(std::abs(step_x), std::abs(step_z));
+    float const across = std::min(std::abs(step_x), std::abs(step_z));
+    if (along > 1.0e-4F && across < along * 0.5F) {
+      ++axis_snapped_frames;
+    }
+  }
+
+  EXPECT_GT(sliding_frames, 20) << "he never met the wall";
+  EXPECT_EQ(stalled_frames, 0) << "a wall at 45 degrees stopped him dead";
+  EXPECT_LT(axis_snapped_frames, sliding_frames / 4)
+      << "he was shoved north or east " << axis_snapped_frames << " times in "
+      << sliding_frames << " frames of sliding along a wall that runs diagonally";
+  EXPECT_GT(transform->position.z, 10.0F)
+      << "holding forward along the wall must carry him past the house; he ended at ("
+      << transform->position.x << ", " << transform->position.z << ")";
+}
+
 TEST_F(CommanderMotorTest, NoDisplacementTunnelsThroughAThinWall) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);

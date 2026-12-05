@@ -57,20 +57,23 @@ auto first_building_body_intersection_fraction(
       continue;
     }
 
-    float const half_width = (building.body_width * 0.5F) + grow;
-    float const half_depth = (building.body_depth * 0.5F) + grow;
+    BuildingBodyBox const body = body_box_of(building);
+    float const half_x = body.half_x + grow;
+    float const half_z = body.half_z + grow;
+    auto const local_start =
+        body.into_body(start.x() - body.center_x, start.z() - body.center_z);
 
-    if (std::abs(start.x() - building.body_center_x) <= half_width &&
-        std::abs(start.z() - building.body_center_z) <= half_depth) {
+    if (std::abs(local_start.x) <= half_x && std::abs(local_start.z) <= half_z) {
       return 0.0F;
     }
 
-    if (auto const span = segment_box_span(start.x() - building.body_center_x,
-                                           start.z() - building.body_center_z,
-                                           delta.x(),
-                                           delta.z(),
-                                           half_width,
-                                           half_depth)) {
+    auto const local_delta = body.into_body(delta.x(), delta.z());
+    if (auto const span = segment_box_span(local_start.x,
+                                           local_start.z,
+                                           local_delta.x,
+                                           local_delta.z,
+                                           half_x,
+                                           half_z)) {
       best_fraction = std::min(best_fraction, span->enter);
     }
   }
@@ -91,23 +94,25 @@ auto depenetrate_from_building_bodies(const BuildingCollisionRegistry& registry,
       if (!building.blocks_navigation || (skip_wall_links && building.wall_link)) {
         continue;
       }
-      float const half_width = (building.body_width * 0.5F) + grow;
-      float const half_depth = (building.body_depth * 0.5F) + grow;
-      float const offset_x = resolved.x() - building.body_center_x;
-      float const offset_z = resolved.z() - building.body_center_z;
-      float const overlap_x = half_width - std::abs(offset_x);
-      float const overlap_z = half_depth - std::abs(offset_z);
+      BuildingBodyBox const body = body_box_of(building);
+      float const half_x = body.half_x + grow;
+      float const half_z = body.half_z + grow;
+      auto local =
+          body.into_body(resolved.x() - body.center_x, resolved.z() - body.center_z);
+      float const overlap_x = half_x - std::abs(local.x);
+      float const overlap_z = half_z - std::abs(local.z);
       if (overlap_x <= 0.0F || overlap_z <= 0.0F) {
         continue;
       }
 
       if (overlap_x <= overlap_z) {
-        float const sign = offset_x >= 0.0F ? 1.0F : -1.0F;
-        resolved.setX(building.body_center_x + (sign * half_width));
+        local.x = local.x >= 0.0F ? half_x : -half_x;
       } else {
-        float const sign = offset_z >= 0.0F ? 1.0F : -1.0F;
-        resolved.setZ(building.body_center_z + (sign * half_depth));
+        local.z = local.z >= 0.0F ? half_z : -half_z;
       }
+      auto const world = body.out_of_body(local.x, local.z);
+      resolved.setX(body.center_x + world.x);
+      resolved.setZ(body.center_z + world.z);
       moved = true;
     }
     if (!moved) {
@@ -126,10 +131,11 @@ auto nearest_building_body_clearance(const BuildingCollisionRegistry& registry,
     if (!building.blocks_navigation || (skip_wall_links && building.wall_link)) {
       continue;
     }
-    float const half_width = building.body_width * 0.5F;
-    float const half_depth = building.body_depth * 0.5F;
-    float const offset_x = std::abs(point.x() - building.body_center_x) - half_width;
-    float const offset_z = std::abs(point.z() - building.body_center_z) - half_depth;
+    BuildingBodyBox const body = body_box_of(building);
+    auto const local =
+        body.into_body(point.x() - body.center_x, point.z() - body.center_z);
+    float const offset_x = std::abs(local.x) - body.half_x;
+    float const offset_z = std::abs(local.z) - body.half_z;
 
     float distance = 0.0F;
     if (offset_x > 0.0F || offset_z > 0.0F) {

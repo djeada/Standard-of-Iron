@@ -339,12 +339,17 @@ void BuildingCollisionRegistry::apply_building_body(Engine::Core::EntityID entit
     return;
   }
   auto& footprint = m_buildings[it->second];
-  BuildingBody const body =
-      rotate_body_offset(get_building_body(building_type), facing_degrees);
+  BuildingBody const authored = get_building_body(building_type);
+  BuildingBody const body = rotate_body_offset(authored, facing_degrees);
   footprint.body_width = body.width;
   footprint.body_depth = body.depth;
   footprint.body_center_x = footprint.center_x + body.offset_x;
   footprint.body_center_z = footprint.center_z + body.offset_z;
+  constexpr float k_deg_to_rad = 3.14159265358979323846F / 180.0F;
+  footprint.body_half_x = authored.width * 0.5F;
+  footprint.body_half_z = authored.depth * 0.5F;
+  footprint.body_cosine = std::cos(facing_degrees * k_deg_to_rad);
+  footprint.body_sine = std::sin(facing_degrees * k_deg_to_rad);
   invalidate_blockers();
 }
 
@@ -370,6 +375,10 @@ void BuildingCollisionRegistry::set_building_body(Engine::Core::EntityID entity_
   footprint.body_center_z = center_z;
   footprint.body_width = width;
   footprint.body_depth = depth;
+  footprint.body_half_x = width * 0.5F;
+  footprint.body_half_z = depth * 0.5F;
+  footprint.body_cosine = 1.0F;
+  footprint.body_sine = 0.0F;
   invalidate_blockers();
 }
 
