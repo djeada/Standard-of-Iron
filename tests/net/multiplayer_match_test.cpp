@@ -332,10 +332,9 @@ TEST(MultiplayerLobby, NoTwoSidesShareAColourOrABase) {
 
   EXPECT_TRUE(
       lobby.apply_choice(guest, {.base_key = QStringLiteral("nowhere")}, true).empty());
-  EXPECT_TRUE(lobby
-                  .apply_choice(
-                      host, {.commander = QStringLiteral("not_a_commander")}, true)
-                  .empty());
+  EXPECT_TRUE(
+      lobby.apply_choice(host, {.commander = QStringLiteral("not_a_commander")}, true)
+          .empty());
 
   const auto copy = Lobby::from_json(lobby.to_json());
   ASSERT_TRUE(copy.has_value());
@@ -361,9 +360,9 @@ TEST(MultiplayerMatch, GroundChosenInTheLobbyHoldsOnEveryMachine) {
 
   pair.guest.choose(guest_seat, {.base_key = taken});
   pair.guest.choose(guest_seat, {.base_key = wanted});
-  ASSERT_TRUE(wait_for(
-      [&] { return pair.guest.lobby()->seat(guest_seat)->base_key == wanted; },
-      [&] { pair.step(); }));
+  ASSERT_TRUE(
+      wait_for([&] { return pair.guest.lobby()->seat(guest_seat)->base_key == wanted; },
+               [&] { pair.step(); }));
   EXPECT_EQ(pair.host.lobby()->seat(pair.host.local_owner())->base_key, taken);
 
   ASSERT_TRUE(pair.begin_match());
@@ -379,9 +378,8 @@ TEST(MultiplayerMatch, PlayersTalkInTheLobbyAndInTheBattle) {
     return game.chat() != nullptr && game.chat()->lines().size() >= count;
   };
   const auto both_heard = [&](std::size_t count) {
-    return wait_for(
-        [&] { return heard(pair.host, count) && heard(pair.guest, count); },
-        [&] { pair.step(); });
+    return wait_for([&] { return heard(pair.host, count) && heard(pair.guest, count); },
+                    [&] { pair.step(); });
   };
 
   pair.guest.say(QStringLiteral("  ave  "));

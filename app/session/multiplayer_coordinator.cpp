@@ -142,8 +142,7 @@ void MultiplayerCoordinator::change_lobby(Game::Net::Lobby lobby) {
   }
 }
 
-void MultiplayerCoordinator::choose(int owner_id,
-                                    const Game::Net::SeatChoice& choice) {
+void MultiplayerCoordinator::choose(int owner_id, const Game::Net::SeatChoice& choice) {
   if (m_host) {
     m_host->choose(owner_id, choice);
   } else if (m_guest && owner_id == m_guest->owner_id()) {

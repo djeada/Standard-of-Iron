@@ -284,9 +284,8 @@ void MultiplayerViewModel::set_map(const QString& map_path) {
     }
     next->settle_bases();
     for (const auto& seat : next->seats) {
-      const auto* before = seat.owner_id == next->host_owner
-                               ? previous_host
-                               : lobby.seat(seat.owner_id);
+      const auto* before =
+          seat.owner_id == next->host_owner ? previous_host : lobby.seat(seat.owner_id);
       if (before != nullptr) {
         next->apply_choice(seat.owner_id,
                            {.nation_id = before->nation_id,

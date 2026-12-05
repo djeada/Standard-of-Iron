@@ -19,7 +19,8 @@ namespace Game::Net {
 namespace {
 
 constexpr int k_longest_identifier = 64;
-constexpr auto k_color_count = static_cast<int>(Game::Visuals::k_skirmish_colors.size());
+constexpr auto k_color_count =
+    static_cast<int>(Game::Visuals::k_skirmish_colors.size());
 
 auto commander_fits(const QString& nation_id, const QString& troop) -> bool {
   const auto nation = Game::Systems::nation_id_from_string(nation_id.toStdString());
@@ -131,8 +132,7 @@ auto Lobby::apply_choice(int owner_id,
   if (choice.color && *choice.color >= 0 && *choice.color < k_color_count) {
     take(*this, *chosen, &Seat::color, *choice.color, may_displace, changed);
   }
-  if (choice.base_key &&
-      std::ranges::find(bases, *choice.base_key) != bases.end()) {
+  if (choice.base_key && std::ranges::find(bases, *choice.base_key) != bases.end()) {
     take(*this, *chosen, &Seat::base_key, *choice.base_key, may_displace, changed);
   }
   return {changed.begin(), changed.end()};

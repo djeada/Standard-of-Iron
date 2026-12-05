@@ -119,8 +119,7 @@ void HostSession::handle(Peer& peer, const Message& message) {
     if (!m_lobby.apply_choice(peer.owner_id, choice, false).empty()) {
       seat->ready = false;
     }
-    if (const auto ready = message.body.value(QLatin1String("ready"));
-        ready.isBool()) {
+    if (const auto ready = message.body.value(QLatin1String("ready")); ready.isBool()) {
       seat->ready = ready.toBool();
     }
     broadcast_lobby();

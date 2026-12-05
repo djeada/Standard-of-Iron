@@ -19,8 +19,8 @@ namespace {
 
 // The colours a nation's sides wear first, as the skirmish screen hands them out.
 auto opening_color(const QString& nation_id, const std::set<int>& used) -> int {
-  const auto preferred = nation_id == QStringLiteral("carthage") ? std::array{1, 7}
-                                                                 : std::array{0, 5};
+  const auto preferred =
+      nation_id == QStringLiteral("carthage") ? std::array{1, 7} : std::array{0, 5};
   for (const int color : preferred) {
     if (!used.contains(color)) {
       return color;
@@ -92,14 +92,12 @@ auto lobby_for_map(const QString& map_path,
     return fail(QStringLiteral("the map has fewer than two seats"));
   }
   lobby.map_hash = hash_map_file(resolved);
-  for (const auto& option :
-       Game::Map::collect_base_options(*context.definition())) {
+  for (const auto& option : Game::Map::collect_base_options(*context.definition())) {
     if (lobby.bases.size() < static_cast<std::size_t>(k_max_bases)) {
       lobby.bases.push_back(option.key);
     }
   }
-  const auto home_bases =
-      Game::Map::default_base_assignments(*context.definition());
+  const auto home_bases = Game::Map::default_base_assignments(*context.definition());
   const auto city_nations = cities.city_nations();
   std::set<int> colors;
   int index = 0;
@@ -113,10 +111,10 @@ auto lobby_for_map(const QString& map_path,
     seat.nation_id =
         index % 2 == 0 ? QStringLiteral("roman_republic") : QStringLiteral("carthage");
     if (const auto city = city_nations.find(owner); city != city_nations.end()) {
-      if (const auto nation = Game::Systems::nation_id_from_string(
-              city->second.toStdString())) {
-        seat.nation_id = QString::fromStdString(
-            Game::Systems::nation_id_to_string(*nation));
+      if (const auto nation =
+              Game::Systems::nation_id_from_string(city->second.toStdString())) {
+        seat.nation_id =
+            QString::fromStdString(Game::Systems::nation_id_to_string(*nation));
         seat.nation_locked = true;
       }
     }
