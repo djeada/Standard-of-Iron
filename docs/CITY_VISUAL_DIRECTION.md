@@ -398,13 +398,18 @@ into the court.
 
 **Town ground is derived.** The terrain's cover mask already stamps a trodden
 yard around every building. Where buildings crowd together their weights add up
-(`TerrainRenderer::stamp_building_ground`) and the terrain shader paves the
+(`stamp_building_cover` in `render/ground/building_ground_cover.h`) and the terrain shader paves the
 ground between them: worn stones, a little smaller and warmer than the
 flagstones of the streets, with dust and trodden earth lying over them in drifts
 and beaten earth with pebbles where the town thins out. The stones are only
 drawn where a pixel can resolve them; beyond that, and with surface detail off,
 paving is its average tone. Nothing is authored per map, and a dense AI-built
 town gets it as well.
+
+![Rome's town ground before and after paving](screenshots/city/rome-town-paving.webp)
+
+The same two views of Rome, bare trodden ground on the left and paving on the
+right.
 
 **Simulation owns structures, terrain and obstacles.** Awnings, balconies,
 pavement slabs, jars, pots and washing are baked into the building mesh or drawn
