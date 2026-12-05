@@ -62,7 +62,6 @@ struct PerformSkirmishLoadEffects {
   bool success = false;
   QString error;
   int updated_player_id = 1;
-  bool selected_player_changed = false;
 
   QVariantList resolved_player_configs;
 };

@@ -188,7 +188,8 @@ void GameEngine::arm_match_recording() {
       {"faction",
        nation != nullptr ? QString::fromStdString(nation->display_name) : QString{}},
       {"starting_gold",
-       config.has_chosen_starting_gold() ? config.get_starting_gold() : -1}};
+       config.has_chosen_starting_gold() ? config.get_starting_gold() : -1},
+      {"local_owner_id", m_runtime.local_owner_id}};
   const auto error = m_replay->arm_for_started_match(
       m_session.get(),
       [this] {

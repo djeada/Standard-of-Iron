@@ -48,8 +48,6 @@ auto SkirmishRuntimeCoordinator::perform_load(
   return {.success = load_result.success,
           .error = load_result.error_message,
           .updated_player_id = load_result.updated_player_id,
-          .selected_player_changed =
-              load_result.updated_player_id != ctx.selected_player_id,
           .resolved_player_configs = load_result.resolved_player_configs};
 }
 

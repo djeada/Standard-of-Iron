@@ -1501,7 +1501,7 @@ void GameEngine::complete_match_load(const QString& map_path,
 
   const auto load_effects = load_match_world(map_path, player_configs);
 
-  if (load_effects.selected_player_changed) {
+  if (load_effects.updated_player_id != m_selected_player_id) {
     m_selected_player_id = load_effects.updated_player_id;
     emit selected_player_id_changed();
   }
@@ -1541,6 +1541,11 @@ auto GameEngine::load_match_world(const QString& map_path,
   const bool is_campaign_mission =
       m_campaign_manager && m_campaign_manager->current_mission_context().has_mission();
   const bool allow_default_player_barracks = !is_campaign_mission;
+  const auto* replay_header = m_replay->pending_header();
+  const int selected_player_id =
+      replay_header != nullptr
+          ? replay_header->launch.value("local_owner_id").toInt(m_selected_player_id)
+          : m_selected_player_id;
   const Engine::Core::ScopedStartupPhase world_phase("world.load");
   return m_skirmish_runtime->perform_load(
       {*m_world,
@@ -1548,7 +1553,7 @@ auto GameEngine::load_match_world(const QString& map_path,
        m_entity_cache,
        map_path,
        player_configs,
-       m_selected_player_id,
+       selected_player_id,
        scene_context(),
        m_victory_service.get(),
        m_minimap_manager.get(),
