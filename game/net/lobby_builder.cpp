@@ -18,9 +18,11 @@ auto portable_map_path(const QString& path) -> QString {
   if (path == portable) {
     return portable;
   }
-  const QFileInfo given(Utils::Resources::resolve_resource_path(path));
-  const QFileInfo shipped(Utils::Resources::resolve_resource_path(portable));
-  return given.exists() && given.canonicalFilePath() == shipped.canonicalFilePath()
+  // The source tree and the build each hold a copy, so contents decide.
+  const QString given = Utils::Resources::resolve_resource_path(path);
+  const QString shipped = Utils::Resources::resolve_resource_path(portable);
+  return QFileInfo::exists(given) && QFileInfo::exists(shipped) &&
+                 hash_map_file(given) == hash_map_file(shipped)
              ? portable
              : QString{};
 }
