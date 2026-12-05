@@ -68,17 +68,17 @@ auto TextureTable::resolve(const TextureImage* image) -> Texture* {
 
 void TextureTable::upload(const TextureImage& image, Entry& entry) {
   entry.texture->bind();
-  switch (image.format()) {
-  case TextureImage::Format::Rgba8: {
-    const TextureImage::Region& changed = image.last_change();
-    const bool partial =
-        entry.version != 0 && entry.version + 1 == image.version() &&
-        !changed.empty() &&
-        (changed.width != image.width() || changed.height != image.height());
-    if (!partial) {
-      upload_bound_texture_rgba8(0, 0, image.width(), image.height(), image.data());
-      return;
-    }
+  // An image changed once since the last upload, and only in part, sends that
+  // part alone. A city's ground mask is 10 MB; the block round one new
+  // building is a few hundred kilobytes.
+  TextureImage::Region changed{0, 0, image.width(), image.height()};
+  const std::byte* texels = image.data();
+  const TextureImage::Region& last = image.last_change();
+  const bool partial = entry.version != 0 && entry.version + 1 == image.version() &&
+                       !last.empty() &&
+                       (last.width != image.width() || last.height != image.height());
+  if (partial) {
+    changed = last;
     const std::size_t texel = TextureImage::bytes_per_texel(image.format());
     const std::size_t row_bytes = static_cast<std::size_t>(changed.width) * texel;
     m_region_scratch.resize(row_bytes * static_cast<std::size_t>(changed.height));
@@ -91,21 +91,28 @@ void TextureTable::upload(const TextureImage& image, Entry& entry) {
                   image.data() + source,
                   row_bytes);
     }
-    upload_bound_texture_rgba8(
-        changed.x, changed.y, changed.width, changed.height, m_region_scratch.data());
-    return;
+    texels = m_region_scratch.data();
   }
+  switch (image.format()) {
+  case TextureImage::Format::Rgba8:
+    upload_bound_texture_rgba8(
+        changed.x, changed.y, changed.width, changed.height, texels);
+    return;
   case TextureImage::Format::R32F:
-    upload_bound_texture_float(image.width(),
-                               image.height(),
+    upload_bound_texture_float(changed.x,
+                               changed.y,
+                               changed.width,
+                               changed.height,
                                FloatTexelLayout::Red,
-                               reinterpret_cast<const float*>(image.data()));
+                               reinterpret_cast<const float*>(texels));
     return;
   case TextureImage::Format::Rgba16F:
-    upload_bound_texture_float(image.width(),
-                               image.height(),
+    upload_bound_texture_float(changed.x,
+                               changed.y,
+                               changed.width,
+                               changed.height,
                                FloatTexelLayout::Rgba,
-                               reinterpret_cast<const float*>(image.data()));
+                               reinterpret_cast<const float*>(texels));
     return;
   }
 }

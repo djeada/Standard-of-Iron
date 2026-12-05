@@ -9,6 +9,7 @@
 #include "game/map/visibility_service.h"
 #include "render/frame/frame_submitter.h"
 #include "render/frame/graphics_settings.h"
+#include "render/ground/building_ground_cover.h"
 #include "render/ground/ground_ecology.h"
 #include "render/ground/terrain_renderer.h"
 
@@ -30,11 +31,35 @@ constexpr float k_openness_dir_x[k_openness_directions] = {
 constexpr float k_openness_dir_z[k_openness_directions] = {
     0.0F, 0.866F, 0.866F, 0.0F, -0.866F, -0.866F};
 constexpr std::size_t k_terrain_field_channels = 4U;
-constexpr std::size_t k_cover_channels = 4U;
+using Render::Ground::k_cover_channels;
 
 } // namespace
 
-void TerrainRenderer::bake_cover_mask() {
+auto TerrainRenderer::building_cover_map() -> Render::Ground::BuildingCoverMap {
+  m_cover_roads.clear();
+  m_cover_gardens.clear();
+  if (const auto* terrain = world().terrain(); terrain != nullptr) {
+    for (const auto& road : terrain->road_segments()) {
+      m_cover_roads.push_back(
+          {road.start.x(), road.start.z(), road.end.x(), road.end.z(), road.width});
+    }
+    constexpr float k_garden_reach = 5.2F;
+    for (const auto& prop : terrain->authored_world_props()) {
+      using PropType = Game::Map::WorldProp::Type;
+      if (prop.type != PropType::OliveTree && prop.type != PropType::CypressTree &&
+          prop.type != PropType::PineTree && prop.type != PropType::PalmTree &&
+          prop.type != PropType::Plant) {
+        continue;
+      }
+      auto const [px, pz] = terrain->world_prop_world_xz(prop);
+      m_cover_gardens.push_back(
+          {px, pz, k_garden_reach * std::clamp(prop.scale, 0.7F, 1.4F)});
+    }
+  }
+  return {m_width, m_height, m_tile_size, m_cover_roads, m_cover_gardens};
+}
+
+void TerrainRenderer::bake_cover_mask(const Render::Ground::CoverCells& cells) {
   const auto count =
       static_cast<std::size_t>(m_width) * static_cast<std::size_t>(m_height);
   if (m_ecology == nullptr || m_ecology->width != m_width ||
@@ -57,224 +82,80 @@ void TerrainRenderer::bake_cover_mask() {
               nullptr));
     }
   }
-  m_cover_data.assign(count * k_cover_channels, 0.0F);
+  m_cover_data.resize(count * k_cover_channels, 0.0F);
   auto copy_layer = [&](const std::vector<float>& layer, std::size_t channel) {
-    if (layer.size() < count) {
-      return;
-    }
-    for (std::size_t index = 0; index < count; ++index) {
-      m_cover_data[index * k_cover_channels + channel] = layer[index];
+    const bool present = layer.size() >= count;
+    for (int z = cells.z0; z <= cells.z1; ++z) {
+      for (int x = cells.x0; x <= cells.x1; ++x) {
+        const std::size_t index =
+            static_cast<std::size_t>(z) * static_cast<std::size_t>(m_width) +
+            static_cast<std::size_t>(x);
+        m_cover_data[index * k_cover_channels + channel] =
+            present ? layer[index] : 0.0F;
+      }
     }
   };
   copy_layer(m_ecology->forest, 0U);
   copy_layer(m_ecology->road_proximity, 1U);
   copy_layer(m_ecology->margin, 2U);
   copy_layer(m_ecology->talus, 3U);
-  stamp_building_ground();
+  Render::Ground::stamp_building_cover(
+      building_cover_map(), m_building_footprints, m_cover_data, cells);
 }
 
-void TerrainRenderer::stamp_building_ground() {
-  using Render::Ground::ecology_detail::step_between;
-  if (m_building_footprints.empty() || m_width <= 0 || m_height <= 0) {
+// A building going up or coming down changes the ground round it and nowhere
+// else. Rebaking the whole mask for it cost a city about 90 ms and a 10 MB
+// upload on the render thread, once per building. The blocks that changed are
+// rebaked one a frame: each is a fraction of a millisecond, and a texture that
+// changed in one place since its last upload sends that place alone.
+void TerrainRenderer::refresh_cover_texture(
+    const Render::Ground::BuildingGroundSet& building_ground) {
+  using Render::Ground::CoverCells;
+  const CoverCells all{0, 0, m_width - 1, m_height - 1};
+  if (building_ground.revision != m_building_ground_revision) {
+    m_building_ground_revision = building_ground.revision;
+    if (!m_cover_dirty) {
+      const auto blocks = Render::Ground::changed_building_cover(
+          building_cover_map(), m_building_footprints, building_ground.footprints);
+      m_cover_pending.insert(m_cover_pending.end(), blocks.begin(), blocks.end());
+    }
+    m_building_footprints = building_ground.footprints;
+  }
+  std::size_t pending_cells = 0U;
+  for (const auto& block : m_cover_pending) {
+    pending_cells += block.count();
+  }
+  if (m_cover_dirty || pending_cells * 2U > all.count()) {
+    bake_cover_mask(all);
+    m_cover_texture.assign(m_cover_data.data());
+    m_cover_dirty = false;
+    m_cover_pending.clear();
     return;
   }
-  const float tile = std::max(m_tile_size, 1e-4F);
-  const float half_extent_x = static_cast<float>(m_width) * 0.5F - 0.5F;
-  const float half_extent_z = static_cast<float>(m_height) * 0.5F - 0.5F;
-  constexpr float k_verge_scale = 0.36F;
-  constexpr float k_wall_foot = 0.9F;
-  constexpr float k_path_reach = 36.0F;
-  constexpr float k_path_value = 1.25F;
-  constexpr float k_yard_encoding = 2.0F;
-  constexpr float k_deg_to_rad = 0.017453292F;
-
-  constexpr float k_town_reach = 22.0F;
-  constexpr float k_town_full_lot = 16.0F;
-  constexpr float k_town_floor = 4.0F;
-  constexpr float k_town_span = 1.6F;
-  std::vector<float> town_density(
-      static_cast<std::size_t>(m_width) * static_cast<std::size_t>(m_height), 0.0F);
-
-  auto texel = [&](int x, int z, std::size_t channel) -> float& {
-    return m_cover_data[(static_cast<std::size_t>(z) *
-                             static_cast<std::size_t>(m_width) +
-                         static_cast<std::size_t>(x)) *
-                            k_cover_channels +
-                        channel];
-  };
-  auto for_cells =
-      [&](float min_wx, float max_wx, float min_wz, float max_wz, auto&& visit) {
-        int const x0 =
-            std::max(0, static_cast<int>(std::floor(min_wx / tile + half_extent_x)));
-        int const x1 = std::min(
-            m_width - 1, static_cast<int>(std::ceil(max_wx / tile + half_extent_x)));
-        int const z0 =
-            std::max(0, static_cast<int>(std::floor(min_wz / tile + half_extent_z)));
-        int const z1 = std::min(
-            m_height - 1, static_cast<int>(std::ceil(max_wz / tile + half_extent_z)));
-        for (int z = z0; z <= z1; ++z) {
-          float const wz = (static_cast<float>(z) - half_extent_z) * tile;
-          for (int x = x0; x <= x1; ++x) {
-            visit(x, z, (static_cast<float>(x) - half_extent_x) * tile, wz);
-          }
-        }
-      };
-
-  const std::vector<Game::Map::RoadSegment>* roads = nullptr;
-  if (const auto* terrain = world().terrain(); terrain != nullptr) {
-    roads = &terrain->road_segments();
+  if (m_cover_pending.empty()) {
+    return;
   }
-
-  for (const auto& footprint : m_building_footprints) {
-    float const parcel = Render::Ground::hash_to_01(
-        Render::Ground::hash_coords(static_cast<int>(std::lround(footprint.x * 4.0F)),
-                                    static_cast<int>(std::lround(footprint.z * 4.0F)),
-                                    0x2C1B3C6DU));
-    float const reach = 1.5F + 1.7F * parcel;
-    float const yaw = footprint.yaw_degrees * k_deg_to_rad;
-    float const c = std::cos(yaw);
-    float const s = std::sin(yaw);
-    float const outer = std::max(reach / k_verge_scale, k_town_reach);
-    float const radius = std::sqrt(footprint.half_width * footprint.half_width +
-                                   footprint.half_depth * footprint.half_depth) +
-                         outer;
-
-    float const lot_weight = std::clamp(
-        (4.0F * footprint.half_width * footprint.half_depth) / k_town_full_lot,
-        0.08F,
-        1.25F);
-    for_cells(
-        footprint.x - radius,
-        footprint.x + radius,
-        footprint.z - radius,
-        footprint.z + radius,
-        [&](int x, int z, float wx, float wz) {
-          float const dx = wx - footprint.x;
-          float const dz = wz - footprint.z;
-          float const local_x = c * dx - s * dz;
-          float const local_z = s * dx + c * dz;
-          float const ox = std::max(std::abs(local_x) - footprint.half_width, 0.0F);
-          float const oz = std::max(std::abs(local_z) - footprint.half_depth, 0.0F);
-          float const distance = std::sqrt(ox * ox + oz * oz);
-          float const trodden =
-              std::clamp(1.0F - k_verge_scale * distance / reach, 0.0F, 1.0F);
-          float& verge = texel(x, z, 1U);
-          verge = std::max(verge, trodden * k_yard_encoding);
-          float const foot = 1.0F - step_between(0.0F, k_wall_foot, distance);
-          if (foot > 0.0F) {
-            float& apron = texel(x, z, 3U);
-            apron = std::max(apron, 1.0F + foot);
-          }
-          town_density[static_cast<std::size_t>(z) * static_cast<std::size_t>(m_width) +
-                       static_cast<std::size_t>(x)] +=
-              lot_weight * std::max(1.0F - distance / k_town_reach, 0.0F);
-        });
-
-    if (roads == nullptr || roads->empty()) {
-      continue;
-    }
-    float best = k_path_reach;
-    float target_x = 0.0F;
-    float target_z = 0.0F;
-    for (const auto& road : *roads) {
-      float const ax = road.start.x();
-      float const az = road.start.z();
-      float const rx = road.end.x() - ax;
-      float const rz = road.end.z() - az;
-      float const length_sq = rx * rx + rz * rz;
-      float t = 0.0F;
-      if (length_sq > 1e-6F) {
-        t = std::clamp(((footprint.x - ax) * rx + (footprint.z - az) * rz) / length_sq,
-                       0.0F,
-                       1.0F);
-      }
-      float const px = ax + rx * t;
-      float const pz = az + rz * t;
-      float const gap =
-          std::hypot(px - footprint.x, pz - footprint.z) - road.width * 0.5F;
-      if (gap < best) {
-        best = gap;
-        target_x = px;
-        target_z = pz;
-      }
-    }
-    float const clearance = std::max(footprint.half_width, footprint.half_depth);
-    if (best >= k_path_reach || best <= clearance) {
-      continue;
-    }
-    float const path_half = 0.55F + 0.35F * parcel;
-    float const sx = footprint.x;
-    float const sz = footprint.z;
-    float const ex = target_x - sx;
-    float const ez = target_z - sz;
-    float const path_length_sq = std::max(ex * ex + ez * ez, 1e-6F);
-    for_cells(std::min(sx, target_x) - path_half - 1.0F,
-              std::max(sx, target_x) + path_half + 1.0F,
-              std::min(sz, target_z) - path_half - 1.0F,
-              std::max(sz, target_z) + path_half + 1.0F,
-              [&](int x, int z, float wx, float wz) {
-                float const t = std::clamp(
-                    ((wx - sx) * ex + (wz - sz) * ez) / path_length_sq, 0.0F, 1.0F);
-                float const off = std::hypot(sx + ex * t - wx, sz + ez * t - wz);
-                float const value =
-                    k_path_value *
-                    (1.0F - step_between(path_half * 0.5F, path_half, off));
-                float& verge = texel(x, z, 1U);
-                verge = std::max(verge, value);
-              });
+  const CoverCells changed = m_cover_pending.back();
+  m_cover_pending.pop_back();
+  bake_cover_mask(changed);
+  const std::size_t row_floats =
+      static_cast<std::size_t>(changed.width()) * k_cover_channels;
+  m_cover_region_scratch.resize(row_floats *
+                                static_cast<std::size_t>(changed.height()));
+  for (int row = 0; row < changed.height(); ++row) {
+    const std::size_t source = (static_cast<std::size_t>(changed.z0 + row) *
+                                    static_cast<std::size_t>(m_width) +
+                                static_cast<std::size_t>(changed.x0)) *
+                               k_cover_channels;
+    std::copy_n(
+        m_cover_data.begin() + static_cast<std::ptrdiff_t>(source),
+        row_floats,
+        m_cover_region_scratch.begin() +
+            static_cast<std::ptrdiff_t>(static_cast<std::size_t>(row) * row_floats));
   }
-
-  std::vector<float> garden(town_density.size(), 0.0F);
-  bool any_garden = false;
-  if (const auto* terrain = world().terrain(); terrain != nullptr) {
-    constexpr float k_garden_reach = 5.2F;
-    constexpr float k_garden_core = 2.6F;
-    for (const auto& prop : terrain->authored_world_props()) {
-      using PropType = Game::Map::WorldProp::Type;
-      if (prop.type != PropType::OliveTree && prop.type != PropType::CypressTree &&
-          prop.type != PropType::PineTree && prop.type != PropType::PalmTree &&
-          prop.type != PropType::Plant) {
-        continue;
-      }
-      auto const [px, pz] = terrain->world_prop_world_xz(prop);
-      float const reach = k_garden_reach * std::clamp(prop.scale, 0.7F, 1.4F);
-      for_cells(
-          px - reach,
-          px + reach,
-          pz - reach,
-          pz + reach,
-          [&](int x, int z, float wx, float wz) {
-            float const d = std::hypot(wx - px, wz - pz);
-            float const g = 1.0F - step_between(k_garden_core, reach, d);
-            float& cell =
-                garden[static_cast<std::size_t>(z) * static_cast<std::size_t>(m_width) +
-                       static_cast<std::size_t>(x)];
-            cell = std::max(cell, g);
-            any_garden = any_garden || g > 0.0F;
-          });
-    }
-  }
-
-  for (int z = 0; z < m_height; ++z) {
-    for (int x = 0; x < m_width; ++x) {
-      std::size_t const cell =
-          static_cast<std::size_t>(z) * static_cast<std::size_t>(m_width) +
-          static_cast<std::size_t>(x);
-      float const density = town_density[cell];
-      float const planted = any_garden ? garden[cell] : 0.0F;
-      float const town =
-          std::clamp((density - k_town_floor) / k_town_span, 0.0F, 1.0F) *
-          (1.0F - planted);
-      float& verge = texel(x, z, 1U);
-      if (planted > 0.0F) {
-
-        verge *= 1.0F - (0.85F * planted);
-      }
-      if (town > 0.0F) {
-        verge = std::max(verge, k_yard_encoding + town);
-      }
-    }
-  }
+  m_cover_texture.update_region(
+      {changed.x0, changed.z0, changed.width(), changed.height()},
+      m_cover_region_scratch.data());
 }
 
 void TerrainRenderer::bake_terrain_fields() {
@@ -407,16 +288,7 @@ auto TerrainRenderer::update_height_texture(
   if (resize_if_needed(m_cover_texture, TextureImage::Format::Rgba16F)) {
     m_cover_dirty = true;
   }
-  if (building_ground.revision != m_building_ground_revision) {
-    m_building_ground_revision = building_ground.revision;
-    m_building_footprints = building_ground.footprints;
-    m_cover_dirty = true;
-  }
-  if (m_cover_dirty) {
-    bake_cover_mask();
-    m_cover_texture.assign(m_cover_data.data());
-    m_cover_dirty = false;
-  }
+  refresh_cover_texture(building_ground);
 
   resources.texture = &m_height_texture;
   resources.field_texture = &m_terrain_field_texture;
