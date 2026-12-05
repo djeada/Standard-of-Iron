@@ -458,7 +458,7 @@ auto MultiplayerViewModel::failure_text(Game::Net::Failure failure) const -> QSt
     return tr("The host could not be reached. Check the address, the port and the "
               "host's firewall.");
   case Failure::VersionMismatch:
-    return tr("The host runs a different game version.");
+    return tr("The host runs a different game version or operating system.");
   case Failure::ContentMismatch:
     return tr("The host's game files differ from yours.");
   case Failure::LobbyFull:

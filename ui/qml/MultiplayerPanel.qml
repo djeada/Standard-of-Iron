@@ -148,7 +148,7 @@ FocusScope {
 
             Caption {
                 Layout.fillWidth: true
-                text: qsTr("Play over a local network or a direct internet address. Every player needs the same game version.")
+                text: qsTr("Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.")
             }
 
             ScrollView {

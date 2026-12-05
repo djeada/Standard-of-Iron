@@ -102,7 +102,9 @@ Choose **Multiplayer** in the main menu. One player hosts a skirmish map on a TC
 port (47624 by default) and the others join with the host's address. There is no
 matchmaking or relay: over the internet the host must be reachable on that port.
 
-Every player needs the same game version and the same map files. A shared match
+Every player needs the same build, which means the same game version on the same
+operating system, and the same map files. Windows, Linux and macOS players cannot
+join each other. A shared match
 runs at normal speed and pauses only when every connected player asks. Saving,
 loading, restarting, replay recording and direct commander control are off. A
 player who loses the connection can take the seat back; when the host leaves, the

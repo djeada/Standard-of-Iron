@@ -11582,10 +11582,6 @@ to see preview</source>
         <translation>تعدد اللاعبين</translation>
     </message>
     <message>
-        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
-        <translation>العب عبر شبكة محلية أو عنوان إنترنت مباشر. يحتاج كل لاعب إلى إصدار اللعبة نفسه.</translation>
-    </message>
-    <message>
         <source>Your name</source>
         <translation>اسمك</translation>
     </message>
@@ -11693,6 +11689,10 @@ to see preview</source>
         <source>Leave</source>
         <translation>مغادرة</translation>
     </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
+        <translation>العب عبر شبكة محلية أو عنوان إنترنت مباشر. يحتاج كل لاعب إلى إصدار اللعبة نفسه على نظام التشغيل نفسه.</translation>
+    </message>
 </context>
 <context>
     <name>MultiplayerStatus</name>
@@ -11756,10 +11756,6 @@ to see preview</source>
         <translation>تعذّر الوصول إلى المضيف. تحقّق من العنوان والمنفذ وجدار الحماية لدى المضيف.</translation>
     </message>
     <message>
-        <source>The host runs a different game version.</source>
-        <translation>يستخدم المضيف إصدارًا مختلفًا من اللعبة.</translation>
-    </message>
-    <message>
         <source>The host&apos;s game files differ from yours.</source>
         <translation>ملفات اللعبة لدى المضيف تختلف عن ملفاتك.</translation>
     </message>
@@ -11806,6 +11802,10 @@ to see preview</source>
     <message>
         <source>Waiting for every player to be ready.</source>
         <translation>في انتظار جاهزية جميع اللاعبين.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>يستخدم المضيف إصدارًا مختلفًا من اللعبة أو نظام تشغيل مختلفًا.</translation>
     </message>
 </context>
 <context>

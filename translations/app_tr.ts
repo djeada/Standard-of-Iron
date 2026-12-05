@@ -11552,10 +11552,6 @@ bir harita seç</translation>
         <translation>Çok oyunculu</translation>
     </message>
     <message>
-        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
-        <translation>Yerel ağ veya doğrudan internet adresi üzerinden oynayın. Her oyuncunun aynı oyun sürümüne sahip olması gerekir.</translation>
-    </message>
-    <message>
         <source>Your name</source>
         <translation>Adınız</translation>
     </message>
@@ -11663,6 +11659,10 @@ bir harita seç</translation>
         <source>Leave</source>
         <translation>Ayrıl</translation>
     </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
+        <translation>Yerel ağ veya doğrudan internet adresi üzerinden oynayın. Her oyuncunun aynı işletim sisteminde aynı oyun sürümüne sahip olması gerekir.</translation>
+    </message>
 </context>
 <context>
     <name>MultiplayerStatus</name>
@@ -11726,10 +11726,6 @@ bir harita seç</translation>
         <translation>Kurucuya ulaşılamadı. Adresi, bağlantı noktasını ve kurucunun güvenlik duvarını denetleyin.</translation>
     </message>
     <message>
-        <source>The host runs a different game version.</source>
-        <translation>Kurucu farklı bir oyun sürümü kullanıyor.</translation>
-    </message>
-    <message>
         <source>The host&apos;s game files differ from yours.</source>
         <translation>Kurucunun oyun dosyaları sizinkilerden farklı.</translation>
     </message>
@@ -11776,6 +11772,10 @@ bir harita seç</translation>
     <message>
         <source>Waiting for every player to be ready.</source>
         <translation>Tüm oyuncuların hazır olması bekleniyor.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>Kurucu farklı bir oyun sürümü veya işletim sistemi kullanıyor.</translation>
     </message>
 </context>
 <context>

@@ -11558,10 +11558,6 @@ um die Vorschau zu sehen</translation>
         <translation>Mehrspieler</translation>
     </message>
     <message>
-        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
-        <translation>Spielt über ein lokales Netzwerk oder eine direkte Internetadresse. Alle brauchen dieselbe Spielversion.</translation>
-    </message>
-    <message>
         <source>Your name</source>
         <translation>Dein Name</translation>
     </message>
@@ -11669,6 +11665,10 @@ um die Vorschau zu sehen</translation>
         <source>Leave</source>
         <translation>Verlassen</translation>
     </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
+        <translation>Spielt über ein lokales Netzwerk oder eine direkte Internetadresse. Alle brauchen dieselbe Spielversion auf demselben Betriebssystem.</translation>
+    </message>
 </context>
 <context>
     <name>MultiplayerStatus</name>
@@ -11732,10 +11732,6 @@ um die Vorschau zu sehen</translation>
         <translation>Der Host ist nicht erreichbar. Prüfe Adresse, Port und die Firewall des Hosts.</translation>
     </message>
     <message>
-        <source>The host runs a different game version.</source>
-        <translation>Der Host nutzt eine andere Spielversion.</translation>
-    </message>
-    <message>
         <source>The host&apos;s game files differ from yours.</source>
         <translation>Die Spieldateien des Hosts unterscheiden sich von deinen.</translation>
     </message>
@@ -11782,6 +11778,10 @@ um die Vorschau zu sehen</translation>
     <message>
         <source>Waiting for every player to be ready.</source>
         <translation>Warten, bis alle bereit sind.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>Der Host nutzt eine andere Spielversion oder ein anderes Betriebssystem.</translation>
     </message>
 </context>
 <context>

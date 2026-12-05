@@ -11558,10 +11558,6 @@ para ver a prévia</translation>
         <translation>Multijogador</translation>
     </message>
     <message>
-        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
-        <translation>Jogue por uma rede local ou um endereço de internet direto. Todos precisam da mesma versão do jogo.</translation>
-    </message>
-    <message>
         <source>Your name</source>
         <translation>Seu nome</translation>
     </message>
@@ -11669,6 +11665,10 @@ para ver a prévia</translation>
         <source>Leave</source>
         <translation>Sair</translation>
     </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
+        <translation>Jogue por uma rede local ou um endereço de internet direto. Todos precisam da mesma versão do jogo no mesmo sistema operacional.</translation>
+    </message>
 </context>
 <context>
     <name>MultiplayerStatus</name>
@@ -11732,10 +11732,6 @@ para ver a prévia</translation>
         <translation>Não foi possível alcançar o anfitrião. Verifique o endereço, a porta e o firewall do anfitrião.</translation>
     </message>
     <message>
-        <source>The host runs a different game version.</source>
-        <translation>O anfitrião usa outra versão do jogo.</translation>
-    </message>
-    <message>
         <source>The host&apos;s game files differ from yours.</source>
         <translation>Os arquivos de jogo do anfitrião são diferentes dos seus.</translation>
     </message>
@@ -11782,6 +11778,10 @@ para ver a prévia</translation>
     <message>
         <source>Waiting for every player to be ready.</source>
         <translation>Aguardando todos ficarem prontos.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>O anfitrião usa outra versão do jogo ou outro sistema operacional.</translation>
     </message>
 </context>
 <context>

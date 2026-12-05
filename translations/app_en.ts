@@ -11558,10 +11558,6 @@ to see preview</translation>
         <translation>Multiplayer</translation>
     </message>
     <message>
-        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
-        <translation>Play over a local network or a direct internet address. Every player needs the same game version.</translation>
-    </message>
-    <message>
         <source>Your name</source>
         <translation>Your name</translation>
     </message>
@@ -11669,6 +11665,10 @@ to see preview</translation>
         <source>Leave</source>
         <translation>Leave</translation>
     </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
+        <translation>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</translation>
+    </message>
 </context>
 <context>
     <name>MultiplayerStatus</name>
@@ -11732,10 +11732,6 @@ to see preview</translation>
         <translation>The host could not be reached. Check the address, the port and the host&apos;s firewall.</translation>
     </message>
     <message>
-        <source>The host runs a different game version.</source>
-        <translation>The host runs a different game version.</translation>
-    </message>
-    <message>
         <source>The host&apos;s game files differ from yours.</source>
         <translation>The host&apos;s game files differ from yours.</translation>
     </message>
@@ -11782,6 +11778,10 @@ to see preview</translation>
     <message>
         <source>Waiting for every player to be ready.</source>
         <translation>Waiting for every player to be ready.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>The host runs a different game version or operating system.</translation>
     </message>
 </context>
 <context>

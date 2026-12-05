@@ -11564,10 +11564,6 @@ by zobaczyć podgląd</translation>
         <translation>Gra wieloosobowa</translation>
     </message>
     <message>
-        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
-        <translation>Graj w sieci lokalnej lub przez bezpośredni adres internetowy. Każdy gracz musi mieć tę samą wersję gry.</translation>
-    </message>
-    <message>
         <source>Your name</source>
         <translation>Twoje imię</translation>
     </message>
@@ -11675,6 +11671,10 @@ by zobaczyć podgląd</translation>
         <source>Leave</source>
         <translation>Wyjdź</translation>
     </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
+        <translation>Graj w sieci lokalnej lub przez bezpośredni adres internetowy. Każdy gracz musi mieć tę samą wersję gry na tym samym systemie operacyjnym.</translation>
+    </message>
 </context>
 <context>
     <name>MultiplayerStatus</name>
@@ -11738,10 +11738,6 @@ by zobaczyć podgląd</translation>
         <translation>Nie można połączyć się z gospodarzem. Sprawdź adres, port i zaporę gospodarza.</translation>
     </message>
     <message>
-        <source>The host runs a different game version.</source>
-        <translation>Gospodarz ma inną wersję gry.</translation>
-    </message>
-    <message>
         <source>The host&apos;s game files differ from yours.</source>
         <translation>Pliki gry gospodarza różnią się od twoich.</translation>
     </message>
@@ -11788,6 +11784,10 @@ by zobaczyć podgląd</translation>
     <message>
         <source>Waiting for every player to be ready.</source>
         <translation>Czekamy, aż wszyscy będą gotowi.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>Gospodarz ma inną wersję gry lub inny system operacyjny.</translation>
     </message>
 </context>
 <context>

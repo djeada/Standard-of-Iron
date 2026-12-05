@@ -11558,10 +11558,6 @@ para ver la vista previa</translation>
         <translation>Multijugador</translation>
     </message>
     <message>
-        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
-        <translation>Juega por una red local o una dirección de internet directa. Todos necesitan la misma versión del juego.</translation>
-    </message>
-    <message>
         <source>Your name</source>
         <translation>Tu nombre</translation>
     </message>
@@ -11669,6 +11665,10 @@ para ver la vista previa</translation>
         <source>Leave</source>
         <translation>Salir</translation>
     </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
+        <translation>Juega por una red local o una dirección de internet directa. Todos necesitan la misma versión del juego en el mismo sistema operativo.</translation>
+    </message>
 </context>
 <context>
     <name>MultiplayerStatus</name>
@@ -11732,10 +11732,6 @@ para ver la vista previa</translation>
         <translation>No se pudo contactar con el anfitrión. Comprueba la dirección, el puerto y el cortafuegos del anfitrión.</translation>
     </message>
     <message>
-        <source>The host runs a different game version.</source>
-        <translation>El anfitrión usa otra versión del juego.</translation>
-    </message>
-    <message>
         <source>The host&apos;s game files differ from yours.</source>
         <translation>Los archivos del juego del anfitrión difieren de los tuyos.</translation>
     </message>
@@ -11782,6 +11778,10 @@ para ver la vista previa</translation>
     <message>
         <source>Waiting for every player to be ready.</source>
         <translation>Esperando a que todos estén listos.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>El anfitrión usa otra versión del juego u otro sistema operativo.</translation>
     </message>
 </context>
 <context>

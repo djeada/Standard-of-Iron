@@ -11564,10 +11564,6 @@ to see preview</source>
         <translation>Сетевая игра</translation>
     </message>
     <message>
-        <source>Play over a local network or a direct internet address. Every player needs the same game version.</source>
-        <translation>Играйте по локальной сети или по прямому интернет-адресу. У всех должна быть одна версия игры.</translation>
-    </message>
-    <message>
         <source>Your name</source>
         <translation>Ваше имя</translation>
     </message>
@@ -11675,6 +11671,10 @@ to see preview</source>
         <source>Leave</source>
         <translation>Выйти</translation>
     </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
+        <translation>Играйте по локальной сети или по прямому интернет-адресу. У всех должна быть одна версия игры на одной операционной системе.</translation>
+    </message>
 </context>
 <context>
     <name>MultiplayerStatus</name>
@@ -11738,10 +11738,6 @@ to see preview</source>
         <translation>Не удалось связаться с хостом. Проверьте адрес, порт и брандмауэр хоста.</translation>
     </message>
     <message>
-        <source>The host runs a different game version.</source>
-        <translation>У хоста другая версия игры.</translation>
-    </message>
-    <message>
         <source>The host&apos;s game files differ from yours.</source>
         <translation>Файлы игры хоста отличаются от ваших.</translation>
     </message>
@@ -11788,6 +11784,10 @@ to see preview</source>
     <message>
         <source>Waiting for every player to be ready.</source>
         <translation>Ждём готовности всех игроков.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>У хоста другая версия игры или другая операционная система.</translation>
     </message>
 </context>
 <context>
