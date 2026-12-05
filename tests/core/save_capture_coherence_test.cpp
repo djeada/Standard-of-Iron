@@ -2,6 +2,7 @@
 #include <QJsonObject>
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -129,8 +130,12 @@ TEST_F(SaveCaptureCoherenceTest, MetadataReadOutsideTheCaptureIsDetectedAsTorn) 
     }
   });
 
+  // A fixed number of attempts can all run before a busy machine has even
+  // started the simulation thread, and then nothing is torn because nothing
+  // moved. Give the race time instead of a count.
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
   int torn = 0;
-  for (int attempt = 0; attempt < 200 && torn == 0; ++attempt) {
+  while (torn == 0 && std::chrono::steady_clock::now() < deadline) {
     const std::uint64_t metadata_tick = session.clock().tick();
     const std::uint64_t metadata_draws = session.rng().draw_count();
     std::this_thread::yield();
