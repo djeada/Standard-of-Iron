@@ -6,7 +6,9 @@
 #include <QVariantMap>
 
 #include <algorithm>
+#include <ranges>
 #include <set>
+#include <utility>
 
 namespace Game::Net {
 

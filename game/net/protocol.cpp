@@ -3,6 +3,7 @@
 #include <QJsonDocument>
 #include <QtEndian>
 
+#include <algorithm>
 #include <array>
 
 namespace Game::Net {

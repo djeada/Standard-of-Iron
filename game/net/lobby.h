@@ -5,6 +5,7 @@
 #include <QString>
 #include <QVariantList>
 
+#include <cstdint>
 #include <optional>
 #include <vector>
 
