@@ -28,7 +28,7 @@ auto side_label(const QJsonObject& map, int player_id) -> QString {
   QStringList nations;
   int troops = 0;
   for (const char* collection : {"spawns", "structures"}) {
-    for (const auto& value : map.value(QLatin1String(collection)).toArray()) {
+    for (const auto value : map.value(QLatin1String(collection)).toArray()) {
       const QJsonObject entry = value.toObject();
       if (entry.value(QStringLiteral("player_id")).toInt(0) != player_id) {
         continue;

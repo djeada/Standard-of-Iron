@@ -31,7 +31,7 @@ auto MatchStatus::from_json(const QJsonObject& object) -> MatchStatus {
   status.paused = object.value(QLatin1String("paused")).toBool();
   status.waiting_for_players = object.value(QLatin1String("waiting")).toBool();
   const auto rows = object.value(QLatin1String("players")).toArray();
-  for (const auto& value : rows) {
+  for (const auto value : rows) {
     if (status.players.size() >= static_cast<std::size_t>(k_max_seats)) {
       break;
     }

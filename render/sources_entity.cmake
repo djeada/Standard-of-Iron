@@ -107,9 +107,11 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/builder_parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/builder_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/builder_style.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/castra_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/catapult_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/defense_tower_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/defense_tower_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/fabrica_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/farm_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/farm_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/healer_renderer.cpp
@@ -121,7 +123,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/horse_swordsman_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/marketplace_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/marketplace_renderer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/nation_buildings_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/military_building_parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/spearman_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/spearman_style.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/swordsman_renderer.cpp

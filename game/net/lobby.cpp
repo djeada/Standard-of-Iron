@@ -103,7 +103,7 @@ auto Lobby::from_json(const QJsonObject& object) -> std::optional<Lobby> {
       object.value(QLatin1String("map_hash")).toString().toLatin1());
   lobby.host_owner = object.value(QLatin1String("host")).toInt();
   lobby.starting_gold = object.value(QLatin1String("gold")).toInt(-1);
-  for (const auto& value : rows) {
+  for (const auto value : rows) {
     const auto row = value.toObject();
     const int kind = row.value(QLatin1String("kind")).toInt(-1);
     Seat entry;

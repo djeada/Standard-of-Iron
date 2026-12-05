@@ -47,7 +47,7 @@ auto BuildingCollisionRegistry::instance() -> BuildingCollisionRegistry& {
 
 const std::map<std::string, BuildingCollisionRegistry::BuildingSize, std::less<>>
     BuildingCollisionRegistry::s_building_sizes = {
-        {"barracks", {4.F, 4.F}},
+        {"barracks", {5.2F, 5.2F}},
         {"home", {4.3F, 4.4F}},
         {"marketplace", {5.5F, 5.5F}},
         {"temple", {8.3F, 6.2F}},

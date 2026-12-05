@@ -288,7 +288,7 @@ TEST_F(SpawnValidatorTest, SpawnValidatorBlocksBuildingClearance) {
   config.grid_height = height;
   config.tile_size = tile_size;
   config.edge_padding = 0.0F;
-  config.building_clearance = 2.0F;
+  config.building_clearance = 1.5F;
   config.check_roads = false;
   config.check_bridges = false;
   config.check_river_margin = false;
@@ -297,8 +297,8 @@ TEST_F(SpawnValidatorTest, SpawnValidatorBlocksBuildingClearance) {
   SpawnValidator const validator(terrain_cache, config);
 
   EXPECT_FALSE(validator.can_spawn_at_world(0.0F, 0.0F));
-  EXPECT_FALSE(validator.can_spawn_at_world(3.5F, 0.0F));
-  EXPECT_TRUE(validator.can_spawn_at_world(4.2F, 0.0F));
+  EXPECT_FALSE(validator.can_spawn_at_world(3.9F, 0.0F));
+  EXPECT_TRUE(validator.can_spawn_at_world(4.5F, 0.0F));
 }
 
 TEST_F(SpawnValidatorTest, SpawnValidatorBlocksRoadClearance) {

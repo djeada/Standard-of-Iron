@@ -143,11 +143,11 @@ TEST_F(BuildingCollisionRegistryTest, UnitWithLargeRadiusCloseToBuilding) {
 
   float const unit_radius = 1.0F;
 
-  EXPECT_TRUE(registry.is_circle_overlapping_building(2.5F, 0.0F, unit_radius));
-
   EXPECT_TRUE(registry.is_circle_overlapping_building(3.0F, 0.0F, unit_radius));
 
-  EXPECT_FALSE(registry.is_circle_overlapping_building(3.1F, 0.0F, unit_radius));
+  EXPECT_TRUE(registry.is_circle_overlapping_building(3.5F, 0.0F, unit_radius));
+
+  EXPECT_FALSE(registry.is_circle_overlapping_building(3.7F, 0.0F, unit_radius));
 }
 
 TEST_F(BuildingCollisionRegistryTest, HomeUsesScaledFootprint) {

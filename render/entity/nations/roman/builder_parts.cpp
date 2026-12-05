@@ -44,6 +44,8 @@
 #include "render/equipment/armor/work_apron_renderer.h"
 #include "render/equipment/attachment_builder.h"
 #include "render/equipment/generated_equipment.h"
+#include "render/equipment/helmets/headwear_mesh.h"
+#include "render/equipment/helmets/helmet_alignment.h"
 #include "render/equipment/helmets/roman_light_helmet.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
 #include "render/equipment/render_archetype_registry.h"
@@ -282,54 +284,82 @@ auto roman_civilian_pack_archetype() -> const RenderArchetype& {
     const TorsoLocalFrame local = make_torso_local_frame(QMatrix4x4{}, torso);
 
     float const tr = torso.radius;
+    float const td = (torso.depth > 0.0F) ? torso.depth : tr * 0.88F;
     float const y_sh = 0.010F;
     float const y_w = local.point(waist.origin).y();
 
     RenderArchetypeBuilder builder{"roman_civilian_pack"};
 
-    QVector3D const roll_l(-tr * 1.16F, y_sh + 0.075F, -tr * 2.05F);
-    QVector3D const roll_r(tr * 1.16F, y_sh + 0.045F, -tr * 2.12F);
-    builder.add_palette_mesh(get_unit_cylinder(),
-                             cylinder_between(roll_l, roll_r, tr * 0.60F),
+    // Snug rolled travel blanket tucked neatly across the upper back.
+    float const roll_z = -(td * 1.18F + tr * 0.34F);
+    QVector3D const roll_l(-tr * 0.92F, y_sh - 0.025F, roll_z);
+    QVector3D const roll_r(tr * 0.92F, y_sh - 0.048F, roll_z - 0.008F);
+    float const roll_r_rad = tr * 0.34F;
+    builder.add_palette_mesh(get_unit_cylinder(14),
+                             cylinder_between(roll_l, roll_r, roll_r_rad),
                              k_pack_bedroll_slot);
     builder.add_palette_mesh(
-        get_unit_sphere(),
-        local_scale_model(roll_l, QVector3D(tr * 0.18F, tr * 0.52F, tr * 0.52F)),
+        get_unit_sphere(8, 12),
+        local_scale_model(
+            roll_l, QVector3D(tr * 0.10F, roll_r_rad * 0.96F, roll_r_rad * 0.96F)),
         k_pack_strap_slot);
     builder.add_palette_mesh(
-        get_unit_sphere(),
-        local_scale_model(roll_r, QVector3D(tr * 0.18F, tr * 0.52F, tr * 0.52F)),
+        get_unit_sphere(8, 12),
+        local_scale_model(
+            roll_r, QVector3D(tr * 0.10F, roll_r_rad * 0.96F, roll_r_rad * 0.96F)),
         k_pack_strap_slot);
 
+    // Twin leather binding rings cinching the blanket roll + shoulder straps.
     for (int side = -1; side <= 1; side += 2) {
       float const sx = static_cast<float>(side);
+      QVector3D const ring_a(sx * tr * 0.44F - tr * 0.06F, y_sh - 0.036F, roll_z);
+      QVector3D const ring_b(sx * tr * 0.44F + tr * 0.06F, y_sh - 0.036F, roll_z);
+      builder.add_palette_mesh(get_unit_cylinder(12),
+                               cylinder_between(ring_a, ring_b, roll_r_rad * 1.07F),
+                               k_pack_strap_slot);
       builder.add_palette_mesh(
-          get_unit_cylinder(),
-          cylinder_between(QVector3D(sx * tr * 0.36F, y_sh + 0.140F, -tr * 2.40F),
-                           QVector3D(sx * tr * 0.36F, y_sh - 0.120F, -tr * 0.80F),
-                           tr * 0.060F),
+          get_unit_cylinder(8),
+          cylinder_between(
+              QVector3D(sx * tr * 0.44F, y_sh - 0.015F, roll_z + roll_r_rad * 0.5F),
+              QVector3D(sx * tr * 0.56F, y_sh + 0.015F, td * 0.25F),
+              tr * 0.048F),
           k_pack_strap_slot);
     }
-    builder.add_palette_mesh(
-        get_unit_cylinder(),
-        cylinder_between(QVector3D(-tr * 0.72F, y_sh - 0.030F, -tr * 0.60F),
-                         QVector3D(tr * 0.60F, y_w + 0.070F, tr * 0.82F),
-                         tr * 0.075F),
-        k_pack_strap_slot);
 
-    QVector3D const basket(tr * 1.06F, y_w - 0.085F, -tr * 0.30F);
+    // Woven wicker market pannier at the right hip with flared rim and arched handle.
+    QVector3D const basket(tr * 1.04F, y_w - 0.095F, -td * 0.14F);
     {
       QMatrix4x4 m;
       m.translate(basket);
-      m.scale(tr * 0.40F, 0.145F, tr * 0.34F);
+      m.scale(tr * 0.42F, 0.155F, tr * 0.36F);
       builder.add_palette_mesh(
-          get_unit_tapered_cylinder(0.78F, 1.02F, 10), m, k_pack_wicker_slot);
+          get_unit_tapered_cylinder(0.76F, 1.04F, 14), m, k_pack_wicker_slot);
+    }
+    {
+      QMatrix4x4 rim;
+      rim.translate(basket + QVector3D(0.0F, 0.078F, 0.0F));
+      rim.scale(tr * 0.45F, 0.022F, tr * 0.39F);
+      builder.add_palette_mesh(
+          get_unit_tapered_cylinder(1.0F, 1.0F, 14), rim, k_pack_strap_slot);
     }
     builder.add_palette_mesh(
-        get_unit_cylinder(),
-        cylinder_between(basket + QVector3D(-tr * 0.30F, 0.080F, 0.0F),
-                         basket + QVector3D(tr * 0.30F, 0.080F, 0.0F),
-                         tr * 0.055F),
+        get_unit_cylinder(8),
+        cylinder_between(basket + QVector3D(-tr * 0.32F, 0.075F, 0.0F),
+                         basket + QVector3D(0.0F, 0.125F, 0.0F),
+                         tr * 0.042F),
+        k_pack_strap_slot);
+    builder.add_palette_mesh(
+        get_unit_cylinder(8),
+        cylinder_between(basket + QVector3D(0.0F, 0.125F, 0.0F),
+                         basket + QVector3D(tr * 0.32F, 0.075F, 0.0F),
+                         tr * 0.042F),
+        k_pack_strap_slot);
+    // Cross-body strap supporting the hip basket.
+    builder.add_palette_mesh(
+        get_unit_cylinder(8),
+        cylinder_between(QVector3D(-tr * 0.64F, y_sh + 0.015F, td * 0.45F),
+                         basket + QVector3D(-tr * 0.10F, 0.095F, td * 0.12F),
+                         tr * 0.052F),
         k_pack_strap_slot);
 
     return std::move(builder).build();
@@ -368,39 +398,90 @@ auto roman_civilian_mantle_archetype() -> const RenderArchetype& {
     const AttachmentFrame& waist = bind.waist;
     const TorsoLocalFrame local = make_torso_local_frame(QMatrix4x4{}, torso);
 
-    float const tr = torso.radius * 1.22F;
-    float const td = (torso.depth > 0.0F) ? torso.depth * 1.12F : torso.radius * 0.98F;
-    float const y_sh = 0.038F;
+    float const tr = torso.radius * 1.24F;
+    float const td = (torso.depth > 0.0F) ? torso.depth * 1.14F : torso.radius * 1.00F;
+    float const y_sh = 0.040F;
     float const y_w = local.point(waist.origin).y();
-    float const y_hem = y_w - 0.20F;
+    float const y_hem = y_w - 0.25F;
 
     RenderArchetypeBuilder builder{"roman_civilian_mantle"};
 
     constexpr unsigned radial = 32;
     static const auto shell = make_garment_shell(
         {
-            {y_hem, tr * 1.17F, td * 1.26F, 0.0F, 0.012F},
-            {y_w, tr * 0.88F, td * 0.91F},
-            {y_w + (y_sh - y_w) * 0.63F, tr * 1.01F, td * 1.09F},
-            {y_sh, tr * 1.04F, td * 1.04F},
+            {y_hem, tr * 1.24F, td * 1.30F, 0.0F, 0.015F},
+            {y_hem + 0.09F, tr * 1.14F, td * 1.18F, 0.0F, 0.012F},
+            {y_w, tr * 0.89F, td * 0.92F},
+            {y_w + (y_sh - y_w) * 0.62F, tr * 1.02F, td * 1.10F},
+            {y_sh, tr * 1.05F, td * 1.04F},
         },
         radial,
         4,
         false,
-        8);
+        10);
     builder.add_palette_mesh(shell.get(), QMatrix4x4{}, 0U);
     static const auto drape =
-        make_garment_sash(*shell, radial, y_w, 1.26F, 2.37F, 0.29F);
+        make_garment_sash(*shell, radial, y_w, 1.24F, 2.38F, 0.32F);
     builder.add_palette_mesh(drape.get(), QMatrix4x4{}, 1U);
 
+    // Woven hem border trim & waist cincture belt.
+    {
+      QMatrix4x4 hem_band;
+      hem_band.translate(0.0F, y_hem + 0.016F, 0.0F);
+      hem_band.scale(tr * 1.25F, 0.026F, td * 1.31F);
+      builder.add_palette_mesh(
+          get_unit_tapered_cylinder(1.0F, 0.99F, 20), hem_band, 1U);
+    }
+    {
+      QMatrix4x4 belt;
+      belt.translate(0.0F, y_w + 0.008F, 0.0F);
+      belt.scale(tr * 0.92F, 0.032F, td * 0.95F);
+      builder.add_palette_mesh(get_unit_tapered_cylinder(1.0F, 1.0F, 18), belt, 1U);
+    }
+    // Collar neckline trim.
+    {
+      QMatrix4x4 collar;
+      collar.translate(0.0F, y_sh + 0.004F, 0.0F);
+      collar.scale(tr * 0.64F, 0.016F, td * 0.62F);
+      builder.add_palette_mesh(get_unit_tapered_cylinder(1.0F, 1.0F, 16), collar, 1U);
+    }
+
+    // Shoulder fibula clasp pinning the Roman mantle.
     QMatrix4x4 clasp;
-    clasp.translate(tr * std::cos(2.37F), y_sh - 0.024F, td * std::sin(2.37F) + 0.014F);
-    clasp.scale(0.023F, 0.016F, 0.009F);
+    clasp.translate(tr * std::cos(2.38F), y_sh - 0.022F, td * std::sin(2.38F) + 0.014F);
+    clasp.scale(0.024F, 0.017F, 0.010F);
     builder.add_palette_mesh(get_unit_sphere(6, 12), clasp, 1U);
 
     return std::move(builder).build();
   }();
   return archetype;
+}
+
+auto roman_civilian_hair_archetype() -> const RenderArchetype& {
+  static const RenderArchetype archetype = [] {
+    RenderArchetypeBuilder builder{"roman_civilian_hair"};
+    builder.add_palette_mesh(Headwear::hair_cap(false), QMatrix4x4{}, 0U);
+    return std::move(builder).build();
+  }();
+  return archetype;
+}
+
+auto roman_civilian_hair_make_static_attachment()
+    -> Render::Creature::StaticAttachmentSpec {
+  constexpr float k_head_socket_radius = 0.16F;
+  constexpr auto k_head_bone = Render::Humanoid::HumanoidBone::Head;
+  QMatrix4x4 const head_bind =
+      Render::Humanoid::humanoid_bind_palette()[static_cast<std::size_t>(k_head_bone)];
+  auto spec = Render::Equipment::build_static_attachment({
+      .archetype = &roman_civilian_hair_archetype(),
+      .socket_bone_index = static_cast<std::uint16_t>(k_head_bone),
+      .uniform_scale = k_helmet_uniform_scale,
+      .authored_local_offset = k_helmet_local_offset * k_helmet_uniform_scale,
+      .bind_radius = k_head_socket_radius,
+      .bind_socket_transform = head_bind,
+  });
+  spec.palette_role_remap[0] = Render::Humanoid::k_humanoid_hair_role;
+  return spec;
 }
 
 auto roman_civilian_mantle_make_static_attachment(std::uint16_t chest_bone_index,
@@ -436,8 +517,9 @@ auto roman_civilian_mantle_extra_role_colors(const void* variant_void,
 auto roman_civilian_mantle_contribution_attachments(std::uint8_t base_role_byte)
     -> std::vector<Render::Creature::StaticAttachmentSpec> {
   return {roman_civilian_mantle_make_static_attachment(
-      static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::Chest),
-      base_role_byte)};
+              static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::Chest),
+              base_role_byte),
+          roman_civilian_hair_make_static_attachment()};
 }
 
 auto builder_hammer_archetype() -> const RenderArchetype& {

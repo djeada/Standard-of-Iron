@@ -1208,7 +1208,9 @@ TEST_F(CombatModeTest, SupportAndWorkersNeverStartAFight) {
 
 TEST_F(CombatModeTest, AutoEngagementSkipsAWalledOffEnemyForAReachableOne) {
   auto* attacker = world->create_entity();
-  attacker->add_component<TransformComponent>(0.0F, 0.0F, 0.0F);
+  // Clear of the cells the barracks blocks, so only the straight line to the
+  // enemy behind it is shut.
+  attacker->add_component<TransformComponent>(-0.6F, 0.0F, 0.0F);
   auto* attacker_unit = attacker->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
   attacker_unit->owner_id = 1;
   attacker_unit->spawn_type = Game::Units::SpawnType::Spearman;
@@ -1237,7 +1239,7 @@ TEST_F(CombatModeTest, AutoEngagementSkipsAWalledOffEnemyForAReachableOne) {
   behind_unit->spawn_type = Game::Units::SpawnType::Swordsman;
 
   auto* in_the_open = world->create_entity();
-  in_the_open->add_component<TransformComponent>(-9.0F, 0.0F, 0.0F);
+  in_the_open->add_component<TransformComponent>(-9.6F, 0.0F, 0.0F);
   auto* open_unit = in_the_open->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
   open_unit->owner_id = 2;
   open_unit->spawn_type = Game::Units::SpawnType::Swordsman;
