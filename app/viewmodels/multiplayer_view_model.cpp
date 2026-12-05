@@ -1,6 +1,8 @@
 #include "app/viewmodels/multiplayer_view_model.h"
 
+#include <QClipboard>
 #include <QDebug>
+#include <QGuiApplication>
 #include <QHostAddress>
 #include <QNetworkInterface>
 #include <QVariantList>
@@ -338,6 +340,12 @@ void MultiplayerViewModel::start() {
     publish();
   }
   pump_lobby();
+}
+
+void MultiplayerViewModel::copy_to_clipboard(const QString& text) const {
+  if (auto* clipboard = QGuiApplication::clipboard(); clipboard != nullptr) {
+    clipboard->setText(text);
+  }
 }
 
 void MultiplayerViewModel::pump_lobby() {

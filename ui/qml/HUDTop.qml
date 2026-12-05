@@ -182,8 +182,10 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: Math.max(Design.Metrics.controlHeight + Design.Metrics.space24, Design.Metrics.space24 * 3)
-        raised: true
+        height: Math.max(Design.Metrics.controlHeight + Design.Metrics.space16, Design.Metrics.space24 * 2 + Design.Metrics.space12)
+        raised: false
+        translucent: true
+        radius: 0
 
         border.color: Design.FactionTheme.activeFaction === "" ? Design.Theme.borderStrong : Design.FactionTheme.accentDeep
 

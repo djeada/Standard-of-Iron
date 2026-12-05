@@ -222,25 +222,47 @@ Item {
             lift: Design.Metrics.space8
         }
 
+        Design.IronInlay {
+            anchors.fill: parent
+            z: 2
+        }
+
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: Theme.spacingXLarge
-            spacing: Theme.spacingLarge
+            spacing: Theme.spacingMedium
 
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacingMedium
 
-                Label {
-                    text: qsTr("Settings")
-                    color: Theme.textMain
-                    font.family: Design.Typography.displayFamily
-                    font.pixelSize: Design.Typography.hero
-                    font.bold: true
+                ColumnLayout {
                     Layout.fillWidth: true
+                    spacing: 2
+
+                    Label {
+                        text: qsTr("COMMAND PREFERENCES · DISPLAY, AUDIO & CONTROLS")
+                        color: Design.Theme.accent
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.scaled(11)
+                        font.bold: true
+                        font.letterSpacing: 1.8
+                    }
+
+                    Label {
+                        text: qsTr("Settings")
+                        color: Design.Theme.textPrimary
+                        font.family: Design.Typography.titleFamily
+                        font.pixelSize: Design.Typography.title
+                        font.bold: true
+                        font.capitalization: Font.AllUppercase
+                        font.letterSpacing: Design.Typography.trackingTitle
+                        Layout.fillWidth: true
+                    }
                 }
 
                 StyledButton {
+                    Layout.alignment: Qt.AlignTop
                     uiSound: "none"
                     text: qsTr("Close")
                     button_style: "secondary"

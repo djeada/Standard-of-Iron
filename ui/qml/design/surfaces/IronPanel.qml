@@ -28,7 +28,7 @@ Rectangle {
         }
 
         GradientStop {
-            position: 0.35
+            position: 0.22
             color: root.color
         }
 
@@ -40,7 +40,7 @@ Rectangle {
 
     Design.IronShadow {
         cornerRadius: root.radius
-        strength: root.castsShadow ? (root.raised ? 1 : 0.7) : 0
+        strength: root.castsShadow ? (root.raised ? 1 : 0.72) : 0
     }
 
     Rectangle {
@@ -51,8 +51,8 @@ Rectangle {
         anchors.rightMargin: root.radius
         anchors.topMargin: Design.Metrics.borderThin
         height: Design.Metrics.borderThin
-        color: root.border.color
-        opacity: 0.45
+        color: Design.Theme.highContrast ? root.border.color : Design.Theme.focus
+        opacity: root.raised ? 0.34 : 0.16
     }
 
     MouseArea {

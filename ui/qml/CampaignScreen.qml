@@ -190,26 +190,27 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: "#2b2118"
+                color: Design.Theme.panelLeather
             }
 
             GradientStop {
                 position: 1
-                color: "#1a140f"
+                color: Design.Theme.backgroundDeep
             }
         }
-        border.color: "#8f6d43"
-        border.width: 2
-        opacity: 0.98
+        border.color: Design.Theme.borderStrong
+        border.width: 1
+        opacity: 0.99
         clip: true
 
         Rectangle {
             anchors.fill: parent
             color: "transparent"
-            border.color: "#4a3722"
+            border.color: Design.Theme.borderSubtle
             border.width: 1
             radius: Math.max(2, container.radius - 4)
             anchors.margins: 4
+            opacity: 0.6
         }
 
         Design.IronInlay {
@@ -230,8 +231,18 @@ Item {
                     spacing: Theme.spacingTiny
 
                     Label {
+                        text: qsTr("WAR TABLE · CAMPAIGN CHRONICLE")
+                        color: Design.Theme.accent
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.scaled(11)
+                        font.bold: true
+                        font.letterSpacing: 2.0
+                        visible: !root.short_screen
+                    }
+
+                    Label {
                         text: current_campaign ? current_campaign.title : qsTr("Campaign")
-                        color: Theme.textMain
+                        color: Design.Theme.textPrimary
                         font.pixelSize: root.short_screen ? Design.Typography.title : Design.Typography.hero
                         font.bold: true
                         font.family: Design.Typography.titleFamily
@@ -249,16 +260,19 @@ Item {
                         objectName: "campaignDescription"
                         text: current_campaign ? current_campaign.description : ""
                         visible: text.length > 0
-                        color: Theme.textSubLite
-                        font.pixelSize: root.short_screen ? Design.Typography.label : Design.Typography.body
-                        font.family: Design.Typography.displayFamily
+                        color: Design.Theme.textSecondary
+                        font.pixelSize: root.short_screen ? Design.Typography.caption : Design.Typography.label
+                        font.family: Design.Typography.family
                         wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
                 }
 
                 StyledButton {
                     Layout.alignment: Qt.AlignTop
+                    button_style: "secondary"
                     uiSound: "none"
                     text: qsTr("← Back")
                     onClicked: root.cancelled()
@@ -286,27 +300,27 @@ Item {
                     gradient: Gradient {
                         GradientStop {
                             position: 0
-                            color: "#3a2f23"
+                            color: Design.Theme.panelIron
                         }
 
                         GradientStop {
                             position: 1
-                            color: "#241b14"
+                            color: Design.Theme.backgroundRaised
                         }
                     }
-                    border.color: "#a7814a"
-                    border.width: 2
+                    border.color: Design.Theme.borderSubtle
+                    border.width: 1
                     clip: true
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: Theme.spacingSmall
+                        anchors.margins: Theme.spacingMedium
                         spacing: Theme.spacingSmall
 
                         Label {
                             text: qsTr("Campaign Chronicle")
-                            color: Theme.textMain
-                            font.pixelSize: Design.Typography.heading
+                            color: Design.Theme.textPrimary
+                            font.pixelSize: Design.Typography.subheading
                             font.bold: true
                             font.family: Design.Typography.displayFamily
                             Layout.fillWidth: true
@@ -318,8 +332,8 @@ Item {
                             implicitHeight: progress_layout.implicitHeight + Theme.spacingSmall * 2
                             Layout.preferredHeight: implicitHeight
                             radius: Theme.radiusSmall
-                            color: "#241c14"
-                            border.color: "#8f6d43"
+                            color: Design.Theme.backgroundDeep
+                            border.color: Design.Theme.borderSubtle
                             border.width: 1
 
                             RowLayout {
@@ -331,27 +345,25 @@ Item {
 
                                 Label {
                                     text: qsTr("Progress")
-                                    color: Theme.textMain
-                                    font.pixelSize: Design.Typography.body
+                                    color: Design.Theme.textSecondary
+                                    font.pixelSize: Design.Typography.caption
                                     font.bold: true
-                                    font.family: Design.Typography.displayFamily
+                                    font.letterSpacing: 0.6
                                 }
 
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: 12
-                                    radius: 6
-                                    color: Theme.disabledBg
-                                    border.color: Theme.border
+                                    Layout.preferredHeight: 8
+                                    radius: 4
+                                    color: Design.Theme.panelIron
+                                    border.color: Design.Theme.borderSubtle
                                     border.width: 1
 
                                     Rectangle {
                                         width: parent.width * (root.total_count > 0 ? root.completed_count / root.total_count : 0)
                                         height: parent.height
                                         radius: parent.radius
-                                        color: Theme.successBg
-                                        border.color: Theme.successBr
-                                        border.width: 1
+                                        color: Design.Theme.accent
 
                                         Behavior on width  {
                                             NumberAnimation {
@@ -364,8 +376,8 @@ Item {
                                 Label {
                                     objectName: "campaignProgressCount"
                                     text: qsTr("%1 / %2").arg(root.completed_count).arg(root.total_count)
-                                    color: Theme.textMain
-                                    font.pixelSize: Design.Typography.body
+                                    color: Design.Theme.focus
+                                    font.pixelSize: Design.Typography.label
                                     font.bold: true
                                 }
                             }
@@ -408,8 +420,8 @@ Item {
                     Layout.fillHeight: true
                     Layout.minimumWidth: 0
                     radius: Theme.radiusMedium
-                    color: "#201913"
-                    border.color: "#8f6d43"
+                    color: Design.Theme.backgroundRaised
+                    border.color: Design.Theme.borderSubtle
                     border.width: 1
 
                     ColumnLayout {
@@ -421,8 +433,13 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: theater_label.implicitHeight + Theme.spacingSmall * 2
                             radius: Theme.radiusSmall
-                            color: "#5a2f23"
-                            border.color: "#a7814a"
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: Design.Theme.panelIron }
+                                GradientStop { position: 0.5; color: Design.Theme.panelLeather }
+                                GradientStop { position: 1.0; color: Design.Theme.panelIron }
+                            }
+                            border.color: Design.Theme.borderSubtle
                             border.width: 1
 
                             Label {
@@ -433,9 +450,10 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 anchors.margins: Theme.spacingSmall
                                 text: root.theater_heading
-                                color: "#f0dfbc"
-                                font.pixelSize: Design.Typography.bodyLarge
+                                color: Design.Theme.focus
+                                font.pixelSize: Design.Typography.label
                                 font.bold: true
+                                font.letterSpacing: 1.2
                                 font.family: Design.Typography.displayFamily
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight

@@ -54,6 +54,7 @@ public:
   Q_INVOKABLE void set_seat_difficulty(int owner, const QString& difficulty);
   Q_INVOKABLE void set_ready(bool ready);
   Q_INVOKABLE void start();
+  Q_INVOKABLE void copy_to_clipboard(const QString& text) const;
 
   // The match's side, used by the engine while it holds the frame lock.
   [[nodiscard]] auto match() -> App::Session::MultiplayerCoordinator& {

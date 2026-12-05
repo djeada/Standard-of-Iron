@@ -2,6 +2,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Dialogs as Dialogs
 import QtQuick.Layouts 1.15
+import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 
 FocusScope {
@@ -44,33 +45,98 @@ FocusScope {
     Keys.onReturnPressed: root.watch()
     Keys.onEnterPressed: root.watch()
 
-    Rectangle {
+    Item {
         anchors.fill: parent
-        color: Design.Theme.backgroundDeep
+        z: -2
+
+        Image {
+            anchors.fill: parent
+            source: StyleGuide.backdrops[2]
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            smooth: true
+            mipmap: true
+            opacity: 0.3
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.alpha(Design.Theme.backgroundDeep, 0.88) }
+                GradientStop { position: 1.0; color: Qt.alpha(Design.Theme.backgroundDeep, 0.98) }
+            }
+        }
     }
 
     Design.IronPanel {
         anchors.centerIn: parent
-        width: Math.min(parent.width - Design.Metrics.space24 * 2, 960)
-        height: parent.height - Design.Metrics.space24 * 2
+        width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(1120))
+        height: Math.min(parent.height - Design.Metrics.space24 * 2, Design.A11y.scaled(820))
         raised: true
+        contentPadding: 0
+
+        Design.IronInlay {
+            anchors.fill: parent
+            z: 2
+        }
 
         ColumnLayout {
             anchors.fill: parent
-            spacing: Design.Metrics.space12
+            anchors.leftMargin: Design.Metrics.space24
+            anchors.rightMargin: Design.Metrics.space24
+            anchors.topMargin: Design.Metrics.space24
+            anchors.bottomMargin: Design.Metrics.space24
+            spacing: Design.Metrics.space16
 
-            Label {
-                text: qsTr("Replays")
-                color: Design.Theme.textPrimary
-                font.family: Design.Typography.displayFamily
-                font.pixelSize: Design.Typography.title
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Design.Metrics.space16
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Design.Metrics.space4
+
+                    Label {
+                        text: qsTr("WAR ARCHIVE · RECORDED BATTLES")
+                        color: Design.Theme.accent
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.scaled(11)
+                        font.bold: true
+                        font.letterSpacing: 1.8
+                    }
+
+                    Label {
+                        text: qsTr("Replays")
+                        color: Design.Theme.textPrimary
+                        font.family: Design.Typography.titleFamily
+                        font.pixelSize: Design.Typography.title
+                        font.bold: true
+                        font.capitalization: Font.AllUppercase
+                        font.letterSpacing: Design.Typography.trackingTitle
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("Recordings stay on this device. Watching a replay requires the build and game content that recorded it.")
+                        color: Design.Theme.textSecondary
+                        font.pixelSize: Design.Typography.caption
+                        wrapMode: Text.WordWrap
+                    }
+                }
+
+                Design.IronButton {
+                    Layout.alignment: Qt.AlignTop
+                    text: qsTr("← Back")
+                    tone: "secondary"
+                    onClicked: root.cancelled()
+                }
             }
 
-            Label {
+            Rectangle {
                 Layout.fillWidth: true
-                text: qsTr("Recordings stay on this device. Watching a replay requires the build and game content that recorded it.")
-                color: Design.Theme.textSecondary
-                wrapMode: Text.WordWrap
+                height: 1
+                color: Design.Theme.borderSubtle
+                opacity: 0.85
             }
 
             ListView {
@@ -173,25 +239,26 @@ FocusScope {
                 wrapMode: Text.WordWrap
             }
 
-            Flow {
+            Rectangle {
+                Layout.fillWidth: true
+                height: 1
+                color: Design.Theme.borderSubtle
+                opacity: 0.85
+            }
+
+            RowLayout {
                 Layout.fillWidth: true
                 spacing: Design.Metrics.space8
 
                 Design.IronButton {
-                    objectName: "watchReplayButton"
-                    text: qsTr("Watch")
-                    tone: "primary"
-                    enabled: !!root.selected && !root.selected.error
-                    onClicked: root.watch()
-                }
-
-                Design.IronButton {
                     text: qsTr("Import…")
+                    tone: "secondary"
                     onClicked: import_dialog.open()
                 }
 
                 Design.IronButton {
                     text: qsTr("Export…")
+                    tone: "secondary"
                     enabled: !!root.selected
                     onClicked: {
                         export_dialog.source = root.selected.path;
@@ -201,6 +268,7 @@ FocusScope {
 
                 Design.IronButton {
                     text: qsTr("Remove…")
+                    tone: "destructive"
                     enabled: !!root.selected
                     onClicked: {
                         remove_dialog.path = root.selected.path;
@@ -209,9 +277,15 @@ FocusScope {
                     }
                 }
 
+                Item { Layout.fillWidth: true }
+
                 Design.IronButton {
-                    text: qsTr("Back")
-                    onClicked: root.cancelled()
+                    objectName: "watchReplayButton"
+                    implicitWidth: 160
+                    text: qsTr("Watch Replay")
+                    tone: "primary"
+                    enabled: !!root.selected && !root.selected.error
+                    onClicked: root.watch()
                 }
             }
         }

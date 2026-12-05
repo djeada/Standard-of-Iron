@@ -190,16 +190,16 @@ Rectangle {
     gradient: Gradient {
         GradientStop {
             position: 0
-            color: "#3a2d22"
+            color: Design.Theme.panelIron
         }
 
         GradientStop {
             position: 1
-            color: "#241b14"
+            color: Design.Theme.backgroundRaised
         }
     }
-    border.color: "#a7814a"
-    border.width: 2
+    border.color: Design.Theme.borderSubtle
+    border.width: 1
 
     ColumnLayout {
         anchors.fill: parent
@@ -308,23 +308,18 @@ Rectangle {
 
                         Rectangle {
                             visible: !!(mission_definition && mission_definition.terrain_type)
-                            Layout.preferredWidth: terrain_badge_layout.implicitWidth + 12
+                            Layout.preferredWidth: terrain_badge_layout.implicitWidth + 14
                             Layout.preferredHeight: 24
                             radius: Theme.radiusSmall
-                            color: {
-                                if (!mission_definition || !mission_definition.terrain_type)
-                                    return Theme.disabledBg;
-                                return terrain_colors[mission_definition.terrain_type] || Theme.disabledBg;
-                            }
-                            border.color: Theme.border
+                            color: Design.Theme.backgroundDeep
+                            border.color: Design.Theme.borderSubtle
                             border.width: 1
-                            opacity: 0.85
 
                             RowLayout {
                                 id: terrain_badge_layout
 
                                 anchors.centerIn: parent
-                                spacing: 4
+                                spacing: 5
 
                                 Label {
                                     text: {
@@ -332,7 +327,8 @@ Rectangle {
                                             return "";
                                         return Design.Icons.terrain(mission_definition.terrain_type);
                                     }
-                                    font.pixelSize: Design.Typography.body
+                                    color: Design.Theme.accent
+                                    font.pixelSize: Design.Typography.caption
                                 }
 
                                 Label {
@@ -341,8 +337,8 @@ Rectangle {
                                             return "";
                                         return terrain_label(mission_definition.terrain_type);
                                     }
-                                    color: "#ffffff"
-                                    font.pixelSize: Design.Typography.label
+                                    color: Design.Theme.textSecondary
+                                    font.pixelSize: Design.Typography.caption
                                     font.bold: true
                                 }
                             }
@@ -352,11 +348,11 @@ Rectangle {
                     Label {
                         visible: !!(mission_data && mission_data.intro_text)
                         text: qsTr("Dispatch: ") + (mission_data && mission_data.intro_text ? mission_data.intro_text : "")
-                        color: Theme.textSubLite
+                        color: Design.Theme.textPrimary
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
-                        font.pixelSize: root.compact_height ? Design.Typography.body : Design.Typography.bodyLarge
-                        font.family: "serif"
+                        font.pixelSize: root.compact_height ? Design.Typography.label : Design.Typography.body
+                        font.family: Design.Typography.displayFamily
                     }
 
                     Rectangle {
@@ -365,19 +361,31 @@ Rectangle {
                         implicitHeight: historical_context_text.implicitHeight + Theme.spacingSmall * 2
                         Layout.preferredHeight: implicitHeight
                         radius: Theme.radiusSmall
-                        color: "#2f241a"
-                        border.color: "#8f6d43"
+                        color: Design.Theme.backgroundDeep
+                        border.color: Design.Theme.borderSubtle
                         border.width: 1
-                        opacity: 0.7
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: 3
+                            radius: 1
+                            color: Design.Theme.accent
+                        }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.margins: Theme.spacingSmall
+                            anchors.leftMargin: Theme.spacingMedium
+                            anchors.rightMargin: Theme.spacingSmall
+                            anchors.topMargin: Theme.spacingSmall
+                            anchors.bottomMargin: Theme.spacingSmall
                             spacing: Theme.spacingSmall
 
                             Label {
                                 text: Design.Icons.briefing
-                                font.pixelSize: Design.Typography.bodyLarge
+                                color: Design.Theme.accent
+                                font.pixelSize: Design.Typography.body
                                 Layout.alignment: Qt.AlignTop
                             }
 
@@ -385,12 +393,12 @@ Rectangle {
                                 id: historical_context_text
 
                                 text: mission_definition && mission_definition.historical_context ? mission_definition.historical_context : ""
-                                color: Theme.textSubLite
+                                color: Design.Theme.textSecondary
                                 wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
-                                font.pixelSize: Design.Typography.label
+                                font.pixelSize: Design.Typography.caption
                                 font.italic: true
-                                font.family: "serif"
+                                font.family: Design.Typography.displayFamily
                             }
                         }
                     }
@@ -406,9 +414,10 @@ Rectangle {
                                     return mission_definition.victory_mode === "all" ? qsTr("Campaign Objectives (complete all):") : qsTr("Campaign Objectives (complete any):");
                                 return qsTr("Campaign Objectives:");
                             }
-                            color: Theme.textDim
-                            font.pixelSize: Design.Typography.body
+                            color: Design.Theme.accent
+                            font.pixelSize: Design.Typography.caption
                             font.bold: true
+                            font.letterSpacing: 0.8
                         }
 
                         Repeater {
@@ -420,8 +429,8 @@ Rectangle {
 
                             delegate: Label {
                                 text: "• " + (modelData.description || qsTr("Complete mission objective"))
-                                color: Theme.textSubLite
-                                font.pixelSize: Design.Typography.body
+                                color: Design.Theme.textPrimary
+                                font.pixelSize: Design.Typography.label
                                 wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
                             }
@@ -430,9 +439,11 @@ Rectangle {
                         Label {
                             visible: !!(mission_definition && mission_definition.optional_objectives && mission_definition.optional_objectives.length > 0)
                             text: qsTr("Optional:")
-                            color: Theme.textDim
-                            font.pixelSize: Design.Typography.label
+                            color: Design.Theme.textSecondary
+                            font.pixelSize: Design.Typography.caption
                             font.bold: true
+                            font.letterSpacing: 0.6
+                            Layout.topMargin: Theme.spacingTiny
                         }
 
                         Repeater {
@@ -444,8 +455,8 @@ Rectangle {
 
                             delegate: Label {
                                 text: "• " + (modelData.description || qsTr("Complete optional objective"))
-                                color: Theme.textSubLite
-                                font.pixelSize: Design.Typography.body
+                                color: Design.Theme.textSecondary
+                                font.pixelSize: Design.Typography.label
                                 wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
                             }
@@ -454,9 +465,11 @@ Rectangle {
                         Label {
                             visible: !!(mission_definition && mission_definition.defeat_conditions && mission_definition.defeat_conditions.length > 0)
                             text: qsTr("Failure:")
-                            color: Theme.textDim
-                            font.pixelSize: Design.Typography.label
+                            color: Design.Theme.danger
+                            font.pixelSize: Design.Typography.caption
                             font.bold: true
+                            font.letterSpacing: 0.6
+                            Layout.topMargin: Theme.spacingTiny
                         }
 
                         Repeater {
@@ -468,8 +481,8 @@ Rectangle {
 
                             delegate: Label {
                                 text: "• " + (modelData.description || qsTr("Avoid mission failure"))
-                                color: Theme.textSubLite
-                                font.pixelSize: Design.Typography.body
+                                color: Design.Theme.textSecondary
+                                font.pixelSize: Design.Typography.label
                                 wrapMode: Text.WordWrap
                                 Layout.fillWidth: true
                             }

@@ -1108,15 +1108,15 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: "#dc281f18"
+                color: Qt.alpha(Design.Theme.panelLeather, 0.95)
             }
 
             GradientStop {
                 position: 1
-                color: "#ec130e0b"
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.98)
             }
         }
-        border.color: "#8b683d"
+        border.color: Design.Theme.borderStrong
         border.width: 1
         clip: true
 

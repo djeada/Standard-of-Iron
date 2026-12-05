@@ -102,39 +102,39 @@ public:
   static auto instance() -> Theme*;
   static auto create(QQmlEngine* engine, QJSEngine* scriptEngine) -> Theme*;
 
-  [[nodiscard]] static auto bg() -> QColor { return {"#17110C"}; }
-  [[nodiscard]] static auto bgShade() -> QColor { return {"#120D09"}; }
-  [[nodiscard]] static auto dim() -> QColor { return {0, 0, 0, 115}; }
+  [[nodiscard]] static auto bg() -> QColor { return {"#14100C"}; }
+  [[nodiscard]] static auto bgShade() -> QColor { return {"#0D0A08"}; }
+  [[nodiscard]] static auto dim() -> QColor { return {0, 0, 0, 150}; }
 
-  [[nodiscard]] static auto panelBase() -> QColor { return {"#231B14"}; }
-  [[nodiscard]] static auto panelBr() -> QColor { return {"#8C6A3E"}; }
-  [[nodiscard]] static auto panelBorder() -> QColor { return {"#8C6A3E"}; }
+  [[nodiscard]] static auto panelBase() -> QColor { return {"#231C15"}; }
+  [[nodiscard]] static auto panelBr() -> QColor { return {"#6E5536"}; }
+  [[nodiscard]] static auto panelBorder() -> QColor { return {"#6E5536"}; }
 
-  [[nodiscard]] static auto cardBase() -> QColor { return {"#2F251D"}; }
+  [[nodiscard]] static auto cardBase() -> QColor { return {"#2B221A"}; }
 
-  [[nodiscard]] static auto cardBaseA() -> QColor { return {"#BB2F251D"}; }
-  [[nodiscard]] static auto cardBaseB() -> QColor { return {"#1D1610"}; }
-  [[nodiscard]] static auto cardBorder() -> QColor { return {"#A7814A"}; }
+  [[nodiscard]] static auto cardBaseA() -> QColor { return {"#CC231C15"}; }
+  [[nodiscard]] static auto cardBaseB() -> QColor { return {"#1A1510"}; }
+  [[nodiscard]] static auto cardBorder() -> QColor { return {"#8F6F42"}; }
 
-  [[nodiscard]] static auto hover() -> QColor { return {"#6B4D2A"}; }
-  [[nodiscard]] static auto hoverBg() -> QColor { return {"#6B4D2A"}; }
-  [[nodiscard]] static auto selected() -> QColor { return {"#A32925"}; }
-  [[nodiscard]] static auto selectedBg() -> QColor { return {"#A32925"}; }
-  [[nodiscard]] static auto selectedBr() -> QColor { return {"#C0403B"}; }
+  [[nodiscard]] static auto hover() -> QColor { return {"#3A2C1E"}; }
+  [[nodiscard]] static auto hoverBg() -> QColor { return {"#3A2C1E"}; }
+  [[nodiscard]] static auto selected() -> QColor { return {"#8E2520"}; }
+  [[nodiscard]] static auto selectedBg() -> QColor { return {"#8E2520"}; }
+  [[nodiscard]] static auto selectedBr() -> QColor { return {"#C73E37"}; }
 
-  [[nodiscard]] static auto thumbBr() -> QColor { return {"#B08A50"}; }
-  [[nodiscard]] static auto border() -> QColor { return {"#7A5C36"}; }
+  [[nodiscard]] static auto thumbBr() -> QColor { return {"#7D613B"}; }
+  [[nodiscard]] static auto border() -> QColor { return {"#463726"}; }
 
-  [[nodiscard]] static auto textMain() -> QColor { return {"#F4E7C8"}; }
-  [[nodiscard]] static auto textBright() -> QColor { return {"#EEDDB3"}; }
-  [[nodiscard]] static auto textSub() -> QColor { return {"#C7A66D"}; }
-  [[nodiscard]] static auto textSubLite() -> QColor { return {"#D4B57C"}; }
-  [[nodiscard]] static auto textDim() -> QColor { return {"#8D7146"}; }
-  [[nodiscard]] static auto textHint() -> QColor { return {"#6B5231"}; }
+  [[nodiscard]] static auto textMain() -> QColor { return {"#F6ECD5"}; }
+  [[nodiscard]] static auto textBright() -> QColor { return {"#EDE0C2"}; }
+  [[nodiscard]] static auto textSub() -> QColor { return {"#A68E6B"}; }
+  [[nodiscard]] static auto textSubLite() -> QColor { return {"#B8A280"}; }
+  [[nodiscard]] static auto textDim() -> QColor { return {"#6E5D47"}; }
+  [[nodiscard]] static auto textHint() -> QColor { return {"#594A38"}; }
 
-  [[nodiscard]] static auto accent() -> QColor { return {"#D4A15A"}; }
-  [[nodiscard]] static auto accentBright() -> QColor { return {"#E8C98B"}; }
-  [[nodiscard]] static auto accentBr() -> QColor { return {"#BE8E49"}; }
+  [[nodiscard]] static auto accent() -> QColor { return {"#D9A657"}; }
+  [[nodiscard]] static auto accentBright() -> QColor { return {"#F3D69E"}; }
+  [[nodiscard]] static auto accentBr() -> QColor { return {"#BA8B44"}; }
 
   [[nodiscard]] static auto addColor() -> QColor { return {"#3A9CA8"}; }
   [[nodiscard]] static auto removeColor() -> QColor { return {"#D04040"}; }

@@ -70,7 +70,7 @@ Button {
     background: Rectangle {
         id: face
 
-        readonly property color primaryFill: Qt.darker(Design.Theme.selection, Design.Theme.highContrast ? 2.5 : 1.65)
+        readonly property color primaryFill: Qt.darker(Design.Theme.selection, Design.Theme.highContrast ? 2.4 : 1.48)
         readonly property bool decorated: control.primary && control.interactive && !Design.Theme.highContrast
 
         color: {
@@ -78,16 +78,28 @@ Button {
                 return Design.Theme.panelIron;
             if (control.primary) {
                 if (control.down)
-                    return Qt.darker(face.primaryFill, 1.4);
-                return control.hovered ? Qt.lighter(face.primaryFill, 1.24) : face.primaryFill;
+                    return Qt.darker(face.primaryFill, 1.35);
+                return control.hovered ? Qt.lighter(face.primaryFill, 1.28) : face.primaryFill;
             }
             if (control.down)
-                return Qt.darker(Design.Theme.panelLeather, 1.4);
+                return Qt.darker(Design.Theme.panelLeather, 1.35);
             return control.hovered ? Design.Theme.panelLeather : Design.Theme.panelIron;
         }
         radius: Design.Metrics.radiusSmall
         border.width: control.showFocusRing ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-        border.color: !control.interactive ? Design.Theme.borderSubtle : control.showFocusRing ? Design.Theme.focus : control.destructive ? Design.Theme.danger : control.hovered ? Design.Theme.accent : Design.Theme.borderStrong
+        border.color: !control.interactive ? Design.Theme.borderSubtle : control.showFocusRing ? Design.Theme.focus : control.destructive ? Design.Theme.danger : control.primary ? (control.hovered ? Design.Theme.focus : Design.Theme.accent) : (control.hovered ? Design.Theme.accent : Design.Theme.borderStrong)
+
+        Behavior on color {
+            ColorAnimation {
+                duration: Design.Motion.fast
+            }
+        }
+
+        Behavior on border.color {
+            ColorAnimation {
+                duration: Design.Motion.fast
+            }
+        }
 
         gradient: Gradient {
             GradientStop {
