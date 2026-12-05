@@ -20,6 +20,7 @@
 #include "render/geom/mesh.h"
 #include "render/geom/texture_image.h"
 #include "render/ground/building_ground.h"
+#include "render/ground/building_ground_cover.h"
 #include "render/ground/ground_ecology.h"
 
 namespace Render::GL {
@@ -67,8 +68,9 @@ private:
   auto update_height_texture(const Render::Ground::BuildingGroundSet& building_ground)
       -> TerrainSurfaceCmd::HeightResources;
   void bake_terrain_fields();
-  void bake_cover_mask();
-  void stamp_building_ground();
+  void bake_cover_mask(const Render::Ground::CoverCells& cells);
+  void refresh_cover_texture(const Render::Ground::BuildingGroundSet& building_ground);
+  [[nodiscard]] auto building_cover_map() -> Render::Ground::BuildingCoverMap;
 
   [[nodiscard]] auto noise_request() const -> TerrainNoiseRequest;
 
@@ -103,6 +105,10 @@ private:
   std::vector<float> m_cover_data;
   std::shared_ptr<const Render::Ground::GroundEcologyField> m_ecology;
   std::vector<Render::Ground::BuildingGroundFootprint> m_building_footprints;
+  std::vector<Render::Ground::CoverRoad> m_cover_roads;
+  std::vector<Render::Ground::CoverGarden> m_cover_gardens;
+  std::vector<float> m_cover_region_scratch;
+  std::vector<Render::Ground::CoverCells> m_cover_pending;
   std::uint64_t m_building_ground_revision = 0U;
   bool m_cover_dirty = true;
 

@@ -24,10 +24,8 @@ void upload_bound_texture_rgba8(
       static_cast<std::size_t>(width), static_cast<std::size_t>(height), 4U));
 }
 
-void upload_bound_texture_float(int width,
-                                int height,
-                                FloatTexelLayout layout,
-                                const float* texels) {
+void upload_bound_texture_float(
+    int x, int y, int width, int height, FloatTexelLayout layout, const float* texels) {
   auto* context = QOpenGLContext::currentContext();
   auto* gl = context != nullptr ? context->functions() : nullptr;
   if (gl == nullptr) {
@@ -36,8 +34,8 @@ void upload_bound_texture_float(int width,
   const bool single_channel = layout == FloatTexelLayout::Red;
   gl->glTexSubImage2D(GL_TEXTURE_2D,
                       0,
-                      0,
-                      0,
+                      x,
+                      y,
                       width,
                       height,
                       single_channel ? GL_RED : GL_RGBA,

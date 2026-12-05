@@ -476,6 +476,19 @@ void World::service_stopped_frame(const std::function<void()>& before_publish) {
   }
 }
 
+auto World::publish_standing_snapshot() -> bool {
+  if (m_is_render_snapshot) {
+    return false;
+  }
+  const EntityLock lock(*this);
+  if (m_presentation_enabled) {
+    publish_creature_presentation_frame(*this);
+  }
+  const auto published_before = m_render_publication_stats.publications;
+  publish_render_snapshot();
+  return m_render_publication_stats.publications != published_before;
+}
+
 auto World::acquire_render_snapshot() const -> std::shared_ptr<World> {
   return std::atomic_load_explicit(&m_render_snapshot, std::memory_order_acquire);
 }

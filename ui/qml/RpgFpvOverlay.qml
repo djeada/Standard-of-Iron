@@ -86,7 +86,7 @@ Item {
     }
 
     function key_for(actionId) {
-        var bindings = InputBindings.actions;
+        var revision = InputBindings.revision;
         var label = InputBindings.display_shortcut_for(actionId);
         return label && label.length > 0 ? label : "?";
     }

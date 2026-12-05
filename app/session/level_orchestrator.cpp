@@ -86,6 +86,7 @@ void prewarm_match_render_templates(Engine::Core::World& world,
         QCoreApplication::processEvents();
         return !progress_tracker->has_failed();
       });
+  scene.renderer->prime_building_ground(world);
 }
 
 auto LevelOrchestrator::load_skirmish(const QString& map_path,

@@ -74,6 +74,9 @@ WallSiegeTest.*
 WildlifeFightMotionTest.*
 FormationPlannerCacheTest.ReportsPlanCostAcrossArmySizes
 FormationPropClearance.SoldiersMarchAroundSolidProps
+# Marches infantry, riders and elephants into a wood and leaves each standing
+# there: 150 s of simulated time, 18 s on a pull-request runner in Debug.
+FormationPropClearance.TroopsHaltedInAWoodStandClearOfTheTrunks
 # Fourteen units reversed twice through a town and then walked to arrival:
 # about 80 s of simulated time, 11 s on a pull-request runner in Debug. The
 # single-block pace tests in the same suite keep the street cases on PRs.

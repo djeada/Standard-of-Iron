@@ -1718,3 +1718,52 @@ TEST(ShaderSource, CrowdedBuildingGroundBecomesTownEarth) {
          "yard range of the cover mask's green channel";
   EXPECT_GT(glsl_float_constant(terrain, "k_soi_town_ground_amount"), 0.8F);
 }
+
+// docs/CITY_VISUAL_DIRECTION.md: ground follows use, paving has joints that
+// read near and go uniform far, and nothing on the ground shimmers in motion.
+TEST(ShaderSource, DenseTownGroundIsPavedAndTheJointsFadeWithDistance) {
+  const auto root = find_repo_root();
+  const auto terrain = read_text(root / "assets" / "shaders" / "terrain_chunk.frag");
+  ASSERT_FALSE(terrain.empty());
+
+  const auto block_start = terrain.find("if (town_ground > 0.002) {");
+  const auto block_end = terrain.find("if (wall_foot > 0.002) {");
+  ASSERT_NE(block_start, std::string::npos);
+  ASSERT_NE(block_end, std::string::npos);
+  ASSERT_LT(block_start, block_end);
+  const auto town = terrain.substr(block_start, block_end - block_start);
+
+  EXPECT_NE(town.find("float paved = smoothstep("), std::string::npos)
+      << "paving follows the town density the cover mask carries";
+  EXPECT_NE(town.find("float paving = paved * (1.0 - drift"), std::string::npos)
+      << "dust lies over the stones in drifts, so a quarter is not one sheet";
+
+  const auto cells = town.find("soi_paving_cells(");
+  const auto resolved = town.find("float resolved = 1.0 - smoothstep(");
+  const auto guard = town.find("if (resolved > 0.002) {");
+  ASSERT_NE(cells, std::string::npos);
+  ASSERT_NE(resolved, std::string::npos);
+  ASSERT_NE(guard, std::string::npos);
+  EXPECT_LT(resolved, guard);
+  EXPECT_LT(guard, cells)
+      << "stones the pixel cannot resolve are not sampled: they would shimmer";
+  const auto detail = town.rfind("#if SOI_SURFACE_DETAIL", cells);
+  ASSERT_NE(detail, std::string::npos);
+  EXPECT_GT(town.find("#endif", detail), cells)
+      << "the cell lookup stays behind the surface-detail switch";
+  EXPECT_NE(town.find("float stone_mask = 0.84;"), std::string::npos)
+      << "far away, and with surface detail off, paving is its average tone";
+
+  auto luma = [](const std::array<float, 3>& c) {
+    return 0.2126F * c[0] + 0.7152F * c[1] + 0.0722F * c[2];
+  };
+  const float earth = luma(glsl_vec3_constant(terrain, "k_soi_town_earth"));
+  EXPECT_GE(earth, 0.30F);
+  EXPECT_LE(earth, 0.45F);
+  const float stone = luma(glsl_vec3_constant(terrain, "k_soi_paving_stone"));
+  const float dry_stone = luma(glsl_vec3_constant(terrain, "k_soi_paving_stone_dry"));
+  EXPECT_GE(stone, 0.40F);
+  EXPECT_LE(dry_stone, 0.60F);
+  EXPECT_GT(dry_stone, stone) << "Punic limestone is paler than Roman tufa";
+  EXPECT_GT(stone, earth) << "stone reads lighter than the earth in its joints";
+}

@@ -57,10 +57,11 @@ auto crowded_map() -> std::unique_ptr<MapData> {
   grove.x = 60;
   grove.z = 60;
   map->add_forest(grove);
+  // add_forest would name it; a map loaded from an older file keeps the gap.
   ForestElement anonymous;
   anonymous.x = 70;
   anonymous.z = 70;
-  map->add_forest(anonymous);
+  map->insert_forest(1, anonymous);
   return map;
 }
 

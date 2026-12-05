@@ -1315,6 +1315,9 @@ Item {
                     style: Text.Raised
                     styleColor: root.ink
                     font.family: Design.Typography.titleFamily
+                    font.capitalization: Font.AllUppercase
+                    font.hintingPreference: Design.Typography.titleHinting
+                    font.kerning: true
                     font.pixelSize: Design.Typography.bodyLarge
                     font.bold: true
                     font.letterSpacing: 3

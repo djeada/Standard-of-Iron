@@ -198,6 +198,31 @@ auto Renderer::frame_screen_metrics() const -> Render::Pipeline::ScreenMetrics {
                                                         m_viewport_height);
 }
 
+void Renderer::refresh_building_ground_from(Engine::Core::World& world) {
+  Render::Ground::refresh_building_ground<Engine::Core::World,
+                                          Engine::Core::BuildingComponent,
+                                          Engine::Core::TransformComponent,
+                                          Engine::Core::UnitComponent>(
+      world,
+      m_building_ground,
+      m_building_ground_signature,
+      [](const Engine::Core::UnitComponent& unit, float facing_degrees) {
+        using Registry = Game::Systems::BuildingCollisionRegistry;
+        return Registry::rotate_body_offset(
+            Registry::get_building_body(
+                std::string(Game::Units::spawn_type_name(unit.spawn_type))),
+            facing_degrees);
+      });
+}
+
+// The first frames of a match are drawn before the simulation has published a
+// snapshot, so the terrain baked its town ground for no buildings and baked it
+// again, for all of them, once the loading screen had gone: 90 ms in a city.
+// Called while the match loads, when nothing else reads the world.
+void Renderer::prime_building_ground(Engine::Core::World& world) {
+  refresh_building_ground_from(world);
+}
+
 void Renderer::render_world(Engine::Core::World* world) {
   if (m_paused.load()) {
     return;
@@ -247,20 +272,7 @@ void Renderer::render_world(Engine::Core::World* world) {
 
   m_cached_world = simulation_world;
 
-  Render::Ground::refresh_building_ground<Engine::Core::World,
-                                          Engine::Core::BuildingComponent,
-                                          Engine::Core::TransformComponent,
-                                          Engine::Core::UnitComponent>(
-      *world,
-      m_building_ground,
-      m_building_ground_signature,
-      [](const Engine::Core::UnitComponent& unit, float facing_degrees) {
-        using Registry = Game::Systems::BuildingCollisionRegistry;
-        return Registry::rotate_body_offset(
-            Registry::get_building_body(
-                std::string(Game::Units::spawn_type_name(unit.spawn_type))),
-            facing_degrees);
-      });
+  refresh_building_ground_from(*world);
 
   const bool visibility_enabled = world_view().has_visibility();
   std::span<const Engine::Core::EntityID> const unit_ids = world->render_unit_ids();

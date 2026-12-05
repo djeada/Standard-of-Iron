@@ -286,7 +286,11 @@ TEST(SessionServiceOwnershipTest, EachMatchKeepsItsOwnSky) {
   }
 }
 
-TEST(SessionServiceOwnershipDeathTest, StrictBindingRefusesAWorldWithNoSession) {
+// One death to a test: a threadsafe death test starts the whole test binary
+// again, and two of them in one test took 11 s of the pull-request lane's 10 s
+// per-test budget on a Debug build.
+TEST(SessionServiceOwnershipDeathTest,
+     StrictBindingRefusesServicesForAWorldWithNoSession) {
   GTEST_FLAG_SET(death_test_style, "threadsafe");
   EXPECT_DEATH(
       {
@@ -297,6 +301,13 @@ TEST(SessionServiceOwnershipDeathTest, StrictBindingRefusesAWorldWithNoSession) 
         (void)Game::Session::services_for(detached);
       },
       "strict world binding");
+  EXPECT_FALSE(Game::Session::strict_world_binding())
+      << "the switch must not leak out of the death test's child process";
+}
+
+TEST(SessionServiceOwnershipDeathTest,
+     StrictBindingRefusesASessionForAWorldWithNoSession) {
+  GTEST_FLAG_SET(death_test_style, "threadsafe");
   EXPECT_DEATH(
       {
         SessionContext session;

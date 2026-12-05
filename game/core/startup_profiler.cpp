@@ -42,6 +42,7 @@ void StartupProfiler::begin_run(std::string label) {
   m_run_started = std::chrono::steady_clock::now();
   m_phases.clear();
   m_counters.clear();
+  m_waits.clear();
   m_overlay_released_ms = -1.0;
   m_first_playable_frame_ms = -1.0;
   m_frames.clear();
@@ -64,16 +65,19 @@ void StartupProfiler::record_phase(std::string_view name,
       std::find_if(m_phases.begin(), m_phases.end(), [&name](const PhaseRecord& phase) {
         return phase.name == name;
       });
+  const double ended_at_ms = elapsed_ms_locked();
   if (found != m_phases.end()) {
     found->duration_ms += duration_ms;
     found->items += items;
     ++found->entries;
+    found->ended_at_ms = ended_at_ms;
     return;
   }
   m_phases.push_back({.name = std::string(name),
                       .duration_ms = duration_ms,
                       .entries = 1,
-                      .items = items});
+                      .items = items,
+                      .ended_at_ms = ended_at_ms});
 }
 
 void StartupProfiler::add_counter(std::string_view name, std::int64_t value) {
@@ -90,6 +94,23 @@ void StartupProfiler::add_counter(std::string_view name, std::int64_t value) {
     return;
   }
   m_counters.push_back({.name = std::string(name), .value = value});
+}
+
+void StartupProfiler::note_waiting_for(std::string_view name) {
+  const std::lock_guard<std::mutex> lock(m_mutex);
+  if (!m_active || m_overlay_released_ms >= 0.0) {
+    return;
+  }
+  const double now_ms = elapsed_ms_locked();
+  const auto found =
+      std::find_if(m_waits.begin(), m_waits.end(), [&name](const Wait& wait) {
+        return wait.name == name;
+      });
+  if (found != m_waits.end()) {
+    found->until_ms = now_ms;
+    return;
+  }
+  m_waits.push_back({.name = std::string(name), .until_ms = now_ms});
 }
 
 void StartupProfiler::mark_overlay_released() {
@@ -128,6 +149,7 @@ auto StartupProfiler::report() const -> Report {
   out.label = m_label;
   out.phases = m_phases;
   out.counters = m_counters;
+  out.waits = m_waits;
   out.overlay_released_ms = m_overlay_released_ms;
   out.first_playable_frame_ms = m_first_playable_frame_ms;
 
@@ -171,7 +193,7 @@ auto StartupProfiler::format_report() const -> std::string {
     if (phase.items != 0) {
       out << " items=" << phase.items;
     }
-    out << '\n';
+    out << " ended at " << phase.ended_at_ms << " ms\n";
   }
   out << "  phase total = " << total_ms << " ms\n";
 
@@ -179,6 +201,9 @@ auto StartupProfiler::format_report() const -> std::string {
     out << "  count " << counter.name << " = " << counter.value << '\n';
   }
 
+  for (const auto& wait : snapshot.waits) {
+    out << "  waited for " << wait.name << " until = " << wait.until_ms << " ms\n";
+  }
   out << "  overlay released at = " << snapshot.overlay_released_ms << " ms\n";
   out << "  first playable frame at = " << snapshot.first_playable_frame_ms << " ms";
   if (snapshot.first_frame_duration_ms >= 0.0) {
@@ -207,13 +232,21 @@ auto StartupProfiler::report_as_json() const -> std::string {
         QJsonObject{{QStringLiteral("name"), QString::fromStdString(phase.name)},
                     {QStringLiteral("duration_ms"), phase.duration_ms},
                     {QStringLiteral("entries"), static_cast<qint64>(phase.entries)},
-                    {QStringLiteral("items"), static_cast<qint64>(phase.items)}});
+                    {QStringLiteral("items"), static_cast<qint64>(phase.items)},
+                    {QStringLiteral("ended_at_ms"), phase.ended_at_ms}});
   }
 
   QJsonObject counters;
   for (const auto& counter : snapshot.counters) {
     counters.insert(QString::fromStdString(counter.name),
                     static_cast<qint64>(counter.value));
+  }
+
+  QJsonArray waits;
+  for (const auto& wait : snapshot.waits) {
+    waits.append(
+        QJsonObject{{QStringLiteral("name"), QString::fromStdString(wait.name)},
+                    {QStringLiteral("until_ms"), wait.until_ms}});
   }
 
   const auto window = [](const FrameWindow& frames) {
@@ -232,6 +265,7 @@ auto StartupProfiler::report_as_json() const -> std::string {
       {QStringLiteral("mission"), QString::fromStdString(snapshot.label)},
       {QStringLiteral("phases"), phases},
       {QStringLiteral("counters"), counters},
+      {QStringLiteral("waits"), waits},
       {QStringLiteral("overlay_released_ms"), snapshot.overlay_released_ms},
       {QStringLiteral("first_playable_frame_ms"), snapshot.first_playable_frame_ms},
       {QStringLiteral("first_frame_duration_ms"), snapshot.first_frame_duration_ms},

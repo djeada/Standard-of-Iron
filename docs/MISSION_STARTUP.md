@@ -63,6 +63,14 @@ The main phases currently include:
 
 The profiler also records the transition from loading to first playable presentation and early frame timing after startup.
 
+Each phase is reported with the time it ended, measured from the start of the run.
+Phases nest (`world.load` contains `world.map_and_spawns` and
+`render.template_prewarm`), so their durations do not add up to the load time; the
+end times give the real timeline and show the gaps between phases. Each readiness
+condition the overlay was held for is reported as `waited for <name> until`. Time
+between `match.finalize` ending and `overlay released` with no wait reported is the
+render thread drawing its first frames of the match, which is mostly GPU upload.
+
 ## Shared map context
 
 `Game::Map::MapContextStore` is the shared parsed-map cache used by mission startup.
@@ -215,9 +223,21 @@ That is important during startup as well as ordinary gameplay: precomputing the 
 
 `GameEngine::mission_startup_pending_components()` is the source of truth for the runtime components that can keep the loading overlay active.
 
-The current implementation reports four pending conditions. The last two exist because
+The current implementation reports five pending conditions. The last two exist because
 anything still lazy at reveal is paid for in the first seconds of play, on the render
 thread, where it shows up as frame spikes rather than as loading time.
+
+### Match snapshot
+
+Reported until the loaded world has been published to the renderer.
+
+Only a simulation tick publishes a render snapshot, and the clock stands still
+while the overlay is up. Without this the frames drawn under the overlay warm up
+an empty scene, and the match opens on bare terrain until its first tick ends,
+followed by the hitch of everything arriving at once. `GameEngine::simulate`
+therefore calls `World::publish_standing_snapshot()` once per load, and the
+overlay's five warm-up frames only start counting once every pending condition
+has cleared, so they are frames of the real match.
 
 ### Terrain scatter
 
@@ -311,6 +331,10 @@ name. Explicit overrides (`QT_OPENGL`, the debug scripts) skip the supervisor.
 The loading flow also respects its minimum display timing before reveal.
 
 That prevents a very fast load from producing a visually unstable flash of the loading surface while still allowing readiness to extend the overlay when actual startup work needs more time.
+
+The minimum is counted from when the loading surface went up, not from the end of
+the load: a load that already kept it on screen for longer owes the player no
+further wait.
 
 The minimum display rule and readiness gate solve different UX problems and should not be conflated.
 

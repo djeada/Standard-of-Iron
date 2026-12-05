@@ -572,6 +572,9 @@ InputBindings* InputBindings::m_instance = nullptr;
 
 InputBindings::InputBindings(QObject* parent)
     : QObject(parent) {
+  // Connected before anything else can be, so every listener to the signal
+  // already sees the new revision.
+  connect(this, &InputBindings::bindings_changed, this, [this]() { ++m_revision; });
   load_stored_bindings();
 }
 

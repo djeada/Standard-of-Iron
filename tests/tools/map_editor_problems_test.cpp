@@ -1,3 +1,4 @@
+#include <QJsonObject>
 #include <QStringList>
 
 #include <algorithm>
@@ -143,6 +144,12 @@ TEST(BattlefieldProblems, AOneSidedMapSaysASkirmishNeedsTwo) {
   const auto with_mission = collect_battlefield_problems(map, &mission);
   EXPECT_TRUE(with_check(with_mission, QStringLiteral("players.too_few")).isEmpty())
       << "a mission brings its own sides";
-  EXPECT_FALSE(with_check(with_mission, QStringLiteral("mission.invalid")).isEmpty())
+  EXPECT_TRUE(with_check(with_mission, QStringLiteral("mission.invalid")).isEmpty())
+      << "a freshly made mission is a valid one";
+
+  mission.set_root(QJsonObject{});
+  EXPECT_FALSE(with_check(collect_battlefield_problems(map, &mission),
+                          QStringLiteral("mission.invalid"))
+                   .isEmpty())
       << "an empty mission fails its own validation";
 }
