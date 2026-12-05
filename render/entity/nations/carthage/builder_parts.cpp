@@ -47,6 +47,8 @@
 #include "render/equipment/equipment_registry.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/generated_equipment.h"
+#include "render/equipment/helmets/headwear_mesh.h"
+#include "render/equipment/helmets/helmet_alignment.h"
 #include "render/equipment/humanoid_attachment_archetype.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
 #include "render/equipment/render_archetype_registry.h"
@@ -67,18 +69,14 @@ namespace Render::GL::Carthage::builder_parts_detail {
 
 auto carthage_headwrap_archetype() -> const RenderArchetype& {
   static const RenderArchetype arch = []() {
-    constexpr float k_head_silhouette_r = 0.168F;
-    QVector3D const crown_local(0.0F, k_head_silhouette_r * 0.40F, 0.0F);
-    QVector3D const nape_local(
-        0.0F, -k_head_silhouette_r * 0.12F, -k_head_silhouette_r * 0.92F);
-    QVector3D const fold_local(
-        0.0F, k_head_silhouette_r * 0.30F, -k_head_silhouette_r * 0.86F);
-    std::array<GeneratedEquipmentPrimitive, 3> const prims{{
-        generated_sphere(crown_local, k_head_silhouette_r * 0.86F, 0U),
-        generated_sphere(fold_local, k_head_silhouette_r * 0.46F, 0U),
-        generated_sphere(nape_local, k_head_silhouette_r * 0.40F, 0U),
-    }};
-    return build_generated_equipment_archetype("carthage_headwrap", prims);
+    RenderArchetypeBuilder builder{"carthage_headwrap"};
+    add_generated_equipment_primitive(
+        builder,
+        generated_ellipsoid(
+            QVector3D(0.0F, 0.36F, -0.04F), QVector3D(1.24F, 1.06F, 1.34F), 0U));
+    builder.add_palette_mesh(Headwear::turban_wraps(), QMatrix4x4{}, 0U);
+    builder.add_palette_mesh(Headwear::turban_tail(), QMatrix4x4{}, 0U);
+    return std::move(builder).build();
   }();
   return arch;
 }
@@ -139,14 +137,14 @@ auto carthage_robes_archetype() -> const RenderArchetype& {
     {
       builder.add_palette_mesh(
           get_unit_sphere(),
-          sphere_at(QVector3D(-(tr * 0.76F), y_sh - 0.008F, td * 0.06F), tr * 0.24F),
+          sphere_at(QVector3D(-(tr * 0.68F), y_sh - 0.012F, td * 0.04F), tr * 0.15F),
           k_main);
     }
 
     {
       builder.add_palette_mesh(
           get_unit_sphere(),
-          sphere_at(QVector3D(tr * 0.76F, y_sh - 0.008F, td * 0.06F), tr * 0.24F),
+          sphere_at(QVector3D(tr * 0.68F, y_sh - 0.012F, td * 0.04F), tr * 0.15F),
           k_main);
     }
 
@@ -197,63 +195,87 @@ auto carthage_civilian_pack_archetype() -> const RenderArchetype& {
     const TorsoLocalFrame local = make_torso_local_frame(QMatrix4x4{}, torso);
 
     float const tr = torso.radius;
+    float const td = (torso.depth > 0.0F) ? torso.depth : tr * 0.88F;
     float const y_sh = 0.010F;
     float const y_w = local.point(waist.origin).y();
 
     RenderArchetypeBuilder builder{"carthage_civilian_pack"};
 
-    float const pack_z = -tr * k_pack_back_distance;
-    QVector3D const jar(0.0F, y_sh - 0.115F, pack_z);
+    // Sculpted Punic terracotta amphora carried snugly in a rope harness on the back.
+    float const pack_z = -(td * 1.12F + tr * 0.42F);
+    QVector3D const jar(0.0F, y_sh - 0.125F, pack_z);
     builder.add_palette_mesh(
-        get_unit_sphere(),
-        local_scale_model(jar, QVector3D(tr * 0.52F, 0.135F, tr * 0.44F)),
+        get_unit_sphere(12, 16),
+        local_scale_model(jar, QVector3D(tr * 0.46F, 0.132F, tr * 0.40F)),
         k_pack_clay_slot);
-    builder.add_palette_mesh(get_unit_cylinder(),
-                             cylinder_between(jar + QVector3D(0.0F, 0.110F, 0.0F),
-                                              jar + QVector3D(0.0F, 0.205F, 0.010F),
-                                              tr * 0.16F),
+    // Tapered amphora neck and flared lip.
+    builder.add_palette_mesh(get_unit_cylinder(12),
+                             cylinder_between(jar + QVector3D(0.0F, 0.105F, 0.0F),
+                                              jar + QVector3D(0.0F, 0.195F, 0.008F),
+                                              tr * 0.135F),
                              k_pack_clay_slot);
     builder.add_palette_mesh(
-        get_unit_sphere(),
-        local_scale_model(jar + QVector3D(0.0F, 0.212F, 0.010F),
-                          QVector3D(tr * 0.22F, 0.020F, tr * 0.20F)),
+        get_unit_sphere(8, 12),
+        local_scale_model(jar + QVector3D(0.0F, 0.200F, 0.008F),
+                          QVector3D(tr * 0.20F, 0.020F, tr * 0.185F)),
         k_pack_clay_slot);
+    // Pointed Punic amphora toe.
     builder.add_palette_mesh(
         get_unit_cone(),
-        Render::Geom::cone_from_to(jar - QVector3D(0.0F, 0.105F, 0.0F),
-                                   jar - QVector3D(0.0F, 0.215F, 0.0F),
-                                   tr * 0.26F),
+        Render::Geom::cone_from_to(jar - QVector3D(0.0F, 0.095F, 0.0F),
+                                   jar - QVector3D(0.0F, 0.205F, 0.0F),
+                                   tr * 0.24F),
         k_pack_clay_slot);
+    // Rope cradle bands cinching the amphora belly.
+    for (float dy : {-0.040F, 0.048F}) {
+      QMatrix4x4 band;
+      band.translate(jar + QVector3D(0.0F, dy, 0.0F));
+      band.scale(tr * 0.485F, 0.014F, tr * 0.425F);
+      builder.add_palette_mesh(
+          get_unit_tapered_cylinder(1.0F, 1.0F, 14), band, k_pack_strap_slot);
+    }
+    // Curved twin amphora handles and shoulder harness straps.
     for (int side = -1; side <= 1; side += 2) {
       float const sx = static_cast<float>(side);
+      QVector3D const h_top = jar + QVector3D(sx * tr * 0.14F, 0.172F, 0.004F);
+      QVector3D const h_mid = jar + QVector3D(sx * tr * 0.36F, 0.145F, 0.002F);
+      QVector3D const h_bot = jar + QVector3D(sx * tr * 0.39F, 0.055F, 0.0F);
+      builder.add_palette_mesh(get_unit_cylinder(8),
+                               cylinder_between(h_top, h_mid, tr * 0.042F),
+                               k_pack_clay_slot);
+      builder.add_palette_mesh(get_unit_cylinder(8),
+                               cylinder_between(h_mid, h_bot, tr * 0.042F),
+                               k_pack_clay_slot);
       builder.add_palette_mesh(
-          get_unit_cylinder(),
-          cylinder_between(jar + QVector3D(sx * tr * 0.18F, 0.170F, 0.0F),
-                           jar + QVector3D(sx * tr * 0.44F, 0.070F, 0.0F),
-                           tr * 0.055F),
-          k_pack_clay_slot);
-      builder.add_palette_mesh(
-          get_unit_cylinder(),
+          get_unit_cylinder(8),
           cylinder_between(
-              QVector3D(sx * tr * 0.40F, y_sh + 0.010F, pack_z + tr * 0.10F),
-              QVector3D(sx * tr * 0.52F, y_sh - 0.060F, tr * 0.80F),
-              tr * 0.060F),
+              QVector3D(sx * tr * 0.36F, y_sh - 0.030F, pack_z + tr * 0.24F),
+              QVector3D(sx * tr * 0.54F, y_sh + 0.015F, td * 0.38F),
+              tr * 0.048F),
           k_pack_strap_slot);
     }
 
-    QVector3D const satchel(-tr * 1.00F, y_w - 0.070F, tr * 0.10F);
+    // Woven merchant satchel at the left hip with folded flap and cross-body strap.
+    QVector3D const satchel(-tr * 0.98F, y_w - 0.080F, td * 0.10F);
     {
       QMatrix4x4 m;
       m.translate(satchel);
-      m.scale(tr * 0.40F, 0.140F, tr * 0.30F);
+      m.scale(tr * 0.38F, 0.142F, tr * 0.28F);
       builder.add_palette_mesh(
-          get_unit_tapered_cylinder(1.05F, 0.85F, 10), m, k_pack_weave_slot);
+          get_unit_tapered_cylinder(1.06F, 0.84F, 12), m, k_pack_weave_slot);
+    }
+    {
+      QMatrix4x4 flap;
+      flap.translate(satchel + QVector3D(-tr * 0.06F, 0.045F, 0.0F));
+      flap.scale(tr * 0.40F, 0.055F, tr * 0.30F);
+      builder.add_palette_mesh(
+          get_unit_tapered_cylinder(0.95F, 1.0F, 12), flap, k_pack_strap_slot);
     }
     builder.add_palette_mesh(
-        get_unit_cylinder(),
-        cylinder_between(satchel + QVector3D(0.0F, 0.070F, 0.0F),
-                         QVector3D(tr * 0.42F, y_sh - 0.020F, tr * 0.30F),
-                         tr * 0.050F),
+        get_unit_cylinder(8),
+        cylinder_between(satchel + QVector3D(tr * 0.08F, 0.075F, 0.0F),
+                         QVector3D(tr * 0.56F, y_sh + 0.015F, td * 0.36F),
+                         tr * 0.045F),
         k_pack_strap_slot);
 
     return std::move(builder).build();
@@ -291,36 +313,66 @@ auto carthage_civilian_sash_archetype() -> const RenderArchetype& {
     const AttachmentFrame& torso = bind.torso;
     const AttachmentFrame& waist = bind.waist;
 
-    float const tr = torso.radius * 1.18F;
-    float const td = (torso.depth > 0.0F) ? torso.depth * 1.08F : torso.radius * 0.94F;
+    float const tr = torso.radius * 1.21F;
+    float const td = (torso.depth > 0.0F) ? torso.depth * 1.11F : torso.radius * 0.96F;
     float const y_w = waist.origin.y() - torso.origin.y();
-    float const y_sh = 0.035F;
-    float const y_hem = y_w - 0.22F;
+    float const y_sh = 0.038F;
+    float const y_hem = y_w - 0.28F;
 
     RenderArchetypeBuilder builder{"carthage_civilian_sash"};
 
     constexpr unsigned radial = 32;
     static const auto shell = make_garment_shell(
         {
-            {y_hem, tr * 1.16F, td * 1.22F, 0.0F, 0.009F},
+            {y_hem, tr * 1.24F, td * 1.28F, 0.0F, 0.014F},
+            {y_hem + 0.10F, tr * 1.14F, td * 1.18F, 0.0F, 0.011F},
             {y_w, tr * 0.91F, td * 0.94F},
             {y_w + (y_sh - y_w) * 0.58F, tr * 1.04F, td * 1.08F},
-            {y_sh, tr * 1.10F, td * 1.08F},
+            {y_sh, tr * 1.08F, td * 1.06F},
         },
         radial,
         4,
         false,
-        6);
+        8);
     builder.add_palette_mesh(shell.get(), QMatrix4x4{}, 0U);
     static const auto sash =
-        make_garment_sash(*shell, radial, y_w, 2.26F, 0.82F, 0.19F);
+        make_garment_sash(*shell, radial, y_w, 2.26F, 0.82F, 0.21F);
     builder.add_palette_mesh(sash.get(), QMatrix4x4{}, 1U);
 
+    // Punic woven hem border, waist sash wrap, and collar trim.
+    {
+      QMatrix4x4 hem_band;
+      hem_band.translate(0.0F, y_hem + 0.018F, 0.0F);
+      hem_band.scale(tr * 1.25F, 0.028F, td * 1.29F);
+      builder.add_palette_mesh(
+          get_unit_tapered_cylinder(1.0F, 0.99F, 20), hem_band, 1U);
+    }
+    {
+      QMatrix4x4 waist_sash;
+      waist_sash.translate(0.0F, y_w + 0.010F, 0.0F);
+      waist_sash.scale(tr * 0.94F, 0.042F, td * 0.97F);
+      builder.add_palette_mesh(
+          get_unit_tapered_cylinder(1.0F, 1.0F, 18), waist_sash, 1U);
+    }
+    {
+      QMatrix4x4 collar;
+      collar.translate(0.0F, y_sh + 0.005F, 0.0F);
+      collar.scale(tr * 0.66F, 0.018F, td * 0.64F);
+      builder.add_palette_mesh(get_unit_tapered_cylinder(1.0F, 1.0F, 16), collar, 1U);
+    }
+
     QMatrix4x4 knot;
-    knot.translate(tr * -0.58F, y_w, td * 0.76F);
+    knot.translate(tr * -0.58F, y_w + 0.004F, td * 0.78F);
     knot.rotate(-18.0F, 0.0F, 0.0F, 1.0F);
-    knot.scale(0.029F, 0.023F, 0.015F);
+    knot.scale(0.032F, 0.024F, 0.016F);
     builder.add_palette_mesh(get_unit_sphere(6, 12), knot, 1U);
+    // Hanging sash tail below the hip knot.
+    builder.add_palette_mesh(
+        get_unit_cylinder(8),
+        cylinder_between(QVector3D(tr * -0.58F, y_w - 0.008F, td * 0.78F),
+                         QVector3D(tr * -0.64F, y_w - 0.145F, td * 0.88F),
+                         0.018F),
+        1U);
 
     return std::move(builder).build();
   }();
@@ -454,16 +506,16 @@ auto carthage_chisel_archetype() -> const RenderArchetype& {
 auto carthage_headwrap_make_static_attachment(std::uint16_t head_bone,
                                               std::uint8_t base_role)
     -> Render::Creature::StaticAttachmentSpec {
-  const auto& bind = Render::Humanoid::humanoid_bind_body_frames();
-  QMatrix4x4 const bind_mat =
-      make_humanoid_attachment_transform_scaled(QMatrix4x4{},
-                                                bind.head,
-                                                QVector3D(0.0F, 0.0F, 0.0F),
-                                                QVector3D(1.0F, 1.0F, 1.0F));
+  constexpr float k_head_socket_radius = 0.16F;
+  QMatrix4x4 const bind_head =
+      Render::Humanoid::humanoid_bind_palette()[static_cast<std::size_t>(head_bone)];
   auto spec = Render::Equipment::build_static_attachment({
       .archetype = &carthage_headwrap_archetype(),
       .socket_bone_index = head_bone,
-      .unit_local_pose_at_bind = bind_mat,
+      .uniform_scale = k_helmet_uniform_scale,
+      .authored_local_offset = k_helmet_local_offset * k_helmet_uniform_scale,
+      .bind_radius = k_head_socket_radius,
+      .bind_socket_transform = bind_head,
   });
   spec.palette_role_remap[0] = base_role;
   return spec;
@@ -569,7 +621,7 @@ auto carthage_headwrap_extra_role_colors(const void*,
   if (max_count - base_count < k_carthage_headwrap_role_count) {
     return base_count;
   }
-  out[base_count] = QVector3D(0.60F, 0.54F, 0.43F);
+  out[base_count] = QVector3D(0.91F, 0.86F, 0.74F);
   return base_count + k_carthage_headwrap_role_count;
 }
 

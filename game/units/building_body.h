@@ -32,7 +32,7 @@ struct BuildingSpawnScale {
 };
 
 inline constexpr std::array<BuildingSpawnScale, 11> k_building_spawn_scales{{
-    {"barracks", 1.8F, 1.2F},
+    {"barracks", 2.34F, 1.56F},
     {"home", 1.8F, 1.5F},
     {"temple", 1.30F, 1.25F},
     {"marketplace", 1.95F, 1.5F},

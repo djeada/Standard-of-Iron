@@ -516,37 +516,44 @@ void apply_carthage_beard(std::uint32_t seed,
                           float chance,
                           bool force_beard,
                           HumanoidVariant& variant) {
-  (void)seed;
-  (void)chance;
-  if (!force_beard) {
+  if (force_beard) {
+    variant.facial_hair.style = FacialHairStyle::FullBeard;
+    variant.facial_hair.length = 0.92F;
+    variant.facial_hair.color = QVector3D(0.18F, 0.14F, 0.11F);
+    variant.facial_hair.thickness = 0.88F;
+    return;
+  }
+  if (chance <= 0.0F || hash_01(seed ^ 0x5EEDB3A0U) >= chance) {
     return;
   }
 
-  variant.facial_hair.style = FacialHairStyle::FullBeard;
-  variant.facial_hair.length = 0.92F;
-  variant.facial_hair.color = QVector3D(0.18F, 0.14F, 0.11F);
-  variant.facial_hair.thickness = 0.88F;
+  variant.facial_hair.style = FacialHairStyle::ShortBeard;
+  variant.facial_hair.length = 0.78F;
+  variant.facial_hair.color = QVector3D(0.14F, 0.10F, 0.08F);
+  variant.facial_hair.thickness = 0.82F;
 }
 
 void apply_carthage_civilian_palette(const QVector3D& team_tint,
                                      std::uint32_t seed,
                                      HumanoidVariant& variant) {
-  QVector3D const wood_color(0.45F, 0.35F, 0.22F);
-  QVector3D const metal_color(0.70F, 0.52F, 0.32F);
+  QVector3D const wood_color(0.45F, 0.34F, 0.21F);
+  QVector3D const metal_color(0.76F, 0.56F, 0.30F);
   float const robe_roll = hash_01(seed ^ 0xCA77U);
   float const sash_roll = hash_01(seed ^ 0xB10EU);
 
-  QVector3D robe_color = robe_roll < 0.33F   ? QVector3D(0.84F, 0.76F, 0.63F)
-                         : robe_roll < 0.66F ? QVector3D(0.74F, 0.67F, 0.56F)
-                                             : QVector3D(0.68F, 0.61F, 0.52F);
-  QVector3D sash_color = sash_roll < 0.5F ? QVector3D(0.16F, 0.38F, 0.42F)
-                                          : QVector3D(0.42F, 0.29F, 0.16F);
+  // Distinct Punic dyed textiles that read clearly against skin and sand.
+  QVector3D robe_color = robe_roll < 0.34F   ? QVector3D(0.84F, 0.68F, 0.39F)
+                         : robe_roll < 0.68F ? QVector3D(0.38F, 0.46F, 0.56F)
+                                             : QVector3D(0.89F, 0.83F, 0.71F);
+  QVector3D sash_color = sash_roll < 0.42F   ? QVector3D(0.44F, 0.16F, 0.33F)
+                         : sash_roll < 0.76F ? QVector3D(0.14F, 0.44F, 0.47F)
+                                             : QVector3D(0.56F, 0.25F, 0.15F);
 
   variant.palette.cloth =
       mix_palette_color(variant.palette.cloth, robe_color, team_tint, 0.08F, 0.92F);
   variant.palette.leather =
       mix_palette_color(variant.palette.leather, sash_color, team_tint, 0.06F, 0.94F);
-  variant.palette.leather_dark = variant.palette.leather * 0.74F;
+  variant.palette.leather_dark = variant.palette.leather * 0.72F;
   variant.palette.wood =
       mix_palette_color(variant.palette.wood, wood_color, team_tint, 0.08F, 0.92F);
   variant.palette.metal =

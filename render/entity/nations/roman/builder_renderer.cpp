@@ -467,26 +467,38 @@ void apply_builder_palette_overrides(const BuilderStyleConfig& style,
 void apply_roman_civilian_palette(const QVector3D& team_tint,
                                   std::uint32_t seed,
                                   HumanoidVariant& variant) {
-  QVector3D const wood_color(0.52F, 0.42F, 0.28F);
-  QVector3D const metal_color(0.72F, 0.55F, 0.35F);
+  QVector3D const wood_color(0.52F, 0.40F, 0.26F);
+  QVector3D const metal_color(0.76F, 0.58F, 0.34F);
   float const cloth_roll = hash_01(seed ^ 0x2A15U);
   float const sash_roll = hash_01(seed ^ 0x6D31U);
+  float const hair_roll = hash_01(seed ^ 0x91B7U);
 
-  QVector3D tunic_color = cloth_roll < 0.33F   ? QVector3D(0.80F, 0.72F, 0.60F)
-                          : cloth_roll < 0.66F ? QVector3D(0.70F, 0.62F, 0.52F)
-                                               : QVector3D(0.66F, 0.58F, 0.48F);
-  QVector3D sash_color = sash_roll < 0.5F ? QVector3D(0.58F, 0.24F, 0.18F)
-                                          : QVector3D(0.45F, 0.29F, 0.16F);
+  QVector3D tunic_color = cloth_roll < 0.34F   ? QVector3D(0.87F, 0.80F, 0.67F)
+                          : cloth_roll < 0.68F ? QVector3D(0.78F, 0.65F, 0.51F)
+                                               : QVector3D(0.69F, 0.64F, 0.52F);
+  QVector3D sash_color = sash_roll < 0.42F   ? QVector3D(0.62F, 0.21F, 0.16F)
+                         : sash_roll < 0.76F ? QVector3D(0.48F, 0.30F, 0.17F)
+                                             : QVector3D(0.35F, 0.40F, 0.26F);
 
   variant.palette.cloth =
       mix_palette_color(variant.palette.cloth, tunic_color, team_tint, 0.10F, 0.90F);
   variant.palette.leather =
       mix_palette_color(variant.palette.leather, sash_color, team_tint, 0.08F, 0.92F);
-  variant.palette.leather_dark = variant.palette.leather * 0.74F;
+  variant.palette.leather_dark = variant.palette.leather * 0.72F;
   variant.palette.wood =
       mix_palette_color(variant.palette.wood, wood_color, team_tint, 0.10F, 0.90F);
   variant.palette.metal =
       mix_palette_color(variant.palette.metal, metal_color, team_tint, 0.08F, 0.92F);
+
+  // Natural Mediterranean hair shades for the cropped hair cap.
+  if (hair_roll < 0.45F) {
+    variant.facial_hair.color = QVector3D(0.11F, 0.08F, 0.06F);
+  } else if (hair_roll < 0.82F) {
+    variant.facial_hair.color = QVector3D(0.22F, 0.14F, 0.09F);
+  } else {
+    variant.facial_hair.color = QVector3D(0.28F, 0.24F, 0.21F);
+    variant.facial_hair.greyness = 0.42F;
+  }
 }
 
 class BuilderRenderer : public HumanoidRendererBase {

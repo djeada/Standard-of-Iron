@@ -40,6 +40,8 @@
 #include "render/equipment/attachment_builder.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/generated_equipment.h"
+#include "render/equipment/helmets/headwear_mesh.h"
+#include "render/equipment/helmets/helmet_alignment.h"
 #include "render/equipment/humanoid_attachment_archetype.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
 #include "render/equipment/renderer_constants.h"
@@ -84,19 +86,19 @@ auto dark_mage_fill_role_colors(const HumanoidPalette& palette,
     return 0U;
   }
   QVector3D const robe =
-      Render::GL::Humanoid::blend_with_team(palette.cloth, palette.team_cloth, 0.78F) *
-      0.82F;
+      Render::GL::Humanoid::blend_with_team(palette.cloth, palette.team_cloth, 0.72F) *
+      0.78F;
   out[k_mage_robe_slot] = robe;
   out[k_mage_robe_lit_slot] = Render::GL::Humanoid::saturate_color(
-      robe * 1.35F + QVector3D(0.035F, 0.018F, 0.045F));
+      robe * 1.45F + QVector3D(0.055F, 0.022F, 0.065F));
 
   out[k_mage_glyph_slot] = Render::GL::Humanoid::saturate_color(
-      QVector3D(0.62F, 0.86F, 0.80F) * 0.82F + palette.cloth * 0.18F);
+      QVector3D(0.46F, 0.90F, 0.84F) * 0.86F + palette.cloth * 0.14F);
   out[k_mage_metal_slot] = Render::GL::Humanoid::saturate_color(
-      palette.metal * 0.80F + QVector3D(0.18F, 0.12F, 0.035F));
-  out[k_mage_bone_slot] = QVector3D(0.86F, 0.79F, 0.62F);
+      palette.metal * 0.72F + QVector3D(0.28F, 0.19F, 0.055F));
+  out[k_mage_bone_slot] = QVector3D(0.90F, 0.84F, 0.70F);
   out[k_mage_wood_slot] = palette.wood;
-  out[k_mage_shadow_slot] = QVector3D(0.12F, 0.045F, 0.15F);
+  out[k_mage_shadow_slot] = QVector3D(0.11F, 0.040F, 0.15F);
   return k_dark_mage_role_count;
 }
 
@@ -191,23 +193,48 @@ auto dark_mage_robe_archetype() -> const RenderArchetype& {
     float const shoulder_x =
         std::abs(shoulder_l.x()) > 0.01F ? std::abs(shoulder_l.x()) : chest_w;
 
+    // Smooth flared ceremonial Punic sleeves (replacing stacked shoulder spheres).
     for (int side = -1; side <= 1; side += 2) {
       float const sx = static_cast<float>(side) * shoulder_x;
+      QVector3D const sh_top(sx * 0.88F, y_top - 0.014F, 0.0F);
+      QVector3D const sh_end(sx * 1.12F, y_top - 0.255F, -0.004F);
+      builder.add_palette_mesh(get_unit_cylinder(14),
+                               cylinder_between(sh_top, sh_end, 0.068F),
+                               k_mage_robe_slot);
       builder.add_palette_mesh(
-          get_unit_sphere(),
-          local_scale_model(QVector3D(sx * 0.94F, y_top - 0.008F, 0.0F),
-                            QVector3D(0.100F, 0.090F, 0.092F)),
+          get_unit_sphere(10, 14),
+          local_scale_model(sh_top, QVector3D(0.072F, 0.062F, 0.068F)),
           k_mage_robe_slot);
-      for (int step = 0; step < 6; ++step) {
-        float const t = static_cast<float>(step) / 5.0F;
+      // Gilded cuff trim on the ceremonial sleeve.
+      builder.add_palette_mesh(
+          get_unit_cylinder(14),
+          cylinder_between(sh_end + QVector3D(0.0F, 0.020F, 0.0F), sh_end, 0.072F),
+          k_mage_metal_slot);
+    }
+
+    // Front ritual stole / tabard panel draping down below the waist belt.
+    {
+      QVector3D const st_top(0.0F, y_waist - 0.010F, waist_d * 1.04F);
+      QVector3D const st_bot(0.0F, y_hem + 0.075F, hem_d * 1.00F);
+      builder.add_palette_mesh(get_unit_cylinder(10),
+                               cylinder_between(st_top, st_bot, tr * 0.26F),
+                               k_mage_shadow_slot);
+      // Bronze border trim strips flanking the ritual stole.
+      for (int side = -1; side <= 1; side += 2) {
+        float const sx = static_cast<float>(side);
         builder.add_palette_mesh(
-            get_unit_sphere(),
-            local_scale_model(
-                QVector3D(
-                    sx * (0.98F + 0.09F * t), y_top - 0.085F - t * 0.20F, -0.004F),
-                QVector3D(0.084F - 0.020F * t, 0.052F, 0.076F - 0.018F * t)),
-            (step == 5) ? k_mage_robe_lit_slot : k_mage_robe_slot);
+            get_unit_cylinder(8),
+            cylinder_between(st_top + QVector3D(sx * tr * 0.24F, 0.0F, 0.004F),
+                             st_bot + QVector3D(sx * tr * 0.24F, 0.0F, 0.004F),
+                             0.009F),
+            k_mage_metal_slot);
       }
+      // Glowing Tanit sigil jewel at the foot of the stole.
+      builder.add_palette_mesh(
+          get_unit_sphere(8, 10),
+          local_scale_model(st_bot + QVector3D(0.0F, 0.025F, 0.014F),
+                            QVector3D(0.024F, 0.024F, 0.010F)),
+          k_mage_glyph_slot);
     }
 
     {
@@ -272,53 +299,63 @@ auto dark_mage_hood_archetype() -> const RenderArchetype& {
 
     RenderArchetypeBuilder builder{"carthage_dark_mage_hood"};
 
-    builder.add_palette_mesh(get_unit_sphere(),
-                             local_scale_model(QVector3D(0.0F, 0.068F, -0.020F),
-                                               QVector3D(0.179F, 0.132F, 0.177F)),
+    // Fitted inner dark-violet priest cowl.
+    builder.add_palette_mesh(get_unit_sphere(12, 16),
+                             local_scale_model(QVector3D(0.0F, 0.058F, -0.018F),
+                                               QVector3D(0.175F, 0.138F, 0.174F)),
                              k_mage_robe_slot);
-    for (int wrap = 0; wrap < 4; ++wrap) {
-      float const y = 0.075F + static_cast<float>(wrap) * 0.026F;
-      float const radius = k_head_r * (1.10F - 0.055F * wrap);
-      QMatrix4x4 model;
-      model.translate(0.0F, y, -0.018F);
-      model.rotate(wrap % 2 == 0 ? 5.0F : -5.0F, 0.0F, 0.0F, 1.0F);
-      model.scale(radius, 0.025F, radius * 1.03F);
-      builder.add_palette_mesh(
-          get_unit_tapered_cylinder(1.0F, 0.96F, 24), model, k_mage_bone_slot);
+    // Sculpted layered Punic ceremonial turban wraps.
+    {
+      QMatrix4x4 wrap_xf;
+      wrap_xf.translate(0.0F, 0.036F, 0.0F);
+      wrap_xf.scale(k_head_r * 0.80F);
+      builder.add_palette_mesh(Headwear::turban_wraps(), wrap_xf, k_mage_bone_slot);
+      builder.add_palette_mesh(Headwear::turban_tail(), wrap_xf, k_mage_bone_slot);
     }
+    // Sleek tapered linen cheek-lappets with gilded bronze weights.
     for (int side = -1; side <= 1; side += 2) {
       float const sx = static_cast<float>(side);
+      QVector3D const lap_top(sx * 0.152F, 0.025F, -0.045F);
+      QVector3D const lap_bot(sx * 0.162F, -0.175F, -0.040F);
+      builder.add_palette_mesh(get_unit_cylinder(10),
+                               cylinder_between(lap_top, lap_bot, 0.030F),
+                               k_mage_bone_slot);
       builder.add_palette_mesh(
-          get_unit_sphere(),
-          local_scale_model(QVector3D(sx * 0.163F, -0.075F, -0.065F),
-                            QVector3D(0.044F, 0.160F, 0.072F)),
-          k_mage_bone_slot);
-      builder.add_palette_mesh(
-          get_unit_sphere(),
-          local_scale_model(QVector3D(sx * 0.166F, -0.188F, -0.058F),
-                            QVector3D(0.045F, 0.016F, 0.064F)),
+          get_unit_sphere(8, 10),
+          local_scale_model(lap_bot - QVector3D(0.0F, 0.012F, 0.0F),
+                            QVector3D(0.033F, 0.016F, 0.033F)),
           k_mage_metal_slot);
     }
 
+    // Punic bronze diadem circlet with crescent-and-disc brow medallion & glowing gem.
     constexpr int segments = 24;
     for (int i = 0; i < segments; ++i) {
       float const a = static_cast<float>(i) / segments * 2.0F * pi;
       float const b = static_cast<float>(i + 1) / segments * 2.0F * pi;
       builder.add_palette_mesh(
-          get_unit_cylinder(),
+          get_unit_cylinder(8),
           cylinder_between(
-              QVector3D(std::sin(a) * 0.184F, 0.068F, std::cos(a) * 0.185F - 0.018F),
-              QVector3D(std::sin(b) * 0.184F, 0.068F, std::cos(b) * 0.185F - 0.018F),
-              0.008F),
+              QVector3D(std::sin(a) * 0.184F, 0.064F, std::cos(a) * 0.185F - 0.016F),
+              QVector3D(std::sin(b) * 0.184F, 0.064F, std::cos(b) * 0.185F - 0.016F),
+              0.009F),
           k_mage_metal_slot);
     }
-    builder.add_palette_mesh(get_unit_sphere(),
-                             local_scale_model(QVector3D(0.0F, 0.086F, 0.172F),
-                                               QVector3D(0.031F, 0.039F, 0.012F)),
+    // Crescent horns flanking the forehead disc medallion.
+    for (int side = -1; side <= 1; side += 2) {
+      float const sx = static_cast<float>(side);
+      builder.add_palette_mesh(get_unit_cylinder(8),
+                               cylinder_between(QVector3D(sx * 0.016F, 0.066F, 0.176F),
+                                                QVector3D(sx * 0.044F, 0.104F, 0.174F),
+                                                0.007F),
+                               k_mage_metal_slot);
+    }
+    builder.add_palette_mesh(get_unit_sphere(8, 12),
+                             local_scale_model(QVector3D(0.0F, 0.088F, 0.174F),
+                                               QVector3D(0.030F, 0.034F, 0.012F)),
                              k_mage_metal_slot);
-    builder.add_palette_mesh(get_unit_sphere(),
-                             local_scale_model(QVector3D(0.0F, 0.086F, 0.184F),
-                                               QVector3D(0.018F, 0.025F, 0.009F)),
+    builder.add_palette_mesh(get_unit_sphere(8, 10),
+                             local_scale_model(QVector3D(0.0F, 0.088F, 0.184F),
+                                               QVector3D(0.018F, 0.022F, 0.009F)),
                              k_mage_glyph_slot);
 
     return std::move(builder).build();
@@ -337,36 +374,53 @@ auto dark_mage_stave_archetype() -> const RenderArchetype& {
     QVector3D const crown(0.004F, 0.70F, 0.002F);
 
     builder.add_palette_mesh(
-        get_unit_cylinder(), cylinder_between(foot, grip, 0.018F), k_mage_wood_slot);
+        get_unit_cylinder(12), cylinder_between(foot, grip, 0.018F), k_mage_wood_slot);
     builder.add_palette_mesh(
-        get_unit_cylinder(), cylinder_between(grip, neck, 0.020F), k_mage_wood_slot);
+        get_unit_cylinder(12), cylinder_between(grip, neck, 0.020F), k_mage_wood_slot);
     builder.add_palette_mesh(
-        get_unit_cylinder(), cylinder_between(neck, crown, 0.017F), k_mage_wood_slot);
+        get_unit_cylinder(12), cylinder_between(neck, crown, 0.017F), k_mage_wood_slot);
 
-    for (float y : {-0.34F, -0.02F, 0.34F}) {
-      builder.add_palette_mesh(get_unit_sphere(),
+    // Bronze foot ferrule and shaft binding rings.
+    builder.add_palette_mesh(
+        get_unit_cylinder(10),
+        cylinder_between(foot, foot + QVector3D(-0.002F, 0.065F, -0.002F), 0.021F),
+        k_mage_metal_slot);
+    for (float y : {-0.34F, -0.02F, 0.34F, 0.65F}) {
+      builder.add_palette_mesh(get_unit_sphere(8, 12),
                                local_scale_model(QVector3D(0.0F, y, 0.0F),
                                                  QVector3D(0.026F, 0.013F, 0.026F)),
                                k_mage_metal_slot);
     }
 
+    // Sharper Punic crescent moon cradling the glowing Tanit orb + hanging censer
+    // charm.
     constexpr int k_crescent = 20;
     for (int i = 0; i < k_crescent; ++i) {
       auto point = [&](int step) {
-        float const a = (-0.65F + static_cast<float>(step) / k_crescent * 1.30F) * pi;
+        float const a = (-0.72F + static_cast<float>(step) / k_crescent * 1.44F) * pi;
         return crown +
-               QVector3D(std::sin(a) * 0.092F, 0.105F - std::cos(a) * 0.092F, 0.0F);
+               QVector3D(std::sin(a) * 0.096F, 0.108F - std::cos(a) * 0.096F, 0.0F);
       };
       float const taper = std::sin((static_cast<float>(i) + 0.5F) / k_crescent * pi);
       builder.add_palette_mesh(
-          get_unit_cylinder(),
-          cylinder_between(point(i), point(i + 1), 0.005F + 0.010F * taper),
+          get_unit_cylinder(8),
+          cylinder_between(point(i), point(i + 1), 0.004F + 0.012F * taper),
           k_mage_metal_slot);
     }
-    builder.add_palette_mesh(get_unit_sphere(),
-                             local_scale_model(crown + QVector3D(0.0F, 0.105F, 0.0F),
-                                               QVector3D(0.028F, 0.028F, 0.022F)),
+    builder.add_palette_mesh(get_unit_sphere(10, 14),
+                             local_scale_model(crown + QVector3D(0.0F, 0.110F, 0.0F),
+                                               QVector3D(0.032F, 0.032F, 0.024F)),
                              k_mage_glyph_slot);
+    // Hanging bronze ritual censer charm beneath the crescent.
+    builder.add_palette_mesh(get_unit_cylinder(8),
+                             cylinder_between(crown + QVector3D(0.038F, -0.010F, 0.0F),
+                                              crown + QVector3D(0.044F, -0.095F, 0.0F),
+                                              0.004F),
+                             k_mage_metal_slot);
+    builder.add_palette_mesh(get_unit_sphere(8, 10),
+                             local_scale_model(crown + QVector3D(0.044F, -0.108F, 0.0F),
+                                               QVector3D(0.016F, 0.020F, 0.016F)),
+                             k_mage_metal_slot);
 
     return std::move(builder).build();
   }();
