@@ -52,43 +52,51 @@ void rigged_entry_ensure_skin_ubo(const RiggedMeshEntry& entry) {
     return;
   }
 
-  const std::size_t stride = BonePaletteArena::k_palette_bytes;
-  const std::size_t bytes = static_cast<std::size_t>(atlas.frame_total) * stride;
+  const std::size_t stride =
+      BonePaletteArena::baked_frame_stride_bytes(atlas.bone_count);
+  const std::size_t bytes =
+      BonePaletteArena::baked_palette_bytes(atlas.frame_total, atlas.bone_count);
 
   auto writer = [storage = atlas.palette_storage,
                  palettes = atlas.palettes,
                  frame_total = atlas.frame_total,
-                 bone_count = atlas.bone_count](std::span<std::byte> destination) {
+                 bone_count = atlas.bone_count,
+                 stride](std::span<std::byte> destination) {
     (void)storage;
-    auto* floats = reinterpret_cast<float*>(destination.data());
-    const std::size_t frames = std::min<std::size_t>(
-        frame_total, destination.size() / BonePaletteArena::k_palette_bytes);
-
+    constexpr std::size_t k_matrix_bytes =
+        sizeof(float) * BonePaletteArena::k_matrix_floats;
+    const std::size_t slot_count = destination.size() / k_matrix_bytes;
+    const std::size_t stride_slots = stride / k_matrix_bytes;
+    const std::size_t bones = std::min<std::size_t>(bone_count, stride_slots);
     const std::size_t covered =
-        bone_count == 0U ? 0U
-                         : std::min<std::size_t>(frames, palettes.size() / bone_count);
+        bone_count == 0U
+            ? 0U
+            : std::min<std::size_t>(frame_total, palettes.size() / bone_count);
     QMatrix4x4 const ident;
-    for (std::size_t f = covered; f < frames; ++f) {
-      float* frame_dst = floats + (f * BonePaletteArena::k_palette_floats);
-      for (std::size_t b = 0; b < BonePaletteArena::k_palette_width; ++b) {
-        std::memcpy(frame_dst + (b * BonePaletteArena::k_matrix_floats),
-                    ident.constData(),
-                    sizeof(float) * BonePaletteArena::k_matrix_floats);
-      }
-    }
+    auto* floats = reinterpret_cast<float*>(destination.data());
+    auto slot_at = [&](std::size_t index) {
+      return floats + (index * BonePaletteArena::k_matrix_floats);
+    };
+
+    // Every slot a frame does not fill is the identity: the bones a rig lacks,
+    // the frames its atlas lacks, and the room behind the last frame.
+    std::size_t written = 0;
     for (std::size_t f = 0; f < covered; ++f) {
+      const std::size_t first = f * stride_slots;
+      if (first + bones > slot_count) {
+        break;
+      }
+      for (; written < first; ++written) {
+        std::memcpy(slot_at(written), ident.constData(), k_matrix_bytes);
+      }
       const QMatrix4x4* frame_src = palettes.data() + (f * bone_count);
-      float* frame_dst = floats + (f * BonePaletteArena::k_palette_floats);
-      for (std::uint32_t b = 0; b < bone_count; ++b) {
-        std::memcpy(frame_dst + (b * BonePaletteArena::k_matrix_floats),
-                    frame_src[b].constData(),
-                    sizeof(float) * BonePaletteArena::k_matrix_floats);
+      for (std::size_t b = 0; b < bones; ++b) {
+        std::memcpy(slot_at(first + b), frame_src[b].constData(), k_matrix_bytes);
       }
-      for (std::size_t b = bone_count; b < BonePaletteArena::k_palette_width; ++b) {
-        std::memcpy(frame_dst + (b * BonePaletteArena::k_matrix_floats),
-                    ident.constData(),
-                    sizeof(float) * BonePaletteArena::k_matrix_floats);
-      }
+      written = first + bones;
+    }
+    for (; written < slot_count; ++written) {
+      std::memcpy(slot_at(written), ident.constData(), k_matrix_bytes);
     }
   };
   auto block = std::make_shared<InstanceBlock>();
@@ -323,7 +331,7 @@ void RiggedMeshCache::recount_residency() {
             : 0U;
     const auto ubo_bytes =
         atlas->palette_block != nullptr
-            ? static_cast<std::uint64_t>(atlas->frame_total) * atlas->frame_stride_bytes
+            ? static_cast<std::uint64_t>(atlas->palette_block->size_bytes())
             : 0U;
     atlases += palette_bytes + ubo_bytes;
   }
@@ -435,8 +443,7 @@ auto RiggedMeshCache::prepare_gpu_data() -> bool {
         !atlas->palettes.empty() && atlas->frame_total > 0 && atlas->bone_count > 0) {
       rigged_entry_ensure_skin_ubo(entry);
       if (atlas->palette_block != nullptr) {
-        record_skin_ubo_upload(static_cast<std::uint64_t>(atlas->frame_total) *
-                               BonePaletteArena::k_palette_bytes);
+        record_skin_ubo_upload(atlas->palette_block->size_bytes());
       } else {
         ready = false;
       }
@@ -494,8 +501,7 @@ void RiggedMeshCache::upload_pending_skin_ubos() {
       m_has_pending_skin_ubo_uploads = true;
       continue;
     }
-    record_skin_ubo_upload(static_cast<std::uint64_t>(entry.skin_atlas->frame_total) *
-                           BonePaletteArena::k_palette_bytes);
+    record_skin_ubo_upload(entry.skin_atlas->palette_block->size_bytes());
   }
 }
 

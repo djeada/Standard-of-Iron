@@ -66,9 +66,7 @@ auto create_creature_render_asset(Render::GL::RiggedMeshCache& cache,
   }
   if (!had_ubo && entry->skin_atlas != nullptr &&
       entry->skin_atlas->palette_block != nullptr) {
-    const auto bytes = static_cast<std::uint64_t>(entry->skin_atlas->frame_total) *
-                       Render::GL::BonePaletteArena::k_palette_bytes;
-    cache.record_skin_ubo_upload(bytes);
+    cache.record_skin_ubo_upload(entry->skin_atlas->palette_block->size_bytes());
   } else if (entry->skin_atlas != nullptr &&
              entry->skin_atlas->palette_block == nullptr &&
              !entry->skin_atlas->palettes.empty() &&
