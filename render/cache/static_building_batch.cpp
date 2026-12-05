@@ -230,14 +230,77 @@ auto StaticBuildingBatch::place(const RenderInstance& instance,
         .record = pack_building_instance(instance, coverage),
         .bounds = {instance.world.map(mesh.bounds_center),
                    mesh.bounds_radius * max_axis_scale(instance.world)},
+        .cover = &instance.archetype->cover,
     });
   }
   return true;
 }
 
-void StaticBuildingBatch::finish_frame() {
+namespace {
+
+[[nodiscard]] auto world_corners(const BuildingInstanceGpu& record,
+                                 const BoundingBox& box) -> BoxCorners {
+  BoxCorners corners = box_corners(box);
+  for (QVector3D& corner : corners) {
+    const auto row = [&](int axis) {
+      return (record.model_col0[axis] * corner.x()) +
+             (record.model_col1[axis] * corner.y()) +
+             (record.model_col2[axis] * corner.z());
+    };
+    corner = QVector3D(row(0) + record.model_col0[3],
+                       row(1) + record.model_col1[3],
+                       row(2) + record.model_col2[3]);
+  }
+  return corners;
+}
+
+} // namespace
+
+void StaticBuildingBatch::find_hidden(const OcclusionEye& eye) {
+  m_occlusion.begin(eye);
+  for (std::size_t i = 0; i < m_placed.size(); ++i) {
+    const Placed& placed = m_placed[i];
+    // A ghost is seen through and a damaged wall is drawn with holes in it.
+    if (placed.cover == nullptr || placed.record.state[2] > 0.0F ||
+        placed.record.state[0] != 0.0F) {
+      continue;
+    }
+    for (const RenderArchetypeSolid& solid : placed.cover->solids) {
+      m_occlusion.add_solid(world_corners(placed.record, solid.filled),
+                            world_corners(placed.record, solid.shell),
+                            static_cast<std::uint32_t>(i));
+    }
+  }
+  m_occlusion.seal();
+  if (m_occlusion.empty()) {
+    return;
+  }
+  for (std::size_t i = 0; i < m_placed.size(); ++i) {
+    Placed& placed = m_placed[i];
+    if (placed.cover == nullptr || placed.cover->bounds.is_empty() ||
+        placed.record.state[2] > 0.0F) {
+      continue;
+    }
+    const BoxCorners corners = world_corners(placed.record, placed.cover->bounds);
+    placed.hidden_by = m_occlusion.hidden_by(corners, static_cast<std::uint32_t>(i));
+    if (placed.hidden_by != BuildingOcclusion::k_none) {
+      placed.corners = static_cast<std::uint32_t>(m_corners.size());
+      m_corners.push_back(corners);
+    }
+  }
+}
+
+void StaticBuildingBatch::finish_frame(const OcclusionEye* eye) {
+  m_corners.clear();
+  m_occlusion.begin(OcclusionEye{});
+  if (eye != nullptr) {
+    find_hidden(*eye);
+  }
   const auto ghost = [](const Placed& placed) {
     return placed.record.state[2] > 0.0F;
+  };
+  const auto hidden = [](const Placed& placed) {
+    return placed.hidden_by != BuildingOcclusion::k_none;
   };
   std::sort(
       m_placed.begin(), m_placed.end(), [&](const Placed& lhs, const Placed& rhs) {
@@ -247,11 +310,17 @@ void StaticBuildingBatch::finish_frame() {
         if (lhs.mesh->id != rhs.mesh->id) {
           return lhs.mesh->id < rhs.mesh->id;
         }
-        return std::less<const Texture*>{}(lhs.default_texture, rhs.default_texture);
+        if (lhs.default_texture != rhs.default_texture) {
+          return std::less<const Texture*>{}(lhs.default_texture, rhs.default_texture);
+        }
+        return hidden(rhs) && !hidden(lhs);
       });
   m_instances.clear();
   m_bounds.clear();
   m_draws.clear();
+  m_hidden_by.clear();
+  m_corners_of.clear();
+  m_hidden_count = 0;
   for (const Placed& placed : m_placed) {
     if (m_draws.empty() || m_draws.back().mesh != placed.mesh ||
         m_draws.back().default_texture != placed.default_texture ||
@@ -263,9 +332,41 @@ void StaticBuildingBatch::finish_frame() {
                           .ghost = ghost(placed)});
     }
     ++m_draws.back().count;
+    if (hidden(placed)) {
+      ++m_hidden_count;
+    } else {
+      ++m_draws.back().seen;
+    }
     m_instances.push_back(placed.record);
     m_bounds.push_back(placed.bounds);
+    m_hidden_by.push_back(placed.hidden_by);
+    m_corners_of.push_back(placed.corners);
   }
+}
+
+auto StaticBuildingBatch::shadow_hidden(std::size_t index,
+                                        const QVector3D& to_light,
+                                        float blur_reach) const -> bool {
+  constexpr float k_lowest_sun = 0.2F;
+  if (index >= m_hidden_by.size() || m_hidden_by[index] == BuildingOcclusion::k_none ||
+      to_light.y() < k_lowest_sun) {
+    return false;
+  }
+  BoxCorners corners = m_corners[m_corners_of[index]];
+  QVector3D middle;
+  for (const QVector3D& corner : corners) {
+    middle += corner / static_cast<float>(corners.size());
+  }
+  for (QVector3D& corner : corners) {
+    const auto pushed = [&](float value, float from) {
+      return value + (value >= from ? blur_reach : -blur_reach);
+    };
+    corner = QVector3D(pushed(corner.x(), middle.x()),
+                       pushed(corner.y(), middle.y()),
+                       pushed(corner.z(), middle.z()));
+  }
+  const auto reach = with_shadow_reach(corners, to_light);
+  return m_occlusion.blocker_hides(m_hidden_by[index], reach);
 }
 
 } // namespace Render::GL

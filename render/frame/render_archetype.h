@@ -60,9 +60,25 @@ struct RenderArchetypeFire {
   bool ghost{false};
 };
 
+// A box the baked mesh fills completely, in the mesh's own space, and the box
+// around every part that makes it so. A sight line that crosses `filled` entered
+// the building somewhere inside `shell`.
+struct RenderArchetypeSolid {
+  BoundingBox filled;
+  BoundingBox shell;
+};
+
+// What a baked building is known to cover: the box around all of it and the
+// solids inside it. A building with no solids hides nothing behind it.
+struct RenderArchetypeCover {
+  BoundingBox bounds;
+  std::vector<RenderArchetypeSolid> solids;
+};
+
 struct RenderArchetype {
   std::string debug_name;
   std::vector<RenderArchetypeFire> fires;
+  RenderArchetypeCover cover;
   std::array<RenderArchetypeSlice, static_cast<std::size_t>(RenderArchetypeLod::Count)>
       lods{};
   std::shared_ptr<const MergedBuildingMesh> merged_full;

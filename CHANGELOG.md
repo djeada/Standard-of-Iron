@@ -12,6 +12,11 @@ may change in any release — see [Save compatibility](#save-compatibility).
 ### Fixed
 
 - **Playtest fixes, December 2026.**
+    - A building wholly hidden behind a nearer one's solid walls is not drawn,
+      and casts no shadow when everything its shadow could fall on is hidden
+      too. On a walk through Carthage's streets that is four in ten of the
+      buildings in view, 1.1 million triangles a frame. The picture is the
+      same to the pixel.
     - Leading the commander through a town, a house built at an angle is as
       wide as its walls. It used to be as wide as the upright box around
       them, so four invisible corners stood in the street beside every turned

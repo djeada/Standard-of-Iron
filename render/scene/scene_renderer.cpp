@@ -302,7 +302,12 @@ void Renderer::end_frame() {
     {
       Render::Profiling::PhaseScope const sort_scope(&profile,
                                                      Render::Profiling::Phase::Sort);
-      m_static_buildings.finish_frame();
+      static const bool hide_occluded_buildings =
+          qEnvironmentVariable("SOI_BUILDING_OCCLUSION") != QStringLiteral("0");
+      const OcclusionEye eye{.position = m_camera->get_position(),
+                             .forward = m_camera->get_forward_vector(),
+                             .near_plane = m_camera->get_near()};
+      m_static_buildings.finish_frame(hide_occluded_buildings ? &eye : nullptr);
       render_queue.set_static_batch(&m_static_buildings);
       render_queue.sort_for_batching();
     }

@@ -195,7 +195,8 @@ private:
                             PipelineDrawContext& context);
   using ShadowCascadeCull = ::Render::GL::ShadowCascadeCull;
   auto collect_static_batch_shadow(const StaticBuildingBatch& batch,
-                                   const ShadowCascadeCull& cull) -> std::uint64_t;
+                                   const ShadowCascadeCull& cull,
+                                   float blur_reach) -> std::uint64_t;
   void draw_collected_static_batch_shadow();
 
   struct MeshShaderBinding {

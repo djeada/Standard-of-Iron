@@ -26,6 +26,13 @@ building_source_parts(std::string_view mesh_key) -> const RenderArchetype*;
 
 [[nodiscard]] auto bake_building_meshes() -> std::vector<StaticMeshPackEntry>;
 
+// What the baked mesh of `desc` covers: its bounds, and for a standing building
+// the solid blocks that hide whatever is behind them.
+[[nodiscard]] auto
+building_cover(const BuildingArchetypeDesc& desc,
+               BuildingState state,
+               const MergedBuildingMesh& mesh) -> RenderArchetypeCover;
+
 inline constexpr std::string_view k_building_mesh_pack = "buildings.smpk";
 
 } // namespace Render::GL
