@@ -14,7 +14,7 @@ constexpr qsizetype k_header_bytes = 13;
 
 auto known(std::uint8_t type) -> bool {
   return type >= static_cast<std::uint8_t>(MessageType::Hello) &&
-         type <= static_cast<std::uint8_t>(MessageType::Ping);
+         type <= static_cast<std::uint8_t>(MessageType::Chat);
 }
 
 } // namespace

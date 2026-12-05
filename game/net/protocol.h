@@ -8,7 +8,7 @@
 
 namespace Game::Net {
 
-inline constexpr int k_protocol_version = 1;
+inline constexpr int k_protocol_version = 2;
 inline constexpr std::uint32_t k_max_body_bytes = 8U * 1024U * 1024U;
 inline constexpr std::uint32_t k_max_blob_bytes = 64U * 1024U * 1024U;
 
@@ -27,6 +27,7 @@ enum class MessageType : std::uint8_t {
   Desync,
   Bye,
   Ping,
+  Chat,
 };
 
 struct Message {

@@ -182,6 +182,8 @@ auto blocker_name(Game::Net::StartBlocker blocker) -> QString {
     return QStringLiteral("too few players");
   case Blocker::OneTeam:
     return QStringLiteral("only one team");
+  case Blocker::NoBase:
+    return QStringLiteral("a player has no starting base");
   case Blocker::NotReady:
     return QStringLiteral("a player is not ready");
   }
@@ -217,6 +219,7 @@ auto failure_name(Game::Net::Failure failure) -> QString {
 
 const char* const k_help =
     "status | lobby | nation <id> | ready | unready | start\n"
+    "say <text> | chat\n"
     "me | units [mine|enemy|all] | buildings [mine|enemy|all] | roster <building>\n"
     "move <ids> <x> <z> | attackmove <ids> <x> <z> | attack <ids> <target>\n"
     "stop <ids> | hold <ids> [off] | gather <ids> wood|stone|iron|food|any|off\n"
@@ -398,6 +401,20 @@ private:
         body["blocker"] = blocker_name(m_host->lobby().start_blocker());
       }
       reply(socket, body);
+    } else if (verb == QLatin1String("say")) {
+      const QString text = words.mid(1).join(QLatin1Char(' '));
+      if (m_host) {
+        m_host->say(text);
+      } else {
+        m_guest->say(text);
+      }
+      reply(socket, {{"ok", true}});
+    } else if (verb == QLatin1String("chat")) {
+      QJsonArray lines;
+      for (const auto& line : (m_host ? m_host->chat() : m_guest->chat()).lines()) {
+        lines.append(QJsonObject{{"name", line.name}, {"text", line.text}});
+      }
+      reply(socket, {{"ok", true}, {"chat", lines}});
     } else if (verb == QLatin1String("nation") || verb == QLatin1String("ready") ||
                verb == QLatin1String("unready") || verb == QLatin1String("start")) {
       reply(socket, lobby_command(words));
@@ -444,19 +461,16 @@ private:
     } else {
       m_ready = verb == QLatin1String("ready");
     }
+    Game::Net::SeatChoice choice;
+    if (verb == QLatin1String("nation")) {
+      choice.nation_id = m_options.nation;
+    }
     if (m_guest) {
-      const auto* mine = m_guest->lobby().seat(m_guest->owner_id());
-      m_guest->request_seat(m_options.nation.isEmpty() && mine != nullptr
-                                ? mine->nation_id
-                                : m_options.nation,
-                            m_ready);
+      m_guest->choose(choice);
+      m_guest->set_ready(m_ready);
     } else {
-      Lobby next = m_host->lobby();
-      if (auto* seat = next.seat(m_owner); seat != nullptr) {
-        seat->nation_id =
-            m_options.nation.isEmpty() ? seat->nation_id : m_options.nation;
-        m_host->change_lobby(std::move(next));
-      }
+      m_host->choose(m_host->lobby().host_owner, choice);
+      m_host->set_ready(m_ready);
     }
     return {{"ok", true}};
   }
@@ -575,6 +589,10 @@ private:
       }
       m_host->pump();
       if (!m_view) {
+        const auto* mine = m_host->lobby().seat(m_host->lobby().host_owner);
+        if (m_ready && mine != nullptr && !mine->ready) {
+          m_host->set_ready(true);
+        }
         if (!m_options.manual_start) {
           (void)m_host->start();
         }
@@ -596,8 +614,10 @@ private:
         const auto* seat = m_guest->lobby().seat(m_guest->owner_id());
         if (seat != nullptr && m_ready && !seat->ready &&
             m_ready_asked.elapsed_or_invalid()) {
-          m_guest->request_seat(
-              m_options.nation.isEmpty() ? seat->nation_id : m_options.nation, true);
+          if (!m_options.nation.isEmpty()) {
+            m_guest->choose({.nation_id = m_options.nation});
+          }
+          m_guest->set_ready(true);
           m_ready_asked.restart();
         }
       }

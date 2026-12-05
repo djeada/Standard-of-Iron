@@ -942,6 +942,32 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
+    <name>ChatLine</name>
+    <message>
+        <source>%1:</source>
+        <translation>%1:</translation>
+    </message>
+</context>
+<context>
+    <name>ChatPanel</name>
+    <message>
+        <source>Write a message…</source>
+        <translation>Напишите сообщение…</translation>
+    </message>
+    <message>
+        <source>No messages yet.</source>
+        <translation>Сообщений пока нет.</translation>
+    </message>
+    <message>
+        <source>Message to the other players</source>
+        <translation>Сообщение другим игрокам</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Отправить</translation>
+    </message>
+</context>
+<context>
     <name>CommanderInputLayer</name>
     <message>
         <source>No secondary weapon carried</source>
@@ -7777,6 +7803,81 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     </message>
 </context>
 <context>
+    <name>LobbySeatCard</name>
+    <message>
+        <source>Player</source>
+        <translation>Игрок</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Компьютер</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>Закрыто</translation>
+    </message>
+    <message>
+        <source>Computer Commander</source>
+        <translation>Компьютерный полководец</translation>
+    </message>
+    <message>
+        <source>Closed Seat</source>
+        <translation>Закрытое место</translation>
+    </message>
+    <message>
+        <source>Open Seat — waiting for player…</source>
+        <translation>Свободное место — ожидание игрока…</translation>
+    </message>
+    <message>
+        <source>Starts at %1</source>
+        <translation>Начинает: %1</translation>
+    </message>
+    <message>
+        <source>YOU</source>
+        <translation>ВЫ</translation>
+    </message>
+    <message>
+        <source>HOST</source>
+        <translation>ХОЗЯИН</translation>
+    </message>
+    <message>
+        <source>AI</source>
+        <translation>ИИ</translation>
+    </message>
+    <message>
+        <source>READY</source>
+        <translation>ГОТОВО</translation>
+    </message>
+    <message>
+        <source>NOT READY</source>
+        <translation>НЕ ГОТОВО</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>Место</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Народ</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>Командир</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>Цвет</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>Команда</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>Команда %1</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>Standard of Iron - RTS game</source>
@@ -8672,6 +8773,21 @@ to see preview</source>
     <message>
         <source>Salt Road</source>
         <translation>Соляная дорога</translation>
+    </message>
+</context>
+<context>
+    <name>MatchChat</name>
+    <message>
+        <source>Chat (%1)</source>
+        <translation>Чат (%1)</translation>
+    </message>
+    <message>
+        <source>Chat</source>
+        <translation>Чат</translation>
+    </message>
+    <message>
+        <source>Message — Enter sends, Esc closes</source>
+        <translation>Сообщение — Enter отправляет, Esc закрывает</translation>
     </message>
 </context>
 <context>
@@ -11556,18 +11672,6 @@ to see preview</source>
 <context>
     <name>MultiplayerPanel</name>
     <message>
-        <source>Player</source>
-        <translation>Игрок</translation>
-    </message>
-    <message>
-        <source>Computer</source>
-        <translation>Компьютер</translation>
-    </message>
-    <message>
-        <source>Closed</source>
-        <translation>Закрыто</translation>
-    </message>
-    <message>
         <source>Map default</source>
         <translation>По карте</translation>
     </message>
@@ -11604,36 +11708,12 @@ to see preview</source>
         <translation>Начальное золото</translation>
     </message>
     <message>
-        <source>Seat</source>
-        <translation>Место</translation>
-    </message>
-    <message>
-        <source>Nation</source>
-        <translation>Народ</translation>
-    </message>
-    <message>
-        <source>Team</source>
-        <translation>Команда</translation>
-    </message>
-    <message>
-        <source>Team %1</source>
-        <translation>Команда %1</translation>
-    </message>
-    <message>
         <source>%1 gold</source>
         <translation>%1 золота</translation>
     </message>
     <message>
         <source>Computer Commander</source>
         <translation>Компьютерный полководец</translation>
-    </message>
-    <message>
-        <source>Closed Seat</source>
-        <translation>Закрытое место</translation>
-    </message>
-    <message>
-        <source>Open Seat — waiting for player…</source>
-        <translation>Свободное место — ожидание игрока…</translation>
     </message>
     <message>
         <source>WAR COUNCIL · HOSTING LOBBY</source>
@@ -11836,22 +11916,6 @@ to see preview</source>
         <translation>%1 / %2 ГОТОВЫ</translation>
     </message>
     <message>
-        <source>YOU</source>
-        <translation>ВЫ</translation>
-    </message>
-    <message>
-        <source>AI</source>
-        <translation>ИИ</translation>
-    </message>
-    <message>
-        <source>READY</source>
-        <translation>ГОТОВО</translation>
-    </message>
-    <message>
-        <source>NOT READY</source>
-        <translation>НЕ ГОТОВО</translation>
-    </message>
-    <message>
         <source>All forces are ready for deployment.</source>
         <translation>Все войска готовы к развёртыванию.</translation>
     </message>
@@ -11878,6 +11942,26 @@ to see preview</source>
     <message>
         <source>Rejoin Battle</source>
         <translation>Вернуться в битву</translation>
+    </message>
+    <message>
+        <source>Open Seat</source>
+        <translation>Свободное место</translation>
+    </message>
+    <message>
+        <source>Pick a side in the roster, then click a base on the map to place it.</source>
+        <translation>Выберите сторону в списке, затем щёлкните базу на карте, чтобы разместить её.</translation>
+    </message>
+    <message>
+        <source>Click a free base on the map to place your army.</source>
+        <translation>Щёлкните свободную базу на карте, чтобы разместить свою армию.</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL CHAT</source>
+        <translation>ЧАТ ВОЕННОГО СОВЕТА</translation>
+    </message>
+    <message>
+        <source>Mark yourself Ready when the battle is set up as you want it.</source>
+        <translation>Отметьте готовность, когда битва настроена так, как вы хотите.</translation>
     </message>
 </context>
 <context>
@@ -12016,6 +12100,10 @@ to see preview</source>
     <message>
         <source>The host runs a different game version or operating system.</source>
         <translation>У хоста другая версия игры или другая операционная система.</translation>
+    </message>
+    <message>
+        <source>Every player in play needs a starting base.</source>
+        <translation>Каждой участвующей стороне нужна стартовая база.</translation>
     </message>
 </context>
 <context>
@@ -13892,6 +13980,14 @@ Right-click to cancel.</source>
     <message>
         <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
         <translation>Выберите оружие в руке: первая ячейка — дальний бой, вторая — ближний.</translation>
+    </message>
+    <message>
+        <source>Chat with the other players</source>
+        <translation>Чат с другими игроками</translation>
+    </message>
+    <message>
+        <source>In a multiplayer battle, opens the message line. Enter sends it and Esc closes it.</source>
+        <translation>В сетевой битве открывает строку сообщения. Enter отправляет его, Esc закрывает строку.</translation>
     </message>
 </context>
 <context>

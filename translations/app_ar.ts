@@ -942,6 +942,32 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
+    <name>ChatLine</name>
+    <message>
+        <source>%1:</source>
+        <translation>%1:</translation>
+    </message>
+</context>
+<context>
+    <name>ChatPanel</name>
+    <message>
+        <source>Write a message…</source>
+        <translation>اكتب رسالة…</translation>
+    </message>
+    <message>
+        <source>No messages yet.</source>
+        <translation>لا توجد رسائل بعد.</translation>
+    </message>
+    <message>
+        <source>Message to the other players</source>
+        <translation>رسالة إلى اللاعبين الآخرين</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>أرسل</translation>
+    </message>
+</context>
+<context>
     <name>CommanderInputLayer</name>
     <message>
         <source>No secondary weapon carried</source>
@@ -7795,6 +7821,81 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     </message>
 </context>
 <context>
+    <name>LobbySeatCard</name>
+    <message>
+        <source>Player</source>
+        <translation>لاعب</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>الحاسوب</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>مغلق</translation>
+    </message>
+    <message>
+        <source>Computer Commander</source>
+        <translation>قائد حاسوبي</translation>
+    </message>
+    <message>
+        <source>Closed Seat</source>
+        <translation>مقعد مغلق</translation>
+    </message>
+    <message>
+        <source>Open Seat — waiting for player…</source>
+        <translation>مقعد شاغر — بانتظار لاعب…</translation>
+    </message>
+    <message>
+        <source>Starts at %1</source>
+        <translation>يبدأ من %1</translation>
+    </message>
+    <message>
+        <source>YOU</source>
+        <translation>أنت</translation>
+    </message>
+    <message>
+        <source>HOST</source>
+        <translation>المستضيف</translation>
+    </message>
+    <message>
+        <source>AI</source>
+        <translation>ذكاء اصطناعي</translation>
+    </message>
+    <message>
+        <source>READY</source>
+        <translation>جاهز</translation>
+    </message>
+    <message>
+        <source>NOT READY</source>
+        <translation>غير جاهز</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>المقعد</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>الأمة</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>القائد</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>اللون</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>الفريق</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>الفريق %1</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>A new standard in the valley, and nobody under it who has held a spear more than twice.</source>
@@ -8690,6 +8791,21 @@ to see preview</source>
     <message>
         <source>Salt Road</source>
         <translation>طريق الملح</translation>
+    </message>
+</context>
+<context>
+    <name>MatchChat</name>
+    <message>
+        <source>Chat (%1)</source>
+        <translation>الدردشة (%1)</translation>
+    </message>
+    <message>
+        <source>Chat</source>
+        <translation>الدردشة</translation>
+    </message>
+    <message>
+        <source>Message — Enter sends, Esc closes</source>
+        <translation>الرسالة — Enter للإرسال وEsc للإغلاق</translation>
     </message>
 </context>
 <context>
@@ -11574,18 +11690,6 @@ to see preview</source>
 <context>
     <name>MultiplayerPanel</name>
     <message>
-        <source>Player</source>
-        <translation>لاعب</translation>
-    </message>
-    <message>
-        <source>Computer</source>
-        <translation>الحاسوب</translation>
-    </message>
-    <message>
-        <source>Closed</source>
-        <translation>مغلق</translation>
-    </message>
-    <message>
         <source>Map default</source>
         <translation>افتراضي الخريطة</translation>
     </message>
@@ -11622,36 +11726,12 @@ to see preview</source>
         <translation>الذهب الابتدائي</translation>
     </message>
     <message>
-        <source>Seat</source>
-        <translation>المقعد</translation>
-    </message>
-    <message>
-        <source>Nation</source>
-        <translation>الأمة</translation>
-    </message>
-    <message>
-        <source>Team</source>
-        <translation>الفريق</translation>
-    </message>
-    <message>
-        <source>Team %1</source>
-        <translation>الفريق %1</translation>
-    </message>
-    <message>
         <source>%1 gold</source>
         <translation>%1 ذهب</translation>
     </message>
     <message>
         <source>Computer Commander</source>
         <translation>قائد حاسوبي</translation>
-    </message>
-    <message>
-        <source>Closed Seat</source>
-        <translation>مقعد مغلق</translation>
-    </message>
-    <message>
-        <source>Open Seat — waiting for player…</source>
-        <translation>مقعد شاغر — بانتظار لاعب…</translation>
     </message>
     <message>
         <source>WAR COUNCIL · HOSTING LOBBY</source>
@@ -11854,22 +11934,6 @@ to see preview</source>
         <translation>%1 / %2 جاهزون</translation>
     </message>
     <message>
-        <source>YOU</source>
-        <translation>أنت</translation>
-    </message>
-    <message>
-        <source>AI</source>
-        <translation>ذكاء اصطناعي</translation>
-    </message>
-    <message>
-        <source>READY</source>
-        <translation>جاهز</translation>
-    </message>
-    <message>
-        <source>NOT READY</source>
-        <translation>غير جاهز</translation>
-    </message>
-    <message>
         <source>All forces are ready for deployment.</source>
         <translation>جميع القوات جاهزة للانتشار.</translation>
     </message>
@@ -11896,6 +11960,26 @@ to see preview</source>
     <message>
         <source>Rejoin Battle</source>
         <translation>العودة إلى المعركة</translation>
+    </message>
+    <message>
+        <source>Open Seat</source>
+        <translation>مقعد شاغر</translation>
+    </message>
+    <message>
+        <source>Pick a side in the roster, then click a base on the map to place it.</source>
+        <translation>اختر طرفًا من القائمة ثم انقر على قاعدة في الخريطة لوضعه.</translation>
+    </message>
+    <message>
+        <source>Click a free base on the map to place your army.</source>
+        <translation>انقر على قاعدة خالية في الخريطة لوضع جيشك.</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL CHAT</source>
+        <translation>دردشة مجلس الحرب</translation>
+    </message>
+    <message>
+        <source>Mark yourself Ready when the battle is set up as you want it.</source>
+        <translation>أعلن جاهزيتك حين تُعدّ المعركة كما تريد.</translation>
     </message>
 </context>
 <context>
@@ -12034,6 +12118,10 @@ to see preview</source>
     <message>
         <source>The host runs a different game version or operating system.</source>
         <translation>يستخدم المضيف إصدارًا مختلفًا من اللعبة أو نظام تشغيل مختلفًا.</translation>
+    </message>
+    <message>
+        <source>Every player in play needs a starting base.</source>
+        <translation>يحتاج كل طرف مشارك إلى قاعدة انطلاق.</translation>
     </message>
 </context>
 <context>
@@ -13913,6 +14001,14 @@ Right-click to cancel.</source>
     <message>
         <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
         <translation>اختر السلاح الذي في يدك: الخانة الأولى للمدى البعيد والثانية للمدى القريب.</translation>
+    </message>
+    <message>
+        <source>Chat with the other players</source>
+        <translation>الدردشة مع اللاعبين الآخرين</translation>
+    </message>
+    <message>
+        <source>In a multiplayer battle, opens the message line. Enter sends it and Esc closes it.</source>
+        <translation>في معركة متعددة اللاعبين يفتح سطر الرسالة. Enter يرسلها وEsc يغلقه.</translation>
     </message>
 </context>
 <context>

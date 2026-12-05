@@ -113,6 +113,8 @@ public:
   Q_INVOKABLE [[nodiscard]] static int control_group_of(const QString& action_id);
 
   Q_INVOKABLE [[nodiscard]] static int digit_row_key(int key, quint32 native_scan_code);
+  // The key left of 1, with or without Shift and on any layout, read as "`".
+  Q_INVOKABLE [[nodiscard]] static int grave_row_key(int key, quint32 native_scan_code);
 
   [[nodiscard]] static auto parse(const QString& shortcut) -> Chord;
   [[nodiscard]] static auto format(const Chord& chord) -> QString;

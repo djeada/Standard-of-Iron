@@ -942,6 +942,32 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     </message>
 </context>
 <context>
+    <name>ChatLine</name>
+    <message>
+        <source>%1:</source>
+        <translation>%1:</translation>
+    </message>
+</context>
+<context>
+    <name>ChatPanel</name>
+    <message>
+        <source>Write a message…</source>
+        <translation>Napisz wiadomość…</translation>
+    </message>
+    <message>
+        <source>No messages yet.</source>
+        <translation>Nie ma jeszcze wiadomości.</translation>
+    </message>
+    <message>
+        <source>Message to the other players</source>
+        <translation>Wiadomość do pozostałych graczy</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Wyślij</translation>
+    </message>
+</context>
+<context>
     <name>CommanderInputLayer</name>
     <message>
         <source>No secondary weapon carried</source>
@@ -7777,6 +7803,81 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
     </message>
 </context>
 <context>
+    <name>LobbySeatCard</name>
+    <message>
+        <source>Player</source>
+        <translation>Gracz</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Komputer</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>Zamknięte</translation>
+    </message>
+    <message>
+        <source>Computer Commander</source>
+        <translation>Dowódca komputerowy</translation>
+    </message>
+    <message>
+        <source>Closed Seat</source>
+        <translation>Miejsce zamknięte</translation>
+    </message>
+    <message>
+        <source>Open Seat — waiting for player…</source>
+        <translation>Wolne miejsce — oczekiwanie na gracza…</translation>
+    </message>
+    <message>
+        <source>Starts at %1</source>
+        <translation>Zaczyna w: %1</translation>
+    </message>
+    <message>
+        <source>YOU</source>
+        <translation>TY</translation>
+    </message>
+    <message>
+        <source>HOST</source>
+        <translation>GOSPODARZ</translation>
+    </message>
+    <message>
+        <source>AI</source>
+        <translation>SI</translation>
+    </message>
+    <message>
+        <source>READY</source>
+        <translation>GOTOWE</translation>
+    </message>
+    <message>
+        <source>NOT READY</source>
+        <translation>NIEGOTOWE</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>Miejsce</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Nacja</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>Dowódca</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>Barwa</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>Drużyna</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>Drużyna %1</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>Standard of Iron - RTS game</source>
@@ -8672,6 +8773,21 @@ by zobaczyć podgląd</translation>
     <message>
         <source>Salt Road</source>
         <translation>Solny Szlak</translation>
+    </message>
+</context>
+<context>
+    <name>MatchChat</name>
+    <message>
+        <source>Chat (%1)</source>
+        <translation>Czat (%1)</translation>
+    </message>
+    <message>
+        <source>Chat</source>
+        <translation>Czat</translation>
+    </message>
+    <message>
+        <source>Message — Enter sends, Esc closes</source>
+        <translation>Wiadomość — Enter wysyła, Esc zamyka</translation>
     </message>
 </context>
 <context>
@@ -11556,18 +11672,6 @@ by zobaczyć podgląd</translation>
 <context>
     <name>MultiplayerPanel</name>
     <message>
-        <source>Player</source>
-        <translation>Gracz</translation>
-    </message>
-    <message>
-        <source>Computer</source>
-        <translation>Komputer</translation>
-    </message>
-    <message>
-        <source>Closed</source>
-        <translation>Zamknięte</translation>
-    </message>
-    <message>
         <source>Map default</source>
         <translation>Domyślne mapy</translation>
     </message>
@@ -11604,36 +11708,12 @@ by zobaczyć podgląd</translation>
         <translation>Złoto na start</translation>
     </message>
     <message>
-        <source>Seat</source>
-        <translation>Miejsce</translation>
-    </message>
-    <message>
-        <source>Nation</source>
-        <translation>Nacja</translation>
-    </message>
-    <message>
-        <source>Team</source>
-        <translation>Drużyna</translation>
-    </message>
-    <message>
-        <source>Team %1</source>
-        <translation>Drużyna %1</translation>
-    </message>
-    <message>
         <source>%1 gold</source>
         <translation>%1 złota</translation>
     </message>
     <message>
         <source>Computer Commander</source>
         <translation>Dowódca komputerowy</translation>
-    </message>
-    <message>
-        <source>Closed Seat</source>
-        <translation>Miejsce zamknięte</translation>
-    </message>
-    <message>
-        <source>Open Seat — waiting for player…</source>
-        <translation>Wolne miejsce — oczekiwanie na gracza…</translation>
     </message>
     <message>
         <source>WAR COUNCIL · HOSTING LOBBY</source>
@@ -11836,22 +11916,6 @@ by zobaczyć podgląd</translation>
         <translation>%1 / %2 GOTOWYCH</translation>
     </message>
     <message>
-        <source>YOU</source>
-        <translation>TY</translation>
-    </message>
-    <message>
-        <source>AI</source>
-        <translation>SI</translation>
-    </message>
-    <message>
-        <source>READY</source>
-        <translation>GOTOWE</translation>
-    </message>
-    <message>
-        <source>NOT READY</source>
-        <translation>NIEGOTOWE</translation>
-    </message>
-    <message>
         <source>All forces are ready for deployment.</source>
         <translation>Wszystkie siły są gotowe do rozstawienia.</translation>
     </message>
@@ -11878,6 +11942,26 @@ by zobaczyć podgląd</translation>
     <message>
         <source>Rejoin Battle</source>
         <translation>Wróć do bitwy</translation>
+    </message>
+    <message>
+        <source>Open Seat</source>
+        <translation>Wolne miejsce</translation>
+    </message>
+    <message>
+        <source>Pick a side in the roster, then click a base on the map to place it.</source>
+        <translation>Wybierz stronę na liście, a potem kliknij bazę na mapie, aby ją tam ustawić.</translation>
+    </message>
+    <message>
+        <source>Click a free base on the map to place your army.</source>
+        <translation>Kliknij wolną bazę na mapie, aby ustawić swoją armię.</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL CHAT</source>
+        <translation>CZAT NARADY WOJENNEJ</translation>
+    </message>
+    <message>
+        <source>Mark yourself Ready when the battle is set up as you want it.</source>
+        <translation>Zgłoś gotowość, gdy bitwa będzie ustawiona po twojej myśli.</translation>
     </message>
 </context>
 <context>
@@ -12016,6 +12100,10 @@ by zobaczyć podgląd</translation>
     <message>
         <source>The host runs a different game version or operating system.</source>
         <translation>Gospodarz ma inną wersję gry lub inny system operacyjny.</translation>
+    </message>
+    <message>
+        <source>Every player in play needs a starting base.</source>
+        <translation>Każda strona w grze potrzebuje bazy startowej.</translation>
     </message>
 </context>
 <context>
@@ -13892,6 +13980,14 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
         <translation>Wybierz broń w ręku: pierwsze miejsce to daleki zasięg, drugie bliski.</translation>
+    </message>
+    <message>
+        <source>Chat with the other players</source>
+        <translation>Czat z pozostałymi graczami</translation>
+    </message>
+    <message>
+        <source>In a multiplayer battle, opens the message line. Enter sends it and Esc closes it.</source>
+        <translation>W bitwie wieloosobowej otwiera pole wiadomości. Enter ją wysyła, a Esc zamyka pole.</translation>
     </message>
 </context>
 <context>

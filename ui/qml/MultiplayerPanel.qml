@@ -16,8 +16,7 @@ FocusScope {
     readonly property var seats: info.seats || []
     readonly property var maps: setup && setup.maps ? setup.maps : []
     readonly property var nations: setup && setup.nations ? setup.nations : []
-    readonly property var gold_choices: [-1, 500, 1000, 2000, 5000, 10000]
-    readonly property var seat_kinds: ["human", "computer", "closed"]
+    readonly property var gold_choices: [-1, 250, 500, 1000, 2000, 5000, 10000]
     readonly property bool compact: width < Design.A11y.scaled(980)
     readonly property bool narrow: width < Design.A11y.scaled(720)
     readonly property int frame_margin: Math.max(Design.Metrics.space12, Math.min(Design.Metrics.space32, Math.round(Math.min(width, height) * 0.032)))
@@ -35,6 +34,74 @@ FocusScope {
     readonly property var lobby_map_entry: {
         var idx = map_index(info.map);
         return idx >= 0 && idx < maps.length ? maps[idx] : null;
+    }
+    readonly property string lobby_map_path: lobby_map_entry ? (lobby_map_entry.path || "") : ""
+    readonly property var map_bases: {
+        if (!lobby_map_path || !setup || !setup.map_bases)
+            return [];
+        var list = setup.map_bases(lobby_map_path);
+        var result = [];
+        for (var i = 0; list && i < list.length; ++i)
+            result.push(list[i]);
+        return result;
+    }
+    readonly property var commander_lists: {
+        var result = {};
+        for (var i = 0; i < nations.length; ++i) {
+            if (setup && setup.commanders_for_nation)
+                result[nations[i].id] = setup.commanders_for_nation(nations[i].id);
+        }
+        return result;
+    }
+
+    // The side a click on the map places. A guest only ever places their own.
+    property int focused_owner: 0
+    readonly property var focused_seat: {
+        if (hosting) {
+            for (var i = 0; i < seats.length; ++i) {
+                if (seats[i].owner === focused_owner && seats[i].kind !== "closed")
+                    return seats[i];
+            }
+        }
+        return local_seat;
+    }
+
+    readonly property var taken_colors: {
+        var result = [];
+        for (var i = 0; i < seats.length; ++i) {
+            if (seats[i].kind !== "closed")
+                result.push(seats[i].color);
+        }
+        return result;
+    }
+
+    // As text so that only a change of ground or colour redraws the battlefield.
+    readonly property string preview_key: {
+        var result = [];
+        for (var i = 0; i < seats.length; ++i) {
+            var s = seats[i];
+            if (s.kind !== "closed")
+                result.push({
+                        "player_id": s.owner,
+                        "colorHex": s.color_hex,
+                        "baseKey": s.base || ""
+                    });
+        }
+        return JSON.stringify(result);
+    }
+    readonly property var preview_configs: JSON.parse(preview_key)
+
+    readonly property var base_owners: {
+        var result = {};
+        for (var i = 0; i < seats.length; ++i) {
+            var s = seats[i];
+            if (s.kind !== "closed" && s.base)
+                result[s.base] = {
+                    "colorHex": s.color_hex,
+                    "owner": s.name || (s.kind === "computer" ? qsTr("Computer Commander") : qsTr("Open Seat"))
+                };
+        }
+        return result;
     }
 
     readonly property int filled_seat_count: {
@@ -60,7 +127,7 @@ FocusScope {
         var count = 0;
         for (var i = 0; i < seats.length; ++i) {
             var s = seats[i];
-            if (s.kind === "human" && s.name && (s.host || s.ready))
+            if (s.kind === "human" && s.name && s.ready)
                 count++;
         }
         return count;
@@ -103,26 +170,21 @@ FocusScope {
         return -1;
     }
 
-    function kind_label(kind) {
-        if (kind === "human")
-            return qsTr("Player");
-        if (kind === "computer")
-            return qsTr("Computer");
-        return qsTr("Closed");
-    }
-
     function gold_label(gold) {
         return gold < 0 ? qsTr("Map default") : qsTr("%1 gold").arg(Design.Numerals.grouped(gold));
     }
 
-    function seat_title(seat) {
-        if (seat.kind === "computer")
-            return qsTr("Computer Commander");
-        if (seat.kind === "closed")
-            return qsTr("Closed Seat");
-        if (!seat.name)
-            return qsTr("Open Seat — waiting for player…");
-        return seat.name;
+    function base_name(key) {
+        for (var i = 0; key && i < map_bases.length; ++i) {
+            if (String(map_bases[i].key) === key)
+                return String(map_bases[i].name);
+        }
+        return "";
+    }
+
+    function claim_base(key) {
+        if (session && focused_seat)
+            session.set_seat_base(focused_seat.owner, key);
     }
 
     function parse_and_join() {
@@ -404,6 +466,10 @@ FocusScope {
                 clip: true
                 contentWidth: availableWidth
                 ScrollBar.vertical: Design.IronScrollBar {
+                    parent: idle_scroll
+                    x: idle_scroll.mirrored ? 0 : idle_scroll.width - width
+                    y: idle_scroll.topPadding
+                    height: idle_scroll.availableHeight
                 }
 
                 ColumnLayout {
@@ -922,156 +988,293 @@ FocusScope {
                 }
             }
 
-            // ── PHASE 3: LOBBY WAR TABLE (TWO-COLUMN LAYOUT) ───────────
+            // ── PHASE 3: LOBBY WAR TABLE (BATTLEFIELD, ROSTER, CHAT) ───
             GridLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: root.phase === "lobby"
                 columns: root.compact ? 1 : 2
                 columnSpacing: Design.Metrics.space16
-                rowSpacing: Design.Metrics.space16
+                rowSpacing: Design.Metrics.space12
 
-                // LEFT DOSSIER: Battlefield Preview + Match Rules + Invite Card
-                ColumnLayout {
-                    Layout.fillHeight: !root.compact
-                    Layout.fillWidth: root.compact
-                    Layout.preferredWidth: root.compact ? -1 : Design.A11y.scaled(350)
-                    Layout.maximumWidth: root.compact ? 9999 : Design.A11y.scaled(380)
-                    spacing: Design.Metrics.space12
+            ScrollView {
+                id: lobby_scroll
 
-                    // Battlefield & Rules Card
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: root.phase === "lobby"
+                clip: true
+                contentWidth: availableWidth
+                contentHeight: lobby_grid.height
+                ScrollBar.vertical: Design.IronScrollBar {
+                    parent: lobby_scroll
+                    x: lobby_scroll.mirrored ? 0 : lobby_scroll.width - width
+                    y: lobby_scroll.topPadding
+                    height: lobby_scroll.availableHeight
+                }
+
+                GridLayout {
+                    id: lobby_grid
+
+                    width: lobby_scroll.availableWidth
+                    height: root.compact ? implicitHeight : lobby_scroll.availableHeight
+                    columns: root.compact ? 1 : 2
+                    columnSpacing: Design.Metrics.space16
+                    rowSpacing: Design.Metrics.space16
+
+                    // LEFT: where the armies start, the rules and the invitation.
+                    ScrollView {
+                        id: dossier_scroll
+
+                        Layout.fillHeight: !root.compact
+                        Layout.fillWidth: root.compact
+                        Layout.preferredWidth: root.compact ? -1 : Design.A11y.scaled(340)
+                        Layout.maximumWidth: root.compact ? 9999 : Design.A11y.scaled(380)
+                        Layout.preferredHeight: root.compact ? dossier.implicitHeight : -1
+                        clip: true
+                        contentWidth: availableWidth
+                        ScrollBar.vertical: Design.IronScrollBar {
+                            parent: dossier_scroll
+                            x: dossier_scroll.mirrored ? 0 : dossier_scroll.width - width
+                            y: dossier_scroll.topPadding
+                            height: dossier_scroll.availableHeight
+                        }
+
+                        ColumnLayout {
+                            id: dossier
+
+                            width: dossier_scroll.availableWidth - Design.Metrics.scrollBarThickness - Design.Metrics.space4
+                            spacing: Design.Metrics.space12
+
+                            // Battlefield & Rules Card
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: dossier_col.implicitHeight + Design.Metrics.space16 * 2
+                                radius: Design.Metrics.radiusMedium
+                                color: Design.Theme.panelIron
+                                border.color: Design.Theme.borderSubtle
+
+                                ColumnLayout {
+                                    id: dossier_col
+
+                                    anchors.fill: parent
+                                    anchors.margins: Design.Metrics.space16
+                                    spacing: Design.Metrics.space12
+
+                                    Eyebrow {
+                                        text: qsTr("BATTLEFIELD & RULES")
+                                    }
+
+                                    MapPreview {
+                                        id: lobby_preview
+
+                                        objectName: "multiplayerPreview"
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: Math.min(width, Math.max(Design.A11y.scaled(180), Math.round(root.height * 0.26)))
+                                        map_path: root.lobby_map_path
+                                        player_configs: root.preview_configs
+                                        bases: root.map_bases
+                                        bases_interactive: root.map_bases.length > 1
+                                        base_owners: root.base_owners
+                                        focused_base_key: root.focused_seat ? (root.focused_seat.base || "") : ""
+                                        onBase_activated: key => root.claim_base(key)
+                                    }
+
+                                    Caption {
+                                        Layout.fillWidth: true
+                                        visible: root.map_bases.length > 1
+                                        font.pixelSize: Design.Typography.caption
+                                        text: root.hosting ? qsTr("Pick a side in the roster, then click a base on the map to place it.") : qsTr("Click a free base on the map to place your army.")
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Design.Metrics.space4
+
+                                        FieldLabel {
+                                            text: qsTr("MAP")
+                                        }
+
+                                        Label {
+                                            visible: !root.hosting
+                                            Layout.fillWidth: true
+                                            text: root.map_name(root.info.map)
+                                            color: Design.Theme.textPrimary
+                                            font.family: Design.Typography.displayFamily
+                                            font.pixelSize: Design.Typography.bodyLarge
+                                            font.bold: true
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Design.IronDropdown {
+                                            visible: root.hosting
+                                            Layout.fillWidth: true
+                                            accessibleName: qsTr("Battlefield")
+                                            model: root.maps
+                                            currentIndex: root.map_index(root.info.map)
+                                            labelFor: function (data) {
+                                                return data ? data.name : "";
+                                            }
+                                            displayText: root.map_name(root.info.map)
+                                            onActivated: function (index) {
+                                                root.session.set_map(root.maps[index].path);
+                                            }
+                                        }
+
+                                        Caption {
+                                            Layout.fillWidth: true
+                                            visible: text.length > 0
+                                            font.pixelSize: Design.Typography.caption
+                                            maximumLineCount: 2
+                                            elide: Text.ElideRight
+                                            text: root.lobby_map_entry ? (root.lobby_map_entry.description || "") : ""
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Design.Metrics.space4
+
+                                        FieldLabel {
+                                            text: qsTr("STARTING TREASURY")
+                                        }
+
+                                        Label {
+                                            visible: !root.hosting
+                                            text: root.gold_label(root.info.starting_gold !== undefined ? root.info.starting_gold : -1)
+                                            color: Design.Theme.focus
+                                            font.pixelSize: Design.Typography.body
+                                            font.bold: true
+                                        }
+
+                                        Design.IronDropdown {
+                                            visible: root.hosting
+                                            Layout.fillWidth: true
+                                            accessibleName: qsTr("Starting gold")
+                                            model: root.gold_choices
+                                            currentIndex: root.gold_choices.indexOf(root.info.starting_gold !== undefined ? root.info.starting_gold : -1)
+                                            labelFor: function (data) {
+                                                return root.gold_label(data);
+                                            }
+                                            displayText: root.gold_label(root.info.starting_gold !== undefined ? root.info.starting_gold : -1)
+                                            onActivated: function (index) {
+                                                root.session.set_starting_gold(root.gold_choices[index]);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                        }
+                    }
+
+                    // MIDDLE: the sides and what each has chosen.
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: dossier_col.implicitHeight + Design.Metrics.space16 * 2
+                        Layout.fillHeight: true
+                        Layout.preferredHeight: root.compact ? Design.A11y.scaled(380) : -1
                         radius: Design.Metrics.radiusMedium
                         color: Design.Theme.panelIron
                         border.color: Design.Theme.borderSubtle
 
                         ColumnLayout {
-                            id: dossier_col
                             anchors.fill: parent
                             anchors.margins: Design.Metrics.space16
                             spacing: Design.Metrics.space12
 
-                            Eyebrow {
-                                text: qsTr("BATTLEFIELD & RULES")
-                            }
-
-                            // Framed Map Preview
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Design.A11y.scaled(140)
-                                radius: Design.Metrics.radiusSmall
-                                color: Design.Theme.backgroundDeep
-                                border.color: Design.Theme.borderStrong
-                                clip: true
-
-                                Image {
-                                    id: lobby_map_preview
-                                    anchors.fill: parent
-                                    source: root.lobby_map_entry ? map_thumbnails.source_for(root.lobby_map_entry.thumbnail || "", root.lobby_map_entry.path || "") : ""
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
-                                    smooth: true
-                                    visible: status === Image.Ready
-                                }
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    gradient: Gradient {
-                                        GradientStop {
-                                            position: 0.0
-                                            color: "#10000000"
-                                        }
-                                        GradientStop {
-                                            position: 1.0
-                                            color: "#CC0D0A08"
-                                        }
-                                    }
-                                }
-
-                                Label {
-                                    anchors.centerIn: parent
-                                    visible: !lobby_map_preview.visible
-                                    text: root.map_name(root.info.map)
-                                    color: Design.Theme.textSecondary
-                                    font.family: Design.Typography.displayFamily
-                                    font.pixelSize: Design.Typography.body
-                                }
-                            }
-
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: Design.Metrics.space4
 
-                                FieldLabel {
-                                    text: qsTr("MAP")
+                                Eyebrow {
+                                    text: qsTr("COMMAND ROSTER")
                                 }
 
-                                Label {
-                                    visible: !root.hosting
+                                Heading {
                                     Layout.fillWidth: true
-                                    text: root.map_name(root.info.map)
-                                    color: Design.Theme.textPrimary
-                                    font.family: Design.Typography.displayFamily
-                                    font.pixelSize: Design.Typography.bodyLarge
-                                    font.bold: true
                                     elide: Text.ElideRight
+                                    text: qsTr("Forces & Alliances")
                                 }
 
-                                Design.IronDropdown {
-                                    visible: root.hosting
-                                    Layout.fillWidth: true
-                                    accessibleName: qsTr("Battlefield")
-                                    model: root.maps
-                                    currentIndex: root.map_index(root.info.map)
-                                    labelFor: function (data) {
-                                        return data ? data.name : "";
+                                RowLayout {
+                                    spacing: Design.Metrics.space8
+
+                                    Design.IronBadge {
+                                        text: qsTr("%1 / %2 SEATS").arg(root.filled_seat_count).arg(root.open_seat_count)
+                                        tone: Design.Theme.accent
                                     }
-                                    displayText: root.map_name(root.info.map)
-                                    onActivated: function (index) {
-                                        root.session.set_map(root.maps[index].path);
+
+                                    Design.IronBadge {
+                                        visible: root.total_human_count > 0
+                                        text: qsTr("%1 / %2 READY").arg(root.ready_human_count).arg(root.total_human_count)
+                                        tone: root.ready_human_count === root.total_human_count ? Design.Theme.success : Design.Theme.warning
                                     }
                                 }
                             }
 
-                            ColumnLayout {
+                            ScrollView {
+                                id: seats_scroll
+
                                 Layout.fillWidth: true
-                                spacing: Design.Metrics.space4
-
-                                FieldLabel {
-                                    text: qsTr("STARTING TREASURY")
+                                Layout.fillHeight: true
+                                clip: true
+                                contentWidth: availableWidth
+                                ScrollBar.vertical: Design.IronScrollBar {
+                                    parent: seats_scroll
+                                    x: seats_scroll.mirrored ? 0 : seats_scroll.width - width
+                                    y: seats_scroll.topPadding
+                                    height: seats_scroll.availableHeight
                                 }
 
-                                Label {
-                                    visible: !root.hosting
-                                    text: root.gold_label(root.info.starting_gold !== undefined ? root.info.starting_gold : -1)
-                                    color: Design.Theme.focus
-                                    font.pixelSize: Design.Typography.body
-                                    font.bold: true
-                                }
+                                ColumnLayout {
+                                    width: seats_scroll.availableWidth - Design.Metrics.scrollBarThickness - Design.Metrics.space4
+                                    spacing: Design.Metrics.space8
 
-                                Design.IronDropdown {
-                                    visible: root.hosting
-                                    Layout.fillWidth: true
-                                    accessibleName: qsTr("Starting gold")
-                                    model: root.gold_choices
-                                    currentIndex: root.gold_choices.indexOf(root.info.starting_gold !== undefined ? root.info.starting_gold : -1)
-                                    labelFor: function (data) {
-                                        return root.gold_label(data);
-                                    }
-                                    displayText: root.gold_label(root.info.starting_gold !== undefined ? root.info.starting_gold : -1)
-                                    onActivated: function (index) {
-                                        root.session.set_starting_gold(root.gold_choices[index]);
+                                    Repeater {
+                                        model: root.seats.length
+
+                                        delegate: LobbySeatCard {
+                                            required property int index
+
+                                            Layout.fillWidth: true
+                                            session: root.session
+                                            seat: root.seats[index] || ({})
+                                            hosting: root.hosting
+                                            focused: !!root.focused_seat && root.focused_seat.owner === seat.owner && root.map_bases.length > 1
+                                            nations: root.nations
+                                            commanders: root.commander_lists[seat.nation] || []
+                                            taken_colors: root.taken_colors
+                                            base_name: root.base_name(seat.base)
+                                            team_count: root.seats.length
+                                            onFocus_requested: root.focused_owner = seat.owner
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                }
+            }
+
+            // Outside the scrolling area, so the talk is on screen for as long
+            // as the lobby is.
+            GridLayout {
+                id: council
+
+                Layout.fillWidth: root.compact
+                Layout.fillHeight: !root.compact
+                Layout.preferredWidth: root.compact ? -1 : Design.A11y.scaled(300)
+                Layout.maximumWidth: root.compact ? Number.POSITIVE_INFINITY : Design.A11y.scaled(320)
+                Layout.preferredHeight: root.compact ? Design.A11y.scaled(190) : -1
+                visible: root.phase === "lobby"
+                columns: root.compact ? 2 : 1
+                columnSpacing: Design.Metrics.space16
+                rowSpacing: Design.Metrics.space12
 
                     // Invite / Connection Card
                     Rectangle {
                         Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
                         implicitHeight: invite_col.implicitHeight + Design.Metrics.space16 * 2
                         radius: Design.Metrics.radiusMedium
                         color: Design.Theme.panelIron
@@ -1153,261 +1356,33 @@ FocusScope {
                         }
                     }
 
-                    Item {
-                        Layout.fillHeight: !root.compact
-                    }
-                }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: Design.Metrics.radiusMedium
+                        color: Design.Theme.panelIron
+                        border.color: Design.Theme.borderSubtle
 
-                // RIGHT COLUMN: COMMAND ROSTER (SEATS)
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: Design.Metrics.radiusMedium
-                    color: Design.Theme.panelIron
-                    border.color: Design.Theme.borderSubtle
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: Design.Metrics.space16
-                        spacing: Design.Metrics.space12
-
-                        RowLayout {
-                            Layout.fillWidth: true
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: Design.Metrics.space12
                             spacing: Design.Metrics.space8
 
-                            ColumnLayout {
+                            Eyebrow {
+                                text: qsTr("WAR COUNCIL CHAT")
+                            }
+
+                            ChatPanel {
+                                objectName: "multiplayerChat"
                                 Layout.fillWidth: true
-                                spacing: 2
-                                Eyebrow {
-                                    text: qsTr("COMMAND ROSTER")
-                                }
-                                Heading {
-                                    text: qsTr("Forces & Alliances")
-                                }
-                            }
-
-                            Design.IronBadge {
-                                text: qsTr("%1 / %2 SEATS").arg(root.filled_seat_count).arg(root.open_seat_count)
-                                tone: Design.Theme.accent
-                            }
-
-                            Design.IronBadge {
-                                visible: root.total_human_count > 0
-                                text: qsTr("%1 / %2 READY").arg(root.ready_human_count).arg(root.total_human_count)
-                                tone: root.ready_human_count === root.total_human_count ? Design.Theme.success : Design.Theme.warning
-                            }
-                        }
-
-                        ScrollView {
-                            id: seats_scroll
-
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            clip: true
-                            contentWidth: availableWidth
-                            ScrollBar.vertical: Design.IronScrollBar {
-                            }
-
-                            ColumnLayout {
-                                width: seats_scroll.availableWidth
-                                spacing: Design.Metrics.space8
-
-                                Repeater {
-                                    model: root.seats.length
-
-                                    delegate: Rectangle {
-                                        id: seat_card
-
-                                        required property int index
-                                        readonly property var seat: root.seats[index] || ({})
-                                        readonly property bool is_closed: seat.kind === "closed"
-                                        readonly property bool is_computer: seat.kind === "computer"
-                                        readonly property bool is_open_human: seat.kind === "human" && !seat.name
-                                        readonly property bool may_pick_nation: root.hosting || seat.local === true
-                                        readonly property var faction_info: Design.FactionTheme.describe(seat.nation || "")
-                                        readonly property color faction_accent: is_closed ? Design.Theme.borderSubtle : faction_info.accent
-
-                                        Layout.fillWidth: true
-                                        implicitHeight: seat_content.implicitHeight + Design.Metrics.space12 * 2
-                                        radius: Design.Metrics.radiusSmall
-                                        color: seat.local ? Design.Theme.panelLeather : (is_closed ? Design.Theme.backgroundDeep : Design.Theme.backgroundRaised)
-                                        border.width: seat.local ? 1.5 : 1
-                                        border.color: seat.local ? Design.Theme.accent : Design.Theme.borderSubtle
-                                        opacity: is_closed ? 0.52 : 1.0
-
-                                        // Left vertical faction accent stripe
-                                        Rectangle {
-                                            anchors.left: parent.left
-                                            anchors.top: parent.top
-                                            anchors.bottom: parent.bottom
-                                            width: seat.local ? 4 : 3
-                                            radius: 1
-                                            color: seat_card.faction_accent
-                                        }
-
-                                        ColumnLayout {
-                                            id: seat_content
-                                            anchors.fill: parent
-                                            anchors.leftMargin: Design.Metrics.space16
-                                            anchors.rightMargin: Design.Metrics.space12
-                                            anchors.topMargin: Design.Metrics.space12
-                                            anchors.bottomMargin: Design.Metrics.space12
-                                            spacing: Design.Metrics.space8
-
-                                            // Top row: Faction Emblem + Player Name + Status Badges
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: Design.Metrics.space12
-
-                                                Rectangle {
-                                                    implicitWidth: 34
-                                                    implicitHeight: 34
-                                                    radius: 17
-                                                    color: Design.Theme.backgroundDeep
-                                                    border.color: seat_card.faction_accent
-                                                    visible: !seat_card.is_closed
-
-                                                    Image {
-                                                        id: seat_emblem
-                                                        anchors.centerIn: parent
-                                                        width: 24
-                                                        height: 24
-                                                        source: seat_card.faction_info.emblem || ""
-                                                        fillMode: Image.PreserveAspectFit
-                                                        smooth: true
-                                                        mipmap: true
-                                                        visible: source.toString() !== "" && status === Image.Ready
-                                                    }
-
-                                                    Label {
-                                                        anchors.centerIn: parent
-                                                        visible: !seat_emblem.visible
-                                                        text: seat_card.faction_info.glyph || "◈"
-                                                        color: seat_card.faction_accent
-                                                        font.pixelSize: Design.Typography.caption
-                                                        font.bold: true
-                                                    }
-                                                }
-
-                                                Label {
-                                                    Layout.fillWidth: true
-                                                    text: root.seat_title(seat_card.seat)
-                                                    textFormat: Text.PlainText
-                                                    color: seat_card.is_open_human || seat_card.is_closed ? Design.Theme.textSecondary : Design.Theme.textPrimary
-                                                    font.family: seat_card.is_open_human || seat_card.is_closed ? Design.Typography.family : Design.Typography.displayFamily
-                                                    font.pixelSize: Design.Typography.body
-                                                    font.bold: !seat_card.is_open_human && !seat_card.is_closed
-                                                    font.italic: seat_card.is_open_human
-                                                    elide: Text.ElideRight
-                                                }
-
-                                                Design.IronBadge {
-                                                    visible: seat_card.seat.local === true
-                                                    text: qsTr("YOU")
-                                                    tone: Design.Theme.accent
-                                                }
-
-                                                Design.IronBadge {
-                                                    visible: seat_card.seat.host === true
-                                                    text: qsTr("HOST")
-                                                    tone: Design.Theme.accent
-                                                }
-
-                                                Design.IronBadge {
-                                                    visible: seat_card.is_computer
-                                                    text: qsTr("AI")
-                                                    tone: Design.Theme.borderStrong
-                                                }
-
-                                                Design.IronBadge {
-                                                    visible: seat_card.seat.kind === "human" && !!seat_card.seat.name && seat_card.seat.host !== true
-                                                    text: seat_card.seat.ready ? qsTr("READY") : qsTr("NOT READY")
-                                                    tone: seat_card.seat.ready ? Design.Theme.success : Design.Theme.warning
-                                                }
-                                            }
-
-                                            // Bottom row: Cleanly grouped controls
-                                            Flow {
-                                                Layout.fillWidth: true
-                                                spacing: Design.Metrics.space8
-
-                                                Design.IronDropdown {
-                                                    visible: root.hosting && seat_card.seat.host !== true
-                                                    width: 132
-                                                    accessibleName: qsTr("Seat")
-                                                    model: root.seat_kinds
-                                                    currentIndex: root.seat_kinds.indexOf(seat_card.seat.kind)
-                                                    labelFor: function (data) {
-                                                        return root.kind_label(data);
-                                                    }
-                                                    displayText: root.kind_label(seat_card.seat.kind)
-                                                    onActivated: function (index) {
-                                                        root.session.set_seat_kind(seat_card.seat.owner, root.seat_kinds[index]);
-                                                    }
-                                                }
-
-                                                Design.IronDropdown {
-                                                    width: 196
-                                                    visible: !seat_card.is_closed
-                                                    enabled: seat_card.may_pick_nation
-                                                    accessibleName: qsTr("Nation")
-                                                    model: root.nations
-                                                    currentIndex: root.nation_index(seat_card.seat.nation)
-                                                    labelFor: function (data) {
-                                                        return data ? data.name : "";
-                                                    }
-                                                    displayText: currentIndex >= 0 ? root.nations[currentIndex].name : ""
-                                                    onActivated: function (index) {
-                                                        root.session.set_seat_nation(seat_card.seat.owner, root.nations[index].id);
-                                                    }
-                                                }
-
-                                                Design.IronDropdown {
-                                                    width: 118
-                                                    visible: !seat_card.is_closed
-                                                    enabled: root.hosting
-                                                    accessibleName: qsTr("Team")
-                                                    model: root.seats.length
-                                                    currentIndex: (seat_card.seat.team || 1) - 1
-                                                    labelFor: function (data) {
-                                                        return qsTr("Team %1").arg(Number(data) + 1);
-                                                    }
-                                                    displayText: qsTr("Team %1").arg(seat_card.seat.team || 1)
-                                                    onActivated: function (index) {
-                                                        root.session.set_seat_team(seat_card.seat.owner, index + 1);
-                                                    }
-                                                }
-
-                                                Design.IronDropdown {
-                                                    width: 138
-                                                    visible: seat_card.is_computer
-                                                    enabled: root.hosting
-                                                    accessibleName: DifficultyCatalog.label
-                                                    model: DifficultyCatalog.entries
-                                                    currentIndex: {
-                                                        var wanted = seat_card.seat.difficulty || DifficultyCatalog.defaultId;
-                                                        for (var i = 0; i < DifficultyCatalog.entries.length; ++i) {
-                                                            if (DifficultyCatalog.entries[i].id === wanted)
-                                                                return i;
-                                                        }
-                                                        return -1;
-                                                    }
-                                                    labelFor: function (data) {
-                                                        return data ? data.name : "";
-                                                    }
-                                                    displayText: currentIndex >= 0 ? DifficultyCatalog.entries[currentIndex].name : ""
-                                                    onActivated: function (index) {
-                                                        root.session.set_seat_difficulty(seat_card.seat.owner, DifficultyCatalog.entries[index].id);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                                Layout.fillHeight: true
+                                session: root.session
+                                // Esc leaves the message line, not the lobby.
+                                onDismissed: root.forceActiveFocus()
                             }
                         }
                     }
-                }
+            }
             }
 
             // ── BOTTOM ACTION FOOTER (LOBBY / REJOIN) ──────────────────
@@ -1445,11 +1420,27 @@ FocusScope {
                         Layout.fillWidth: true
                         color: (root.hosting && root.info.can_start === true) ? Design.Theme.success : Design.Theme.textSecondary
                         text: {
-                            if (root.hosting)
-                                return root.info.can_start === true ? qsTr("All forces are ready for deployment.") : (root.info.blocker || "");
-                            return root.local_seat && root.local_seat.ready ? qsTr("You are ready. Waiting for the host to launch the battle.") : qsTr("Choose your nation above, then mark yourself Ready.");
+                            var ready = !!root.local_seat && root.local_seat.ready === true;
+                            if (root.hosting) {
+                                if (root.info.can_start === true)
+                                    return qsTr("All forces are ready for deployment.");
+                                if (root.info.waiting_for_ready === true && !ready)
+                                    return qsTr("Mark yourself Ready when the battle is set up as you want it.");
+                                return root.info.blocker || "";
+                            }
+                            return ready ? qsTr("You are ready. Waiting for the host to launch the battle.") : qsTr("Choose your nation above, then mark yourself Ready.");
                         }
                     }
+                }
+
+                Design.IronButton {
+                    objectName: "multiplayerReadyButton"
+                    visible: root.phase === "lobby"
+                    implicitHeight: Design.Metrics.controlHeight + 6
+                    implicitWidth: 180
+                    text: root.local_seat && root.local_seat.ready ? qsTr("Cancel Ready") : qsTr("Mark Ready")
+                    tone: root.local_seat && root.local_seat.ready ? "secondary" : "primary"
+                    onClicked: root.session.set_ready(!(root.local_seat && root.local_seat.ready))
                 }
 
                 Design.IronButton {
@@ -1461,16 +1452,6 @@ FocusScope {
                     tone: "primary"
                     enabled: root.info.can_start === true
                     onClicked: root.session.start()
-                }
-
-                Design.IronButton {
-                    objectName: "multiplayerReadyButton"
-                    visible: root.phase === "lobby" && !root.hosting
-                    implicitHeight: Design.Metrics.controlHeight + 6
-                    implicitWidth: 180
-                    text: root.local_seat && root.local_seat.ready ? qsTr("Cancel Ready") : qsTr("Mark Ready")
-                    tone: root.local_seat && root.local_seat.ready ? "secondary" : "primary"
-                    onClicked: root.session.set_ready(!(root.local_seat && root.local_seat.ready))
                 }
 
                 Design.IronButton {

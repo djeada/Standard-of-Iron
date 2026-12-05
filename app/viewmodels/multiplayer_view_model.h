@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTimer>
+#include <QVariantList>
 #include <QVariantMap>
 
 #include <cstdint>
@@ -26,6 +27,8 @@ class MultiplayerViewModel : public QObject {
 
   Q_PROPERTY(QVariantMap state READ state NOTIFY state_changed)
   Q_PROPERTY(bool active READ active NOTIFY state_changed)
+  // Oldest first; apart from `state`, which changes far more often.
+  Q_PROPERTY(QVariantList chat READ chat NOTIFY chat_changed)
   Q_PROPERTY(int default_port READ default_port CONSTANT)
 
 public:
@@ -36,6 +39,7 @@ public:
 
   [[nodiscard]] auto state() const -> QVariantMap;
   [[nodiscard]] auto active() const -> bool;
+  [[nodiscard]] auto chat() const -> QVariantList;
   [[nodiscard]] auto default_port() const -> int;
 
   Q_INVOKABLE bool host(const QString& map_path, const QString& name, int port);
@@ -50,9 +54,13 @@ public:
   Q_INVOKABLE void set_starting_gold(int gold);
   Q_INVOKABLE void set_seat_kind(int owner, const QString& kind);
   Q_INVOKABLE void set_seat_nation(int owner, const QString& nation_id);
+  Q_INVOKABLE void set_seat_commander(int owner, const QString& troop);
+  Q_INVOKABLE void set_seat_color(int owner, int color);
+  Q_INVOKABLE void set_seat_base(int owner, const QString& base_key);
   Q_INVOKABLE void set_seat_team(int owner, int team);
   Q_INVOKABLE void set_seat_difficulty(int owner, const QString& difficulty);
   Q_INVOKABLE void set_ready(bool ready);
+  Q_INVOKABLE void say(const QString& text);
   Q_INVOKABLE void start();
   Q_INVOKABLE void copy_to_clipboard(const QString& text) const;
 
@@ -70,11 +78,14 @@ public:
 
 signals:
   void state_changed();
+  void chat_changed();
   void match_ready(const Game::Net::MatchStart& start);
   void match_dropped();
 
 private:
   void pump_lobby();
+  void publish_chat();
+  void choose(int owner, const Game::Net::SeatChoice& choice);
   template <typename Edit>
   void edit_lobby(Edit&& edit);
   [[nodiscard]] auto snapshot() const -> QVariantMap;
@@ -96,6 +107,8 @@ private:
 
   mutable std::mutex m_state_mutex;
   QVariantMap m_state;
+  QVariantList m_chat;
+  std::uint64_t m_chat_revision = 0;
 };
 
 } // namespace App::ViewModels

@@ -236,7 +236,11 @@ void MultiplayerViewModel::edit_lobby(Edit&& edit) {
   }
   Game::Net::Lobby next = *current;
   edit(next);
-  m_coordinator.change_lobby(std::move(next));
+  // A change makes everyone confirm again, so re-picking what is already set
+  // must not count as one.
+  if (next.to_json() != current->to_json()) {
+    m_coordinator.change_lobby(std::move(next));
+  }
   publish();
 }
 
@@ -249,14 +253,46 @@ void MultiplayerViewModel::set_map(const QString& map_path) {
       m_error = tr("This battlefield cannot be played over the network.");
       return;
     }
+    // Carry the sides over as the skirmish screen does when the map changes.
+    const auto* previous_host = lobby.seat(lobby.host_owner);
+    for (auto& seat : next->seats) {
+      const bool host_seat = seat.owner_id == next->host_owner;
+      const auto* before = host_seat ? previous_host : lobby.seat(seat.owner_id);
+      if (before == nullptr) {
+        continue;
+      }
+      if (!host_seat && before->owner_id != lobby.host_owner) {
+        seat.kind = before->kind;
+        seat.team_id = before->team_id;
+        seat.difficulty = before->difficulty;
+      }
+    }
     // Keep a seat for everyone already in the lobby.
-    auto joined = std::ranges::count_if(lobby.seats, [&lobby](const auto& seat) {
+    auto missing = std::ranges::count_if(lobby.seats, [&lobby](const auto& seat) {
       return seat.taken() && seat.owner_id != lobby.host_owner;
     });
-    for (auto& seat : next->seats) {
-      if (seat.owner_id != next->host_owner && joined > 0) {
-        seat.kind = SeatKind::Human;
-        --joined;
+    missing -= std::ranges::count_if(next->seats, [&next](const auto& seat) {
+      return seat.kind == SeatKind::Human && seat.owner_id != next->host_owner;
+    });
+    for (const auto wanted : {SeatKind::Closed, SeatKind::Computer}) {
+      for (auto& seat : next->seats) {
+        if (missing > 0 && seat.kind == wanted && seat.owner_id != next->host_owner) {
+          seat.kind = SeatKind::Human;
+          --missing;
+        }
+      }
+    }
+    next->settle_bases();
+    for (const auto& seat : next->seats) {
+      const auto* before = seat.owner_id == next->host_owner
+                               ? previous_host
+                               : lobby.seat(seat.owner_id);
+      if (before != nullptr) {
+        next->apply_choice(seat.owner_id,
+                           {.nation_id = before->nation_id,
+                            .commander = before->commander,
+                            .color = before->color},
+                           true);
       }
     }
     next->starting_gold = lobby.starting_gold;
@@ -287,21 +323,26 @@ void MultiplayerViewModel::set_seat_kind(int owner, const QString& kind) {
   });
 }
 
+void MultiplayerViewModel::choose(int owner, const Game::Net::SeatChoice& choice) {
+  const auto frame_lock = m_host.lock_frame();
+  m_coordinator.choose(owner, choice);
+  publish();
+}
+
 void MultiplayerViewModel::set_seat_nation(int owner, const QString& nation_id) {
-  {
-    const auto frame_lock = m_host.lock_frame();
-    if (m_coordinator.role() == Coordinator::Role::Guest) {
-      if (owner == m_coordinator.local_owner()) {
-        m_coordinator.request_seat(nation_id, false);
-      }
-      return;
-    }
-  }
-  edit_lobby([owner, &nation_id](Game::Net::Lobby& lobby) {
-    if (auto* seat = lobby.seat(owner)) {
-      seat->nation_id = nation_id;
-    }
-  });
+  choose(owner, {.nation_id = nation_id});
+}
+
+void MultiplayerViewModel::set_seat_commander(int owner, const QString& troop) {
+  choose(owner, {.commander = troop});
+}
+
+void MultiplayerViewModel::set_seat_color(int owner, int color) {
+  choose(owner, {.color = color});
+}
+
+void MultiplayerViewModel::set_seat_base(int owner, const QString& base_key) {
+  choose(owner, {.base_key = base_key});
 }
 
 void MultiplayerViewModel::set_seat_team(int owner, int team) {
@@ -322,13 +363,45 @@ void MultiplayerViewModel::set_seat_difficulty(int owner, const QString& difficu
 
 void MultiplayerViewModel::set_ready(bool ready) {
   const auto frame_lock = m_host.lock_frame();
-  const auto* lobby = m_coordinator.lobby();
-  if (lobby == nullptr) {
+  m_coordinator.set_ready(ready);
+  publish();
+}
+
+void MultiplayerViewModel::say(const QString& text) {
+  const auto frame_lock = m_host.lock_frame();
+  m_coordinator.say(text);
+  publish();
+}
+
+auto MultiplayerViewModel::chat() const -> QVariantList {
+  const std::lock_guard lock(m_state_mutex);
+  return m_chat;
+}
+
+void MultiplayerViewModel::publish_chat() {
+  const auto* log = m_coordinator.chat();
+  const std::uint64_t revision = log != nullptr ? log->revision() : 0;
+  if (revision == m_chat_revision) {
     return;
   }
-  if (const auto* seat = lobby->seat(m_coordinator.local_owner())) {
-    m_coordinator.request_seat(seat->nation_id, ready);
+  m_chat_revision = revision;
+  QVariantList lines;
+  if (log != nullptr) {
+    for (const auto& line : log->lines()) {
+      lines.append(QVariantMap{
+          {QStringLiteral("id"), static_cast<double>(line.id)},
+          {QStringLiteral("owner"), line.owner_id},
+          {QStringLiteral("name"), line.name},
+          {QStringLiteral("text"), line.text},
+          {QStringLiteral("local"), line.owner_id == m_coordinator.local_owner()}});
+    }
   }
+  {
+    const std::lock_guard lock(m_state_mutex);
+    m_chat = std::move(lines);
+  }
+  QMetaObject::invokeMethod(
+      this, &MultiplayerViewModel::chat_changed, Qt::QueuedConnection);
 }
 
 void MultiplayerViewModel::start() {
@@ -383,6 +456,7 @@ void MultiplayerViewModel::publish() {
   if (const auto token = m_coordinator.rejoin_token(); !token.isEmpty()) {
     m_token = token;
   }
+  publish_chat();
   auto next = snapshot();
   {
     const std::lock_guard lock(m_state_mutex);
@@ -424,6 +498,11 @@ auto MultiplayerViewModel::snapshot() const -> QVariantMap {
           {QStringLiteral("kind"), kind_key(seat.kind)},
           {QStringLiteral("name"), seat.player_name},
           {QStringLiteral("nation"), seat.nation_id},
+          {QStringLiteral("nation_locked"), seat.nation_locked},
+          {QStringLiteral("commander"), seat.commander},
+          {QStringLiteral("color"), seat.color},
+          {QStringLiteral("color_hex"), Game::Net::color_hex(seat.color)},
+          {QStringLiteral("base"), seat.base_key},
           {QStringLiteral("team"), seat.team_id},
           {QStringLiteral("difficulty"), seat.difficulty},
           {QStringLiteral("ready"), seat.ready},
@@ -436,6 +515,8 @@ auto MultiplayerViewModel::snapshot() const -> QVariantMap {
     state.insert(QStringLiteral("seats"), seats);
     state.insert(QStringLiteral("can_start"), blocker == Game::Net::StartBlocker::None);
     state.insert(QStringLiteral("blocker"), blocker_text(blocker));
+    state.insert(QStringLiteral("waiting_for_ready"),
+                 blocker == Game::Net::StartBlocker::NotReady);
   }
 
   const auto status = m_coordinator.status();
@@ -500,6 +581,8 @@ auto MultiplayerViewModel::blocker_text(Game::Net::StartBlocker blocker) const
     return tr("At least two seats must be filled.");
   case Blocker::OneTeam:
     return tr("At least two teams are needed.");
+  case Blocker::NoBase:
+    return tr("Every player in play needs a starting base.");
   case Blocker::NotReady:
     return tr("Waiting for every player to be ready.");
   }

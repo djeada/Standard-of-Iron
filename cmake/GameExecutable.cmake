@@ -53,6 +53,10 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/MapSelect.qml
             ui/qml/MultiplayerPanel.qml
             ui/qml/MultiplayerStatus.qml
+            ui/qml/ChatLine.qml
+            ui/qml/ChatPanel.qml
+            ui/qml/MatchChat.qml
+            ui/qml/LobbySeatCard.qml
             ui/qml/MapPreview.qml
             ui/qml/DifficultyCatalog.qml
             ui/qml/ScenarioChallenge.qml

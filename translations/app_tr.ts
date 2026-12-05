@@ -942,6 +942,32 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
 </context>
 <context>
+    <name>ChatLine</name>
+    <message>
+        <source>%1:</source>
+        <translation>%1:</translation>
+    </message>
+</context>
+<context>
+    <name>ChatPanel</name>
+    <message>
+        <source>Write a message…</source>
+        <translation>Bir mesaj yaz…</translation>
+    </message>
+    <message>
+        <source>No messages yet.</source>
+        <translation>Henüz mesaj yok.</translation>
+    </message>
+    <message>
+        <source>Message to the other players</source>
+        <translation>Diğer oyunculara mesaj</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Gönder</translation>
+    </message>
+</context>
+<context>
     <name>CommanderInputLayer</name>
     <message>
         <source>No secondary weapon carried</source>
@@ -7765,6 +7791,81 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     </message>
 </context>
 <context>
+    <name>LobbySeatCard</name>
+    <message>
+        <source>Player</source>
+        <translation>Oyuncu</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Bilgisayar</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>Kapalı</translation>
+    </message>
+    <message>
+        <source>Computer Commander</source>
+        <translation>Bilgisayar Komutanı</translation>
+    </message>
+    <message>
+        <source>Closed Seat</source>
+        <translation>Kapalı Yer</translation>
+    </message>
+    <message>
+        <source>Open Seat — waiting for player…</source>
+        <translation>Açık Yer — oyuncu bekleniyor…</translation>
+    </message>
+    <message>
+        <source>Starts at %1</source>
+        <translation>Başlangıç: %1</translation>
+    </message>
+    <message>
+        <source>YOU</source>
+        <translation>SEN</translation>
+    </message>
+    <message>
+        <source>HOST</source>
+        <translation>KURUCU</translation>
+    </message>
+    <message>
+        <source>AI</source>
+        <translation>YZ</translation>
+    </message>
+    <message>
+        <source>READY</source>
+        <translation>HAZIR</translation>
+    </message>
+    <message>
+        <source>NOT READY</source>
+        <translation>HAZIR DEĞİL</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>Yer</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Ulus</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>Komutan</translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation>Renk</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>Takım</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>Takım %1</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <source>Standard of Iron - RTS game</source>
@@ -8660,6 +8761,21 @@ bir harita seç</translation>
     <message>
         <source>Salt Road</source>
         <translation>Tuz Yolu</translation>
+    </message>
+</context>
+<context>
+    <name>MatchChat</name>
+    <message>
+        <source>Chat (%1)</source>
+        <translation>Sohbet (%1)</translation>
+    </message>
+    <message>
+        <source>Chat</source>
+        <translation>Sohbet</translation>
+    </message>
+    <message>
+        <source>Message — Enter sends, Esc closes</source>
+        <translation>Mesaj — Enter gönderir, Esc kapatır</translation>
     </message>
 </context>
 <context>
@@ -11544,18 +11660,6 @@ bir harita seç</translation>
 <context>
     <name>MultiplayerPanel</name>
     <message>
-        <source>Player</source>
-        <translation>Oyuncu</translation>
-    </message>
-    <message>
-        <source>Computer</source>
-        <translation>Bilgisayar</translation>
-    </message>
-    <message>
-        <source>Closed</source>
-        <translation>Kapalı</translation>
-    </message>
-    <message>
         <source>Map default</source>
         <translation>Harita varsayılanı</translation>
     </message>
@@ -11592,36 +11696,12 @@ bir harita seç</translation>
         <translation>Başlangıç altını</translation>
     </message>
     <message>
-        <source>Seat</source>
-        <translation>Yer</translation>
-    </message>
-    <message>
-        <source>Nation</source>
-        <translation>Ulus</translation>
-    </message>
-    <message>
-        <source>Team</source>
-        <translation>Takım</translation>
-    </message>
-    <message>
-        <source>Team %1</source>
-        <translation>Takım %1</translation>
-    </message>
-    <message>
         <source>%1 gold</source>
         <translation>%1 altın</translation>
     </message>
     <message>
         <source>Computer Commander</source>
         <translation>Bilgisayar Komutanı</translation>
-    </message>
-    <message>
-        <source>Closed Seat</source>
-        <translation>Kapalı Yer</translation>
-    </message>
-    <message>
-        <source>Open Seat — waiting for player…</source>
-        <translation>Açık Yer — oyuncu bekleniyor…</translation>
     </message>
     <message>
         <source>WAR COUNCIL · HOSTING LOBBY</source>
@@ -11824,22 +11904,6 @@ bir harita seç</translation>
         <translation>%1 / %2 HAZIR</translation>
     </message>
     <message>
-        <source>YOU</source>
-        <translation>SEN</translation>
-    </message>
-    <message>
-        <source>AI</source>
-        <translation>YZ</translation>
-    </message>
-    <message>
-        <source>READY</source>
-        <translation>HAZIR</translation>
-    </message>
-    <message>
-        <source>NOT READY</source>
-        <translation>HAZIR DEĞİL</translation>
-    </message>
-    <message>
         <source>All forces are ready for deployment.</source>
         <translation>Tüm kuvvetler mevzilenmeye hazır.</translation>
     </message>
@@ -11866,6 +11930,26 @@ bir harita seç</translation>
     <message>
         <source>Rejoin Battle</source>
         <translation>Muharebeye Yeniden Katıl</translation>
+    </message>
+    <message>
+        <source>Open Seat</source>
+        <translation>Açık Yer</translation>
+    </message>
+    <message>
+        <source>Pick a side in the roster, then click a base on the map to place it.</source>
+        <translation>Listeden bir taraf seç, sonra yerleştirmek için haritada bir üsse tıkla.</translation>
+    </message>
+    <message>
+        <source>Click a free base on the map to place your army.</source>
+        <translation>Ordunu yerleştirmek için haritada boş bir üsse tıkla.</translation>
+    </message>
+    <message>
+        <source>WAR COUNCIL CHAT</source>
+        <translation>SAVAŞ MECLİSİ SOHBETİ</translation>
+    </message>
+    <message>
+        <source>Mark yourself Ready when the battle is set up as you want it.</source>
+        <translation>Savaş istediğin gibi kurulunca kendini Hazır olarak işaretle.</translation>
     </message>
 </context>
 <context>
@@ -12004,6 +12088,10 @@ bir harita seç</translation>
     <message>
         <source>The host runs a different game version or operating system.</source>
         <translation>Kurucu farklı bir oyun sürümü veya işletim sistemi kullanıyor.</translation>
+    </message>
+    <message>
+        <source>Every player in play needs a starting base.</source>
+        <translation>Oyundaki her tarafın bir başlangıç üssü olmalı.</translation>
     </message>
 </context>
 <context>
@@ -13878,6 +13966,14 @@ Right-click to cancel.</source>
     <message>
         <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
         <translation>Eldeki silahı seç: ilk yuva uzun menzil, ikincisi kısa menzil içindir.</translation>
+    </message>
+    <message>
+        <source>Chat with the other players</source>
+        <translation>Diğer oyuncularla sohbet et</translation>
+    </message>
+    <message>
+        <source>In a multiplayer battle, opens the message line. Enter sends it and Esc closes it.</source>
+        <translation>Çok oyunculu savaşta mesaj satırını açar. Enter gönderir, Esc kapatır.</translation>
     </message>
 </context>
 <context>

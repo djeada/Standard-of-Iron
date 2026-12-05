@@ -1,8 +1,10 @@
 #include "match.h"
 
+#include <QChar>
 #include <QJsonArray>
 
 #include <type_traits>
+#include <utility>
 #include <variant>
 
 #include "../command/replay.h"
@@ -44,6 +46,33 @@ auto MatchStatus::from_json(const QJsonObject& object) -> MatchStatus {
          .wants_pause = row.value(QLatin1String("wants_pause")).toBool()});
   }
   return status;
+}
+
+auto clean_chat_text(const QString& text) -> QString {
+  QString clean;
+  int length = 0;
+  // By code point, so characters outside the first plane survive.
+  for (const uint code_point : text.simplified().toUcs4()) {
+    if (!QChar::isPrint(code_point)) {
+      continue;
+    }
+    if (++length > k_max_chat_length) {
+      break;
+    }
+    const auto character = static_cast<char32_t>(code_point);
+    clean.append(QString::fromUcs4(&character, 1));
+  }
+  return clean.trimmed();
+}
+
+void ChatLog::add(int owner_id, QString name, QString text) {
+  if (m_lines.size() >= k_chat_history_lines) {
+    m_lines.erase(m_lines.begin());
+  }
+  m_lines.push_back({.id = ++m_revision,
+                     .owner_id = owner_id,
+                     .name = std::move(name),
+                     .text = std::move(text)});
 }
 
 auto is_player_order(const Game::Command::Payload& order) -> bool {

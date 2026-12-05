@@ -4,6 +4,7 @@
 #include <QJsonObject>
 #include <QString>
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -64,6 +65,33 @@ struct DesyncReport {
   QString player_name;
   std::uint64_t tick = 0;
   QString subsystem;
+};
+
+struct ChatLine {
+  // Counts up from one in the order this game heard the lines.
+  std::uint64_t id = 0;
+  int owner_id = 0;
+  QString name;
+  QString text;
+};
+
+inline constexpr int k_max_chat_length = 200;
+inline constexpr std::size_t k_chat_history_lines = 100;
+
+// A chat line safe to show: printable, on one line, trimmed and short.
+[[nodiscard]] auto clean_chat_text(const QString& text) -> QString;
+
+// The lines one game has heard, oldest first; only the newest are kept.
+class ChatLog {
+public:
+  void add(int owner_id, QString name, QString text);
+  [[nodiscard]] auto lines() const -> const std::vector<ChatLine>& { return m_lines; }
+  // Changes whenever a line arrives.
+  [[nodiscard]] auto revision() const -> std::uint64_t { return m_revision; }
+
+private:
+  std::vector<ChatLine> m_lines;
+  std::uint64_t m_revision = 0;
 };
 
 // 100 ms at 60 Hz between issuing an order and the tick that applies it.

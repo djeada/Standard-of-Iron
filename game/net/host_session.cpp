@@ -17,6 +17,8 @@ namespace {
 
 constexpr int k_records_per_message = 512;
 constexpr int k_max_orders_per_second = 200;
+constexpr int k_chat_window_milliseconds = 5000;
+constexpr int k_max_chat_lines_per_window = 8;
 
 // Filled by the command log under its own lock, drained by pump().
 struct Outbox {
@@ -41,6 +43,8 @@ struct HostSession::Peer {
   std::shared_ptr<Outbox> outbox = std::make_shared<Outbox>();
   QElapsedTimer order_window;
   int orders_in_window = 0;
+  QElapsedTimer chat_window;
+  int chat_in_window = 0;
 };
 
 HostSession::HostSession(Lobby lobby,
@@ -111,11 +115,14 @@ void HostSession::handle(Peer& peer, const Message& message) {
     if (m_start || seat == nullptr) {
       break;
     }
-    const auto nation = message.body.value(QLatin1String("nation")).toString();
-    if (!nation.isEmpty()) {
-      seat->nation_id = nation.left(64);
+    const auto choice = SeatChoice::from_json(message.body);
+    if (!m_lobby.apply_choice(peer.owner_id, choice, false).empty()) {
+      seat->ready = false;
     }
-    seat->ready = message.body.value(QLatin1String("ready")).toBool();
+    if (const auto ready = message.body.value(QLatin1String("ready"));
+        ready.isBool()) {
+      seat->ready = ready.toBool();
+    }
     broadcast_lobby();
     break;
   }
@@ -124,6 +131,9 @@ void HostSession::handle(Peer& peer, const Message& message) {
     break;
   case MessageType::Order:
     take_order(peer, message.body);
+    break;
+  case MessageType::Chat:
+    take_chat(peer, message.body);
     break;
   case MessageType::PauseVote:
     peer.wants_pause = message.body.value(QLatin1String("paused")).toBool();
@@ -236,6 +246,58 @@ void HostSession::take_order(Peer& peer, const QJsonObject& body) {
       Game::Command::Source::Network, peer.owner_id, std::move(command->payload));
 }
 
+void HostSession::take_chat(Peer& peer, const QJsonObject& body) {
+  if (!peer.chat_window.isValid() ||
+      peer.chat_window.elapsed() >= k_chat_window_milliseconds) {
+    peer.chat_window.restart();
+    peer.chat_in_window = 0;
+  }
+  if (++peer.chat_in_window > k_max_chat_lines_per_window) {
+    return;
+  }
+  relay_chat(peer.owner_id, body.value(QLatin1String("text")).toString());
+}
+
+void HostSession::say(const QString& text) {
+  relay_chat(m_lobby.host_owner, text);
+}
+
+// The speaker comes from the connection, never from the message.
+void HostSession::relay_chat(int owner_id, const QString& text) {
+  const auto* seat = m_lobby.seat(owner_id);
+  const QString clean = clean_chat_text(text);
+  if (seat == nullptr || clean.isEmpty()) {
+    return;
+  }
+  m_chat.add(owner_id, seat->player_name, clean);
+  broadcast({MessageType::Chat,
+             {{"owner", owner_id}, {"name", seat->player_name}, {"text", clean}},
+             {}});
+}
+
+void HostSession::choose(int owner_id, const SeatChoice& choice) {
+  if (m_start) {
+    return;
+  }
+  const auto changed = m_lobby.apply_choice(owner_id, choice, true);
+  for (const int owner : changed) {
+    m_lobby.seat(owner)->ready = false;
+  }
+  if (!changed.empty()) {
+    broadcast_lobby();
+  }
+}
+
+void HostSession::set_ready(bool ready) {
+  if (m_start) {
+    return;
+  }
+  if (auto* seat = m_lobby.seat(m_lobby.host_owner)) {
+    seat->ready = ready;
+    broadcast_lobby();
+  }
+}
+
 void HostSession::change_lobby(Lobby next) {
   if (m_start) {
     return;
@@ -268,6 +330,7 @@ void HostSession::change_lobby(Lobby next) {
       moved[previous] = seat->owner_id;
     }
   }
+  next.settle_bases();
   m_lobby = std::move(next);
 
   const auto tokens = std::exchange(m_seat_tokens, {});
