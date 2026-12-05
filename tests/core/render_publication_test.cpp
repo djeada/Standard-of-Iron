@@ -63,6 +63,31 @@ TEST(RenderPublicationTest, AnUnchangedFormationLayoutIsNotCopiedAgain) {
       << "its soldier layout did not change, so it must not be copied again";
 }
 
+TEST(RenderPublicationTest, AStandingWorldCanBePublishedWithoutATick) {
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession scope(session);
+  World& world = session.world();
+  world.request_render_snapshots(true);
+  world.update(1.0F / 60.0F);
+  const auto empty = world.acquire_render_snapshot();
+  ASSERT_NE(empty, nullptr);
+  ASSERT_EQ(empty->entity_count(), 0U);
+
+  // A match loads into the world while its clock stands still.
+  const auto squad = add_squad(world, 12);
+  EXPECT_EQ(world.acquire_render_snapshot()->get_entity(squad), nullptr)
+      << "nothing publishes a loaded world until something asks";
+
+  ASSERT_TRUE(world.publish_standing_snapshot());
+  const auto loaded = world.acquire_render_snapshot();
+  ASSERT_NE(loaded, nullptr);
+  EXPECT_NE(loaded->get_entity(squad), nullptr)
+      << "the renderer sees the loaded match before its first tick";
+  EXPECT_EQ(world.get_entity(squad)->get_component<TransformComponent>()->position.x,
+            0.0F)
+      << "publishing does not advance the world";
+}
+
 TEST(RenderPublicationTest, ChangingTheLayoutRevisionCopiesItAgain) {
   Game::Session::SessionContext session;
   const Game::Session::ScopedSession scope(session);

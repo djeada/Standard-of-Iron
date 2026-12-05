@@ -701,6 +701,16 @@ void GameEngine::simulate(float dt) {
 
     Game::Session::session_for(*m_world).service_stopped_clock();
   }
+  // The clock stands still behind the loading screen, so no tick publishes
+  // the world that was just loaded. Without this the frames under the screen
+  // warm up an empty scene, and the match opens on bare terrain until its
+  // first tick ends: 0.4 s in Rome, followed by the hitch of a whole city
+  // arriving at once.
+  if (const quint64 load = m_loading_overlay.armed_load();
+      load != 0 && load != m_load_with_standing_snapshot && m_world != nullptr &&
+      m_world->publish_standing_snapshot()) {
+    m_load_with_standing_snapshot = load;
+  }
   m_replay->finish_verification_if_done(m_session.get());
 }
 

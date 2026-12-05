@@ -144,6 +144,13 @@ public:
   void ensure_render_snapshot();
 
   void service_stopped_frame(const std::function<void()>& before_publish);
+
+  // Publishes the world as it stands, without a tick and without applying
+  // anything a tick would. A match that has just loaded stands still behind
+  // the loading screen, and until its first tick ends the renderer would go
+  // on drawing whatever was published before the load. False when no
+  // snapshot buffer was free; ask again.
+  auto publish_standing_snapshot() -> bool;
   [[nodiscard]] static auto make_render_world() -> std::shared_ptr<World>;
 
   [[nodiscard]] auto acquire_render_snapshot() const -> std::shared_ptr<World>;
