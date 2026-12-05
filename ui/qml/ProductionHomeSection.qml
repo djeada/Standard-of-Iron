@@ -12,7 +12,7 @@ Rectangle {
     width: parent.width
     height: homeProductionContent.height + 12
     color: hs.parchmentLight
-    radius: 6
+    radius: Design.Metrics.radiusMedium
     border.color: hs.bronzeDeep
     border.width: 1
     visible: has_home
@@ -63,7 +63,7 @@ Rectangle {
             width: 108
             height: 70
             anchors.horizontalCenter: parent.horizontalCenter
-            radius: 6
+            radius: Design.Metrics.radiusMedium
             color: panel.recruit_card_color(is_enabled, is_hovered)
             border.color: panel.recruit_card_border(is_enabled, is_hovered)
             border.width: is_hovered && is_enabled ? 2 : 1
@@ -103,9 +103,9 @@ Rectangle {
                     delegate: Rectangle {
                         width: civilianCostRow.implicitWidth + 8
                         height: civilianCostRow.implicitHeight + 6
-                        radius: 8
-                        color: civilianCard.is_enabled ? "#cc2a1d12" : "#991f150d"
-                        border.color: civilianCard.is_enabled ? hs.bronze : "#8C6A3E"
+                        radius: Design.Metrics.radiusLarge
+                        color: civilianCard.is_enabled ? Qt.alpha(Design.Theme.panelLeather, 0.8) : Qt.alpha(Design.Theme.panelIron, 0.6)
+                        border.color: civilianCard.is_enabled ? hs.bronze : Design.Theme.borderSubtle
                         border.width: 1
 
                         Row {

@@ -9,8 +9,8 @@ Rectangle {
 
     width: parent.width
     height: farmContent.height + 16
-    color: "#120D09"
-    radius: 6
+    color: Design.Theme.backgroundRaised
+    radius: Design.Metrics.radiusMedium
     border.color: hs.bronzeDeep
     border.width: 1
     visible: has_farm_selected
@@ -62,7 +62,7 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("Grain ripens every %1s and a builder reaps %2 food from it").arg(Math.round(farmContent.farm_state.cycle_seconds || 0)).arg(farmContent.farm_state.yield || 0)
-            color: "#8D7146"
+            color: Design.Theme.textSecondary
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
@@ -74,8 +74,8 @@ Rectangle {
             height: Math.max(Design.A11y.scaled(20), Design.Typography.label + 6)
             anchors.horizontalCenter: parent.horizontalCenter
             radius: 10
-            color: "#120D09"
-            border.color: "#2F251D"
+            color: Design.Theme.backgroundDeep
+            border.color: Design.Theme.borderSubtle
             border.width: 2
 
             Rectangle {
@@ -84,18 +84,18 @@ Rectangle {
                 anchors.margins: 2
                 height: parent.height - 4
                 width: Math.max(0, (parent.width - 4) * Math.min(1, Math.max(0, farmContent.farm_state.growth || 0)))
-                color: farmContent.farm_state.ripe ? "#D9A441" : "#7F9A5F"
-                radius: 8
+                color: farmContent.farm_state.ripe ? Design.Theme.accent : panel.workFill
+                radius: Design.Metrics.radiusLarge
             }
 
             Text {
                 anchors.centerIn: parent
                 text: farmContent.farm_state.ripe ? qsTr("Ripe") : qsTr("%1% grown \u00b7 %2s").arg(Math.round((farmContent.farm_state.growth || 0) * 100)).arg(Math.ceil(farmContent.farm_state.seconds_to_ripe || 0))
-                color: "#F4E7C8"
+                color: Design.Theme.textPrimary
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
                 style: Text.Outline
-                styleColor: "#120D09"
+                styleColor: Design.Theme.backgroundDeep
             }
         }
 
@@ -110,7 +110,7 @@ Rectangle {
                     return qsTr("Send a builder with Collect, or leave Auto Gather running.");
                 return qsTr("Harvested %1 times so far.").arg(farmContent.farm_state.harvests || 0);
             }
-            color: farmContent.farm_state.ripe ? "#D9A441" : "#F4E7C8"
+            color: farmContent.farm_state.ripe ? Design.Theme.accent : Design.Theme.textPrimary
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter

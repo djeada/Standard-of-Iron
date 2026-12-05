@@ -125,8 +125,8 @@ Rectangle {
 
     width: parent.width
     height: builderProductionContent.height + 8
-    color: "#120D09"
-    radius: 6
+    color: Design.Theme.backgroundRaised
+    radius: Design.Metrics.radiusMedium
     border.color: hs.bronzeDeep
     border.width: 1
     visible: has_builder
@@ -152,8 +152,8 @@ Rectangle {
             height: Math.max(Design.A11y.scaled(16), Design.Typography.caption + 4)
             anchors.horizontalCenter: parent.horizontalCenter
             radius: 10
-            color: "#120D09"
-            border.color: "#2F251D"
+            color: Design.Theme.backgroundDeep
+            border.color: Design.Theme.borderSubtle
             border.width: 2
             visible: builderProductionContent.builder_prod.in_progress === true
 
@@ -168,11 +168,11 @@ Rectangle {
                     var progress = 1 - (Math.max(0, builderProductionContent.builder_prod.time_remaining) / builderProductionContent.builder_prod.build_time);
                     return Math.max(0, (parent.width - 4) * progress);
                 }
-                color: "#7F9A5F"
-                radius: 8
+                color: panel.workFill
+                radius: Design.Metrics.radiusLarge
 
                 SequentialAnimation on opacity  {
-                    running: parent.width > 0
+                    running: parent.width > 0 && Design.Motion.allowAmbientLoops
                     loops: Animation.Infinite
 
                     NumberAnimation {
@@ -192,11 +192,11 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: builderProductionContent.builder_prod.in_progress ? qsTr("%1 · %2s").arg(builderStatus.text).arg(Math.max(0, builderProductionContent.builder_prod.time_remaining).toFixed(1)) : qsTr("Idle")
-                color: "#F4E7C8"
+                color: Design.Theme.textPrimary
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
                 style: Text.Outline
-                styleColor: "#120D09"
+                styleColor: Design.Theme.backgroundDeep
             }
         }
 
@@ -242,7 +242,7 @@ Rectangle {
                     return qsTr("Building: %1 (+%2 queued)").arg(label).arg(queued);
                 return (is_collection_task ? qsTr("Task: %1") : qsTr("Building: %1")).arg(label);
             }
-            color: "#8D7146"
+            color: Design.Theme.textSecondary
             font.pixelSize: Design.Typography.caption
             visible: false
         }
@@ -259,7 +259,7 @@ Rectangle {
             wrapMode: Text.WordWrap
             visible: busy
             text: qsTr("The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.")
-            color: "#C9A86A"
+            color: Design.Theme.accent
             font.pixelSize: Design.Typography.caption
         }
 

@@ -13,6 +13,9 @@ Rectangle {
     property var placement: null
     property var player_state: null
     readonly property var hs: StyleGuide.historical
+    // Work under way - a levy training, a wall going up, grain growing - is
+    // one colour in every section, and follows the theme's colour-vision modes.
+    readonly property color workFill: Qt.darker(Design.Theme.success, 1.5)
     readonly property bool has_barracks_selection: (productionPanel.selection_tick, productionPanel.has_selected_type("barracks"))
     readonly property var structure_state: (selection_tick, production && production.selected_structure_state ? production.selected_structure_state() : ({}))
     readonly property var hiring_state: (selection_tick, production && production.selected_hiring_state ? production.selected_hiring_state() : ({}))
@@ -341,7 +344,7 @@ Rectangle {
     color: hs.parchmentDark
     border.color: hs.bronze
     border.width: 2
-    radius: 6
+    radius: Design.Metrics.radiusMedium
     clip: true
 
     BarracksProductionView {
@@ -418,7 +421,7 @@ Rectangle {
 
                 width: parent.width
                 height: 1
-                color: "#3B2F24"
+                color: Design.Theme.borderSubtle
                 visible: has_barracks
             }
 

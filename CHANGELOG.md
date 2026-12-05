@@ -169,6 +169,11 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Changed
 
+- **Building panels follow the theme.** The barracks queue, farm, marketplace,
+  temple, home and builder sections had their own hard-coded browns and greens.
+  They now use the same colours as the rest of the HUD, so their small print is
+  readable, the high-contrast and colour-vision modes reach them, and their
+  pulsing bars hold still when reduced motion is on.
 - **The pause menu shows the battle.** During a match the menu is drawn over a
   dimmed battlefield. It lists only what a battle needs: resume, objectives,
   save, load, restart, settings, Field Manual, leave the battle, exit.

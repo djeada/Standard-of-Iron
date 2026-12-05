@@ -9,8 +9,8 @@ Rectangle {
 
     width: parent.width
     height: templeContent.height + 16
-    color: "#120D09"
-    radius: 6
+    color: Design.Theme.backgroundRaised
+    radius: Design.Metrics.radiusMedium
     border.color: hs.bronzeDeep
     border.width: 1
     visible: has_temple_selected
@@ -53,7 +53,7 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("The sanctuary of your nation, raised in its own architectural style")
-            color: "#8D7146"
+            color: Design.Theme.textSecondary
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
@@ -63,7 +63,7 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("Watches over a wide stretch of ground and holds a settlement together")
-            color: "#F4E7C8"
+            color: Design.Theme.textPrimary
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
@@ -73,7 +73,7 @@ Rectangle {
         Rectangle {
             width: parent.width
             height: 1
-            color: "#3B2F24"
+            color: Design.Theme.borderSubtle
         }
 
         Text {
@@ -89,8 +89,8 @@ Rectangle {
             height: Math.max(Design.A11y.scaled(20), Design.Typography.label + 6)
             anchors.horizontalCenter: parent.horizontalCenter
             radius: 10
-            color: "#120D09"
-            border.color: "#2F251D"
+            color: Design.Theme.backgroundDeep
+            border.color: Design.Theme.borderSubtle
             border.width: 2
             visible: templeContent.prod.in_progress === true
 
@@ -105,18 +105,18 @@ Rectangle {
                     var progress = 1 - (Math.max(0, templeContent.prod.time_remaining) / templeContent.prod.build_time);
                     return Math.max(0, (parent.width - 4) * progress);
                 }
-                color: "#7F9A5F"
-                radius: 8
+                color: panel.workFill
+                radius: Design.Metrics.radiusLarge
             }
 
             Text {
                 anchors.centerIn: parent
                 text: qsTr("%1s").arg(Math.max(0, templeContent.prod.time_remaining).toFixed(1))
-                color: "#F4E7C8"
+                color: Design.Theme.textPrimary
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
                 style: Text.Outline
-                styleColor: "#120D09"
+                styleColor: Design.Theme.backgroundDeep
             }
         }
 
@@ -152,14 +152,14 @@ Rectangle {
             objectName: "templeReserveLabel"
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("Temple reserve: %1 / %2").arg(templeContent.prod.manpower_available || 0).arg(templeContent.prod.max_units || 0)
-            color: (templeContent.prod.manpower_available <= 0) ? "#C0403B" : "#D4B57C"
+            color: (templeContent.prod.manpower_available <= 0) ? Design.Theme.danger : Design.Theme.accent
             font.pixelSize: Design.Typography.caption
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("Deliver civilians here to raise the temple's reserve")
-            color: "#8D7146"
+            color: Design.Theme.textSecondary
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter

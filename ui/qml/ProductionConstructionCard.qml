@@ -41,7 +41,7 @@ Rectangle {
     width: cardWidth
     implicitHeight: Math.max(Design.A11y.scaled(card.compactHeight ? 70 : 84), cardContent.implicitHeight + Design.Metrics.space4 * 2)
     height: implicitHeight
-    radius: 6
+    radius: Design.Metrics.radiusMedium
     color: panel ? panel.recruit_card_color(is_enabled, is_hovered) : "transparent"
     border.color: panel ? panel.recruit_card_border(is_enabled, is_hovered) : "transparent"
     border.width: is_hovered && is_enabled ? 2 : 1
@@ -86,7 +86,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             text: card.compact && spec.short_label ? spec.short_label : spec.label
-            color: card.is_enabled ? "#D4B57C" : Design.Theme.textDisabled
+            color: card.is_enabled ? Design.Theme.accent : Design.Theme.textDisabled
             font.pixelSize: Design.Typography.caption
             font.bold: true
             fontSizeMode: card.compact ? Text.HorizontalFit : Text.FixedSize
@@ -105,8 +105,8 @@ Rectangle {
                     width: costRow.implicitWidth + Design.Metrics.space4
                     height: costRow.implicitHeight + Design.Metrics.space2
                     radius: Design.Metrics.radiusLarge
-                    color: card.is_enabled ? "#cc2a1d12" : "#991f150d"
-                    border.color: card.is_enabled ? hs.bronze : "#8C6A3E"
+                    color: card.is_enabled ? Qt.alpha(Design.Theme.panelLeather, 0.8) : Qt.alpha(Design.Theme.panelIron, 0.6)
+                    border.color: card.is_enabled ? hs.bronze : Design.Theme.borderSubtle
                     border.width: Design.Metrics.borderThin
 
                     Row {
@@ -156,7 +156,7 @@ Rectangle {
 
     Rectangle {
         anchors.fill: parent
-        color: "#F4E7C8"
+        color: Design.Theme.textPrimary
         opacity: cardMouseArea.pressed ? 0.2 : 0
         radius: parent.radius
     }
