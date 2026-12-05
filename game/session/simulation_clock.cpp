@@ -74,10 +74,9 @@ void SimulationClock::queue_through(std::uint64_t available_tick, int max_steps)
 
 void SimulationClock::follow(std::uint64_t available_tick, int cushion) {
   constexpr std::uint64_t k_most_queued = 1U << 20U;
-  const auto behind = static_cast<int>(std::min(
-      available_tick > m_tick ? available_tick - m_tick : 0, k_most_queued));
-  m_pending_ticks =
-      std::clamp(m_pending_ticks, std::max(0, behind - cushion), behind);
+  const auto behind = static_cast<int>(
+      std::min(available_tick > m_tick ? available_tick - m_tick : 0, k_most_queued));
+  m_pending_ticks = std::clamp(m_pending_ticks, std::max(0, behind - cushion), behind);
 }
 
 auto SimulationClock::consume_tick() -> bool {

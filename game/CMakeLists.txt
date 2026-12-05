@@ -903,10 +903,7 @@ add_library(
     net/tcp_link.cpp
 )
 target_include_directories(soi_net PUBLIC .)
-target_link_libraries(
-    soi_net
-    PUBLIC game_sim soi_persistence Qt${QT_VERSION_MAJOR}::Network
-)
+target_link_libraries(soi_net PUBLIC game_sim soi_persistence Qt${QT_VERSION_MAJOR}::Network)
 
 # ---- game_view: the render bridge --------------------------------------------
 #

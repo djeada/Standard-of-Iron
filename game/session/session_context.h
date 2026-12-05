@@ -146,8 +146,7 @@ public:
   // Records subsystem digests every `ticks` so followers can check themselves.
   void set_digest_interval(std::uint32_t ticks);
   // The first tick at which a live follower disagreed with the authority.
-  [[nodiscard]] auto
-  divergence() const -> const Game::Command::ReplayDivergence*;
+  [[nodiscard]] auto divergence() const -> const Game::Command::ReplayDivergence*;
 
   [[nodiscard]] auto rng_seed() const -> std::uint64_t;
   // The seed the next match starts from. A networked match uses the host's.

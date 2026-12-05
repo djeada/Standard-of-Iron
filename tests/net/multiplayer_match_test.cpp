@@ -1,5 +1,7 @@
 #include <QElapsedTimer>
+#include <QFile>
 #include <QString>
+#include <QTemporaryDir>
 #include <QThread>
 #include <QVector3D>
 
@@ -224,6 +226,15 @@ TEST(MultiplayerLobby, OnlyShippedMapsCanBeShared) {
   EXPECT_TRUE(
       Game::Net::portable_map_path(QStringLiteral(":/assets/maps/../../secret.json"))
           .isEmpty());
+
+  EXPECT_EQ(Game::Net::portable_map_path(QStringLiteral("assets/maps/map_forest.json")),
+            QString::fromLatin1(k_map));
+  const QTemporaryDir scratch;
+  QFile edited(scratch.filePath(QStringLiteral("map_forest.json")));
+  ASSERT_TRUE(edited.open(QIODevice::WriteOnly));
+  edited.write("{}");
+  edited.close();
+  EXPECT_TRUE(Game::Net::portable_map_path(edited.fileName()).isEmpty());
 }
 
 TEST(MultiplayerLobby, WaitsForEveryOpenSeatAndEveryReadyPlayer) {

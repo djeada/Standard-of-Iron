@@ -118,6 +118,8 @@ This gives different command producers the same rules. A move issued by the play
 
 The log assigns each input a tick and sequence number before validation. Live commands and recorded commands pass through the same validator at their assigned tick. Playback and log followers consume completed ticks without running AI decisions. The simulation also applies commander handoffs and per-tick direct-control frames in log order. The client supplies input and publishes the camera and HUD.
 
+Network play (`game/net`) is host-authoritative lockstep over this log. The host stamps every command with a tick, runs the computer opponents, and sends each completed tick to the guests, which are log followers. A guest's orders travel to the host and take effect a fixed number of ticks later; the seat they act for comes from the connection, not from the message. Peers compare subsystem digests at intervals, and a guest that disagrees leaves the match.
+
 ## Fixed-step simulation
 
 Gameplay advances in fixed simulation steps. Presentation may run at a different cadence.
