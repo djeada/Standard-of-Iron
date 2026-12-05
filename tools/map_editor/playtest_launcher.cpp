@@ -82,7 +82,7 @@ auto player_slots(const QJsonObject& map) -> QList<int> {
   std::set<int> ids;
   for (const char* collection : {"spawns", "structures"}) {
     const QJsonArray entries = map.value(QLatin1String(collection)).toArray();
-    for (const auto& entry : entries) {
+    for (const auto entry : entries) {
       const int player_id =
           entry.toObject().value(QStringLiteral("player_id")).toInt(0);
       if (player_id > 0) {

@@ -83,7 +83,7 @@ auto read_snapshot(const QString& directory) -> Snapshot {
   snapshot.saved_at = QDateTime::fromString(
       manifest.value(QStringLiteral("saved_at")).toString(), Qt::ISODateWithMs);
   snapshot.editor_version = manifest.value(QStringLiteral("editor_version")).toString();
-  for (const auto& value : manifest.value(QStringLiteral("documents")).toArray()) {
+  for (const auto value : manifest.value(QStringLiteral("documents")).toArray()) {
     const QJsonObject entry = value.toObject();
     Document document;
     if (!kind_from_name(entry.value(QStringLiteral("kind")).toString(),
