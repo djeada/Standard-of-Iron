@@ -200,6 +200,9 @@ QT6_QML_RUN_PKGS=(
   qml6-module-qtquick-window
   qml6-module-qtquick-layouts
   qml6-module-qtquick-controls
+  # File pickers in the replay library, and the folder model they are built on.
+  qml6-module-qtquick-dialogs
+  qml6-module-qt-labs-folderlistmodel
   qml6-module-qtqml-workerscript
   qml6-module-qtquick-templates
   # Required by the design-system QML regression tests (import QtTest).

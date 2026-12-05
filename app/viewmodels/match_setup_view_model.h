@@ -48,11 +48,19 @@ class MatchSetupViewModel : public QObject {
                  set_preferred_difficulty NOTIFY preferred_difficulty_changed)
   Q_PROPERTY(
       QString active_difficulty READ active_difficulty NOTIFY current_mission_changed)
+  Q_PROPERTY(QObject* replay READ replay CONSTANT)
+  Q_PROPERTY(QObject* multiplayer READ multiplayer CONSTANT)
 
 public:
   MatchSetupViewModel(const App::Core::ClientContext& context,
                       App::Core::ClientHost& host,
                       QObject* parent = nullptr);
+
+  // Watching a recording is one more way to start a match.
+  [[nodiscard]] auto replay() const -> QObject* { return m_replay; }
+  void set_replay(QObject* replay) { m_replay = replay; }
+  [[nodiscard]] auto multiplayer() const -> QObject* { return m_multiplayer; }
+  void set_multiplayer(QObject* multiplayer) { m_multiplayer = multiplayer; }
 
   Q_INVOKABLE void start_loading_maps();
   Q_INVOKABLE [[nodiscard]] QVariantList maps() const { return m_maps.maps(); }
@@ -158,6 +166,8 @@ private:
 
   const App::Core::ClientContext& m_context;
   App::Core::ClientHost& m_host;
+  QObject* m_replay = nullptr;
+  QObject* m_multiplayer = nullptr;
   MapList m_maps;
   QVariantList m_missions;
   bool m_maps_loading = false;

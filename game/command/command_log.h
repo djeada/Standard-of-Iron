@@ -51,6 +51,7 @@ public:
   using Entries = std::vector<std::shared_ptr<const LogEntry>>;
   using Writer = std::function<void(const LogEntry&)>;
   using Flusher = std::function<void()>;
+  using Forwarder = std::function<void(int owner, const Payload& order)>;
 
   auto submit(Source source, int owner, LogPayload payload) -> bool;
   void append(std::uint64_t tick, Source source, int owner, LogPayload payload);
@@ -75,9 +76,24 @@ public:
   void detach_writer();
   void flush();
 
+  // Mirrors every record from now on, after handing over the records already
+  // queued for ticks beyond `after_tick`. A sink runs under the log's lock: it
+  // may queue the record, never call back into the log.
+  auto add_sink(std::uint64_t after_tick, Writer sink) -> int;
+  void remove_sink(int id);
+  void clear_sinks();
+  // True while a recorder or a peer holds records that must not be withdrawn.
+  [[nodiscard]] auto mirrored() const -> bool;
+
+  // A follower with a forwarder is playing live: the local player's orders go to
+  // the authority and come back as replicated records.
+  void set_forwarder(Forwarder forward);
+  [[nodiscard]] auto forwarding() const -> bool;
+
 private:
   void append_locked(LogEntry entry);
   void flush_locked();
+  [[nodiscard]] auto records_after_locked(std::uint64_t tick) const -> Entries;
 
   mutable std::mutex m_mutex;
   std::map<std::uint64_t, Entries> m_ticks;
@@ -91,6 +107,9 @@ private:
   bool m_ended = false;
   Writer m_write;
   Flusher m_flush;
+  std::map<int, Writer> m_sinks;
+  int m_next_sink = 1;
+  Forwarder m_forward;
 };
 
 } // namespace Game::Command

@@ -4976,6 +4976,50 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <source>Timed out waiting for the battlefield to render. The last loading stage was %1.</source>
         <translation>O tempo de espera para exibir o campo de batalha se esgotou. A última etapa de carregamento foi %1.</translation>
     </message>
+    <message>
+        <source>This replay uses a simulation seed or tick rate the match cannot load.</source>
+        <translation>Este replay usa uma semente de simulação ou uma taxa de ticks que a partida não consegue carregar.</translation>
+    </message>
+    <message>
+        <source>Cannot load the replay battlefield: %1</source>
+        <translation>Não foi possível carregar o campo de batalha do replay: %1</translation>
+    </message>
+    <message>
+        <source>Could not restore this replay position. Try watching from the beginning.</source>
+        <translation>Não foi possível restaurar esta posição do replay. Tente assistir desde o início.</translation>
+    </message>
+    <message>
+        <source>Playback diverged at tick %1 (%2). Try a fresh copy from the original build.</source>
+        <translation>A reprodução divergiu no tick %1 (%2). Tente uma cópia nova da versão original.</translation>
+    </message>
+    <message>
+        <source>This replay is no longer in the library. Refresh the list or import it again.</source>
+        <translation>Este replay não está mais na biblioteca. Atualize a lista ou importe-o novamente.</translation>
+    </message>
+    <message>
+        <source>The replay needs the battlefield %1. Restore it and try again.</source>
+        <translation>O replay precisa do campo de batalha %1. Restaure-o e tente novamente.</translation>
+    </message>
+    <message>
+        <source>The replay could not start.</source>
+        <translation>Não foi possível iniciar o replay.</translation>
+    </message>
+    <message>
+        <source>Could not create the replay folder. Check available storage.</source>
+        <translation>Não foi possível criar a pasta de replays. Verifique o espaço disponível.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost while loading.</source>
+        <translation>A conexão com o anfitrião foi perdida durante o carregamento.</translation>
+    </message>
+    <message>
+        <source>Your copy of this battlefield differs from the host&apos;s.</source>
+        <translation>Sua cópia deste campo de batalha é diferente da do anfitrião.</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot be saved.</source>
+        <translation>Uma partida multijogador não pode ser salva.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -7800,6 +7844,14 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
         <source>Quit</source>
         <translation>Sair</translation>
     </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>Uma partida multijogador não pode carregar um jogo salvo.</translation>
+    </message>
+    <message>
+        <source>You will leave the shared battle. If you are hosting, it ends for every player.</source>
+        <translation>Você sairá da batalha compartilhada. Se for o anfitrião, ela termina para todos.</translation>
+    </message>
 </context>
 <context>
     <name>MainMenu</name>
@@ -8050,6 +8102,30 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
     <message>
         <source>Skirmish  ›</source>
         <translation>Escaramuça  ›</translation>
+    </message>
+    <message>
+        <source>Replays</source>
+        <translation>Replays</translation>
+    </message>
+    <message>
+        <source>Watch your recorded matches</source>
+        <translation>Assista às suas partidas gravadas</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Biblioteca</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Multijogador</translation>
+    </message>
+    <message>
+        <source>Play against others over the network</source>
+        <translation>Jogue contra outros pela rede</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Rede</translation>
     </message>
 </context>
 <context>
@@ -11444,6 +11520,271 @@ para ver a prévia</translation>
     </message>
 </context>
 <context>
+    <name>MultiplayerPanel</name>
+    <message>
+        <source>Player</source>
+        <translation>Jogador</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Computador</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>Fechado</translation>
+    </message>
+    <message>
+        <source>Map default</source>
+        <translation>Padrão do mapa</translation>
+    </message>
+    <message>
+        <source>Waiting for a player…</source>
+        <translation>Aguardando um jogador…</translation>
+    </message>
+    <message>
+        <source>%1 (host)</source>
+        <translation>%1 (anfitrião)</translation>
+    </message>
+    <message>
+        <source>%1 · ready</source>
+        <translation>%1 · pronto</translation>
+    </message>
+    <message>
+        <source>%1 · not ready</source>
+        <translation>%1 · não está pronto</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Multijogador</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation>Seu nome</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>Comandante</translation>
+    </message>
+    <message>
+        <source>Host a match</source>
+        <translation>Hospedar uma partida</translation>
+    </message>
+    <message>
+        <source>Battlefield</source>
+        <translation>Campo de batalha</translation>
+    </message>
+    <message>
+        <source>Loading maps…</source>
+        <translation>Carregando mapas…</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Porta</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>Hospedar</translation>
+    </message>
+    <message>
+        <source>Join a match</source>
+        <translation>Entrar em uma partida</translation>
+    </message>
+    <message>
+        <source>Host&apos;s address</source>
+        <translation>Endereço do anfitrião</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Entrar</translation>
+    </message>
+    <message>
+        <source>Connecting to the host…</source>
+        <translation>Conectando ao anfitrião…</translation>
+    </message>
+    <message>
+        <source>The match is starting…</source>
+        <translation>A partida está começando…</translation>
+    </message>
+    <message>
+        <source>Others join with your address and port %1. Your addresses: %2</source>
+        <translation>Os outros entram com seu endereço e a porta %1. Seus endereços: %2</translation>
+    </message>
+    <message>
+        <source>Battlefield: %1</source>
+        <translation>Campo de batalha: %1</translation>
+    </message>
+    <message>
+        <source>Starting gold</source>
+        <translation>Ouro inicial</translation>
+    </message>
+    <message>
+        <source>Starting gold: %1</source>
+        <translation>Ouro inicial: %1</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>Vaga</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Nação</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>Equipe</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>Equipe %1</translation>
+    </message>
+    <message>
+        <source>The host starts the match once everyone is ready.</source>
+        <translation>O anfitrião inicia a partida quando todos estiverem prontos.</translation>
+    </message>
+    <message>
+        <source>Start match</source>
+        <translation>Iniciar partida</translation>
+    </message>
+    <message>
+        <source>Not ready</source>
+        <translation>Não estou pronto</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Pronto</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Voltar à partida</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Sair</translation>
+    </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
+        <translation>Jogue por uma rede local ou um endereço de internet direto. Todos precisam da mesma versão do jogo no mesmo sistema operacional.</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerStatus</name>
+    <message>
+        <source>The match is over.</source>
+        <translation>A partida acabou.</translation>
+    </message>
+    <message>
+        <source>%1 lost the connection. Their seat is kept.</source>
+        <translation>%1 perdeu a conexão. A vaga continua reservada.</translation>
+    </message>
+    <message>
+        <source>A player&apos;s game no longer agreed with yours and left the match.</source>
+        <translation>O jogo de um jogador deixou de coincidir com o seu e ele saiu da partida.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to load…</source>
+        <translation>Aguardando todos os jogadores carregarem…</translation>
+    </message>
+    <message>
+        <source>Paused. The match resumes when anyone unpauses.</source>
+        <translation>Pausado. A partida continua quando alguém retomar.</translation>
+    </message>
+    <message>
+        <source>You asked to pause. Waiting for the other players.</source>
+        <translation>Você pediu uma pausa. Aguardando os outros jogadores.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Pause to agree.</source>
+        <translation>%1 pede uma pausa. Pause para concordar.</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Voltar à partida</translation>
+    </message>
+    <message>
+        <source>Leave match</source>
+        <translation>Sair da partida</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerViewModel</name>
+    <message>
+        <source>Choose a port between 1 and 65535.</source>
+        <translation>Escolha uma porta entre 1 e 65535.</translation>
+    </message>
+    <message>
+        <source>This battlefield cannot be played over the network.</source>
+        <translation>Este campo de batalha não pode ser jogado em rede.</translation>
+    </message>
+    <message>
+        <source>Cannot open port %1: %2</source>
+        <translation>Não foi possível abrir a porta %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s address and a port between 1 and 65535.</source>
+        <translation>Digite o endereço do anfitrião e uma porta entre 1 e 65535.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached. Check the address, the port and the host&apos;s firewall.</source>
+        <translation>Não foi possível alcançar o anfitrião. Verifique o endereço, a porta e o firewall do anfitrião.</translation>
+    </message>
+    <message>
+        <source>The host&apos;s game files differ from yours.</source>
+        <translation>Os arquivos de jogo do anfitrião são diferentes dos seus.</translation>
+    </message>
+    <message>
+        <source>The host has no free seat.</source>
+        <translation>O anfitrião não tem vagas livres.</translation>
+    </message>
+    <message>
+        <source>That match has already started.</source>
+        <translation>Essa partida já começou.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost.</source>
+        <translation>A conexão com o anfitrião foi perdida.</translation>
+    </message>
+    <message>
+        <source>The host sent something this game could not read.</source>
+        <translation>O anfitrião enviou algo que este jogo não conseguiu ler.</translation>
+    </message>
+    <message>
+        <source>The host left, so the match is over.</source>
+        <translation>O anfitrião saiu, então a partida acabou.</translation>
+    </message>
+    <message>
+        <source>Your game and the host&apos;s no longer agree, so the match cannot go on.</source>
+        <translation>Seu jogo e o do anfitrião não coincidem mais, então a partida não pode continuar.</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield.</source>
+        <translation>Escolha um campo de batalha.</translation>
+    </message>
+    <message>
+        <source>Waiting for a player to join. Close the seat or give it to the computer to start without one.</source>
+        <translation>Aguardando um jogador entrar. Feche a vaga ou dê-a ao computador para começar sem ele.</translation>
+    </message>
+    <message>
+        <source>At least two seats must be filled.</source>
+        <translation>Pelo menos duas vagas precisam estar ocupadas.</translation>
+    </message>
+    <message>
+        <source>At least two teams are needed.</source>
+        <translation>São necessárias pelo menos duas equipes.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to be ready.</source>
+        <translation>Aguardando todos ficarem prontos.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>O anfitrião usa outra versão do jogo ou outro sistema operacional.</translation>
+    </message>
+</context>
+<context>
     <name>NationEconomy</name>
     <message>
         <source>The mercenaries were not paid. They fight without heart until the treasury can pay them.</source>
@@ -13327,6 +13668,249 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Recruiting on repeat. Ctrl-click to stop.</source>
         <translation>Recrutando em repetição. Ctrl-clique para parar.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayControls</name>
+    <message>
+        <source>Replay controls</source>
+        <translation>Controles do replay</translation>
+    </message>
+    <message>
+        <source>Tick %1 / %2</source>
+        <translation>Tick %1 / %2</translation>
+    </message>
+    <message>
+        <source>Replay position</source>
+        <translation>Posição do replay</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Reproduzir</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pausar</translation>
+    </message>
+    <message>
+        <source>Rewind</source>
+        <translation>Voltar ao início</translation>
+    </message>
+    <message>
+        <source>Playback speed</source>
+        <translation>Velocidade de reprodução</translation>
+    </message>
+    <message>
+        <source>Free camera</source>
+        <translation>Câmera livre</translation>
+    </message>
+    <message>
+        <source>Follow recorded view</source>
+        <translation>Seguir a visão gravada</translation>
+    </message>
+    <message>
+        <source>Exit playback</source>
+        <translation>Sair do replay</translation>
+    </message>
+    <message>
+        <source>Reached the last complete tick</source>
+        <translation>Último tick completo alcançado</translation>
+    </message>
+    <message>
+        <source>Playback complete</source>
+        <translation>Reprodução concluída</translation>
+    </message>
+    <message>
+        <source>Free camera · no recorded view</source>
+        <translation>Câmera livre · sem visão gravada</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayCoordinator</name>
+    <message>
+        <source>Invalid replay launch or seek position.</source>
+        <translation>Início ou posição de busca do replay inválidos.</translation>
+    </message>
+    <message>
+        <source>Cannot write the replay to %1. Check available storage.</source>
+        <translation>Não foi possível gravar o replay em %1. Verifique o espaço disponível.</translation>
+    </message>
+    <message>
+        <source>The match is recording. The camera track could not be saved.</source>
+        <translation>A partida está sendo gravada. Não foi possível salvar a trilha de câmera.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibrary</name>
+    <message>
+        <source>This recording cannot be opened in the game (%1).</source>
+        <translation>Esta gravação não pode ser aberta no jogo (%1).</translation>
+    </message>
+    <message>
+        <source>Open with the original build and content. %1.</source>
+        <translation>Abra com a versão e o conteúdo originais. %1.</translation>
+    </message>
+    <message>
+        <source>Cannot read this replay. Try importing another copy. %1.</source>
+        <translation>Não foi possível ler este replay. Tente importar outra cópia. %1.</translation>
+    </message>
+    <message>
+        <source>No complete simulation ticks were recorded.</source>
+        <translation>Nenhum tick de simulação completo foi gravado.</translation>
+    </message>
+    <message>
+        <source>Choose a local replay file to import.</source>
+        <translation>Escolha um arquivo de replay local para importar.</translation>
+    </message>
+    <message>
+        <source>Could not copy the replay. Check the file and available storage.</source>
+        <translation>Não foi possível copiar o replay. Verifique o arquivo e o espaço disponível.</translation>
+    </message>
+    <message>
+        <source>Choose a local destination and an existing replay.</source>
+        <translation>Escolha um destino local e um replay existente.</translation>
+    </message>
+    <message>
+        <source>Could not export the replay. Choose a new filename in a writable folder.</source>
+        <translation>Não foi possível exportar o replay. Escolha um novo nome em uma pasta com permissão de escrita.</translation>
+    </message>
+    <message>
+        <source>Could not remove the replay from the library.</source>
+        <translation>Não foi possível remover o replay da biblioteca.</translation>
+    </message>
+    <message>
+        <source>The replay was removed, but its camera track could not be deleted.</source>
+        <translation>O replay foi removido, mas sua trilha de câmera não pôde ser apagada.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibraryPanel</name>
+    <message>
+        <source>Replays</source>
+        <translation>Replays</translation>
+    </message>
+    <message>
+        <source>Recordings stay on this device. Watching a replay requires the build and game content that recorded it.</source>
+        <translation>As gravações ficam neste dispositivo. Para assistir a um replay são necessários a versão e o conteúdo que o gravaram.</translation>
+    </message>
+    <message>
+        <source>%1 · %2 ticks</source>
+        <translation>%1 · %2 ticks</translation>
+    </message>
+    <message>
+        <source>Camera track</source>
+        <translation>Trilha de câmera</translation>
+    </message>
+    <message>
+        <source>Game %1</source>
+        <translation>Jogo %1</translation>
+    </message>
+    <message>
+        <source>Format %1</source>
+        <translation>Formato %1</translation>
+    </message>
+    <message>
+        <source>Build %1</source>
+        <translation>Compilação %1</translation>
+    </message>
+    <message>
+        <source>Recovered through the last complete tick</source>
+        <translation>Recuperado até o último tick completo</translation>
+    </message>
+    <message>
+        <source>Compatible</source>
+        <translation>Compatível</translation>
+    </message>
+    <message>
+        <source>Checking recordings…</source>
+        <translation>Verificando gravações…</translation>
+    </message>
+    <message>
+        <source>No recordings yet. Enable Record match when setting up a skirmish or mission.</source>
+        <translation>Ainda não há gravações. Ative “Gravar partida” ao configurar uma escaramuça ou missão.</translation>
+    </message>
+    <message>
+        <source>Watch</source>
+        <translation>Assistir</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Importar…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Exportar…</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Remover…</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <source>Import replay</source>
+        <translation>Importar replay</translation>
+    </message>
+    <message>
+        <source>Standard of Iron replay (*.soireplay)</source>
+        <translation>Replay de Standard of Iron (*.soireplay)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Todos os arquivos (*)</translation>
+    </message>
+    <message>
+        <source>Replay copied to the library.</source>
+        <translation>Replay copiado para a biblioteca.</translation>
+    </message>
+    <message>
+        <source>Export replay</source>
+        <translation>Exportar replay</translation>
+    </message>
+    <message>
+        <source>Replay exported.</source>
+        <translation>Replay exportado.</translation>
+    </message>
+    <message>
+        <source>Remove replay?</source>
+        <translation>Remover o replay?</translation>
+    </message>
+    <message>
+        <source>Remove “%1” and its camera track from the library? Any copies outside the library will stay where they are.</source>
+        <translation>Remover “%1” e sua trilha de câmera da biblioteca? Cópias fora da biblioteca permanecerão onde estão.</translation>
+    </message>
+    <message>
+        <source>Remove replay</source>
+        <translation>Remover replay</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Replay removed.</source>
+        <translation>Replay removido.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayRecordingOptions</name>
+    <message>
+        <source>Record match</source>
+        <translation>Gravar partida</translation>
+    </message>
+    <message>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Manter o registro de comandos desta partida neste dispositivo.</translation>
+    </message>
+    <message>
+        <source>Include camera and selection</source>
+        <translation>Incluir câmera e seleção</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Salvar a câmera, as seleções e o ponteiro em um arquivo separado junto à partida.</translation>
     </message>
 </context>
 <context>

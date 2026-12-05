@@ -792,6 +792,12 @@ auto MissionSetupCoordinator::apply_skirmish_commander_setup(
     return std::nullopt;
   };
 
+  // A lone human may have been moved to another seat by the map; with several
+  // humans each keeps the seat the lobby gave them.
+  const auto humans = std::ranges::count_if(player_configs, [](const QVariant& entry) {
+    return entry.toMap().value("isHuman", false).toBool();
+  });
+
   QSet<int> processed_owner_ids;
   for (const QVariant& config_var : player_configs) {
     const QVariantMap config = config_var.toMap();
@@ -800,7 +806,7 @@ auto MissionSetupCoordinator::apply_skirmish_commander_setup(
     }
 
     int owner_id = config.value("player_id", -1).toInt();
-    if (config.value("isHuman", false).toBool()) {
+    if (humans == 1 && config.value("isHuman", false).toBool()) {
       owner_id = ctx.local_owner_id;
     }
     if (owner_id < 0 || processed_owner_ids.contains(owner_id)) {

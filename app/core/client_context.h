@@ -54,6 +54,8 @@ struct ClientContext {
   Engine::Core::World* world = nullptr;
   const Game::Systems::LevelSnapshot* level = nullptr;
   int local_owner_id = 1;
+  // A match shared with other players: single-player controls are off.
+  bool networked = false;
 
   [[nodiscard]] auto audience() const -> Engine::Core::LocalAudience {
     return Engine::Core::LocalAudience{local_owner_id};

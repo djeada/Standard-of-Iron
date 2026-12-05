@@ -8,6 +8,7 @@ Design.IronPanel {
     id: root
 
     required property var engine
+    required property var replay
     required property bool paused
     property var playback: ({})
     signal pause_requested
@@ -15,7 +16,7 @@ Design.IronPanel {
     signal exit_requested
 
     function refresh() {
-        playback = engine.replay_status();
+        playback = replay.status();
         if (!timeline.pressed)
             timeline.value = playback.tick || 0;
     }
@@ -98,9 +99,9 @@ Design.IronPanel {
             }
 
             Design.IronButton {
-                text: root.engine.replay_following_view ? qsTr("Free camera") : qsTr("Follow recorded view")
+                text: root.replay.following_view ? qsTr("Free camera") : qsTr("Follow recorded view")
                 visible: !!root.playback.has_view
-                onClicked: root.engine.set_replay_following_view(!root.engine.replay_following_view)
+                onClicked: root.replay.set_following_view(!root.replay.following_view)
             }
 
             Design.IronButton {

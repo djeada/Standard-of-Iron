@@ -540,11 +540,14 @@ TEST(CommanderControlRegressionTest, CommanderRpgHudUsesSingleOverlayPresentatio
                        "visible: hud.commander_rpg_mode && "
                        "!hud.commander_rally_overlay_blocked"));
 
-  EXPECT_TRUE(
-      contains(game_view_source,
-               "visible: typeof game !== 'undefined' && game.commander.mode_state === "
-               "\"active\" && game.commander.game_mode !== \"rpg\" && "
-               "!game_view.is_rally_placement()"));
+  EXPECT_TRUE(contains(game_view_source,
+                       "visible: game_view.is_commander_mode() && "
+                       "game.commander.game_mode !== \"rpg\" && "
+                       "!game_view.is_rally_placement()"));
+  // Nothing of the commander's own view is drawn over a replay.
+  EXPECT_TRUE(contains(game_view_source,
+                       "return !replay_active && typeof game !== 'undefined' && "
+                       "game.commander.mode_state === \"active\";"));
 
   EXPECT_TRUE(contains(commander_hud_source,
                        "readonly property bool fpv_mode: typeof game !== "

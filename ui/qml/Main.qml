@@ -12,13 +12,15 @@ ApplicationWindow {
     property alias game_view: gameViewItem
     property bool menu_visible: true
     property bool game_started: false
-    readonly property bool watching_replay: typeof game !== "undefined" && game.replay_active
+    readonly property bool watching_replay: typeof game !== "undefined" && game.setup.replay.active
+    readonly property var network_session: typeof game !== "undefined" ? game.setup.multiplayer : null
+    readonly property string network_phase: network_session ? network_session.state.phase : "idle"
     property bool game_paused: false
     readonly property bool edge_scroll_disabled: gameViewItem.camera_pan_active || !mainWindow.active || mainWindow.overlay_active || hud.commander_rpg_mode || hud.minimap_drag_active
 
     property bool suppress_modals: false
 
-    readonly property bool overlay_active: mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || campaign_screen.visible || save_game_panel.visible || load_game_panel.visible || replay_library.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible || commander_preview.visible || abandon_battle_dialog.visible || quickload_dialog.visible || error_dialog.visible
+    readonly property bool overlay_active: mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || campaign_screen.visible || save_game_panel.visible || load_game_panel.visible || replay_library.visible || multiplayer_screen.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible || commander_preview.visible || abandon_battle_dialog.visible || quickload_dialog.visible || error_dialog.visible
     readonly property bool simulation_suspended: mainWindow.game_started && (mainWindow.game_paused || mainWindow.overlay_active || hud.modal_panel_open)
 
     property bool capture_view_ready: false
@@ -82,7 +84,7 @@ ApplicationWindow {
     function keyboard_focus_target() {
         if (mainWindow.menu_visible)
             return mainMenu;
-        var overlays = [commander_preview, load_game_panel, replay_library, save_game_panel, settingsPanel, objectivesPanel, help_panel, mapSelect, campaign_screen, missions_screen];
+        var overlays = [commander_preview, load_game_panel, replay_library, multiplayer_screen, save_game_panel, settingsPanel, objectivesPanel, help_panel, mapSelect, campaign_screen, missions_screen];
         for (var i = 0; i < overlays.length; ++i) {
             if (overlays[i].visible)
                 return overlays[i];
@@ -151,6 +153,7 @@ ApplicationWindow {
         settingsPanel.visible = (name === "settings");
         load_game_panel.visible = (name === "load");
         replay_library.visible = (name === "replays");
+        multiplayer_screen.visible = (name === "multiplayer");
         save_game_panel.visible = (name === "save");
         objectivesPanel.visible = (name === "briefing");
         help_panel.visible = (name === "help");
@@ -252,6 +255,10 @@ ApplicationWindow {
     function request_quickload() {
         if (typeof game === 'undefined' || !game.saves.has_save_slot)
             return false;
+        if (mainMenu.networked) {
+            save_progress_overlay.show_notice(qsTr("A multiplayer match cannot load a save."), true);
+            return true;
+        }
         if (!game.saves.has_save_slot("quicksave")) {
             save_progress_overlay.show_notice(qsTr("There is no quicksave to load."), true);
             return true;
@@ -321,6 +328,20 @@ ApplicationWindow {
         return true;
     }
 
+    // The lobby has agreed on a battle: hand the screen to it, as starting a
+    // skirmish does.
+    onNetwork_phaseChanged: {
+        if (mainWindow.network_phase !== "starting" && mainWindow.network_phase !== "playing")
+            return;
+        if (mainWindow.game_started && !multiplayer_screen.visible)
+            return;
+        multiplayer_screen.visible = false;
+        mainWindow.menu_visible = false;
+        mainWindow.game_started = true;
+        mainWindow.game_paused = false;
+        gameViewItem.forceActiveFocus();
+    }
+
     function note_objectives_opened() {
         if (typeof game !== 'undefined' && game.tutorial && game.tutorial.note_objectives_opened)
             game.tutorial.note_objectives_opened();
@@ -331,7 +352,7 @@ ApplicationWindow {
             return;
         if (campaign_screen.visible) {
             game.set_audio_frontend_context("campaign");
-        } else if (mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || replay_library.visible || (!mainWindow.game_started && (save_game_panel.visible || load_game_panel.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible))) {
+        } else if (mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || replay_library.visible || multiplayer_screen.visible || (!mainWindow.game_started && (save_game_panel.visible || load_game_panel.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible))) {
             game.set_audio_frontend_context("menu");
         } else {
             game.set_audio_frontend_context("battle");
@@ -392,6 +413,7 @@ ApplicationWindow {
         id: hud
 
         objectName: "gameHud"
+        speed_locked: mainWindow.network_phase !== "idle"
         anchors.fill: parent
         z: 1
         visible: !mainWindow.menu_visible && game_started && !mainWindow.watching_replay
@@ -446,13 +468,14 @@ ApplicationWindow {
         z: 11
         visible: mainWindow.game_started && mainWindow.watching_replay && !mainWindow.overlay_active && !game.is_loading
         engine: game
+        replay: game.setup.replay
         paused: mainWindow.game_paused
         onPause_requested: {
             mainWindow.game_paused = !mainWindow.game_paused;
             gameViewItem.forceActiveFocus();
         }
         onSeek_requested: function (tick) {
-            if (game.seek_replay(tick)) {
+            if (game.setup.replay.seek(tick)) {
                 mainWindow.game_paused = true;
                 gameViewItem.forceActiveFocus();
             }
@@ -520,7 +543,7 @@ ApplicationWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.topMargin: Math.max(hud.center_stack_bottom, hud.top_reserved_height) + Design.Metrics.space8
         z: 10
-        visible: mainWindow.game_paused && game_started && !mainWindow.watching_replay && !mainWindow.overlay_active && !hud.modal_panel_open
+        visible: mainWindow.game_paused && game_started && mainWindow.network_phase === "idle" && !mainWindow.watching_replay && !mainWindow.overlay_active && !hud.modal_panel_open
         width: pauseRow.implicitWidth + Design.Metrics.space24 * 2
         height: pauseRow.implicitHeight + Design.Metrics.space12
         radius: height / 2
@@ -579,6 +602,7 @@ ApplicationWindow {
         z: 20
         visible: mainWindow.menu_visible
         game_started: mainWindow.game_started
+        networked: mainWindow.game_started && mainWindow.network_phase !== "idle"
         Component.onCompleted: {
             if (mainWindow.menu_visible)
                 mainMenu.forceActiveFocus();
@@ -638,6 +662,10 @@ ApplicationWindow {
             replay_library.visible = true;
             mainWindow.menu_visible = false;
         }
+        onOpen_multiplayer: function () {
+            multiplayer_screen.visible = true;
+            mainWindow.menu_visible = false;
+        }
         onOpen_campaign: function () {
             campaign_screen.visible = true;
             mainWindow.menu_visible = false;
@@ -674,6 +702,37 @@ ApplicationWindow {
                         game.exit_game();
                 });
         }
+    }
+
+    MultiplayerPanel {
+        id: multiplayer_screen
+
+        anchors.fill: parent
+        z: 21
+        visible: false
+        session: mainWindow.network_session
+        setup: typeof game !== "undefined" ? game.setup : null
+        onVisibleChanged: {
+            if (visible)
+                Design.UiSound.panelOpen();
+            mainWindow.sync_audio_context();
+        }
+        onCancelled: {
+            Design.UiSound.back();
+            multiplayer_screen.visible = false;
+            mainWindow.return_to_main_menu();
+        }
+    }
+
+    MultiplayerStatus {
+        anchors.top: parent.top
+        anchors.topMargin: 96
+        anchors.horizontalCenter: parent.horizontalCenter
+        z: 30
+        session: mainWindow.network_session
+        visible: lines.length > 0 && mainWindow.game_started && !mainWindow.menu_visible
+        onRejoin_requested: mainWindow.network_session.rejoin()
+        onLeave_requested: mainWindow.network_session.leave()
     }
 
     MapSelect {
@@ -843,10 +902,10 @@ ApplicationWindow {
         anchors.fill: parent
         z: 22
         visible: false
-        library: game.replays
+        library: game.setup.replay.library
         onVisibleChanged: mainWindow.sync_audio_context()
         onWatch_requested: function (path) {
-            if (!game.watch_replay(path))
+            if (!game.setup.replay.watch(path))
                 return;
             replay_library.visible = false;
             mainWindow.menu_visible = false;
@@ -1036,7 +1095,7 @@ ApplicationWindow {
 
         anchors.fill: parent
         z: 0.5
-        visible: !mainWindow.menu_visible && !mapSelect.visible && !missions_screen.visible && !replay_library.visible && !mainWindow.watching_replay
+        visible: !mainWindow.menu_visible && !mapSelect.visible && !missions_screen.visible && !replay_library.visible && !multiplayer_screen.visible && !mainWindow.watching_replay
         enabled: visible
 
         MouseArea {
@@ -1121,7 +1180,7 @@ ApplicationWindow {
         width: Math.min(parent.width * 0.6, 520)
         title: restarting ? qsTr("Restart this battle?") : qsTr("Leave this battle?")
         tone: "warning"
-        message: restarting ? qsTr("The battle starts again from the beginning and everything won since is lost. Save it first if you want to come back to it.") : qsTr("The battle in progress will be lost. Save it first if you want to come back to it.")
+        message: mainMenu.networked ? qsTr("You will leave the shared battle. If you are hosting, it ends for every player.") : restarting ? qsTr("The battle starts again from the beginning and everything won since is lost. Save it first if you want to come back to it.") : qsTr("The battle in progress will be lost. Save it first if you want to come back to it.")
         primaryAction: restarting ? qsTr("Restart the battle") : qsTr("Leave the battle")
         secondaryAction: qsTr("Keep fighting")
         onPrimaryActivated: {

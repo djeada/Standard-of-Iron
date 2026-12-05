@@ -115,14 +115,6 @@ void SkirmishRuntimeCoordinator::center_camera_on_local_forces(
 
 void SkirmishRuntimeCoordinator::initialize_player_resources(
     const InitializePlayerResourcesContext& ctx) const {
-  auto& resources = ctx.session.economy();
-  resources.clear();
-
-  auto& owner_registry = ctx.session.owners();
-  for (const auto& owner : owner_registry.get_all_owners()) {
-    resources.ensure_owner(owner.owner_id);
-  }
-
   const bool is_mission = ctx.mission_definition != nullptr;
 
   Game::Systems::ResourceAmounts stock = ctx.level.starting_resources;
@@ -137,24 +129,11 @@ void SkirmishRuntimeCoordinator::initialize_player_resources(
               Game::GameConfig::instance().get_starting_gold());
   }
 
-  const auto endow = [&](int owner_id, float multiplier) {
-    for (Game::Systems::ResourceType const type : Game::Systems::k_all_resource_types) {
-      const int authored = stock.get(type);
-      resources.set(
-          owner_id, type, Game::Mission::scaled_resource_amount(authored, multiplier));
-    }
-  };
-  for (const auto& owner_id : owner_registry.get_player_owner_ids()) {
-    endow(owner_id, 1.0F);
-  }
-  for (const auto& owner_id : owner_registry.get_ai_owner_ids()) {
-    const bool eligible =
-        ctx.difficulty != nullptr &&
-        Game::Mission::difficulty_applies_to(
-            *ctx.difficulty, owner_registry, owner_id, ctx.local_owner_id);
-    endow(owner_id,
-          eligible ? ctx.difficulty->profile_for(owner_id).resource_multiplier : 1.0F);
-  }
+  Game::Mission::endow_players(ctx.session.owners(),
+                               ctx.session.economy(),
+                               stock,
+                               ctx.difficulty,
+                               ctx.local_owner_id);
 }
 
 auto SkirmishRuntimeCoordinator::finalize_load(

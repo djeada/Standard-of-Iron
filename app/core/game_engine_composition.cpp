@@ -18,9 +18,11 @@
 #include "app/viewmodels/match_setup_view_model.h"
 #include "app/viewmodels/minimap_view_model.h"
 #include "app/viewmodels/mission_view_model.h"
+#include "app/viewmodels/multiplayer_view_model.h"
 #include "app/viewmodels/orders_view_model.h"
 #include "app/viewmodels/placement_view_model.h"
 #include "app/viewmodels/production_view_model.h"
+#include "app/viewmodels/replay_view_model.h"
 #include "app/viewmodels/save_slots_view_model.h"
 #include "app/viewmodels/wave_view_model.h"
 #include "app/world/ally_announcements.h"
@@ -97,6 +99,9 @@ void GameEngine::create_view_models() {
   m_commander_message_view_model =
       std::make_unique<App::ViewModels::CommanderMessageViewModel>(this);
   m_economy_view_model = std::make_unique<App::ViewModels::EconomyViewModel>(this);
+  m_multiplayer_view_model =
+      std::make_unique<App::ViewModels::MultiplayerViewModel>(m_client, host, this);
+  m_match_setup_view_model->set_multiplayer(m_multiplayer_view_model.get());
 }
 
 void GameEngine::create_feature_runtimes() {
@@ -114,6 +119,13 @@ void GameEngine::create_feature_runtimes() {
   m_focus = std::make_unique<App::World::FocusTracker>();
   m_replay = std::make_unique<App::Session::ReplayCoordinator>();
   m_replay_library = std::make_unique<App::Session::ReplayLibrary>();
+  App::ViewModels::ReplayPlayback& playback = *this;
+  m_replay_view_model = std::make_unique<App::ViewModels::ReplayViewModel>(playback);
+  m_match_setup_view_model->set_replay(m_replay_view_model.get());
+  connect(this,
+          &GameEngine::replay_changed,
+          m_replay_view_model.get(),
+          &App::ViewModels::ReplayViewModel::changed);
   m_environment = std::make_unique<App::Session::EnvironmentRuntime>();
   m_ally_announcements = std::make_unique<App::World::AllyAnnouncementPresenter>(
       App::World::AllyAnnouncementSink{
@@ -164,6 +176,14 @@ void GameEngine::wire_view_models() {
             reset_preload_interaction_state();
             end_match_after_failed_load();
           });
+  connect(m_multiplayer_view_model.get(),
+          &App::ViewModels::MultiplayerViewModel::match_ready,
+          this,
+          &GameEngine::launch_multiplayer_match);
+  connect(m_multiplayer_view_model.get(),
+          &App::ViewModels::MultiplayerViewModel::match_dropped,
+          this,
+          &GameEngine::end_dropped_multiplayer_match);
   connect(m_match_setup_view_model.get(),
           &App::ViewModels::MatchSetupViewModel::failed,
           this,

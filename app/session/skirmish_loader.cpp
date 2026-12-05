@@ -9,7 +9,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
-#include <QSet>
 #include <QString>
 #include <qdir.h>
 #include <qfiledevice.h>
@@ -30,7 +29,6 @@
 #include <mutex>
 #include <ranges>
 #include <set>
-#include <unordered_map>
 #include <vector>
 
 #include "app/session/level_loader.h"
@@ -38,11 +36,11 @@
 #include "game/command/replay.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
-#include "game/map/authored_city.h"
 #include "game/map/json_keys.h"
 #include "game/map/map_context.h"
 #include "game/map/map_transformer.h"
 #include "game/map/skirmish_camp_start.h"
+#include "game/map/skirmish_roster.h"
 #include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
 #include "game/session/deterministic_rng.h"
@@ -286,125 +284,18 @@ auto SkirmishLoader::start(const QString& map_path,
   reset_game_state();
   pump_events();
 
-  QSet<int> map_player_ids;
-  std::map<int, QString> city_nations;
-  QString map_error;
-  const Game::Map::MapContext map_context =
-      Game::Map::MapContextStore::acquire(map_path, &map_error);
-  if (const auto* map_def = map_context.definition(); map_def != nullptr) {
-    for (const auto& spawn : map_def->spawns) {
-      if (spawn.player_id > 0) {
-        map_player_ids.insert(spawn.player_id);
-      }
-    }
-    Game::Map::AuthoredCityTally cities;
-    for (const auto& structure : map_def->structures) {
-      if (structure.player_id > 0) {
-        map_player_ids.insert(structure.player_id);
-      }
-      cities.add(structure.player_id,
-                 Game::Units::spawn_typeToQString(structure.type),
-                 structure.nation);
-    }
-    city_nations = cities.city_nations();
-  } else {
-    qWarning() << "Could not load map for reading player IDs:" << map_path << map_error;
-  }
-
   auto& session = Game::Session::session_for(m_world);
   auto& owner_registry = session.owners();
-
-  int player_owner_id = selected_player_id;
-
-  if (!map_player_ids.contains(player_owner_id)) {
-    if (!map_player_ids.isEmpty()) {
-      QList<int> sorted_ids = map_player_ids.values();
-      std::sort(sorted_ids.begin(), sorted_ids.end());
-      player_owner_id = sorted_ids.first();
-      qWarning() << "Selected player ID" << selected_player_id
-                 << "not found in map spawns. Using" << player_owner_id << "instead.";
-      out_selected_player_id = player_owner_id;
-    } else {
-      qWarning() << "No valid player spawns found in map. Using default "
-                    "player ID"
-                 << player_owner_id;
-    }
+  const Game::Map::SkirmishRoster roster = Game::Map::resolve_skirmish_roster(
+      map_path, player_configs, selected_player_id, owner_registry, session.nations());
+  const int player_owner_id = roster.local_owner;
+  if (player_owner_id != selected_player_id) {
+    out_selected_player_id = player_owner_id;
   }
+  const bool is_spectator_mode = roster.spectator;
+  QVariantList saved_player_configs = roster.configs;
 
-  owner_registry.set_local_player_id(player_owner_id);
-
-  std::unordered_map<int, int> team_overrides;
-  std::unordered_map<int, Game::Systems::NationID> nation_overrides;
-  std::unordered_map<int, QString> base_assignments;
-  QVariantList saved_player_configs;
-  std::set<int> processed_player_ids;
-  std::vector<int> human_owners;
-  bool is_spectator_mode = false;
-  bool has_human_player = false;
-
-  if (!player_configs.isEmpty()) {
-
-    for (const QVariant& config_var : player_configs) {
-      const QVariantMap config = config_var.toMap();
-      int player_id = config.value("player_id", -1).toInt();
-      const int team_id = config.value("team_id", 0).toInt();
-
-      const bool is_human = config.value("isHuman", false).toBool();
-      const QString nation_id_str = config.value("nationId").toString();
-      const QString base_key = config.value("baseKey").toString();
-
-      if (is_human) {
-        has_human_player = true;
-        if (!map_player_ids.contains(player_id) && human_owners.empty()) {
-          player_id = player_owner_id;
-        }
-      }
-
-      if (processed_player_ids.contains(player_id)) {
-        continue;
-      }
-
-      if (player_id >= 0) {
-        processed_player_ids.insert(player_id);
-        if (is_human) {
-          human_owners.push_back(player_id);
-        }
-        team_overrides[player_id] = team_id;
-
-        Game::Systems::NationID chosen_nation;
-        if (!nation_id_str.isEmpty()) {
-          auto parsed =
-              Game::Systems::nation_id_from_string(nation_id_str.toStdString());
-          chosen_nation = parsed.value_or(session.nations().default_nation_id());
-        } else {
-          chosen_nation = session.nations().default_nation_id();
-        }
-        if (const auto city = city_nations.find(player_id);
-            city != city_nations.end()) {
-          // A side that holds an authored city keeps the city's nation.
-          chosen_nation =
-              Game::Systems::authored_nation_or(city->second, chosen_nation);
-        }
-        nation_overrides[player_id] = chosen_nation;
-        if (!base_key.isEmpty()) {
-          base_assignments[player_id] = base_key;
-        }
-
-        QVariantMap updated_config = config;
-        updated_config["player_id"] = player_id;
-        saved_player_configs.append(updated_config);
-      }
-    }
-
-    is_spectator_mode = !has_human_player && !saved_player_configs.isEmpty();
-  }
-
-  std::set<int> unique_teams;
-  for (const auto& [player_id, team_id] : team_overrides) {
-    unique_teams.insert(team_id);
-  }
-
-  if (team_overrides.size() >= 2 && unique_teams.size() < 2) {
+  if (roster.one_team_only) {
     result.error_message =
         QCoreApplication::translate("SkirmishLoader",
                                     "Invalid team configuration: At least two teams "
@@ -415,42 +306,13 @@ auto SkirmishLoader::start(const QString& map_path,
     return result;
   }
 
-  if (saved_player_configs.isEmpty()) {
-    human_owners.push_back(player_owner_id);
-  }
-  const Game::Map::MapTransformOptions transform_options{
-      .player_team_overrides = team_overrides,
-      .base_assignments = base_assignments,
-      .human_owners = std::move(human_owners)};
-
-  auto& nation_registry = session.nations();
-
-  for (int const player_id : map_player_ids) {
-    auto nat_it = nation_overrides.find(player_id);
-    if (nat_it != nation_overrides.end()) {
-      nation_registry.set_player_nation(player_id, nat_it->second);
-    } else {
-      nation_registry.set_player_nation(player_id, nation_registry.default_nation_id());
-    }
-  }
-
-  if (map_player_ids.isEmpty()) {
-    auto nat_it = nation_overrides.find(player_owner_id);
-    if (nat_it != nation_overrides.end()) {
-      nation_registry.set_player_nation(player_owner_id, nat_it->second);
-    } else {
-      nation_registry.set_player_nation(player_owner_id,
-                                        nation_registry.default_nation_id());
-    }
-  }
-
   auto level_result =
       App::Core::LevelLoader::loadFromAssets(map_path,
                                              m_world,
                                              m_renderer,
                                              m_camera,
                                              allow_default_player_barracks,
-                                             transform_options);
+                                             roster.transform);
   pump_events();
 
   if (!level_result.ok && !level_result.error_message.isEmpty()) {

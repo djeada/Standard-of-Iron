@@ -18,6 +18,8 @@
 #include "game/mission/spawn_placement.h"
 #include "game/session/session_context.h"
 #include "game/systems/owner_registry.h"
+#include "game/systems/player_resource_registry.h"
+#include "game/systems/resource_types.h"
 #include "game/systems/undead_awakening_system.h"
 #include "game/units/factory.h"
 #include "game/units/spawn_type.h"
@@ -122,6 +124,33 @@ auto live_troops_of(Engine::Core::World& world, int owner_id) -> int {
 }
 
 } // namespace
+
+void endow_players(const Game::Systems::OwnerRegistry& owners,
+                   Game::Systems::PlayerResourceRegistry& resources,
+                   const Game::Systems::ResourceAmounts& stock,
+                   const MatchDifficulty* difficulty,
+                   int local_owner_id) {
+  resources.clear();
+  for (const auto& owner : owners.get_all_owners()) {
+    resources.ensure_owner(owner.owner_id);
+  }
+  const auto endow = [&](int owner_id, float multiplier) {
+    for (const auto type : Game::Systems::k_all_resource_types) {
+      resources.set(
+          owner_id, type, scaled_resource_amount(stock.get(type), multiplier));
+    }
+  };
+  for (const int owner_id : owners.get_player_owner_ids()) {
+    endow(owner_id, 1.0F);
+  }
+  for (const int owner_id : owners.get_ai_owner_ids()) {
+    const bool eligible =
+        difficulty != nullptr &&
+        difficulty_applies_to(*difficulty, owners, owner_id, local_owner_id);
+    endow(owner_id,
+          eligible ? difficulty->profile_for(owner_id).resource_multiplier : 1.0F);
+  }
+}
 
 auto difficulty_applies_to(const MatchDifficulty& difficulty,
                            const Game::Systems::OwnerRegistry& owners,

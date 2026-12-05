@@ -4977,6 +4977,50 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Timed out waiting for the battlefield to render. The last loading stage was %1.</source>
         <translation>Истекло время ожидания отрисовки поля боя. Последним этапом загрузки был %1.</translation>
     </message>
+    <message>
+        <source>This replay uses a simulation seed or tick rate the match cannot load.</source>
+        <translation>Этот повтор использует зерно симуляции или частоту тактов, которые матч не может загрузить.</translation>
+    </message>
+    <message>
+        <source>Cannot load the replay battlefield: %1</source>
+        <translation>Не удаётся загрузить поле битвы из повтора: %1</translation>
+    </message>
+    <message>
+        <source>Could not restore this replay position. Try watching from the beginning.</source>
+        <translation>Не удалось восстановить это место повтора. Попробуйте смотреть с начала.</translation>
+    </message>
+    <message>
+        <source>Playback diverged at tick %1 (%2). Try a fresh copy from the original build.</source>
+        <translation>Воспроизведение разошлось на такте %1 (%2). Попробуйте свежую копию из исходной сборки.</translation>
+    </message>
+    <message>
+        <source>This replay is no longer in the library. Refresh the list or import it again.</source>
+        <translation>Этого повтора больше нет в библиотеке. Обновите список или импортируйте его снова.</translation>
+    </message>
+    <message>
+        <source>The replay needs the battlefield %1. Restore it and try again.</source>
+        <translation>Для повтора нужно поле битвы %1. Восстановите его и попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>The replay could not start.</source>
+        <translation>Не удалось запустить повтор.</translation>
+    </message>
+    <message>
+        <source>Could not create the replay folder. Check available storage.</source>
+        <translation>Не удалось создать папку повторов. Проверьте свободное место.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost while loading.</source>
+        <translation>Во время загрузки потеряна связь с хостом.</translation>
+    </message>
+    <message>
+        <source>Your copy of this battlefield differs from the host&apos;s.</source>
+        <translation>Ваша копия этого поля битвы отличается от копии хоста.</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot be saved.</source>
+        <translation>Сетевой матч нельзя сохранить.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -7806,6 +7850,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Quit</source>
         <translation>Выйти</translation>
     </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>В сетевом матче нельзя загрузить сохранение.</translation>
+    </message>
+    <message>
+        <source>You will leave the shared battle. If you are hosting, it ends for every player.</source>
+        <translation>Вы покинете общую битву. Если вы хост, она закончится для всех.</translation>
+    </message>
 </context>
 <context>
     <name>MainMenu</name>
@@ -8056,6 +8108,30 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Skirmish  ›</source>
         <translation>Стычка  ›</translation>
+    </message>
+    <message>
+        <source>Replays</source>
+        <translation>Повторы</translation>
+    </message>
+    <message>
+        <source>Watch your recorded matches</source>
+        <translation>Смотрите записанные матчи</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Библиотека</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Сетевая игра</translation>
+    </message>
+    <message>
+        <source>Play against others over the network</source>
+        <translation>Играйте с другими по сети</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Сеть</translation>
     </message>
 </context>
 <context>
@@ -11450,6 +11526,271 @@ to see preview</source>
     </message>
 </context>
 <context>
+    <name>MultiplayerPanel</name>
+    <message>
+        <source>Player</source>
+        <translation>Игрок</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Компьютер</translation>
+    </message>
+    <message>
+        <source>Closed</source>
+        <translation>Закрыто</translation>
+    </message>
+    <message>
+        <source>Map default</source>
+        <translation>По карте</translation>
+    </message>
+    <message>
+        <source>Waiting for a player…</source>
+        <translation>Ожидание игрока…</translation>
+    </message>
+    <message>
+        <source>%1 (host)</source>
+        <translation>%1 (хост)</translation>
+    </message>
+    <message>
+        <source>%1 · ready</source>
+        <translation>%1 · готов</translation>
+    </message>
+    <message>
+        <source>%1 · not ready</source>
+        <translation>%1 · не готов</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Сетевая игра</translation>
+    </message>
+    <message>
+        <source>Your name</source>
+        <translation>Ваше имя</translation>
+    </message>
+    <message>
+        <source>Commander</source>
+        <translation>Командир</translation>
+    </message>
+    <message>
+        <source>Host a match</source>
+        <translation>Создать матч</translation>
+    </message>
+    <message>
+        <source>Battlefield</source>
+        <translation>Поле битвы</translation>
+    </message>
+    <message>
+        <source>Loading maps…</source>
+        <translation>Загрузка карт…</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Порт</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>Создать</translation>
+    </message>
+    <message>
+        <source>Join a match</source>
+        <translation>Присоединиться к матчу</translation>
+    </message>
+    <message>
+        <source>Host&apos;s address</source>
+        <translation>Адрес хоста</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Присоединиться</translation>
+    </message>
+    <message>
+        <source>Connecting to the host…</source>
+        <translation>Подключение к хосту…</translation>
+    </message>
+    <message>
+        <source>The match is starting…</source>
+        <translation>Матч начинается…</translation>
+    </message>
+    <message>
+        <source>Others join with your address and port %1. Your addresses: %2</source>
+        <translation>Другие подключаются по вашему адресу и порту %1. Ваши адреса: %2</translation>
+    </message>
+    <message>
+        <source>Battlefield: %1</source>
+        <translation>Поле битвы: %1</translation>
+    </message>
+    <message>
+        <source>Starting gold</source>
+        <translation>Начальное золото</translation>
+    </message>
+    <message>
+        <source>Starting gold: %1</source>
+        <translation>Начальное золото: %1</translation>
+    </message>
+    <message>
+        <source>Seat</source>
+        <translation>Место</translation>
+    </message>
+    <message>
+        <source>Nation</source>
+        <translation>Народ</translation>
+    </message>
+    <message>
+        <source>Team</source>
+        <translation>Команда</translation>
+    </message>
+    <message>
+        <source>Team %1</source>
+        <translation>Команда %1</translation>
+    </message>
+    <message>
+        <source>The host starts the match once everyone is ready.</source>
+        <translation>Хост начнёт матч, когда все будут готовы.</translation>
+    </message>
+    <message>
+        <source>Start match</source>
+        <translation>Начать матч</translation>
+    </message>
+    <message>
+        <source>Not ready</source>
+        <translation>Не готов</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Готов</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Вернуться</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Выйти</translation>
+    </message>
+    <message>
+        <source>Play over a local network or a direct internet address. Every player needs the same game version on the same operating system.</source>
+        <translation>Играйте по локальной сети или по прямому интернет-адресу. У всех должна быть одна версия игры на одной операционной системе.</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerStatus</name>
+    <message>
+        <source>The match is over.</source>
+        <translation>Матч окончен.</translation>
+    </message>
+    <message>
+        <source>%1 lost the connection. Their seat is kept.</source>
+        <translation>%1: связь потеряна. Место сохранено.</translation>
+    </message>
+    <message>
+        <source>A player&apos;s game no longer agreed with yours and left the match.</source>
+        <translation>Игра одного из участников разошлась с вашей, и он покинул матч.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to load…</source>
+        <translation>Ждём, пока все загрузятся…</translation>
+    </message>
+    <message>
+        <source>Paused. The match resumes when anyone unpauses.</source>
+        <translation>Пауза. Матч продолжится, когда кто-нибудь снимет паузу.</translation>
+    </message>
+    <message>
+        <source>You asked to pause. Waiting for the other players.</source>
+        <translation>Вы запросили паузу. Ждём остальных игроков.</translation>
+    </message>
+    <message>
+        <source>%1 asks to pause. Pause to agree.</source>
+        <translation>%1: просьба о паузе. Поставьте паузу, чтобы согласиться.</translation>
+    </message>
+    <message>
+        <source>Rejoin</source>
+        <translation>Вернуться</translation>
+    </message>
+    <message>
+        <source>Leave match</source>
+        <translation>Покинуть матч</translation>
+    </message>
+</context>
+<context>
+    <name>MultiplayerViewModel</name>
+    <message>
+        <source>Choose a port between 1 and 65535.</source>
+        <translation>Выберите порт от 1 до 65535.</translation>
+    </message>
+    <message>
+        <source>This battlefield cannot be played over the network.</source>
+        <translation>На этом поле битвы нельзя играть по сети.</translation>
+    </message>
+    <message>
+        <source>Cannot open port %1: %2</source>
+        <translation>Не удаётся открыть порт %1: %2</translation>
+    </message>
+    <message>
+        <source>Enter the host&apos;s address and a port between 1 and 65535.</source>
+        <translation>Введите адрес хоста и порт от 1 до 65535.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached. Check the address, the port and the host&apos;s firewall.</source>
+        <translation>Не удалось связаться с хостом. Проверьте адрес, порт и брандмауэр хоста.</translation>
+    </message>
+    <message>
+        <source>The host&apos;s game files differ from yours.</source>
+        <translation>Файлы игры хоста отличаются от ваших.</translation>
+    </message>
+    <message>
+        <source>The host has no free seat.</source>
+        <translation>У хоста нет свободных мест.</translation>
+    </message>
+    <message>
+        <source>That match has already started.</source>
+        <translation>Этот матч уже начался.</translation>
+    </message>
+    <message>
+        <source>The connection to the host was lost.</source>
+        <translation>Связь с хостом потеряна.</translation>
+    </message>
+    <message>
+        <source>The host sent something this game could not read.</source>
+        <translation>Хост прислал данные, которые эта игра не смогла прочитать.</translation>
+    </message>
+    <message>
+        <source>The host left, so the match is over.</source>
+        <translation>Хост вышел, матч окончен.</translation>
+    </message>
+    <message>
+        <source>Your game and the host&apos;s no longer agree, so the match cannot go on.</source>
+        <translation>Ваша игра и игра хоста разошлись, продолжать матч нельзя.</translation>
+    </message>
+    <message>
+        <source>Choose a battlefield.</source>
+        <translation>Выберите поле битвы.</translation>
+    </message>
+    <message>
+        <source>Waiting for a player to join. Close the seat or give it to the computer to start without one.</source>
+        <translation>Ждём игрока. Закройте место или отдайте его компьютеру, чтобы начать без него.</translation>
+    </message>
+    <message>
+        <source>At least two seats must be filled.</source>
+        <translation>Должны быть заняты хотя бы два места.</translation>
+    </message>
+    <message>
+        <source>At least two teams are needed.</source>
+        <translation>Нужны хотя бы две команды.</translation>
+    </message>
+    <message>
+        <source>Waiting for every player to be ready.</source>
+        <translation>Ждём готовности всех игроков.</translation>
+    </message>
+    <message>
+        <source>The host runs a different game version or operating system.</source>
+        <translation>У хоста другая версия игры или другая операционная система.</translation>
+    </message>
+</context>
+<context>
     <name>NationEconomy</name>
     <message>
         <source>The mercenaries were not paid. They fight without heart until the treasury can pay them.</source>
@@ -13334,6 +13675,249 @@ Right-click to cancel.</source>
     <message>
         <source>Recruiting on repeat. Ctrl-click to stop.</source>
         <translation>Набор по кругу. Ctrl+щелчок, чтобы остановить.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayControls</name>
+    <message>
+        <source>Replay controls</source>
+        <translation>Управление повтором</translation>
+    </message>
+    <message>
+        <source>Tick %1 / %2</source>
+        <translation>Такт %1 / %2</translation>
+    </message>
+    <message>
+        <source>Replay position</source>
+        <translation>Позиция повтора</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Играть</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Пауза</translation>
+    </message>
+    <message>
+        <source>Rewind</source>
+        <translation>В начало</translation>
+    </message>
+    <message>
+        <source>Playback speed</source>
+        <translation>Скорость воспроизведения</translation>
+    </message>
+    <message>
+        <source>Free camera</source>
+        <translation>Свободная камера</translation>
+    </message>
+    <message>
+        <source>Follow recorded view</source>
+        <translation>Следовать записанному виду</translation>
+    </message>
+    <message>
+        <source>Exit playback</source>
+        <translation>Выйти из просмотра</translation>
+    </message>
+    <message>
+        <source>Reached the last complete tick</source>
+        <translation>Достигнут последний полный такт</translation>
+    </message>
+    <message>
+        <source>Playback complete</source>
+        <translation>Воспроизведение завершено</translation>
+    </message>
+    <message>
+        <source>Free camera · no recorded view</source>
+        <translation>Свободная камера · нет записанного вида</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayCoordinator</name>
+    <message>
+        <source>Invalid replay launch or seek position.</source>
+        <translation>Недопустимый запуск повтора или позиция перемотки.</translation>
+    </message>
+    <message>
+        <source>Cannot write the replay to %1. Check available storage.</source>
+        <translation>Не удаётся записать повтор в %1. Проверьте свободное место.</translation>
+    </message>
+    <message>
+        <source>The match is recording. The camera track could not be saved.</source>
+        <translation>Матч записывается. Не удалось сохранить дорожку камеры.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibrary</name>
+    <message>
+        <source>This recording cannot be opened in the game (%1).</source>
+        <translation>Эту запись нельзя открыть в игре (%1).</translation>
+    </message>
+    <message>
+        <source>Open with the original build and content. %1.</source>
+        <translation>Откройте в исходной сборке с тем же контентом. %1.</translation>
+    </message>
+    <message>
+        <source>Cannot read this replay. Try importing another copy. %1.</source>
+        <translation>Не удаётся прочитать этот повтор. Импортируйте другую копию. %1.</translation>
+    </message>
+    <message>
+        <source>No complete simulation ticks were recorded.</source>
+        <translation>Не записано ни одного полного такта симуляции.</translation>
+    </message>
+    <message>
+        <source>Choose a local replay file to import.</source>
+        <translation>Выберите локальный файл повтора для импорта.</translation>
+    </message>
+    <message>
+        <source>Could not copy the replay. Check the file and available storage.</source>
+        <translation>Не удалось скопировать повтор. Проверьте файл и свободное место.</translation>
+    </message>
+    <message>
+        <source>Choose a local destination and an existing replay.</source>
+        <translation>Выберите локальное место назначения и существующий повтор.</translation>
+    </message>
+    <message>
+        <source>Could not export the replay. Choose a new filename in a writable folder.</source>
+        <translation>Не удалось экспортировать повтор. Выберите новое имя в папке, доступной для записи.</translation>
+    </message>
+    <message>
+        <source>Could not remove the replay from the library.</source>
+        <translation>Не удалось удалить повтор из библиотеки.</translation>
+    </message>
+    <message>
+        <source>The replay was removed, but its camera track could not be deleted.</source>
+        <translation>Повтор удалён, но его дорожку камеры удалить не удалось.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibraryPanel</name>
+    <message>
+        <source>Replays</source>
+        <translation>Повторы</translation>
+    </message>
+    <message>
+        <source>Recordings stay on this device. Watching a replay requires the build and game content that recorded it.</source>
+        <translation>Записи остаются на этом устройстве. Для просмотра повтора нужны та сборка и тот контент, на которых он записан.</translation>
+    </message>
+    <message>
+        <source>%1 · %2 ticks</source>
+        <translation>%1 · тактов: %2</translation>
+    </message>
+    <message>
+        <source>Camera track</source>
+        <translation>Дорожка камеры</translation>
+    </message>
+    <message>
+        <source>Game %1</source>
+        <translation>Игра %1</translation>
+    </message>
+    <message>
+        <source>Format %1</source>
+        <translation>Формат %1</translation>
+    </message>
+    <message>
+        <source>Build %1</source>
+        <translation>Сборка %1</translation>
+    </message>
+    <message>
+        <source>Recovered through the last complete tick</source>
+        <translation>Восстановлено до последнего полного такта</translation>
+    </message>
+    <message>
+        <source>Compatible</source>
+        <translation>Совместим</translation>
+    </message>
+    <message>
+        <source>Checking recordings…</source>
+        <translation>Проверка записей…</translation>
+    </message>
+    <message>
+        <source>No recordings yet. Enable Record match when setting up a skirmish or mission.</source>
+        <translation>Записей пока нет. Включите «Записать матч» при настройке стычки или миссии.</translation>
+    </message>
+    <message>
+        <source>Watch</source>
+        <translation>Смотреть</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Импорт…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Экспорт…</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Удалить…</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Import replay</source>
+        <translation>Импорт повтора</translation>
+    </message>
+    <message>
+        <source>Standard of Iron replay (*.soireplay)</source>
+        <translation>Повтор Standard of Iron (*.soireplay)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Все файлы (*)</translation>
+    </message>
+    <message>
+        <source>Replay copied to the library.</source>
+        <translation>Повтор скопирован в библиотеку.</translation>
+    </message>
+    <message>
+        <source>Export replay</source>
+        <translation>Экспорт повтора</translation>
+    </message>
+    <message>
+        <source>Replay exported.</source>
+        <translation>Повтор экспортирован.</translation>
+    </message>
+    <message>
+        <source>Remove replay?</source>
+        <translation>Удалить повтор?</translation>
+    </message>
+    <message>
+        <source>Remove “%1” and its camera track from the library? Any copies outside the library will stay where they are.</source>
+        <translation>Удалить «%1» и его дорожку камеры из библиотеки? Копии вне библиотеки останутся на месте.</translation>
+    </message>
+    <message>
+        <source>Remove replay</source>
+        <translation>Удалить повтор</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Replay removed.</source>
+        <translation>Повтор удалён.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayRecordingOptions</name>
+    <message>
+        <source>Record match</source>
+        <translation>Записать матч</translation>
+    </message>
+    <message>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Сохранить журнал команд этого матча на этом устройстве.</translation>
+    </message>
+    <message>
+        <source>Include camera and selection</source>
+        <translation>Включить камеру и выделение</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Сохранять камеру, выделения и указатель в отдельном файле рядом с матчем.</translation>
     </message>
 </context>
 <context>

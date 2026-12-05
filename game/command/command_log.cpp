@@ -12,7 +12,15 @@ constexpr std::uint64_t k_retained_ticks = 600;
 }
 
 auto CommandLog::submit(Source source, int owner, LogPayload payload) -> bool {
-  const std::lock_guard lock(m_mutex);
+  std::unique_lock lock(m_mutex);
+  if (m_follower && !m_ended && m_forward && source == Source::LocalPlayer) {
+    if (const auto* order = std::get_if<Payload>(&payload)) {
+      const auto forward = m_forward;
+      lock.unlock();
+      forward(owner, *order);
+      return true;
+    }
+  }
   if (m_follower || m_ended) {
     ++m_dropped_inputs;
     return false;
@@ -66,6 +74,9 @@ void CommandLog::append_locked(LogEntry entry) {
   m_ticks[record->tick].push_back(record);
   if (m_write) {
     m_write(*record);
+  }
+  for (const auto& [id, sink] : m_sinks) {
+    sink(*record);
   }
 }
 
@@ -180,12 +191,7 @@ void CommandLog::attach_writer(Writer write, Flusher flush) {
   const std::lock_guard lock(m_mutex);
   m_write = std::move(write);
   m_flush = std::move(flush);
-  Entries existing;
-  for (const auto& [tick, records] : m_ticks) {
-    existing.insert(existing.end(), records.begin(), records.end());
-  }
-  std::ranges::sort(existing, {}, [](const auto& entry) { return entry->seq; });
-  for (const auto& entry : existing) {
+  for (const auto& entry : records_after_locked(0)) {
     m_write(*entry);
   }
   flush_locked();
@@ -196,6 +202,50 @@ void CommandLog::detach_writer() {
   flush_locked();
   m_write = {};
   m_flush = {};
+}
+
+auto CommandLog::records_after_locked(std::uint64_t tick) const -> Entries {
+  Entries records;
+  for (auto it = m_ticks.upper_bound(tick); it != m_ticks.end(); ++it) {
+    records.insert(records.end(), it->second.begin(), it->second.end());
+  }
+  std::ranges::sort(records, {}, [](const auto& entry) { return entry->seq; });
+  return records;
+}
+
+auto CommandLog::add_sink(std::uint64_t after_tick, Writer sink) -> int {
+  const std::lock_guard lock(m_mutex);
+  for (const auto& entry : records_after_locked(after_tick)) {
+    sink(*entry);
+  }
+  const int id = m_next_sink++;
+  m_sinks.emplace(id, std::move(sink));
+  return id;
+}
+
+void CommandLog::remove_sink(int id) {
+  const std::lock_guard lock(m_mutex);
+  m_sinks.erase(id);
+}
+
+void CommandLog::clear_sinks() {
+  const std::lock_guard lock(m_mutex);
+  m_sinks.clear();
+}
+
+auto CommandLog::mirrored() const -> bool {
+  const std::lock_guard lock(m_mutex);
+  return static_cast<bool>(m_write) || !m_sinks.empty();
+}
+
+void CommandLog::set_forwarder(Forwarder forward) {
+  const std::lock_guard lock(m_mutex);
+  m_forward = std::move(forward);
+}
+
+auto CommandLog::forwarding() const -> bool {
+  const std::lock_guard lock(m_mutex);
+  return m_follower && static_cast<bool>(m_forward);
 }
 
 void CommandLog::flush() {

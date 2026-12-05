@@ -44,7 +44,7 @@ auto CommandQueue::execute(Engine::Core::World& world,
                           .owner_id = entry->owner,
                           .submitted_tick = entry->tick,
                           .payload = *payload,
-                          .replayed = m_log.follower()};
+                          .replayed = m_log.follower() && !m_log.forwarding()};
     auto validation = validate(world, command);
     if (!validation.accepted()) {
       ++m_rejected;

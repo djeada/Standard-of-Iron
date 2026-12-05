@@ -11,6 +11,7 @@ Item {
     id: root
 
     property bool game_started: false
+    property bool networked: false
     readonly property bool compact: width < 820
     readonly property bool narrow: width < 620
     readonly property bool short_screen: height < 760
@@ -118,6 +119,7 @@ Item {
     onHas_continue_saveChanged: reselect_if_unavailable()
     onCan_restartChanged: reselect_if_unavailable()
     onGame_startedChanged: rebuild_menu(true)
+    onMatch_menu_orderChanged: rebuild_menu(true)
     onVisibleChanged: {
         if (visible && root.game_started && typeof commandList !== 'undefined' && commandList)
             commandList.select_first_available();
@@ -127,6 +129,7 @@ Item {
     signal open_skirmish
     signal open_missions
     signal open_replays
+    signal open_multiplayer
     signal open_campaign
     signal open_tutorial
     signal open_help
@@ -184,6 +187,8 @@ Item {
             root.load_save();
         else if (m.idStr === "replays")
             root.open_replays();
+        else if (m.idStr === "multiplayer")
+            root.open_multiplayer();
         else if (m.idStr === "settings")
             root.open_settings();
         else if (m.idStr === "exit")
@@ -225,8 +230,9 @@ Item {
         }
     }
 
-    readonly property var front_menu_order: ["continue", "skirmish", "missions", "campaign", "tutorial", "load", "replays", "settings", "help", "exit"]
-    readonly property var match_menu_order: ["resume", "objectives", "save", "load", "restart", "settings", "help", "abandon", "exit"]
+    readonly property var front_menu_order: ["continue", "skirmish", "multiplayer", "missions", "campaign", "tutorial", "load", "replays", "settings", "help", "exit"]
+    // A match shared with others cannot be saved, loaded or restarted.
+    readonly property var match_menu_order: root.networked ? ["resume", "objectives", "settings", "help", "abandon", "exit"] : ["resume", "objectives", "save", "load", "restart", "settings", "help", "abandon", "exit"]
     readonly property var leaves_battle: ["exit"]
 
     ListModel {
@@ -275,6 +281,15 @@ Item {
             detail: QT_TR_NOOP("War Map")
             requiresSave: false
             accent: "#C29555"
+        }
+
+        ListElement {
+            idStr: "multiplayer"
+            title: QT_TR_NOOP("Multiplayer")
+            subtitle: QT_TR_NOOP("Play against others over the network")
+            detail: QT_TR_NOOP("Network")
+            requiresSave: false
+            accent: "#4F7A8C"
         }
 
         ListElement {
