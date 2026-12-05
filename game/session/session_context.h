@@ -43,6 +43,7 @@ class BirdFlockManager;
 
 namespace Game::Command {
 class CommandQueue;
+struct ReplayDivergence;
 class ReplayPlayer;
 class ReplayRecorder;
 struct ClockChange;
@@ -134,6 +135,20 @@ public:
   void submit_clock_change(Game::Command::ClockChange change);
   [[nodiscard]] auto log_follower() const -> bool;
 
+  // Follows a match another process is running: the session advances only through
+  // ticks replicated into the log. Give the log a forwarder afterwards to keep
+  // the local player and send that player's orders to the authority; without one
+  // the follower is a spectator.
+  void follow_authority();
+  void stop_following();
+  [[nodiscard]] auto live_follower() const -> bool;
+
+  // Records subsystem digests every `ticks` so followers can check themselves.
+  void set_digest_interval(std::uint32_t ticks);
+  // The first tick at which a live follower disagreed with the authority.
+  [[nodiscard]] auto
+  divergence() const -> const Game::Command::ReplayDivergence*;
+
   [[nodiscard]] auto rng_seed() const -> std::uint64_t;
 
   void set_idle_builders_gather(bool enabled);
@@ -173,6 +188,7 @@ public:
 private:
   void prepare_tick();
   void run_tick(const TickFn& per_tick);
+  void check_against_authority(std::uint64_t tick);
 
   struct State;
   std::unique_ptr<State> m_state;

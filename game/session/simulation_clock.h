@@ -20,6 +20,9 @@ public:
                double pacing = 1.0,
                std::optional<double> playback_speed = {}) -> int;
   void queue_through(std::uint64_t available_tick, int max_steps);
+  // Keeps a live follower within `cushion` ticks of the authority: a follower
+  // that fell behind catches up, one that waited keeps no stale debt.
+  void follow(std::uint64_t available_tick, int cushion);
 
   auto consume_tick() -> bool;
 
