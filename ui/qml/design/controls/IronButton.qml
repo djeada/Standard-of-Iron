@@ -89,13 +89,13 @@ Button {
         border.width: control.showFocusRing ? Design.Metrics.borderFocus : Design.Metrics.borderThin
         border.color: !control.interactive ? Design.Theme.borderSubtle : control.showFocusRing ? Design.Theme.focus : control.destructive ? Design.Theme.danger : control.primary ? (control.hovered ? Design.Theme.focus : Design.Theme.accent) : (control.hovered ? Design.Theme.accent : Design.Theme.borderStrong)
 
-        Behavior on color {
+        Behavior on color  {
             ColorAnimation {
                 duration: Design.Motion.fast
             }
         }
 
-        Behavior on border.color {
+        Behavior on border.color  {
             ColorAnimation {
                 duration: Design.Motion.fast
             }
