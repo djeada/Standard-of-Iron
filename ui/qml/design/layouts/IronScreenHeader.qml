@@ -55,6 +55,7 @@ ColumnLayout {
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: Design.Typography.trackingTitle
                 font.hintingPreference: Design.Typography.titleHinting
+                font.kerning: true
                 elide: Text.ElideRight
                 Accessible.role: Accessible.Heading
                 Accessible.name: root.title

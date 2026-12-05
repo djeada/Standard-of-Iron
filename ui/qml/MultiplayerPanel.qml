@@ -300,6 +300,8 @@ FocusScope {
                         font.bold: true
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: Design.Typography.trackingTitle
+                        font.hintingPreference: Design.Typography.titleHinting
+                        font.kerning: true
                         elide: Text.ElideRight
                     }
 
