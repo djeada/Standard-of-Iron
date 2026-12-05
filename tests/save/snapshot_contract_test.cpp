@@ -63,7 +63,15 @@ auto declared_components() -> std::set<std::string> {
   return names;
 }
 
-auto serialized_components() -> std::set<std::string> {
+enum class ComponentAccess {
+  ThroughTheEntity,
+  // Also straight from the registry, as the entity-access budget asks newer
+  // codecs to.
+  ThroughTheEntityOrRegistry
+};
+
+auto serialized_components(ComponentAccess access = ComponentAccess::ThroughTheEntity)
+    -> std::set<std::string> {
   std::string source;
   for (const auto& entry :
        std::filesystem::directory_iterator(find_repo_root() / "game" / "save")) {
@@ -76,7 +84,10 @@ auto serialized_components() -> std::set<std::string> {
       source += read_text(entry.path());
     }
   }
-  const std::regex pattern(R"((?:get_component|add_component)<([A-Za-z0-9_]+)>)");
+  const std::regex pattern(
+      access == ComponentAccess::ThroughTheEntity
+          ? R"((?:get_component|add_component)<([A-Za-z0-9_]+)>)"
+          : R"((?:get_component|add_component|try_get|emplace)<(?:const\s+)?([A-Za-z0-9_]+)>)");
 
   std::set<std::string> names;
   for (auto it = std::sregex_iterator(source.begin(), source.end(), pattern);
@@ -124,7 +135,8 @@ TEST(SnapshotContractTest, ContractDoesNotNameComponentsThatNoLongerExist) {
 }
 
 TEST(SnapshotContractTest, AuthoritativeComponentsAreActuallySerialized) {
-  const auto serialized = serialized_components();
+  const auto serialized =
+      serialized_components(ComponentAccess::ThroughTheEntityOrRegistry);
   ASSERT_FALSE(serialized.empty()) << "serialization.cpp could not be scanned";
 
   for (const auto& spec : Game::Save::fields()) {
