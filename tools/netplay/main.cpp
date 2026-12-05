@@ -23,6 +23,7 @@
 #include <set>
 
 #include "game/command/command_queue.h"
+#include "game/command/command_validator.h"
 #include "game/core/world.h"
 #include "game/map/map_context.h"
 #include "game/map/map_definition.h"
@@ -244,7 +245,10 @@ const char* const k_help =
     "build <builder ids> <type> <x> <z> | repair <builder ids> <building>\n"
     "produce <building> <troop> [count] | rally <building> <x> <z>\n"
     "wait <seconds> | pause | resume | quit\n"
-    "<ids> is a list such as 3,7 or a troop type, army or all.";
+    "<ids> is a list such as 3,7 or a troop type, army or all.\n"
+    "Buildable: home farm barracks defense_tower temple marketplace\n"
+    "mercenary_camp. A build reply states the cost. Refused orders are listed\n"
+    "in status under rejections.";
 
 class Peer : public QObject {
 public:
@@ -266,7 +270,7 @@ public:
               QStringLiteral("tick %1: %2 refused (%3)")
                   .arg(m_session.clock().tick())
                   .arg(QLatin1String(Game::Command::payload_name(command.payload)))
-                  .arg(static_cast<int>(reason)));
+                  .arg(QLatin1String(Game::Command::rejection_name(reason))));
           while (m_rejections.size() > k_remembered_rejections) {
             m_rejections.removeFirst();
           }
