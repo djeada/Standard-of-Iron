@@ -66,7 +66,7 @@ void GameEngine::set_replay_following_view(bool following) {
   emit replay_changed();
 }
 
-QVariantMap GameEngine::replay_status() const {
+auto GameEngine::replay_status() const -> QVariantMap {
   const std::lock_guard frame_lock(m_lifecycle.frame_mutex());
   const auto* player = m_session->replay_player();
   if (player == nullptr) {
@@ -89,7 +89,7 @@ QVariantMap GameEngine::replay_status() const {
                     : QString{}}};
 }
 
-bool GameEngine::watch_replay(const QString& path) {
+auto GameEngine::watch_replay(const QString& path) -> bool {
   if (!m_replay_library->contains(path)) {
     set_error(tr("This replay is no longer in the library. Refresh the list or import "
                  "it again."));
@@ -98,7 +98,7 @@ bool GameEngine::watch_replay(const QString& path) {
   return start_replay(path);
 }
 
-bool GameEngine::seek_replay(double tick) {
+auto GameEngine::seek_replay(double tick) -> bool {
   QString path;
   {
     const auto frame_lock = lock_frame();

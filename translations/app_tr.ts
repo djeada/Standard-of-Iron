@@ -4975,6 +4975,38 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Timed out waiting for the battlefield to render. The last loading stage was %1.</source>
         <translation>Savaş alanının görüntülenmesi beklenirken süre doldu. Son yükleme aşaması %1.</translation>
     </message>
+    <message>
+        <source>This replay uses a simulation seed or tick rate the match cannot load.</source>
+        <translation>Bu tekrar, maçın yükleyemeyeceği bir simülasyon tohumu veya tik hızı kullanıyor.</translation>
+    </message>
+    <message>
+        <source>Cannot load the replay battlefield: %1</source>
+        <translation>Tekrarın savaş alanı yüklenemiyor: %1</translation>
+    </message>
+    <message>
+        <source>Could not restore this replay position. Try watching from the beginning.</source>
+        <translation>Tekrarın bu konumu geri yüklenemedi. Baştan izlemeyi deneyin.</translation>
+    </message>
+    <message>
+        <source>Playback diverged at tick %1 (%2). Try a fresh copy from the original build.</source>
+        <translation>Oynatma %1 tikinde saptı (%2). Özgün sürümden yeni bir kopya deneyin.</translation>
+    </message>
+    <message>
+        <source>This replay is no longer in the library. Refresh the list or import it again.</source>
+        <translation>Bu tekrar artık kitaplıkta değil. Listeyi yenileyin veya yeniden içe aktarın.</translation>
+    </message>
+    <message>
+        <source>The replay needs the battlefield %1. Restore it and try again.</source>
+        <translation>Tekrar için %1 savaş alanı gerekli. Geri yükleyip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>The replay could not start.</source>
+        <translation>Tekrar başlatılamadı.</translation>
+    </message>
+    <message>
+        <source>Could not create the replay folder. Check available storage.</source>
+        <translation>Tekrar klasörü oluşturulamadı. Kullanılabilir depolama alanını denetleyin.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -8044,6 +8076,18 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Skirmish  ›</source>
         <translation>Çatışma  ›</translation>
+    </message>
+    <message>
+        <source>Replays</source>
+        <translation>Tekrarlar</translation>
+    </message>
+    <message>
+        <source>Watch your recorded matches</source>
+        <translation>Kaydedilmiş maçlarınızı izleyin</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Kitaplık</translation>
     </message>
 </context>
 <context>
@@ -13320,6 +13364,249 @@ Right-click to cancel.</source>
     <message>
         <source>Recruiting on repeat. Ctrl-click to stop.</source>
         <translation>Tekrarlı toplama. Durdurmak için Ctrl ile tıkla.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayControls</name>
+    <message>
+        <source>Replay controls</source>
+        <translation>Tekrar denetimleri</translation>
+    </message>
+    <message>
+        <source>Tick %1 / %2</source>
+        <translation>Tik %1 / %2</translation>
+    </message>
+    <message>
+        <source>Replay position</source>
+        <translation>Tekrar konumu</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Oynat</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Duraklat</translation>
+    </message>
+    <message>
+        <source>Rewind</source>
+        <translation>Başa sar</translation>
+    </message>
+    <message>
+        <source>Playback speed</source>
+        <translation>Oynatma hızı</translation>
+    </message>
+    <message>
+        <source>Free camera</source>
+        <translation>Serbest kamera</translation>
+    </message>
+    <message>
+        <source>Follow recorded view</source>
+        <translation>Kayıtlı görünümü izle</translation>
+    </message>
+    <message>
+        <source>Exit playback</source>
+        <translation>Oynatmadan çık</translation>
+    </message>
+    <message>
+        <source>Reached the last complete tick</source>
+        <translation>Son tamamlanan tike ulaşıldı</translation>
+    </message>
+    <message>
+        <source>Playback complete</source>
+        <translation>Oynatma tamamlandı</translation>
+    </message>
+    <message>
+        <source>Free camera · no recorded view</source>
+        <translation>Serbest kamera · kayıtlı görünüm yok</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayCoordinator</name>
+    <message>
+        <source>Invalid replay launch or seek position.</source>
+        <translation>Geçersiz tekrar başlatma veya atlama konumu.</translation>
+    </message>
+    <message>
+        <source>Cannot write the replay to %1. Check available storage.</source>
+        <translation>Tekrar %1 konumuna yazılamıyor. Kullanılabilir depolama alanını denetleyin.</translation>
+    </message>
+    <message>
+        <source>The match is recording. The camera track could not be saved.</source>
+        <translation>Maç kaydediliyor. Kamera izi kaydedilemedi.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibrary</name>
+    <message>
+        <source>This recording cannot be opened in the game (%1).</source>
+        <translation>Bu kayıt oyunda açılamıyor (%1).</translation>
+    </message>
+    <message>
+        <source>Open with the original build and content. %1.</source>
+        <translation>Özgün sürüm ve içerikle açın. %1.</translation>
+    </message>
+    <message>
+        <source>Cannot read this replay. Try importing another copy. %1.</source>
+        <translation>Bu tekrar okunamıyor. Başka bir kopya içe aktarmayı deneyin. %1.</translation>
+    </message>
+    <message>
+        <source>No complete simulation ticks were recorded.</source>
+        <translation>Tamamlanmış hiçbir simülasyon tiki kaydedilmedi.</translation>
+    </message>
+    <message>
+        <source>Choose a local replay file to import.</source>
+        <translation>İçe aktarmak için yerel bir tekrar dosyası seçin.</translation>
+    </message>
+    <message>
+        <source>Could not copy the replay. Check the file and available storage.</source>
+        <translation>Tekrar kopyalanamadı. Dosyayı ve kullanılabilir depolama alanını denetleyin.</translation>
+    </message>
+    <message>
+        <source>Choose a local destination and an existing replay.</source>
+        <translation>Yerel bir hedef ve var olan bir tekrar seçin.</translation>
+    </message>
+    <message>
+        <source>Could not export the replay. Choose a new filename in a writable folder.</source>
+        <translation>Tekrar dışa aktarılamadı. Yazılabilir bir klasörde yeni bir dosya adı seçin.</translation>
+    </message>
+    <message>
+        <source>Could not remove the replay from the library.</source>
+        <translation>Tekrar kitaplıktan kaldırılamadı.</translation>
+    </message>
+    <message>
+        <source>The replay was removed, but its camera track could not be deleted.</source>
+        <translation>Tekrar kaldırıldı ancak kamera izi silinemedi.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibraryPanel</name>
+    <message>
+        <source>Replays</source>
+        <translation>Tekrarlar</translation>
+    </message>
+    <message>
+        <source>Recordings stay on this device. Watching a replay requires the build and game content that recorded it.</source>
+        <translation>Kayıtlar bu cihazda kalır. Bir tekrarı izlemek için onu kaydeden sürüm ve oyun içeriği gerekir.</translation>
+    </message>
+    <message>
+        <source>%1 · %2 ticks</source>
+        <translation>%1 · %2 tik</translation>
+    </message>
+    <message>
+        <source>Camera track</source>
+        <translation>Kamera izi</translation>
+    </message>
+    <message>
+        <source>Game %1</source>
+        <translation>Oyun %1</translation>
+    </message>
+    <message>
+        <source>Format %1</source>
+        <translation>Biçim %1</translation>
+    </message>
+    <message>
+        <source>Build %1</source>
+        <translation>Derleme %1</translation>
+    </message>
+    <message>
+        <source>Recovered through the last complete tick</source>
+        <translation>Son tamamlanan tike kadar kurtarıldı</translation>
+    </message>
+    <message>
+        <source>Compatible</source>
+        <translation>Uyumlu</translation>
+    </message>
+    <message>
+        <source>Checking recordings…</source>
+        <translation>Kayıtlar denetleniyor…</translation>
+    </message>
+    <message>
+        <source>No recordings yet. Enable Record match when setting up a skirmish or mission.</source>
+        <translation>Henüz kayıt yok. Çarpışma veya görev hazırlarken “Maçı kaydet” seçeneğini açın.</translation>
+    </message>
+    <message>
+        <source>Watch</source>
+        <translation>İzle</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>İçe aktar…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Dışa aktar…</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Kaldır…</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Geri</translation>
+    </message>
+    <message>
+        <source>Import replay</source>
+        <translation>Tekrarı içe aktar</translation>
+    </message>
+    <message>
+        <source>Standard of Iron replay (*.soireplay)</source>
+        <translation>Standard of Iron tekrarı (*.soireplay)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Tüm dosyalar (*)</translation>
+    </message>
+    <message>
+        <source>Replay copied to the library.</source>
+        <translation>Tekrar kitaplığa kopyalandı.</translation>
+    </message>
+    <message>
+        <source>Export replay</source>
+        <translation>Tekrarı dışa aktar</translation>
+    </message>
+    <message>
+        <source>Replay exported.</source>
+        <translation>Tekrar dışa aktarıldı.</translation>
+    </message>
+    <message>
+        <source>Remove replay?</source>
+        <translation>Tekrar kaldırılsın mı?</translation>
+    </message>
+    <message>
+        <source>Remove “%1” and its camera track from the library? Any copies outside the library will stay where they are.</source>
+        <translation>“%1” ve kamera izi kitaplıktan kaldırılsın mı? Kitaplık dışındaki kopyalar yerinde kalır.</translation>
+    </message>
+    <message>
+        <source>Remove replay</source>
+        <translation>Tekrarı kaldır</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Replay removed.</source>
+        <translation>Tekrar kaldırıldı.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayRecordingOptions</name>
+    <message>
+        <source>Record match</source>
+        <translation>Maçı kaydet</translation>
+    </message>
+    <message>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Bu maçın komut günlüğünü bu cihazda sakla.</translation>
+    </message>
+    <message>
+        <source>Include camera and selection</source>
+        <translation>Kamera ve seçimi ekle</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Kamerayı, seçimleri ve imleci maçın yanında ayrı bir dosyaya kaydet.</translation>
     </message>
 </context>
 <context>

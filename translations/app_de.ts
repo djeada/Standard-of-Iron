@@ -4976,6 +4976,38 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <source>Timed out waiting for the battlefield to render. The last loading stage was %1.</source>
         <translation>Das Schlachtfeld konnte nicht rechtzeitig dargestellt werden. Die letzte Ladephase war %1.</translation>
     </message>
+    <message>
+        <source>This replay uses a simulation seed or tick rate the match cannot load.</source>
+        <translation>Diese Aufzeichnung verwendet einen Simulations-Seed oder eine Taktrate, die das Spiel nicht laden kann.</translation>
+    </message>
+    <message>
+        <source>Cannot load the replay battlefield: %1</source>
+        <translation>Das Schlachtfeld der Aufzeichnung kann nicht geladen werden: %1</translation>
+    </message>
+    <message>
+        <source>Could not restore this replay position. Try watching from the beginning.</source>
+        <translation>Diese Stelle der Aufzeichnung ließ sich nicht wiederherstellen. Sieh sie dir von Anfang an an.</translation>
+    </message>
+    <message>
+        <source>Playback diverged at tick %1 (%2). Try a fresh copy from the original build.</source>
+        <translation>Die Wiedergabe ist bei Takt %1 (%2) abgewichen. Versuche eine neue Kopie aus der ursprünglichen Version.</translation>
+    </message>
+    <message>
+        <source>This replay is no longer in the library. Refresh the list or import it again.</source>
+        <translation>Diese Aufzeichnung ist nicht mehr in der Bibliothek. Aktualisiere die Liste oder importiere sie erneut.</translation>
+    </message>
+    <message>
+        <source>The replay needs the battlefield %1. Restore it and try again.</source>
+        <translation>Die Aufzeichnung benötigt das Schlachtfeld %1. Stelle es wieder her und versuche es erneut.</translation>
+    </message>
+    <message>
+        <source>The replay could not start.</source>
+        <translation>Die Aufzeichnung konnte nicht gestartet werden.</translation>
+    </message>
+    <message>
+        <source>Could not create the replay folder. Check available storage.</source>
+        <translation>Der Aufzeichnungsordner konnte nicht erstellt werden. Prüfe den freien Speicherplatz.</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -8050,6 +8082,18 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
     <message>
         <source>Skirmish  ›</source>
         <translation>Scharmützel  ›</translation>
+    </message>
+    <message>
+        <source>Replays</source>
+        <translation>Aufzeichnungen</translation>
+    </message>
+    <message>
+        <source>Watch your recorded matches</source>
+        <translation>Sieh dir deine aufgezeichneten Partien an</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Bibliothek</translation>
     </message>
 </context>
 <context>
@@ -13327,6 +13371,249 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Recruiting on repeat. Ctrl-click to stop.</source>
         <translation>Wiederholte Rekrutierung. Strg-Klick zum Beenden.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayControls</name>
+    <message>
+        <source>Replay controls</source>
+        <translation>Wiedergabesteuerung</translation>
+    </message>
+    <message>
+        <source>Tick %1 / %2</source>
+        <translation>Takt %1 / %2</translation>
+    </message>
+    <message>
+        <source>Replay position</source>
+        <translation>Wiedergabeposition</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Abspielen</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Rewind</source>
+        <translation>Zurückspulen</translation>
+    </message>
+    <message>
+        <source>Playback speed</source>
+        <translation>Wiedergabegeschwindigkeit</translation>
+    </message>
+    <message>
+        <source>Free camera</source>
+        <translation>Freie Kamera</translation>
+    </message>
+    <message>
+        <source>Follow recorded view</source>
+        <translation>Aufgezeichneter Ansicht folgen</translation>
+    </message>
+    <message>
+        <source>Exit playback</source>
+        <translation>Wiedergabe beenden</translation>
+    </message>
+    <message>
+        <source>Reached the last complete tick</source>
+        <translation>Letzten vollständigen Takt erreicht</translation>
+    </message>
+    <message>
+        <source>Playback complete</source>
+        <translation>Wiedergabe abgeschlossen</translation>
+    </message>
+    <message>
+        <source>Free camera · no recorded view</source>
+        <translation>Freie Kamera · keine aufgezeichnete Ansicht</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayCoordinator</name>
+    <message>
+        <source>Invalid replay launch or seek position.</source>
+        <translation>Ungültiger Start oder ungültige Sprungposition der Aufzeichnung.</translation>
+    </message>
+    <message>
+        <source>Cannot write the replay to %1. Check available storage.</source>
+        <translation>Die Aufzeichnung kann nicht nach %1 geschrieben werden. Prüfe den freien Speicherplatz.</translation>
+    </message>
+    <message>
+        <source>The match is recording. The camera track could not be saved.</source>
+        <translation>Die Partie wird aufgezeichnet. Die Kameraspur konnte nicht gespeichert werden.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibrary</name>
+    <message>
+        <source>This recording cannot be opened in the game (%1).</source>
+        <translation>Diese Aufzeichnung kann im Spiel nicht geöffnet werden (%1).</translation>
+    </message>
+    <message>
+        <source>Open with the original build and content. %1.</source>
+        <translation>Öffne sie mit der ursprünglichen Version und denselben Inhalten. %1.</translation>
+    </message>
+    <message>
+        <source>Cannot read this replay. Try importing another copy. %1.</source>
+        <translation>Diese Aufzeichnung kann nicht gelesen werden. Importiere eine andere Kopie. %1.</translation>
+    </message>
+    <message>
+        <source>No complete simulation ticks were recorded.</source>
+        <translation>Es wurden keine vollständigen Simulationstakte aufgezeichnet.</translation>
+    </message>
+    <message>
+        <source>Choose a local replay file to import.</source>
+        <translation>Wähle eine lokale Aufzeichnungsdatei zum Importieren.</translation>
+    </message>
+    <message>
+        <source>Could not copy the replay. Check the file and available storage.</source>
+        <translation>Die Aufzeichnung konnte nicht kopiert werden. Prüfe die Datei und den freien Speicherplatz.</translation>
+    </message>
+    <message>
+        <source>Choose a local destination and an existing replay.</source>
+        <translation>Wähle ein lokales Ziel und eine vorhandene Aufzeichnung.</translation>
+    </message>
+    <message>
+        <source>Could not export the replay. Choose a new filename in a writable folder.</source>
+        <translation>Die Aufzeichnung konnte nicht exportiert werden. Wähle einen neuen Dateinamen in einem beschreibbaren Ordner.</translation>
+    </message>
+    <message>
+        <source>Could not remove the replay from the library.</source>
+        <translation>Die Aufzeichnung konnte nicht aus der Bibliothek entfernt werden.</translation>
+    </message>
+    <message>
+        <source>The replay was removed, but its camera track could not be deleted.</source>
+        <translation>Die Aufzeichnung wurde entfernt, aber ihre Kameraspur konnte nicht gelöscht werden.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayLibraryPanel</name>
+    <message>
+        <source>Replays</source>
+        <translation>Aufzeichnungen</translation>
+    </message>
+    <message>
+        <source>Recordings stay on this device. Watching a replay requires the build and game content that recorded it.</source>
+        <translation>Aufzeichnungen bleiben auf diesem Gerät. Zum Ansehen sind dieselbe Version und dieselben Spielinhalte wie bei der Aufnahme nötig.</translation>
+    </message>
+    <message>
+        <source>%1 · %2 ticks</source>
+        <translation>%1 · %2 Takte</translation>
+    </message>
+    <message>
+        <source>Camera track</source>
+        <translation>Kameraspur</translation>
+    </message>
+    <message>
+        <source>Game %1</source>
+        <translation>Spiel %1</translation>
+    </message>
+    <message>
+        <source>Format %1</source>
+        <translation>Format %1</translation>
+    </message>
+    <message>
+        <source>Build %1</source>
+        <translation>Build %1</translation>
+    </message>
+    <message>
+        <source>Recovered through the last complete tick</source>
+        <translation>Bis zum letzten vollständigen Takt wiederhergestellt</translation>
+    </message>
+    <message>
+        <source>Compatible</source>
+        <translation>Kompatibel</translation>
+    </message>
+    <message>
+        <source>Checking recordings…</source>
+        <translation>Aufzeichnungen werden geprüft …</translation>
+    </message>
+    <message>
+        <source>No recordings yet. Enable Record match when setting up a skirmish or mission.</source>
+        <translation>Noch keine Aufzeichnungen. Aktiviere beim Einrichten eines Gefechts oder einer Mission „Partie aufzeichnen“.</translation>
+    </message>
+    <message>
+        <source>Watch</source>
+        <translation>Ansehen</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Importieren …</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Exportieren …</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Entfernen …</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Import replay</source>
+        <translation>Aufzeichnung importieren</translation>
+    </message>
+    <message>
+        <source>Standard of Iron replay (*.soireplay)</source>
+        <translation>Standard-of-Iron-Aufzeichnung (*.soireplay)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Replay copied to the library.</source>
+        <translation>Aufzeichnung in die Bibliothek kopiert.</translation>
+    </message>
+    <message>
+        <source>Export replay</source>
+        <translation>Aufzeichnung exportieren</translation>
+    </message>
+    <message>
+        <source>Replay exported.</source>
+        <translation>Aufzeichnung exportiert.</translation>
+    </message>
+    <message>
+        <source>Remove replay?</source>
+        <translation>Aufzeichnung entfernen?</translation>
+    </message>
+    <message>
+        <source>Remove “%1” and its camera track from the library? Any copies outside the library will stay where they are.</source>
+        <translation>„%1“ und die zugehörige Kameraspur aus der Bibliothek entfernen? Kopien außerhalb der Bibliothek bleiben erhalten.</translation>
+    </message>
+    <message>
+        <source>Remove replay</source>
+        <translation>Aufzeichnung entfernen</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Replay removed.</source>
+        <translation>Aufzeichnung entfernt.</translation>
+    </message>
+</context>
+<context>
+    <name>ReplayRecordingOptions</name>
+    <message>
+        <source>Record match</source>
+        <translation>Partie aufzeichnen</translation>
+    </message>
+    <message>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Das Befehlsprotokoll dieser Partie auf diesem Gerät speichern.</translation>
+    </message>
+    <message>
+        <source>Include camera and selection</source>
+        <translation>Kamera und Auswahl einschließen</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Kamera, Auswahlen und Mauszeiger in einer separaten Datei neben der Partie speichern.</translation>
     </message>
 </context>
 <context>

@@ -12,7 +12,7 @@ ApplicationWindow {
     property alias game_view: gameViewItem
     property bool menu_visible: true
     property bool game_started: false
-    readonly property bool watching_replay: typeof game !== "undefined" && game.replay_active
+    readonly property bool watching_replay: typeof game !== "undefined" && game.setup.replay.active
     property bool game_paused: false
     readonly property bool edge_scroll_disabled: gameViewItem.camera_pan_active || !mainWindow.active || mainWindow.overlay_active || hud.commander_rpg_mode || hud.minimap_drag_active
 
@@ -446,13 +446,14 @@ ApplicationWindow {
         z: 11
         visible: mainWindow.game_started && mainWindow.watching_replay && !mainWindow.overlay_active && !game.is_loading
         engine: game
+        replay: game.setup.replay
         paused: mainWindow.game_paused
         onPause_requested: {
             mainWindow.game_paused = !mainWindow.game_paused;
             gameViewItem.forceActiveFocus();
         }
         onSeek_requested: function (tick) {
-            if (game.seek_replay(tick)) {
+            if (game.setup.replay.seek(tick)) {
                 mainWindow.game_paused = true;
                 gameViewItem.forceActiveFocus();
             }
@@ -843,10 +844,10 @@ ApplicationWindow {
         anchors.fill: parent
         z: 22
         visible: false
-        library: game.replays
+        library: game.setup.replay.library
         onVisibleChanged: mainWindow.sync_audio_context()
         onWatch_requested: function (path) {
-            if (!game.watch_replay(path))
+            if (!game.setup.replay.watch(path))
                 return;
             replay_library.visible = false;
             mainWindow.menu_visible = false;
