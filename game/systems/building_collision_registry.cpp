@@ -706,70 +706,148 @@ namespace {
 }
 
 [[nodiscard]] auto
-point_in_footprints(const std::vector<BuildingFootprint>& buildings,
-                    const std::vector<BuildingFootprint>& obstacles,
-                    float x,
-                    float z,
-                    Engine::Core::EntityID ignore_entity_id) -> bool {
-  for (const auto& building : buildings) {
-    if (ignore_entity_id != 0 && building.entity_id == ignore_entity_id) {
-      continue;
-    }
+point_in_footprint(const BuildingFootprint& building, float x, float z) -> bool {
+  float const half_width = building.width / 2.0F;
+  float const half_depth = building.depth / 2.0F;
+  return x >= building.center_x - half_width && x <= building.center_x + half_width &&
+         z >= building.center_z - half_depth && z <= building.center_z + half_depth;
+}
 
-    float const half_width = building.width / 2.0F;
-    float const half_depth = building.depth / 2.0F;
-
-    float const min_x = building.center_x - half_width;
-    float const max_x = building.center_x + half_width;
-    float const min_z = building.center_z - half_depth;
-    float const max_z = building.center_z + half_depth;
-
-    if (x >= min_x && x <= max_x && z >= min_z && z <= max_z) {
-      return true;
-    }
-  }
-  for (const auto& obstacle : obstacles) {
-    float const half_width = obstacle.width / 2.0F;
-    float const half_depth = obstacle.depth / 2.0F;
-    if (x >= obstacle.center_x - half_width && x <= obstacle.center_x + half_width &&
-        z >= obstacle.center_z - half_depth && z <= obstacle.center_z + half_depth) {
-      return true;
-    }
-  }
-
-  return false;
+[[nodiscard]] auto point_in_footprints(const std::vector<BuildingFootprint>& footprints,
+                                       float x,
+                                       float z) -> bool {
+  return std::ranges::any_of(footprints, [x, z](const BuildingFootprint& footprint) {
+    return point_in_footprint(footprint, x, z);
+  });
 }
 
 [[nodiscard]] auto
-circle_in_footprints(const std::vector<BuildingFootprint>& buildings,
-                     const std::vector<BuildingFootprint>& obstacles,
+circle_in_footprints(const std::vector<BuildingFootprint>& footprints,
                      float x,
                      float z,
-                     float radius,
-                     Engine::Core::EntityID ignore_entity_id) -> bool {
-  for (const auto& building : buildings) {
-    if (ignore_entity_id != 0 && building.entity_id == ignore_entity_id) {
-      continue;
-    }
-    if (circle_overlaps_footprint(building, x, z, radius)) {
-      return true;
-    }
-  }
-
-  for (const auto& obstacle : obstacles) {
-    if (circle_overlaps_footprint(obstacle, x, z, radius)) {
-      return true;
-    }
-  }
-
-  return false;
+                     float radius) -> bool {
+  return std::ranges::any_of(
+      footprints, [x, z, radius](const BuildingFootprint& footprint) {
+        return circle_overlaps_footprint(footprint, x, z, radius);
+      });
 }
 
 } // namespace
 
+void FootprintGrid::build(const std::vector<BuildingFootprint>& buildings,
+                          const std::vector<BuildingFootprint>& obstacles) {
+  // Above this the footprints are spread too thin for a dense grid to pay;
+  // the snapshot keeps scanning its lists instead.
+  constexpr std::size_t k_max_cells = std::size_t{1} << 20U;
+
+  m_built = false;
+  m_cols = 0;
+  m_rows = 0;
+  m_cell_start.clear();
+  m_refs.clear();
+  m_building_count = buildings.size();
+  m_obstacle_count = obstacles.size();
+  if (buildings.size() >= k_obstacle_ref || obstacles.size() >= k_obstacle_ref) {
+    return;
+  }
+  if (buildings.empty() && obstacles.empty()) {
+    m_built = true;
+    return;
+  }
+
+  float min_x = std::numeric_limits<float>::max();
+  float min_z = std::numeric_limits<float>::max();
+  float max_x = std::numeric_limits<float>::lowest();
+  float max_z = std::numeric_limits<float>::lowest();
+  auto const widen = [&](const BuildingFootprint& footprint) {
+    min_x = std::min(min_x, footprint.center_x - footprint.width / 2.0F);
+    max_x = std::max(max_x, footprint.center_x + footprint.width / 2.0F);
+    min_z = std::min(min_z, footprint.center_z - footprint.depth / 2.0F);
+    max_z = std::max(max_z, footprint.center_z + footprint.depth / 2.0F);
+  };
+  std::ranges::for_each(buildings, widen);
+  std::ranges::for_each(obstacles, widen);
+  if (!std::isfinite(min_x) || !std::isfinite(max_x) || !std::isfinite(min_z) ||
+      !std::isfinite(max_z)) {
+    return;
+  }
+
+  double const span_x = static_cast<double>(max_x) - static_cast<double>(min_x);
+  double const span_z = static_cast<double>(max_z) - static_cast<double>(min_z);
+  double const cols = std::floor(span_x / k_cell_size) + 1.0;
+  double const rows = std::floor(span_z / k_cell_size) + 1.0;
+  if (cols * rows > static_cast<double>(k_max_cells)) {
+    return;
+  }
+  m_origin_x = min_x;
+  m_origin_z = min_z;
+  m_cols = static_cast<int>(cols);
+  m_rows = static_cast<int>(rows);
+
+  auto const cell_count =
+      static_cast<std::size_t>(m_cols) * static_cast<std::size_t>(m_rows);
+  auto const for_each_cell = [this](const BuildingFootprint& footprint, auto&& visit) {
+    int const first_col =
+        std::clamp(cell_of(footprint.center_x - footprint.width / 2.0F, m_origin_x),
+                   0,
+                   m_cols - 1);
+    int const last_col =
+        std::clamp(cell_of(footprint.center_x + footprint.width / 2.0F, m_origin_x),
+                   0,
+                   m_cols - 1);
+    int const first_row =
+        std::clamp(cell_of(footprint.center_z - footprint.depth / 2.0F, m_origin_z),
+                   0,
+                   m_rows - 1);
+    int const last_row =
+        std::clamp(cell_of(footprint.center_z + footprint.depth / 2.0F, m_origin_z),
+                   0,
+                   m_rows - 1);
+    for (int row = first_row; row <= last_row; ++row) {
+      for (int col = first_col; col <= last_col; ++col) {
+        visit(static_cast<std::size_t>(row) * static_cast<std::size_t>(m_cols) +
+              static_cast<std::size_t>(col));
+      }
+    }
+  };
+
+  m_cell_start.assign(cell_count + 1, 0U);
+  auto const count = [&](const BuildingFootprint& footprint) {
+    for_each_cell(footprint, [this](std::size_t cell) { ++m_cell_start[cell + 1]; });
+  };
+  std::ranges::for_each(buildings, count);
+  std::ranges::for_each(obstacles, count);
+  for (std::size_t cell = 0; cell < cell_count; ++cell) {
+    m_cell_start[cell + 1] += m_cell_start[cell];
+  }
+
+  m_refs.resize(m_cell_start[cell_count]);
+  std::vector<std::uint32_t> next(m_cell_start.begin(), m_cell_start.end() - 1);
+  auto const place = [&](const BuildingFootprint& footprint, std::uint32_t ref) {
+    for_each_cell(footprint,
+                  [this, &next, ref](std::size_t cell) { m_refs[next[cell]++] = ref; });
+  };
+  for (std::uint32_t i = 0; i < buildings.size(); ++i) {
+    place(buildings[i], i);
+  }
+  for (std::uint32_t i = 0; i < obstacles.size(); ++i) {
+    place(obstacles[i], i | k_obstacle_ref);
+  }
+  m_built = true;
+}
+
 auto BuildingCollisionRegistry::is_point_in_building(
     float x, float z, Engine::Core::EntityID ignore_entity_id) const -> bool {
-  return point_in_footprints(m_buildings, m_authored_obstacles, x, z, ignore_entity_id);
+  bool inside = false;
+  for_each_building_in_region(
+      x, x, z, z, [&inside, x, z, ignore_entity_id](const BuildingFootprint& building) {
+        if (inside ||
+            (ignore_entity_id != 0 && building.entity_id == ignore_entity_id)) {
+          return;
+        }
+        inside = point_in_footprint(building, x, z);
+      });
+  return inside || point_in_footprints(m_authored_obstacles, x, z);
 }
 
 auto BuildingCollisionRegistry::is_circle_overlapping_building(
@@ -777,13 +855,29 @@ auto BuildingCollisionRegistry::is_circle_overlapping_building(
     float z,
     float radius,
     Engine::Core::EntityID ignore_entity_id) const -> bool {
-  return circle_in_footprints(
-      m_buildings, m_authored_obstacles, x, z, radius, ignore_entity_id);
+  bool overlapping = false;
+  float const reach = std::max(radius, 0.0F);
+  for_each_building_in_region(
+      x - reach,
+      x + reach,
+      z - reach,
+      z + reach,
+      [&overlapping, x, z, radius, ignore_entity_id](
+          const BuildingFootprint& building) {
+        if (overlapping ||
+            (ignore_entity_id != 0 && building.entity_id == ignore_entity_id)) {
+          return;
+        }
+        overlapping = circle_overlaps_footprint(building, x, z, radius);
+      });
+  return overlapping || circle_in_footprints(m_authored_obstacles, x, z, radius);
 }
 
 auto BuildingCollisionRegistry::footprint_snapshot() const
     -> BuildingFootprintSnapshot {
-  return BuildingFootprintSnapshot{m_buildings, m_authored_obstacles};
+  BuildingFootprintSnapshot snapshot{m_buildings, m_authored_obstacles, {}};
+  snapshot.build_grid();
+  return snapshot;
 }
 
 namespace {
@@ -890,12 +984,34 @@ auto BuildingCollisionRegistry::restore_checkpoint(const QJsonObject& state) -> 
 }
 
 auto BuildingFootprintSnapshot::is_point_in_building(float x, float z) const -> bool {
-  return point_in_footprints(buildings, obstacles, x, z, 0);
+  if (!grid.covers(buildings.size(), obstacles.size())) {
+    return point_in_footprints(buildings, x, z) || point_in_footprints(obstacles, x, z);
+  }
+  return grid.any_near(x, z, 0.0F, [this, x, z](std::uint32_t ref) {
+    return point_in_footprint((ref & FootprintGrid::k_obstacle_ref) != 0U
+                                  ? obstacles[ref & ~FootprintGrid::k_obstacle_ref]
+                                  : buildings[ref],
+                              x,
+                              z);
+  });
 }
 
 auto BuildingFootprintSnapshot::is_circle_overlapping_building(
     float x, float z, float radius) const -> bool {
-  return circle_in_footprints(buildings, obstacles, x, z, radius, 0);
+  if (!grid.covers(buildings.size(), obstacles.size())) {
+    return circle_in_footprints(buildings, x, z, radius) ||
+           circle_in_footprints(obstacles, x, z, radius);
+  }
+  return grid.any_near(
+      x, z, std::max(radius, 0.0F), [this, x, z, radius](std::uint32_t ref) {
+        return circle_overlaps_footprint(
+            (ref & FootprintGrid::k_obstacle_ref) != 0U
+                ? obstacles[ref & ~FootprintGrid::k_obstacle_ref]
+                : buildings[ref],
+            x,
+            z,
+            radius);
+      });
 }
 
 auto BuildingCollisionRegistry::point_in_navigation_passage(float x,
