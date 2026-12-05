@@ -126,6 +126,7 @@ Item {
     signal continue_requested
     signal open_skirmish
     signal open_missions
+    signal open_replays
     signal open_campaign
     signal open_tutorial
     signal open_help
@@ -181,6 +182,8 @@ Item {
             root.save_game();
         else if (m.idStr === "load")
             root.load_save();
+        else if (m.idStr === "replays")
+            root.open_replays();
         else if (m.idStr === "settings")
             root.open_settings();
         else if (m.idStr === "exit")
@@ -222,7 +225,7 @@ Item {
         }
     }
 
-    readonly property var front_menu_order: ["continue", "skirmish", "missions", "campaign", "tutorial", "load", "settings", "help", "exit"]
+    readonly property var front_menu_order: ["continue", "skirmish", "missions", "campaign", "tutorial", "load", "replays", "settings", "help", "exit"]
     readonly property var match_menu_order: ["resume", "objectives", "save", "load", "restart", "settings", "help", "abandon", "exit"]
     readonly property var leaves_battle: ["exit"]
 
@@ -272,6 +275,15 @@ Item {
             detail: QT_TR_NOOP("War Map")
             requiresSave: false
             accent: "#C29555"
+        }
+
+        ListElement {
+            idStr: "replays"
+            title: QT_TR_NOOP("Replays")
+            subtitle: QT_TR_NOOP("Watch your recorded matches")
+            detail: QT_TR_NOOP("Library")
+            requiresSave: false
+            accent: "#7C5F8F"
         }
 
         ListElement {

@@ -104,6 +104,10 @@ void GameEngine::on_match_outcome(const QString& state) {
   }
   emit victory_state_changed();
 
+  if (replay_playing()) {
+    return;
+  }
+
   if (!state.isEmpty() && m_commander_view_model->active() &&
       !m_commander_view_model->follows_replay()) {
     QMetaObject::invokeMethod(
@@ -173,7 +177,8 @@ void GameEngine::wire_loading_and_saves() {
                                               m_tutorial->director()->active();
                 return !renderer_has_failed() && m_runtime.initialized &&
                        !m_runtime.loading && !m_level.map_path.isEmpty() &&
-                       m_runtime.victory_state.isEmpty() && !tutorial_running;
+                       m_runtime.victory_state.isEmpty() && !tutorial_running &&
+                       !replay_playing();
               }},
       this);
   m_saves->connect_view_model();

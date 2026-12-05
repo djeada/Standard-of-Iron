@@ -151,7 +151,8 @@ public:
                int max_steps,
                OverloadPolicy overload,
                const TickFn& per_tick = {},
-               double pacing = 1.0) -> int;
+               double pacing = 1.0,
+               std::optional<double> playback_speed = {}) -> int;
   auto advance_from_log(int max_steps, const TickFn& per_tick = {}) -> int;
 
   void step();

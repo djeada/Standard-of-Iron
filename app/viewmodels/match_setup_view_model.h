@@ -90,8 +90,12 @@ public:
   mission_definition(const QString& mission_id) const;
 
   Q_INVOKABLE void start_skirmish(const QString& map_path,
-                                  const QVariantList& player_configs = QVariantList());
-  Q_INVOKABLE bool start_observed_skirmish(const QString& map_path);
+                                  const QVariantList& player_configs = QVariantList(),
+                                  bool record_replay = false,
+                                  bool record_view = false);
+  Q_INVOKABLE bool start_observed_skirmish(const QString& map_path,
+                                           bool record_replay = false,
+                                           bool record_view = false);
   // The command-line way to play a skirmish: the first slot is the human, every other
   // slot is a computer, and the two sides are split the way an observed match splits
   // them.
@@ -102,10 +106,14 @@ public:
 
   Q_INVOKABLE void start_campaign_mission(const QString& mission_path,
                                           const QString& difficulty = QString(),
-                                          bool remember_preference = true);
+                                          bool remember_preference = true,
+                                          bool record_replay = false,
+                                          bool record_view = false);
   Q_INVOKABLE void start_mission_file(const QString& file_path,
                                       const QString& difficulty = QString(),
-                                      bool remember_preference = true);
+                                      bool remember_preference = true,
+                                      bool record_replay = false,
+                                      bool record_view = false);
   void start_tutorial();
 
   [[nodiscard]] auto can_restart() const -> bool { return m_last_launch.has_value(); }
@@ -142,7 +150,10 @@ private:
     QString difficulty;
   };
 
-  void launch_current_mission(const QString& kind, const QString& reference);
+  void launch_current_mission(const QString& kind,
+                              const QString& reference,
+                              bool record_replay,
+                              bool record_view);
   void remember_launch(const App::Core::MatchLaunch& launch);
 
   const App::Core::ClientContext& m_context;

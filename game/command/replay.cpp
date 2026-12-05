@@ -169,6 +169,8 @@ auto ReplayRecorder::begin(const QString& path,
   m_log->attach_writer([this](const LogEntry& entry) { write(entry); },
                        [this]() { flush(); });
   if (m_failed) {
+    m_log->detach_writer();
+    m_log = nullptr;
     finish();
     return false;
   }
@@ -258,78 +260,100 @@ auto digest_at(const ReplayFile& file,
   return nullptr;
 }
 
-} // namespace
-
-auto ReplayFile::load(const QString& path,
-                      QString* error) -> std::optional<ReplayFile> {
-  const auto fail = [&](const QString& message) -> std::optional<ReplayFile> {
-    if (error != nullptr) {
-      *error = QStringLiteral("%1: %2").arg(path, message);
-    }
-    return std::nullopt;
-  };
+auto read_replay(const QString& path, CommandLog::Entries* records) -> ReplayInfo {
+  ReplayInfo info;
   QFile file(path);
   if (!file.open(QIODevice::ReadOnly)) {
-    return fail(file.errorString());
+    info.error = file.errorString();
+    return info;
   }
   if (file.read(sizeof(k_log_magic) - 1) != k_log_magic) {
-    return fail(older_format_error(file));
+    info.error = older_format_error(file);
+    info.incompatible = info.error != QLatin1String("missing command log signature");
+    return info;
   }
   QJsonObject object;
   if (read_log_frame(file, object) != FrameStatus::Valid) {
-    return fail(QStringLiteral("invalid command log header"));
+    info.error = QStringLiteral("invalid command log header");
+    return info;
   }
-  auto header = ReplayHeader::from_json(object);
-  if (!header) {
-    return fail(QStringLiteral("invalid replay metadata"));
+  info.header = ReplayHeader::from_json(object);
+  if (!info.header) {
+    info.error = QStringLiteral("invalid replay metadata");
+    return info;
   }
-  if (const auto incompatible = header->compatibility_error();
-      !incompatible.isEmpty()) {
-    return fail(incompatible);
+  info.error = info.header->compatibility_error();
+  if (!info.error.isEmpty()) {
+    info.incompatible = true;
+    return info;
   }
 
-  ReplayFile replay;
-  replay.header = std::move(*header);
   std::uint64_t last_seq = 0;
   bool ended = false;
   for (;;) {
     const auto offset = file.pos();
     const auto status = read_log_frame(file, object);
     if (status == FrameStatus::End || status == FrameStatus::Truncated) {
-      replay.recovered_tail = !ended || status == FrameStatus::Truncated;
+      info.recovered_tail = !ended || status == FrameStatus::Truncated;
       break;
     }
     auto entry =
         status == FrameStatus::Valid ? log_entry_from_json(object) : std::nullopt;
     if (!entry || ended || entry->seq <= last_seq) {
-      return fail(QStringLiteral("invalid command log record at byte %1").arg(offset));
+      info.error = QStringLiteral("invalid command log record at byte %1").arg(offset);
+      return info;
     }
     last_seq = entry->seq;
     if (std::holds_alternative<TickComplete>(entry->payload)) {
-      if (entry->tick != replay.completed_tick + 1) {
-        return fail(
-            QStringLiteral("missing tick before record at byte %1").arg(offset));
+      if (entry->tick != info.completed_tick + 1) {
+        info.error =
+            QStringLiteral("missing tick before record at byte %1").arg(offset);
+        return info;
       }
-      replay.completed_tick = entry->tick;
+      info.completed_tick = entry->tick;
     } else if (std::holds_alternative<MatchEnd>(entry->payload)) {
-      if (entry->tick != replay.completed_tick) {
-        return fail(QStringLiteral("invalid match end at byte %1").arg(offset));
+      if (entry->tick != info.completed_tick) {
+        info.error = QStringLiteral("invalid match end at byte %1").arg(offset);
+        return info;
       }
       ended = true;
-    } else if (entry->tick <= replay.completed_tick) {
-      return fail(
-          QStringLiteral("input arrived after its tick closed at byte %1").arg(offset));
+    } else if (entry->tick <= info.completed_tick) {
+      info.error =
+          QStringLiteral("input arrived after its tick closed at byte %1").arg(offset);
+      return info;
     }
-    replay.records.push_back(std::make_shared<const LogEntry>(std::move(*entry)));
+    if (records != nullptr) {
+      records->push_back(std::make_shared<const LogEntry>(std::move(*entry)));
+    }
   }
+  return info;
+}
 
-  std::erase_if(replay.records, [&replay](const auto& entry) {
-    return entry->tick > replay.completed_tick;
+} // namespace
+
+auto ReplayFile::inspect(const QString& path) -> ReplayInfo {
+  return read_replay(path, nullptr);
+}
+
+auto ReplayFile::load(const QString& path,
+                      QString* error) -> std::optional<ReplayFile> {
+  CommandLog::Entries records;
+  auto info = read_replay(path, &records);
+  if (!info.error.isEmpty()) {
+    if (error != nullptr) {
+      *error = QStringLiteral("%1: %2").arg(path, info.error);
+    }
+    return std::nullopt;
+  }
+  std::erase_if(records, [&info](const auto& entry) {
+    return entry->tick > info.completed_tick;
   });
-  std::ranges::sort(replay.records, {}, [](const auto& entry) {
-    return std::tie(entry->tick, entry->seq);
-  });
-  return replay;
+  std::ranges::sort(
+      records, {}, [](const auto& entry) { return std::tie(entry->tick, entry->seq); });
+  return ReplayFile{.header = std::move(*info.header),
+                    .records = std::move(records),
+                    .completed_tick = info.completed_tick,
+                    .recovered_tail = info.recovered_tail};
 }
 
 auto ReplayFile::entries_at(std::uint64_t tick) const

@@ -130,6 +130,10 @@ void SkirmishRuntimeCoordinator::initialize_player_resources(
   Game::Systems::ResourceAmounts stock = ctx.level.starting_resources;
   if (is_mission) {
     ctx.mission_definition->player_setup.starting_resources.apply_to(stock);
+  } else if (ctx.replay_starting_gold.has_value()) {
+    if (*ctx.replay_starting_gold >= 0) {
+      stock.set(Game::Systems::ResourceType::Gold, *ctx.replay_starting_gold);
+    }
   } else if (Game::GameConfig::instance().has_chosen_starting_gold()) {
     stock.set(Game::Systems::ResourceType::Gold,
               Game::GameConfig::instance().get_starting_gold());

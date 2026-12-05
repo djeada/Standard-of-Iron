@@ -43,6 +43,8 @@ Rectangle {
     property var difficulty_presets: (typeof game !== "undefined" && game.setup) ? game.setup.difficulty_presets : []
 
     signal start_mission_clicked
+    readonly property alias record_replay: recording_options.record_match
+    readonly property alias record_replay_view: recording_options.record_view
 
     function speed_label(speed) {
         return GameSpeeds.label(speed);
@@ -799,6 +801,13 @@ Rectangle {
                 font.pixelSize: Design.Typography.label
                 verticalAlignment: Text.AlignVCenter
             }
+        }
+
+        ReplayRecordingOptions {
+            id: recording_options
+
+            Layout.fillWidth: true
+            visible: !!(mission_data && mission_data.unlocked)
         }
 
         StyledButton {

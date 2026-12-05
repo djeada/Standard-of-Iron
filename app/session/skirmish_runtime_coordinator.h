@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <functional>
+#include <optional>
 
 #include "app/core/app_scene_context.h"
 #include "app/core/entity_cache.h"
@@ -79,6 +80,7 @@ struct InitializePlayerResourcesContext {
   const Game::Mission::MissionDefinition* mission_definition = nullptr;
 
   const Game::Mission::MatchDifficulty* difficulty = nullptr;
+  std::optional<int> replay_starting_gold = {};
 };
 
 struct FinalizeSkirmishLoadContext {

@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 
 #include "app/core/app_scene_context.h"
 #include "app/core/entity_cache.h"
@@ -24,6 +25,7 @@ struct RuntimeFrameState {
   float minimap_unit_update_accumulator = 0.0F;
 
   float simulation_time_scale = 1.0F;
+  std::optional<double> playback_speed = {};
 
   std::uint64_t dropped_simulation_ticks = 0;
 };

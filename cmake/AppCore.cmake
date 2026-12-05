@@ -25,6 +25,7 @@ add_library(
     app/core/frame_ui_coordinator.cpp
     app/core/game_engine.cpp
     app/core/game_engine_composition.cpp
+    app/core/game_engine_replay.cpp
     app/core/game_engine_wiring.cpp
     app/core/language_manager.cpp
     app/core/match_presentation_sync.cpp
@@ -55,6 +56,7 @@ add_library(
     app/session/loading_progress_tracker.cpp
     app/session/renderer_bootstrap.cpp
     app/session/replay_coordinator.cpp
+    app/session/replay_library.cpp
     app/session/replay_view_track.cpp
     app/session/skirmish_loader.cpp
     app/session/skirmish_runtime_coordinator.cpp

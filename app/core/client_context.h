@@ -94,6 +94,8 @@ struct MatchLaunch {
   bool set_skirmish_context = false;
 
   QString difficulty;
+  bool record_replay = false;
+  bool record_replay_view = false;
 };
 
 class ClientHost {

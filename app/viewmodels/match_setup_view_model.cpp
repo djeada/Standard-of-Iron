@@ -416,13 +416,17 @@ auto MatchSetupViewModel::active_difficulty() const -> QString {
 }
 
 void MatchSetupViewModel::start_skirmish(const QString& map_path,
-                                         const QVariantList& player_configs) {
+                                         const QVariantList& player_configs,
+                                         bool record_replay,
+                                         bool record_view) {
   const App::Core::MatchLaunch launch{.kind = QStringLiteral("skirmish"),
                                       .reference = map_path,
                                       .map_path = map_path,
                                       .player_configs = player_configs,
                                       .set_skirmish_context = true,
-                                      .difficulty = QString()};
+                                      .difficulty = QString(),
+                                      .record_replay = record_replay,
+                                      .record_replay_view = record_view};
   remember_launch(launch);
   emit launch_requested(launch);
 }
@@ -474,13 +478,15 @@ auto MatchSetupViewModel::build_observer_player_configs(
   return configs;
 }
 
-auto MatchSetupViewModel::start_observed_skirmish(const QString& map_path) -> bool {
+auto MatchSetupViewModel::start_observed_skirmish(const QString& map_path,
+                                                  bool record_replay,
+                                                  bool record_view) -> bool {
   const QVariantList configs = build_observer_player_configs(map_path);
   if (configs.size() < 2) {
     emit failed(tr("This battlefield has fewer than two slots to observe"));
     return false;
   }
-  start_skirmish(map_path, configs);
+  start_skirmish(map_path, configs, record_replay, record_view);
   return true;
 }
 
@@ -496,7 +502,9 @@ auto MatchSetupViewModel::start_quick_skirmish(const QString& map_path) -> bool 
 
 void MatchSetupViewModel::start_campaign_mission(const QString& mission_path,
                                                  const QString& difficulty,
-                                                 bool remember_preference) {
+                                                 bool remember_preference,
+                                                 bool record_replay,
+                                                 bool record_view) {
   auto* campaign = m_context.campaign;
   if (campaign == nullptr) {
     emit failed(tr("Campaign manager not initialized"));
@@ -514,12 +522,15 @@ void MatchSetupViewModel::start_campaign_mission(const QString& mission_path,
   if (remember_preference) {
     set_preferred_difficulty(chosen);
   }
-  launch_current_mission(QStringLiteral("campaign-mission"), mission_path);
+  launch_current_mission(
+      QStringLiteral("campaign-mission"), mission_path, record_replay, record_view);
 }
 
 void MatchSetupViewModel::start_mission_file(const QString& file_path,
                                              const QString& difficulty,
-                                             bool remember_preference) {
+                                             bool remember_preference,
+                                             bool record_replay,
+                                             bool record_view) {
   auto* campaign = m_context.campaign;
   if (campaign == nullptr) {
     emit failed(tr("Campaign manager not initialized"));
@@ -537,7 +548,8 @@ void MatchSetupViewModel::start_mission_file(const QString& file_path,
   if (remember_preference) {
     set_preferred_difficulty(chosen);
   }
-  launch_current_mission(QStringLiteral("mission-file"), file_path);
+  launch_current_mission(
+      QStringLiteral("mission-file"), file_path, record_replay, record_view);
 }
 
 void MatchSetupViewModel::start_tutorial() {
@@ -549,7 +561,9 @@ void MatchSetupViewModel::start_tutorial() {
 }
 
 void MatchSetupViewModel::launch_current_mission(const QString& kind,
-                                                 const QString& reference) {
+                                                 const QString& reference,
+                                                 bool record_replay,
+                                                 bool record_view) {
   const auto& mission = *m_context.campaign->current_mission_definition();
   const App::Core::MatchLaunch launch{.kind = kind,
                                       .reference = reference,
@@ -557,7 +571,9 @@ void MatchSetupViewModel::launch_current_mission(const QString& kind,
                                       .player_configs =
                                           build_campaign_player_configs(mission),
                                       .set_skirmish_context = false,
-                                      .difficulty = active_difficulty()};
+                                      .difficulty = active_difficulty(),
+                                      .record_replay = record_replay,
+                                      .record_replay_view = record_view};
   remember_launch(launch);
   emit launch_requested(launch);
   emit current_mission_changed();
