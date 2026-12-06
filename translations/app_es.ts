@@ -5517,16 +5517,8 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Recorre un trayecto entre dos puntos y combate todo lo que lo cruce.</translation>
     </message>
     <message>
-        <source>Healers tend the wounded around them on their own.</source>
-        <translation>Los sanadores atienden solos a los heridos a su alrededor.</translation>
-    </message>
-    <message>
         <source>Passive</source>
         <translation>Pasivo</translation>
-    </message>
-    <message>
-        <source>There is nothing to press: a healer mends nearby allies whenever they are hurt.</source>
-        <translation>No hay nada que pulsar: un sanador cura a los aliados cercanos cuando resultan heridos.</translation>
     </message>
     <message>
         <source>Healers only. Keep them behind the line and they will work.</source>
@@ -5871,6 +5863,14 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>Yours</source>
         <translation>Tuyo</translation>
+    </message>
+    <message>
+        <source>Healers tend nearby allies. Keep them protected from melee.</source>
+        <translation>Los sanadores atienden a los aliados cercanos. Protégelos del combate cuerpo a cuerpo.</translation>
+    </message>
+    <message>
+        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
+        <translation>Los sanadores curan automáticamente a otros aliados cercanos. Un sanador recupera menos salud cuando lo cura otro sanador.</translation>
     </message>
 </context>
 <context>
@@ -13452,6 +13452,10 @@ Mayús-clic encola cinco, Ctrl-clic sigue reclutando</translation>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Selecciona al menos %1 constructores vivos para operar esta máquina de asedio.</translation>
     </message>
+    <message>
+        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Límite de sanadores alcanzado (%1 / %2 desplegados o en entrenamiento)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -13507,6 +13511,18 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>Temple reserve: %1 / %2</source>
         <translation>Reserva del templo: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Healers fielded or in training: %1 / %2</source>
+        <translation>Sanadores desplegados o en entrenamiento: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel healer training</source>
+        <translation>Cancelar entrenamiento de sanador</translation>
+    </message>
+    <message>
+        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
+        <translation>Cancela la última orden de entrenamiento de sanador en este templo y desactiva la repetición. Se pierde el coste de la orden.</translation>
     </message>
 </context>
 <context>
@@ -14324,6 +14340,18 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>Queued %1 of %2 recruits: %3.</source>
         <translation>Encolados %1 de %2 reclutas: %3.</translation>
+    </message>
+    <message>
+        <source>Healer limit reached. You can field or train %1 healers.</source>
+        <translation>Se alcanzó el límite de sanadores. Puedes desplegar o entrenar hasta %1 sanadores en total.</translation>
+    </message>
+    <message>
+        <source>the healer limit was reached</source>
+        <translation>se alcanzó el límite de sanadores</translation>
+    </message>
+    <message>
+        <source>the troop limit was reached</source>
+        <translation>se alcanzó el límite de tropas</translation>
     </message>
 </context>
 <context>
