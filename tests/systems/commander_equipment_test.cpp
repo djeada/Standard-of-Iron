@@ -305,6 +305,15 @@ TEST_F(CommanderEquipmentTest, TheRiddenCommanderTakesAWeaponOnlyWhenTold) {
   ASSERT_EQ(loot.bag(k_player).size(), 1U);
   EXPECT_EQ(loot.take(world, *hero, ""),
             CommanderLootSystem::TakeOutcome::NothingInReach);
+
+  // The weapon is drawn flying from where it lay into his hand.
+  loot.update(&world, 0.05F);
+  auto const& pickups = world.render_effects_frame().weapon_pickups;
+  ASSERT_EQ(pickups.size(), 1U);
+  EXPECT_FALSE(pickups.front().visual.empty())
+      << "the flight knows which weapon to draw";
+  EXPECT_GT(pickups.front().progress, 0.0F);
+  EXPECT_LT(pickups.front().progress, 0.2F);
 }
 
 TEST_F(CommanderEquipmentTest, ACommanderOutOfReachOrWithAFullPackCannotTake) {

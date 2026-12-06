@@ -536,7 +536,9 @@ auto CommanderLootSystem::hand_over(Engine::Core::World& world,
                    ? QVector3D(weapon->tint[0], weapon->tint[1], weapon->tint[2])
                    : QVector3D(1.0F, 0.86F, 0.52F),
        .age = 0.0F,
-       .taker = taker.get_id()});
+       .taker = taker.get_id(),
+       .seed = drop->id,
+       .visual = weapon != nullptr ? weapon->visual : std::string()});
   auto next = m_drops.erase(drop);
   if (weapon != nullptr) {
     announce(owner,
@@ -632,8 +634,11 @@ void CommanderLootSystem::publish_render_views(Engine::Core::World& world) const
     }
     frame.weapon_pickups.push_back(
         {.position = at,
+         .from = pickup.position,
          .tint = pickup.tint,
-         .progress = pickup.age / k_loot_pickup_flash_seconds});
+         .progress = pickup.age / k_loot_pickup_flash_seconds,
+         .seed = pickup.seed,
+         .visual = pickup.visual});
   }
   frame.weapon_drops.clear();
   frame.weapon_drops.reserve(m_drops.size());

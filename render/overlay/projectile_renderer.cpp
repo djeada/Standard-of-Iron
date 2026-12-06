@@ -18,6 +18,7 @@
 #include "render/geom/primitives.h"
 #include "render/geom/stone.h"
 #include "render/geom/transforms.h"
+#include "render/overlay/arrow_magic_renderer.h"
 #include "render/overlay/projectile_renderer_internal.h"
 #include "render/overlay/raft_renderer.h"
 
@@ -833,6 +834,11 @@ void render_arrow_projectile(FrameSubmitter* renderer,
       tip_color = scaled_color(QVector3D(0.96F, 0.90F, 0.72F), brightness);
       fletch_color =
           scaled_color(fletch_color * 0.55F + QVector3D(0.45F, 0.38F, 0.18F), 1.0F);
+    }
+    if (auto const magic = arrow_magic_color(projectile.magic)) {
+      tip_color = *magic;
+      fletch_color = *magic * 0.85F;
+      draw_arrow_magic(renderer, projectile, pos, *magic);
     }
     renderer->mesh(arrow_shaft_mesh, model, shaft_color, nullptr, 1.0F);
     renderer->mesh(arrow_tip_mesh, model, tip_color, nullptr, 1.0F);

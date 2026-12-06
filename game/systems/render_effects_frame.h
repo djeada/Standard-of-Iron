@@ -48,6 +48,8 @@ struct ProjectileView {
   bool ballista_bolt{false};
   int attacker_owner{0};
   int target_owner{0};
+  // The magic of the bow it left: 0 none, 1 fire, 2 ice, 3 poison.
+  std::uint8_t magic{0};
 };
 
 struct RockfallBoulderView {
@@ -112,10 +114,15 @@ struct WeaponDropView {
 
 // The burst of light where a commander has just taken up a weapon.
 struct WeaponPickupView {
+  // Where the commander who took it stands.
   QVector3D position;
+  // Where the weapon lay; it flies from here into his hand.
+  QVector3D from;
   QVector3D tint{1.0F, 1.0F, 1.0F};
   // 0 as it is taken, 1 when the light has gone.
   float progress{0.0F};
+  std::uint32_t seed{0};
+  std::string visual;
 };
 
 struct RenderEffectsFrame {

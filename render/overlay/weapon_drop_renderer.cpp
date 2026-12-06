@@ -31,6 +31,9 @@ constexpr float k_bob_height = 0.07F;
 constexpr float k_spin_radians_per_second = 1.1F;
 constexpr float k_ring_radius = 0.78F;
 constexpr float k_fade_in_seconds = 0.45F;
+// The column of light over a weapon: how many motes climb it and how high.
+constexpr int k_column_motes = 7;
+constexpr float k_column_height = 2.6F;
 
 // Tier colours, the same the equipment panel frames its cards with.
 const std::array<QVector3D, 3> k_tier_colors{
@@ -215,11 +218,78 @@ void draw_bow(const Pen& pen,
           0);
 }
 
+// Draws the weapon in `f` and returns how tall it stands.
+auto draw_weapon(const Pen& pen,
+                 const CommanderWeaponShape& shape,
+                 const Frame& f,
+                 float s) -> float {
+  switch (shape.kind) {
+  case CommanderWeaponShape::Kind::Sword:
+    draw_sword(pen, shape, f, s);
+    return (shape.length + 0.2F) * s;
+  case CommanderWeaponShape::Kind::Spear:
+    draw_spear(pen, shape, f, s);
+    return shape.length * s;
+  case CommanderWeaponShape::Kind::Bow:
+    draw_bow(pen, shape, f, s);
+    return std::clamp(shape.length, 0.6F, 1.8F) * s;
+  }
+  return shape.length * s;
+}
+
+// Part of a pickup spent with the weapon in flight to the commander's hand;
+// the burst of light follows as it arrives.
+constexpr float k_pickup_flight = 0.45F;
+constexpr float k_hand_height = 0.85F;
+
+// The weapon rising off the ground and into the hand of the commander who
+// took it: up in a short arc, spinning, shrinking as he closes his grip.
+void draw_pickup_flight(const Pen& base_pen,
+                        const Game::Systems::WeaponPickupView& pickup,
+                        float time) {
+  const float u = std::clamp(pickup.progress / k_pickup_flight, 0.0F, 1.0F);
+  if (u >= 1.0F) {
+    return;
+  }
+  const auto shape = commander_weapon_shape(pickup.visual);
+  if (!shape.has_value()) {
+    return;
+  }
+  const float ease = u * u * (3.0F - 2.0F * u);
+  const QVector3D lift_from = pickup.from + QVector3D(0.0F, k_hover_height, 0.0F);
+  const QVector3D hand = pickup.position + QVector3D(0.0F, k_hand_height, 0.0F);
+  QVector3D at = lift_from + (hand - lift_from) * ease;
+  at.setY(at.y() + 0.55F * std::sin(u * std::numbers::pi_v<float>));
+  const float s = k_ground_scale * (1.0F - 0.7F * ease);
+  const float spin = time * 9.0F + drop_hash(pickup.seed, 3U) * 6.2831F;
+  const QVector3D side(std::cos(spin), 0.0F, std::sin(spin));
+  Pen pen = base_pen;
+  pen.alpha = 1.0F - std::clamp((u - 0.8F) / 0.2F, 0.0F, 1.0F);
+  // Centred on its middle, so it turns about itself as it flies.
+  const float half = shape->length * s * 0.5F;
+  const Frame frame{
+      at - QVector3D(0.0F, half, 0.0F), QVector3D(0.0F, 1.0F, 0.0F), side};
+  (void)draw_weapon(pen, *shape, frame, s);
+  base_pen.renderer->metal_spark(at,
+                                 pickup.tint,
+                                 0.14F,
+                                 1.0F,
+                                 0.02F + std::fmod(time * 0.7F, 0.25F),
+                                 (hand - lift_from).normalized());
+}
+
 // The burst where a commander has just taken a weapon up: a ring running
 // out over the ground and a flash of light that fades.
 void draw_pickup(FrameSubmitter* renderer,
                  const Game::Systems::WeaponPickupView& pickup) {
-  const float t = std::clamp(pickup.progress, 0.0F, 1.0F);
+  // The burst starts as the weapon reaches his hand.
+  const float t = std::clamp((pickup.progress - k_pickup_flight * 0.8F) /
+                                 (1.0F - k_pickup_flight * 0.8F),
+                             0.0F,
+                             1.0F);
+  if (pickup.progress < k_pickup_flight * 0.8F) {
+    return;
+  }
   const float ease = 1.0F - (1.0F - t) * (1.0F - t);
   GroundMarkerCmd ring;
   ring.center = pickup.position + QVector3D(0.0F, 0.06F, 0.0F);
@@ -267,6 +337,7 @@ void render_weapon_drops(FrameSubmitter* renderer,
       world_view.has_visibility() ? world_view.visibility()->snapshot_ptr() : nullptr;
 
   for (const auto& pickup : effects.weapon_pickups) {
+    draw_pickup_flight(Pen{renderer, cube, cylinder, sphere, cone, 1.0F}, pickup, time);
     draw_pickup(renderer, pickup);
   }
 
@@ -333,21 +404,24 @@ void render_weapon_drops(FrameSubmitter* renderer,
     const Frame frame{
         at + QVector3D(0.0F, bob * appear, 0.0F), QVector3D(0.0F, 1.0F, 0.0F), side};
     const Pen pen{renderer, cube, cylinder, sphere, cone, std::max(0.2F, appear)};
-    float height = shape->length * s;
-    switch (shape->kind) {
-    case CommanderWeaponShape::Kind::Sword:
-      draw_sword(pen, *shape, frame, s);
-      height += 0.2F * s;
-      break;
-    case CommanderWeaponShape::Kind::Spear:
-      draw_spear(pen, *shape, frame, s);
-      break;
-    case CommanderWeaponShape::Kind::Bow:
-      draw_bow(pen, *shape, frame, s);
-      height = std::clamp(shape->length, 0.6F, 1.8F) * s;
-      break;
-    }
+    const float height = draw_weapon(pen, *shape, frame, s);
     const QVector3D rest = frame.base + QVector3D(0.0F, height * 0.5F, 0.0F);
+
+    // A thin column of light rising from it, well above the heads of any
+    // crowd around it, so a weapon lying among soldiers is still found.
+    for (int rise = 0; rise < k_column_motes; ++rise) {
+      const float climb = std::fmod(time * 0.45F + phase * 0.16F +
+                                        static_cast<float>(rise) / k_column_motes,
+                                    1.0F);
+      const float fade = std::sin(climb * std::numbers::pi_v<float>);
+      renderer->metal_spark(
+          frame.base + QVector3D(0.0F, height + climb * k_column_height, 0.0F),
+          glow.color,
+          0.10F * (1.0F - 0.4F * climb),
+          1.1F * fade * appear,
+          0.02F + std::fmod(time + static_cast<float>(rise) * 0.04F, 0.25F),
+          QVector3D(0.0F, 1.0F, 0.0F));
+    }
 
     // Motes of its own light circle it, so it catches the eye between bodies.
     for (int mote = 0; mote < 3; ++mote) {

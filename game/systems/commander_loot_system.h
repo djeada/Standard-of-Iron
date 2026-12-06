@@ -163,6 +163,8 @@ private:
     QVector3D tint;
     float age = 0.0F;
     Engine::Core::EntityID taker = 0;
+    std::uint32_t seed = 0;
+    std::string visual;
   };
 
   void drop_fallen(Engine::Core::World& world);

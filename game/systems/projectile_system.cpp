@@ -444,6 +444,11 @@ void ProjectileSystem::publish_render_views(Engine::Core::World* world) {
       view.ballista_bolt = arrow->is_ballista_bolt();
       view.attacker_owner = owner_of(arrow->get_attacker_id());
       view.target_owner = owner_of(arrow->get_target_id());
+      if (auto const* bow = Engine::Core::ranged_weapon_effect(
+              world->get_entity(arrow->get_attacker_id()));
+          bow != nullptr && arrow->get_kind() == ProjectileKind::Arrow) {
+        view.magic = static_cast<std::uint8_t>(bow->magic);
+      }
     } else if (dynamic_cast<const StoneProjectile*>(projectile.get()) != nullptr) {
       view.shape = ProjectileShape::Stone;
     } else {
