@@ -716,6 +716,24 @@ TEST_F(InputBindingsTest, ControlGroupsAreRebindableLikeAnyOtherCommand) {
   EXPECT_TRUE(bindings->actions_for_key(Qt::Key_3, Qt::NoModifier, rts).isEmpty());
 }
 
+TEST_F(InputBindingsTest, ChatOpensWithShiftReturnOrTheTildeKey) {
+  auto* bindings = InputBindings::instance();
+  const auto rts = QString::fromLatin1(InputBindings::kContextRts);
+
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_Return, Qt::ShiftModifier, rts),
+            QStringList{QStringLiteral("global.chat")});
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_Return, Qt::NoModifier, rts),
+            QStringList{QStringLiteral("global.toggle_control_mode")});
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_QuoteLeft, Qt::NoModifier, rts),
+            QStringList{QStringLiteral("global.chat")});
+
+  const int tilde = InputBindings::grave_row_key(Qt::Key_AsciiTilde, 0);
+  EXPECT_EQ(tilde, Qt::Key_QuoteLeft);
+  EXPECT_EQ(bindings->actions_for_key(tilde, Qt::ShiftModifier, rts),
+            QStringList{QStringLiteral("global.chat")});
+  EXPECT_EQ(InputBindings::grave_row_key(Qt::Key_A, 0), Qt::Key_A);
+}
+
 TEST_F(InputBindingsTest, ShiftedDigitsAreReadBackAsTheirNumberKey) {
   EXPECT_EQ(InputBindings::digit_row_key(Qt::Key_4, 0), Qt::Key_4);
   EXPECT_EQ(InputBindings::digit_row_key(Qt::Key_Exclam, 0), Qt::Key_1)

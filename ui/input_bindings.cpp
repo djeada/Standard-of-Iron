@@ -167,6 +167,15 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                   {},
                   QStringLiteral("F9"),
                   false});
+  catalog.append({QStringLiteral("global.chat"),
+                  global,
+                  system,
+                  QObject::tr("Chat with the other players"),
+                  QObject::tr("In a multiplayer battle, opens the message line. Enter "
+                              "sends it and Esc closes it."),
+                  QStringLiteral("Shift+Return"),
+                  false,
+                  QStringLiteral("`")});
 
   catalog.append({QStringLiteral("rts.pause"),
                   rts,
@@ -980,6 +989,19 @@ auto InputBindings::digit_row_key(int key, quint32 native_scan_code) -> int {
     }
   }
   return key;
+}
+
+auto InputBindings::grave_row_key(int key, quint32 native_scan_code) -> int {
+#if defined(Q_OS_WIN)
+  constexpr quint32 k_grave_scan_code = 41;
+#elif defined(Q_OS_MACOS)
+  constexpr quint32 k_grave_scan_code = 0;
+#else
+  constexpr quint32 k_grave_scan_code = 49;
+#endif
+  const bool grave_position =
+      k_grave_scan_code != 0 && native_scan_code == k_grave_scan_code;
+  return grave_position || key == Qt::Key_AsciiTilde ? Qt::Key_QuoteLeft : key;
 }
 
 auto InputBindings::is_modifier_key(int key) -> bool {

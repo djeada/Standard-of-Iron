@@ -142,10 +142,35 @@ void MultiplayerCoordinator::change_lobby(Game::Net::Lobby lobby) {
   }
 }
 
-void MultiplayerCoordinator::request_seat(const QString& nation_id, bool ready) {
-  if (m_guest) {
-    m_guest->request_seat(nation_id, ready);
+void MultiplayerCoordinator::choose(int owner_id, const Game::Net::SeatChoice& choice) {
+  if (m_host) {
+    m_host->choose(owner_id, choice);
+  } else if (m_guest && owner_id == m_guest->owner_id()) {
+    m_guest->choose(choice);
   }
+}
+
+void MultiplayerCoordinator::set_ready(bool ready) {
+  if (m_host) {
+    m_host->set_ready(ready);
+  } else if (m_guest) {
+    m_guest->set_ready(ready);
+  }
+}
+
+void MultiplayerCoordinator::say(const QString& text) {
+  if (m_host) {
+    m_host->say(text);
+  } else if (m_guest) {
+    m_guest->say(text);
+  }
+}
+
+auto MultiplayerCoordinator::chat() const -> const Game::Net::ChatLog* {
+  if (m_host) {
+    return &m_host->chat();
+  }
+  return m_guest ? &m_guest->chat() : nullptr;
 }
 
 auto MultiplayerCoordinator::start() -> bool {

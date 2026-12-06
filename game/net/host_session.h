@@ -41,6 +41,14 @@ public:
   // The host's edit of the battlefield, rules or seats. Guests keep their seats
   // where possible and must confirm again.
   void change_lobby(Lobby next);
+  // The host picking for a seat, taking what it needs from other seats. Only the
+  // seats that change have to confirm again.
+  void choose(int owner_id, const SeatChoice& choice);
+  // The host's own confirmation; every player has to give one before a start.
+  void set_ready(bool ready);
+  // Says a line to every player, in the lobby or during the match.
+  void say(const QString& text);
+  [[nodiscard]] auto chat() const -> const ChatLog& { return m_chat; }
   [[nodiscard]] auto start() -> bool;
   [[nodiscard]] auto match_start() const -> const std::optional<MatchStart>& {
     return m_start;
@@ -65,6 +73,8 @@ private:
   void welcome(Peer& peer, const QJsonObject& body);
   void reject(Peer& peer, Failure reason);
   void take_order(Peer& peer, const QJsonObject& body);
+  void take_chat(Peer& peer, const QJsonObject& body);
+  void relay_chat(int owner_id, const QString& text);
   void subscribe(Peer& peer, std::uint64_t after_tick);
   void unsubscribe(Peer& peer);
   void drop(Peer& peer);
@@ -88,6 +98,7 @@ private:
   bool m_paused = false;
   std::optional<DesyncReport> m_desync;
   QJsonObject m_sent_status;
+  ChatLog m_chat;
 };
 
 } // namespace Game::Net

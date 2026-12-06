@@ -47,7 +47,12 @@ public:
   [[nodiscard]] auto owner_id() const -> int { return m_owner; }
   // Keep this to take the same seat back after losing the connection.
   [[nodiscard]] auto rejoin_token() const -> const QString& { return m_token; }
-  void request_seat(const QString& nation_id, bool ready);
+  // Asks the host for something for this player's own seat.
+  void choose(const SeatChoice& choice);
+  void set_ready(bool ready);
+  // Sends a line for the host to pass to every player, this one included.
+  void say(const QString& text);
+  [[nodiscard]] auto chat() const -> const ChatLog& { return m_chat; }
   [[nodiscard]] auto match_start() const -> const std::optional<MatchStart>& {
     return m_start;
   }
@@ -82,6 +87,7 @@ private:
   std::vector<Game::Command::LogEntry> m_waiting;
   Game::Session::SessionContext* m_session = nullptr;
   MatchStatus m_status;
+  ChatLog m_chat;
   std::optional<DesyncReport> m_desync;
 };
 

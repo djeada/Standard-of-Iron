@@ -47,6 +47,9 @@ Item {
             cursorLayer.refresh_construction_glyphs();
     }
 
+    readonly property bool chat_available: typeof game !== "undefined" && !!game.setup.multiplayer && game.setup.multiplayer.state.phase === "playing"
+
+    signal chat_requested
     signal map_clicked(real x, real y)
     signal unit_selected(int unitId)
     signal area_selected(real x1, real y1, real x2, real y2)
@@ -211,6 +214,13 @@ Item {
             if (typeof mainWindow === 'undefined')
                 return false;
             return mainWindow.request_quickload();
+        case "global.chat":
+            if (!chat_available)
+                return false;
+            // The releases of held keys will go to the message line.
+            reset_rts_pan_keys();
+            chat_requested();
+            return true;
         }
         return false;
     }
@@ -383,6 +393,12 @@ Item {
         var candidates = InputBindings.actions_for_key(event.key, event.modifiers, input_context());
         if (candidates.length === 0 && digit_key !== event.key)
             candidates = InputBindings.actions_for_key(digit_key, event.modifiers, input_context());
+        var grave_key = InputBindings.grave_row_key(event.key, event.nativeScanCode);
+        if (candidates.length === 0 && grave_key !== event.key)
+            candidates = InputBindings.actions_for_key(grave_key, event.modifiers, input_context());
+        // Outside a shared match, Shift+Return stays whatever Return is.
+        if (!chat_available && candidates.indexOf("global.chat") >= 0)
+            candidates = InputBindings.actions_for_key(event.key, event.modifiers & ~Qt.ShiftModifier, input_context());
         for (var i = 0; i < candidates.length; ++i) {
             if (dispatch_key_action(candidates[i], event)) {
                 event.accepted = true;

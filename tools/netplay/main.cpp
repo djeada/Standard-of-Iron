@@ -66,6 +66,7 @@ struct Options {
   std::uint16_t port = Game::Net::k_default_port;
   std::uint16_t control = k_default_control_port;
   std::set<int> computers;
+  std::set<int> allies;
   int starting_gold = -1;
   std::uint64_t seed = Game::Session::SessionContext::Config{}.rng_seed;
   bool think_pause = false;
@@ -77,7 +78,7 @@ void usage() {
   std::fputs(
       "usage: soi_netplay host [--map path] [--port p] [--control p] [--name n]\n"
       "                        [--nation id] [--computer seat]... [--difficulty d]\n"
-      "                        [--gold n] [--seed n] [--think-pause]"
+      "                        [--ally seat]... [--gold n] [--seed n] [--think-pause]"
       " [--manual-start] [--solo]\n"
       "       soi_netplay join [--address host] [--port p] [--control p] [--name n]\n"
       "                        [--nation id] [--think-pause] [--rejoin token]\n"
@@ -127,6 +128,8 @@ auto parse(const QStringList& args, Options& out) -> bool {
       out.control = static_cast<std::uint16_t>(value.toUInt());
     } else if (arg == QLatin1String("--computer")) {
       out.computers.insert(value.toInt());
+    } else if (arg == QLatin1String("--ally")) {
+      out.allies.insert(value.toInt());
     } else if (arg == QLatin1String("--gold")) {
       out.starting_gold = value.toInt();
     } else if (arg == QLatin1String("--seed")) {
@@ -166,6 +169,12 @@ auto make_lobby(const Options& options, QString& why) -> std::optional<Lobby> {
       seat.kind = Game::Net::SeatKind::Closed;
     }
   }
+  const auto* host_seat = lobby->seat(lobby->host_owner);
+  for (auto& seat : lobby->seats) {
+    if (host_seat != nullptr && options.allies.contains(seat.owner_id)) {
+      seat.team_id = host_seat->team_id;
+    }
+  }
   return lobby;
 }
 
@@ -182,6 +191,8 @@ auto blocker_name(Game::Net::StartBlocker blocker) -> QString {
     return QStringLiteral("too few players");
   case Blocker::OneTeam:
     return QStringLiteral("only one team");
+  case Blocker::NoBase:
+    return QStringLiteral("a player has no starting base");
   case Blocker::NotReady:
     return QStringLiteral("a player is not ready");
   }
@@ -217,6 +228,7 @@ auto failure_name(Game::Net::Failure failure) -> QString {
 
 const char* const k_help =
     "status | lobby | nation <id> | ready | unready | start\n"
+    "say <text> | chat\n"
     "me | units [mine|enemy|all] | buildings [mine|enemy|all] | roster <building>\n"
     "move <ids> <x> <z> | attackmove <ids> <x> <z> | attack <ids> <target>\n"
     "stop <ids> | hold <ids> [off] | gather <ids> wood|stone|iron|food|any|off\n"
@@ -228,6 +240,7 @@ const char* const k_help =
     "mercenary_camp. A build reply states the cost and where it went, which is\n"
     "the nearest clear ground. Refused orders are listed in status.\n"
     "gather sets what builders prefer; they take other work if none is left.\n"
+    "wait ends early when another player says something and lists it.\n"
     "troops counts soldiers against the army limit. manpower is the recruits a\n"
     "building has ready; homes send civilians to refill the barracks. roster\n"
     "gives each recruit's price. lobby, nation, ready and start work only\n"
@@ -341,6 +354,21 @@ private:
     return m_guest && m_guest->phase() == GuestSession::Phase::Ended;
   }
 
+  [[nodiscard]] auto chat_log() const -> const Game::Net::ChatLog& {
+    return m_host ? m_host->chat() : m_guest->chat();
+  }
+
+  // Lines other players said since `wait` last reported them.
+  [[nodiscard]] auto unheard() const -> QJsonArray {
+    QJsonArray lines;
+    for (const auto& line : chat_log().lines()) {
+      if (line.id > m_heard && line.owner_id != m_owner) {
+        lines.append(QJsonObject{{"name", line.name}, {"text", line.text}});
+      }
+    }
+    return lines;
+  }
+
   [[nodiscard]] auto status() -> QJsonObject {
     QJsonObject body{{"ok", true},
                      {"role", m_options.mode},
@@ -398,6 +426,22 @@ private:
         body["blocker"] = blocker_name(m_host->lobby().start_blocker());
       }
       reply(socket, body);
+    } else if (verb == QLatin1String("say")) {
+      const QString text = words.mid(1).join(QLatin1Char(' '));
+      if (m_host) {
+        m_host->say(text);
+      } else {
+        m_guest->say(text);
+      }
+      reply(socket, {{"ok", true}});
+    } else if (verb == QLatin1String("chat")) {
+      QJsonArray lines;
+      for (const auto& line : chat_log().lines()) {
+        lines.append(QJsonObject{{"name", line.name}, {"text", line.text}});
+      }
+      // Read here, so `wait` has nothing left to say about these.
+      m_heard = chat_log().revision();
+      reply(socket, {{"ok", true}, {"chat", lines}});
     } else if (verb == QLatin1String("nation") || verb == QLatin1String("ready") ||
                verb == QLatin1String("unready") || verb == QLatin1String("start")) {
       reply(socket, lobby_command(words));
@@ -444,19 +488,16 @@ private:
     } else {
       m_ready = verb == QLatin1String("ready");
     }
+    Game::Net::SeatChoice choice;
+    if (verb == QLatin1String("nation")) {
+      choice.nation_id = m_options.nation;
+    }
     if (m_guest) {
-      const auto* mine = m_guest->lobby().seat(m_guest->owner_id());
-      m_guest->request_seat(m_options.nation.isEmpty() && mine != nullptr
-                                ? mine->nation_id
-                                : m_options.nation,
-                            m_ready);
+      m_guest->choose(choice);
+      m_guest->set_ready(m_ready);
     } else {
-      Lobby next = m_host->lobby();
-      if (auto* seat = next.seat(m_owner); seat != nullptr) {
-        seat->nation_id =
-            m_options.nation.isEmpty() ? seat->nation_id : m_options.nation;
-        m_host->change_lobby(std::move(next));
-      }
+      m_host->choose(m_host->lobby().host_owner, choice);
+      m_host->set_ready(m_ready);
     }
     return {{"ok", true}};
   }
@@ -502,11 +543,14 @@ private:
       const auto found = now.find(entry.first);
       return found == now.end() || found->second.health < entry.second.health;
     });
+    const auto messages = unheard();
     QString reason;
     if (ended()) {
       reason = QStringLiteral("match ended");
     } else if (m_victory.is_game_over()) {
       reason = QStringLiteral("game over");
+    } else if (!messages.isEmpty()) {
+      reason = QStringLiteral("a message arrived");
     } else if (!m_alarmed && hurt) {
       reason = QStringLiteral("your forces are taking damage");
       m_alarmed = true;
@@ -531,6 +575,8 @@ private:
     auto body = status();
     body["reason"] = reason;
     body["lost"] = lost;
+    body["messages"] = messages;
+    m_heard = chat_log().revision();
     reply(m_waiting->socket, body);
     m_waiting.reset();
   }
@@ -575,6 +621,10 @@ private:
       }
       m_host->pump();
       if (!m_view) {
+        const auto* mine = m_host->lobby().seat(m_host->lobby().host_owner);
+        if (m_ready && mine != nullptr && !mine->ready) {
+          m_host->set_ready(true);
+        }
         if (!m_options.manual_start) {
           (void)m_host->start();
         }
@@ -596,8 +646,10 @@ private:
         const auto* seat = m_guest->lobby().seat(m_guest->owner_id());
         if (seat != nullptr && m_ready && !seat->ready &&
             m_ready_asked.elapsed_or_invalid()) {
-          m_guest->request_seat(
-              m_options.nation.isEmpty() ? seat->nation_id : m_options.nation, true);
+          if (!m_options.nation.isEmpty()) {
+            m_guest->choose({.nation_id = m_options.nation});
+          }
+          m_guest->set_ready(true);
           m_ready_asked.restart();
         }
       }
@@ -663,6 +715,7 @@ private:
   QTimer m_frame;
   QElapsedTimer m_frame_clock;
   QStringList m_rejections;
+  std::uint64_t m_heard = 0;
   Throttle m_ready_asked;
   int m_owner = 0;
   int m_width = 0;

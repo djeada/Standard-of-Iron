@@ -110,6 +110,17 @@ loading, restarting, replay recording and direct commander control are off. A
 player who loses the connection can take the seat back; when the host leaves, the
 match ends.
 
+The lobby offers what the skirmish screen offers: each player picks a nation,
+commander and colour and clicks a free base on the map to start there. The host
+can pick for any side, swapping bases and colours between them, and also sets the
+map, treasury, teams, computer opponents and closed seats. A side the map gives
+an authored city keeps that city's nation. Every player, the host included, marks
+Ready before the battle can start, and changing a side clears its mark.
+
+The lobby's chat is always open. In battle the newest message stays at the bottom
+left, and `Shift+Enter` or the tilde key opens the history and message line; `Esc`
+closes it. Chat goes to every player, opponents included.
+
 `soi_netplay` plays the same matches without graphics, driven by commands sent to
 a local control port. It can host or join, so one machine can test both sides:
 
@@ -118,6 +129,9 @@ build/bin/soi_netplay host --control 47700
 build/bin/soi_netplay join --address 127.0.0.1 --control 47701
 build/bin/soi_netplay send 47701 help
 ```
+
+`say <text>` talks to the other players, `wait` returns as soon as one of them
+says something, and the host's `--ally <seat>` puts a seat on its team.
 
 ## Replays and headless simulation
 
@@ -261,6 +275,7 @@ All gameplay bindings can be changed under **Settings → Controls**.
 | Game      | Space                        | Pause/resume                          |
 | Game      | Enter                        | Enter/leave direct commander control  |
 | Game      | F5 / F9                      | Quick-save / quick-load               |
+| Game      | Shift+Enter / ~              | Open chat in a multiplayer battle     |
 | Game      | Escape                       | Cancel current mode or open the menu  |
 
 ## Architecture

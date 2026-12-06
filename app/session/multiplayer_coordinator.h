@@ -70,7 +70,13 @@ public:
   [[nodiscard]] auto rejoin_token() const -> QString;
 
   void change_lobby(Game::Net::Lobby lobby);
-  void request_seat(const QString& nation_id, bool ready);
+  // The host may pick for any seat, a guest only for its own.
+  void choose(int owner_id, const Game::Net::SeatChoice& choice);
+  // This player's confirmation, whether hosting or joined.
+  void set_ready(bool ready);
+  void say(const QString& text);
+  // The lines heard since hosting or joining; null while neither.
+  [[nodiscard]] auto chat() const -> const Game::Net::ChatLog*;
   [[nodiscard]] auto start() -> bool;
 
   // Hands out a started match once, for the game to load.

@@ -113,6 +113,17 @@ void GuestSession::handle(const Message& message) {
   case MessageType::Records:
     take_records(message.body);
     break;
+  case MessageType::Chat: {
+    const auto text =
+        clean_chat_text(message.body.value(QLatin1String("text")).toString());
+    if (!text.isEmpty()) {
+      m_chat.add(
+          message.body.value(QLatin1String("owner")).toInt(),
+          clean_player_name(message.body.value(QLatin1String("name")).toString()),
+          text);
+    }
+    break;
+  }
   case MessageType::Status:
     m_status = MatchStatus::from_json(message.body);
     break;
@@ -200,10 +211,22 @@ void GuestSession::detach() {
   }
 }
 
-void GuestSession::request_seat(const QString& nation_id, bool ready) {
+void GuestSession::choose(const SeatChoice& choice) {
   if (m_phase == Phase::Lobby) {
-    m_link->send(
-        {MessageType::SeatRequest, {{"nation", nation_id}, {"ready", ready}}, {}});
+    m_link->send({MessageType::SeatRequest, choice.to_json(), {}});
+  }
+}
+
+void GuestSession::set_ready(bool ready) {
+  if (m_phase == Phase::Lobby) {
+    m_link->send({MessageType::SeatRequest, {{"ready", ready}}, {}});
+  }
+}
+
+void GuestSession::say(const QString& text) {
+  const auto clean = clean_chat_text(text);
+  if (!clean.isEmpty() && m_phase != Phase::Connecting && m_phase != Phase::Ended) {
+    m_link->send({MessageType::Chat, {{"text", clean}}, {}});
   }
 }
 

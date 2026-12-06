@@ -138,13 +138,19 @@ struct Pair {
       return false;
     }
     guest.join(QStringLiteral("127.0.0.1"), host.port(), QStringLiteral("Guest"), {});
+    // The seats arrive a message after the welcome that opens the lobby.
     return wait_for(
-        [this] { return guest.phase() == MultiplayerCoordinator::Phase::Lobby; },
+        [this] {
+          return guest.phase() == MultiplayerCoordinator::Phase::Lobby &&
+                 guest.lobby()->seat(guest.local_owner()) != nullptr;
+        },
         [this] { step(); });
   }
 
   [[nodiscard]] auto begin_match() -> bool {
-    guest.request_seat(QStringLiteral("carthage"), true);
+    host.set_ready(true);
+    guest.choose(guest.local_owner(), {.nation_id = QStringLiteral("carthage")});
+    guest.set_ready(true);
     if (!wait_for([this] { return host.start(); }, [this] { step(); })) {
       return false;
     }
@@ -246,6 +252,8 @@ TEST(MultiplayerLobby, WaitsForEveryOpenSeatAndEveryReadyPlayer) {
   lobby.seats[1].player_name = QStringLiteral("Guest");
   EXPECT_EQ(lobby.start_blocker(), Blocker::NotReady);
   lobby.seats[1].ready = true;
+  EXPECT_EQ(lobby.start_blocker(), Blocker::NotReady);
+  lobby.seats[0].ready = true;
   EXPECT_EQ(lobby.start_blocker(), Blocker::None);
 
   lobby.seats[1].team_id = lobby.seats[0].team_id;
@@ -259,6 +267,147 @@ TEST(MultiplayerLobby, WaitsForEveryOpenSeatAndEveryReadyPlayer) {
 TEST(MultiplayerLobby, PlayerNamesCarryNoMarkup) {
   EXPECT_EQ(Game::Net::clean_player_name(QStringLiteral("  <b>Ann</b>&  ")),
             QStringLiteral("bAnn/b"));
+}
+
+TEST(MultiplayerLobby, ChatLinesAreShortSingleAndPrintable) {
+  EXPECT_EQ(Game::Net::clean_chat_text(QStringLiteral("  hold\nthe   line\x07 ")),
+            QStringLiteral("hold the line"));
+  EXPECT_TRUE(Game::Net::clean_chat_text(QStringLiteral(" \t\n ")).isEmpty());
+  EXPECT_EQ(Game::Net::clean_chat_text(QString(500, QLatin1Char('a'))).size(),
+            Game::Net::k_max_chat_length);
+  const QString swords = QString::fromUtf8("\xf0\x9f\x97\xa1 charge");
+  EXPECT_EQ(Game::Net::clean_chat_text(swords), swords);
+
+  Game::Net::ChatLog log;
+  for (std::size_t i = 0; i < Game::Net::k_chat_history_lines + 5; ++i) {
+    log.add(1, QStringLiteral("Host"), QString::number(i));
+  }
+  EXPECT_EQ(log.lines().size(), Game::Net::k_chat_history_lines);
+  EXPECT_EQ(log.lines().front().text, QStringLiteral("5"));
+  EXPECT_EQ(log.revision(), Game::Net::k_chat_history_lines + 5);
+}
+
+TEST(MultiplayerMatch, NobodyStartsUntilEveryPlayerIsReady) {
+  Pair pair;
+  ASSERT_TRUE(pair.open_lobby());
+
+  // The guest alone being ready is not enough: the host confirms too.
+  pair.guest.set_ready(true);
+  ASSERT_TRUE(wait_for(
+      [&] {
+        const auto* lobby = pair.host.lobby();
+        const auto* seat = lobby->seat(pair.guest.local_owner());
+        return seat != nullptr && seat->ready;
+      },
+      [&] { pair.step(); }));
+  EXPECT_FALSE(pair.host.start());
+
+  pair.host.set_ready(true);
+  EXPECT_EQ(pair.host.lobby()->start_blocker(), Game::Net::StartBlocker::None);
+
+  // A change of rules asks everyone again.
+  Lobby changed = *pair.host.lobby();
+  changed.starting_gold = 2000;
+  pair.host.change_lobby(changed);
+  EXPECT_EQ(pair.host.lobby()->start_blocker(), Game::Net::StartBlocker::NotReady);
+  EXPECT_FALSE(pair.host.start());
+}
+
+TEST(MultiplayerLobby, NoTwoSidesShareAColourOrABase) {
+  Lobby lobby = forest_lobby();
+  ASSERT_GE(lobby.seats.size(), 2U);
+  ASSERT_GE(lobby.bases.size(), 2U);
+  const int host = lobby.seats[0].owner_id;
+  const int guest = lobby.seats[1].owner_id;
+  const auto host_base = lobby.seats[0].base_key;
+  const auto guest_base = lobby.seats[1].base_key;
+  EXPECT_FALSE(host_base.isEmpty());
+  EXPECT_NE(host_base, guest_base);
+  EXPECT_NE(lobby.seats[0].color, lobby.seats[1].color);
+
+  // A player cannot take what another player holds, the host can swap.
+  EXPECT_TRUE(lobby.apply_choice(guest, {.base_key = host_base}, false).empty());
+  EXPECT_TRUE(
+      lobby.apply_choice(guest, {.color = lobby.seats[0].color}, false).empty());
+  EXPECT_EQ(lobby.apply_choice(host, {.base_key = guest_base}, true),
+            (std::vector<int>{host, guest}));
+  EXPECT_EQ(lobby.seats[0].base_key, guest_base);
+  EXPECT_EQ(lobby.seats[1].base_key, host_base);
+
+  EXPECT_TRUE(
+      lobby.apply_choice(guest, {.base_key = QStringLiteral("nowhere")}, true).empty());
+  EXPECT_TRUE(
+      lobby.apply_choice(host, {.commander = QStringLiteral("not_a_commander")}, true)
+          .empty());
+
+  const auto copy = Lobby::from_json(lobby.to_json());
+  ASSERT_TRUE(copy.has_value());
+  EXPECT_EQ(copy->to_json(), lobby.to_json());
+  const auto config = copy->player_configs().first().toMap();
+  EXPECT_EQ(config.value(QStringLiteral("baseKey")).toString(), guest_base);
+  EXPECT_EQ(config.value(QStringLiteral("colorHex")).toString(),
+            Game::Net::color_hex(lobby.seats[0].color));
+}
+
+TEST(MultiplayerMatch, GroundChosenInTheLobbyHoldsOnEveryMachine) {
+  Pair pair;
+  ASSERT_TRUE(pair.open_lobby());
+  const int guest_seat = pair.guest.local_owner();
+  const auto& opening = *pair.host.lobby();
+  const auto taken = opening.seat(opening.host_owner)->base_key;
+  const auto free_base = std::ranges::find_if(opening.bases, [&](const QString& key) {
+    return std::ranges::none_of(
+        opening.seats, [&key](const auto& seat) { return seat.base_key == key; });
+  });
+  ASSERT_NE(free_base, opening.bases.end());
+  const QString wanted = *free_base;
+
+  pair.guest.choose(guest_seat, {.base_key = taken});
+  pair.guest.choose(guest_seat, {.base_key = wanted});
+  ASSERT_TRUE(
+      wait_for([&] { return pair.guest.lobby()->seat(guest_seat)->base_key == wanted; },
+               [&] { pair.step(); }));
+  EXPECT_EQ(pair.host.lobby()->seat(pair.host.local_owner())->base_key, taken);
+
+  ASSERT_TRUE(pair.begin_match());
+  ASSERT_TRUE(pair.run_to(120));
+  EXPECT_EQ(pair.digest_of(pair.host_game), pair.digest_of(pair.guest_game));
+}
+
+TEST(MultiplayerMatch, PlayersTalkInTheLobbyAndInTheBattle) {
+  Pair pair;
+  ASSERT_TRUE(pair.open_lobby());
+
+  const auto heard = [](const MultiplayerCoordinator& game, std::size_t count) {
+    return game.chat() != nullptr && game.chat()->lines().size() >= count;
+  };
+  const auto both_heard = [&](std::size_t count) {
+    return wait_for([&] { return heard(pair.host, count) && heard(pair.guest, count); },
+                    [&] { pair.step(); });
+  };
+
+  pair.guest.say(QStringLiteral("  ave  "));
+  ASSERT_TRUE(both_heard(1));
+  pair.host.say(QStringLiteral("salve"));
+  ASSERT_TRUE(both_heard(2));
+  pair.host.say(QStringLiteral("   "));
+
+  for (const auto* game : {&pair.host, &pair.guest}) {
+    const auto& lines = game->chat()->lines();
+    ASSERT_EQ(lines.size(), 2U);
+    EXPECT_EQ(lines[0].name, QStringLiteral("Guest"));
+    EXPECT_EQ(lines[0].text, QStringLiteral("ave"));
+    EXPECT_EQ(lines[0].owner_id, pair.guest.local_owner());
+    EXPECT_EQ(lines[1].name, QStringLiteral("Host"));
+    EXPECT_EQ(lines[1].owner_id, pair.host.local_owner());
+  }
+
+  ASSERT_TRUE(pair.begin_match());
+  ASSERT_TRUE(pair.run_to(60));
+  pair.guest.say(QStringLiteral("to battle"));
+  ASSERT_TRUE(both_heard(3));
+  EXPECT_EQ(pair.host.chat()->lines().back().text, QStringLiteral("to battle"));
+  EXPECT_FALSE(pair.guest.desync().has_value());
 }
 
 TEST(MultiplayerMatch, TwoGamesStayIdenticalOverTheNetwork) {

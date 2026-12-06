@@ -9,6 +9,19 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
+### Added
+
+- **Multiplayer chat and a fuller lobby.**
+    - Players talk in the lobby, where the chat is always open, and in battle,
+      where the newest message stays at the bottom left. `Shift+Enter` or the
+      tilde key opens the history and message line and `Esc` closes it; the key
+      can be rebound.
+    - The lobby offers the choices of the skirmish screen: nation, commander,
+      colour and a starting base clicked on the map. The host can pick for any
+      side.
+    - Every player, the host included, marks Ready before the battle starts.
+    - The network protocol changed, so every player needs this build.
+
 ### Fixed
 
 - **Playtest fixes, December 2026.**

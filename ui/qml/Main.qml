@@ -16,7 +16,7 @@ ApplicationWindow {
     readonly property var network_session: typeof game !== "undefined" ? game.setup.multiplayer : null
     readonly property string network_phase: network_session ? network_session.state.phase : "idle"
     property bool game_paused: false
-    readonly property bool edge_scroll_disabled: gameViewItem.camera_pan_active || !mainWindow.active || mainWindow.overlay_active || hud.commander_rpg_mode || hud.minimap_drag_active
+    readonly property bool edge_scroll_disabled: gameViewItem.camera_pan_active || !mainWindow.active || mainWindow.overlay_active || hud.commander_rpg_mode || hud.minimap_drag_active || match_chat.open
 
     property bool suppress_modals: false
 
@@ -407,6 +407,7 @@ ApplicationWindow {
         z: 0
         focus: !mainWindow.overlay_active
         visible: game_started
+        onChat_requested: match_chat.open_chat()
     }
 
     HUD {
@@ -733,6 +734,21 @@ ApplicationWindow {
         visible: lines.length > 0 && mainWindow.game_started && !mainWindow.menu_visible
         onRejoin_requested: mainWindow.network_session.rejoin()
         onLeave_requested: mainWindow.network_session.leave()
+    }
+
+    MatchChat {
+        id: match_chat
+
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: Design.Metrics.hudZoneMargin
+        anchors.bottomMargin: hud.bottom_reserved_height + hud.bottom_left_badge_height + Design.Metrics.space8
+        z: 30
+        session: mainWindow.network_session
+        in_battle: mainWindow.game_started && mainWindow.network_phase === "playing"
+        shortcut_hint: InputBindings.revision >= 0 ? InputBindings.display_shortcut_for("global.chat") : ""
+        visible: mainWindow.game_started && mainWindow.network_phase === "playing" && !mainWindow.overlay_active && !load_screen.visible
+        onClosed: gameViewItem.forceActiveFocus()
     }
 
     MapSelect {
