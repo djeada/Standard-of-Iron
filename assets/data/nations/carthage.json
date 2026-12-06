@@ -126,7 +126,7 @@
       },
       "formation": {
         "individuals_per_unit": 22,
-        "max_units_per_row": 5
+        "max_units_per_row": 6
       },
       "lore": {
         "history": "Carthage bought its archers from Libya and the islands, paying in silver what Rome demanded of its citizens."
@@ -166,17 +166,17 @@
         "selection_ring_size": 1.2,
         "selection_ring_ground_offset": 0.0,
         "renderer_id": "troops/carthage/slinger",
-        "formation_spacing": 1.15
+        "formation_spacing": 1.0
       },
       "formation": {
         "individuals_per_unit": 16,
-        "max_units_per_row": 8,
+        "max_units_per_row": 6,
         "roles": [
           "ranged",
           "skirmisher"
         ],
-        "unit_layout": "loose_order_ranged",
-        "defensive_layout": "loose_order_ranged",
+        "unit_layout": "slinger_skirmish",
+        "defensive_layout": "slinger_skirmish",
         "army_roles": [
           "screen",
           "ranged"
@@ -368,7 +368,7 @@
       },
       "formation": {
         "individuals_per_unit": 10,
-        "max_units_per_row": 3
+        "max_units_per_row": 4
       }
     },
     {

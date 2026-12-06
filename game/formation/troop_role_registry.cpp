@@ -47,8 +47,14 @@ auto default_troop_formation_profile(TroopType troop) -> TroopFormationProfile {
   case TroopType::Archer:
     profile.roles = mask({RoleTag::Ranged, RoleTag::Skirmisher});
     profile.army_roles = {ArmyRole::Ranged, ArmyRole::Screen};
-    profile.unit_layout = "loose_order_ranged";
-    profile.defensive_layout = "loose_order_ranged";
+    if (troop == TroopType::Slinger) {
+      profile.unit_layout = "slinger_skirmish";
+    } else if (troop == TroopType::Velites) {
+      profile.unit_layout = "javelin_screen";
+    } else {
+      profile.unit_layout = "loose_order_ranged";
+    }
+    profile.defensive_layout = profile.unit_layout;
     profile.marching_layout = "marching_column";
     break;
 
@@ -91,7 +97,7 @@ auto default_troop_formation_profile(TroopType troop) -> TroopFormationProfile {
   case TroopType::HorseSpearman:
     profile.roles = mask({RoleTag::Cavalry, RoleTag::Mounted, RoleTag::SpearInfantry});
     profile.army_roles = {ArmyRole::LeftFlank, ArmyRole::RightFlank, ArmyRole::Screen};
-    profile.unit_layout = "cavalry_wedge";
+    profile.unit_layout = "cavalry_lance";
     profile.defensive_layout = "cavalry_line";
     profile.marching_layout = "cavalry_column";
     break;

@@ -20,10 +20,9 @@ void register_sepulcher_styles(std::vector<UnitLayoutStyle>& out) {
   {
     auto style =
         make_style("iron_sepulcher.burial_guard_block", UnitLayoutShape::Ranks);
-    style.lateral_spacing_scale = 0.74F;
-    style.depth_spacing_scale = 0.70F;
-    style.front_rank_tightening = 0.18F;
-    style.rear_depth_bias = -0.08F;
+    style.lateral_spacing_scale = 0.85F;
+    style.depth_spacing_scale = 0.84F;
+    style.front_rank_tightening = 0.045F;
     style.lateral_jitter = 0.015F;
     style.depth_jitter = 0.012F;
     style.facing_jitter_degrees = 0.8F;
@@ -45,10 +44,10 @@ void register_sepulcher_styles(std::vector<UnitLayoutStyle>& out) {
     auto style =
         make_style("iron_sepulcher.sepulcher_ranged_line", UnitLayoutShape::Ranks);
     style.lateral_spacing_scale = 0.92F;
-    style.depth_spacing_scale = 1.02F;
-    style.rank_stagger = 0.16F;
-    style.lateral_jitter = 0.03F;
-    style.depth_jitter = 0.025F;
+    style.depth_spacing_scale = 1.04F;
+    style.rank_stagger = 0.08F;
+    style.lateral_jitter = 0.02F;
+    style.depth_jitter = 0.018F;
     style.facing_jitter_degrees = 1.4F;
     out.push_back(style);
   }

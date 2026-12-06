@@ -1,7 +1,7 @@
 {
   "id": "rome.spear_ranks",
   "shape": "ranks",
-  "lateral_spacing_scale": 1.0,
+  "lateral_spacing_scale": 0.9,
   "depth_spacing_scale": 1.32,
   "rank_stagger": 0.5,
   "front_rank_tightening": 0.08,

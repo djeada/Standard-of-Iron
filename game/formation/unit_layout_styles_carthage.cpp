@@ -7,18 +7,18 @@ namespace Game::Formation::style_tables {
 void register_carthage_styles(std::vector<UnitLayoutStyle>& out) {
   {
     auto style = make_style("carthage.close_order_infantry", UnitLayoutShape::Ranks);
-    style.lateral_spacing_scale = 1.04F;
-    style.depth_spacing_scale = 1.16F;
+    style.lateral_spacing_scale = 1.00F;
+    style.depth_spacing_scale = 1.02F;
     style.rank_stagger = 0.26F;
     style.rank_echelon = 0.0F;
     style.rank_arc = 0.45F;
-    style.rear_rank_loosening = 0.14F;
+    style.rear_rank_loosening = 0.07F;
     style.file_grouping = 2.0F;
-    style.group_gap = 0.32F;
-    style.group_depth_stagger = 0.18F;
-    style.lateral_jitter = 0.09F;
-    style.depth_jitter = 0.08F;
-    style.rear_jitter_gain = 0.7F;
+    style.group_gap = 0.29F;
+    style.group_depth_stagger = 0.09F;
+    style.lateral_jitter = 0.045F;
+    style.depth_jitter = 0.042F;
+    style.rear_jitter_gain = 0.4F;
     style.facing_jitter_degrees = 6.5F;
     style.min_separation_scale = 0.55F;
     out.push_back(style);
@@ -42,17 +42,17 @@ void register_carthage_styles(std::vector<UnitLayoutStyle>& out) {
   }
   {
     auto style = make_style("carthage.spear_ranks", UnitLayoutShape::Ranks);
-    style.lateral_spacing_scale = 1.02F;
-    style.depth_spacing_scale = 1.24F;
+    style.lateral_spacing_scale = 1.00F;
+    style.depth_spacing_scale = 1.12F;
     style.weapon_clearance = 0.03F;
     style.rank_stagger = 0.30F;
     style.rank_echelon = 0.0F;
     style.rank_arc = 0.38F;
     style.file_grouping = 2.0F;
-    style.group_gap = 0.40F;
-    style.group_depth_stagger = 0.22F;
-    style.lateral_jitter = 0.08F;
-    style.depth_jitter = 0.07F;
+    style.group_gap = 0.28F;
+    style.group_depth_stagger = 0.10F;
+    style.lateral_jitter = 0.045F;
+    style.depth_jitter = 0.04F;
     style.facing_jitter_degrees = 6.0F;
     style.min_separation_scale = 0.56F;
     out.push_back(style);
@@ -75,20 +75,16 @@ void register_carthage_styles(std::vector<UnitLayoutStyle>& out) {
   }
   {
     auto style = make_style("carthage.loose_order_ranged", UnitLayoutShape::LooseOrder);
-    style.lateral_spacing_scale = 1.30F;
-    style.depth_spacing_scale = 1.22F;
-    style.rank_stagger = 0.34F;
-    style.rank_echelon = 0.0F;
-    style.rank_arc = 0.26F;
-    style.rear_rank_loosening = 0.16F;
-    style.file_grouping = 2.0F;
-    style.group_gap = 0.58F;
-    style.group_depth_stagger = 0.28F;
-    style.lateral_jitter = 0.15F;
-    style.depth_jitter = 0.13F;
-    style.rear_jitter_gain = 0.8F;
-    style.facing_jitter_degrees = 13.0F;
-    style.min_separation_scale = 0.56F;
+    style.lateral_spacing_scale = 1.33F;
+    style.depth_spacing_scale = 1.18F;
+    style.rank_stagger = 0.32F;
+    style.rank_arc = 0.34F;
+    style.rear_rank_loosening = 0.04F;
+    style.lateral_jitter = 0.045F;
+    style.depth_jitter = 0.042F;
+    style.rear_jitter_gain = 0.3F;
+    style.facing_jitter_degrees = 10.5F;
+    style.min_separation_scale = 0.65F;
     out.push_back(style);
   }
   {
@@ -105,19 +101,19 @@ void register_carthage_styles(std::vector<UnitLayoutStyle>& out) {
   }
   {
     auto style = make_style("carthage.cavalry_wedge", UnitLayoutShape::Wedge);
-    style.lateral_spacing_scale = 1.32F;
-    style.depth_spacing_scale = 1.16F;
+    style.lateral_spacing_scale = 1.42F;
+    style.depth_spacing_scale = 1.75F;
     style.wedge_growth = 2.0F;
     style.wedge_slope = 0.10F;
     style.rank_stagger = 0.0F;
     style.rank_echelon = 0.0F;
     style.file_grouping = 2.0F;
-    style.group_gap = 0.34F;
-    style.group_depth_stagger = 0.30F;
-    style.lateral_jitter = 0.12F;
-    style.depth_jitter = 0.11F;
-    style.facing_jitter_degrees = 11.0F;
-    style.min_separation_scale = 0.54F;
+    style.group_gap = 0.20F;
+    style.group_depth_stagger = 0.05F;
+    style.lateral_jitter = 0.04F;
+    style.depth_jitter = 0.035F;
+    style.facing_jitter_degrees = 7.0F;
+    style.min_separation_scale = 0.68F;
     out.push_back(style);
   }
   {
@@ -137,16 +133,14 @@ void register_carthage_styles(std::vector<UnitLayoutStyle>& out) {
   }
   {
     auto style = make_style("carthage.cavalry_loose", UnitLayoutShape::LooseOrder);
-    style.lateral_spacing_scale = 1.52F;
-    style.depth_spacing_scale = 1.34F;
-    style.rank_stagger = 0.36F;
-    style.file_grouping = 2.0F;
-    style.group_gap = 0.60F;
-    style.group_depth_stagger = 0.50F;
-    style.lateral_jitter = 0.22F;
-    style.depth_jitter = 0.20F;
-    style.facing_jitter_degrees = 16.0F;
-    style.min_separation_scale = 0.48F;
+    style.lateral_spacing_scale = 1.48F;
+    style.depth_spacing_scale = 1.76F;
+    style.rank_stagger = 0.40F;
+    style.rank_arc = 0.18F;
+    style.lateral_jitter = 0.055F;
+    style.depth_jitter = 0.045F;
+    style.facing_jitter_degrees = 8.0F;
+    style.min_separation_scale = 0.66F;
     out.push_back(style);
   }
   {

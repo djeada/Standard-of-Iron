@@ -83,7 +83,7 @@
       },
       "formation": {
         "individuals_per_unit": 24,
-        "max_units_per_row": 8
+        "max_units_per_row": 6
       },
       "lore": {
         "history": "Rome raised few archers of its own and drew them from Crete and the eastern allies instead."
@@ -123,7 +123,7 @@
         "selection_ring_size": 1.2,
         "selection_ring_ground_offset": 0.0,
         "renderer_id": "troops/roman/velites",
-        "formation_spacing": 1.15
+        "formation_spacing": 0.9
       },
       "formation": {
         "individuals_per_unit": 16,
@@ -132,8 +132,8 @@
           "ranged",
           "skirmisher"
         ],
-        "unit_layout": "loose_order_ranged",
-        "defensive_layout": "loose_order_ranged",
+        "unit_layout": "javelin_screen",
+        "defensive_layout": "javelin_screen",
         "army_roles": [
           "screen",
           "ranged"
@@ -332,7 +332,7 @@
       },
       "formation": {
         "individuals_per_unit": 10,
-        "max_units_per_row": 3
+        "max_units_per_row": 4
       }
     },
     {
