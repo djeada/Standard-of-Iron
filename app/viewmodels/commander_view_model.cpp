@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "app/commander/commander_equipment_status.h"
 #include "app/commander/commander_mode_coordinator.h"
 #include "app/commander/commander_status_builder.h"
 #include "app/core/client_context.h"
@@ -426,7 +427,7 @@ void CommanderViewModel::restore_rts_selection() {
 }
 
 void CommanderViewModel::key_down(int key, int modifiers) {
-  if (ignores_player_input()) {
+  if (ignores_player_input() || equipment_bag_open()) {
     return;
   }
   const auto frame_lock = m_host.lock_frame();
@@ -461,7 +462,7 @@ void CommanderViewModel::release_input() {
 }
 
 void CommanderViewModel::primary_action_down() {
-  if (ignores_player_input()) {
+  if (ignores_player_input() || equipment_bag_open()) {
     return;
   }
   const auto frame_lock = m_host.lock_frame();
@@ -477,7 +478,7 @@ void CommanderViewModel::primary_action_up() {
 }
 
 void CommanderViewModel::heavy_action() {
-  if (ignores_player_input()) {
+  if (ignores_player_input() || equipment_bag_open()) {
     return;
   }
   const auto frame_lock = m_host.lock_frame();
@@ -485,7 +486,7 @@ void CommanderViewModel::heavy_action() {
 }
 
 void CommanderViewModel::secondary_action_down() {
-  if (ignores_player_input()) {
+  if (ignores_player_input() || equipment_bag_open()) {
     return;
   }
   const auto frame_lock = m_host.lock_frame();
@@ -501,7 +502,7 @@ void CommanderViewModel::secondary_action_up() {
 }
 
 void CommanderViewModel::mouse_move(qreal dx, qreal dy) {
-  if (ignores_player_input()) {
+  if (ignores_player_input() || equipment_bag_open()) {
     return;
   }
   const auto frame_lock = m_host.lock_frame();
@@ -512,7 +513,7 @@ void CommanderViewModel::mouse_look_at(qreal sx,
                                        qreal sy,
                                        qreal center_sx,
                                        qreal center_sy) {
-  if (ignores_player_input()) {
+  if (ignores_player_input() || equipment_bag_open()) {
     return;
   }
   const auto frame_lock = m_host.lock_frame();
@@ -601,7 +602,7 @@ auto CommanderViewModel::aim_view_at_nearest_enemy(float max_range,
 }
 
 void CommanderViewModel::center_mouse(qreal center_sx, qreal center_sy) {
-  if (ignores_player_input()) {
+  if (ignores_player_input() || equipment_bag_open()) {
     return;
   }
   const auto frame_lock = m_host.lock_frame();
@@ -687,7 +688,7 @@ void CommanderViewModel::trigger_rally() {
 }
 
 void CommanderViewModel::dodge() {
-  if (ignores_player_input()) {
+  if (ignores_player_input() || equipment_bag_open()) {
     return;
   }
   const auto frame_lock = m_host.lock_frame();
@@ -697,7 +698,7 @@ void CommanderViewModel::dodge() {
 }
 
 void CommanderViewModel::jump() {
-  if (ignores_player_input()) {
+  if (ignores_player_input() || equipment_bag_open()) {
     return;
   }
   const auto frame_lock = m_host.lock_frame();
@@ -827,12 +828,49 @@ void CommanderViewModel::toggle_equipment_bag() {
     m_equipment_bag_open.store(false, std::memory_order_release);
     return;
   }
-  m_equipment_bag_open.store(!m_equipment_bag_open.load(std::memory_order_acquire),
-                             std::memory_order_release);
+  const bool was_open = m_equipment_bag_open.load(std::memory_order_acquire);
+  if (was_open) {
+    // Closing the pack is having seen what is in it.
+    m_seen_weapon_serial.store(m_newest_weapon_serial.load(std::memory_order_acquire),
+                               std::memory_order_release);
+  }
+  m_equipment_bag_open.store(!was_open, std::memory_order_release);
+  if (!was_open) {
+    // The open panel owns the keyboard and the cursor: a key held when it
+    // opened must not keep him walking, nor the mouse keep turning him.
+    const auto frame_lock = m_host.lock_frame();
+    (void)queue_action(Game::Command::CommanderAction::ReleaseInput);
+    m_control.release_all_input();
+    m_control.release_pointer();
+  }
 }
 
 void CommanderViewModel::close_equipment_bag() {
-  m_equipment_bag_open.store(false, std::memory_order_release);
+  if (m_equipment_bag_open.exchange(false, std::memory_order_acq_rel)) {
+    m_seen_weapon_serial.store(m_newest_weapon_serial.load(std::memory_order_acquire),
+                               std::memory_order_release);
+  }
+}
+
+void CommanderViewModel::equip_item(const QString& key) {
+  if (ignores_player_input() || !active() || key.isEmpty()) {
+    return;
+  }
+  (void)queue_action(Game::Command::CommanderAction::EquipItem, key);
+}
+
+void CommanderViewModel::take_weapon() {
+  if (ignores_player_input() || !active()) {
+    return;
+  }
+  (void)queue_action(Game::Command::CommanderAction::TakeItem);
+}
+
+void CommanderViewModel::drop_item(const QString& key) {
+  if (ignores_player_input() || !active() || key.isEmpty()) {
+    return;
+  }
+  (void)queue_action(Game::Command::CommanderAction::DropItem, key);
 }
 
 auto CommanderViewModel::equipment_bag_open() const -> bool {
@@ -1083,6 +1121,11 @@ void CommanderViewModel::sample_frame_intent() {
   if (!active()) {
     return;
   }
+  if (equipment_bag_open()) {
+    // No mouse look while the equipment panel has the cursor.
+    m_control.sample_frame_intent(nullptr);
+    return;
+  }
   m_control.sample_frame_intent(m_context.window);
 }
 
@@ -1263,7 +1306,8 @@ void CommanderViewModel::finish_finale() {
   }
 }
 
-auto CommanderViewModel::queue_action(Game::Command::CommanderAction action) -> bool {
+auto CommanderViewModel::queue_action(Game::Command::CommanderAction action,
+                                      const QString& item_key) -> bool {
   auto* world = m_context.world;
   if (m_applying_logged_action || world == nullptr ||
       world->get_system<Game::Command::CommandSystem>() == nullptr) {
@@ -1271,12 +1315,13 @@ auto CommanderViewModel::queue_action(Game::Command::CommanderAction action) -> 
   }
   auto* session = Game::Session::SessionContext::for_world(*world);
   return session != nullptr &&
-         session->commands().log().submit(Game::Command::Source::LocalPlayer,
-                                          m_context.local_owner_id,
-                                          Game::Command::CommanderActionRecord{
-                                              .action = action,
-                                              .view_yaw = m_control.view_yaw(),
-                                              .view_pitch = m_control.view_pitch()});
+         session->commands().log().submit(
+             Game::Command::Source::LocalPlayer,
+             m_context.local_owner_id,
+             Game::Command::CommanderActionRecord{.action = action,
+                                                  .view_yaw = m_control.view_yaw(),
+                                                  .view_pitch = m_control.view_pitch(),
+                                                  .item_key = item_key.toStdString()});
 }
 
 void CommanderViewModel::apply_logged_actions() {
@@ -1415,6 +1460,15 @@ void CommanderViewModel::publish_frame() {
   auto published = App::Core::build_controlled_commander_status(input);
   published[QStringLiteral("equipment_bag_open")] =
       m_equipment_bag_open.load(std::memory_order_acquire);
+  auto equipment = App::Core::build_commander_equipment_status(
+      {.world = m_context.world,
+       .commander_id = m_controlled_commander_id,
+       .seen_serial = m_seen_weapon_serial.load(std::memory_order_acquire)});
+  m_newest_weapon_serial.store(
+      static_cast<std::uint32_t>(
+          equipment.value(QStringLiteral("newest_serial")).toLongLong()),
+      std::memory_order_release);
+  published[QStringLiteral("equipment")] = std::move(equipment);
   m_status.publish(std::move(published));
 }
 

@@ -169,6 +169,87 @@ public:
   bool flag_rally_issue_commands{false};
 };
 
+// Magic laid on a weapon. Fire sets the struck unit alight, ice slows it, and
+// poison keeps wounding it after the blow.
+enum class WeaponMagic : std::uint8_t {
+  None = 0,
+  Fire,
+  Ice,
+  Poison,
+};
+
+// What a weapon changes about the commander holding it. Everything is a
+// multiplier around 1 except reach and range, which are metres added to the
+// body's own. The numbers are copied out of the weapon catalogue whenever the
+// loadout changes, so the strike, stamina and bow code read them here without a
+// catalogue lookup.
+struct EquippedWeaponEffect {
+  float damage{1.0F};
+  float reach{0.0F};
+  float range{0.0F};
+  // Swing speed in melee, draw speed for a bow.
+  float speed{1.0F};
+  float stamina{1.0F};
+  // Extra share of damage on finishing and heavy blows.
+  float finisher{0.0F};
+  // Scales guard pressure and posture damage.
+  float posture{1.0F};
+  // Scales bow spread; lower groups tighter.
+  float steadiness{1.0F};
+
+  WeaponMagic magic{WeaponMagic::None};
+  // How long the burn, chill or venom lasts on the struck unit.
+  float magic_duration{0.0F};
+  // Seconds between ticks of burn or venom damage.
+  float magic_tick{0.0F};
+  // The share of the blow's damage dealt again on each tick, or for ice the
+  // fraction of its speed the struck unit loses.
+  float magic_power{0.0F};
+
+  [[nodiscard]] auto operator==(const EquippedWeaponEffect&) const -> bool = default;
+};
+
+// The weapons a commander holds. `item` is the catalogue id, which fixes the
+// stats and the look; `key` names this particular weapon, so the one a fallen
+// commander drops is the one he carried and a campaign never banks it twice.
+class CommanderEquipmentComponent {
+public:
+  struct Slot {
+    std::string item;
+    std::string key;
+    // The render equipment id drawn in the hand.
+    std::string visual;
+    EquippedWeaponEffect effect{};
+
+    [[nodiscard]] auto filled() const noexcept -> bool { return !item.empty(); }
+  };
+
+  Slot melee;
+  Slot ranged;
+
+  // Set once his weapons have been left on the field, so a second look at the
+  // same body cannot drop them again.
+  bool dropped{false};
+};
+
+[[nodiscard]] inline auto
+melee_weapon_effect(const Entity* entity) noexcept -> const EquippedWeaponEffect* {
+  const auto* equipment = entity != nullptr
+                              ? entity->get_component<CommanderEquipmentComponent>()
+                              : nullptr;
+  return equipment != nullptr && equipment->melee.filled() ? &equipment->melee.effect
+                                                           : nullptr;
+}
+
+[[nodiscard]] inline auto
+ranged_weapon_effect(const Entity* entity) noexcept -> const EquippedWeaponEffect* {
+  const auto* equipment = entity != nullptr
+                              ? entity->get_component<CommanderEquipmentComponent>()
+                              : nullptr;
+  return equipment != nullptr && equipment->ranged.filled() ? &equipment->ranged.effect
+                                                            : nullptr;
+}
+
 class CommanderBodyControlComponent {
 public:
   CommanderBodyControlComponent() = default;

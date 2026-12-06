@@ -26,6 +26,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_commander.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_marks.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/commander_weapon_specs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/commander_aura_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/cursed_gold_vein_flag_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/defense_tower_renderer.cpp
@@ -164,6 +165,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/tenement_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/tenement_shell.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wading_effects_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/weapon_magic_status_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wall_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wall_gate_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wall_gate_renderer_common.cpp

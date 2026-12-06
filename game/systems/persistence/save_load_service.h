@@ -134,6 +134,15 @@ public:
                                  std::optional<int> difficulty_rank = std::nullopt)
       -> std::optional<CampaignAdvance>;
 
+  // The weapons a campaign carries between its missions; see SaveStorage.
+  [[nodiscard]] auto load_campaign_armoury(const QString& campaign_id,
+                                           QString* out_error = nullptr) const
+      -> std::vector<CampaignWeapon>;
+  auto bank_campaign_weapons(const QString& campaign_id,
+                             const std::vector<CampaignWeapon>& won,
+                             const std::vector<CampaignWeapon>& held,
+                             QString* out_error = nullptr) -> bool;
+
 signals:
   void save_progress(quint64 job_id,
                      const QString& slot_name,

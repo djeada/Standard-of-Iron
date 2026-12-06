@@ -126,6 +126,63 @@ auto process_burning_statuses(Engine::Core::World* world,
   }
 }
 
+// Venom ticks like fire but burns nothing: the same wound, no flames, and the
+// dead take it no harder than the living.
+auto process_poisoned_statuses(Engine::Core::World* world, float delta_time) -> void {
+  std::vector<Engine::Core::EntityID> expired;
+  for (auto [entity, poisoned] :
+       world->entity_view<Engine::Core::PoisonedStatusComponent>()) {
+    const Engine::Core::EntityID entity_id = entity.get_id();
+    if (world->has<Engine::Core::PendingRemovalComponent>(entity_id)) {
+      continue;
+    }
+    auto* unit = world->try_get<Engine::Core::UnitComponent>(entity_id);
+    if (unit == nullptr || unit->health <= 0) {
+      expired.push_back(entity_id);
+      continue;
+    }
+
+    poisoned.remaining_duration =
+        std::max(0.0F, poisoned.remaining_duration - delta_time);
+    poisoned.tick_accumulator += delta_time;
+    float const tick_interval = std::max(0.05F, poisoned.tick_interval);
+    bool dead = false;
+    while (poisoned.remaining_duration > 0.0F &&
+           poisoned.tick_accumulator >= tick_interval) {
+      poisoned.tick_accumulator -= tick_interval;
+      (void)apply_burning_tick_damage(
+          world, entity, std::max(1, poisoned.damage_per_tick), poisoned.attacker_id);
+      unit = world->try_get<Engine::Core::UnitComponent>(entity_id);
+      if (unit == nullptr || unit->health <= 0) {
+        dead = true;
+        break;
+      }
+    }
+    if (dead || poisoned.remaining_duration <= 0.0F) {
+      expired.push_back(entity_id);
+    }
+  }
+  for (const Engine::Core::EntityID entity_id : expired) {
+    world->remove<Engine::Core::PoisonedStatusComponent>(entity_id);
+  }
+}
+
+auto process_chilled_statuses(Engine::Core::World* world, float delta_time) -> void {
+  std::vector<Engine::Core::EntityID> expired;
+  for (auto [entity_id, chilled] :
+       world->view<Engine::Core::ChilledStatusComponent>()) {
+    chilled.remaining_duration =
+        std::max(0.0F, chilled.remaining_duration - delta_time);
+    auto const* unit = world->try_get<Engine::Core::UnitComponent>(entity_id);
+    if (chilled.remaining_duration <= 0.0F || unit == nullptr || unit->health <= 0) {
+      expired.push_back(entity_id);
+    }
+  }
+  for (const Engine::Core::EntityID entity_id : expired) {
+    world->remove<Engine::Core::ChilledStatusComponent>(entity_id);
+  }
+}
+
 auto process_fire_patches(Engine::Core::World* world,
                           float delta_time,
                           CombatStatusEffectUpdateResult& result) -> void {
@@ -254,6 +311,8 @@ auto process_combat_status_effects(Engine::Core::World* world,
   process_signature_presentations(world, clamped_delta_time);
   process_cursed_statuses(world, clamped_delta_time, result);
   process_burning_statuses(world, clamped_delta_time, result);
+  process_poisoned_statuses(world, clamped_delta_time);
+  process_chilled_statuses(world, clamped_delta_time);
   process_fire_patches(world, clamped_delta_time, result);
 
   auto const structure_fires = process_structure_fires(world, clamped_delta_time);

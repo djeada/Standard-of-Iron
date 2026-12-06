@@ -120,6 +120,63 @@ void read_burning_status(Entity* entity, const QJsonObject& json) {
   }
 }
 
+void write_weapon_afflictions(const Entity* entity, QJsonObject& entity_obj) {
+  const auto* registry = entity->registry();
+  if (const auto* poisoned =
+          registry->try_get<const PoisonedStatusComponent>(entity->get_id())) {
+    QJsonObject out;
+    out["duration"] = static_cast<double>(poisoned->duration);
+    out["remaining_duration"] = static_cast<double>(poisoned->remaining_duration);
+    out["tick_interval"] = static_cast<double>(poisoned->tick_interval);
+    out["tick_accumulator"] = static_cast<double>(poisoned->tick_accumulator);
+    out["damage_per_tick"] = poisoned->damage_per_tick;
+    out["attacker_id"] = static_cast<qint64>(poisoned->attacker_id);
+    entity_obj["poisoned_status"] = out;
+  }
+  if (const auto* chilled =
+          registry->try_get<const ChilledStatusComponent>(entity->get_id())) {
+    QJsonObject out;
+    out["duration"] = static_cast<double>(chilled->duration);
+    out["remaining_duration"] = static_cast<double>(chilled->remaining_duration);
+    out["slow"] = static_cast<double>(chilled->slow);
+    entity_obj["chilled_status"] = out;
+  }
+}
+
+void read_weapon_afflictions(Entity* entity, const QJsonObject& json) {
+  if (json.contains("poisoned_status")) {
+    const auto in = json["poisoned_status"].toObject();
+    auto* poisoned =
+        entity->registry()->emplace<PoisonedStatusComponent>(entity->get_id());
+    if (poisoned == nullptr) {
+      return;
+    }
+    poisoned->duration =
+        static_cast<float>(in["duration"].toDouble(poisoned->duration));
+    poisoned->remaining_duration = static_cast<float>(
+        in["remaining_duration"].toDouble(poisoned->remaining_duration));
+    poisoned->tick_interval =
+        static_cast<float>(in["tick_interval"].toDouble(poisoned->tick_interval));
+    poisoned->tick_accumulator =
+        static_cast<float>(in["tick_accumulator"].toDouble(poisoned->tick_accumulator));
+    poisoned->damage_per_tick = in["damage_per_tick"].toInt(poisoned->damage_per_tick);
+    poisoned->attacker_id =
+        static_cast<EntityID>(in["attacker_id"].toVariant().toULongLong());
+  }
+  if (json.contains("chilled_status")) {
+    const auto in = json["chilled_status"].toObject();
+    auto* chilled =
+        entity->registry()->emplace<ChilledStatusComponent>(entity->get_id());
+    if (chilled == nullptr) {
+      return;
+    }
+    chilled->duration = static_cast<float>(in["duration"].toDouble(chilled->duration));
+    chilled->remaining_duration = static_cast<float>(
+        in["remaining_duration"].toDouble(chilled->remaining_duration));
+    chilled->slow = static_cast<float>(in["slow"].toDouble(chilled->slow));
+  }
+}
+
 void write_elephant(const Entity* entity, QJsonObject& entity_obj) {
   if (const auto* elephant = entity->get_component<ElephantComponent>()) {
     QJsonObject elephant_obj;
@@ -290,6 +347,7 @@ void write_status(const Entity* entity, QJsonObject& entity_obj) {
   write_undead(entity, entity_obj);
   write_cursed_status(entity, entity_obj);
   write_burning_status(entity, entity_obj);
+  write_weapon_afflictions(entity, entity_obj);
   write_elephant(entity, entity_obj);
   write_elephant_panic(entity, entity_obj);
   write_elephant_stomp_impacts(entity, entity_obj);
@@ -300,6 +358,7 @@ void read_status(Entity* entity, const QJsonObject& json) {
   read_undead(entity, json);
   read_cursed_status(entity, json);
   read_burning_status(entity, json);
+  read_weapon_afflictions(entity, json);
   read_elephant(entity, json);
   read_elephant_panic(entity, json);
   read_elephant_stomp_impacts(entity, json);

@@ -28,6 +28,7 @@
 #include "render/equipment/horse/tack/blanket_renderer.h"
 #include "render/equipment/horse/tack/bridle_renderer.h"
 #include "render/equipment/horse/tack/reins_renderer.h"
+#include "render/equipment/register_equipment_commander_weapons.h"
 #include "render/equipment/register_equipment_internal.h"
 #include "render/equipment/weapons/bow_renderer.h"
 #include "render/equipment/weapons/quiver_renderer.h"
@@ -893,6 +894,7 @@ void register_equipment_descriptors() {
   register_commander_regalia_descriptors();
   register_historical_commander_equipment();
   register_weapon_descriptors();
+  register_commander_weapon_equipment();
   register_cloak_descriptors();
 }
 

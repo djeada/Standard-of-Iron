@@ -1,0 +1,427 @@
+{
+  "_about": "Commander weapons. Stats are multipliers around 1.0 except reach (metres added to melee reach) and range (metres added to bow range). speed is swing/draw speed, stamina is the cost per attack, finisher is extra damage on finishing and heavy blows, posture scales guard pressure, steadiness scales bow spread (lower is tighter). A commander may also start with an enchanted weapon: write it <weapon>+<enchantment> in defaults.",
+  "bag_capacity": 12,
+  "pickup_radius": 2.2,
+  "weapons": [
+    {
+      "id": "gladius_hispaniensis",
+      "name": "Gladius Hispaniensis",
+      "family": "sword",
+      "tier": "ordinary",
+      "visual": "sword_roman",
+      "description": "The legion's Spanish sword: short, broad and honest. It does nothing badly."
+    },
+    {
+      "id": "officers_gladius",
+      "name": "Officer's Gladius",
+      "family": "sword",
+      "tier": "improved",
+      "visual": "sword_scipio",
+      "description": "A tribune's blade, better balanced than the rank issue and quicker back to guard.",
+      "stats": {
+        "damage": 0.97,
+        "speed": 1.06,
+        "stamina": 0.95
+      }
+    },
+    {
+      "id": "punic_xiphos",
+      "name": "Punic Xiphos",
+      "family": "sword",
+      "tier": "ordinary",
+      "visual": "sword_carthage",
+      "description": "A light leaf blade in the Greek fashion. Quick in the hand, short on weight.",
+      "stats": {
+        "damage": 0.94,
+        "speed": 1.1,
+        "stamina": 0.92
+      }
+    },
+    {
+      "id": "barcid_war_sword",
+      "name": "Barcid War Sword",
+      "family": "sword",
+      "tier": "improved",
+      "visual": "sword_hannibal",
+      "description": "Long Carthaginian steel carried by the house of Barca. It reaches further and asks more of the arm.",
+      "stats": {
+        "damage": 1.04,
+        "reach": 0.15,
+        "speed": 0.97,
+        "stamina": 1.08
+      }
+    },
+    {
+      "id": "iberian_falcata",
+      "name": "Iberian Falcata",
+      "family": "sword",
+      "tier": "improved",
+      "visual": "sword_falcata",
+      "description": "A forward-curved chopper that Roman helmets were reinforced against. Slow to recover, cruel when it lands.",
+      "stats": {
+        "damage": 1.16,
+        "speed": 0.93,
+        "stamina": 1.1,
+        "finisher": 0.25
+      }
+    },
+    {
+      "id": "gallic_longsword",
+      "name": "Gallic Long Sword",
+      "family": "sword",
+      "tier": "ordinary",
+      "visual": "sword_gallic",
+      "description": "A slashing blade for men who fight with room around them. Great reach, soft iron, tiring to swing.",
+      "stats": {
+        "damage": 1.04,
+        "reach": 0.35,
+        "speed": 0.9,
+        "stamina": 1.15
+      }
+    },
+    {
+      "id": "saguntine_blade",
+      "name": "Saguntine Blade",
+      "family": "sword",
+      "tier": "rare",
+      "visual": "sword_saguntine",
+      "description": "Forged in Saguntum before the siege, in steel no smith has matched since. Light, fast and unforgiving.",
+      "stats": {
+        "damage": 1.12,
+        "speed": 1.14,
+        "stamina": 0.88,
+        "finisher": 0.1
+      }
+    },
+    {
+      "id": "sepulcher_blade",
+      "name": "Blade of the Iron Sepulcher",
+      "family": "sword",
+      "tier": "rare",
+      "visual": "sword_sepulcher",
+      "description": "Grave-cold iron that never took an edge and never needed one. It breaks a guard like a door, and drinks the strength of whoever swings it.",
+      "stats": {
+        "damage": 1.24,
+        "reach": 0.2,
+        "stamina": 1.28,
+        "posture": 1.45
+      }
+    },
+    {
+      "id": "hasta",
+      "name": "Hasta",
+      "family": "spear",
+      "tier": "ordinary",
+      "visual": "spear",
+      "description": "The thrusting spear of the triarii. Plain ash and a leaf of iron."
+    },
+    {
+      "id": "dictators_hasta",
+      "name": "Dictator's Hasta",
+      "family": "spear",
+      "tier": "improved",
+      "visual": "spear_fabius",
+      "description": "A long spear cut for a patient man. It keeps the enemy a pace further off than he would like.",
+      "stats": {
+        "reach": 0.25,
+        "speed": 0.95
+      }
+    },
+    {
+      "id": "punic_lonche",
+      "name": "Punic Lonche",
+      "family": "spear",
+      "tier": "improved",
+      "visual": "spear_hanno",
+      "description": "A short, stiff spear for close work in the press. Fast to recover, easy on the lungs.",
+      "stats": {
+        "damage": 0.92,
+        "reach": -0.1,
+        "speed": 1.12,
+        "stamina": 0.88,
+        "finisher": 0.1
+      }
+    },
+    {
+      "id": "numidian_javelin",
+      "name": "Numidian Javelin",
+      "family": "spear",
+      "tier": "ordinary",
+      "visual": "spear_numidian",
+      "description": "A rider's light spear. It flickers in and out, and bites less deeply for it.",
+      "stats": {
+        "damage": 0.88,
+        "reach": -0.15,
+        "speed": 1.22,
+        "stamina": 0.8
+      }
+    },
+    {
+      "id": "gallic_gaesum",
+      "name": "Gallic Gaesum",
+      "family": "spear",
+      "tier": "improved",
+      "visual": "spear_gaesum",
+      "description": "A heavy war-spear with a head like a sword. Hard to turn aside and hard to hurry.",
+      "stats": {
+        "damage": 1.18,
+        "speed": 0.9,
+        "stamina": 1.12,
+        "posture": 1.3
+      }
+    },
+    {
+      "id": "macedonian_sarissa",
+      "name": "Macedonian Sarissa",
+      "family": "spear",
+      "tier": "rare",
+      "visual": "spear_sarissa",
+      "description": "A cut-down phalanx pike. Nothing on the field out-reaches it and nothing is slower to bring round.",
+      "stats": {
+        "damage": 1.15,
+        "reach": 0.7,
+        "speed": 0.8,
+        "stamina": 1.3,
+        "finisher": 0.15
+      }
+    },
+    {
+      "id": "barrow_kings_spear",
+      "name": "Barrow-King's Spear",
+      "family": "spear",
+      "tier": "rare",
+      "visual": "spear_sepulcher",
+      "description": "Taken from a cairn that should have stayed shut. It strikes like a ram and leaves the arm numb.",
+      "stats": {
+        "damage": 1.22,
+        "reach": 0.3,
+        "stamina": 1.22,
+        "posture": 1.4
+      }
+    },
+    {
+      "id": "auxiliary_bow",
+      "name": "Auxiliary Bow",
+      "family": "bow",
+      "tier": "ordinary",
+      "visual": "bow_roman",
+      "description": "A plain self bow of the allied archers. It shoots where it is pointed."
+    },
+    {
+      "id": "punic_horn_bow",
+      "name": "Punic Horn Bow",
+      "family": "bow",
+      "tier": "ordinary",
+      "visual": "bow_carthage",
+      "description": "Horn and sinew over a wooden core. It carries a little further and draws a little harder.",
+      "stats": {
+        "range": 1.0,
+        "speed": 0.95
+      }
+    },
+    {
+      "id": "marcellus_hunting_bow",
+      "name": "Marcellus's Hunting Bow",
+      "family": "bow",
+      "tier": "improved",
+      "visual": "bow_marcellus",
+      "description": "A short bow made for snap shots at moving game. Quick to draw and steady, light on the arrow.",
+      "stats": {
+        "damage": 0.9,
+        "speed": 1.16,
+        "steadiness": 0.88
+      }
+    },
+    {
+      "id": "hasdrubal_war_bow",
+      "name": "Hasdrubal's War Bow",
+      "family": "bow",
+      "tier": "improved",
+      "visual": "bow_hasdrubal",
+      "description": "A deep recurve that throws a heavy shaft a long way. It will not be rushed.",
+      "stats": {
+        "damage": 1.08,
+        "range": 1.5,
+        "speed": 0.92,
+        "stamina": 1.1
+      }
+    },
+    {
+      "id": "cretan_composite_bow",
+      "name": "Cretan Composite Bow",
+      "family": "bow",
+      "tier": "improved",
+      "visual": "bow_cretan",
+      "description": "The mercenary archer's bow, valued above its weight in silver. It groups its arrows tighter than any other.",
+      "stats": {
+        "damage": 1.05,
+        "range": 2.0,
+        "speed": 0.96,
+        "steadiness": 0.7
+      }
+    },
+    {
+      "id": "scythian_recurve",
+      "name": "Scythian Recurve",
+      "family": "bow",
+      "tier": "rare",
+      "visual": "bow_scythian",
+      "description": "A horseman's bow from beyond the Euxine. It is at full draw before another bow is half way there.",
+      "stats": {
+        "range": -1.0,
+        "speed": 1.32,
+        "stamina": 0.9,
+        "steadiness": 0.92
+      }
+    },
+    {
+      "id": "bow_of_the_unquiet_dead",
+      "name": "Bow of the Unquiet Dead",
+      "family": "bow",
+      "tier": "rare",
+      "visual": "bow_sepulcher",
+      "description": "Strung with something that is not gut. Each shaft lands like a thrown spear, and the draw takes its toll.",
+      "stats": {
+        "damage": 1.3,
+        "range": 2.0,
+        "speed": 0.8,
+        "stamina": 1.3
+      }
+    }
+  ],
+  "_about_enchantments": "Magic laid on top of any weapon. An enchanted weapon is written <weapon>+<enchantment>, for instance iberian_falcata+fire, and takes the base weapon's stats times the enchantment's. burn and venom deal a share of each blow's damage again on every tick; chill slows the struck unit by the given fraction. tint colours the weapon and its glow.",
+  "enchantments": [
+    {
+      "id": "fire",
+      "name": "Fire",
+      "name_pattern": "Ember-forged {weapon}",
+      "description": "Sets whatever it strikes alight. The dead burn fastest of all.",
+      "tint": [
+        1.0,
+        0.42,
+        0.08
+      ],
+      "burn": {
+        "duration": 3.0,
+        "tick": 0.5,
+        "share": 0.08
+      },
+      "stats": {
+        "stamina": 1.08
+      }
+    },
+    {
+      "id": "ice",
+      "name": "Ice",
+      "name_pattern": "Frost-bitten {weapon}",
+      "description": "Cold as the high passes. Those it strikes move as if through snow.",
+      "tint": [
+        0.55,
+        0.85,
+        1.0
+      ],
+      "chill": {
+        "duration": 4.0,
+        "slow": 0.35
+      },
+      "stats": {
+        "speed": 0.95
+      }
+    },
+    {
+      "id": "poison",
+      "name": "Poison",
+      "name_pattern": "Venomed {weapon}",
+      "description": "Smeared with something a Numidian would not name. The wound keeps killing after the fight has moved on.",
+      "tint": [
+        0.45,
+        0.95,
+        0.25
+      ],
+      "venom": {
+        "duration": 8.0,
+        "tick": 1.0,
+        "share": 0.05
+      },
+      "stats": {
+        "damage": 0.94
+      }
+    }
+  ],
+  "defaults": {
+    "by_family": {
+      "sword": "gladius_hispaniensis",
+      "spear": "hasta",
+      "bow": "auxiliary_bow"
+    },
+    "by_commander": {
+      "roman_legion_organizer": {
+        "melee": "dictators_hasta"
+      },
+      "roman_veteran_consul": {
+        "melee": "officers_gladius"
+      },
+      "roman_field_commander": {
+        "melee": "officers_gladius",
+        "ranged": "marcellus_hunting_bow"
+      },
+      "carthage_spear_commander": {
+        "melee": "punic_lonche"
+      },
+      "carthage_bow_commander": {
+        "melee": "punic_xiphos",
+        "ranged": "hasdrubal_war_bow"
+      },
+      "carthage_sword_commander": {
+        "melee": "barcid_war_sword"
+      },
+      "roman_sempronius_longus": {
+        "melee": "gladius_hispaniensis"
+      },
+      "roman_gaius_flaminius": {
+        "melee": "hasta"
+      },
+      "roman_terentius_varro": {
+        "melee": "officers_gladius"
+      },
+      "roman_aemilius_paullus": {
+        "melee": "hasta"
+      },
+      "roman_scipio_consul_218": {
+        "melee": "gladius_hispaniensis"
+      },
+      "carthage_mago_barca": {
+        "melee": "punic_xiphos"
+      },
+      "carthage_maharbal": {
+        "melee": "hasta"
+      },
+      "carthage_hanno_bomilcar": {
+        "melee": "punic_xiphos",
+        "ranged": "punic_horn_bow"
+      },
+      "carthage_hasdrubal_cavalry": {
+        "melee": "iberian_falcata"
+      },
+      "numidian_masinissa": {
+        "melee": "numidian_javelin"
+      }
+    }
+  },
+  "loot_tables": {
+    "iron_sepulcher_shrine": {
+      "tier_weights": {
+        "ordinary": 30,
+        "improved": 45,
+        "rare": 25
+      },
+      "enchant_chance": 0.5,
+      "enchant_weights": {
+        "fire": 1,
+        "ice": 1,
+        "poison": 1
+      },
+      "exclude": []
+    }
+  }
+}

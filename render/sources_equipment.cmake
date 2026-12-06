@@ -45,6 +45,7 @@ set(RENDER_EQUIPMENT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_archetypes.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_armor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_commander_weapons.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_descriptors.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_helmets.cpp
@@ -54,6 +55,7 @@ set(RENDER_EQUIPMENT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_weapons.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/render_archetype_registry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/bow_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/commander_weapon_looks.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/quiver_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/roman_scutum.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/shield_carthage.cpp

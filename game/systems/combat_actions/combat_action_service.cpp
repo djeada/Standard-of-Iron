@@ -306,13 +306,22 @@ auto CombatActionService::request_attack(
   bool const heavy_request =
       request.intent_type == Engine::Core::CommanderCombatIntentType::Heavy &&
       action_id != CombatActionId::RpgBowShot;
+  // The weapon in the hand prices and paces the blow: a heavy blade costs more
+  // wind and a light one comes round sooner.
+  auto const* weapon_effect = attack_family == Engine::Core::CombatAttackFamily::Bow
+                                  ? Engine::Core::ranged_weapon_effect(attacker)
+                                  : Engine::Core::melee_weapon_effect(attacker);
+  float const weapon_stamina = weapon_effect != nullptr ? weapon_effect->stamina : 1.0F;
+  float const weapon_speed =
+      weapon_effect != nullptr ? std::max(0.1F, weapon_effect->speed) : 1.0F;
   float const stamina_cost =
-      definition != nullptr
-          ? (heavy_request ? definition->heavy_stamina_cost
-                           : definition->light_stamina_cost)
-          : (heavy_request
-                 ? Engine::Core::CombatStateComponent::k_stamina_cost_heavy_attack
-                 : Engine::Core::CombatStateComponent::k_stamina_cost_light_attack);
+      weapon_stamina *
+      (definition != nullptr
+           ? (heavy_request ? definition->heavy_stamina_cost
+                            : definition->light_stamina_cost)
+           : (heavy_request
+                  ? Engine::Core::CombatStateComponent::k_stamina_cost_heavy_attack
+                  : Engine::Core::CombatStateComponent::k_stamina_cost_light_attack));
   bool tired_swing = false;
   if (stamina != nullptr) {
     if (stamina->stamina < stamina_cost) {
@@ -398,8 +407,9 @@ auto CombatActionService::request_attack(
                                     definition->role == CommanderActionRole::Dive)
               ? std::max(1.0F, authored_swing_speed)
               : authored_swing_speed;
-      action->action_duration =
-          definition != nullptr ? definition->duration_seconds / swing_speed : 0.0F;
+      action->action_duration = definition != nullptr ? definition->duration_seconds /
+                                                            (swing_speed * weapon_speed)
+                                                      : 0.0F;
 
       float const entry_normalized =
           chained_from_running && definition != nullptr
@@ -418,7 +428,7 @@ auto CombatActionService::request_attack(
     commander->combo_action_id = static_cast<std::uint8_t>(action_id);
     commander->combo_window_remaining = std::max(
         commander->combo_window_remaining,
-        definition->duration_seconds +
+        (definition->duration_seconds / weapon_speed) +
             Engine::Core::CommanderBodyControlComponent::k_chain_window_seconds);
     commander->dive_attack_active = definition->role == CommanderActionRole::Dive;
 
@@ -430,10 +440,12 @@ auto CombatActionService::request_attack(
   if (stamina != nullptr) {
     bool const heavy = commander != nullptr && commander->power_strike_active;
     float const cost =
-        definition != nullptr
-            ? (heavy ? definition->heavy_stamina_cost : definition->light_stamina_cost)
-            : (heavy ? Engine::Core::CombatStateComponent::k_stamina_cost_heavy_attack
-                     : Engine::Core::CombatStateComponent::k_stamina_cost_light_attack);
+        weapon_stamina *
+        (definition != nullptr
+             ? (heavy ? definition->heavy_stamina_cost : definition->light_stamina_cost)
+             : (heavy
+                    ? Engine::Core::CombatStateComponent::k_stamina_cost_heavy_attack
+                    : Engine::Core::CombatStateComponent::k_stamina_cost_light_attack));
     bool const quick_recovery =
         !heavy && definition != nullptr && definition->commander_only;
     stamina->spend(

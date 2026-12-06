@@ -972,10 +972,152 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
 </context>
 <context>
+    <name>CommanderEquipment</name>
+    <message>
+        <source>Spear</source>
+        <translation>Lança</translation>
+    </message>
+    <message>
+        <source>Bow</source>
+        <translation>Arco</translation>
+    </message>
+    <message>
+        <source>Sword</source>
+        <translation>Espada</translation>
+    </message>
+    <message>
+        <source>Improved</source>
+        <translation>Aprimorada</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation>Rara</translation>
+    </message>
+    <message>
+        <source>Ordinary</source>
+        <translation>Comum</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation>Fogo</translation>
+    </message>
+    <message>
+        <source>Frost</source>
+        <translation>Geada</translation>
+    </message>
+    <message>
+        <source>Venom</source>
+        <translation>Veneno</translation>
+    </message>
+    <message>
+        <source>Only a spear commander can fight with this.</source>
+        <translation>Só um comandante de lança pode lutar com isto.</translation>
+    </message>
+    <message>
+        <source>Only a commander who carries a bow can draw this.</source>
+        <translation>Só um comandante que carrega arco pode retesá-lo.</translation>
+    </message>
+    <message>
+        <source>Only a sword commander can fight with this.</source>
+        <translation>Só um comandante de espada pode lutar com isto.</translation>
+    </message>
+    <message>
+        <source>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</source>
+        <translation>Incendeia o atingido por %1 s, queimando %2% do golpe a cada %3 s.</translation>
+    </message>
+    <message>
+        <source>Chills the struck for %1 s, slowing them by %2%.</source>
+        <translation>Congela o atingido por %1 s, deixando-o %2% mais lento.</translation>
+    </message>
+    <message>
+        <source>Poisons the struck for %1 s, taking %2% of the blow each second.</source>
+        <translation>Envenena o atingido por %1 s, tirando %2% do golpe a cada segundo.</translation>
+    </message>
+    <message>
+        <source>Damage</source>
+        <translation>Dano</translation>
+    </message>
+    <message>
+        <source>Range</source>
+        <translation>Alcance</translation>
+    </message>
+    <message>
+        <source>Reach</source>
+        <translation>Alcance</translation>
+    </message>
+    <message>
+        <source> m</source>
+        <translation> m</translation>
+    </message>
+    <message>
+        <source>Draw time</source>
+        <translation>Tempo de puxada</translation>
+    </message>
+    <message>
+        <source>Swing time</source>
+        <translation>Tempo de golpe</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation> s</translation>
+    </message>
+    <message>
+        <source>Stamina per shot</source>
+        <translation>Fôlego por disparo</translation>
+    </message>
+    <message>
+        <source>Stamina per blow</source>
+        <translation>Fôlego por golpe</translation>
+    </message>
+    <message>
+        <source>Aim spread</source>
+        <translation>Dispersão</translation>
+    </message>
+    <message>
+        <source>Guard break</source>
+        <translation>Quebra de guarda</translation>
+    </message>
+    <message>
+        <source>Finishing blow</source>
+        <translation>Golpe final</translation>
+    </message>
+    <message>
+        <source>Close weapon</source>
+        <translation>Arma corpo a corpo</translation>
+    </message>
+</context>
+<context>
     <name>CommanderInputLayer</name>
     <message>
         <source>No secondary weapon carried</source>
         <translation>Nenhuma arma secundária</translation>
+    </message>
+</context>
+<context>
+    <name>CommanderLootSystem</name>
+    <message>
+        <source>From the broken shrine: %1. It is in your commander&apos;s pack.</source>
+        <translation>Do santuário quebrado: %1. Está na bolsa do seu comandante.</translation>
+    </message>
+    <message>
+        <source>The broken shrine gives up a weapon: %1. Send your commander to take it.</source>
+        <translation>O santuário quebrado libera uma arma: %1. Mande seu comandante buscá-la.</translation>
+    </message>
+    <message>
+        <source>Your commander&apos;s pack is full. Drop a weapon to take this one.</source>
+        <translation>A bolsa do seu comandante está cheia. Largue uma arma para pegar esta.</translation>
+    </message>
+    <message>
+        <source>Weapon taken: %1</source>
+        <translation>Arma recolhida: %1</translation>
+    </message>
+    <message>
+        <source>There is no weapon within reach.</source>
+        <translation>Não há nenhuma arma ao alcance.</translation>
+    </message>
+    <message>
+        <source>This weapon is kept for the side that broke the shrine.</source>
+        <translation>Esta arma está reservada ao lado que quebrou o santuário.</translation>
     </message>
 </context>
 <context>
@@ -14015,16 +14157,24 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Abrir a bolsa de equipamento</translation>
     </message>
     <message>
-        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
-        <translation>Escolha a arma em mãos: o primeiro espaço é de longo alcance, o segundo de curto alcance.</translation>
-    </message>
-    <message>
         <source>Chat with the other players</source>
         <translation>Conversar com os outros jogadores</translation>
     </message>
     <message>
         <source>In a multiplayer battle, opens the message line. Enter sends it and Esc closes it.</source>
         <translation>Em uma batalha multijogador, abre a linha de mensagem. Enter envia e Esc fecha.</translation>
+    </message>
+    <message>
+        <source>Shows every weapon the commander carries with its numbers; pick one to put it in his hand.</source>
+        <translation>Mostra cada arma que o comandante carrega com seus números; escolha uma para colocá-la na mão dele.</translation>
+    </message>
+    <message>
+        <source>Take up a weapon</source>
+        <translation>Pegar uma arma</translation>
+    </message>
+    <message>
+        <source>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</source>
+        <translation>Coloca na bolsa do comandante a arma mais próxima ao alcance.</translation>
     </message>
 </context>
 <context>
@@ -14426,6 +14576,97 @@ Clique com o botão direito para cancelar.</translation>
     </message>
 </context>
 <context>
+    <name>RpgEquipmentPanel</name>
+    <message>
+        <source>Already in hand.</source>
+        <translation>Já está na mão.</translation>
+    </message>
+    <message>
+        <source>Now in hand: %1</source>
+        <translation>Agora na mão: %1</translation>
+    </message>
+    <message>
+        <source>Left on the ground: %1</source>
+        <translation>Deixada no chão: %1</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>EQUIPAMENTO</translation>
+    </message>
+    <message>
+        <source>Pack full %1 / %2</source>
+        <translation>Bolsa cheia %1 / %2</translation>
+    </message>
+    <message>
+        <source>Pack %1 / %2</source>
+        <translation>Bolsa %1 / %2</translation>
+    </message>
+    <message>
+        <source>[%1] close</source>
+        <translation>[%1] fechar</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>NA MÃO</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>Vazio</translation>
+    </message>
+    <message>
+        <source>Not carried</source>
+        <translation>Não carrega</translation>
+    </message>
+    <message>
+        <source>This commander fights without a bow.</source>
+        <translation>Este comandante luta sem arco.</translation>
+    </message>
+    <message>
+        <source>A commander always holds a weapon: taking one from the pack puts the one in hand in its place.</source>
+        <translation>Um comandante sempre empunha uma arma: ao tirar uma da bolsa, a que estava na mão fica no lugar dela.</translation>
+    </message>
+    <message>
+        <source>Pick a weapon to see what it does.</source>
+        <translation>Escolha uma arma para ver o que ela faz.</translation>
+    </message>
+    <message>
+        <source>In hand</source>
+        <translation>Na mão</translation>
+    </message>
+    <message>
+        <source>In pack</source>
+        <translation>Na bolsa</translation>
+    </message>
+    <message>
+        <source>Compared with the weapon in hand</source>
+        <translation>Comparada com a arma na mão</translation>
+    </message>
+    <message>
+        <source>EQUIP</source>
+        <translation>EQUIPAR</translation>
+    </message>
+    <message>
+        <source>DROP</source>
+        <translation>LARGAR</translation>
+    </message>
+    <message>
+        <source>PACK</source>
+        <translation>BOLSA</translation>
+    </message>
+    <message>
+        <source>NEW</source>
+        <translation>NOVA</translation>
+    </message>
+    <message>
+        <source>The pack is empty. Fallen commanders leave their weapons where they fall, and broken shrines give up what they guarded.</source>
+        <translation>A bolsa está vazia. Comandantes caídos deixam suas armas onde caem, e santuários quebrados entregam o que guardavam.</translation>
+    </message>
+    <message>
+        <source>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</source>
+        <translation>Setas ou clique para examinar · Enter ou clique duplo para equipar · Del para largar · [%1] pegar do chão</translation>
+    </message>
+</context>
+<context>
     <name>RpgFinaleOverlay</name>
     <message>
         <source>The field is yours</source>
@@ -14587,30 +14828,6 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Travar alvo</translation>
     </message>
     <message>
-        <source>LONG RANGE</source>
-        <translation>LONGO ALCANCE</translation>
-    </message>
-    <message>
-        <source>SHORT RANGE</source>
-        <translation>CURTO ALCANCE</translation>
-    </message>
-    <message>
-        <source>EQUIPMENT</source>
-        <translation>EQUIPAMENTO</translation>
-    </message>
-    <message>
-        <source>IN HAND</source>
-        <translation>EM MÃOS</translation>
-    </message>
-    <message>
-        <source>NOT CARRIED</source>
-        <translation>NÃO CARREGA</translation>
-    </message>
-    <message>
-        <source>%1 to close</source>
-        <translation>%1 para fechar</translation>
-    </message>
-    <message>
         <source>Equipment</source>
         <translation>Equipamento</translation>
     </message>
@@ -14621,6 +14838,26 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Posture</source>
         <translation>Postura</translation>
+    </message>
+    <message>
+        <source>Take %1</source>
+        <translation>Pegar %1</translation>
+    </message>
+    <message>
+        <source>kept for another side</source>
+        <translation>reservada a outro lado</translation>
+    </message>
+    <message>
+        <source>%1 m away</source>
+        <translation>a %1 m</translation>
+    </message>
+    <message>
+        <source>New weapon in the pack · [%1]</source>
+        <translation>Arma nova na bolsa · [%1]</translation>
+    </message>
+    <message>
+        <source>%1 new weapons in the pack · [%2]</source>
+        <translation>Armas novas na bolsa: %1 · [%2]</translation>
     </message>
 </context>
 <context>
@@ -15102,6 +15339,22 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Failed to carry earlier difficulties forward</source>
         <translation>Não foi possível transferir as dificuldades anteriores</translation>
+    </message>
+    <message>
+        <source>Failed to read the campaign armoury</source>
+        <translation>Não foi possível ler o arsenal da campanha</translation>
+    </message>
+    <message>
+        <source>Failed to bank a weapon in the campaign armoury</source>
+        <translation>Não foi possível guardar uma arma no arsenal da campanha</translation>
+    </message>
+    <message>
+        <source>Failed to record the commander&apos;s loadout</source>
+        <translation>Não foi possível registrar o equipamento do comandante</translation>
+    </message>
+    <message>
+        <source>Failed to add the campaign armoury table</source>
+        <translation>Não foi possível criar a tabela do arsenal da campanha</translation>
     </message>
 </context>
 <context>
@@ -16889,6 +17142,221 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>%1 left</source>
         <translation>Restam %1</translation>
+    </message>
+</context>
+<context>
+    <name>Weapons</name>
+    <message>
+        <source>A cut-down phalanx pike. Nothing on the field out-reaches it and nothing is slower to bring round.</source>
+        <translation>Uma pique de falange encurtada. Nada no campo alcança mais longe e nada é mais lento de virar.</translation>
+    </message>
+    <message>
+        <source>A deep recurve that throws a heavy shaft a long way. It will not be rushed.</source>
+        <translation>Um arco recurvo profundo que lança uma haste pesada muito longe. Não aceita pressa.</translation>
+    </message>
+    <message>
+        <source>A forward-curved chopper that Roman helmets were reinforced against. Slow to recover, cruel when it lands.</source>
+        <translation>Um cutelo curvado para a frente contra o qual os elmos romanos foram reforçados. Lento para se recuperar, cruel quando acerta.</translation>
+    </message>
+    <message>
+        <source>A heavy war-spear with a head like a sword. Hard to turn aside and hard to hurry.</source>
+        <translation>Uma pesada lança de guerra com ponta como uma espada. Difícil de desviar e difícil de apressar.</translation>
+    </message>
+    <message>
+        <source>A horseman&apos;s bow from beyond the Euxine. It is at full draw before another bow is half way there.</source>
+        <translation>Um arco de cavaleiro de além do Ponto Euxino. Está totalmente retesado antes de outro arco chegar à metade.</translation>
+    </message>
+    <message>
+        <source>A light leaf blade in the Greek fashion. Quick in the hand, short on weight.</source>
+        <translation>Uma lâmina leve em forma de folha, à moda grega. Rápida na mão, curta de peso.</translation>
+    </message>
+    <message>
+        <source>A long spear cut for a patient man. It keeps the enemy a pace further off than he would like.</source>
+        <translation>Uma lança longa feita para um homem paciente. Mantém o inimigo um passo mais longe do que ele gostaria.</translation>
+    </message>
+    <message>
+        <source>A plain self bow of the allied archers. It shoots where it is pointed.</source>
+        <translation>Um simples arco de madeira dos arqueiros aliados. Atira para onde se aponta.</translation>
+    </message>
+    <message>
+        <source>A rider&apos;s light spear. It flickers in and out, and bites less deeply for it.</source>
+        <translation>A lança leve de um cavaleiro. Entra e sai num lampejo, e por isso morde menos fundo.</translation>
+    </message>
+    <message>
+        <source>A short bow made for snap shots at moving game. Quick to draw and steady, light on the arrow.</source>
+        <translation>Um arco curto feito para tiros rápidos em caça em movimento. Rápido de puxar e firme, leve na flecha.</translation>
+    </message>
+    <message>
+        <source>A short, stiff spear for close work in the press. Fast to recover, easy on the lungs.</source>
+        <translation>Uma lança curta e rígida para o trabalho de perto na confusão. Rápida para se recuperar, leve para os pulmões.</translation>
+    </message>
+    <message>
+        <source>A slashing blade for men who fight with room around them. Great reach, soft iron, tiring to swing.</source>
+        <translation>Uma lâmina de corte para homens que lutam com espaço ao redor. Grande alcance, ferro mole, cansativa de brandir.</translation>
+    </message>
+    <message>
+        <source>A tribune&apos;s blade, better balanced than the rank issue and quicker back to guard.</source>
+        <translation>A lâmina de um tribuno, mais bem equilibrada que a da tropa e mais rápida de volta à guarda.</translation>
+    </message>
+    <message>
+        <source>Auxiliary Bow</source>
+        <translation>Arco auxiliar</translation>
+    </message>
+    <message>
+        <source>Barcid War Sword</source>
+        <translation>Espada de guerra bárcida</translation>
+    </message>
+    <message>
+        <source>Barrow-King&apos;s Spear</source>
+        <translation>Lança do Rei do Túmulo</translation>
+    </message>
+    <message>
+        <source>Blade of the Iron Sepulcher</source>
+        <translation>Lâmina do Sepulcro de Ferro</translation>
+    </message>
+    <message>
+        <source>Bow of the Unquiet Dead</source>
+        <translation>Arco dos Mortos Inquietos</translation>
+    </message>
+    <message>
+        <source>Cold as the high passes. Those it strikes move as if through snow.</source>
+        <translation>Fria como os altos desfiladeiros. Quem ela atinge se move como na neve.</translation>
+    </message>
+    <message>
+        <source>Cretan Composite Bow</source>
+        <translation>Arco composto cretense</translation>
+    </message>
+    <message>
+        <source>Dictator&apos;s Hasta</source>
+        <translation>Hasta do ditador</translation>
+    </message>
+    <message>
+        <source>Ember-forged {weapon}</source>
+        <translation>{weapon} forjada em brasas</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation>Fogo</translation>
+    </message>
+    <message>
+        <source>Forged in Saguntum before the siege, in steel no smith has matched since. Light, fast and unforgiving.</source>
+        <translation>Forjada em Sagunto antes do cerco, num aço que nenhum ferreiro igualou desde então. Leve, rápida e implacável.</translation>
+    </message>
+    <message>
+        <source>Frost-bitten {weapon}</source>
+        <translation>{weapon} mordida pela geada</translation>
+    </message>
+    <message>
+        <source>Gallic Gaesum</source>
+        <translation>Gesum gaulês</translation>
+    </message>
+    <message>
+        <source>Gallic Long Sword</source>
+        <translation>Espada longa gaulesa</translation>
+    </message>
+    <message>
+        <source>Gladius Hispaniensis</source>
+        <translation>Gladius hispaniensis</translation>
+    </message>
+    <message>
+        <source>Grave-cold iron that never took an edge and never needed one. It breaks a guard like a door, and drinks the strength of whoever swings it.</source>
+        <translation>Ferro frio como a cova que nunca pegou fio e nunca precisou. Quebra uma guarda como uma porta e bebe a força de quem o brande.</translation>
+    </message>
+    <message>
+        <source>Hasdrubal&apos;s War Bow</source>
+        <translation>Arco de guerra de Asdrúbal</translation>
+    </message>
+    <message>
+        <source>Hasta</source>
+        <translation>Hasta</translation>
+    </message>
+    <message>
+        <source>Horn and sinew over a wooden core. It carries a little further and draws a little harder.</source>
+        <translation>Chifre e tendão sobre um núcleo de madeira. Alcança um pouco mais longe e é um pouco mais duro de puxar.</translation>
+    </message>
+    <message>
+        <source>Iberian Falcata</source>
+        <translation>Falcata ibérica</translation>
+    </message>
+    <message>
+        <source>Ice</source>
+        <translation>Gelo</translation>
+    </message>
+    <message>
+        <source>Long Carthaginian steel carried by the house of Barca. It reaches further and asks more of the arm.</source>
+        <translation>Longo aço cartaginês levado pela casa de Barca. Alcança mais longe e exige mais do braço.</translation>
+    </message>
+    <message>
+        <source>Macedonian Sarissa</source>
+        <translation>Sarissa macedônia</translation>
+    </message>
+    <message>
+        <source>Marcellus&apos;s Hunting Bow</source>
+        <translation>Arco de caça de Marcelo</translation>
+    </message>
+    <message>
+        <source>Numidian Javelin</source>
+        <translation>Dardo númida</translation>
+    </message>
+    <message>
+        <source>Officer&apos;s Gladius</source>
+        <translation>Gládio de oficial</translation>
+    </message>
+    <message>
+        <source>Poison</source>
+        <translation>Veneno</translation>
+    </message>
+    <message>
+        <source>Punic Horn Bow</source>
+        <translation>Arco púnico de chifre</translation>
+    </message>
+    <message>
+        <source>Punic Lonche</source>
+        <translation>Lonche púnica</translation>
+    </message>
+    <message>
+        <source>Punic Xiphos</source>
+        <translation>Xifos púnico</translation>
+    </message>
+    <message>
+        <source>Saguntine Blade</source>
+        <translation>Lâmina saguntina</translation>
+    </message>
+    <message>
+        <source>Scythian Recurve</source>
+        <translation>Recurvo cita</translation>
+    </message>
+    <message>
+        <source>Sets whatever it strikes alight. The dead burn fastest of all.</source>
+        <translation>Incendeia tudo o que atinge. Os mortos queimam mais depressa que tudo.</translation>
+    </message>
+    <message>
+        <source>Smeared with something a Numidian would not name. The wound keeps killing after the fight has moved on.</source>
+        <translation>Untada com algo que um númida não nomearia. A ferida continua matando depois que a luta já passou.</translation>
+    </message>
+    <message>
+        <source>Strung with something that is not gut. Each shaft lands like a thrown spear, and the draw takes its toll.</source>
+        <translation>Encordoado com algo que não é tripa. Cada haste cai como uma lança arremessada, e puxá-lo cobra seu preço.</translation>
+    </message>
+    <message>
+        <source>Taken from a cairn that should have stayed shut. It strikes like a ram and leaves the arm numb.</source>
+        <translation>Tirada de um túmulo que devia ter ficado fechado. Golpeia como um aríete e deixa o braço dormente.</translation>
+    </message>
+    <message>
+        <source>The legion&apos;s Spanish sword: short, broad and honest. It does nothing badly.</source>
+        <translation>A espada hispânica da legião: curta, larga e honesta. Não faz nada mal.</translation>
+    </message>
+    <message>
+        <source>The mercenary archer&apos;s bow, valued above its weight in silver. It groups its arrows tighter than any other.</source>
+        <translation>O arco do arqueiro mercenário, valorizado acima do seu peso em prata. Agrupa as flechas mais que qualquer outro.</translation>
+    </message>
+    <message>
+        <source>The thrusting spear of the triarii. Plain ash and a leaf of iron.</source>
+        <translation>A lança de estocada dos triários. Freixo simples e uma folha de ferro.</translation>
+    </message>
+    <message>
+        <source>Venomed {weapon}</source>
+        <translation>{weapon} envenenada</translation>
     </message>
 </context>
 <context>

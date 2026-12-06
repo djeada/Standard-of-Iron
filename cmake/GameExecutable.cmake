@@ -101,6 +101,8 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/RpgFinaleOverlay.qml
             ui/qml/RpgFpvOverlay.qml
             ui/qml/RpgMeter.qml
+            ui/qml/RpgEquipmentPanel.qml
+            ui/qml/WeaponIcon.qml
             ui/qml/FloatingNumbers.qml
             ui/qml/WorldProjector.qml
             ui/qml/FormationPanel.qml

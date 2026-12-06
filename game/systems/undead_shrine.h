@@ -51,6 +51,12 @@ private:
                         const UndeadRuntimeZone& zone,
                         bool captured) const;
 
+  // The side a broken shrine's spoils go to: its captor, else whoever woke it,
+  // else the first human. Zero when there is nobody.
+  [[nodiscard]] auto clear_beneficiary(Engine::Core::World& world,
+                                       const UndeadRuntimeZone& zone,
+                                       bool captured) const -> int;
+
   Game::Map::TerrainService& m_terrain;
   OwnerRegistry& m_owners;
   NationRegistry& m_nations;

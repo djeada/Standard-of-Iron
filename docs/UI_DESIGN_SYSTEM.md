@@ -48,6 +48,18 @@ in words. Selection and inspection panels follow a fixed order: who it is, its
 health and current activity, what it is doing to whom, the commands available,
 then the detail.
 
+The commander's equipment panel (Tab while riding a commander,
+`RpgEquipmentPanel`) is the RPG version of the same rule. It shows the weapons
+in hand, the pack as a grid of cards with empty cells up to its capacity, and
+the details of the selected weapon. Each card is drawn by `WeaponIcon` from the
+same shape numbers as the 3D model, and its border shows its tier. Every stat
+has a bar and a ▲ or ▼ against the weapon in hand. A weapon the commander
+cannot wield is marked ⊘, and pressing EQUIP on it says why instead of doing
+nothing. New finds carry a NEW badge until the panel has been opened. The
+panel reads one `equipment` map from the commander view model, polled like the
+rest of the HUD. Its models are replaced only when that map changes, so a poll
+does not rebuild the cards or repaint their art.
+
 ## Notifications and hints
 
 `Design.Notifications` is the one queue for everything the game wants to tell

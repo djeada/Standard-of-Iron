@@ -5627,8 +5627,10 @@ TEST_F(AISystemTest, AMusterWithNoWalkableGroundIsRefusedNotDispatched) {
   map_def.grid.height = 121;
   map_def.grid.tile_size = 1.0F;
   map_def.coordSystem = Game::Map::CoordSystem::World;
+  // The river drowns the whole map: the farthest relocation probe reaches 2.6
+  // footprint radii (about 38 m for twelve troops), and must find no dry land.
   map_def.rivers.push_back(
-      {QVector3D(-60.0F, 0.0F, 0.0F), QVector3D(60.0F, 0.0F, 0.0F), 70.0F});
+      {QVector3D(-60.0F, 0.0F, 0.0F), QVector3D(60.0F, 0.0F, 0.0F), 124.0F});
   Game::Map::TerrainService::instance().initialize(map_def);
   Game::Systems::NavGrid::initialize(map_def.grid.width, map_def.grid.height);
   auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();

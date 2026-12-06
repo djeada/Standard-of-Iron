@@ -18,7 +18,7 @@ struct CommanderActionName {
   const char* name;
 };
 
-constexpr std::array<CommanderActionName, 11> k_commander_action_names{{
+constexpr std::array<CommanderActionName, 14> k_commander_action_names{{
     {CommanderAction::EnterControl, "enter_control"},
     {CommanderAction::ExitControl, "exit_control"},
     {CommanderAction::ToggleControl, "toggle_control"},
@@ -30,7 +30,24 @@ constexpr std::array<CommanderActionName, 11> k_commander_action_names{{
     {CommanderAction::SwitchLockLeft, "switch_lock_left"},
     {CommanderAction::SwitchLockRight, "switch_lock_right"},
     {CommanderAction::ReleaseInput, "release_input"},
+    {CommanderAction::EquipItem, "equip_item"},
+    {CommanderAction::DropItem, "drop_item"},
+    {CommanderAction::TakeItem, "take_item"},
 }};
+
+[[nodiscard]] auto names_an_item(CommanderAction action) -> bool {
+  return action == CommanderAction::EquipItem || action == CommanderAction::DropItem ||
+         action == CommanderAction::TakeItem;
+}
+
+// Taking up a weapon may name the one meant, or leave it to the nearest.
+[[nodiscard]] auto item_is_optional(CommanderAction action) -> bool {
+  return action == CommanderAction::TakeItem;
+}
+
+// Long enough for any key the loot system mints, short enough that a hostile
+// log cannot make the simulation carry a novel around.
+constexpr qsizetype k_max_item_key_length = 256;
 
 auto finite_float(const QJsonValue& value) -> std::optional<float> {
   const double number = value.toDouble(std::numeric_limits<double>::infinity());
@@ -133,6 +150,9 @@ auto to_json(const CommanderActionRecord& record) -> QJsonObject {
   }
   object["view_yaw"] = static_cast<double>(record.view_yaw);
   object["view_pitch"] = static_cast<double>(record.view_pitch);
+  if (names_an_item(record.action)) {
+    object["item_key"] = QString::fromStdString(record.item_key);
+  }
   return object;
 }
 
@@ -146,8 +166,17 @@ auto commander_action_from_json(const QJsonObject& object)
       if (!yaw || !pitch) {
         return std::nullopt;
       }
-      return CommanderActionRecord{
+      CommanderActionRecord record{
           .action = entry.action, .view_yaw = *yaw, .view_pitch = *pitch};
+      if (names_an_item(entry.action)) {
+        const QString key = object.value(QLatin1String("item_key")).toString();
+        if ((key.isEmpty() && !item_is_optional(entry.action)) ||
+            key.size() > k_max_item_key_length) {
+          return std::nullopt;
+        }
+        record.item_key = key.toStdString();
+      }
+      return record;
     }
   }
   return std::nullopt;

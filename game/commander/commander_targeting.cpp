@@ -555,6 +555,9 @@ auto CommanderTargeting::resolve_aim_candidate(
     auto const* stamina = commander.get_component<Engine::Core::StaminaComponent>();
     aim->spread_degrees = Game::Systems::RpgCombat::aim_spread_degrees(
         *aim, stamina != nullptr ? stamina->get_stamina_ratio() : 1.0F);
+    if (auto const* bow = Engine::Core::ranged_weapon_effect(&commander)) {
+      aim->spread_degrees *= bow->steadiness;
+    }
   }
 
   constexpr float k_crosshair_forgiveness = 0.22F;

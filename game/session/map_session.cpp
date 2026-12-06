@@ -3,6 +3,7 @@
 #include "../core/world.h"
 #include "../map/map_definition.h"
 #include "../map/visibility_service.h"
+#include "../systems/commander_loot_system.h"
 #include "../systems/cursed_gold_vein_system.h"
 #include "../systems/raft_system.h"
 #include "../systems/rockfall_system.h"
@@ -30,6 +31,11 @@ void configure_map_systems(Engine::Core::World& world,
   }
   if (auto* rockfall_system = world.get_system<Game::Systems::RockfallSystem>()) {
     rockfall_system->configure(map_definition);
+  }
+  // A new map starts with empty packs and nothing on the ground, whatever the
+  // last match left behind.
+  if (auto* loot_system = world.get_system<Game::Systems::CommanderLootSystem>()) {
+    loot_system->reset();
   }
   if (auto* raft_system = world.get_system<Game::Systems::RaftSystem>()) {
     raft_system->configure(map_definition);

@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 
 #include "../core/entity_id.h"
 
@@ -72,13 +73,23 @@ enum class CommanderAction : std::uint8_t {
   ToggleLockOn,
   SwitchLockLeft,
   SwitchLockRight,
-  ReleaseInput
+  ReleaseInput,
+  // Draw a carried weapon, named by its key, into the commander's hand.
+  EquipItem,
+  // Put a carried weapon on the ground.
+  DropItem,
+  // Take up a weapon lying within reach: the one the key names, or the
+  // nearest when the key is empty.
+  TakeItem
 };
 
 struct CommanderActionRecord {
   CommanderAction action = CommanderAction::EnterControl;
   float view_yaw = 0.0F;
   float view_pitch = 0.0F;
+  // The weapon an EquipItem, DropItem or TakeItem names; empty for every
+  // other action, and for a TakeItem that takes the nearest.
+  std::string item_key;
 };
 
 [[nodiscard]] auto to_json(const CommanderActionRecord& record) -> QJsonObject;

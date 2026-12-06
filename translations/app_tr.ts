@@ -972,10 +972,152 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
 </context>
 <context>
+    <name>CommanderEquipment</name>
+    <message>
+        <source>Spear</source>
+        <translation>Mızrak</translation>
+    </message>
+    <message>
+        <source>Bow</source>
+        <translation>Yay</translation>
+    </message>
+    <message>
+        <source>Sword</source>
+        <translation>Kılıç</translation>
+    </message>
+    <message>
+        <source>Improved</source>
+        <translation>Gelişmiş</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation>Nadir</translation>
+    </message>
+    <message>
+        <source>Ordinary</source>
+        <translation>Sıradan</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation>Ateş</translation>
+    </message>
+    <message>
+        <source>Frost</source>
+        <translation>Ayaz</translation>
+    </message>
+    <message>
+        <source>Venom</source>
+        <translation>Zehir</translation>
+    </message>
+    <message>
+        <source>Only a spear commander can fight with this.</source>
+        <translation>Bununla yalnızca mızraklı bir komutan dövüşebilir.</translation>
+    </message>
+    <message>
+        <source>Only a commander who carries a bow can draw this.</source>
+        <translation>Bunu yalnızca yay taşıyan bir komutan gerebilir.</translation>
+    </message>
+    <message>
+        <source>Only a sword commander can fight with this.</source>
+        <translation>Bununla yalnızca kılıçlı bir komutan dövüşebilir.</translation>
+    </message>
+    <message>
+        <source>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</source>
+        <translation>Vurulanı %1 sn tutuşturur, her %3 sn&apos;de darbenin %2%&apos;sini yakar.</translation>
+    </message>
+    <message>
+        <source>Chills the struck for %1 s, slowing them by %2%.</source>
+        <translation>Vurulanı %1 sn dondurur, %2% yavaşlatır.</translation>
+    </message>
+    <message>
+        <source>Poisons the struck for %1 s, taking %2% of the blow each second.</source>
+        <translation>Vurulanı %1 sn zehirler, her saniye darbenin %2%&apos;sini alır.</translation>
+    </message>
+    <message>
+        <source>Damage</source>
+        <translation>Hasar</translation>
+    </message>
+    <message>
+        <source>Range</source>
+        <translation>Menzil</translation>
+    </message>
+    <message>
+        <source>Reach</source>
+        <translation>Erim</translation>
+    </message>
+    <message>
+        <source> m</source>
+        <translation> m</translation>
+    </message>
+    <message>
+        <source>Draw time</source>
+        <translation>Germe süresi</translation>
+    </message>
+    <message>
+        <source>Swing time</source>
+        <translation>Savurma süresi</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation> sn</translation>
+    </message>
+    <message>
+        <source>Stamina per shot</source>
+        <translation>Atış başına dayanıklılık</translation>
+    </message>
+    <message>
+        <source>Stamina per blow</source>
+        <translation>Darbe başına dayanıklılık</translation>
+    </message>
+    <message>
+        <source>Aim spread</source>
+        <translation>Nişan sapması</translation>
+    </message>
+    <message>
+        <source>Guard break</source>
+        <translation>Savunma kırma</translation>
+    </message>
+    <message>
+        <source>Finishing blow</source>
+        <translation>Son darbe</translation>
+    </message>
+    <message>
+        <source>Close weapon</source>
+        <translation>Yakın silah</translation>
+    </message>
+</context>
+<context>
     <name>CommanderInputLayer</name>
     <message>
         <source>No secondary weapon carried</source>
         <translation>İkincil silah taşınmıyor</translation>
+    </message>
+</context>
+<context>
+    <name>CommanderLootSystem</name>
+    <message>
+        <source>From the broken shrine: %1. It is in your commander&apos;s pack.</source>
+        <translation>Kırılan tapınaktan: %1. Komutanının çantasında.</translation>
+    </message>
+    <message>
+        <source>The broken shrine gives up a weapon: %1. Send your commander to take it.</source>
+        <translation>Kırılan tapınak bir silah bıraktı: %1. Almak için komutanını gönder.</translation>
+    </message>
+    <message>
+        <source>Your commander&apos;s pack is full. Drop a weapon to take this one.</source>
+        <translation>Komutanının çantası dolu. Bunu almak için bir silah bırak.</translation>
+    </message>
+    <message>
+        <source>Weapon taken: %1</source>
+        <translation>Silah alındı: %1</translation>
+    </message>
+    <message>
+        <source>There is no weapon within reach.</source>
+        <translation>Erişilebilecek bir silah yok.</translation>
+    </message>
+    <message>
+        <source>This weapon is kept for the side that broke the shrine.</source>
+        <translation>Bu silah tapınağı kıran taraf için ayrıldı.</translation>
     </message>
 </context>
 <context>
@@ -14008,16 +14150,24 @@ Right-click to cancel.</source>
         <translation>Ekipman çantasını aç</translation>
     </message>
     <message>
-        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
-        <translation>Eldeki silahı seç: ilk yuva uzun menzil, ikincisi kısa menzil içindir.</translation>
-    </message>
-    <message>
         <source>Chat with the other players</source>
         <translation>Diğer oyuncularla sohbet et</translation>
     </message>
     <message>
         <source>In a multiplayer battle, opens the message line. Enter sends it and Esc closes it.</source>
         <translation>Çok oyunculu savaşta mesaj satırını açar. Enter gönderir, Esc kapatır.</translation>
+    </message>
+    <message>
+        <source>Shows every weapon the commander carries with its numbers; pick one to put it in his hand.</source>
+        <translation>Komutanın taşıdığı her silahı değerleriyle gösterir; eline vermek için birini seç.</translation>
+    </message>
+    <message>
+        <source>Take up a weapon</source>
+        <translation>Silah al</translation>
+    </message>
+    <message>
+        <source>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</source>
+        <translation>Erişimdeki en yakın silahı komutanın çantasına alır.</translation>
     </message>
 </context>
 <context>
@@ -14419,6 +14569,97 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>RpgEquipmentPanel</name>
+    <message>
+        <source>Already in hand.</source>
+        <translation>Zaten elinde.</translation>
+    </message>
+    <message>
+        <source>Now in hand: %1</source>
+        <translation>Artık elinde: %1</translation>
+    </message>
+    <message>
+        <source>Left on the ground: %1</source>
+        <translation>Yere bırakıldı: %1</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>TEÇHİZAT</translation>
+    </message>
+    <message>
+        <source>Pack full %1 / %2</source>
+        <translation>Çanta dolu %1 / %2</translation>
+    </message>
+    <message>
+        <source>Pack %1 / %2</source>
+        <translation>Çanta %1 / %2</translation>
+    </message>
+    <message>
+        <source>[%1] close</source>
+        <translation>[%1] kapat</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>ELDE</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>Boş</translation>
+    </message>
+    <message>
+        <source>Not carried</source>
+        <translation>Taşınmıyor</translation>
+    </message>
+    <message>
+        <source>This commander fights without a bow.</source>
+        <translation>Bu komutan yaysız dövüşür.</translation>
+    </message>
+    <message>
+        <source>A commander always holds a weapon: taking one from the pack puts the one in hand in its place.</source>
+        <translation>Bir komutan her zaman bir silah tutar: çantadan birini almak, eldekini onun yerine koyar.</translation>
+    </message>
+    <message>
+        <source>Pick a weapon to see what it does.</source>
+        <translation>Ne yaptığını görmek için bir silah seç.</translation>
+    </message>
+    <message>
+        <source>In hand</source>
+        <translation>Elde</translation>
+    </message>
+    <message>
+        <source>In pack</source>
+        <translation>Çantada</translation>
+    </message>
+    <message>
+        <source>Compared with the weapon in hand</source>
+        <translation>Eldeki silahla karşılaştırıldığında</translation>
+    </message>
+    <message>
+        <source>EQUIP</source>
+        <translation>KUŞAN</translation>
+    </message>
+    <message>
+        <source>DROP</source>
+        <translation>BIRAK</translation>
+    </message>
+    <message>
+        <source>PACK</source>
+        <translation>ÇANTA</translation>
+    </message>
+    <message>
+        <source>NEW</source>
+        <translation>YENİ</translation>
+    </message>
+    <message>
+        <source>The pack is empty. Fallen commanders leave their weapons where they fall, and broken shrines give up what they guarded.</source>
+        <translation>Çanta boş. Düşen komutanlar silahlarını düştükleri yerde bırakır, kırılan tapınaklar koruduklarını teslim eder.</translation>
+    </message>
+    <message>
+        <source>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</source>
+        <translation>İncelemek için oklar veya tıkla · kuşanmak için Enter veya çift tıkla · bırakmak için Del · [%1] yerden al</translation>
+    </message>
+</context>
+<context>
     <name>RpgFinaleOverlay</name>
     <message>
         <source>The field is yours</source>
@@ -14580,30 +14821,6 @@ Right-click to cancel.</source>
         <translation>Hedefe kilitlen</translation>
     </message>
     <message>
-        <source>LONG RANGE</source>
-        <translation>UZUN MENZİL</translation>
-    </message>
-    <message>
-        <source>SHORT RANGE</source>
-        <translation>KISA MENZİL</translation>
-    </message>
-    <message>
-        <source>EQUIPMENT</source>
-        <translation>EKİPMAN</translation>
-    </message>
-    <message>
-        <source>IN HAND</source>
-        <translation>ELDE</translation>
-    </message>
-    <message>
-        <source>NOT CARRIED</source>
-        <translation>TAŞINMIYOR</translation>
-    </message>
-    <message>
-        <source>%1 to close</source>
-        <translation>Kapatmak için %1</translation>
-    </message>
-    <message>
         <source>Equipment</source>
         <translation>Ekipman</translation>
     </message>
@@ -14614,6 +14831,26 @@ Right-click to cancel.</source>
     <message>
         <source>Posture</source>
         <translation>Duruş</translation>
+    </message>
+    <message>
+        <source>Take %1</source>
+        <translation>%1 al</translation>
+    </message>
+    <message>
+        <source>kept for another side</source>
+        <translation>başka bir tarafa ayrıldı</translation>
+    </message>
+    <message>
+        <source>%1 m away</source>
+        <translation>%1 m uzakta</translation>
+    </message>
+    <message>
+        <source>New weapon in the pack · [%1]</source>
+        <translation>Çantada yeni silah · [%1]</translation>
+    </message>
+    <message>
+        <source>%1 new weapons in the pack · [%2]</source>
+        <translation>Çantada yeni silah: %1 · [%2]</translation>
     </message>
 </context>
 <context>
@@ -15094,6 +15331,22 @@ Right-click to cancel.</source>
     <message>
         <source>Failed to carry earlier difficulties forward</source>
         <translation>Önceki zorluklar aktarılamadı</translation>
+    </message>
+    <message>
+        <source>Failed to read the campaign armoury</source>
+        <translation>Sefer cephaneliği okunamadı</translation>
+    </message>
+    <message>
+        <source>Failed to bank a weapon in the campaign armoury</source>
+        <translation>Bir silah sefer cephaneliğine konamadı</translation>
+    </message>
+    <message>
+        <source>Failed to record the commander&apos;s loadout</source>
+        <translation>Komutanın teçhizatı kaydedilemedi</translation>
+    </message>
+    <message>
+        <source>Failed to add the campaign armoury table</source>
+        <translation>Sefer cephaneliği tablosu eklenemedi</translation>
     </message>
 </context>
 <context>
@@ -16880,6 +17133,221 @@ Right-click to cancel.</source>
     <message>
         <source>%1 left</source>
         <translation>%1 kaldı</translation>
+    </message>
+</context>
+<context>
+    <name>Weapons</name>
+    <message>
+        <source>A cut-down phalanx pike. Nothing on the field out-reaches it and nothing is slower to bring round.</source>
+        <translation>Kısaltılmış bir falanks mızrağı. Meydanda ondan uzağa erişen yok, ondan yavaş dönen de yok.</translation>
+    </message>
+    <message>
+        <source>A deep recurve that throws a heavy shaft a long way. It will not be rushed.</source>
+        <translation>Ağır bir oku çok uzağa fırlatan derin bir kepez yay. Acele kaldırmaz.</translation>
+    </message>
+    <message>
+        <source>A forward-curved chopper that Roman helmets were reinforced against. Slow to recover, cruel when it lands.</source>
+        <translation>Roma miğferlerinin ona karşı güçlendirildiği, öne kıvrık bir satır. Toparlanması yavaş, isabet edince acımasız.</translation>
+    </message>
+    <message>
+        <source>A heavy war-spear with a head like a sword. Hard to turn aside and hard to hurry.</source>
+        <translation>Ucu kılıç gibi olan ağır bir savaş mızrağı. Savuşturması da hızlandırması da zor.</translation>
+    </message>
+    <message>
+        <source>A horseman&apos;s bow from beyond the Euxine. It is at full draw before another bow is half way there.</source>
+        <translation>Karadeniz&apos;in ötesinden bir atlı yayı. Başka bir yay yarıya gelmeden o tam gerilmiştir.</translation>
+    </message>
+    <message>
+        <source>A light leaf blade in the Greek fashion. Quick in the hand, short on weight.</source>
+        <translation>Yunan usulü hafif, yaprak biçimli bir kılıç. Elde çevik, ağırlıkta zayıf.</translation>
+    </message>
+    <message>
+        <source>A long spear cut for a patient man. It keeps the enemy a pace further off than he would like.</source>
+        <translation>Sabırlı bir adam için kesilmiş uzun bir mızrak. Düşmanı istediğinden bir adım uzakta tutar.</translation>
+    </message>
+    <message>
+        <source>A plain self bow of the allied archers. It shoots where it is pointed.</source>
+        <translation>Müttefik okçuların sade tahta yayı. Nereye nişan alınırsa oraya atar.</translation>
+    </message>
+    <message>
+        <source>A rider&apos;s light spear. It flickers in and out, and bites less deeply for it.</source>
+        <translation>Bir süvarinin hafif mızrağı. Şimşek gibi girip çıkar, bu yüzden daha az derin ısırır.</translation>
+    </message>
+    <message>
+        <source>A short bow made for snap shots at moving game. Quick to draw and steady, light on the arrow.</source>
+        <translation>Hareketli av için çabuk atışlara yapılmış kısa bir yay. Çabuk gerilir ve sabittir, oku hafiftir.</translation>
+    </message>
+    <message>
+        <source>A short, stiff spear for close work in the press. Fast to recover, easy on the lungs.</source>
+        <translation>Kalabalıkta yakın iş için kısa, sert bir mızrak. Çabuk toparlanır, nefesi yormaz.</translation>
+    </message>
+    <message>
+        <source>A slashing blade for men who fight with room around them. Great reach, soft iron, tiring to swing.</source>
+        <translation>Etrafında yer olan adamlar için bir kesme kılıcı. Erimi büyük, demiri yumuşak, savurması yorucu.</translation>
+    </message>
+    <message>
+        <source>A tribune&apos;s blade, better balanced than the rank issue and quicker back to guard.</source>
+        <translation>Bir tribünün kılıcı; erlerinkinden daha dengeli, savunmaya daha çabuk döner.</translation>
+    </message>
+    <message>
+        <source>Auxiliary Bow</source>
+        <translation>Yardımcı Yayı</translation>
+    </message>
+    <message>
+        <source>Barcid War Sword</source>
+        <translation>Barkid Savaş Kılıcı</translation>
+    </message>
+    <message>
+        <source>Barrow-King&apos;s Spear</source>
+        <translation>Höyük Kralının Mızrağı</translation>
+    </message>
+    <message>
+        <source>Blade of the Iron Sepulcher</source>
+        <translation>Demir Türbe&apos;nin Kılıcı</translation>
+    </message>
+    <message>
+        <source>Bow of the Unquiet Dead</source>
+        <translation>Huzursuz Ölülerin Yayı</translation>
+    </message>
+    <message>
+        <source>Cold as the high passes. Those it strikes move as if through snow.</source>
+        <translation>Yüksek geçitler kadar soğuk. Vurduğu kişi karda yürür gibi kıpırdar.</translation>
+    </message>
+    <message>
+        <source>Cretan Composite Bow</source>
+        <translation>Girit Bileşik Yayı</translation>
+    </message>
+    <message>
+        <source>Dictator&apos;s Hasta</source>
+        <translation>Diktatörün Hasta&apos;sı</translation>
+    </message>
+    <message>
+        <source>Ember-forged {weapon}</source>
+        <translation>Korla dövülmüş {weapon}</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation>Ateş</translation>
+    </message>
+    <message>
+        <source>Forged in Saguntum before the siege, in steel no smith has matched since. Light, fast and unforgiving.</source>
+        <translation>Kuşatmadan önce Saguntum&apos;da, o günden beri hiçbir demircinin denk getiremediği çelikten dövüldü. Hafif, hızlı ve affetmez.</translation>
+    </message>
+    <message>
+        <source>Frost-bitten {weapon}</source>
+        <translation>Ayaz ısırmış {weapon}</translation>
+    </message>
+    <message>
+        <source>Gallic Gaesum</source>
+        <translation>Galya Gaesum&apos;u</translation>
+    </message>
+    <message>
+        <source>Gallic Long Sword</source>
+        <translation>Galya Uzun Kılıcı</translation>
+    </message>
+    <message>
+        <source>Gladius Hispaniensis</source>
+        <translation>Gladius Hispaniensis</translation>
+    </message>
+    <message>
+        <source>Grave-cold iron that never took an edge and never needed one. It breaks a guard like a door, and drinks the strength of whoever swings it.</source>
+        <translation>Hiç ağız almamış, hiç gerek de duymamış mezar soğuğu demir. Savunmayı kapı gibi kırar, savuranın gücünü içer.</translation>
+    </message>
+    <message>
+        <source>Hasdrubal&apos;s War Bow</source>
+        <translation>Hasdrubal&apos;ın Savaş Yayı</translation>
+    </message>
+    <message>
+        <source>Hasta</source>
+        <translation>Hasta</translation>
+    </message>
+    <message>
+        <source>Horn and sinew over a wooden core. It carries a little further and draws a little harder.</source>
+        <translation>Ahşap bir göbek üzerine boynuz ve sinir. Biraz daha uzağa atar, biraz daha zor gerilir.</translation>
+    </message>
+    <message>
+        <source>Iberian Falcata</source>
+        <translation>İber Falkatası</translation>
+    </message>
+    <message>
+        <source>Ice</source>
+        <translation>Buz</translation>
+    </message>
+    <message>
+        <source>Long Carthaginian steel carried by the house of Barca. It reaches further and asks more of the arm.</source>
+        <translation>Barka hanedanının taşıdığı uzun Kartaca çeliği. Daha uzağa erişir, koldan daha çok ister.</translation>
+    </message>
+    <message>
+        <source>Macedonian Sarissa</source>
+        <translation>Makedon Sarissası</translation>
+    </message>
+    <message>
+        <source>Marcellus&apos;s Hunting Bow</source>
+        <translation>Marcellus&apos;un Av Yayı</translation>
+    </message>
+    <message>
+        <source>Numidian Javelin</source>
+        <translation>Numidya Ciridi</translation>
+    </message>
+    <message>
+        <source>Officer&apos;s Gladius</source>
+        <translation>Subay Gladius&apos;u</translation>
+    </message>
+    <message>
+        <source>Poison</source>
+        <translation>Zehir</translation>
+    </message>
+    <message>
+        <source>Punic Horn Bow</source>
+        <translation>Pön Boynuz Yayı</translation>
+    </message>
+    <message>
+        <source>Punic Lonche</source>
+        <translation>Pön Lonkhesi</translation>
+    </message>
+    <message>
+        <source>Punic Xiphos</source>
+        <translation>Pön Ksifosu</translation>
+    </message>
+    <message>
+        <source>Saguntine Blade</source>
+        <translation>Saguntum Kılıcı</translation>
+    </message>
+    <message>
+        <source>Scythian Recurve</source>
+        <translation>İskit Kepez Yayı</translation>
+    </message>
+    <message>
+        <source>Sets whatever it strikes alight. The dead burn fastest of all.</source>
+        <translation>Vurduğu her şeyi tutuşturur. En hızlı ölüler yanar.</translation>
+    </message>
+    <message>
+        <source>Smeared with something a Numidian would not name. The wound keeps killing after the fight has moved on.</source>
+        <translation>Bir Numidyalının adını anmayacağı bir şeyle sıvanmış. Dövüş başka yere geçse de yara öldürmeye devam eder.</translation>
+    </message>
+    <message>
+        <source>Strung with something that is not gut. Each shaft lands like a thrown spear, and the draw takes its toll.</source>
+        <translation>Bağırsak olmayan bir şeyle kirişlenmiş. Her ok atılan bir mızrak gibi iner, germek bedelini alır.</translation>
+    </message>
+    <message>
+        <source>Taken from a cairn that should have stayed shut. It strikes like a ram and leaves the arm numb.</source>
+        <translation>Kapalı kalması gereken bir höyükten alındı. Koçbaşı gibi vurur, kolu uyuşturur.</translation>
+    </message>
+    <message>
+        <source>The legion&apos;s Spanish sword: short, broad and honest. It does nothing badly.</source>
+        <translation>Lejyonun İspanyol kılıcı: kısa, geniş ve dürüst. Hiçbir şeyi kötü yapmaz.</translation>
+    </message>
+    <message>
+        <source>The mercenary archer&apos;s bow, valued above its weight in silver. It groups its arrows tighter than any other.</source>
+        <translation>Paralı okçunun yayı; ağırlığınca gümüşten değerli. Oklarını herkesten sık toplar.</translation>
+    </message>
+    <message>
+        <source>The thrusting spear of the triarii. Plain ash and a leaf of iron.</source>
+        <translation>Triariilerin saplama mızrağı. Sade dişbudak ve bir yaprak demir.</translation>
+    </message>
+    <message>
+        <source>Venomed {weapon}</source>
+        <translation>Zehirli {weapon}</translation>
     </message>
 </context>
 <context>

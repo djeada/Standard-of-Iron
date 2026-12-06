@@ -7,6 +7,7 @@
 #include "app/input/hover_tracker.h"
 #include "app/input/input_command_handler.h"
 #include "app/input/rts_camera_controller.h"
+#include "app/mission/campaign_armoury.h"
 #include "app/mission/commander_message_runtime.h"
 #include "app/mission/mission_runtime.h"
 #include "app/mission/tutorial_runtime.h"
@@ -124,6 +125,15 @@ void GameEngine::on_match_outcome(const QString& state) {
   const bool is_mission = m_campaign_manager->current_mission_context().has_mission();
   const std::string mission_id = m_campaign_manager->current_mission_id().toStdString();
   if (state == "victory" && is_mission) {
+    // The weapons won here go into the campaign's armoury with the win itself.
+    // Watching a replay of a win banks nothing.
+    if (!replay_playing()) {
+      (void)App::Mission::CampaignArmoury::bank(
+          *m_world,
+          m_runtime.local_owner_id,
+          m_campaign_manager->current_mission_context(),
+          m_save_load_service);
+    }
     m_match_setup_view_model->mark_current_mission_completed();
     m_timeline.mission_completed(mission_id);
     if (m_campaign_manager->campaign_completed()) {

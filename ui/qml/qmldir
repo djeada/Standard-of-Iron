@@ -44,6 +44,8 @@ ConvoyTracker 1.0 ConvoyTracker.qml
 RpgFinaleOverlay 1.0 RpgFinaleOverlay.qml
 RpgFpvOverlay 1.0 RpgFpvOverlay.qml
 RpgMeter 1.0 RpgMeter.qml
+RpgEquipmentPanel 1.0 RpgEquipmentPanel.qml
+WeaponIcon 1.0 WeaponIcon.qml
 AllyAppealPanel 1.0 AllyAppealPanel.qml
 EconomyCoach 1.0 EconomyCoach.qml
 EconomyHelpPanel 1.0 EconomyHelpPanel.qml

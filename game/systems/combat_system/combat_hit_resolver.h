@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../core/component_commander.h"
 #include "../rpg_combat_system/rpg_commander_damage.h"
 #include "combat_hit_types.h"
 
@@ -49,6 +50,13 @@ resolve_commander_action_hit(Engine::Core::World* world,
 [[nodiscard]] auto
 resolve_projectile_impact_hit(Engine::Core::World* world,
                               const CombatHitRequest& request) -> CombatHitResult;
+
+// Lays an enchanted weapon's burn, chill or venom on a unit a blow has just
+// wounded. `blow_damage` is what the blow itself took off it.
+void apply_weapon_magic(Engine::Core::Entity& target,
+                        const Engine::Core::EquippedWeaponEffect& weapon,
+                        int blow_damage,
+                        Engine::Core::EntityID attacker_id);
 
 [[nodiscard]] auto resolve_projectile_area_impact_hit(
     Engine::Core::World* world,
