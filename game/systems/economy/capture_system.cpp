@@ -11,9 +11,12 @@
 #include "core/event_manager.h"
 #include "core/ownership_constants.h"
 #include "core/world.h"
+#include "production_system_training.h"
 #include "systems/building_collision_registry.h"
 #include "systems/nation_registry.h"
+#include "systems/owner_queries.h"
 #include "systems/owner_registry.h"
+#include "systems/recruitment_rules.h"
 #include "systems/troop_profile_service.h"
 #include "units/spawn_type.h"
 #include "units/troop_config.h"
@@ -94,6 +97,17 @@ void CaptureSystem::transfer_barrack_ownership(Engine::Core::World* world,
     barrack->remove_component<Engine::Core::ProductionComponent>();
   } else if (prod != nullptr) {
     prod->produced_count = 0;
+    constexpr auto healer = Game::Units::TroopType::Healer;
+    if ((prod->in_progress && prod->product_type == healer) ||
+        std::find(prod->production_queue.begin(),
+                  prod->production_queue.end(),
+                  healer) != prod->production_queue.end()) {
+      int commitments = squads_fielded_or_training(*world, new_owner_id, healer);
+      while (commitments > k_healer_limit &&
+             ProductionTasks::cancel_healer_training(*world, barrack->get_id())) {
+        --commitments;
+      }
+    }
     const auto& profile = TroopProfileService::instance().get_profile_ref(
         unit->nation_id, prod->product_type);
     prod->build_time = profile.production.build_time;

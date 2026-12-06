@@ -543,6 +543,47 @@ TEST_F(MeleeEngagementTest, AHealerNeverPicksItsOwnFight) {
       << "the healer closed on an enemy it was never ordered to fight";
 }
 
+TEST_F(MeleeEngagementTest, AHealerFallsQuicklyToASwordsmanEvenWithMutualHealing) {
+  using Game::Systems::NationID;
+  using Game::Units::SpawnType;
+  for (const bool with_support : {false, true}) {
+    SCOPED_TRACE(with_support);
+    Engine::Core::World world;
+    Game::Systems::register_runtime_systems(world);
+
+    auto* healer =
+        spawn(world, SpawnType::Healer, 1, {0, 0, 0}, NationID::RomanRepublic);
+    ASSERT_NE(healer, nullptr);
+    const auto healer_id = healer->get_id();
+    if (with_support) {
+      auto* partner =
+          spawn(world, SpawnType::Healer, 1, {2, 0, 3}, NationID::RomanRepublic);
+      ASSERT_NE(partner, nullptr);
+      auto* partner_unit = partner->get_component<UnitComponent>();
+      auto* healer_unit = healer->get_component<UnitComponent>();
+      partner_unit->health -= 20;
+      healer_unit->health -= 20;
+      for (int tick = 0; tick < 40; ++tick) {
+        world.update(0.05F);
+      }
+      EXPECT_GT(partner_unit->health, partner_unit->max_health - 20);
+      EXPECT_GT(healer_unit->health, healer_unit->max_health - 20);
+    }
+
+    auto* swordsman =
+        spawn(world, SpawnType::Swordsman, 2, {-4, 0, 0}, NationID::Carthage);
+    ASSERT_NE(swordsman, nullptr);
+    order_attack(*swordsman, *healer);
+    bool fallen = false;
+    for (int tick = 0; tick < 400 && !fallen; ++tick) {
+      world.update(0.05F);
+      const auto* unit = world.try_get<UnitComponent>(healer_id);
+      fallen = unit == nullptr || unit->health <= 0;
+    }
+    EXPECT_TRUE(fallen) << "the healer survived 20 seconds of a swordsman's attack";
+  }
+}
+
 TEST_F(MeleeEngagementTest, AHealerDoesNotRetaliateWhenStruck) {
   Engine::Core::World world;
   Game::Systems::register_runtime_systems(world);

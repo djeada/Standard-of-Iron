@@ -133,7 +133,10 @@ void sweep_secondary_targets(Engine::Core::World& world,
     if (std::hypot(sweep_dx, sweep_dz) > sweep_radius) {
       continue;
     }
-    deal_damage(&world, candidate, sweep_damage, attacker.get_id());
+    deal_damage(&world,
+                candidate,
+                melee_damage_against(*candidate, sweep_damage),
+                attacker.get_id());
     if (commander.signature_stagger_seconds > 0.0F) {
       Game::Systems::Combat::add_or_extend_stagger(
           candidate,

@@ -410,7 +410,10 @@ void apply_attack_effect(const Attacker& attacker,
     Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
         ctx.world, choice.target, damage, attacker.entity->get_id());
   } else {
-    deal_damage(ctx.world, choice.target, damage, attacker.entity->get_id());
+    deal_damage(ctx.world,
+                choice.target,
+                ranged_unit ? damage : melee_damage_against(*choice.target, damage),
+                attacker.entity->get_id());
   }
 }
 

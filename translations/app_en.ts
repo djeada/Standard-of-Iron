@@ -5545,16 +5545,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>March a beat between two points and fight whatever crosses it.</translation>
     </message>
     <message>
-        <source>Healers tend the wounded around them on their own.</source>
-        <translation>Healers tend the wounded around them on their own.</translation>
-    </message>
-    <message>
         <source>Passive</source>
         <translation>Passive</translation>
-    </message>
-    <message>
-        <source>There is nothing to press: a healer mends nearby allies whenever they are hurt.</source>
-        <translation>There is nothing to press: a healer mends nearby allies whenever they are hurt.</translation>
     </message>
     <message>
         <source>Healers only. Keep them behind the line and they will work.</source>
@@ -5899,6 +5891,14 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Yours</source>
         <translation>Yours</translation>
+    </message>
+    <message>
+        <source>Healers tend nearby allies. Keep them protected from melee.</source>
+        <translation>Healers tend nearby allies. Keep them protected from melee.</translation>
+    </message>
+    <message>
+        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
+        <translation>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</translation>
     </message>
 </context>
 <context>
@@ -13480,6 +13480,10 @@ Shift-click queues five, Ctrl-click keeps recruiting</translation>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Select at least %1 living builders to crew this siege engine.</translation>
     </message>
+    <message>
+        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Healer limit reached (%1 / %2 fielded or in training)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -13535,6 +13539,18 @@ Right-click to cancel.</translation>
     <message>
         <source>Temple reserve: %1 / %2</source>
         <translation>Temple reserve: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Healers fielded or in training: %1 / %2</source>
+        <translation>Healers fielded or in training: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel healer training</source>
+        <translation>Cancel healer training</translation>
+    </message>
+    <message>
+        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
+        <translation>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</translation>
     </message>
 </context>
 <context>
@@ -14352,6 +14368,18 @@ Right-click to cancel.</translation>
     <message>
         <source>Queued %1 of %2 recruits: %3.</source>
         <translation>Queued %1 of %2 recruits: %3.</translation>
+    </message>
+    <message>
+        <source>Healer limit reached. You can field or train %1 healers.</source>
+        <translation>Healer limit reached. You can field or train %1 healers.</translation>
+    </message>
+    <message>
+        <source>the healer limit was reached</source>
+        <translation>the healer limit was reached</translation>
+    </message>
+    <message>
+        <source>the troop limit was reached</source>
+        <translation>the troop limit was reached</translation>
     </message>
 </context>
 <context>

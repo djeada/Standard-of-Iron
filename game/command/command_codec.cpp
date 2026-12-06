@@ -266,6 +266,9 @@ void encode(QJsonObject& o, const Produce& p) {
   if (p.toggle_repeat) {
     o["toggle_repeat"] = true;
   }
+  if (p.cancel) {
+    o["cancel"] = true;
+  }
   if (p.band_nation.has_value()) {
     o["band_nation"] = Game::Systems::nation_id_to_qstring(*p.band_nation);
   }
@@ -513,6 +516,9 @@ auto decode<Produce>(Reader& r) -> Produce {
   }
   if (r.has("toggle_repeat")) {
     p.toggle_repeat = r.boolean("toggle_repeat");
+  }
+  if (r.has("cancel")) {
+    p.cancel = r.boolean("cancel");
   }
   if (r.has("band_nation")) {
     p.band_nation = Game::Systems::nation_id_from_string(r.text("band_nation"));

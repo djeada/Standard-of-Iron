@@ -5545,16 +5545,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Marschiert einen Weg zwischen zwei Punkten und bekämpft alles, was ihn kreuzt.</translation>
     </message>
     <message>
-        <source>Healers tend the wounded around them on their own.</source>
-        <translation>Heiler versorgen Verwundete in ihrer Nähe von selbst.</translation>
-    </message>
-    <message>
         <source>Passive</source>
         <translation>Passiv</translation>
-    </message>
-    <message>
-        <source>There is nothing to press: a healer mends nearby allies whenever they are hurt.</source>
-        <translation>Es gibt nichts zu drücken: Ein Heiler versorgt verwundete Verbündete in der Nähe von selbst.</translation>
     </message>
     <message>
         <source>Healers only. Keep them behind the line and they will work.</source>
@@ -5899,6 +5891,14 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>Yours</source>
         <translation>Deins</translation>
+    </message>
+    <message>
+        <source>Healers tend nearby allies. Keep them protected from melee.</source>
+        <translation>Heiler versorgen Verbündete in der Nähe. Schütze sie vor Nahkämpfern.</translation>
+    </message>
+    <message>
+        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
+        <translation>Heiler versorgen automatisch andere Verbündete in der Nähe. Heiler erhalten von anderen Heilern weniger Heilung.</translation>
     </message>
 </context>
 <context>
@@ -13480,6 +13480,10 @@ Umschalt-Klick reiht fünf ein, Strg-Klick rekrutiert weiter</translation>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Wähle mindestens %1 lebende Bauleute aus, um dieses Belagerungsgerät zu bemannen.</translation>
     </message>
+    <message>
+        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Heilerlimit erreicht (%1 / %2 im Einsatz oder in Ausbildung)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -13535,6 +13539,18 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Temple reserve: %1 / %2</source>
         <translation>Tempelreserve: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Healers fielded or in training: %1 / %2</source>
+        <translation>Heiler im Einsatz oder in Ausbildung: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel healer training</source>
+        <translation>Heilerausbildung abbrechen</translation>
+    </message>
+    <message>
+        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
+        <translation>Bricht den letzten Heilerauftrag in diesem Tempel ab und beendet die wiederholte Ausbildung. Die Kosten des Auftrags verfallen.</translation>
     </message>
 </context>
 <context>
@@ -14352,6 +14368,18 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Queued %1 of %2 recruits: %3.</source>
         <translation>%1 von %2 Rekruten eingereiht: %3.</translation>
+    </message>
+    <message>
+        <source>Healer limit reached. You can field or train %1 healers.</source>
+        <translation>Heilerlimit erreicht. Du kannst insgesamt bis zu %1 Heiler einsetzen oder ausbilden.</translation>
+    </message>
+    <message>
+        <source>the healer limit was reached</source>
+        <translation>das Heilerlimit ist erreicht</translation>
+    </message>
+    <message>
+        <source>the troop limit was reached</source>
+        <translation>das Truppenlimit ist erreicht</translation>
     </message>
 </context>
 <context>

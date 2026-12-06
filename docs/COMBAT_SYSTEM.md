@@ -121,6 +121,7 @@ and its strengths and weaknesses are deliberate:
 | **Siege**             | positional pressure on walls and troops from range                       | infantry in melee: 3× damage                 |
 | **Elephants**         | shock: trample through a formation                                       | archers, open lanes                          |
 | **Commanders**        | an aura and signature moves that lift an army                            | a whole line on their own                    |
+| **Healers**           | keep a line standing: heal nearby friendly troops every 1.5 s            | anything in melee: 4× weapon damage          |
 
 The numbers live in data and code, never in this document: troop stats in
 `assets/data/troops/base.json`, nation variants in `assets/data/nations/`,
@@ -132,6 +133,15 @@ legionaries, and the Roman and Carthaginian lines against each other. Each
 fixture in `assets/balance/` states what should happen and within what bounds,
 and the tool fails when a change breaks a relationship. A new rule like "X
 counters Y" is only real once there is a fixture for it.
+
+**Healers** tend the wounded of their own side and their allies without being
+told, about 15 HP a pulse within a few metres. A troop can be healed only once
+every 1.5 seconds however many healers stand near it, so stacking healers buys
+reach, not speed. Healers heal each other badly (a quarter of a pulse, then an
+eighth, then nothing until eight seconds pass), so a knot of healers cannot keep
+itself alive forever. Each player, the AI included, may have only two healers at
+once, counting those in training and in the queue; a healer's death, or a
+cancelled order, frees the slot.
 
 When a fixture fails, check the layers before touching damage: did the right
 troops load, did they form up as intended, did they actually make contact, did a

@@ -11,6 +11,13 @@ inline constexpr int k_home_lifetime_civilians = 6;
 
 inline constexpr int k_built_barracks_reserve_ceiling = 120;
 
+inline constexpr int k_healer_limit = 2;
+
+[[nodiscard]] constexpr auto recruit_squad_limit(Game::Units::TroopType unit_type,
+                                                 int roster_limit = 0) -> int {
+  return unit_type == Game::Units::TroopType::Healer ? k_healer_limit : roster_limit;
+}
+
 [[nodiscard]] constexpr auto
 recruiting_building_for(Game::Units::TroopType unit_type) -> Game::Units::SpawnType {
   switch (unit_type) {

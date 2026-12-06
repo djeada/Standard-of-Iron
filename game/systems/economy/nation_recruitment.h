@@ -58,10 +58,6 @@ quote_recruit(const Engine::Core::World& world,
                                       int owner_id,
                                       Game::Units::SpawnType type) -> bool;
 
-[[nodiscard]] auto squads_fielded_or_training(const Engine::Core::World& world,
-                                              int owner_id,
-                                              Game::Units::TroopType type) -> int;
-
 enum class NationRecruitRefusal {
   None,
   NotInRoster,

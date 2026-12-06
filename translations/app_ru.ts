@@ -5472,16 +5472,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Лекарь</translation>
     </message>
     <message>
-        <source>Healers tend the wounded around them on their own.</source>
-        <translation>Целители сами лечат раненых вокруг себя.</translation>
-    </message>
-    <message>
         <source>Passive</source>
         <translation>Само собой</translation>
-    </message>
-    <message>
-        <source>There is nothing to press: a healer mends nearby allies whenever they are hurt.</source>
-        <translation>Нажимать нечего: целитель лечит союзников рядом, как только они ранены.</translation>
     </message>
     <message>
         <source>Healers only. Keep them behind the line and they will work.</source>
@@ -5902,6 +5894,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Yours</source>
         <translation>Ваш</translation>
+    </message>
+    <message>
+        <source>Healers tend nearby allies. Keep them protected from melee.</source>
+        <translation>Целители лечат союзников поблизости. Защищайте целителей от ближнего боя.</translation>
+    </message>
+    <message>
+        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
+        <translation>Целители автоматически лечат других союзников поблизости. Целитель восстанавливает меньше здоровья, если его лечит другой целитель.</translation>
     </message>
 </context>
 <context>
@@ -13487,6 +13487,10 @@ Shift+щелчок ставит в очередь пять, Ctrl+щелчок п
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Выберите не менее %1 живых строителей для управления этой осадной машиной.</translation>
     </message>
+    <message>
+        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Достигнут лимит целителей (%1 / %2 в строю или на обучении)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -13542,6 +13546,18 @@ Right-click to cancel.</source>
     <message>
         <source>Deliver civilians here to raise the temple&apos;s reserve</source>
         <translation>Доставляйте сюда гражданских, чтобы поднять резерв храма</translation>
+    </message>
+    <message>
+        <source>Healers fielded or in training: %1 / %2</source>
+        <translation>Целители в строю или на обучении: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel healer training</source>
+        <translation>Отменить обучение целителя</translation>
+    </message>
+    <message>
+        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
+        <translation>Отменяет последний заказ на обучение целителя в этом храме и выключает повторное обучение. Затраты на отменённый заказ теряются.</translation>
     </message>
 </context>
 <context>
@@ -14359,6 +14375,18 @@ Right-click to cancel.</source>
     <message>
         <source>Queued %1 of %2 recruits: %3.</source>
         <translation>В очередь поставлено %1 из %2 рекрутов: %3.</translation>
+    </message>
+    <message>
+        <source>Healer limit reached. You can field or train %1 healers.</source>
+        <translation>Достигнут лимит целителей. Всего в строю и на обучении может быть до %1 целителей.</translation>
+    </message>
+    <message>
+        <source>the healer limit was reached</source>
+        <translation>достигнут лимит целителей</translation>
+    </message>
+    <message>
+        <source>the troop limit was reached</source>
+        <translation>достигнут лимит войск</translation>
     </message>
 </context>
 <context>

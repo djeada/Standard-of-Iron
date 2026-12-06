@@ -8,6 +8,7 @@
 #include <numbers>
 #include <vector>
 
+#include "../core/ambient_session.h"
 #include "../core/component.h"
 #include "../core/event_manager.h"
 #include "../core/system_context.h"
@@ -18,27 +19,9 @@
 #include "healing_colors.h"
 #include "healing_rules.h"
 #include "nation_id.h"
-#include "player_feedback.h"
+#include "owner_registry.h"
 
 namespace Game::Systems {
-
-namespace {
-
-auto matches_heal_affinity(Engine::Core::SystemContext& context,
-                           Engine::Core::EntityID target_id,
-                           Engine::Core::HealerComponent::TargetAffinity affinity)
-    -> bool {
-  bool const target_is_undead = context.has<Engine::Core::UndeadComponent>(target_id);
-  switch (affinity) {
-  case Engine::Core::HealerComponent::TargetAffinity::UndeadAllies:
-    return target_is_undead;
-  case Engine::Core::HealerComponent::TargetAffinity::LivingAllies:
-  default:
-    return !target_is_undead;
-  }
-}
-
-} // namespace
 
 void HealingSystem::run(Engine::Core::SystemContext& context) {
   process_healing(context);
@@ -47,32 +30,45 @@ void HealingSystem::run(Engine::Core::SystemContext& context) {
 void HealingSystem::process_healing(Engine::Core::SystemContext& context) {
   const float delta_time = context.delta_time();
   auto* healing_beam_system = context.world().get_system<HealingBeamSystem>();
+  const auto& owners = *Game::Session::services_for(context.world()).owners;
 
+  std::vector<Engine::Core::EntityID> candidates;
+  for (auto [id, recovery] : context.view<Engine::Core::HealingRecoveryComponent>()) {
+    recovery.remaining -= delta_time;
+    if (recovery.remaining <= 0.0F) {
+      candidates.push_back(id);
+    }
+  }
+  for (const auto id : candidates) {
+    context.remove<Engine::Core::HealingRecoveryComponent>(id);
+  }
+
+  const auto healer_ids = context.entities_with<Engine::Core::HealerComponent>();
+  if (healer_ids.empty()) {
+    return;
+  }
+  // Recipient cooldowns make the order of simultaneous pulses observable.
+  std::vector<Engine::Core::EntityID> healers(healer_ids.begin(), healer_ids.end());
+  std::sort(healers.begin(), healers.end());
   auto& index = context.spatial_index();
   index.refresh(context.world());
-  std::vector<Engine::Core::EntityID> candidates;
 
-  for (auto [healer, healer_comp_ref, healer_unit_ref, healer_transform_ref] :
-       context.entity_view<Engine::Core::HealerComponent,
-                           Engine::Core::UnitComponent,
-                           Engine::Core::TransformComponent>()) {
-    const Engine::Core::EntityID healer_id = healer.get_id();
-    if (context.has<Engine::Core::PendingRemovalComponent>(healer_id)) {
-      continue;
-    }
-
-    auto* healer_comp = &healer_comp_ref;
-    const auto* healer_unit = &healer_unit_ref;
-    auto* healer_transform = &healer_transform_ref;
-
-    if (healer_unit->health <= 0) {
+  for (const auto healer_id : healers) {
+    auto* healer = context.world().get_entity(healer_id);
+    auto* healer_comp = context.try_get<Engine::Core::HealerComponent>(healer_id);
+    const auto* healer_unit = context.try_get<Engine::Core::UnitComponent>(healer_id);
+    auto* healer_transform =
+        context.try_get<Engine::Core::TransformComponent>(healer_id);
+    if (healer == nullptr || healer_comp == nullptr || healer_unit == nullptr ||
+        healer_transform == nullptr || healer_unit->health <= 0 ||
+        context.has<Engine::Core::PendingRemovalComponent>(healer_id)) {
       continue;
     }
 
     auto const* healer_attack =
         context.try_get<Engine::Core::AttackComponent>(healer_id);
     if (healer_attack != nullptr && healer_attack->in_melee_lock &&
-        Game::Systems::CombatRules::participates_in_rts_melee_lock(&healer)) {
+        Game::Systems::CombatRules::participates_in_rts_melee_lock(healer)) {
       healer_comp->is_healing_active = false;
       continue;
     }
@@ -90,7 +86,8 @@ void HealingSystem::process_healing(Engine::Core::SystemContext& context) {
         healer_transform->position.z,
         healer_comp->healing_range,
         [&](const Engine::Core::WorldSpatialIndex::Entry& entry) {
-          if (entry.owner_id != healer_unit->owner_id ||
+          if (entry.id == healer_id ||
+              !owners.are_allies(healer_unit->owner_id, entry.owner_id) ||
               entry.is(Engine::Core::WorldSpatialIndex::k_pending_removal)) {
             return;
           }
@@ -101,27 +98,10 @@ void HealingSystem::process_healing(Engine::Core::SystemContext& context) {
 
     for (const Engine::Core::EntityID candidate_id : candidates) {
       auto* target = context.world().get_entity(candidate_id);
-      if (target == nullptr ||
-          context.has<Engine::Core::PendingRemovalComponent>(candidate_id)) {
-        continue;
-      }
-
-      auto* target_unit = context.try_get<Engine::Core::UnitComponent>(candidate_id);
       auto* target_transform =
           context.try_get<Engine::Core::TransformComponent>(candidate_id);
 
-      if ((target_unit == nullptr) || (target_transform == nullptr)) {
-        continue;
-      }
-
-      if (!HealingRules::can_receive_healing(*target)) {
-        continue;
-      }
-
-      if (target_unit->owner_id != healer_unit->owner_id) {
-        continue;
-      }
-      if (!matches_heal_affinity(context, candidate_id, healer_comp->target_affinity)) {
+      if (target == nullptr || target_transform == nullptr) {
         continue;
       }
 
@@ -129,12 +109,8 @@ void HealingSystem::process_healing(Engine::Core::SystemContext& context) {
       float const dz = target_transform->position.z - healer_transform->position.z;
       float const dist = std::sqrt(dx * dx + dz * dz);
 
-      if (dist <= healer_comp->healing_range) {
-        restore_health(target_unit->owner_id,
-                       candidate_id,
-                       *target_unit,
-                       healer_comp->healing_amount,
-                       HealingRules::maximum_recoverable_health(*target));
+      if (dist <= healer_comp->healing_range &&
+          HealingRules::heal(*healer, *target, owners)) {
         healer_comp->healing_target_x = target_transform->position.x;
         healer_comp->healing_target_z = target_transform->position.z;
 
@@ -182,15 +158,18 @@ void HealingSystem::process_healing(Engine::Core::SystemContext& context) {
 
 auto HealingSystem::access() const -> Engine::Core::SystemAccess {
   using namespace Engine::Core;
-  return SystemAccess::declare(
-      Reads<AttackComponent,
-            AttackTargetComponent,
-            CommanderComponent,
-            UndeadComponent,
-            RpgHealthComponent,
-            FormationRosterPresentationComponent,
-            PendingRemovalComponent>{},
-      Writes<UnitComponent, TransformComponent, HealerComponent>{});
+  return SystemAccess::declare(Reads<AttackComponent,
+                                     AttackTargetComponent,
+                                     CommanderComponent,
+                                     UndeadComponent,
+                                     RpgHealthComponent,
+                                     FormationRosterPresentationComponent,
+                                     DeathAnimationComponent,
+                                     PendingRemovalComponent>{},
+                               Writes<UnitComponent,
+                                      TransformComponent,
+                                      HealerComponent,
+                                      HealingRecoveryComponent>{});
 }
 
 } // namespace Game::Systems

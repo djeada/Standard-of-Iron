@@ -301,10 +301,10 @@ Item {
             "id": "heal",
             "label": qsTr("Medic"),
             "needsTroops": true,
-            "hint": qsTr("Healers tend the wounded around them on their own."),
+            "hint": qsTr("Healers tend nearby allies. Keep them protected from melee."),
             "details": [{
                     "term": qsTr("Passive"),
-                    "text": qsTr("There is nothing to press: a healer mends nearby allies whenever they are hurt.")
+                    "text": qsTr("Healers automatically mend other nearby allies. Healing received by another healer is reduced.")
                 }, {
                     "term": qsTr("Troops"),
                     "text": qsTr("Healers only. Keep them behind the line and they will work.")

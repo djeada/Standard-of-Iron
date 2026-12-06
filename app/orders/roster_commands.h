@@ -22,6 +22,7 @@ enum class RecruitClick : std::uint8_t {
   Single,
   Batch,
   Repeat,
+  Cancel,
 };
 
 class RosterCommands {

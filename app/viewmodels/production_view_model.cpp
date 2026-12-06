@@ -149,6 +149,16 @@ void ProductionViewModel::recruit_near_selected(const QString& unit_type) {
   }
 }
 
+void ProductionViewModel::cancel_healer_training() {
+  m_host.ensure_initialized();
+  const auto frame_lock = m_host.lock_frame();
+  if (m_context.commands != nullptr) {
+    m_context.commands->recruit_near_selected(QStringLiteral("healer"),
+                                              m_context.local_owner_id,
+                                              App::Controllers::RecruitClick::Cancel);
+  }
+}
+
 auto ProductionViewModel::selected_state() const -> QVariantMap {
   const auto readout = m_readout.read();
   return readout ? readout->barracks : QVariantMap{};

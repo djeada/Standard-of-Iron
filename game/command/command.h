@@ -106,6 +106,7 @@ struct Produce {
   int count = 1;
 
   bool toggle_repeat = false;
+  bool cancel = false;
 
   std::optional<Game::Systems::NationID> band_nation;
 };

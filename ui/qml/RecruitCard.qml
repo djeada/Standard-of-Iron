@@ -23,7 +23,7 @@ Rectangle {
     property var unit_info: card.panel ? card.panel.get_unit_production_info(card.unit_type, card.prod.nation_id) : ({})
     readonly property var cost_list: card.panel ? card.panel.cost_entries(card.panel.reserve_cost(card.unit_info), card.unit_info.resource_costs || {}, true) : []
     readonly property int effective_cost_pitch: card.cost_pitch > 0 ? card.cost_pitch : Math.min(card.maxCostPitch, Math.floor(cardBody.width / Math.max(1, card.cost_list.length)))
-    property var card_state: card.panel ? card.panel.recruit_card_state(card.prod, card.unit_info, card.queue_total) : ({
+    property var card_state: card.panel ? card.panel.recruit_card_state(card.prod, card.unit_info, card.queue_total, card.unit_type) : ({
             "enabled": false,
             "reason": ""
         })

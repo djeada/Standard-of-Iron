@@ -268,12 +268,17 @@ Rectangle {
         return resource_amount(current_resources(), key) >= Math.max(0, marketState.trade_quantity || 0);
     }
 
-    function recruit_card_state(prod, unitInfo, queueTotal) {
+    function recruit_card_state(prod, unitInfo, queueTotal, unitType) {
         var reserveCost = reserve_cost(unitInfo);
         if (!(prod.has_barracks || prod.has_home || prod.has_temple))
             return {
                 "enabled": false,
                 "reason": qsTr("Cannot recruit")
+            };
+        if (unitType === "healer" && prod.healer_limit > 0 && prod.healer_count >= prod.healer_limit)
+            return {
+                "enabled": false,
+                "reason": qsTr("Healer limit reached (%1 / %2 fielded or in training)").arg(prod.healer_count).arg(prod.healer_limit)
             };
         var queueLimit = prod.has_barracks ? 10 : 5;
         if (queueTotal >= queueLimit)

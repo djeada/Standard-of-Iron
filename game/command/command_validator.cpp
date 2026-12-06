@@ -241,8 +241,14 @@ auto validate(Engine::Core::World& world, const Command& command) -> Validation 
           return validate_move(world, owner_id, command.source, payload);
         } else if constexpr (std::is_same_v<T, AttackTarget>) {
           return validate_attack(world, owner_id, command.source, payload);
-        } else if constexpr (std::is_same_v<T, SetRallyPoint> ||
-                             std::is_same_v<T, Produce>) {
+        } else if constexpr (std::is_same_v<T, Produce>) {
+          if (payload.cancel &&
+              (payload.product != Game::Units::TroopType::Healer ||
+               payload.count != 1 || payload.toggle_repeat || payload.band_nation)) {
+            return Rejection::MalformedPayload;
+          }
+          return validate_building_order(world, owner_id, payload.building);
+        } else if constexpr (std::is_same_v<T, SetRallyPoint>) {
           return validate_building_order(world, owner_id, payload.building);
         } else if constexpr (std::is_same_v<T, DeliverCivilians>) {
           if (const auto ruling =
