@@ -291,6 +291,9 @@ Item {
             font.pixelSize: panel.fs(Design.Typography.heading)
             font.weight: Design.Typography.bold
             font.letterSpacing: Design.Typography.trackingTitle
+            font.capitalization: Font.AllUppercase
+            font.hintingPreference: Design.Typography.titleHinting
+            font.kerning: true
         }
 
         Rectangle {
@@ -589,6 +592,9 @@ Item {
                     font.family: Design.Typography.titleFamily
                     font.pixelSize: panel.fs(Design.Typography.subheading)
                     font.weight: Design.Typography.bold
+                    font.capitalization: Font.AllUppercase
+                    font.hintingPreference: Design.Typography.titleHinting
+                    font.kerning: true
                 }
 
                 Flow {

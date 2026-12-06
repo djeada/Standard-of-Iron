@@ -136,6 +136,7 @@ const std::set<std::string>& render_files_using_game_systems() {
       "render/geom/mode_indicator.h",
       "render/overlay/projectile_renderer.cpp",
       "render/overlay/projectile_renderer_internal.h",
+      "render/overlay/weapon_drop_renderer.cpp",
       "render/scene/template_prewarm_units.cpp",
       "render/overlay/range_rings.h",
       "render/creature/humanoid/animation/animation_inputs.cpp",

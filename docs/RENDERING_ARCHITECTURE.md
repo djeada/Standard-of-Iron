@@ -44,6 +44,23 @@ its own `QThread`. A frame then passes through three stages:
    rasteriser, `SoftwareBackend`, stands behind the same interface for
    machines without a working driver (`--force-software`).
 
+### QSG render-thread stages
+
+One frame, in the order the code runs it:
+
+1. `GameEngine::simulate(dt)` ticks on the simulation thread and publishes the
+   snapshot (`GameEngine::update(dt)` is `simulate` plus `update_presentation`,
+   for single-threaded callers such as tests and tools).
+2. `GameEngine::update_presentation(dt)` runs on the render thread at the top of
+   the frame: camera follow, animation time, visibility, minimap, view models.
+3. `GameEngine::render(width, height)` sets the frame's camera copy and calls
+   `Renderer::render_world(world)` against the snapshot, without the frame lock.
+4. `Renderer::end_frame()` sorts the draw queue and `Backend::execute(...)` plays
+   it back in OpenGL.
+
+Each phase is timed through `Render::Profiling::global_profile()`. A GUI handler
+that holds the frame lock must never wait on the render thread.
+
 Every world frame is assembled in the same order by `Renderer::render_frame`:
 the host (the game, or the Arena) supplies the terrain and the overlays
 (projectiles, markers), and the renderer decides when each pass runs: shadows,

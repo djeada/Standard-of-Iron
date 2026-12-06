@@ -838,7 +838,15 @@ void render_arrow_projectile(FrameSubmitter* renderer,
     if (auto const magic = arrow_magic_color(projectile.magic)) {
       tip_color = *magic;
       fletch_color = *magic * 0.85F;
-      draw_arrow_magic(renderer, projectile, pos, *magic);
+      draw_arrow_magic(renderer,
+                       {.start = projectile.start,
+                        .end = projectile.end,
+                        .head = pos,
+                        .progress = projectile.progress,
+                        .arc_height = projectile.arc_height,
+                        .scale = projectile.scale,
+                        .magic = projectile.magic},
+                       *magic);
     }
     renderer->mesh(arrow_shaft_mesh, model, shaft_color, nullptr, 1.0F);
     renderer->mesh(arrow_tip_mesh, model, tip_color, nullptr, 1.0F);

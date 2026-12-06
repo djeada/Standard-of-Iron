@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cmath>
 
-#include "game/systems/render_effects_frame.h"
 #include "render/frame/frame_submitter.h"
 #include "render/frame/local_lighting.h"
 
@@ -30,9 +29,9 @@ auto arrow_magic_color(std::uint8_t magic) -> std::optional<QVector3D> {
 }
 
 void draw_arrow_magic(FrameSubmitter* renderer,
-                      const Game::Systems::ProjectileView& projectile,
-                      const QVector3D& head,
+                      const ArrowFlight& projectile,
                       const QVector3D& color) {
+  const QVector3D& head = projectile.head;
   if (renderer == nullptr) {
     return;
   }

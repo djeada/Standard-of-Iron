@@ -1121,8 +1121,12 @@ void CommanderViewModel::sample_frame_intent() {
   if (!active()) {
     return;
   }
-  // No mouse look while the equipment panel has the cursor.
-  m_control.sample_frame_intent(equipment_bag_open() ? nullptr : m_context.window);
+  if (equipment_bag_open()) {
+    // No mouse look while the equipment panel has the cursor.
+    m_control.sample_frame_intent(nullptr);
+    return;
+  }
+  m_control.sample_frame_intent(m_context.window);
 }
 
 void CommanderViewModel::publish_commander_tick(float dt) {
