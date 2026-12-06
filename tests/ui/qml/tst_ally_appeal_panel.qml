@@ -110,6 +110,31 @@ TestCase {
         panel.destroy();
     }
 
+    function test_a_marketplace_request_names_itself_and_has_no_show_button() {
+        var panel = make_panel();
+        var request = appeal(10, "marketplace");
+        request.accept = "I will build one";
+        request.decline = "Not now";
+        engine.ally_appeal_opened(request);
+        tryCompare(panel, "visible", true);
+        var card = cards(panel)[0];
+        verify(!button(card, "allyAppealShow").visible, "nothing on the map to show");
+        compare(button(card, "allyAppealAccept").text, "I will build one");
+        var titles = [];
+        var stack = [card];
+        while (stack.length > 0) {
+            var item = stack.pop();
+            if (item.text !== undefined && typeof item.text === "string")
+                titles.push(item.text);
+            for (var i = 0; i < item.children.length; ++i)
+                stack.push(item.children[i]);
+        }
+        verify(titles.indexOf("Publius Cornelius Scipio needs a marketplace") >= 0, String(titles));
+        mouseClick(button(card, "allyAppealDecline"));
+        compare(testCase.answers, ["10:false"]);
+        panel.destroy();
+    }
+
     function test_a_refused_answer_keeps_the_card() {
         var panel = make_panel();
         testCase.accept_answers = false;

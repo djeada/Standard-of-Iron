@@ -43,6 +43,8 @@
 #include "ai_system/behaviors/retreat_behavior.h"
 #include "ai_system/behaviors/squad_discipline_behavior.h"
 #include "core/event_manager.h"
+#include "economy/marketplace_system.h"
+#include "economy/nation_recruitment.h"
 #include "nation_registry.h"
 #include "owner_registry.h"
 #include "player_resource_registry.h"
@@ -352,6 +354,13 @@ auto AISystem::serialize_state() const -> QJsonObject {
       profile["doctrine"] = QString::fromStdString(config.doctrine->id);
     }
     entry["profile"] = profile;
+    if (!ai.marketplace_asked.empty()) {
+      QJsonArray asked;
+      for (const int human : ai.marketplace_asked) {
+        asked.append(human);
+      }
+      entry["marketplace_asked"] = asked;
+    }
 
     players.append(entry);
   }
@@ -383,6 +392,10 @@ void AISystem::restore_state(const QJsonObject& state) {
       ai.update_timer = static_cast<float>(entry.value("update_timer").toDouble(0.0));
       ai.context.state = static_cast<AI::AIState>(
           entry.value("state").toInt(static_cast<int>(AI::AIState::Idle)));
+      ai.marketplace_asked.clear();
+      for (const auto human : entry.value("marketplace_asked").toArray()) {
+        ai.marketplace_asked.push_back(human.toInt());
+      }
 
       if (entry.contains("profile")) {
         const auto saved = entry.value("profile").toObject();
@@ -425,6 +438,7 @@ void AISystem::update(Engine::Core::World* world, float delta_time) {
   answer_ally_requests(*world);
   answer_ally_calls(*world);
   read_appeal_answers(*world);
+  withdraw_unpayable_pleas(*world);
   follow_up_appeals(*world);
   plead_with_allies(*world);
   appeal_for_military_aid(*world);
@@ -534,10 +548,22 @@ void AISystem::remember_called_target(Engine::Core::World& world,
   ai.known_objectives[call.target] = contact;
 }
 
+namespace {
+
+constexpr float k_plea_interval = 300.0F;
+constexpr float k_plea_after_marketplace_built = 20.0F;
+constexpr std::uint64_t k_marketplace_check_updates = 30;
+
+} // namespace
+
 void AISystem::plead_with_allies(Engine::Core::World& world) {
   constexpr float k_first_plea_at = 240.0F;
-  constexpr float k_plea_interval = 300.0F;
   constexpr float k_any_plea_interval = 120.0F;
+  if (m_update_count % k_marketplace_check_updates == 0) {
+    for (auto& ai : m_ai_instances) {
+      notice_built_marketplaces(world, ai);
+    }
+  }
   if (m_total_game_time < k_first_plea_at) {
     return;
   }
@@ -555,6 +581,7 @@ void AISystem::plead_with_allies(Engine::Core::World& world) {
     }
 
     int giver = 0;
+    int giver_without_marketplace = 0;
     std::optional<AI::AllyPleaNeed> need;
     int best_stock = -1;
     for (const int ally : owners.get_allies_of(owner)) {
@@ -568,6 +595,12 @@ void AISystem::plead_with_allies(Engine::Core::World& world) {
       if (!candidate.has_value()) {
         continue;
       }
+      if (human && !MarketplaceSystem::owner_has_marketplace(world, ally)) {
+        if (giver_without_marketplace == 0) {
+          giver_without_marketplace = ally;
+        }
+        continue;
+      }
       const int stock = ally_stock.get(candidate->resource);
       if (stock > best_stock || (stock == best_stock && human)) {
         best_stock = stock;
@@ -576,6 +609,12 @@ void AISystem::plead_with_allies(Engine::Core::World& world) {
       }
     }
     if (!need.has_value()) {
+      if (giver_without_marketplace != 0 &&
+          ask_for_marketplace(world, ai, giver_without_marketplace)) {
+        ai.last_plea_at = m_total_game_time;
+        m_last_any_plea_at = m_total_game_time;
+        return;
+      }
       continue;
     }
     ai.last_plea_at = m_total_game_time;
@@ -606,6 +645,72 @@ void AISystem::plead_with_allies(Engine::Core::World& world) {
                           .asked_at = m_total_game_time});
     m_last_any_plea_at = m_total_game_time;
     return;
+  }
+}
+
+void AISystem::notice_built_marketplaces(Engine::Core::World& world,
+                                         AIInstance& ai) const {
+  const auto built = std::erase_if(ai.marketplace_asked, [&world](int human) {
+    return MarketplaceSystem::owner_has_marketplace(world, human);
+  });
+  if (built == 0) {
+    return;
+  }
+  ai.last_plea_at =
+      std::min(ai.last_plea_at,
+               m_total_game_time - k_plea_interval + k_plea_after_marketplace_built);
+}
+
+auto AISystem::ask_for_marketplace(Engine::Core::World& world,
+                                   AIInstance& ai,
+                                   int human) -> bool {
+  if (std::find(ai.marketplace_asked.begin(), ai.marketplace_asked.end(), human) !=
+      ai.marketplace_asked.end()) {
+    return false;
+  }
+  const auto* nation = owner_nation(world, human);
+  if (nation == nullptr || !nation->has_economy ||
+      MarketplaceSystem::owner_is_raising_marketplace(world, human)) {
+    return false;
+  }
+  const int owner = ai.context.player_id;
+  const auto appeal_id = next_appeal_id(Game::Session::session_for(world).alliance());
+  submit_effect(world,
+                owner,
+                AllyAppeal{.appeal_id = appeal_id,
+                           .from_ally = owner,
+                           .to_owner = human,
+                           .kind = AllyAppealKind::BuildMarketplace});
+  ai.appeals.push_back({.appeal_id = appeal_id,
+                        .to_owner = human,
+                        .kind = AllyAppealKind::BuildMarketplace,
+                        .asked_at = m_total_game_time});
+  ai.marketplace_asked.push_back(human);
+  return true;
+}
+
+void AISystem::withdraw_unpayable_pleas(Engine::Core::World& world) {
+  using Game::Systems::AllyAppealFollowUp;
+  using Game::Systems::AllyAppealKind;
+  for (auto& ai : m_ai_instances) {
+    const int owner = ai.context.player_id;
+    std::erase_if(ai.appeals, [&](const auto& appeal) {
+      if (appeal.kind != AllyAppealKind::Resources || appeal.accepted ||
+          MarketplaceSystem::owner_has_marketplace(world, appeal.to_owner)) {
+        return false;
+      }
+      submit_effect(world,
+                    owner,
+                    Game::Command::AIAllyAppealReply{
+                        .reply = {.appeal_id = appeal.appeal_id,
+                                  .from_ally = owner,
+                                  .to_owner = appeal.to_owner,
+                                  .kind = appeal.kind,
+                                  .follow_up = AllyAppealFollowUp::MarketplaceLost,
+                                  .resource = appeal.resource}});
+      std::erase(ai.marketplace_asked, appeal.to_owner);
+      return true;
+    });
   }
 }
 
@@ -768,14 +873,20 @@ void AISystem::read_appeal_answers(Engine::Core::World& world) {
                                            .kind = open->kind,
                                            .resource = open->resource};
       float goodwill_change = 0.0F;
-      if (open->kind == AllyAppealKind::Resources) {
+      if (open->kind == AllyAppealKind::BuildMarketplace) {
+        reply.follow_up = answer.accepted ? AllyAppealFollowUp::MarketplacePromised
+                                          : AllyAppealFollowUp::MarketplaceDeclined;
+        ai.appeals.erase(open);
+      } else if (open->kind == AllyAppealKind::Resources) {
         if (answer.accepted && answer.given > 0) {
           reply.follow_up = AllyAppealFollowUp::Grateful;
           reply.amount = answer.given;
           goodwill_change = 0.1F + static_cast<float>(answer.given) / 1000.0F;
         } else {
           reply.follow_up = AllyAppealFollowUp::ManageWithout;
-          goodwill_change = -0.1F;
+          goodwill_change =
+              MarketplaceSystem::owner_has_marketplace(world, answer.answerer) ? -0.1F
+                                                                               : 0.0F;
         }
         ai.appeals.erase(open);
       } else if (answer.accepted) {
@@ -814,10 +925,13 @@ void AISystem::follow_up_appeals(Engine::Core::World& world) {
           return false;
         }
         reply.follow_up = AllyAppealFollowUp::Withdrawn;
-        submit_effect(world,
-                      owner,
-                      Game::Command::AIAllyAppealReply{.reply = reply,
-                                                       .goodwill_change = -0.05F});
+        submit_effect(
+            world,
+            owner,
+            Game::Command::AIAllyAppealReply{
+                .reply = reply,
+                .goodwill_change =
+                    appeal.kind == AllyAppealKind::BuildMarketplace ? 0.0F : -0.05F});
         return true;
       }
       const bool defend = appeal.kind == AllyAppealKind::Defend;

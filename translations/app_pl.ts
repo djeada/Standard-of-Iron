@@ -238,6 +238,10 @@
         <source>Show</source>
         <translation>Pokaż</translation>
     </message>
+    <message>
+        <source>%1 needs a marketplace</source>
+        <translation>%1 potrzebuje targowiska</translation>
+    </message>
 </context>
 <context>
     <name>ArmyFormationController</name>
@@ -5050,6 +5054,30 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>A multiplayer match cannot be saved.</source>
         <translation>Meczu wieloosobowego nie można zapisać.</translation>
+    </message>
+    <message>
+        <source>%1 is short of supplies, but you have no marketplace to send them through. Build one and %1 will ask again.</source>
+        <translation>%1 brakuje zapasów, ale nie masz targowiska, przez które można je wysłać. Zbuduj je, a %1 poprosi ponownie.</translation>
+    </message>
+    <message>
+        <source>I will build one</source>
+        <translation>Zbuduję je</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Nie teraz</translation>
+    </message>
+    <message>
+        <source>%1 will send word once your marketplace stands.</source>
+        <translation>%1 odezwie się, gdy twoje targowisko stanie.</translation>
+    </message>
+    <message>
+        <source>%1 will look elsewhere for supplies.</source>
+        <translation>%1 poszuka zapasów gdzie indziej.</translation>
+    </message>
+    <message>
+        <source>%1 withdraws the request: you have no marketplace to send supplies through.</source>
+        <translation>%1 wycofuje prośbę: nie masz targowiska, przez które można wysłać zapasy.</translation>
     </message>
 </context>
 <context>

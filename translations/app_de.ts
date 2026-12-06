@@ -238,6 +238,10 @@
         <source>Show</source>
         <translation>Zeigen</translation>
     </message>
+    <message>
+        <source>%1 needs a marketplace</source>
+        <translation>%1 braucht einen Marktplatz</translation>
+    </message>
 </context>
 <context>
     <name>ArmyFormationController</name>
@@ -5049,6 +5053,30 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>A multiplayer match cannot be saved.</source>
         <translation>Eine Mehrspielerpartie kann nicht gespeichert werden.</translation>
+    </message>
+    <message>
+        <source>%1 is short of supplies, but you have no marketplace to send them through. Build one and %1 will ask again.</source>
+        <translation>%1 fehlen Vorräte, aber du hast keinen Marktplatz, über den du sie schicken könntest. Baue einen, dann fragt %1 erneut.</translation>
+    </message>
+    <message>
+        <source>I will build one</source>
+        <translation>Ich baue einen</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Jetzt nicht</translation>
+    </message>
+    <message>
+        <source>%1 will send word once your marketplace stands.</source>
+        <translation>%1 meldet sich, sobald dein Marktplatz steht.</translation>
+    </message>
+    <message>
+        <source>%1 will look elsewhere for supplies.</source>
+        <translation>%1 sucht anderswo nach Vorräten.</translation>
+    </message>
+    <message>
+        <source>%1 withdraws the request: you have no marketplace to send supplies through.</source>
+        <translation>%1 zieht die Bitte zurück: Du hast keinen Marktplatz, über den du Vorräte schicken könntest.</translation>
     </message>
 </context>
 <context>

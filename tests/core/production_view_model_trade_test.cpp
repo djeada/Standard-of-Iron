@@ -208,6 +208,18 @@ TEST_F(ProductionViewModelTradeTest, AnsweringAnAppealThatLapsedClosesTheCardQui
                        .kind = Game::Systems::AllyAppealKind::Resources,
                        .resource = ResourceType::Wood,
                        .amount = 100});
+  QString refusal;
+  QObject::connect(m_view_model.get(),
+                   &App::ViewModels::ProductionViewModel::refused,
+                   [&refusal](const QString& text) { refusal = text; });
+  EXPECT_FALSE(m_view_model->answer_ally_appeal(live, true))
+      << "without a marketplace the card stays open: nothing can be sent";
+  EXPECT_EQ(refusal,
+            QStringLiteral("You need a marketplace to deal with your allies."));
+  EXPECT_EQ(refusals, 1);
+  refusals = 0;
+
+  spawn_marketplace();
   EXPECT_TRUE(m_view_model->answer_ally_appeal(live, true));
   m_session.commands().drain(m_session.world(), 2);
   EXPECT_EQ(economy.get(1, ResourceType::Wood), 200);

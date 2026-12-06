@@ -22,7 +22,9 @@
 #include "game/command/log_format.h"
 #include "game/command/replay.h"
 #include "game/core/component_commander.h"
+#include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
+#include "game/core/component_structures.h"
 #include "game/core/world.h"
 #include "game/save/replay_checkpoint.h"
 #include "game/session/deterministic_rng.h"
@@ -30,6 +32,7 @@
 #include "game/session/simulation_clock.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/player_resource_registry.h"
+#include "game/units/spawn_type.h"
 
 namespace {
 
@@ -182,6 +185,28 @@ TEST(CommandCodecTest, ADeployWithTheLastValueOfEveryOptionSurvivesTheRoundTrip)
   EXPECT_TRUE(same_wire(original, *decoded));
 }
 
+TEST(CommandCodecTest, TheLastAppealKindAndFollowUpSurviveTheRoundTrip) {
+  using namespace Game::Command;
+  for (const Payload& payload :
+       {Payload{Game::Systems::AllyAppeal{
+            .appeal_id = 73,
+            .from_ally = 3,
+            .to_owner = 2,
+            .kind = Game::Systems::AllyAppealKind::BuildMarketplace}},
+        Payload{AIAllyAppealReply{
+            .reply = {.appeal_id = 74,
+                      .from_ally = 3,
+                      .to_owner = 2,
+                      .kind = Game::Systems::AllyAppealKind::BuildMarketplace,
+                      .follow_up =
+                          Game::Systems::AllyAppealFollowUp::MarketplaceLost}}}}) {
+    const Command original{.source = Source::AI, .owner_id = 3, .payload = payload};
+    const auto decoded = from_json(to_json(original));
+    ASSERT_TRUE(decoded.has_value()) << payload_name(payload);
+    EXPECT_TRUE(same_wire(original, *decoded)) << payload_name(payload);
+  }
+}
+
 TEST(CommandCodecTest, AShiftQueuedMoveKeepsItsQueueFlag) {
   Game::Command::Move move{
       .units = {1}, .targets = {QVector3D(4.0F, 0.0F, 5.0F)}, .queue = true};
@@ -243,6 +268,14 @@ struct Match {
         entity->add_component<Engine::Core::UnitComponent>(100, 100, 1.0F, 5.0F);
     unit->owner_id = owner_id;
     return entity->get_id();
+  }
+  auto spawn_marketplace(int owner_id) -> EntityID {
+    const auto id = spawn(owner_id);
+    auto* entity = session.world().get_entity(id);
+    entity->add_component<Engine::Core::BuildingComponent>();
+    entity->get_component<Engine::Core::UnitComponent>()->spawn_type =
+        Game::Units::SpawnType::Marketplace;
+    return id;
   }
   auto holding(EntityID id) -> bool {
     return session.world()
@@ -457,6 +490,7 @@ TEST(ReplayTest, ACheckpointRestoresAWorldAndContinuesWithTheLogTail) {
   auto& session = live.session;
   session.owners().set_owner_team(2, 1);
   const auto unit = live.spawn(1);
+  live.spawn_marketplace(1);
   session.world().add_system(std::make_unique<CommandSystem>());
   session.economy().set(1, Game::Systems::ResourceType::Gold, 123);
   (void)session.rng().next_u64();

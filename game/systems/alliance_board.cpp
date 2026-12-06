@@ -281,6 +281,8 @@ auto ally_appeal_kind_key(AllyAppealKind kind) -> const char* {
     return "defend";
   case AllyAppealKind::Attack:
     return "attack";
+  case AllyAppealKind::BuildMarketplace:
+    return "marketplace";
   case AllyAppealKind::Resources:
     break;
   }

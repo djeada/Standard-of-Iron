@@ -238,6 +238,10 @@
         <source>Show</source>
         <translation>Mostrar</translation>
     </message>
+    <message>
+        <source>%1 needs a marketplace</source>
+        <translation>%1 precisa de um mercado</translation>
+    </message>
 </context>
 <context>
     <name>ArmyFormationController</name>
@@ -5049,6 +5053,30 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>A multiplayer match cannot be saved.</source>
         <translation>Uma partida multijogador não pode ser salva.</translation>
+    </message>
+    <message>
+        <source>%1 is short of supplies, but you have no marketplace to send them through. Build one and %1 will ask again.</source>
+        <translation>%1 está com poucos suprimentos, mas você não tem um mercado para enviá-los. Construa um e %1 pedirá de novo.</translation>
+    </message>
+    <message>
+        <source>I will build one</source>
+        <translation>Vou construir um</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Agora não</translation>
+    </message>
+    <message>
+        <source>%1 will send word once your marketplace stands.</source>
+        <translation>%1 dará notícias quando seu mercado estiver de pé.</translation>
+    </message>
+    <message>
+        <source>%1 will look elsewhere for supplies.</source>
+        <translation>%1 vai procurar suprimentos em outro lugar.</translation>
+    </message>
+    <message>
+        <source>%1 withdraws the request: you have no marketplace to send supplies through.</source>
+        <translation>%1 retira o pedido: você não tem um mercado para enviar suprimentos.</translation>
     </message>
 </context>
 <context>

@@ -270,6 +270,16 @@ auto build_appeal_card(const Context& ctx,
     card["accept"] = QCoreApplication::translate("GameEngine", "Send men");
     card["decline"] = QCoreApplication::translate("GameEngine", "Refuse");
     break;
+  case AllyAppealKind::BuildMarketplace:
+    card["text"] =
+        QCoreApplication::translate("GameEngine",
+                                    "%1 is short of supplies, but you have no "
+                                    "marketplace to send them through. Build one and "
+                                    "%1 will ask again.")
+            .arg(name);
+    card["accept"] = QCoreApplication::translate("GameEngine", "I will build one");
+    card["decline"] = QCoreApplication::translate("GameEngine", "Not now");
+    break;
   case AllyAppealKind::Attack:
     card["text"] =
         QCoreApplication::translate(
@@ -346,6 +356,28 @@ void announce_appeal_follow_up(const Context& ctx,
                           "GameEngine", "%1 heard no answer and withdraws the request.")
                           .arg(name),
                       false);
+    break;
+  case AllyAppealFollowUp::MarketplacePromised:
+    ctx.sink.exchange(
+        QCoreApplication::translate("GameEngine",
+                                    "%1 will send word once your marketplace stands.")
+            .arg(name),
+        true);
+    break;
+  case AllyAppealFollowUp::MarketplaceDeclined:
+    ctx.sink.exchange(QCoreApplication::translate(
+                          "GameEngine", "%1 will look elsewhere for supplies.")
+                          .arg(name),
+                      false);
+    break;
+  case AllyAppealFollowUp::MarketplaceLost:
+    ctx.sink.exchange(
+        QCoreApplication::translate(
+            "GameEngine",
+            "%1 withdraws the request: you have no marketplace to send supplies "
+            "through.")
+            .arg(name),
+        false);
     break;
   }
 }
@@ -462,7 +494,7 @@ void AllyAnnouncementPresenter::announce_appeals(Game::Session::SessionContext* 
                                    .x = appeal.target_x,
                                    .z = appeal.target_z,
                                    .name = card.value("name").toString()};
-    if (appeal.kind != AllyAppealKind::Resources) {
+    if (Game::Systems::ally_appeal_has_place(appeal.kind)) {
       m_markers_dirty = true;
     }
     m_sink.appeal_opened(card);
@@ -497,7 +529,7 @@ void AllyAnnouncementPresenter::close_every_card() {
     if (tracked.card_open) {
       m_sink.appeal_closed(appeal_id);
     }
-    if (tracked.kind != AllyAppealKind::Resources) {
+    if (Game::Systems::ally_appeal_has_place(tracked.kind)) {
       m_markers_dirty = true;
     }
   }
@@ -512,7 +544,7 @@ void AllyAnnouncementPresenter::close_withdrawn_cards(
       continue;
     }
     m_sink.appeal_closed(it->first);
-    if (it->second.kind != AllyAppealKind::Resources) {
+    if (Game::Systems::ally_appeal_has_place(it->second.kind)) {
       m_markers_dirty = true;
     }
     it = m_tracked.erase(it);
@@ -524,7 +556,7 @@ void AllyAnnouncementPresenter::forget(quint32 appeal_id) {
   if (it == m_tracked.end()) {
     return;
   }
-  if (it->second.kind != AllyAppealKind::Resources) {
+  if (Game::Systems::ally_appeal_has_place(it->second.kind)) {
     m_markers_dirty = true;
   }
   m_tracked.erase(it);
@@ -540,7 +572,7 @@ void AllyAnnouncementPresenter::publish_markers() {
   }
   QVariantList markers;
   for (const auto& [appeal_id, tracked] : m_tracked) {
-    if (tracked.kind == AllyAppealKind::Resources) {
+    if (!Game::Systems::ally_appeal_has_place(tracked.kind)) {
       continue;
     }
     QVariantMap marker;

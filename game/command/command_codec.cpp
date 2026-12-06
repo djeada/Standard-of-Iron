@@ -586,7 +586,7 @@ auto decode<Game::Systems::AllyAppeal>(Reader& r) -> Game::Systems::AllyAppeal {
   return {.appeal_id = r.unsigned_id("appeal"),
           .from_ally = r.integer("from"),
           .to_owner = r.integer("to"),
-          .kind = r.enumeration("kind", AllyAppealKind::Attack),
+          .kind = r.enumeration("kind", AllyAppealKind::BuildMarketplace),
           .resource = r.enumeration("resource", ResourceType::Iron),
           .amount = r.integer("amount"),
           .target = r.id("target"),
@@ -596,16 +596,16 @@ auto decode<Game::Systems::AllyAppeal>(Reader& r) -> Game::Systems::AllyAppeal {
 template <>
 auto decode<AIAllyAppealReply>(Reader& r) -> AIAllyAppealReply {
   using namespace Game::Systems;
-  return {
-      .reply = {.appeal_id = r.unsigned_id("appeal"),
-                .from_ally = r.integer("from"),
-                .to_owner = r.integer("to"),
-                .kind = r.enumeration("kind", AllyAppealKind::Attack),
-                .follow_up = r.enumeration("follow_up", AllyAppealFollowUp::Withdrawn),
-                .resource = r.enumeration("resource", ResourceType::Iron),
-                .amount = r.integer("amount")},
-      .goodwill_change = r.real("goodwill_change"),
-      .answers_player = r.boolean("answers_player")};
+  return {.reply = {.appeal_id = r.unsigned_id("appeal"),
+                    .from_ally = r.integer("from"),
+                    .to_owner = r.integer("to"),
+                    .kind = r.enumeration("kind", AllyAppealKind::BuildMarketplace),
+                    .follow_up =
+                        r.enumeration("follow_up", AllyAppealFollowUp::MarketplaceLost),
+                    .resource = r.enumeration("resource", ResourceType::Iron),
+                    .amount = r.integer("amount")},
+          .goodwill_change = r.real("goodwill_change"),
+          .answers_player = r.boolean("answers_player")};
 }
 template <>
 auto decode<SetGarrisonLeash>(Reader& r) -> SetGarrisonLeash {

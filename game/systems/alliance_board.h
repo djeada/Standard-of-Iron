@@ -56,7 +56,12 @@ enum class AllyAppealKind : std::uint8_t {
   Resources,
   Defend,
   Attack,
+  BuildMarketplace,
 };
+
+[[nodiscard]] constexpr auto ally_appeal_has_place(AllyAppealKind kind) -> bool {
+  return kind == AllyAppealKind::Defend || kind == AllyAppealKind::Attack;
+}
 
 struct AllyAppeal {
   std::uint32_t appeal_id = 0;
@@ -87,6 +92,9 @@ enum class AllyAppealFollowUp : std::uint8_t {
   AidArrived,
   AidNeverCame,
   Withdrawn,
+  MarketplacePromised,
+  MarketplaceDeclined,
+  MarketplaceLost,
 };
 
 struct AllyAppealReply {

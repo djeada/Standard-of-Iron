@@ -238,6 +238,10 @@
         <source>Show</source>
         <translation>Show</translation>
     </message>
+    <message>
+        <source>%1 needs a marketplace</source>
+        <translation>%1 needs a marketplace</translation>
+    </message>
 </context>
 <context>
     <name>ArmyFormationController</name>
@@ -5049,6 +5053,30 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>A multiplayer match cannot be saved.</source>
         <translation>A multiplayer match cannot be saved.</translation>
+    </message>
+    <message>
+        <source>%1 is short of supplies, but you have no marketplace to send them through. Build one and %1 will ask again.</source>
+        <translation>%1 is short of supplies, but you have no marketplace to send them through. Build one and %1 will ask again.</translation>
+    </message>
+    <message>
+        <source>I will build one</source>
+        <translation>I will build one</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Not now</translation>
+    </message>
+    <message>
+        <source>%1 will send word once your marketplace stands.</source>
+        <translation>%1 will send word once your marketplace stands.</translation>
+    </message>
+    <message>
+        <source>%1 will look elsewhere for supplies.</source>
+        <translation>%1 will look elsewhere for supplies.</translation>
+    </message>
+    <message>
+        <source>%1 withdraws the request: you have no marketplace to send supplies through.</source>
+        <translation>%1 withdraws the request: you have no marketplace to send supplies through.</translation>
     </message>
 </context>
 <context>

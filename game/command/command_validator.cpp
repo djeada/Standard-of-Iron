@@ -300,9 +300,16 @@ auto validate(Engine::Core::World& world, const Command& command) -> Validation 
         } else if constexpr (std::is_same_v<T, AllyAppealAnswer>) {
           const auto* appeal = Game::Session::session_for(world).alliance().open_appeal(
               payload.appeal_id);
-          return appeal != nullptr && appeal->to_owner == owner_id
-                     ? Rejection::None
-                     : Rejection::NoSubjects;
+          if (appeal == nullptr || appeal->to_owner != owner_id) {
+            return Rejection::NoSubjects;
+          }
+          if (payload.accept &&
+              appeal->kind == Game::Systems::AllyAppealKind::Resources &&
+              !Game::Systems::MarketplaceSystem::owner_has_marketplace(world,
+                                                                       owner_id)) {
+            return Rejection::MissingBuilding;
+          }
+          return Rejection::None;
         } else if constexpr (std::is_same_v<T, Game::Systems::AllyTributeAnswer> ||
                              std::is_same_v<T, AIAllyCall> ||
                              std::is_same_v<T, Game::Systems::AllyCallAnswer> ||

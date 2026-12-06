@@ -238,6 +238,10 @@
         <source>Show</source>
         <translation>Göster</translation>
     </message>
+    <message>
+        <source>%1 needs a marketplace</source>
+        <translation>%1 bir pazar yeri istiyor</translation>
+    </message>
 </context>
 <context>
     <name>ArmyFormationController</name>
@@ -5048,6 +5052,30 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>A multiplayer match cannot be saved.</source>
         <translation>Çok oyunculu maç kaydedilemez.</translation>
+    </message>
+    <message>
+        <source>%1 is short of supplies, but you have no marketplace to send them through. Build one and %1 will ask again.</source>
+        <translation>%1 erzak sıkıntısı çekiyor ama erzak gönderebileceğin bir pazar yerin yok. Bir tane inşa et, %1 yeniden isteyecek.</translation>
+    </message>
+    <message>
+        <source>I will build one</source>
+        <translation>Bir tane inşa edeceğim</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Şimdi değil</translation>
+    </message>
+    <message>
+        <source>%1 will send word once your marketplace stands.</source>
+        <translation>%1, pazar yerin ayağa kalkınca haber gönderecek.</translation>
+    </message>
+    <message>
+        <source>%1 will look elsewhere for supplies.</source>
+        <translation>%1 erzağı başka yerde arayacak.</translation>
+    </message>
+    <message>
+        <source>%1 withdraws the request: you have no marketplace to send supplies through.</source>
+        <translation>%1 isteğini geri çekiyor: erzak gönderebileceğin bir pazar yerin yok.</translation>
     </message>
 </context>
 <context>

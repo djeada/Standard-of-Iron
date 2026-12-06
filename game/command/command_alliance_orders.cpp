@@ -65,7 +65,8 @@ void apply_ally_appeal_answer(World& world,
     return;
   }
   int given = 0;
-  if (answer.accept && appeal->kind == Game::Systems::AllyAppealKind::Resources) {
+  if (answer.accept && appeal->kind == Game::Systems::AllyAppealKind::Resources &&
+      Game::Systems::MarketplaceSystem::owner_has_marketplace(world, owner_id)) {
     given = session.marketplace().send_to_ally(
         world, owner_id, appeal->from_ally, appeal->resource, appeal->amount);
   }
@@ -124,7 +125,8 @@ void apply_ai_diplomacy(World& world, const AIAllyAppealReply& input) {
       !board.remove_appeal_answer(reply.appeal_id, reply.from_ally)) {
     return;
   }
-  if (reply.follow_up == Game::Systems::AllyAppealFollowUp::Withdrawn) {
+  if (reply.follow_up == Game::Systems::AllyAppealFollowUp::Withdrawn ||
+      reply.follow_up == Game::Systems::AllyAppealFollowUp::MarketplaceLost) {
     board.close_appeal(reply.appeal_id);
   }
   if (input.goodwill_change != 0.0F) {

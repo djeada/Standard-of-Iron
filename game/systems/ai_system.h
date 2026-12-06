@@ -146,6 +146,8 @@ private:
     float last_defend_appeal_at = -1.0e9F;
     float last_attack_appeal_at = -1.0e9F;
     float appealed_wave_committed_at = -1.0e9F;
+
+    std::vector<int> marketplace_asked;
   };
 
   static constexpr std::uint64_t k_decision_latency_updates = 6;
@@ -193,6 +195,10 @@ private:
                                      AIInstance& ai,
                                      const AllyCallRequest& call);
   void plead_with_allies(Engine::Core::World& world);
+  void notice_built_marketplaces(Engine::Core::World& world, AIInstance& ai) const;
+  auto
+  ask_for_marketplace(Engine::Core::World& world, AIInstance& ai, int human) -> bool;
+  void withdraw_unpayable_pleas(Engine::Core::World& world);
   void appeal_for_military_aid(Engine::Core::World& world);
   void read_appeal_answers(Engine::Core::World& world);
   void follow_up_appeals(Engine::Core::World& world);

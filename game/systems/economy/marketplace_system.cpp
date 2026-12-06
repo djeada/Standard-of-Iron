@@ -66,6 +66,21 @@ auto MarketplaceSystem::owner_has_marketplace(const Engine::Core::World& world,
   return find_marketplace(world, owner_id) != Engine::Core::NULL_ENTITY;
 }
 
+auto MarketplaceSystem::owner_is_raising_marketplace(const Engine::Core::World& world,
+                                                     int owner_id) -> bool {
+  const auto marketplace_key =
+      Game::Units::spawn_typeToString(Game::Units::SpawnType::Marketplace);
+  for (auto [entity_id, preview] :
+       world.view<Engine::Core::ConstructionPreviewComponent>()) {
+    (void)entity_id;
+    if (preview.site_ghost && preview.owner_id == owner_id &&
+        preview.product_type == marketplace_key) {
+      return true;
+    }
+  }
+  return false;
+}
+
 auto MarketplaceSystem::can_buy(const Engine::Core::World& world,
                                 int owner_id,
                                 ResourceType resource) const -> bool {

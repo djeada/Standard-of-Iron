@@ -384,6 +384,45 @@ TEST_F(AllyAnnouncementsTest, RefusedOrWithdrawnCallsDropTheirMarker) {
   EXPECT_TRUE(m_markers.isEmpty());
 }
 
+TEST_F(AllyAnnouncementsTest, AMarketplaceAppealOpensACardWithoutAMarker) {
+  const auto id = open_appeal_to_local(AllyAppealKind::BuildMarketplace);
+  m_presenter->announce_appeals(&m_session, k_local);
+
+  ASSERT_EQ(m_opened.size(), 1U);
+  const QVariantMap& card = m_opened.front();
+  EXPECT_EQ(card.value("id").toUInt(), id);
+  EXPECT_EQ(card.value("kind").toString(), QStringLiteral("marketplace"));
+  EXPECT_EQ(
+      card.value("text").toString(),
+      QStringLiteral("Hanno is short of supplies, but you have no marketplace "
+                     "to send them through. Build one and Hanno will ask again."));
+  EXPECT_EQ(card.value("accept").toString(), QStringLiteral("I will build one"));
+  EXPECT_EQ(card.value("decline").toString(), QStringLiteral("Not now"));
+  EXPECT_TRUE(m_markers.isEmpty()) << "a marketplace request has no place to show";
+  EXPECT_TRUE(m_facts.empty()) << "no supply line is voiced before trade is possible";
+}
+
+TEST_F(AllyAnnouncementsTest, MarketplaceFollowUpsCloseTheCardAndExplainThemselves) {
+  reply_to_local(
+      11, AllyAppealKind::BuildMarketplace, AllyAppealFollowUp::MarketplacePromised);
+  reply_to_local(
+      12, AllyAppealKind::BuildMarketplace, AllyAppealFollowUp::MarketplaceDeclined);
+  reply_to_local(13, AllyAppealKind::Resources, AllyAppealFollowUp::MarketplaceLost);
+  m_presenter->announce_appeals(&m_session, k_local);
+
+  EXPECT_EQ(m_closed, (std::vector<quint32>{11, 12, 13}));
+  ASSERT_EQ(m_exchanges.size(), 3U);
+  EXPECT_EQ(m_exchanges[0].text,
+            QStringLiteral("Hanno will send word once your marketplace stands."));
+  EXPECT_TRUE(m_exchanges[0].positive);
+  EXPECT_EQ(m_exchanges[1].text,
+            QStringLiteral("Hanno will look elsewhere for supplies."));
+  EXPECT_EQ(m_exchanges[2].text,
+            QStringLiteral("Hanno withdraws the request: you have no marketplace to "
+                           "send supplies through."));
+  EXPECT_FALSE(m_exchanges[2].positive);
+}
+
 TEST_F(AllyAnnouncementsTest, WithoutASessionNothingIsAnnounced) {
   m_presenter->announce_all(nullptr, k_local);
   EXPECT_TRUE(m_exchanges.empty());
