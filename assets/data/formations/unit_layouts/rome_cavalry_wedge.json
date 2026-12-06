@@ -2,7 +2,7 @@
   "id": "rome.cavalry_wedge",
   "shape": "wedge",
   "lateral_spacing_scale": 1.28,
-  "depth_spacing_scale": 1.45,
+  "depth_spacing_scale": 1.68,
   "rank_stagger": 0.0,
   "rear_depth_bias": 0.0,
   "wedge_slope": 0.22,

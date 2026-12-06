@@ -1,9 +1,12 @@
 #include "arena_formation_scenarios.h"
 
+#include <algorithm>
 #include <initializer_list>
 #include <utility>
 
 #include "arena_scenarios.h"
+#include "game/systems/nation_loader.h"
+#include "utils/resource_utils.h"
 
 namespace Arena::Scenarios {
 namespace {
@@ -125,6 +128,56 @@ auto overhead_camera(float distance) -> ArenaCameraView {
 
 auto three_quarter_camera(float distance) -> ArenaCameraView {
   return {distance, 48.0F, 24.0F};
+}
+
+void add_unit_roster_galleries(std::vector<ArenaScenarioDefinition>& out) {
+  const auto directory =
+      Utils::Resources::resolve_resource_path(QStringLiteral(":/assets/data/nations"));
+  auto nations = Game::Systems::NationLoader::load_from_directory(directory);
+  std::ranges::sort(nations, {}, &Game::Systems::Nation::id);
+  for (auto const& nation : nations) {
+    auto s = formation_definition(
+        QStringLiteral("unit_layout_roster_") +
+            Game::Systems::nation_id_to_qstring(nation.id),
+        QStringLiteral("Unit Layout: %1 Roster")
+            .arg(QString::fromStdString(nation.display_name)),
+        QStringLiteral("One full-strength unit of every troop type in the nation, "
+                       "at the same camera scale and facing as the other rosters."),
+        3.0F,
+        overhead_camera(76.0F));
+    s.arena_floor_half_extent = 38.0F;
+    s.suppress_boundary_mountains = true;
+    s.suppress_procedural_props = true;
+    s.suppress_terrain_features = true;
+    s.owner_teams.push_back({.owner_id = 1, .team_id = 1});
+    constexpr int k_columns = 5;
+    int const count = static_cast<int>(nation.available_troops.size());
+    int const rows = (count + k_columns - 1) / k_columns;
+    for (int i = 0; i < count; ++i) {
+      int const row = i / k_columns;
+      int const columns_in_row = std::min(k_columns, count - row * k_columns);
+      float const x = 14.0F * (static_cast<float>(i % k_columns) -
+                               0.5F * static_cast<float>(columns_in_row - 1));
+      float const z =
+          11.0F * (0.5F * static_cast<float>(rows - 1) - static_cast<float>(row));
+      auto const troop = nation.available_troops[static_cast<std::size_t>(i)].unit_type;
+      auto const name = QString::fromStdString(Game::Units::troop_typeToString(troop));
+      int owner = 1;
+      if (Game::Units::is_commander_troop(troop)) {
+        owner = 2 + static_cast<int>(s.owner_teams.size());
+        s.owner_teams.push_back({.owner_id = owner, .team_id = 1});
+      }
+      auto group = troop_group(name, troop, nation.id, owner, 1, {x, 0.0F, z});
+      group.facing_degrees = 0.0F;
+      s.groups.push_back(std::move(group));
+      bool const samples_soldier_pose =
+          troop != Troop::Elephant && troop != Troop::Catapult &&
+          troop != Troop::Ballista && troop != Troop::Ram && troop != Troop::SiegeTower;
+      s.expectations.push_back(expect(
+          samples_soldier_pose ? Expect::GroupIsRendered : Expect::GroupExists, name));
+    }
+    out.push_back(std::move(s));
+  }
 }
 
 void add_unit_layout_scenarios(std::vector<ArenaScenarioDefinition>& out) {
@@ -1856,6 +1909,7 @@ void add_spotlight_formation_scenarios(std::vector<ArenaScenarioDefinition>& out
 auto build_formation_definitions() -> std::vector<ArenaScenarioDefinition> {
   std::vector<ArenaScenarioDefinition> result;
   result.reserve(28);
+  add_unit_roster_galleries(result);
   add_unit_layout_scenarios(result);
   add_army_formation_scenarios(result);
   add_terrain_formation_scenarios(result);

@@ -43,6 +43,34 @@ Every system that needs an exact soldier position (combat geometry, the
 commander's targeting, weapon traces, casualty effects) reads it from
 `FormationCombat::soldier_spatial_anchors`, rather than each working out its own.
 
+### Default roster comparison
+
+The [before-and-after comparison](screenshots/unit-layout-comparison.webp)
+shows every authored troop in Rome, Carthage, Iron Sepulcher, Gaul and Iberia
+at its default roster size. The panels share one scale and use the same
+formation seed. Each disc shows a soldier anchor and its collision radius.
+
+![Before and after Arena captures of 16 Balearic slingers at the same camera distance](screenshots/slinger-layout-arena.webp)
+
+| Troop                                                                      | Default silhouette and clearance                                                                                                                        |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Swordsmen                                                                  | Compact staggered Roman ranks and bowed Carthaginian and allied blocks.                                                                                 |
+| Spearmen                                                                   | Deeper ranks give the spears room. Rome staggers its files, and Carthage bows its line.                                                                 |
+| Archers                                                                    | Shallow staggered Roman ranks and curved Carthaginian ranks with continuous spacing between files.                                                      |
+| Slingers                                                                   | Six files over three staggered ranks. The spacing leaves room for the overhead cast. The default 16-slinger footprint in the comparison is 6.3 × 3.3 m. |
+| Velites                                                                    | A shallow crescent with space behind each rank for javelin throws.                                                                                      |
+| Mounted swordsmen                                                          | A tapered wedge with deeper spacing for the horses.                                                                                                     |
+| Mounted spearmen                                                           | Staggered ranks with depth for horses and lances.                                                                                                       |
+| Mounted archers                                                            | Three loose, offset ranks with more space between files than the lancers.                                                                               |
+| Skeleton swordsmen                                                         | A dense rectangular block with enough space between bodies.                                                                                             |
+| Skeleton archers                                                           | Two straight ranks form a shallow firing line.                                                                                                          |
+| Builders                                                                   | A compact, offset work crew at rest. The crew spreads around the site during construction.                                                              |
+| Healers, grave priests, commanders, civilians, elephants and siege engines | One member anchored at the troop centre. The model defines its silhouette.                                                                              |
+
+Load an Arena scenario named `unit_layout_roster_*` to see the shipped models
+at the same camera distance and angle across factions. Each scenario shows
+the default roster without per-squad count overrides.
+
 ### Defence Mode
 
 Defence Mode changes how soldiers stand inside a troop and nothing else: the

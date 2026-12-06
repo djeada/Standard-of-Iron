@@ -62,16 +62,16 @@ void register_generic_infantry_styles(std::vector<UnitLayoutStyle>& out) {
   }
   {
     auto style = make_style("loose_order_ranged", UnitLayoutShape::LooseOrder);
-    style.lateral_spacing_scale = 1.28F;
-    style.depth_spacing_scale = 1.18F;
+    style.lateral_spacing_scale = 1.20F;
+    style.depth_spacing_scale = 1.20F;
     style.rank_stagger = 0.42F;
-    style.rear_rank_loosening = 0.14F;
-    style.lateral_jitter = 0.20F;
-    style.depth_jitter = 0.16F;
-    style.rear_jitter_gain = 0.6F;
+    style.rear_rank_loosening = 0.06F;
+    style.lateral_jitter = 0.05F;
+    style.depth_jitter = 0.04F;
+    style.rear_jitter_gain = 0.3F;
     style.facing_jitter_degrees = 9.0F;
     style.rank_arc = 0.10F;
-    style.min_separation_scale = 0.45F;
+    style.min_separation_scale = 0.65F;
     out.push_back(style);
   }
 }
@@ -90,15 +90,13 @@ void register_generic_mounted_styles(std::vector<UnitLayoutStyle>& out) {
   }
   {
     auto style = make_style("cavalry_wedge", UnitLayoutShape::Wedge);
-    style.lateral_spacing_scale = 0.78F;
-    style.depth_spacing_scale = 1.16F;
-    style.wedge_slope = 0.55F;
-    style.rank_stagger = 0.45F;
-    style.rear_depth_bias = 0.16F;
-    style.lateral_jitter = 0.07F;
-    style.depth_jitter = 0.06F;
+    style.lateral_spacing_scale = 1.36F;
+    style.depth_spacing_scale = 1.68F;
+    style.wedge_slope = 0.16F;
+    style.lateral_jitter = 0.032F;
+    style.depth_jitter = 0.028F;
     style.facing_jitter_degrees = 4.5F;
-    style.min_separation_scale = 0.60F;
+    style.min_separation_scale = 0.70F;
     out.push_back(style);
   }
   {
@@ -113,13 +111,13 @@ void register_generic_mounted_styles(std::vector<UnitLayoutStyle>& out) {
   }
   {
     auto style = make_style("cavalry_loose", UnitLayoutShape::LooseOrder);
-    style.lateral_spacing_scale = 0.98F;
-    style.depth_spacing_scale = 1.30F;
+    style.lateral_spacing_scale = 1.45F;
+    style.depth_spacing_scale = 1.72F;
     style.rank_stagger = 0.52F;
-    style.lateral_jitter = 0.22F;
-    style.depth_jitter = 0.18F;
-    style.facing_jitter_degrees = 11.0F;
-    style.min_separation_scale = 0.50F;
+    style.lateral_jitter = 0.05F;
+    style.depth_jitter = 0.035F;
+    style.facing_jitter_degrees = 7.0F;
+    style.min_separation_scale = 0.68F;
     out.push_back(style);
   }
   {
@@ -177,15 +175,16 @@ void register_generic_support_styles(std::vector<UnitLayoutStyle>& out) {
   {
 
     auto style = make_style("worker_gang", UnitLayoutShape::LooseOrder);
-    style.lateral_spacing_scale = 1.10F;
-    style.depth_spacing_scale = 1.12F;
-    style.rank_stagger = 0.42F;
-    style.rear_rank_loosening = 0.12F;
-    style.lateral_jitter = 0.26F;
-    style.depth_jitter = 0.24F;
+    style.lateral_spacing_scale = 1.03F;
+    style.depth_spacing_scale = 1.06F;
+    style.rank_stagger = 0.34F;
+    style.rank_echelon = 0.07F;
+    style.rear_rank_loosening = 0.08F;
+    style.lateral_jitter = 0.09F;
+    style.depth_jitter = 0.08F;
     style.rear_jitter_gain = 0.20F;
     style.facing_jitter_degrees = 16.0F;
-    style.min_separation_scale = 0.50F;
+    style.min_separation_scale = 0.66F;
     out.push_back(style);
   }
   {
@@ -278,6 +277,48 @@ void register_default_styles(std::vector<UnitLayoutStyle>& out) {
   register_rome_styles(out);
   register_carthage_styles(out);
   register_sepulcher_styles(out);
+
+  // Append new built-ins so layout IDs stored in existing saves still resolve.
+  {
+    auto style = make_style("slinger_skirmish", UnitLayoutShape::LooseOrder);
+    // The overhead sling cast needs room to the side and behind the thrower.
+    style.lateral_spacing_scale = 1.03F;
+    style.depth_spacing_scale = 1.12F;
+    style.rank_stagger = 0.52F;
+    style.rank_arc = 0.25F;
+    style.lateral_jitter = 0.05F;
+    style.depth_jitter = 0.045F;
+    style.rear_jitter_gain = 0.25F;
+    style.facing_jitter_degrees = 7.0F;
+    style.min_separation_scale = 0.70F;
+    out.push_back(style);
+  }
+  {
+    auto style = make_style("javelin_screen", UnitLayoutShape::Arc);
+    style.lateral_spacing_scale = 1.02F;
+    style.depth_spacing_scale = 1.16F;
+    style.weapon_clearance = 0.08F;
+    style.rank_stagger = 0.50F;
+    style.rank_arc = 0.45F;
+    style.lateral_jitter = 0.035F;
+    style.depth_jitter = 0.035F;
+    style.facing_jitter_degrees = 4.0F;
+    style.min_separation_scale = 0.70F;
+    out.push_back(style);
+  }
+  {
+    auto style = make_style("cavalry_lance", UnitLayoutShape::Ranks);
+    // Deep staggered ranks leave room for the mount and the couched lance.
+    style.lateral_spacing_scale = 1.38F;
+    style.depth_spacing_scale = 1.72F;
+    style.weapon_clearance = 0.08F;
+    style.rank_stagger = 0.50F;
+    style.lateral_jitter = 0.022F;
+    style.depth_jitter = 0.022F;
+    style.facing_jitter_degrees = 2.0F;
+    style.min_separation_scale = 0.72F;
+    out.push_back(style);
+  }
 }
 
 } // namespace Game::Formation::style_tables

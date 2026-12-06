@@ -2,9 +2,11 @@
 #include <array>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <vector>
 
 #include "core/component.h"
 #include "core/world.h"
+#include "formation/army_formation_planner.h"
 #include "map/map_definition.h"
 #include "map/scatter/world_prop_clearance_index.h"
 #include "map/terrain_service.h"
@@ -23,6 +25,7 @@
 #include "systems/nation_registry.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/troop_profile_service.h"
+#include "units/factory.h"
 
 namespace {
 
@@ -114,6 +117,107 @@ TEST_F(FormationCombatGeometry, NationTroopProfileOwnsFormationShape) {
   EXPECT_EQ(carthage_definition.total_count, 28);
   EXPECT_EQ(carthage_definition.max_per_row, 7);
   EXPECT_EQ(carthage_definition.doctrine, "carthage");
+}
+
+TEST_F(FormationCombatGeometry, ShippedRostersKeepBodiesClearAtDifferentSquadSizes) {
+  using Game::Systems::FormationCombat::resolve_layout;
+  auto const& nations = Game::Systems::NationRegistry::instance().get_all_nations();
+  ASSERT_FALSE(nations.empty());
+  Game::Units::UnitFactoryRegistry factory;
+  Game::Units::register_built_in_units(factory);
+  Engine::Core::World world;
+  int player_id = 0;
+  for (auto const& nation : nations) {
+    for (auto const& troop : nation.available_troops) {
+      SCOPED_TRACE(nation.display_name + "/" + troop.display_name);
+      auto const spawn = Game::Units::spawn_typeFromTroopType(troop.unit_type);
+      auto const spawned = factory.create(
+          spawn,
+          world,
+          {.player_id = ++player_id, .spawn_type = spawn, .nation_id = nation.id});
+      ASSERT_NE(spawned, nullptr);
+      auto* entity = world.get_entity(spawned->id());
+      ASSERT_NE(entity, nullptr);
+      auto* unit = entity->get_component<Engine::Core::UnitComponent>();
+      ASSERT_NE(unit, nullptr);
+      int const full_count =
+          Game::Systems::FormationCombat::resolve_definition(*unit).total_count;
+      EXPECT_EQ(resolve_layout(*entity).total_count, full_count);
+      for (int const count : {1, std::max(1, full_count / 2), full_count}) {
+        SCOPED_TRACE(count);
+        unit->render_individuals_per_unit_override = count;
+        auto const layout = resolve_layout(*entity);
+        ASSERT_EQ(layout.all_slots.size(), static_cast<std::size_t>(count));
+        if (count == 1) {
+          EXPECT_FLOAT_EQ(layout.all_slots.front().local_x, 0.0F);
+          EXPECT_FLOAT_EQ(layout.all_slots.front().local_z, 0.0F);
+        }
+        for (std::size_t i = 0; i < layout.all_slots.size(); ++i) {
+          auto const& a = layout.all_slots[i];
+          for (std::size_t j = i + 1; j < layout.all_slots.size(); ++j) {
+            auto const& b = layout.all_slots[j];
+            EXPECT_GE(std::hypot(a.local_x - b.local_x, a.local_z - b.local_z),
+                      2.0F * layout.body_radius)
+                << "soldiers " << a.index << " and " << b.index;
+          }
+        }
+      }
+    }
+  }
+}
+
+TEST_F(FormationCombatGeometry, CompactSlingersFitInMixedArmyLineAndColumn) {
+  using Game::Formation::ArmyFormationIntent;
+  using Game::Formation::ArmyFormationPlanner;
+  using Game::Systems::NationID;
+  using Game::Units::TroopType;
+
+  Engine::Core::World world;
+  Game::Units::UnitFactoryRegistry factory;
+  Game::Units::register_built_in_units(factory);
+  std::vector<Engine::Core::EntityID> ids;
+  for (auto const type : {TroopType::Slinger,
+                          TroopType::Archer,
+                          TroopType::Swordsman,
+                          TroopType::HorseArcher,
+                          TroopType::HorseSpearman}) {
+    auto const spawn = Game::Units::spawn_typeFromTroopType(type);
+    auto const spawned = factory.create(
+        spawn,
+        world,
+        {.player_id = 1, .spawn_type = spawn, .nation_id = NationID::Carthage});
+    ASSERT_NE(spawned, nullptr);
+    ids.push_back(spawned->id());
+  }
+  auto const slinger_layout =
+      Game::Systems::FormationCombat::resolve_layout(*world.get_entity(ids.front()));
+  EXPECT_EQ(slinger_layout.total_count, 16);
+  EXPECT_EQ(slinger_layout.rows, 3);
+  EXPECT_EQ(slinger_layout.cols, 6);
+
+  auto const members = ArmyFormationPlanner::collect_members(world, ids);
+  ASSERT_EQ(members.size(), ids.size());
+  auto area_for = [&](Engine::Core::EntityID id) {
+    auto const member = std::ranges::find(
+        members, id, &Game::Formation::ArmyFormationMember::entity_id);
+    EXPECT_NE(member, members.end());
+    return member == members.end() ? 0.0F : member->half_width * member->half_depth;
+  };
+  EXPECT_LT(area_for(ids[0]), 1.2F * area_for(ids[1]));
+  EXPECT_LT(area_for(ids[0]), 1.2F * area_for(ids[2]));
+
+  for (auto const intent : {ArmyFormationIntent::Line, ArmyFormationIntent::Column}) {
+    Game::Formation::ArmyFormationRequest request;
+    request.members = ids;
+    request.intent = intent;
+    request.resolve_terrain = false;
+    auto const plan = ArmyFormationPlanner::plan(world, request);
+    ASSERT_TRUE(plan.valid) << plan.rejection_reason;
+    ASSERT_EQ(plan.slot_list.size(), ids.size());
+    auto const [first, second] =
+        ArmyFormationPlanner::first_overlap(plan.slot_list, 0.0F);
+    EXPECT_EQ(first, -1) << "slots " << first << " and " << second << " overlap";
+  }
 }
 
 TEST_F(FormationCombatGeometry, SlotPresenceRespectsCountOverridesAndSquadStrength) {

@@ -1149,12 +1149,18 @@ TEST_F(FormationMovementRegressionTest, ACorridorThatFitsTheBlockLeavesItAlone) 
 TEST_F(FormationMovementRegressionTest, AModerateCorridorClosesRanksAndKeepsEveryFile) {
   constexpr int k_size = 80;
   constexpr int k_lane_z = 40;
+  constexpr int k_lane_width = 5;
   open_field(k_size);
   m_session->world().set_presentation_enabled(true);
-  wall_off_corridor(k_lane_z, 7, 30, 52);
+  wall_off_corridor(k_lane_z, k_lane_width, 30, 52);
 
   EntityID const id =
       spawn(Game::Units::SpawnType::Spearman, world_of(24, k_lane_z), 90.0F);
+  auto const layout = Game::Systems::FormationCombat::resolve_layout(
+      *m_session->world().get_entity(id));
+  ASSERT_GT(2.0F *
+                Game::Systems::FormationCombat::formation_lateral_half_extent(layout),
+            static_cast<float>(k_lane_width));
   CommandService::move_unit(m_session->world(), id, world_of(58, k_lane_z));
 
   auto const seen = watch_crossing(id, 34.0);

@@ -7,8 +7,8 @@ namespace Game::Formation::style_tables {
 void register_rome_styles(std::vector<UnitLayoutStyle>& out) {
   {
     auto style = make_style("rome.close_order_infantry", UnitLayoutShape::Ranks);
-    style.lateral_spacing_scale = 1.00F;
-    style.depth_spacing_scale = 1.20F;
+    style.lateral_spacing_scale = 0.90F;
+    style.depth_spacing_scale = 1.10F;
     style.rank_stagger = 0.50F;
     style.rank_echelon = 0.0F;
     style.rank_arc = 0.0F;
@@ -34,7 +34,7 @@ void register_rome_styles(std::vector<UnitLayoutStyle>& out) {
   }
   {
     auto style = make_style("rome.spear_ranks", UnitLayoutShape::Ranks);
-    style.lateral_spacing_scale = 1.00F;
+    style.lateral_spacing_scale = 0.90F;
     style.depth_spacing_scale = 1.32F;
     style.weapon_clearance = 0.04F;
     style.rank_stagger = 0.50F;
@@ -60,18 +60,14 @@ void register_rome_styles(std::vector<UnitLayoutStyle>& out) {
   }
   {
     auto style = make_style("rome.loose_order_ranged", UnitLayoutShape::LooseOrder);
-    style.lateral_spacing_scale = 1.34F;
-    style.depth_spacing_scale = 1.44F;
-    style.rank_stagger = 0.50F;
-    style.rank_arc = 0.0F;
-    style.file_grouping = 2.0F;
-    style.group_gap = 0.32F;
-    style.group_depth_stagger = 0.12F;
-    style.lateral_jitter = 0.07F;
-    style.depth_jitter = 0.06F;
-    style.rear_jitter_gain = 0.4F;
-    style.facing_jitter_degrees = 4.0F;
-    style.min_separation_scale = 0.60F;
+    style.lateral_spacing_scale = 1.13F;
+    style.depth_spacing_scale = 1.26F;
+    style.rank_stagger = 0.34F;
+    style.lateral_jitter = 0.032F;
+    style.depth_jitter = 0.028F;
+    style.rear_jitter_gain = 0.25F;
+    style.facing_jitter_degrees = 3.0F;
+    style.min_separation_scale = 0.68F;
     out.push_back(style);
   }
   {
@@ -88,7 +84,7 @@ void register_rome_styles(std::vector<UnitLayoutStyle>& out) {
   {
     auto style = make_style("rome.cavalry_wedge", UnitLayoutShape::Wedge);
     style.lateral_spacing_scale = 1.28F;
-    style.depth_spacing_scale = 1.45F;
+    style.depth_spacing_scale = 1.68F;
     style.wedge_growth = 2.0F;
     style.wedge_slope = 0.22F;
     style.rank_stagger = 0.0F;
@@ -114,14 +110,12 @@ void register_rome_styles(std::vector<UnitLayoutStyle>& out) {
   {
     auto style = make_style("rome.cavalry_loose", UnitLayoutShape::LooseOrder);
     style.lateral_spacing_scale = 1.40F;
-    style.depth_spacing_scale = 1.50F;
+    style.depth_spacing_scale = 1.72F;
     style.rank_stagger = 0.50F;
-    style.file_grouping = 2.0F;
-    style.group_gap = 0.30F;
-    style.lateral_jitter = 0.10F;
-    style.depth_jitter = 0.09F;
-    style.facing_jitter_degrees = 5.0F;
-    style.min_separation_scale = 0.55F;
+    style.lateral_jitter = 0.038F;
+    style.depth_jitter = 0.03F;
+    style.facing_jitter_degrees = 4.5F;
+    style.min_separation_scale = 0.68F;
     out.push_back(style);
   }
   {

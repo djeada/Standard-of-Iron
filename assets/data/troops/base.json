@@ -263,7 +263,7 @@
       },
       "formation": {
         "individuals_per_unit": 10,
-        "max_units_per_row": 3,
+        "max_units_per_row": 4,
         "roles": [
           "cavalry",
           "mounted",
@@ -327,7 +327,7 @@
           "mounted",
           "spear_infantry"
         ],
-        "unit_layout": "cavalry_wedge",
+        "unit_layout": "cavalry_lance",
         "defensive_layout": "cavalry_line",
         "army_roles": [
           "left_flank",
@@ -480,7 +480,7 @@
       },
       "formation": {
         "individuals_per_unit": 18,
-        "max_units_per_row": 6,
+        "max_units_per_row": 9,
         "roles": [
           "ranged",
           "expendable",
@@ -1285,17 +1285,17 @@
         "selection_ring_size": 1.2,
         "selection_ring_ground_offset": 0.0,
         "renderer_id": "troops/carthage/slinger",
-        "formation_spacing": 1.15
+        "formation_spacing": 1.0
       },
       "formation": {
         "individuals_per_unit": 16,
-        "max_units_per_row": 8,
+        "max_units_per_row": 6,
         "roles": [
           "ranged",
           "skirmisher"
         ],
-        "unit_layout": "loose_order_ranged",
-        "defensive_layout": "loose_order_ranged",
+        "unit_layout": "slinger_skirmish",
+        "defensive_layout": "slinger_skirmish",
         "army_roles": [
           "screen",
           "ranged"
@@ -1341,7 +1341,7 @@
         "selection_ring_size": 1.2,
         "selection_ring_ground_offset": 0.0,
         "renderer_id": "troops/roman/velites",
-        "formation_spacing": 1.15
+        "formation_spacing": 0.9
       },
       "formation": {
         "individuals_per_unit": 16,
@@ -1350,8 +1350,8 @@
           "ranged",
           "skirmisher"
         ],
-        "unit_layout": "loose_order_ranged",
-        "defensive_layout": "loose_order_ranged",
+        "unit_layout": "javelin_screen",
+        "defensive_layout": "javelin_screen",
         "army_roles": [
           "screen",
           "ranged"
