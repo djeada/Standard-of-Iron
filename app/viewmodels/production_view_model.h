@@ -27,6 +27,7 @@ public:
 
   void publish_frame();
   Q_INVOKABLE void recruit_near_selected(const QString& unit_type);
+  Q_INVOKABLE void cancel_healer_training();
 
   Q_INVOKABLE [[nodiscard]] QVariantMap selected_state() const;
   Q_INVOKABLE [[nodiscard]] QVariantMap selected_home_state() const;

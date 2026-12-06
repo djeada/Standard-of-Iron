@@ -5444,16 +5444,8 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Medyk</translation>
     </message>
     <message>
-        <source>Healers tend the wounded around them on their own.</source>
-        <translation>Uzdrowiciele sami opatrują rannych wokół siebie.</translation>
-    </message>
-    <message>
         <source>Passive</source>
         <translation>Bierne</translation>
-    </message>
-    <message>
-        <source>There is nothing to press: a healer mends nearby allies whenever they are hurt.</source>
-        <translation>Nie ma nic do naciśnięcia: uzdrowiciel leczy pobliskich sojuszników, gdy tylko są ranni.</translation>
     </message>
     <message>
         <source>Healers only. Keep them behind the line and they will work.</source>
@@ -5874,6 +5866,14 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Yours</source>
         <translation>Twój</translation>
+    </message>
+    <message>
+        <source>Healers tend nearby allies. Keep them protected from melee.</source>
+        <translation>Uzdrowiciele leczą pobliskich sojuszników. Chroń ich przed walką w zwarciu.</translation>
+    </message>
+    <message>
+        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
+        <translation>Uzdrowiciele automatycznie leczą innych pobliskich sojuszników. Uzdrowiciel odzyskuje mniej zdrowia, gdy leczy go inny uzdrowiciel.</translation>
     </message>
 </context>
 <context>
@@ -13459,6 +13459,10 @@ Shift+klik dodaje pięć do kolejki, Ctrl+klik werbuje dalej</translation>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Wybierz co najmniej %1 żywych budowniczych do obsługi tej machiny oblężniczej.</translation>
     </message>
+    <message>
+        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Osiągnięto limit uzdrowicieli (%1 / %2 na polu bitwy lub w trakcie szkolenia)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -13514,6 +13518,18 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Deliver civilians here to raise the temple&apos;s reserve</source>
         <translation>Odstawiaj tu cywilów, by podnieść rezerwę świątyni</translation>
+    </message>
+    <message>
+        <source>Healers fielded or in training: %1 / %2</source>
+        <translation>Uzdrowiciele na polu bitwy lub w trakcie szkolenia: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel healer training</source>
+        <translation>Anuluj szkolenie uzdrowiciela</translation>
+    </message>
+    <message>
+        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
+        <translation>Anuluj ostatni rozkaz szkolenia uzdrowiciela w tej świątyni i zatrzymaj szkolenie cykliczne. Koszt anulowanego rozkazu przepada.</translation>
     </message>
 </context>
 <context>
@@ -14331,6 +14347,18 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Queued %1 of %2 recruits: %3.</source>
         <translation>Dodano do kolejki %1 z %2 rekrutów: %3.</translation>
+    </message>
+    <message>
+        <source>Healer limit reached. You can field or train %1 healers.</source>
+        <translation>Osiągnięto limit uzdrowicieli. Łącznie możesz mieć do %1 uzdrowicieli na polu bitwy lub w trakcie szkolenia.</translation>
+    </message>
+    <message>
+        <source>the healer limit was reached</source>
+        <translation>osiągnięto limit uzdrowicieli</translation>
+    </message>
+    <message>
+        <source>the troop limit was reached</source>
+        <translation>osiągnięto limit wojsk</translation>
     </message>
 </context>
 <context>

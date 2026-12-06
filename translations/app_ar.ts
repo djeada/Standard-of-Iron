@@ -5529,16 +5529,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>يسير مساراً بين نقطتين ويقاتل كل ما يعبره.</translation>
     </message>
     <message>
-        <source>Healers tend the wounded around them on their own.</source>
-        <translation>يعالج المعالجون الجرحى من حولهم تلقائياً.</translation>
-    </message>
-    <message>
         <source>Passive</source>
         <translation>تلقائي</translation>
-    </message>
-    <message>
-        <source>There is nothing to press: a healer mends nearby allies whenever they are hurt.</source>
-        <translation>لا شيء للضغط عليه: يداوي المعالج الحلفاء القريبين متى أُصيبوا.</translation>
     </message>
     <message>
         <source>Healers only. Keep them behind the line and they will work.</source>
@@ -5883,6 +5875,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Yours</source>
         <translation>لك</translation>
+    </message>
+    <message>
+        <source>Healers tend nearby allies. Keep them protected from melee.</source>
+        <translation>يداوي المعالجون الحلفاء القريبين. احمهم من القتال القريب.</translation>
+    </message>
+    <message>
+        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
+        <translation>يداوي المعالجون الحلفاء الآخرين القريبين تلقائيًا. يستعيد المعالج صحة أقل عندما يداويه معالج آخر.</translation>
     </message>
 </context>
 <context>
@@ -13480,6 +13480,10 @@ Shift-click queues five, Ctrl-click keeps recruiting</source>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>اختر ما لا يقل عن %1 من البنّائين الأحياء لتشغيل آلة الحصار هذه.</translation>
     </message>
+    <message>
+        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
+        <translation>بلغت الحد الأقصى للمعالجين (%1 / %2 في الميدان أو قيد التدريب)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -13535,6 +13539,18 @@ Right-click to cancel.</source>
     <message>
         <source>Temple reserve: %1 / %2</source>
         <translation>احتياطي المعبد: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Healers fielded or in training: %1 / %2</source>
+        <translation>المعالجون في الميدان أو قيد التدريب: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel healer training</source>
+        <translation>إلغاء تدريب المعالج</translation>
+    </message>
+    <message>
+        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
+        <translation>ألغِ آخر أمر لتدريب معالج في هذا المعبد وأوقف التدريب المتكرر. يؤدي الإلغاء إلى خسارة تكلفة الأمر.</translation>
     </message>
 </context>
 <context>
@@ -14352,6 +14368,18 @@ Right-click to cancel.</source>
     <message>
         <source>Queued %1 of %2 recruits: %3.</source>
         <translation>وُضع %1 من %2 مجندين في الطابور: %3.</translation>
+    </message>
+    <message>
+        <source>Healer limit reached. You can field or train %1 healers.</source>
+        <translation>بلغت الحد الأقصى للمعالجين. يمكنك أن تضم ما يصل إلى %1 من المعالجين في الميدان وقيد التدريب إجمالًا.</translation>
+    </message>
+    <message>
+        <source>the healer limit was reached</source>
+        <translation>تم بلوغ الحد الأقصى للمعالجين</translation>
+    </message>
+    <message>
+        <source>the troop limit was reached</source>
+        <translation>تم بلوغ الحد الأقصى للقوات</translation>
     </message>
 </context>
 <context>

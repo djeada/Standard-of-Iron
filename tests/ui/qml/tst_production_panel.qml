@@ -72,6 +72,52 @@ TestCase {
             })
     }
 
+    QtObject {
+        id: templeProduction
+
+        property int cancelCount: 0
+
+        function has_selected_type(type) {
+            return type === "temple";
+        }
+
+        function selected_temple_state() {
+            return {
+                "has_temple": true,
+                "healer_count": 2,
+                "healer_limit": 2,
+                "in_progress": true,
+                "product_type": "healer",
+                "time_remaining": 10,
+                "build_time": 40,
+                "manpower_available": 10,
+                "max_units": 20,
+                "nation_id": "roman_republic"
+            };
+        }
+
+        function cancel_healer_training() {
+            cancelCount += 1;
+        }
+    }
+
+    function test_temple_shows_and_enforces_the_healer_cap() {
+        var panel = testCase.makePanel(templeProduction, null, fundedPlayer);
+        var labels = testCase.collect(panel, "templeHealerCount");
+        compare(labels.length, 1);
+        verify(labels[0].visible);
+        compare(labels[0].text, "Healers fielded or in training: 2 / 2");
+        var state = panel.recruit_card_state(templeProduction.selected_temple_state(), {}, 1, "healer");
+        compare(state.enabled, false);
+        compare(state.reason, "Healer limit reached (2 / 2 fielded or in training)");
+        var buttons = testCase.collect(panel, "cancelHealerTraining");
+        compare(buttons.length, 1);
+        verify(buttons[0].visible);
+        buttons[0].clicked();
+        compare(templeProduction.cancelCount, 1);
+        panel.destroy();
+    }
+
     function test_an_empty_model_assigns_nothing_undefined_to_a_bool() {
         failOnWarning(/Unable to assign \[undefined\]/);
         var panel = testCase.makePanel(null, null, null);

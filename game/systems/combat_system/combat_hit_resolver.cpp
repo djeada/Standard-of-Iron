@@ -15,6 +15,7 @@
 #include "../rpg_combat_system/rpg_targeting.h"
 #include "combat_utils.h"
 #include "damage_application.h"
+#include "damage_processor.h"
 #include "mounted_charge_processor.h"
 #include "structure_fire.h"
 
@@ -666,6 +667,9 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
                                                         request.damage_profile,
                                                         request.contact.weapon_family,
                                                         request.bodies_already_struck);
+  if (!request.contact.from_projectile) {
+    result.raw_damage = melee_damage_against(*target, result.raw_damage);
+  }
   result.damage = Game::Systems::RpgCombat::deal_commander_attack_damage(
       world,
       target,

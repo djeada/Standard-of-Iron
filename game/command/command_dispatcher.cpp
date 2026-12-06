@@ -8,6 +8,7 @@
 #include "../core/world.h"
 #include "../formation/army_formation_service.h"
 #include "../systems/economy/production_service.h"
+#include "../systems/economy/production_system_training.h"
 #include "../systems/movement/command_service.h"
 #include "../systems/movement/queued_move_system.h"
 #include "../systems/siege_tower_system.h"
@@ -86,7 +87,10 @@ void dispatch(World& world, const Command& command) {
         } else if constexpr (std::is_same_v<T, SetAutoGather>) {
           apply_auto_gather(world, payload);
         } else if constexpr (std::is_same_v<T, Produce>) {
-          if (payload.band_nation.has_value()) {
+          if (payload.cancel) {
+            Game::Systems::ProductionTasks::cancel_healer_training(world,
+                                                                   payload.building);
+          } else if (payload.band_nation.has_value()) {
             Game::Systems::ProductionService::start_production(
                 world, payload.building, payload.product, payload.band_nation);
           } else if (payload.toggle_repeat) {

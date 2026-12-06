@@ -5440,16 +5440,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Şifacı</translation>
     </message>
     <message>
-        <source>Healers tend the wounded around them on their own.</source>
-        <translation>Şifacılar çevrelerindeki yaralılara kendiliğinden bakar.</translation>
-    </message>
-    <message>
         <source>Passive</source>
         <translation>Edilgen</translation>
-    </message>
-    <message>
-        <source>There is nothing to press: a healer mends nearby allies whenever they are hurt.</source>
-        <translation>Basılacak bir şey yok: bir şifacı, yakındaki müttefikler yaralandıkça onları iyileştirir.</translation>
     </message>
     <message>
         <source>Healers only. Keep them behind the line and they will work.</source>
@@ -5868,6 +5860,14 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Yours</source>
         <translation>Senin</translation>
+    </message>
+    <message>
+        <source>Healers tend nearby allies. Keep them protected from melee.</source>
+        <translation>Şifacılar yakındaki müttefikleri iyileştirir. Onları yakın dövüşten koru.</translation>
+    </message>
+    <message>
+        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
+        <translation>Şifacılar yakındaki diğer müttefikleri otomatik olarak iyileştirir. Bir şifacı başka bir şifacı tarafından iyileştirildiğinde daha az can kazanır.</translation>
     </message>
 </context>
 <context>
@@ -13445,6 +13445,10 @@ Shift ile tıklama beşini sıraya koyar, Ctrl ile tıklama toplamaya devam eder
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Bu kuşatma aracını kullanmak için hayatta olan en az %1 inşaatçı seç.</translation>
     </message>
+    <message>
+        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Şifacı sınırına ulaşıldı (%1 / %2 sahada veya eğitimde)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -13500,6 +13504,18 @@ Right-click to cancel.</source>
     <message>
         <source>Deliver civilians here to raise the temple&apos;s reserve</source>
         <translation>Tapınağın yedeğini artırmak için buraya sivil teslim et</translation>
+    </message>
+    <message>
+        <source>Healers fielded or in training: %1 / %2</source>
+        <translation>Sahadaki veya eğitimdeki şifacılar: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel healer training</source>
+        <translation>Şifacı eğitimini iptal et</translation>
+    </message>
+    <message>
+        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
+        <translation>Bu tapınaktaki son şifacı eğitim emrini iptal et ve tekrarlı eğitimi durdur. İptal edilen emir için harcanan kaynaklar kaybedilir.</translation>
     </message>
 </context>
 <context>
@@ -14317,6 +14333,18 @@ Right-click to cancel.</source>
     <message>
         <source>Queued %1 of %2 recruits: %3.</source>
         <translation>%2 askerden %1 tanesi sıraya girdi: %3.</translation>
+    </message>
+    <message>
+        <source>Healer limit reached. You can field or train %1 healers.</source>
+        <translation>Şifacı sınırına ulaşıldı. Sahada ve eğitimde toplam en fazla %1 şifacı bulundurabilirsin.</translation>
+    </message>
+    <message>
+        <source>the healer limit was reached</source>
+        <translation>şifacı sınırına ulaşıldı</translation>
+    </message>
+    <message>
+        <source>the troop limit was reached</source>
+        <translation>birlik sınırına ulaşıldı</translation>
     </message>
 </context>
 <context>

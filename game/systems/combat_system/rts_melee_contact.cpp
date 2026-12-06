@@ -245,8 +245,9 @@ void resolve_rts_melee_contact(
           : melee_exchange_beat_for_outcome(
                 static_cast<MeleeExchangeOutcome>(action.exchange_outcome));
   int const base_damage = std::max(1, action.requested_damage);
-  int const damage =
+  int const strike_damage =
       signature_strike ? base_damage : melee_exchange_damage(base_damage, beat);
+  int const damage = melee_damage_against(target, strike_damage);
   bool const first_hit = action.hit_target_count == 0U;
   if (damage > 0) {
     deal_damage(&world, &target, damage, attacker.get_id());
@@ -274,7 +275,7 @@ void resolve_rts_melee_contact(
     return;
   }
   apply_commander_signature_effects(
-      world, attacker, *commander, target, *attacker_transform, reach, damage);
+      world, attacker, *commander, target, *attacker_transform, reach, strike_damage);
   commander->signature_strike_active = false;
 }
 

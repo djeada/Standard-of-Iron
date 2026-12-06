@@ -6,9 +6,10 @@
 
 #include "core/ambient_session.h"
 #include "core/component_core.h"
-#include "core/component_structures.h"
 #include "core/world.h"
 #include "systems/nation_registry.h"
+#include "systems/owner_queries.h"
+#include "systems/recruitment_rules.h"
 #include "systems/troop_profile_service.h"
 
 namespace Game::Systems {
@@ -73,41 +74,12 @@ auto owner_has_standing(const Engine::Core::World& world,
   return false;
 }
 
-auto squads_fielded_or_training(const Engine::Core::World& world,
-                                int owner_id,
-                                Game::Units::TroopType type) -> int {
-  const auto spawn = Game::Units::spawn_typeFromTroopType(type);
-  int squads = 0;
-  for (auto [id, unit] : world.view<Engine::Core::UnitComponent>()) {
-    if (unit.owner_id != owner_id || unit.health <= 0) {
-      continue;
-    }
-    if (unit.spawn_type == spawn) {
-      ++squads;
-      continue;
-    }
-    if (!Game::Units::is_building_spawn(unit.spawn_type)) {
-      continue;
-    }
-    const auto* production = world.try_get<Engine::Core::ProductionComponent>(id);
-    if (production == nullptr) {
-      continue;
-    }
-    if (production->in_progress && production->product_type == type) {
-      ++squads;
-    }
-    squads += static_cast<int>(std::count(production->production_queue.begin(),
-                                          production->production_queue.end(),
-                                          type));
-  }
-  return squads;
-}
-
 auto quote_recruit(const Engine::Core::World& world,
                    int owner_id,
                    Game::Units::TroopType unit_type,
                    std::optional<NationID> band_nation) -> RecruitQuote {
   RecruitQuote quote;
+  quote.max_squads = recruit_squad_limit(unit_type);
   const Nation* nation = owner_nation(world, owner_id);
   if (nation == nullptr) {
 
@@ -153,7 +125,7 @@ auto quote_recruit(const Engine::Core::World& world,
   quote.build_time = profile.production.build_time;
   quote.individuals = std::max(1, profile.individuals_per_unit);
   if (troop != nullptr) {
-    quote.max_squads = troop->max_squads;
+    quote.max_squads = recruit_squad_limit(unit_type, troop->max_squads);
     quote.requires_building = troop->requires_building;
     if (troop->fabrica_discount && nation->economy.fabrica_iron_multiplier < 1.0F &&
         owner_has_standing(world, owner_id, Game::Units::SpawnType::Fabrica)) {

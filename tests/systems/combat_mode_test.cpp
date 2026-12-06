@@ -38,6 +38,7 @@
 #include "systems/combat_system/spear_brace_processor.h"
 #include "systems/combat_system/target_rules.h"
 #include "systems/formation_combat_geometry.h"
+#include "systems/healing_rules.h"
 #include "systems/healing_system.h"
 #include "systems/movement/command_service.h"
 #include "systems/movement/movement_pipeline.h"
@@ -3065,6 +3066,95 @@ TEST_F(CombatModeTest, HealersMendTroopsButNotBuildingsOrSiegeEngines) {
   EXPECT_EQ(ram->get_component<UnitComponent>()->health, 50);
   EXPECT_EQ(catapult->get_component<UnitComponent>()->health, 50);
   EXPECT_EQ(swordsman->get_component<UnitComponent>()->health, 60);
+}
+
+TEST_F(CombatModeTest, AHealerCannotHealItself) {
+  auto* healer = world->create_entity();
+  healer->add_component<TransformComponent>();
+  auto* unit = healer->add_component<UnitComponent>(50, 100, 1.0F, 12.0F);
+  healer->add_component<HealerComponent>();
+
+  EXPECT_FALSE(HealingRules::heal(*healer, *healer, OwnerRegistry::instance()));
+  HealingSystem system;
+  for (int tick = 0; tick < 10; ++tick) {
+    system.update(world.get(), 1.5F);
+  }
+  EXPECT_EQ(unit->health, 50);
+  EXPECT_FALSE(healer->has_component<HealingRecoveryComponent>());
+}
+
+TEST_F(CombatModeTest, AlliedHealersShareAnOrdinaryTargetsPulseInterval) {
+  auto& owners = OwnerRegistry::instance();
+  for (int owner : {1, 2, 3}) {
+    owners.register_owner_with_id(owner, OwnerType::Player, "Player");
+    owners.set_owner_team(owner, owner == 3 ? 2 : 1);
+  }
+  auto add_unit = [&](int owner, float x, int health) {
+    auto* entity = world->create_entity();
+    entity->add_component<TransformComponent>(x, 0.0F, 0.0F);
+    auto* unit = entity->add_component<UnitComponent>(health, 100, 1.0F, 12.0F);
+    unit->owner_id = owner;
+    unit->spawn_type = Game::Units::SpawnType::Swordsman;
+    return entity;
+  };
+  for (float x : {0.0F, 1.0F}) {
+    auto* healer = add_unit(1, x, 100)->add_component<HealerComponent>();
+    healer->healing_amount = 15;
+    healer->healing_cooldown = 1.5F;
+  }
+  auto* ally = add_unit(2, 2.0F, 50);
+  auto* allied_unit = ally->get_component<UnitComponent>();
+  auto* enemy_unit = add_unit(3, 3.0F, 50)->get_component<UnitComponent>();
+
+  HealingSystem system;
+  system.update(world.get(), 1.5F);
+  EXPECT_EQ(allied_unit->health, 65);
+  EXPECT_EQ(enemy_unit->health, 50);
+  system.update(world.get(), 0.5F);
+  EXPECT_EQ(allied_unit->health, 65);
+  system.update(world.get(), 1.0F);
+  EXPECT_EQ(allied_unit->health, 80);
+
+  for (int tick = 0; tick < 16 && allied_unit->health > 0; ++tick) {
+    Combat::deal_damage(world.get(), ally, 20);
+    system.update(world.get(), 1.5F);
+  }
+  EXPECT_LE(allied_unit->health, 0);
+}
+
+TEST_F(CombatModeTest, HealerRecoverySharesDiminishingReturnsAcrossAlliedCasters) {
+  auto& owners = OwnerRegistry::instance();
+  for (int owner : {1, 2, 3}) {
+    owners.register_owner_with_id(owner, OwnerType::Player, "Player");
+    owners.set_owner_team(owner, 1);
+  }
+  auto add_healer = [&](int owner, int health) {
+    auto* entity = world->create_entity();
+    auto* unit = entity->add_component<UnitComponent>(health, 100, 1.0F, 12.0F);
+    unit->owner_id = owner;
+    unit->spawn_type = Game::Units::SpawnType::Healer;
+    entity->add_component<HealerComponent>()->healing_amount = 15;
+    return entity;
+  };
+  auto* first = add_healer(1, 100);
+  auto* second = add_healer(2, 100);
+  auto* target = add_healer(3, 50);
+  auto* unit = target->get_component<UnitComponent>();
+
+  HealingSystem system;
+  EXPECT_TRUE(HealingRules::heal(*first, *target, owners));
+  EXPECT_EQ(unit->health, 53);
+  EXPECT_FALSE(HealingRules::heal(*second, *target, owners));
+  system.update(world.get(), 1.5F);
+  EXPECT_TRUE(HealingRules::heal(*second, *target, owners));
+  EXPECT_EQ(unit->health, 54);
+
+  system.update(world.get(), 7.5F);
+  EXPECT_FALSE(HealingRules::heal(*first, *target, owners));
+  EXPECT_EQ(unit->health, 54);
+  system.update(world.get(), 0.5F);
+  EXPECT_TRUE(HealingRules::heal(*first, *target, owners));
+  EXPECT_EQ(unit->health, 57);
 }
 
 TEST_F(CombatModeTest, HealingRestoresSurvivorsWithoutResurrectingFormationCasualties) {

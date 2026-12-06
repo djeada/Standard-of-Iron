@@ -30,6 +30,7 @@
 #include "../session/deterministic_rng.h"
 #include "../session/session_context.h"
 #include "../session/simulation_clock.h"
+#include "../systems/economy/production_system_training.h"
 #include "../systems/owner_registry.h"
 #include "entity_codec.h"
 
@@ -229,15 +230,23 @@ auto Serialization::serialize_world(const World* world,
   QJsonArray entities_array;
 
   world->for_each_entity([&entities_array, capture](Entity& entity) {
-    if (capture == WorldCapture::Save &&
-        (entity.registry()->has<ConstructionPreviewComponent>(entity.get_id()) ||
-         is_collapsing_structure(entity))) {
-      return;
+    const auto id = entity.get_id();
+    const auto& registry = *entity.registry();
+    if (capture == WorldCapture::Save) {
+      const auto* unit = registry.try_get<UnitComponent>(id);
+      const bool removed_recruitment =
+          registry.has<PendingRemovalComponent>(id) && unit != nullptr &&
+          (unit->spawn_type == Game::Units::SpawnType::Healer ||
+           registry.has<ProductionComponent>(id));
+      if (registry.has<ConstructionPreviewComponent>(id) ||
+          is_collapsing_structure(entity) || removed_recruitment) {
+        return;
+      }
     }
     auto snapshot = serialize_entity(&entity, capture);
     if (capture == WorldCapture::ReplayCheckpoint) {
       EntityCodec::write_checkpoint_components(entity, snapshot);
-      if (entity.registry()->has<PendingRemovalComponent>(entity.get_id())) {
+      if (registry.has<PendingRemovalComponent>(id)) {
         snapshot["pending_removal"] = true;
       }
     }
@@ -267,6 +276,7 @@ void Serialization::deserialize_world(World* world,
   if (world_obj.contains("owner_registry")) {
     session.owners().from_json(world_obj["owner_registry"].toObject());
   }
+  Game::Systems::ProductionTasks::reconcile_healer_limit(*world);
 
   session.army_formations().from_json(world_obj["army_formations"].toObject());
 

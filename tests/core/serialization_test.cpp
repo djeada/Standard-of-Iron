@@ -10,7 +10,9 @@
 #include "core/world.h"
 #include "map/terrain_service.h"
 #include "save/serialization.h"
+#include "systems/economy/production_service.h"
 #include "systems/nation_id.h"
+#include "systems/owner_queries.h"
 #include "systems/owner_registry.h"
 #include "tests/support/movement_test_access.h"
 #include "units/spawn_type.h"
@@ -40,6 +42,88 @@ TEST_F(SerializationTest, EntitySerializationBasic) {
 
   EXPECT_TRUE(json.contains("id"));
   EXPECT_EQ(json["id"].toVariant().toULongLong(), static_cast<qulonglong>(entity_id));
+}
+
+TEST_F(SerializationTest, HealerRecoverySurvivesSavingAndLoading) {
+  auto* entity = world->create_entity();
+  entity->add_component<HealerComponent>();
+  auto* recovery = entity->add_component<HealingRecoveryComponent>();
+  recovery->remaining = 6.25F;
+  recovery->healer_pulses = 2;
+
+  World restored;
+  Serialization::deserialize_world(&restored,
+                                   Serialization::serialize_world(world.get()));
+  const auto* restored_recovery =
+      restored.try_get<HealingRecoveryComponent>(entity->get_id());
+  ASSERT_NE(restored_recovery, nullptr);
+  EXPECT_FLOAT_EQ(restored_recovery->remaining, 6.25F);
+  EXPECT_EQ(restored_recovery->healer_pulses, 2);
+}
+
+TEST_F(SerializationTest, AHealerCapMigrationPrefersFieldedUnitsAndActiveTraining) {
+  using Game::Units::SpawnType;
+  using Game::Units::TroopType;
+  auto add_unit = [&](int owner, SpawnType type) {
+    auto* entity = world->create_entity();
+    auto* unit = entity->add_component<UnitComponent>(100, 100, 1.0F, 5.0F);
+    unit->owner_id = owner;
+    unit->spawn_type = type;
+    return entity;
+  };
+  auto add_temple = [&](int owner, TroopType active) {
+    auto* temple = add_unit(owner, SpawnType::Temple);
+    auto* production = temple->add_component<ProductionComponent>();
+    production->in_progress = true;
+    production->time_remaining = 15.0F;
+    production->product_type = active;
+    production->production_queue = {TroopType::Healer};
+    return temple->get_id();
+  };
+  const auto first = add_unit(1, SpawnType::Healer)->get_id();
+  const auto second = add_unit(1, SpawnType::Healer)->get_id();
+  const auto excess = add_unit(1, SpawnType::Healer)->get_id();
+  auto* removed = add_unit(1, SpawnType::Healer);
+  removed->add_component<PendingRemovalComponent>();
+  const auto full_temple = add_temple(1, TroopType::Healer);
+  add_unit(2, SpawnType::Healer);
+  const auto active_temple = add_temple(2, TroopType::Healer);
+  const auto queued_temple = add_temple(2, TroopType::Archer);
+
+  World restored;
+  Serialization::deserialize_world(&restored,
+                                   Serialization::serialize_world(world.get()));
+  EXPECT_NE(restored.get_entity(first), nullptr);
+  EXPECT_NE(restored.get_entity(second), nullptr);
+  EXPECT_EQ(restored.get_entity(excess), nullptr);
+  EXPECT_EQ(restored.get_entity(removed->get_id()), nullptr);
+  for (const int owner : {1, 2}) {
+    EXPECT_EQ(
+        Game::Systems::squads_fielded_or_training(restored, owner, TroopType::Healer),
+        2);
+  }
+  const auto* full = restored.try_get<ProductionComponent>(full_temple);
+  const auto* active = restored.try_get<ProductionComponent>(active_temple);
+  const auto* queued = restored.try_get<ProductionComponent>(queued_temple);
+  ASSERT_NE(full, nullptr);
+  ASSERT_NE(active, nullptr);
+  ASSERT_NE(queued, nullptr);
+  EXPECT_FALSE(full->in_progress);
+  EXPECT_TRUE(full->production_queue.empty());
+  EXPECT_TRUE(active->in_progress);
+  EXPECT_FLOAT_EQ(active->time_remaining, 15.0F);
+  EXPECT_TRUE(active->production_queue.empty());
+  EXPECT_EQ(queued->product_type, TroopType::Archer);
+  EXPECT_TRUE(queued->production_queue.empty());
+
+  World reloaded;
+  Serialization::deserialize_world(&reloaded,
+                                   Serialization::serialize_world(&restored));
+  EXPECT_EQ(Game::Systems::squads_fielded_or_training(reloaded, 2, TroopType::Healer),
+            2);
+  EXPECT_EQ(Game::Systems::ProductionService::can_start_production(
+                reloaded, active_temple, TroopType::Healer),
+            Game::Systems::ProductionResult::TypeLimitReached);
 }
 
 TEST_F(SerializationTest, TransformComponentSerialization) {

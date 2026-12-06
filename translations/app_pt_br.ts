@@ -5517,16 +5517,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Percorre um trajeto entre dois pontos e combate tudo que o cruzar.</translation>
     </message>
     <message>
-        <source>Healers tend the wounded around them on their own.</source>
-        <translation>Os curandeiros cuidam sozinhos dos feridos ao seu redor.</translation>
-    </message>
-    <message>
         <source>Passive</source>
         <translation>Passivo</translation>
-    </message>
-    <message>
-        <source>There is nothing to press: a healer mends nearby allies whenever they are hurt.</source>
-        <translation>Não há nada para pressionar: um curandeiro trata os aliados próximos quando se ferem.</translation>
     </message>
     <message>
         <source>Healers only. Keep them behind the line and they will work.</source>
@@ -5871,6 +5863,14 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>Yours</source>
         <translation>Seu</translation>
+    </message>
+    <message>
+        <source>Healers tend nearby allies. Keep them protected from melee.</source>
+        <translation>Os curandeiros cuidam dos aliados próximos. Proteja-os do combate corpo a corpo.</translation>
+    </message>
+    <message>
+        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
+        <translation>Os curandeiros curam automaticamente outros aliados próximos. Um curandeiro recupera menos vida quando é curado por outro curandeiro.</translation>
     </message>
 </context>
 <context>
@@ -13452,6 +13452,10 @@ Shift-clique enfileira cinco, Ctrl-clique continua recrutando</translation>
         <source>Select at least %1 living builders to crew this siege engine.</source>
         <translation>Selecione pelo menos %1 construtores vivos para operar esta máquina de cerco.</translation>
     </message>
+    <message>
+        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Limite de curandeiros atingido (%1 / %2 em campo ou em treinamento)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -13507,6 +13511,18 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Temple reserve: %1 / %2</source>
         <translation>Reserva do templo: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Healers fielded or in training: %1 / %2</source>
+        <translation>Curandeiros em campo ou em treinamento: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel healer training</source>
+        <translation>Cancelar treinamento de curandeiro</translation>
+    </message>
+    <message>
+        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
+        <translation>Cancele a última ordem de treinamento de curandeiro neste templo e interrompa o treinamento repetido. Ao cancelar, você perde o valor gasto na ordem.</translation>
     </message>
 </context>
 <context>
@@ -14324,6 +14340,18 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Queued %1 of %2 recruits: %3.</source>
         <translation>%1 de %2 recrutas na fila: %3.</translation>
+    </message>
+    <message>
+        <source>Healer limit reached. You can field or train %1 healers.</source>
+        <translation>Limite de curandeiros atingido. Você pode ter até %1 curandeiros ao todo em campo ou em treinamento.</translation>
+    </message>
+    <message>
+        <source>the healer limit was reached</source>
+        <translation>o limite de curandeiros foi atingido</translation>
+    </message>
+    <message>
+        <source>the troop limit was reached</source>
+        <translation>o limite de tropas foi atingido</translation>
     </message>
 </context>
 <context>

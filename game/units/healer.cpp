@@ -4,7 +4,10 @@
 
 #include "../core/component_gameplay.h"
 #include "../core/event_manager.h"
+#include "../core/ownership_constants.h"
 #include "../core/world.h"
+#include "../systems/owner_queries.h"
+#include "../systems/recruitment_rules.h"
 #include "../systems/troop_profile_service.h"
 #include "units/troop_type.h"
 #include "units/unit.h"
@@ -17,6 +20,12 @@ Healer::Healer(Engine::Core::World& world)
 
 auto Healer::Create(Engine::Core::World& world,
                     const SpawnParams& params) -> std::unique_ptr<Healer> {
+  if (!Game::Core::is_neutral_owner(params.player_id) &&
+      Game::Systems::squads_fielded_or_training(
+          world, params.player_id, TroopType::Healer) >=
+          Game::Systems::k_healer_limit) {
+    return nullptr;
+  }
   auto unit = std::unique_ptr<Healer>(new Healer(world));
   unit->init(params);
   return unit;
@@ -42,7 +51,7 @@ void Healer::init(const SpawnParams& params) {
 
   m_u = e->add_component<Engine::Core::UnitComponent>();
   m_u->uses_nation_formation_profile = true;
-  m_u->spawn_type = params.spawn_type;
+  m_u->spawn_type = SpawnType::Healer;
   m_u->health = profile.combat.health;
   m_u->max_health = profile.combat.max_health;
   m_u->speed = profile.combat.speed;

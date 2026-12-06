@@ -1,5 +1,8 @@
 #include "damage_processor.h"
 
+#include <algorithm>
+#include <limits>
+
 #include "../../core/component_core.h"
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
@@ -10,6 +13,18 @@
 #include "damage_application.h"
 
 namespace Game::Systems::Combat {
+
+auto melee_damage_against(const Engine::Core::Entity& target, int damage) -> int {
+  constexpr int k_healer_melee_vulnerability = 4;
+  const auto* unit = target.get_component<Engine::Core::UnitComponent>();
+  if (unit != nullptr && unit->spawn_type == Game::Units::SpawnType::Healer &&
+      damage > 0) {
+    return std::min(damage,
+                    std::numeric_limits<int>::max() / k_healer_melee_vulnerability) *
+           k_healer_melee_vulnerability;
+  }
+  return damage;
+}
 
 void deal_damage(Engine::Core::World* world,
                  Engine::Core::Entity* target,

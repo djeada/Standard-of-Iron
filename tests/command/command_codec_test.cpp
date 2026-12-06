@@ -201,6 +201,18 @@ TEST(CommandCodecTest, AShiftQueuedMoveKeepsItsQueueFlag) {
   EXPECT_FALSE(std::get<Game::Command::Move>(old->payload).queue);
 }
 
+TEST(CommandCodecTest, HealerCancellationSurvivesTheRoundTrip) {
+  const Command original{
+      .owner_id = 1,
+      .payload = Game::Command::Produce{
+          .building = 14, .product = Game::Units::TroopType::Healer, .cancel = true}};
+  const auto decoded = Game::Command::from_json(Game::Command::to_json(original));
+  ASSERT_TRUE(decoded.has_value());
+  ASSERT_TRUE(std::holds_alternative<Game::Command::Produce>(decoded->payload));
+  EXPECT_TRUE(std::get<Game::Command::Produce>(decoded->payload).cancel);
+  EXPECT_TRUE(same_wire(original, *decoded));
+}
+
 TEST(CommandCodecTest, RefusesAnUnknownTypeOrAMissingField) {
   auto object = Game::Command::to_json(
       Command{.owner_id = 1, .payload = Game::Command::Stop{.units = {1}}});

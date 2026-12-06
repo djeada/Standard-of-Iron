@@ -124,6 +124,24 @@ Elephants remain high-impact units, but the counter gives the opposing army a ro
 
 Spears are not intended to be universal heavy infantry. The fixture set checks that their anti-cavalry identity does not also make them automatically superior to swordsmen in an ordinary infantry fight.
 
+### Healers
+
+| Balance value                    | Base profile |  Rome | Carthage |
+| -------------------------------- | -----------: | ----: | -------: |
+| Health                           |          380 |   360 |      370 |
+| Incoming melee weapon damage     |           4× |    4× |       4× |
+| Healing pulse on ordinary troops |        14 HP | 15 HP |    15 HP |
+| Pulse interval                   |        1.5 s | 1.5 s |    1.5 s |
+| Healing radius in world units    |          5.7 |  5.88 |      5.7 |
+
+Healers automatically tend wounded units owned by their player and teammates. The caster cannot receive its own pulse. Each recipient can receive one pulse every 1.5 seconds across all healers in range. Healing restores HP to surviving soldiers in a formation.
+
+A healer receives 25% of the first pulse and 12.5% of the second, rounded down to whole HP. For a standard 15 HP pulse that gives 3 HP, then 1 HP. Further pulses restore zero HP until eight simulation seconds have passed since the last successful pulse. The recovery timer and pulse count belong to the recipient and persist across saves.
+
+Each player, including the AI, has two healer slots shared by living units, active training, and queued training across all buildings. Canceling a temple order releases one slot, forfeits its cost, and stops repeat training for healers there. A healer's death or the loss of its training building also frees its slot.
+
+Map and mission spawns use available slots in their authored spawn order. A legacy save with more than two commitments keeps living healers first in entity ID order, then active jobs by building ID, then queued jobs by building ID and queue order. Excess units and orders are discarded without compensation. Grave Priests follow the healing rules for undead allies and have a separate unit type for recruitment and melee damage.
+
 ## Terrain as balance
 
 High ground is part of the combat balance surface, not merely a map-presentation feature.
