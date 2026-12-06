@@ -159,7 +159,8 @@ auto resolve_harvest_hit(Engine::Core::World* world,
     resolved_target = resolve_harvest_target_from_screen(
         terrain_service, item_type, camera, viewport, screen_point, claims);
   }
-  if (!resolved_target.has_value()) {
+  if (!resolved_target.has_value() ||
+      !harvest_target_charted(*world, resolved_target->target)) {
     return std::nullopt;
   }
 

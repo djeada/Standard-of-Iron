@@ -240,12 +240,17 @@ void EnvironmentRuntime::sync_scatter_world_props(
     return snapshot;
   };
 
-  auto const revision = terrain_service.world_props_revision();
-  if (revision != m_last_world_props_revision) {
+  const auto visibility = session.visibility().snapshot_ptr();
+  if (m_remembered_props.sync(terrain_service.world_props(),
+                              terrain_service.world_props_revision(),
+                              terrain_service.authored_world_props_revision(),
+                              visibility.get(),
+                              [&terrain_service](const Game::Map::WorldProp& prop) {
+                                return terrain_service.world_prop_world_position(prop);
+                              })) {
     scatter->set_world_view(Render::WorldView::of(session));
-    scatter->schedule_runtime_world_props_refresh(terrain_service.world_props(),
+    scatter->schedule_runtime_world_props_refresh(m_remembered_props.props(),
                                                   world_snapshot());
-    m_last_world_props_revision = revision;
   }
 
   std::vector<Render::GL::AnchoredTree> trees = collect_building_trees(session);

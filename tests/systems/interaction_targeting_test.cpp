@@ -428,3 +428,21 @@ TEST_F(InteractionTargetingTest, CollectModeOffersOnlyWhatABuilderCanGather) {
 }
 
 } // namespace
+
+TEST_F(InteractionTargetingTest, OnlyTheLandscapeThePlayerIsShownLightsUp) {
+  // Under explored fog a tree felled out of sight is still drawn and one grown
+  // there is not; the highlights follow the drawing so they cannot report it.
+  lay_out({{.type = WorldProp::Type::PineTree, .x = 3.0F, .z = 0.0F},
+           {.type = WorldProp::Type::Boulder, .x = -3.0F, .z = 0.0F}});
+  Engine::Core::World world;
+  auto const& live = Game::Map::TerrainService::instance().world_props();
+  ASSERT_EQ(live.size(), 2U);
+  std::vector<WorldProp> shown{live.front()};
+
+  auto request = request_for(world, true, false);
+  request.shown_props = &shown;
+  const auto highlights = Game::Systems::collect_interaction_target_highlights(request);
+
+  ASSERT_EQ(count_of(highlights, InteractionAction::Gather), 1);
+  EXPECT_EQ(highlights.markers.front().world_prop_id, live.front().id);
+}

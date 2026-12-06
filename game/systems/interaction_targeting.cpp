@@ -45,7 +45,12 @@ void collect_resource_nodes(const InteractionTargetingRequest& request,
                             float max_distance_sq,
                             std::vector<Scored>& out) {
   const auto& terrain = *Game::Session::services_for(*request.world).terrain;
-  for (const auto& prop : terrain.world_props()) {
+  // Highlight what the player is shown, not what stands now: under explored fog
+  // a tree felled out of sight is still drawn and one grown there is not, and a
+  // ring that came and went with them would report the change.
+  const auto& props =
+      request.shown_props != nullptr ? *request.shown_props : terrain.world_props();
+  for (const auto& prop : props) {
     if (!Game::Map::is_harvestable_world_prop_type(prop.type) ||
         terrain.is_world_prop_reserved(prop.id)) {
       continue;

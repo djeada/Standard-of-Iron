@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "app/world/ambient_state_manager.h"
+#include "game/map/remembered_world_props.h"
 #include "game/systems/match_snapshot.h"
 #include "render/ground/tree_renderer.h"
 
@@ -67,6 +68,13 @@ public:
 
   void reset_ambient();
 
+  // The landscape the local player is shown (see RememberedWorldProps), or
+  // null before it has been worked out for this match.
+  [[nodiscard]] auto
+  shown_world_props() const -> const std::vector<Game::Map::WorldProp>* {
+    return m_remembered_props.primed() ? &m_remembered_props.props() : nullptr;
+  }
+
   void sync_scatter_world_props(Game::Session::SessionContext& session,
                                 Render::GL::TerrainScatterManager* scatter);
 
@@ -77,7 +85,7 @@ private:
   std::unique_ptr<App::Core::WeatherAudio> m_weather_audio;
   std::unique_ptr<Game::Map::EnvironmentClock> m_clock;
   std::unique_ptr<AmbientStateManager> m_ambient;
-  std::uint64_t m_last_world_props_revision = 0;
+  Game::Map::RememberedWorldProps m_remembered_props;
   std::vector<Render::GL::AnchoredTree> m_anchored_trees;
   bool m_anchored_trees_synced = false;
 };

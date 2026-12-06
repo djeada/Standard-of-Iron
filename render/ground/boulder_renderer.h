@@ -33,8 +33,6 @@ public:
 
   void submit(FrameSubmitter& renderer, const DrawResources* resources) override;
 
-  [[nodiscard]] auto fog_culls_instances() const -> bool override { return false; }
-
 private:
   void rebuild_boulder_instances();
 };

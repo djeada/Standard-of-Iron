@@ -1163,7 +1163,7 @@ TEST(ShaderSource, UnexploredGroundShadesTheMapInsteadOfPaintingItBlue) {
          "made the explored area read as an island";
 }
 
-TEST(ShaderSource, LandscapeScatterIsShadedUnderFogNotDeleted) {
+TEST(ShaderSource, LandscapeScatterDarkensIntoTheFogAtTheExploredEdge) {
   const auto root = find_repo_root();
   const auto mask =
       read_text(root / "assets" / "shaders" / "include" / "visibility_mask.glsl");
@@ -1190,9 +1190,9 @@ TEST(ShaderSource, LandscapeScatterIsShadedUnderFogNotDeleted) {
     EXPECT_NE(flat.find("apply_visibility_world_shading(color, v_world_pos.xz)"),
               std::string::npos)
         << name
-        << " is part of the map itself: boulders, trees, plants and ore stay visible "
-           "in shadow under the fog so the terrain is recognisable before it is "
-           "explored";
+        << " is shaded by the visibility mask, so a tree standing on the explored edge "
+           "darkens into the fog instead of being sliced in half; the CPU scatter "
+           "filter is what keeps landscape off ground that was never explored";
     EXPECT_EQ(flat.find("apply_visibility_revealed("), std::string::npos) << name;
   }
 

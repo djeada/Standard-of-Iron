@@ -155,6 +155,7 @@ add_library(
     map/terrain_service.cpp
     map/terrain_road_index.cpp
     map/terrain_surface_queries.cpp
+    map/remembered_world_props.cpp
     map/terrain_world_props.cpp
     map/terrain_topology_audit.cpp
     map/undead_shrine_placement.cpp

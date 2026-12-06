@@ -76,7 +76,9 @@ void BiomeRenderer::submit(FrameSubmitter& renderer, const DrawResources* resour
       [](const GrassInstanceGpu& instance) -> const QVector4D& {
         return instance.pos_height;
       },
-      nullptr,
+      renderer.static_world_visibility_filter_enabled()
+          ? renderer.submission_visibility().snapshot()
+          : nullptr,
       Scatter::ScatterMemoryMode::Remembered);
   if (visible_count == 0) {
     return;

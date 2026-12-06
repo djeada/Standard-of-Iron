@@ -893,6 +893,8 @@ auto GameEngine::targeting_inputs() -> App::World::TargetingInputs {
                      .local_owner_id = m_runtime.local_owner_id,
                      .spectator_mode = m_level.is_spectator_mode},
           .session = m_session.get(),
+          .shown_world_props =
+              m_environment != nullptr ? m_environment->shown_world_props() : nullptr,
           .production = m_production_manager.get(),
           .activity = m_activity_view_model.get(),
           .commander_active = m_commander_view_model->active(),
