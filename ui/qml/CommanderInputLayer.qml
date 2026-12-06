@@ -15,14 +15,13 @@ Item {
     property var held_buttons: ({})
     readonly property real zoom_step: 0.1
     readonly property bool pointer_owned: root.active && (!root.mainWindowRef || (root.mainWindowRef.active && !root.mainWindowRef.simulation_suspended))
-    // While the equipment panel is open the cursor is the player's: the view
-    // stops turning and clicks go to the panel, not to the sword arm.
-    property bool bag_open: false
-    readonly property bool looking: pointer_owned && !bag_open
-
-    function refresh_bag_open() {
-        root.bag_open = root.commander !== null && root.commander.equipment_bag_open ? root.commander.equipment_bag_open() === true : false;
-    }
+    // While the equipment panel is open the cursor is the player's: clicks go
+    // to the panel, not to the sword arm. The commander owns that state and
+    // this only reads it, so there is no copy here to fall out of step. The
+    // commander also takes the pointer away while the panel is open and gives
+    // it back when it shuts; this layer only says whether it wants the pointer
+    // at all (pointer_owned), never when the panel is in the way.
+    readonly property bool bag_open: root.commander !== null && root.commander.equipment_open === true
 
     signal inputCaptured
     // The open equipment panel's keys: "navigate" with a step, "equip", "drop".
@@ -32,7 +31,7 @@ Item {
     // movement keys and arrows walk its selection, Enter equips, Delete
     // drops, Escape closes it. Nothing reaches the commander's body.
     function handle_bag_key(event) {
-        if (!root.pointer_owned || root.commander === null || !root.commander.equipment_bag_open || !root.commander.equipment_bag_open())
+        if (!root.pointer_owned || !root.bag_open)
             return false;
         switch (event.key) {
         case Qt.Key_Up:
@@ -59,9 +58,7 @@ Item {
                 root.equipmentKey("drop", 0, 0);
             return true;
         case Qt.Key_Escape:
-            if (root.commander.close_equipment_bag)
-                root.commander.close_equipment_bag();
-            root.refresh_bag_open();
+            root.commander.close_equipment_bag();
             return true;
         }
         var actions = InputBindings.actions_for_key(event.key, event.modifiers, "commander");
@@ -91,7 +88,7 @@ Item {
     }
 
     function center_mouse() {
-        if (!root.looking || root.commander === null || !root.commander.center_mouse)
+        if (!root.pointer_owned || root.commander === null || !root.commander.center_mouse)
             return;
         var center = scene_center();
         root.commander.center_mouse(center.x, center.y);
@@ -100,7 +97,7 @@ Item {
     function sync_pointer() {
         if (root.commander === null)
             return;
-        if (root.looking)
+        if (root.pointer_owned)
             root.center_mouse();
         else if (root.commander.release_pointer)
             root.commander.release_pointer();
@@ -122,7 +119,6 @@ Item {
     function release_actions() {
         if (root.commander !== null && root.commander.close_equipment_bag)
             root.commander.close_equipment_bag();
-        root.bag_open = false;
         if (root.commander !== null && root.commander.release_input)
             root.commander.release_input();
         root.held_keys = ({});
@@ -146,9 +142,12 @@ Item {
     function perform_action(actionId, event) {
         if (!root.pointer_owned || root.commander === null)
             return false;
-        if (event.isAutoRepeat)
+        // A repeat of a movement key nobody is tracking is a key still held
+        // from before the panel took the keyboard: it walks him again rather
+        // than waiting for a release and a fresh press.
+        if (event.isAutoRepeat && (!is_locomotion(actionId) || root.held_keys[event.key] !== undefined))
             return true;
-        if (root.commander.equipment_bag_open && root.commander.equipment_bag_open()) {
+        if (root.bag_open) {
             if (actionId === "commander.ability_vanguard_rush" || actionId === "commander.ability_second_wind") {
                 root.commander.select_weapon(actionId === "commander.ability_vanguard_rush");
                 return true;
@@ -158,7 +157,7 @@ Item {
             if (actionId !== "commander.equipment_bag" && actionId !== "commander.take_weapon")
                 return true;
         }
-        if ((actionId === "commander.turn_left" || actionId === "commander.turn_right") && root.held_keys[event.key] === undefined && root.commander.lock_active && root.commander.lock_active()) {
+        if ((actionId === "commander.turn_left" || actionId === "commander.turn_right") && !event.isAutoRepeat && root.held_keys[event.key] === undefined && root.commander.lock_active && root.commander.lock_active()) {
             root.commander.switch_lock_target(actionId === "commander.turn_left" ? -1 : 1);
             return true;
         }
@@ -218,9 +217,7 @@ Item {
             return true;
         case "commander.equipment_bag":
             if (root.commander.toggle_equipment_bag) {
-                root.release_held_buttons();
                 root.commander.toggle_equipment_bag();
-                root.refresh_bag_open();
             }
             return true;
         case "commander.take_weapon":
@@ -296,9 +293,14 @@ Item {
         }
         root.sync_pointer();
     }
+    // Every change of the panel, from any source, passes through here: a held
+    // swing is let go when it opens, and the game view takes the keyboard back
+    // when it shuts.
     onBag_openChanged: {
-        root.sync_pointer();
-        if (!root.bag_open && root.pointer_owned && root.gameView)
+        if (root.bag_open) {
+            root.release_held_buttons();
+            root.held_keys = ({});
+        } else if (root.pointer_owned && root.gameView)
             root.gameView.forceActiveFocus();
     }
     onWidthChanged: center_mouse()
@@ -306,15 +308,6 @@ Item {
     Component.onCompleted: {
         if (pointer_owned && root.gameView)
             root.gameView.forceActiveFocus();
-    }
-
-    // The panel can be shut from its own close button or by the game leaving
-    // commander mode, so its state is read back rather than only tracked.
-    Timer {
-        interval: 120
-        repeat: true
-        running: root.pointer_owned
-        onTriggered: root.refresh_bag_open()
     }
 
     MouseArea {
@@ -344,9 +337,7 @@ Item {
             mouse.accepted = true;
             if (root.bag_open) {
                 // A click beside the open panel puts it away.
-                if (root.commander.close_equipment_bag)
-                    root.commander.close_equipment_bag();
-                root.refresh_bag_open();
+                root.commander.close_equipment_bag();
                 return;
             }
             root.handle_mouse(mouse.button, mouse.modifiers, true);

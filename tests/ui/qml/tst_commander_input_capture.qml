@@ -18,6 +18,7 @@ TestCase {
         property int down: 0
         property int up: 0
         property int releasedAll: 0
+        property bool equipment_open: false
 
         function primary_action_down() {
             down++;
@@ -52,6 +53,7 @@ TestCase {
         commanderStub.down = 0;
         commanderStub.up = 0;
         commanderStub.releasedAll = 0;
+        commanderStub.equipment_open = false;
     }
 
     function test_modifier_change_does_not_swallow_release() {
@@ -91,5 +93,38 @@ TestCase {
         compare(input.pointer_owned, true);
         input.handle_mouse(Qt.LeftButton, Qt.NoModifier, false);
         compare(commanderStub.up, 0);
+    }
+
+    // The panel opened and shut again before any poll could have seen it: the
+    // layer reads the commander's state, so it still learns of both changes.
+    function test_quick_panel_toggle_lets_go_of_a_swing() {
+        input.handle_mouse(Qt.LeftButton, Qt.NoModifier, true);
+        compare(commanderStub.down, 1);
+        commanderStub.equipment_open = true;
+        compare(input.bag_open, true);
+        compare(commanderStub.up, 1);
+        commanderStub.equipment_open = false;
+        compare(input.bag_open, false);
+        input.handle_mouse(Qt.LeftButton, Qt.NoModifier, false);
+        compare(commanderStub.up, 1);
+    }
+
+    function test_key_held_through_the_panel_walks_again_on_repeat() {
+        var press = {
+            "key": Qt.Key_W,
+            "modifiers": Qt.NoModifier,
+            "isAutoRepeat": false
+        };
+        var repeat = {
+            "key": Qt.Key_W,
+            "modifiers": Qt.NoModifier,
+            "isAutoRepeat": true
+        };
+        verify(input.perform_action("commander.move_forward", press));
+        compare(commanderStub.down, 1);
+        commanderStub.equipment_open = true;
+        commanderStub.equipment_open = false;
+        verify(input.perform_action("commander.move_forward", repeat));
+        compare(commanderStub.down, 2);
     }
 }

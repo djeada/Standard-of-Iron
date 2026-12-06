@@ -45,6 +45,10 @@ class CommanderViewModel : public QObject {
   Q_PROPERTY(bool available READ available NOTIFY available_changed)
   Q_PROPERTY(QString mode_state READ mode_state NOTIFY mode_state_changed)
   Q_PROPERTY(QString finale READ finale NOTIFY finale_changed)
+  // True while the equipment panel owns the keyboard and the cursor. QML binds
+  // to this rather than keeping its own copy, so the view can never disagree
+  // with the commander about who has the input.
+  Q_PROPERTY(bool equipment_open READ equipment_bag_open NOTIFY equipment_open_changed)
 
 public:
   CommanderViewModel(const App::Core::ClientContext& context,
@@ -114,7 +118,7 @@ public:
   // the one he picks. Nothing else ever changes his weapon.
   Q_INVOKABLE void toggle_equipment_bag();
   Q_INVOKABLE void close_equipment_bag();
-  Q_INVOKABLE [[nodiscard]] bool equipment_bag_open() const;
+  [[nodiscard]] auto equipment_bag_open() const -> bool;
   Q_INVOKABLE void select_weapon(bool long_range);
   // Puts a weapon from the pack in the hand its family uses; what was there
   // goes into the pack in its place. Throws one down on the ground.
@@ -188,6 +192,7 @@ signals:
   void mode_state_changed();
   void available_changed();
   void finale_changed();
+  void equipment_open_changed();
 
   void active_camera_requested(Render::GL::Camera* camera);
 
@@ -259,6 +264,18 @@ private:
   App::Core::CommanderFinale m_finale;
   std::atomic<int> m_finale_kind{0};
   std::atomic<bool> m_equipment_bag_open{false};
+  // Where the view wants the cursor held, whatever the panel is doing. The
+  // cursor is captured exactly when this is set and the panel is shut, and
+  // reconcile_pointer() restores that every frame, so no sequence of opens and
+  // closes can leave it released. Guarded by the frame lock.
+  bool m_pointer_wanted = false;
+  qreal m_pointer_center_sx = 0.0;
+  qreal m_pointer_center_sy = 0.0;
+
+  // The only writer of m_equipment_bag_open: every way into or out of the
+  // panel passes through here, so its side effects cannot be skipped.
+  void set_equipment_bag_open(bool open);
+  void reconcile_pointer();
   // The newest weapon the player has seen in the open pack; anything taken
   // after it is marked new.
   std::atomic<std::uint32_t> m_seen_weapon_serial{0};

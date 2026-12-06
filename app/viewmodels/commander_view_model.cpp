@@ -345,6 +345,7 @@ void CommanderViewModel::leave_commander_mode() {
   static_cast<void>(m_mode->begin_exit());
   exit_commander_runtime_mode();
   reset_input();
+  m_pointer_wanted = false;
   m_control.release_pointer();
   const auto effects = m_mode->exit_commander_control_mode(
       {.world = m_context.world,
@@ -602,15 +603,23 @@ auto CommanderViewModel::aim_view_at_nearest_enemy(float max_range,
 }
 
 void CommanderViewModel::center_mouse(qreal center_sx, qreal center_sy) {
-  if (ignores_player_input() || equipment_bag_open()) {
+  if (ignores_player_input()) {
     return;
   }
   const auto frame_lock = m_host.lock_frame();
-  m_control.center_mouse(center_sx, center_sy, m_context.window);
+  m_pointer_wanted = true;
+  m_pointer_center_sx = center_sx;
+  m_pointer_center_sy = center_sy;
+  if (m_control.pointer_captured()) {
+    m_control.center_mouse(center_sx, center_sy, m_context.window);
+  } else {
+    reconcile_pointer();
+  }
 }
 
 void CommanderViewModel::release_pointer() {
   const auto frame_lock = m_host.lock_frame();
+  m_pointer_wanted = false;
   m_control.release_pointer();
 }
 
@@ -825,30 +834,46 @@ void CommanderViewModel::toggle_weapon_stance() {
 
 void CommanderViewModel::toggle_equipment_bag() {
   if (ignores_player_input() || !active()) {
-    m_equipment_bag_open.store(false, std::memory_order_release);
+    set_equipment_bag_open(false);
     return;
   }
-  const bool was_open = m_equipment_bag_open.load(std::memory_order_acquire);
-  if (was_open) {
-    // Closing the pack is having seen what is in it.
-    m_seen_weapon_serial.store(m_newest_weapon_serial.load(std::memory_order_acquire),
-                               std::memory_order_release);
+  set_equipment_bag_open(!equipment_bag_open());
+}
+
+void CommanderViewModel::close_equipment_bag() {
+  set_equipment_bag_open(false);
+}
+
+void CommanderViewModel::set_equipment_bag_open(bool open) {
+  if (m_equipment_bag_open.exchange(open, std::memory_order_acq_rel) == open) {
+    return;
   }
-  m_equipment_bag_open.store(!was_open, std::memory_order_release);
-  if (!was_open) {
+  if (open) {
     // The open panel owns the keyboard and the cursor: a key held when it
     // opened must not keep him walking, nor the mouse keep turning him.
     const auto frame_lock = m_host.lock_frame();
     (void)queue_action(Game::Command::CommanderAction::ReleaseInput);
     m_control.release_all_input();
-    m_control.release_pointer();
-  }
-}
-
-void CommanderViewModel::close_equipment_bag() {
-  if (m_equipment_bag_open.exchange(false, std::memory_order_acq_rel)) {
+    reconcile_pointer();
+  } else {
+    // Closing the pack is having seen what is in it. The cursor comes back on
+    // the next frame (reconcile_pointer), without waiting for the frame lock.
     m_seen_weapon_serial.store(m_newest_weapon_serial.load(std::memory_order_acquire),
                                std::memory_order_release);
+  }
+  emit equipment_open_changed();
+}
+
+void CommanderViewModel::reconcile_pointer() {
+  const bool should_capture =
+      m_pointer_wanted && active() && !ignores_player_input() && !equipment_bag_open();
+  if (should_capture == m_control.pointer_captured()) {
+    return;
+  }
+  if (should_capture) {
+    m_control.center_mouse(m_pointer_center_sx, m_pointer_center_sy, m_context.window);
+  } else {
+    m_control.release_pointer();
   }
 }
 
@@ -878,7 +903,7 @@ auto CommanderViewModel::equipment_bag_open() const -> bool {
 }
 
 void CommanderViewModel::select_weapon(bool long_range) {
-  m_equipment_bag_open.store(false, std::memory_order_release);
+  set_equipment_bag_open(false);
   if (ignores_player_input()) {
     return;
   }
@@ -1121,6 +1146,7 @@ void CommanderViewModel::sample_frame_intent() {
   if (!active()) {
     return;
   }
+  reconcile_pointer();
   if (equipment_bag_open()) {
     // No mouse look while the equipment panel has the cursor.
     m_control.sample_frame_intent(nullptr);
@@ -1440,7 +1466,7 @@ auto CommanderViewModel::status() const -> QVariantMap {
 
 void CommanderViewModel::publish_frame() {
   if (!active()) {
-    m_equipment_bag_open.store(false, std::memory_order_release);
+    set_equipment_bag_open(false);
     if (!m_status_published_empty) {
       m_status.publish(QVariantMap{});
       m_status_published_empty = true;
