@@ -23,6 +23,24 @@ namespace App::Core {
 
 namespace {
 
+// The key of the weapon that came into the pack last, for a fixture that
+// cannot know the keys a match mints.
+auto newest_pack_weapon(App::ViewModels::CommanderViewModel& commander) -> QString {
+  const QVariantMap equipment =
+      commander.status().value(QStringLiteral("equipment")).toMap();
+  QString key;
+  int newest = -1;
+  for (const QVariant& entry : equipment.value(QStringLiteral("bag")).toList()) {
+    const QVariantMap item = entry.toMap();
+    const int serial = item.value(QStringLiteral("serial")).toInt();
+    if (serial > newest) {
+      newest = serial;
+      key = item.value(QStringLiteral("key")).toString();
+    }
+  }
+  return key;
+}
+
 auto number_list(const QString& argument) -> QList<float> {
   QList<float> values;
   for (const QString& part : argument.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
@@ -428,6 +446,23 @@ void apply_benchmark_action(GameEngine* engine,
     commander->toggle_weapon_stance();
   } else if (commander != nullptr && name == QLatin1String("commander_rally")) {
     commander->trigger_rally();
+  } else if (commander != nullptr && name == QLatin1String("commander_take_weapon")) {
+    commander->take_weapon();
+  } else if (commander != nullptr && name == QLatin1String("commander_aim_drop")) {
+    const QVariantMap nearby = commander->status()
+                                   .value(QStringLiteral("equipment"))
+                                   .toMap()
+                                   .value(QStringLiteral("nearby"))
+                                   .toMap();
+    if (nearby.contains(QStringLiteral("x"))) {
+      commander->aim_view_at_world(nearby.value(QStringLiteral("x")).toFloat(),
+                                   nearby.value(QStringLiteral("z")).toFloat());
+    }
+  } else if (commander != nullptr && name == QLatin1String("commander_equipment_bag")) {
+    commander->toggle_equipment_bag();
+  } else if (commander != nullptr && name == QLatin1String("commander_equip")) {
+    commander->equip_item(action.argument.isEmpty() ? newest_pack_weapon(*commander)
+                                                    : action.argument);
   }
 }
 

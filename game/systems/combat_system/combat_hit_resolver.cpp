@@ -285,6 +285,24 @@ reported_contact_point(const CombatHitContact& contact) -> std::optional<QVector
           .unblockable = damage_profile.unblockable};
 }
 
+// A blow a weapon's finishing bonus counts for: the closing strike of a chain
+// or any committed heavy.
+[[nodiscard]] auto is_finishing_blow(const Engine::Core::Entity& attacker,
+                                     const CombatHitContact& contact) -> bool {
+  auto const* definition =
+      Game::Systems::CombatActions::find_combat_action_definition(contact.action_id);
+  if (definition != nullptr &&
+      definition->role == Game::Systems::CombatActions::CommanderActionRole::Finisher) {
+    return true;
+  }
+  auto const* commander =
+      attacker.registry() != nullptr
+          ? attacker.registry()->try_get<Engine::Core::CommanderComponent>(
+                attacker.get_id())
+          : nullptr;
+  return commander != nullptr && commander->power_strike_active;
+}
+
 [[nodiscard]] auto
 motion_velocity(const Engine::Core::Entity& entity) -> std::pair<float, float> {
   auto const* motion =
@@ -468,6 +486,70 @@ void apply_structure_ignition_if_needed(Engine::Core::Entity& target,
   }
   (void)apply_structure_incendiary_damage(target, applied_damage, contact.attacker_id);
 }
+
+} // namespace
+
+void apply_weapon_magic(Engine::Core::Entity& target,
+                        const Engine::Core::EquippedWeaponEffect& weapon,
+                        int blow_damage,
+                        Engine::Core::EntityID attacker_id) {
+  using Engine::Core::WeaponMagic;
+  if (weapon.magic == WeaponMagic::None || blow_damage <= 0 || is_building(&target)) {
+    return;
+  }
+  auto* registry = target.registry();
+  auto const* unit =
+      registry != nullptr
+          ? registry->try_get<Engine::Core::UnitComponent>(target.get_id())
+          : nullptr;
+  if (unit == nullptr || unit->health <= 0) {
+    return;
+  }
+  int const tick_damage =
+      std::max(1,
+               static_cast<int>(
+                   std::lround(static_cast<float>(blow_damage) * weapon.magic_power)));
+  switch (weapon.magic) {
+  case WeaponMagic::Fire:
+    (void)ignite_unit(target,
+                      {.duration = weapon.magic_duration,
+                       .tick_interval = weapon.magic_tick,
+                       .damage_per_tick = tick_damage,
+                       .attacker_id = attacker_id});
+    break;
+  case WeaponMagic::Poison: {
+    auto* poisoned =
+        Engine::Core::get_or_add_component<Engine::Core::PoisonedStatusComponent>(
+            &target);
+    if (poisoned == nullptr) {
+      break;
+    }
+    // A fresh wound renews the venom; it never weakens one already working.
+    poisoned->duration = std::max(poisoned->duration, weapon.magic_duration);
+    poisoned->remaining_duration = weapon.magic_duration;
+    poisoned->tick_interval = std::max(0.1F, weapon.magic_tick);
+    poisoned->damage_per_tick = std::max(poisoned->damage_per_tick, tick_damage);
+    poisoned->attacker_id = attacker_id;
+    break;
+  }
+  case WeaponMagic::Ice: {
+    auto* chilled =
+        Engine::Core::get_or_add_component<Engine::Core::ChilledStatusComponent>(
+            &target);
+    if (chilled == nullptr) {
+      break;
+    }
+    chilled->duration = weapon.magic_duration;
+    chilled->remaining_duration = weapon.magic_duration;
+    chilled->slow = std::clamp(weapon.magic_power, 0.0F, 0.9F);
+    break;
+  }
+  case WeaponMagic::None:
+    break;
+  }
+}
+
+namespace {
 
 void apply_projectile_impact_effects_if_needed(
     Engine::Core::Entity& target,
@@ -667,15 +749,28 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
                                                         request.damage_profile,
                                                         request.contact.weapon_family,
                                                         request.bodies_already_struck);
+  auto blow_profile = commander_damage_profile(request.damage_profile);
   if (!request.contact.from_projectile) {
     result.raw_damage = melee_damage_against(*target, result.raw_damage);
+    // The weapon's own character: some finish harder, some batter a guard
+    // down faster than they cut.
+    if (auto const* weapon = Engine::Core::melee_weapon_effect(attacker)) {
+      if (weapon->finisher != 0.0F && is_finishing_blow(*attacker, request.contact)) {
+        result.raw_damage = std::max(
+            1,
+            static_cast<int>(std::lround(static_cast<float>(result.raw_damage) *
+                                         std::max(0.5F, 1.0F + weapon->finisher))));
+      }
+      blow_profile.posture_damage *= weapon->posture;
+      blow_profile.guard_pressure *= weapon->posture;
+    }
   }
   result.damage = Game::Systems::RpgCombat::deal_commander_attack_damage(
       world,
       target,
       result.raw_damage,
       attacker->get_id(),
-      commander_damage_profile(request.damage_profile),
+      blow_profile,
       request.contact.target_soldier_slot ==
               Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot
           ? std::nullopt
@@ -684,6 +779,12 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
       result.contact.relative_speed);
   result.queued_soldier_casualties = result.damage.queued_soldier_casualties;
   result.applied = result.damage.effective_damage > 0;
+  if (result.applied && !request.contact.from_projectile) {
+    if (auto const* weapon = Engine::Core::melee_weapon_effect(attacker)) {
+      apply_weapon_magic(
+          *target, *weapon, result.damage.effective_damage, attacker->get_id());
+    }
+  }
   queue_rpg_contact_presentation(
       *target, result.contact.contact_point, result.damage, result.applied);
   result.interrupted_charge =

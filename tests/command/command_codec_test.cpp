@@ -990,3 +990,34 @@ TEST(ReplayTest, RefusesAnOlderReplayFormat) {
   EXPECT_FALSE(Game::Command::ReplayFile::load(path, &error).has_value());
   EXPECT_FALSE(error.isEmpty());
 }
+
+TEST(CommanderInputRecordTest, WeaponActionsCarryTheirKeyAndTakeMayLeaveItOut) {
+  using Game::Command::CommanderAction;
+  using Game::Command::CommanderActionRecord;
+  for (auto action : {CommanderAction::EquipItem,
+                      CommanderAction::DropItem,
+                      CommanderAction::TakeItem}) {
+    CommanderActionRecord record{
+        .action = action, .view_yaw = 12.0F, .item_key = "m1/commander/2/7/melee"};
+    const auto decoded =
+        Game::Command::commander_action_from_json(Game::Command::to_json(record));
+    ASSERT_TRUE(decoded.has_value());
+    EXPECT_EQ(decoded->action, action);
+    EXPECT_EQ(decoded->item_key, record.item_key);
+  }
+  const auto take_nearest =
+      Game::Command::commander_action_from_json(Game::Command::to_json(
+          CommanderActionRecord{.action = CommanderAction::TakeItem}));
+  ASSERT_TRUE(take_nearest.has_value()) << "taking the nearest weapon names none";
+  EXPECT_TRUE(take_nearest->item_key.empty());
+  EXPECT_FALSE(Game::Command::commander_action_from_json(
+                   Game::Command::to_json(
+                       CommanderActionRecord{.action = CommanderAction::EquipItem}))
+                   .has_value())
+      << "equipping has to say which weapon";
+  CommanderActionRecord oversized{.action = CommanderAction::DropItem,
+                                  .item_key = std::string(300, 'k')};
+  EXPECT_FALSE(
+      Game::Command::commander_action_from_json(Game::Command::to_json(oversized))
+          .has_value());
+}

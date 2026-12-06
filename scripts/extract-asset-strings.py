@@ -101,6 +101,17 @@ ASSET_CONTEXTS: list[dict] = [
         "paths": ["lines[]/variants[]"],
     },
     {
+        "context": "Weapons",
+        "glob": "data/commanders/weapons.json",
+        "paths": [
+            "weapons[]/name",
+            "weapons[]/description",
+            "enchantments[]/name",
+            "enchantments[]/name_pattern",
+            "enchantments[]/description",
+        ],
+    },
+    {
         "context": "LoadingTips",
         "glob": "data/loading_tips.json",
         "paths": ["tips[]/text"],

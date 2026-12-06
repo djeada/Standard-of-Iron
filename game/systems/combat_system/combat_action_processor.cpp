@@ -62,6 +62,12 @@ auto update_commander_bow_draw(
 
   tick = Game::Systems::RpgCombat::update_bow_draw(
       *aim, action, definition, stamina_ratio, delta_time);
+  // A steadier bow groups tighter. The draw recomputes the spread from scratch
+  // every tick, so scaling it here never compounds.
+  auto const* bow = Engine::Core::ranged_weapon_effect(&entity);
+  if (bow != nullptr) {
+    aim->spread_degrees *= bow->steadiness;
+  }
 
   if (tick.started_draw) {
     Engine::Core::EventManager::instance().publish(
@@ -82,8 +88,9 @@ auto update_commander_bow_draw(
   if (tick.at_full_draw) {
     if (auto* stamina = entity.get_component<Engine::Core::StaminaComponent>()) {
       constexpr float k_full_draw_stamina_drain = 6.0F;
-      stamina->stamina =
-          std::max(0.0F, stamina->stamina - (k_full_draw_stamina_drain * delta_time));
+      float const drain =
+          k_full_draw_stamina_drain * (bow != nullptr ? bow->stamina : 1.0F);
+      stamina->stamina = std::max(0.0F, stamina->stamina - (drain * delta_time));
     }
   }
   return tick;

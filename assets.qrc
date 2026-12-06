@@ -589,6 +589,7 @@
         <file>assets/data/nations/iberians.json</file>
 
         <!-- Commander voice banks: what each commander says as enemy or ally -->
+        <file>assets/data/commanders/weapons.json</file>
         <file>assets/data/commanders/voices/roman_legion_organizer.json</file>
         <file>assets/data/commanders/voices/roman_veteran_consul.json</file>
         <file>assets/data/commanders/voices/roman_field_commander.json</file>

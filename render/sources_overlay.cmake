@@ -10,5 +10,6 @@ set(RENDER_OVERLAY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/overlay/raft_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/overlay/range_rings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/overlay/rockfall_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/overlay/weapon_drop_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/overlay/target_focus_rings.cpp
 )

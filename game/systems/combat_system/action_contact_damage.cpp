@@ -196,8 +196,10 @@ void refund_connected_blow(Engine::Core::World& world,
   if (stamina == nullptr || commander == nullptr) {
     return;
   }
-  float const paid = commander->power_strike_active ? definition.heavy_stamina_cost
-                                                    : definition.light_stamina_cost;
+  auto const* weapon = Engine::Core::melee_weapon_effect(&attacker);
+  float const paid = (weapon != nullptr ? weapon->stamina : 1.0F) *
+                     (commander->power_strike_active ? definition.heavy_stamina_cost
+                                                     : definition.light_stamina_cost);
   stamina->refund(paid *
                   Engine::Core::CombatStateComponent::k_connected_blow_stamina_refund);
 }

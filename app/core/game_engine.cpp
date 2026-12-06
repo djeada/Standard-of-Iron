@@ -37,6 +37,7 @@
 #include "app/input/cursor_manager.h"
 #include "app/input/hover_tracker.h"
 #include "app/input/rts_camera_controller.h"
+#include "app/mission/campaign_armoury.h"
 #include "app/mission/commander_message_runtime.h"
 #include "app/mission/mission_runtime.h"
 #include "app/mission/tutorial_runtime.h"
@@ -1653,6 +1654,24 @@ void GameEngine::configure_loaded_match(const QString& map_path,
   {
     const Engine::Core::ScopedStartupPhase phase("mission.setup");
     apply_mission_setup();
+  }
+  {
+    // A campaign mission starts with the weapons the campaign has won. A
+    // replay starts with the ones its recording started with, whatever the
+    // armoury holds today.
+    const Engine::Core::ScopedStartupPhase phase("mission.equipment");
+    const auto& context = m_campaign_manager->current_mission_context();
+    const auto* header = m_replay->pending_header();
+    const bool recorded = header != nullptr && header->launch.contains("loot_origin");
+    App::Mission::CampaignArmoury::bring(
+        *m_world,
+        m_runtime.local_owner_id,
+        recorded ? header->launch.value("loot_origin").toString()
+                 : App::Mission::CampaignArmoury::origin_for(context),
+        header != nullptr
+            ? header->launch.value("armoury").toArray()
+            : App::Mission::CampaignArmoury::load(
+                  context, authored_mission_definition(), m_save_load_service));
   }
   std::optional<int> replay_starting_gold;
   if (const auto* header = m_replay->pending_header();

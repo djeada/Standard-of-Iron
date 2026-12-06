@@ -99,6 +99,7 @@
         "game/units/troop_config",
         "game/units/troop_catalog",
         "game/units/commander_catalog",
+        "game/units/commander_weapon_catalog",
         "game/units/historical_commander_catalog",
         "game/visuals/building_asset_key",
         "game/units/troop_catalog_loader"
@@ -365,6 +366,7 @@
         "game/systems/patrol_system",
         "game/systems/order_resume_system",
         "game/systems/commander_system",
+        "game/systems/commander_equipment",
         "game/systems/stamina_system",
         "game/systems/arrow_visual_profile"
       ],
@@ -534,7 +536,8 @@
         "game/systems/persistence/save_slots",
         "game/systems/persistence/save_sql",
         "game/systems/persistence/save_campaign_catalog",
-        "game/systems/persistence/save_campaign_progress"
+        "game/systems/persistence/save_campaign_progress",
+        "game/systems/persistence/save_campaign_armoury"
       ],
       "may_use": [
         "domain_types",

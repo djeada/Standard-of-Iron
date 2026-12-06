@@ -49,6 +49,7 @@ add_executable(
     systems/rpg_engagement_system_test.cpp
     systems/commander_system_test.cpp
     systems/commander_duel_test.cpp
+    systems/commander_equipment_test.cpp
     systems/melee_engagement_test.cpp
     systems/melee_exchange_test.cpp
     systems/melee_intent_test.cpp

@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "arrow_instance.h"
@@ -93,6 +94,30 @@ struct RaftRenderView {
   std::uint32_t seed{0};
 };
 
+// A commander's weapon lying on the field, waiting to be taken.
+struct WeaponDropView {
+  QVector3D position;
+  // The colour of its magic; white for a plain weapon.
+  QVector3D tint{1.0F, 1.0F, 1.0F};
+  float age{0.0F};
+  // 0 sword, 1 spear, 2 bow.
+  std::uint8_t family{0};
+  // 0 ordinary, 1 improved, 2 rare.
+  std::uint8_t tier{0};
+  bool enchanted{false};
+  std::uint32_t seed{0};
+  // The weapon's render id, enchantment included ("sword_falcata+fire").
+  std::string visual;
+};
+
+// The burst of light where a commander has just taken up a weapon.
+struct WeaponPickupView {
+  QVector3D position;
+  QVector3D tint{1.0F, 1.0F, 1.0F};
+  // 0 as it is taken, 1 when the light has gone.
+  float progress{0.0F};
+};
+
 struct RenderEffectsFrame {
   std::vector<ArrowInstance> arrows;
   std::vector<HealingBeamView> healing_beams;
@@ -105,6 +130,8 @@ struct RenderEffectsFrame {
   std::vector<RockfallCacheView> rockfall_caches;
   std::vector<RockfallDustView> rockfall_dust;
   std::vector<RaftRenderView> rafts;
+  std::vector<WeaponDropView> weapon_drops;
+  std::vector<WeaponPickupView> weapon_pickups;
 };
 
 } // namespace Game::Systems

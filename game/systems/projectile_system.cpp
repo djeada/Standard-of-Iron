@@ -103,7 +103,7 @@ auto target_escaped_impact(const Engine::Core::Entity* target,
     return {};
   }
 
-  return Game::Systems::Combat::resolve_projectile_impact_hit(
+  auto const hit = Game::Systems::Combat::resolve_projectile_impact_hit(
       world,
       {.contact = {.attacker_id = attacker_id,
                    .target_id = target->get_id(),
@@ -115,6 +115,15 @@ auto target_escaped_impact(const Engine::Core::Entity* target,
                    .from_projectile = true,
                    .projectile_kind = projectile_kind},
        .explicit_raw_damage = damage});
+  // An arrow from an enchanted bow carries the bow's magic into the wound.
+  if (hit.applied && projectile_kind == ProjectileKind::Arrow) {
+    if (auto const* bow =
+            Engine::Core::ranged_weapon_effect(world->get_entity(attacker_id))) {
+      Game::Systems::Combat::apply_weapon_magic(
+          *target, *bow, hit.damage.effective_damage, attacker_id);
+    }
+  }
+  return hit;
 }
 
 [[nodiscard]] auto impact_lifetime(ProjectileKind kind, bool ballista_bolt) -> float {

@@ -8,6 +8,7 @@
 #include <optional>
 
 #include "app/core/game_engine.h"
+#include "app/mission/campaign_armoury.h"
 #include "app/mission/mission_runtime.h"
 #include "app/session/replay_coordinator.h"
 #include "app/session/replay_library.h"
@@ -19,6 +20,7 @@
 #include "game/save/replay_checkpoint.h"
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
+#include "game/systems/commander_loot_system.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/victory_service.h"
 #include "utils/resource_utils.h"
@@ -183,7 +185,12 @@ void GameEngine::arm_match_recording() {
   const auto* nation =
       m_session->nations().get_nation_for_player(m_runtime.local_owner_id);
   const auto& config = Game::GameConfig::instance();
+  auto* loot = m_world->get_system<Game::Systems::CommanderLootSystem>();
   const QJsonObject metadata{
+      {"armoury",
+       App::Mission::CampaignArmoury::describe(*m_world, m_runtime.local_owner_id)},
+      {"loot_origin",
+       loot != nullptr ? QString::fromStdString(loot->origin()) : QString{}},
       {"title", mission != nullptr ? mission->title : m_level.map_name},
       {"faction",
        nation != nullptr ? QString::fromStdString(nation->display_name) : QString{}},

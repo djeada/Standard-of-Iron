@@ -742,4 +742,26 @@ auto SaveLoadService::complete_campaign_mission(const QString& campaign_id,
       campaign_id, mission_id, out_error, difficulty_rank);
 }
 
+auto SaveLoadService::load_campaign_armoury(const QString& campaign_id,
+                                            QString* out_error) const
+    -> std::vector<CampaignWeapon> {
+  if (!m_storage) {
+    return {};
+  }
+  return m_storage->load_campaign_armoury(campaign_id, out_error);
+}
+
+auto SaveLoadService::bank_campaign_weapons(const QString& campaign_id,
+                                            const std::vector<CampaignWeapon>& won,
+                                            const std::vector<CampaignWeapon>& held,
+                                            QString* out_error) -> bool {
+  if (!m_storage) {
+    if (out_error != nullptr) {
+      *out_error = SaveLoadService::tr("Save storage unavailable");
+    }
+    return false;
+  }
+  return m_storage->bank_campaign_weapons(campaign_id, won, held, out_error);
+}
+
 } // namespace Game::Systems

@@ -8,6 +8,7 @@
 #include <QVariantMap>
 
 #include <optional>
+#include <vector>
 
 #include "save_format.h"
 
@@ -16,6 +17,19 @@ struct CampaignDefinition;
 }
 
 namespace Game::Systems {
+
+// A weapon a campaign has won and keeps between missions.
+struct CampaignWeapon {
+  // Where it came from; unique within the campaign.
+  QString key;
+  // The weapon catalogue id.
+  QString item;
+  // The mission it was won in.
+  QString mission_id;
+  // "melee" or "ranged" when the commander ended his last mission holding it,
+  // otherwise empty.
+  QString equipped_slot;
+};
 
 struct CampaignAdvance {
 
@@ -100,6 +114,20 @@ public:
                                  QString* out_error = nullptr,
                                  std::optional<int> difficulty_rank = std::nullopt)
       -> std::optional<CampaignAdvance>;
+
+  // The campaign's weapons, oldest first.
+  auto load_campaign_armoury(const QString& campaign_id, QString* out_error = nullptr)
+      const -> std::vector<CampaignWeapon>;
+
+  // Adds weapons to the campaign's armoury and records which ones the
+  // commander is holding. A key the armoury already has keeps the weapon it
+  // was first banked with, so a mission won twice adds nothing and changes
+  // nothing. `held` lists every armoury key whose slot should change; an empty
+  // slot puts the weapon back in the pack.
+  auto bank_campaign_weapons(const QString& campaign_id,
+                             const std::vector<CampaignWeapon>& won,
+                             const std::vector<CampaignWeapon>& held,
+                             QString* out_error = nullptr) -> bool;
 
   auto
   ensure_campaign_missions_in_db(const Game::Campaign::CampaignDefinition& campaign,

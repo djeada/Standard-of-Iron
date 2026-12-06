@@ -1,0 +1,133 @@
+#include <QCoreApplication>
+#include <QSqlDatabase>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QString>
+#include <QVariant>
+
+#include <vector>
+
+#include "save_sql.h"
+#include "save_storage.h"
+
+namespace Game::Systems {
+
+namespace {
+
+using SaveSql::fail;
+using SaveSql::TransactionGuard;
+
+} // namespace
+
+auto SaveStorage::load_campaign_armoury(const QString& campaign_id, QString* out_error)
+    const -> std::vector<CampaignWeapon> {
+  std::vector<CampaignWeapon> weapons;
+  if (campaign_id.isEmpty() || !initialize(out_error)) {
+    return weapons;
+  }
+  QSqlQuery query(m_database);
+  query.prepare(QStringLiteral(
+      "SELECT item_key, item_id, mission_id, equipped_slot FROM campaign_armoury "
+      "WHERE campaign_id = :campaign_id ORDER BY acquired_order ASC, item_key ASC"));
+  query.bindValue(QStringLiteral(":campaign_id"), campaign_id);
+  if (!query.exec()) {
+    fail(out_error,
+         QCoreApplication::translate("SaveStorage",
+                                     "Failed to read the campaign armoury"),
+         query.lastError());
+    return weapons;
+  }
+  while (query.next()) {
+    weapons.push_back({.key = query.value(0).toString(),
+                       .item = query.value(1).toString(),
+                       .mission_id = query.value(2).toString(),
+                       .equipped_slot = query.value(3).toString()});
+  }
+  return weapons;
+}
+
+auto SaveStorage::bank_campaign_weapons(const QString& campaign_id,
+                                        const std::vector<CampaignWeapon>& won,
+                                        const std::vector<CampaignWeapon>& held,
+                                        QString* out_error) -> bool {
+  if (campaign_id.isEmpty()) {
+    return false;
+  }
+  if (!initialize(out_error)) {
+    return false;
+  }
+  TransactionGuard transaction(m_database);
+  if (!transaction.begin(out_error)) {
+    return false;
+  }
+
+  int next_order = 0;
+  {
+    QSqlQuery highest(m_database);
+    highest.prepare(
+        QStringLiteral("SELECT COALESCE(MAX(acquired_order), 0) FROM campaign_armoury "
+                       "WHERE campaign_id = :campaign_id"));
+    highest.bindValue(QStringLiteral(":campaign_id"), campaign_id);
+    if (!highest.exec() || !highest.next()) {
+      fail(out_error,
+           QCoreApplication::translate("SaveStorage",
+                                       "Failed to read the campaign armoury"),
+           highest.lastError());
+      transaction.rollback();
+      return false;
+    }
+    next_order = highest.value(0).toInt() + 1;
+  }
+
+  for (const auto& weapon : won) {
+    if (weapon.key.isEmpty() || weapon.item.isEmpty()) {
+      continue;
+    }
+    // A key already banked is left exactly as it is: the first win of a weapon
+    // is the one that counts.
+    QSqlQuery insert(m_database);
+    insert.prepare(QStringLiteral(
+        "INSERT INTO campaign_armoury (campaign_id, item_key, item_id, mission_id, "
+        "equipped_slot, acquired_order) VALUES (:campaign_id, :item_key, :item_id, "
+        ":mission_id, '', :acquired_order) "
+        "ON CONFLICT(campaign_id, item_key) DO NOTHING"));
+    insert.bindValue(QStringLiteral(":campaign_id"), campaign_id);
+    insert.bindValue(QStringLiteral(":item_key"), weapon.key);
+    insert.bindValue(QStringLiteral(":item_id"), weapon.item);
+    insert.bindValue(QStringLiteral(":mission_id"), weapon.mission_id);
+    insert.bindValue(QStringLiteral(":acquired_order"), next_order);
+    if (!insert.exec()) {
+      fail(out_error,
+           QCoreApplication::translate(
+               "SaveStorage", "Failed to bank a weapon in the campaign armoury"),
+           insert.lastError());
+      transaction.rollback();
+      return false;
+    }
+    if (insert.numRowsAffected() > 0) {
+      ++next_order;
+    }
+  }
+
+  for (const auto& weapon : held) {
+    QSqlQuery update(m_database);
+    update.prepare(
+        QStringLiteral("UPDATE campaign_armoury SET equipped_slot = :equipped_slot "
+                       "WHERE campaign_id = :campaign_id AND item_key = :item_key"));
+    update.bindValue(QStringLiteral(":equipped_slot"), weapon.equipped_slot);
+    update.bindValue(QStringLiteral(":campaign_id"), campaign_id);
+    update.bindValue(QStringLiteral(":item_key"), weapon.key);
+    if (!update.exec()) {
+      fail(out_error,
+           QCoreApplication::translate("SaveStorage",
+                                       "Failed to record the commander's loadout"),
+           update.lastError());
+      transaction.rollback();
+      return false;
+    }
+  }
+
+  return transaction.commit(out_error);
+}
+
+} // namespace Game::Systems

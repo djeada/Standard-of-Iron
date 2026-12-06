@@ -111,6 +111,7 @@ add_library(
     soi_world
     STATIC
     units/commander_catalog.cpp
+    units/commander_weapon_catalog.cpp
     units/historical_commander_catalog.cpp
     units/troop_catalog.cpp
     units/troop_catalog_loader.cpp
@@ -472,6 +473,7 @@ add_library(
     systems/arrow_projectile.cpp
     systems/stone_projectile.cpp
     systems/commander_system.cpp
+    systems/commander_equipment.cpp
     systems/healing_rules.cpp
     systems/healing_system.cpp
     systems/healing_beam.cpp
@@ -571,6 +573,7 @@ add_library(
     systems/showcase_routine_system.cpp
     systems/cursed_gold_vein_system.cpp
     systems/rockfall_system.cpp
+    systems/commander_loot_system.cpp
     systems/raft_system.cpp
     systems/undead_awakening_system.cpp
     systems/undead_guardians.cpp
@@ -768,6 +771,7 @@ add_library(
     systems/persistence/save_schema.cpp
     systems/persistence/save_slots.cpp
     systems/persistence/save_campaign_progress.cpp
+    systems/persistence/save_campaign_armoury.cpp
     systems/persistence/save_campaign_catalog.cpp
 )
 target_include_directories(soi_persistence PUBLIC .)

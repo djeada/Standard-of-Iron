@@ -83,6 +83,8 @@ void copy_authoritative_snapshot_components(const Entity& source, Entity& destin
   copy_snapshot_component<ProductionComponent>(source, destination);
   copy_snapshot_component<CaptureComponent>(source, destination);
   copy_snapshot_component<CommanderComponent>(source, destination);
+  // The weapon drawn in a commander's hand is the one he has equipped.
+  copy_snapshot_component<CommanderEquipmentComponent>(source, destination);
   copy_snapshot_component<CommanderAuraBuffComponent>(source, destination);
   copy_snapshot_component<RpgCommanderActionComponent>(source, destination);
   // The weapon a commander holds is drawn from his stance. Without it here the
@@ -102,6 +104,8 @@ void copy_authoritative_snapshot_components(const Entity& source, Entity& destin
   copy_snapshot_component<StaminaComponent>(source, destination);
   copy_snapshot_component<MoraleComponent>(source, destination);
   copy_snapshot_component<BurningStatusComponent>(source, destination);
+  copy_snapshot_component<PoisonedStatusComponent>(source, destination);
+  copy_snapshot_component<ChilledStatusComponent>(source, destination);
   copy_snapshot_component<StaggerComponent>(source, destination);
   copy_snapshot_component<PoiseComponent>(source, destination);
   copy_snapshot_component<CombatLaunchComponent>(source, destination);
@@ -269,6 +273,8 @@ void mark_unstable_render_entities(const World& world,
                         RpgCommanderTargetComponent,
                         HealerComponent,
                         BurningStatusComponent,
+                        PoisonedStatusComponent,
+                        ChilledStatusComponent,
                         StaggerComponent,
                         HitFeedbackComponent,
                         FormationHitPresentationComponent,
@@ -333,6 +339,7 @@ enum class SignaturePart : std::uint64_t {
   Formation,
   Roster,
   Building,
+  Equipment,
 };
 
 template <typename Component, typename Fold>
@@ -519,6 +526,14 @@ void compute_render_signatures(const World& world,
       [](std::uint64_t& signature, const RenderableComponent& renderable) {
         render_hash_text(signature, renderable.renderer_id);
         render_hash_combine(signature, renderable.visible ? 1U : 0U);
+      });
+  fold_signatures<CommanderEquipmentComponent>(
+      world,
+      signatures,
+      SignaturePart::Equipment,
+      [](std::uint64_t& signature, const CommanderEquipmentComponent& equipment) {
+        render_hash_text(signature, equipment.melee.visual);
+        render_hash_text(signature, equipment.ranged.visual);
       });
   fold_signatures<UnitLayoutStateComponent>(
       world,

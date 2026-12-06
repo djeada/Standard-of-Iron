@@ -15,15 +15,83 @@ Item {
     property var held_buttons: ({})
     readonly property real zoom_step: 0.1
     readonly property bool pointer_owned: root.active && (!root.mainWindowRef || (root.mainWindowRef.active && !root.mainWindowRef.simulation_suspended))
+    // While the equipment panel is open the cursor is the player's: the view
+    // stops turning and clicks go to the panel, not to the sword arm.
+    property bool bag_open: false
+    readonly property bool looking: pointer_owned && !bag_open
+
+    function refresh_bag_open() {
+        root.bag_open = root.commander !== null && root.commander.equipment_bag_open ? root.commander.equipment_bag_open() === true : false;
+    }
 
     signal inputCaptured
+    // The open equipment panel's keys: "navigate" with a step, "equip", "drop".
+    signal equipmentKey(string command, int dx, int dy)
+
+    // While the equipment panel is open the keyboard is the panel's: the
+    // movement keys and arrows walk its selection, Enter equips, Delete
+    // drops, Escape closes it. Nothing reaches the commander's body.
+    function handle_bag_key(event) {
+        if (!root.pointer_owned || root.commander === null || !root.commander.equipment_bag_open || !root.commander.equipment_bag_open())
+            return false;
+        switch (event.key) {
+        case Qt.Key_Up:
+            root.equipmentKey("navigate", 0, -1);
+            return true;
+        case Qt.Key_Down:
+            root.equipmentKey("navigate", 0, 1);
+            return true;
+        case Qt.Key_Left:
+            root.equipmentKey("navigate", -1, 0);
+            return true;
+        case Qt.Key_Right:
+            root.equipmentKey("navigate", 1, 0);
+            return true;
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+        case Qt.Key_Space:
+            if (!event.isAutoRepeat)
+                root.equipmentKey("equip", 0, 0);
+            return true;
+        case Qt.Key_Delete:
+        case Qt.Key_Backspace:
+            if (!event.isAutoRepeat)
+                root.equipmentKey("drop", 0, 0);
+            return true;
+        case Qt.Key_Escape:
+            if (root.commander.close_equipment_bag)
+                root.commander.close_equipment_bag();
+            root.refresh_bag_open();
+            return true;
+        }
+        var actions = InputBindings.actions_for_key(event.key, event.modifiers, "commander");
+        for (var i = 0; i < actions.length; ++i) {
+            switch (actions[i]) {
+            case "commander.move_forward":
+                root.equipmentKey("navigate", 0, -1);
+                return true;
+            case "commander.move_back":
+                root.equipmentKey("navigate", 0, 1);
+                return true;
+            case "commander.strafe_left":
+            case "commander.turn_left":
+                root.equipmentKey("navigate", -1, 0);
+                return true;
+            case "commander.strafe_right":
+            case "commander.turn_right":
+                root.equipmentKey("navigate", 1, 0);
+                return true;
+            }
+        }
+        return false;
+    }
 
     function scene_center() {
         return root.mapToItem(null, root.width * 0.5, root.height * 0.5);
     }
 
     function center_mouse() {
-        if (!root.pointer_owned || root.commander === null || !root.commander.center_mouse)
+        if (!root.looking || root.commander === null || !root.commander.center_mouse)
             return;
         var center = scene_center();
         root.commander.center_mouse(center.x, center.y);
@@ -32,15 +100,29 @@ Item {
     function sync_pointer() {
         if (root.commander === null)
             return;
-        if (root.pointer_owned)
+        if (root.looking)
             root.center_mouse();
         else if (root.commander.release_pointer)
             root.commander.release_pointer();
     }
 
+    // Lets go of a held attack or guard, so opening the panel mid-swing does
+    // not leave the arm raised.
+    function release_held_buttons() {
+        for (var button in root.held_buttons) {
+            var held = root.held_buttons[button];
+            if (held === "commander.primary_action" && root.commander.primary_action_up)
+                root.commander.primary_action_up();
+            else if (held === "commander.secondary_action" && root.commander.secondary_action_up)
+                root.commander.secondary_action_up();
+        }
+        root.held_buttons = ({});
+    }
+
     function release_actions() {
         if (root.commander !== null && root.commander.close_equipment_bag)
             root.commander.close_equipment_bag();
+        root.bag_open = false;
         if (root.commander !== null && root.commander.release_input)
             root.commander.release_input();
         root.held_keys = ({});
@@ -71,6 +153,10 @@ Item {
                 root.commander.select_weapon(actionId === "commander.ability_vanguard_rush");
                 return true;
             }
+            // Only closing the panel and taking from the ground act while it
+            // is open; every other command waits until it is put away.
+            if (actionId !== "commander.equipment_bag" && actionId !== "commander.take_weapon")
+                return true;
         }
         if ((actionId === "commander.turn_left" || actionId === "commander.turn_right") && root.held_keys[event.key] === undefined && root.commander.lock_active && root.commander.lock_active()) {
             root.commander.switch_lock_target(actionId === "commander.turn_left" ? -1 : 1);
@@ -131,8 +217,15 @@ Item {
                 root.commander.toggle_weapon_stance();
             return true;
         case "commander.equipment_bag":
-            if (root.commander.toggle_equipment_bag)
+            if (root.commander.toggle_equipment_bag) {
+                root.release_held_buttons();
                 root.commander.toggle_equipment_bag();
+                root.refresh_bag_open();
+            }
+            return true;
+        case "commander.take_weapon":
+            if (root.commander.take_weapon)
+                root.commander.take_weapon();
             return true;
         case "commander.toggle_camera_mode":
             if (root.commander.toggle_camera_mode)
@@ -203,6 +296,11 @@ Item {
         }
         root.sync_pointer();
     }
+    onBag_openChanged: {
+        root.sync_pointer();
+        if (!root.bag_open && root.pointer_owned && root.gameView)
+            root.gameView.forceActiveFocus();
+    }
     onWidthChanged: center_mouse()
     onHeightChanged: center_mouse()
     Component.onCompleted: {
@@ -210,10 +308,19 @@ Item {
             root.gameView.forceActiveFocus();
     }
 
+    // The panel can be shut from its own close button or by the game leaving
+    // commander mode, so its state is read back rather than only tracked.
+    Timer {
+        interval: 120
+        repeat: true
+        running: root.pointer_owned
+        onTriggered: root.refresh_bag_open()
+    }
+
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        cursorShape: Qt.BlankCursor
+        cursorShape: root.bag_open ? Qt.ArrowCursor : Qt.BlankCursor
         hoverEnabled: true
         preventStealing: true
         onEntered: {
@@ -234,10 +341,19 @@ Item {
             if (typeof root.gameView !== 'undefined')
                 root.gameView.forceActiveFocus();
             root.inputCaptured();
-            root.handle_mouse(mouse.button, mouse.modifiers, true);
             mouse.accepted = true;
+            if (root.bag_open) {
+                // A click beside the open panel puts it away.
+                if (root.commander.close_equipment_bag)
+                    root.commander.close_equipment_bag();
+                root.refresh_bag_open();
+                return;
+            }
+            root.handle_mouse(mouse.button, mouse.modifiers, true);
         }
         onReleased: function (mouse) {
+            if (root.bag_open)
+                return;
             root.handle_mouse(mouse.button, mouse.modifiers, false);
             mouse.accepted = true;
         }

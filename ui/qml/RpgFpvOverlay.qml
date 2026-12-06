@@ -12,6 +12,11 @@ Item {
     property real topSideInset: 0
     property var status: ({})
     property var projector: null
+    // The commander view model, for the equipment panel's orders. Null in
+    // tools that only show the overlay.
+    property var commander: null
+    readonly property var equipment: status_value("equipment", ({}))
+    readonly property bool equipmentOpen: equipmentBag.open
 
     readonly property real reservedBottom: hudBand.height + hudBand.anchors.bottomMargin + root.scaled(12)
     readonly property real reservedTop: controlsStrip.visible ? controlsStrip.y + controlsStrip.height : bearingStrip.y + bearingStrip.height + root.scaled(35)
@@ -83,6 +88,19 @@ Item {
             return fallback;
         }
         return status[key];
+    }
+
+    // Keys the game view hands over while the equipment panel is open.
+    function equipment_key(command, dx, dy) {
+        if (!equipmentBag.open)
+            return false;
+        if (command === "navigate")
+            equipmentBag.navigate(dx, dy);
+        else if (command === "equip")
+            equipmentBag.equip_selected();
+        else if (command === "drop")
+            equipmentBag.drop_selected();
+        return true;
     }
 
     function key_for(actionId) {
@@ -631,6 +649,7 @@ Item {
         width: root.scaled(54)
         height: width
         anchors.centerIn: parent
+        visible: !equipmentBag.open
         opacity: root.status_value("guard_active", false) === true ? 0.4 : 0.96
 
         readonly property bool targetInRange: root.status_value("aim_candidate_in_range", false) === true
@@ -918,130 +937,201 @@ Item {
         }
     }
 
-    Item {
+    RpgEquipmentPanel {
         id: equipmentBag
         objectName: "rpgEquipmentBag"
 
-        readonly property bool open: root.status_value("equipment_bag_open", false) === true
-        readonly property bool carriesBoth: root.status_value("can_switch_weapon", false) === true
-        readonly property var slots: [{
-                "key": root.key_for("commander.ability_vanguard_rush"),
-                "role": qsTr("LONG RANGE"),
-                "weapon": qsTr("BOW"),
-                "inHand": root.bowStance,
-                "carried": equipmentBag.carriesBoth || root.bowStance
-            }, {
-                "key": root.key_for("commander.ability_second_wind"),
-                "role": qsTr("SHORT RANGE"),
-                "weapon": qsTr("BLADE"),
-                "inHand": !root.bowStance,
-                "carried": equipmentBag.carriesBoth || !root.bowStance
-            }]
+        readonly property real freeTop: root.topInset + root.scaled(24)
+        // Above the vitals and ability band, so the panel never covers them.
+        readonly property real freeBottom: hudBand.y - root.scaled(14)
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.verticalCenter
-        anchors.bottomMargin: root.scaled(96)
-        width: bagColumn.implicitWidth + root.scaled(32)
-        height: bagColumn.implicitHeight + root.scaled(24)
-        opacity: open ? 1.0 : 0.0
-        visible: opacity > 0.0
-
-        Rectangle {
-            anchors.fill: parent
-            radius: Design.Metrics.radiusSmall
-            color: root.shade(root.iron, 0.9)
-            border.width: Design.Metrics.borderThin
-            border.color: root.shade(root.bronze, 0.7)
+        host: root
+        equipment: root.equipment
+        open: root.status_value("equipment_bag_open", false) === true
+        width: Math.min(root.width - root.scaled(48), root.scaled(1180))
+        height: Math.max(root.scaled(360), Math.min(freeBottom - freeTop, root.scaled(760)))
+        x: (root.width - width) / 2
+        y: Math.max(0, Math.min(root.height - height, freeTop + (freeBottom - freeTop - height) / 2))
+        z: 50
+        onEquipRequested: function (key) {
+            if (root.commander !== null && root.commander.equip_item)
+                root.commander.equip_item(key);
         }
+        onDropRequested: function (key) {
+            if (root.commander !== null && root.commander.drop_item)
+                root.commander.drop_item(key);
+        }
+        onCloseRequested: {
+            if (root.commander !== null && root.commander.close_equipment_bag)
+                root.commander.close_equipment_bag();
+        }
+    }
 
-        Column {
-            id: bagColumn
+    // A weapon on the ground close by: what it is, and the key that takes it
+    // once the commander stands over it.
+    Item {
+        id: takePrompt
+        objectName: "rpgTakePrompt"
 
-            anchors.centerIn: parent
-            spacing: root.scaled(8)
+        // Refreshed only when the weapon or its distance changes; see the
+        // equipment panel on why polled objects are not bound directly.
+        property var nearby: ({})
+        property string nearbySignature: ""
+        property var nearbyIcon: ({})
+        property string iconSignature: ""
 
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("EQUIPMENT")
-                color: root.shade(root.bronzeBright, 0.95)
-                font.family: Design.Typography.family
-                font.pixelSize: root.fontSize(Design.Typography.label)
-                font.weight: Design.Typography.bold
-                font.letterSpacing: Design.Typography.trackingWide
-            }
+        property bool present: false
 
-            Repeater {
-                model: equipmentBag.slots
-
-                Rectangle {
-                    objectName: "rpgEquipmentSlot" + index
-                    width: Math.max(root.scaled(300), slotRow.implicitWidth + root.scaled(24))
-                    height: slotRow.implicitHeight + root.scaled(14)
-                    radius: Design.Metrics.radiusSmall
-                    color: modelData.inHand ? root.shade(root.bronze, 0.28) : root.shade(root.iron, 0.55)
-                    border.width: Design.Metrics.borderThin
-                    border.color: modelData.inHand ? root.shade(root.bronzeBright, 0.9) : root.shade(root.bronze, 0.35)
-                    opacity: modelData.carried ? 1.0 : 0.45
-
-                    Row {
-                        id: slotRow
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.left: parent.left
-                        anchors.leftMargin: root.scaled(12)
-                        spacing: root.scaled(12)
-
-                        Text {
-                            text: modelData.key
-                            color: root.shade(root.bronzeBright, 0.95)
-                            font.family: Design.Typography.family
-                            font.pixelSize: root.fontSize(Design.Typography.label)
-                            font.weight: Design.Typography.bold
-                        }
-
-                        Text {
-                            text: modelData.role
-                            color: root.shade(root.bone, 0.7)
-                            font.family: Design.Typography.family
-                            font.pixelSize: root.fontSize(Design.Typography.caption)
-                            font.weight: Design.Typography.bold
-                            font.letterSpacing: Design.Typography.trackingWide
-                        }
-
-                        Text {
-                            text: modelData.weapon
-                            color: root.shade(root.bone, 0.95)
-                            font.family: Design.Typography.family
-                            font.pixelSize: root.fontSize(Design.Typography.label)
-                            font.weight: Design.Typography.bold
-                        }
-
-                        Text {
-                            text: modelData.inHand ? qsTr("IN HAND") : (modelData.carried ? "" : qsTr("NOT CARRIED"))
-                            visible: text.length > 0
-                            color: root.shade(modelData.inHand ? root.bronzeBright : root.steel, 0.9)
-                            font.family: Design.Typography.family
-                            font.pixelSize: root.fontSize(Design.Typography.caption)
-                            font.weight: Design.Typography.bold
-                            font.letterSpacing: Design.Typography.trackingWide
-                        }
-                    }
+        function refresh() {
+            var next = root.equipment && root.equipment.nearby ? root.equipment.nearby : ({});
+            takePrompt.present = next.name !== undefined && String(next.name).length > 0;
+            // Once the weapon is gone the prompt fades on the last one it
+            // showed, rather than on an empty record.
+            if (!takePrompt.present)
+                return;
+            var signature = JSON.stringify(next);
+            if (signature !== takePrompt.nearbySignature) {
+                takePrompt.nearbySignature = signature;
+                takePrompt.nearby = next;
+                var icon = next.icon !== undefined ? next.icon : ({});
+                var iconSignature = JSON.stringify(icon);
+                if (iconSignature !== takePrompt.iconSignature) {
+                    takePrompt.iconSignature = iconSignature;
+                    takePrompt.nearbyIcon = icon;
                 }
             }
+        }
 
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("%1 to close").arg(root.key_for("commander.equipment_bag"))
-                color: root.shade(root.bone, 0.6)
-                font.family: Design.Typography.family
-                font.pixelSize: root.fontSize(Design.Typography.caption)
+        Connections {
+            target: root
+            function onEquipmentChanged() {
+                takePrompt.refresh();
             }
         }
+        Component.onCompleted: refresh()
+        readonly property bool inReach: present && nearby.in_reach === true
+        readonly property color tierColor: nearby.tier === "rare" ? equipmentBag.rareColor : (nearby.tier === "improved" ? equipmentBag.improvedColor : equipmentBag.ordinaryColor)
+
+        // Low on the screen, above the vitals band: in third person the
+        // weapon itself lies just below the crosshair, and this must not hide it.
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: hudBand.top
+        anchors.bottomMargin: root.scaled(18)
+        width: takeRow.implicitWidth + root.scaled(28)
+        height: takeRow.implicitHeight + root.scaled(14)
+        opacity: present && !equipmentBag.open ? (inReach ? 1.0 : 0.78) : 0.0
+        visible: opacity > 0.0
 
         Behavior on opacity  {
             NumberAnimation {
                 duration: Design.Motion.fast
             }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Design.Metrics.radiusSmall
+            color: root.shade(root.iron, 0.78)
+            border.width: takePrompt.inReach ? Math.max(1, root.scaled(2)) : Design.Metrics.borderThin
+            border.color: root.shade(takePrompt.tierColor, takePrompt.inReach ? 0.65 + 0.35 * root.slowPulse : 0.5)
+        }
+
+        Row {
+            id: takeRow
+            anchors.centerIn: parent
+            spacing: root.scaled(10)
+
+            Rectangle {
+                visible: takePrompt.inReach
+                anchors.verticalCenter: parent.verticalCenter
+                width: takeKey.implicitWidth + root.scaled(12)
+                height: takeKey.implicitHeight + root.scaled(6)
+                radius: root.scaled(3)
+                color: root.shade(root.bronzeBright, 0.9)
+
+                Text {
+                    id: takeKey
+                    anchors.centerIn: parent
+                    text: root.key_for("commander.take_weapon")
+                    color: root.iron
+                    font.family: Design.Typography.family
+                    font.pixelSize: root.fontSize(Design.Typography.label)
+                    font.weight: Design.Typography.bold
+                }
+            }
+
+            WeaponIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.scaled(34)
+                height: root.scaled(34)
+                icon: takePrompt.nearbyIcon
+            }
+
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+
+                Text {
+                    text: takePrompt.inReach ? qsTr("Take %1").arg(takePrompt.nearby.name) : String(takePrompt.nearby.name)
+                    color: root.shade(root.bone, 0.97)
+                    font.family: Design.Typography.family
+                    font.pixelSize: root.fontSize(Design.Typography.label)
+                    font.weight: Design.Typography.bold
+                }
+
+                Text {
+                    text: {
+                        var parts = [String(takePrompt.nearby.tier_label), String(takePrompt.nearby.family_label)];
+                        if (takePrompt.nearby.magic_label !== undefined && String(takePrompt.nearby.magic_label).length > 0)
+                            parts.push(String(takePrompt.nearby.magic_label));
+                        if (takePrompt.nearby.reserved === true)
+                            parts.push(qsTr("kept for another side"));
+                        else if (!takePrompt.inReach)
+                            parts.push(qsTr("%1 m away").arg(Number(takePrompt.nearby.distance || 0).toFixed(0)));
+                        return parts.join(" \u00b7 ");
+                    }
+                    color: takePrompt.tierColor
+                    font.family: Design.Typography.family
+                    font.pixelSize: root.fontSize(Design.Typography.caption)
+                    font.weight: Design.Typography.bold
+                }
+            }
+        }
+    }
+
+    // Weapons taken since the pack was last opened.
+    Rectangle {
+        id: newWeaponBadge
+        objectName: "rpgNewWeaponBadge"
+
+        readonly property int unseen: root.equipment && root.equipment.unseen !== undefined ? Number(root.equipment.unseen) : 0
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.reservedBottom + root.scaled(8)
+        width: newWeaponLabel.implicitWidth + root.scaled(26)
+        height: newWeaponLabel.implicitHeight + root.scaled(10)
+        radius: height / 2
+        color: root.shade(root.iron, 0.82)
+        border.width: Math.max(1, root.scaled(2))
+        border.color: root.shade(root.bronzeBright, 0.55 + 0.45 * root.slowPulse)
+        opacity: unseen > 0 && !equipmentBag.open ? 1.0 : 0.0
+        visible: opacity > 0.0
+
+        Behavior on opacity  {
+            NumberAnimation {
+                duration: Design.Motion.normal
+            }
+        }
+
+        Text {
+            id: newWeaponLabel
+            anchors.centerIn: parent
+            text: newWeaponBadge.unseen === 1 ? qsTr("New weapon in the pack \u00b7 [%1]").arg(root.key_for("commander.equipment_bag")) : qsTr("%1 new weapons in the pack \u00b7 [%2]").arg(newWeaponBadge.unseen).arg(root.key_for("commander.equipment_bag"))
+            color: root.shade(root.bronzeBright, 0.98)
+            font.family: Design.Typography.family
+            font.pixelSize: root.fontSize(Design.Typography.caption)
+            font.weight: Design.Typography.bold
+            font.letterSpacing: Design.Typography.trackingWide
         }
     }
 

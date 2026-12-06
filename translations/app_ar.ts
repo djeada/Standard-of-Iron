@@ -972,10 +972,152 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
+    <name>CommanderEquipment</name>
+    <message>
+        <source>Spear</source>
+        <translation>رمح</translation>
+    </message>
+    <message>
+        <source>Bow</source>
+        <translation>قوس</translation>
+    </message>
+    <message>
+        <source>Sword</source>
+        <translation>سيف</translation>
+    </message>
+    <message>
+        <source>Improved</source>
+        <translation>محسّن</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation>نادر</translation>
+    </message>
+    <message>
+        <source>Ordinary</source>
+        <translation>عادي</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation>نار</translation>
+    </message>
+    <message>
+        <source>Frost</source>
+        <translation>صقيع</translation>
+    </message>
+    <message>
+        <source>Venom</source>
+        <translation>سمّ</translation>
+    </message>
+    <message>
+        <source>Only a spear commander can fight with this.</source>
+        <translation>لا يقاتل بهذا إلا قائد يحمل الرمح.</translation>
+    </message>
+    <message>
+        <source>Only a commander who carries a bow can draw this.</source>
+        <translation>لا يشدّ هذا القوس إلا قائد يحمل قوسًا.</translation>
+    </message>
+    <message>
+        <source>Only a sword commander can fight with this.</source>
+        <translation>لا يقاتل بهذا إلا قائد يحمل السيف.</translation>
+    </message>
+    <message>
+        <source>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</source>
+        <translation>يُشعل النار في المضروب %1 ث، فيحرق %2% من الضربة كل %3 ث.</translation>
+    </message>
+    <message>
+        <source>Chills the struck for %1 s, slowing them by %2%.</source>
+        <translation>يُجمّد المضروب %1 ث ويُبطئه بنسبة %2%.</translation>
+    </message>
+    <message>
+        <source>Poisons the struck for %1 s, taking %2% of the blow each second.</source>
+        <translation>يُسمّم المضروب %1 ث، فيأخذ %2% من الضربة كل ثانية.</translation>
+    </message>
+    <message>
+        <source>Damage</source>
+        <translation>الضرر</translation>
+    </message>
+    <message>
+        <source>Range</source>
+        <translation>المدى</translation>
+    </message>
+    <message>
+        <source>Reach</source>
+        <translation>طول الضربة</translation>
+    </message>
+    <message>
+        <source> m</source>
+        <translation> م</translation>
+    </message>
+    <message>
+        <source>Draw time</source>
+        <translation>زمن الشدّ</translation>
+    </message>
+    <message>
+        <source>Swing time</source>
+        <translation>زمن الضربة</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation> ث</translation>
+    </message>
+    <message>
+        <source>Stamina per shot</source>
+        <translation>التحمّل لكل رمية</translation>
+    </message>
+    <message>
+        <source>Stamina per blow</source>
+        <translation>التحمّل لكل ضربة</translation>
+    </message>
+    <message>
+        <source>Aim spread</source>
+        <translation>تشتّت التصويب</translation>
+    </message>
+    <message>
+        <source>Guard break</source>
+        <translation>كسر الدفاع</translation>
+    </message>
+    <message>
+        <source>Finishing blow</source>
+        <translation>الضربة القاضية</translation>
+    </message>
+    <message>
+        <source>Close weapon</source>
+        <translation>سلاح قريب</translation>
+    </message>
+</context>
+<context>
     <name>CommanderInputLayer</name>
     <message>
         <source>No secondary weapon carried</source>
         <translation>لا يحمل سلاحاً ثانوياً</translation>
+    </message>
+</context>
+<context>
+    <name>CommanderLootSystem</name>
+    <message>
+        <source>From the broken shrine: %1. It is in your commander&apos;s pack.</source>
+        <translation>من المزار المحطّم: %1. صار في متاع قائدك.</translation>
+    </message>
+    <message>
+        <source>The broken shrine gives up a weapon: %1. Send your commander to take it.</source>
+        <translation>المزار المحطّم يُسلم سلاحًا: %1. أرسل قائدك ليأخذه.</translation>
+    </message>
+    <message>
+        <source>Your commander&apos;s pack is full. Drop a weapon to take this one.</source>
+        <translation>متاع قائدك ممتلئ. ألقِ سلاحًا لتأخذ هذا.</translation>
+    </message>
+    <message>
+        <source>Weapon taken: %1</source>
+        <translation>أُخذ السلاح: %1</translation>
+    </message>
+    <message>
+        <source>There is no weapon within reach.</source>
+        <translation>لا سلاح في المتناول.</translation>
+    </message>
+    <message>
+        <source>This weapon is kept for the side that broke the shrine.</source>
+        <translation>هذا السلاح محفوظ للطرف الذي حطّم المزار.</translation>
     </message>
 </context>
 <context>
@@ -14043,16 +14185,24 @@ Right-click to cancel.</source>
         <translation>فتح حقيبة العتاد</translation>
     </message>
     <message>
-        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
-        <translation>اختر السلاح الذي في يدك: الخانة الأولى للمدى البعيد والثانية للمدى القريب.</translation>
-    </message>
-    <message>
         <source>Chat with the other players</source>
         <translation>الدردشة مع اللاعبين الآخرين</translation>
     </message>
     <message>
         <source>In a multiplayer battle, opens the message line. Enter sends it and Esc closes it.</source>
         <translation>في معركة متعددة اللاعبين يفتح سطر الرسالة. Enter يرسلها وEsc يغلقه.</translation>
+    </message>
+    <message>
+        <source>Shows every weapon the commander carries with its numbers; pick one to put it in his hand.</source>
+        <translation>يعرض كل سلاح يحمله القائد بأرقامه؛ اختر واحدًا ليضعه في يده.</translation>
+    </message>
+    <message>
+        <source>Take up a weapon</source>
+        <translation>التقاط سلاح</translation>
+    </message>
+    <message>
+        <source>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</source>
+        <translation>يضع أقرب سلاح في المتناول في متاع القائد.</translation>
     </message>
 </context>
 <context>
@@ -14454,6 +14604,97 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>RpgEquipmentPanel</name>
+    <message>
+        <source>Already in hand.</source>
+        <translation>في اليد بالفعل.</translation>
+    </message>
+    <message>
+        <source>Now in hand: %1</source>
+        <translation>في اليد الآن: %1</translation>
+    </message>
+    <message>
+        <source>Left on the ground: %1</source>
+        <translation>تُرك على الأرض: %1</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>العتاد</translation>
+    </message>
+    <message>
+        <source>Pack full %1 / %2</source>
+        <translation>المتاع ممتلئ %1 / %2</translation>
+    </message>
+    <message>
+        <source>Pack %1 / %2</source>
+        <translation>المتاع %1 / %2</translation>
+    </message>
+    <message>
+        <source>[%1] close</source>
+        <translation>[%1] إغلاق</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>في اليد</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>فارغ</translation>
+    </message>
+    <message>
+        <source>Not carried</source>
+        <translation>لا يُحمل</translation>
+    </message>
+    <message>
+        <source>This commander fights without a bow.</source>
+        <translation>هذا القائد يقاتل بلا قوس.</translation>
+    </message>
+    <message>
+        <source>A commander always holds a weapon: taking one from the pack puts the one in hand in its place.</source>
+        <translation>يحمل القائد سلاحًا دائمًا: أخذ سلاح من المتاع يضع الذي في يده مكانه.</translation>
+    </message>
+    <message>
+        <source>Pick a weapon to see what it does.</source>
+        <translation>اختر سلاحًا لترى ما يفعله.</translation>
+    </message>
+    <message>
+        <source>In hand</source>
+        <translation>في اليد</translation>
+    </message>
+    <message>
+        <source>In pack</source>
+        <translation>في المتاع</translation>
+    </message>
+    <message>
+        <source>Compared with the weapon in hand</source>
+        <translation>مقارنةً بالسلاح الذي في اليد</translation>
+    </message>
+    <message>
+        <source>EQUIP</source>
+        <translation>تجهيز</translation>
+    </message>
+    <message>
+        <source>DROP</source>
+        <translation>إلقاء</translation>
+    </message>
+    <message>
+        <source>PACK</source>
+        <translation>المتاع</translation>
+    </message>
+    <message>
+        <source>NEW</source>
+        <translation>جديد</translation>
+    </message>
+    <message>
+        <source>The pack is empty. Fallen commanders leave their weapons where they fall, and broken shrines give up what they guarded.</source>
+        <translation>المتاع فارغ. القادة الساقطون يتركون أسلحتهم حيث يسقطون، والمزارات المحطّمة تُسلم ما كانت تحرسه.</translation>
+    </message>
+    <message>
+        <source>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</source>
+        <translation>الأسهم أو النقر للفحص · Enter أو النقر مرتين للتجهيز · Del للإلقاء · [%1] التقاط من الأرض</translation>
+    </message>
+</context>
+<context>
     <name>RpgFinaleOverlay</name>
     <message>
         <source>The field is yours</source>
@@ -14615,30 +14856,6 @@ Right-click to cancel.</source>
         <translation>تثبيت الهدف</translation>
     </message>
     <message>
-        <source>LONG RANGE</source>
-        <translation>مدى بعيد</translation>
-    </message>
-    <message>
-        <source>SHORT RANGE</source>
-        <translation>مدى قريب</translation>
-    </message>
-    <message>
-        <source>EQUIPMENT</source>
-        <translation>العتاد</translation>
-    </message>
-    <message>
-        <source>IN HAND</source>
-        <translation>في اليد</translation>
-    </message>
-    <message>
-        <source>NOT CARRIED</source>
-        <translation>غير محمول</translation>
-    </message>
-    <message>
-        <source>%1 to close</source>
-        <translation>%1 للإغلاق</translation>
-    </message>
-    <message>
         <source>Equipment</source>
         <translation>العتاد</translation>
     </message>
@@ -14649,6 +14866,26 @@ Right-click to cancel.</source>
     <message>
         <source>Posture</source>
         <translation>الاتزان</translation>
+    </message>
+    <message>
+        <source>Take %1</source>
+        <translation>التقاط %1</translation>
+    </message>
+    <message>
+        <source>kept for another side</source>
+        <translation>محفوظ لطرف آخر</translation>
+    </message>
+    <message>
+        <source>%1 m away</source>
+        <translation>على بعد %1 م</translation>
+    </message>
+    <message>
+        <source>New weapon in the pack · [%1]</source>
+        <translation>سلاح جديد في المتاع · [%1]</translation>
+    </message>
+    <message>
+        <source>%1 new weapons in the pack · [%2]</source>
+        <translation>أسلحة جديدة في المتاع: %1 · [%2]</translation>
     </message>
 </context>
 <context>
@@ -15134,6 +15371,22 @@ Right-click to cancel.</source>
     <message>
         <source>Failed to carry earlier difficulties forward</source>
         <translation>تعذّر نقل مستويات الصعوبة السابقة</translation>
+    </message>
+    <message>
+        <source>Failed to read the campaign armoury</source>
+        <translation>تعذّرت قراءة مستودع أسلحة الحملة</translation>
+    </message>
+    <message>
+        <source>Failed to bank a weapon in the campaign armoury</source>
+        <translation>تعذّر حفظ سلاح في مستودع أسلحة الحملة</translation>
+    </message>
+    <message>
+        <source>Failed to record the commander&apos;s loadout</source>
+        <translation>تعذّر تسجيل عتاد القائد</translation>
+    </message>
+    <message>
+        <source>Failed to add the campaign armoury table</source>
+        <translation>تعذّرت إضافة جدول مستودع أسلحة الحملة</translation>
     </message>
 </context>
 <context>
@@ -16925,6 +17178,221 @@ Right-click to cancel.</source>
     <message>
         <source>%1 left</source>
         <translation>بقي %1</translation>
+    </message>
+</context>
+<context>
+    <name>Weapons</name>
+    <message>
+        <source>A cut-down phalanx pike. Nothing on the field out-reaches it and nothing is slower to bring round.</source>
+        <translation>رمح كتيبة مقصوص. لا شيء في الميدان أطول مدى منه، ولا شيء أبطأ دورانًا.</translation>
+    </message>
+    <message>
+        <source>A deep recurve that throws a heavy shaft a long way. It will not be rushed.</source>
+        <translation>قوس منحنٍ عميق يرمي سهمًا ثقيلًا بعيدًا. لا يقبل العجلة.</translation>
+    </message>
+    <message>
+        <source>A forward-curved chopper that Roman helmets were reinforced against. Slow to recover, cruel when it lands.</source>
+        <translation>ساطور منحنٍ إلى الأمام دُعّمت الخوذ الرومانية لصدّه. بطيء في العودة، قاسٍ حين يصيب.</translation>
+    </message>
+    <message>
+        <source>A heavy war-spear with a head like a sword. Hard to turn aside and hard to hurry.</source>
+        <translation>رمح حرب ثقيل برأس كالسيف. يصعب صدّه ويصعب استعجاله.</translation>
+    </message>
+    <message>
+        <source>A horseman&apos;s bow from beyond the Euxine. It is at full draw before another bow is half way there.</source>
+        <translation>قوس فارس من وراء البحر الأسود. يبلغ الشدّ الكامل قبل أن يبلغ غيره نصفه.</translation>
+    </message>
+    <message>
+        <source>A light leaf blade in the Greek fashion. Quick in the hand, short on weight.</source>
+        <translation>نصل خفيف على شكل ورقة على الطريقة الإغريقية. سريع في اليد، قليل الوزن.</translation>
+    </message>
+    <message>
+        <source>A long spear cut for a patient man. It keeps the enemy a pace further off than he would like.</source>
+        <translation>رمح طويل صُنع لرجل صبور. يُبقي العدو أبعد بخطوة مما يرغب.</translation>
+    </message>
+    <message>
+        <source>A plain self bow of the allied archers. It shoots where it is pointed.</source>
+        <translation>قوس خشبي بسيط لرماة الحلفاء. يرمي حيث يُصوَّب.</translation>
+    </message>
+    <message>
+        <source>A rider&apos;s light spear. It flickers in and out, and bites less deeply for it.</source>
+        <translation>رمح فارس خفيف. يومض داخلًا وخارجًا، ولذلك يعضّ أقل عمقًا.</translation>
+    </message>
+    <message>
+        <source>A short bow made for snap shots at moving game. Quick to draw and steady, light on the arrow.</source>
+        <translation>قوس قصير صُنع للرمي الخاطف على الطرائد المتحركة. سريع الشدّ وثابت، خفيف السهم.</translation>
+    </message>
+    <message>
+        <source>A short, stiff spear for close work in the press. Fast to recover, easy on the lungs.</source>
+        <translation>رمح قصير صلب للعمل القريب في الزحام. سريع في العودة، رحيم بالرئتين.</translation>
+    </message>
+    <message>
+        <source>A slashing blade for men who fight with room around them. Great reach, soft iron, tiring to swing.</source>
+        <translation>نصل للقطع لرجال يقاتلون وحولهم متّسع. مدى بعيد، حديد ليّن، يُتعب التلويح به.</translation>
+    </message>
+    <message>
+        <source>A tribune&apos;s blade, better balanced than the rank issue and quicker back to guard.</source>
+        <translation>نصل منبر عسكري، أحسن توازنًا من سلاح الجند وأسرع عودةً إلى الدفاع.</translation>
+    </message>
+    <message>
+        <source>Auxiliary Bow</source>
+        <translation>قوس المساعدين</translation>
+    </message>
+    <message>
+        <source>Barcid War Sword</source>
+        <translation>سيف حرب البرقيين</translation>
+    </message>
+    <message>
+        <source>Barrow-King&apos;s Spear</source>
+        <translation>رمح ملك الرجم</translation>
+    </message>
+    <message>
+        <source>Blade of the Iron Sepulcher</source>
+        <translation>نصل الضريح الحديدي</translation>
+    </message>
+    <message>
+        <source>Bow of the Unquiet Dead</source>
+        <translation>قوس الموتى القلقين</translation>
+    </message>
+    <message>
+        <source>Cold as the high passes. Those it strikes move as if through snow.</source>
+        <translation>باردة كالممرات العالية. من تصيبه يتحرك كأنه يخوض في الثلج.</translation>
+    </message>
+    <message>
+        <source>Cretan Composite Bow</source>
+        <translation>قوس كريتي مركّب</translation>
+    </message>
+    <message>
+        <source>Dictator&apos;s Hasta</source>
+        <translation>هاستا الدكتاتور</translation>
+    </message>
+    <message>
+        <source>Ember-forged {weapon}</source>
+        <translation>{weapon} مطروق بالجمر</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation>نار</translation>
+    </message>
+    <message>
+        <source>Forged in Saguntum before the siege, in steel no smith has matched since. Light, fast and unforgiving.</source>
+        <translation>طُرقت في ساغونتوم قبل الحصار، من فولاذ لم يُضاهه حدّاد منذ ذلك الحين. خفيفة، سريعة، لا ترحم.</translation>
+    </message>
+    <message>
+        <source>Frost-bitten {weapon}</source>
+        <translation>{weapon} لسعه الصقيع</translation>
+    </message>
+    <message>
+        <source>Gallic Gaesum</source>
+        <translation>الغايسوم الغالي</translation>
+    </message>
+    <message>
+        <source>Gallic Long Sword</source>
+        <translation>السيف الغالي الطويل</translation>
+    </message>
+    <message>
+        <source>Gladius Hispaniensis</source>
+        <translation>غلاديوس هسبانينسيس</translation>
+    </message>
+    <message>
+        <source>Grave-cold iron that never took an edge and never needed one. It breaks a guard like a door, and drinks the strength of whoever swings it.</source>
+        <translation>حديد بارد كالقبر لم يقبل حدًّا ولم يحتج إليه. يكسر الدفاع ككسر الباب، ويشرب قوة من يلوّح به.</translation>
+    </message>
+    <message>
+        <source>Hasdrubal&apos;s War Bow</source>
+        <translation>قوس حرب صدربعل</translation>
+    </message>
+    <message>
+        <source>Hasta</source>
+        <translation>هاستا</translation>
+    </message>
+    <message>
+        <source>Horn and sinew over a wooden core. It carries a little further and draws a little harder.</source>
+        <translation>قرن وعصب فوق قلب خشبي. يبلغ أبعد قليلًا ويُشدّ أصعب قليلًا.</translation>
+    </message>
+    <message>
+        <source>Iberian Falcata</source>
+        <translation>الفالكاتا الإيبيرية</translation>
+    </message>
+    <message>
+        <source>Ice</source>
+        <translation>جليد</translation>
+    </message>
+    <message>
+        <source>Long Carthaginian steel carried by the house of Barca. It reaches further and asks more of the arm.</source>
+        <translation>فولاذ قرطاجي طويل حملته أسرة برقة. يبلغ أبعد ويطلب من الذراع أكثر.</translation>
+    </message>
+    <message>
+        <source>Macedonian Sarissa</source>
+        <translation>الساريسا المقدونية</translation>
+    </message>
+    <message>
+        <source>Marcellus&apos;s Hunting Bow</source>
+        <translation>قوس صيد مارسيلوس</translation>
+    </message>
+    <message>
+        <source>Numidian Javelin</source>
+        <translation>الحربة النوميدية</translation>
+    </message>
+    <message>
+        <source>Officer&apos;s Gladius</source>
+        <translation>غلاديوس الضابط</translation>
+    </message>
+    <message>
+        <source>Poison</source>
+        <translation>سمّ</translation>
+    </message>
+    <message>
+        <source>Punic Horn Bow</source>
+        <translation>القوس البوني القرني</translation>
+    </message>
+    <message>
+        <source>Punic Lonche</source>
+        <translation>اللونخي البونية</translation>
+    </message>
+    <message>
+        <source>Punic Xiphos</source>
+        <translation>الكسيفوس البوني</translation>
+    </message>
+    <message>
+        <source>Saguntine Blade</source>
+        <translation>النصل الساغونتي</translation>
+    </message>
+    <message>
+        <source>Scythian Recurve</source>
+        <translation>القوس السكيثي المنحني</translation>
+    </message>
+    <message>
+        <source>Sets whatever it strikes alight. The dead burn fastest of all.</source>
+        <translation>يُشعل النار في كل ما يضربه. والموتى أسرع احتراقًا من الجميع.</translation>
+    </message>
+    <message>
+        <source>Smeared with something a Numidian would not name. The wound keeps killing after the fight has moved on.</source>
+        <translation>مدهونة بشيء لا يجرؤ نوميدي على تسميته. يظل الجرح يقتل بعد أن تمضي المعركة.</translation>
+    </message>
+    <message>
+        <source>Strung with something that is not gut. Each shaft lands like a thrown spear, and the draw takes its toll.</source>
+        <translation>وُتّر بشيء ليس من الأمعاء. كل سهم يقع كرمح مقذوف، والشدّ يأخذ ثمنه.</translation>
+    </message>
+    <message>
+        <source>Taken from a cairn that should have stayed shut. It strikes like a ram and leaves the arm numb.</source>
+        <translation>أُخذ من رجم كان ينبغي أن يبقى مغلقًا. يضرب كالمِدكّ ويترك الذراع خدرة.</translation>
+    </message>
+    <message>
+        <source>The legion&apos;s Spanish sword: short, broad and honest. It does nothing badly.</source>
+        <translation>السيف الإسباني للفيلق: قصير، عريض، صادق. لا يُسيء في شيء.</translation>
+    </message>
+    <message>
+        <source>The mercenary archer&apos;s bow, valued above its weight in silver. It groups its arrows tighter than any other.</source>
+        <translation>قوس الرامي المرتزق، يُقدَّر بأكثر من وزنه فضة. يجمع سهامه أضيق من أي قوس آخر.</translation>
+    </message>
+    <message>
+        <source>The thrusting spear of the triarii. Plain ash and a leaf of iron.</source>
+        <translation>رمح الطعن عند الترياري. خشب دردار بسيط وورقة من حديد.</translation>
+    </message>
+    <message>
+        <source>Venomed {weapon}</source>
+        <translation>{weapon} مسموم</translation>
     </message>
 </context>
 <context>

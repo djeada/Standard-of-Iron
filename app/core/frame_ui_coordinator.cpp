@@ -26,6 +26,7 @@
 #include "render/entity/healing_waves_renderer.h"
 #include "render/entity/production_completion_renderer.h"
 #include "render/entity/wading_effects_renderer.h"
+#include "render/entity/weapon_magic_status_renderer.h"
 #include "render/geom/arrow.h"
 #include "render/overlay/arrow_renderer.h"
 #include "render/overlay/attack_target_markers.h"
@@ -35,6 +36,7 @@
 #include "render/overlay/projectile_renderer.h"
 #include "render/overlay/range_rings.h"
 #include "render/overlay/target_focus_rings.h"
+#include "render/overlay/weapon_drop_renderer.h"
 #include "render/scene/scene_renderer.h"
 
 namespace {
@@ -291,6 +293,7 @@ void render_effects(const RenderEffectsContext& context,
     Render::GL::render_projectiles(context.renderer, res, *context.effects, &view);
     Render::GL::render_rockfall(context.renderer, *context.effects, &view);
     Render::GL::render_rafts(context.renderer, *context.effects);
+    Render::GL::render_weapon_drops(context.renderer, *context.effects);
   }
 
   if (context.effects != nullptr) {
@@ -314,6 +317,7 @@ void render_effects(const RenderEffectsContext& context,
   Render::GL::render_healer_auras(context.renderer, res, context.snapshot);
   Render::GL::render_commander_auras(context.renderer, res, context.snapshot);
   Render::GL::render_combat_dust(context.renderer, res, context.snapshot);
+  Render::GL::render_weapon_magic_statuses(context.renderer, context.snapshot);
   Render::GL::render_wading_effects(context.renderer, res, context.snapshot);
   Render::GL::render_blood_stains(context.renderer, res, context.snapshot);
 

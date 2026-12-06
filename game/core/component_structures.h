@@ -141,4 +141,30 @@ public:
   float fire_bonus_multiplier{1.0F};
 };
 
+// Venom from an enchanted weapon: the wound goes on costing health on a timer
+// after the blow that made it.
+class PoisonedStatusComponent {
+public:
+  PoisonedStatusComponent() = default;
+
+  float duration{8.0F};
+  float remaining_duration{8.0F};
+  float tick_interval{1.0F};
+  float tick_accumulator{0.0F};
+  int damage_per_tick{1};
+  EntityID attacker_id{0};
+};
+
+// Cold from an enchanted weapon: the unit moves at a fraction of its speed
+// until it wears off.
+class ChilledStatusComponent {
+public:
+  ChilledStatusComponent() = default;
+
+  float duration{4.0F};
+  float remaining_duration{4.0F};
+  // The fraction of its speed the unit has lost.
+  float slow{0.35F};
+};
+
 } // namespace Engine::Core

@@ -11,6 +11,7 @@
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
+#include "render/entity/commander_weapon_specs.h"
 #include "render/entity/nations/equipment_loadout_catalog.h"
 #include "render/equipment/equipment_registry.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
@@ -81,6 +82,18 @@ public:
       , m_creature_asset_id(creature_asset_id)
       , m_pose_policy(pose_policy) {
     set_visual_spec(build_visual_spec());
+    configure_commander_weapons();
+  }
+
+  // A commander draws the sword he holds, not the one he was painted with.
+  [[nodiscard]] auto visual_spec_for_context(const DrawContext& ctx,
+                                             const AnimationInputs&) const noexcept
+      -> const Render::Creature::Pipeline::UnitVisualSpec& override {
+    if (!m_is_commander) {
+      return visual_spec();
+    }
+    return m_weapons.resolve(
+        visual_spec(), commander_weapon_visual(ctx.entity, CommanderWeaponHand::Melee));
   }
 
   void adjust_variation(const DrawContext&,
@@ -136,6 +149,29 @@ private:
   Render::Creature::Pipeline::CreatureAssetId m_creature_asset_id;
   Render::Humanoid::HumanoidPosePolicy m_pose_policy{
       Render::Humanoid::HumanoidPosePolicy::None};
+  bool m_is_commander{false};
+  CommanderWeaponSpecs m_weapons;
+
+  void configure_commander_weapons() {
+    m_is_commander = m_renderer_key.find("/commanders/") != std::string_view::npos;
+    if (!m_is_commander) {
+      return;
+    }
+    const auto loadout = Render::GL::Nation::resolve_equipment_loadout(m_renderer_key);
+    std::array<EquipmentHandle, 7> handles{};
+    std::size_t sword_slot = m_profile.loadout_slot_count;
+    for (std::size_t i = 0; i < m_profile.loadout_slot_count; ++i) {
+      handles[i] = loadout_handle_for_slot(loadout, m_profile.loadout_slots[i]);
+      if (m_profile.loadout_slots[i] == SwordsmanLoadoutSlot::Sword) {
+        sword_slot = i;
+      }
+    }
+    m_weapons.configure(
+        m_renderer_key,
+        Render::Creature::ArchetypeRegistry::k_humanoid_base,
+        std::span<const EquipmentHandle>(handles.data(), m_profile.loadout_slot_count),
+        sword_slot);
+  }
 
   void apply_palette_overrides(const SwordsmanStyleConfig& style,
                                const QVector3D& team_tint,

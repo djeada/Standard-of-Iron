@@ -233,6 +233,55 @@ The mode is held to a gate: `tools/arena/rpg_gate_manifest.json` lists the
 obstacle sliding, crowd pressure), each run through the real renderer with a
 per-frame trace of the commander's pose and camera.
 
+## The commander's weapons
+
+Every commander carries real weapons, and a better one is worth fighting for.
+The catalogue, `assets/data/commanders/weapons.json`, holds seven or eight
+swords, spears and bows apiece, loosely drawn from the period: the gladius and
+the falcata, the hasta and the sarissa, the Cretan and Scythian bows, and a few
+pieces of the Iron Sepulcher's grave iron. Each is _ordinary_, _improved_ or
+_rare_, and none is simply better. The falcata hits harder and recovers slower,
+the Numidian javelin is quick and shallow, the sarissa out-reaches everything
+and turns like a cart.
+
+On top of any weapon can sit one of three enchantments. **Fire** sets the
+struck alight for a few seconds. **Frost** slows them. **Venom** keeps taking
+health after the blow. Each costs something (fire tires the arm, frost slows
+the swing, venom blunts the edge), and each changes the weapon's look: the
+steel takes the colour, and the burning, chilled or poisoned target shows it.
+
+**The numbers are relative.** A commander's own signature weapon is the
+yardstick and changes nothing, so the roster's balance is untouched until a
+weapon changes hands. Another weapon multiplies damage, swing or draw time,
+stamina per attack, guard break and finishing blows, and adds reach or range.
+The simulation applies the same numbers the equipment panel prints. A sword
+commander can only wield swords, a spear commander spears, and only a commander
+who already carries a bow can draw one.
+
+**Where weapons come from.** A fallen commander drops exactly the weapons he
+held. A broken Iron Sepulcher shrine gives one weapon from a loot table: a
+quarter rare and half enchanted by default, with the draw fixed by the match
+seed and the zone, so a reload or a replay gives the same weapon and a shrine
+never pays twice. Drops stand upright above the ground, turning slowly under
+their own light in the colour of their tier or their magic, so they can be
+found at night.
+
+**Taking them.** The commander you are riding takes a weapon only when you
+press **G** within about two metres of it. Standing on a weapon does not take
+it. A taken weapon goes into the pack, which holds twelve, with a flash and a
+sound. A full pack refuses with a message, and a shrine's weapon stays reserved
+for the side that broke it. AI commanders, and yours while you command the
+army, walk over weapons to take them; the AI waits eight seconds first, so a
+player racing for a drop gets there first. The AI picks up a better weapon and
+wields it.
+
+**Keeping them.** Packs and hands are saved with the match and checkpointed in
+replays. In a campaign, weapons won in a mission are banked in the campaign's
+armoury when the mission is won, and the next mission starts with them, unless
+its file sets `"campaign_armoury": false` because it issues its own kit.
+Winning a mission twice banks nothing twice. A skirmish never sees the
+campaign's weapons: every commander starts with the one he is known for.
+
 ## Winning and losing
 
 Victory rules look simple to a player (destroy the enemy, survive until dawn,
