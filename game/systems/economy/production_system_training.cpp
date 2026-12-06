@@ -254,7 +254,7 @@ auto cancel_healer_training(Engine::Core::World& world,
     prod->production_queue.erase(std::prev(queued.base()));
   } else if (prod->in_progress && prod->product_type == k_healer) {
     clear_current_job(*prod);
-    const auto& unit = *building->get_component<Engine::Core::UnitComponent>();
+    const auto& unit = *world.try_get<Engine::Core::UnitComponent>(building_id);
     start_next_queued_job(*prod, resolve_nation_id(world, unit.owner_id));
   } else {
     return false;
@@ -273,11 +273,12 @@ void reconcile_healer_limit(Engine::Core::World& world) {
     if (Game::Core::is_neutral_owner(unit.owner_id) || !is_live_entity(entity)) {
       continue;
     }
+    const auto id = entity.get_id();
     if (unit.spawn_type == Game::Units::SpawnType::Healer) {
-      healers.push_back(entity.get_id());
+      healers.push_back(id);
     } else if (Game::Units::is_building_spawn(unit.spawn_type) &&
-               entity.has_component<ProductionComponent>()) {
-      buildings.emplace_back(entity.get_id(), false);
+               world.has<ProductionComponent>(id)) {
+      buildings.emplace_back(id, false);
     }
   }
   std::sort(healers.begin(), healers.end());

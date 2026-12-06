@@ -126,13 +126,13 @@ Spears are not intended to be universal heavy infantry. The fixture set checks t
 
 ### Healers
 
-| Balance value | Base profile | Rome | Carthage |
-| --- | ---: | ---: | ---: |
-| Health | 380 | 360 | 370 |
-| Incoming melee weapon damage | 4× | 4× | 4× |
-| Healing pulse on ordinary troops | 14 HP | 15 HP | 15 HP |
-| Pulse interval | 1.5 s | 1.5 s | 1.5 s |
-| Healing radius in world units | 5.7 | 5.88 | 5.7 |
+| Balance value                    | Base profile |  Rome | Carthage |
+| -------------------------------- | -----------: | ----: | -------: |
+| Health                           |          380 |   360 |      370 |
+| Incoming melee weapon damage     |           4× |    4× |       4× |
+| Healing pulse on ordinary troops |        14 HP | 15 HP |    15 HP |
+| Pulse interval                   |        1.5 s | 1.5 s |    1.5 s |
+| Healing radius in world units    |          5.7 |  5.88 |      5.7 |
 
 Healers automatically tend wounded units owned by their player and teammates. The caster cannot receive its own pulse. Each recipient can receive one pulse every 1.5 seconds across all healers in range. Healing restores HP to surviving soldiers in a formation.
 

@@ -110,7 +110,6 @@ TestCase {
         var state = panel.recruit_card_state(templeProduction.selected_temple_state(), {}, 1, "healer");
         compare(state.enabled, false);
         compare(state.reason, "Healer limit reached (2 / 2 fielded or in training)");
-
         var buttons = testCase.collect(panel, "cancelHealerTraining");
         compare(buttons.length, 1);
         verify(buttons[0].visible);

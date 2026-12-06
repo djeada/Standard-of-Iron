@@ -109,7 +109,12 @@ void read_healer(Entity* entity, const QJsonObject& json) {
 }
 
 void write_healing_recovery(const Entity* entity, QJsonObject& entity_obj) {
-  if (const auto* recovery = entity->get_component<HealingRecoveryComponent>()) {
+  const auto* registry = entity->registry();
+  const auto* recovery =
+      registry != nullptr
+          ? registry->try_get<HealingRecoveryComponent>(entity->get_id())
+          : nullptr;
+  if (recovery != nullptr) {
     entity_obj["healing_recovery"] =
         QJsonObject{{"remaining", static_cast<double>(recovery->remaining)},
                     {"healer_pulses", recovery->healer_pulses}};
@@ -120,7 +125,8 @@ void read_healing_recovery(Entity* entity, const QJsonObject& json) {
   const auto saved = json["healing_recovery"].toObject();
   const float remaining = static_cast<float>(saved["remaining"].toDouble());
   if (remaining > 0.0F) {
-    auto* recovery = entity->add_component<HealingRecoveryComponent>();
+    auto* recovery =
+        entity->registry()->emplace<HealingRecoveryComponent>(entity->get_id());
     recovery->remaining = remaining;
     recovery->healer_pulses = std::clamp(saved["healer_pulses"].toInt(), 0, 2);
   }

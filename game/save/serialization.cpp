@@ -230,13 +230,15 @@ auto Serialization::serialize_world(const World* world,
   QJsonArray entities_array;
 
   world->for_each_entity([&entities_array, capture](Entity& entity) {
+    const auto id = entity.get_id();
+    const auto& registry = *entity.registry();
     if (capture == WorldCapture::Save) {
-      const auto* unit = entity.get_component<UnitComponent>();
+      const auto* unit = registry.try_get<UnitComponent>(id);
       const bool removed_recruitment =
-          entity.has_component<PendingRemovalComponent>() && unit != nullptr &&
+          registry.has<PendingRemovalComponent>(id) && unit != nullptr &&
           (unit->spawn_type == Game::Units::SpawnType::Healer ||
-           entity.has_component<ProductionComponent>());
-      if (entity.has_component<ConstructionPreviewComponent>() ||
+           registry.has<ProductionComponent>(id));
+      if (registry.has<ConstructionPreviewComponent>(id) ||
           is_collapsing_structure(entity) || removed_recruitment) {
         return;
       }
@@ -244,7 +246,7 @@ auto Serialization::serialize_world(const World* world,
     auto snapshot = serialize_entity(&entity, capture);
     if (capture == WorldCapture::ReplayCheckpoint) {
       EntityCodec::write_checkpoint_components(entity, snapshot);
-      if (entity.registry()->has<PendingRemovalComponent>(entity.get_id())) {
+      if (registry.has<PendingRemovalComponent>(id)) {
         snapshot["pending_removal"] = true;
       }
     }
