@@ -343,9 +343,9 @@ auto spawn_map_unit(const Game::Units::SpawnParams& params,
 
   auto obj = registry->create(params.spawn_type, world, params);
   if (!obj) {
-    qWarning() << "MapTransformer: no factory for spawn type"
+    qWarning() << "MapTransformer: could not spawn"
                << Game::Units::spawn_typeToQString(params.spawn_type)
-               << "- skipping spawn at" << params.position.x() << params.position.z();
+               << "at" << params.position.x() << params.position.z();
     return nullptr;
   }
 

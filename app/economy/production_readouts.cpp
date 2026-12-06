@@ -19,6 +19,7 @@
 #include "game/systems/harvest_yields.h"
 #include "game/systems/nation_id.h"
 #include "game/systems/nation_registry.h"
+#include "game/systems/owner_queries.h"
 #include "game/systems/troop_profile_service.h"
 #include "game/units/commander_catalog.h"
 #include "game/units/troop_config.h"
@@ -325,6 +326,8 @@ auto selected_temple_state(Engine::Core::World* world,
                            int local_owner_id) -> QVariantMap {
   QVariantMap m;
   m["has_temple"] = false;
+  m["healer_count"] = 0;
+  m["healer_limit"] = Game::Systems::k_healer_limit;
   m["in_progress"] = false;
   m["time_remaining"] = 0.0;
   m["build_time"] = 0.0;
@@ -351,6 +354,10 @@ auto selected_temple_state(Engine::Core::World* world,
       *world, selection_system->get_selected_units(), local_owner_id, st);
 
   m["has_temple"] = st.has_temple;
+  if (st.has_temple) {
+    m["healer_count"] = Game::Systems::squads_fielded_or_training(
+        *world, local_owner_id, Game::Units::TroopType::Healer);
+  }
   m["in_progress"] = st.in_progress;
   m["product_type"] =
       QString::fromStdString(Game::Units::troop_typeToString(st.product_type));
@@ -365,6 +372,10 @@ auto selected_temple_state(Engine::Core::World* world,
       QString::fromStdString(Game::Systems::nation_id_to_string(st.nation_id));
   m["reserve_short"] = st.reserve_short;
   m["cheapest_recruit_cost"] = st.cheapest_recruit_cost;
+  m["repeat_product"] =
+      st.repeat_active
+          ? QString::fromStdString(Game::Units::troop_typeToString(st.repeat_product))
+          : QString();
 
   QVariantList queue_list;
   for (const auto& unit_type : st.production_queue) {

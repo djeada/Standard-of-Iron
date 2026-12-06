@@ -108,6 +108,24 @@ void read_healer(Entity* entity, const QJsonObject& json) {
   }
 }
 
+void write_healing_recovery(const Entity* entity, QJsonObject& entity_obj) {
+  if (const auto* recovery = entity->get_component<HealingRecoveryComponent>()) {
+    entity_obj["healing_recovery"] =
+        QJsonObject{{"remaining", static_cast<double>(recovery->remaining)},
+                    {"healer_pulses", recovery->healer_pulses}};
+  }
+}
+
+void read_healing_recovery(Entity* entity, const QJsonObject& json) {
+  const auto saved = json["healing_recovery"].toObject();
+  const float remaining = static_cast<float>(saved["remaining"].toDouble());
+  if (remaining > 0.0F) {
+    auto* recovery = entity->add_component<HealingRecoveryComponent>();
+    recovery->remaining = remaining;
+    recovery->healer_pulses = std::clamp(saved["healer_pulses"].toInt(), 0, 2);
+  }
+}
+
 void write_special_attack(const Entity* entity, QJsonObject& entity_obj) {
   if (const auto* special_attack = entity->get_component<SpecialAttackComponent>()) {
     QJsonObject special_attack_obj;
@@ -284,6 +302,7 @@ void read_catapult_loading(Entity* entity, const QJsonObject& json) {
 
 void write_ability(const Entity* entity, QJsonObject& entity_obj) {
   write_healer(entity, entity_obj);
+  write_healing_recovery(entity, entity_obj);
   write_special_attack(entity, entity_obj);
   write_fire_patch(entity, entity_obj);
   write_catapult_loading(entity, entity_obj);
@@ -291,6 +310,7 @@ void write_ability(const Entity* entity, QJsonObject& entity_obj) {
 
 void read_ability(Entity* entity, const QJsonObject& json) {
   read_healer(entity, json);
+  read_healing_recovery(entity, json);
   read_special_attack(entity, json);
   read_fire_patch(entity, json);
   read_catapult_loading(entity, json);

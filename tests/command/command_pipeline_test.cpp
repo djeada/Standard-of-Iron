@@ -1,5 +1,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
+#include <memory>
+#include <tuple>
 #include <vector>
 
 #include "game/command/command.h"
@@ -16,12 +18,16 @@
 #include "game/systems/builder_product_types.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/economy/civilian_delivery_system.h"
+#include "game/systems/economy/production_service.h"
+#include "game/systems/economy/production_system_training.h"
 #include "game/systems/navigation/nav_grid.h"
+#include "game/systems/owner_queries.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/player_resource_registry.h"
 #include "game/systems/resource_types.h"
 #include "game/systems/structure_placement_service.h"
 #include "game/systems/wall_plan_service.h"
+#include "game/units/factory.h"
 #include "game/units/spawn_type.h"
 #include "game/wildlife/wildlife_species.h"
 
@@ -487,6 +493,100 @@ auto drain(Match& match) -> std::size_t {
   clock.advance(clock.tick_seconds());
   EXPECT_TRUE(clock.consume_tick());
   return match.session.commands().drain(match.session.world(), clock.tick());
+}
+
+TEST(CommandPipelineTest, HealerSlotsAreSharedByTemplesAndCommandSources) {
+  using Game::Command::Produce;
+  using Game::Systems::ProductionResult;
+  using Game::Systems::ProductionService;
+  using Game::Systems::squads_fielded_or_training;
+  using Game::Units::SpawnType;
+  constexpr auto healer = Game::Units::TroopType::Healer;
+
+  Match match;
+  auto& world = match.session.world();
+  auto factories = std::make_shared<Game::Units::UnitFactoryRegistry>();
+  Game::Units::register_built_in_units(*factories);
+  match.session.set_units(factories);
+  auto add_temple = [&](int owner, float x) {
+    const auto id = match.spawn_typed(owner, x, 0.0F, SpawnType::Temple);
+    auto* production = world.emplace<Engine::Core::ProductionComponent>(id);
+    production->max_units = production->manpower_available = 20;
+    return id;
+  };
+  const auto temple = add_temple(1, 0.0F);
+  const auto other_temple = add_temple(1, 12.0F);
+  const auto ai_temple = add_temple(2, 24.0F);
+  const auto other_ai_temple = add_temple(2, 36.0F);
+  for (const int owner : {1, 2}) {
+    for (const auto resource : Game::Systems::k_all_resource_types) {
+      match.session.economy().set(owner, resource, 1000);
+    }
+  }
+
+  const auto plan = ProductionService::plan_batch(world, temple, healer, 5);
+  EXPECT_EQ(plan.count, 2);
+  EXPECT_EQ(plan.limit, ProductionResult::TypeLimitReached);
+  for (const auto& [source, owner, first, second] :
+       {std::tuple{Source::LocalPlayer, 1, temple, other_temple},
+        std::tuple{Source::AI, 2, ai_temple, other_ai_temple}}) {
+    ASSERT_TRUE(Game::Command::submit(
+        world,
+        source,
+        owner,
+        Produce{.building = first, .product = healer, .count = 5}));
+    ASSERT_TRUE(Game::Command::submit(
+        world, source, owner, Produce{.building = second, .product = healer}));
+  }
+  EXPECT_EQ(drain(match), 4U);
+  EXPECT_EQ(squads_fielded_or_training(world, 1, healer), 2);
+  EXPECT_EQ(squads_fielded_or_training(world, 2, healer), 2);
+  EXPECT_EQ(ProductionService::can_start_production(world, other_temple, healer),
+            ProductionResult::TypeLimitReached);
+  EXPECT_FALSE(
+      world.try_get<Engine::Core::ProductionComponent>(other_temple)->in_progress);
+  EXPECT_FALSE(
+      world.try_get<Engine::Core::ProductionComponent>(other_ai_temple)->in_progress);
+
+  Game::Units::SpawnParams scripted;
+  scripted.player_id = 1;
+  scripted.spawn_type = SpawnType::Healer;
+  scripted.is_initial_spawn = true;
+  EXPECT_EQ(factories->create(SpawnType::Healer, world, scripted), nullptr);
+
+  ASSERT_TRUE(ProductionService::toggle_repeat(world, temple, healer));
+  ASSERT_TRUE(Game::Command::submit(
+      world,
+      Source::LocalPlayer,
+      1,
+      Produce{.building = temple, .product = healer, .cancel = true}));
+  EXPECT_EQ(drain(match), 1U);
+  EXPECT_EQ(squads_fielded_or_training(world, 1, healer), 1);
+  EXPECT_FALSE(world.try_get<Engine::Core::ProductionComponent>(temple)->repeat_active);
+  EXPECT_EQ(ProductionService::start_production(world, other_temple, healer),
+            ProductionResult::Success);
+
+  Game::Systems::ProductionTasks::advance_unit_training(world, 60.0F);
+  Game::Systems::ProductionTasks::advance_unit_training(world, 60.0F);
+  std::vector<EntityID> player_healers;
+  int ai_healers = 0;
+  for (auto [id, unit] : world.view<Engine::Core::UnitComponent>()) {
+    if (unit.spawn_type == SpawnType::Healer && unit.owner_id == 1) {
+      player_healers.push_back(id);
+    } else if (unit.spawn_type == SpawnType::Healer && unit.owner_id == 2) {
+      ++ai_healers;
+    }
+  }
+  ASSERT_EQ(player_healers.size(), 2U);
+  EXPECT_EQ(ai_healers, 2);
+  EXPECT_EQ(factories->create(SpawnType::Healer, world, scripted), nullptr);
+
+  world.emplace<Engine::Core::PendingRemovalComponent>(player_healers.front());
+  EXPECT_EQ(ProductionService::can_start_production(world, other_temple, healer),
+            ProductionResult::Success);
+  EXPECT_NE(factories->create(SpawnType::Healer, world, scripted), nullptr);
+  EXPECT_EQ(ProductionService::can_start_production(world, other_temple, healer),
+            ProductionResult::TypeLimitReached);
 }
 
 TEST(CommandPipelineTest, TradeBuysThroughTheOwnersMarketplace) {

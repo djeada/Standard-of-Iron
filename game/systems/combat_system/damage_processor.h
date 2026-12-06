@@ -8,6 +8,9 @@ class World;
 
 namespace Game::Systems::Combat {
 
+[[nodiscard]] auto melee_damage_against(const Engine::Core::Entity& target, int damage)
+    -> int;
+
 void deal_damage(Engine::Core::World* world,
                  Engine::Core::Entity* target,
                  int damage,

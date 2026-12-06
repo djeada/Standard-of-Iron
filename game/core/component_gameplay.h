@@ -649,6 +649,12 @@ public:
   bool suppress_attack_while_healing{true};
 };
 
+class HealingRecoveryComponent {
+public:
+  float remaining{0.0F};
+  int healer_pulses{0};
+};
+
 class SpecialAttackComponent {
 public:
   SpecialAttackComponent() = default;

@@ -4,6 +4,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "core/ambient_session.h"
 #include "core/component_economy.h"
@@ -31,6 +35,8 @@
 namespace Game::Systems::ProductionTasks {
 
 namespace {
+
+constexpr auto k_healer = Game::Units::TroopType::Healer;
 
 void apply_production_profile(Engine::Core::ProductionComponent* prod,
                               Game::Systems::NationID nation_id,
@@ -160,6 +166,12 @@ void start_next_queued_job(Engine::Core::ProductionComponent& prod,
   prod.in_progress = true;
 }
 
+void clear_current_job(Engine::Core::ProductionComponent& prod) {
+  prod.in_progress = false;
+  prod.time_remaining = 0.0F;
+  prod.has_product_nation = false;
+}
+
 void finish_training_job(Engine::Core::World& world,
                          Engine::Core::Entity& building,
                          Engine::Core::ProductionComponent& prod,
@@ -169,18 +181,30 @@ void finish_training_job(Engine::Core::World& world,
   auto* t = world.try_get<Engine::Core::TransformComponent>(building.get_id());
   auto* u = world.try_get<Engine::Core::UnitComponent>(building.get_id());
   if ((t != nullptr) && (u != nullptr)) {
+    const bool is_healer = prod.product_type == k_healer;
     int const current_troops =
         Game::Systems::authoritative_troop_count_for(world, u->owner_id);
     int const max_troops = Game::GameConfig::instance().get_max_troops_per_player();
     if (current_troops + std::max(1, profile.individuals_per_unit) > max_troops) {
       prod.in_progress = false;
       prod.time_remaining = 0.0F;
+      if (is_healer) {
+        prod.has_product_nation = false;
+        start_next_queued_job(prod, nation_id);
+      }
       return;
     }
     const auto troop_nation = prod.has_product_nation ? prod.product_nation : nation_id;
+    if (is_healer) {
+      // The factory counts other reservations. This job is exchanging its
+      // reservation for a fielded healer.
+      prod.in_progress = false;
+    }
     const auto recruit = spawn_recruit(world, building, prod, *t, *u, troop_nation);
     sign_contract(world, recruit, *u, prod.product_type, troop_nation);
-    prod.produced_count += capacity_increment;
+    if (!is_healer || recruit != 0) {
+      prod.produced_count += capacity_increment;
+    }
     prod.has_product_nation = false;
   }
 
@@ -215,6 +239,85 @@ void advance_training_job(Engine::Core::World& world,
 }
 
 } // namespace
+
+auto cancel_healer_training(Engine::Core::World& world,
+                            Engine::Core::EntityID building_id) -> bool {
+  const auto* building = world.get_entity(building_id);
+  auto* prod = world.try_get<Engine::Core::ProductionComponent>(building_id);
+  if (building == nullptr || prod == nullptr ||
+      !Engine::Core::is_live_entity(*building)) {
+    return false;
+  }
+  auto queued = std::find(
+      prod->production_queue.rbegin(), prod->production_queue.rend(), k_healer);
+  if (queued != prod->production_queue.rend()) {
+    prod->production_queue.erase(std::prev(queued.base()));
+  } else if (prod->in_progress && prod->product_type == k_healer) {
+    clear_current_job(*prod);
+    const auto& unit = *building->get_component<Engine::Core::UnitComponent>();
+    start_next_queued_job(*prod, resolve_nation_id(world, unit.owner_id));
+  } else {
+    return false;
+  }
+  if (prod->repeat_product == k_healer) {
+    prod->repeat_active = false;
+  }
+  return true;
+}
+
+void reconcile_healer_limit(Engine::Core::World& world) {
+  using namespace Engine::Core;
+  std::vector<EntityID> healers;
+  std::vector<std::pair<EntityID, bool>> buildings;
+  for (auto [entity, unit] : world.entity_view<UnitComponent>()) {
+    if (Game::Core::is_neutral_owner(unit.owner_id) || !is_live_entity(entity)) {
+      continue;
+    }
+    if (unit.spawn_type == Game::Units::SpawnType::Healer) {
+      healers.push_back(entity.get_id());
+    } else if (Game::Units::is_building_spawn(unit.spawn_type) &&
+               entity.has_component<ProductionComponent>()) {
+      buildings.emplace_back(entity.get_id(), false);
+    }
+  }
+  std::sort(healers.begin(), healers.end());
+  std::sort(buildings.begin(), buildings.end());
+  std::unordered_map<int, int> committed_by_owner;
+  auto reserve_slot = [&committed_by_owner](int owner_id) {
+    auto& count = committed_by_owner[owner_id];
+    if (count >= k_healer_limit) {
+      return false;
+    }
+    ++count;
+    return true;
+  };
+
+  // Legacy saves keep fielded healers first, then active jobs, then queued
+  // jobs. Entity ID and queue order break ties.
+  for (const auto id : healers) {
+    if (!reserve_slot(world.try_get<UnitComponent>(id)->owner_id)) {
+      world.destroy_entity(id);
+    }
+  }
+  for (auto& [id, interrupted] : buildings) {
+    auto& prod = *world.try_get<ProductionComponent>(id);
+    if (prod.in_progress && prod.product_type == k_healer &&
+        !reserve_slot(world.try_get<UnitComponent>(id)->owner_id)) {
+      clear_current_job(prod);
+      interrupted = true;
+    }
+  }
+  for (const auto& [id, interrupted] : buildings) {
+    auto& prod = *world.try_get<ProductionComponent>(id);
+    const int owner_id = world.try_get<UnitComponent>(id)->owner_id;
+    std::erase_if(prod.production_queue, [&](Game::Units::TroopType product) {
+      return product == k_healer && !reserve_slot(owner_id);
+    });
+    if (interrupted) {
+      start_next_queued_job(prod, resolve_nation_id(world, owner_id));
+    }
+  }
+}
 
 void tick_completion_effects(Engine::Core::World& world, float delta_time) {
   for (auto* entity :

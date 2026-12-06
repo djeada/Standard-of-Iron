@@ -4,11 +4,21 @@ namespace Engine::Core {
 class Entity;
 }
 
-namespace Game::Systems::HealingRules {
+namespace Game::Systems {
+class OwnerRegistry;
+
+namespace HealingRules {
 
 [[nodiscard]] auto
 maximum_recoverable_health(const Engine::Core::Entity& target) -> int;
 
-[[nodiscard]] auto can_receive_healing(const Engine::Core::Entity& target) -> bool;
+[[nodiscard]] auto healing_amount(const Engine::Core::Entity& healer,
+                                  const Engine::Core::Entity& target,
+                                  const OwnerRegistry& owners) -> int;
 
-} // namespace Game::Systems::HealingRules
+auto heal(const Engine::Core::Entity& healer,
+          Engine::Core::Entity& target,
+          const OwnerRegistry& owners) -> bool;
+
+} // namespace HealingRules
+} // namespace Game::Systems

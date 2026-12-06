@@ -50,7 +50,9 @@ constexpr float k_rally_tolerance_sq = 4.0F;
       return false;
     }
   }
-  if (troop.max_squads > 0) {
+  const int limit =
+      Game::Systems::recruit_squad_limit(troop.unit_type, troop.max_squads);
+  if (limit > 0) {
     const auto spawn = Game::Units::spawn_typeFromTroopType(troop.unit_type);
     int squads = 0;
     for (const auto& entity : snapshot.friendly_units) {
@@ -67,7 +69,7 @@ constexpr float k_rally_tolerance_sq = 4.0F;
                                               troop.unit_type));
       }
     }
-    if (squads >= troop.max_squads) {
+    if (squads >= limit) {
       return false;
     }
   }

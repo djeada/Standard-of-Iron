@@ -140,6 +140,13 @@ auto recruit_refusal(Engine::Core::World& world,
   }
   case Game::Systems::ProductionResult::TypeLimitReached: {
     auto refusal = App::Core::barracks_full_reason();
+    if (product == Game::Units::TroopType::Healer) {
+      refusal.text = QCoreApplication::translate(
+                         "RosterCommands",
+                         "Healer limit reached. You can field or train %1 healers.")
+                         .arg(Game::Systems::k_healer_limit);
+      return refusal;
+    }
     refusal.text =
         QCoreApplication::translate("RosterCommands",
                                     "You already field the most of these: %1 squads.")
@@ -167,7 +174,8 @@ auto recruit_refusal(Engine::Core::World& world,
 
 auto batch_shortfall_text(int queued,
                           int wanted,
-                          Game::Systems::ProductionResult limit) -> QString {
+                          Game::Systems::ProductionResult limit,
+                          Game::Units::TroopType product) -> QString {
   using Game::Systems::ProductionResult;
   QString why;
   switch (limit) {
@@ -182,6 +190,13 @@ auto batch_shortfall_text(int queued,
     break;
   case ProductionResult::PerBarracksLimitReached:
     why = QCoreApplication::translate("RosterCommands", "the building is full");
+    break;
+  case ProductionResult::TypeLimitReached:
+    why = product == Game::Units::TroopType::Healer
+              ? QCoreApplication::translate("RosterCommands",
+                                            "the healer limit was reached")
+              : QCoreApplication::translate("RosterCommands",
+                                            "the troop limit was reached");
     break;
   default:
     why = QCoreApplication::translate("RosterCommands", "the queue is full");
@@ -219,6 +234,14 @@ void RosterCommands::recruit_near_selected(const QString& unit_type,
   const EntityID building =
       recruiting_building(*m_world, sel, product, local_owner_id, band);
   if (building == Engine::Core::NULL_ENTITY) {
+    return;
+  }
+
+  if (click == RecruitClick::Cancel) {
+    App::Orders::submit_local_command(m_world,
+                                      Game::Command::Produce{.building = building,
+                                                             .product = product,
+                                                             .cancel = true});
     return;
   }
 
@@ -267,7 +290,7 @@ void RosterCommands::recruit_near_selected(const QString& unit_type,
   if (plan.count < wanted) {
     auto refusal =
         recruit_refusal(*m_world, plan.limit, building, product, local_owner_id);
-    refusal.text = batch_shortfall_text(plan.count, wanted, plan.limit);
+    refusal.text = batch_shortfall_text(plan.count, wanted, plan.limit, product);
     (void)m_orders.reject_on(
         App::Core::OrderKind::Recruit, std::move(refusal), building);
   }

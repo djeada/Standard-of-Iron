@@ -5,6 +5,7 @@
 
 #include "core/ambient_session.h"
 #include "core/component_structures.h"
+#include "core/death_sequence.h"
 #include "core/entity.h"
 #include "core/event_manager.h"
 #include "core/ownership_constants.h"
@@ -122,7 +123,7 @@ auto production_ruling(Engine::Core::World& world,
                        std::optional<NationID> band = std::nullopt)
     -> ProductionResult {
   const auto* unit = building.get_component<Engine::Core::UnitComponent>();
-  if (unit == nullptr) {
+  if (unit == nullptr || !Engine::Core::is_live_entity(building)) {
     return ProductionResult::NoBarracks;
   }
   const bool is_home = unit->spawn_type == Game::Units::SpawnType::Home;
@@ -493,6 +494,8 @@ auto ProductionService::get_selected_temple_state(
     out_state.manpower_available = p->manpower_available;
     out_state.queue_size = static_cast<int>(p->production_queue.size());
     out_state.production_queue = p->production_queue;
+    out_state.repeat_active = p->repeat_active;
+    out_state.repeat_product = p->repeat_product;
     out_state.cheapest_recruit_cost =
         cheapest_recruit_cost(Game::Units::SpawnType::Temple);
     out_state.reserve_short = reserve_is_short(*p, Game::Units::SpawnType::Temple);
