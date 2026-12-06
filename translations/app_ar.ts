@@ -238,6 +238,10 @@
         <source>Show</source>
         <translation>عرض</translation>
     </message>
+    <message>
+        <source>%1 needs a marketplace</source>
+        <translation>%1 يحتاج إلى سوق</translation>
+    </message>
 </context>
 <context>
     <name>ArmyFormationController</name>
@@ -5053,6 +5057,30 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>A multiplayer match cannot be saved.</source>
         <translation>لا يمكن حفظ مباراة متعددة اللاعبين.</translation>
+    </message>
+    <message>
+        <source>%1 is short of supplies, but you have no marketplace to send them through. Build one and %1 will ask again.</source>
+        <translation>تنقص %1 المؤن، لكن ليس لديك سوق ترسلها عبره. ابنِ سوقًا وسيطلب %1 مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>I will build one</source>
+        <translation>سأبني سوقًا</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>ليس الآن</translation>
+    </message>
+    <message>
+        <source>%1 will send word once your marketplace stands.</source>
+        <translation>سيراسلك %1 حين يقوم سوقك.</translation>
+    </message>
+    <message>
+        <source>%1 will look elsewhere for supplies.</source>
+        <translation>سيبحث %1 عن المؤن في مكان آخر.</translation>
+    </message>
+    <message>
+        <source>%1 withdraws the request: you have no marketplace to send supplies through.</source>
+        <translation>يسحب %1 طلبه: ليس لديك سوق ترسل المؤن عبره.</translation>
     </message>
 </context>
 <context>

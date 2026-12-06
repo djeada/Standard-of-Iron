@@ -642,6 +642,62 @@ void add_army_formation_scenarios(std::vector<ArenaScenarioDefinition>& out) {
     return s;
   };
 
+  {
+    // One mixed army steps through every named formation, so a capture just
+    // before each change shows the shape settled on the ground.
+    auto s = formation_definition(
+        QStringLiteral("army_formation_shape_gallery"),
+        QStringLiteral("Army Formation: Shape Gallery"),
+        QStringLiteral("A mixed Roman army re-forms into the faction array, line, "
+                       "column, defensive ring, assault wedge and encirclement in "
+                       "turn; each shape must read as its name at RTS zoom."),
+        92.0F,
+        overhead_camera(80.0F));
+    // Room for a full line: on the default 36 m floor the planner rightly
+    // narrows a 70 m line into two ranks to fit.
+    s.arena_floor_half_extent = 60.0F;
+    s.groups = mixed_force(Nation::RomanRepublic, 1, -18.0F);
+    QStringList const everyone{QStringLiteral("swords"),
+                               QStringLiteral("spears"),
+                               QStringLiteral("archers"),
+                               QStringLiteral("cavalry")};
+    std::vector<std::pair<const char*, Game::Formation::ArmyFormationIntent>> const
+        shapes{
+            {"faction_default", Game::Formation::ArmyFormationIntent::FactionDefault},
+            {"line", Game::Formation::ArmyFormationIntent::Line},
+            {"column", Game::Formation::ArmyFormationIntent::Column},
+            {"defensive", Game::Formation::ArmyFormationIntent::Defensive},
+            {"assault", Game::Formation::ArmyFormationIntent::Assault},
+            {"encirclement", Game::Formation::ArmyFormationIntent::Encirclement}};
+    float time = 1.0F;
+    for (auto const& [name, intent] : shapes) {
+      ArenaScenarioStep step;
+      step.name = QString::fromLatin1(name);
+      step.trigger = {Trigger::AtTime, time, {}, {}, 0.0F};
+      step.command = Command::FormArmy;
+      step.group = QStringLiteral("swords");
+      step.formation.groups = everyone;
+      step.formation.intent = intent;
+      step.formation.anchor = {0.0F, 0.0F, 6.0F};
+      step.formation.facing_degrees = 0.0F;
+      s.steps.push_back(step);
+      // The first deployment marches in from the spawn, so it gets longer.
+      time += s.steps.size() == 1U ? 20.0F : 14.0F;
+    }
+    // No response-time check: a troop already standing in its next slot has
+    // nothing to do when the army re-forms.
+    s.expectations = {
+        expect(Expect::GroupReachedDestination, QStringLiteral("swords")),
+        expect(Expect::GroupReachedDestination, QStringLiteral("cavalry")),
+    };
+    add_layout_expectations(s,
+                            {QStringLiteral("swords"),
+                             QStringLiteral("spears"),
+                             QStringLiteral("archers"),
+                             QStringLiteral("cavalry")});
+    out.push_back(std::move(s));
+  }
+
   out.push_back(deployment_scenario(
       "army_formation_rome_default",
       "Army Formation: Roman Default Battle Line",

@@ -9,6 +9,7 @@
 #include "app/input/input_command_handler.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
+#include "game/map/visibility_service.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/session/session_context.h"
 #include "game/systems/harvest_yields.h"
@@ -298,6 +299,11 @@ auto evaluate_resolved_harvest_placement(
     const std::vector<Engine::Core::EntityID>& builder_ids,
     const ResolvedHarvestTarget& resolved_target) -> HarvestPlacement {
   HarvestPlacement placement;
+  if (!harvest_target_charted(*world, resolved_target.target)) {
+    placement.kind = resolved_target.kind;
+    placement.failure_reason = missing_harvest_target_reason(resolved_target.kind);
+    return placement;
+  }
   placement.kind = resolved_target.kind;
   placement.target = resolved_target.target;
   placement.builder_id = select_best_builder_for_target(
@@ -339,6 +345,12 @@ auto point_to_segment_distance_sq(const QPointF& point,
 }
 
 } // namespace
+
+auto harvest_target_charted(Engine::Core::World& world,
+                            const Game::Map::WorldPropTarget& target) -> bool {
+  const auto visibility = Game::Session::session_for(world).visibility().snapshot_ptr();
+  return visibility == nullptr || visibility->is_explored_world(target.x, target.z);
+}
 
 auto prop_taken(const Game::Map::TerrainService& terrain_service,
                 std::uint64_t prop_id,

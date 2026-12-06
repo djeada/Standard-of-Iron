@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "formation_silhouette_shapes.h"
+
 namespace Game::Formation::planning {
 
 auto balanced_rows(int total, int max_per_row, int min_per_row) -> std::vector<int> {
@@ -71,6 +73,15 @@ auto even_rows(int total, int row_count) -> std::vector<int> {
   return rows;
 }
 
+auto full_rows(int total, int per_row) -> std::vector<int> {
+  std::vector<int> rows;
+  per_row = std::max(1, per_row);
+  for (int left = total; left > 0; left -= per_row) {
+    rows.push_back(std::min(per_row, left));
+  }
+  return rows;
+}
+
 auto wedge_rows(int total, int growth) -> std::vector<int> {
   std::vector<int> rows;
   int placed = 0;
@@ -102,7 +113,8 @@ auto intent_owns_its_rows(ArmyFormationIntent intent) -> bool {
 auto silhouette_rows(ArmyFormationIntent intent,
                      int total,
                      const ArmyFormationOptions& options,
-                     bool has_rear_tier) -> std::vector<int> {
+                     bool has_rear_tier,
+                     float doctrine_depth_bias) -> std::vector<int> {
   float const depth_bias = std::clamp(options.depth_scale, 0.4F, 3.0F) /
                            std::clamp(options.frontage_scale, 0.4F, 3.0F);
   auto scaled = [&](int rows) {
@@ -112,6 +124,10 @@ auto silhouette_rows(ArmyFormationIntent intent,
   switch (intent) {
   case ArmyFormationIntent::Line:
   case ArmyFormationIntent::Encirclement:
+    // One broad rank until it would pass k_broad_rank_troops: a line is wide
+    // and shallow, and a crescent is a single bent rank.
+    return even_rows(total,
+                     scaled((total + k_broad_rank_troops - 1) / k_broad_rank_troops));
   case ArmyFormationIntent::TriplexAcies:
   case ArmyFormationIntent::ConvexCrescent:
   case ArmyFormationIntent::ElephantScreen:
@@ -123,13 +139,26 @@ auto silhouette_rows(ArmyFormationIntent intent,
                                                               depth_bias)),
                                  1,
                                  std::max(1, total));
-    return even_rows(total, (total + files - 1) / files);
+    return full_rows(total, files);
   }
   case ArmyFormationIntent::Assault:
     return wedge_rows(total);
   case ArmyFormationIntent::SiegeEscort:
     return total <= 4 ? even_rows(total, 2) : split_rows(total, {7.0F, 5.0F});
-  case ArmyFormationIntent::FactionDefault:
+  case ArmyFormationIntent::FactionDefault: {
+    // The doctrine's own battle array: two staggered lines, the second
+    // covering the gaps of the first, or three for a doctrine that fights
+    // deep. Line is the broad single rank, so the two never look alike.
+    // A big army adds a rank rather than stretching, so it stays deeper
+    // than Line at every size.
+    int const ranks =
+        std::clamp(static_cast<int>(std::lround(
+                       2.0F * std::clamp(doctrine_depth_bias, 0.5F, 2.0F))) +
+                       (total > k_broad_rank_troops ? 1 : 0),
+                   2,
+                   4);
+    return even_rows(total, total <= 2 ? 1 : std::min(scaled(ranks), (total + 1) / 2));
+  }
   case ArmyFormationIntent::Defensive:
     if (total <= 4 || has_rear_tier) {
       return even_rows(total, scaled(total <= 2 ? 1 : 2));

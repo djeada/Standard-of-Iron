@@ -238,6 +238,10 @@
         <source>Show</source>
         <translation>Показать</translation>
     </message>
+    <message>
+        <source>%1 needs a marketplace</source>
+        <translation>%1 нужен рынок</translation>
+    </message>
 </context>
 <context>
     <name>ArmyFormationController</name>
@@ -5050,6 +5054,30 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>A multiplayer match cannot be saved.</source>
         <translation>Сетевой матч нельзя сохранить.</translation>
+    </message>
+    <message>
+        <source>%1 is short of supplies, but you have no marketplace to send them through. Build one and %1 will ask again.</source>
+        <translation>%1 не хватает припасов, но у вас нет рынка, через который их можно отправить. Постройте его, и %1 попросит снова.</translation>
+    </message>
+    <message>
+        <source>I will build one</source>
+        <translation>Я построю рынок</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Не сейчас</translation>
+    </message>
+    <message>
+        <source>%1 will send word once your marketplace stands.</source>
+        <translation>%1 даст знать, когда ваш рынок будет построен.</translation>
+    </message>
+    <message>
+        <source>%1 will look elsewhere for supplies.</source>
+        <translation>%1 поищет припасы в другом месте.</translation>
+    </message>
+    <message>
+        <source>%1 withdraws the request: you have no marketplace to send supplies through.</source>
+        <translation>%1 отзывает просьбу: у вас нет рынка, через который можно отправить припасы.</translation>
     </message>
 </context>
 <context>

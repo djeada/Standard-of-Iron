@@ -88,6 +88,12 @@ evaluate_harvest_placement(Engine::Core::World* world,
                               std::uint64_t prop_id,
                               const CrewClaims& claims) -> bool;
 
+// A resource the local player has never seen cannot be pointed at: the
+// collect cursor must not find trees, stone or ore under unexplored fog.
+[[nodiscard]] auto
+harvest_target_charted(Engine::Core::World& world,
+                       const Game::Map::WorldPropTarget& target) -> bool;
+
 [[nodiscard]] auto resolve_harvest_target_from_screen(
     Game::Map::TerrainService& terrain_service,
     const QString& item_type,

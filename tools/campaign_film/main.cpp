@@ -451,7 +451,7 @@ auto main(int argc, char** argv) -> int {
   QCommandLineParser parser;
   parser.setApplicationDescription(
       QStringLiteral("Films the campaign map from a camera/route spec "
-                     "(docs/CAMPAIGN_MAP_FILM.md)."));
+                     "(docs/ARCHITECTURE.md)."));
   parser.addHelpOption();
   const QCommandLineOption spec_option(QStringLiteral("spec"),
                                        QStringLiteral("Film spec JSON."),

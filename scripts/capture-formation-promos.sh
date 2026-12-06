@@ -5,7 +5,7 @@
 #
 # Each reel is one faction's army put through the army formation layer's own
 # vocabulary -- column, line, defensive, assault, encirclement -- rather than a
-# battle. See docs/PROMO_CAPTURE.md.
+# battle. See docs/ARCHITECTURE.md.
 #
 # Needs a working display (the Arena renders through OpenGL, not offscreen) and
 # ffmpeg. Raw clips are kept under <output-dir>/clips so the edit can be redone

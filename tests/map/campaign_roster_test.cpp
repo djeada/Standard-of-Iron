@@ -16,7 +16,7 @@ namespace {
 auto repo_root() -> QDir {
   QDir dir = QDir::current();
   for (int depth = 0; depth < 8; ++depth) {
-    if (dir.exists(QStringLiteral("docs/CAMPAIGN_MISSIONS.md"))) {
+    if (dir.exists(QStringLiteral("docs/WORLD_AND_MISSIONS.md"))) {
       return dir;
     }
     if (!dir.cdUp()) {
@@ -55,7 +55,7 @@ struct Overview {
 auto overview() -> Overview {
   Overview out;
   const QStringList lines =
-      read_text(QStringLiteral("docs/CAMPAIGN_MISSIONS.md")).split(QLatin1Char('\n'));
+      read_text(QStringLiteral("docs/WORLD_AND_MISSIONS.md")).split(QLatin1Char('\n'));
   bool in_first_table = false;
   for (const QString& line : lines) {
     if (!line.startsWith(QLatin1Char('|'))) {
@@ -137,7 +137,7 @@ TEST(CampaignRosterDocTest, TheOverviewListsEveryMissionInOrder) {
   const auto doc = overview();
 
   ASSERT_EQ(static_cast<std::size_t>(doc.rows.size()), campaign.missions.size())
-      << "docs/CAMPAIGN_MISSIONS.md lists " << doc.rows.size() << " missions; the "
+      << "docs/WORLD_AND_MISSIONS.md lists " << doc.rows.size() << " missions; the "
       << "campaign ships " << campaign.missions.size();
 
   for (int i = 0; i < doc.rows.size(); ++i) {

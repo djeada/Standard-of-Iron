@@ -54,6 +54,9 @@ struct InteractionTargetingRequest {
   float max_distance{0.0F};
   std::size_t max_markers{0};
   const Game::Map::VisibilityService::Snapshot* visibility{nullptr};
+  // The props the player is shown, when the fog keeps a felled tree standing
+  // or hides one raised out of sight; null highlights the live props.
+  const std::vector<Game::Map::WorldProp>* shown_props{nullptr};
 
   bool gather_only{false};
   bool hover_from_placement{false};

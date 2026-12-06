@@ -435,6 +435,12 @@ auto ProductionViewModel::answer_ally_appeal(quint32 appeal_id, bool accept) -> 
     return true;
   }
   if (accept && appeal->kind == Game::Systems::AllyAppealKind::Resources &&
+      !Game::Systems::MarketplaceSystem::owner_has_marketplace(
+          *m_context.world, m_context.local_owner_id)) {
+    emit refused(tr("You need a marketplace to deal with your allies."));
+    return false;
+  }
+  if (accept && appeal->kind == Game::Systems::AllyAppealKind::Resources &&
       m_context.session->economy().get(m_context.local_owner_id, appeal->resource) <
           appeal->amount) {
     emit refused(tr("Not enough %1 to give.")

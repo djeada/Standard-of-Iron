@@ -1,34 +1,71 @@
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
+#include <iterator>
+#include <string>
 
 #include "game/map/visibility_service.h"
-#include "render/ground/boulder_renderer.h"
-#include "render/ground/dead_tree_renderer.h"
-#include "render/ground/iron_ore_renderer.h"
-#include "render/ground/plant_renderer.h"
-#include "render/ground/stone_renderer.h"
-#include "render/ground/supply_cart_renderer.h"
-#include "render/ground/tree_renderer.h"
-#include "render/ground/weapon_rack_renderer.h"
+#include "render/ground/scatter_renderer_state.h"
 #include "render/scene/scene_renderer.h"
 #include "scene/camera.h"
 
-TEST(RendererVisibilityPolicyTest, LandscapeScatterIsNeverCulledByFog) {
-  EXPECT_FALSE(Render::GL::StoneRenderer{}.fog_culls_instances())
-      << "boulders, trees, plants and ore are the map itself: they stay on screen "
-         "under the fog, shaded by the visibility mask, so unexplored ground is "
-         "recognisable terrain rather than an empty plain";
-  EXPECT_FALSE(Render::GL::BoulderRenderer{}.fog_culls_instances());
-  EXPECT_FALSE(
-      Render::GL::TreeRenderer{Game::Map::TreeSpecies::Pine}.fog_culls_instances());
-  EXPECT_FALSE(Render::GL::DeadTreeRenderer{}.fog_culls_instances());
-  EXPECT_FALSE(Render::GL::PlantRenderer{}.fog_culls_instances());
-  EXPECT_FALSE(Render::GL::IronOreRenderer{}.fog_culls_instances());
+TEST(RendererVisibilityPolicyTest, LandscapeScatterOnlyStandsOnChartedGround) {
+  // Trees, stone, ore, plants, grass and flowers all go through the same
+  // remembered filter: unexplored ground shows none of them, explored ground
+  // keeps them (shaded as memory), and seen ground shows them live.
+  Game::Map::VisibilityService::Snapshot snapshot;
+  snapshot.initialized = true;
+  snapshot.version = 3;
+  snapshot.width = 3;
+  snapshot.height = 1;
+  snapshot.tile_size = 10.0F;
+  snapshot.half_width = 1.0F;
+  snapshot.half_height = 0.0F;
+  snapshot.cells = {static_cast<std::uint8_t>(Game::Map::VisibilityState::Unseen),
+                    static_cast<std::uint8_t>(Game::Map::VisibilityState::Explored),
+                    static_cast<std::uint8_t>(Game::Map::VisibilityState::Visible)};
 
-  EXPECT_TRUE(Render::GL::SupplyCartRenderer{}.fog_culls_instances())
-      << "encampment dressing is activity, not landscape; it only appears once the "
-         "ground under it has been explored";
-  EXPECT_TRUE(Render::GL::WeaponRackRenderer{}.fog_culls_instances());
+  Render::Ground::Scatter::FilteredRendererState<QVector3D, int> state;
+  state.instances = {QVector3D{-10.0F, 0.0F, 0.0F},
+                     QVector3D{0.0F, 0.0F, 0.0F},
+                     QVector3D{10.0F, 0.0F, 0.0F}};
+  state.instance_count = state.instances.size();
+  state.instances_dirty = true;
+  state.track_visible_instances = true;
+  const auto count = Render::Ground::Scatter::sync_filtered_state(
+      state,
+      [](const QVector3D& p) { return p; },
+      &snapshot,
+      Render::Ground::Scatter::ScatterMemoryMode::Remembered);
+
+  EXPECT_EQ(count, 2U) << "a resource under unexplored fog must not be drawn";
+  for (const auto& instance : state.visible_instances) {
+    EXPECT_NE(instance.x(), -10.0F) << "the unexplored instance leaked through the fog";
+  }
+}
+
+TEST(RendererVisibilityPolicyTest, NoLandscapeRendererOptsOutOfTheFog) {
+  auto root = std::filesystem::current_path();
+  while (!root.empty() && !std::filesystem::exists(root / "render" / "ground")) {
+    const auto parent = root.parent_path();
+    if (parent == root) {
+      break;
+    }
+    root = parent;
+  }
+  const auto read = [&root](const char* relative) {
+    std::ifstream file(root / relative);
+    return std::string(std::istreambuf_iterator<char>(file), {});
+  };
+  const auto base = read("render/ground/scatter_renderer_base.h");
+  ASSERT_FALSE(base.empty());
+  EXPECT_EQ(base.find("fog_culls_instances"), std::string::npos)
+      << "every scatter layer takes the visibility snapshot; there is no opt-out";
+  const auto grass = read("render/ground/biome_renderer.cpp");
+  ASSERT_FALSE(grass.empty());
+  EXPECT_NE(grass.find("submission_visibility().snapshot()"), std::string::npos)
+      << "grass and flowers are vegetation too and must be fogged like trees";
 }
 
 TEST(RendererVisibilityPolicyTest, ModeConfigUsesTotalVisibilityRules) {

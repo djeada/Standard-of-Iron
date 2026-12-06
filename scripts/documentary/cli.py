@@ -2,7 +2,7 @@
 
 Episode commands take the edit file and, optionally, ``--clips``,
 ``--vertical-clips``, ``--vo``, ``--overlays`` and ``--work`` to override its
-``paths`` block. See ``docs/DOCUMENTARY.md``.
+``paths`` block. See ``docs/ARCHITECTURE.md``.
 """
 
 from __future__ import annotations

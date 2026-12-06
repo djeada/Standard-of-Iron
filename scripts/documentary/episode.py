@@ -1,7 +1,7 @@
 """Load and validate an episode edit (``soi-documentary-episode/1``).
 
 The edit is the single source for an episode. Its shape is documented in
-``docs/DOCUMENTARY.md``; this module checks it structurally (types, unique
+``docs/ARCHITECTURE.md``; this module checks it structurally (types, unique
 ids, references that point somewhere), resolves its paths and finds the
 captured clips it cuts from. Editorial rules (ducking range, hits between
 lines, chapters) live in ``rules.py``.

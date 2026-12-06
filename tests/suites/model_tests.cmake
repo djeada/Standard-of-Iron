@@ -2,7 +2,7 @@
 # unit in the render suite has interface drift. Both test sources are also
 # compiled into render_tests, which is where they run on the default path --
 # these are a debugging convenience, not a second verification route.
-# docs/HORSE_MODEL_ARCHITECTURE.md points at them.
+# docs/RENDERING_ARCHITECTURE.md points at them.
 add_executable(horse_model_tests render/horse/horse_anatomy_test.cpp test_main.cpp)
 target_link_libraries(
     horse_model_tests

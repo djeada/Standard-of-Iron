@@ -125,9 +125,6 @@ protected:
     m_state.instances_dirty = m_state.instance_count > 0;
   }
 
-public:
-  [[nodiscard]] virtual auto fog_culls_instances() const -> bool { return true; }
-
 protected:
   void set_light_direction_common(const QVector3D& dir,
                                   const QVector3D& default_direction) {
@@ -146,7 +143,7 @@ protected:
     const auto visible_count = Render::Ground::Scatter::sync_filtered_state(
         m_state,
         &instance_position,
-        (fog_culls_instances() && renderer.static_world_visibility_filter_enabled())
+        renderer.static_world_visibility_filter_enabled()
             ? renderer.submission_visibility().snapshot()
             : nullptr,
 

@@ -136,8 +136,18 @@ auto MovementSystem::GroupIssue::plan_group_route(
   route.corridor = RouteCorridorPlanner::plan(
       pathfinder, group_start, group_target, group_passability, group_clearance);
 
+  // Lanes are measured across the direction of the whole march, not across
+  // the corridor's last leg: a route that ends by turning along the line
+  // (out through a gap, then sideways to the destination) would otherwise
+  // project every troop of a broad line onto the centreline and file the
+  // whole army through in single file, and a sharp last turn would swap
+  // left and right so the lanes crossed.
   QVector3D final_tangent(0.0F, 0.0F, 1.0F);
-  if (route.corridor.reachable()) {
+  QVector3D travel = group_target - group_start;
+  travel.setY(0.0F);
+  if (route.corridor.reachable() && travel.lengthSquared() > 1.0F) {
+    final_tangent = travel.normalized();
+  } else if (route.corridor.reachable()) {
     for (std::size_t index = route.corridor.centerline.size() - 1U; index > 0U;
          --index) {
       final_tangent =

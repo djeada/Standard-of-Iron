@@ -440,7 +440,7 @@ may change in any release — see [Save compatibility](#save-compatibility).
   and one line cannot hold both mouths), and **Iron Sepulcher Watch**, which was
   a demo sitting in the skirmish list. The skirmish roster now subtracts every map
   any mission names, so a board with nothing to do can no longer be started as a
-  free-play match. See `docs/MISSION_FRAMEWORK.md`.
+  free-play match. See `docs/WORLD_AND_MISSIONS.md`.
 
 - **Pick where each side starts.** Skirmish setup no longer hands you whichever
   barracks the map author stapled to your slot number. Every seat in the Order
@@ -455,7 +455,7 @@ may change in any release — see [Save compatibility](#save-compatibility).
   troop cap of the base you gave up, so the choice costs position rather than
   army size. Maps name their bases the way players do — an authored place keeps
   its name ("East Lodge", "North Toll") and a plain slot barracks is named by
-  its bearing on the map ("South-West"). See `docs/SKIRMISH_BASES.md`.
+  its bearing on the map ("South-West"). See `docs/AI_ARCHITECTURE.md`.
 
 - **Every AI commander raises a differently shaped town.** Town plan steps
   take an optional `rotation` (degrees in the settlement's own frame), the AI
@@ -501,7 +501,7 @@ may change in any release — see [Save compatibility](#save-compatibility).
   cells in the projection panel now saves them as an exact `mask` instead of
   refitting them to an ellipse. `assets/maps/map_rivers.json` ships a mirrored
   pair of boomerang ridges wrapping its two neutral barracks. Documented in
-  [docs/HILL_SHAPES.md](docs/HILL_SHAPES.md).
+  [docs/WORLD_AND_MISSIONS.md](docs/WORLD_AND_MISSIONS.md).
 
 - **The game has its own typeface.** Standard of Iron now ships **Standard Iron
   Display**, an original Roman monumental face — wedge serifs, a low-slung `A`,
@@ -533,7 +533,7 @@ tools/font/build_standard_iron.py`, then `tools/font/proof.py` to look at it).
   drifts with tuning. The creature goldens are regenerated for the sword and
   polearm proportion changes. The root `TODO.md` and `todo.md` differed only by
   case, which no macOS or Windows checkout can hold at once; the audio one is
-  now [docs/AUDIO_TODO.md](docs/AUDIO_TODO.md).
+  now [docs/AUDIO_SYSTEM.md](docs/AUDIO_SYSTEM.md).
 
 - **Polish and Russian.** `translations/app_pl.ts` and `translations/app_ru.ts`
   ship all 2,343 strings translated — the UI, the field manual, every mission
@@ -784,7 +784,7 @@ tools/font/build_standard_iron.py`, then `tools/font/proof.py` to look at it).
   disturbing the bindings, which is what a scene change wants and what the
   scenario tests were missing. The missing masonry recording that would give
   the two cues separate voices is now listed in
-  [docs/AUDIO_REGENERATION.md](docs/AUDIO_REGENERATION.md).
+  [docs/AUDIO_SYSTEM.md](docs/AUDIO_SYSTEM.md).
 - **The Roman assault camp raises its towers.** Its blueprint was restructured
   from 24 wall links to 86, which left the third and fourth tower queued behind
   35 of them -- fifty simulated minutes was not enough to reach either, and the
@@ -901,7 +901,7 @@ tools/font/build_standard_iron.py`, then `tools/font/proof.py` to look at it).
     wood; swordsman 12 wood, 10 iron; cavalry 20–22 wood, 10–14 iron), builders
     cost 10 wood, and the AI keeps a wood and iron reserve for recruiting instead
     of gathering only for buildings. The full table is in
-    [docs/FOOD_AND_FARMS.md](docs/FOOD_AND_FARMS.md).
+    [docs/ECONOMY.md](docs/ECONOMY.md).
 
 - **Builders work like builders.** Construction no longer borrows the sword-swing
   clip: the humanoid bake gained dedicated hammer, saw, chisel, kneeling-chisel and
@@ -927,7 +927,7 @@ tools/font/build_standard_iron.py`, then `tools/font/proof.py` to look at it).
     and a top-bar button, and every camera command now carries a sentence in
     Settings saying what it does. A keymap saved by an older build follows the
     rename, and anything you rebound yourself stays yours.
-    See [docs/CAMERA_CONTROLS.md](docs/CAMERA_CONTROLS.md).
+    See [docs/UI_DESIGN_SYSTEM.md](docs/UI_DESIGN_SYSTEM.md).
 
 - **One unit is positioned the way an army is.** Right-pressing the ground with
   a single troop selected opens the same planner the army gets: the press marks
@@ -1182,7 +1182,7 @@ auto&` to a temporary, because that iterator yields `QJsonValue` by value:
   updates everywhere. Settings now says what the edge-scroll slider actually
   does — it sets both the width of the band and the speed inside it — and prints
   the resulting band in pixels at your interface scale.
-  See [docs/CAMERA_CONTROLS.md](docs/CAMERA_CONTROLS.md), which also carries a
+  See [docs/UI_DESIGN_SYSTEM.md](docs/UI_DESIGN_SYSTEM.md), which also carries a
   manual regression checklist for windowed, fullscreen, high-resolution,
   interface-scaled and right-to-left layouts.
 

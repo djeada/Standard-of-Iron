@@ -177,7 +177,7 @@ TEST_F(TitleFamilyUsageTest, EveryBindingIsUppercasedOrNumeric) {
 
   EXPECT_EQ(offenders.join(QStringLiteral(", ")), QString())
       << "titleFamily bound without Font.AllUppercase and without a numeric "
-         "source. The display face has no lowercase; see docs/TYPOGRAPHY.md.";
+         "source. The display face has no lowercase; see docs/UI_DESIGN_SYSTEM.md.";
 }
 
 TEST_F(TitleFamilyUsageTest, EveryBindingUsesTheDisplayRasterizationSettings) {

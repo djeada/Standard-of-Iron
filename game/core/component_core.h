@@ -295,6 +295,10 @@ public:
     ++order_sequence;
     following_formation_slot = false;
     issuer_retargets = false;
+    // The goal the last order asked for is not this order's: kept, a troop
+    // handed to a formation morph arrived at its new slot, read the old goal
+    // as an order that "fell short" and walked back to its previous place.
+    has_requested_goal = false;
     route_id = 0U;
     route_lane_offset = 0.0F;
     route_lane_min_scale = 1.0F;

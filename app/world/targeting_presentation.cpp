@@ -145,6 +145,7 @@ auto TargetingPresentation::collect_interaction(const TargetingInputs& inputs,
                             ? Game::Systems::k_gather_highlight_max_markers
                             : Game::Systems::k_interaction_highlight_max_markers;
   request.visibility = snapshot.get();
+  request.shown_props = inputs.shown_world_props;
   if (mode.gathering && mode.placing_construction) {
     request.gather_only = true;
     request.hover_from_placement = true;

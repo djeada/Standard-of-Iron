@@ -75,6 +75,9 @@ public:
   [[nodiscard]] static auto owner_has_marketplace(const Engine::Core::World& world,
                                                   int owner_id) -> bool;
 
+  [[nodiscard]] static auto
+  owner_is_raising_marketplace(const Engine::Core::World& world, int owner_id) -> bool;
+
   [[nodiscard]] auto can_buy(const Engine::Core::World& world,
                              int owner_id,
                              ResourceType resource) const -> bool;

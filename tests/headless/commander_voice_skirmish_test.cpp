@@ -1,7 +1,10 @@
 #include <QCoreApplication>
 #include <QDir>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QString>
 
+#include <algorithm>
 #include <gtest/gtest.h>
 #include <memory>
 #include <optional>
@@ -337,6 +340,62 @@ protected:
     return Game::Mission::CommanderMessageTrigger::HeavyLosses;
   }
 
+  struct AppealLog {
+    std::vector<Game::Systems::AllyAppeal> opened;
+    std::vector<Game::Systems::AllyAppealReply> replies;
+
+    [[nodiscard]] auto count(Game::Systems::AllyAppealKind kind) const -> int {
+      return static_cast<int>(
+          std::count_if(opened.begin(), opened.end(), [kind](const auto& a) {
+            return a.kind == kind;
+          }));
+    }
+    [[nodiscard]] auto first(Game::Systems::AllyAppealKind kind) const
+        -> std::optional<Game::Systems::AllyAppeal> {
+      for (const auto& appeal : opened) {
+        if (appeal.kind == kind) {
+          return appeal;
+        }
+      }
+      return std::nullopt;
+    }
+  };
+
+  // Runs the match with the ally kept penniless in gold while it holds plenty
+  // of everything else, so the only thing it can ever want is gold from the
+  // player. Stops early once `stop_on` has been opened.
+  static auto starve_ally_of_gold(SessionContext& session,
+                                  double seconds,
+                                  std::optional<Game::Systems::AllyAppealKind> stop_on =
+                                      std::nullopt) -> AppealLog {
+    auto& economy = session.economy();
+    for (const auto type : Game::Systems::k_all_resource_types) {
+      economy.set(k_player, type, 10000);
+    }
+    AppealLog log;
+    for (double waited = 0.0; waited < seconds; waited += 1.0) {
+      economy.set(k_player, Game::Systems::ResourceType::Gold, 0);
+      run_for(session, 1.0);
+      for (const auto& opened : session.alliance().take_new_appeals()) {
+        log.opened.push_back(opened);
+      }
+      for (const auto& reply : session.alliance().take_appeal_replies()) {
+        log.replies.push_back(reply);
+      }
+      if (stop_on.has_value() && log.count(*stop_on) > 0) {
+        break;
+      }
+    }
+    return log;
+  }
+
+  auto give_human_marketplace(SessionContext& session) -> EntityID {
+    return spawn(session,
+                 Game::Units::SpawnType::Marketplace,
+                 k_human,
+                 world_of(k_player_grid + 10, k_enemy_grid));
+  }
+
   static constexpr int k_human = 1;
   static constexpr int k_second = 4;
   static constexpr int k_second_grid_x = k_enemy_grid;
@@ -548,6 +607,7 @@ TEST_F(CommanderVoiceSkirmishTest, AnAllyShortOfGoldAsksThePlayerAndTheGiftArriv
   auto& session = make_alliance_match();
   auto& economy = session.economy();
   economy.set(k_human, Game::Systems::ResourceType::Gold, 2000);
+  ASSERT_NE(give_human_marketplace(session), 0U);
 
   for (const auto type : Game::Systems::k_all_resource_types) {
     economy.set(k_player, type, 10000);
@@ -592,6 +652,157 @@ TEST_F(CommanderVoiceSkirmishTest, AnAllyShortOfGoldAsksThePlayerAndTheGiftArriv
       k_human,
       Game::Command::AllyAppealAnswer{.appeal_id = appeal->appeal_id, .accept = true}))
       << "an appeal is answered once";
+}
+
+TEST_F(CommanderVoiceSkirmishTest, AnAllyAsksForAMarketplaceBeforeAskingForSupplies) {
+  using Game::Systems::AllyAppealFollowUp;
+  using Game::Systems::AllyAppealKind;
+  auto& session = make_alliance_match();
+  session.economy().set(k_human, Game::Systems::ResourceType::Gold, 2000);
+  auto* ai = session.world().get_system<Game::Systems::AISystem>();
+  ASSERT_NE(ai, nullptr);
+
+  auto log = starve_ally_of_gold(session, 320.0, AllyAppealKind::BuildMarketplace);
+  const auto ask = log.first(AllyAppealKind::BuildMarketplace);
+  ASSERT_TRUE(ask.has_value())
+      << "a penniless ally must ask a player without a marketplace to build one";
+  EXPECT_EQ(ask->from_ally, k_player);
+  EXPECT_EQ(ask->to_owner, k_human);
+  EXPECT_EQ(log.count(AllyAppealKind::Resources), 0)
+      << "a request for supplies the player cannot send must never be issued";
+
+  EXPECT_FALSE(Game::Command::dispatch_immediately(
+      session.world(),
+      Game::Command::Source::LocalPlayer,
+      k_human,
+      Game::Command::AllyAppealAnswer{.appeal_id = ask->appeal_id + 1000,
+                                      .accept = true}));
+  ASSERT_TRUE(Game::Command::dispatch_immediately(
+      session.world(),
+      Game::Command::Source::LocalPlayer,
+      k_human,
+      Game::Command::AllyAppealAnswer{.appeal_id = ask->appeal_id, .accept = false}));
+  const float goodwill_before = ai->ally_goodwill(k_player, k_human);
+  run_for(session, 1.0);
+  const auto replies = session.alliance().take_appeal_replies();
+  ASSERT_EQ(replies.size(), 1U);
+  EXPECT_EQ(replies.front().follow_up, AllyAppealFollowUp::MarketplaceDeclined);
+  EXPECT_FLOAT_EQ(ai->ally_goodwill(k_player, k_human), goodwill_before)
+      << "turning down a marketplace must not cost goodwill";
+
+  log = starve_ally_of_gold(session, 640.0);
+  EXPECT_EQ(log.count(AllyAppealKind::BuildMarketplace), 0)
+      << "the ally asks for the marketplace once, not every plea";
+  EXPECT_EQ(log.count(AllyAppealKind::Resources), 0);
+
+  ASSERT_NE(give_human_marketplace(session), 0U);
+  log = starve_ally_of_gold(session, 60.0, AllyAppealKind::Resources);
+  const auto plea = log.first(AllyAppealKind::Resources);
+  ASSERT_TRUE(plea.has_value())
+      << "once the marketplace stands the ally's request must follow shortly";
+  EXPECT_EQ(plea->resource, Game::Systems::ResourceType::Gold);
+  EXPECT_EQ(plea->to_owner, k_human);
+}
+
+TEST_F(CommanderVoiceSkirmishTest, AnUnansweredMarketplaceRequestCostsNoGoodwill) {
+  auto& session = make_alliance_match();
+  session.economy().set(k_human, Game::Systems::ResourceType::Gold, 2000);
+  auto log = starve_ally_of_gold(
+      session, 320.0, Game::Systems::AllyAppealKind::BuildMarketplace);
+  ASSERT_EQ(log.count(Game::Systems::AllyAppealKind::BuildMarketplace), 1);
+  const auto ask_id =
+      log.first(Game::Systems::AllyAppealKind::BuildMarketplace)->appeal_id;
+  auto* ai = session.world().get_system<Game::Systems::AISystem>();
+  ASSERT_NE(ai, nullptr);
+  bool withdrawn = false;
+  for (double waited = 0.0;
+       waited < Game::Systems::k_ally_appeal_answer_seconds + 2.0 && !withdrawn;
+       waited += 1.0) {
+    const float goodwill_before = ai->ally_goodwill(k_player, k_human);
+    const auto step = starve_ally_of_gold(session, 1.0);
+    for (const auto& reply : step.replies) {
+      if (reply.appeal_id != ask_id) {
+        continue;
+      }
+      withdrawn = true;
+      EXPECT_EQ(reply.follow_up, Game::Systems::AllyAppealFollowUp::Withdrawn);
+      if (step.replies.size() == 1U) {
+        EXPECT_FLOAT_EQ(ai->ally_goodwill(k_player, k_human), goodwill_before)
+            << "an ignored marketplace request must not cost goodwill";
+      }
+    }
+  }
+  EXPECT_TRUE(withdrawn) << "an unanswered marketplace request must close";
+}
+
+TEST_F(CommanderVoiceSkirmishTest,
+       AMarketplaceLostWhileAllyWaitsWithdrawsTheRequestWithoutBlame) {
+  using Game::Systems::AllyAppealFollowUp;
+  using Game::Systems::AllyAppealKind;
+  auto& session = make_alliance_match();
+  session.economy().set(k_human, Game::Systems::ResourceType::Gold, 2000);
+  const auto marketplace = give_human_marketplace(session);
+  ASSERT_NE(marketplace, 0U);
+
+  auto log = starve_ally_of_gold(session, 320.0, AllyAppealKind::Resources);
+  const auto plea = log.first(AllyAppealKind::Resources);
+  ASSERT_TRUE(plea.has_value());
+  EXPECT_EQ(log.count(AllyAppealKind::BuildMarketplace), 0)
+      << "a player who already trades is never asked to build a marketplace";
+
+  auto* ai = session.world().get_system<Game::Systems::AISystem>();
+  ASSERT_NE(ai, nullptr);
+  const float goodwill_before = ai->ally_goodwill(k_player, k_human);
+  auto* unit = session.world().try_get<Engine::Core::UnitComponent>(marketplace);
+  ASSERT_NE(unit, nullptr);
+  unit->health = 0;
+  const int gold_before =
+      session.economy().get(k_human, Game::Systems::ResourceType::Gold);
+  EXPECT_FALSE(Game::Command::dispatch_immediately(
+      session.world(),
+      Game::Command::Source::LocalPlayer,
+      k_human,
+      Game::Command::AllyAppealAnswer{.appeal_id = plea->appeal_id, .accept = true}))
+      << "supplies cannot be sent without a marketplace";
+  EXPECT_EQ(session.economy().get(k_human, Game::Systems::ResourceType::Gold),
+            gold_before);
+
+  run_for(session, 1.0);
+  const auto replies = session.alliance().take_appeal_replies();
+  ASSERT_EQ(replies.size(), 1U);
+  EXPECT_EQ(replies.front().appeal_id, plea->appeal_id);
+  EXPECT_EQ(replies.front().follow_up, AllyAppealFollowUp::MarketplaceLost);
+  EXPECT_EQ(session.alliance().open_appeal(plea->appeal_id), nullptr);
+  EXPECT_FLOAT_EQ(ai->ally_goodwill(k_player, k_human), goodwill_before)
+      << "the player must not be blamed for a request that became impossible";
+
+  log = starve_ally_of_gold(session, 320.0, AllyAppealKind::BuildMarketplace);
+  EXPECT_EQ(log.count(AllyAppealKind::BuildMarketplace), 1)
+      << "with the marketplace gone the ally asks for it to be rebuilt";
+  EXPECT_EQ(log.count(AllyAppealKind::Resources), 0);
+}
+
+TEST_F(CommanderVoiceSkirmishTest, AnAllyRemembersItsMarketplaceRequestAcrossASave) {
+  auto& session = make_alliance_match();
+  session.economy().set(k_human, Game::Systems::ResourceType::Gold, 2000);
+  const auto log = starve_ally_of_gold(
+      session, 320.0, Game::Systems::AllyAppealKind::BuildMarketplace);
+  ASSERT_EQ(log.count(Game::Systems::AllyAppealKind::BuildMarketplace), 1);
+  auto* ai = session.world().get_system<Game::Systems::AISystem>();
+  ASSERT_NE(ai, nullptr);
+  const auto asked_of = [](const QJsonObject& state) {
+    for (const auto player : state.value("players").toArray()) {
+      const auto entry = player.toObject();
+      if (entry.value("player_id").toInt() == k_player) {
+        return entry.value("marketplace_asked").toArray();
+      }
+    }
+    return QJsonArray{};
+  };
+  const auto saved = ai->serialize_state();
+  ASSERT_EQ(asked_of(saved), QJsonArray{k_human});
+  ai->restore_state(saved);
+  EXPECT_EQ(asked_of(ai->serialize_state()), QJsonArray{k_human});
 }
 
 TEST_F(CommanderVoiceSkirmishTest, AlliedCommandersAskEachOtherForGoods) {

@@ -113,7 +113,15 @@ Column {
 
                 Text {
                     Layout.fillWidth: true
-                    text: card.kind === "resources" ? qsTr("%1 asks for supplies").arg(card.name) : (card.kind === "defend" ? qsTr("%1 calls for help").arg(card.name) : qsTr("%1 calls you to arms").arg(card.name))
+                    text: {
+                        if (card.kind === "resources")
+                            return qsTr("%1 asks for supplies").arg(card.name);
+                        if (card.kind === "marketplace")
+                            return qsTr("%1 needs a marketplace").arg(card.name);
+                        if (card.kind === "defend")
+                            return qsTr("%1 calls for help").arg(card.name);
+                        return qsTr("%1 calls you to arms").arg(card.name);
+                    }
                     color: Design.Theme.accent
                     elide: Text.ElideRight
                     font.family: Design.Typography.family
@@ -167,7 +175,7 @@ Column {
 
                     Design.IronButton {
                         objectName: "allyAppealShow"
-                        visible: card.kind !== "resources"
+                        visible: card.kind === "defend" || card.kind === "attack"
                         text: qsTr("Show")
                         onClicked: {
                             if (root.engine && root.engine.camera && root.engine.camera.look_at_world)

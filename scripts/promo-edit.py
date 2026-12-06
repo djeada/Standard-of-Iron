@@ -65,7 +65,7 @@ the short is already published:
   fade deliberately, and a card at timeline zero carries its text at full
   opacity on its first frame. The finished file is read back and measured for
   how much of it is bright enough to see, because a peak alone passes a black
-  frame with grain on it. See ``docs/PROMO_CAPTURE.md``.
+  frame with grain on it. See ``docs/ARCHITECTURE.md``.
 * **The cut does not flash.** The finished file is measured for mean-luminance
   jumps between frames and refused if it trips a miniature WCAG 2.3.1: any jump
   over ``FLASH_HARD_DELTA``, or more than ``FLASHES_PER_SECOND`` jumps over

@@ -109,9 +109,9 @@ Item {
     function intent_shape(intent_id) {
         switch (intent_id) {
         case "faction_default":
-            return ".#####." + ".#####." + "..###.." + ".......";
+            return ".#.#.#." + "#.#.#.#" + "..@@@.." + ".......";
         case "line":
-            return "#######" + "#######" + "......." + ".......";
+            return "......." + "#######" + "..@@@.." + ".......";
         case "column":
             return "..###.." + "..###.." + "..###.." + "..###..";
         case "defensive":
@@ -119,7 +119,7 @@ Item {
         case "assault":
             return "...#..." + "..###.." + ".#####." + "#######";
         case "encirclement":
-            return "##...##" + "#.....#" + ".#####." + ".#####.";
+            return "#.....#" + ".#...#." + "..###.." + "...@...";
         case "siege_escort":
             return "#######" + ".#####." + "..@@@.." + ".......";
         case "triplex_acies":
@@ -346,22 +346,41 @@ Item {
                     }
                 }
 
+                // Every description is laid out at once and only the one
+                // described is shown, so the box is as tall as the longest
+                // description and hovering another formation never resizes
+                // the card (it is anchored to the bottom of the screen, so a
+                // resize made the whole panel jump).
                 Item {
-                    height: Math.max(purpose.implicitHeight, Design.A11y.scaled(28))
+                    id: purposeBox
+
+                    objectName: "formationPurposeBox"
+                    height: Math.max(purposeSizer.height, Design.A11y.scaled(28))
                     visible: !formationPanel.single_unit
                     width: parent.width
 
-                    Text {
-                        id: purpose
+                    Item {
+                        id: purposeSizer
 
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        color: Design.Theme.textSecondary
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        text: formationPanel.intent_purpose(formationPanel.described_intent)
-                        wrapMode: Text.WordWrap
+                        height: childrenRect.height
+                        width: parent.width
+
+                        Repeater {
+                            model: formationPanel.intents
+
+                            Text {
+                                required property var modelData
+
+                                objectName: "formationPurpose_" + modelData
+                                color: Design.Theme.textSecondary
+                                font.family: Design.Typography.family
+                                font.pixelSize: Design.Typography.caption
+                                opacity: modelData === formationPanel.described_intent ? 1 : 0
+                                text: formationPanel.intent_purpose(modelData)
+                                width: purposeSizer.width
+                                wrapMode: Text.WordWrap
+                            }
+                        }
                     }
                 }
 
@@ -370,8 +389,9 @@ Item {
                     border.width: Design.Metrics.borderThin
                     color: Design.Theme.backgroundRaised
                     height: readout.height + Design.Metrics.space8 * 2
+                    objectName: "formationReadout"
+                    opacity: formationPanel.slot_count > 0 ? 1 : 0.35
                     radius: Design.Metrics.radiusSmall
-                    visible: formationPanel.slot_count > 0
                     width: parent.width
 
                     Row {
@@ -425,24 +445,41 @@ Item {
                     }
                 }
 
-                Text {
-                    color: Design.Theme.warning
-                    font.family: Design.Typography.family
-                    font.pixelSize: Design.Typography.caption
-                    text: formationPanel.warning
-                    visible: formationPanel.warning.length > 0
-                    width: parent.width
-                    wrapMode: Text.WordWrap
-                }
+                // One status line with room for two lines of text, always
+                // present: the warning or the ground-fit note change as the
+                // cursor moves over terrain, and toggling them made the card
+                // grow and shrink every few frames.
+                Item {
+                    id: statusLine
 
-                Text {
-                    color: Design.Theme.textSecondary
-                    font.family: Design.Typography.family
-                    font.pixelSize: Design.Typography.caption
-                    text: qsTr("%1 position(s) nudged to fit the ground.").arg(formationPanel.adjusted_slots)
-                    visible: formationPanel.adjusted_slots > 0 && formationPanel.blocked_slots === 0
+                    readonly property string message: formationPanel.warning.length > 0 ? formationPanel.warning : (formationPanel.adjusted_slots > 0 && formationPanel.blocked_slots === 0 ? qsTr("%1 position(s) nudged to fit the ground.").arg(formationPanel.adjusted_slots) : "")
+
+                    objectName: "formationStatusLine"
+                    height: Math.max(statusText.implicitHeight, statusSizer.implicitHeight)
                     width: parent.width
-                    wrapMode: Text.WordWrap
+
+                    Text {
+                        id: statusSizer
+
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        text: "\n"
+                        visible: false
+                        width: parent.width
+                    }
+
+                    Text {
+                        id: statusText
+
+                        color: formationPanel.warning.length > 0 ? Design.Theme.warning : Design.Theme.textSecondary
+                        elide: Text.ElideRight
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        maximumLineCount: 2
+                        text: statusLine.message
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                    }
                 }
 
                 Design.IronDivider {

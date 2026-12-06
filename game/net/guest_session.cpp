@@ -138,7 +138,7 @@ void GuestSession::handle(const Message& message) {
 
 void GuestSession::take_records(const QJsonObject& body) {
   const auto records = body.value(QLatin1String("records")).toArray();
-  for (const auto& value : records) {
+  for (const auto value : records) {
     const auto entry = Game::Command::log_entry_from_json(value.toObject());
     if (!entry) {
       end(Failure::ProtocolError);

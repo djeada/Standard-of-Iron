@@ -219,3 +219,19 @@ TEST_F(MovementOrdersTest, ARegisteredMovementSystemDoesNotChangeTheRouting) {
 }
 
 } // namespace
+
+TEST_F(MovementOrdersTest, ANewOrderForgetsTheGoalTheLastOrderAskedFor) {
+  // A troop handed to a formation morph gets a new order without a new
+  // requested goal. Keeping the last one, it arrived at its new slot, read
+  // the old goal as an order that fell short and walked back to it.
+  Engine::Core::World world;
+  auto const id = spawn(world, 0.0F, 0.0F);
+  auto& movement = movement_of(world, id);
+  CommandService::move_unit(world, id, {8.0F, 0.0F, 4.0F});
+  ASSERT_TRUE(movement.get_has_requested_goal());
+
+  movement.begin_order();
+
+  EXPECT_FALSE(movement.get_has_requested_goal());
+  EXPECT_FALSE(movement.get_order_fell_short());
+}

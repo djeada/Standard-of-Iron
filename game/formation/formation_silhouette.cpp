@@ -17,6 +17,7 @@ namespace {
 
 constexpr float k_lateral_gap_metres = 1.6F;
 constexpr float k_rank_gap_metres = 2.0F;
+constexpr int k_smallest_line = 3;
 
 using Indices = std::vector<std::size_t>;
 using RowList = std::vector<Indices>;
@@ -96,6 +97,7 @@ private:
   }
 
   void partition_into_tiers();
+  void fold_reserve_into_core();
   void sort_and_order_tiers();
   void size_core_rows();
   [[nodiscard]] auto wing_width(const Indices& wing) const -> float;
@@ -151,7 +153,73 @@ void SilhouetteLayout::partition_into_tiers() {
     }
     tier->members.push_back(i);
   }
+  fold_reserve_into_core();
   sort_and_order_tiers();
+}
+
+void SilhouetteLayout::fold_reserve_into_core() {
+  // A reserve is a body held back behind a fighting line. Line and
+  // Encirclement promise every fighter in the one broad rank (holding a
+  // doctrine's reserve back made a Roman line two ranks deep, the same as its
+  // battle array), and two or three troops have no line to stand behind:
+  // holding them back turned a small wedge into a single file. In both cases
+  // the reserve's fighters join the core and take its shape.
+  if (m_intent == ArmyFormationIntent::Defensive) {
+    return;
+  }
+  bool const one_rank = m_intent == ArmyFormationIntent::Line ||
+                        m_intent == ArmyFormationIntent::Encirclement;
+  int core = 0;
+  for (const auto& tier : m_tiers) {
+    core += tier.core ? static_cast<int>(tier.members.size()) : 0;
+  }
+  if (!one_rank && core >= k_smallest_line) {
+    return;
+  }
+  auto core_tier = std::find_if(
+      m_tiers.begin(), m_tiers.end(), [](const Tier& t) { return t.core; });
+  if (core_tier == m_tiers.end()) {
+    m_tiers.push_back({ArmyRole::Centre, true, 0.0F, {}});
+    core_tier = std::prev(m_tiers.end());
+  }
+  // Only fighting troops step up; priests, casters and engines stay behind.
+  RoleTagSet const fighters = to_mask(RoleTag::LineInfantry) |
+                              to_mask(RoleTag::HeavyInfantry) |
+                              to_mask(RoleTag::SpearInfantry) |
+                              to_mask(RoleTag::Cavalry) | to_mask(RoleTag::Elephant);
+  RoleTagSet const held_back = to_mask(RoleTag::Support) | to_mask(RoleTag::Caster) |
+                               to_mask(RoleTag::Command) | to_mask(RoleTag::Siege) |
+                               to_mask(RoleTag::Worker) | to_mask(RoleTag::Civilian) |
+                               to_mask(RoleTag::Ranged);
+  Indices stepping_up;
+  for (auto& tier : m_tiers) {
+    if (tier.core || tier.role != ArmyRole::Reserve) {
+      continue;
+    }
+    auto const stays = std::stable_partition(
+        tier.members.begin(), tier.members.end(), [&](std::size_t index) {
+          RoleTagSet const roles =
+              index < m_extents.roles.size() ? m_extents.roles[index] : 0U;
+          return !has_any_role(roles, fighters) || has_any_role(roles, held_back);
+        });
+    stepping_up.insert(stepping_up.end(), stays, tier.members.end());
+    tier.members.erase(stays, tier.members.end());
+  }
+  if (stepping_up.empty()) {
+    if (core_tier->members.empty()) {
+      m_tiers.erase(core_tier);
+    }
+    return;
+  }
+  // core_tier may have moved if it was appended; find it again.
+  core_tier = std::find_if(
+      m_tiers.begin(), m_tiers.end(), [](const Tier& t) { return t.core; });
+  core_tier->members.insert(
+      core_tier->members.end(), stepping_up.begin(), stepping_up.end());
+  m_tiers.erase(std::remove_if(m_tiers.begin(),
+                               m_tiers.end(),
+                               [](const Tier& t) { return t.members.empty(); }),
+                m_tiers.end());
 }
 
 void SilhouetteLayout::sort_and_order_tiers() {
@@ -205,8 +273,10 @@ void SilhouetteLayout::size_core_rows() {
   } else {
     bool const has_rear_tier = std::any_of(
         m_tiers.begin(), m_tiers.end(), [](const Tier& t) { return !t.core; });
-    m_core_rows =
-        silhouette_rows(m_intent, m_core_count, m_params.options, has_rear_tier);
+    float const doctrine_depth_bias =
+        m_params.tmpl.depth_scale / std::max(0.1F, m_params.tmpl.frontage_scale);
+    m_core_rows = silhouette_rows(
+        m_intent, m_core_count, m_params.options, has_rear_tier, doctrine_depth_bias);
   }
   for (int const size : m_core_rows) {
     m_row_capacity = std::max(m_row_capacity, size);
@@ -249,22 +319,49 @@ void SilhouetteLayout::cap_core_rows_to_template_frontage() {
 }
 
 auto SilhouetteLayout::place_defensive_square() -> bool {
+  // Defensive always closes: fighting troops face outward on every side and
+  // missile troops shelter inside. A face is only worth holding with someone
+  // on it, so when too few fighters stand on the outside the reserve steps
+  // out to join them, and with fewer than three on the outside the missile
+  // troops do too.
   Indices perimeter = m_left_wing;
-  Indices inner;
+  Indices reserve;
+  Indices sheltered;
   for (const auto& tier : m_tiers) {
-    auto& target = tier.core ? perimeter : inner;
+    auto& target = tier.core                       ? perimeter
+                   : tier.role == ArmyRole::Ranged ? sheltered
+                                                   : reserve;
     target.insert(target.end(), tier.members.begin(), tier.members.end());
   }
   perimeter.insert(perimeter.end(), m_right_wing.begin(), m_right_wing.end());
-  if (static_cast<int>(perimeter.size()) < k_hollow_square_minimum) {
-    return false;
+  auto const take_all = [&perimeter](Indices& from) {
+    perimeter.insert(perimeter.end(), from.begin(), from.end());
+    from.clear();
+  };
+  if (static_cast<int>(perimeter.size()) < 4) {
+    take_all(reserve);
   }
-  place_hollow_square(m_slots,
-                      {perimeter, inner},
-                      m_extents.half_width,
-                      m_extents.half_depth,
-                      m_lateral_gap,
-                      m_rank_gap);
+  if (static_cast<int>(perimeter.size()) < k_smallest_line) {
+    take_all(sheltered);
+  }
+  Indices inner = sheltered;
+  inner.insert(inner.end(), reserve.begin(), reserve.end());
+  HollowSquareMembers const members{perimeter, inner};
+  if (static_cast<int>(perimeter.size()) <= k_ring_maximum) {
+    place_ring(m_slots,
+               members,
+               m_extents.half_width,
+               m_extents.half_depth,
+               m_lateral_gap,
+               m_rank_gap);
+  } else {
+    place_hollow_square(m_slots,
+                        members,
+                        m_extents.half_width,
+                        m_extents.half_depth,
+                        m_lateral_gap,
+                        m_rank_gap);
+  }
   recentre_on_centroid(m_slots);
   return true;
 }
@@ -349,7 +446,10 @@ auto SilhouetteLayout::rows_fitted_to_depth() -> RowList {
     } else {
       ++m_row_capacity;
       m_core_rows =
-          even_rows(m_core_count, (m_core_count + m_row_capacity - 1) / m_row_capacity);
+          m_intent == ArmyFormationIntent::Column
+              ? full_rows(m_core_count, m_row_capacity)
+              : even_rows(m_core_count,
+                          (m_core_count + m_row_capacity - 1) / m_row_capacity);
     }
     placed_rows = build_rows(m_row_capacity, m_core_rows);
   }
@@ -379,9 +479,27 @@ auto SilhouetteLayout::row_gap_for(const Indices& row) const -> float {
 }
 
 auto SilhouetteLayout::place_rows(const RowList& rows) -> FrontRow {
+  // A column marches on fixed files: every troop on one lateral pitch,
+  // whatever its own width, so the files run straight instead of wandering
+  // with each rank's mix of horse and foot.
+  bool const grid = m_intent == ArmyFormationIntent::Column;
+  float grid_pitch = 0.0F;
+  if (grid) {
+    for (const auto& row : rows) {
+      for (auto const index : row) {
+        grid_pitch = std::max(grid_pitch, 2.0F * half_width(index));
+      }
+    }
+    grid_pitch += m_lateral_gap;
+  }
+  // The faction's own array stands chequered: each rank behind the first is
+  // shifted half a place so its troops cover the gaps of the rank ahead.
+  bool const staggered = m_intent == ArmyFormationIntent::FactionDefault;
+
   FrontRow front;
   float z = 0.0F;
   float previous_half_depth = 0.0F;
+  std::size_t previous_size = 0U;
   bool first = true;
   int rank = 0;
   for (auto const& row : rows) {
@@ -392,15 +510,25 @@ auto SilhouetteLayout::place_rows(const RowList& rows) -> FrontRow {
     float const row_half_depth = row_half_depth_of(row);
     float const gap = row_gap_for(row);
     float const width =
-        row_bodies_width(row) + gap * static_cast<float>(row.size() - 1U);
+        grid ? grid_pitch * static_cast<float>(row.size()) - m_lateral_gap
+             : row_bodies_width(row) + gap * static_cast<float>(row.size() - 1U);
     if (!first) {
       z -= previous_half_depth + m_rank_gap + row_half_depth;
     }
-    float x = -width * 0.5F;
+    float shift = 0.0F;
+    if (staggered && !first && rank % 2 == 1 &&
+        (previous_size - row.size()) % 2U == 0U) {
+      shift = (width + gap) / static_cast<float>(row.size()) * 0.5F;
+    }
+    float x = -width * 0.5F + shift;
     int file = 0;
     for (auto const index : row) {
       float const hw = half_width(index);
-      m_slots[index].local_offset = QVector3D(x + hw, 0.0F, z);
+      float const centre = grid ? (static_cast<float>(file) -
+                                   static_cast<float>(row.size() - 1U) * 0.5F) *
+                                      grid_pitch
+                                : x + hw;
+      m_slots[index].local_offset = QVector3D(centre, 0.0F, z);
       m_slots[index].rank = rank;
       m_slots[index].file = file++;
       x += 2.0F * hw + gap;
@@ -416,6 +544,7 @@ auto SilhouetteLayout::place_rows(const RowList& rows) -> FrontRow {
       front.widest_z = z;
     }
     previous_half_depth = row_half_depth;
+    previous_size = row.size();
     ++rank;
   }
   return front;
@@ -425,11 +554,8 @@ void SilhouetteLayout::place_wing(Indices& wing, float side, const FrontRow& fro
   std::stable_sort(wing.begin(), wing.end(), [&](std::size_t a, std::size_t b) {
     return side * m_slots[a].local_offset.x() < side * m_slots[b].local_offset.x();
   });
-  float const reach = m_intent == ArmyFormationIntent::Encirclement
-                          ? front.front_half_depth * 2.0F + m_rank_gap
-                          : 0.0F;
   bool const beside_widest = m_intent == ArmyFormationIntent::Assault;
-  float const base_z = (beside_widest ? front.widest_z : front.front_z) + reach;
+  float const base_z = beside_widest ? front.widest_z : front.front_z;
   float x = (beside_widest ? front.widest_half_width : front.front_half_width) +
             m_lateral_gap;
   int column = 0;

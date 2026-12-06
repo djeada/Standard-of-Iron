@@ -1,5 +1,5 @@
 {
-  "_comment": "Named regions the campaign map film can highlight. A region is a set of game provinces (assets/campaign_map/provinces.json) and/or a lon/lat polygon; polygons are clipped to land by the renderer, so their sea sides may be loose. See docs/CAMPAIGN_MAP_FILM.md.",
+  "_comment": "Named regions the campaign map film can highlight. A region is a set of game provinces (assets/campaign_map/provinces.json) and/or a lon/lat polygon; polygons are clipped to land by the renderer, so their sea sides may be loose. See docs/ARCHITECTURE.md.",
   "regions": [
     {
       "id": "iberia",

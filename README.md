@@ -77,13 +77,13 @@ The player can switch between the strategic camera and direct commander control 
 - Builders construct and repair structures, walls, and gates; marketplaces provide trading.
 - Quick-save, manual saves, autosaves, previews, campaign progress, compression, checksums, schema migration, and database recovery are part of the current save system.
 
-See [docs/ECONOMY_GUIDANCE.md](docs/ECONOMY_GUIDANCE.md), [docs/FOOD_AND_FARMS.md](docs/FOOD_AND_FARMS.md), and [docs/SAVE_LOAD_SYSTEM.md](docs/SAVE_LOAD_SYSTEM.md).
+See [docs/ECONOMY.md](docs/ECONOMY.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### March the Barcid Road
 
 The campaign contains eight missions: Crossing the Rhône, Crossing the Alps, Battle of Ticino, Battle of Trebia, Battle of Lake Trasimene, Battle of Cannae, The Campanian Vigil, and Battle of Zama.
 
-Missions use data-driven objectives, waves, commander rules, map regions, rewards, and defeat conditions. Their design intent is documented in [docs/CAMPAIGN_MISSIONS.md](docs/CAMPAIGN_MISSIONS.md), while the authoring schema is documented in [docs/MISSION_FRAMEWORK.md](docs/MISSION_FRAMEWORK.md). Easy, Normal, Hard and Brutal give the enemy more or fewer resources, troops and reinforcements without changing its tactics; see [docs/DIFFICULTY.md](docs/DIFFICULTY.md).
+Missions use data-driven objectives, waves, commander rules, map regions, rewards, and defeat conditions. Their design and authoring are described in [docs/WORLD_AND_MISSIONS.md](docs/WORLD_AND_MISSIONS.md). Easy, Normal, Hard and Brutal give the enemy more or fewer resources, troops and reinforcements without changing its tactics; see [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md).
 
 ![The Barcid Road campaign war table](docs/screenshots/campaign-war-table.webp)
 
@@ -94,7 +94,7 @@ Missions use data-driven objectives, waves, commander rules, map regions, reward
 - Arabic uses right-to-left layout support.
 - The repository ships translation catalogues for eight languages listed above.
 
-See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) and [docs/CAMERA_CONTROLS.md](docs/CAMERA_CONTROLS.md).
+See [docs/UI_DESIGN_SYSTEM.md](docs/UI_DESIGN_SYSTEM.md).
 
 ## Multiplayer
 
@@ -173,11 +173,11 @@ The Linux workflow produces an AppImage for x86-64.
 
 The macOS workflow reads the architecture set from the installed Qt framework, configures `CMAKE_OSX_ARCHITECTURES` to match it, and verifies the resulting executable with `lipo`. The package tag is `universal`, `arm64`, or `x86_64` according to the actual Qt/binary slices rather than being assumed in advance.
 
-The workflow always re-seals the deployed bundle with an ad-hoc signature. When Apple credentials are configured, it Developer-ID-signs, notarizes and staples the app first, and only then builds the DMG from that app. See [docs/MACOS_SIGNING.md](docs/MACOS_SIGNING.md). Steam depots and uploads are described in [steam/README.md](steam/README.md).
+The workflow always re-seals the deployed bundle with an ad-hoc signature. When Apple credentials are configured, it Developer-ID-signs, notarizes and staples the app first, and only then builds the DMG from that app. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Steam depots and uploads are described in [steam/README.md](steam/README.md).
 
 ### Windows
 
-The Windows workflow produces an x64 ZIP. When `WINDOWS_CERTIFICATE` and `WINDOWS_CERTIFICATE_PASSWORD` are available, it signs `standard_of_iron.exe` with Authenticode, SHA-256, and an RFC 3161 timestamp, then verifies the signature with SignTool. See [docs/WINDOWS_CODE_SIGNING.md](docs/WINDOWS_CODE_SIGNING.md).
+The Windows workflow produces an x64 ZIP. When `WINDOWS_CERTIFICATE` and `WINDOWS_CERTIFICATE_PASSWORD` are available, it signs `standard_of_iron.exe` with Authenticode, SHA-256, and an RFC 3161 timestamp, then verifies the signature with SignTool. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Requirements
 
@@ -240,7 +240,7 @@ CMAKE_GENERATOR=Ninja make build-app BUILD_DIR=build-ninja BUILD_JOBS=4
 Subsequent builds reuse that directory's generator. `BUILD_JOBS` controls
 parallel compilation and defaults to the available CPU count; `CMAKE_ARGS`
 forwards extra configure options, such as `CMAKE_ARGS="-DSOI_LINKER=mold"`
-on Linux with mold installed. See [build-time notes](docs/PERFORMANCE.md#build-time)
+on Linux with mold installed. See [build-time notes](docs/ARCHITECTURE.md)
 for the incremental-build guarantees and regression checks.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for platform setup, formatting, tests, and pull-request requirements.
@@ -344,15 +344,20 @@ Subsystem-specific constraints belong in the documentation for the subsystem tha
 
 ## Documentation
 
-| Area          | Reference                                                                                                                                                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Architecture  | [Architecture](docs/ARCHITECTURE.md), [rendering](docs/RENDERING_ARCHITECTURE.md)                                                                                                                                                           |
-| Gameplay      | [Combat](docs/COMBAT_SYSTEM.md), [formations](docs/FORMATION_ARCHITECTURE.md), [AI](docs/AI_ARCHITECTURE.md), [economy](docs/ECONOMY_GUIDANCE.md)                                                                                           |
-| Campaign/data | [Mission roster](docs/CAMPAIGN_MISSIONS.md), [mission framework](docs/MISSION_FRAMEWORK.md), [difficulty presets](docs/DIFFICULTY.md), [hill shapes](docs/HILL_SHAPES.md)                                                                   |
-| Persistence   | [Save/load system](docs/SAVE_LOAD_SYSTEM.md)                                                                                                                                                                                                |
-| Presentation  | [UI design system](docs/UI_DESIGN_SYSTEM.md), [typography](docs/TYPOGRAPHY.md), [accessibility](docs/ACCESSIBILITY.md), [audio](docs/AUDIO_SYSTEM.md), [audio mastering](docs/AUDIO_MASTERING.md), [audio licences](docs/AUDIO_LICENSES.md) |
-| Performance   | [Profiling and hot paths](docs/PERFORMANCE.md), [mission startup](docs/MISSION_STARTUP.md), [pathfinding](docs/PATHFINDING_ARCHITECTURE.md)                                                                                                 |
-| Development   | [Contributing](CONTRIBUTING.md), [tests](tests/README.md), [arena](tools/arena/README.md)                                                                                                                                                   |
+| Guide                                                     | What it covers                                                                                         |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [Architecture](docs/ARCHITECTURE.md)                      | Layers, the session, commands, determinism and replays, saving, frame pacing, testing, tools, releases |
+| [Rendering and animation](docs/RENDERING_ARCHITECTURE.md) | The render snapshot, frame stages, ground, fog of war, baked animation, buildings, minimap             |
+| [Pathfinding](docs/PATHFINDING_ARCHITECTURE.md)           | The navigation grid, hills, rivers, A*, lanes, avoidance, getting unstuck                              |
+| [Formations](docs/FORMATION_ARCHITECTURE.md)              | Unit layouts, army shapes, battle orders and manoeuvres                                                |
+| [Battle](docs/COMBAT_SYSTEM.md)                           | Targets, melee, specials, the roster, Rome vs Carthage, the commander, victory                         |
+| [The computer opponent](docs/AI_ARCHITECTURE.md)          | Strategy, waves, walled towns, economy, allies, difficulty                                             |
+| [The economy](docs/ECONOMY.md)                            | Food, homes, manpower, crews, gold, teaching the economy                                               |
+| [World and missions](docs/WORLD_AND_MISSIONS.md)          | Maps, terrain, wildlife, the strategic world, missions, the campaign                                   |
+| [Sound](docs/AUDIO_SYSTEM.md)                             | Cues, music, the mix, mastering, making sounds                                                         |
+| [The interface](docs/UI_DESIGN_SYSTEM.md)                 | Design tokens, text, the camera, accessibility                                                         |
+
+Audio provenance is in [AUDIO_LICENSES.md](AUDIO_LICENSES.md); third-party licences in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). For development, start with [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) and [tools/arena/README.md](tools/arena/README.md).
 
 ## Contributing
 

@@ -115,15 +115,15 @@ TEST(DocumentationAccuracy, TheHudReadsTheResourceListFromTheEngine) {
   EXPECT_FALSE(contains(hud, "[\"gold\", \"wood\", \"stone\", \"iron\"]"))
       << "HUDTop.qml lists resources literally again; a resource added to "
          "k_all_resource_types would silently vanish from the HUD. Drive the row "
-         "from game.economy.resources instead -- see docs/ECONOMY_GUIDANCE.md";
+         "from game.economy.resources instead -- see docs/ECONOMY.md";
   EXPECT_TRUE(contains(hud, "economy.resources"))
       << "HUDTop.qml no longer reads the engine's resource list";
 }
 
-TEST(DocumentationAccuracy, TheEconomyGuidanceDocumentDescribesItsThreeSurfaces) {
+TEST(DocumentationAccuracy, TheEconomyDocumentDescribesItsThreeSurfaces) {
   const auto root = find_repo_root();
-  const auto doc = read_text(root / "docs" / "ECONOMY_GUIDANCE.md");
-  ASSERT_FALSE(doc.empty()) << "docs/ECONOMY_GUIDANCE.md is missing";
+  const auto doc = read_text(root / "docs" / "ECONOMY.md");
+  ASSERT_FALSE(doc.empty()) << "docs/ECONOMY.md is missing";
 
   for (const char* claim : {"EconomyHelpPanel.qml",
                             "EconomyCoach.qml",
@@ -131,7 +131,7 @@ TEST(DocumentationAccuracy, TheEconomyGuidanceDocumentDescribesItsThreeSurfaces)
                             "economy_overview.cpp",
                             "harvest_yields.h"}) {
     EXPECT_TRUE(contains(doc, claim))
-        << "docs/ECONOMY_GUIDANCE.md no longer describes " << claim;
+        << "docs/ECONOMY.md no longer describes " << claim;
   }
 }
 

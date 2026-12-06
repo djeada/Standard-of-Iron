@@ -2,6 +2,7 @@
 
 #include "animation/clip_manifest.h"
 #include "arena_scenario_internal.h"
+#include "formation/army_formation_registry.h"
 
 namespace Arena {
 
@@ -890,6 +891,18 @@ void ArenaScenarioRunner::Impl::observe_entity(Engine::Core::EntityID entity_id,
          return action != nullptr ? action->normalized_action_time : 0.0F;
        }()});
 
+  {
+    auto& traced = frame.units.back();
+    auto const& formations = Game::Formation::ArmyFormationRegistry::for_world(world);
+    if (auto const* formation = formations.find(formations.group_of(entity_id))) {
+      if (auto const* slot = formation->find_slot_for(entity_id)) {
+        traced.has_formation_slot = true;
+        traced.formation_slot_x = slot->world_position.x();
+        traced.formation_slot_z = slot->world_position.z();
+        traced.formation_revision = static_cast<int>(formation->plan_revision);
+      }
+    }
+  }
   {
     auto& traced = frame.units.back();
     auto const& engagement_trace = Game::Systems::Combat::EngagementTrace::instance();

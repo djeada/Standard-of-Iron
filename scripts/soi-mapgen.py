@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate a playable Standard of Iron battlefield from a seed and a preset.
 
-See docs/MAP_GENERATOR.md. Examples:
+See docs/WORLD_AND_MISSIONS.md. Examples:
 
     python3 scripts/soi-mapgen.py --describe
     python3 scripts/soi-mapgen.py --preset river_crossing --seed 7 --output out.json

@@ -155,6 +155,7 @@ add_library(
     map/terrain_service.cpp
     map/terrain_road_index.cpp
     map/terrain_surface_queries.cpp
+    map/remembered_world_props.cpp
     map/terrain_world_props.cpp
     map/terrain_topology_audit.cpp
     map/undead_shrine_placement.cpp
@@ -670,7 +671,7 @@ set_property(
 # The strategic world: regions, sites, routes, armies, supply and the campaign
 # chronology above any one battlefield. Pure data and graph queries on Qt Core;
 # it names nothing in the simulation, so the editor, the content validator and
-# any campaign layer can read it without a match. See docs/STRATEGIC_WORLD.md.
+# any campaign layer can read it without a match. See docs/WORLD_AND_MISSIONS.md.
 add_library(
     soi_strategic
     STATIC

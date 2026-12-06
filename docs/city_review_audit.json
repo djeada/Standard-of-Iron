@@ -1,5 +1,5 @@
 {
-  "about": "Ranked city visual defects for issue #1683. Severity follows docs/CITY_VISUAL_DIRECTION.md section 6. scripts/city-review.py audit <this file> --gate fails while a critical or major defect is open.",
+  "about": "Ranked city visual defects for issue #1683. Severity follows docs/RENDERING_ARCHITECTURE.md section 6. scripts/city-review.py audit <this file> --gate fails while a critical or major defect is open.",
   "baseline_build": "3f9c9e196",
   "defects": [
     {

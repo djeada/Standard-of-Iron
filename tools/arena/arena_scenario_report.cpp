@@ -571,6 +571,11 @@ auto ArenaScenarioRunner::write_artifacts(const QString& directory,
            QJsonArray{unit.movement_goal_x, unit.movement_goal_z}},
           {QStringLiteral("formation_contact"), unit.formation_contact},
           {QStringLiteral("formation_surface_gap"), unit.formation_surface_gap},
+          {QStringLiteral("formation_slot"),
+           unit.has_formation_slot
+               ? QJsonValue(QJsonArray{unit.formation_slot_x, unit.formation_slot_z})
+               : QJsonValue()},
+          {QStringLiteral("formation_revision"), unit.formation_revision},
           {QStringLiteral("engaged_soldiers"), engaged_soldiers},
           {QStringLiteral("engagement_pairs"), engagement_pairs},
           {QStringLiteral("construction_type"), unit.construction_type},

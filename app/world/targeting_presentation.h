@@ -29,6 +29,7 @@ using ScreenToGround = std::function<bool(const QPointF& screen, QVector3D& grou
 struct TargetingInputs {
   App::Core::PresentationSync::SelectionAttackContext attack;
   Game::Session::SessionContext* session = nullptr;
+  const std::vector<Game::Map::WorldProp>* shown_world_props = nullptr;
   const ProductionManager* production = nullptr;
   App::ViewModels::ActivityViewModel* activity = nullptr;
   bool commander_active = false;

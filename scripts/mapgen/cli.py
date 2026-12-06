@@ -1,4 +1,4 @@
-"""Command line for the map generator: see docs/MAP_GENERATOR.md."""
+"""Command line for the map generator: see docs/WORLD_AND_MISSIONS.md."""
 
 from __future__ import annotations
 

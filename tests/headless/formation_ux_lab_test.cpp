@@ -740,8 +740,9 @@ TEST_F(FormationUxLab, Silhouettes) {
       {"column", ArmyFormationIntent::Column},
       {"defensive", ArmyFormationIntent::Defensive},
       {"assault", ArmyFormationIntent::Assault},
-      {"encirclement", ArmyFormationIntent::Encirclement}};
-  for (int const count : {4, 6, 8, 12, 16}) {
+      {"encirclement", ArmyFormationIntent::Encirclement},
+      {"triplex_acies", ArmyFormationIntent::TriplexAcies}};
+  for (int const count : {3, 4, 6, 8, 12, 16, 24}) {
     open_field(220);
     auto const units = army(QVector3D(0, 0, -60), count);
     for (const auto& intent : intents) {
@@ -763,6 +764,17 @@ TEST_F(FormationUxLab, Silhouettes) {
                   plan.valid ? plan.rank_count() : 0);
       if (!plan.valid) {
         continue;
+      }
+      for (const auto& slot : plan.slot_list) {
+        std::printf("[slot] %s %d %.2f %.2f %.2f %.2f %.1f %d\n",
+                    intent.name,
+                    count,
+                    slot.local_offset.x(),
+                    slot.local_offset.z(),
+                    slot.half_width,
+                    slot.half_depth,
+                    slot.local_facing,
+                    static_cast<int>(slot.role));
       }
 
       float min_x = 1e9F, max_x = -1e9F, min_z = 1e9F, max_z = -1e9F;
@@ -799,4 +811,143 @@ TEST_F(FormationUxLab, Silhouettes) {
       }
     }
   }
+}
+
+// Prints the slots an arena-style mixed army gets when it re-forms from the
+// faction array into each named formation, with every slot's footprint and
+// the worst overlap between any two of them.
+TEST_F(FormationUxLab, ReformMixedArmy) {
+  if (std::getenv("SOI_UX_LAB") == nullptr) {
+    GTEST_SKIP() << "set SOI_UX_LAB=1 to print the re-form lab";
+  }
+  open_field(220);
+  std::vector<EntityID> units;
+  auto add = [&](SpawnType kind, int count, QVector3D start) {
+    for (int i = 0; i < count; ++i) {
+      units.push_back(
+          spawn(kind, start + QVector3D(5.0F * static_cast<float>(i), 0, 0)));
+    }
+  };
+  add(SpawnType::Swordsman, 4, {-12.0F, 0.0F, -18.0F});
+  add(SpawnType::Spearman, 3, {-8.0F, 0.0F, -24.0F});
+  add(SpawnType::Archer, 3, {-8.0F, 0.0F, -30.0F});
+  add(SpawnType::MountedSwordsman, 4, {14.0F, 0.0F, -24.0F});
+  for (auto const intent : {ArmyFormationIntent::FactionDefault,
+                            ArmyFormationIntent::Line,
+                            ArmyFormationIntent::Column,
+                            ArmyFormationIntent::Defensive,
+                            ArmyFormationIntent::Assault,
+                            ArmyFormationIntent::Encirclement}) {
+    Game::Formation::ArmyFormationRequest request;
+    request.members = units;
+    request.anchor = QVector3D(0, 0, 6);
+    request.facing = 0.0F;
+    request.intent = intent;
+    request.spacing = Game::GameConfig::instance().gameplay().formation_spacing_default;
+    auto const result =
+        Game::Formation::ArmyFormationService::commit(m_session->world(), request);
+    ASSERT_TRUE(result.valid) << result.rejection_reason;
+    const auto* group =
+        Game::Formation::ArmyFormationRegistry::for_world(m_session->world())
+            .find(result.group_id);
+    ASSERT_NE(group, nullptr);
+    std::printf("[reform] intent=%d compressed=%d\n",
+                static_cast<int>(intent),
+                result.compressed ? 1 : 0);
+    float worst = 0.0F;
+    for (std::size_t a = 0; a < group->slot_list.size(); ++a) {
+      const auto& slot = group->slot_list[a];
+      auto const* unit =
+          m_session->world().try_get<Engine::Core::UnitComponent>(slot.occupant);
+      std::printf("[reform]   %-20s x=%6.1f z=%6.1f hw=%4.1f hd=%4.1f role=%d\n",
+                  unit != nullptr
+                      ? Game::Units::spawn_typeToString(unit->spawn_type).c_str()
+                      : "?",
+                  slot.local_offset.x(),
+                  slot.local_offset.z(),
+                  slot.half_width,
+                  slot.half_depth,
+                  static_cast<int>(slot.role));
+      for (std::size_t b = a + 1; b < group->slot_list.size(); ++b) {
+        const auto& other = group->slot_list[b];
+        float const ox = slot.half_width + other.half_width -
+                         std::abs(slot.local_offset.x() - other.local_offset.x());
+        float const oz = slot.half_depth + other.half_depth -
+                         std::abs(slot.local_offset.z() - other.local_offset.z());
+        if (ox > 0.0F && oz > 0.0F) {
+          worst = std::max(worst, std::min(ox, oz));
+        }
+      }
+    }
+    std::printf("[reform]   worst overlap %.2f m\n", worst);
+  }
+}
+
+// Re-forms an arena-style army from the faction array into a line through the
+// real command path, printing each troop's goal against its slot.
+TEST_F(FormationUxLab, ReformTrace) {
+  if (std::getenv("SOI_UX_LAB") == nullptr) {
+    GTEST_SKIP() << "set SOI_UX_LAB=1 to trace a re-form";
+  }
+  open_field(220);
+  std::vector<EntityID> units;
+  auto add = [&](SpawnType kind, int count, QVector3D start, float step) {
+    for (int i = 0; i < count; ++i) {
+      units.push_back(
+          spawn(kind, start + QVector3D(step * static_cast<float>(i), 0, 0)));
+    }
+  };
+  add(SpawnType::Swordsman, 4, {-12.0F, 0.0F, -18.0F}, 5.0F);
+  add(SpawnType::Spearman, 3, {-8.0F, 0.0F, -24.0F}, 5.0F);
+  add(SpawnType::Archer, 3, {-8.0F, 0.0F, -30.0F}, 5.0F);
+  add(SpawnType::MountedSwordsman, 4, {14.0F, 0.0F, -24.0F}, 5.0F);
+  auto run = [&](float seconds, float t0) {
+    double const step = m_session->clock().tick_seconds();
+    int tick = 0;
+    int printed = -1;
+    for (double elapsed = 0.0; elapsed < seconds - 1e-9; elapsed += step) {
+      m_session->clock().advance(step);
+      while (m_session->clock().consume_tick()) {
+        m_session->world().update(static_cast<float>(step));
+        ++tick;
+      }
+      int const second = static_cast<int>(elapsed);
+      if (second == printed) {
+        continue;
+      }
+      printed = second;
+      auto& registry =
+          Game::Formation::ArmyFormationRegistry::for_world(m_session->world());
+      for (auto const id : units) {
+        auto const* unit = m_session->world().try_get<Engine::Core::UnitComponent>(id);
+        if (unit == nullptr || unit->spawn_type != SpawnType::MountedSwordsman) {
+          continue;
+        }
+        auto const* movement =
+            m_session->world().try_get<Engine::Core::MovementComponent>(id);
+        auto const* group = registry.find(registry.group_of(id));
+        auto const* slot = group != nullptr ? group->find_slot_for(id) : nullptr;
+        auto const p = position_of(id);
+        std::printf("[trace] t=%5.1f id=%u pos=(%6.1f,%6.1f) goal=(%6.1f,%6.1f) "
+                    "slot=(%6.1f,%6.1f) "
+                    "target=%d rev=%d replan=%d\n",
+                    t0 + static_cast<float>(elapsed),
+                    static_cast<unsigned>(id),
+                    p.x(),
+                    p.z(),
+                    movement != nullptr ? movement->get_goal_x() : 0.0F,
+                    movement != nullptr ? movement->get_goal_y() : 0.0F,
+                    slot != nullptr ? slot->world_position.x() : 0.0F,
+                    slot != nullptr ? slot->world_position.z() : 0.0F,
+                    movement != nullptr && movement->get_has_target() ? 1 : 0,
+                    group != nullptr ? static_cast<int>(group->plan_revision) : -1,
+                    group != nullptr && group->needs_replan ? 1 : 0);
+      }
+    }
+  };
+  ASSERT_TRUE(
+      deploy(units, QVector3D(0, 0, 6), 0.0F, ArmyFormationIntent::FactionDefault));
+  run(20.0F, 1.0F);
+  ASSERT_TRUE(deploy(units, QVector3D(0, 0, 6), 0.0F, ArmyFormationIntent::Line));
+  run(14.0F, 21.0F);
 }

@@ -5,7 +5,7 @@ The review shots are ordinary Arena promo specs under
 tools/arena/promos/city_review/. This script runs them, records what produced
 every frame (build, preset, hardware, camera, light, weather), and lays the
 frames out so two captures can be judged side by side. See
-docs/CITY_VISUAL_DIRECTION.md for the views and the scoring rubric.
+docs/RENDERING_ARCHITECTURE.md for the views and the scoring rubric.
 
   scripts/city-review.py capture tools/arena/promos/city_review/roman_block.json \
       --out artifacts/city-review/roman_block-<label>
