@@ -482,32 +482,328 @@ TestCase {
         host.destroy();
     }
 
-    function test_the_equipment_bag_opens_only_when_asked_and_marks_the_weapon_in_hand() {
+    function weaponIcon(kind, glow) {
+        return {
+            "valid": true,
+            "kind": kind,
+            "length": kind === "spear" ? 1.2 : (kind === "bow" ? 1.1 : 0.84),
+            "width": kind === "spear" ? 0.04 : 0.072,
+            "guard": 0.12,
+            "curve": kind === "bow" ? 0.25 : 0.02,
+            "mid": 1.12,
+            "tip": 0.16,
+            "taper": 0.62,
+            "pommel": 0.045,
+            "head": 0.2,
+            "recurve": 1.2,
+            "hooked": false,
+            "spikes": false,
+            "primary": "#b8bac4",
+            "secondary": "#5c3a1f",
+            "glow": glow || ""
+        };
+    }
+
+    function weaponStats(damage, delta, trend) {
+        return [{
+                "key": "damage",
+                "label": "Damage",
+                "value": String(damage),
+                "delta": delta,
+                "bar": 0.6,
+                "trend": trend
+            }, {
+                "key": "reach",
+                "label": "Reach",
+                "value": "2.1 m",
+                "delta": "",
+                "bar": 0.5,
+                "trend": 0
+            }, {
+                "key": "speed",
+                "label": "Swing time",
+                "value": "1.10 s",
+                "delta": "",
+                "bar": 0.5,
+                "trend": 0
+            }];
+    }
+
+    function weapon(key, name, extra) {
+        var item = {
+            "key": key,
+            "id": key,
+            "name": name,
+            "family": "sword",
+            "family_label": "Sword",
+            "slot": "melee",
+            "tier": "ordinary",
+            "tier_label": "Ordinary",
+            "tier_rank": 0,
+            "magic": "",
+            "magic_label": "",
+            "magic_text": "",
+            "magic_color": "",
+            "description": "A plain blade.",
+            "equipped": false,
+            "can_wield": true,
+            "refusal": "",
+            "is_new": false,
+            "serial": 1,
+            "compared": true,
+            "stats": weaponStats(30, "", 0),
+            "icon": weaponIcon("sword", "")
+        };
+        for (var k in extra)
+            item[k] = extra[k];
+        return item;
+    }
+
+    function equipmentStatus(open) {
         var status = quietStatus();
-        status["can_switch_weapon"] = true;
-        status["weapon_stance"] = "bow";
-        var host = makeOverlay(1280, 720, status);
-        var overlay = host.overlay;
-        var bag = findChild(overlay, "rpgEquipmentBag");
-        verify(bag !== null, "the equipment bag is missing");
-        verify(!bag.visible, "the bag is shut until the player opens it");
-        var open = quietStatus();
-        open["can_switch_weapon"] = true;
-        open["weapon_stance"] = "bow";
-        open["equipment_bag_open"] = true;
-        overlay.status = open;
+        status["has_commander"] = true;
+        status["equipment_bag_open"] = open;
+        var inHand = weapon("issue/gladius", "Gladius Hispaniensis", {
+                "equipped": true,
+                "compared": false
+            });
+        status["equipment"] = {
+            "available": true,
+            "capacity": 12,
+            "count": 3,
+            "full": false,
+            "unseen": 1,
+            "newest_serial": 3,
+            "nearby": {},
+            "slots": [{
+                    "slot": "melee",
+                    "slot_label": "Sword",
+                    "usable": true,
+                    "filled": true,
+                    "item": inHand
+                }, {
+                    "slot": "ranged",
+                    "slot_label": "Bow",
+                    "usable": false,
+                    "filled": false,
+                    "item": {}
+                }],
+            "bag": [weapon("m/commander/2/7/melee", "Ember-forged Iberian Falcata", {
+                        "tier": "rare",
+                        "tier_label": "Rare",
+                        "magic": "fire",
+                        "magic_label": "Fire",
+                        "magic_color": "#ff6b14",
+                        "magic_text": "Sets the struck alight for 3 s.",
+                        "is_new": true,
+                        "serial": 3,
+                        "stats": weaponStats(36, "+6", 1),
+                        "icon": weaponIcon("sword", "#ff6b14")
+                    }), weapon("m/shrine/z1", "Sarissa of the Long Phalanx", {
+                        "family": "spear",
+                        "family_label": "Spear",
+                        "can_wield": false,
+                        "refusal": "Only a spear commander can fight with this.",
+                        "compared": false,
+                        "serial": 2,
+                        "icon": weaponIcon("spear", "")
+                    }), weapon("m/commander/2/9/melee", "Venomed Gallic Long Sword With A Name Far Too Long For Any Card To Hold", {
+                        "tier": "improved",
+                        "tier_label": "Improved",
+                        "magic": "poison",
+                        "magic_label": "Venom",
+                        "magic_color": "#73f240",
+                        "serial": 1,
+                        "stats": weaponStats(27, "−3", -1)
+                    })]
+        };
+        return status;
+    }
+
+    function openPanel(w, h) {
+        var host = makeOverlay(w, h, equipmentStatus(false));
+        var bag = findChild(host.overlay, "rpgEquipmentBag");
+        verify(bag !== null, "the equipment panel is missing");
+        verify(!bag.visible, "the panel is shut until the player opens it");
+        host.overlay.status = equipmentStatus(true);
         tryVerify(function () {
                 return bag.visible && bag.opacity > 0.9;
-            }, 1000, "opening the bag showed nothing");
-        compare(bag.slots.length, 2);
-        verify(bag.slots[0].inHand && !bag.slots[1].inHand, "the bow is in hand, so the long-range slot is the marked one");
-        verify(bag.slots[1].carried, "a commander with both weapons carries his blade");
+            }, 1000, "opening the panel showed nothing");
+        return host;
+    }
+
+    function test_the_equipment_panel_fits_every_screen_data() {
+        return [{
+                "tag": "720p",
+                "w": 1280,
+                "h": 720
+            }, {
+                "tag": "1080p",
+                "w": 1920,
+                "h": 1080
+            }, {
+                "tag": "ultrawide",
+                "w": 2560,
+                "h": 1080
+            }, {
+                "tag": "4k",
+                "w": 3840,
+                "h": 2160
+            }];
+    }
+
+    function test_the_equipment_panel_fits_every_screen(data) {
+        var host = openPanel(data.w, data.h);
+        var overlay = host.overlay;
+        var bag = findChild(overlay, "rpgEquipmentBag");
         var r = rectIn(overlay, bag);
-        verify(r.left >= 0 && r.right <= overlay.width && r.top >= 0 && r.bottom <= overlay.height, "the bag overflows the viewport");
-        open["weapon_stance"] = "melee";
-        open["can_switch_weapon"] = false;
-        overlay.status = open;
-        verify(bag.slots[1].inHand && !bag.slots[0].carried, "a commander with no bow has an empty long-range slot");
+        verify(r.left >= 0 && r.right <= overlay.width && r.top >= 0 && r.bottom <= overlay.height, "the panel overflows the viewport");
+        var details = findChild(overlay, "rpgEquipmentDetails");
+        var pack = findChild(overlay, "rpgEquipmentPack");
+        var hands = findChild(overlay, "rpgEquipmentHands");
+        var rd = rectIn(overlay, details);
+        var rp = rectIn(overlay, pack);
+        var rh = rectIn(overlay, hands);
+        verify(!overlaps(rd, rp) && !overlaps(rh, rp) && !overlaps(rh, rd), "the panel's columns overlap");
+        verify(rp.right - rp.left >= 120, "the pack has no room for a card");
+        host.destroy();
+    }
+
+    function test_the_panel_opens_on_the_new_weapon_and_shows_its_numbers() {
+        var host = openPanel(1920, 1080);
+        var bag = findChild(host.overlay, "rpgEquipmentBag");
+        compare(bag.selectedKey, "m/commander/2/7/melee", "the new weapon is the one shown first");
+        compare(findChild(host.overlay, "rpgEquipmentDetailName").text, "Ember-forged Iberian Falcata");
+        var damage = findChild(host.overlay, "rpgEquipmentStat_damage");
+        verify(damage !== null, "the damage line is missing");
+        var texts = [];
+        for (var i = 0; i < damage.children.length; ++i) {
+            if (damage.children[i].text !== undefined)
+                texts.push(damage.children[i].text);
+        }
+        verify(texts.indexOf("36") >= 0, "the damage the simulation reports is printed: " + texts);
+        verify(texts.indexOf("▲ +6") >= 0, "the gain over the weapon in hand is marked: " + texts);
+        var badge = findChild(host.overlay, "rpgEquipmentNewBadge");
+        verify(badge !== null && badge.visible, "the new weapon is marked new");
+        host.destroy();
+    }
+
+    function test_equipping_asks_the_commander_and_refusals_say_why() {
+        var host = openPanel(1920, 1080);
+        var bag = findChild(host.overlay, "rpgEquipmentBag");
+        var equipped = [];
+        bag.equipRequested.connect(function (key) {
+                equipped.push(key);
+            });
+        var button = findChild(host.overlay, "rpgEquipmentEquip");
+        mouseClick(button);
+        compare(equipped.length, 1);
+        compare(equipped[0], "m/commander/2/7/melee");
+        bag.select("m/shrine/z1");
+        mouseClick(button);
+        compare(equipped.length, 1, "a weapon this body cannot fight with is not sent");
+        compare(findChild(host.overlay, "rpgEquipmentFeedback").text, "Only a spear commander can fight with this.");
+        verify(findChild(host.overlay, "rpgEquipmentRefusal").visible, "the refusal is shown beside the weapon");
+        var dropped = [];
+        bag.dropRequested.connect(function (key) {
+                dropped.push(key);
+            });
+        mouseClick(findChild(host.overlay, "rpgEquipmentDrop"));
+        compare(dropped, ["m/shrine/z1"]);
+        host.destroy();
+    }
+
+    function test_the_keyboard_walks_the_panel_and_equips() {
+        var host = makeOverlay(1920, 1080, equipmentStatus(false));
+        var overlay = host.overlay;
+        verify(!overlay.equipment_key("navigate", 1, 0), "a shut panel takes no keys, so they move the commander");
+        overlay.status = equipmentStatus(true);
+        var bag = findChild(overlay, "rpgEquipmentBag");
+        tryVerify(function () {
+                return bag.visible;
+            }, 1000);
+        compare(bag.selectedKey, "m/commander/2/7/melee");
+        verify(overlay.equipment_key("navigate", 1, 0));
+        compare(bag.selectedKey, "m/shrine/z1", "right steps along the pack");
+        overlay.equipment_key("navigate", -1, 0);
+        overlay.equipment_key("navigate", -1, 0);
+        compare(bag.selectedKey, "issue/gladius", "left from the first column reaches the weapon in hand");
+        overlay.equipment_key("navigate", 0, 1);
+        compare(bag.selectedKey, "issue/gladius", "nothing below an empty hand slot");
+        overlay.equipment_key("navigate", 1, 0);
+        compare(bag.selectedKey, "m/commander/2/7/melee", "right from the hand goes back into the pack");
+        var equipped = [];
+        bag.equipRequested.connect(function (key) {
+                equipped.push(key);
+            });
+        var dropped = [];
+        bag.dropRequested.connect(function (key) {
+                dropped.push(key);
+            });
+        overlay.equipment_key("equip", 0, 0);
+        compare(equipped, ["m/commander/2/7/melee"], "Enter equips the selection");
+        overlay.equipment_key("navigate", 1, 0);
+        overlay.equipment_key("drop", 0, 0);
+        compare(dropped, ["m/shrine/z1"], "Delete drops the selection");
+        host.destroy();
+    }
+
+    function test_the_pack_is_not_rebuilt_by_a_poll_that_changes_nothing() {
+        var host = openPanel(1920, 1080);
+        var bag = findChild(host.overlay, "rpgEquipmentBag");
+        var before = bag.bag;
+        var card = findChild(host.overlay, "rpgEquipmentCard_0");
+        host.overlay.status = equipmentStatus(true);
+        verify(bag.bag === before, "an identical poll replaced the pack model");
+        verify(findChild(host.overlay, "rpgEquipmentCard_0") === card, "an identical poll rebuilt a card");
+        host.destroy();
+    }
+
+    function test_a_full_pack_and_an_empty_one_say_so() {
+        var status = equipmentStatus(true);
+        status.equipment.full = true;
+        status.equipment.count = 12;
+        var host = makeOverlay(1920, 1080, status);
+        var capacity = findChild(host.overlay, "rpgEquipmentCapacity");
+        verify(capacity.children[0].text.indexOf("12 / 12") >= 0, "the pack count is shown");
+        status = equipmentStatus(true);
+        status.equipment.bag = [];
+        status.equipment.count = 0;
+        host.overlay.status = status;
+        tryVerify(function () {
+                return findChild(host.overlay, "rpgEquipmentEmptyPack").visible;
+            }, 1000, "an empty pack says how to fill it");
+        host.destroy();
+    }
+
+    function test_a_weapon_nearby_is_named_and_the_take_key_shown_in_reach() {
+        var status = equipmentStatus(false);
+        status.equipment.nearby = {
+            "name": "Frost-bitten Hasta",
+            "tier": "improved",
+            "tier_label": "Improved",
+            "family_label": "Spear",
+            "magic_label": "Frost",
+            "magic_color": "#8cd9ff",
+            "distance": 1.2,
+            "in_reach": true,
+            "reserved": false,
+            "icon": weaponIcon("spear", "#8cd9ff")
+        };
+        var host = makeOverlay(1280, 720, status);
+        var prompt = findChild(host.overlay, "rpgTakePrompt");
+        tryVerify(function () {
+                return prompt.visible && prompt.opacity > 0.9;
+            }, 1000, "a weapon within reach is offered");
+        verify(prompt.inReach, "the prompt knows the weapon is within reach");
+        var badge = findChild(host.overlay, "rpgNewWeaponBadge");
+        tryVerify(function () {
+                return badge.visible;
+            }, 1000, "an unseen weapon in the pack is announced");
+        host.overlay.status = equipmentStatus(true);
+        tryVerify(function () {
+                return !badge.visible;
+            }, 1000, "the badge goes once the pack is open");
         host.destroy();
     }
 

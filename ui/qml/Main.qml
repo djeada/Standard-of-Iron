@@ -527,7 +527,7 @@ ApplicationWindow {
         z: 12
         visible: mainWindow.game_started && !mainWindow.watching_replay && !mainWindow.menu_visible && game.victory_state === ""
 
-        opacity: hud.visible && hud.commander_finale ? 0.0 : 1.0
+        opacity: hud.visible && (hud.commander_finale || hud.commander_equipment_open) ? 0.0 : 1.0
 
         Behavior on opacity  {
             NumberAnimation {

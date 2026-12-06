@@ -47,6 +47,7 @@ add_library(
     app/mission/tutorial_observation.cpp
     app/mission/commander_message_runtime.cpp
     app/mission/mission_runtime.cpp
+    app/mission/campaign_armoury.cpp
     app/mission/tutorial_runtime.cpp
     # app/session -- bringing one match up: world, renderer, level, skirmish.
     app/session/environment.cpp
@@ -72,6 +73,7 @@ add_library(
     app/commander/commander_presentation.cpp
     app/commander/commander_bearings.cpp
     app/commander/commander_finale.cpp
+    app/commander/commander_equipment_status.cpp
     app/commander/commander_status_builder.cpp
     app/commander/rts_camera_bookmark.cpp
     # app/input -- pointer and key gestures, before they become orders.

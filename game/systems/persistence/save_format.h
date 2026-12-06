@@ -11,7 +11,7 @@ namespace Game::Systems::Save {
 
 inline constexpr int k_format_version = 1;
 
-inline constexpr int k_database_schema_version = 4;
+inline constexpr int k_database_schema_version = 5;
 
 inline constexpr int k_snapshot_version = Game::Save::k_snapshot_version;
 

@@ -18,6 +18,7 @@
 #include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
+#include "render/entity/commander_weapon_specs.h"
 #include "render/entity/nations/equipment_loadout_catalog.h"
 #include "render/equipment/armor/armor_light_carthage.h"
 #include "render/equipment/armor/carthage_shoulder_cover.h"
@@ -303,6 +304,18 @@ public:
       , m_creature_asset_id(creature_asset_id)
       , m_use_beard_archetypes(use_beard_archetypes) {
     set_visual_spec(build_visual_spec());
+    configure_commander_weapons();
+  }
+
+  // A commander draws the spear he holds, not the one he was painted with.
+  [[nodiscard]] auto visual_spec_for_context(const DrawContext& ctx,
+                                             const AnimationInputs&) const noexcept
+      -> const Render::Creature::Pipeline::UnitVisualSpec& override {
+    if (!m_is_commander) {
+      return visual_spec();
+    }
+    return m_weapons.resolve(
+        visual_spec(), commander_weapon_visual(ctx.entity, CommanderWeaponHand::Melee));
   }
 
   void adjust_variation(const DrawContext&,
@@ -368,6 +381,32 @@ private:
       Render::GL::Nation::resolve_equipment_loadout(m_renderer_key).ids.facial_hair};
   Render::Creature::Pipeline::CreatureAssetId m_creature_asset_id;
   bool m_use_beard_archetypes{true};
+  bool m_is_commander{false};
+  CommanderWeaponSpecs m_weapons;
+
+  // Beard variants swap the whole archetype per soldier, so only bodies
+  // without them can swap the spear.
+  void configure_commander_weapons() {
+    m_is_commander = m_renderer_key.find("/commanders/") != std::string_view::npos &&
+                     visual_spec().animation_manifest.variant_table == nullptr;
+    if (!m_is_commander) {
+      return;
+    }
+    const auto loadout = Render::GL::Nation::resolve_equipment_loadout(m_renderer_key);
+    std::array<EquipmentHandle, 6> handles{};
+    std::size_t spear_slot = m_profile.loadout_slot_count;
+    for (std::size_t i = 0; i < m_profile.loadout_slot_count; ++i) {
+      handles[i] = loadout_handle_for_slot(loadout, m_profile.loadout_slots[i]);
+      if (m_profile.loadout_slots[i] == SpearmanLoadoutSlot::Spear) {
+        spear_slot = i;
+      }
+    }
+    m_weapons.configure(
+        m_renderer_key,
+        Render::Creature::ArchetypeRegistry::k_humanoid_base,
+        std::span<const EquipmentHandle>(handles.data(), m_profile.loadout_slot_count),
+        spear_slot);
+  }
 
   void apply_palette_overrides(const SpearmanStyleConfig& style,
                                const QVector3D& team_tint,

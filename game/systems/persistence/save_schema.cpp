@@ -71,9 +71,29 @@ auto required_shape() -> const std::vector<TableShape>& {
         "result",
         "completed_at",
         "created_at",
-        "updated_at"}}};
+        "updated_at"}},
+      {"campaign_armoury",
+       {"campaign_id",
+        "item_key",
+        "item_id",
+        "mission_id",
+        "equipped_slot",
+        "acquired_order"}}};
   return shape;
 }
+// The weapons a campaign has won, one row per weapon. The key names where a
+// weapon came from, so winning the same mission again cannot bank it twice.
+auto armoury_table_statement() -> QString {
+  return QStringLiteral("CREATE TABLE campaign_armoury ("
+                        "campaign_id TEXT NOT NULL, "
+                        "item_key TEXT NOT NULL, "
+                        "item_id TEXT NOT NULL, "
+                        "mission_id TEXT NOT NULL, "
+                        "equipped_slot TEXT NOT NULL DEFAULT '', "
+                        "acquired_order INTEGER NOT NULL, "
+                        "PRIMARY KEY (campaign_id, item_key))");
+}
+
 auto schema_statements() -> QStringList {
   return {
       QStringLiteral("CREATE TABLE saves ("
@@ -125,7 +145,8 @@ auto schema_statements() -> QStringList {
                      "completed_at TEXT, "
                      "created_at TEXT NOT NULL, "
                      "updated_at TEXT NOT NULL, "
-                     "PRIMARY KEY (mission_id, mode, campaign_id))")};
+                     "PRIMARY KEY (mission_id, mode, campaign_id))"),
+      armoury_table_statement()};
 }
 
 } // namespace
@@ -408,6 +429,21 @@ auto SaveStorage::migrate_schema(int from_version, QString* out_error) const -> 
       return false;
     }
     version = 4;
+  }
+
+  if (version < 5) {
+    // Campaigns begun before commanders carried named weapons simply start with
+    // an empty armoury; nothing in the older tables needs rewriting.
+    QSqlQuery create_table(m_database);
+    if (!create_table.exec(armoury_table_statement())) {
+      fail(out_error,
+           QCoreApplication::translate("SaveStorage",
+                                       "Failed to add the campaign armoury table"),
+           create_table.lastError());
+      transaction.rollback();
+      return false;
+    }
+    version = 5;
   }
 
   QSqlQuery set_version(m_database);

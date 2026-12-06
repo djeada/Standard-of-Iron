@@ -18,6 +18,7 @@
 #include "game/core/world.h"
 #include "game/map/map_transformer.h"
 #include "game/map/terrain_service.h"
+#include "game/map/visibility_service.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/session/selection_service.h"
 #include "game/systems/building_collision_registry.h"
@@ -39,6 +40,9 @@ protected:
     Game::Systems::BuildingCollisionRegistry::instance().clear();
     Game::Map::TerrainService::instance().clear();
     Game::Session::SessionContext::active().selection().clear_selection();
+    // No fog: the collect cursor only finds resources the player has charted,
+    // and an earlier test in this binary may have left an unexplored map.
+    Game::Session::SessionContext::active().visibility().shutdown();
     Game::Systems::PlayerResourceRegistry::instance().clear();
     auto& resources = Game::Systems::PlayerResourceRegistry::instance();
     resources.set(1, Game::Systems::ResourceType::Wood, 1000);

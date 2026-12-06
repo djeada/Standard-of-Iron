@@ -116,6 +116,12 @@ public:
   Q_INVOKABLE void close_equipment_bag();
   Q_INVOKABLE [[nodiscard]] bool equipment_bag_open() const;
   Q_INVOKABLE void select_weapon(bool long_range);
+  // Puts a weapon from the pack in the hand its family uses; what was there
+  // goes into the pack in its place. Throws one down on the ground.
+  Q_INVOKABLE void equip_item(const QString& key);
+  Q_INVOKABLE void drop_item(const QString& key);
+  // Takes up the weapon lying nearest, within reach.
+  Q_INVOKABLE void take_weapon();
 
   Q_INVOKABLE void start_flag_rally();
   Q_INVOKABLE void confirm_flag_rally(qreal sx, qreal sy);
@@ -223,7 +229,8 @@ private:
   void cancel_active_placement();
   void seed_flag_rally_preview_from_view_center();
   [[nodiscard]] auto ignores_player_input() const -> bool;
-  auto queue_action(Game::Command::CommanderAction action) -> bool;
+  auto queue_action(Game::Command::CommanderAction action,
+                    const QString& item_key = QString()) -> bool;
   void apply_logged_action(const Game::Command::CommanderActionRecord& record);
   void release_for_rally();
 
@@ -252,6 +259,10 @@ private:
   App::Core::CommanderFinale m_finale;
   std::atomic<int> m_finale_kind{0};
   std::atomic<bool> m_equipment_bag_open{false};
+  // The newest weapon the player has seen in the open pack; anything taken
+  // after it is marked new.
+  std::atomic<std::uint32_t> m_seen_weapon_serial{0};
+  std::atomic<std::uint32_t> m_newest_weapon_serial{0};
   bool m_finale_body_live = false;
   App::Core::CommanderEntryDive m_entry_dive;
   bool m_skip_entry_dive = false;

@@ -379,6 +379,10 @@ Item {
     Keys.onPressed: function (event) {
         if (typeof game === 'undefined' || (typeof mainWindow !== 'undefined' && mainWindow.overlay_active))
             return;
+        if (!replay_active && is_commander_mode() && commanderLayer.handle_bag_key(event)) {
+            event.accepted = true;
+            return;
+        }
         var digit_key = InputBindings.digit_row_key(event.key, event.nativeScanCode);
         if (!replay_active && game.placement.is_placing_formation && digit_key >= Qt.Key_0 && digit_key <= Qt.Key_9) {
             game_view.select_formation_intent_slot(digit_key === Qt.Key_0 ? 9 : digit_key - Qt.Key_1);
@@ -723,6 +727,10 @@ Item {
         onInputCaptured: {
             mouseArea.is_selecting = false;
             selectionBox.visible = false;
+        }
+        onEquipmentKey: function (command, dx, dy) {
+            if (typeof hud !== 'undefined' && hud !== null)
+                hud.equipment_key(command, dx, dy);
         }
     }
 

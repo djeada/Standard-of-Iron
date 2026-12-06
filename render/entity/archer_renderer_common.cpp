@@ -14,6 +14,7 @@
 #include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/creature/humanoid_clip_ids.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
+#include "render/entity/commander_weapon_specs.h"
 #include "render/entity/nations/equipment_loadout_catalog.h"
 #include "render/equipment/equipment_registry.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
@@ -123,6 +124,7 @@ public:
       , m_base_archetype(archer_base_archetype(profile)) {
     set_visual_spec(build_visual_spec());
     build_melee_visual_spec();
+    configure_commander_weapons();
   }
 
   [[nodiscard]] auto secondary_visual_spec() const noexcept
@@ -130,9 +132,26 @@ public:
     return m_has_melee_visual_spec ? &m_melee_visual_spec : nullptr;
   }
 
+  // A commander draws the bow and the blade he holds, not the ones he was
+  // painted with.
   [[nodiscard]] auto visual_spec_for_context(const DrawContext& ctx,
                                              const AnimationInputs& anim) const noexcept
       -> const Render::Creature::Pipeline::UnitVisualSpec& override {
+    const auto& spec = authored_spec_for_context(ctx, anim);
+    if (!m_is_commander) {
+      return spec;
+    }
+    if (&spec == &m_melee_visual_spec) {
+      return m_blade_weapons.resolve(
+          spec, commander_weapon_visual(ctx.entity, CommanderWeaponHand::Melee));
+    }
+    return m_bow_weapons.resolve(
+        spec, commander_weapon_visual(ctx.entity, CommanderWeaponHand::Ranged));
+  }
+
+  [[nodiscard]] auto authored_spec_for_context(const DrawContext& ctx,
+                                               const AnimationInputs& anim)
+      const noexcept -> const Render::Creature::Pipeline::UnitVisualSpec& {
     if (!m_has_melee_visual_spec) {
       return visual_spec();
     }
@@ -249,6 +268,41 @@ private:
   std::string m_melee_debug_name;
   Render::Creature::Pipeline::UnitVisualSpec m_melee_visual_spec{};
   bool m_has_melee_visual_spec{false};
+  bool m_is_commander{false};
+  CommanderWeaponSpecs m_bow_weapons;
+  CommanderWeaponSpecs m_blade_weapons;
+
+  void configure_commander_weapons() {
+    m_is_commander = m_renderer_key.find("/commanders/") != std::string_view::npos;
+    if (!m_is_commander) {
+      return;
+    }
+    const auto loadout = Render::GL::Nation::resolve_equipment_loadout(m_renderer_key);
+    std::array<EquipmentHandle, 7> bow_handles{};
+    std::array<EquipmentHandle, 7> blade_handles{};
+    std::size_t weapon_slot = m_profile.loadout_slot_count;
+    for (std::size_t i = 0; i < m_profile.loadout_slot_count; ++i) {
+      const auto slot = m_profile.loadout_slots[i];
+      bow_handles[i] = loadout_handle_for_slot(loadout, slot);
+      blade_handles[i] =
+          slot == ArcherLoadoutSlot::Bow ? loadout.sword_handle : bow_handles[i];
+      if (slot == ArcherLoadoutSlot::Bow) {
+        weapon_slot = i;
+      }
+    }
+    const auto count = m_profile.loadout_slot_count;
+    m_bow_weapons.configure(m_renderer_key,
+                            m_base_archetype,
+                            std::span<const EquipmentHandle>(bow_handles.data(), count),
+                            weapon_slot);
+    if (m_has_melee_visual_spec) {
+      m_blade_weapons.configure(
+          m_melee_debug_name,
+          Render::Creature::ArchetypeRegistry::k_humanoid_base,
+          std::span<const EquipmentHandle>(blade_handles.data(), count),
+          weapon_slot);
+    }
+  }
 
   void build_melee_visual_spec() {
     using namespace Render::Creature::Pipeline;

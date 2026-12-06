@@ -8,6 +8,8 @@
         <file alias="RpgBearingStrip.qml">../../ui/qml/RpgBearingStrip.qml</file>
         <file alias="RpgFpvOverlay.qml">../../ui/qml/RpgFpvOverlay.qml</file>
         <file alias="RpgMeter.qml">../../ui/qml/RpgMeter.qml</file>
+        <file alias="RpgEquipmentPanel.qml">../../ui/qml/RpgEquipmentPanel.qml</file>
+        <file alias="WeaponIcon.qml">../../ui/qml/WeaponIcon.qml</file>
         <file alias="WorldProjector.qml">../../ui/qml/WorldProjector.qml</file>
         <file alias="FloatingNumbers.qml">../../ui/qml/FloatingNumbers.qml</file>
     </qresource>

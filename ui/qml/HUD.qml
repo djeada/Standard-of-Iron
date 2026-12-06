@@ -60,6 +60,10 @@ Item {
 
     readonly property Item keyboard_owner: (hudVictory.visible && !hudVictory.collapsed) ? hudVictory : null
 
+    function equipment_key(command, dx, dy) {
+        return rpgFpvOverlay.visible && rpgFpvOverlay.equipment_key(command, dx, dy);
+    }
+
     function toggle_objectives() {
         hud.objectives_visible = !hud.objectives_visible;
         if (hud.objectives_visible)
@@ -82,6 +86,8 @@ Item {
 
     readonly property string commander_finale_kind: typeof game !== 'undefined' && game.commander.finale !== undefined ? game.commander.finale : ""
     readonly property bool commander_finale: commander_finale_kind !== ""
+    // The equipment panel fills the middle of the screen; toasts wait behind it.
+    readonly property bool commander_equipment_open: rpgFpvOverlay.visible && rpgFpvOverlay.equipmentOpen
     property var commander_status: ({})
     readonly property var economy: typeof game !== 'undefined' && game && game.economy ? game.economy : null
     property bool commander_rally_overlay_blocked: commander_rpg_mode && typeof game !== 'undefined' && (game.cursor_mode === "place_commander_rally" || game.cursor_mode === "place_barracks_rally")
@@ -808,6 +814,7 @@ Item {
             return maxInset > 0 ? maxInset + Design.Metrics.space8 : 0;
         }
         status: hud.commander_status
+        commander: typeof game !== 'undefined' && game !== null ? game.commander : null
         projector: worldProjector
         visible: hud.commander_rpg_mode && !hud.commander_rally_overlay_blocked && !hud.commander_finale
     }

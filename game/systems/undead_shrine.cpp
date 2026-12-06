@@ -15,6 +15,7 @@
 #include "core/ownership_constants.h"
 #include "core/world.h"
 #include "game/map/terrain_service.h"
+#include "game/systems/commander_loot_system.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
@@ -205,15 +206,20 @@ void UndeadShrine::break_garrison(Engine::Core::World& world,
   }
 
   pay_clear_reward(world, zone, captured);
+
+  // The shrine gives up a weapon as well. The loot system answers once per
+  // shrine, so a garrison broken twice over still yields one.
+  if (auto* loot = world.get_system<CommanderLootSystem>()) {
+    (void)loot->award_shrine_loot(world,
+                                  zone.definition.id.toStdString(),
+                                  zone.shrine_world,
+                                  clear_beneficiary(world, zone, captured));
+  }
 }
 
-void UndeadShrine::pay_clear_reward(Engine::Core::World& world,
-                                    const UndeadRuntimeZone& zone,
-                                    bool captured) const {
-  if (zone.definition.clear_reward.empty()) {
-    return;
-  }
-
+auto UndeadShrine::clear_beneficiary(Engine::Core::World& world,
+                                     const UndeadRuntimeZone& zone,
+                                     bool captured) const -> int {
   int beneficiary = zone.awakened_by_owner_id;
   if (captured) {
     if (int const captor = anchor_owner(world, zone.anchor_entity_id);
@@ -224,9 +230,23 @@ void UndeadShrine::pay_clear_reward(Engine::Core::World& world,
   if (beneficiary <= 0) {
     const auto humans = m_owners.get_player_owner_ids();
     if (humans.empty()) {
-      return;
+      return 0;
     }
     beneficiary = *std::ranges::min_element(humans);
+  }
+  return beneficiary;
+}
+
+void UndeadShrine::pay_clear_reward(Engine::Core::World& world,
+                                    const UndeadRuntimeZone& zone,
+                                    bool captured) const {
+  if (zone.definition.clear_reward.empty()) {
+    return;
+  }
+
+  int const beneficiary = clear_beneficiary(world, zone, captured);
+  if (beneficiary <= 0) {
+    return;
   }
 
   QStringList spoils;

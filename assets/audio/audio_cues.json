@@ -1773,6 +1773,19 @@
         "sfx.wildlife.cricket_02"
       ],
       "spatial": true
+    },
+    {
+      "id": "loot.weapon_taken",
+      "description": "A commander takes up a weapon from the ground: a fallen commander's, or one a broken shrine gave up.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.0,
+      "priority": 7,
+      "cooldown_ms": 300,
+      "resources": [
+        "sfx.combat.perfect_guard"
+      ],
+      "wanted": "Bright ring of steel taken in hand. Reuses the perfect-guard ting so the reward reads as metal, not as a menu."
     }
   ]
 }

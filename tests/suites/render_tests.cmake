@@ -25,6 +25,7 @@ add_executable(
     render/grip_axis_test.cpp
     render/equipment_registry_test.cpp
     render/equipment_loadout_catalog_test.cpp
+    render/commander_weapon_looks_test.cpp
     render/helmet_renderers_test.cpp
     render/armor_renderer_test.cpp
     render/carthage_armor_bounds_test.cpp

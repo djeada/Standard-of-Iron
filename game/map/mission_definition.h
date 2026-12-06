@@ -375,6 +375,9 @@ struct MissionDefinition {
   CommanderVoicesPolicy commander_voices;
   bool include_ambient_undead = false;
   bool tutorial = false;
+  // Whether a campaign brings the weapons it has won into this mission. A
+  // mission that issues its own kit sets "campaign_armoury": false.
+  bool carries_armoury = true;
 };
 
 } // namespace Game::Mission

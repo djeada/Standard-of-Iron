@@ -518,9 +518,17 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                   commander,
                   combat,
                   QObject::tr("Open the equipment bag"),
-                  QObject::tr("Choose the weapon in hand: the first slot is long "
-                              "range, the second short range."),
+                  QObject::tr("Shows every weapon the commander carries with its "
+                              "numbers; pick one to put it in his hand."),
                   QStringLiteral("Tab"),
+                  false});
+  catalog.append({QStringLiteral("commander.take_weapon"),
+                  commander,
+                  combat,
+                  QObject::tr("Take up a weapon"),
+                  QObject::tr("Takes the weapon lying nearest, within reach, into "
+                              "the commander's pack."),
+                  QStringLiteral("G"),
                   false});
   catalog.append({QStringLiteral("commander.special_action"),
                   commander,

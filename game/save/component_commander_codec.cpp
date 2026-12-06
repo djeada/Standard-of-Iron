@@ -258,6 +258,80 @@ void read_commander_guard(Entity* entity, const QJsonObject& json) {
   }
 }
 
+auto write_equipment_slot(const CommanderEquipmentComponent::Slot& slot)
+    -> QJsonObject {
+  QJsonObject out;
+  out["item"] = QString::fromStdString(slot.item);
+  out["key"] = QString::fromStdString(slot.key);
+  out["visual"] = QString::fromStdString(slot.visual);
+  out["damage"] = static_cast<double>(slot.effect.damage);
+  out["reach"] = static_cast<double>(slot.effect.reach);
+  out["range"] = static_cast<double>(slot.effect.range);
+  out["speed"] = static_cast<double>(slot.effect.speed);
+  out["stamina"] = static_cast<double>(slot.effect.stamina);
+  out["finisher"] = static_cast<double>(slot.effect.finisher);
+  out["posture"] = static_cast<double>(slot.effect.posture);
+  out["steadiness"] = static_cast<double>(slot.effect.steadiness);
+  out["magic"] = static_cast<int>(slot.effect.magic);
+  out["magic_duration"] = static_cast<double>(slot.effect.magic_duration);
+  out["magic_tick"] = static_cast<double>(slot.effect.magic_tick);
+  out["magic_power"] = static_cast<double>(slot.effect.magic_power);
+  return out;
+}
+
+void read_equipment_slot(const QJsonObject& in,
+                         CommanderEquipmentComponent::Slot& slot) {
+  slot.item = in["item"].toString().toStdString();
+  slot.key = in["key"].toString().toStdString();
+  slot.visual = in["visual"].toString().toStdString();
+  const auto number = [&in](const char* key, float fallback) {
+    return static_cast<float>(in[QLatin1String(key)].toDouble(fallback));
+  };
+  slot.effect.damage = number("damage", 1.0F);
+  slot.effect.reach = number("reach", 0.0F);
+  slot.effect.range = number("range", 0.0F);
+  slot.effect.speed = number("speed", 1.0F);
+  slot.effect.stamina = number("stamina", 1.0F);
+  slot.effect.finisher = number("finisher", 0.0F);
+  slot.effect.posture = number("posture", 1.0F);
+  slot.effect.steadiness = number("steadiness", 1.0F);
+  slot.effect.magic = static_cast<WeaponMagic>(
+      std::clamp(in["magic"].toInt(0), 0, static_cast<int>(WeaponMagic::Poison)));
+  slot.effect.magic_duration = number("magic_duration", 0.0F);
+  slot.effect.magic_tick = number("magic_tick", 0.0F);
+  slot.effect.magic_power = number("magic_power", 0.0F);
+}
+
+// A save made before commanders carried named weapons has no such block. The
+// component is then left off, and the equipment system hands the commander the
+// weapons he is known for the first time it sees him.
+void write_commander_equipment(const Entity* entity, QJsonObject& entity_obj) {
+  if (const auto* equipment =
+          entity->registry()->try_get<const CommanderEquipmentComponent>(
+              entity->get_id())) {
+    QJsonObject out;
+    out["melee"] = write_equipment_slot(equipment->melee);
+    out["ranged"] = write_equipment_slot(equipment->ranged);
+    out["dropped"] = equipment->dropped;
+    entity_obj["commander_equipment"] = out;
+  }
+}
+
+void read_commander_equipment(Entity* entity, const QJsonObject& json) {
+  if (!json.contains("commander_equipment")) {
+    return;
+  }
+  const auto in = json["commander_equipment"].toObject();
+  auto* equipment =
+      entity->registry()->emplace<CommanderEquipmentComponent>(entity->get_id());
+  if (equipment == nullptr) {
+    return;
+  }
+  read_equipment_slot(in["melee"].toObject(), equipment->melee);
+  read_equipment_slot(in["ranged"].toObject(), equipment->ranged);
+  equipment->dropped = in["dropped"].toBool(false);
+}
+
 } // namespace
 
 void write_commander(const Entity* entity, QJsonObject& entity_obj) {
@@ -265,6 +339,7 @@ void write_commander(const Entity* entity, QJsonObject& entity_obj) {
   write_rpg_health(entity, entity_obj);
   write_morale(entity, entity_obj);
   write_commander_guard(entity, entity_obj);
+  write_commander_equipment(entity, entity_obj);
 }
 
 void read_commander(Entity* entity, const QJsonObject& json) {
@@ -272,6 +347,7 @@ void read_commander(Entity* entity, const QJsonObject& json) {
   read_rpg_health(entity, json);
   read_morale(entity, json);
   read_commander_guard(entity, json);
+  read_commander_equipment(entity, json);
 }
 
 } // namespace Engine::Core::EntityCodec

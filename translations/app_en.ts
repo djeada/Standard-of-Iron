@@ -972,10 +972,152 @@ This may be a skirmish, or objectives have not been configured.</translation>
     </message>
 </context>
 <context>
+    <name>CommanderEquipment</name>
+    <message>
+        <source>Spear</source>
+        <translation>Spear</translation>
+    </message>
+    <message>
+        <source>Bow</source>
+        <translation>Bow</translation>
+    </message>
+    <message>
+        <source>Sword</source>
+        <translation>Sword</translation>
+    </message>
+    <message>
+        <source>Improved</source>
+        <translation>Improved</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation>Rare</translation>
+    </message>
+    <message>
+        <source>Ordinary</source>
+        <translation>Ordinary</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation>Fire</translation>
+    </message>
+    <message>
+        <source>Frost</source>
+        <translation>Frost</translation>
+    </message>
+    <message>
+        <source>Venom</source>
+        <translation>Venom</translation>
+    </message>
+    <message>
+        <source>Only a spear commander can fight with this.</source>
+        <translation>Only a spear commander can fight with this.</translation>
+    </message>
+    <message>
+        <source>Only a commander who carries a bow can draw this.</source>
+        <translation>Only a commander who carries a bow can draw this.</translation>
+    </message>
+    <message>
+        <source>Only a sword commander can fight with this.</source>
+        <translation>Only a sword commander can fight with this.</translation>
+    </message>
+    <message>
+        <source>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</source>
+        <translation>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</translation>
+    </message>
+    <message>
+        <source>Chills the struck for %1 s, slowing them by %2%.</source>
+        <translation>Chills the struck for %1 s, slowing them by %2%.</translation>
+    </message>
+    <message>
+        <source>Poisons the struck for %1 s, taking %2% of the blow each second.</source>
+        <translation>Poisons the struck for %1 s, taking %2% of the blow each second.</translation>
+    </message>
+    <message>
+        <source>Damage</source>
+        <translation>Damage</translation>
+    </message>
+    <message>
+        <source>Range</source>
+        <translation>Range</translation>
+    </message>
+    <message>
+        <source>Reach</source>
+        <translation>Reach</translation>
+    </message>
+    <message>
+        <source> m</source>
+        <translation> m</translation>
+    </message>
+    <message>
+        <source>Draw time</source>
+        <translation>Draw time</translation>
+    </message>
+    <message>
+        <source>Swing time</source>
+        <translation>Swing time</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation> s</translation>
+    </message>
+    <message>
+        <source>Stamina per shot</source>
+        <translation>Stamina per shot</translation>
+    </message>
+    <message>
+        <source>Stamina per blow</source>
+        <translation>Stamina per blow</translation>
+    </message>
+    <message>
+        <source>Aim spread</source>
+        <translation>Aim spread</translation>
+    </message>
+    <message>
+        <source>Guard break</source>
+        <translation>Guard break</translation>
+    </message>
+    <message>
+        <source>Finishing blow</source>
+        <translation>Finishing blow</translation>
+    </message>
+    <message>
+        <source>Close weapon</source>
+        <translation>Close weapon</translation>
+    </message>
+</context>
+<context>
     <name>CommanderInputLayer</name>
     <message>
         <source>No secondary weapon carried</source>
         <translation>No secondary weapon carried</translation>
+    </message>
+</context>
+<context>
+    <name>CommanderLootSystem</name>
+    <message>
+        <source>From the broken shrine: %1. It is in your commander&apos;s pack.</source>
+        <translation>From the broken shrine: %1. It is in your commander&apos;s pack.</translation>
+    </message>
+    <message>
+        <source>The broken shrine gives up a weapon: %1. Send your commander to take it.</source>
+        <translation>The broken shrine gives up a weapon: %1. Send your commander to take it.</translation>
+    </message>
+    <message>
+        <source>Your commander&apos;s pack is full. Drop a weapon to take this one.</source>
+        <translation>Your commander&apos;s pack is full. Drop a weapon to take this one.</translation>
+    </message>
+    <message>
+        <source>Weapon taken: %1</source>
+        <translation>Weapon taken: %1</translation>
+    </message>
+    <message>
+        <source>There is no weapon within reach.</source>
+        <translation>There is no weapon within reach.</translation>
+    </message>
+    <message>
+        <source>This weapon is kept for the side that broke the shrine.</source>
+        <translation>This weapon is kept for the side that broke the shrine.</translation>
     </message>
 </context>
 <context>
@@ -14015,16 +14157,24 @@ Right-click to cancel.</translation>
         <translation>Open the equipment bag</translation>
     </message>
     <message>
-        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
-        <translation>Choose the weapon in hand: the first slot is long range, the second short range.</translation>
-    </message>
-    <message>
         <source>Chat with the other players</source>
         <translation>Chat with the other players</translation>
     </message>
     <message>
         <source>In a multiplayer battle, opens the message line. Enter sends it and Esc closes it.</source>
         <translation>In a multiplayer battle, opens the message line. Enter sends it and Esc closes it.</translation>
+    </message>
+    <message>
+        <source>Shows every weapon the commander carries with its numbers; pick one to put it in his hand.</source>
+        <translation>Shows every weapon the commander carries with its numbers; pick one to put it in his hand.</translation>
+    </message>
+    <message>
+        <source>Take up a weapon</source>
+        <translation>Take up a weapon</translation>
+    </message>
+    <message>
+        <source>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</source>
+        <translation>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</translation>
     </message>
 </context>
 <context>
@@ -14426,6 +14576,97 @@ Right-click to cancel.</translation>
     </message>
 </context>
 <context>
+    <name>RpgEquipmentPanel</name>
+    <message>
+        <source>Already in hand.</source>
+        <translation>Already in hand.</translation>
+    </message>
+    <message>
+        <source>Now in hand: %1</source>
+        <translation>Now in hand: %1</translation>
+    </message>
+    <message>
+        <source>Left on the ground: %1</source>
+        <translation>Left on the ground: %1</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>EQUIPMENT</translation>
+    </message>
+    <message>
+        <source>Pack full %1 / %2</source>
+        <translation>Pack full %1 / %2</translation>
+    </message>
+    <message>
+        <source>Pack %1 / %2</source>
+        <translation>Pack %1 / %2</translation>
+    </message>
+    <message>
+        <source>[%1] close</source>
+        <translation>[%1] close</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>IN HAND</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>Empty</translation>
+    </message>
+    <message>
+        <source>Not carried</source>
+        <translation>Not carried</translation>
+    </message>
+    <message>
+        <source>This commander fights without a bow.</source>
+        <translation>This commander fights without a bow.</translation>
+    </message>
+    <message>
+        <source>A commander always holds a weapon: taking one from the pack puts the one in hand in its place.</source>
+        <translation>A commander always holds a weapon: taking one from the pack puts the one in hand in its place.</translation>
+    </message>
+    <message>
+        <source>Pick a weapon to see what it does.</source>
+        <translation>Pick a weapon to see what it does.</translation>
+    </message>
+    <message>
+        <source>In hand</source>
+        <translation>In hand</translation>
+    </message>
+    <message>
+        <source>In pack</source>
+        <translation>In pack</translation>
+    </message>
+    <message>
+        <source>Compared with the weapon in hand</source>
+        <translation>Compared with the weapon in hand</translation>
+    </message>
+    <message>
+        <source>EQUIP</source>
+        <translation>EQUIP</translation>
+    </message>
+    <message>
+        <source>DROP</source>
+        <translation>DROP</translation>
+    </message>
+    <message>
+        <source>PACK</source>
+        <translation>PACK</translation>
+    </message>
+    <message>
+        <source>NEW</source>
+        <translation>NEW</translation>
+    </message>
+    <message>
+        <source>The pack is empty. Fallen commanders leave their weapons where they fall, and broken shrines give up what they guarded.</source>
+        <translation>The pack is empty. Fallen commanders leave their weapons where they fall, and broken shrines give up what they guarded.</translation>
+    </message>
+    <message>
+        <source>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</source>
+        <translation>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</translation>
+    </message>
+</context>
+<context>
     <name>RpgFinaleOverlay</name>
     <message>
         <source>The field is yours</source>
@@ -14587,30 +14828,6 @@ Right-click to cancel.</translation>
         <translation>Lock on</translation>
     </message>
     <message>
-        <source>LONG RANGE</source>
-        <translation>LONG RANGE</translation>
-    </message>
-    <message>
-        <source>SHORT RANGE</source>
-        <translation>SHORT RANGE</translation>
-    </message>
-    <message>
-        <source>EQUIPMENT</source>
-        <translation>EQUIPMENT</translation>
-    </message>
-    <message>
-        <source>IN HAND</source>
-        <translation>IN HAND</translation>
-    </message>
-    <message>
-        <source>NOT CARRIED</source>
-        <translation>NOT CARRIED</translation>
-    </message>
-    <message>
-        <source>%1 to close</source>
-        <translation>%1 to close</translation>
-    </message>
-    <message>
         <source>Equipment</source>
         <translation>Equipment</translation>
     </message>
@@ -14621,6 +14838,26 @@ Right-click to cancel.</translation>
     <message>
         <source>Posture</source>
         <translation>Posture</translation>
+    </message>
+    <message>
+        <source>Take %1</source>
+        <translation>Take %1</translation>
+    </message>
+    <message>
+        <source>kept for another side</source>
+        <translation>kept for another side</translation>
+    </message>
+    <message>
+        <source>%1 m away</source>
+        <translation>%1 m away</translation>
+    </message>
+    <message>
+        <source>New weapon in the pack · [%1]</source>
+        <translation>New weapon in the pack · [%1]</translation>
+    </message>
+    <message>
+        <source>%1 new weapons in the pack · [%2]</source>
+        <translation>%1 new weapons in the pack · [%2]</translation>
     </message>
 </context>
 <context>
@@ -15102,6 +15339,22 @@ Right-click to cancel.</translation>
     <message>
         <source>Failed to carry earlier difficulties forward</source>
         <translation>Failed to carry earlier difficulties forward</translation>
+    </message>
+    <message>
+        <source>Failed to read the campaign armoury</source>
+        <translation>Failed to read the campaign armoury</translation>
+    </message>
+    <message>
+        <source>Failed to bank a weapon in the campaign armoury</source>
+        <translation>Failed to bank a weapon in the campaign armoury</translation>
+    </message>
+    <message>
+        <source>Failed to record the commander&apos;s loadout</source>
+        <translation>Failed to record the commander&apos;s loadout</translation>
+    </message>
+    <message>
+        <source>Failed to add the campaign armoury table</source>
+        <translation>Failed to add the campaign armoury table</translation>
     </message>
 </context>
 <context>
@@ -16889,6 +17142,221 @@ Right-click to cancel.</translation>
     <message>
         <source>%1 left</source>
         <translation>%1 left</translation>
+    </message>
+</context>
+<context>
+    <name>Weapons</name>
+    <message>
+        <source>A cut-down phalanx pike. Nothing on the field out-reaches it and nothing is slower to bring round.</source>
+        <translation>A cut-down phalanx pike. Nothing on the field out-reaches it and nothing is slower to bring round.</translation>
+    </message>
+    <message>
+        <source>A deep recurve that throws a heavy shaft a long way. It will not be rushed.</source>
+        <translation>A deep recurve that throws a heavy shaft a long way. It will not be rushed.</translation>
+    </message>
+    <message>
+        <source>A forward-curved chopper that Roman helmets were reinforced against. Slow to recover, cruel when it lands.</source>
+        <translation>A forward-curved chopper that Roman helmets were reinforced against. Slow to recover, cruel when it lands.</translation>
+    </message>
+    <message>
+        <source>A heavy war-spear with a head like a sword. Hard to turn aside and hard to hurry.</source>
+        <translation>A heavy war-spear with a head like a sword. Hard to turn aside and hard to hurry.</translation>
+    </message>
+    <message>
+        <source>A horseman&apos;s bow from beyond the Euxine. It is at full draw before another bow is half way there.</source>
+        <translation>A horseman&apos;s bow from beyond the Euxine. It is at full draw before another bow is half way there.</translation>
+    </message>
+    <message>
+        <source>A light leaf blade in the Greek fashion. Quick in the hand, short on weight.</source>
+        <translation>A light leaf blade in the Greek fashion. Quick in the hand, short on weight.</translation>
+    </message>
+    <message>
+        <source>A long spear cut for a patient man. It keeps the enemy a pace further off than he would like.</source>
+        <translation>A long spear cut for a patient man. It keeps the enemy a pace further off than he would like.</translation>
+    </message>
+    <message>
+        <source>A plain self bow of the allied archers. It shoots where it is pointed.</source>
+        <translation>A plain self bow of the allied archers. It shoots where it is pointed.</translation>
+    </message>
+    <message>
+        <source>A rider&apos;s light spear. It flickers in and out, and bites less deeply for it.</source>
+        <translation>A rider&apos;s light spear. It flickers in and out, and bites less deeply for it.</translation>
+    </message>
+    <message>
+        <source>A short bow made for snap shots at moving game. Quick to draw and steady, light on the arrow.</source>
+        <translation>A short bow made for snap shots at moving game. Quick to draw and steady, light on the arrow.</translation>
+    </message>
+    <message>
+        <source>A short, stiff spear for close work in the press. Fast to recover, easy on the lungs.</source>
+        <translation>A short, stiff spear for close work in the press. Fast to recover, easy on the lungs.</translation>
+    </message>
+    <message>
+        <source>A slashing blade for men who fight with room around them. Great reach, soft iron, tiring to swing.</source>
+        <translation>A slashing blade for men who fight with room around them. Great reach, soft iron, tiring to swing.</translation>
+    </message>
+    <message>
+        <source>A tribune&apos;s blade, better balanced than the rank issue and quicker back to guard.</source>
+        <translation>A tribune&apos;s blade, better balanced than the rank issue and quicker back to guard.</translation>
+    </message>
+    <message>
+        <source>Auxiliary Bow</source>
+        <translation>Auxiliary Bow</translation>
+    </message>
+    <message>
+        <source>Barcid War Sword</source>
+        <translation>Barcid War Sword</translation>
+    </message>
+    <message>
+        <source>Barrow-King&apos;s Spear</source>
+        <translation>Barrow-King&apos;s Spear</translation>
+    </message>
+    <message>
+        <source>Blade of the Iron Sepulcher</source>
+        <translation>Blade of the Iron Sepulcher</translation>
+    </message>
+    <message>
+        <source>Bow of the Unquiet Dead</source>
+        <translation>Bow of the Unquiet Dead</translation>
+    </message>
+    <message>
+        <source>Cold as the high passes. Those it strikes move as if through snow.</source>
+        <translation>Cold as the high passes. Those it strikes move as if through snow.</translation>
+    </message>
+    <message>
+        <source>Cretan Composite Bow</source>
+        <translation>Cretan Composite Bow</translation>
+    </message>
+    <message>
+        <source>Dictator&apos;s Hasta</source>
+        <translation>Dictator&apos;s Hasta</translation>
+    </message>
+    <message>
+        <source>Ember-forged {weapon}</source>
+        <translation>Ember-forged {weapon}</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation>Fire</translation>
+    </message>
+    <message>
+        <source>Forged in Saguntum before the siege, in steel no smith has matched since. Light, fast and unforgiving.</source>
+        <translation>Forged in Saguntum before the siege, in steel no smith has matched since. Light, fast and unforgiving.</translation>
+    </message>
+    <message>
+        <source>Frost-bitten {weapon}</source>
+        <translation>Frost-bitten {weapon}</translation>
+    </message>
+    <message>
+        <source>Gallic Gaesum</source>
+        <translation>Gallic Gaesum</translation>
+    </message>
+    <message>
+        <source>Gallic Long Sword</source>
+        <translation>Gallic Long Sword</translation>
+    </message>
+    <message>
+        <source>Gladius Hispaniensis</source>
+        <translation>Gladius Hispaniensis</translation>
+    </message>
+    <message>
+        <source>Grave-cold iron that never took an edge and never needed one. It breaks a guard like a door, and drinks the strength of whoever swings it.</source>
+        <translation>Grave-cold iron that never took an edge and never needed one. It breaks a guard like a door, and drinks the strength of whoever swings it.</translation>
+    </message>
+    <message>
+        <source>Hasdrubal&apos;s War Bow</source>
+        <translation>Hasdrubal&apos;s War Bow</translation>
+    </message>
+    <message>
+        <source>Hasta</source>
+        <translation>Hasta</translation>
+    </message>
+    <message>
+        <source>Horn and sinew over a wooden core. It carries a little further and draws a little harder.</source>
+        <translation>Horn and sinew over a wooden core. It carries a little further and draws a little harder.</translation>
+    </message>
+    <message>
+        <source>Iberian Falcata</source>
+        <translation>Iberian Falcata</translation>
+    </message>
+    <message>
+        <source>Ice</source>
+        <translation>Ice</translation>
+    </message>
+    <message>
+        <source>Long Carthaginian steel carried by the house of Barca. It reaches further and asks more of the arm.</source>
+        <translation>Long Carthaginian steel carried by the house of Barca. It reaches further and asks more of the arm.</translation>
+    </message>
+    <message>
+        <source>Macedonian Sarissa</source>
+        <translation>Macedonian Sarissa</translation>
+    </message>
+    <message>
+        <source>Marcellus&apos;s Hunting Bow</source>
+        <translation>Marcellus&apos;s Hunting Bow</translation>
+    </message>
+    <message>
+        <source>Numidian Javelin</source>
+        <translation>Numidian Javelin</translation>
+    </message>
+    <message>
+        <source>Officer&apos;s Gladius</source>
+        <translation>Officer&apos;s Gladius</translation>
+    </message>
+    <message>
+        <source>Poison</source>
+        <translation>Poison</translation>
+    </message>
+    <message>
+        <source>Punic Horn Bow</source>
+        <translation>Punic Horn Bow</translation>
+    </message>
+    <message>
+        <source>Punic Lonche</source>
+        <translation>Punic Lonche</translation>
+    </message>
+    <message>
+        <source>Punic Xiphos</source>
+        <translation>Punic Xiphos</translation>
+    </message>
+    <message>
+        <source>Saguntine Blade</source>
+        <translation>Saguntine Blade</translation>
+    </message>
+    <message>
+        <source>Scythian Recurve</source>
+        <translation>Scythian Recurve</translation>
+    </message>
+    <message>
+        <source>Sets whatever it strikes alight. The dead burn fastest of all.</source>
+        <translation>Sets whatever it strikes alight. The dead burn fastest of all.</translation>
+    </message>
+    <message>
+        <source>Smeared with something a Numidian would not name. The wound keeps killing after the fight has moved on.</source>
+        <translation>Smeared with something a Numidian would not name. The wound keeps killing after the fight has moved on.</translation>
+    </message>
+    <message>
+        <source>Strung with something that is not gut. Each shaft lands like a thrown spear, and the draw takes its toll.</source>
+        <translation>Strung with something that is not gut. Each shaft lands like a thrown spear, and the draw takes its toll.</translation>
+    </message>
+    <message>
+        <source>Taken from a cairn that should have stayed shut. It strikes like a ram and leaves the arm numb.</source>
+        <translation>Taken from a cairn that should have stayed shut. It strikes like a ram and leaves the arm numb.</translation>
+    </message>
+    <message>
+        <source>The legion&apos;s Spanish sword: short, broad and honest. It does nothing badly.</source>
+        <translation>The legion&apos;s Spanish sword: short, broad and honest. It does nothing badly.</translation>
+    </message>
+    <message>
+        <source>The mercenary archer&apos;s bow, valued above its weight in silver. It groups its arrows tighter than any other.</source>
+        <translation>The mercenary archer&apos;s bow, valued above its weight in silver. It groups its arrows tighter than any other.</translation>
+    </message>
+    <message>
+        <source>The thrusting spear of the triarii. Plain ash and a leaf of iron.</source>
+        <translation>The thrusting spear of the triarii. Plain ash and a leaf of iron.</translation>
+    </message>
+    <message>
+        <source>Venomed {weapon}</source>
+        <translation>Venomed {weapon}</translation>
     </message>
 </context>
 <context>

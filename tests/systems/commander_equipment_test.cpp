@@ -1,0 +1,411 @@
+#include <QJsonDocument>
+#include <QJsonObject>
+
+#include <algorithm>
+#include <cmath>
+#include <gtest/gtest.h>
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+#include <tuple>
+#include <vector>
+
+#include "core/component_combat.h"
+#include "core/component_commander.h"
+#include "core/entity.h"
+#include "core/event_manager.h"
+#include "core/world.h"
+#include "game/audio/cue_ids.h"
+#include "game/map/terrain_service.h"
+#include "game/systems/commander_equipment.h"
+#include "game/systems/commander_loot_system.h"
+#include "game/systems/default_content.h"
+#include "game/systems/nation_registry.h"
+#include "game/systems/navigation/nav_grid.h"
+#include "game/systems/owner_registry.h"
+#include "units/commander_weapon_catalog.h"
+#include "units/factory.h"
+#include "units/unit.h"
+
+namespace {
+
+using Engine::Core::CommanderComponent;
+using Engine::Core::CommanderEquipmentComponent;
+using Engine::Core::TransformComponent;
+using Engine::Core::UnitComponent;
+using Game::Systems::CommanderLootSystem;
+using Game::Units::CommanderWeaponCatalog;
+using Game::Units::WeaponFamily;
+using Game::Units::WeaponTier;
+namespace Equipment = Game::Systems::CommanderEquipment;
+
+constexpr int k_player = 1;
+constexpr int k_enemy = 2;
+
+auto catalog() -> const CommanderWeaponCatalog& {
+  return CommanderWeaponCatalog::instance();
+}
+
+TEST(CommanderWeaponCatalogTest, EveryFamilyHasDistinctWeaponsWithTradeOffs) {
+  for (auto family : {WeaponFamily::Sword, WeaponFamily::Spear, WeaponFamily::Bow}) {
+    const auto weapons = catalog().weapons_of(family);
+    EXPECT_GE(weapons.size(), 5U) << Game::Units::weapon_family_key(family);
+    std::set<WeaponTier> tiers;
+    std::set<std::string> visuals;
+    for (const auto* weapon : weapons) {
+      tiers.insert(weapon->tier);
+      visuals.insert(weapon->visual);
+      EXPECT_FALSE(weapon->description.empty()) << weapon->id;
+    }
+    EXPECT_EQ(tiers.size(), 3U) << "every family reaches every tier";
+    EXPECT_GE(visuals.size(), 4U)
+        << "weapons of a family look different from each other";
+  }
+  // Within a family no two weapons share the same numbers: each is a choice,
+  // not a reskin. (Each family's plain issue weapon is the yardstick at 1.0,
+  // so the yardsticks of different families match by design.)
+  std::map<WeaponFamily, std::set<std::tuple<float, float, float, float, float>>>
+      profiles;
+  for (const auto& weapon : catalog().weapons()) {
+    const auto& stats = weapon.stats;
+    EXPECT_TRUE(profiles[weapon.family]
+                    .insert({stats.damage,
+                             stats.reach + stats.range,
+                             stats.speed,
+                             stats.stamina,
+                             stats.posture + stats.steadiness})
+                    .second)
+        << weapon.id << " has the same numbers as another weapon of its family";
+  }
+}
+
+TEST(CommanderWeaponCatalogTest, EveryWeaponComesInFireIceAndPoison) {
+  ASSERT_GE(catalog().enchantments().size(), 3U);
+  for (const auto& weapon : catalog().weapons()) {
+    for (const auto& enchantment : catalog().enchantments()) {
+      const auto id = Game::Units::enchanted_weapon_id(weapon.id, enchantment.id);
+      const auto* enchanted = catalog().find(id);
+      ASSERT_NE(enchanted, nullptr) << id;
+      EXPECT_EQ(enchanted->base_id, weapon.id);
+      EXPECT_EQ(enchanted->family, weapon.family);
+      EXPECT_EQ(enchanted->visual, weapon.visual + "+" + enchantment.id);
+      EXPECT_NE(enchanted->stats.magic, Engine::Core::WeaponMagic::None) << id;
+      EXPECT_GT(enchanted->stats.magic_duration, 0.0F) << id;
+      EXPECT_NE(enchanted->full_name().find(weapon.name), std::string::npos)
+          << "the enchanted name keeps the weapon's own";
+    }
+  }
+}
+
+TEST(CommanderWeaponCatalogTest, ShrineRollsFollowTheTableAndRepeatForTheSameSeed) {
+  const auto table = Game::Units::k_shrine_loot_table;
+  ASSERT_NE(catalog().loot_table(table), nullptr);
+  std::map<WeaponTier, int> tiers;
+  int enchanted = 0;
+  constexpr int k_draws = 20000;
+  for (int i = 0; i < k_draws; ++i) {
+    const auto* weapon = catalog().roll_loot(table, 0x9E3779B97F4A7C15ULL * (i + 1));
+    ASSERT_NE(weapon, nullptr);
+    ++tiers[weapon->tier];
+    enchanted += weapon->enchanted() ? 1 : 0;
+  }
+  for (auto tier : {WeaponTier::Ordinary, WeaponTier::Improved, WeaponTier::Rare}) {
+    const float expected = catalog().tier_chance(table, tier);
+    EXPECT_NEAR(static_cast<float>(tiers[tier]) / k_draws, expected, 0.02F)
+        << Game::Units::weapon_tier_key(tier);
+  }
+  EXPECT_GE(catalog().tier_chance(table, WeaponTier::Rare), 0.15F)
+      << "a rare weapon has to be a real prospect";
+  EXPECT_NEAR(
+      static_cast<float>(enchanted) / k_draws, catalog().enchant_chance(table), 0.02F);
+
+  for (std::uint64_t seed : {1ULL, 77ULL, 123456789ULL}) {
+    EXPECT_EQ(catalog().roll_loot(table, seed), catalog().roll_loot(table, seed));
+  }
+}
+
+class CommanderEquipmentTest : public ::testing::Test {
+protected:
+  void SetUp() override {
+    auto& owners = Game::Systems::OwnerRegistry::instance();
+    owners.clear();
+    owners.register_owner_with_id(k_player, Game::Systems::OwnerType::Player, "Player");
+    owners.set_owner_team(k_player, 1);
+    owners.register_owner_with_id(k_enemy, Game::Systems::OwnerType::AI, "Enemy");
+    owners.set_owner_team(k_enemy, 2);
+    owners.set_local_player_id(k_player);
+
+    auto& nations = Game::Systems::NationRegistry::instance();
+    nations.clear();
+    Game::Systems::initialize_default_content(nations);
+
+    Game::Map::MapDefinition map_definition;
+    map_definition.grid.width = 48;
+    map_definition.grid.height = 48;
+    map_definition.grid.tile_size = 1.0F;
+    Game::Map::TerrainService::instance().initialize(map_definition);
+    Game::Systems::NavGrid::initialize(48, 48);
+
+    factories = std::make_shared<Game::Units::UnitFactoryRegistry>();
+    Game::Units::register_built_in_units(*factories);
+  }
+
+  void TearDown() override {
+    Game::Map::TerrainService::instance().clear();
+    Game::Systems::NationRegistry::instance().clear();
+    Game::Systems::OwnerRegistry::instance().clear();
+  }
+
+  auto spawn(Game::Units::SpawnType type,
+             int owner,
+             const QVector3D& position) -> Engine::Core::Entity* {
+    Game::Units::SpawnParams params;
+    params.position = position;
+    params.player_id = owner;
+    params.spawn_type = type;
+    params.nation_id = owner == k_player ? Game::Systems::NationID::RomanRepublic
+                                         : Game::Systems::NationID::Carthage;
+    params.is_initial_spawn = true;
+    auto unit = factories->create(type, world, params);
+    return unit ? world.get_entity(unit->id()) : nullptr;
+  }
+
+  auto make_loot(std::uint64_t seed = 42) -> CommanderLootSystem {
+    return CommanderLootSystem(CommanderLootSystem::Services{
+        .owners = Game::Systems::OwnerRegistry::instance(), .match_seed = [seed]() {
+          return seed;
+        }});
+  }
+
+  void kill(Engine::Core::Entity& entity) {
+    world.try_get<UnitComponent>(entity.get_id())->health = 0;
+  }
+
+  Engine::Core::World world;
+  std::shared_ptr<Game::Units::UnitFactoryRegistry> factories;
+};
+
+TEST_F(CommanderEquipmentTest,
+       CommandersStartWithTheirSignatureWeaponsAndFightAsBefore) {
+  auto* consul = spawn(Game::Units::SpawnType::RomanVeteranConsul, k_player, {4, 0, 4});
+  auto* archer =
+      spawn(Game::Units::SpawnType::CarthageBowCommander, k_enemy, {9, 0, 9});
+  ASSERT_NE(consul, nullptr);
+  ASSERT_NE(archer, nullptr);
+  const int consul_damage =
+      world.try_get<Engine::Core::AttackComponent>(consul->get_id())->melee_damage;
+
+  Equipment::ensure_loadouts(world);
+  Equipment::apply_attack_stats(world);
+
+  const auto* consul_kit = world.try_get<CommanderEquipmentComponent>(consul->get_id());
+  ASSERT_NE(consul_kit, nullptr);
+  EXPECT_TRUE(consul_kit->melee.filled());
+  EXPECT_FALSE(consul_kit->ranged.filled()) << "a sword commander carries no bow";
+  EXPECT_EQ(consul_kit->melee.effect, Engine::Core::EquippedWeaponEffect{})
+      << "his own sword is the yardstick, so it changes nothing";
+  EXPECT_EQ(
+      world.try_get<Engine::Core::AttackComponent>(consul->get_id())->melee_damage,
+      consul_damage);
+
+  const auto* archer_kit = world.try_get<CommanderEquipmentComponent>(archer->get_id());
+  ASSERT_NE(archer_kit, nullptr);
+  EXPECT_TRUE(archer_kit->melee.filled());
+  EXPECT_TRUE(archer_kit->ranged.filled());
+}
+
+TEST_F(CommanderEquipmentTest, AnotherWeaponChangesTheNumbersAndTheLook) {
+  auto* consul = spawn(Game::Units::SpawnType::RomanVeteranConsul, k_player, {4, 0, 4});
+  ASSERT_NE(consul, nullptr);
+  Equipment::ensure_loadouts(world);
+  Equipment::apply_attack_stats(world);
+  const auto* attack = world.try_get<Engine::Core::AttackComponent>(consul->get_id());
+  const int before = attack->melee_damage;
+
+  const auto* falcata = catalog().find("iberian_falcata+fire");
+  ASSERT_NE(falcata, nullptr);
+  ASSERT_TRUE(Equipment::can_wield(
+      world.try_get<UnitComponent>(consul->get_id())->spawn_type, *falcata));
+  const auto swap = Equipment::equip(*consul, *falcata, "test/falcata");
+  EXPECT_TRUE(swap.equipped);
+  EXPECT_FALSE(swap.previous_item.empty()) << "the sword he held goes back to the pack";
+
+  Equipment::apply_attack_stats(world);
+  const auto* kit = world.try_get<CommanderEquipmentComponent>(consul->get_id());
+  EXPECT_EQ(kit->melee.visual, "sword_falcata+fire");
+  EXPECT_EQ(kit->melee.effect.magic, Engine::Core::WeaponMagic::Fire);
+  const int expected =
+      std::max(1,
+               static_cast<int>(
+                   std::lround(static_cast<float>(before) * kit->melee.effect.damage)));
+  EXPECT_EQ(attack->melee_damage, expected)
+      << "the hand's damage is the profile times the weapon";
+
+  const auto* bow = catalog().find("hasdrubal_war_bow");
+  ASSERT_NE(bow, nullptr);
+  EXPECT_FALSE(Equipment::equip(*consul, *bow, "test/bow").equipped)
+      << "a sword commander cannot draw a bow";
+}
+
+TEST_F(CommanderEquipmentTest, AFallenCommanderDropsTheVeryWeaponsHeHeldOnce) {
+  auto loot = make_loot();
+  auto* enemy =
+      spawn(Game::Units::SpawnType::CarthageBowCommander, k_enemy, {10, 0, 10});
+  ASSERT_NE(enemy, nullptr);
+  Equipment::ensure_loadouts(world);
+  const auto* kit = world.try_get<CommanderEquipmentComponent>(enemy->get_id());
+  const std::string melee = kit->melee.item;
+  const std::string ranged = kit->ranged.item;
+
+  kill(*enemy);
+  loot.update(&world, 0.1F);
+  ASSERT_EQ(loot.drops().size(), 2U);
+  std::set<std::string> dropped;
+  for (const auto& drop : loot.drops()) {
+    dropped.insert(drop.item);
+    EXPECT_NE(drop.key.find("/commander/"), std::string::npos) << drop.key;
+  }
+  EXPECT_EQ(dropped, (std::set<std::string>{melee, ranged}));
+  EXPECT_FALSE(
+      world.try_get<CommanderEquipmentComponent>(enemy->get_id())->melee.filled());
+
+  loot.update(&world, 0.1F);
+  loot.update(&world, 0.1F);
+  EXPECT_EQ(loot.drops().size(), 2U) << "a body gives up its weapons once";
+}
+
+TEST_F(CommanderEquipmentTest, TheRiddenCommanderTakesAWeaponOnlyWhenTold) {
+  auto loot = make_loot();
+  auto* enemy = spawn(Game::Units::SpawnType::RomanVeteranConsul, k_enemy, {10, 0, 10});
+  auto* hero =
+      spawn(Game::Units::SpawnType::RomanVeteranConsul, k_player, {10, 0, 10.5F});
+  ASSERT_NE(enemy, nullptr);
+  ASSERT_NE(hero, nullptr);
+  Equipment::ensure_loadouts(world);
+  world.try_get<CommanderComponent>(hero->get_id())->fpv_controlled = true;
+
+  kill(*enemy);
+  loot.update(&world, 0.1F);
+  ASSERT_EQ(loot.drops().size(), 1U);
+  loot.update(&world, 1.0F);
+  EXPECT_EQ(loot.drops().size(), 1U) << "standing on it is not taking it";
+  EXPECT_TRUE(loot.bag(k_player).empty());
+
+  std::vector<std::string> cues;
+  Engine::Core::ScopedEventSubscription<Engine::Core::AudioCueEvent> const listener(
+      [&cues](const Engine::Core::AudioCueEvent& event) {
+        cues.push_back(event.cue_id);
+      });
+  EXPECT_EQ(loot.take(world, *hero, ""), CommanderLootSystem::TakeOutcome::Taken);
+  EXPECT_NE(std::find(cues.begin(), cues.end(), Game::Audio::Cue::k_loot_weapon_taken),
+            cues.end())
+      << "taking a weapon plays its sound";
+  EXPECT_TRUE(loot.drops().empty());
+  ASSERT_EQ(loot.bag(k_player).size(), 1U);
+  EXPECT_EQ(loot.take(world, *hero, ""),
+            CommanderLootSystem::TakeOutcome::NothingInReach);
+
+  // The weapon is drawn flying from where it lay into his hand.
+  loot.update(&world, 0.05F);
+  auto const& pickups = world.render_effects_frame().weapon_pickups;
+  ASSERT_EQ(pickups.size(), 1U);
+  EXPECT_FALSE(pickups.front().visual.empty())
+      << "the flight knows which weapon to draw";
+  EXPECT_GT(pickups.front().progress, 0.0F);
+  EXPECT_LT(pickups.front().progress, 0.2F);
+}
+
+TEST_F(CommanderEquipmentTest, ACommanderOutOfReachOrWithAFullPackCannotTake) {
+  auto loot = make_loot();
+  auto* enemy = spawn(Game::Units::SpawnType::RomanVeteranConsul, k_enemy, {10, 0, 10});
+  auto* hero = spawn(Game::Units::SpawnType::RomanVeteranConsul, k_player, {30, 0, 30});
+  ASSERT_NE(enemy, nullptr);
+  ASSERT_NE(hero, nullptr);
+  Equipment::ensure_loadouts(world);
+  world.try_get<CommanderComponent>(hero->get_id())->fpv_controlled = true;
+  kill(*enemy);
+  loot.update(&world, 0.1F);
+  EXPECT_EQ(loot.take(world, *hero, ""),
+            CommanderLootSystem::TakeOutcome::NothingInReach);
+
+  auto* transform = world.try_get<TransformComponent>(hero->get_id());
+  transform->position.x = 10.0F;
+  transform->position.z = 10.5F;
+  for (int i = 0; i < catalog().bag_capacity(); ++i) {
+    ASSERT_TRUE(
+        loot.grant(world, k_player, "hasta", "test/filler/" + std::to_string(i)));
+  }
+  EXPECT_TRUE(loot.bag_is_full(k_player));
+  EXPECT_EQ(loot.take(world, *hero, ""), CommanderLootSystem::TakeOutcome::PackFull);
+  EXPECT_EQ(loot.drops().size(), 1U) << "a refused weapon stays where it lies";
+}
+
+TEST_F(CommanderEquipmentTest, AnAiCommanderWaitsBeforeTakingAndDrawsABetterWeapon) {
+  auto loot = make_loot();
+  auto* fallen =
+      spawn(Game::Units::SpawnType::CarthageSwordCommander, k_player, {10, 0, 10});
+  auto* rival =
+      spawn(Game::Units::SpawnType::RomanVeteranConsul, k_enemy, {10, 0, 10.5F});
+  ASSERT_NE(fallen, nullptr);
+  ASSERT_NE(rival, nullptr);
+  Equipment::ensure_loadouts(world);
+  kill(*fallen);
+  loot.update(&world, 0.1F);
+  ASSERT_EQ(loot.drops().size(), 1U);
+  loot.update(&world, Game::Systems::k_loot_ai_patience_seconds * 0.5F);
+  EXPECT_EQ(loot.drops().size(), 1U) << "the AI leaves the player a moment to claim it";
+  loot.update(&world, Game::Systems::k_loot_ai_patience_seconds);
+  EXPECT_TRUE(loot.drops().empty());
+}
+
+TEST_F(CommanderEquipmentTest, AShrineGivesItsWeaponOnceAndTheSameOneAfterAReload) {
+  auto loot = make_loot(9001);
+  const auto* first =
+      loot.award_shrine_loot(world, "zone_a", QVector3D(12, 0, 12), k_player);
+  ASSERT_NE(first, nullptr);
+  EXPECT_EQ(loot.award_shrine_loot(world, "zone_a", QVector3D(12, 0, 12), k_player),
+            nullptr)
+      << "a broken shrine is asked once";
+  EXPECT_EQ(loot.drops().size(), 1U);
+  EXPECT_EQ(loot.shrine_loot("zone_a"), first)
+      << "the weapon is a function of the seed";
+
+  const QJsonObject saved = loot.serialize_state();
+  auto restored = make_loot(9001);
+  restored.restore_state(
+      &world, QJsonDocument::fromJson(QJsonDocument(saved).toJson()).object());
+  ASSERT_EQ(restored.drops().size(), 1U);
+  EXPECT_EQ(restored.drops().front().item, first->id);
+  EXPECT_EQ(restored.award_shrine_loot(world, "zone_a", QVector3D(12, 0, 12), k_player),
+            nullptr)
+      << "a reload does not let the shrine give again";
+}
+
+TEST_F(CommanderEquipmentTest, EquippingFromThePackSwapsAndKeepsEveryKeyInOnePlace) {
+  auto loot = make_loot();
+  auto* hero = spawn(Game::Units::SpawnType::RomanVeteranConsul, k_player, {4, 0, 4});
+  ASSERT_NE(hero, nullptr);
+  Equipment::ensure_loadouts(world);
+  const std::string held_key =
+      world.try_get<CommanderEquipmentComponent>(hero->get_id())->melee.key;
+  ASSERT_TRUE(loot.grant(world, k_player, "barcid_war_sword+ice", "test/ice"));
+
+  EXPECT_EQ(loot.equip(world, *hero, "test/ice"),
+            CommanderLootSystem::EquipOutcome::Equipped);
+  const auto* kit = world.try_get<CommanderEquipmentComponent>(hero->get_id());
+  EXPECT_EQ(kit->melee.key, "test/ice");
+  ASSERT_EQ(loot.bag(k_player).size(), 1U);
+  EXPECT_EQ(loot.bag(k_player).front().key, held_key)
+      << "the old sword takes its place";
+  EXPECT_FALSE(loot.grant(world, k_player, "barcid_war_sword+ice", "test/ice"))
+      << "a key already in a hand cannot be handed out again";
+
+  ASSERT_TRUE(loot.grant(world, k_player, "punic_horn_bow", "test/bow"));
+  EXPECT_EQ(loot.equip(world, *hero, "test/bow"),
+            CommanderLootSystem::EquipOutcome::WrongBody);
+  EXPECT_TRUE(loot.discard(world, *hero, "test/bow"));
+  EXPECT_EQ(loot.drops().size(), 1U);
+}
+
+} // namespace

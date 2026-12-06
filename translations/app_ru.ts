@@ -972,10 +972,152 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
+    <name>CommanderEquipment</name>
+    <message>
+        <source>Spear</source>
+        <translation>Копьё</translation>
+    </message>
+    <message>
+        <source>Bow</source>
+        <translation>Лук</translation>
+    </message>
+    <message>
+        <source>Sword</source>
+        <translation>Меч</translation>
+    </message>
+    <message>
+        <source>Improved</source>
+        <translation>Улучшенное</translation>
+    </message>
+    <message>
+        <source>Rare</source>
+        <translation>Редкое</translation>
+    </message>
+    <message>
+        <source>Ordinary</source>
+        <translation>Обычное</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation>Огонь</translation>
+    </message>
+    <message>
+        <source>Frost</source>
+        <translation>Мороз</translation>
+    </message>
+    <message>
+        <source>Venom</source>
+        <translation>Яд</translation>
+    </message>
+    <message>
+        <source>Only a spear commander can fight with this.</source>
+        <translation>Этим может сражаться только полководец с копьём.</translation>
+    </message>
+    <message>
+        <source>Only a commander who carries a bow can draw this.</source>
+        <translation>Натянуть его может только полководец с луком.</translation>
+    </message>
+    <message>
+        <source>Only a sword commander can fight with this.</source>
+        <translation>Этим может сражаться только полководец с мечом.</translation>
+    </message>
+    <message>
+        <source>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</source>
+        <translation>Поджигает поражённого на %1 с, сжигая %2% удара каждые %3 с.</translation>
+    </message>
+    <message>
+        <source>Chills the struck for %1 s, slowing them by %2%.</source>
+        <translation>Сковывает поражённого холодом на %1 с, замедляя на %2%.</translation>
+    </message>
+    <message>
+        <source>Poisons the struck for %1 s, taking %2% of the blow each second.</source>
+        <translation>Отравляет поражённого на %1 с, отнимая %2% удара каждую секунду.</translation>
+    </message>
+    <message>
+        <source>Damage</source>
+        <translation>Урон</translation>
+    </message>
+    <message>
+        <source>Range</source>
+        <translation>Дальность</translation>
+    </message>
+    <message>
+        <source>Reach</source>
+        <translation>Досягаемость</translation>
+    </message>
+    <message>
+        <source> m</source>
+        <translation> м</translation>
+    </message>
+    <message>
+        <source>Draw time</source>
+        <translation>Время натяжения</translation>
+    </message>
+    <message>
+        <source>Swing time</source>
+        <translation>Время замаха</translation>
+    </message>
+    <message>
+        <source> s</source>
+        <translation> с</translation>
+    </message>
+    <message>
+        <source>Stamina per shot</source>
+        <translation>Выносливость за выстрел</translation>
+    </message>
+    <message>
+        <source>Stamina per blow</source>
+        <translation>Выносливость за удар</translation>
+    </message>
+    <message>
+        <source>Aim spread</source>
+        <translation>Разброс</translation>
+    </message>
+    <message>
+        <source>Guard break</source>
+        <translation>Пробой защиты</translation>
+    </message>
+    <message>
+        <source>Finishing blow</source>
+        <translation>Добивающий удар</translation>
+    </message>
+    <message>
+        <source>Close weapon</source>
+        <translation>Ближнее оружие</translation>
+    </message>
+</context>
+<context>
     <name>CommanderInputLayer</name>
     <message>
         <source>No secondary weapon carried</source>
         <translation>Нет запасного оружия</translation>
+    </message>
+</context>
+<context>
+    <name>CommanderLootSystem</name>
+    <message>
+        <source>From the broken shrine: %1. It is in your commander&apos;s pack.</source>
+        <translation>Из разрушенного святилища: %1. Оно в походной сумке твоего полководца.</translation>
+    </message>
+    <message>
+        <source>The broken shrine gives up a weapon: %1. Send your commander to take it.</source>
+        <translation>Разрушенное святилище отдаёт оружие: %1. Пошли полководца забрать его.</translation>
+    </message>
+    <message>
+        <source>Your commander&apos;s pack is full. Drop a weapon to take this one.</source>
+        <translation>Сумка твоего полководца полна. Брось оружие, чтобы взять это.</translation>
+    </message>
+    <message>
+        <source>Weapon taken: %1</source>
+        <translation>Оружие взято: %1</translation>
+    </message>
+    <message>
+        <source>There is no weapon within reach.</source>
+        <translation>Рядом нет оружия.</translation>
+    </message>
+    <message>
+        <source>This weapon is kept for the side that broke the shrine.</source>
+        <translation>Это оружие оставлено стороне, разрушившей святилище.</translation>
     </message>
 </context>
 <context>
@@ -14022,16 +14164,24 @@ Right-click to cancel.</source>
         <translation>Открыть сумку со снаряжением</translation>
     </message>
     <message>
-        <source>Choose the weapon in hand: the first slot is long range, the second short range.</source>
-        <translation>Выберите оружие в руке: первая ячейка — дальний бой, вторая — ближний.</translation>
-    </message>
-    <message>
         <source>Chat with the other players</source>
         <translation>Чат с другими игроками</translation>
     </message>
     <message>
         <source>In a multiplayer battle, opens the message line. Enter sends it and Esc closes it.</source>
         <translation>В сетевой битве открывает строку сообщения. Enter отправляет его, Esc закрывает строку.</translation>
+    </message>
+    <message>
+        <source>Shows every weapon the commander carries with its numbers; pick one to put it in his hand.</source>
+        <translation>Показывает всё оружие полководца с его показателями; выбери одно, чтобы вложить ему в руку.</translation>
+    </message>
+    <message>
+        <source>Take up a weapon</source>
+        <translation>Поднять оружие</translation>
+    </message>
+    <message>
+        <source>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</source>
+        <translation>Забирает ближайшее оружие в пределах досягаемости в сумку полководца.</translation>
     </message>
 </context>
 <context>
@@ -14433,6 +14583,97 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>RpgEquipmentPanel</name>
+    <message>
+        <source>Already in hand.</source>
+        <translation>Уже в руке.</translation>
+    </message>
+    <message>
+        <source>Now in hand: %1</source>
+        <translation>Теперь в руке: %1</translation>
+    </message>
+    <message>
+        <source>Left on the ground: %1</source>
+        <translation>Оставлено на земле: %1</translation>
+    </message>
+    <message>
+        <source>EQUIPMENT</source>
+        <translation>СНАРЯЖЕНИЕ</translation>
+    </message>
+    <message>
+        <source>Pack full %1 / %2</source>
+        <translation>Сумка полна %1 / %2</translation>
+    </message>
+    <message>
+        <source>Pack %1 / %2</source>
+        <translation>Сумка %1 / %2</translation>
+    </message>
+    <message>
+        <source>[%1] close</source>
+        <translation>[%1] закрыть</translation>
+    </message>
+    <message>
+        <source>IN HAND</source>
+        <translation>В РУКЕ</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>Пусто</translation>
+    </message>
+    <message>
+        <source>Not carried</source>
+        <translation>Не носит</translation>
+    </message>
+    <message>
+        <source>This commander fights without a bow.</source>
+        <translation>Этот полководец сражается без лука.</translation>
+    </message>
+    <message>
+        <source>A commander always holds a weapon: taking one from the pack puts the one in hand in its place.</source>
+        <translation>Полководец всегда держит оружие: взяв одно из сумки, он кладёт на его место то, что было в руке.</translation>
+    </message>
+    <message>
+        <source>Pick a weapon to see what it does.</source>
+        <translation>Выбери оружие, чтобы увидеть, на что оно способно.</translation>
+    </message>
+    <message>
+        <source>In hand</source>
+        <translation>В руке</translation>
+    </message>
+    <message>
+        <source>In pack</source>
+        <translation>В сумке</translation>
+    </message>
+    <message>
+        <source>Compared with the weapon in hand</source>
+        <translation>По сравнению с оружием в руке</translation>
+    </message>
+    <message>
+        <source>EQUIP</source>
+        <translation>ВЗЯТЬ</translation>
+    </message>
+    <message>
+        <source>DROP</source>
+        <translation>БРОСИТЬ</translation>
+    </message>
+    <message>
+        <source>PACK</source>
+        <translation>СУМКА</translation>
+    </message>
+    <message>
+        <source>NEW</source>
+        <translation>НОВОЕ</translation>
+    </message>
+    <message>
+        <source>The pack is empty. Fallen commanders leave their weapons where they fall, and broken shrines give up what they guarded.</source>
+        <translation>Сумка пуста. Павшие полководцы оставляют оружие там, где пали, а разрушенные святилища отдают то, что хранили.</translation>
+    </message>
+    <message>
+        <source>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</source>
+        <translation>Стрелки или щелчок — осмотреть · Enter или двойной щелчок — взять в руку · Del — бросить · [%1] поднять с земли</translation>
+    </message>
+</context>
+<context>
     <name>RpgFinaleOverlay</name>
     <message>
         <source>The field is yours</source>
@@ -14594,30 +14835,6 @@ Right-click to cancel.</source>
         <translation>Захват цели</translation>
     </message>
     <message>
-        <source>LONG RANGE</source>
-        <translation>ДАЛЬНИЙ БОЙ</translation>
-    </message>
-    <message>
-        <source>SHORT RANGE</source>
-        <translation>БЛИЖНИЙ БОЙ</translation>
-    </message>
-    <message>
-        <source>EQUIPMENT</source>
-        <translation>СНАРЯЖЕНИЕ</translation>
-    </message>
-    <message>
-        <source>IN HAND</source>
-        <translation>В РУКЕ</translation>
-    </message>
-    <message>
-        <source>NOT CARRIED</source>
-        <translation>НЕТ ПРИ СЕБЕ</translation>
-    </message>
-    <message>
-        <source>%1 to close</source>
-        <translation>%1 — закрыть</translation>
-    </message>
-    <message>
         <source>Equipment</source>
         <translation>Снаряжение</translation>
     </message>
@@ -14628,6 +14845,26 @@ Right-click to cancel.</source>
     <message>
         <source>Posture</source>
         <translation>Стойка</translation>
+    </message>
+    <message>
+        <source>Take %1</source>
+        <translation>Взять: %1</translation>
+    </message>
+    <message>
+        <source>kept for another side</source>
+        <translation>оставлено другой стороне</translation>
+    </message>
+    <message>
+        <source>%1 m away</source>
+        <translation>в %1 м</translation>
+    </message>
+    <message>
+        <source>New weapon in the pack · [%1]</source>
+        <translation>Новое оружие в сумке · [%1]</translation>
+    </message>
+    <message>
+        <source>%1 new weapons in the pack · [%2]</source>
+        <translation>Новое оружие в сумке: %1 · [%2]</translation>
     </message>
 </context>
 <context>
@@ -15110,6 +15347,22 @@ Right-click to cancel.</source>
     <message>
         <source>Failed to carry earlier difficulties forward</source>
         <translation>Не удалось перенести прежние уровни сложности</translation>
+    </message>
+    <message>
+        <source>Failed to read the campaign armoury</source>
+        <translation>Не удалось прочитать арсенал кампании</translation>
+    </message>
+    <message>
+        <source>Failed to bank a weapon in the campaign armoury</source>
+        <translation>Не удалось сохранить оружие в арсенале кампании</translation>
+    </message>
+    <message>
+        <source>Failed to record the commander&apos;s loadout</source>
+        <translation>Не удалось записать снаряжение полководца</translation>
+    </message>
+    <message>
+        <source>Failed to add the campaign armoury table</source>
+        <translation>Не удалось добавить таблицу арсенала кампании</translation>
     </message>
 </context>
 <context>
@@ -16898,6 +17151,221 @@ Right-click to cancel.</source>
     <message>
         <source>%1 left</source>
         <translation>Осталось: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Weapons</name>
+    <message>
+        <source>A cut-down phalanx pike. Nothing on the field out-reaches it and nothing is slower to bring round.</source>
+        <translation>Укороченная фаланговая пика. Ничто на поле не достаёт дальше и ничто не поворачивается медленнее.</translation>
+    </message>
+    <message>
+        <source>A deep recurve that throws a heavy shaft a long way. It will not be rushed.</source>
+        <translation>Глубоко изогнутый лук, бросающий тяжёлую стрелу далеко. Спешки не терпит.</translation>
+    </message>
+    <message>
+        <source>A forward-curved chopper that Roman helmets were reinforced against. Slow to recover, cruel when it lands.</source>
+        <translation>Изогнутый вперёд рубящий клинок, от которого усиливали римские шлемы. Медленно возвращается, жесток при попадании.</translation>
+    </message>
+    <message>
+        <source>A heavy war-spear with a head like a sword. Hard to turn aside and hard to hurry.</source>
+        <translation>Тяжёлое боевое копьё с наконечником, как меч. Его трудно отвести и трудно поторопить.</translation>
+    </message>
+    <message>
+        <source>A horseman&apos;s bow from beyond the Euxine. It is at full draw before another bow is half way there.</source>
+        <translation>Лук всадника из-за Понта Эвксинского. Он натянут до конца прежде, чем другой лук — наполовину.</translation>
+    </message>
+    <message>
+        <source>A light leaf blade in the Greek fashion. Quick in the hand, short on weight.</source>
+        <translation>Лёгкий листовидный клинок греческого образца. Быстр в руке, лёгок по весу.</translation>
+    </message>
+    <message>
+        <source>A long spear cut for a patient man. It keeps the enemy a pace further off than he would like.</source>
+        <translation>Длинное копьё для терпеливого человека. Держит врага на шаг дальше, чем ему хотелось бы.</translation>
+    </message>
+    <message>
+        <source>A plain self bow of the allied archers. It shoots where it is pointed.</source>
+        <translation>Простой цельный лук союзных лучников. Стреляет туда, куда направлен.</translation>
+    </message>
+    <message>
+        <source>A rider&apos;s light spear. It flickers in and out, and bites less deeply for it.</source>
+        <translation>Лёгкое копьё всадника. Мелькает туда и обратно и потому кусает неглубоко.</translation>
+    </message>
+    <message>
+        <source>A short bow made for snap shots at moving game. Quick to draw and steady, light on the arrow.</source>
+        <translation>Короткий лук для быстрых выстрелов по движущейся дичи. Быстро натягивается и устойчив, стрела лёгкая.</translation>
+    </message>
+    <message>
+        <source>A short, stiff spear for close work in the press. Fast to recover, easy on the lungs.</source>
+        <translation>Короткое жёсткое копьё для ближней работы в давке. Быстро возвращается, бережёт дыхание.</translation>
+    </message>
+    <message>
+        <source>A slashing blade for men who fight with room around them. Great reach, soft iron, tiring to swing.</source>
+        <translation>Рубящий клинок для тех, кто сражается с простором вокруг. Большая досягаемость, мягкое железо, утомителен в замахе.</translation>
+    </message>
+    <message>
+        <source>A tribune&apos;s blade, better balanced than the rank issue and quicker back to guard.</source>
+        <translation>Клинок трибуна: лучше сбалансирован, чем у рядовых, и быстрее возвращается в защиту.</translation>
+    </message>
+    <message>
+        <source>Auxiliary Bow</source>
+        <translation>Лук вспомогательных войск</translation>
+    </message>
+    <message>
+        <source>Barcid War Sword</source>
+        <translation>Боевой меч Баркидов</translation>
+    </message>
+    <message>
+        <source>Barrow-King&apos;s Spear</source>
+        <translation>Копьё Курганного короля</translation>
+    </message>
+    <message>
+        <source>Blade of the Iron Sepulcher</source>
+        <translation>Клинок Железной гробницы</translation>
+    </message>
+    <message>
+        <source>Bow of the Unquiet Dead</source>
+        <translation>Лук неупокоенных мертвецов</translation>
+    </message>
+    <message>
+        <source>Cold as the high passes. Those it strikes move as if through snow.</source>
+        <translation>Холодна, как высокие перевалы. Поражённые ею движутся, будто по снегу.</translation>
+    </message>
+    <message>
+        <source>Cretan Composite Bow</source>
+        <translation>Критский составной лук</translation>
+    </message>
+    <message>
+        <source>Dictator&apos;s Hasta</source>
+        <translation>Гаста диктатора</translation>
+    </message>
+    <message>
+        <source>Ember-forged {weapon}</source>
+        <translation>{weapon}, кованное в углях</translation>
+    </message>
+    <message>
+        <source>Fire</source>
+        <translation>Огонь</translation>
+    </message>
+    <message>
+        <source>Forged in Saguntum before the siege, in steel no smith has matched since. Light, fast and unforgiving.</source>
+        <translation>Выкована в Сагунте до осады из стали, которой с тех пор не сравнялся ни один кузнец. Лёгкая, быстрая и беспощадная.</translation>
+    </message>
+    <message>
+        <source>Frost-bitten {weapon}</source>
+        <translation>{weapon}, тронутое морозом</translation>
+    </message>
+    <message>
+        <source>Gallic Gaesum</source>
+        <translation>Галльский гезум</translation>
+    </message>
+    <message>
+        <source>Gallic Long Sword</source>
+        <translation>Галльский длинный меч</translation>
+    </message>
+    <message>
+        <source>Gladius Hispaniensis</source>
+        <translation>Гладиус испанский</translation>
+    </message>
+    <message>
+        <source>Grave-cold iron that never took an edge and never needed one. It breaks a guard like a door, and drinks the strength of whoever swings it.</source>
+        <translation>Могильно-холодное железо, никогда не знавшее заточки и не нуждавшееся в ней. Ломает защиту, как дверь, и пьёт силу того, кто им машет.</translation>
+    </message>
+    <message>
+        <source>Hasdrubal&apos;s War Bow</source>
+        <translation>Боевой лук Гасдрубала</translation>
+    </message>
+    <message>
+        <source>Hasta</source>
+        <translation>Гаста</translation>
+    </message>
+    <message>
+        <source>Horn and sinew over a wooden core. It carries a little further and draws a little harder.</source>
+        <translation>Рог и сухожилие на деревянной основе. Бьёт чуть дальше и натягивается чуть туже.</translation>
+    </message>
+    <message>
+        <source>Iberian Falcata</source>
+        <translation>Иберийская фальката</translation>
+    </message>
+    <message>
+        <source>Ice</source>
+        <translation>Лёд</translation>
+    </message>
+    <message>
+        <source>Long Carthaginian steel carried by the house of Barca. It reaches further and asks more of the arm.</source>
+        <translation>Длинная карфагенская сталь, которую носил дом Баркидов. Достаёт дальше и требует большего от руки.</translation>
+    </message>
+    <message>
+        <source>Macedonian Sarissa</source>
+        <translation>Македонская сарисса</translation>
+    </message>
+    <message>
+        <source>Marcellus&apos;s Hunting Bow</source>
+        <translation>Охотничий лук Марцелла</translation>
+    </message>
+    <message>
+        <source>Numidian Javelin</source>
+        <translation>Нумидийский дротик</translation>
+    </message>
+    <message>
+        <source>Officer&apos;s Gladius</source>
+        <translation>Гладиус офицера</translation>
+    </message>
+    <message>
+        <source>Poison</source>
+        <translation>Отрава</translation>
+    </message>
+    <message>
+        <source>Punic Horn Bow</source>
+        <translation>Пунийский роговой лук</translation>
+    </message>
+    <message>
+        <source>Punic Lonche</source>
+        <translation>Пунийская лонхе</translation>
+    </message>
+    <message>
+        <source>Punic Xiphos</source>
+        <translation>Пунийский ксифос</translation>
+    </message>
+    <message>
+        <source>Saguntine Blade</source>
+        <translation>Сагунтский клинок</translation>
+    </message>
+    <message>
+        <source>Scythian Recurve</source>
+        <translation>Скифский лук</translation>
+    </message>
+    <message>
+        <source>Sets whatever it strikes alight. The dead burn fastest of all.</source>
+        <translation>Поджигает всё, во что попадает. Быстрее всех горят мертвецы.</translation>
+    </message>
+    <message>
+        <source>Smeared with something a Numidian would not name. The wound keeps killing after the fight has moved on.</source>
+        <translation>Смазано тем, что нумидиец не стал бы называть. Рана продолжает убивать, когда бой уже ушёл дальше.</translation>
+    </message>
+    <message>
+        <source>Strung with something that is not gut. Each shaft lands like a thrown spear, and the draw takes its toll.</source>
+        <translation>Натянут чем-то, что не есть жила. Каждая стрела бьёт, как брошенное копьё, а натяжение берёт свою дань.</translation>
+    </message>
+    <message>
+        <source>Taken from a cairn that should have stayed shut. It strikes like a ram and leaves the arm numb.</source>
+        <translation>Взято из кургана, который должен был остаться закрытым. Бьёт, как таран, и оставляет руку онемевшей.</translation>
+    </message>
+    <message>
+        <source>The legion&apos;s Spanish sword: short, broad and honest. It does nothing badly.</source>
+        <translation>Испанский меч легиона: короткий, широкий и честный. Ничего не делает плохо.</translation>
+    </message>
+    <message>
+        <source>The mercenary archer&apos;s bow, valued above its weight in silver. It groups its arrows tighter than any other.</source>
+        <translation>Лук наёмного лучника, ценимый дороже своего веса в серебре. Кладёт стрелы кучнее любого другого.</translation>
+    </message>
+    <message>
+        <source>The thrusting spear of the triarii. Plain ash and a leaf of iron.</source>
+        <translation>Колющее копьё триариев. Простой ясень и железный лист.</translation>
+    </message>
+    <message>
+        <source>Venomed {weapon}</source>
+        <translation>{weapon}, напоенное ядом</translation>
     </message>
 </context>
 <context>

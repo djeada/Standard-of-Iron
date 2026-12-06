@@ -179,6 +179,10 @@ zones** authored on a map: dormant barrows that wake when someone comes near.
   **clear reward** in resources that never count as harvested.
 - A zone can fill its ground with a thin haze, and announces when it wakes, when
   a wave rises and when it is cleared.
+- A broken shrine also gives up one **weapon** for the commander, drawn from the
+  `iron_sepulcher_shrine` loot table in `weapons.json` and reserved for the side
+  that broke it. The draw follows the match seed, so it survives reloads and
+  replays. See [COMBAT_SYSTEM.md](COMBAT_SYSTEM.md#the-commanders-weapons).
 
 Clearing a zone is a strategic choice: a hoard that finances the next push, at
 the price of a fight you did not have to take. Missions can also field the dead
@@ -221,6 +225,10 @@ A few design choices run through the whole campaign:
   plan around. Trebia and the Campanian Vigil, the two survival missions, add
   waves that come only after the last was cleared, so they cannot simply be
   outrun.
+- **Weapons carry over.** What Hannibal wins in a mission, from a fallen Roman
+  commander or a broken shrine, is banked in the campaign's armoury when the
+  mission is won and is in his pack at the start of the next one. A mission
+  that hands out its own kit sets `"campaign_armoury": false`.
 - **Every mission has a dead zone worth taking**, every sanctuary a warden or
   two, a sheep pasture worth a detour and a wolf range in the woods.
 

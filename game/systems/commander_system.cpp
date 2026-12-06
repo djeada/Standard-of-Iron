@@ -10,6 +10,7 @@
 #include "../core/component_gameplay.h"
 #include "../core/event_manager.h"
 #include "../core/world.h"
+#include "commander_equipment.h"
 #include "healing_rules.h"
 #include "nation_registry.h"
 #include "owner_registry.h"
@@ -331,6 +332,16 @@ void CommanderSystem::update(Engine::Core::World* world, float delta_time) {
   }
 
   reset_commander_modified_stats(world);
+  // The reset put every commander back on his body's own numbers; his weapons
+  // go on top before auras and orders scale them.
+  CommanderEquipment::ensure_loadouts(*world);
+  CommanderEquipment::apply_attack_stats(*world);
+  for (auto [entity_id, chilled, unit] :
+       world->view<const Engine::Core::ChilledStatusComponent,
+                   Engine::Core::UnitComponent>()) {
+    (void)entity_id;
+    unit.speed *= 1.0F - std::clamp(chilled.slow, 0.0F, 0.9F);
+  }
 
   for (auto [entity_id, morale] : world->view<Engine::Core::MoraleComponent>()) {
     (void)entity_id;
@@ -625,8 +636,10 @@ auto CommanderSystem::access() const -> Engine::Core::SystemAccess {
                                      CombatStateComponent,
                                      RpgCommanderActionComponent,
                                      BuildingComponent,
-                                     PendingRemovalComponent>{},
+                                     PendingRemovalComponent,
+                                     ChilledStatusComponent>{},
                                Writes<UnitComponent,
+                                      CommanderEquipmentComponent,
                                       CommanderGuardComponent,
                                       CommanderComponent,
                                       CommanderAuraBuffComponent,

@@ -7,6 +7,7 @@
 #include "../core/world.h"
 #include "../formation/army_formation_registry.h"
 #include "../formation/unit_layout_state_system.h"
+#include "../session/deterministic_rng.h"
 #include "../session/session_context.h"
 #include "../wildlife/wildlife_system.h"
 #include "ai_system.h"
@@ -14,6 +15,7 @@
 #include "cleanup_system.h"
 #include "combat_status_effect_system.h"
 #include "combat_system.h"
+#include "commander_loot_system.h"
 #include "commander_system.h"
 #include "cursed_gold_vein_system.h"
 #include "dismantle_system.h"
@@ -105,6 +107,35 @@ void register_runtime_systems(Engine::Core::World& world) {
                                   : QJsonValue();
        }});
 
+  // The weapons in packs and on the ground. The ones in a commander's hands
+  // are saved with him; restoring this re-reads their numbers from the
+  // catalogue.
+  Game::Session::SessionSnapshot::register_contributor(
+      {.key = "commander_loot",
+       .capture = [](const Game::Session::SnapshotScope& scope) -> QJsonValue {
+         auto* system = scope.world != nullptr
+                            ? scope.world->get_system<CommanderLootSystem>()
+                            : nullptr;
+         return system != nullptr ? QJsonValue(system->serialize_state())
+                                  : QJsonValue();
+       },
+       .restore =
+           [](const Game::Session::SnapshotScope& scope, const QJsonValue& value) {
+             auto* system = scope.world != nullptr
+                                ? scope.world->get_system<CommanderLootSystem>()
+                                : nullptr;
+             if (system != nullptr) {
+               system->restore_state(scope.world, value.toObject());
+             }
+           },
+       .digest = [](const Game::Session::SnapshotScope& scope) -> QJsonValue {
+         auto* system = scope.world != nullptr
+                            ? scope.world->get_system<CommanderLootSystem>()
+                            : nullptr;
+         return system != nullptr ? QJsonValue(system->serialize_state())
+                                  : QJsonValue();
+       }});
+
   world.add_system(std::make_unique<Game::Command::CommandSystem>(),
                    Engine::Core::SystemPhase::Input);
   world.add_system(std::make_unique<ArrowSystem>(), Engine::Core::SystemPhase::Input);
@@ -161,6 +192,15 @@ void register_runtime_systems(Engine::Core::World& world) {
                    Engine::Core::SystemPhase::Combat);
   world.add_system(std::make_unique<CombatSystem>(), Engine::Core::SystemPhase::Combat);
   world.add_system(std::make_unique<CommanderSystem>(),
+                   Engine::Core::SystemPhase::Combat);
+  // After the commander system, which notices the dead: a commander who fell
+  // this tick leaves his weapons on the field in the same tick.
+  world.add_system(std::make_unique<CommanderLootSystem>(
+                       CommanderLootSystem::Services{.owners = session.owners(),
+                                                     .match_seed =
+                                                         [&session] {
+                                                           return session.rng().seed();
+                                                         }}),
                    Engine::Core::SystemPhase::Combat);
   world.add_system(std::make_unique<HealingBeamSystem>(),
                    Engine::Core::SystemPhase::Combat);

@@ -149,7 +149,10 @@ inline constexpr const char* k_state_load_complete = "state.load_complete";
 inline constexpr const char* k_state_commander_enter = "state.commander_enter";
 inline constexpr const char* k_state_commander_exit = "state.commander_exit";
 
-inline constexpr std::array<const char*, 127> k_all = {
+// A commander takes up a weapon from the ground.
+inline constexpr const char* k_loot_weapon_taken = "loot.weapon_taken";
+
+inline constexpr std::array<const char*, 128> k_all = {
     k_ui_hover,
     k_ui_click,
     k_ui_back,
@@ -277,6 +280,7 @@ inline constexpr std::array<const char*, 127> k_all = {
     k_wildlife_gull,
     k_wildlife_pigeon_flutter,
     k_wildlife_cricket,
+    k_loot_weapon_taken,
 };
 
 struct SelectionMounts {
