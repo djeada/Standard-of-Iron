@@ -178,7 +178,12 @@ Group movement computes one corridor for units whose starts and destinations
 fall in the same local regions. Individual targets are appended at the corridor
 exit, with per-unit A* used only when sharing is unsafe. Expensive fallbacks are
 limited per command and placed in a bounded request queue; `MovementSystem`
-services a fixed number each simulation tick.
+services a fixed number each simulation tick. Each member's lane offset is its
+target's lateral place across the direction of the whole march (group centre at
+the start to group centre at the destination), not across the corridor's last
+leg: a route that ends by turning along the line (out through a gap, then
+sideways to the destination) used to project every troop of a broad line onto
+the centreline and file the whole army through in single file.
 
 ```text
 Terrain layer:
@@ -889,7 +894,7 @@ Two questions look alike, and each has one answer.
 
 **How close may bodies get to each other and to thin obstacles?** That is the body circle, `body_profile_for(entity)`. It is used by body contact, local avoidance and duel footwork. It keeps troops on opposite faces of a one-cell wall out of each other's reach. It is spacing, not a second ground rule, so it is not the motor test.
 
-**Is a unit sealed in, or is its goal unreachable?** That is decided when an order is issued, by `MovementSystem::assign_escape_if_sealed` (`Pathfinding::find_escape_point`). A single order and every member of a group order ask it before any route is planned. A group's own routes and corridor lanes are clamped to the start region. Before this rule they kept a sealed group walking its pocket's wall forever, while a single unit given the same order walked out. A new order ends any old escape (`MovementComponent::begin_order`).
+**Is a unit sealed in, or is its goal unreachable?** That is decided when an order is issued, by `MovementSystem::assign_escape_if_sealed` (`Pathfinding::find_escape_point`). A single order and every member of a group order ask it before any route is planned. A group's own routes and corridor lanes are clamped to the start region. Before this rule they kept a sealed group walking its pocket's wall forever, while a single unit given the same order walked out. A new order ends any old escape and forgets the goal the last order asked for (`MovementComponent::begin_order`): a troop handed to a formation morph gets a new order without a new requested goal, and keeping the old one made it read its arrival at the new slot as an order that fell short and walk back to its previous place.
 
 An idle body left on blocked ground only steps to the nearest standable place (`unstick_body`). Which side of a wall it belongs on cannot be told from where it stands. Preferring the larger region pulled troops pressed into a wall through it, to the enemy side. If that nearest place is a sealed pocket, the unit's next order walks it out. Finished construction crews simply stop and follow the same rule; there is no builder exit geometry of their own.
 

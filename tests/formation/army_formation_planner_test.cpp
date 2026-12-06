@@ -601,3 +601,222 @@ TEST_F(ArmyFormationPlannerTest, ColumnWithNoCoreMembersDoesNotDivideByZero) {
     EXPECT_EQ(plan.slot_list.size(), units.size());
   }
 }
+
+namespace {
+
+using Game::Units::SpawnType;
+
+auto infantry(Engine::Core::World& world,
+              int count,
+              NationID nation = NationID::RomanRepublic)
+    -> std::vector<Engine::Core::EntityID> {
+  std::vector<Engine::Core::EntityID> units;
+  for (int i = 0; i < count; ++i) {
+    units.push_back(add_unit(world,
+                             i % 2 == 0 ? SpawnType::Swordsman : SpawnType::Spearman,
+                             nation,
+                             static_cast<float>(i % 4) * 6.0F - 9.0F,
+                             -static_cast<float>(i / 4) * 5.0F));
+  }
+  return units;
+}
+
+auto distinct_rounded(const ArmyFormationPlan& plan,
+                      bool lateral,
+                      float step) -> std::vector<float> {
+  std::vector<float> values;
+  for (const auto& slot : plan.slot_list) {
+    float const v = lateral ? slot.local_offset.x() : slot.local_offset.z();
+    float const r = std::round(v / step) * step;
+    if (std::none_of(values.begin(), values.end(), [&](float seen) {
+          return std::abs(seen - r) < step * 0.5F;
+        })) {
+      values.push_back(r);
+    }
+  }
+  std::sort(values.begin(), values.end());
+  return values;
+}
+
+auto depth_span(const ArmyFormationPlan& plan) -> float {
+  auto const depths = distinct_rounded(plan, false, 0.1F);
+  return depths.empty() ? 0.0F : depths.back() - depths.front();
+}
+
+} // namespace
+
+TEST_F(ArmyFormationPlannerTest, ALineIsOneBroadRankOfFighters) {
+  for (int const count : {3, 5, 8, 12}) {
+    Engine::Core::World world;
+    auto const units = infantry(world, count);
+    auto const plan = plan_for(world, units, ArmyFormationIntent::Line);
+    ASSERT_TRUE(plan.valid) << plan.rejection_reason;
+    // Even a doctrine that holds a reserve behind its battle array puts every
+    // fighter into the line.
+    EXPECT_EQ(distinct_rounded(plan, false, 0.5F).size(), 1U)
+        << count << " fighters in a line stand in one rank";
+    EXPECT_GT(lateral_span(plan), depth_span(plan) * 4.0F + 1.0F);
+  }
+}
+
+TEST_F(ArmyFormationPlannerTest, TheFactionArrayIsDeeperThanTheLineAndChequered) {
+  Engine::Core::World line_world;
+  auto const line_units = infantry(line_world, 8);
+  auto const line = plan_for(line_world, line_units, ArmyFormationIntent::Line);
+
+  Engine::Core::World array_world;
+  auto const array_units = infantry(array_world, 8);
+  auto const array =
+      plan_for(array_world, array_units, ArmyFormationIntent::FactionDefault);
+  ASSERT_TRUE(line.valid && array.valid);
+
+  EXPECT_GT(depth_span(array), depth_span(line) + 2.0F);
+  EXPECT_LT(lateral_span(array), lateral_span(line));
+
+  // Each troop of the second rank stands behind a gap of the first.
+  float const front_z = distinct_rounded(array, false, 0.5F).back();
+  std::vector<float> front;
+  std::vector<float> second;
+  for (const auto& slot : array.slot_list) {
+    (std::abs(slot.local_offset.z() - front_z) < 0.5F ? front : second)
+        .push_back(slot.local_offset.x());
+  }
+  ASSERT_FALSE(front.empty());
+  ASSERT_FALSE(second.empty());
+  for (float const x : second) {
+    float nearest = 1.0e9F;
+    for (float const ahead : front) {
+      nearest = std::min(nearest, std::abs(ahead - x));
+    }
+    EXPECT_GT(nearest, 1.0F) << "a second-rank troop hides straight behind one ahead";
+  }
+}
+
+TEST_F(ArmyFormationPlannerTest, AColumnMarchesOnStraightFiles) {
+  Engine::Core::World world;
+  auto units = infantry(world, 9);
+  units.push_back(add_unit(
+      world, SpawnType::MountedSwordsman, NationID::RomanRepublic, 0.0F, 6.0F));
+  auto const plan = plan_for(world, units, ArmyFormationIntent::Column);
+  ASSERT_TRUE(plan.valid) << plan.rejection_reason;
+  EXPECT_LE(distinct_rounded(plan, true, 0.25F).size(), 3U)
+      << "horse and foot share the same few files";
+  EXPECT_GT(depth_span(plan), lateral_span(plan) * 1.5F);
+}
+
+TEST_F(ArmyFormationPlannerTest, DefensiveClosesUpFacingOutAtEverySize) {
+  for (int const count : {3, 4, 5, 6, 9, 12}) {
+    Engine::Core::World world;
+    auto const units = infantry(world, count);
+    auto const plan = plan_for(world, units, ArmyFormationIntent::Defensive);
+    ASSERT_TRUE(plan.valid) << plan.rejection_reason;
+    bool faces_front = false;
+    bool faces_back = false;
+    for (const auto& slot : plan.slot_list) {
+      float const facing = std::remainder(slot.local_facing, 360.0F);
+      faces_front = faces_front || std::abs(facing) < 45.0F;
+      faces_back = faces_back || std::abs(facing) > 100.0F;
+    }
+    EXPECT_TRUE(faces_front && faces_back)
+        << count << " defenders do not cover front and rear";
+    EXPECT_GT(lateral_span(plan), 1.0F) << count << " defenders stood in one file";
+    EXPECT_GT(depth_span(plan), 1.0F) << count << " defenders stood in one rank";
+  }
+}
+
+TEST_F(ArmyFormationPlannerTest, AnAssaultTapersToAPointAtEverySize) {
+  for (int const count : {3, 4, 6, 10}) {
+    Engine::Core::World world;
+    auto const units = infantry(world, count);
+    auto const plan = plan_for(world, units, ArmyFormationIntent::Assault);
+    ASSERT_TRUE(plan.valid) << plan.rejection_reason;
+    auto const depths = distinct_rounded(plan, false, 0.5F);
+    ASSERT_GE(depths.size(), 2U) << count;
+    int at_point = 0;
+    int behind = 0;
+    for (const auto& slot : plan.slot_list) {
+      at_point += std::abs(slot.local_offset.z() - depths.back()) < 0.5F ? 1 : 0;
+      behind +=
+          std::abs(slot.local_offset.z() - depths[depths.size() - 2U]) < 0.5F ? 1 : 0;
+    }
+    EXPECT_EQ(at_point, 1) << count << " troops: the wedge has no single point";
+    EXPECT_GE(behind, 2) << count;
+  }
+}
+
+TEST_F(ArmyFormationPlannerTest, EncirclementHornsCurlForwardOffTheEndsOfTheLine) {
+  Engine::Core::World world;
+  auto units = infantry(world, 6);
+  auto const left =
+      add_unit(world, SpawnType::MountedSwordsman, NationID::RomanRepublic, -30.0F);
+  auto const right =
+      add_unit(world, SpawnType::MountedSwordsman, NationID::RomanRepublic, 30.0F);
+  units.push_back(left);
+  units.push_back(right);
+  auto const plan = plan_for(world, units, ArmyFormationIntent::Encirclement);
+  ASSERT_TRUE(plan.valid) << plan.rejection_reason;
+
+  float centre_z = 1.0e9F;
+  float end_z = -1.0e9F;
+  float widest_foot = 0.0F;
+  for (const auto& slot : plan.slot_list) {
+    if (slot.occupant == left || slot.occupant == right) {
+      continue;
+    }
+    widest_foot = std::max(widest_foot, std::abs(slot.local_offset.x()));
+    if (std::abs(slot.local_offset.x()) < widest_foot * 0.5F + 1.0F) {
+      centre_z = std::min(centre_z, slot.local_offset.z());
+    }
+    end_z = std::max(end_z, slot.local_offset.z());
+  }
+  EXPECT_GT(end_z, centre_z + 1.0F) << "the line does not bow";
+  for (auto const horn : {left, right}) {
+    EXPECT_GE(local_depth(plan, horn), end_z - 0.5F) << "a horn lags behind the line";
+    EXPECT_LT(std::abs(local_lateral(plan, horn)), widest_foot * 2.0F)
+        << "a horn has ridden off on its own";
+  }
+  EXPECT_LT(local_lateral(plan, left), 0.0F);
+  EXPECT_GT(local_lateral(plan, right), 0.0F);
+}
+
+TEST_F(ArmyFormationPlannerTest, ThreeFightersMakeTheShapeTheyAreGiven) {
+  // Small armies used to hold two of three troops back as a reserve, so a
+  // line of three was a single file and a wedge of three a column.
+  Engine::Core::World line_world;
+  auto const line_units = infantry(line_world, 3);
+  auto const line = plan_for(line_world, line_units, ArmyFormationIntent::Line);
+  ASSERT_TRUE(line.valid);
+  EXPECT_EQ(distinct_rounded(line, false, 0.5F).size(), 1U);
+
+  Engine::Core::World wedge_world;
+  auto const wedge_units = infantry(wedge_world, 3);
+  auto const wedge = plan_for(wedge_world, wedge_units, ArmyFormationIntent::Assault);
+  ASSERT_TRUE(wedge.valid);
+  EXPECT_EQ(distinct_rounded(wedge, false, 0.5F).size(), 2U);
+  EXPECT_GT(lateral_span(wedge), 1.0F);
+}
+
+TEST_F(ArmyFormationPlannerTest, ChangingFormationDropsTheOldShapesManoeuvre) {
+  Engine::Core::World world;
+  auto const units = infantry(world, 6);
+  ArmyFormationRequest request;
+  request.members = units;
+  request.anchor = QVector3D(0.0F, 0.0F, 20.0F);
+  request.intent = ArmyFormationIntent::Line;
+  request.spacing = 1.5F;
+  auto const first = ArmyFormationService::commit(world, request);
+  ASSERT_TRUE(first.valid) << first.rejection_reason;
+  auto* formation = ArmyFormationRegistry::for_world(world).find(first.group_id);
+  ASSERT_NE(formation, nullptr);
+  formation->manoeuvre.wheel_ordered = true;
+  formation->manoeuvre.centre_yield = 3.0F;
+
+  request.intent = ArmyFormationIntent::Column;
+  auto const second = ArmyFormationService::commit(world, request);
+  ASSERT_TRUE(second.valid) << second.rejection_reason;
+  formation = ArmyFormationRegistry::for_world(world).find(second.group_id);
+  ASSERT_NE(formation, nullptr);
+  EXPECT_EQ(formation->intent, ArmyFormationIntent::Column);
+  EXPECT_FALSE(formation->manoeuvre.wheel_ordered);
+  EXPECT_FLOAT_EQ(formation->manoeuvre.centre_yield, 0.0F);
+}

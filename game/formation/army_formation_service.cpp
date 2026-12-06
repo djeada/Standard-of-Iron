@@ -282,12 +282,10 @@ auto ArmyFormationService::build(Engine::Core::World& world,
     group_id = registry.create_group(plan.doctrine, plan.intent, request.members);
   } else {
 
+    // apply_plan takes the new doctrine and intent, and only it can tell the
+    // intent changed and drop the old shape's manoeuvre (a crescent's wheel
+    // or a yielding centre) instead of carrying it into the new one.
     dropped = registry.replace_members(group_id, request.members);
-    existing = registry.find(group_id);
-    if (existing != nullptr) {
-      existing->doctrine = plan.doctrine;
-      existing->intent = plan.intent;
-    }
   }
 
   auto* formation = registry.find(group_id);

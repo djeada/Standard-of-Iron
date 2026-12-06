@@ -67,6 +67,55 @@ TestCase {
         panel.destroy();
     }
 
+    function test_the_card_keeps_its_size_while_the_plan_and_hover_change() {
+        var base = {
+            "intent": "line",
+            "unit_count": 12,
+            "slot_count": 12,
+            "placed_count": 12,
+            "ranks": 1,
+            "files": 12,
+            "plan_frontage": 60,
+            "plan_depth": 6,
+            "plan_valid": true
+        };
+        var panel = makePanel({
+                "placing": true,
+                "intents": testCase.all_intents,
+                "options": base
+            });
+        wait(50);
+        var card_height = panel.height;
+        verify(card_height > 0);
+        for (var i = 0; i < testCase.all_intents.length; ++i) {
+            panel.hovered_intent = testCase.all_intents[i];
+            wait(1);
+            verify(Math.abs(panel.height - card_height) < 0.5, "hovering " + testCase.all_intents[i] + " resized the card" + ": " + panel.height + " vs " + card_height);
+        }
+        panel.hovered_intent = "";
+        var nudged = Object.assign({}, base, {
+                "adjusted_slots": 3
+            });
+        panel.options = nudged;
+        wait(1);
+        verify(Math.abs(panel.height - card_height) < 0.5, "the ground-fit note resized the card" + ": " + panel.height + " vs " + card_height);
+        var warned = Object.assign({}, base, {
+                "warning": "Some positions are blocked by terrain; the formation will squeeze to fit."
+            });
+        panel.options = warned;
+        wait(1);
+        verify(Math.abs(panel.height - card_height) < 0.5, "a warning resized the card" + ": " + panel.height + " vs " + card_height);
+        var empty = Object.assign({}, base, {
+                "slot_count": 0,
+                "placed_count": 0,
+                "plan_valid": false
+            });
+        panel.options = empty;
+        wait(1);
+        verify(Math.abs(panel.height - card_height) < 0.5, "a momentarily empty plan collapsed the readout" + ": " + panel.height + " vs " + card_height);
+        panel.destroy();
+    }
+
     function test_every_intent_has_its_own_silhouette() {
         var panel = makePanel({});
         var seen = ({});

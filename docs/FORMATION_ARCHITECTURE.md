@@ -375,12 +375,17 @@ next plan is built fresh for the survivors and becomes the new reference.
 ## Silhouettes
 
 What a formation looks like is fixed by the pictograms of the formation panel
-(`FormationPanel.qml`): Line is two full rows, Column three files deep, the
-faction default 5/5/3, Defensive a hollow square, Assault a wedge with its point
-forward, Encirclement a crescent whose horns reach forward, Siege Escort two rows
-and the engines behind. The five player intents have to read as five different
-shapes from the camera; when they were all rows of blocks, a Feature Spotlight
-filmed on them showed the same formation five times. The doctrine template decides who stands where; a final
+(`FormationPanel.qml`): Line is one broad rank (a second only past
+`k_broad_rank_troops`, 12 fighters), the faction default two chequered ranks (three
+for a doctrine whose template is deeper than wide, one more past 12), Column one to
+three fixed files, Defensive a closed ring or hollow square facing out, Assault a
+wedge with its point forward at every size, Encirclement one bent rank whose horns
+reach forward, Siege Escort two rows and the engines behind. The player intents
+have to read as different shapes from the camera at every army size; when Line and
+the faction default were both two rows of blocks, and a small Defensive or Assault
+fell back to a single file, the panel offered six names for three shapes
+(`FormationUxLab.Silhouettes` draws them all; `army_formation_shape_gallery` in the
+Arena re-forms one army through every intent on the ground). The doctrine template decides who stands where; a final
 pass (`regularize_silhouette`) then lays the troops out on clean rows with uniform
 gaps (1.6 m between troops, 2 m between ranks, scaled by the spacing option).
 
@@ -390,16 +395,34 @@ gaps (1.6 m between troops, 2 m between ranks, scaled by the spacing option).
   line in front of them. When a rear tier exists, it is the pictogram's short
   last row, and the core takes only the full rows. Skirmishers stand a clear rank
   ahead.
+- A reserve is held back behind a fighting line, so it only exists where there
+  is one. Line and Encirclement promise every fighter in the one rank, and with
+  fewer than three fighters there is no line to stand behind (a line of three
+  was a single file): in both cases reserve troops that fight (infantry,
+  cavalry, elephants) join the core, while priests, casters, engines and
+  missile troops stay back (`fold_reserve_into_core`). Without this the Roman
+  `reserve_rows` turned a Line into the same two ranks as the faction default.
+- The faction default chequers its ranks: each rank behind the first is shifted
+  half a place, so its troops cover the gaps of the rank ahead.
+- A column marches on fixed files: full ranks of one to three, the remainder in
+  a last shorter rank, every troop on one lateral pitch (the widest troop's) so
+  horse and foot share files instead of wandering.
 - Cavalry wings stand at the ends of the front rank; an assault puts them
   beside its widest (rearmost) rank so the point stays alone.
-- Defensive stands the fighting core and the wings on the four sides of a square,
-  each side facing outward, with ranged, command and reserve troops inside.
+- Defensive always closes. Up to `k_ring_maximum` (7) troops on the outside
+  stand on a ring, back to back and facing outward, with the rest in the middle
+  (`place_ring`); from 8 they stand on the four sides of a square, each side
+  facing outward, with ranged, command and reserve troops inside. With fewer
+  than four fighters on the outside the reserve steps out to join them, and
+  with fewer than three the missile troops do too, so a pair or trio still
+  covers every side instead of standing in a file.
   Per-slot facing is `FormationSlot::local_facing`, relative to the formation;
   `facing` is the world facing, always the formation facing plus the local one,
   including when the registry re-derives slots for a morph.
-- Encirclement bends the line into a crescent (`bend_into_crescent`): troops sit
-  further forward the further out they stand, turned inward, and the wings go
-  further still as the horns.
+- Encirclement bends the line into a crescent (`bend_into_crescent`): one curve,
+  `z = bend * (x / half)^2`, carries the whole shape, each troop turned along it;
+  the wings continue the same curve past the ends of the line as the horns, so
+  the horsemen close the arc instead of riding off a rank-depth ahead of it.
 - An assault's rows grow by one troop per rank from a single-troop point, and
   leftover troops widen the rear ranks, never the point. When the template's
   `max_depth` cuts that short, the ranks grow faster (1, 3, 5...) so the wedge

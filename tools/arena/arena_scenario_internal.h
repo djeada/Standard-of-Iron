@@ -184,6 +184,12 @@ struct ArenaScenarioRunner::Impl {
     float engagement_range{0.0F};
     QString engagement_reason;
     QString command_source;
+    // The army-formation slot this troop belongs to and the plan revision it
+    // came from: a goal that leaves the slot shows who moved the troop.
+    bool has_formation_slot{false};
+    float formation_slot_x{0.0F};
+    float formation_slot_z{0.0F};
+    int formation_revision{-1};
   };
   struct TraceSoldier {
     Engine::Core::EntityID entity_id{0};

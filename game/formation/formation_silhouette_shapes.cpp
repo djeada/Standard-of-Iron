@@ -7,10 +7,9 @@ namespace Game::Formation::planning {
 
 namespace {
 
-constexpr float k_crescent_bend = 0.85F;
+constexpr float k_crescent_bend = 0.45F;
 constexpr float k_horn_turn_degrees = 28.0F;
-constexpr float k_horn_reach_ratio = 1.35F;
-constexpr float k_crescent_turn_share = 0.6F;
+constexpr float k_horn_reach_ratio = 1.6F;
 
 struct Post {
   float x;
@@ -113,27 +112,97 @@ void place_hollow_square(std::vector<FormationSlot>& slot_list,
                     std::min(lateral_gap, rank_gap));
 }
 
+void place_ring(std::vector<FormationSlot>& slot_list,
+                const HollowSquareMembers& members,
+                const std::vector<float>& half_width,
+                const std::vector<float>& half_depth,
+                float lateral_gap,
+                float rank_gap) {
+  place_inner_block(slot_list,
+                    members.inner,
+                    half_width,
+                    half_depth,
+                    std::min(lateral_gap, rank_gap));
+  float inner_reach = 0.0F;
+  for (auto const index : members.inner) {
+    inner_reach = std::max(inner_reach,
+                           slot_list[index].local_offset.length() +
+                               std::max(half_width[index], half_depth[index]));
+  }
+  auto const& ring = members.perimeter;
+  if (ring.empty()) {
+    return;
+  }
+  if (ring.size() == 1U && members.inner.empty()) {
+    auto& slot = slot_list[ring.front()];
+    slot.local_offset = QVector3D();
+    slot.local_facing = 0.0F;
+    slot.rank = 0;
+    slot.file = 0;
+    return;
+  }
+  constexpr float k_pi = 3.14159265F;
+  float const step = 2.0F * k_pi / static_cast<float>(ring.size());
+  float widest = 0.0F;
+  float deepest = 0.0F;
+  for (auto const index : ring) {
+    widest = std::max(widest, half_width[index]);
+    deepest = std::max(deepest, half_depth[index]);
+  }
+  // Far enough out that neighbours' flanks clear each other on the ring, the
+  // backs clear each other across it, and the bodies clear whoever stands in
+  // the middle.
+  float const flank = widest + lateral_gap * 0.5F;
+  float radius = deepest + lateral_gap * 0.5F;
+  if (ring.size() > 2U) {
+    float const half_step = step * 0.5F;
+    radius = std::max(radius, flank / std::tan(half_step) + deepest);
+  } else {
+    radius = std::max(radius, deepest + rank_gap * 0.5F);
+  }
+  if (!members.inner.empty()) {
+    radius = std::max(radius, inner_reach + rank_gap + deepest);
+  }
+  for (std::size_t k = 0; k < ring.size(); ++k) {
+    float const angle = static_cast<float>(k) * step;
+    auto& slot = slot_list[ring[k]];
+    slot.local_offset =
+        QVector3D(std::sin(angle) * radius, 0.0F, std::cos(angle) * radius);
+    float degrees = angle * 180.0F / k_pi;
+    if (degrees > 180.0F) {
+      degrees -= 360.0F;
+    }
+    slot.local_facing = degrees;
+    slot.rank = std::cos(angle) > 0.1F ? 0 : 1;
+    slot.file = static_cast<int>(k);
+  }
+}
+
 void bend_into_crescent(std::vector<FormationSlot>& slot_list,
                         const std::vector<std::size_t>& left_wing,
                         const std::vector<std::size_t>& right_wing,
                         float front_half_width) {
+  // One curve, z = bend * (x / half)^2, carries the whole crescent: the centre
+  // sits back, the ends of the line come forward and the horsemen on the
+  // horns continue the same curve past them, everyone turned along it so the
+  // horns face in toward what the centre faces.
   float const half = std::max(1.0F, front_half_width);
   float const bend = half * k_crescent_bend;
   auto is_horn = [&](std::size_t index) {
     return std::find(left_wing.begin(), left_wing.end(), index) != left_wing.end() ||
            std::find(right_wing.begin(), right_wing.end(), index) != right_wing.end();
   };
+  constexpr float k_rad_to_deg = 57.2957795F;
   for (std::size_t index = 0; index < slot_list.size(); ++index) {
     auto& slot = slot_list[index];
     float const x = slot.local_offset.x();
-    if (is_horn(index)) {
-      slot.local_offset.setZ(slot.local_offset.z() + bend * k_horn_reach_ratio);
-      slot.local_facing = x < 0.0F ? k_horn_turn_degrees : -k_horn_turn_degrees;
-      continue;
-    }
-    float const t = std::clamp(x / half, -1.0F, 1.0F);
+    float const limit = is_horn(index) ? k_horn_reach_ratio : 1.0F;
+    float const t = std::clamp(x / half, -limit, limit);
     slot.local_offset.setZ(slot.local_offset.z() + bend * t * t);
-    slot.local_facing = -t * k_horn_turn_degrees * k_crescent_turn_share;
+    float const slope = 2.0F * bend * t / half;
+    float const turn = std::atan(slope) * k_rad_to_deg;
+    float const cap = is_horn(index) ? k_horn_turn_degrees * 1.6F : k_horn_turn_degrees;
+    slot.local_facing = std::clamp(-turn, -cap, cap);
   }
 }
 
