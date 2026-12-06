@@ -410,7 +410,7 @@ After a batch of renders comes back:
    date, licence), mirroring BATCHES in tools/audio_import/import_music.py.
 5. The stems stay outside the repository (they are not game assets). Only if a cue is also
    shipped in the game: import it with tools/audio_import/import_music.py, give it a
-   provenance block in assets/audio/audio_manifest.json, re-render docs/AUDIO_LICENSES.md
+   provenance block in assets/audio/audio_manifest.json, re-render AUDIO_LICENSES.md
    with scripts/audio_provenance.py --doc, and extend the Music section of
    THIRD_PARTY_LICENSES.md (track count, batch, licence).
 6. Every episode description carries the AI-audio disclosure (delivery.py does this).

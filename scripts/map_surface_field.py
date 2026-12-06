@@ -92,7 +92,7 @@ class SurfaceField:
     ``map_aurelia_magna.json`` -- the one world-space map in the repo -- was read
     384 cells away from where its buildings stand, clamped into the corner of the
     field, and reported 563 bodies on broken ground that are standing on ground
-    the engine built flat.  See `docs/MAP_OBJECT_PLACEMENT.md`.
+    the engine built flat.  See `docs/WORLD_AND_MISSIONS.md`.
     """
 
     width: int

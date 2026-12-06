@@ -1719,7 +1719,7 @@ TEST(ShaderSource, CrowdedBuildingGroundBecomesTownEarth) {
   EXPECT_GT(glsl_float_constant(terrain, "k_soi_town_ground_amount"), 0.8F);
 }
 
-// docs/CITY_VISUAL_DIRECTION.md: ground follows use, paving has joints that
+// docs/RENDERING_ARCHITECTURE.md: ground follows use, paving has joints that
 // read near and go uniform far, and nothing on the ground shimmers in motion.
 TEST(ShaderSource, DenseTownGroundIsPavedAndTheJointsFadeWithDistance) {
   const auto root = find_repo_root();

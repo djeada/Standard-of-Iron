@@ -21,7 +21,7 @@ Usage::
 ``--alpha-out x.mov`` also (or instead) writes the overlay alone as ProRes 4444
 with alpha, which is what the conform stage composites after its grade.
 ``--style series.json`` injects the series graphics package (#1534); every key
-it sets overrides :data:`DEFAULT_STYLE`. See docs/PROMO_CAPTURE.md "Tactical
+it sets overrides :data:`DEFAULT_STYLE`. See docs/ARCHITECTURE.md "Tactical
 overlays" for the description format.
 
 Only Pillow is required (no numpy): shapes are filled into supersampled

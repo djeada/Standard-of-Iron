@@ -2,7 +2,7 @@
 #
 # Films the game's own Mediterranean map (CampaignMapView, the item the
 # campaign screen shows) with no UI chrome, from a camera/route spec. See
-# docs/CAMPAIGN_MAP_FILM.md.
+# docs/ARCHITECTURE.md.
 #
 # The spec parser, the camera and route timeline and the overlay painter need
 # no GL, so they are a library: tools_tests links the code the tool ships.

@@ -102,7 +102,7 @@ deployment project is also MIT licensed:
 ## Audio Assets
 
 Every entry in `assets/audio/audio_manifest.json` carries a `provenance` block
-naming its origin and licence, and `docs/AUDIO_LICENSES.md` is rendered from
+naming its origin and licence, and `AUDIO_LICENSES.md` is rendered from
 those blocks, so the question "may we ship this" is answerable per file without
 reading the prose below. The prose stays authoritative for the exact wording an
 attribution needs. `scripts/audio_provenance.py --check`, which

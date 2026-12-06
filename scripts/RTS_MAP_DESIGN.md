@@ -378,7 +378,7 @@ a missed blocker is a stale window title rather than a modal on launch.
 
 ### Generated and authored elements
 
-The **Generator** tab drives `scripts/soi-mapgen.py` (see `docs/MAP_GENERATOR.md`).
+The **Generator** tab drives `scripts/soi-mapgen.py` (see `docs/WORLD_AND_MISSIONS.md`).
 Generating never touches the open map: the candidate opens in a preview with its
 validation report, and only **Accept** replaces the document, as one undo step.
 

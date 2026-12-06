@@ -183,7 +183,7 @@
       "id": "rpg_motor_start_stop",
       "status": "required_green",
       "gate": "3",
-      "notes": "Green since 2 Sep 2026. The halt foot-slide was the presented state staying Walk until the motor speed reached exactly zero; direct control now drops to Idle below a 0.60 m/s gait floor (k_direct_control_gait_floor_speed in game/core/world.cpp) so the cycle fades with the body. Three repeats, see docs/RPG_PLAYABILITY.md \"The walk cycle outlived the stop\".",
+      "notes": "Green since 2 Sep 2026. The halt foot-slide was the presented state staying Walk until the motor speed reached exactly zero; direct control now drops to Idle below a 0.60 m/s gait floor (k_direct_control_gait_floor_speed in game/core/world.cpp) so the cycle fades with the body. Three repeats, see docs/COMBAT_SYSTEM.md \"The walk cycle outlived the stop\".",
       "repeats": 3,
       "reproduction": "deterministic",
       "intermittent": false

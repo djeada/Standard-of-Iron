@@ -291,8 +291,7 @@ TEST_F(HomeManpowerSystemTest, InitialBarracksSpawnStartsWithAuthoredManpowerRes
   EXPECT_EQ(small_production->manpower_available, 0);
   EXPECT_EQ(small_production->manpower_limit(),
             Game::Systems::k_built_barracks_reserve_ceiling)
-      << "a barracks raised by builders holds 120 men of reserve "
-         "(docs/design/PLAY_BIG_SOON.md 6.7)";
+      << "a barracks raised by builders holds 120 men of reserve";
 }
 
 TEST_F(HomeManpowerSystemTest, InitialHomeSpawnStartsWithItsLifetimeCiviliansReady) {
@@ -311,7 +310,7 @@ TEST_F(HomeManpowerSystemTest, InitialHomeSpawnStartsWithItsLifetimeCiviliansRea
 
   EXPECT_EQ(production->product_type, Game::Units::TroopType::Civilian);
   EXPECT_EQ(Game::Systems::k_home_lifetime_civilians, 6)
-      << "docs/design/PLAY_BIG_SOON.md decision 4: a home raises six civilians";
+      << "a home raises six civilians in its lifetime (docs/ECONOMY.md)";
   EXPECT_EQ(production->max_units, Game::Systems::k_home_lifetime_civilians);
   EXPECT_EQ(production->manpower_available,
             production->villager_cost * Game::Systems::k_home_lifetime_civilians);

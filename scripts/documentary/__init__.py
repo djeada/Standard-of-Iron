@@ -1,6 +1,6 @@
 """Post-production tooling for *The Barcid Road: Hannibal's War* (epic #1547).
 
-An episode is one JSON edit file (see ``docs/DOCUMENTARY.md``): sections,
+An episode is one JSON edit file (see ``docs/ARCHITECTURE.md``): sections,
 shots cut from arena captures, numbered narration paragraphs, music cues,
 graphics and chapters. Everything downstream -- the VO bus and its subtitles,
 the series graphics, the 4K picture, the mix, the upload package and the

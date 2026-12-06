@@ -36,7 +36,7 @@ set_target_properties(
 if(BUILD_TESTING)
     # Sixty seconds, not fifteen. The `invisible_damage` defect only appeared
     # after fifteen to twenty seconds of sustained contact, so a fifteen second
-    # gate passed while the sixty second soak `docs/GAMEPLAY_VERIFICATION.md`
+    # gate passed while the sixty second soak `docs/ARCHITECTURE.md`
     # asks for before a release candidate failed every scenario it ran. A gate
     # shorter than the bug is not a gate. Sixty seconds costs about five.
     add_test(

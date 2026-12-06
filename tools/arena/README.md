@@ -43,7 +43,7 @@ residents work its buildings and props and whose woodcutters and quarriers run t
 round on a standing gather order after one initial job each. It is the scene to record
 for ambience footage and the scene to check after touching
 `SettlementLifeSystem` or `GatherLoopSystem` — see
-[docs/SETTLEMENT_LIFE.md](../../docs/SETTLEMENT_LIFE.md).
+[docs/ECONOMY.md](../../docs/ECONOMY.md).
 
 ## Unit activity markers
 
@@ -64,7 +64,7 @@ alone. A scenario whose subject _is_ an overlay opts back in with
 badges.
 
 A promo recording carries the badges and the floating numbers too; see
-[the gameplay UI in a clip](../../docs/PROMO_CAPTURE.md) for the two separate
+[the gameplay UI in a clip](../../docs/ARCHITECTURE.md) for the two separate
 mechanisms behind them and the `gameplay_ui` switch that turns them off for a
 reel that wants the world alone.
 
@@ -412,7 +412,7 @@ translation and yaw: a pose that changes between two frames with no matching
 change in the requested clips is a selection or compositing bug, and one
 that changes with the clips is a missing transition rule. The rules themselves
 live in "Transition continuity" in
-[docs/ANIMATION_ARCHITECTURE.md](../../docs/ANIMATION_ARCHITECTURE.md).
+[docs/RENDERING_ARCHITECTURE.md](../../docs/RENDERING_ARCHITECTURE.md).
 
 ## Matchup matrix
 
@@ -798,7 +798,7 @@ scenario's groups, and the pass writes `terrain_<scenario>_<seed>.json` once;
 that stay locked to the ground. A shot's `vertical` block records a 9:16 take of
 the same frames in the same pass (`NN_<shot>.vertical.mp4`). See "Vertical takes
 from the same pass", "Camera export" and "Tactical overlays" in
-[docs/PROMO_CAPTURE.md](../../docs/PROMO_CAPTURE.md). `scripts/promo-edit.py` then concatenates, grades,
+[docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md). `scripts/promo-edit.py` then concatenates, grades,
 captions and scores them into one finished short in a single ffmpeg pass.
 `ffmpeg` must be on `PATH` for both steps.
 
@@ -869,14 +869,14 @@ MB on the massed scenarios.
 2,000-soldier full-LOD performance fixture — as a seven-shot reel, its windows
 read out of the scenario trace so the cavalry, the line contact and the press
 are each cut to the second they happen. See "Filming the battle" in
-[docs/MASSED_BATTLE_PERFORMANCE.md](../../docs/MASSED_BATTLE_PERFORMANCE.md).
+[docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
 `promo_commander_duel` stages single combat for filming: both armies drawn up in
 line as spectators, a ring of low hills closing the horizon, and Scipio against
 Hannibal in the ground between them until Hannibal falls. It is the scene to
 record for duel footage and the scene to check after touching commander
 signatures or the melee lock. See
-[docs/PROMO_CAPTURE.md](../../docs/PROMO_CAPTURE.md) for how its shots are
+[docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) for how its shots are
 aimed.
 
 ## Trailer chapters
@@ -976,7 +976,7 @@ their expectations are correspondingly loose -- `GroupExists` and the gate and z
 contracts, not the full visual-stability battery. What they are strict about is
 lasting long enough to be filmed: the clash and night chapters set explicit
 `health_override` values so the melee is still running when the camera arrives.
-See [docs/PROMO_CAPTURE.md](../../docs/PROMO_CAPTURE.md) for the shot list, the
+See [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) for the shot list, the
 score, and the staging rules these scenes were built from.
 
 ## The imperial capital
@@ -1316,7 +1316,7 @@ carrying a spear. `showcase_throw_target` arms the spear release, which spawns a
 javelin-styled missile at the clip's authored release marker and swaps the
 performer to the unarmed renderer so the spear leaves his hand.
 
-See `docs/PROMO_CAPTURE.md` for why the reel uses `render_scale_override`, seed
+See `docs/ARCHITECTURE.md` for why the reel uses `render_scale_override`, seed
 44, and shots confined to the acrobat's first routine loop.
 
 ## Feature Spotlight series
@@ -1708,7 +1708,7 @@ Four behind-head scenes cover commander (FPV) control:
   by a player, with `GroupReachedDestination` as the contract. One of the pair
   passing while the other fails means the two control modes are not sharing a
   traversal model; see
-  [PATHFINDING_ARCHITECTURE.md](../../docs/PATHFINDING_ARCHITECTURE.md#the-direct-control-commander-is-a-body-like-any-other).
+  [PATHFINDING_ARCHITECTURE.md](../../docs/PATHFINDING_ARCHITECTURE.md#the-commander-on-foot).
 - `rpg_strike_lunge` attacks an enemy standing just outside planted reach with no
   movement input at all. A swing has to carry the body into the target, so
   `RpgTravelObserved` fails a commander who swings from a planted stance and
@@ -1873,7 +1873,7 @@ Three acceptance kinds back these scenes:
   walkway.
 - `RaftFerryObserved` fails when a living troop in the group never boarded a raft,
   when one is still afloat at the end, or when two troops were ever aboard rafts at
-  once. `raft_crossing` and `raft_contested_crossing` use it; see `docs/RAFTS.md`.
+  once. `raft_crossing` and `raft_contested_crossing` use it; see `docs/WORLD_AND_MISSIONS.md`.
   Scenario `rafts` positions are in the same unshifted world frame as `rivers`,
   not offset by the spawn anchor like groups, so a raft always lands on its river.
 - `GateRemainedClosed` fails when a gate opened, or when the named group was never
@@ -1980,7 +1980,7 @@ DISPLAY=:0 build/bin/arena_app --batch --battle-script tools/arena/battles/canna
 follow the new scale and every authored position and distance is multiplied by
 `sqrt(new / authored)` so the field keeps its shape (an existing map is not
 shrunk; the loader warns). Promo specs load scripts with `"battle_scripts"` and
-cut on `phase:<event>` (docs/PROMO_CAPTURE.md).
+cut on `phase:<event>` (docs/ARCHITECTURE.md).
 
 ### Schema (`"schema": "soi.battle_script/1"`)
 

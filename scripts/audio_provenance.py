@@ -26,7 +26,7 @@ licence is worse than admitting it is unknown.
 down are listed in assets/audio/audio_provenance_baseline.json; the check fails
 when a track outside that list has no provenance, which is to say when a *new*
 asset arrives without its rights recorded.  It also fails when an .ogg ships
-without a manifest entry, and when docs/AUDIO_LICENSES.md no longer matches the
+without a manifest entry, and when AUDIO_LICENSES.md no longer matches the
 manifest: that per-file list is rendered from the provenance blocks, so edit
 the manifest and rerun `--doc` rather than editing the table.
 
@@ -49,7 +49,7 @@ REPO = Path(__file__).resolve().parent.parent
 AUDIO_DIR = REPO / "assets" / "audio"
 MANIFEST = AUDIO_DIR / "audio_manifest.json"
 BASELINE = AUDIO_DIR / "audio_provenance_baseline.json"
-DOC = REPO / "docs" / "AUDIO_LICENSES.md"
+DOC = REPO / "AUDIO_LICENSES.md"
 DOC_MARKER = (
     "<!-- Rendered by scripts/audio_provenance.py --doc from the manifest's "
     "provenance blocks. Edit those, not the tables below. -->"
@@ -171,7 +171,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="fail on a new unknown")
     parser.add_argument("--accept", action="store_true", help="rewrite the baseline")
     parser.add_argument(
-        "--doc", action="store_true", help="re-render docs/AUDIO_LICENSES.md"
+        "--doc", action="store_true", help="re-render AUDIO_LICENSES.md"
     )
     args = parser.parse_args()
 

@@ -156,7 +156,7 @@ TEST(EdgeScrollTest, TheBandIsWideEnoughToAimAt) {
       "The minimap no longer needs this band to stay narrow: HUD.blocks_edge_"
       "scroll() refuses the minimap's own rectangle outright and "
       "mainWindow.edge_scroll_disabled covers a drag that leaves it. See "
-      "docs/CAMERA_CONTROLS.md.";
+      "docs/UI_DESIGN_SYSTEM.md.";
 
   EXPECT_GE(Edge::horizontal_zone(1.0, 1.0), 24.0) << why;
   EXPECT_GE(Edge::vertical_zone(1.0, 1.0), 24.0) << why;
