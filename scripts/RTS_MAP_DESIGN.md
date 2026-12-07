@@ -193,9 +193,12 @@ the write). The pipeline is:
 4. `generate-map-settlements.py MAP --write` again, so gates follow the roads.
 5. `reroute-map-roads.py MAP --to-gates ID --write` bends a road that ends
    inside a ring so it ends at the nearest gate, then run step 4 once more.
-6. `fix-map-prop-overlaps.py MAP --max-travel-structure 0 --max-travel-anchor 0`
-   nudges the old dressing out of the new walls; dressing that ended up on the
-   hill's slope is deleted, not nudged.
+6. `fix-map-prop-overlaps.py MAP --max-travel-structure 0 --max-travel-anchor 0
+--max-travel-spawn 0` nudges the old dressing out of the new walls. Add
+   `--drop-unplaceable` to delete the dressing that has nowhere to go, then
+   review each deletion in the diff. Buildings, spawns, road approaches and
+   water the first pass leaves are fixed by hand in the editor (**Check
+   placement** in its Problems panel jumps to each one).
 
 The old hand-laid structures of a settlement being handed to the generator have
 to be deleted in the same edit, or the generator's output lands on top of them.

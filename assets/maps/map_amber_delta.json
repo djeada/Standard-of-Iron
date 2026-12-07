@@ -698,8 +698,8 @@
     {
       "id": "crossing_2",
       "start": [
-        213.59,
-        204.21
+        212.15,
+        204.63
       ],
       "end": [
         224.16,
@@ -2003,8 +2003,8 @@
     {
       "id": "ferry_house_1_barracks",
       "type": "barracks",
-      "x": 116.27,
-      "z": 72.37,
+      "x": 116.14,
+      "z": 71.89,
       "player_id": 0,
       "max_population": 45,
       "description": "Neutral ferry house on the approach to a crossing."
@@ -2012,8 +2012,8 @@
     {
       "id": "ferry_house_2_barracks",
       "type": "barracks",
-      "x": 289.07,
-      "z": 72.37,
+      "x": 288.94,
+      "z": 71.89,
       "player_id": 0,
       "max_population": 45,
       "description": "Neutral ferry house on the approach to a crossing."
@@ -2021,8 +2021,8 @@
     {
       "id": "ferry_house_3_barracks",
       "type": "barracks",
-      "x": 116.27,
-      "z": 332.98,
+      "x": 116.64,
+      "z": 333.63,
       "player_id": 0,
       "max_population": 45,
       "description": "Neutral ferry house on the approach to a crossing."
@@ -2030,8 +2030,8 @@
     {
       "id": "ferry_house_4_barracks",
       "type": "barracks",
-      "x": 289.07,
-      "z": 332.98,
+      "x": 289.44,
+      "z": 333.63,
       "player_id": 0,
       "max_population": 45,
       "description": "Neutral ferry house on the approach to a crossing."
@@ -2661,8 +2661,8 @@
     },
     {
       "type": "firecamp",
-      "x": 311.8,
-      "z": 214.6,
+      "x": 312.05,
+      "z": 215.03,
       "scale": 1.0,
       "rotation": 270.0,
       "landmark": "east_sanctuary",

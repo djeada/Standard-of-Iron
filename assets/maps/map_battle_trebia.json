@@ -53,8 +53,8 @@
             ],
             "height": 1.5,
             "start": [
-                130.66,
-                84.60000000000001
+                130.83,
+                86.09
             ],
             "width": 8
         },
@@ -2675,8 +2675,8 @@
             "player_id": 2,
             "settlement": "trebia_winter_camp",
             "type": "defense_tower",
-            "x": 163.19,
-            "z": 30.63
+            "x": 162.84,
+            "z": 30.28
         },
         {
             "authored": true,
@@ -2723,8 +2723,8 @@
             "player_id": 3,
             "settlement": "trebia_placentia_town",
             "type": "temple",
-            "x": 557.0,
-            "z": 121.0
+            "x": 558.5,
+            "z": 121
         },
         {
             "authored": true,
@@ -2808,8 +2808,8 @@
             "nation": "carthage",
             "player_id": 1,
             "type": "home",
-            "x": 306.3,
-            "z": 510
+            "x": 305.24,
+            "z": 511.06
         },
         {
             "authored": true,
@@ -3138,8 +3138,8 @@
             "landmark": "trebia_south_sanctuary",
             "nation": "carthage",
             "type": "temple",
-            "x": 300,
-            "z": 284
+            "x": 299.81,
+            "z": 284.72
         },
         {
             "landmark": "trebia_ridge_sanctuary",
@@ -4717,7 +4717,7 @@
             "rotation": 1,
             "scale": 0.9,
             "type": "tent",
-            "x": 558.74,
+            "x": 564.49,
             "z": 96.21
         },
         {
@@ -4731,8 +4731,8 @@
             "rotation": 2.6,
             "scale": 1,
             "type": "supply_cart",
-            "x": 581.46,
-            "z": 131.57
+            "x": 583.21,
+            "z": 134.6
         },
         {
             "intensity": 1,
@@ -4741,7 +4741,7 @@
             "scale": 0.9,
             "type": "firecamp",
             "x": 581.54,
-            "z": 105.58
+            "z": 102.83
         },
         {
             "intensity": 1.1500000000000001,
@@ -5232,32 +5232,11 @@
             "z": 324
         },
         {
-            "rotation": 87.5,
-            "scale": 0.97,
-            "type": "ruins",
-            "x": 21.400000000000002,
-            "z": 340.22
-        },
-        {
             "rotation": 162.3,
             "scale": 0.96,
             "type": "dead_tree",
             "x": 600.5600000000001,
             "z": 577.78
-        },
-        {
-            "rotation": 126,
-            "scale": 1.1400000000000001,
-            "type": "ruins",
-            "x": 25.66,
-            "z": 346.51
-        },
-        {
-            "rotation": 23,
-            "scale": 1.08,
-            "type": "ruins",
-            "x": 17.39,
-            "z": 350.97
         },
         {
             "rotation": 175.4,
@@ -5326,7 +5305,7 @@
             "rotation": 332.6,
             "scale": 1.05,
             "type": "statue",
-            "x": 550.7,
+            "x": 551.2,
             "z": 122.64
         },
         {
@@ -5375,8 +5354,8 @@
             "authored_camp": true,
             "scale": 1,
             "type": "tent",
-            "x": 310.2,
-            "z": 524.13
+            "x": 312.27,
+            "z": 531.86
         },
         {
             "authored_camp": true,
@@ -5399,8 +5378,8 @@
             "radius": 2.6,
             "scale": 1,
             "type": "firecamp",
-            "x": 312,
-            "z": 520.2
+            "x": 311.61,
+            "z": 521.65
         },
         {
             "authored_camp": true,
@@ -5408,7 +5387,7 @@
             "scale": 1,
             "type": "weapon_rack",
             "x": 303.05,
-            "z": 512.58
+            "z": 507.58
         },
         {
             "authored_camp": true,
@@ -5444,15 +5423,15 @@
             "authored_camp": true,
             "scale": 1,
             "type": "supply_cart",
-            "x": 136.52,
-            "z": 30.18
+            "x": 136.39,
+            "z": 29.7
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "statue",
-            "x": 566.78,
-            "z": 122.52
+            "x": 565.4,
+            "z": 124.9
         },
         {
             "authored_camp": true,
@@ -5461,8 +5440,8 @@
             "radius": 3.4,
             "scale": 1,
             "type": "firecamp",
-            "x": 547.66,
-            "z": 108.36
+            "x": 544.63,
+            "z": 106.61
         },
         {
             "authored_camp": true,
@@ -8092,7 +8071,7 @@
             "landmark": "trebia_ridge_sanctuary",
             "scale": 1.1,
             "type": "ruins",
-            "x": 398.3,
+            "x": 398.8,
             "z": 263.1
         },
         {
@@ -8110,8 +8089,8 @@
             "rotation": 270,
             "scale": 1,
             "type": "firecamp",
-            "x": 387.8,
-            "z": 268
+            "x": 386.11,
+            "z": 268.45
         },
         {
             "landmark": "trebia_frozen_hamlet",

@@ -834,7 +834,7 @@
     {
       "id": "hamlet_waystation",
       "type": "barracks",
-      "x": 76,
+      "x": 75.75,
       "z": 154,
       "player_id": 0,
       "team_id": 0,

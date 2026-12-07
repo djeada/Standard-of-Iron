@@ -158,8 +158,8 @@
     {
       "id": "p1_commander",
       "type": "carthage_sword_commander",
-      "x": 28,
-      "z": 66,
+      "x": 27.68,
+      "z": 64.79,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage",
@@ -168,7 +168,7 @@
     {
       "id": "p1_builder_01",
       "type": "builder",
-      "x": 31,
+      "x": 31.25,
       "z": 66,
       "player_id": 1,
       "team_id": 1,
@@ -177,7 +177,7 @@
     {
       "id": "p1_builder_02",
       "type": "builder",
-      "x": 31,
+      "x": 31.25,
       "z": 67.23,
       "player_id": 1,
       "team_id": 1,
@@ -251,8 +251,8 @@
     {
       "id": "rome_commander",
       "type": "roman_field_commander",
-      "x": 70,
-      "z": 30,
+      "x": 70.62,
+      "z": 31.08,
       "player_id": 2,
       "team_id": 2,
       "nation": "roman_republic",
@@ -285,8 +285,8 @@
     {
       "id": "rome_guard_archer_01",
       "type": "archer",
-      "x": 71.0,
-      "z": 28.76,
+      "x": 72.38,
+      "z": 31.14,
       "player_id": 2,
       "team_id": 2,
       "nation": "roman_republic",
@@ -316,22 +316,22 @@
   "world_props": [
     {
       "type": "tent",
-      "x": 20.06,
-      "z": 74.53,
+      "x": 18.37,
+      "z": 74.98,
       "scale": 1.0,
       "rotation": 0.4
     },
     {
       "type": "tent",
-      "x": 30,
-      "z": 76,
+      "x": 30.45,
+      "z": 77.69,
       "scale": 0.9,
       "rotation": 2.3
     },
     {
       "type": "supply_cart",
-      "x": 21.93,
-      "z": 65.93,
+      "x": 26.26,
+      "z": 63.43,
       "scale": 1.0,
       "rotation": 1.1
     },
@@ -344,22 +344,22 @@
     },
     {
       "type": "tent",
-      "x": 77.93,
+      "x": 79.43,
       "z": 21.23,
       "scale": 1.0,
       "rotation": 1.4
     },
     {
       "type": "tent",
-      "x": 67.97,
-      "z": 21.29,
+      "x": 65.31,
+      "z": 22,
       "scale": 0.9,
       "rotation": 3.1
     },
     {
       "type": "supply_cart",
-      "x": 76.26,
-      "z": 30.4,
+      "x": 77.32,
+      "z": 31.46,
       "scale": 1.0,
       "rotation": 0.7
     },
@@ -724,15 +724,15 @@
   "firecamps": [
     {
       "id": "p1_fire",
-      "x": 24,
-      "z": 74,
+      "x": 24.39,
+      "z": 75.45,
       "intensity": 1.0,
       "radius": 3.0
     },
     {
       "id": "rome_fire",
-      "x": 74,
-      "z": 22,
+      "x": 73.55,
+      "z": 20.31,
       "intensity": 1.0,
       "radius": 3.0
     }

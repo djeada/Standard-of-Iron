@@ -232,7 +232,7 @@
   "firecamps": [
     {
       "id": "camp_fire",
-      "x": 19.39,
+      "x": 19.64,
       "z": 51.17,
       "intensity": 1.0,
       "radius": 3.2
@@ -242,8 +242,8 @@
     {
       "id": "camp_tent_a",
       "type": "tent",
-      "x": 9.0,
-      "z": 43.0,
+      "x": 6.34,
+      "z": 43.71,
       "rotation": 30.0
     },
     {
@@ -256,8 +256,8 @@
     {
       "id": "camp_cart",
       "type": "supply_cart",
-      "x": 11.0,
-      "z": 54.0,
+      "x": 11.19,
+      "z": 54.72,
       "rotation": 95.0
     },
     {

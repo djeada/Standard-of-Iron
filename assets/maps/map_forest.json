@@ -1657,14 +1657,6 @@
       "dressing": "forest_ramp_1"
     },
     {
-      "type": "boulder",
-      "x": 215.66,
-      "z": 187.4,
-      "scale": 1.45,
-      "rotation": 0.242,
-      "dressing": "forest_ramp_6"
-    },
-    {
       "type": "dead_tree",
       "x": 227.73,
       "z": 179.1,
@@ -1703,14 +1695,14 @@
   "firecamps": [
     {
       "id": "p1_fire",
-      "x": 53.77,
-      "z": 184.58,
+      "x": 54.09,
+      "z": 185.79,
       "intensity": 1.05,
       "radius": 3.4
     },
     {
       "id": "p2_fire",
-      "x": 184.58,
+      "x": 186.08,
       "z": 53.77,
       "intensity": 1.05,
       "radius": 3.4

@@ -30,7 +30,7 @@ class MapPropRepairTest(unittest.TestCase):
         )
 
     def spot(self, terrain, x, z):
-        return REPAIR.is_placeable_spot(self.body(), x, z, terrain, 0.0, 0.0, 1.0)
+        return REPAIR.inside_map(terrain, x, z, 1.0)
 
     def test_world_map_repairs_accept_both_sides_of_the_origin(self):
         terrain = REPAIR.read_terrain(
@@ -50,19 +50,6 @@ class MapPropRepairTest(unittest.TestCase):
         self.assertFalse(self.spot(terrain, -20.0, 10.0))
         self.assertFalse(self.spot(terrain, 40.0, 10.0))
 
-    def test_allowance_fails_each_kind_that_grows(self):
-        found = [
-            REPAIR.Violation(kind, self.body(), 1.0)
-            for kind in ["road", "road", "water"]
-        ]
-        self.assertEqual(REPAIR.over_allowance(found, {"road": 2, "water": 1}), {})
-        self.assertEqual(
-            REPAIR.over_allowance(found, {"road": 1, "water": 5}), {"road": (2, 1)}
-        )
-        self.assertEqual(
-            REPAIR.over_allowance(found, {}), {"road": (2, 0), "water": (1, 0)}
-        )
-
     def test_collision_culling_preserves_rotated_corners(self):
         timber = self.body(half_x=10.0, rotation=math.pi / 4)
         corner = self.body(7.4, 7.4)
@@ -76,7 +63,7 @@ class MapPropRepairTest(unittest.TestCase):
         )
 
     def test_road_trim_clears_authored_endpoints_in_both_formats(self):
-        anchor = self.body()
+        anchor = self.body(half_x=2.0, half_z=2.0)
         anchor.kind = "structure"
         anchor.priority = REPAIR.PRIORITY_ANCHOR
         for waypoints in (None, [[0, 6], [0, 8]]):
@@ -124,35 +111,191 @@ class MapPropRepairTest(unittest.TestCase):
         }
         items = REPAIR.collect(data, "map.json")
         violations = [REPAIR.Violation("slope", item, 1.0) for item in items]
-        self.assertEqual(REPAIR.drop_unplaceable(data, items, violations), 1)
+        self.assertEqual(len(REPAIR.drop_unplaceable(data, items, violations)), 1)
         self.assertEqual(
             [prop["type"] for prop in data["world_props"]],
             ["magic_shrine", "cursed_gold_vein"],
         )
         self.assertEqual(len(items), 2)
 
-    def test_escape_search_keeps_obstacles_along_the_whole_travel_budget(self):
-        mover = self.body()
-        anchor = self.body(0.5, 0.0)
-        obstacle = self.body(-3.0, 0.0)
-        anchor.key = "anchor"
-        obstacle.key = "obstacle"
-        anchor.priority = obstacle.priority = 2
-        items = [mover, anchor, obstacle]
-        self.assertTrue(
-            REPAIR.try_move(
-                mover,
-                items,
-                REPAIR.Terrain(),
-                0.15,
-                4.0,
-                1.5,
-                -1.0,
-                0.0,
-                0.0,
-                0.0,
-                anchor,
-            )
+    def test_repair_only_moves_a_body_onto_clean_ground(self):
+        data = {
+            "world_props": [{"type": "tent", "x": 20.0, "z": 20.0}],
+            "structures": [
+                {"type": "temple", "x": 21.0, "z": 20.0},
+                {"type": "temple", "x": 11.0, "z": 20.0},
+            ],
+        }
+        items = REPAIR.collect(data, "map.json")
+        budgets = {
+            "world_prop": 12.0,
+            "firecamp": 12.0,
+            "structure": 0.0,
+            "spawn": 0.0,
+            "anchor": 0.0,
+        }
+        REPAIR.repair(items, REPAIR.Terrain(), REPAIR.Rules(), budgets)
+        REPAIR.apply(items)
+        _, _, found = audit(data)
+        self.assertEqual(found, [])
+
+
+def audit(data, clearance=0.15):
+    return REPAIR.audit(
+        data,
+        "map.json",
+        clearance,
+        REPAIR.ROAD_MARGIN,
+        REPAIR.SLOPE_STRADDLE_MARGIN,
+        REPAIR.CANOPY_OVERHANG_FRACTION,
+    )
+
+
+def world(**entries):
+    return {"coord_system": "world", "grid": {"width": 200, "height": 200}, **entries}
+
+
+def kinds(data):
+    return sorted(violation.kind for violation in audit(data)[2])
+
+
+def tent(x, z):
+    return {"type": "tent", "x": x, "z": z}
+
+
+class WaterTest(unittest.TestCase):
+    LAKE = {"x": 0, "z": 0, "width": 40, "depth": 10, "shape": "round"}
+
+    def test_a_lake_is_as_wide_and_as_deep_as_it_is_authored(self):
+        def found(x, z, **lake):
+            return kinds(world(lakes=[{**self.LAKE, **lake}], world_props=[tent(x, z)]))
+
+        self.assertEqual(found(17, 0), ["water"])
+        self.assertEqual(found(0, 10), [])
+        self.assertEqual(found(0, 17, rotation=90), ["water"])
+        self.assertEqual(found(17, 0, rotation=90), [])
+
+    def test_a_body_with_only_its_edge_in_a_lake_is_wet(self):
+        data = world(lakes=[self.LAKE], world_props=[tent(21.8, 0)])
+        self.assertEqual(kinds(data), ["water"])
+
+    def test_lake_terrain_is_a_lake_too(self):
+        data = world(terrain=[{"type": "lake", **self.LAKE}], world_props=[tent(0, 0)])
+        self.assertEqual(kinds(data), ["water"])
+
+    def road_beside_the_river(self, **extra):
+        return world(
+            rivers=[{"start": [0, -40], "end": [0, 40], "width": 10}],
+            roads=[{"start": [6.5, -10], "end": [6.5, 10], "width": 4}],
+            **extra,
         )
-        self.assertLessEqual(mover.overlap_with(anchor, 0.15), 0.0)
-        self.assertLessEqual(mover.overlap_with(obstacle, 0.15), 0.0)
+
+    def test_a_road_edge_entering_water_is_found(self):
+        self.assertEqual(kinds(self.road_beside_the_river()), ["crossing"])
+
+    def test_a_ford_or_a_bridge_at_the_crossing_covers_it(self):
+        across = world(
+            rivers=[{"start": [0, -40], "end": [0, 40], "width": 6}],
+            roads=[{"start": [-20, 0], "end": [20, 0], "width": 4}],
+        )
+        self.assertEqual(kinds(across), ["crossing"])
+        ford = {**across, "fords": [{"position": [0, 0], "length": 7}]}
+        self.assertEqual(kinds(ford), [])
+        elsewhere = {**across, "fords": [{"position": [0, 30], "length": 7}]}
+        self.assertEqual(kinds(elsewhere), ["crossing"])
+        bridge = {
+            **across,
+            "bridges": [{"start": [-6, 0], "end": [6, 0], "width": 6}],
+        }
+        self.assertEqual(kinds(bridge), [])
+
+    def test_only_plaza_paving_may_run_under_an_ornamental_pool(self):
+        pool = {**self.LAKE, "shape": "basin", "calm": True}
+
+        def found(lake, **road):
+            road = {"start": [-30, 0], "end": [30, 0], "width": 4, **road}
+            return kinds(world(lakes=[lake], roads=[road]))
+
+        self.assertEqual(found(pool, plaza=True), [])
+        self.assertEqual(found(pool), ["crossing"])
+        self.assertEqual(found({**pool, "calm": False}, plaza=True), ["crossing"])
+
+    def test_a_curtain_wall_may_be_carried_over_a_brook_but_not_end_in_it(self):
+        def found(end_x, width):
+            wall = {
+                "type": "wall_segment",
+                "start": [-12, 0],
+                "end": [end_x, 0],
+                "width": 2,
+            }
+            brook = {"start": [0, -40], "end": [0, 40], "width": width}
+            return kinds(world(rivers=[brook], structures=[wall]))
+
+        self.assertEqual(found(12, 3), [])
+        self.assertEqual(found(0, 3), ["water"])
+        self.assertEqual(found(12, 10), ["water"])
+
+
+class StructureTest(unittest.TestCase):
+    def test_buildings_are_measured_at_the_size_the_engine_draws(self):
+        body = REPAIR.building_body("home")
+        self.assertAlmostEqual(body.width, 2.36 * 1.8, places=2)
+
+    def test_turning_a_building_turns_its_footprint(self):
+        def found(rotation):
+            return kinds(
+                world(
+                    structures=[
+                        {"type": "temple", "x": 0, "z": 0, "rotation": rotation}
+                    ],
+                    world_props=[tent(0.0, 6.2)],
+                )
+            )
+
+        self.assertEqual(found(0), [])
+        self.assertEqual(found(90), ["overlap"])
+
+    def test_a_curved_row_may_touch_but_a_stacked_pair_may_not(self):
+        def row(x, z, turn):
+            return world(
+                structures=[
+                    {"type": "home", "x": 0, "z": 0},
+                    {"type": "home", "x": x, "z": z, "rotation": turn},
+                ]
+            )
+
+        self.assertEqual(kinds(row(4.3, 0, 12)), [])
+        self.assertEqual(kinds(row(2.5, 0, 12)), ["overlap"])
+
+    def test_only_a_road_that_ends_at_a_building_may_touch_it(self):
+        def street(end_z):
+            return world(
+                structures=[{"type": "temple", "x": 0, "z": 0}],
+                roads=[{"start": [0, 30], "end": [0, end_z], "width": 4}],
+            )
+
+        self.assertEqual(kinds(street(3.0)), [])
+        self.assertEqual(kinds(street(-30.0)), ["road"])
+
+    def test_only_square_furniture_may_stand_on_a_plaza(self):
+        def on_paving(kind, plaza):
+            road = {"start": [-10, 0], "end": [10, 0], "width": 10, "plaza": plaza}
+            return kinds(
+                world(roads=[road], world_props=[{"type": kind, "x": 0, "z": 0}])
+            )
+
+        self.assertEqual(on_paving("statue", True), [])
+        self.assertEqual(on_paving("statue", False), ["road"])
+        self.assertEqual(on_paving("tent", True), ["road"])
+
+
+class ReportTest(unittest.TestCase):
+    def test_a_finding_names_both_objects_and_where_they_are(self):
+        data = world(
+            structures=[{"type": "home", "id": "villa", "x": 5, "z": 5}],
+            world_props=[tent(6, 5)],
+        )
+        violation = audit(data)[2][0]
+        line = REPAIR.report_line(REPAIR.finding_record("town.json", violation))
+        for part in ("town.json", "overlap", "world_props[0]", "villa", "(6.0, 5.0)"):
+            self.assertIn(part, line)

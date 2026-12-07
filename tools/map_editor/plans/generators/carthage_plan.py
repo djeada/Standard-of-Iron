@@ -130,12 +130,17 @@ ring = [
 ]
 t.street(ring, 5.0, "flagstone", curve=False)
 
+# Chamfered, so the corners of the walk stay on the round island.
 t.loop(
     [
-        (CCX - 13, HZ - 13),
-        (CCX + 13, HZ - 13),
-        (CCX + 13, HZ + 13),
-        (CCX - 13, HZ + 13),
+        (CCX - 13, HZ - 8),
+        (CCX - 8, HZ - 13),
+        (CCX + 8, HZ - 13),
+        (CCX + 13, HZ - 8),
+        (CCX + 13, HZ + 8),
+        (CCX + 8, HZ + 13),
+        (CCX - 8, HZ + 13),
+        (CCX - 13, HZ + 8),
     ],
     5.0,
 )
@@ -258,16 +263,17 @@ p.prop("magic_shrine", TX + 24, TZ - 6, 1.0)
 W = -250
 WALL_S = p.shore([W, 100], [0, 1])[1] + 1
 WALL_N = p.shore([W, -150], [0, -1])[1] - 1
-land = t.wall("isthmus", [(W, WALL_S), (W, WALL_N)], closed=False, tower_spacing=36)
+# The northern ends stand back from the shore so no tower is built in the sea.
+land = t.wall("isthmus", [(W, WALL_S), (W, WALL_N + 6)], closed=False, tower_spacing=36)
 t.wall(
     "outwork",
-    [(W - 20, WALL_S - 14), (W - 20, WALL_N + 16)],
+    [(W - 20, WALL_S - 14), (W - 20, WALL_N + 26)],
     closed=False,
     tower_spacing=60,
 )
 t.wall(
     "ditch_wall",
-    [(W - 38, WALL_S - 24), (W - 38, WALL_N + 30)],
+    [(W - 38, WALL_S - 24), (W - 38, WALL_N + 40)],
     closed=False,
     tower_spacing=0,
 )
@@ -425,7 +431,7 @@ MEG = Polygon(
     + [(100, NW - 14), (40, NW - 30), (-60, NW - 30), (-120, NW - 8)]
 ).buffer(0)
 
-MEG_WALL = [(W, WALL_N), (-196, -296), (-110, -380), (-92, -398)]
+MEG_WALL = [(W, WALL_N + 6), (-196, -296), (-110, -380), (-92, -398)]
 t.wall("megara_wall", MEG_WALL, closed=False, tower_spacing=56)
 meg_lanes = []
 meg_lanes += [
@@ -853,6 +859,113 @@ json.dump(
     indent=1,
 )
 print("walk:", len(walk), "points", round(LineString(walk).length), "m")
+# Placement corrections (#1752).
+p.remove("megara_wall_tower_0")  # a second tower on the isthmus corner
+p.remove("city_north_tower_13")  # a second tower on the sea wall corner
+p.remove("cothon_dock_13")  # stood across the causeway to the admiralty
+p.remove("villa_3_n_0")  # cut off from its villa by the brook
+# Villa compounds a road or brook runs through stand open there; the rest of
+# each house list is where the compound keeps clear of them.
+for ident in (
+    "villa_0_n_3",
+    "villa_0_s_0",
+    "villa_0_s_1",
+    "villa_0_w_1",
+    "villa_3_n_1",
+    "villa_3_s_0",
+    "villa_3_s_1",
+    "villa_3_w_0",
+    "villa_3_w_1",
+    "villa_5_n_2",
+    "villa_9_n_2",
+):
+    p.remove(ident)
+for ident, x, z in (
+    ("villa_0_n_2", -192.12, -214.87),
+    ("villa_1_n_2", -117.96, -254.17),
+    ("villa_4_n_2", 98.61, -285.11),
+    ("villa_5_s_0", -55.33, -331.14),
+    ("villa_6_e_0", 27.3, -320.72),
+    ("villa_6_e_1", 27.3, -316.42),
+    ("villa_6_n_0", 10.15, -325.07),
+    ("villa_6_n_1", 14.45, -325.07),
+    ("villa_6_n_2", 23.05, -325.07),
+    ("villa_6_n_3", 27.35, -325.07),
+    ("villa_6_s_0", 10.15, -312.07),
+    ("villa_6_s_1", 14.45, -312.07),
+    ("villa_6_s_2", 18.75, -312.07),
+    ("villa_6_s_3", 23.05, -312.07),
+    ("villa_6_s_4", 27.35, -312.07),
+    ("villa_6_w_0", 10.2, -320.72),
+    ("villa_6_w_1", 10.2, -316.42),
+    ("villa_7_e_0", -133.15, -174.91),
+    ("villa_7_e_1", -130.38, -171.61),
+    ("villa_7_n_0", -149.08, -167.22),
+    ("villa_7_n_1", -145.78, -169.98),
+    ("villa_7_n_2", -139.2, -175.51),
+    ("villa_7_n_3", -135.9, -178.27),
+    ("villa_7_s_0", -140.72, -157.26),
+    ("villa_7_s_1", -137.43, -160.02),
+    ("villa_7_s_2", -134.13, -162.79),
+    ("villa_7_s_3", -130.84, -165.55),
+    ("villa_7_s_4", -127.55, -168.31),
+    ("villa_7_w_0", -146.24, -163.92),
+    ("villa_7_w_1", -143.48, -160.62),
+):
+    p.move(ident, x, z)
+p.move("sea_wall_tower_7", 197.8, -117.6)
+p.move("pharos", 206.88, 170.85)
+# The island's spokes stop short of the water of the cothon.
+spokes = RING_R - RING_W / 2 + 0.8
+for op in p.ops:
+    road = op.get("json", {})
+    if road.get("type") != "road" or road.get("width") != 3.0:
+        continue
+    ex, ez = road["end"][0] - CCX, road["end"][1] - HZ
+    if abs(math.hypot(ex, ez) - spokes) < 0.1:
+        keep = (spokes - 1.7) / spokes
+        road["end"] = [round(CCX + ex * keep, 2), round(HZ + ez * keep, 2)]
+        if "waypoints" in road:
+            road["waypoints"][-1] = road["end"]
+# The sea wall's last corner stands back from the water.
+next(o for o in p.ops if o["op"] == "wall" and o["id"] == "sea_wall")["points"][-1][
+    0
+] -= 2
+# The mole's street stops on the stone instead of running into the sea.
+p.amend(lambda e: e.get("end") == [213.51, 165.25], end=[209.0, 165.25])
+# Shallows wherever a street meets one of the Megara brooks.
+for x, z, length in (
+    (-169.42, -186.44, 8.0),
+    (-36.12, -285.76, 8.0),
+    (-173.31, -186.95, 6.2),
+    (-160.59, -191.13, 6.2),
+    (-20.18, -296.02, 6.2),
+    (-11.91, -307.08, 6.2),
+    (-10.16, -178.56, 8.0),
+    (-13.87, -180.89, 8.0),
+    (-2.61, -178.74, 8.0),
+    (79.07, -253.26, 8.0),
+    (-0.25, -180.63, 6.2),
+    (102.57, -257.62, 6.2),
+    (112.05, -265.09, 6.2),
+    (54.78, -230.22, 7.0),
+    (99.8, -290.55, 5.0),
+    (-10.69, -173.7, 6.5),
+    (-164.59, -181.37, 11.2),
+    (73.96, -253.73, 7.0),
+    (54.14, -225.46, 5.5),
+    (-22.25, -183.17, 13.1),
+    (85.48, -252.73, 8.9),
+):
+    p.add(
+        "linear",
+        type="ford",
+        start=[x - length / 2, z],
+        end=[x + length / 2, z],
+        width=length,
+        depth=0.3,
+    )
+
 n = p.write("tools/map_editor/plans/carthage.ops.json")
 json.dump(
     {"size": SIZE},

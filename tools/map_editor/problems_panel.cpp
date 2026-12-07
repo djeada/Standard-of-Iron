@@ -54,6 +54,15 @@ ProblemsPanel::ProblemsPanel(QWidget* parent)
                      "included"));
   connect(m_recheck, &QPushButton::clicked, this, &ProblemsPanel::recheck_requested);
   header->addWidget(m_recheck);
+  m_placement = new QPushButton(QStringLiteral("Check placement"), this);
+  m_placement->setObjectName(QStringLiteral("problemsPlacement"));
+  m_placement->setToolTip(QStringLiteral(
+      "Run the placement audit on the map as it is now: overlaps, crowns through "
+      "roofs, bodies in roads or water, broken ground and wet roads. Large maps take "
+      "a while; the findings are cleared by the next edit."));
+  connect(
+      m_placement, &QPushButton::clicked, this, &ProblemsPanel::placement_requested);
+  header->addWidget(m_placement);
   layout->addLayout(header);
 
   m_tree = new QTreeWidget(this);
@@ -104,6 +113,12 @@ void ProblemsPanel::set_problems(const QVector<BattlefieldProblem>& problems) {
   }
   m_tree->setUpdatesEnabled(true);
   m_summary->setText(summary());
+}
+
+void ProblemsPanel::set_placement_running(bool running) {
+  m_placement->setEnabled(!running);
+  m_placement->setText(running ? QStringLiteral("Checking placement…")
+                               : QStringLiteral("Check placement"));
 }
 
 void ProblemsPanel::set_stale(bool stale) {

@@ -2202,7 +2202,25 @@
                 330
             ],
             "style": "default",
-            "width": 3
+            "width": 3,
+            "waypoints": [
+                [
+                    301,
+                    330
+                ],
+                [
+                    336,
+                    332.5
+                ],
+                [
+                    344,
+                    332.8
+                ],
+                [
+                    344,
+                    336
+                ]
+            ]
         },
         {
             "end": [
@@ -3018,8 +3036,8 @@
             "nation": "carthage",
             "player_id": 1,
             "type": "carthage_sword_commander",
-            "x": 322.0,
-            "z": 239.02
+            "x": 322.52,
+            "z": 240.95
         },
         {
             "max_population": -1,
@@ -3313,8 +3331,8 @@
             "player_id": 2,
             "settlement": "campania_northeast_camp",
             "type": "defense_tower",
-            "x": 453.71,
-            "z": 144.47
+            "x": 453.49,
+            "z": 144.34
         },
         {
             "authored": true,
@@ -3409,7 +3427,7 @@
             "settlement": "campania_siege_camp",
             "type": "marketplace",
             "x": 570.24,
-            "z": 314.24
+            "z": 315.2
         },
         {
             "authored": true,
@@ -3602,8 +3620,8 @@
             "nation": "carthage",
             "player_id": 1,
             "type": "home",
-            "x": 333.40000000000003,
-            "z": 254.53
+            "x": 331.47,
+            "z": 255.05
         },
         {
             "authored": true,
@@ -3685,8 +3703,8 @@
             "nation": "roman_republic",
             "player_id": 3,
             "type": "home",
-            "x": 377.7,
-            "z": 535
+            "x": 377.57,
+            "z": 534.78
         },
         {
             "authored": true,
@@ -4398,8 +4416,8 @@
             "nation": "roman_republic",
             "player_id": 2,
             "type": "temple",
-            "x": 237.17000000000002,
-            "z": 42.83
+            "x": 236.11,
+            "z": 41.77
         },
         {
             "landmark": "campania_appian_sanctuary",
@@ -6840,7 +6858,7 @@
             "scale": 0.98,
             "type": "tent",
             "x": 526.09,
-            "z": 266.34
+            "z": 275.84
         },
         {
             "rotation": 98.5,
@@ -7153,8 +7171,8 @@
             "rotation": 196.20000000000002,
             "scale": 1.08,
             "type": "statue",
-            "x": 342,
-            "z": 265
+            "x": 342.43,
+            "z": 265.25
         },
         {
             "rotation": 295.3,
@@ -7275,36 +7293,36 @@
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 92.4,
+            "x": 92.65,
             "z": 49.9
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 102.8,
-            "z": 49.9
+            "x": 102.48,
+            "z": 48.69
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 113.5,
-            "z": 51.98
+            "x": 114,
+            "z": 52.85
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "supply_cart",
-            "x": 98.5,
+            "x": 99.5,
             "z": 56.5
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "supply_cart",
-            "x": 111.16,
-            "z": 49.55
+            "x": 109.78,
+            "z": 47.17
         },
         {
             "authored_camp": true,
@@ -7320,28 +7338,28 @@
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 459.6,
-            "z": 127
+            "x": 459.12,
+            "z": 127.13
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 469.2,
-            "z": 127
+            "x": 466.54,
+            "z": 127.71
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "supply_cart",
-            "x": 464.5,
+            "x": 465.5,
             "z": 133
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "supply_cart",
-            "x": 477.6,
+            "x": 477.85,
             "z": 133.97
         },
         {
@@ -7358,8 +7376,8 @@
             "authored_camp": true,
             "scale": 1,
             "type": "tent",
-            "x": 96.76,
-            "z": 478
+            "x": 96.58,
+            "z": 477.82
         },
         {
             "authored_camp": true,
@@ -7382,8 +7400,8 @@
             "authored_camp": true,
             "scale": 1,
             "type": "supply_cart",
-            "x": 82.4,
-            "z": 483
+            "x": 79.9,
+            "z": 478.67
         },
         {
             "authored_camp": true,
@@ -7447,7 +7465,7 @@
             "radius": 3.4,
             "scale": 1,
             "type": "firecamp",
-            "x": 563,
+            "x": 563.5,
             "z": 314.88
         },
         {
@@ -8537,7 +8555,7 @@
         },
         {
             "type": "boulder",
-            "x": 211.02,
+            "x": 210.77,
             "z": 172.76,
             "scale": 1.12,
             "rotation": 0.764,
@@ -8775,7 +8793,7 @@
         {
             "type": "boulder",
             "x": 338.57,
-            "z": 331.45,
+            "z": 329.95,
             "scale": 0.95,
             "rotation": 3.936,
             "dressing": "campania_centre_bridge"
@@ -10865,29 +10883,29 @@
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 477.96,
-            "z": 127
+            "x": 479.9,
+            "z": 128.94
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 548,
-            "z": 286.03
+            "x": 547.5,
+            "z": 285.16
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 560,
-            "z": 286.09
+            "x": 559.5,
+            "z": 285.22
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 572,
-            "z": 286.03
+            "x": 571.5,
+            "z": 285.16
         },
         {
             "dressing": "campania_volturnus_fields_1",

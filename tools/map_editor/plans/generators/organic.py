@@ -137,7 +137,16 @@ class Town:
         x0, z0, x1, z1 = g.bounds
         self.p.reserve(x0, z0, x1, z1)
 
-    def street(self, points, width=4.0, style="stone", curve=True, step=7.0, mark=True):
+    def street(
+        self,
+        points,
+        width=4.0,
+        style="stone",
+        curve=True,
+        step=7.0,
+        mark=True,
+        plaza=False,
+    ):
         pts = (
             smooth(points, step)
             if curve and len(points) > 2
@@ -161,6 +170,7 @@ class Town:
             round(width, 2),
             style,
             waypoints=mid if mid else None,
+            plaza=plaza,
         )
         if not hasattr(self, "road_ops"):
             self.road_ops = {}
@@ -352,9 +362,10 @@ class Town:
             mx, mz = at(tm)
             x2, z2 = at(lo)
             tx, tz = (x2 - x) / lot, (z2 - z) / lot
-            inx, inz = cx - mx, cz - mz
-            n = math.hypot(inx, inz) or 1
-            inx, inz = inx / n, inz / n
+            n = math.hypot(tx, tz) or 1
+            inx, inz = -tz / n, tx / n
+            if inx * (cx - mx) + inz * (cz - mz) < 0:
+                inx, inz = -inx, -inz
             fx, fz = (-inx, -inz) if outward else (inx, inz)
             deg = math.degrees(tm) % 360
             if any(abs((deg - gp + 180) % 360 - 180) < gap_width / 2 for gp in gaps):
@@ -451,7 +462,14 @@ class Town:
         pitch = (d - sw) / (n - 1) if n > 1 else 0
         for i in range(n):
             v = -d / 2 + sw / 2 + pitch * i
-            self.street([W(-w / 2, v), W(w / 2, v)], sw, style, curve=False, mark=False)
+            self.street(
+                [W(-w / 2, v), W(w / 2, v)],
+                sw,
+                style,
+                curve=False,
+                mark=False,
+                plaza=True,
+            )
         if n > 1:
             self.street(
                 [W(0, -d / 2 + sw / 2), W(0, d / 2 - sw / 2)],
@@ -459,6 +477,7 @@ class Town:
                 style,
                 curve=False,
                 mark=False,
+                plaza=True,
             )
         L = SHOP_D / 2 + 0.3
         if "n" in sides:
