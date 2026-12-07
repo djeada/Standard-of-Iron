@@ -8,8 +8,10 @@
 #include <string>
 
 #include "battlefield_problems.h"
+#include "element_ops.h"
 #include "map_data.h"
 #include "mission_data.h"
+#include "placement_audit.h"
 
 namespace {
 
@@ -152,4 +154,34 @@ TEST(BattlefieldProblems, AOneSidedMapSaysASkirmishNeedsTwo) {
                           QStringLiteral("mission.invalid"))
                    .isEmpty())
       << "an empty mission fails its own validation";
+}
+
+TEST(PlacementAuditFindings, EachFindingIsPlacedAndTiedToItsElement) {
+  const auto map = sound_map();
+  const QByteArray json = R"([
+    {"category": "crossing", "object": "roads[0]", "type": "road",
+     "x": 40.0, "z": 50.0, "message": "road in water"},
+    {"category": "water", "object": "spawns[1]", "type": "archer",
+     "x": 80.0, "z": 60.0, "message": "archer in water"},
+    {"category": "slope", "object": "world_props[9]", "type": "tent",
+     "x": 5.0, "z": 5.0, "message": "tent on broken ground"}
+  ])";
+  const auto problems = PlacementAudit::parse_findings(json, *map);
+  ASSERT_TRUE(problems.has_value());
+  ASSERT_EQ(problems->size(), 3);
+
+  EXPECT_EQ(problems->at(0).check_id, QStringLiteral("placement.crossing"));
+  EXPECT_EQ(problems->at(0).element.kind, static_cast<int>(ElementKind::Linear));
+  EXPECT_EQ(problems->at(1).element.kind, static_cast<int>(ElementKind::TroopSpawn));
+  EXPECT_EQ(problems->at(1).element.index, 1);
+  // Nothing of the document stands there, so the problem is only a place.
+  EXPECT_FALSE(problems->at(2).element.is_valid());
+  EXPECT_EQ(problems->at(2).at, QPointF(5.0, 5.0));
+}
+
+TEST(PlacementAuditFindings, OutputThatIsNotAFindingsListIsRefused) {
+  QString error;
+  EXPECT_FALSE(
+      PlacementAudit::parse_findings("Traceback", *sound_map(), &error).has_value());
+  EXPECT_FALSE(error.isEmpty());
 }

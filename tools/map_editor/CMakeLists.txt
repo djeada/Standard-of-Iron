@@ -28,6 +28,7 @@ add_library(
     playtest_launcher.cpp
     recovery_store.cpp
     battlefield_problems.cpp
+    placement_audit.cpp
     object_index.cpp
     map_diff.cpp
     walkability_preview.cpp
@@ -84,6 +85,9 @@ else()
 endif()
 
 target_link_libraries(map_editor PRIVATE map_editor_widgets ui_shell)
+
+# Problems > Check placement measures slopes with the probe beside the editor.
+add_dependencies(map_editor terrain_probe)
 
 # Keep tool binaries alongside the main game binary for consistent dev runs
 # (Makefile expects executables under build/bin)

@@ -5458,7 +5458,7 @@
             "max_population": -1,
             "player_id": 2,
             "type": "archer",
-            "x": 253.08,
+            "x": 253.58,
             "z": 99.58
         },
         {
@@ -5607,7 +5607,7 @@
             "max_population": -1,
             "player_id": 2,
             "type": "archer",
-            "x": 253.36,
+            "x": 254.36,
             "z": 198.92
         },
         {
@@ -5615,7 +5615,7 @@
             "max_population": -1,
             "player_id": 2,
             "type": "archer",
-            "x": 253.41,
+            "x": 254.41,
             "z": 185.02
         },
         {
@@ -5728,16 +5728,16 @@
             "nation": "roman_republic",
             "player_id": 3,
             "type": "spearman",
-            "x": 551.9,
-            "z": 556.19
+            "x": 551.18,
+            "z": 556.38
         },
         {
             "max_population": -1,
             "nation": "roman_republic",
             "player_id": 3,
             "type": "spearman",
-            "x": 552.15,
-            "z": 533.28
+            "x": 551.18,
+            "z": 533.54
         },
         {
             "max_population": -1,
@@ -5760,15 +5760,15 @@
             "nation": "roman_republic",
             "player_id": 3,
             "type": "archer",
-            "x": 546,
-            "z": 538
+            "x": 545.12,
+            "z": 538.88
         },
         {
             "max_population": -1,
             "nation": "roman_republic",
             "player_id": 3,
             "type": "archer",
-            "x": 579.85,
+            "x": 580.85,
             "z": 533.39
         },
         {
@@ -5792,8 +5792,8 @@
             "nation": "roman_republic",
             "player_id": 3,
             "type": "archer",
-            "x": 560,
-            "z": 558.91
+            "x": 560.5,
+            "z": 559.78
         },
         {
             "behavior": "guard",
@@ -6076,8 +6076,8 @@
             "player_id": 3,
             "settlement": "rhone_river_town",
             "type": "defense_tower",
-            "x": 551.15,
-            "z": 544.27
+            "x": 550.91,
+            "z": 544.33
         },
         {
             "authored": true,
@@ -6184,8 +6184,8 @@
             "rotation": 90.0,
             "settlement": "rhone_river_town",
             "type": "home",
-            "x": 560.0,
-            "z": 533.0
+            "x": 559.87,
+            "z": 532.52
         },
         {
             "authored": true,
@@ -6194,8 +6194,8 @@
             "rotation": 270.0,
             "settlement": "rhone_river_town",
             "type": "home",
-            "x": 572.0,
-            "z": 533.0
+            "x": 571.87,
+            "z": 532.52
         },
         {
             "authored": true,
@@ -6359,8 +6359,8 @@
             "nation": "roman_republic",
             "player_id": 2,
             "type": "temple",
-            "x": 402,
-            "z": 160
+            "x": 404.66,
+            "z": 160.71
         },
         {
             "landmark": "rhone_upland_sanctuary",
@@ -8189,7 +8189,7 @@
             "radius": 3,
             "scale": 1,
             "type": "firecamp",
-            "x": 367,
+            "x": 367.5,
             "z": 43
         },
         {
@@ -8227,8 +8227,8 @@
             "radius": 3,
             "scale": 1,
             "type": "firecamp",
-            "x": 572,
-            "z": 535.83
+            "x": 573.93,
+            "z": 536.35
         },
         {
             "intensity": 1,
@@ -8236,8 +8236,8 @@
             "radius": 3,
             "scale": 1,
             "type": "firecamp",
-            "x": 557,
-            "z": 549
+            "x": 550.72,
+            "z": 547.32
         },
         {
             "intensity": 1,
@@ -8272,14 +8272,8 @@
         {
             "scale": 1,
             "type": "tent",
-            "x": 563.1,
-            "z": 545
-        },
-        {
-            "scale": 1,
-            "type": "tent",
-            "x": 557.78,
-            "z": 537.33
+            "x": 558.49,
+            "z": 538.04
         },
         {
             "scale": 1,
@@ -8457,8 +8451,8 @@
             "authored_camp": true,
             "scale": 1,
             "type": "tent",
-            "x": 357.78,
-            "z": 39.57
+            "x": 357.4,
+            "z": 38.92
         },
         {
             "type": "supply_cart",
@@ -8666,23 +8660,23 @@
         },
         {
             "type": "boulder",
-            "x": 227.89,
-            "z": 182.63,
+            "x": 226.92,
+            "z": 182.89,
             "scale": 1.03,
             "rotation": 3.609,
             "dressing": "rhone_landing_bridge"
         },
         {
             "type": "boulder",
-            "x": 228.04,
-            "z": 196.05,
+            "x": 227.07,
+            "z": 196.31,
             "scale": 0.97,
             "rotation": 3.301,
             "dressing": "rhone_landing_bridge"
         },
         {
             "type": "firecamp",
-            "x": 227.23,
+            "x": 226.98,
             "z": 199.02,
             "scale": 1.0,
             "rotation": 0.0,
@@ -8717,7 +8711,7 @@
         },
         {
             "type": "boulder",
-            "x": 253.47,
+            "x": 254.47,
             "z": 194.91,
             "scale": 0.93,
             "rotation": 4.718,
@@ -8725,7 +8719,7 @@
         },
         {
             "type": "firecamp",
-            "x": 254.47,
+            "x": 254.97,
             "z": 180.06,
             "scale": 1.0,
             "rotation": 0.0,
@@ -9134,24 +9128,24 @@
         },
         {
             "type": "boulder",
-            "x": 227.86,
-            "z": 294.93,
+            "x": 226.89,
+            "z": 295.19,
             "scale": 0.94,
             "rotation": 3.237,
             "dressing": "rhone_south_bridge"
         },
         {
             "type": "boulder",
-            "x": 226.79,
-            "z": 308.57,
+            "x": 225.82,
+            "z": 308.83,
             "scale": 1.11,
             "rotation": 2.686,
             "dressing": "rhone_south_bridge"
         },
         {
             "type": "firecamp",
-            "x": 226.11,
-            "z": 310.89,
+            "x": 225.76,
+            "z": 311.24,
             "scale": 1.0,
             "rotation": 0.0,
             "dressing": "rhone_south_bridge",
@@ -9177,7 +9171,7 @@
         },
         {
             "type": "boulder",
-            "x": 253.38,
+            "x": 254.38,
             "z": 295.63,
             "scale": 0.82,
             "rotation": 4.153,
@@ -9185,7 +9179,7 @@
         },
         {
             "type": "boulder",
-            "x": 252.58,
+            "x": 253.58,
             "z": 310.54,
             "scale": 0.86,
             "rotation": 5.166,
@@ -9193,7 +9187,7 @@
         },
         {
             "type": "firecamp",
-            "x": 254.47,
+            "x": 254.72,
             "z": 293.66,
             "scale": 1.0,
             "rotation": 0.0,
@@ -9212,24 +9206,24 @@
         },
         {
             "type": "boulder",
-            "x": 342.04,
-            "z": 228.76,
+            "x": 341.85,
+            "z": 228.04,
             "scale": 1.1,
             "rotation": 2.291,
             "dressing": "rhone_branch_bridge"
         },
         {
             "type": "boulder",
-            "x": 328.44,
-            "z": 229.78,
+            "x": 328.25,
+            "z": 229.06,
             "scale": 0.85,
             "rotation": 3.626,
             "dressing": "rhone_branch_bridge"
         },
         {
             "type": "firecamp",
-            "x": 325.68,
-            "z": 229.77,
+            "x": 325.49,
+            "z": 229.05,
             "scale": 1.0,
             "rotation": 0.0,
             "dressing": "rhone_branch_bridge",
@@ -9240,7 +9234,7 @@
         {
             "type": "dead_tree",
             "x": 344.19,
-            "z": 227.54,
+            "z": 226.54,
             "scale": 1.0,
             "rotation": 5.008,
             "dressing": "rhone_branch_bridge"
@@ -9255,16 +9249,16 @@
         },
         {
             "type": "boulder",
-            "x": 343.44,
-            "z": 248.88,
+            "x": 343.63,
+            "z": 249.6,
             "scale": 1.17,
             "rotation": 5.785,
             "dressing": "rhone_branch_bridge"
         },
         {
             "type": "boulder",
-            "x": 327.17,
-            "z": 249.58,
+            "x": 327.36,
+            "z": 250.3,
             "scale": 0.91,
             "rotation": 5.565,
             "dressing": "rhone_branch_bridge"
@@ -9360,8 +9354,8 @@
         },
         {
             "type": "statue",
-            "x": 505.47,
-            "z": 231.72,
+            "x": 505.04,
+            "z": 231.47,
             "scale": 1.0,
             "rotation": 1.806,
             "dressing": "rhone_east_junction"
@@ -9379,8 +9373,8 @@
         },
         {
             "type": "ruins",
-            "x": 511.86,
-            "z": 230.56,
+            "x": 511.67,
+            "z": 229.84,
             "scale": 0.8,
             "rotation": 3.062,
             "dressing": "rhone_east_junction"
@@ -9529,16 +9523,16 @@
         },
         {
             "type": "boulder",
-            "x": 556.5,
-            "z": 230.42,
+            "x": 556.26,
+            "z": 230.36,
             "scale": 0.93,
             "rotation": 2.502,
             "dressing": "rhone_oppidum_south_ramp"
         },
         {
             "type": "boulder",
-            "x": 558.58,
-            "z": 231,
+            "x": 558.39,
+            "z": 230.28,
             "scale": 1.02,
             "rotation": 2.549,
             "dressing": "rhone_oppidum_south_ramp"
@@ -9553,31 +9547,31 @@
         },
         {
             "type": "boulder",
-            "x": 524.48,
-            "z": 231.26,
+            "x": 524.29,
+            "z": 230.54,
             "scale": 0.94,
             "rotation": 2.185,
             "dressing": "rhone_oppidum_south_ramp"
         },
         {
             "type": "boulder",
-            "x": 521.54,
-            "z": 230.81,
+            "x": 521.35,
+            "z": 230.09,
             "scale": 1.44,
             "rotation": 2.178,
             "dressing": "rhone_oppidum_south_ramp"
         },
         {
             "type": "boulder",
-            "x": 225.56,
-            "z": 56.8,
+            "x": 224.59,
+            "z": 57.06,
             "scale": 0.87,
             "rotation": 1.99,
             "dressing": "rhone_upper_bank"
         },
         {
             "type": "plant",
-            "x": 251.97,
+            "x": 252.97,
             "z": 83.16,
             "scale": 1.21,
             "rotation": 1.458,
@@ -9585,7 +9579,7 @@
         },
         {
             "type": "plant",
-            "x": 252.32,
+            "x": 253.32,
             "z": 87.45,
             "scale": 1.18,
             "rotation": 5.423,
@@ -9593,15 +9587,15 @@
         },
         {
             "type": "dead_tree",
-            "x": 226.76,
-            "z": 114.88,
+            "x": 225.79,
+            "z": 115.14,
             "scale": 0.81,
             "rotation": 5.779,
             "dressing": "rhone_upper_bank"
         },
         {
             "type": "plant",
-            "x": 253.51,
+            "x": 254.51,
             "z": 144.81,
             "scale": 1.18,
             "rotation": 6.131,
@@ -9609,7 +9603,7 @@
         },
         {
             "type": "plant",
-            "x": 253.63,
+            "x": 254.63,
             "z": 147.89,
             "scale": 1.06,
             "rotation": 2.678,
@@ -9617,23 +9611,23 @@
         },
         {
             "type": "boulder",
-            "x": 228.23,
-            "z": 174.82,
+            "x": 227.26,
+            "z": 175.08,
             "scale": 0.82,
             "rotation": 1.371,
             "dressing": "rhone_upper_bank"
         },
         {
             "type": "boulder",
-            "x": 224.78,
-            "z": 335.08,
+            "x": 223.81,
+            "z": 335.34,
             "scale": 0.98,
             "rotation": 4.222,
             "dressing": "rhone_lower_bank"
         },
         {
             "type": "plant",
-            "x": 246.71,
+            "x": 247.71,
             "z": 372.53,
             "scale": 0.95,
             "rotation": 1.113,
@@ -9641,7 +9635,7 @@
         },
         {
             "type": "plant",
-            "x": 246.35,
+            "x": 247.35,
             "z": 376.28,
             "scale": 1.1,
             "rotation": 5.575,
@@ -9649,15 +9643,15 @@
         },
         {
             "type": "dead_tree",
-            "x": 217.95,
-            "z": 404.55,
+            "x": 216.98,
+            "z": 404.81,
             "scale": 0.81,
             "rotation": 5.519,
             "dressing": "rhone_lower_bank"
         },
         {
             "type": "plant",
-            "x": 243.98,
+            "x": 244.98,
             "z": 439.04,
             "scale": 1.27,
             "rotation": 0.78,
@@ -9665,7 +9659,7 @@
         },
         {
             "type": "plant",
-            "x": 243.98,
+            "x": 244.98,
             "z": 441.13,
             "scale": 1.25,
             "rotation": 2.89,
@@ -9673,15 +9667,15 @@
         },
         {
             "type": "boulder",
-            "x": 220.64,
-            "z": 474.52,
+            "x": 219.67,
+            "z": 474.78,
             "scale": 1.12,
             "rotation": 1.298,
             "dressing": "rhone_lower_bank"
         },
         {
             "type": "boulder",
-            "x": 249.51,
+            "x": 250.51,
             "z": 506.09,
             "scale": 1.26,
             "rotation": 1.661,
@@ -9689,23 +9683,23 @@
         },
         {
             "type": "plant",
-            "x": 226.11,
-            "z": 539.71,
+            "x": 225.14,
+            "z": 539.97,
             "scale": 1.17,
             "rotation": 5.965,
             "dressing": "rhone_lower_bank"
         },
         {
             "type": "plant",
-            "x": 225.34,
-            "z": 544.11,
+            "x": 225.28,
+            "z": 544.35,
             "scale": 1.34,
             "rotation": 0.835,
             "dressing": "rhone_lower_bank"
         },
         {
             "type": "dead_tree",
-            "x": 253.04,
+            "x": 254.04,
             "z": 573.72,
             "scale": 0.81,
             "rotation": 2.362,
@@ -9871,8 +9865,8 @@
         },
         {
             "type": "supply_cart",
-            "x": 496.92,
-            "z": 532.76,
+            "x": 505.15,
+            "z": 528.01,
             "scale": 1.0,
             "rotation": 1.571,
             "dressing": "rhone_town_fields_west"
@@ -10852,14 +10846,14 @@
         {
             "scale": 1,
             "type": "weapon_rack",
-            "x": 385.96,
-            "z": 45
+            "x": 384.99,
+            "z": 45.26
         },
         {
             "scale": 1,
             "type": "weapon_rack",
-            "x": 572,
-            "z": 549.06
+            "x": 571.74,
+            "z": 548.09
         },
         {
             "dressing": "rhone_hill_fields_1",
@@ -11136,8 +11130,8 @@
             "rotation": 270,
             "scale": 1,
             "type": "firecamp",
-            "x": 423.49,
-            "z": 601.41
+            "x": 423.14,
+            "z": 601.76
         },
         {
             "landmark": "rhone_ford_shrine",

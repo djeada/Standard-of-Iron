@@ -1470,6 +1470,10 @@
                 ],
                 [
                     227.62,
+                    93.5
+                ],
+                [
+                    227.62,
                     88.77
                 ]
             ],
@@ -2586,8 +2590,8 @@
             "player_id": 3,
             "settlement": "ticino_reserve_camp",
             "type": "marketplace",
-            "x": 597.88,
-            "z": 176.12
+            "x": 597.53,
+            "z": 176.47
         },
         {
             "authored": true,
@@ -2699,7 +2703,7 @@
             "nation": "roman_republic",
             "player_id": 2,
             "type": "barracks",
-            "x": 430,
+            "x": 429,
             "z": 285.7
         },
         {
@@ -2731,8 +2735,8 @@
             "nation": "roman_republic",
             "player_id": 2,
             "type": "home",
-            "x": 418.5,
-            "z": 309.1
+            "x": 418.95,
+            "z": 310.79
         },
         {
             "authored": true,
@@ -2819,8 +2823,8 @@
             "rotation": 180.0,
             "settlement": "ticino_reserve_camp",
             "type": "home",
-            "x": 594.0,
-            "z": 150.0
+            "x": 593.76,
+            "z": 149.94
         },
         {
             "authored": true,
@@ -3050,8 +3054,8 @@
             "player_id": 2,
             "rotation": 180,
             "type": "home",
-            "x": 404.39,
-            "z": 362.85
+            "x": 404.82,
+            "z": 363.1
         },
         {
             "authored": true,
@@ -3118,8 +3122,8 @@
             "nation": "roman_republic",
             "player_id": 2,
             "type": "temple",
-            "x": 238.59,
-            "z": 178.59
+            "x": 237.07,
+            "z": 177.72
         },
         {
             "type": "farm",
@@ -4260,8 +4264,8 @@
             "rotation": 2.7,
             "scale": 1,
             "type": "supply_cart",
-            "x": 512.88,
-            "z": 358.74
+            "x": 512.7,
+            "z": 358.56
         },
         {
             "rotation": 5.1000000000000005,
@@ -4362,8 +4366,8 @@
         {
             "scale": 1,
             "type": "ruins",
-            "x": 196.36,
-            "z": 382.77
+            "x": 196.3,
+            "z": 382.53
         },
         {
             "rotation": 322.6,
@@ -4571,8 +4575,8 @@
             "rotation": 320.8,
             "scale": 1.18,
             "type": "tent",
-            "x": 431.04,
-            "z": 227.78
+            "x": 429.67,
+            "z": 225.4
         },
         {
             "rotation": 261.6,
@@ -4981,15 +4985,15 @@
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 590.4,
+            "x": 590.9,
             "z": 175.8
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 609.6,
-            "z": 175.8
+            "x": 609.12,
+            "z": 175.93
         },
         {
             "authored_camp": true,
@@ -4998,8 +5002,8 @@
             "radius": 3.4,
             "scale": 1,
             "type": "firecamp",
-            "x": 595.2,
-            "z": 152.4
+            "x": 591.82,
+            "z": 153.31
         },
         {
             "rotation": 0.34,
@@ -6036,8 +6040,8 @@
         },
         {
             "type": "firecamp",
-            "x": 237.65,
-            "z": 97.77,
+            "x": 240.53,
+            "z": 92.79,
             "scale": 1.0,
             "rotation": 0.0,
             "dressing": "ticino_west_bridge",
@@ -7580,15 +7584,15 @@
             "authored_camp": true,
             "scale": 1,
             "type": "supply_cart",
-            "x": 584.6,
-            "z": 182.3
+            "x": 578.32,
+            "z": 183.98
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "supply_cart",
-            "x": 615.47,
-            "z": 182.3
+            "x": 621.75,
+            "z": 178.68
         },
         {
             "landmark": "ticino_woodside_hamlet",
@@ -7845,8 +7849,8 @@
             "rotation": 180,
             "scale": 1,
             "type": "firecamp",
-            "x": 236.32,
-            "z": 182.02
+            "x": 236,
+            "z": 183.23
         },
         {
             "landmark": "ticino_river_shrine",
@@ -8405,6 +8409,17 @@
             "width": 41.2,
             "x": 368.2,
             "z": 16.1
+        }
+    ],
+    "fords": [
+        {
+            "id": "ticino_camp_ford",
+            "position": [
+                345.9,
+                428.8
+            ],
+            "length": 9.0,
+            "depth": 0.3
         }
     ]
 }

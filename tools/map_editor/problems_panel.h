@@ -26,10 +26,13 @@ public:
     return m_problems;
   }
   [[nodiscard]] auto summary() const -> QString;
+  // Greys the placement button while its audit is running.
+  void set_placement_running(bool running);
 
 signals:
   void problem_activated(const MapEditor::BattlefieldProblem& problem);
   void recheck_requested();
+  void placement_requested();
 
 private:
   void on_item_activated(QTreeWidgetItem* item);
@@ -38,6 +41,7 @@ private:
   QLabel* m_summary = nullptr;
   QTreeWidget* m_tree = nullptr;
   QPushButton* m_recheck = nullptr;
+  QPushButton* m_placement = nullptr;
   bool m_stale = false;
 };
 

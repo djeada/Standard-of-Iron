@@ -101,10 +101,28 @@ explicitly; otherwise they are placed from the map's own terrain.
 - **Command-line review.** `map_cli` inspects and edits maps without losing
   anything on save. `scripts/map-plan.py` and `scripts/map-meander.py` lay out
   towns and rivers. `scripts/fix-map-prop-overlaps.py` audits authored placement
-  for six kinds of defect (bodies overlapping, canopies overlapping, props on
-  roads, in water, on too steep a slope, blocking a ramp). For the ground-shape
-  checks it asks the engine itself (`tools/terrain_probe`) for the surface it
-  builds, because approximating hills in a script got it wrong.
+  for seven kinds of defect (bodies overlapping, canopies overlapping, bodies
+  on roads, in water, on too steep a slope, blocking a ramp, and roads that run
+  into water without a bridge or ford). Buildings are measured at the size the
+  engine draws them, turned as they stand, and lakes at their authored shape.
+  For the ground-shape checks it asks the engine itself (`tools/terrain_probe`)
+  for the surface it builds, because approximating hills in a script got it
+  wrong.
+- **Placement is held at zero.** A pull request that changes a map is audited on
+  the maps it changes, and extended validation audits all of them. There are no
+  count allowances; a contact that is meant (abutting walls, a road arriving at
+  a door, plaza paving tagged `"plaza": true` and the pool in it, a wall carried
+  over a brook) is a geometry rule in the script. `--report` lists each finding
+  with its map, object and position, `--json` writes them out, and the editor's
+  Problems panel runs the same audit on the open map with **Check placement**.
+- **The two capitals are generated.** The scripts in
+  `tools/map_editor/plans/generators/` write `rome.ops.json` and
+  `carthage.ops.json`, `map_cli new` and `map_cli apply` build the map, and the
+  repair finishes it:
+  `fix-map-prop-overlaps.py MAP --surface require --max-travel 6
+--max-travel-structure 10 --drop-unplaceable --drop-crowded-buildings`.
+  Run it on a copy and read what it removed before replacing the shipped map,
+  which also carries edits made in the editor.
 
 ## The strategic world
 

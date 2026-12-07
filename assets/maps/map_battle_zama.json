@@ -1772,7 +1772,33 @@
                 560
             ],
             "style": "default",
-            "width": 3
+            "width": 3,
+            "waypoints": [
+                [
+                    345,
+                    560
+                ],
+                [
+                    418,
+                    561
+                ],
+                [
+                    436,
+                    557
+                ],
+                [
+                    449.8,
+                    556.5
+                ],
+                [
+                    450,
+                    560
+                ],
+                [
+                    451.0,
+                    566.0
+                ]
+            ]
         },
         {
             "end": [
@@ -2202,8 +2228,8 @@
             "max_population": -1,
             "player_id": 2,
             "type": "healer",
-            "x": 624.04,
-            "z": 397.11
+            "x": 621.66,
+            "z": 398.49
         },
         {
             "max_population": -1,
@@ -2583,8 +2609,8 @@
             "player_id": 5,
             "settlement": "zama_north_camp",
             "type": "defense_tower",
-            "x": 460.75,
-            "z": 192.51
+            "x": 461.25,
+            "z": 193.38
         },
         {
             "authored": true,
@@ -2592,8 +2618,8 @@
             "player_id": 5,
             "settlement": "zama_north_camp",
             "type": "defense_tower",
-            "x": 411.25,
-            "z": 192.51
+            "x": 410.99,
+            "z": 193.48
         },
         {
             "authored": true,
@@ -2713,8 +2739,8 @@
             "nation": "roman_republic",
             "player_id": 4,
             "type": "barracks",
-            "x": 553.57,
-            "z": 624.5
+            "x": 551.88,
+            "z": 624.95
         },
         {
             "authored": true,
@@ -2797,8 +2823,8 @@
             "rotation": 90.0,
             "settlement": "zama_scipio_town",
             "type": "home",
-            "x": 630.0,
-            "z": 384.0
+            "x": 629.87,
+            "z": 383.52
         },
         {
             "authored": true,
@@ -2807,8 +2833,8 @@
             "rotation": 270.0,
             "settlement": "zama_scipio_town",
             "type": "home",
-            "x": 642.0,
-            "z": 384.0
+            "x": 641.87,
+            "z": 383.52
         },
         {
             "authored": true,
@@ -3054,8 +3080,8 @@
             "rotation": 90.0,
             "settlement": "zama_numidian_camp",
             "type": "home",
-            "x": 706.0,
-            "z": 184.0
+            "x": 705.87,
+            "z": 183.52
         },
         {
             "authored": true,
@@ -3064,8 +3090,8 @@
             "rotation": 270.0,
             "settlement": "zama_numidian_camp",
             "type": "home",
-            "x": 718.0,
-            "z": 184.0
+            "x": 717.87,
+            "z": 183.52
         },
         {
             "authored": true,
@@ -3164,8 +3190,8 @@
             "rotation": 0.0,
             "settlement": "zama_numidian_camp",
             "type": "home",
-            "x": 700.0,
-            "z": 208.0
+            "x": 699.52,
+            "z": 207.87
         },
         {
             "authored": true,
@@ -3194,8 +3220,8 @@
             "rotation": 180.0,
             "settlement": "zama_north_camp",
             "type": "home",
-            "x": 406.0,
-            "z": 178.0
+            "x": 404.75,
+            "z": 178
         },
         {
             "authored": true,
@@ -3225,7 +3251,7 @@
             "settlement": "zama_north_camp",
             "type": "home",
             "x": 408.99,
-            "z": 178.82
+            "z": 178.07
         },
         {
             "dressing": "zama_scipio_fields_1",
@@ -3313,7 +3339,7 @@
             "nation": "carthage",
             "type": "temple",
             "x": 100,
-            "z": 466
+            "z": 466.75
         },
         {
             "landmark": "zama_plateau_sanctuary",
@@ -6242,7 +6268,7 @@
             "scale": 1,
             "type": "weapon_rack",
             "x": 189,
-            "z": 384
+            "z": 384.25
         },
         {
             "authored_camp": true,
@@ -6255,8 +6281,8 @@
             "authored_camp": true,
             "scale": 1,
             "type": "statue",
-            "x": 636,
-            "z": 399.34
+            "x": 635.5,
+            "z": 398.47
         },
         {
             "authored_camp": true,
@@ -6265,8 +6291,8 @@
             "radius": 4,
             "scale": 1,
             "type": "firecamp",
-            "x": 712.0,
-            "z": 186.84
+            "x": 711.29,
+            "z": 184.18
         },
         {
             "authored_camp": true,
@@ -6300,7 +6326,7 @@
             "authored_camp": true,
             "scale": 1,
             "type": "tent",
-            "x": 550.4,
+            "x": 544.65,
             "z": 619.53
         },
         {
@@ -6594,16 +6620,16 @@
         },
         {
             "type": "plant",
-            "x": 421.39,
-            "z": 561.64,
+            "x": 421.89,
+            "z": 562.51,
             "scale": 1.07,
             "rotation": 6.212,
             "dressing": "zama_oasis_bank"
         },
         {
             "type": "plant",
-            "x": 423.24,
-            "z": 562.01,
+            "x": 423.67,
+            "z": 562.26,
             "scale": 1.16,
             "rotation": 3.84,
             "dressing": "zama_oasis_bank"
@@ -9658,14 +9684,14 @@
             "rotation": 2.6,
             "scale": 1,
             "type": "supply_cart",
-            "x": 707.96,
-            "z": 181.44
+            "x": 709.02,
+            "z": 180.38
         },
         {
             "rotation": 124.5,
             "scale": 1.12,
             "type": "statue",
-            "x": 615.85,
+            "x": 614.85,
             "z": 400.77
         },
         {
@@ -9711,8 +9737,8 @@
             "rotation": 0.0,
             "scale": 1.0,
             "type": "supply_cart",
-            "x": 462.02,
-            "z": 238.57
+            "x": 462.54,
+            "z": 240.5
         },
         {
             "dressing": "zama_rearguard_fields_1",

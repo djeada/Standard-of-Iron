@@ -142,6 +142,21 @@ class Plan:
     def root(self, key, value):
         self.ops.append({"op": "root", "key": key, "value": value})
 
+    def remove(self, ident, kind="structure"):
+        """Take back one element the plan made, without disturbing the rest."""
+        self.ops.append({"op": "remove", "kind": kind, "id": ident})
+
+    def amend(self, where, **fields):
+        """Change the fields of every element added so far that `where` picks."""
+        picked = [o for o in self.ops if o["op"] == "add" and where(o["json"])]
+        if not picked:
+            raise ValueError(f"nothing to amend with {fields}")
+        for op in picked:
+            op["json"].update(fields)
+
+    def move(self, ident, x, z, kind="structure"):
+        self.ops.append({"op": "move", "kind": kind, "id": ident, "to": [x, z]})
+
     def ambience_zone(
         self,
         bed,
@@ -253,7 +268,16 @@ class Plan:
         ]
         self.river(pts, width, height, calm)
 
-    def road(self, a, b, width=3.6, style="stone", waypoints=None, keep_clear=False):
+    def road(
+        self,
+        a,
+        b,
+        width=3.6,
+        style="stone",
+        waypoints=None,
+        keep_clear=False,
+        plaza=False,
+    ):
         if keep_clear and not waypoints:
             h = width / 2 + 0.6
             self.reserve(
@@ -266,6 +290,8 @@ class Plan:
         if waypoints:
 
             j["waypoints"] = [a, *waypoints, b]
+        if plaza:
+            j["plaza"] = True
         self.add("linear", **j)
 
     def bridge(self, a, b, width=10, height=0.6):

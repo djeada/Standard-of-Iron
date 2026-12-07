@@ -1947,32 +1947,8 @@
             "nation": "carthage",
             "player_id": 1,
             "type": "home",
-            "x": 98.67,
-            "z": 105
-        },
-        {
-            "authored": true,
-            "nation": "carthage",
-            "player_id": 1,
-            "type": "home",
-            "x": 92.0,
-            "z": 109.87
-        },
-        {
-            "authored": true,
-            "nation": "carthage",
-            "player_id": 1,
-            "type": "home",
-            "x": 85.33,
-            "z": 105
-        },
-        {
-            "authored": true,
-            "nation": "carthage",
-            "player_id": 1,
-            "type": "home",
-            "x": 85.33,
-            "z": 100.60000000000001
+            "x": 112,
+            "z": 111.95
         },
         {
             "authored": true,
@@ -1980,15 +1956,39 @@
             "player_id": 1,
             "type": "home",
             "x": 92,
-            "z": 98.4
+            "z": 119.95
         },
         {
             "authored": true,
             "nation": "carthage",
             "player_id": 1,
             "type": "home",
-            "x": 98.67,
-            "z": 100.60000000000001
+            "x": 72,
+            "z": 111.95
+        },
+        {
+            "authored": true,
+            "nation": "carthage",
+            "player_id": 1,
+            "type": "home",
+            "x": 87.06,
+            "z": 99.6
+        },
+        {
+            "authored": true,
+            "nation": "carthage",
+            "player_id": 1,
+            "type": "home",
+            "x": 92.18,
+            "z": 98.58
+        },
+        {
+            "authored": true,
+            "nation": "carthage",
+            "player_id": 1,
+            "type": "home",
+            "x": 96.94,
+            "z": 99.6
         },
         {
             "authored": true,
@@ -3435,8 +3435,8 @@
             "rotation": 0.7000000000000001,
             "scale": 1.2,
             "type": "dead_tree",
-            "x": 89.52,
-            "z": 117.21000000000001
+            "x": 89.07,
+            "z": 115.52
         },
         {
             "rotation": 2.6,
@@ -3682,29 +3682,29 @@
             "rotation": 5.5200000000000005,
             "scale": 0.91,
             "type": "pine_tree",
-            "x": 73.78,
-            "z": 108.12
+            "x": 71.78,
+            "z": 105.52
         },
         {
             "rotation": 4.19,
             "scale": 1.16,
             "type": "pine_tree",
-            "x": 94.75,
-            "z": 91.78
+            "x": 95.12,
+            "z": 91.13
         },
         {
             "rotation": 5.2,
             "scale": 1.11,
             "type": "pine_tree",
-            "x": 116.4,
-            "z": 113.62
+            "x": 117.7,
+            "z": 114.37
         },
         {
             "rotation": 0.67,
             "scale": 1.08,
             "type": "pine_tree",
-            "x": 71.58,
-            "z": 116.5
+            "x": 72.95,
+            "z": 118.88
         },
         {
             "rotation": 5.83,
@@ -3717,8 +3717,8 @@
             "rotation": 5.22,
             "scale": 1.01,
             "type": "pine_tree",
-            "x": 111.5,
-            "z": 106.46000000000001
+            "x": 111.75,
+            "z": 105.21
         },
         {
             "rotation": 4.44,
@@ -3752,7 +3752,7 @@
             "rotation": 0.7000000000000001,
             "scale": 1.19,
             "type": "boulder",
-            "x": 102.64,
+            "x": 103.14,
             "z": 111.3
         },
         {
@@ -3780,8 +3780,8 @@
             "rotation": 5.41,
             "scale": 1.18,
             "type": "iron_ore",
-            "x": 78.47,
-            "z": 99.25
+            "x": 78.12,
+            "z": 98.9
         },
         {
             "rotation": 5.97,
@@ -3801,15 +3801,15 @@
             "rotation": 2.16,
             "scale": 0.93,
             "type": "iron_ore",
-            "x": 86.53,
-            "z": 107.4
+            "x": 86.21,
+            "z": 108.61
         },
         {
             "rotation": 0.73,
             "scale": 1.01,
             "type": "iron_ore",
-            "x": 81.61,
-            "z": 113.39
+            "x": 81.48,
+            "z": 113.87
         },
         {
             "rotation": 3.59,
@@ -4298,15 +4298,15 @@
             "radius": 4.2,
             "scale": 1,
             "type": "firecamp",
-            "x": 92,
-            "z": 102.8
+            "x": 89.74,
+            "z": 94.35
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "supply_cart",
-            "x": 81.3,
-            "z": 109.31
+            "x": 81.05,
+            "z": 109.74
         },
         {
             "authored_camp": true,
@@ -4330,8 +4330,8 @@
             "authored_camp": true,
             "scale": 1,
             "type": "weapon_rack",
-            "x": 108.8,
-            "z": 162
+            "x": 108.62,
+            "z": 162.18
         },
         {
             "authored_camp": true,

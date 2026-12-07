@@ -182,61 +182,6 @@ class SurfaceField:
         on_ramp = sum(1 for x, z in points if self.is_hill_entrance(x, z))
         return on_ramp / len(points)
 
-    def settled_bearing(
-        self, x: float, z: float, reach: float, prefer_off_ramp: bool = False
-    ) -> tuple[float, float]:
-        """The way towards ground a body can stand on.
-
-        Scored over a ring rather than differenced cell by cell: the engine's
-        surface carries noise at the cell scale, so the gradient of one cell
-        points at a bump and not at the foot of the hill.  Flattest wins, and
-        leaving the ramp wins first when it is a ramp being escaped -- a body
-        pushed along a gateway is still in the gateway."""
-        x += self.origin
-        z += self.origin
-        best_score = None
-        best = (1.0, 0.0)
-        for step in range(24):
-            angle = 2.0 * math.pi * step / 24.0
-            unit_x = math.cos(angle)
-            unit_z = math.sin(angle)
-            target_x = x + unit_x * reach
-            target_z = z + unit_z * reach
-            relief = self.relief(
-                [
-                    (target_x, target_z),
-                    (target_x + reach * 0.35, target_z),
-                    (target_x - reach * 0.35, target_z),
-                    (target_x, target_z + reach * 0.35),
-                    (target_x, target_z - reach * 0.35),
-                ]
-            )
-            on_ramp = 1.0 if self.is_hill_entrance(target_x, target_z) else 0.0
-            score = relief + (on_ramp * 100.0 if prefer_off_ramp else on_ramp)
-            if best_score is None or score < best_score:
-                best_score = score
-                best = (unit_x, unit_z)
-        return best
-
-    def downhill(self, x: float, z: float, reach: float) -> tuple[float, float]:
-        """The way off a slope: the bearing the ground falls away fastest.
-
-        Sampled over a ring rather than differenced cell by cell, because the
-        engine's surface carries noise at the cell scale and the gradient of one
-        cell points at a bump rather than at the foot of the hill."""
-        best_drop = 0.0
-        best = (0.0, 0.0)
-        here = self.height_at(x, z)
-        for step in range(16):
-            angle = 2.0 * math.pi * step / 16.0
-            unit_x = math.cos(angle)
-            unit_z = math.sin(angle)
-            drop = here - self.height_at(x + unit_x * reach, z + unit_z * reach)
-            if drop > best_drop:
-                best_drop = drop
-                best = (unit_x, unit_z)
-        return best
-
 
 def _probe_output(map_path: Path, probe: Path, cache_dir: Path) -> Path:
     cache_dir.mkdir(parents=True, exist_ok=True)

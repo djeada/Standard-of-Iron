@@ -349,7 +349,7 @@
     "json": {
       "type": "road",
       "start": [148.51, 165.25],
-      "end": [213.51, 165.25],
+      "end": [209.0, 165.25],
       "width": 5.0,
       "style": "flagstone"
     }
@@ -1042,14 +1042,16 @@
     "kind": "linear",
     "json": {
       "type": "road",
-      "start": [92.01, 183],
-      "end": [118.01, 209],
+      "start": [92.01, 188],
+      "end": [118.01, 204],
       "width": 5.0,
       "style": "flagstone",
       "waypoints": [
-        [92.01, 183],
-        [118.01, 183],
-        [118.01, 209]
+        [92.01, 188],
+        [97.01, 183],
+        [113.01, 183],
+        [118.01, 188],
+        [118.01, 204]
       ]
     }
   },
@@ -1058,14 +1060,16 @@
     "kind": "linear",
     "json": {
       "type": "road",
-      "start": [118.01, 209],
-      "end": [92.01, 183],
+      "start": [118.01, 204],
+      "end": [92.01, 188],
       "width": 5.0,
       "style": "flagstone",
       "waypoints": [
-        [118.01, 209],
-        [92.01, 209],
-        [92.01, 183]
+        [118.01, 204],
+        [113.01, 209],
+        [97.01, 209],
+        [92.01, 204],
+        [92.01, 188]
       ]
     }
   },
@@ -1075,7 +1079,7 @@
     "json": {
       "type": "road",
       "start": [117.94, 201.36],
-      "end": [122.84, 203.39],
+      "end": [121.27, 202.74],
       "width": 3.0,
       "style": "flagstone"
     }
@@ -1086,7 +1090,7 @@
     "json": {
       "type": "road",
       "start": [110.37, 208.93],
-      "end": [112.4, 213.83],
+      "end": [111.75, 212.26],
       "width": 3.0,
       "style": "flagstone"
     }
@@ -1097,7 +1101,7 @@
     "json": {
       "type": "road",
       "start": [99.65, 208.93],
-      "end": [97.62, 213.83],
+      "end": [98.27, 212.26],
       "width": 3.0,
       "style": "flagstone"
     }
@@ -1108,7 +1112,7 @@
     "json": {
       "type": "road",
       "start": [92.08, 201.36],
-      "end": [87.18, 203.39],
+      "end": [88.75, 202.74],
       "width": 3.0,
       "style": "flagstone"
     }
@@ -1119,7 +1123,7 @@
     "json": {
       "type": "road",
       "start": [92.08, 190.64],
-      "end": [87.18, 188.61],
+      "end": [88.75, 189.26],
       "width": 3.0,
       "style": "flagstone"
     }
@@ -1130,7 +1134,7 @@
     "json": {
       "type": "road",
       "start": [99.65, 183.07],
-      "end": [97.62, 178.17],
+      "end": [98.27, 179.74],
       "width": 3.0,
       "style": "flagstone"
     }
@@ -1141,7 +1145,7 @@
     "json": {
       "type": "road",
       "start": [110.37, 183.07],
-      "end": [112.4, 178.17],
+      "end": [111.75, 179.74],
       "width": 3.0,
       "style": "flagstone"
     }
@@ -1152,7 +1156,7 @@
     "json": {
       "type": "road",
       "start": [117.94, 190.64],
-      "end": [122.84, 188.61],
+      "end": [121.27, 189.26],
       "width": 3.0,
       "style": "flagstone"
     }
@@ -1561,7 +1565,8 @@
       "start": [-90.0, 24.0],
       "end": [-50.0, 24.0],
       "width": 10.0,
-      "style": "flagstone"
+      "style": "flagstone",
+      "plaza": true
     }
   },
   {
@@ -1572,7 +1577,8 @@
       "start": [-90.0, 30.0],
       "end": [-50.0, 30.0],
       "width": 10.0,
-      "style": "flagstone"
+      "style": "flagstone",
+      "plaza": true
     }
   },
   {
@@ -1583,7 +1589,8 @@
       "start": [-90.0, 36.0],
       "end": [-50.0, 36.0],
       "width": 10.0,
-      "style": "flagstone"
+      "style": "flagstone",
+      "plaza": true
     }
   },
   {
@@ -1594,7 +1601,8 @@
       "start": [-70.0, 24.0],
       "end": [-70.0, 36.0],
       "width": 10.0,
-      "style": "flagstone"
+      "style": "flagstone",
+      "plaza": true
     }
   },
   {
@@ -2383,7 +2391,8 @@
       "start": [77.47, 103.83],
       "end": [145.39, 120.76],
       "width": 10.0,
-      "style": "flagstone"
+      "style": "flagstone",
+      "plaza": true
     }
   },
   {
@@ -2394,7 +2403,8 @@
       "start": [75.86, 110.3],
       "end": [143.78, 127.23],
       "width": 10.0,
-      "style": "flagstone"
+      "style": "flagstone",
+      "plaza": true
     }
   },
   {
@@ -2405,7 +2415,8 @@
       "start": [74.24, 116.77],
       "end": [142.16, 133.7],
       "width": 10.0,
-      "style": "flagstone"
+      "style": "flagstone",
+      "plaza": true
     }
   },
   {
@@ -2416,7 +2427,8 @@
       "start": [72.63, 123.24],
       "end": [140.55, 140.17],
       "width": 10.0,
-      "style": "flagstone"
+      "style": "flagstone",
+      "plaza": true
     }
   },
   {
@@ -2427,7 +2439,8 @@
       "start": [111.43, 112.3],
       "end": [106.59, 131.7],
       "width": 10.0,
-      "style": "flagstone"
+      "style": "flagstone",
+      "plaza": true
     }
   },
   {
@@ -4184,7 +4197,7 @@
     "id": "isthmus",
     "points": [
       [-250, 288],
-      [-250, -264]
+      [-250, -258]
     ],
     "closed": false,
     "tower_spacing": 36,
@@ -4197,7 +4210,7 @@
     "id": "outwork",
     "points": [
       [-270, 274],
-      [-270, -248]
+      [-270, -238]
     ],
     "closed": false,
     "tower_spacing": 60,
@@ -4210,7 +4223,7 @@
     "id": "ditch_wall",
     "points": [
       [-288, 264],
-      [-288, -234]
+      [-288, -224]
     ],
     "closed": false,
     "tower_spacing": 0,
@@ -4246,7 +4259,7 @@
       [194, -6],
       [192, -44],
       [192, -82],
-      [200, -118]
+      [198, -118]
     ],
     "closed": false,
     "tower_spacing": 40,
@@ -8501,7 +8514,7 @@
     "op": "wall",
     "id": "megara_wall",
     "points": [
-      [-250, -264],
+      [-250, -258],
       [-196, -296],
       [-110, -380],
       [-92, -398]
@@ -70243,6 +70256,504 @@
       "guard_radius": 10,
       "player_id": 1,
       "nation": "carthage"
+    }
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "megara_wall_tower_0"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "city_north_tower_13"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "cothon_dock_13"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_3_n_0"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_0_n_3"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_0_s_0"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_0_s_1"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_0_w_1"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_3_n_1"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_3_s_0"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_3_s_1"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_3_w_0"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_3_w_1"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_5_n_2"
+  },
+  {
+    "op": "remove",
+    "kind": "structure",
+    "id": "villa_9_n_2"
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_0_n_2",
+    "to": [-192.12, -214.87]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_1_n_2",
+    "to": [-117.96, -254.17]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_4_n_2",
+    "to": [98.61, -285.11]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_5_s_0",
+    "to": [-55.33, -331.14]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_e_0",
+    "to": [27.3, -320.72]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_e_1",
+    "to": [27.3, -316.42]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_n_0",
+    "to": [10.15, -325.07]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_n_1",
+    "to": [14.45, -325.07]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_n_2",
+    "to": [23.05, -325.07]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_n_3",
+    "to": [27.35, -325.07]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_s_0",
+    "to": [10.15, -312.07]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_s_1",
+    "to": [14.45, -312.07]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_s_2",
+    "to": [18.75, -312.07]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_s_3",
+    "to": [23.05, -312.07]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_s_4",
+    "to": [27.35, -312.07]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_w_0",
+    "to": [10.2, -320.72]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_6_w_1",
+    "to": [10.2, -316.42]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_e_0",
+    "to": [-133.15, -174.91]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_e_1",
+    "to": [-130.38, -171.61]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_n_0",
+    "to": [-149.08, -167.22]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_n_1",
+    "to": [-145.78, -169.98]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_n_2",
+    "to": [-139.2, -175.51]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_n_3",
+    "to": [-135.9, -178.27]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_s_0",
+    "to": [-140.72, -157.26]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_s_1",
+    "to": [-137.43, -160.02]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_s_2",
+    "to": [-134.13, -162.79]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_s_3",
+    "to": [-130.84, -165.55]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_s_4",
+    "to": [-127.55, -168.31]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_w_0",
+    "to": [-146.24, -163.92]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "villa_7_w_1",
+    "to": [-143.48, -160.62]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "sea_wall_tower_7",
+    "to": [197.8, -117.6]
+  },
+  {
+    "op": "move",
+    "kind": "structure",
+    "id": "pharos",
+    "to": [206.88, 170.85]
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-173.42, -186.44],
+      "end": [-165.42, -186.44],
+      "width": 8.0,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-40.12, -285.76],
+      "end": [-32.12, -285.76],
+      "width": 8.0,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-176.41, -186.95],
+      "end": [-170.21, -186.95],
+      "width": 6.2,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-163.69, -191.13],
+      "end": [-157.49, -191.13],
+      "width": 6.2,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-23.28, -296.02],
+      "end": [-17.08, -296.02],
+      "width": 6.2,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-15.01, -307.08],
+      "end": [-8.81, -307.08],
+      "width": 6.2,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-14.16, -178.56],
+      "end": [-6.16, -178.56],
+      "width": 8.0,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-17.869999999999997, -180.89],
+      "end": [-9.87, -180.89],
+      "width": 8.0,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-6.609999999999999, -178.74],
+      "end": [1.3900000000000001, -178.74],
+      "width": 8.0,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [75.07, -253.26],
+      "end": [83.07, -253.26],
+      "width": 8.0,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-3.35, -180.63],
+      "end": [2.85, -180.63],
+      "width": 6.2,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [99.47, -257.62],
+      "end": [105.66999999999999, -257.62],
+      "width": 6.2,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [108.95, -265.09],
+      "end": [115.14999999999999, -265.09],
+      "width": 6.2,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [51.28, -230.22],
+      "end": [58.28, -230.22],
+      "width": 7.0,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [97.3, -290.55],
+      "end": [102.3, -290.55],
+      "width": 5.0,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-13.94, -173.7],
+      "end": [-7.4399999999999995, -173.7],
+      "width": 6.5,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-170.19, -181.37],
+      "end": [-158.99, -181.37],
+      "width": 11.2,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [70.46, -253.73],
+      "end": [77.46, -253.73],
+      "width": 7.0,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [51.39, -225.46],
+      "end": [56.89, -225.46],
+      "width": 5.5,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [-28.8, -183.17],
+      "end": [-15.7, -183.17],
+      "width": 13.1,
+      "depth": 0.3
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "ford",
+      "start": [81.03, -252.73],
+      "end": [89.93, -252.73],
+      "width": 8.9,
+      "depth": 0.3
     }
   }
 ]

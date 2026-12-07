@@ -8,6 +8,7 @@
 
 #include <memory>
 
+#include "battlefield_problems.h"
 #include "command_palette.h"
 #include "map_canvas.h"
 #include "map_data.h"
@@ -18,10 +19,12 @@
 
 class QComboBox;
 class QDockWidget;
+class QProcess;
 class QProgressBar;
 class QScrollArea;
 class QStackedWidget;
 class QTabWidget;
+class QTemporaryDir;
 class QTextBrowser;
 class QToolBar;
 class QToolButton;
@@ -99,6 +102,8 @@ private:
   void setup_ui();
   void setup_playtest();
   void setup_problems();
+  void run_placement_audit();
+  void finish_placement_audit(int document_revision);
   void setup_objects();
   void setup_walkability();
   void refresh_walkability();
@@ -165,6 +170,10 @@ private:
   QDockWidget* m_problems_dock = nullptr;
   QAction* m_problems_action = nullptr;
   QTimer* m_problems_timer = nullptr;
+  QProcess* m_placement_process = nullptr;
+  std::unique_ptr<QTemporaryDir> m_placement_dir;
+  QVector<BattlefieldProblem> m_placement_problems;
+  int m_document_revision = 0;
   bool m_problems_open_before_campaign = false;
   ObjectsPanel* m_objects_panel = nullptr;
   QDockWidget* m_objects_dock = nullptr;

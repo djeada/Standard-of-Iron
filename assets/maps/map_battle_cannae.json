@@ -2353,16 +2353,16 @@
             "nation": "roman_republic",
             "player_id": 2,
             "type": "home",
-            "x": 522.2,
-            "z": 325.40000000000003
+            "x": 523.08,
+            "z": 324.52
         },
         {
             "authored": true,
             "nation": "roman_republic",
             "player_id": 2,
             "type": "home",
-            "x": 531.0,
-            "z": 322.53
+            "x": 535.98,
+            "z": 325.32
         },
         {
             "authored": true,
@@ -2469,7 +2469,7 @@
             "nation": "roman_republic",
             "player_id": 3,
             "type": "barracks",
-            "x": 392,
+            "x": 392.25,
             "z": 79.2
         },
         {
@@ -2904,7 +2904,7 @@
             "landmark": "cannae_south_sanctuary",
             "nation": "carthage",
             "type": "temple",
-            "x": 140,
+            "x": 141,
             "z": 600
         },
         {
@@ -2912,8 +2912,8 @@
             "nation": "roman_republic",
             "player_id": 2,
             "type": "temple",
-            "x": 280,
-            "z": 346
+            "x": 280.24,
+            "z": 346.06
         },
         {
             "type": "farm",
@@ -4506,8 +4506,8 @@
             "rotation": 225.1,
             "scale": 1.1,
             "type": "statue",
-            "x": 505.3,
-            "z": 331.2
+            "x": 505.56,
+            "z": 332.17
         },
         {
             "rotation": 122.3,
@@ -4590,14 +4590,14 @@
             "authored_camp": true,
             "scale": 1,
             "type": "tent",
-            "x": 120.04,
-            "z": 436.8
+            "x": 117.38,
+            "z": 436.09
         },
         {
             "authored_camp": true,
             "scale": 1,
             "type": "tent",
-            "x": 127.96000000000001,
+            "x": 131.46,
             "z": 436.8
         },
         {

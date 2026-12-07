@@ -587,8 +587,8 @@
         {
             "id": "victumulae_praefect",
             "type": "roman_field_commander",
-            "x": 80.0,
-            "z": 32.0,
+            "x": 79.82,
+            "z": 31.82,
             "player_id": 2,
             "nation": "roman_republic",
             "max_population": -1
@@ -2264,15 +2264,15 @@
         },
         {
             "type": "cypress_tree",
-            "x": 63.3,
-            "z": 57.98,
+            "x": 62.67,
+            "z": 56.9,
             "scale": 0.95,
             "rotation": 1.2
         },
         {
             "type": "cypress_tree",
-            "x": 63.36,
-            "z": 71.05,
+            "x": 62.73,
+            "z": 69.97,
             "scale": 1.0,
             "rotation": 4.4
         },

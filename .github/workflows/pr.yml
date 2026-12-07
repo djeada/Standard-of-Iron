@@ -64,6 +64,8 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
+          # The pull request's base, to see which maps it changes.
+          fetch-depth: 2
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
@@ -174,6 +176,21 @@ jobs:
             build/bin/assets/meshes/*.smpk
             build/bin/assets/meshes/*.rmpk
           key: baked-assets-v1-ubuntu-24.04-${{ hashFiles('build/baked-asset-metadata/*.sha256') }}
+
+      # Extended validation audits every map; this holds a pull request to the
+      # same rules on the ones it changes. See docs/WORLD_AND_MISSIONS.md.
+      - name: Placement audit of changed maps
+        if: github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --name-only --diff-filter=AMR HEAD^1 HEAD \
+            -- 'assets/maps/map_*.json')
+          if [ -z "$changed" ]; then
+            echo "No map changed."
+            exit 0
+          fi
+          cmake --build build --parallel --target terrain_probe
+          python3 scripts/fix-map-prop-overlaps.py \
+            --check --report --surface require $changed
 
       - name: Polish startup regression
         run: bash scripts/verify-polish-startup.sh build/bin/standard_of_iron

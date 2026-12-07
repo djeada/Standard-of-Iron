@@ -12,7 +12,7 @@ Keep the tables here in step with the header; the C++ guard
 tests/render/prop_model_footprint_test.cpp measures the models and fails if the
 header drifts from them.
 
-Five kinds of defect are reported, and all five must be at zero:
+Seven kinds of defect are reported, and all of them must be at zero:
 
 ``overlap``   two solid bodies intersect.
 ``canopy``    a tree's crown has swallowed something built.  A pine blocks only
@@ -27,6 +27,8 @@ Five kinds of defect are reported, and all five must be at zero:
 ``slope``     the ground breaks under the body.  A prop wholly on the flat or
               wholly on the shoulder settles; one lying across a break cannot,
               and the high corner of its model floats.
+``crossing``  a road, edge to edge, runs into water with no bridge deck or ford
+              under that part of it.
 ``ramp``      a body stands in a hill entrance.  The engine cuts a ramp corridor
               from the crown out past the foot of every hill, and it is both the
               only way up and re-graded ground the map JSON never mentions.
@@ -39,10 +41,12 @@ an off-centre lobe, widens and hash-rotates the footprint at campaign scale, and
 then cuts the ramps.  The audit used to model the authored ellipse instead and
 reported zero slope defects on maps carrying 300 of them.
 
-Repairs push the *lower priority* object out along the separation axis: a tent
-that overlaps a wall moves, the wall does not.  A push is only accepted when it
-lands the object inside the map, clear of water, roads and bridges, and no
-deeper into anything else than it already was.
+A repair moves the *lower priority* object to the nearest spot within its travel
+budget where nothing at all is wrong with it, so it can never trade one defect
+for another.  A tree with no such spot is tried a little smaller.  What is left
+is only deleted on request: ``--drop-unplaceable`` removes loose dressing and
+``--drop-crowded-buildings`` fill houses and colonnade bays; read every deletion
+it prints before keeping it.
 
 Structures are not all equally fixed.  A wall ring is geometry -- its segments
 are *meant* to abut and must never move -- and a settlement is laid out around
@@ -50,11 +54,17 @@ its barracks, temple and marketplace, so those are anchors too.  The homes and
 towers dropped into the space between them are fill, and a tower standing inside
 the barracks hall is a defect that moving the tower fixes.
 
-An anchor building standing in a road is the one defect fixed from the other
-end.  Roads are generated to *reach* these buildings and are authored with the
-building's centre as an endpoint, so the last few metres of the route run
-through the hall.  The building is where the designer put it; the road is what
-overshoots, so the road is trimmed back to the doorway.
+A road authored to end at a building's centre runs its last metres through the
+hall.  The road is trimmed back to the doorway, unless another road joins it
+there.
+
+Intentional contacts are geometry rules, not allowances: abutting wall pieces
+and curved terraces, a road arriving at a door, furniture and paving of a road
+tagged ``plaza``, an ornamental pool in that paving, a dock's apron over its
+quay, and a curtain wall carried over a brook with both ends dry.
+
+``--report`` lists every finding and ``--json`` writes them for the map editor,
+whose Problems panel runs this audit with "Check placement".
 """
 
 from __future__ import annotations
@@ -67,14 +77,20 @@ import re
 import sys
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from map_building_bodies import building_body
 from map_hill_shapes import hill_half_extents, hill_shape_strokes
 from map_surface_field import ProbeUnavailable, SurfaceField, find_probe, load_surface
-from map_water_geometry import river_points
+from map_water_geometry import (
+    Lake,
+    map_lakes,
+    river_points,
+    river_water_half_width,
+)
 
 WORLD_PROP_RENDER_SCALE = {
     "firecamp": 1.0,
@@ -144,19 +160,54 @@ touching by definition -- so canopies are only ever measured against the
 built things a crown should not have grown through."""
 
 
-BUILDING_BODIES = {
-    "barracks": (8.65, 4.20),
-    "home": (2.36, 2.42),
-    "marketplace": (2.80, 2.80),
-    "temple": (3.17, 2.32),
-    "farm": (1.98, 2.04),
-    "defense_tower": (2.60, 2.60),
-    "wall_segment": (2.02, 0.76),
-    "wall_gate": (2.02, 0.76),
-}
-BUILDING_BODY_DEFAULT = (3.0, 3.0)
-
 WALL_TYPES = {"wall_segment", "wall_gate"}
+
+RING_TYPES = {"defense_tower"}
+"""Buildings that may be built into a wall run and share its ground."""
+
+ABUTMENT_TOLERANCE = 0.15
+"""How far two buildings may run into each other before it is a defect.
+
+Terraces stand wall to wall by design, and a house turned to follow a curving
+street touches its neighbour's corner. Buildings therefore owe each other no
+clearance, and only a visible interpenetration is reported."""
+
+RING_ABUTMENT = 0.3
+"""How far two towers of one ring may share masonry: they are connected."""
+
+QUAY_APRON = 0.9
+"""How far a dock may reach past the quay line: it is built on the water's edge."""
+
+LEVEL_GROUND_TOLERANCE = 0.85
+FIELD_GROUND_TOLERANCE = 1.6
+"""``tolerance_for`` in game/systems/economy/build_site.cpp.
+
+A building is drawn on a stone foundation (render/entity/structure_foundation.cpp)
+that closes the gap under its low side, and the game lets a player raise one on
+this much relief, so authored buildings are held to the same rule rather than to
+the tolerance of a prop that has no foundation."""
+
+ROW_MAX_TURN_DEGREES = 30.0
+ROW_SPACING_FRACTION = 0.96
+"""Two buildings are a row when they stand side by side, a frontage apart, and
+turned no further from each other than a curving street turns them."""
+
+KERB_TOLERANCE = 0.05
+"""A building front may stand on the kerb; only paving under it is a defect."""
+
+CANOPY_OPEN_GROUND = frozenset({"farm"})
+"""Bodies with no roof for a crown to grow through."""
+
+ARRIVAL_DEPTH = 1.0
+ARRIVAL_REACH = 2.0
+"""A road that *ends* at a building has arrived at its door, not run into it.
+
+The end must lie no further inside the body than ``ARRIVAL_DEPTH`` and no further
+outside it than the road's half width plus ``ARRIVAL_REACH``.  A road that
+carries on past the building gets no such allowance."""
+
+PLAZA_FURNITURE = {"statue", "supply_cart", "weapon_rack"}
+"""What may stand on a road marked ``"plaza": true``: square furniture."""
 
 SPAWN_BODY_RADIUS = 0.5
 """The default ``navigation_clearance`` in game/core/component.h.
@@ -269,23 +320,6 @@ ramp with one corner over the edge of it is scenery.  A body with a sixth of
 itself on the ramp is in the gateway."""
 
 
-def axis_aligned_body(
-    body: tuple[float, float], facing_degrees: float
-) -> tuple[float, float]:
-    """The axis-aligned box a rotated building body fills, as the engine does it.
-
-    Buildings carry *degrees* and are registered axis-aligned by
-    ``BuildingCollisionRegistry``; props carry radians and are drawn rotated.
-    The two conventions are not interchangeable -- keep them apart."""
-    radians = math.radians(facing_degrees)
-    cosine = abs(math.cos(radians))
-    sine = abs(math.sin(radians))
-    return (
-        body[0] * cosine + body[1] * sine,
-        body[0] * sine + body[1] * cosine,
-    )
-
-
 def prop_ground_half_extents(prop_type: str, scale: float) -> tuple[float, float]:
     render_scale = WORLD_PROP_RENDER_SCALE.get(prop_type, 1.0) * scale
     if prop_type in CANOPY_TYPES:
@@ -344,6 +378,13 @@ class Placeable:
 
     canopy_half: tuple[float, float] | None = None
     """The crown this body draws, when it draws one bigger than it blocks."""
+
+    offset_x: float = 0.0
+    offset_z: float = 0.0
+    """Where the body's centre sits from the authored position."""
+
+    new_scale: float | None = None
+    """The smaller scale the repair gave a tree that fitted nowhere."""
 
     def canopy_body(self) -> "Placeable | None":
         """This tree as the crown it draws, ready to be measured like any body."""
@@ -496,10 +537,57 @@ class Placeable:
 
     def overlap_with(self, other: "Placeable", clearance: float) -> float:
         """How deep the two solid bodies intersect; <= 0 when they are clear."""
+        if self.kind == "structure" and other.kind == "structure":
+            clearance = -(ABUTMENT_TOLERANCE + self.row_wedge(other))
+            if self.is_ring and other.is_ring:
+                clearance = -RING_ABUTMENT
         reach = self.radius + other.radius + clearance
         if math.hypot(self.x - other.x, self.z - other.z) > reach:
             return -math.inf
         return self.separation_from(other, clearance)[0]
+
+    def sample_points(
+        self, inset: float = 0.0, step: float = 0.7
+    ) -> list[tuple[float, float]]:
+        """Points over the whole body, edges and corners included."""
+        half_x = max(self.half_x - inset, 0.0)
+        half_z = max(self.half_z - inset, 0.0)
+        steps_x = max(2, math.ceil(2.0 * half_x / step))
+        steps_z = max(2, math.ceil(2.0 * half_z / step))
+        cosine, sine = math.cos(self.rotation), math.sin(self.rotation)
+        points = []
+        for index_z in range(steps_z + 1):
+            local_z = -half_z + 2.0 * half_z * index_z / steps_z
+            for index_x in range(steps_x + 1):
+                local_x = -half_x + 2.0 * half_x * index_x / steps_x
+                if self.is_disc and math.hypot(local_x, local_z) > half_x + 1e-6:
+                    continue
+                points.append(
+                    (
+                        self.x + local_x * cosine - local_z * sine,
+                        self.z + local_x * sine + local_z * cosine,
+                    )
+                )
+        return points
+
+    def row_wedge(self, other: "Placeable") -> float:
+        """How far the party walls of two houses in a curved row must cross.
+
+        Neighbours a frontage apart along a bend are turned towards or away from
+        each other, and on the inside of the bend their back or front corners
+        cross by half their depth times the sine of the turn."""
+        turn = math.degrees(self.rotation - other.rotation)
+        turn = abs((turn + 180.0) % 360.0 - 180.0)
+        if turn > ROW_MAX_TURN_DEGREES:
+            return 0.0
+        cosine, sine = math.cos(self.rotation), math.sin(self.rotation)
+        dx, dz = other.x - self.x, other.z - self.z
+        along = abs(cosine * dx + sine * dz)
+        across = abs(-sine * dx + cosine * dz)
+        frontage = self.half_x + other.half_x
+        if along < ROW_SPACING_FRACTION * frontage or across > self.half_z:
+            return 0.0
+        return 0.5 * (self.half_z + other.half_z) * math.sin(math.radians(turn))
 
     def exempt_from(self, other: "Placeable") -> bool:
         """Pairs that are meant to touch.
@@ -586,25 +674,28 @@ def stockpile_yard(building: Placeable) -> Placeable | None:
     if yard is None:
         return None
     offset_x, offset_z, half_x, half_z = yard
-    facing = float(
-        building.payload.get("facing", building.payload.get("rotation", 0.0)) or 0.0
-    )
+    facing = math.radians(structure_facing(building.payload))
     cos_f, sin_f = math.cos(facing), math.sin(facing)
-    width, depth = axis_aligned_body((half_x * 2.0, half_z * 2.0), facing)
     return Placeable(
         key=f"{building.key}.stockpile",
         kind="structure",
         name=f"{building.name} stockpile yard",
-        x=building.x + (offset_x * cos_f) - (offset_z * sin_f),
-        z=building.z + (offset_x * sin_f) + (offset_z * cos_f),
-        half_x=width * 0.5,
-        half_z=depth * 0.5,
+        x=building.x - building.offset_x + (offset_x * cos_f) + (offset_z * sin_f),
+        z=building.z - building.offset_z - (offset_x * sin_f) + (offset_z * cos_f),
+        half_x=half_x,
+        half_z=half_z,
+        rotation=-facing,
         priority=PRIORITY_IMMOVABLE,
         payload={},
         body_type=f"{building.body_type}_stockpile",
         avoids_roads=False,
         avoids_slope_rims=False,
     )
+
+
+def structure_facing(structure: dict) -> float:
+    """A building's yaw in degrees."""
+    return float(structure.get("facing", structure.get("rotation", 0.0)) or 0.0)
 
 
 def collect(map_data: dict, path_name: str) -> list[Placeable]:
@@ -696,15 +787,15 @@ def make_structure(key: str, structure: dict, path_name: str) -> Placeable:
         run_z = end_z - start_z
         length = math.hypot(run_x, run_z)
         half_width = float(structure.get("width", 2.0)) * 0.5
-        panel = BUILDING_BODIES.get(body_type, BUILDING_BODY_DEFAULT)
+        panel = building_body(body_type)
         return Placeable(
             key=key,
             kind="structure",
             name=name,
             x=0.5 * (start_x + end_x),
             z=0.5 * (start_z + end_z),
-            half_x=max(0.5 * length, 0.5 * panel[0]),
-            half_z=max(half_width, 0.5 * panel[1]),
+            half_x=max(0.5 * length, 0.5 * panel.width),
+            half_z=max(half_width, 0.5 * panel.depth),
             rotation=math.atan2(run_z, run_x) if length > 1e-6 else 0.0,
             priority=PRIORITY_IMMOVABLE,
             payload=structure,
@@ -720,20 +811,22 @@ def make_structure(key: str, structure: dict, path_name: str) -> Placeable:
             "start/end, so it has no position to check"
         )
 
-    width, depth = axis_aligned_body(
-        BUILDING_BODIES.get(body_type, BUILDING_BODY_DEFAULT),
-        math.radians(
-            float(structure.get("facing", structure.get("rotation", 0.0)) or 0.0)
-        ),
-    )
+    body = building_body(body_type)
+    facing = math.radians(structure_facing(structure))
+    cosine, sine = math.cos(facing), math.sin(facing)
+    offset_x = body.offset_x * cosine + body.offset_z * sine
+    offset_z = body.offset_z * cosine - body.offset_x * sine
     return Placeable(
         key=key,
         kind="structure",
         name=name,
-        x=float(structure["x"]),
-        z=float(structure["z"]),
-        half_x=width * 0.5,
-        half_z=depth * 0.5,
+        x=float(structure["x"]) + offset_x,
+        z=float(structure["z"]) + offset_z,
+        offset_x=offset_x,
+        offset_z=offset_z,
+        half_x=body.width * 0.5,
+        half_z=body.depth * 0.5,
+        rotation=-facing,
         priority=priority,
         payload=structure,
         body_type=body_type,
@@ -753,7 +846,7 @@ def lock_ring_structures(items: list[Placeable]) -> None:
     if not walls:
         return
     for item in items:
-        if item.priority != PRIORITY_STRUCTURE_FILL:
+        if item.body_type not in RING_TYPES:
             continue
         if any(item.overlap_with(wall, WALL_LOCK_GAP) > 0.0 for wall in walls):
             item.priority = PRIORITY_IMMOVABLE
@@ -770,6 +863,24 @@ class Segment:
     x2: float
     z2: float
     half_width: float
+    flat_start: bool = False
+    flat_end: bool = False
+    """A road mesh stops square at its two ends; water and joints are rounded."""
+
+    ends: tuple[tuple[float, float], ...] = ()
+    """Both ends of the road this segment is part of."""
+
+    def arrives_at(self, item: Placeable) -> bool:
+        """Whether this is the last stretch of a road to a building's door."""
+        if item.kind != "structure":
+            return False
+        for x, z in self.ends:
+            inside = item.contains_depth(x, z, 0.0)
+            if not -(self.half_width + ARRIVAL_REACH) <= inside <= ARRIVAL_DEPTH:
+                continue
+            if self.distance(x, z) <= item.radius + self.half_width:
+                return True
+        return False
 
     def distance(self, x: float, z: float) -> float:
         dx = self.x2 - self.x1
@@ -796,6 +907,8 @@ class Segment:
         length = self.length()
         if length <= 1e-6:
             return item.contains_depth(self.x1, self.z1, self.half_width + margin)
+        if self.flat_start or self.flat_end:
+            return self._square_ended_depth(item, margin, length)
         steps = max(2, int(length / 0.5) + 1)
         deepest = -math.inf
         for step in range(steps + 1):
@@ -807,6 +920,65 @@ class Segment:
             )
             deepest = max(deepest, depth)
         return deepest
+
+    def _square_ended_depth(
+        self, item: Placeable, margin: float, length: float
+    ) -> float:
+        ribbon = Placeable(
+            key="road",
+            kind="road",
+            name="road",
+            x=(self.x1 + self.x2) * 0.5,
+            z=(self.z1 + self.z2) * 0.5,
+            half_x=length * 0.5,
+            half_z=self.half_width + margin,
+            rotation=math.atan2(self.z2 - self.z1, self.x2 - self.x1),
+            priority=PRIORITY_IMMOVABLE,
+        )
+        deepest = item.separation_from(ribbon, 0.0)[0]
+        for flat, x, z in (
+            (self.flat_start, self.x1, self.z1),
+            (self.flat_end, self.x2, self.z2),
+        ):
+            if not flat:
+                deepest = max(
+                    deepest, item.contains_depth(x, z, self.half_width + margin)
+                )
+        return deepest
+
+
+SEGMENT_CELL = 24.0
+
+
+class SegmentIndex:
+    """Corridor segments bucketed by ground, so a body only meets near ones."""
+
+    def __init__(self, segments: list[Segment]):
+        self.cells: dict[tuple[int, int], list[int]] = {}
+        self.segments = segments
+        for index, segment in enumerate(segments):
+            reach = segment.half_width + 1.0
+            for key in self._keys(
+                min(segment.x1, segment.x2) - reach,
+                min(segment.z1, segment.z2) - reach,
+                max(segment.x1, segment.x2) + reach,
+                max(segment.z1, segment.z2) + reach,
+            ):
+                self.cells.setdefault(key, []).append(index)
+
+    @staticmethod
+    def _keys(min_x: float, min_z: float, max_x: float, max_z: float):
+        for cell_x in range(int(min_x // SEGMENT_CELL), int(max_x // SEGMENT_CELL) + 1):
+            for cell_z in range(
+                int(min_z // SEGMENT_CELL), int(max_z // SEGMENT_CELL) + 1
+            ):
+                yield cell_x, cell_z
+
+    def near(self, x: float, z: float, radius: float) -> list[Segment]:
+        found: set[int] = set()
+        for key in self._keys(x - radius, z - radius, x + radius, z + radius):
+            found.update(self.cells.get(key, ()))
+        return [self.segments[index] for index in sorted(found)]
 
 
 def road_points(road: dict) -> list[list[float]]:
@@ -825,12 +997,13 @@ def polyline_segments(
     entries,
     default_width: float,
     points_for: Callable[[dict], list[list[float]]] = river_points,
+    square_ends: bool = False,
 ) -> list[Segment]:
     segments: list[Segment] = []
     for entry in entries or []:
         points = points_for(entry)
         half_width = float(entry.get("width", default_width)) * 0.5
-        for first, second in zip(points, points[1:], strict=False):
+        for index, (first, second) in enumerate(zip(points, points[1:], strict=False)):
             segments.append(
                 Segment(
                     float(first[0]),
@@ -838,6 +1011,9 @@ def polyline_segments(
                     float(second[0]),
                     float(second[1]),
                     half_width,
+                    flat_start=square_ends and index == 0,
+                    flat_end=square_ends and index == len(points) - 2,
+                    ends=((tuple(points[0]), tuple(points[-1])) if square_ends else ()),
                 )
             )
     return segments
@@ -845,24 +1021,217 @@ def polyline_segments(
 
 def collect_water(map_data: dict) -> list[Segment]:
     """Rivers and bridges a body must not stand in."""
-    return polyline_segments(
-        map_data.get("rivers"), DEFAULT_RIVER_WIDTH
-    ) + polyline_segments(map_data.get("bridges"), DEFAULT_BRIDGE_WIDTH)
+    segments: list[Segment] = []
+    for river in map_data.get("rivers") or []:
+        half_width = river_water_half_width(river, DEFAULT_RIVER_WIDTH)
+        points = river_points(river)
+        segments.extend(
+            Segment(first[0], first[1], second[0], second[1], half_width)
+            for first, second in zip(points, points[1:], strict=False)
+        )
+    return segments + polyline_segments(map_data.get("bridges"), DEFAULT_BRIDGE_WIDTH)
 
 
 def collect_roads(map_data: dict) -> list[Segment]:
-    return polyline_segments(map_data.get("roads"), DEFAULT_ROAD_WIDTH, road_points)
+    return polyline_segments(
+        [road for road in map_data.get("roads") or [] if not road.get("plaza")],
+        DEFAULT_ROAD_WIDTH,
+        road_points,
+        square_ends=True,
+    )
 
 
-def collect_lakes(map_data: dict) -> list[tuple[float, float, float]]:
-    lakes = []
-    for lake in map_data.get("lakes") or []:
-        center = lake.get("center") or [lake.get("x"), lake.get("z")]
-        if not center or center[0] is None:
+def collect_plazas(map_data: dict) -> list[Segment]:
+    return polyline_segments(
+        [road for road in map_data.get("roads") or [] if road.get("plaza")],
+        DEFAULT_ROAD_WIDTH,
+        road_points,
+        square_ends=True,
+    )
+
+
+def corridors_for(item: Placeable, terrain: "Terrain") -> list[Segment]:
+    """The paving near a body that it has to stay off."""
+    if item.body_type in PLAZA_FURNITURE:
+        return terrain.near("roads", item)
+    return terrain.near("roads", item) + terrain.near("plazas", item)
+
+
+def lake_depth(item: Placeable, lake: Lake, inset: float = 0.0) -> float:
+    """How far a body reaches into a lake; <= 0 when it is dry."""
+    if math.hypot(item.x - lake.x, item.z - lake.z) > item.radius + lake.reach:
+        return -math.inf
+    if not lake.contains(item.x, item.z, item.radius * 1.25 + 0.5):
+        return -math.inf
+    wet = [point for point in item.sample_points(inset) if lake.contains(*point)]
+    if not wet:
+        return -math.inf
+    low, high = 0.0, min(lake.width, lake.depth) * 0.5
+    for _ in range(10):
+        middle = (low + high) * 0.5
+        if any(lake.contains(x, z, -middle) for x, z in wet):
+            low = middle
+        else:
+            high = middle
+    return max(low, 0.01)
+
+
+CULVERT_STREAM_WIDTH = 4.0
+
+
+def spans_culvert(item: Placeable, stream: Segment) -> bool:
+    """A curtain wall carried over a brook: both of its ends stand on dry banks."""
+    if item.body_type != "wall_segment":
+        return False
+    if stream.half_width * 2.0 > CULVERT_STREAM_WIDTH:
+        return False
+    cos, sin = math.cos(item.rotation), math.sin(item.rotation)
+    if item.half_x >= item.half_z:
+        along_x, along_z = cos * item.half_x, sin * item.half_x
+    else:
+        along_x, along_z = -sin * item.half_z, cos * item.half_z
+    return all(
+        stream.distance(item.x + sign * along_x, item.z + sign * along_z)
+        > stream.half_width
+        for sign in (-1.0, 1.0)
+    )
+
+
+def water_depth(item: Placeable, terrain: "Terrain") -> float:
+    """How deep a body stands in water; <= 0 when it is dry."""
+    inset = QUAY_APRON if item.payload.get("style") == "dock" else 0.0
+    body = item
+    if inset:
+        body = replace(item, half_x=item.half_x - inset, half_z=item.half_z - inset)
+    deepest = -math.inf
+    for stream in terrain.near("water", body):
+        if not spans_culvert(body, stream):
+            deepest = max(deepest, stream.depth_into(body, 0.0))
+    for lake in terrain.lakes:
+        deepest = max(deepest, lake_depth(body, lake))
+    return deepest
+
+
+ROAD_SAMPLE_STEP = 0.5
+BRIDGE_LANDING = 1.5
+FORD_BANK = 1.0
+
+
+def bridged_or_forded(map_data: dict) -> Callable[[float, float], bool]:
+    """Whether a point of water has a deck or shallows to cross it by."""
+    bridges = polyline_segments(map_data.get("bridges"), DEFAULT_BRIDGE_WIDTH)
+    fords = []
+    for ford in map_data.get("fords") or []:
+        if ford.get("start") and ford.get("end"):
+            x = (float(ford["start"][0]) + float(ford["end"][0])) * 0.5
+            z = (float(ford["start"][1]) + float(ford["end"][1])) * 0.5
+        elif isinstance(ford.get("position"), list):
+            x, z = float(ford["position"][0]), float(ford["position"][-1])
+        elif isinstance(ford.get("position"), dict):
+            x, z = float(ford["position"]["x"]), float(ford["position"]["z"])
+        else:
+            x, z = float(ford.get("x", 0.0)), float(ford.get("z", 0.0))
+        length = float(ford.get("length", ford.get("width", 6.0)))
+        fords.append((x, z, length * 0.5 + FORD_BANK))
+    for river in map_data.get("rivers") or []:
+        if not river.get("ford"):
             continue
-        radius = float(lake.get("radius", lake.get("radius_x", 4.0)) or 4.0)
-        lakes.append((float(center[0]), float(center[1]), radius))
-    return lakes
+        points = river_points(river)
+        half_width = river_water_half_width(river, DEFAULT_RIVER_WIDTH)
+        bridges.extend(
+            Segment(first[0], first[1], second[0], second[1], half_width)
+            for first, second in zip(points, points[1:], strict=False)
+        )
+
+    def covered(x: float, z: float) -> bool:
+        if any(math.hypot(x - fx, z - fz) <= reach for fx, fz, reach in fords):
+            return True
+        for deck in bridges:
+            length = deck.length()
+            if length <= 1e-6:
+                continue
+            unit_x = (deck.x2 - deck.x1) / length
+            unit_z = (deck.z2 - deck.z1) / length
+            along = (x - deck.x1) * unit_x + (z - deck.z1) * unit_z
+            across = abs((z - deck.z1) * unit_x - (x - deck.x1) * unit_z)
+            if (
+                -BRIDGE_LANDING <= along <= length + BRIDGE_LANDING
+                and across <= deck.half_width + 0.25
+            ):
+                return True
+        return False
+
+    return covered
+
+
+def wet_road_points(
+    road: dict, terrain: "Terrain", covered: Callable[[float, float], bool]
+) -> list[list[tuple[float, float]]]:
+    """The stretches of one road that stand in water with nothing to cross by."""
+    half_width = float(road.get("width", DEFAULT_ROAD_WIDTH)) * 0.5
+    reach = max(half_width - 0.1, 0.0)
+    offsets = [-reach, -reach * 0.5, 0.0, reach * 0.5, reach]
+    rivers = terrain.water[: terrain.river_segments]
+    lakes = [
+        lake for lake in terrain.lakes if not (road.get("plaza") and lake.ornamental)
+    ]
+
+    def wet(x: float, z: float) -> bool:
+        return any(lake.contains(x, z) for lake in lakes) or any(
+            stream.distance(x, z) < stream.half_width for stream in rivers
+        )
+
+    points = road_points(road)
+    stretches: list[list[tuple[float, float]]] = []
+    current: list[tuple[float, float]] = []
+    for first, second in zip(points, points[1:], strict=False):
+        length = math.hypot(second[0] - first[0], second[1] - first[1])
+        if length <= 1e-6:
+            continue
+        unit_x = (second[0] - first[0]) / length
+        unit_z = (second[1] - first[1]) / length
+        steps = max(1, math.ceil(length / ROAD_SAMPLE_STEP))
+        for step in range(steps + 1):
+            along = length * step / steps
+            x = first[0] + unit_x * along
+            z = first[1] + unit_z * along
+            bad = any(
+                wet(x - unit_z * offset, z + unit_x * offset)
+                and not covered(x - unit_z * offset, z + unit_x * offset)
+                for offset in offsets
+            )
+            if bad:
+                current.append((x, z))
+            elif current:
+                stretches.append(current)
+                current = []
+    if current:
+        stretches.append(current)
+    return stretches
+
+
+def crossing_violations(map_data: dict, terrain: "Terrain") -> list[Violation]:
+    covered = bridged_or_forded(map_data)
+    found = []
+    for index, road in enumerate(map_data.get("roads") or []):
+        for stretch in wet_road_points(road, terrain, covered):
+            x, z = stretch[len(stretch) // 2]
+            body = Placeable(
+                key=f"roads[{index}]",
+                kind="road",
+                name=str(road.get("id") or f"road[{index}]"),
+                x=x,
+                z=z,
+                half_x=0.0,
+                half_z=0.0,
+                priority=PRIORITY_IMMOVABLE,
+                body_type="road",
+            )
+            length = ROAD_SAMPLE_STEP * len(stretch)
+            found.append(
+                Violation("crossing", body, length, detail=f"for {length:.1f} m")
+            )
+    return found
 
 
 def collect_hill_rims(map_data: dict) -> list[Segment]:
@@ -1041,7 +1410,9 @@ def canopy_intrusion(
     overhang a ruin by a third of its own reach along that bearing and still
     read as a tree standing next to a ruin."""
     crown = tree.canopy_body()
-    if crown is None:
+    if crown is None or math.hypot(tree.x - other.x, tree.z - other.z) > (
+        crown.radius + other.radius
+    ):
         return -math.inf, 0.0, 0.0
     depth, unit_x, unit_z = crown.separation_from(other, 0.0)
     allowance = crown.support_radius(unit_x, unit_z) * fraction
@@ -1059,6 +1430,7 @@ def find_canopy_intrusions(items: list[Placeable], fraction: float) -> list[Viol
         if item.kind in ("world_prop", "firecamp", "structure")
         and item.canopy_half is None
         and item.body_type not in CANOPY_BLIND_TO
+        and item.body_type not in CANOPY_OPEN_GROUND
     ]
 
     found: list[Violation] = []
@@ -1083,9 +1455,20 @@ class Terrain:
     min_x: float = 0.0
     min_z: float = 0.0
     roads: list[Segment] = field(default_factory=list)
+    plazas: list[Segment] = field(default_factory=list)
     water: list[Segment] = field(default_factory=list)
-    lakes: list[tuple[float, float, float]] = field(default_factory=list)
+    river_segments: int = 0
+    """How many of ``water`` are river, ahead of the bridge decks."""
+    lakes: list[Lake] = field(default_factory=list)
     rims: list[Segment] = field(default_factory=list)
+    indexes: dict[str, SegmentIndex] = field(default_factory=dict)
+
+    def near(self, name: str, item: Placeable) -> list[Segment]:
+        """The ``roads``, ``plazas`` or ``water`` that could touch a body."""
+        index = self.indexes.get(name)
+        if index is None:
+            index = self.indexes[name] = SegmentIndex(getattr(self, name))
+        return index.near(item.x, item.z, item.radius + 1.0)
 
     surface: SurfaceField | None = None
     """The heightfield the engine builds, when there is a probe to build it.
@@ -1113,8 +1496,13 @@ def read_terrain(map_data: dict, surface: SurfaceField | None = None) -> Terrain
         min_x=-width * 0.5 if world_space else 0.0,
         min_z=-height * 0.5 if world_space else 0.0,
         roads=collect_roads(map_data),
+        plazas=collect_plazas(map_data),
         water=collect_water(map_data),
-        lakes=collect_lakes(map_data),
+        river_segments=sum(
+            max(len(river_points(river)) - 1, 0)
+            for river in map_data.get("rivers") or []
+        ),
+        lakes=map_lakes(map_data),
         rims=collect_hill_rims(map_data),
         surface=surface,
     )
@@ -1143,6 +1531,21 @@ def ground_defects(item: Placeable, terrain: Terrain) -> tuple[float, float]:
     )
 
 
+def road_clearance(item: Placeable, road_margin: float) -> tuple[float, float]:
+    """The verge a body owes a road, and how much of a breach is tolerated."""
+    if item.kind == "structure":
+        return 0.0, KERB_TOLERANCE
+    return road_margin, 1e-3
+
+
+def relief_tolerance_for(item: Placeable, terrain: Terrain) -> float:
+    if item.kind != "structure":
+        return terrain.relief_tolerance
+    if item.body_type == "farm":
+        return FIELD_GROUND_TOLERANCE
+    return LEVEL_GROUND_TOLERANCE
+
+
 def terrain_violations(
     items: list[Placeable], terrain: Terrain, road_margin: float, rim_margin: float
 ) -> list[Violation]:
@@ -1150,28 +1553,24 @@ def terrain_violations(
     for item in items:
         if item.avoids_roads:
             deepest = -math.inf
-            for road in terrain.roads:
-                deepest = max(deepest, road.depth_into(item, road_margin))
-            if deepest > 1e-3:
+            margin, tolerance = road_clearance(item, road_margin)
+            for road in corridors_for(item, terrain):
+                if not road.arrives_at(item):
+                    deepest = max(deepest, road.depth_into(item, margin))
+            if deepest > tolerance:
                 found.append(Violation("road", item, deepest))
-        deepest = -math.inf
-        for stream in terrain.water:
-            deepest = max(deepest, stream.depth_into(item, 0.0))
-        for lake_x, lake_z, lake_radius in terrain.lakes:
-            deepest = max(
-                deepest,
-                item.contains_depth(lake_x, lake_z, lake_radius),
-            )
+        deepest = water_depth(item, terrain)
         if deepest > 1e-3:
             found.append(Violation("water", item, deepest))
         if terrain.surface is not None:
             relief, on_ramp = ground_defects(item, terrain)
-            if relief > terrain.relief_tolerance:
+            tolerance = relief_tolerance_for(item, terrain)
+            if relief > tolerance:
                 found.append(
                     Violation(
                         "slope",
                         item,
-                        relief - terrain.relief_tolerance,
+                        relief - tolerance,
                         detail=f"relief {relief:.2f} m",
                     )
                 )
@@ -1192,194 +1591,29 @@ def terrain_violations(
     return found
 
 
-def is_placeable_spot(
-    item: Placeable,
-    x: float,
-    z: float,
-    terrain: Terrain,
-    road_margin: float,
-    rim_margin: float,
-    margin: float,
-) -> bool:
-    if terrain.bounded and not (
+def inside_map(terrain: Terrain, x: float, z: float, margin: float) -> bool:
+    return not terrain.bounded or (
         terrain.min_x + margin <= x <= terrain.min_x + terrain.width - margin
         and terrain.min_z + margin <= z <= terrain.min_z + terrain.height - margin
-    ):
-        return False
-    probe = Placeable(
-        key=item.key,
-        kind=item.kind,
-        name=item.name,
-        x=x,
-        z=z,
-        half_x=item.half_x,
-        half_z=item.half_z,
-        rotation=item.rotation,
-        is_disc=item.is_disc,
-        priority=item.priority,
-        body_type=item.body_type,
-        avoids_slope_rims=item.avoids_slope_rims,
-        canopy_half=item.canopy_half,
     )
-    for stream in terrain.water:
-        if stream.depth_into(probe, 0.0) > 0.0:
-            return False
-    for lake_x, lake_z, lake_radius in terrain.lakes:
-        if probe.contains_depth(lake_x, lake_z, lake_radius) > 0.0:
-            return False
-    if item.avoids_roads:
-        for road in terrain.roads:
-            if road.depth_into(probe, road_margin) > 0.0:
-                return False
-    if terrain.surface is not None:
-        relief, on_ramp = ground_defects(probe, terrain)
-        if relief > terrain.relief_tolerance or on_ramp > terrain.ramp_coverage:
-            return False
-    elif item.avoids_slope_rims and terrain.rims:
-        if straddles_rim(probe, terrain.rims, rim_margin) > 0.0:
-            return False
-    return True
 
-
-ESCAPE_FAN_DEGREES = (
-    0.0,
-    18.0,
-    -18.0,
-    36.0,
-    -36.0,
-    55.0,
-    -55.0,
-    75.0,
-    -75.0,
-    95.0,
-    -95.0,
-    120.0,
-    -120.0,
-    150.0,
-    -150.0,
-    180.0,
-)
-ESCAPE_MARGIN = 0.02
-ESCAPE_STEP_GROWTH = 1.35
 
 POSITION_PRECISION = 2
 """Decimals a repaired position is written with, and checked at."""
 
-
-def escape_moves(
-    overlap: float, unit_x: float, unit_z: float, remaining: float
-) -> list[tuple[float, float, float]]:
-    """Every push worth trying, shortest first.
-
-    Three fixed directions could not free an object wedged in a dense ruins
-    field, so this fans out around the shortest way out.  How far a swung push
-    has to travel to clear depends on the shape of both bodies, so rather than
-    predict it the ladder walks outward from the minimum and lets the caller
-    check the real geometry at each rung.  Stepping the ladder in the outer
-    loop keeps the accepted repair the shortest one available, and ordering the
-    fan by deviation keeps it the most natural of the ties.
-    """
-    if remaining <= 0.0:
-        return []
-    directions = []
-    for degrees in ESCAPE_FAN_DEGREES:
-        radians = math.radians(degrees)
-        cosine = math.cos(radians)
-        sine = math.sin(radians)
-        directions.append(
-            ((unit_x * cosine) - (unit_z * sine), (unit_x * sine) + (unit_z * cosine))
-        )
-
-    steps: list[float] = []
-    step = max(overlap + ESCAPE_MARGIN, ESCAPE_MARGIN)
-    while step < remaining:
-        steps.append(step)
-        step *= ESCAPE_STEP_GROWTH
-    steps.append(remaining)
-
-    return [
-        (direction_x, direction_z, rung)
-        for rung in steps
-        for direction_x, direction_z in directions
-    ]
+SEARCH_BEARINGS = 24
+SHRINK_STEPS = (0.85, 0.72)
+"""Scales tried for a tree with nowhere to stand at its authored size."""
 
 
-def travel_budget_for(item: Placeable, budgets: dict[str, float]) -> float:
-    if item.kind == "structure" and item.priority >= PRIORITY_ANCHOR:
-        return budgets["anchor"]
-    return budgets.get(item.kind, budgets["world_prop"])
-
-
-def try_move(
-    mover: Placeable,
-    items: list[Placeable],
-    terrain: Terrain,
-    clearance: float,
-    budget: float,
-    overlap: float,
-    unit_x: float,
-    unit_z: float,
-    road_margin: float,
-    rim_margin: float,
-    must_clear: Placeable | None,
-    accept: Callable[[], bool] | None = None,
-) -> bool:
-    """Walk the escape ladder and keep the first push that actually works.
-
-    Candidate positions are rounded to the precision the JSON is written at
-    *before* they are checked.  A push that clears by a hair is otherwise
-    rounded straight back inside on the way to disk, and the next run reports a
-    defect of 0.00 that no further push can shift.
-    """
-    if math.hypot(unit_x, unit_z) < 1e-4:
-        angle = (hash(mover.name) % 360) * math.pi / 180.0
-        unit_x, unit_z = math.cos(angle), math.sin(angle)
-
-    remaining = max(0.0, budget - mover.moved)
-    nearby = [
-        candidate
-        for candidate in items
-        if math.hypot(candidate.x - mover.x, candidate.z - mover.z)
-        <= mover.radius + candidate.radius + clearance + remaining
-    ]
-    depth_before = {
-        candidate.key: mover.overlap_with(candidate, clearance)
-        for candidate in nearby
-        if candidate.key != mover.key
-        and not mover.exempt_from(candidate)
-        and mover.overlap_with(candidate, clearance) > 1e-3
-    }
-
-    previous_x, previous_z = mover.x, mover.z
-    for unit_dx, unit_dz, reach in escape_moves(
-        overlap, unit_x, unit_z, budget - mover.moved
-    ):
-
-        new_x = round(previous_x + (unit_dx * reach), POSITION_PRECISION)
-        new_z = round(previous_z + (unit_dz * reach), POSITION_PRECISION)
-        mover.x, mover.z = new_x, new_z
-        if not is_placeable_spot(
-            mover, new_x, new_z, terrain, road_margin, rim_margin, 1.0
-        ):
-            continue
-        if must_clear is not None and mover.overlap_with(must_clear, clearance) > 1e-3:
-            continue
-        if accept is not None and not accept():
-            continue
-        if any(
-            mover.overlap_with(candidate, clearance)
-            > max(depth_before.get(candidate.key, 0.0), 1e-3)
-            for candidate in nearby
-            if candidate.key != mover.key
-            and (must_clear is None or candidate.key != must_clear.key)
-            and candidate.priority >= mover.priority
-            and not mover.exempt_from(candidate)
-        ):
-            continue
-        mover.moved += reach
-        return True
-    mover.x, mover.z = previous_x, previous_z
-    return False
+def search_rings(budget: float) -> list[float]:
+    """Distances from the authored spot, nearest first."""
+    rings, reach = [], 0.0
+    while True:
+        reach += 0.25 if reach < 2.0 - 1e-6 else 0.75
+        if reach > budget + 1e-6:
+            return rings
+        rings.append(reach)
 
 
 DROPPABLE_KINDS = ("world_prop", "firecamp")
@@ -1395,6 +1629,18 @@ CAPTURABLE_PROP_TYPES = {"magic_shrine", "cursed_gold_vein"}
 
 DROP_KEY = re.compile(r"^([A-Za-z_]+)\[(\d+)\]$")
 
+FILL_BUILDING_STYLES = {"portico", "basilica"}
+
+
+def fill_building(item: Placeable) -> bool:
+    """A house or one bay of a colonnade: a settlement has hundreds."""
+    if item.kind != "structure" or item.is_ring or DROP_KEY.match(item.key) is None:
+        return False
+    return item.body_type == "home" or (
+        item.body_type == "marketplace"
+        and item.payload.get("style") in FILL_BUILDING_STYLES
+    )
+
 
 def droppable(item: Placeable) -> bool:
     """Whether this body is dressing the repair is allowed to delete."""
@@ -1406,214 +1652,274 @@ def droppable(item: Placeable) -> bool:
 
 
 def drop_unplaceable(
-    map_data: dict, items: list[Placeable], violations: list[Violation]
-) -> int:
-    """Delete the dressing that no push could place, worst defect first.
+    map_data: dict,
+    items: list[Placeable],
+    violations: list[Violation],
+    buildings: bool = False,
+) -> list[Placeable]:
+    """Delete what no move could place: dressing, and optionally fill buildings.
 
-    Generated dressing can exhaust its travel budget around roads, walls and
-    broken ground. Deleting a body can only remove defects, so this runs after
-    the pushes and takes the lower-priority side of each remaining pair.
+    Of each remaining pair the lower-priority side goes, and a body already
+    doomed settles every other finding it was part of.
     """
-    doomed: set[str] = set()
+    doomed: dict[str, Placeable] = {}
     for violation in violations:
-        if violation.item.key in doomed or (
-            violation.other is not None and violation.other.key in doomed
-        ):
-            continue
         sides = [violation.item]
         if violation.other is not None:
             sides.append(violation.other)
+        sides = [side for side in sides if side.key.split(".")[0] not in doomed]
+        if len(sides) < (2 if violation.other is not None else 1):
+            continue
         candidates = sorted(
-            (side for side in sides if droppable(side)), key=lambda side: side.priority
+            (
+                side
+                for side in sides
+                if droppable(side) or (buildings and fill_building(side))
+            ),
+            key=lambda side: side.priority,
         )
         if candidates:
-            doomed.add(candidates[0].key)
-
-    if not doomed:
-        return 0
+            doomed[candidates[0].key] = candidates[0]
 
     by_array: dict[str, set[int]] = {}
     for key in doomed:
         match = DROP_KEY.match(key)
-        if match is None:
-            continue
-        by_array.setdefault(match.group(1), set()).add(int(match.group(2)))
+        if match is not None:
+            by_array.setdefault(match.group(1), set()).add(int(match.group(2)))
 
-    dropped = 0
     for array_name, indices in by_array.items():
         entries = map_data.get(array_name) or []
         map_data[array_name] = [
             entry for index, entry in enumerate(entries) if index not in indices
         ]
-        dropped += len(entries) - len(map_data[array_name])
 
     items[:] = [item for item in items if item.key not in doomed]
-    return dropped
+    return list(doomed.values())
+
+
+def may_step_aside(mover: Placeable, kinds: set[str]) -> bool:
+    """Whether this body is allowed to move to clear these kinds of defect.
+
+    Ring geometry never moves.  An anchor building moves only out of a road or
+    water, which keeps it where it was placed along the route it serves.
+    """
+    if mover.priority >= PRIORITY_IMMOVABLE:
+        return False
+    if mover.priority >= PRIORITY_ANCHOR:
+        return bool(kinds & {"road", "water"})
+    return True
+
+
+def travel_budget_for(item: Placeable, budgets: dict[str, float]) -> float:
+    if item.kind == "structure" and item.priority >= PRIORITY_ANCHOR:
+        return budgets["anchor"]
+    return budgets.get(item.kind, budgets["world_prop"])
+
+
+class Neighbourhood:
+    """Bodies bucketed by ground, kept current as the repair moves them."""
+
+    CELL = 8.0
+    SLACK = 1.0
+
+    def __init__(self, items: list[Placeable]):
+        self.cells: dict[tuple[int, int], dict[str, Placeable]] = {}
+        self.keys: dict[str, list[tuple[int, int]]] = {}
+        for item in items:
+            self.add(item)
+
+    def _span(self, item: Placeable) -> list[tuple[int, int]]:
+        reach = item.radius
+        if item.canopy_half is not None:
+            reach = max(reach, math.hypot(*item.canopy_half))
+        reach += self.SLACK
+        return [
+            (x, z)
+            for x in range(
+                int((item.x - reach) // self.CELL),
+                int((item.x + reach) // self.CELL) + 1,
+            )
+            for z in range(
+                int((item.z - reach) // self.CELL),
+                int((item.z + reach) // self.CELL) + 1,
+            )
+        ]
+
+    def add(self, item: Placeable) -> None:
+        keys = self.keys[item.key] = self._span(item)
+        for key in keys:
+            self.cells.setdefault(key, {})[item.key] = item
+
+    def remove(self, item: Placeable) -> None:
+        for key in self.keys.pop(item.key, []):
+            self.cells.get(key, {}).pop(item.key, None)
+
+    def near(self, item: Placeable) -> list[Placeable]:
+        found: dict[str, Placeable] = {}
+        for key in self._span(item):
+            found.update(self.cells.get(key, {}))
+        found.pop(item.key, None)
+        return list(found.values())
+
+
+@dataclass
+class Rules:
+    clearance: float = 0.15
+    road_margin: float = ROAD_MARGIN
+    rim_margin: float = SLOPE_STRADDLE_MARGIN
+    canopy_fraction: float = CANOPY_OVERHANG_FRACTION
+
+
+def crown_conflict(tree: Placeable, built: Placeable, fraction: float) -> bool:
+    if tree.canopy_half is None or built.canopy_half is not None:
+        return False
+    if built.kind == "spawn" or built.body_type in CANOPY_BLIND_TO:
+        return False
+    if built.body_type in CANOPY_OPEN_GROUND:
+        return False
+    return canopy_intrusion(tree, built, fraction)[0] > 1e-3
+
+
+def defect_kinds(
+    item: Placeable,
+    hood: Neighbourhood,
+    terrain: Terrain,
+    rules: Rules,
+    ignore_below: int = 0,
+    first_only: bool = False,
+) -> set[str]:
+    """Every kind of defect one body has where it stands.
+
+    ``ignore_below`` leaves out neighbours of a lower priority than that: they
+    are expected to make way for the body being placed.  ``first_only`` stops at
+    the first, for a caller that only asks whether the ground is clean.
+    """
+    kinds: set[str] = set()
+    for other in hood.near(item):
+        if other.priority < ignore_below or item.exempt_from(other):
+            continue
+        if item.overlap_with(other, rules.clearance) > 1e-3:
+            kinds.add("overlap")
+        if crown_conflict(item, other, rules.canopy_fraction) or crown_conflict(
+            other, item, rules.canopy_fraction
+        ):
+            kinds.add("canopy")
+        if kinds and first_only:
+            return kinds
+    kinds.update(
+        violation.kind
+        for violation in terrain_violations(
+            [item], terrain, rules.road_margin, rules.rim_margin
+        )
+    )
+    return kinds
+
+
+def find_clean_spot(
+    mover: Placeable,
+    origin: tuple[float, float],
+    hood: Neighbourhood,
+    terrain: Terrain,
+    rules: Rules,
+    budget: float,
+    ignore_below: int,
+) -> bool:
+    """Move a body to the nearest spot within its budget with no defect at all."""
+    start = (mover.x, mover.z)
+    for reach in [0.0, *search_rings(budget)]:
+        for step in range(SEARCH_BEARINGS if reach > 0.0 else 1):
+            angle = 2.0 * math.pi * step / SEARCH_BEARINGS
+            x = round(
+                origin[0] + reach * math.cos(angle) - mover.offset_x,
+                POSITION_PRECISION,
+            )
+            z = round(
+                origin[1] + reach * math.sin(angle) - mover.offset_z,
+                POSITION_PRECISION,
+            )
+            mover.x, mover.z = x + mover.offset_x, z + mover.offset_z
+            if not inside_map(terrain, mover.x, mover.z, 1.0):
+                continue
+            if not defect_kinds(
+                mover, hood, terrain, rules, ignore_below, first_only=True
+            ):
+                return True
+    mover.x, mover.z = start
+    return False
+
+
+def resize(item: Placeable, scale: float) -> None:
+    item.half_x, item.half_z = prop_ground_half_extents(item.body_type, scale)
+    if item.canopy_half is not None:
+        item.canopy_half = prop_canopy_half_extents(item.body_type, scale)
 
 
 def repair(
     items: list[Placeable],
     terrain: Terrain,
-    clearance: float,
-    max_passes: int,
+    rules: Rules,
     budgets: dict[str, float],
-    road_margin: float,
-    rim_margin: float,
-    canopy_fraction: float,
+    max_passes: int = 4,
 ) -> int:
+    """Move defective bodies, lowest priority first, onto clean ground.
+
+    A body only moves to a spot where nothing is wrong with it, so a repair can
+    never trade one defect for another.  A tree with no such spot is tried
+    again a little smaller before it is left for the caller to drop.
+    """
+    hood = Neighbourhood(items)
+    origins = {item.key: (item.x, item.z) for item in items}
     resolved = 0
     for _ in range(max_passes):
         progressed = False
-
-        for item, other, _ in find_overlaps(items, clearance):
-            if item.overlap_with(other, clearance) <= 1e-3:
+        for mover in sorted(items, key=lambda item: (item.priority, item.key)):
+            kinds = defect_kinds(mover, hood, terrain, rules)
+            if not kinds or not may_step_aside(mover, kinds):
                 continue
-            ordered = (
-                (item, other) if item.priority <= other.priority else (other, item)
+            budget = travel_budget_for(mover, budgets)
+            if budget <= 0.0:
+                continue
+            ignore_below = PRIORITY_STRUCTURE_FILL if mover.kind == "structure" else 0
+            if not defect_kinds(mover, hood, terrain, rules, ignore_below):
+                continue
+            before = (mover.x, mover.z)
+            hood.remove(mover)
+            found = find_clean_spot(
+                mover,
+                origins[mover.key],
+                hood,
+                terrain,
+                rules,
+                budget,
+                ignore_below,
             )
-
-            for mover, anchor in (ordered, (ordered[1], ordered[0])):
-                if mover.priority >= PRIORITY_ANCHOR:
-                    continue
-                overlap, unit_x, unit_z = mover.separation_from(anchor, clearance)
-                if try_move(
-                    mover,
-                    items,
-                    terrain,
-                    clearance,
-                    travel_budget_for(mover, budgets),
-                    overlap,
-                    unit_x,
-                    unit_z,
-                    road_margin,
-                    rim_margin,
-                    anchor,
-                ):
-                    progressed = True
-                    resolved += 1
-                    break
-
-        for violation in find_canopy_intrusions(items, canopy_fraction):
-            mover = violation.item
-            other = violation.other
-            if other is None or mover.priority >= PRIORITY_ANCHOR:
-                continue
-            depth, unit_x, unit_z = canopy_intrusion(mover, other, canopy_fraction)
-            if depth <= 1e-3:
-                continue
-            if try_move(
-                mover,
-                items,
-                terrain,
-                clearance,
-                travel_budget_for(mover, budgets),
-                depth,
-                unit_x,
-                unit_z,
-                road_margin,
-                rim_margin,
-                None,
-                accept=lambda mover=mover, other=other: canopy_intrusion(
-                    mover, other, canopy_fraction
-                )[0]
-                <= 1e-3,
-            ):
+            if not found and mover.canopy_half is not None:
+                authored = float(mover.payload.get("scale", 1.0) or 1.0)
+                for shrink in SHRINK_STEPS:
+                    resize(mover, authored * shrink)
+                    found = find_clean_spot(
+                        mover,
+                        origins[mover.key],
+                        hood,
+                        terrain,
+                        rules,
+                        min(budget, 4.0),
+                        ignore_below,
+                    )
+                    if found:
+                        mover.new_scale = round(authored * shrink, 2)
+                        resize(mover, mover.new_scale)
+                        break
+                if not found:
+                    resize(mover, authored)
+            hood.add(mover)
+            if found:
+                mover.moved += math.hypot(mover.x - before[0], mover.z - before[1])
                 progressed = True
                 resolved += 1
-
-        for violation in terrain_violations(items, terrain, road_margin, rim_margin):
-            mover = violation.item
-            if not may_step_aside(mover, violation.kind):
-                continue
-            unit_x, unit_z = escape_bearing(mover, terrain, violation.kind)
-            if try_move(
-                mover,
-                items,
-                terrain,
-                clearance,
-                travel_budget_for(mover, budgets),
-                violation.depth,
-                unit_x,
-                unit_z,
-                road_margin,
-                rim_margin,
-                None,
-            ):
-                progressed = True
-                resolved += 1
-
         if not progressed:
             break
     return resolved
-
-
-def may_step_aside(mover: Placeable, kind: str) -> bool:
-    """Whether this body is allowed to move to get out of the terrain.
-
-    Ring geometry never moves.  An anchor building normally never moves either,
-    but a road running *through* a hall is a defect the road cannot be trimmed
-    out of -- the route has to carry on past the building -- and a hall standing
-    in a river is worse still.  Stepping a ferry house 4.5 m off the highway it
-    serves keeps it exactly where it was placed along that road, so anchors give
-    way for a road or for water and for nothing else; a temple built into a
-    hillside is a decision, not a defect.
-    """
-    if mover.priority >= PRIORITY_IMMOVABLE:
-        return False
-    if mover.priority >= PRIORITY_ANCHOR:
-        return kind in ("road", "water")
-    return True
-
-
-def escape_bearing(item: Placeable, terrain: Terrain, kind: str) -> tuple[float, float]:
-    """Straight out from whatever the body is standing in.
-
-    For a road or a river that is the perpendicular; for a hill rim it is
-    whichever way carries the body clear of the boundary soonest, which the fan
-    then explores around."""
-    if kind in ("slope", "ramp") and terrain.surface is not None:
-        return terrain.surface.settled_bearing(
-            item.x, item.z, item.radius + 2.0, prefer_off_ramp=kind == "ramp"
-        )
-
-    if kind == "slope":
-        best = None
-        best_distance = math.inf
-        for rim in terrain.rims:
-            distance, unit_x, unit_z = rim_bearing(item, rim)
-            if distance < best_distance:
-                best_distance = distance
-                best = (unit_x, unit_z)
-        return best if best is not None else (1.0, 0.0)
-
-    sources = terrain.roads if kind == "road" else terrain.water
-    nearest = None
-    nearest_distance = math.inf
-    for segment in sources:
-        distance = segment.distance(item.x, item.z)
-        if distance < nearest_distance:
-            nearest_distance = distance
-            nearest = segment
-    if nearest is None:
-        return 1.0, 0.0
-
-    run_x = nearest.x2 - nearest.x1
-    run_z = nearest.z2 - nearest.z1
-    length_sq = run_x * run_x + run_z * run_z
-    if length_sq <= 1e-9:
-        offset_x = item.x - nearest.x1
-        offset_z = item.z - nearest.z1
-    else:
-        t = ((item.x - nearest.x1) * run_x + (item.z - nearest.z1) * run_z) / length_sq
-        t = max(0.0, min(1.0, t))
-        offset_x = item.x - (nearest.x1 + run_x * t)
-        offset_z = item.z - (nearest.z1 + run_z * t)
-    length = math.hypot(offset_x, offset_z)
-    if length < 1e-4:
-        if length_sq <= 1e-9:
-            return 1.0, 0.0
-        return -run_z / math.sqrt(length_sq), run_x / math.sqrt(length_sq)
-    return offset_x / length, offset_z / length
 
 
 def trim_roads_out_of_anchors(
@@ -1641,7 +1947,8 @@ def trim_roads_out_of_anchors(
         return 0
 
     trimmed = 0
-    for road in map_data.get("roads") or []:
+    roads = map_data.get("roads") or []
+    for road in roads:
         points = road_points(road)
         if len(points) < 2:
             continue
@@ -1662,6 +1969,12 @@ def trim_roads_out_of_anchors(
                     break
                 inside_count += 1
             if inside_count == 0 or inside_count == len(points):
+                continue
+            end = points[0] if from_head else points[-1]
+            if not any(
+                anchor.contains_depth(end[0], end[1], 0.0) > ARRIVAL_DEPTH
+                for anchor in anchors
+            ) or meets_another_road(end, road, roads):
                 continue
 
             keep = (
@@ -1696,6 +2009,20 @@ def trim_roads_out_of_anchors(
             road["waypoints"] = rounded
         trimmed += 1
     return trimmed
+
+
+ROAD_JOIN_DISTANCE = 1.75
+"""How close road centre lines must come to count as one network."""
+
+
+def meets_another_road(point: list[float], road: dict, roads: list[dict]) -> bool:
+    """Whether moving this end would break a junction."""
+    return any(
+        segment.distance(point[0], point[1]) <= ROAD_JOIN_DISTANCE
+        for other in roads
+        if other is not road
+        for segment in polyline_segments([other], DEFAULT_ROAD_WIDTH, road_points)
+    )
 
 
 def tidy(value: float) -> float | int:
@@ -1773,10 +2100,12 @@ def detect_format(source: str, map_data: dict) -> tuple[int, bool, bool, bool] |
 def apply(items: list[Placeable]) -> int:
     changed = 0
     for item in items:
-        if item.moved <= 0.0:
+        if item.new_scale is not None:
+            item.payload["scale"] = item.new_scale
+        elif item.moved <= 0.0:
             continue
-        item.payload[item.x_field] = tidy(item.x)
-        item.payload[item.z_field] = tidy(item.z)
+        item.payload[item.x_field] = tidy(item.x - item.offset_x)
+        item.payload[item.z_field] = tidy(item.z - item.offset_z)
         changed += 1
     return changed
 
@@ -1802,6 +2131,7 @@ def audit(
     ]
     found.extend(find_canopy_intrusions(items, canopy_fraction))
     found.extend(terrain_violations(items, terrain, road_margin, rim_margin))
+    found.extend(crossing_violations(map_data, terrain))
     found.sort(key=lambda entry: entry.depth, reverse=True)
     return items, terrain, found
 
@@ -1826,24 +2156,42 @@ def audit_map(
     )
 
 
-PLACEMENT_ALLOWANCE = Path(__file__).resolve().parent / "map_placement_allowance.json"
+def finding_record(map_name: str, violation: Violation) -> dict:
+    """One finding with everything needed to go and look at it."""
 
+    def describe(item: Placeable) -> dict:
+        return {
+            "object": item.key,
+            "id": str(item.payload.get("id") or ""),
+            "type": item.body_type,
+            "x": round(item.x - item.offset_x, 2),
+            "z": round(item.z - item.offset_z, 2),
+        }
 
-def load_allowance(path: Path = PLACEMENT_ALLOWANCE) -> dict[str, dict[str, int]]:
-    """Per-map, per-kind defect counts that ``--check`` tolerates."""
-    return json.loads(path.read_text()) if path.is_file() else {}
-
-
-def over_allowance(
-    violations: list[Violation], allowed: dict[str, int]
-) -> dict[str, tuple[int, int]]:
-    """Kinds with more defects than allowed, as ``kind -> (found, allowed)``."""
-    found = Counter(violation.kind for violation in violations)
-    return {
-        kind: (count, allowed.get(kind, 0))
-        for kind, count in sorted(found.items())
-        if count > allowed.get(kind, 0)
+    record = {
+        "map": map_name,
+        "category": violation.kind,
+        **describe(violation.item),
+        "depth": round(violation.depth, 2),
+        "message": violation.describe(),
     }
+    if violation.other is not None:
+        record["other"] = describe(violation.other)
+    return record
+
+
+def report_line(record: dict) -> str:
+    def label(entry: dict) -> str:
+        name = f" {entry['id']}" if entry["id"] else ""
+        return (
+            f"{entry['object']}{name} ({entry['type']}) "
+            f"at ({entry['x']}, {entry['z']})"
+        )
+
+    line = f"{record['map']}: {record['category']}: {label(record)}"
+    if "other" in record:
+        line += f" with {label(record['other'])}"
+    return f"{line} depth {record['depth']}"
 
 
 def main() -> int:
@@ -1910,7 +2258,7 @@ def main() -> int:
         help="Furthest an anchor building may be nudged to clear a road or a "
         "river. Anchors never move for each other; see may_step_aside.",
     )
-    parser.add_argument("--max-passes", type=int, default=12)
+    parser.add_argument("--max-passes", type=int, default=4)
     parser.add_argument(
         "--ground-relief",
         type=float,
@@ -1953,9 +2301,25 @@ def main() -> int:
         "deleted.",
     )
     parser.add_argument(
+        "--drop-crowded-buildings",
+        action="store_true",
+        help="Also delete a house or a colonnade bay that no push could place. "
+        "Every deletion is listed; review them.",
+    )
+    parser.add_argument(
         "--check",
         action="store_true",
         help="Report defects and exit non-zero without writing anything.",
+    )
+    parser.add_argument(
+        "--report",
+        action="store_true",
+        help="With --check, list every finding: map, category, object, world "
+        "position and the other object where there is one.",
+    )
+    parser.add_argument(
+        "--json",
+        help="With --check, also write every finding to this file as JSON.",
     )
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
@@ -1991,10 +2355,9 @@ def main() -> int:
             )
     cache_dir = Path(args.surface_cache) if args.surface_cache else None
 
-    allowance = load_allowance()
+    records: list[dict] = []
     total_before = 0
     total_remaining = 0
-    total_allowed = 0
     total_moved = 0
     total_dropped = 0
     failed = False
@@ -2028,23 +2391,21 @@ def main() -> int:
         total_before += len(before)
 
         if args.check:
-            allowed = allowance.get(path.name, {})
-            excess = over_allowance(before, allowed)
-            if before and not excess:
-                print(f"{path.name}: {len(before)} allowed defect(s)")
-                total_allowed += len(before)
-            elif before:
-                print(f"{path.name}: {len(before)} defect(s)")
-                if allowed:
-                    for kind, (count, limit) in excess.items():
-                        print(f"  {kind}: {count} found, {limit} allowed")
-                if not args.quiet:
-                    shown = [item for item in before if item.kind in excess]
-                    for violation in shown[:12]:
-                        print(f"    {violation.describe()}")
-                    if len(shown) > 12:
-                        print(f"    ... {len(shown) - 12} more")
-                total_remaining += len(before)
+            found = [finding_record(path.name, violation) for violation in before]
+            records.extend(found)
+            if found:
+                counts = Counter(record["category"] for record in found)
+                summary = ", ".join(f"{k} {n}" for k, n in sorted(counts.items()))
+                print(f"{path.name}: {len(found)} defect(s) ({summary})")
+                if args.report:
+                    for record in found:
+                        print(f"  {report_line(record)}")
+                elif not args.quiet:
+                    for record in found[:12]:
+                        print(f"  {report_line(record)}")
+                    if len(found) > 12:
+                        print(f"  ... {len(found) - 12} more (--report lists all)")
+                total_remaining += len(found)
             continue
 
         if not before:
@@ -2069,19 +2430,30 @@ def main() -> int:
         repair(
             items,
             terrain,
-            args.clearance,
-            args.max_passes,
+            Rules(
+                args.clearance,
+                args.road_margin,
+                args.rim_margin,
+                args.canopy_overhang,
+            ),
             budgets,
-            args.road_margin,
-            args.rim_margin,
-            args.canopy_overhang,
+            args.max_passes,
         )
         moved = apply(items)
 
         dropped = 0
-        if args.drop_unplaceable:
-            survivors = audit_map(args, path.name, map_data, surface)[2]
-            dropped = drop_unplaceable(map_data, items, survivors)
+        if args.drop_unplaceable or args.drop_crowded_buildings:
+            items, _, survivors = audit_map(args, path.name, map_data, surface)
+            gone = drop_unplaceable(
+                map_data, items, survivors, args.drop_crowded_buildings
+            )
+            dropped = len(gone)
+            if not args.quiet:
+                for item in gone:
+                    print(
+                        f"  dropped {item.key} {item.name} ({item.body_type}) at "
+                        f"({item.x:.1f}, {item.z:.1f})"
+                    )
 
         remaining = len(audit_map(args, path.name, map_data, surface)[2])
         total_remaining += remaining
@@ -2095,7 +2467,9 @@ def main() -> int:
         print(f"{report}, {dropped} dressing dropped" if dropped else report)
 
     if args.check:
-        print(f"total: {total_before} defect(s), {total_allowed} allowed")
+        if args.json:
+            Path(args.json).write_text(json.dumps(records, indent=1) + "\n")
+        print(f"total: {total_before} defect(s)")
         return 1 if (total_remaining or failed) else 0
 
     summary = (

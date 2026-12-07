@@ -3,10 +3,18 @@
 // are collect_battlefield_problems, shared with the tests.
 
 #include <QAction>
+#include <QCoreApplication>
+#include <QDir>
 #include <QDockWidget>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QTemporaryDir>
 #include <QTimer>
 
 #include "editor_window.h"
+#include "generator_client.h"
+#include "placement_audit.h"
 #include "problems_panel.h"
 
 namespace MapEditor {
@@ -42,6 +50,9 @@ void EditorWindow::setup_problems() {
   connect(m_problems_timer, &QTimer::timeout, this, &EditorWindow::run_problem_checks);
 
   const auto schedule = [this]() {
+    // Findings belong to the document they were measured on.
+    ++m_document_revision;
+    m_placement_problems.clear();
     if (m_problems_dock->isVisible()) {
       m_problems_panel->set_stale(true);
       m_problems_timer->start();
@@ -62,6 +73,10 @@ void EditorWindow::setup_problems() {
           this,
           &EditorWindow::run_problem_checks);
   connect(m_problems_panel,
+          &ProblemsPanel::placement_requested,
+          this,
+          &EditorWindow::run_placement_audit);
+  connect(m_problems_panel,
           &ProblemsPanel::problem_activated,
           this,
           &EditorWindow::go_to_problem);
@@ -78,8 +93,9 @@ void EditorWindow::show_problems() {
 
 void EditorWindow::run_problem_checks() {
   m_problems_timer->stop();
-  const QVector<BattlefieldProblem> problems = collect_battlefield_problems(
+  QVector<BattlefieldProblem> problems = collect_battlefield_problems(
       *m_map_data, m_mission_mode ? m_mission_data : nullptr);
+  problems += m_placement_problems;
   m_problems_panel->set_problems(problems);
 
   QVector<MapCanvas::ProblemMarker> markers;
@@ -98,6 +114,101 @@ void EditorWindow::run_problem_checks() {
       errors + warnings == 0
           ? QStringLiteral("Problems")
           : QStringLiteral("Problems  ✖ %1  ⚠ %2").arg(errors).arg(warnings));
+}
+
+void EditorWindow::run_placement_audit() {
+  if (m_placement_process != nullptr) {
+    return;
+  }
+  const QString root = Generator::find_repository_root(
+      {QDir::currentPath(), QCoreApplication::applicationDirPath()});
+  const QString script = PlacementAudit::script_path(root);
+  const auto python = Generator::find_python();
+  if (script.isEmpty() || !python.has_value()) {
+    show_action_feedback(
+        QStringLiteral("The placement audit needs Python and the repository's "
+                       "scripts directory."),
+        false);
+    return;
+  }
+
+  m_placement_dir = std::make_unique<QTemporaryDir>();
+  PlacementAudit::Invocation invocation;
+  invocation.script = script;
+  invocation.map_path = m_placement_dir->filePath(QStringLiteral("map.json"));
+  invocation.findings_path = m_placement_dir->filePath(QStringLiteral("findings.json"));
+  invocation.cache_dir = m_placement_dir->filePath(QStringLiteral("probe"));
+  const QString probe = QDir(QCoreApplication::applicationDirPath())
+                            .filePath(QStringLiteral("terrain_probe"));
+  if (QFileInfo(probe).isExecutable()) {
+    invocation.terrain_probe = probe;
+  }
+
+  QString error;
+  if (!m_placement_dir->isValid() ||
+      !m_map_data->save_to_json(invocation.map_path, &error)) {
+    show_action_feedback(
+        QStringLiteral("Could not write the map for the placement audit: %1")
+            .arg(error),
+        false);
+    return;
+  }
+
+  m_placement_process = new QProcess(this);
+  m_placement_process->setWorkingDirectory(root);
+  const int revision = m_document_revision;
+  connect(m_placement_process, &QProcess::finished, this, [this, revision]() {
+    finish_placement_audit(revision);
+  });
+  connect(m_placement_process,
+          &QProcess::errorOccurred,
+          this,
+          [this, revision](QProcess::ProcessError failure) {
+            if (failure == QProcess::FailedToStart) {
+              finish_placement_audit(revision);
+            }
+          });
+  m_problems_panel->set_placement_running(true);
+  m_placement_process->start(python->program,
+                             python->prefix_arguments +
+                                 PlacementAudit::build_arguments(invocation));
+}
+
+void EditorWindow::finish_placement_audit(int document_revision) {
+  QProcess* process = m_placement_process;
+  if (process == nullptr) {
+    return;
+  }
+  m_placement_process = nullptr;
+  process->deleteLater();
+  m_problems_panel->set_placement_running(false);
+
+  if (document_revision != m_document_revision) {
+    show_action_feedback(
+        QStringLiteral("The map changed while its placement was being checked. "
+                       "Run the check again."),
+        false);
+    return;
+  }
+
+  QFile findings(m_placement_dir->filePath(QStringLiteral("findings.json")));
+  QString error = QString::fromUtf8(process->readAllStandardError()).trimmed();
+  std::optional<QVector<BattlefieldProblem>> parsed;
+  if (findings.open(QIODevice::ReadOnly)) {
+    parsed = PlacementAudit::parse_findings(findings.readAll(), *m_map_data, &error);
+  }
+  if (!parsed.has_value()) {
+    show_action_feedback(QStringLiteral("The placement audit failed: %1").arg(error),
+                         false);
+    return;
+  }
+  m_placement_problems = *parsed;
+  run_problem_checks();
+  show_action_feedback(m_placement_problems.isEmpty()
+                           ? QStringLiteral("Placement audit: no findings.")
+                           : QStringLiteral("Placement audit: %1 finding(s).")
+                                 .arg(m_placement_problems.size()),
+                       true);
 }
 
 void EditorWindow::go_to_problem(const BattlefieldProblem& problem) {
