@@ -41,6 +41,7 @@
 #include "ai_system/behaviors/production_behavior.h"
 #include "ai_system/behaviors/rampart_behavior.h"
 #include "ai_system/behaviors/retreat_behavior.h"
+#include "ai_system/behaviors/sepulcher_expedition_behavior.h"
 #include "ai_system/behaviors/squad_discipline_behavior.h"
 #include "core/event_manager.h"
 #include "economy/marketplace_system.h"
@@ -104,6 +105,7 @@ AISystem::AISystem(Services services)
 void AISystem::populate_behavior_registry(AI::AIBehaviorRegistry& registry) {
   registry.register_behavior(std::make_unique<AI::GarrisonBehavior>());
   registry.register_behavior(std::make_unique<AI::RetreatBehavior>());
+  registry.register_behavior(std::make_unique<AI::SepulcherExpeditionBehavior>());
   registry.register_behavior(std::make_unique<AI::DefendBehavior>());
   registry.register_behavior(std::make_unique<AI::AllyAidBehavior>());
   registry.register_behavior(std::make_unique<AI::AssaultBehavior>());
@@ -294,6 +296,44 @@ void AISystem::initialize_ai_players() {
   }
 }
 
+void AISystem::sync_new_ai_owners() {
+  if (!m_services.authority) {
+    return;
+  }
+  const auto& ai_owner_ids = m_services.owners.get_ai_owner_ids();
+  if (ai_owner_ids.empty()) {
+    return;
+  }
+  for (uint32_t const player_id : ai_owner_ids) {
+    const auto existing =
+        std::find_if(m_ai_instances.begin(),
+                     m_ai_instances.end(),
+                     [player_id](const AIInstance& inst) {
+                       return inst.context.player_id == static_cast<int>(player_id);
+                     });
+    if (existing != m_ai_instances.end()) {
+      if (existing->context.nation == nullptr) {
+        apply_nation_default_strategy(existing->context, m_services.nations);
+      }
+      continue;
+    }
+    if (m_worker_pool == nullptr) {
+      m_worker_pool = std::make_unique<AI::AIWorkerPool>(
+          AI::AIWorkerPool::default_thread_count(ai_owner_ids.size()));
+    }
+    AIInstance instance;
+    instance.context.player_id = static_cast<int>(player_id);
+    instance.context.state = AI::AIState::Idle;
+    instance.behavior_registry = std::make_unique<AI::AIBehaviorRegistry>();
+    populate_behavior_registry(*instance.behavior_registry);
+    instance.worker =
+        std::make_unique<AI::AIWorker>(*m_worker_pool, *instance.behavior_registry);
+    instance.update_timer = 0.0F;
+    apply_nation_default_strategy(instance.context, m_services.nations);
+    m_ai_instances.push_back(std::move(instance));
+  }
+}
+
 AISystem::~AISystem() = default;
 
 void AISystem::set_ai_profile(int player_id, const AI::AIPlayerProfile& profile) {
@@ -361,6 +401,32 @@ auto AISystem::serialize_state() const -> QJsonObject {
       }
       entry["marketplace_asked"] = asked;
     }
+    if (!ai.context.sepulcher_expeditions.empty()) {
+      QJsonArray expeditions;
+      for (const auto& exp : ai.context.sepulcher_expeditions) {
+        QJsonObject exp_obj;
+        exp_obj["target_barracks_id"] = static_cast<qint64>(exp.target_barracks_id);
+        exp_obj["origin_shrine_id"] = static_cast<qint64>(exp.origin_shrine_id);
+        exp_obj["started_at"] = static_cast<double>(exp.started_at);
+        QJsonArray members;
+        for (const auto id : exp.members) {
+          members.append(static_cast<qint64>(id));
+        }
+        exp_obj["members"] = members;
+        expeditions.append(exp_obj);
+      }
+      entry["sepulcher_expeditions"] = expeditions;
+    }
+    if (!ai.context.sepulcher_target_cooldowns.empty()) {
+      QJsonArray cooldowns;
+      for (const auto& [target_id, until] : ai.context.sepulcher_target_cooldowns) {
+        QJsonObject cd_obj;
+        cd_obj["target_id"] = static_cast<qint64>(target_id);
+        cd_obj["until"] = static_cast<double>(until);
+        cooldowns.append(cd_obj);
+      }
+      entry["sepulcher_cooldowns"] = cooldowns;
+    }
 
     players.append(entry);
   }
@@ -372,6 +438,7 @@ void AISystem::restore_state(const QJsonObject& state) {
   if (state.isEmpty()) {
     return;
   }
+  sync_new_ai_owners();
   m_update_count =
       static_cast<std::uint64_t>(state.value("update_count").toDouble(0.0));
   m_total_game_time = static_cast<float>(state.value("total_game_time").toDouble(0.0));
@@ -395,6 +462,33 @@ void AISystem::restore_state(const QJsonObject& state) {
       ai.marketplace_asked.clear();
       for (const auto human : entry.value("marketplace_asked").toArray()) {
         ai.marketplace_asked.push_back(human.toInt());
+      }
+      ai.context.sepulcher_expeditions.clear();
+      for (const auto exp_val : entry.value("sepulcher_expeditions").toArray()) {
+        const auto exp_obj = exp_val.toObject();
+        AI::AIContext::SepulcherExpedition exp;
+        exp.target_barracks_id = static_cast<Engine::Core::EntityID>(
+            exp_obj.value("target_barracks_id").toVariant().toULongLong());
+        exp.origin_shrine_id = static_cast<Engine::Core::EntityID>(
+            exp_obj.value("origin_shrine_id").toVariant().toULongLong());
+        exp.started_at = static_cast<float>(exp_obj.value("started_at").toDouble(0.0));
+        for (const auto m_val : exp_obj.value("members").toArray()) {
+          exp.members.push_back(
+              static_cast<Engine::Core::EntityID>(m_val.toVariant().toULongLong()));
+        }
+        if (exp.target_barracks_id != 0 && !exp.members.empty()) {
+          ai.context.sepulcher_expeditions.push_back(std::move(exp));
+        }
+      }
+      ai.context.sepulcher_target_cooldowns.clear();
+      for (const auto cd_val : entry.value("sepulcher_cooldowns").toArray()) {
+        const auto cd_obj = cd_val.toObject();
+        const auto tid = static_cast<Engine::Core::EntityID>(
+            cd_obj.value("target_id").toVariant().toULongLong());
+        const auto until = static_cast<float>(cd_obj.value("until").toDouble(0.0));
+        if (tid != 0) {
+          ai.context.sepulcher_target_cooldowns[tid] = until;
+        }
       }
 
       if (entry.contains("profile")) {
@@ -427,6 +521,8 @@ void AISystem::update(Engine::Core::World* world, float delta_time) {
   if (world == nullptr || Game::Session::session_for(*world).log_follower()) {
     return;
   }
+
+  sync_new_ai_owners();
 
   m_alliance = &Game::Session::session_for(*world).alliance();
   m_total_game_time += delta_time;

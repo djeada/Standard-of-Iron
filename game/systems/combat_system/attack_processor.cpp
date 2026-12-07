@@ -467,7 +467,14 @@ void settle_without_target(const Attacker& attacker,
     drop_attack_target(ctx.world, entity);
   }
   auto const* held = entity->get_component<Engine::Core::AttackTargetComponent>();
-  if (is_unit_in_guard_mode(entity) && (held == nullptr || held->target_id == 0)) {
+  // A follower that does not fight is walked by the guard system alone, which
+  // may be holding it back from the enemy; sending it to its post from here as
+  // well would march it straight back in.
+  auto const* guard = entity->get_component<Engine::Core::GuardModeComponent>();
+  bool const peaceful_follower =
+      guard != nullptr && guard->guarded_entity_id != 0 && !pursues_targets(entity);
+  if (is_unit_in_guard_mode(entity) && !peaceful_follower &&
+      (held == nullptr || held->target_id == 0)) {
     send_guard_home(*ctx.world, entity);
   }
 }

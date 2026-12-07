@@ -216,13 +216,18 @@ void register_runtime_systems(Engine::Core::World& world) {
                                           .nations = session.nations(),
                                           .authority = !session.log_follower()}),
                    Engine::Core::SystemPhase::Strategy);
-  world.add_system(std::make_unique<UndeadAwakeningSystem>(
-                       UndeadAwakeningSystem::Services{.terrain = session.terrain(),
-                                                       .owners = session.owners(),
-                                                       .nations = session.nations(),
-                                                       .stats = session.stats(),
-                                                       .economy = session.economy()}),
-                   Engine::Core::SystemPhase::Strategy);
+  world.add_system(
+      std::make_unique<UndeadAwakeningSystem>(
+          UndeadAwakeningSystem::Services{.terrain = session.terrain(),
+                                          .owners = session.owners(),
+                                          .nations = session.nations(),
+                                          .stats = session.stats(),
+                                          .economy = session.economy(),
+                                          .match_seed =
+                                              [&session] {
+                                                return session.rng().seed();
+                                              }}),
+      Engine::Core::SystemPhase::Strategy);
   world.add_system(std::make_unique<CursedGoldVeinSystem>(
                        CursedGoldVeinSystem::Services{.terrain = session.terrain(),
                                                       .owners = session.owners(),

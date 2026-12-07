@@ -403,7 +403,7 @@
       "production": {
         "cost": 0,
         "population": 18,
-        "build_time": 0.0,
+        "build_time": 180.0,
         "priority": 10,
         "is_melee": true
       },
@@ -455,7 +455,7 @@
       "production": {
         "cost": 0,
         "population": 18,
-        "build_time": 0.0,
+        "build_time": 180.0,
         "priority": 8,
         "is_melee": false
       },
@@ -508,7 +508,7 @@
       "production": {
         "cost": 0,
         "population": 1,
-        "build_time": 0.0,
+        "build_time": 180.0,
         "priority": 20,
         "is_melee": false
       },

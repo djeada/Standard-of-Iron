@@ -335,6 +335,12 @@ public:
                            const std::string& building_type,
                            float facing_degrees);
 
+  // A barracks changes what stands on its ground when the Iron Sepulcher takes
+  // it or loses it; the solid body follows what is drawn.
+  void set_barracks_guise(Engine::Core::EntityID entity_id,
+                          bool sepulcher_shrine,
+                          float facing_degrees);
+
   void set_building_body(Engine::Core::EntityID entity_id,
                          float min_x,
                          float max_x,

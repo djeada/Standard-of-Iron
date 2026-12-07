@@ -1085,6 +1085,18 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Close weapon</source>
         <translation>Ближнее оружие</translation>
     </message>
+    <message>
+        <source>Favoured weapon: includes the %1% mastery bonus.</source>
+        <translation>Излюбленное оружие: с учётом бонуса мастерства %1 %.</translation>
+    </message>
+    <message>
+        <source>Trained with this: full damage.</source>
+        <translation>Обучен этому оружию: полный урон.</translation>
+    </message>
+    <message>
+        <source>Not their favoured weapon: no %1% mastery bonus.</source>
+        <translation>Не излюбленное оружие: без бонуса мастерства %1 %.</translation>
+    </message>
 </context>
 <context>
     <name>CommanderInputLayer</name>
@@ -8901,10 +8913,6 @@ to see preview</source>
         <translation>Аврелия Магна</translation>
     </message>
     <message>
-        <source>A Roman watch camp on the old road, the night it finds out why the shepherds stopped using it. Timber, stone and a flock are close to the camp; the barrow ruins hold the middle ground; the cursed shrine stands alone on the north-east ground. A low knoll between the camp and the barrow is the only high ground worth having, and the road runs past the dead the whole way.</source>
-        <translation>Римский сторожевой лагерь на старой дороге в ту ночь, когда он узнаёт, почему пастухи перестали по ней ходить. Лес, камень и стадо — рядом с лагерем; руины кургана занимают середину; проклятое святилище одиноко стоит на северо-востоке. Низкий бугор между лагерем и курганом — единственная высота, которую стоит занять, а дорога всю дорогу идёт мимо мёртвых.</translation>
-    </message>
-    <message>
         <source>Victumulae</source>
         <translation>Виктумулы</translation>
     </message>
@@ -8943,6 +8951,10 @@ to see preview</source>
     <message>
         <source>Salt Road</source>
         <translation>Соляная дорога</translation>
+    </message>
+    <message>
+        <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
+        <translation>Пастуший край за разбитыми воротами, ночью. Дозорный лагерь держит юго-западный угол; четыре брошенных поста, четыре поля старых могил и сама Железная Гробница лежат во тьме. Пост, который не удержат живые, заберут мёртвые.</translation>
     </message>
 </context>
 <context>
@@ -9095,6 +9107,18 @@ to see preview</source>
     <message>
         <source>Your %1 is under attack</source>
         <translation>Ваше здание атаковано: %1</translation>
+    </message>
+    <message>
+        <source>Your commander is about to fall</source>
+        <translation>Ваш полководец вот-вот падёт</translation>
+    </message>
+    <message>
+        <source>Your commander is badly wounded</source>
+        <translation>Ваш полководец тяжело ранен</translation>
+    </message>
+    <message>
+        <source>Your commander is under attack</source>
+        <translation>Ваш полководец под ударом</translation>
     </message>
 </context>
 <context>
@@ -9411,6 +9435,10 @@ to see preview</source>
     <message>
         <source>The road is clear. The wagons are moving.</source>
         <translation>Дорога свободна. Повозки движутся.</translation>
+    </message>
+    <message>
+        <source>New to your company: %1.</source>
+        <translation>Пополнение вашего отряда: %1.</translation>
     </message>
 </context>
 <context>
@@ -9844,10 +9872,6 @@ to see preview</source>
         <translation>Последний лагерь лежит на северо-востоке, за консульской линией.</translation>
     </message>
     <message>
-        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Whatever was in there stood here before Rome and will stand here after it. Tonight it simply has other business.</source>
-        <translation>Огни погасли, и земля тиха. Пересчитайте их дважды и сожгите то, что горит. Что бы там ни было, оно стояло здесь до Рима и будет стоять после. Сегодня ночью у него просто другие дела.</translation>
-    </message>
-    <message>
         <source>The officer of the detail falls. Nobody else here can sign for the levy.</source>
         <translation>Командир партии падает. Больше некому расписаться за набор.</translation>
     </message>
@@ -9898,10 +9922,6 @@ to see preview</source>
     <message>
         <source>There. That is what the river was for. Have your surgeons work quickly, and tell whatever is left of your baggage train that the road home goes back up the mountain.</source>
         <translation>Вот. Вот для чего была река. Пусть твои лекари работают быстро и скажи тому, что осталось от твоего обоза, что дорога домой идёт обратно в гору.</translation>
-    </message>
-    <message>
-        <source>They are getting up again. Do not look at the faces; you will know some of them. Fall back to the road, keep walking, and do not stop to bury anything. It does not stay buried here.</source>
-        <translation>Они снова встают. Не смотрите на лица; некоторые вы узнаете. Отходите на дорогу, идите не останавливаясь и не задерживайтесь никого хоронить. Здесь похороненное не лежит.</translation>
     </message>
     <message>
         <source>Timber for the sledges, stone for the roadbed, iron for shoes and axles.</source>
@@ -10620,68 +10640,12 @@ to see preview</source>
         <translation>Значит, Африка, и мы двое, и нет реки, за которой можно встать. Я знаю цену твоим слонам, и твои нумидийцы теперь у меня. Что бы ты ни задумал, делай это у меня на виду. Шестнадцать лет я ждал, чтобы встать напротив тебя через поле с собственной армией.</translation>
     </message>
     <message>
-        <source>Break both risings at the shrine. Do not flinch when the ground tears open.</source>
-        <translation>Сломите оба восстания у святилища. Не дрогните, когда земля разверзнется.</translation>
-    </message>
-    <message>
-        <source>Clear the barrow ruins. Both risings of the dead must fall.</source>
-        <translation>Очистите руины кургана. Оба восстания мёртвых должны пасть.</translation>
-    </message>
-    <message>
         <source>Fabius falls. The watch ends, and the dead keep walking.</source>
         <translation>Фабий пал. Дозор окончен, а мёртвые идут дальше.</translation>
     </message>
     <message>
         <source>Fabius stands alone, with no soldiers left and no barracks to raise more.</source>
         <translation>Фабий остался один: ни солдат, ни казарм, чтобы набрать новых.</translation>
-    </message>
-    <message>
-        <source>It is calling up the last of them, and another priest with them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
-        <translation>Оно поднимает последних, а с ними ещё одного могильного жреца. Всё, что сейчас выйдет из этой земли, — всё, что у него осталось. Как и у нас.</translation>
-    </message>
-    <message>
-        <source>Listen. The ground is still moving, and one of them is coming up in robes. That one first, archers. The rest are only bones.</source>
-        <translation>Слушайте. Земля всё ещё шевелится, и один из них поднимается в балахоне. Лучники, сначала его. Остальные — просто кости.</translation>
-    </message>
-    <message>
-        <source>Now. Get men onto that shrine and keep them there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
-        <translation>Сейчас. Заводите людей на святилище и держите их там, пока не поднимут штандарт. Никто не сходит. Ни ради добычи, ни ради раненых, ни ради меня.</translation>
-    </message>
-    <message>
-        <source>Pull the wounded back to the camp and send for the men we still have. The dead are patient. We can afford to be patient too.</source>
-        <translation>Отведите раненых в лагерь и пошлите за теми, кто у нас ещё остался. Мёртвые терпеливы. Мы тоже можем позволить себе терпение.</translation>
-    </message>
-    <message>
-        <source>Quiet again. Count the living, bring the builders up, and find out what the dead were sitting on. Then look at that shrine and tell me you want to go up there.</source>
-        <translation>Снова тихо. Пересчитайте живых, подтяните строителей и выясните, на чём сидели мёртвые. А потом взгляните на то святилище и скажите мне, что хотите туда подняться.</translation>
-    </message>
-    <message>
-        <source>Raise a marketplace at the watch camp. Gold buys nothing buried in a barrow.</source>
-        <translation>Постройте рынок в сторожевом лагере. Золото не купит ничего из того, что зарыто в кургане.</translation>
-    </message>
-    <message>
-        <source>Rome sent sixty men to find out why the shepherds will not use the old road after dark. Build up the watch camp first, then clear the barrow ruins and take the shrine on the rise. The dead will not come to you: you choose when to wake them, and you can choose to be ready.</source>
-        <translation>Рим послал шестьдесят человек выяснить, почему пастухи не ходят по старой дороге после темноты. Сначала обустройте сторожевой лагерь, затем очистите руины кургана и возьмите святилище на возвышенности. Мёртвые не придут к вам сами: вы выбираете, когда их разбудить, и можете выбрать быть готовыми.</translation>
-    </message>
-    <message>
-        <source>Sixty men and a road the shepherds will not walk after dark. The Senate wants a report. Cut timber, raise the camp, and keep everyone off that barrow until I say otherwise.</source>
-        <translation>Шестьдесят человек и дорога, по которой пастухи после темноты не ходят. Сенат хочет доклад. Рубите лес, ставьте лагерь и никого не подпускайте к тому кургану, пока я не скажу иначе.</translation>
-    </message>
-    <message>
-        <source>Take the shrine on the rise: cut down its guardians, then keep troops beside it until the standard is planted.</source>
-        <translation>Возьмите святилище на возвышенности: перебейте его стражей, затем держите рядом войска, пока не будет водружён штандарт.</translation>
-    </message>
-    <message>
-        <source>The hill as well. Of course the hill as well. Shields in front, every bow on the one in robes, and nobody chases anything into that haze.</source>
-        <translation>И холм тоже. Ну конечно, и холм тоже. Щиты впереди, все луки — на того, что в балахоне, и никто ни за чем не гонится в эту дымку.</translation>
-    </message>
-    <message>
-        <source>The quartermaster sent gold, and gold does not hold a shield wall. Build a market and turn it into iron. When we do go to that barrow, the archers stand still and let the dead walk onto the shields.</source>
-        <translation>Квартирмейстер прислал золото, а золото не удержит стену щитов. Постройте рынок и превратите его в железо. Когда мы всё же пойдём к тому кургану, лучники стоят на месте и дают мёртвым самим прийти на щиты.</translation>
-    </message>
-    <message>
-        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else. Archers, hold where you stand and let them come to the shields.</source>
-        <translation>Это люди. Были людьми. Юпитер, сохрани нас. ...Спокойно. Кости ломаются, как и всё остальное. Лучники, стоять на месте, пусть идут на щиты.</translation>
     </message>
     <message>
         <source>A general alone at the foot of a wall is a target, not a siege.</source>
@@ -11690,6 +11654,130 @@ to see preview</source>
     <message>
         <source>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</source>
         <translation>Вы проигрываете, если гибнет ваш полководец. Держите его за копьями: если он падёт, всё войско дрогнет и битва окончена.</translation>
+    </message>
+    <message>
+        <source>A whole street of them. Someone paid a great deal for these tombs and nobody is getting any rest for the money.</source>
+        <translation>Целая улица. Кто-то дорого заплатил за эти гробницы, и никто за эти деньги не обрёл покоя.</translation>
+    </message>
+    <message>
+        <source>Beyond the broken gate the shepherds&apos; country has gone dark. Walk it yourself with a handful of soldiers: find the old graves, take the abandoned posts before the dead do, and gather the survivors who are still hiding in them. Every shrine raises fresh dead and blights the earth around it. If they take three strongholds the road is lost, so find the Iron Sepulcher and purify it first.</source>
+        <translation>За разбитыми воротами пастуший край погрузился во тьму. Пройдите его сами с горсткой солдат: найдите старые могилы, займите брошенные посты раньше мёртвых и соберите уцелевших, что всё ещё прячутся там. Каждое святилище поднимает новых мертвецов и оскверняет землю вокруг. Если они возьмут три твердыни, дорога потеряна, поэтому сначала найдите Железную Гробницу и очистите её.</translation>
+    </message>
+    <message>
+        <source>Break the dead of the barrow field.</source>
+        <translation>Сокрушите мертвецов курганного поля.</translation>
+    </message>
+    <message>
+        <source>Far off, something is counting the dead. Take the posts before it finishes.</source>
+        <translation>Где-то вдали что-то считает мёртвых. Займите посты, пока оно не закончило.</translation>
+    </message>
+    <message>
+        <source>Find the Iron Sepulcher, cut down its guardians and hold the shrine until it is clean.</source>
+        <translation>Найдите Железную Гробницу, сразите стражей и удерживайте святилище, пока оно не очистится.</translation>
+    </message>
+    <message>
+        <source>Four posts out there, all empty. Empty to us. The dead see a house with the door open. We plant a standard in each before they do.</source>
+        <translation>Четыре поста, все пусты. Пусты для нас. Мёртвые видят дом с открытой дверью. Мы водрузим на каждом штандарт раньше них.</translation>
+    </message>
+    <message>
+        <source>It is calling up the last of them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
+        <translation>Оно поднимает последних. Что бы сейчас ни вышло из этой земли, это всё, что у него осталось. И у нас тоже.</translation>
+    </message>
+    <message>
+        <source>Now. Get onto that shrine and stay there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
+        <translation>Сейчас. На святилище и стоять, пока не поднимется штандарт. Никто не сходит. Ни за добычей, ни за ранеными, ни за мной.</translation>
+    </message>
+    <message>
+        <source>Past the gate there is no road any more, only the places where it used to go. Stay in the light, stay together, and do not answer anything that calls you by name.</source>
+        <translation>За воротами дороги больше нет, только места, где она когда-то шла. Держитесь света, держитесь вместе и не отзывайтесь на то, что зовёт вас по имени.</translation>
+    </message>
+    <message>
+        <source>Pull back to the fires. There are people still hiding in those posts, and they would rather die standing next to us.</source>
+        <translation>Назад к кострам. На тех постах ещё прячутся люди, и они предпочтут умереть рядом с нами.</translation>
+    </message>
+    <message>
+        <source>Purify the old graveyard. One shrine fewer raising the dead.</source>
+        <translation>Очистите старое кладбище. Одним святилищем, поднимающим мертвецов, станет меньше.</translation>
+    </message>
+    <message>
+        <source>Purify the sunken necropolis before you face what lies beyond it.</source>
+        <translation>Очистите просевший некрополь, прежде чем встретить то, что лежит за ним.</translation>
+    </message>
+    <message>
+        <source>Quiet. Get a man onto that shrine and it stops breeding them. And check the tombs for anyone who is merely hiding.</source>
+        <translation>Тихо. Поставьте человека на святилище, и оно перестанет их плодить. И проверьте гробницы: вдруг кто-то просто прячется.</translation>
+    </message>
+    <message>
+        <source>Shepherds&apos; graves. The shepherds appear to have views on visitors. Shields forward.</source>
+        <translation>Пастушьи могилы. У пастухов, похоже, есть своё мнение о гостях. Щиты вперёд.</translation>
+    </message>
+    <message>
+        <source>That was their barracks, if the dead keep such things. What is left stands between us and the Sepulcher.</source>
+        <translation>Это была их казарма, если мёртвые держат такое. То, что осталось, стоит между нами и Гробницей.</translation>
+    </message>
+    <message>
+        <source>The dead hold three strongholds. The country belongs to the Sepulcher now.</source>
+        <translation>Мёртвые держат три твердыни. Теперь этот край принадлежит Гробнице.</translation>
+    </message>
+    <message>
+        <source>The ground is still moving, and one of them is coming up in robes. That one first. The rest are only bones.</source>
+        <translation>Земля всё ещё шевелится, и один вылезает в одеянии жреца. Сначала его. Остальные — просто кости.</translation>
+    </message>
+    <message>
+        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Tonight it simply has other business.</source>
+        <translation>Огни погасли, земля затихла. Пересчитайте дважды и сожгите всё, что горит. Сегодня у неё просто другие дела.</translation>
+    </message>
+    <message>
+        <source>The old king can go back to sleep. Whatever woke him lives further north and east, where the sky is the wrong colour.</source>
+        <translation>Старый царь может спать дальше. То, что его разбудило, живёт дальше на северо-востоке, где небо не того цвета.</translation>
+    </message>
+    <message>
+        <source>The shrines have mustered. The dead are marching on whatever the living do not hold.</source>
+        <translation>Святилища собрали войско. Мёртвые идут на всё, что не удерживают живые.</translation>
+    </message>
+    <message>
+        <source>There it is. Shields in front, every bow on the ones in robes, and nobody chases anything into that haze.</source>
+        <translation>Вот она. Щиты вперёд, все луки по тем, кто в одеяниях, и никто не гонится ни за чем в эту мглу.</translation>
+    </message>
+    <message>
+        <source>They are getting up again. Do not look at the faces; you will know some of them.</source>
+        <translation>Они снова встают. Не смотрите в лица: некоторые вам знакомы.</translation>
+    </message>
+    <message>
+        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else.</source>
+        <translation>Это люди. Были людьми. Храни нас Юпитер. ...Стоять. Кости ломаются, как всё прочее.</translation>
+    </message>
+    <message>
+        <source>Three of those posts in their hands and there is no marching home. I have marched further for worse reasons. Not by much.</source>
+        <translation>Три таких поста у них в руках, и домой уже не вернуться. Я хаживал и дальше по худшим причинам. Ненамного дальше.</translation>
+    </message>
+    <message>
+        <source>The barrow diggers</source>
+        <translation>Раскопщики курганов</translation>
+    </message>
+    <message>
+        <source>The chapel keepers</source>
+        <translation>Хранители часовни</translation>
+    </message>
+    <message>
+        <source>The last cohort</source>
+        <translation>Последняя когорта</translation>
+    </message>
+    <message>
+        <source>The lost patrol</source>
+        <translation>Пропавший дозор</translation>
+    </message>
+    <message>
+        <source>The north watch</source>
+        <translation>Северный дозор</translation>
+    </message>
+    <message>
+        <source>The quarrymen</source>
+        <translation>Каменотёсы</translation>
+    </message>
+    <message>
+        <source>The waystation holdouts</source>
+        <translation>Засевшие на путевой станции</translation>
     </message>
 </context>
 <context>
@@ -14185,6 +14273,17 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>QuestLog</name>
+    <message>
+        <source>Quests</source>
+        <translation>Задания</translation>
+    </message>
+    <message>
+        <source>Strongholds lost to the dead: %1 of %2</source>
+        <translation>Твердыни, потерянные мёртвым: %1 из %2</translation>
+    </message>
+</context>
+<context>
     <name>RecruitCard</name>
     <message>
         <source>Recruit %1</source>
@@ -14581,6 +14680,10 @@ Right-click to cancel.</source>
         <source>W</source>
         <translation>З</translation>
     </message>
+    <message>
+        <source>Objective</source>
+        <translation>Цель</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>
@@ -14669,8 +14772,8 @@ Right-click to cancel.</source>
         <translation>Сумка пуста. Павшие полководцы оставляют оружие там, где пали, а разрушенные святилища отдают то, что хранили.</translation>
     </message>
     <message>
-        <source>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</source>
-        <translation>Стрелки или щелчок — осмотреть · Enter или двойной щелчок — взять в руку · Del — бросить · [%1] поднять с земли</translation>
+        <source>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</source>
+        <translation>Enter — взять в руки · Del, правый клик или ✕ — выбросить · [%1] — поднять с земли</translation>
     </message>
 </context>
 <context>
@@ -15363,6 +15466,10 @@ Right-click to cancel.</source>
     <message>
         <source>Failed to add the campaign armoury table</source>
         <translation>Не удалось добавить таблицу арсенала кампании</translation>
+    </message>
+    <message>
+        <source>Failed to remove a weapon from the campaign armoury</source>
+        <translation>Не удалось убрать оружие из арсенала кампании</translation>
     </message>
 </context>
 <context>
@@ -16262,24 +16369,8 @@ Right-click to cancel.</source>
         <translation>Железная Гробница %1</translation>
     </message>
     <message>
-        <source>The shrine answers to you now. Its dead fall still.</source>
-        <translation>Святилище теперь слушается вас. Его мёртвые падают и не встают.</translation>
-    </message>
-    <message>
-        <source>The shrine is broken. Every risen guardian crumbles.</source>
-        <translation>Святилище сломано. Каждый восставший страж рассыпается.</translation>
-    </message>
-    <message>
-        <source>The barrow gives up its hoard: %1.</source>
-        <translation>Курган отдаёт свой клад: %1.</translation>
-    </message>
-    <message>
         <source>Wave %1/%2</source>
         <translation>Волна %1/%2</translation>
-    </message>
-    <message>
-        <source>The Iron Sepulcher wakes. %1 rises to meet you.</source>
-        <translation>Железная Гробница пробуждается. %1 встаёт вам навстречу.</translation>
     </message>
     <message>
         <source>%1 claws out of the ground.</source>
@@ -16292,6 +16383,30 @@ Right-click to cancel.</source>
     <message>
         <source>The ground is moving under the dead. More are coming up.</source>
         <translation>Земля под мёртвыми шевелится. Поднимаются новые.</translation>
+    </message>
+    <message>
+        <source>A barracks falls to the Iron Sepulcher! Dark stone rises where living banners stood.</source>
+        <translation>Казармы пали перед Железной Гробницей! Тёмный камень поднимается там, где стояли знамёна живых.</translation>
+    </message>
+    <message>
+        <source>A bell tolls out in the dark. The dead have taken a stronghold. Strongholds they hold: %1.</source>
+        <translation>Во тьме бьёт колокол. Мёртвые захватили твердыню. Твердынь в их руках: %1.</translation>
+    </message>
+    <message>
+        <source>The shrine is destroyed and the ground around it is purified.</source>
+        <translation>Святилище разрушено, и земля вокруг очищена.</translation>
+    </message>
+    <message>
+        <source>The shrine is purified. Its dead fall still and colour returns to the earth.</source>
+        <translation>Святилище очищено. Его мертвецы затихают, и краски возвращаются в землю.</translation>
+    </message>
+    <message>
+        <source>%1 Spoils recovered: %2.</source>
+        <translation>%1 Найденная добыча: %2.</translation>
+    </message>
+    <message>
+        <source>The graves open. %1 rises to meet you.</source>
+        <translation>Могилы разверзаются. %1 восстаёт тебе навстречу.</translation>
     </message>
 </context>
 <context>

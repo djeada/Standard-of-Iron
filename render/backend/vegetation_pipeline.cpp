@@ -88,6 +88,7 @@ auto VegetationPipeline::initialize() -> bool {
   initialize_cursed_gold_vein_pipeline();
   initialize_abandoned_home_pipeline();
   initialize_statue_pipeline();
+  initialize_graveyard_pipelines();
   cache_uniforms();
 
   m_initialized = true;
@@ -111,7 +112,9 @@ auto VegetationPipeline::all_meshes() -> std::array<StaticMeshBuffers*, k_mesh_c
           &m_magic_shrine_mesh,
           &m_cursed_gold_vein_mesh,
           &m_abandoned_home_mesh,
-          &m_statue_mesh};
+          &m_statue_mesh,
+          &m_graves_mesh,
+          &m_mausoleum_mesh};
 }
 
 void VegetationPipeline::shutdown() {
@@ -141,6 +144,10 @@ void VegetationPipeline::cache_uniforms() {
     u.light_direction = shader->optional_uniform_handle("u_light_direction");
     u.camera_pos = shader->optional_uniform_handle("u_camera_pos");
     u.snow_coverage = shader->optional_uniform_handle("u_snow_coverage");
+    u.has_corruption_texture = shader->optional_uniform_handle("u_has_corruption_tex");
+    u.corruption_texture = shader->optional_uniform_handle("u_corruption_tex");
+    u.corruption_uv_scale = shader->optional_uniform_handle("u_corruption_uv_scale");
+    u.corruption_uv_offset = shader->optional_uniform_handle("u_corruption_uv_offset");
   };
 
   cache_foliage_uniforms(m_plant_uniforms, m_plant_shader);
@@ -174,6 +181,10 @@ void VegetationPipeline::cache_uniforms() {
     u.camera_pos = shader->optional_uniform_handle("u_camera_pos");
     u.time = shader->optional_uniform_handle("u_time");
     u.magic_strength = shader->optional_uniform_handle("u_magic_strength");
+    u.has_corruption_texture = shader->optional_uniform_handle("u_has_corruption_tex");
+    u.corruption_texture = shader->optional_uniform_handle("u_corruption_tex");
+    u.corruption_uv_scale = shader->optional_uniform_handle("u_corruption_uv_scale");
+    u.corruption_uv_offset = shader->optional_uniform_handle("u_corruption_uv_offset");
   };
 
   cache_prop_uniforms(m_tent_uniforms, m_tent_shader);

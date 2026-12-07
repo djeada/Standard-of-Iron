@@ -89,15 +89,18 @@ auto Pathfinding::is_scramble_slope(int x, int y) const -> bool {
   if (x < 0 || x >= m_width || y < 0 || y >= m_height || !m_terrain->is_initialized()) {
     return false;
   }
+  auto const type = m_terrain->get_terrain_type(x, y);
+  bool const mountain = type == Game::Map::TerrainType::Mountain;
   if (m_navigation_grid.get(x, y) != CellValue::Blocked ||
-      m_terrain->get_terrain_type(x, y) != Game::Map::TerrainType::Hill) {
+      (type != Game::Map::TerrainType::Hill && !mountain)) {
     return false;
   }
   if (terrain_cell_value(*m_terrain, m_terrain->get_height_map(), x, y) !=
       CellValue::Blocked) {
     return false;
   }
-  return terrain_grade(x, y) <= k_max_scramble_grade;
+  return terrain_grade(x, y) <=
+         (mountain ? k_max_mountain_scramble_grade : k_max_scramble_grade);
 }
 
 void Pathfinding::update_region(int min_x, int max_x, int min_z, int max_z) {

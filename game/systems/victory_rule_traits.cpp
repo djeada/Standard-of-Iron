@@ -103,8 +103,9 @@ void collect_defeat_traits(const VictoryRuleSet& rule_set, VictoryRuleTraits& tr
             [&traits](const TimeLimitDefeatRule&) {
               traits.has_time_limit_defeat = true;
             },
-            [&traits](const LoseConvoyDefeatRule&) {
-              traits.has_convoy_rules = true;
+            [&traits](const LoseConvoyDefeatRule&) { traits.has_convoy_rules = true; },
+            [&traits](const SepulcherOverrunDefeatRule&) {
+              traits.has_undead_zone_rules = true;
             }},
         condition.rule);
   }

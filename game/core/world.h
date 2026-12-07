@@ -207,6 +207,16 @@ public:
   }
 
   template <typename T>
+  [[nodiscard]] auto get_system() const -> const T* {
+    for (const auto& system : m_systems) {
+      if (const auto* ptr = dynamic_cast<const T*>(system.get())) {
+        return ptr;
+      }
+    }
+    return nullptr;
+  }
+
+  template <typename T>
   [[nodiscard]] auto
   collect_entities_with(std::source_location where = std::source_location::current())
       -> std::vector<Entity*> {

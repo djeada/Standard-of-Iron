@@ -126,6 +126,7 @@ void CommanderLootSystem::reset() {
   m_packs.clear();
   m_drops.clear();
   m_minted.clear();
+  m_discarded.clear();
   m_next_drop_id = 1;
   m_pickups.clear();
 }
@@ -147,6 +148,7 @@ auto CommanderLootSystem::latest_serial(int owner_id) const -> std::uint32_t {
 }
 
 void CommanderLootSystem::add_to_pack(int owner_id, std::string item, std::string key) {
+  m_discarded.erase(key);
   auto& pack = m_packs[owner_id];
   pack.weapons.push_back(
       {.item = std::move(item), .key = std::move(key), .serial = pack.next_serial++});
@@ -287,6 +289,7 @@ auto CommanderLootSystem::discard(Engine::Core::World& world,
       spawn_drop(carried->item, carried->key, resting_place(here, {}).value_or(here));
   // He is standing on it. Without this he would pick it straight back up.
   drop.barred_commander = commander.get_id();
+  m_discarded.insert(carried->key);
   weapons.erase(carried);
   return true;
 }
@@ -415,8 +418,10 @@ void CommanderLootSystem::equip_if_better(Engine::Core::World& world,
   auto const* unit = world.try_get<Engine::Core::UnitComponent>(commander.get_id());
   auto const& catalog = CommanderWeaponCatalog::instance();
   auto const* found = catalog.find(weapon.item);
+  // Anyone may wield anything, but a commander left to the AI keeps the style
+  // he was trained in.
   if (unit == nullptr || found == nullptr ||
-      !CommanderEquipment::can_wield(unit->spawn_type, *found)) {
+      !CommanderEquipment::is_trained_with(unit->spawn_type, found->family)) {
     return;
   }
   auto const* equipment =
@@ -681,7 +686,12 @@ auto CommanderLootSystem::serialize_state() const -> QJsonObject {
   for (const auto& key : m_minted) {
     minted.append(QString::fromStdString(key));
   }
+  QJsonArray discarded;
+  for (const auto& key : m_discarded) {
+    discarded.append(QString::fromStdString(key));
+  }
   return {{"origin", QString::fromStdString(m_origin)},
+          {"discarded", discarded},
           {"packs", packs},
           {"drops", drops},
           {"minted", minted},
@@ -743,6 +753,9 @@ void CommanderLootSystem::restore_state(Engine::Core::World* world,
   }
   for (const auto value : state.value("minted").toArray()) {
     m_minted.insert(value.toString().toStdString());
+  }
+  for (const auto value : state.value("discarded").toArray()) {
+    m_discarded.insert(value.toString().toStdString());
   }
   m_next_drop_id =
       std::max(m_next_drop_id,

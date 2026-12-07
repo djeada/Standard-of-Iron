@@ -44,7 +44,13 @@ structure_footprint(const Engine::Core::Entity& structure) -> StructureFootprint
     result.yaw_radians = transform->rotation.y * std::numbers::pi_v<float> / 180.0F;
   }
 
-  bool const drawn_body = unit != nullptr && !is_wall_piece(unit->spawn_type);
+  // A sepulcher shrine's body is only the altar, to be walked past; besiegers
+  // still stand at the edge of the ground the building holds.
+  bool const hollow = unit != nullptr &&
+                      unit->spawn_type == Game::Units::SpawnType::Barracks &&
+                      unit->nation_id == Game::Systems::NationID::IronSepulcher;
+  bool const drawn_body =
+      unit != nullptr && !is_wall_piece(unit->spawn_type) && !hollow;
   if (auto const* registered =
           Game::Systems::BuildingCollisionRegistry::instance().find_building(
               structure.get_id())) {

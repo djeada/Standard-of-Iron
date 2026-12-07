@@ -733,6 +733,19 @@ auto VictoryService::check_victory_rule(const VictoryRule& rule,
       rule);
 }
 
+auto VictoryService::overrun_status() const -> OverrunStatus {
+  for (const auto& condition : m_rule_set.defeat_rules) {
+    if (const auto* rule = std::get_if<SepulcherOverrunDefeatRule>(&condition.rule)) {
+      return {.lost = m_undead_zone_query != nullptr
+                          ? std::min(m_undead_zone_query->converted_outpost_count(),
+                                     rule->outposts)
+                          : 0,
+              .limit = rule->outposts};
+    }
+  }
+  return {};
+}
+
 auto VictoryService::seconds_until_deadline() const -> float {
   float shortest = -1.0F;
   for (const auto& condition : m_rule_set.defeat_rules) {
@@ -777,6 +790,11 @@ auto VictoryService::check_defeat_rule(const DefeatRule& rule,
           [this](const LoseConvoyDefeatRule& convoy_rule) {
             return m_convoy_query != nullptr &&
                    m_convoy_query->available_wagons() < convoy_rule.required_wagons;
+          },
+          [this](const SepulcherOverrunDefeatRule& overrun_rule) {
+            return m_undead_zone_query != nullptr &&
+                   m_undead_zone_query->converted_outpost_count() >=
+                       overrun_rule.outposts;
           }},
       rule);
 }

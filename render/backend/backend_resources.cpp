@@ -86,6 +86,7 @@ void Backend::sync_frame_resources(const DrawQueue& queue) {
         (void)textures.resolve(height.texture);
         (void)textures.resolve(height.field_texture);
         (void)textures.resolve(height.cover_texture);
+        (void)textures.resolve(height.corruption_texture);
       };
 
   for (const PreparedBatch& batch : queue.prepared_batches()) {

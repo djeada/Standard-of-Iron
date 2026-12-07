@@ -706,6 +706,11 @@ void GameEngine::simulate(float dt) {
   }
   const auto* replay = m_session->replay_player();
   const float game_speed = networked ? 1.0F : m_runtime.time_scale;
+  // Once the verdict is in and its closing shot is over, the field is held as
+  // the battle report describes it.
+  const bool settled = !networked && replay == nullptr &&
+                       !m_runtime.victory_state.isEmpty() &&
+                       !m_commander_view_model->finale_active();
   float pacing_scale = 0.0F;
   if (networked) {
     // A shared match runs at one speed, and its clock is stopped by the match
@@ -713,7 +718,7 @@ void GameEngine::simulate(float dt) {
     if (!overlay_up && m_multiplayer_view_model->match().may_tick()) {
       pacing_scale = 1.0F;
     }
-  } else if (!m_runtime.paused && !overlay_up) {
+  } else if (!m_runtime.paused && !overlay_up && !settled) {
     if (replay == nullptr) {
       pacing_scale = m_commander_view_model->time_effect_scale(dt * game_speed, false);
     } else if (!replay->divergence() &&
@@ -739,7 +744,8 @@ void GameEngine::simulate(float dt) {
       });
   note_dropped_simulation_ticks(frame_state.dropped_simulation_ticks, dt);
 
-  const bool clock_stopped = networked ? m_session->clock().paused() : m_runtime.paused;
+  const bool clock_stopped =
+      networked ? m_session->clock().paused() : m_runtime.paused || settled;
   if (clock_stopped && !overlay_up && m_world != nullptr) {
 
     Game::Session::session_for(*m_world).service_stopped_clock();

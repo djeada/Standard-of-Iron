@@ -353,6 +353,26 @@ void BuildingCollisionRegistry::apply_building_body(Engine::Core::EntityID entit
   invalidate_blockers();
 }
 
+void BuildingCollisionRegistry::set_barracks_guise(Engine::Core::EntityID entity_id,
+                                                   bool sepulcher_shrine,
+                                                   float facing_degrees) {
+  auto it = m_entity_to_index.find(entity_id);
+  if (it == m_entity_to_index.end()) {
+    return;
+  }
+  BuildingFootprint const footprint = m_buildings[it->second];
+  if (sepulcher_shrine) {
+    release_authored_obstacles_within(
+        footprint.center_x, footprint.center_z, footprint.width, footprint.depth);
+  }
+  apply_building_body(
+      entity_id, sepulcher_shrine ? "sepulcher_shrine" : "barracks", facing_degrees);
+  float const reach_width = std::max(footprint.body_width, footprint.width);
+  float const reach_depth = std::max(footprint.body_depth, footprint.depth);
+  announce_region_dirty(
+      *this, footprint.center_x, footprint.center_z, reach_width, reach_depth);
+}
+
 void BuildingCollisionRegistry::set_building_body(Engine::Core::EntityID entity_id,
                                                   float min_x,
                                                   float max_x,

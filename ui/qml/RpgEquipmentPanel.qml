@@ -548,7 +548,7 @@ Item {
 
                 Item {
                     width: parent.width
-                    height: s(120)
+                    height: s(92)
 
                     Rectangle {
                         anchors.centerIn: bigIcon
@@ -573,8 +573,8 @@ Item {
                         id: bigIcon
                         objectName: "rpgEquipmentDetailIcon"
                         anchors.centerIn: parent
-                        width: s(120)
-                        height: s(120)
+                        width: s(92)
+                        height: s(92)
                         icon: details.item !== null ? details.item.icon : ({})
                         dimmed: details.item !== null && details.item.can_wield !== true
                     }
@@ -637,6 +637,18 @@ Item {
                             }
                         }
                     }
+                }
+
+                Text {
+                    objectName: "rpgEquipmentMastery"
+                    visible: text.length > 0
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    text: details.item !== null && details.item.mastery ? details.item.mastery : ""
+                    color: details.item !== null && details.item.favoured === true ? Design.Theme.success : alpha(panel.bone, 0.68)
+                    font.family: Design.Typography.family
+                    font.pixelSize: panel.fs(Design.Typography.caption)
+                    font.weight: Design.Typography.bold
                 }
 
                 Text {
@@ -1030,10 +1042,49 @@ Item {
                         hoverEnabled: true
                         enabled: card.parent.item !== null
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: panel.select(card.parent.item.key)
-                        onDoubleClicked: {
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: function (mouse) {
+                            if (mouse.button === Qt.RightButton)
+                                panel.try_drop(card.parent.item);
+                            else
+                                panel.select(card.parent.item.key);
+                        }
+                        onDoubleClicked: function (mouse) {
+                            if (mouse.button !== Qt.LeftButton)
+                                return;
                             panel.select(card.parent.item.key);
                             panel.try_equip(card.parent.item);
+                        }
+                    }
+
+                    Rectangle {
+                        objectName: "rpgEquipmentCardDrop"
+                        visible: card.parent.item !== null && (card.selected || cardArea.containsMouse || cardDropArea.containsMouse)
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: s(6)
+                        anchors.topMargin: s(28)
+                        width: s(22)
+                        height: s(22)
+                        radius: s(4)
+                        color: cardDropArea.containsMouse ? alpha(Design.Theme.danger, 0.55) : alpha(Design.Theme.backgroundDeep, 0.8)
+                        border.width: 1
+                        border.color: alpha(Design.Theme.danger, 0.8)
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✕"
+                            color: panel.bone
+                            font.pixelSize: panel.fs(Design.Typography.caption)
+                            font.weight: Design.Typography.bold
+                        }
+
+                        MouseArea {
+                            id: cardDropArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: panel.try_drop(card.parent.item)
                         }
                     }
                 }
@@ -1070,7 +1121,7 @@ Item {
             objectName: "rpgEquipmentFeedback"
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width * 0.55
+            width: parent.width * 0.38
             elide: Text.ElideRight
             text: panel.feedback
             color: panel.feedbackColor
@@ -1082,10 +1133,12 @@ Item {
         Text {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width * 0.45
+            width: parent.width * 0.6
             horizontalAlignment: Text.AlignRight
-            elide: Text.ElideLeft
-            text: qsTr("Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground").arg(panel.key_for("commander.take_weapon"))
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            text: qsTr("Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground").arg(panel.key_for("commander.take_weapon"))
             color: alpha(panel.bone, 0.5)
             font.family: Design.Typography.family
             font.pixelSize: panel.fs(Design.Typography.caption)

@@ -11,6 +11,7 @@
 #include "render/frame/graphics_settings.h"
 #include "render/ground/building_ground_cover.h"
 #include "render/ground/ground_ecology.h"
+#include "render/ground/shrine_corruption_field.h"
 #include "render/ground/terrain_renderer.h"
 
 namespace {
@@ -250,9 +251,48 @@ auto TerrainRenderer::noise_request() const -> TerrainNoiseRequest {
   return request;
 }
 
+void TerrainRenderer::refresh_corruption_texture(
+    const Render::Ground::BuildingGroundSet& building_ground,
+    FrameSubmitter& renderer) {
+  const bool fog_filter =
+      renderer.static_world_visibility_filter_enabled() && world().has_visibility();
+  const auto* vis = fog_filter ? world().visibility() : nullptr;
+  const std::uint64_t vis_version =
+      (vis != nullptr && vis->is_initialized())
+          ? (vis->snapshot_ptr() != nullptr ? vis->snapshot_ptr()->version : 0U)
+          : 0U;
+
+  const bool inputs_changed =
+      m_corruption_dirty ||
+      building_ground.corruption_revision != m_corruption_revision ||
+      vis_version != m_corruption_visibility_version ||
+      fog_filter != m_corruption_filter_enabled;
+  if (!inputs_changed) {
+    return;
+  }
+
+  m_corruption_revision = building_ground.corruption_revision;
+  m_corruption_visibility_version = vis_version;
+  m_corruption_filter_enabled = fog_filter;
+
+  const bool grid_changed = Render::Ground::update_perceived_corruption_grid(
+      m_width,
+      m_height,
+      m_tile_size,
+      building_ground.shrine_corruptions,
+      building_ground.shrine_pulses,
+      vis,
+      fog_filter,
+      m_perceived_corruption);
+  if (m_corruption_dirty || grid_changed) {
+    m_corruption_texture.assign(m_perceived_corruption.data());
+    m_corruption_dirty = false;
+  }
+}
+
 auto TerrainRenderer::update_height_texture(
-    const Render::Ground::BuildingGroundSet& building_ground)
-    -> TerrainSurfaceCmd::HeightResources {
+    const Render::Ground::BuildingGroundSet& building_ground,
+    FrameSubmitter& renderer) -> TerrainSurfaceCmd::HeightResources {
   TerrainSurfaceCmd::HeightResources resources;
   if (m_width <= 0 || m_height <= 0 || m_height_data.empty()) {
     return resources;
@@ -290,9 +330,15 @@ auto TerrainRenderer::update_height_texture(
   }
   refresh_cover_texture(building_ground);
 
+  if (resize_if_needed(m_corruption_texture, TextureImage::Format::R32F)) {
+    m_corruption_dirty = true;
+  }
+  refresh_corruption_texture(building_ground, renderer);
+
   resources.texture = &m_height_texture;
   resources.field_texture = &m_terrain_field_texture;
   resources.cover_texture = &m_cover_texture;
+  resources.corruption_texture = &m_corruption_texture;
   resources.noise = noise_request();
   resources.noise_atlas_world_size =
       QVector2D(static_cast<float>(m_width) * m_tile_size,
@@ -316,7 +362,7 @@ void TerrainRenderer::submit(FrameSubmitter& renderer, const DrawResources* reso
 
   TerrainSurfaceCmd::VisibilityResources visibility_resources;
   const TerrainSurfaceCmd::HeightResources height_resources =
-      update_height_texture(renderer.building_ground());
+      update_height_texture(renderer.building_ground(), renderer);
   renderer.set_terrain_height_resources(height_resources);
   renderer.set_ground_fog(m_ground_fog);
   if (renderer.static_world_visibility_filter_enabled()) {

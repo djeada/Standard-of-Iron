@@ -10,6 +10,7 @@
 #include "render/geom/props/abandoned_home_parts.h"
 #include "render/geom/props/cursed_gold_vein_mesh.h"
 #include "render/geom/props/dead_tree_mesh.h"
+#include "render/geom/props/graveyard_mesh.h"
 #include "render/geom/props/magic_shrine_parts.h"
 #include "render/geom/props/prop_parts.h"
 #include "render/geom/props/ruins_parts.h"
@@ -111,6 +112,14 @@ auto cursed_gold_vein_reach() -> GroundReach {
   return reach;
 }
 
+auto graveyard_reach(const GraveyardMeshData& mesh) -> GroundReach {
+  GroundReach reach;
+  for (auto const& vertex : mesh.vertices) {
+    reach.widen(vertex.first.x(), vertex.first.z());
+  }
+  return reach;
+}
+
 auto tent_reach() -> GroundReach {
   GroundReach reach;
   for (auto const& vertex : build_tent_mesh().vertices) {
@@ -155,6 +164,10 @@ auto measured_props() -> std::vector<MeasuredProp> {
                    StatueParts::k_statue_frustums)},
       {"tent", WorldProp::Type::Tent, tent_reach()},
       {"dead_tree", WorldProp::Type::DeadTree, dead_tree_reach()},
+      {"graves", WorldProp::Type::Graves, graveyard_reach(build_graves_mesh())},
+      {"mausoleum",
+       WorldProp::Type::Mausoleum,
+       graveyard_reach(build_mausoleum_mesh())},
   };
 }
 
@@ -269,11 +282,36 @@ TEST(PropModelFootprintTest, ARectangularPropDoesNotBlockItsShortFlank) {
 
 TEST(PropModelFootprintTest, TheGuardCoversEveryPropBuiltFromParts) {
   auto const props = measured_props();
-  EXPECT_EQ(props.size(), 9U)
+  EXPECT_EQ(props.size(), 11U)
       << "a prop was added to or removed from render/gl/backend/*_parts.h "
          "without updating this guard";
   for (auto const& prop : props) {
     EXPECT_GT(prop.reach.x, 0.0F) << prop.name << " measured as having no width at all";
     EXPECT_GT(prop.reach.z, 0.0F) << prop.name << " measured as having no depth at all";
   }
+}
+
+TEST(PropModelFootprintTest, AWalkedBodyIsStoppedOnlyInsideTheModelsOwnBox) {
+  for (auto const& prop : measured_props()) {
+    auto const full = Game::Map::world_prop_model_half_extents(prop.type);
+    for (auto const& box : Game::Map::world_prop_walker_boxes(prop.type)) {
+      EXPECT_GE(box.min_x, -full.x - k_extent_epsilon) << prop.name;
+      EXPECT_LE(box.max_x, full.x + k_extent_epsilon) << prop.name;
+      EXPECT_GE(box.min_z, -full.z - k_extent_epsilon) << prop.name;
+      EXPECT_LE(box.max_z, full.z + k_extent_epsilon) << prop.name;
+    }
+  }
+}
+
+TEST(PropModelFootprintTest, AWalkedBodyPassesBetweenARuinsColumns) {
+  float const scale = Game::Map::world_prop_render_scale(WorldProp::Type::Ruins);
+  float const x = 0.0F;
+  float const z = 0.0F;
+  EXPECT_GT(Game::Map::world_prop_overlap_depth(
+                WorldProp::Type::Ruins, 1.0F, 0.0F, 0.0F, 0.0F, x, z, 0.2F),
+            0.0F);
+  EXPECT_LE(Game::Map::world_prop_walker_overlap_depth(
+                WorldProp::Type::Ruins, 1.0F, 0.0F, 0.0F, 0.0F, x, z, 0.2F),
+            0.0F)
+      << "the middle of the ruin is open floor, " << scale << " metres to a unit";
 }

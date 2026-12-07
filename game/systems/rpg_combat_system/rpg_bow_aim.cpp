@@ -6,6 +6,7 @@
 #include <numbers>
 
 #include "../../core/ambient_session.h"
+#include "../../core/component_gameplay.h"
 #include "../../core/world.h"
 #include "../../map/terrain_service.h"
 #include "../building_line_of_sight.h"
@@ -190,10 +191,11 @@ auto toggle_weapon_stance(Engine::Core::Entity& commander) -> bool {
       aim->stance == Engine::Core::FpvWeaponStance::Melee) {
 
     auto const* unit = commander.get_component<Engine::Core::UnitComponent>();
-    if (unit != nullptr &&
-        Engine::Core::resolve_combat_attack_family(
-            unit->spawn_type, Engine::Core::AttackComponent::CombatMode::Ranged) !=
-            Engine::Core::CombatAttackFamily::Bow) {
+    if (unit != nullptr && Engine::Core::attack_family_of(
+                               commander,
+                               unit->spawn_type,
+                               Engine::Core::AttackComponent::CombatMode::Ranged) !=
+                               Engine::Core::CombatAttackFamily::Bow) {
       return false;
     }
   }

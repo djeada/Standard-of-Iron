@@ -682,6 +682,8 @@ void Renderer::terrain_scatter(const TerrainScatterCmd& cmd) {
   case TerrainScatterCmd::Species::AbandonedHome:
   case TerrainScatterCmd::Species::Statue:
   case TerrainScatterCmd::Species::CursedGoldVein:
+  case TerrainScatterCmd::Species::Graves:
+  case TerrainScatterCmd::Species::Mausoleum:
     break;
   }
   m_active_queue->submit(std::move(submitted));

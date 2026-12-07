@@ -99,6 +99,9 @@ const QVector3D k_hovered_marker_color(0.96F, 0.93F, 0.80F);
 // apart from the warm selection ring by pattern as well as by colour.
 constexpr float k_sheltered_marker_alpha = 0.50F;
 const QVector3D k_sheltered_marker_color(0.46F, 0.86F, 0.38F);
+constexpr float k_commander_marker_radius = 1.25F;
+constexpr float k_commander_marker_alpha = 0.92F;
+const QVector3D k_commander_marker_color(1.0F, 0.74F, 0.16F);
 
 auto resolved_individuals_per_unit(const Engine::Core::UnitComponent& unit_comp)
     -> int {
@@ -130,6 +133,36 @@ auto resolved_individuals_per_unit(const Engine::Core::UnitComponent& unit_comp)
 }
 
 } // namespace
+
+void Renderer::enqueue_commander_marker(Engine::Core::Entity* entity,
+                                        Engine::Core::TransformComponent* transform,
+                                        int owner_id) {
+  if (entity == nullptr || entity->registry() == nullptr || transform == nullptr ||
+      m_view.world_render_mode() == WorldRenderMode::Rpg ||
+      owner_id != m_view.local_owner_id() || !selection_markers_visible()) {
+    return;
+  }
+  auto const& registry = *entity->registry();
+  auto const* unit = registry.try_get<Engine::Core::UnitComponent>(entity->get_id());
+  if (unit == nullptr || unit->health <= 0 ||
+      registry.try_get<Engine::Core::CommanderComponent>(entity->get_id()) == nullptr) {
+    return;
+  }
+  auto const root = Render::Entity::resolve_formation_root(entity, *transform);
+  QVector3D const center =
+      world_view().terrain_or_empty().resolve_surface_world_position(
+          root.position.x(), root.position.z(), 0.0F, root.position.y());
+  for (float const radius :
+       {k_commander_marker_radius, k_commander_marker_radius * 0.72F}) {
+    GroundMarkerCmd ring;
+    ring.center = center + QVector3D(0.0F, 0.07F, 0.0F);
+    ring.outer_radius = radius;
+    ring.thickness = radius * 0.1F;
+    ring.color = k_commander_marker_color;
+    ring.alpha = k_commander_marker_alpha;
+    ground_marker(ring);
+  }
+}
 
 void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
                                       Engine::Core::TransformComponent* transform,

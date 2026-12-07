@@ -14,6 +14,7 @@ in vec3 v_local_pos;
 in float v_frond_reach;
 in float v_leaf_seed;
 in float v_bark_seed;
+in float v_corruption;
 
 uniform vec3 u_camera_pos;
 
@@ -22,6 +23,12 @@ out vec4 frag_color;
 const float TWO_PI = 6.28318530718;
 
 void main() {
+  float frond = step(0.75, v_tex_coord.z);
+  float live = step(1.75, v_tex_coord.z);
+  float across = clamp((v_tex_coord.z - 1.0 - live) * 2.0, 0.0, 1.0) * frond;
+  if (v_corruption > 0.12 && frond > 0.5 && across > mix(1.0, 0.22, v_corruption)) {
+    discard;
+  }
   if (soi_depth_only_pass()) {
     return;
   }
@@ -36,10 +43,7 @@ void main() {
   vec3 l = environment_primary_direction();
   vec3 view_dir = normalize(u_camera_pos - v_world_pos);
 
-  float frond = step(0.75, v_tex_coord.z);
-  float live = step(1.75, v_tex_coord.z);
   float fibre = clamp(v_tex_coord.z * 2.0, 0.0, 1.0);
-  float across = clamp((v_tex_coord.z - 1.0 - live) * 2.0, 0.0, 1.0) * frond;
   float along = v_frond_reach;
 
   vec3 pixel_span = fwidth(v_local_pos);
@@ -95,8 +99,13 @@ void main() {
 
   vec3 fibre_color = mix(straw_dark * 1.2, straw_light, straw_grain * 0.7);
   vec3 woody = mix(bark_color, fibre_color, fibre);
-  vec3 frond_color = mix(dead_color, leaf_color, live);
+  vec3 frond_color = mix(dead_color, leaf_color, live * (1.0 - v_corruption));
   vec3 base_color = mix(woody, frond_color, frond);
+  if (v_corruption > 0.02) {
+    base_color = mix(base_color,
+                     vec3(0.20, 0.18, 0.17),
+                     smoothstep(0.05, 0.80, v_corruption) * 0.78);
+  }
 
   float ndl = dot(geometric_normal, l);
   float wrap = clamp((ndl + 0.30) / 1.30, 0.0, 1.0);
@@ -109,7 +118,8 @@ void main() {
                       soi_key_light(geometric_normal) +
                       soi_canopy_scatter(geometric_normal) * frond * 0.6;
 
-  float sun_catch = smoothstep(0.45, 1.0, wrap) * live * (1.0 - leaflet_gap * 0.6);
+  float sun_catch = smoothstep(0.45, 1.0, wrap) * live * (1.0 - leaflet_gap * 0.6) *
+                    (1.0 - v_corruption);
   base_color = mix(base_color, frond_sun, sun_catch * 0.35);
 
   float crown_shade = (1.0 - along) * (1.0 - along) * frond * 0.50;
@@ -119,8 +129,8 @@ void main() {
 
   vec3 color = base_color * illumination * ao * environment_exposure();
 
-  float translucency =
-      backlight * live * (0.30 + along * 0.45) * (1.0 - leaflet_gap * 0.5);
+  float translucency = backlight * live * (0.30 + along * 0.45) *
+                       (1.0 - leaflet_gap * 0.5) * (1.0 - 0.95 * v_corruption);
   color += leaf_color * vec3(0.62, 0.72, 0.30) * translucency * sun;
 
   vec3 half_dir = normalize(l + view_dir);

@@ -62,7 +62,7 @@ TEST(TerrainSceneProxyTest, GroupsTerrainPassesInLegacySubmissionOrder) {
 
   const auto& sources = proxy.sources();
 
-  ASSERT_EQ(sources.size(), 29U);
+  ASSERT_EQ(sources.size(), 31U);
   EXPECT_EQ(proxy.surface(), &surface);
   EXPECT_EQ(proxy.ground(), surface.ground());
   EXPECT_EQ(proxy.terrain(), surface.terrain());
@@ -113,10 +113,12 @@ TEST(TerrainSceneProxyTest, GroupsTerrainPassesInLegacySubmissionOrder) {
   }
   EXPECT_EQ(sources[24],
             static_cast<Render::GL::IDrawSource*>(scatter.cursed_gold_vein()));
-  EXPECT_EQ(sources[25], &rain);
-  EXPECT_EQ(sources[26], &fog);
-  EXPECT_EQ(sources[27], &boundary_fog);
-  EXPECT_EQ(sources[28], nullptr);
+  EXPECT_NE(sources[25], nullptr);
+  EXPECT_NE(sources[26], nullptr);
+  EXPECT_EQ(sources[27], &rain);
+  EXPECT_EQ(sources[28], &fog);
+  EXPECT_EQ(sources[29], &boundary_fog);
+  EXPECT_EQ(sources[30], nullptr);
 }
 
 TEST_F(TerrainSceneProxyServiceTest, ExposesTerrainFieldAndRoadSegments) {
@@ -176,7 +178,7 @@ TEST_F(TerrainSceneProxyServiceTest, ExposesTerrainFieldAndRoadSegments) {
   EXPECT_EQ(feature_chunks[3].geometry_count, 1U);
 
   const auto scatters = proxy.scatter_chunks();
-  ASSERT_EQ(scatters.size(), 19U);
+  ASSERT_EQ(scatters.size(), 21U);
   EXPECT_EQ(scatters[0].species, Render::GL::ScatterSpeciesId::Grass);
   EXPECT_EQ(scatters[0].visibility_mode,
             Render::GL::ScatterVisibilityMode::InstanceFiltered);
@@ -217,6 +219,10 @@ TEST_F(TerrainSceneProxyServiceTest, ExposesTerrainFieldAndRoadSegments) {
   EXPECT_TRUE(scatters[17].gpu_ready);
   EXPECT_EQ(scatters[18].species, Render::GL::ScatterSpeciesId::CursedGoldVein);
   EXPECT_TRUE(scatters[18].gpu_ready);
+  EXPECT_EQ(scatters[19].species, Render::GL::ScatterSpeciesId::Graves);
+  EXPECT_TRUE(scatters[19].gpu_ready);
+  EXPECT_EQ(scatters[20].species, Render::GL::ScatterSpeciesId::Mausoleum);
+  EXPECT_TRUE(scatters[20].gpu_ready);
   EXPECT_FALSE(scatter.last_sync_stats().did_upload_or_rebuild());
 }
 

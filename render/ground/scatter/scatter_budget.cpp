@@ -31,6 +31,8 @@ auto scatter_instances_per_cell(Render::GL::ScatterSpeciesId species) -> float {
   case ScatterSpeciesId::AbandonedHome:
   case ScatterSpeciesId::Statue:
   case ScatterSpeciesId::CursedGoldVein:
+  case ScatterSpeciesId::Graves:
+  case ScatterSpeciesId::Mausoleum:
     return 1.0F;
   }
   return 1.0F;

@@ -17,6 +17,7 @@
 #include "render/ground/cursed_gold_vein_renderer.h"
 #include "render/ground/dead_tree_renderer.h"
 #include "render/ground/firecamp_renderer.h"
+#include "render/ground/graveyard_renderer.h"
 #include "render/ground/iron_ore_renderer.h"
 #include "render/ground/magic_shrine_renderer.h"
 #include "render/ground/plant_renderer.h"
@@ -51,6 +52,9 @@ TerrainScatterManager::TerrainScatterManager()
     , m_cursed_gold_vein(std::make_unique<CursedGoldVeinRenderer>())
     , m_abandoned_home(std::make_unique<AbandonedHomeRenderer>())
     , m_statue(std::make_unique<StatueRenderer>())
+    , m_graves(std::make_unique<GraveyardRenderer>(Game::Map::WorldProp::Type::Graves))
+    , m_mausoleum(
+          std::make_unique<GraveyardRenderer>(Game::Map::WorldProp::Type::Mausoleum))
     , m_scatter_sources{
           {ScatterSpeciesId::Grass, m_biome.get()},
           {ScatterSpeciesId::Stone, m_stone.get()},
@@ -74,7 +78,9 @@ TerrainScatterManager::TerrainScatterManager()
           {ScatterSpeciesId::MagicShrine, m_magic_shrine.get()},
           {ScatterSpeciesId::AbandonedHome, m_abandoned_home.get()},
           {ScatterSpeciesId::Statue, m_statue.get()},
-          {ScatterSpeciesId::CursedGoldVein, m_cursed_gold_vein.get()}} {
+          {ScatterSpeciesId::CursedGoldVein, m_cursed_gold_vein.get()},
+          {ScatterSpeciesId::Graves, m_graves.get()},
+          {ScatterSpeciesId::Mausoleum, m_mausoleum.get()}} {
   m_sources.reserve(m_scatter_sources.size());
   for (const auto& entry : m_scatter_sources) {
     m_sources.push_back(entry.source);
@@ -114,6 +120,8 @@ void TerrainScatterManager::configure(
   m_cursed_gold_vein->configure(height_map, biome_settings, runtime_world_props);
   m_abandoned_home->configure(height_map, biome_settings, runtime_world_props);
   m_statue->configure(height_map, biome_settings, runtime_world_props);
+  m_graves->configure(height_map, biome_settings, runtime_world_props);
+  m_mausoleum->configure(height_map, biome_settings, runtime_world_props);
 }
 
 void TerrainScatterManager::apply_instance_budgets() {
@@ -156,6 +164,8 @@ void TerrainScatterManager::refresh_runtime_world_props(
   m_cursed_gold_vein->configure(*m_height_map, m_biome_settings, runtime_world_props);
   m_abandoned_home->configure(*m_height_map, m_biome_settings, runtime_world_props);
   m_statue->configure(*m_height_map, m_biome_settings, runtime_world_props);
+  m_graves->configure(*m_height_map, m_biome_settings, runtime_world_props);
+  m_mausoleum->configure(*m_height_map, m_biome_settings, runtime_world_props);
 }
 
 void TerrainScatterManager::set_anchored_trees(const std::vector<AnchoredTree>& trees) {
@@ -336,6 +346,8 @@ void TerrainScatterManager::launch_pending_locked() {
     jobs.push_back(m_cursed_gold_vein->plan_world_props_refresh(props, world));
     jobs.push_back(m_abandoned_home->plan_world_props_refresh(props, world));
     jobs.push_back(m_statue->plan_world_props_refresh(props, world));
+    jobs.push_back(m_graves->plan_world_props_refresh(props, world));
+    jobs.push_back(m_mausoleum->plan_world_props_refresh(props, world));
   }
   if (m_pending.grass_density.has_value()) {
     jobs.push_back(m_biome->plan_grass(*m_pending.grass_density, world));

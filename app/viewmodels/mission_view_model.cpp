@@ -58,10 +58,12 @@ void MissionViewModel::set_stages(const QVariantList& stages,
       continue;
     }
 
+    const bool complete = stage.value("complete").toBool();
     const bool is_active = i == m_active_index;
     const bool is_a_settlement_still_to_take =
         settlements_left_to_take && stage_holds_an_enemy_settlement(stage);
-    if (!is_active && !is_a_settlement_still_to_take) {
+    const bool is_open_victory_objective = mirrors_victory_conditions && !complete;
+    if (!is_active && !is_a_settlement_still_to_take && !is_open_victory_objective) {
       continue;
     }
 
@@ -93,7 +95,17 @@ void MissionViewModel::set_optional(const QVariantList& optional) {
   emit optional_changed();
 }
 
+void MissionViewModel::set_overrun(int lost, int limit) {
+  if (m_outposts_lost == lost && m_outposts_limit == limit) {
+    return;
+  }
+  m_outposts_lost = lost;
+  m_outposts_limit = limit;
+  emit overrun_changed();
+}
+
 void MissionViewModel::clear() {
+  set_overrun(0, 0);
   set_optional({});
   set_convoy({});
   if (m_stages.isEmpty() && m_markers.isEmpty() && m_active_index < 0) {

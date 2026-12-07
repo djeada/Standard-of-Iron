@@ -113,7 +113,9 @@ struct TerrainScatterCmd {
     MagicShrine,
     AbandonedHome,
     Statue,
-    CursedGoldVein
+    CursedGoldVein,
+    Graves,
+    Mausoleum
   };
 
   Species species = Species::Grass;
@@ -155,6 +157,7 @@ struct TerrainSurfaceCmd {
     const TextureImage* texture = nullptr;
     const TextureImage* field_texture = nullptr;
     const TextureImage* cover_texture = nullptr;
+    const TextureImage* corruption_texture = nullptr;
     TerrainNoiseRequest noise{};
     QVector2D noise_atlas_world_size{0.0F, 0.0F};
     QVector2D texel_size{0.0F, 0.0F};

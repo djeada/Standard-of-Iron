@@ -1,5 +1,6 @@
 #version 330 core
 #include "environment_lighting.glsl"
+#include "local_lighting.glsl"
 #include "noise.glsl"
 #include "tonemap.glsl"
 
@@ -290,6 +291,49 @@ vec2 ground_mist(vec3 world) {
       1.0);
 }
 
+// Gloom: beyond the reach of every lantern and fire the world falls to a cold
+// silhouette. Flames and magic keep their own brightness.
+const float k_gloom_floor = 0.16;
+const vec3 k_gloom_tint = vec3(0.62, 0.80, 1.10);
+const float k_gloom_sky = 0.42;
+const float k_gloom_reach = 1.15;
+// Against so much dark, several fire bowls on one wall burn out to white.
+const float k_gloom_shoulder = 0.34;
+const float k_gloom_rolloff = 1.6;
+
+float lantern_light(vec3 world) {
+  float lit = 0.0;
+  int count = clamp(int(u_local_light_meta.x + 0.5), 0, SOI_MAX_LOCAL_LIGHTS);
+  float ragged =
+      (soi_value_noise_e2c097(world.xz * 0.35 + vec2(u_time * 0.05)) - 0.5) * 1.6;
+  for (int i = 0; i < count; ++i) {
+    float reach = u_local_position_radius[i].w * k_gloom_reach;
+    float away = length(u_local_position_radius[i].xz - world.xz) + ragged;
+    float strength = clamp(u_local_color_intensity[i].w * 1.35, 0.0, 1.0);
+    float pool = (1.0 - smoothstep(reach * 0.30, reach, away)) * strength;
+    lit = 1.0 - (1.0 - lit) * (1.0 - pool);
+  }
+  return lit;
+}
+
+vec3 apply_gloom(vec3 color, vec3 world, bool has_geometry) {
+  float gloom = environment_gloom();
+  if (gloom <= 0.0) {
+    return color;
+  }
+  if (!has_geometry) {
+    return color * mix(1.0, k_gloom_sky, gloom);
+  }
+  float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  float over = max(luma - k_gloom_shoulder, 0.0);
+  color /= 1.0 + over * k_gloom_rolloff * gloom;
+  float lit = max(lantern_light(world), smoothstep(0.42, 0.95, luma));
+  float dark = (1.0 - lit) * gloom;
+  vec3 drowned =
+      vec3(luma) * k_gloom_tint * k_gloom_floor + color * k_gloom_floor * 0.55;
+  return mix(color, drowned, dark);
+}
+
 float night_amount() {
   return environment_night_amount();
 }
@@ -389,6 +433,8 @@ void main() {
                         smoothstep(0.55, 0.94, fog));
     combined = mix(combined, fog_tone, fog);
   }
+
+  combined = apply_gloom(combined, world, has_geometry);
 
   float night = night_amount();
   float dusk = dusk_amount();

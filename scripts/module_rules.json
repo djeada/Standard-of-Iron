@@ -602,6 +602,7 @@
         "game/mission/campaign_mission_index",
         "game/mission/difficulty_forces",
         "game/mission/commander_message_director",
+        "game/mission/mission_companions",
         "game/mission/mission_convoy",
         "game/mission/mission_setup_coordinator",
         "game/mission/mission_waves",

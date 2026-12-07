@@ -198,6 +198,30 @@ void register_built_in_snapshot_contributors() {
        }});
 
   SessionSnapshot::register_contributor(
+      {.key = "sepulcher_expansion",
+       .capture = [](const SnapshotScope& scope) -> QJsonValue {
+         auto* system = system_of<Game::Systems::UndeadAwakeningSystem>(scope);
+         return system != nullptr ? QJsonValue(system->serialize_expansion_state())
+                                  : QJsonValue();
+       },
+       .restore =
+           [](const SnapshotScope& scope, const QJsonValue& value) {
+             if (auto* system =
+                     system_of<Game::Systems::UndeadAwakeningSystem>(scope)) {
+               system->restore_expansion_state(value.toObject());
+             }
+           },
+       .digest = [](const SnapshotScope& scope) -> QJsonValue {
+         auto* system = system_of<Game::Systems::UndeadAwakeningSystem>(scope);
+         if (system == nullptr) {
+           return {};
+         }
+         QJsonObject state = system->serialize_expansion_state();
+         state.remove(QStringLiteral("pulses"));
+         return state;
+       }});
+
+  SessionSnapshot::register_contributor(
       {.key = "cursed_gold_veins",
        .capture = [](const SnapshotScope& scope) -> QJsonValue {
          auto* system = system_of<Game::Systems::CursedGoldVeinSystem>(scope);

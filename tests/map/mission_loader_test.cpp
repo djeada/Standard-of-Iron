@@ -546,6 +546,48 @@ TEST_F(MissionLoaderTest,
   }
 }
 
+TEST_F(MissionLoaderTest, ParsesACommanderRetinueAndItsDeedReinforcements) {
+  QTemporaryFile temp_file;
+  ASSERT_TRUE(temp_file.open());
+
+  const QString json = R"({
+    "id": "retinue_mission",
+    "title": "Retinue Mission",
+    "map_path": ":/assets/maps/map_forest.json",
+    "player_setup": {
+      "nation": "roman_republic",
+      "starting_units": [
+        {"type": "archer", "count": 1, "position": {"x": 5, "z": 5},
+         "behavior": "follow_commander"}
+      ],
+      "reinforcements": [
+        {"composition": [{"type": "swordsman", "count": 1}],
+         "entry_point": {"x": 8, "z": 9}, "on_capture": {"x": 12, "z": 14}},
+        {"composition": [{"type": "archer", "count": 1}],
+         "entry_point": {"x": 8, "z": 9}, "on_zone_cleared": "old_graveyard"}
+      ]
+    }
+  })";
+  temp_file.write(json.toUtf8());
+  temp_file.flush();
+
+  MissionDefinition mission;
+  QString error;
+  ASSERT_TRUE(MissionLoader::load_from_json_file(temp_file.fileName(), mission, &error))
+      << error.toStdString();
+
+  ASSERT_EQ(mission.player_setup.starting_units.size(), 1U);
+  EXPECT_EQ(mission.player_setup.starting_units[0].behavior,
+            UnitBehavior::FollowCommander);
+  const auto& groups = mission.player_setup.reinforcements;
+  ASSERT_EQ(groups.size(), 2U);
+  ASSERT_TRUE(groups[0].capture_site.has_value());
+  EXPECT_FLOAT_EQ(groups[0].capture_site->x, 12.0F);
+  EXPECT_TRUE(groups[0].cleared_zone.isEmpty());
+  EXPECT_FALSE(groups[1].capture_site.has_value());
+  EXPECT_EQ(groups[1].cleared_zone, QStringLiteral("old_graveyard"));
+}
+
 TEST_F(MissionLoaderTest, ParsesAuthoredUnitPatrolBehavior) {
   QTemporaryFile temp_file;
   ASSERT_TRUE(temp_file.open());

@@ -1352,6 +1352,20 @@ ApplicationWindow {
     }
 
     Connections {
+        function onCommander_endangered(text, world_x, world_z) {
+            if (!text || !mainWindow.game_started)
+                return;
+            Design.Notifications.urgent(text, {
+                    "channel": "commander-danger",
+                    "detail": hud.commander_rpg_mode ? "" : qsTr("Click to look"),
+                    "icon": Design.Icons.warning,
+                    "activate": function () {
+                        if (typeof game !== 'undefined' && game.camera && game.camera.look_at_world && !hud.commander_rpg_mode)
+                            game.camera.look_at_world(world_x, world_z);
+                    }
+                });
+        }
+
         function onHome_attacked(text, world_x, world_z) {
             if (!text || !mainWindow.game_started)
                 return;
@@ -1370,10 +1384,10 @@ ApplicationWindow {
     }
 
     Connections {
-        function onMission_announcement(text) {
+        function onMission_announcement(text, headline) {
             if (!text || !mainWindow.game_started)
                 return;
-            Design.Notifications.info(text, {
+            Design.Notifications.push(headline ? "urgent" : "info", text, {
                     "channel": "mission-announcement:" + text,
                     "icon": Design.Icons.objective
                 });

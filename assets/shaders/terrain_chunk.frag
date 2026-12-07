@@ -4,6 +4,7 @@
 #include "environment_lighting.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
+#include "shrine_corruption.glsl"
 #include "terrain_noise.glsl"
 #include "visibility_mask.glsl"
 
@@ -620,6 +621,9 @@ RockPattern sample_rock_pattern(RockProjection projection) {
 #endif
   return pattern;
 }
+
+const vec3 k_blight_vein_color = vec3(0.70, 0.11, 0.05);
+const float k_blight_vein_day = 0.18;
 
 void main() {
 
@@ -1937,6 +1941,36 @@ void main() {
   float sheen = grazing * (0.020 + 0.070 * u_moisture_level) *
                 (1.0 - material_roughness) * (1.0 - rock_mask * 0.55);
 
+  float shrine_corruption = sample_shrine_corruption(v_world_pos.xz);
+  float blight_vein = 0.0;
+  if (shrine_corruption > 0.004) {
+    float blight = clamp(shrine_corruption * (0.85 + 0.30 * worn_breakup), 0.0, 1.0);
+    float terrain_luma = dot(terrain_color, vec3(0.299, 0.587, 0.114));
+    vec3 ash_soil = mix(vec3(0.135, 0.132, 0.142),
+                        vec3(0.215, 0.205, 0.188),
+                        clamp(terrain_luma * 1.4, 0.0, 1.0));
+    float fissure =
+        smoothstep(0.56, 0.86, verge_breakup) * smoothstep(0.25, 0.85, blight);
+    ash_soil = mix(ash_soil, vec3(0.088, 0.078, 0.108), fissure * 0.62);
+    float scorch_fringe =
+        clamp(shrine_corruption * (1.0 - shrine_corruption) * 3.8, 0.0, 1.0);
+    vec3 dead_fringe = mix(vec3(terrain_luma * 0.82), vec3(0.24, 0.22, 0.15), 0.58);
+    terrain_color = mix(terrain_color, dead_fringe, scorch_fringe * 0.65);
+    terrain_color = mix(terrain_color, ash_soil, smoothstep(0.06, 0.82, blight));
+    wet_glint *= (1.0 - 0.78 * blight);
+    sheen *= (1.0 - 0.88 * blight);
+
+    // Cracks along a noise contour, breathing slowly. They are what still shows
+    // of the blight once night has taken the ash around them.
+    float crack_field = noise21(v_world_pos.xz * 0.62) * 0.74 +
+                        noise21(v_world_pos.xz * 1.9 + vec2(11.0, -7.0)) * 0.26;
+    float crack = 1.0 - smoothstep(0.002, 0.017, abs(crack_field - 0.5));
+    crack *= smoothstep(0.34, 0.72, noise21(v_world_pos.xz * 0.19 + vec2(-23.0, 5.0)));
+    float breath = 0.78 + 0.22 * sin(environment_cloud_time() * 1.3 +
+                                     noise21(v_world_pos.xz * 0.21) * 9.0);
+    blight_vein = crack * smoothstep(0.30, 0.90, blight) * breath;
+  }
+
   vec3 lit_color =
       terrain_color *
       (ambient_term + sun_light * (ndl * direct_occlusion * 0.76 + wet_glint) + sheen) *
@@ -1988,6 +2022,8 @@ void main() {
 #endif
   lit_color *= ground_daylight_gain(open_ground_light, lit_color, open_ground_lit);
   lit_color += terrain_color * local_lighting(v_world_pos, detail_normal);
+  lit_color += k_blight_vein_color * blight_vein *
+               mix(k_blight_vein_day, 1.0, environment_darkness_amount());
   lit_color = apply_visibility_memory_mask(lit_color, visibility);
 
   float unseen_blend = visibility_unseen_blend(visibility);

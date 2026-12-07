@@ -35,6 +35,8 @@ enum class ProductionResult {
   TypeLimitReached
 };
 
+struct Nation;
+
 struct ProductionState {
   bool has_barracks = false;
   bool has_home = false;
@@ -121,7 +123,8 @@ public:
 
   [[nodiscard]] static auto
   reserve_is_short(const Engine::Core::ProductionComponent& production,
-                   Game::Units::SpawnType building) -> bool;
+                   Game::Units::SpawnType building,
+                   const Nation* nation = nullptr) -> bool;
 
   static auto
   get_selected_barracks_state(Engine::Core::World& world,

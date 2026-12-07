@@ -550,6 +550,11 @@ private:
                     const UnitSubmitContext& ctx,
                     Render::Creature::Pipeline::CreaturePreparationResult* prepared);
 
+  // A standing gold ring under the player's own commander in the army view,
+  // where they are one cloak among a company.
+  void enqueue_commander_marker(Engine::Core::Entity* entity,
+                                Engine::Core::TransformComponent* transform,
+                                int owner_id);
   void enqueue_selection_ring(Engine::Core::Entity* entity,
                               Engine::Core::TransformComponent* transform,
                               Engine::Core::UnitComponent* unit_comp,

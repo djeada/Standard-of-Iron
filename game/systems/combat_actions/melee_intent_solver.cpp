@@ -42,8 +42,8 @@ namespace {
   if (unit == nullptr || attack == nullptr) {
     return Engine::Core::CombatAttackFamily::None;
   }
-  return Engine::Core::resolve_combat_attack_family(unit->spawn_type,
-                                                    attack->current_mode);
+  return Engine::Core::attack_family_of(
+      fighter, unit->spawn_type, attack->current_mode);
 }
 
 [[nodiscard]] auto

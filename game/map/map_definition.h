@@ -4,10 +4,12 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
 #include <optional>
+#include <span>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -108,7 +110,9 @@ struct WorldProp {
     MagicShrine,
     AbandonedHome,
     Statue,
-    CursedGoldVein
+    CursedGoldVein,
+    Graves,
+    Mausoleum
   };
 
   std::uint64_t id = 0;
@@ -212,7 +216,8 @@ struct RaftCrossing {
 
 [[nodiscard]] constexpr auto
 is_settlement_world_prop_type(WorldProp::Type type) -> bool {
-  return type == WorldProp::Type::AbandonedHome || type == WorldProp::Type::Statue;
+  return type == WorldProp::Type::AbandonedHome || type == WorldProp::Type::Statue ||
+         type == WorldProp::Type::Graves || type == WorldProp::Type::Mausoleum;
 }
 
 [[nodiscard]] constexpr auto
@@ -243,7 +248,9 @@ is_harvestable_world_prop_type(WorldProp::Type type) -> bool {
   switch (type) {
 
   case WorldProp::Type::Plant:
+  case WorldProp::Type::Graves:
     return false;
+  case WorldProp::Type::Mausoleum:
   case WorldProp::Type::FireCamp:
   case WorldProp::Type::Tent:
   case WorldProp::Type::SupplyCart:
@@ -302,6 +309,10 @@ world_prop_type_to_string(WorldProp::Type type) -> QLatin1String {
     return QLatin1String("statue");
   case WorldProp::Type::CursedGoldVein:
     return QLatin1String("cursed_gold_vein");
+  case WorldProp::Type::Graves:
+    return QLatin1String("graves");
+  case WorldProp::Type::Mausoleum:
+    return QLatin1String("mausoleum");
   }
   Q_UNREACHABLE();
 }
@@ -368,6 +379,14 @@ world_prop_type_to_string(WorldProp::Type type) -> QLatin1String {
     out = WorldProp::Type::AbandonedHome;
     return true;
   }
+  if (value == QLatin1String("graves")) {
+    out = WorldProp::Type::Graves;
+    return true;
+  }
+  if (value == QLatin1String("mausoleum")) {
+    out = WorldProp::Type::Mausoleum;
+    return true;
+  }
   if (value == QLatin1String("statue")) {
     out = WorldProp::Type::Statue;
     return true;
@@ -415,6 +434,10 @@ world_prop_type_to_string(WorldProp::Type type) -> QLatin1String {
     return 1.05F;
   case WorldProp::Type::CursedGoldVein:
     return 1.70F;
+  case WorldProp::Type::Graves:
+    return 1.55F;
+  case WorldProp::Type::Mausoleum:
+    return 2.30F;
   }
   return 1.0F;
 }
@@ -437,6 +460,10 @@ world_prop_model_half_extents(WorldProp::Type type) -> WorldPropHalfExtents {
     return {0.88F, 0.54F};
   case WorldProp::Type::MagicShrine:
     return {0.86F, 0.86F};
+  case WorldProp::Type::Graves:
+    return {1.05F, 1.08F};
+  case WorldProp::Type::Mausoleum:
+    return {1.0F, 1.16F};
   case WorldProp::Type::CursedGoldVein:
     return {0.92F, 0.92F};
   case WorldProp::Type::Statue:
@@ -565,6 +592,10 @@ world_prop_navigation_half_extents(WorldProp::Type type,
     return 1.26F;
   case WorldProp::Type::Statue:
     return 2.62F;
+  case WorldProp::Type::Graves:
+    return 0.75F;
+  case WorldProp::Type::Mausoleum:
+    return 1.98F;
   case WorldProp::Type::Tent:
     return 0.88F;
   case WorldProp::Type::FireCamp:
@@ -650,6 +681,82 @@ struct WorldPropFrame {
   float const outside_x = gap_x > 0.0F ? gap_x : 0.0F;
   float const outside_z = gap_z > 0.0F ? gap_z : 0.0F;
   return radius - std::hypot(outside_x, outside_z);
+}
+
+struct WorldPropSolidBox {
+  float min_x{0.0F};
+  float min_z{0.0F};
+  float max_x{0.0F};
+  float max_z{0.0F};
+};
+
+// The parts of a model that stand taller than a step, for a body that is walked
+// by hand. Steps, rubble and the gaps between columns are open to it, where the
+// one box around the whole model would stop it on empty ground. Props without an
+// entry are compact enough that their box is the model.
+[[nodiscard]] inline auto
+world_prop_walker_boxes(WorldProp::Type type) -> std::span<const WorldPropSolidBox> {
+  static constexpr std::array<WorldPropSolidBox, 7> k_ruins{{
+      {-0.66F, -0.52F, 0.24F, -0.28F},
+      {0.12F, 0.14F, 0.52F, 0.52F},
+      {-0.76F, -0.23F, -0.33F, 0.16F},
+      {0.33F, -0.17F, 0.72F, 0.16F},
+      {-0.34F, 0.26F, -0.06F, 0.56F},
+      {-0.90F, 0.40F, -0.70F, 0.55F},
+      {0.62F, 0.32F, 0.82F, 0.46F},
+  }};
+  static constexpr std::array<WorldPropSolidBox, 1> k_magic_shrine{
+      {{-0.70F, -0.70F, 0.70F, 0.70F}}};
+  static constexpr std::array<WorldPropSolidBox, 1> k_mausoleum{
+      {{-0.74F, -0.94F, 0.74F, 0.80F}}};
+  static constexpr std::array<WorldPropSolidBox, 1> k_dead_tree{
+      {{-1.10F, -0.22F, 1.10F, 0.22F}}};
+  switch (type) {
+  case WorldProp::Type::Ruins:
+    return k_ruins;
+  case WorldProp::Type::MagicShrine:
+    return k_magic_shrine;
+  case WorldProp::Type::Mausoleum:
+    return k_mausoleum;
+  case WorldProp::Type::DeadTree:
+    return k_dead_tree;
+  default:
+    return {};
+  }
+}
+
+[[nodiscard]] inline auto world_prop_walker_overlap_depth(WorldProp::Type type,
+                                                          float authored_scale,
+                                                          float prop_x,
+                                                          float prop_z,
+                                                          float rotation,
+                                                          float x,
+                                                          float z,
+                                                          float radius) -> float {
+  auto const boxes = world_prop_walker_boxes(type);
+  if (boxes.empty()) {
+    return world_prop_overlap_depth(
+        type, authored_scale, prop_x, prop_z, rotation, x, z, radius);
+  }
+  float const scale = world_prop_render_scale(type) * authored_scale;
+  auto const [cosine, sine] = world_prop_frame(rotation);
+  float const dx = x - prop_x;
+  float const dz = z - prop_z;
+  float const local_x = (cosine * dx) + (sine * dz);
+  float const local_z = (-sine * dx) + (cosine * dz);
+  float deepest = 0.0F;
+  for (auto const& box : boxes) {
+    float const gap_x =
+        std::max((box.min_x * scale) - local_x, local_x - (box.max_x * scale));
+    float const gap_z =
+        std::max((box.min_z * scale) - local_z, local_z - (box.max_z * scale));
+    float const depth =
+        gap_x <= 0.0F && gap_z <= 0.0F
+            ? radius - std::max(gap_x, gap_z)
+            : radius - std::hypot(std::max(gap_x, 0.0F), std::max(gap_z, 0.0F));
+    deepest = std::max(deepest, depth);
+  }
+  return deepest;
 }
 
 [[nodiscard]] inline auto

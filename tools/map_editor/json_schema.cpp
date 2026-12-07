@@ -72,7 +72,9 @@ const QStringList k_prop_types = {"firecamp",
                                   "iron_ore",
                                   "abandoned_home",
                                   "statue",
-                                  "cursed_gold_vein"};
+                                  "cursed_gold_vein",
+                                  "graves",
+                                  "mausoleum"};
 
 auto terrain_schema(const QString& sub_type) -> JsonSchema {
   const bool is_mountain = sub_type == QStringLiteral("mountain");
@@ -442,7 +444,7 @@ auto troop_schema(const QString& sub_type) -> JsonSchema {
                      "strategic",
                      "Scenario behaviour for this unit.",
                      QStringLiteral("guard"),
-                     {"guard", "hold", "patrol", "strategic"}),
+                     {"follow_commander", "guard", "hold", "patrol", "strategic"}),
       optional_field("guard_radius",
                      "number",
                      "10",

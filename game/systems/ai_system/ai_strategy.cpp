@@ -357,7 +357,7 @@ auto AIStrategyFactory::create_config(AIStrategy strategy) -> AIStrategyConfig {
     config.aggression_modifier = 0.35F;
     config.defense_modifier = 2.2F;
     config.expansion_priority = 0.0F;
-    config.production_rate_modifier = 0.0F;
+    config.production_rate_modifier = 1.0F;
     config.min_attack_force = 999.0F;
     config.retreat_threshold = 0.20F;
     config.harassment_range = 0.0F;

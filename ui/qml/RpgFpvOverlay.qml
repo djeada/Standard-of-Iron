@@ -19,6 +19,39 @@ Item {
     readonly property bool equipmentOpen: equipmentBag.open
 
     readonly property real reservedBottom: hudBand.height + hudBand.anchors.bottomMargin + root.scaled(12)
+    // The field's bearings, plus the way to the objectives in hand.
+    function compass_bearings() {
+        var found = root.status_value("bearings", []);
+        var mission = (typeof game !== 'undefined' && game) ? game.mission : null;
+        if (!mission || root.status_value("self_valid", false) !== true)
+            return found;
+        var stages = mission.stages || [];
+        var selfX = Number(root.status_value("self_x", 0));
+        var selfZ = Number(root.status_value("self_z", 0));
+        var yaw = Number(root.status_value("view_yaw", 0));
+        var marked = [];
+        for (var i = 0; i < found.length; ++i)
+            marked.push(found[i]);
+        for (var s = 0; s < stages.length; ++s) {
+            var stage = stages[s];
+            if (!stage || stage.complete || !stage.has_target)
+                continue;
+            if (!mission.stages_mirror_victory_conditions && s !== mission.active_index)
+                continue;
+            var dx = Number(stage.world_x) - selfX;
+            var dz = Number(stage.world_z) - selfZ;
+            var turn = Math.atan2(dx, dz) * 180 / Math.PI - yaw;
+            turn = ((turn + 180) % 360 + 360) % 360 - 180;
+            marked.push({
+                    "kind": "objective",
+                    "bearing": -turn,
+                    "distance": Math.sqrt(dx * dx + dz * dz),
+                    "label": ""
+                });
+        }
+        return marked;
+    }
+
     readonly property real reservedTop: controlsStrip.visible ? controlsStrip.y + controlsStrip.height : bearingStrip.y + bearingStrip.height + root.scaled(35)
     readonly property real topWidth: Math.max(0, width - 2 * topSideInset)
 
@@ -1146,7 +1179,7 @@ Item {
         height: root.scaled(36)
         unit: root.uiScale
         fontPixels: root.fontSize(Design.Typography.caption)
-        bearings: root.status_value("bearings", [])
+        bearings: root.compass_bearings()
         viewYaw: Number(root.status_value("view_yaw", 0))
         visible: width >= root.scaled(120) && root.status_value("has_commander", false) === true
     }

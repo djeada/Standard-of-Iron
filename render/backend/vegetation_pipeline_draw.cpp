@@ -58,6 +58,10 @@ auto VegetationPipeline::resolve_prop_draw(TerrainScatterCmd::Species species) c
     return {dead_tree_shader(), &m_dead_tree_mesh, &m_dead_tree_uniforms};
   case S::Statue:
     return {statue_shader(), &m_statue_mesh, &m_statue_uniforms};
+  case S::Graves:
+    return {ruins_shader(), &m_graves_mesh, &m_ruins_uniforms};
+  case S::Mausoleum:
+    return {ruins_shader(), &m_mausoleum_mesh, &m_ruins_uniforms};
   case S::IronOre:
     return {iron_ore_shader(), &m_iron_ore_mesh, &m_iron_ore_uniforms, 1.15F};
   case S::MagicShrine:
@@ -205,6 +209,27 @@ void VegetationPipeline::draw_foliage(const TerrainScatterCmd& deco_cmd_,
   }
   if (uniforms.snow_coverage != Shader::InvalidUniform) {
     shader->set_uniform(uniforms.snow_coverage, params.snow_coverage);
+  }
+  {
+    const auto& cover = context.frame.surface.ground_cover;
+    const bool corruption_ready = cover.corruption_texture != nullptr;
+    if (uniforms.has_corruption_texture != Shader::InvalidUniform) {
+      shader->set_uniform(uniforms.has_corruption_texture, corruption_ready ? 1 : 0);
+    }
+    if (corruption_ready) {
+      cover.corruption_texture->bind(TextureUnit::terrain_corruption);
+      glActiveTexture(GL_TEXTURE0);
+      if (uniforms.corruption_texture != Shader::InvalidUniform) {
+        shader->set_uniform(uniforms.corruption_texture,
+                            TextureUnit::terrain_corruption);
+      }
+      if (uniforms.corruption_uv_scale != Shader::InvalidUniform) {
+        shader->set_uniform(uniforms.corruption_uv_scale, cover.uv_scale);
+      }
+      if (uniforms.corruption_uv_offset != Shader::InvalidUniform) {
+        shader->set_uniform(uniforms.corruption_uv_offset, cover.uv_offset);
+      }
+    }
   }
 
   glBindVertexArray(foliage.mesh->vao.id());
@@ -409,6 +434,29 @@ void VegetationPipeline::draw_prop(const TerrainScatterCmd& deco_cmd_,
                             ? deco_cmd_.prop.magic_strength
                             : prop.magic_strength;
     prop_shader->set_uniform(prop_uniforms->magic_strength, magic);
+  }
+  {
+    const auto& cover = context.frame.surface.ground_cover;
+    const bool corruption_ready =
+        deco_cmd_.prop.use_corruption_mask && cover.corruption_texture != nullptr;
+    if (prop_uniforms->has_corruption_texture != Shader::InvalidUniform) {
+      prop_shader->set_uniform(prop_uniforms->has_corruption_texture,
+                               corruption_ready ? 1 : 0);
+    }
+    if (corruption_ready) {
+      cover.corruption_texture->bind(TextureUnit::terrain_corruption);
+      glActiveTexture(GL_TEXTURE0);
+      if (prop_uniforms->corruption_texture != Shader::InvalidUniform) {
+        prop_shader->set_uniform(prop_uniforms->corruption_texture,
+                                 TextureUnit::terrain_corruption);
+      }
+      if (prop_uniforms->corruption_uv_scale != Shader::InvalidUniform) {
+        prop_shader->set_uniform(prop_uniforms->corruption_uv_scale, cover.uv_scale);
+      }
+      if (prop_uniforms->corruption_uv_offset != Shader::InvalidUniform) {
+        prop_shader->set_uniform(prop_uniforms->corruption_uv_offset, cover.uv_offset);
+      }
+    }
   }
 
   glBindVertexArray(prop_vao);

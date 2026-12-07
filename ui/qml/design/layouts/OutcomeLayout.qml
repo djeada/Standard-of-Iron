@@ -275,7 +275,10 @@ Item {
 
                 Design.IronButton {
                     objectName: "outcomeMenuButton"
+                    readonly property bool alone_on_row: !root.compact && (1 + (root.secondaryAction !== "" ? 1 : 0) + (root.retryAction !== "" ? 1 : 0)) % 2 === 0
                     Layout.preferredWidth: Design.A11y.scaled(176)
+                    Layout.columnSpan: alone_on_row ? 2 : 1
+                    Layout.alignment: Qt.AlignHCenter
                     visible: root.menuAction !== ""
                     text: root.menuAction
                     onClicked: root.menuActivated()

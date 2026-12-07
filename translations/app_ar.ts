@@ -1085,6 +1085,18 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Close weapon</source>
         <translation>سلاح قريب</translation>
     </message>
+    <message>
+        <source>Favoured weapon: includes the %1% mastery bonus.</source>
+        <translation>السلاح المفضَّل: يشمل مكافأة الإتقان %1%.</translation>
+    </message>
+    <message>
+        <source>Trained with this: full damage.</source>
+        <translation>مدرَّب على هذا السلاح: ضرر كامل.</translation>
+    </message>
+    <message>
+        <source>Not their favoured weapon: no %1% mastery bonus.</source>
+        <translation>ليس السلاح المفضَّل: دون مكافأة الإتقان %1%.</translation>
+    </message>
 </context>
 <context>
     <name>CommanderInputLayer</name>
@@ -8919,10 +8931,6 @@ to see preview</source>
         <translation>أوريليا ماغنا</translation>
     </message>
     <message>
-        <source>A Roman watch camp on the old road, the night it finds out why the shepherds stopped using it. Timber, stone and a flock are close to the camp; the barrow ruins hold the middle ground; the cursed shrine stands alone on the north-east ground. A low knoll between the camp and the barrow is the only high ground worth having, and the road runs past the dead the whole way.</source>
-        <translation>معسكر حراسة روماني على الطريق القديم، في الليلة التي يكتشف فيها لماذا كفّ الرعاة عن سلوكه. الخشب والحجر وقطيع من الماشية قريبة من المعسكر؛ وأطلال المدفن تتوسّط الأرض؛ والمزار الملعون يقف وحيدًا في الأرض الشمالية الشرقية. رابية منخفضة بين المعسكر والمدفن هي الأرض المرتفعة الوحيدة التي تستحق الامتلاك، والطريق يمرّ بمحاذاة الموتى طوال الوقت.</translation>
-    </message>
-    <message>
         <source>Victumulae</source>
         <translation>فيكتومولاي</translation>
     </message>
@@ -8961,6 +8969,10 @@ to see preview</source>
     <message>
         <source>Salt Road</source>
         <translation>طريق الملح</translation>
+    </message>
+    <message>
+        <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
+        <translation>أرض الرعاة وراء البوابة المحطمة، ليلاً. معسكر حراسة يحتل الركن الجنوبي الغربي؛ وأربعة مواقع مهجورة وأربعة حقول من القبور القديمة والضريح الحديدي نفسه تقبع في الظلام. كل موقع لا يمسكه الأحياء سيأخذه الموتى.</translation>
     </message>
 </context>
 <context>
@@ -9113,6 +9125,18 @@ to see preview</source>
     <message>
         <source>Your %1 is under attack</source>
         <translation>مبناك يتعرض للهجوم: %1</translation>
+    </message>
+    <message>
+        <source>Your commander is about to fall</source>
+        <translation>قائدك على وشك السقوط</translation>
+    </message>
+    <message>
+        <source>Your commander is badly wounded</source>
+        <translation>قائدك مصاب إصابة بالغة</translation>
+    </message>
+    <message>
+        <source>Your commander is under attack</source>
+        <translation>قائدك يتعرض للهجوم</translation>
     </message>
 </context>
 <context>
@@ -9430,6 +9454,10 @@ to see preview</source>
         <source>The road is clear. The wagons are moving.</source>
         <translation>الطريق سالك. العربات تتحرك.</translation>
     </message>
+    <message>
+        <source>New to your company: %1.</source>
+        <translation>انضم إلى سريتك: %1.</translation>
+    </message>
 </context>
 <context>
     <name>Missions</name>
@@ -9586,10 +9614,6 @@ to see preview</source>
         <translation>المواجهة الأخيرة هي قرطاج ضد ثلاث قيادات رومانية منسّقة، حتى يهاجم حشد من ضريح الحديد من جناح الميدان المهمَل.</translation>
     </message>
     <message>
-        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Whatever was in there stood here before Rome and will stand here after it. Tonight it simply has other business.</source>
-        <translation>خمدت الأنوار وسكنت الأرض. عُدُّوهم مرتين وأحرقوا ما يحترق. أيًّا كان ما في الداخل فقد كان هنا قبل روما وسيبقى بعدها. أما الليلة فله شأنٌ آخر لا غير.</translation>
-    </message>
-    <message>
         <source>The pass keeps them, then. A word of advice to whoever reads this: do not follow the lights on the snowfield. Whatever carries a lantern at that height stopped being a shepherd a long time ago.</source>
         <translation>فليحتفظ بهم الممرّ إذن. ونصيحةٌ لمن يقرأ هذا: لا تتبع الأضواء على حقل الثلج. فما يحمل قنديلًا على ذلك العلوّ قد كفّ عن كونه راعيًا منذ زمنٍ بعيد.</translation>
     </message>
@@ -9608,10 +9632,6 @@ to see preview</source>
     <message>
         <source>There. That is what the river was for. Have your surgeons work quickly, and tell whatever is left of your baggage train that the road home goes back up the mountain.</source>
         <translation>ها هو ذا. لهذا كان النهر. مُر جرّاحيك أن يعملوا سراعًا، وقل لما بقي من أثقالك إنّ طريق العودة يصعد الجبل من جديد.</translation>
-    </message>
-    <message>
-        <source>They are getting up again. Do not look at the faces; you will know some of them. Fall back to the road, keep walking, and do not stop to bury anything. It does not stay buried here.</source>
-        <translation>ها هم ينهضون من جديد. لا تنظر إلى الوجوه؛ ستعرف بعضها. انسحبوا إلى الطريق، وامضوا في السير، ولا تقفوا لتدفنوا شيئًا. فلا شيء يبقى مدفونًا هنا.</translation>
     </message>
     <message>
         <source>Twenty minutes before the mist lifts. If a cohort clears the basin, Rome learns the shape of the trap.</source>
@@ -10638,68 +10658,12 @@ to see preview</source>
         <translation>أفريقيا إذاً، ونحن الاثنان، ولا نهر نقف خلفه. قد عرفتُ قدر فيلتك، ولديّ نوميديّوك. أيّاً كان ما تنوي فعله، فافعله حيث أراه. انتظرتُ ستة عشر عاماً لأقف قبالتك في ميدان بجيش هو لي.</translation>
     </message>
     <message>
-        <source>Break both risings at the shrine. Do not flinch when the ground tears open.</source>
-        <translation>اكسر النهضتين كلتيهما عند المزار. لا تجفل حين تنشقّ الأرض.</translation>
-    </message>
-    <message>
-        <source>Clear the barrow ruins. Both risings of the dead must fall.</source>
-        <translation>طهّر أطلال المدفن. يجب أن تسقط نهضتا الموتى كلتاهما.</translation>
-    </message>
-    <message>
         <source>Fabius falls. The watch ends, and the dead keep walking.</source>
         <translation>يسقط فابيوس. تنتهي الحراسة، ويواصل الموتى المسير.</translation>
     </message>
     <message>
         <source>Fabius stands alone, with no soldiers left and no barracks to raise more.</source>
         <translation>يقف فابيوس وحيدًا، بلا جنود ولا ثكنة يجنّد منها المزيد.</translation>
-    </message>
-    <message>
-        <source>It is calling up the last of them, and another priest with them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
-        <translation>إنه يستدعي آخرهم، ومعهم كاهن قبور آخر. ما يخرج من تلك الأرض الآن هو كل ما تبقّى له. وكذلك ما لدينا.</translation>
-    </message>
-    <message>
-        <source>Listen. The ground is still moving, and one of them is coming up in robes. That one first, archers. The rest are only bones.</source>
-        <translation>اسمعوا. الأرض ما زالت تتحرّك، وواحد منهم يصعد في أردية. ذاك أولًا أيها الرماة. والبقية مجرّد عظام.</translation>
-    </message>
-    <message>
-        <source>Now. Get men onto that shrine and keep them there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
-        <translation>الآن. ضعوا رجالًا على ذلك المزار وأبقوهم هناك حتى تُرفع الراية. لا يتنحّى أحد عنه. لا من أجل الغنيمة، ولا من أجل الجرحى، ولا من أجلي.</translation>
-    </message>
-    <message>
-        <source>Pull the wounded back to the camp and send for the men we still have. The dead are patient. We can afford to be patient too.</source>
-        <translation>أعيدوا الجرحى إلى المعسكر واستدعوا من بقي لنا من الرجال. الموتى صبورون. ونحن أيضًا نملك أن نصبر.</translation>
-    </message>
-    <message>
-        <source>Quiet again. Count the living, bring the builders up, and find out what the dead were sitting on. Then look at that shrine and tell me you want to go up there.</source>
-        <translation>عاد الهدوء. عُدّوا الأحياء، وقدّموا البنّائين، واكتشفوا على ماذا كان الموتى جاثمين. ثم انظروا إلى ذلك المزار وقولوا لي إنكم تريدون الصعود إليه.</translation>
-    </message>
-    <message>
-        <source>Raise a marketplace at the watch camp. Gold buys nothing buried in a barrow.</source>
-        <translation>أقِم سوقًا في معسكر الحراسة. فالذهب لا يشتري شيئًا مدفونًا في مدفن.</translation>
-    </message>
-    <message>
-        <source>Rome sent sixty men to find out why the shepherds will not use the old road after dark. Build up the watch camp first, then clear the barrow ruins and take the shrine on the rise. The dead will not come to you: you choose when to wake them, and you can choose to be ready.</source>
-        <translation>أرسلت روما ستين رجلًا ليعرفوا لماذا لا يسلك الرعاة الطريق القديم بعد المغيب. عزّز معسكر الحراسة أولًا، ثم طهّر أطلال المدفن واستولِ على المزار فوق الرابية. لن يأتي الموتى إليك: أنت تختار متى توقظهم، ولك أن تختار أن تكون مستعدًّا.</translation>
-    </message>
-    <message>
-        <source>Sixty men and a road the shepherds will not walk after dark. The Senate wants a report. Cut timber, raise the camp, and keep everyone off that barrow until I say otherwise.</source>
-        <translation>ستون رجلًا وطريقٌ لا يسلكه الرعاة بعد المغيب. مجلس الشيوخ يريد تقريرًا. اقطعوا الخشب، وأقيموا المعسكر، وأبعدوا الجميع عن ذلك المدفن حتى آمر بغير ذلك.</translation>
-    </message>
-    <message>
-        <source>Take the shrine on the rise: cut down its guardians, then keep troops beside it until the standard is planted.</source>
-        <translation>استولِ على المزار فوق الرابية: اصرع حرّاسه، ثم أبقِ جنودًا بجانبه حتى تُغرس الراية.</translation>
-    </message>
-    <message>
-        <source>The hill as well. Of course the hill as well. Shields in front, every bow on the one in robes, and nobody chases anything into that haze.</source>
-        <translation>والتلّ أيضًا. طبعًا والتلّ أيضًا. الدروع في المقدمة، وكل قوس على ذي الأردية، ولا أحد يطارد شيئًا داخل ذلك الضباب.</translation>
-    </message>
-    <message>
-        <source>The quartermaster sent gold, and gold does not hold a shield wall. Build a market and turn it into iron. When we do go to that barrow, the archers stand still and let the dead walk onto the shields.</source>
-        <translation>أرسل أمين المؤن ذهبًا، والذهب لا يصمد في جدار دروع. ابنوا سوقًا وحوّلوه إلى حديد. وحين نذهب إلى ذلك المدفن، يثبت الرماة في أماكنهم ويدعون الموتى يمشون إلى الدروع.</translation>
-    </message>
-    <message>
-        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else. Archers, hold where you stand and let them come to the shields.</source>
-        <translation>هؤلاء رجال. كانوا رجالًا. جوبيتر يحفظنا. ...اثبتوا. العظام تنكسر كأيّ شيء آخر. أيها الرماة، الزموا أماكنكم ودعوهم يأتون إلى الدروع.</translation>
     </message>
     <message>
         <source>A general alone at the foot of a wall is a target, not a siege.</source>
@@ -11708,6 +11672,130 @@ to see preview</source>
     <message>
         <source>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</source>
         <translation>تخسر إذا مات قائدك. أبقه خلف الرماح: إذا سقط انهار الجيش كله وانتهت المعركة.</translation>
+    </message>
+    <message>
+        <source>A whole street of them. Someone paid a great deal for these tombs and nobody is getting any rest for the money.</source>
+        <translation>شارع كامل منها. أحدهم دفع الكثير ثمن هذه القبور ولا أحد ينال الراحة مقابل المال.</translation>
+    </message>
+    <message>
+        <source>Beyond the broken gate the shepherds&apos; country has gone dark. Walk it yourself with a handful of soldiers: find the old graves, take the abandoned posts before the dead do, and gather the survivors who are still hiding in them. Every shrine raises fresh dead and blights the earth around it. If they take three strongholds the road is lost, so find the Iron Sepulcher and purify it first.</source>
+        <translation>وراء البوابة المحطمة غرقت أرض الرعاة في الظلام. سِر فيها بنفسك مع حفنة من الجنود: اعثر على القبور القديمة، واستولِ على المواقع المهجورة قبل الموتى، واجمع الناجين المختبئين فيها. كل مزار يقيم موتى جدداً ويلوّث الأرض من حوله. إن استولوا على ثلاثة معاقل ضاع الطريق، فاعثر على الضريح الحديدي وطهّره أولاً.</translation>
+    </message>
+    <message>
+        <source>Break the dead of the barrow field.</source>
+        <translation>اسحق موتى حقل التلال الجنائزية.</translation>
+    </message>
+    <message>
+        <source>Far off, something is counting the dead. Take the posts before it finishes.</source>
+        <translation>في البعيد شيء ما يحصي الموتى. خذوا المواقع قبل أن يفرغ.</translation>
+    </message>
+    <message>
+        <source>Find the Iron Sepulcher, cut down its guardians and hold the shrine until it is clean.</source>
+        <translation>اعثر على الضريح الحديدي، واقضِ على حرّاسه، وتمسّك بالمزار حتى يطهر.</translation>
+    </message>
+    <message>
+        <source>Four posts out there, all empty. Empty to us. The dead see a house with the door open. We plant a standard in each before they do.</source>
+        <translation>أربعة مواقع هناك، كلها خالية. خالية في أعيننا. أما الموتى فيرون بيتاً مشرّع الباب. سنغرس راية في كل منها قبلهم.</translation>
+    </message>
+    <message>
+        <source>It is calling up the last of them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
+        <translation>إنه يستدعي آخرهم. ما يخرج من تلك الأرض الآن هو كل ما بقي له. وكذلك ما بقي لنا.</translation>
+    </message>
+    <message>
+        <source>Now. Get onto that shrine and stay there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
+        <translation>الآن. اصعدوا إلى ذلك المزار وابقوا حتى تُرفع الراية. لا أحد ينزل عنه. لا من أجل غنيمة ولا جريح ولا من أجلي.</translation>
+    </message>
+    <message>
+        <source>Past the gate there is no road any more, only the places where it used to go. Stay in the light, stay together, and do not answer anything that calls you by name.</source>
+        <translation>وراء البوابة لم يعد هناك طريق، بل مواضع كان يمر بها. ابقوا في الضوء، وابقوا معاً، ولا تجيبوا شيئاً يناديكم بأسمائكم.</translation>
+    </message>
+    <message>
+        <source>Pull back to the fires. There are people still hiding in those posts, and they would rather die standing next to us.</source>
+        <translation>تراجعوا إلى النيران. ما زال أناس مختبئين في تلك المواقع، ويؤثرون الموت وهم واقفون إلى جانبنا.</translation>
+    </message>
+    <message>
+        <source>Purify the old graveyard. One shrine fewer raising the dead.</source>
+        <translation>طهّر المقبرة القديمة. مزار أقل يقيم الموتى.</translation>
+    </message>
+    <message>
+        <source>Purify the sunken necropolis before you face what lies beyond it.</source>
+        <translation>طهّر المقبرة الغارقة قبل أن تواجه ما وراءها.</translation>
+    </message>
+    <message>
+        <source>Quiet. Get a man onto that shrine and it stops breeding them. And check the tombs for anyone who is merely hiding.</source>
+        <translation>هدوء. ضعوا رجلاً على ذلك المزار فيكفّ عن توليدهم. وفتّشوا القبور عمّن هو مختبئ فحسب.</translation>
+    </message>
+    <message>
+        <source>Shepherds&apos; graves. The shepherds appear to have views on visitors. Shields forward.</source>
+        <translation>قبور رعاة. يبدو أن للرعاة رأياً في الزوار. الدروع إلى الأمام.</translation>
+    </message>
+    <message>
+        <source>That was their barracks, if the dead keep such things. What is left stands between us and the Sepulcher.</source>
+        <translation>كانت تلك ثكنتهم، إن كان للموتى ثكنات. وما تبقى يقف بيننا وبين الضريح.</translation>
+    </message>
+    <message>
+        <source>The dead hold three strongholds. The country belongs to the Sepulcher now.</source>
+        <translation>الموتى يمسكون ثلاثة معاقل. البلاد صارت للضريح الآن.</translation>
+    </message>
+    <message>
+        <source>The ground is still moving, and one of them is coming up in robes. That one first. The rest are only bones.</source>
+        <translation>الأرض ما زالت تتحرك، وأحدهم يطلع بثياب الكهنة. ابدؤوا به. الباقون مجرد عظام.</translation>
+    </message>
+    <message>
+        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Tonight it simply has other business.</source>
+        <translation>انطفأت الأنوار وهدأت الأرض. عُدّوا مرتين وأحرقوا ما يحترق. الليلة لديه ببساطة شأن آخر.</translation>
+    </message>
+    <message>
+        <source>The old king can go back to sleep. Whatever woke him lives further north and east, where the sky is the wrong colour.</source>
+        <translation>يمكن للملك العجوز أن يعود إلى نومه. ما أيقظه يسكن أبعد نحو الشمال الشرقي، حيث لون السماء ليس لونها.</translation>
+    </message>
+    <message>
+        <source>The shrines have mustered. The dead are marching on whatever the living do not hold.</source>
+        <translation>حشدت المزارات جنودها. الموتى يزحفون على كل ما لا يمسكه الأحياء.</translation>
+    </message>
+    <message>
+        <source>There it is. Shields in front, every bow on the ones in robes, and nobody chases anything into that haze.</source>
+        <translation>ها هو. الدروع في المقدمة، وكل قوس على أصحاب الأثواب، ولا أحد يطارد شيئاً داخل ذلك الضباب.</translation>
+    </message>
+    <message>
+        <source>They are getting up again. Do not look at the faces; you will know some of them.</source>
+        <translation>إنهم ينهضون من جديد. لا تنظروا إلى الوجوه؛ ستعرفون بعضها.</translation>
+    </message>
+    <message>
+        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else.</source>
+        <translation>أولئك رجال. كانوا رجالاً. ليحفظنا جوبيتر. ...اثبتوا. العظام تنكسر كأي شيء آخر.</translation>
+    </message>
+    <message>
+        <source>Three of those posts in their hands and there is no marching home. I have marched further for worse reasons. Not by much.</source>
+        <translation>ثلاثة من تلك المواقع في أيديهم ولا عودة إلى الديار. لقد مشيت أبعد من هذا لأسباب أسوأ. ليس أبعد بكثير.</translation>
+    </message>
+    <message>
+        <source>The barrow diggers</source>
+        <translation>حفّارو التلال</translation>
+    </message>
+    <message>
+        <source>The chapel keepers</source>
+        <translation>حرّاس المصلى</translation>
+    </message>
+    <message>
+        <source>The last cohort</source>
+        <translation>الكتيبة الأخيرة</translation>
+    </message>
+    <message>
+        <source>The lost patrol</source>
+        <translation>الدورية المفقودة</translation>
+    </message>
+    <message>
+        <source>The north watch</source>
+        <translation>حرس الشمال</translation>
+    </message>
+    <message>
+        <source>The quarrymen</source>
+        <translation>رجال المحجر</translation>
+    </message>
+    <message>
+        <source>The waystation holdouts</source>
+        <translation>صامدو محطة الطريق</translation>
     </message>
 </context>
 <context>
@@ -14206,6 +14294,17 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>QuestLog</name>
+    <message>
+        <source>Quests</source>
+        <translation>المهام</translation>
+    </message>
+    <message>
+        <source>Strongholds lost to the dead: %1 of %2</source>
+        <translation>معاقل سقطت بيد الموتى: %1 من %2</translation>
+    </message>
+</context>
+<context>
     <name>RecruitCard</name>
     <message>
         <source>Recruit %1</source>
@@ -14602,6 +14701,10 @@ Right-click to cancel.</source>
         <source>W</source>
         <translation>غ</translation>
     </message>
+    <message>
+        <source>Objective</source>
+        <translation>الهدف</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>
@@ -14690,8 +14793,8 @@ Right-click to cancel.</source>
         <translation>المتاع فارغ. القادة الساقطون يتركون أسلحتهم حيث يسقطون، والمزارات المحطّمة تُسلم ما كانت تحرسه.</translation>
     </message>
     <message>
-        <source>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</source>
-        <translation>الأسهم أو النقر للفحص · Enter أو النقر مرتين للتجهيز · Del للإلقاء · [%1] التقاط من الأرض</translation>
+        <source>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</source>
+        <translation>‏Enter للتجهيز · Del أو النقر الأيمن أو ✕ للإسقاط · [%1] للالتقاط من الأرض</translation>
     </message>
 </context>
 <context>
@@ -15387,6 +15490,10 @@ Right-click to cancel.</source>
     <message>
         <source>Failed to add the campaign armoury table</source>
         <translation>تعذّرت إضافة جدول مستودع أسلحة الحملة</translation>
+    </message>
+    <message>
+        <source>Failed to remove a weapon from the campaign armoury</source>
+        <translation>تعذّرت إزالة سلاح من مستودع أسلحة الحملة</translation>
     </message>
 </context>
 <context>
@@ -16286,28 +16393,12 @@ Right-click to cancel.</source>
         <translation>ضريح الحديد %1</translation>
     </message>
     <message>
-        <source>The shrine answers to you now. Its dead fall still.</source>
-        <translation>صار المزار يأتمر بك الآن. وسكن موتاه.</translation>
-    </message>
-    <message>
-        <source>The shrine is broken. Every risen guardian crumbles.</source>
-        <translation>تحطّم المزار. وانهار كل حارس نهض منه.</translation>
-    </message>
-    <message>
         <source>Wave %1/%2</source>
         <translation>الموجة %1/%2</translation>
     </message>
     <message>
-        <source>The Iron Sepulcher wakes. %1 rises to meet you.</source>
-        <translation>يستيقظ ضريح الحديد. ينهض %1 للقائك.</translation>
-    </message>
-    <message>
         <source>%1 claws out of the ground.</source>
         <translation>يشقّ %1 طريقه من باطن الأرض.</translation>
-    </message>
-    <message>
-        <source>The barrow gives up its hoard: %1.</source>
-        <translation>يجود التلّ الجنائزي بكنزه: %1.</translation>
     </message>
     <message>
         <source>The risen guardians are put down. Hold the shrine to purify it.</source>
@@ -16316,6 +16407,30 @@ Right-click to cancel.</source>
     <message>
         <source>The ground is moving under the dead. More are coming up.</source>
         <translation>الأرض تتحرّك تحت الموتى. المزيد منهم يصعدون.</translation>
+    </message>
+    <message>
+        <source>A barracks falls to the Iron Sepulcher! Dark stone rises where living banners stood.</source>
+        <translation>سقطت ثكنة في يد الضريح الحديدي! حجر مظلم يرتفع حيث كانت رايات الأحياء تخفق.</translation>
+    </message>
+    <message>
+        <source>A bell tolls out in the dark. The dead have taken a stronghold. Strongholds they hold: %1.</source>
+        <translation>ناقوس يقرع في الظلام. استولى الموتى على معقل. المعاقل التي يمسكونها: %1.</translation>
+    </message>
+    <message>
+        <source>The shrine is destroyed and the ground around it is purified.</source>
+        <translation>دُمّر المزار وتطهّرت الأرض من حوله.</translation>
+    </message>
+    <message>
+        <source>The shrine is purified. Its dead fall still and colour returns to the earth.</source>
+        <translation>تطهّر المزار. سكن موتاه وعاد اللون إلى الأرض.</translation>
+    </message>
+    <message>
+        <source>%1 Spoils recovered: %2.</source>
+        <translation>%1 الغنائم المستردة: %2.</translation>
+    </message>
+    <message>
+        <source>The graves open. %1 rises to meet you.</source>
+        <translation>انفتحت القبور. %1 تنهض لملاقاتك.</translation>
     </message>
 </context>
 <context>

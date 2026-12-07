@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <mutex>
+#include <shared_mutex>
 #include <string>
 #include <unordered_set>
 
@@ -42,6 +43,39 @@ RuntimeBakeAllowScope::RuntimeBakeAllowScope() noexcept {
 
 RuntimeBakeAllowScope::~RuntimeBakeAllowScope() {
   --t_runtime_bake_allow_depth;
+}
+
+namespace {
+
+std::atomic<bool> g_any_first_use_archetype{false};
+
+auto first_use_mutex() -> std::shared_mutex& {
+  static std::shared_mutex mutex;
+  return mutex;
+}
+
+auto first_use_archetypes() -> std::unordered_set<ArchetypeId>& {
+  static std::unordered_set<ArchetypeId> archetypes;
+  return archetypes;
+}
+
+} // namespace
+
+void allow_bake_on_first_use(ArchetypeId archetype) {
+  if (archetype == k_invalid_archetype) {
+    return;
+  }
+  std::unique_lock const lock(first_use_mutex());
+  first_use_archetypes().insert(archetype);
+  g_any_first_use_archetype.store(true, std::memory_order_release);
+}
+
+auto bakes_on_first_use(ArchetypeId archetype) noexcept -> bool {
+  if (!g_any_first_use_archetype.load(std::memory_order_acquire)) {
+    return false;
+  }
+  std::shared_lock const lock(first_use_mutex());
+  return first_use_archetypes().contains(archetype);
 }
 
 auto runtime_bake_operation_name(RuntimeBakeOperation operation) -> std::string_view {

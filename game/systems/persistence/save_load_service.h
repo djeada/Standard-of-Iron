@@ -141,7 +141,8 @@ public:
   auto bank_campaign_weapons(const QString& campaign_id,
                              const std::vector<CampaignWeapon>& won,
                              const std::vector<CampaignWeapon>& held,
-                             QString* out_error = nullptr) -> bool;
+                             QString* out_error = nullptr,
+                             const QStringList& dropped = {}) -> bool;
 
 signals:
   void save_progress(quint64 job_id,

@@ -109,8 +109,10 @@ void GameEngine::create_feature_runtimes() {
   m_tutorial = std::make_unique<App::Mission::TutorialRuntime>(this);
   m_tutorial->director()->set_command_mutex(&m_lifecycle.frame_mutex());
   m_mission = std::make_unique<App::Mission::MissionRuntime>(
-      m_mission_view_model.get(), m_wave_view_model.get(), [this](const QString& text) {
-        emit mission_announcement(text);
+      m_mission_view_model.get(),
+      m_wave_view_model.get(),
+      [this](const QString& text, bool headline) {
+        emit mission_announcement(text, headline);
       });
   m_commander_messages = std::make_unique<App::Mission::CommanderMessageRuntime>(
       m_commander_message_view_model.get());

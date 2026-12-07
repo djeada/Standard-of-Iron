@@ -1,39 +1,38 @@
 {
   "name": "Iron Sepulcher Watch",
-  "description": "A Roman watch camp on the old road, the night it finds out why the shepherds stopped using it. Timber, stone and a flock are close to the camp; the barrow ruins hold the middle ground; the cursed shrine stands alone on the north-east ground. A low knoll between the camp and the barrow is the only high ground worth having, and the road runs past the dead the whole way.",
+  "description": "The shepherds' country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.",
   "theme": "The dead do not rest here. Neither will you.",
   "coord_system": "grid",
   "max_troops_per_player": 300,
   "grid": {
-    "width": 72,
-    "height": 72,
+    "width": 224,
+    "height": 224,
     "tile_size": 1.0
   },
   "camera": {
     "center": [
+      -79.5,
       0.0,
-      0.0,
-      0.0
+      78.5
     ],
     "distance": 24.0,
     "tilt_deg": 48.0,
     "yaw": 225.0,
     "fov_y": 45.0,
     "near": 1.0,
-    "far": 280.0
+    "far": 420.0
   },
   "environment": {
-    "start_time": 2.0,
-    "time_mode": "continuous",
-    "day_length_seconds": 9600.0,
-    "lighting_profile": "iron_sepulcher"
+    "start_time": 0.5,
+    "time_mode": "locked",
+    "lighting_profile": "sepulcher_night"
   },
   "biome": {
     "ground_type": "forest_mud",
     "seed": 61813,
     "patch_density": 3.2,
     "patch_jitter": 0.85,
-    "plant_density": 0.6,
+    "plant_density": 0.55,
     "moisture_level": 0.7,
     "ground_irregularity_enabled": true,
     "irregularity_scale": 0.13,
@@ -44,139 +43,777 @@
     "enabled": true,
     "type": "rain",
     "intensity": "light",
-    "cycle_duration": 360.0,
-    "active_duration": 110.0,
-    "fade_duration": 10.0,
-    "wind_strength": 0.14,
+    "cycle_duration": 300.0,
+    "active_duration": 90.0,
+    "fade_duration": 12.0,
+    "wind_strength": 0.16,
     "wind_direction": 300.0
   },
   "terrain": [
     {
       "id": "camp_floor",
       "type": "flat",
-      "x": 15.0,
-      "z": 58.0,
-      "width": 24.0,
-      "depth": 18.0,
-      "description": "The watch camp's floor."
+      "x": 28,
+      "z": 196,
+      "width": 34,
+      "depth": 30
+    },
+    {
+      "id": "hamlet_floor",
+      "type": "flat",
+      "x": 76,
+      "z": 160,
+      "width": 34,
+      "depth": 34
+    },
+    {
+      "id": "chapel_floor",
+      "type": "flat",
+      "x": 118,
+      "z": 178,
+      "width": 32,
+      "depth": 28
+    },
+    {
+      "id": "quarry_floor",
+      "type": "flat",
+      "x": 172,
+      "z": 150,
+      "width": 34,
+      "depth": 30
+    },
+    {
+      "id": "north_floor",
+      "type": "flat",
+      "x": 60,
+      "z": 48,
+      "width": 32,
+      "depth": 28
+    },
+    {
+      "id": "graveyard_floor",
+      "type": "flat",
+      "x": 40,
+      "z": 108,
+      "width": 42,
+      "depth": 38
     },
     {
       "id": "barrow_floor",
       "type": "flat",
-      "x": 38.0,
-      "z": 33.0,
-      "width": 20.0,
-      "depth": 20.0,
-      "description": "The sunken ground around the barrow ruins."
+      "x": 100,
+      "z": 108,
+      "width": 44,
+      "depth": 44
     },
     {
-      "id": "shrine_floor",
+      "id": "necropolis_floor",
       "type": "flat",
-      "x": 57.0,
-      "z": 15.0,
-      "width": 16.0,
-      "depth": 14.0,
-      "description": "The trampled ground in front of the shrine."
+      "x": 176,
+      "z": 90,
+      "width": 48,
+      "depth": 52
     },
     {
-      "id": "watch_knoll",
-      "type": "hill",
-      "x": 27.0,
-      "z": 45.0,
-      "radius": 5.0,
-      "height": 2.2,
-      "description": "The knoll between the camp and the barrow; archers on it see the whole approach."
+      "id": "heart_floor",
+      "type": "flat",
+      "x": 176,
+      "z": 34,
+      "width": 64,
+      "depth": 52
     },
     {
-      "id": "grave_mound",
-      "type": "hill",
-      "x": 52.0,
-      "z": 52.0,
-      "radius": 6.0,
-      "height": 2.4,
-      "description": "An old grave mound east of the road, with iron in its flank."
+      "id": "gate_ridge_west_0",
+      "type": "mountain",
+      "x": 10,
+      "z": 156,
+      "radius": 9,
+      "height": 7
+    },
+    {
+      "id": "gate_ridge_west_1",
+      "type": "mountain",
+      "x": 23,
+      "z": 160,
+      "radius": 8,
+      "height": 6
+    },
+    {
+      "id": "gate_ridge_west_2",
+      "type": "mountain",
+      "x": 33,
+      "z": 157,
+      "radius": 6,
+      "height": 5
+    },
+    {
+      "id": "gate_ridge_east_0",
+      "type": "mountain",
+      "x": 70,
+      "z": 192,
+      "radius": 7,
+      "height": 5
+    },
+    {
+      "id": "gate_ridge_east_1",
+      "type": "mountain",
+      "x": 70,
+      "z": 204,
+      "radius": 9,
+      "height": 7
+    },
+    {
+      "id": "gate_ridge_east_2",
+      "type": "mountain",
+      "x": 72,
+      "z": 216,
+      "radius": 9,
+      "height": 6
+    },
+    {
+      "id": "spine_0",
+      "type": "mountain",
+      "x": 68,
+      "z": 100,
+      "radius": 8,
+      "height": 7
+    },
+    {
+      "id": "spine_1",
+      "type": "mountain",
+      "x": 70,
+      "z": 86,
+      "radius": 9,
+      "height": 8
+    },
+    {
+      "id": "spine_2",
+      "type": "mountain",
+      "x": 64,
+      "z": 116,
+      "radius": 6,
+      "height": 5
+    },
+    {
+      "id": "pool_ridge_0",
+      "type": "mountain",
+      "x": 146,
+      "z": 192,
+      "radius": 9,
+      "height": 6
+    },
+    {
+      "id": "pool_ridge_1",
+      "type": "mountain",
+      "x": 148,
+      "z": 206,
+      "radius": 10,
+      "height": 7
+    },
+    {
+      "id": "quarry_wall_0",
+      "type": "mountain",
+      "x": 142,
+      "z": 146,
+      "radius": 8,
+      "height": 7
+    },
+    {
+      "id": "quarry_wall_1",
+      "type": "mountain",
+      "x": 140,
+      "z": 132,
+      "radius": 9,
+      "height": 8
+    },
+    {
+      "id": "quarry_wall_2",
+      "type": "mountain",
+      "x": 200,
+      "z": 128,
+      "radius": 11,
+      "height": 8
+    },
+    {
+      "id": "quarry_wall_3",
+      "type": "mountain",
+      "x": 212,
+      "z": 140,
+      "radius": 10,
+      "height": 7
+    },
+    {
+      "id": "quarry_wall_4",
+      "type": "mountain",
+      "x": 210,
+      "z": 172,
+      "radius": 11,
+      "height": 8
+    },
+    {
+      "id": "tomb_ridge_0",
+      "type": "mountain",
+      "x": 136,
+      "z": 92,
+      "radius": 9,
+      "height": 8
+    },
+    {
+      "id": "tomb_ridge_1",
+      "type": "mountain",
+      "x": 138,
+      "z": 78,
+      "radius": 8,
+      "height": 7
+    },
+    {
+      "id": "tomb_ridge_2",
+      "type": "mountain",
+      "x": 210,
+      "z": 92,
+      "radius": 10,
+      "height": 9
+    },
+    {
+      "id": "north_ridge_0",
+      "type": "mountain",
+      "x": 112,
+      "z": 30,
+      "radius": 11,
+      "height": 9
+    },
+    {
+      "id": "north_ridge_1",
+      "type": "mountain",
+      "x": 116,
+      "z": 46,
+      "radius": 9,
+      "height": 8
+    },
+    {
+      "id": "north_ridge_2",
+      "type": "mountain",
+      "x": 30,
+      "z": 26,
+      "radius": 12,
+      "height": 8
+    },
+    {
+      "id": "north_ridge_3",
+      "type": "mountain",
+      "x": 90,
+      "z": 12,
+      "radius": 10,
+      "height": 7
+    },
+    {
+      "id": "west_edge_0",
+      "type": "mountain",
+      "x": 8,
+      "z": 126,
+      "radius": 9,
+      "height": 6
+    },
+    {
+      "id": "west_edge_1",
+      "type": "mountain",
+      "x": 6,
+      "z": 60,
+      "radius": 9,
+      "height": 7
+    },
+    {
+      "id": "west_edge_2",
+      "type": "mountain",
+      "x": 214,
+      "z": 56,
+      "radius": 10,
+      "height": 9
+    },
+    {
+      "id": "west_edge_3",
+      "type": "mountain",
+      "x": 214,
+      "z": 14,
+      "radius": 12,
+      "height": 10
+    },
+    {
+      "id": "west_edge_4",
+      "type": "mountain",
+      "x": 140,
+      "z": 10,
+      "radius": 9,
+      "height": 8
     }
   ],
   "forests": [
     {
-      "id": "camp_woods",
-      "x": 5.0,
-      "z": 46.0,
-      "radius": 6.0
+      "id": "blackwood_0",
+      "x": 8,
+      "z": 172,
+      "radius": 8
     },
     {
-      "id": "south_copse",
-      "x": 33.0,
-      "z": 66.0,
-      "radius": 4.0
+      "id": "blackwood_1",
+      "x": 54,
+      "z": 208,
+      "radius": 9
     },
     {
-      "id": "vein_thicket",
-      "x": 19.0,
-      "z": 17.0,
-      "radius": 5.0
+      "id": "blackwood_2",
+      "x": 94,
+      "z": 206,
+      "radius": 12
     },
     {
-      "id": "east_pines",
-      "x": 65.0,
-      "z": 38.0,
-      "radius": 5.0
+      "id": "blackwood_3",
+      "x": 104,
+      "z": 154,
+      "radius": 8
+    },
+    {
+      "id": "blackwood_4",
+      "x": 44,
+      "z": 146,
+      "radius": 9
+    },
+    {
+      "id": "blackwood_5",
+      "x": 14,
+      "z": 140,
+      "radius": 10
+    },
+    {
+      "id": "blackwood_6",
+      "x": 16,
+      "z": 92,
+      "radius": 11
+    },
+    {
+      "id": "blackwood_7",
+      "x": 36,
+      "z": 84,
+      "radius": 7
+    },
+    {
+      "id": "blackwood_8",
+      "x": 86,
+      "z": 74,
+      "radius": 12
+    },
+    {
+      "id": "blackwood_9",
+      "x": 122,
+      "z": 104,
+      "radius": 8
+    },
+    {
+      "id": "blackwood_10",
+      "x": 118,
+      "z": 142,
+      "radius": 9
+    },
+    {
+      "id": "blackwood_11",
+      "x": 156,
+      "z": 178,
+      "radius": 11
+    },
+    {
+      "id": "blackwood_12",
+      "x": 190,
+      "z": 190,
+      "radius": 13
+    },
+    {
+      "id": "blackwood_13",
+      "x": 204,
+      "z": 112,
+      "radius": 7
+    },
+    {
+      "id": "blackwood_14",
+      "x": 156,
+      "z": 52,
+      "radius": 8
+    },
+    {
+      "id": "blackwood_15",
+      "x": 200,
+      "z": 64,
+      "radius": 8
+    },
+    {
+      "id": "blackwood_16",
+      "x": 96,
+      "z": 36,
+      "radius": 9
+    },
+    {
+      "id": "blackwood_17",
+      "x": 36,
+      "z": 66,
+      "radius": 9
+    },
+    {
+      "id": "blackwood_18",
+      "x": 24,
+      "z": 42,
+      "radius": 8
+    },
+    {
+      "id": "blackwood_19",
+      "x": 126,
+      "z": 74,
+      "radius": 7
+    },
+    {
+      "id": "blackwood_20",
+      "x": 84,
+      "z": 190,
+      "radius": 7
+    },
+    {
+      "id": "blackwood_21",
+      "x": 70,
+      "z": 132,
+      "radius": 6
+    },
+    {
+      "id": "blackwood_22",
+      "x": 152,
+      "z": 128,
+      "radius": 6
+    },
+    {
+      "id": "blackwood_23",
+      "x": 130,
+      "z": 22,
+      "radius": 7
     }
   ],
   "roads": [
     {
-      "id": "watch_road",
+      "id": "gate_road",
       "start": [
-        18.0,
-        54.0
+        34,
+        190
       ],
       "end": [
-        55.0,
-        21.0
+        76,
+        168
       ],
       "width": 3.0,
       "style": "default",
       "waypoints": [
         [
-          18.0,
-          54.0
+          34,
+          190
         ],
         [
-          24.0,
-          50.0
+          48,
+          177
         ],
         [
-          31.0,
-          46.0
+          60,
+          170
         ],
         [
-          40.0,
-          45.0
+          76,
+          168
+        ]
+      ]
+    },
+    {
+      "id": "barrow_road",
+      "start": [
+        76,
+        168
+      ],
+      "end": [
+        100,
+        128
+      ],
+      "width": 3.0,
+      "style": "default",
+      "waypoints": [
+        [
+          76,
+          168
         ],
         [
-          47.0,
-          40.0
+          86,
+          152
         ],
         [
-          51.0,
-          30.0
+          94,
+          140
         ],
         [
-          55.0,
-          21.0
+          100,
+          128
+        ]
+      ]
+    },
+    {
+      "id": "graveyard_road",
+      "start": [
+        76,
+        168
+      ],
+      "end": [
+        52,
+        126
+      ],
+      "width": 3.0,
+      "style": "default",
+      "waypoints": [
+        [
+          76,
+          168
+        ],
+        [
+          62,
+          156
+        ],
+        [
+          56,
+          140
+        ],
+        [
+          52,
+          126
+        ]
+      ]
+    },
+    {
+      "id": "north_road",
+      "start": [
+        52,
+        126
+      ],
+      "end": [
+        62,
+        58
+      ],
+      "width": 3.0,
+      "style": "default",
+      "waypoints": [
+        [
+          52,
+          126
+        ],
+        [
+          56,
+          104
+        ],
+        [
+          52,
+          82
+        ],
+        [
+          62,
+          58
+        ]
+      ]
+    },
+    {
+      "id": "chapel_road",
+      "start": [
+        76,
+        168
+      ],
+      "end": [
+        118,
+        163
+      ],
+      "width": 3.0,
+      "style": "default",
+      "waypoints": [
+        [
+          76,
+          168
+        ],
+        [
+          96,
+          164
+        ],
+        [
+          118,
+          163
+        ]
+      ]
+    },
+    {
+      "id": "quarry_road",
+      "start": [
+        118,
+        163
+      ],
+      "end": [
+        166,
+        134
+      ],
+      "width": 3.0,
+      "style": "default",
+      "waypoints": [
+        [
+          118,
+          163
+        ],
+        [
+          138,
+          160
+        ],
+        [
+          154,
+          142
+        ],
+        [
+          166,
+          134
+        ]
+      ]
+    },
+    {
+      "id": "tomb_road",
+      "start": [
+        166,
+        134
+      ],
+      "end": [
+        176,
+        116
+      ],
+      "width": 3.0,
+      "style": "default",
+      "waypoints": [
+        [
+          166,
+          134
+        ],
+        [
+          176,
+          128
+        ],
+        [
+          176,
+          116
+        ]
+      ]
+    },
+    {
+      "id": "king_road",
+      "start": [
+        100,
+        128
+      ],
+      "end": [
+        176,
+        116
+      ],
+      "width": 3.0,
+      "style": "default",
+      "waypoints": [
+        [
+          100,
+          128
+        ],
+        [
+          122,
+          120
+        ],
+        [
+          150,
+          120
+        ],
+        [
+          176,
+          116
+        ]
+      ]
+    },
+    {
+      "id": "sepulcher_road",
+      "start": [
+        176,
+        116
+      ],
+      "end": [
+        176,
+        64
+      ],
+      "width": 3.0,
+      "style": "default",
+      "waypoints": [
+        [
+          176,
+          116
+        ],
+        [
+          150,
+          100
+        ],
+        [
+          152,
+          70
+        ],
+        [
+          176,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "watch_road",
+      "start": [
+        62,
+        58
+      ],
+      "end": [
+        176,
+        64
+      ],
+      "width": 3.0,
+      "style": "default",
+      "waypoints": [
+        [
+          62,
+          58
+        ],
+        [
+          96,
+          62
+        ],
+        [
+          128,
+          66
+        ],
+        [
+          176,
+          64
         ]
       ]
     }
   ],
   "rivers": [],
-  "lakes": [],
+  "lakes": [
+    {
+      "id": "chapel_pool",
+      "x": 118,
+      "z": 199,
+      "width": 26,
+      "depth": 16
+    }
+  ],
   "bridges": [],
   "spawns": [
     {
       "id": "p1_commander",
       "type": "roman_legion_organizer",
-      "x": 20.0,
-      "z": 55.0,
+      "x": 32,
+      "z": 190,
       "player_id": 1,
       "team_id": 1,
       "nation": "roman_republic"
@@ -186,436 +823,1438 @@
     {
       "id": "p1_barracks",
       "type": "barracks",
-      "x": 14.0,
-      "z": 58.0,
+      "x": 24,
+      "z": 202,
       "player_id": 1,
       "team_id": 1,
       "nation": "roman_republic",
       "max_population": 60,
       "description": "The watch camp."
+    },
+    {
+      "id": "hamlet_waystation",
+      "type": "barracks",
+      "x": 76,
+      "z": 154,
+      "player_id": 0,
+      "team_id": 0,
+      "nation": "roman_republic",
+      "max_population": 60,
+      "description": "The waystation in the shepherds' hamlet."
+    },
+    {
+      "id": "chapel_post",
+      "type": "barracks",
+      "x": 116,
+      "z": 172,
+      "player_id": 0,
+      "team_id": 0,
+      "nation": "roman_republic",
+      "max_population": 60,
+      "description": "A post beside the drowned chapel."
+    },
+    {
+      "id": "quarry_fort",
+      "type": "barracks",
+      "x": 172,
+      "z": 144,
+      "player_id": 0,
+      "team_id": 0,
+      "nation": "roman_republic",
+      "max_population": 60,
+      "description": "The fort above the quarry road."
+    },
+    {
+      "id": "north_watch",
+      "type": "barracks",
+      "x": 60,
+      "z": 42,
+      "player_id": 0,
+      "team_id": 0,
+      "nation": "roman_republic",
+      "max_population": 60,
+      "description": "The old north watch."
     }
   ],
   "firecamps": [
     {
       "id": "camp_fire",
-      "x": 19,
-      "z": 61.17,
-      "intensity": 1.1,
-      "radius": 3.4
+      "x": 31,
+      "z": 196,
+      "intensity": 1.25,
+      "radius": 4.0
+    },
+    {
+      "id": "camp_fire_south",
+      "x": 20,
+      "z": 214,
+      "intensity": 0.9,
+      "radius": 3.2
+    },
+    {
+      "id": "gate_brazier_west",
+      "x": 49.9,
+      "z": 179.4,
+      "intensity": 0.8,
+      "radius": 2.4
+    },
+    {
+      "id": "gate_brazier_east",
+      "x": 46.1,
+      "z": 174.6,
+      "intensity": 0.8,
+      "radius": 2.4
+    },
+    {
+      "id": "hamlet_embers",
+      "x": 68.32,
+      "z": 165.97,
+      "intensity": 0.6,
+      "radius": 2.2
+    },
+    {
+      "id": "chapel_lamp",
+      "x": 110,
+      "z": 186,
+      "intensity": 0.7,
+      "radius": 2.2
+    },
+    {
+      "id": "quarry_fire",
+      "x": 180,
+      "z": 162,
+      "intensity": 0.7,
+      "radius": 2.2
+    },
+    {
+      "id": "north_beacon",
+      "x": 70,
+      "z": 40,
+      "intensity": 0.8,
+      "radius": 2.6
     }
   ],
   "world_props": [
     {
+      "id": "gate_pier_west",
+      "type": "ruins",
+      "x": 41.5,
+      "z": 168.6,
+      "scale": 1.05,
+      "rotation": 0.66
+    },
+    {
+      "id": "gate_pier_east",
+      "type": "ruins",
+      "x": 54.5,
+      "z": 185.4,
+      "rotation": 3.8
+    },
+    {
+      "id": "chapel_nave",
+      "type": "ruins",
+      "x": 132.5,
+      "z": 176,
+      "scale": 1.3,
+      "rotation": 0.4
+    },
+    {
+      "id": "graveyard_house",
+      "type": "mausoleum",
+      "x": 40,
+      "z": 108,
+      "rotation": 0.519
+    },
+    {
       "id": "barrow_ruins",
       "type": "ruins",
-      "x": 38,
-      "z": 33,
-      "scale": 1.2
+      "x": 100,
+      "z": 108,
+      "scale": 1.35,
+      "rotation": 0.8
+    },
+    {
+      "id": "necropolis_great_tomb",
+      "type": "mausoleum",
+      "x": 176,
+      "z": 84,
+      "scale": 1.25,
+      "rotation": 0.0
+    },
+    {
+      "id": "sepulcher_throne",
+      "type": "mausoleum",
+      "x": 176,
+      "z": 19,
+      "scale": 1.75,
+      "rotation": 0.0
+    },
+    {
+      "id": "gate_watcher_west",
+      "type": "statue",
+      "x": 51.2,
+      "z": 181.2,
+      "scale": 1.15,
+      "rotation": -1.003
+    },
+    {
+      "id": "gate_watcher_east",
+      "type": "statue",
+      "x": 44.8,
+      "z": 172.8,
+      "scale": 1.15,
+      "rotation": -0.627
     },
     {
       "id": "sepulcher_shrine",
       "type": "magic_shrine",
-      "x": 57,
-      "z": 15,
-      "scale": 1.0
-    },
-    {
-      "id": "barrow_deadfall_a",
-      "type": "dead_tree",
-      "x": 44,
-      "z": 27,
-      "scale": 1.1
-    },
-    {
-      "id": "barrow_deadfall_b",
-      "type": "dead_tree",
-      "x": 31,
-      "z": 38,
-      "scale": 0.95
-    },
-    {
-      "id": "shrine_deadfall_a",
-      "type": "dead_tree",
-      "x": 51,
-      "z": 11,
-      "scale": 1.15
-    },
-    {
-      "id": "shrine_deadfall_b",
-      "type": "dead_tree",
-      "x": 63,
-      "z": 21,
-      "scale": 1.0
-    },
-    {
-      "id": "road_watcher",
-      "type": "statue",
-      "x": 49,
-      "z": 24,
-      "scale": 1.0,
-      "rotation": 210
-    },
-    {
-      "id": "shepherd_house",
-      "type": "abandoned_home",
-      "x": 49.6,
-      "z": 43,
-      "rotation": 40
-    },
-    {
-      "id": "camp_tent_a",
-      "type": "tent",
-      "x": 4,
-      "z": 67,
-      "rotation": 15
-    },
-    {
-      "id": "camp_tent_b",
-      "type": "tent",
-      "x": 21,
-      "z": 65,
-      "rotation": 340
-    },
-    {
-      "id": "camp_cart",
-      "type": "supply_cart",
-      "x": 16.31,
-      "z": 66.81,
-      "rotation": 90
-    },
-    {
-      "id": "camp_rack",
-      "type": "weapon_rack",
-      "x": 23,
-      "z": 58,
-      "rotation": 210
-    },
-    {
-      "id": "camp_stone_a",
-      "type": "boulder",
-      "x": 26,
-      "z": 62,
-      "scale": 1.15
-    },
-    {
-      "id": "camp_stone_b",
-      "type": "boulder",
-      "x": 29,
-      "z": 64,
-      "scale": 1.05
-    },
-    {
-      "id": "camp_stone_c",
-      "type": "boulder",
-      "x": 25,
-      "z": 67,
-      "scale": 1.2
-    },
-    {
-      "id": "camp_stone_d",
-      "type": "boulder",
-      "x": 6,
-      "z": 55,
-      "scale": 1.0
-    },
-    {
-      "id": "knoll_stone",
-      "type": "boulder",
-      "x": 22.96,
-      "z": 39.13,
-      "scale": 1.1
-    },
-    {
-      "id": "camp_iron",
-      "type": "iron_ore",
-      "x": 38,
-      "z": 60,
-      "scale": 1.0
-    },
-    {
-      "id": "barrow_iron",
-      "type": "iron_ore",
-      "x": 27,
-      "z": 30,
-      "scale": 1.0
-    },
-    {
-      "id": "mound_iron",
-      "type": "iron_ore",
-      "x": 60,
-      "z": 56,
-      "scale": 1.0
+      "x": 176,
+      "z": 34,
+      "scale": 1.15,
+      "rotation": 0.0
     },
     {
       "id": "north_vein",
       "type": "cursed_gold_vein",
-      "x": 12,
-      "z": 22,
-      "scale": 1.0,
+      "x": 20,
+      "z": 66,
       "rotation": 2.26
     },
     {
-      "type": "abandoned_home",
-      "x": 14.5,
-      "z": 32.5,
-      "scale": 1.0,
-      "rotation": 1.571,
-      "dressing": "shepherds_fold"
+      "id": "camp_iron",
+      "type": "iron_ore",
+      "x": 50,
+      "z": 200,
+      "rotation": 5.207
     },
     {
-      "type": "boulder",
-      "x": 6.5,
-      "z": 32.45,
-      "scale": 0.85,
-      "rotation": 0.942,
-      "dressing": "shepherds_fold"
+      "id": "barrow_iron",
+      "type": "iron_ore",
+      "x": 112,
+      "z": 90,
+      "rotation": 3.261
     },
     {
-      "type": "boulder",
-      "x": 8.81,
-      "z": 28.47,
-      "scale": 0.78,
-      "rotation": 2.87,
-      "dressing": "shepherds_fold"
+      "type": "mausoleum",
+      "x": 165,
+      "z": 88,
+      "scale": 0.95,
+      "rotation": 1.571
     },
     {
-      "type": "boulder",
-      "x": 16.06,
-      "z": 27.97,
-      "scale": 0.85,
-      "rotation": 1.464,
-      "dressing": "shepherds_fold"
+      "type": "mausoleum",
+      "x": 187,
+      "z": 88,
+      "scale": 0.95,
+      "rotation": -1.571
     },
     {
-      "type": "boulder",
-      "x": 18.32,
-      "z": 25.13,
-      "scale": 0.91,
-      "rotation": 3.771,
-      "dressing": "shepherds_fold"
+      "type": "mausoleum",
+      "x": 165,
+      "z": 97,
+      "scale": 0.95,
+      "rotation": 1.571
     },
     {
-      "type": "boulder",
-      "x": 20.38,
-      "z": 27.08,
-      "scale": 0.9,
-      "rotation": 0.651,
-      "dressing": "shepherds_fold"
+      "type": "mausoleum",
+      "x": 187,
+      "z": 97,
+      "scale": 0.95,
+      "rotation": -1.571
     },
     {
-      "type": "dead_tree",
-      "x": 5.1,
-      "z": 27.45,
-      "scale": 1.0,
-      "rotation": 2.971,
-      "dressing": "shepherds_fold"
+      "type": "mausoleum",
+      "x": 165,
+      "z": 79,
+      "scale": 0.95,
+      "rotation": 1.571
+    },
+    {
+      "type": "mausoleum",
+      "x": 187,
+      "z": 106,
+      "scale": 0.95,
+      "rotation": -1.571
+    },
+    {
+      "type": "mausoleum",
+      "x": 159,
+      "z": 29,
+      "scale": 1.15,
+      "rotation": 1.571
+    },
+    {
+      "type": "mausoleum",
+      "x": 157,
+      "z": 43,
+      "scale": 0.95,
+      "rotation": 1.571
+    },
+    {
+      "type": "mausoleum",
+      "x": 193,
+      "z": 29,
+      "scale": 1.15,
+      "rotation": -1.571
+    },
+    {
+      "type": "mausoleum",
+      "x": 195,
+      "z": 43,
+      "scale": 0.95,
+      "rotation": -1.571
+    },
+    {
+      "type": "tent",
+      "x": 18,
+      "z": 188,
+      "rotation": 2.2
+    },
+    {
+      "type": "tent",
+      "x": 38,
+      "z": 206,
+      "rotation": 5.6
+    },
+    {
+      "type": "tent",
+      "x": 16,
+      "z": 210,
+      "rotation": 0.6
     },
     {
       "type": "supply_cart",
-      "x": 18.5,
-      "z": 37.5,
-      "scale": 1.0,
-      "rotation": 1.971,
-      "dressing": "shepherds_fold"
+      "x": 38,
+      "z": 196,
+      "rotation": 1.2
     },
     {
-      "type": "dead_tree",
-      "x": 29.38,
-      "z": 18.15,
-      "scale": 0.84,
-      "rotation": 0.652,
-      "dressing": "north_boneyard"
-    },
-    {
-      "type": "dead_tree",
-      "x": 32.85,
-      "z": 14.66,
-      "scale": 1.16,
-      "rotation": 5.392,
-      "dressing": "north_boneyard"
-    },
-    {
-      "type": "dead_tree",
-      "x": 32.6,
-      "z": 9.34,
-      "scale": 0.94,
-      "rotation": 1.489,
-      "dressing": "north_boneyard"
-    },
-    {
-      "type": "dead_tree",
-      "x": 37.46,
-      "z": 8.47,
-      "scale": 1.07,
-      "rotation": 4.122,
-      "dressing": "north_boneyard"
-    },
-    {
-      "type": "dead_tree",
-      "x": 27.5,
-      "z": 6.78,
-      "scale": 1.18,
-      "rotation": 0.179,
-      "dressing": "north_boneyard"
-    },
-    {
-      "type": "ruins",
-      "x": 34.11,
-      "z": 20.72,
-      "scale": 0.84,
-      "rotation": 2.239,
-      "dressing": "north_boneyard"
-    },
-    {
-      "type": "ruins",
-      "x": 26.72,
-      "z": 12.92,
-      "scale": 0.78,
-      "rotation": 2.581,
-      "dressing": "north_boneyard"
+      "type": "weapon_rack",
+      "x": 24,
+      "z": 186,
+      "rotation": 0.3
     },
     {
       "type": "boulder",
-      "x": 37.5,
-      "z": 14.58,
-      "scale": 1.07,
-      "rotation": 3.185,
-      "dressing": "north_boneyard"
+      "x": 10.63,
+      "z": 194.46,
+      "scale": 0.93,
+      "rotation": 1.197
     },
     {
       "type": "boulder",
-      "x": 38.63,
-      "z": 18.8,
-      "scale": 0.89,
-      "rotation": 0.432,
-      "dressing": "north_boneyard"
+      "x": 7.85,
+      "z": 194.46,
+      "scale": 1.06,
+      "rotation": 2.945
     },
     {
-      "type": "boulder",
-      "x": 33.16,
-      "z": 5.56,
-      "scale": 0.92,
-      "rotation": 3.14,
-      "dressing": "north_boneyard"
+      "type": "supply_cart",
+      "x": 55,
+      "z": 167,
+      "rotation": 4.1
+    },
+    {
+      "type": "graves",
+      "x": 87.71,
+      "z": 137.59,
+      "scale": 0.99,
+      "rotation": 0.293
+    },
+    {
+      "type": "dead_tree",
+      "x": 83.33,
+      "z": 174.77,
+      "scale": 0.91,
+      "rotation": 1.934
+    },
+    {
+      "type": "dead_tree",
+      "x": 65.69,
+      "z": 176.19,
+      "scale": 1.01,
+      "rotation": 4.001
+    },
+    {
+      "type": "dead_tree",
+      "x": 66.37,
+      "z": 145.89,
+      "scale": 0.99,
+      "rotation": 4.902
+    },
+    {
+      "type": "dead_tree",
+      "x": 90.91,
+      "z": 152.48,
+      "scale": 0.99,
+      "rotation": 0.315
+    },
+    {
+      "type": "dead_tree",
+      "x": 79.16,
+      "z": 181.26,
+      "scale": 1.06,
+      "rotation": 2.229
     },
     {
       "type": "statue",
-      "x": 39.13,
-      "z": 12.06,
-      "scale": 0.9,
-      "rotation": 0.119,
-      "dressing": "north_boneyard"
+      "x": 126,
+      "z": 184,
+      "rotation": -2.214
     },
     {
-      "type": "pine_tree",
-      "x": 46.84,
-      "z": 59.3,
-      "scale": 1.24,
-      "rotation": 6.098,
-      "dressing": "south_road_copse"
+      "type": "graves",
+      "x": 131.05,
+      "z": 183.16,
+      "scale": 0.99,
+      "rotation": -0.248
     },
     {
-      "type": "pine_tree",
-      "x": 45.39,
-      "z": 63.54,
-      "scale": 1.09,
-      "rotation": 3.897,
-      "dressing": "south_road_copse"
+      "type": "graves",
+      "x": 140.32,
+      "z": 176.6,
+      "scale": 1.03,
+      "rotation": -0.208
     },
     {
-      "type": "pine_tree",
-      "x": 47.56,
-      "z": 66.33,
+      "type": "dead_tree",
+      "x": 96.43,
+      "z": 169.76,
+      "scale": 1.05,
+      "rotation": 4.356
+    },
+    {
+      "type": "boulder",
+      "x": 184,
+      "z": 140,
+      "scale": 1.25,
+      "rotation": 2.125
+    },
+    {
+      "type": "boulder",
+      "x": 188,
+      "z": 146,
+      "scale": 1.33,
+      "rotation": 2.93
+    },
+    {
+      "type": "boulder",
+      "x": 186,
+      "z": 160,
+      "scale": 1.12,
+      "rotation": 0.039
+    },
+    {
+      "type": "boulder",
+      "x": 192,
+      "z": 154,
+      "scale": 1.43,
+      "rotation": 0.553
+    },
+    {
+      "type": "boulder",
+      "x": 156,
+      "z": 162,
+      "scale": 1.22,
+      "rotation": 1.475
+    },
+    {
+      "type": "supply_cart",
+      "x": 162,
+      "z": 156,
+      "rotation": 2.2
+    },
+    {
+      "type": "weapon_rack",
+      "x": 182,
+      "z": 156,
+      "rotation": 4.0
+    },
+    {
+      "type": "tent",
+      "x": 160,
+      "z": 148,
+      "rotation": 1.5
+    },
+    {
+      "type": "tent",
+      "x": 46,
+      "z": 52,
+      "rotation": 1.9
+    },
+    {
+      "type": "weapon_rack",
+      "x": 74,
+      "z": 42,
+      "rotation": 1.0
+    },
+    {
+      "type": "dead_tree",
+      "x": 51.45,
+      "z": 60.92,
+      "scale": 0.87,
+      "rotation": 3.506
+    },
+    {
+      "type": "dead_tree",
+      "x": 74.81,
+      "z": 53.94,
+      "scale": 1.06,
+      "rotation": 3.274
+    },
+    {
+      "type": "graves",
+      "x": 24.92,
+      "z": 99.99,
+      "scale": 0.99,
+      "rotation": -0.086
+    },
+    {
+      "type": "graves",
+      "x": 24.69,
+      "z": 104.25,
+      "scale": 0.95,
+      "rotation": -0.108
+    },
+    {
+      "type": "graves",
+      "x": 24.11,
+      "z": 108.65,
       "scale": 0.98,
-      "rotation": 4.083,
-      "dressing": "south_road_copse"
+      "rotation": -0.056
     },
     {
-      "type": "pine_tree",
-      "x": 49.31,
-      "z": 62.42,
-      "scale": 0.81,
-      "rotation": 2.151,
-      "dressing": "south_road_copse"
+      "type": "graves",
+      "x": 23.16,
+      "z": 117.28,
+      "scale": 1.04,
+      "rotation": -0.214
     },
     {
-      "type": "boulder",
-      "x": 38.48,
-      "z": 63.55,
-      "scale": 0.69,
-      "rotation": 5.408,
-      "dressing": "south_road_copse"
+      "type": "graves",
+      "x": 32.91,
+      "z": 100.87,
+      "scale": 0.93,
+      "rotation": -0.061
+    },
+    {
+      "type": "graves",
+      "x": 32.48,
+      "z": 105.06,
+      "scale": 0.98,
+      "rotation": -0.168
+    },
+    {
+      "type": "graves",
+      "x": 32.05,
+      "z": 109.53,
+      "scale": 1.0,
+      "rotation": -0.084
+    },
+    {
+      "type": "graves",
+      "x": 31.35,
+      "z": 113.85,
+      "scale": 0.9,
+      "rotation": 0.008
+    },
+    {
+      "type": "graves",
+      "x": 47.57,
+      "z": 97.67,
+      "scale": 0.87,
+      "rotation": 0.172
+    },
+    {
+      "type": "graves",
+      "x": 47.81,
+      "z": 102.21,
+      "scale": 1.03,
+      "rotation": 0.122
+    },
+    {
+      "type": "graves",
+      "x": 48.33,
+      "z": 110.56,
+      "scale": 0.94,
+      "rotation": 0.144
+    },
+    {
+      "type": "graves",
+      "x": 48.92,
+      "z": 115.05,
+      "scale": 1.03,
+      "rotation": -0.023
+    },
+    {
+      "type": "graves",
+      "x": 51.95,
+      "z": 105.8,
+      "scale": 1.03,
+      "rotation": 0.011
+    },
+    {
+      "type": "graves",
+      "x": 34.04,
+      "z": 96.74,
+      "scale": 0.93,
+      "rotation": 0.045
+    },
+    {
+      "type": "graves",
+      "x": 38.05,
+      "z": 96.95,
+      "scale": 0.86,
+      "rotation": -0.153
+    },
+    {
+      "type": "graves",
+      "x": 41.98,
+      "z": 92.87,
+      "scale": 0.91,
+      "rotation": 0.021
+    },
+    {
+      "type": "graves",
+      "x": 46.05,
+      "z": 93.02,
+      "scale": 0.86,
+      "rotation": -0.114
     },
     {
       "type": "statue",
-      "x": 62.5,
-      "z": 28.5,
-      "scale": 1.15,
-      "rotation": 0.0,
-      "dressing": "east_marker"
+      "x": 35,
+      "z": 123,
+      "scale": 0.95,
+      "rotation": 0.0
+    },
+    {
+      "type": "statue",
+      "x": 45,
+      "z": 124,
+      "scale": 0.95,
+      "rotation": 0.0
+    },
+    {
+      "type": "dead_tree",
+      "x": 40.47,
+      "z": 87.19,
+      "scale": 0.99,
+      "rotation": 1.325
+    },
+    {
+      "type": "dead_tree",
+      "x": 19.93,
+      "z": 95.5,
+      "scale": 1.0,
+      "rotation": 4.341
+    },
+    {
+      "type": "dead_tree",
+      "x": 17.95,
+      "z": 109.52,
+      "scale": 1.03,
+      "rotation": 1.31
+    },
+    {
+      "type": "statue",
+      "x": 114.09,
+      "z": 113.14,
+      "scale": 1.05,
+      "rotation": -1.921
+    },
+    {
+      "type": "statue",
+      "x": 104.76,
+      "z": 122.22,
+      "scale": 1.05,
+      "rotation": -2.818
+    },
+    {
+      "type": "statue",
+      "x": 91.85,
+      "z": 120.59,
+      "scale": 1.05,
+      "rotation": 2.567
+    },
+    {
+      "type": "statue",
+      "x": 85.07,
+      "z": 109.48,
+      "scale": 1.05,
+      "rotation": 1.67
+    },
+    {
+      "type": "statue",
+      "x": 89.54,
+      "z": 97.25,
+      "scale": 1.05,
+      "rotation": 0.772
+    },
+    {
+      "type": "statue",
+      "x": 101.88,
+      "z": 93.12,
+      "scale": 1.05,
+      "rotation": -0.126
+    },
+    {
+      "type": "statue",
+      "x": 112.81,
+      "z": 100.19,
+      "scale": 1.05,
+      "rotation": -1.023
+    },
+    {
+      "type": "graves",
+      "x": 112.13,
+      "z": 119.24,
+      "scale": 1.03,
+      "rotation": -0.955
+    },
+    {
+      "type": "graves",
+      "x": 117.15,
+      "z": 126.08,
+      "scale": 0.87,
+      "rotation": -0.934
+    },
+    {
+      "type": "graves",
+      "x": 113.82,
+      "z": 128.74,
+      "scale": 0.99,
+      "rotation": -0.998
+    },
+    {
+      "type": "graves",
+      "x": 86.64,
+      "z": 118.77,
+      "scale": 0.93,
+      "rotation": -2.599
+    },
+    {
+      "type": "graves",
+      "x": 84.39,
+      "z": 115.07,
+      "scale": 1.03,
+      "rotation": -2.665
+    },
+    {
+      "type": "graves",
+      "x": 79.89,
+      "z": 122.72,
+      "scale": 0.97,
+      "rotation": -2.584
+    },
+    {
+      "type": "graves",
+      "x": 77.52,
+      "z": 119.0,
+      "scale": 0.98,
+      "rotation": -2.715
+    },
+    {
+      "type": "graves",
+      "x": 92.03,
+      "z": 92.95,
+      "scale": 1.05,
+      "rotation": -4.209
+    },
+    {
+      "type": "graves",
+      "x": 86.27,
+      "z": 91.92,
+      "scale": 0.96,
+      "rotation": -4.191
+    },
+    {
+      "type": "graves",
+      "x": 87.36,
+      "z": 86.23,
+      "scale": 0.95,
+      "rotation": -4.157
+    },
+    {
+      "type": "graves",
+      "x": 115.08,
+      "z": 93.0,
+      "scale": 0.94,
+      "rotation": -5.581
+    },
+    {
+      "type": "graves",
+      "x": 117.56,
+      "z": 96.55,
+      "scale": 0.89,
+      "rotation": -5.605
+    },
+    {
+      "type": "graves",
+      "x": 120.67,
+      "z": 94.14,
+      "scale": 0.86,
+      "rotation": -5.499
+    },
+    {
+      "type": "dead_tree",
+      "x": 80.08,
+      "z": 128.61,
+      "scale": 1.13,
+      "rotation": 0.077
+    },
+    {
+      "type": "dead_tree",
+      "x": 113.75,
+      "z": 81.84,
+      "scale": 0.99,
+      "rotation": 0.151
+    },
+    {
+      "type": "dead_tree",
+      "x": 115.9,
+      "z": 133.14,
+      "scale": 0.95,
+      "rotation": 1.045
+    },
+    {
+      "type": "dead_tree",
+      "x": 118.88,
+      "z": 88.31,
+      "scale": 1.1,
+      "rotation": 3.903
     },
     {
       "type": "boulder",
-      "x": 65.67,
-      "z": 28.91,
-      "scale": 1.24,
-      "rotation": 1.108,
-      "dressing": "east_marker"
+      "x": 88.98,
+      "z": 116.23,
+      "scale": 0.86,
+      "rotation": 4.592
     },
     {
       "type": "boulder",
-      "x": 63.15,
+      "x": 94.42,
+      "z": 119.35,
+      "scale": 0.81,
+      "rotation": 3.19
+    },
+    {
+      "type": "boulder",
+      "x": 92.52,
+      "z": 117.77,
+      "scale": 0.92,
+      "rotation": 2.361
+    },
+    {
+      "type": "boulder",
+      "x": 107.6,
+      "z": 97.34,
+      "scale": 0.93,
+      "rotation": 3.309
+    },
+    {
+      "type": "graves",
+      "x": 154.25,
+      "z": 89.86,
+      "scale": 0.97,
+      "rotation": -0.12
+    },
+    {
+      "type": "graves",
+      "x": 154.24,
+      "z": 94.2,
+      "scale": 0.95,
+      "rotation": -0.089
+    },
+    {
+      "type": "graves",
+      "x": 158.12,
+      "z": 85.31,
+      "scale": 0.88,
+      "rotation": -0.027
+    },
+    {
+      "type": "graves",
+      "x": 158.11,
+      "z": 98.14,
+      "scale": 0.95,
+      "rotation": 0.036
+    },
+    {
+      "type": "graves",
+      "x": 193.91,
+      "z": 85.58,
+      "scale": 1.03,
+      "rotation": 0.118
+    },
+    {
+      "type": "graves",
+      "x": 194.07,
+      "z": 98.15,
+      "scale": 1.04,
+      "rotation": -0.071
+    },
+    {
+      "type": "graves",
+      "x": 194.15,
+      "z": 102.43,
+      "scale": 0.89,
+      "rotation": -0.054
+    },
+    {
+      "type": "statue",
+      "x": 182,
+      "z": 114,
+      "scale": 1.05,
+      "rotation": 0.0
+    },
+    {
+      "type": "dead_tree",
+      "x": 198.76,
+      "z": 109.43,
+      "scale": 1.13,
+      "rotation": 2.056
+    },
+    {
+      "type": "dead_tree",
+      "x": 155.65,
+      "z": 110.59,
+      "scale": 1.06,
+      "rotation": 4.98
+    },
+    {
+      "type": "statue",
+      "x": 182.5,
+      "z": 49.0,
+      "scale": 1.1,
+      "rotation": -1.571
+    },
+    {
+      "type": "statue",
+      "x": 182.5,
+      "z": 55.5,
+      "scale": 1.1,
+      "rotation": -1.571
+    },
+    {
+      "type": "statue",
+      "x": 182.5,
+      "z": 62.0,
+      "scale": 1.1,
+      "rotation": -1.571
+    },
+    {
+      "type": "statue",
+      "x": 182.5,
+      "z": 68.5,
+      "scale": 1.1,
+      "rotation": -1.571
+    },
+    {
+      "type": "statue",
+      "x": 169.5,
+      "z": 49.0,
+      "scale": 1.1,
+      "rotation": 1.571
+    },
+    {
+      "type": "statue",
+      "x": 169.5,
+      "z": 55.5,
+      "scale": 1.1,
+      "rotation": 1.571
+    },
+    {
+      "type": "statue",
+      "x": 169.5,
+      "z": 68.5,
+      "scale": 1.1,
+      "rotation": 1.571
+    },
+    {
+      "type": "graves",
+      "x": 144.28,
+      "z": 35.41,
+      "scale": 0.92,
+      "rotation": -0.04
+    },
+    {
+      "type": "graves",
+      "x": 143.84,
+      "z": 39.65,
+      "scale": 0.96,
+      "rotation": -0.142
+    },
+    {
+      "type": "graves",
+      "x": 143.13,
+      "z": 43.79,
+      "scale": 0.91,
+      "rotation": -0.092
+    },
+    {
+      "type": "graves",
+      "x": 149.0,
       "z": 31.63,
-      "scale": 1.37,
-      "rotation": 2.086,
-      "dressing": "east_marker"
+      "scale": 0.87,
+      "rotation": -0.115
+    },
+    {
+      "type": "graves",
+      "x": 148.43,
+      "z": 35.87,
+      "scale": 0.86,
+      "rotation": -0.198
+    },
+    {
+      "type": "graves",
+      "x": 147.11,
+      "z": 44.22,
+      "scale": 0.92,
+      "rotation": -0.194
+    },
+    {
+      "type": "graves",
+      "x": 151.58,
+      "z": 40.67,
+      "scale": 1.01,
+      "rotation": -0.041
+    },
+    {
+      "type": "graves",
+      "x": 198.98,
+      "z": 32.03,
+      "scale": 0.91,
+      "rotation": 0.056
+    },
+    {
+      "type": "graves",
+      "x": 200.39,
+      "z": 40.6,
+      "scale": 0.85,
+      "rotation": 0.176
+    },
+    {
+      "type": "graves",
+      "x": 201.05,
+      "z": 44.8,
+      "scale": 1.0,
+      "rotation": 0.135
+    },
+    {
+      "type": "graves",
+      "x": 203.13,
+      "z": 31.44,
+      "scale": 0.94,
+      "rotation": 0.154
+    },
+    {
+      "type": "graves",
+      "x": 203.57,
+      "z": 35.9,
+      "scale": 1.02,
+      "rotation": 0.189
+    },
+    {
+      "type": "graves",
+      "x": 204.51,
+      "z": 40.28,
+      "scale": 0.99,
+      "rotation": 0.19
+    },
+    {
+      "type": "graves",
+      "x": 157.67,
+      "z": 56.46,
+      "scale": 0.92,
+      "rotation": -0.398
+    },
+    {
+      "type": "graves",
+      "x": 155.59,
+      "z": 60.16,
+      "scale": 0.93,
+      "rotation": -0.584
+    },
+    {
+      "type": "graves",
+      "x": 164.52,
+      "z": 59.94,
+      "scale": 0.95,
+      "rotation": -0.511
+    },
+    {
+      "type": "graves",
+      "x": 187.37,
+      "z": 60.05,
+      "scale": 1.04,
+      "rotation": 0.45
+    },
+    {
+      "type": "graves",
+      "x": 189.54,
+      "z": 63.93,
+      "scale": 0.88,
+      "rotation": 0.396
+    },
+    {
+      "type": "graves",
+      "x": 193.15,
+      "z": 61.84,
+      "scale": 1.02,
+      "rotation": 0.426
+    },
+    {
+      "type": "graves",
+      "x": 194.3,
+      "z": 56.08,
+      "scale": 1.04,
+      "rotation": 0.419
+    },
+    {
+      "type": "dead_tree",
+      "x": 141.11,
+      "z": 30.7,
+      "scale": 1.21,
+      "rotation": 5.677
+    },
+    {
+      "type": "dead_tree",
+      "x": 190.97,
+      "z": 3.64,
+      "scale": 1.18,
+      "rotation": 1.678
+    },
+    {
+      "type": "dead_tree",
+      "x": 142.37,
+      "z": 48.79,
+      "scale": 1.27,
+      "rotation": 0.859
+    },
+    {
+      "type": "graves",
+      "x": 58.42,
+      "z": 133.56,
+      "scale": 0.96,
+      "rotation": 0.287
+    },
+    {
+      "type": "dead_tree",
+      "x": 63,
+      "z": 137,
+      "rotation": 3.909
+    },
+    {
+      "type": "graves",
+      "x": 86.93,
+      "z": 131.01,
+      "scale": 0.99,
+      "rotation": -0.731
+    },
+    {
+      "type": "dead_tree",
+      "x": 91,
+      "z": 133,
+      "rotation": 3.0
+    },
+    {
+      "type": "graves",
+      "x": 121.02,
+      "z": 131.92,
+      "scale": 0.92,
+      "rotation": 0.06
+    },
+    {
+      "type": "graves",
+      "x": 144.62,
+      "z": 113.46,
+      "scale": 0.97,
+      "rotation": 0.77
+    },
+    {
+      "type": "dead_tree",
+      "x": 151,
+      "z": 115,
+      "rotation": 4.352
+    },
+    {
+      "type": "graves",
+      "x": 100.81,
+      "z": 66.23,
+      "scale": 1.0,
+      "rotation": -0.0
+    },
+    {
+      "type": "dead_tree",
+      "x": 109,
+      "z": 69,
+      "rotation": 1.335
+    },
+    {
+      "type": "graves",
+      "x": 42.75,
+      "z": 78.35,
+      "scale": 0.96,
+      "rotation": 0.249
+    },
+    {
+      "type": "graves",
+      "x": 138.53,
+      "z": 163.71,
+      "scale": 1.04,
+      "rotation": -0.258
+    },
+    {
+      "type": "dead_tree",
+      "x": 145,
+      "z": 167,
+      "rotation": 1.227
     },
     {
       "type": "boulder",
-      "x": 59.75,
-      "z": 30.14,
-      "scale": 1.14,
-      "rotation": 6.25,
-      "dressing": "east_marker"
+      "x": 12,
+      "z": 180,
+      "rotation": 5.602
     },
     {
       "type": "boulder",
-      "x": 59.73,
-      "z": 26.9,
-      "scale": 1.31,
-      "rotation": 0.195,
-      "dressing": "east_marker"
+      "x": 14,
+      "z": 184,
+      "rotation": 0.307
     },
     {
       "type": "boulder",
-      "x": 63.01,
-      "z": 25.34,
-      "scale": 1.37,
-      "rotation": 0.629,
-      "dressing": "east_marker"
+      "x": 44,
+      "z": 214,
+      "rotation": 1.582
+    },
+    {
+      "type": "boulder",
+      "x": 48,
+      "z": 210,
+      "rotation": 0.588
+    },
+    {
+      "type": "abandoned_home",
+      "x": 89.21,
+      "z": 159.09,
+      "scale": 1.03,
+      "rotation": -1.502
+    },
+    {
+      "type": "abandoned_home",
+      "x": 70.66,
+      "z": 138.32,
+      "scale": 1.01,
+      "rotation": 0.242
+    },
+    {
+      "type": "abandoned_home",
+      "x": 52.67,
+      "z": 158.62,
+      "scale": 1.02,
+      "rotation": 1.512
+    },
+    {
+      "type": "abandoned_home",
+      "x": 78.51,
+      "z": 175.86,
+      "scale": 1.07,
+      "rotation": -2.985
+    },
+    {
+      "type": "abandoned_home",
+      "x": 95.93,
+      "z": 150.54,
+      "scale": 1.06,
+      "rotation": -1.128
+    },
+    {
+      "type": "abandoned_home",
+      "x": 61.72,
+      "z": 164.94,
+      "scale": 1.05,
+      "rotation": 1.904
+    },
+    {
+      "type": "abandoned_home",
+      "x": 90.69,
+      "z": 172.03,
+      "scale": 1.0,
+      "rotation": -2.257
+    },
+    {
+      "type": "graves",
+      "x": 24.0,
+      "z": 62.0,
+      "scale": 0.95,
+      "rotation": -0.45
+    },
+    {
+      "type": "graves",
+      "x": 17.0,
+      "z": 71.0,
+      "scale": 0.92,
+      "rotation": 0.62
+    },
+    {
+      "type": "dead_tree",
+      "x": 24.0,
+      "z": 70.0,
+      "scale": 1.05,
+      "rotation": 2.15
+    },
+    {
+      "type": "statue",
+      "x": 25.5,
+      "z": 65.5,
+      "scale": 1.0,
+      "rotation": 1.48
+    }
+  ],
+  "fog_zones": [
+    {
+      "x": 176,
+      "z": 36,
+      "width": 56,
+      "height": 46,
+      "density": 0.46
+    },
+    {
+      "x": 176,
+      "z": 90,
+      "width": 44,
+      "height": 44,
+      "density": 0.36
+    },
+    {
+      "x": 100,
+      "z": 108,
+      "width": 38,
+      "height": 38,
+      "density": 0.3
+    },
+    {
+      "x": 40,
+      "z": 108,
+      "width": 36,
+      "height": 34,
+      "density": 0.32
+    },
+    {
+      "x": 120,
+      "z": 192,
+      "width": 32,
+      "height": 22,
+      "density": 0.28
+    }
+  ],
+  "ambience_zones": [
+    {
+      "id": "watch_camp_hearth",
+      "bed": "ambient.camp_fire_night",
+      "x": 28,
+      "z": 198,
+      "radius": 20,
+      "fade": 10
+    },
+    {
+      "id": "ruined_hamlet",
+      "bed": "ambient.burning_village_aftermath",
+      "x": 76,
+      "z": 162,
+      "radius": 22,
+      "fade": 12
+    },
+    {
+      "id": "old_graveyard_wind",
+      "bed": "ambient.burning_village_aftermath",
+      "x": 40,
+      "z": 108,
+      "radius": 20,
+      "fade": 12
+    },
+    {
+      "id": "barrow_field_wind",
+      "bed": "ambient.burning_village_aftermath",
+      "x": 100,
+      "z": 108,
+      "radius": 22,
+      "fade": 12
+    },
+    {
+      "id": "sunken_necropolis_crypt",
+      "bed": "ambient.stone_tunnel",
+      "x": 176,
+      "z": 90,
+      "radius": 24,
+      "fade": 14
+    },
+    {
+      "id": "iron_sepulcher_sanctum",
+      "bed": "ambient.stone_tunnel",
+      "x": 176,
+      "z": 34,
+      "radius": 28,
+      "fade": 16
     }
   ],
   "landmarks": [],
   "undead_zones": [
     {
-      "id": "ruins_guard",
-      "anchor_type": "ruins",
-      "x": 38,
-      "z": 33,
-      "radius": 8.0,
-      "leash_radius": 13.0,
+      "id": "old_graveyard",
+      "anchor_type": "mausoleum",
+      "x": 40,
+      "z": 108,
+      "radius": 15.0,
+      "leash_radius": 22.0,
       "owner_id": 99,
       "team_id": 99,
       "awaken_on": [
         "unit_enters_radius"
       ],
-      "wave_delay": 18.0,
+      "wave_delay": 16.0,
+      "waves": [
+        {
+          "trigger": "initial",
+          "units": {
+            "skeleton_swordsman": 2,
+            "skeleton_archer": 1
+          }
+        },
+        {
+          "trigger": "after_clear",
+          "units": {
+            "skeleton_swordsman": 2,
+            "grave_priest": 1
+          }
+        }
+      ],
+      "clear_reward": {
+        "gold": 90,
+        "food": 80
+      }
+    },
+    {
+      "id": "ruins_guard",
+      "anchor_type": "ruins",
+      "x": 100,
+      "z": 108,
+      "radius": 15.0,
+      "leash_radius": 22.0,
+      "owner_id": 99,
+      "team_id": 99,
+      "awaken_on": [
+        "unit_enters_radius"
+      ],
+      "wave_delay": 16.0,
       "waves": [
         {
           "trigger": "initial",
           "units": {
             "skeleton_archer": 2,
-            "skeleton_swordsman": 1
+            "skeleton_swordsman": 2
           }
         },
         {
@@ -633,12 +2272,46 @@
       }
     },
     {
+      "id": "sunken_necropolis",
+      "anchor_type": "mausoleum",
+      "x": 176,
+      "z": 84,
+      "radius": 16.0,
+      "leash_radius": 24.0,
+      "owner_id": 99,
+      "team_id": 99,
+      "awaken_on": [
+        "unit_enters_radius"
+      ],
+      "wave_delay": 16.0,
+      "waves": [
+        {
+          "trigger": "initial",
+          "units": {
+            "skeleton_swordsman": 3,
+            "skeleton_archer": 2
+          }
+        },
+        {
+          "trigger": "after_clear",
+          "units": {
+            "skeleton_swordsman": 2,
+            "grave_priest": 2
+          }
+        }
+      ],
+      "clear_reward": {
+        "gold": 120,
+        "iron": 80
+      }
+    },
+    {
       "id": "shrine_sentinels",
       "anchor_type": "magic_shrine",
-      "x": 57,
-      "z": 15,
-      "radius": 7.0,
-      "leash_radius": 12.0,
+      "x": 176,
+      "z": 34,
+      "radius": 15.0,
+      "leash_radius": 26.0,
       "owner_id": 99,
       "team_id": 99,
       "awaken_on": [
@@ -656,7 +2329,7 @@
         {
           "trigger": "after_clear",
           "units": {
-            "skeleton_swordsman": 2,
+            "skeleton_swordsman": 3,
             "skeleton_archer": 2,
             "grave_priest": 1
           }
@@ -674,21 +2347,8 @@
     "near_simulation_radius": 46.0,
     "far_simulation_radius": 90.0,
     "sheep": {
-      "enabled": true,
-      "groups": 1,
-      "group_size_min": 4,
-      "group_size_max": 6,
-      "roam_radius": 8.0,
-      "respawn": true,
-      "respawn_delay": 160.0,
-      "spawn_areas": [
-        {
-          "x": 8.0,
-          "z": 36.0,
-          "radius": 6.0
-        }
-      ],
-      "alert_radius": 10.0
+      "enabled": false,
+      "groups": 0
     },
     "wolves": {
       "enabled": false,
@@ -696,12 +2356,12 @@
     },
     "birds": {
       "enabled": true,
-      "groups": 1,
+      "groups": 3,
       "group_size_min": 3,
-      "group_size_max": 6,
+      "group_size_max": 7,
       "flight_height": 9.0,
-      "flyover_interval_min": 24.0,
-      "flyover_interval_max": 50.0
+      "flyover_interval_min": 18.0,
+      "flyover_interval_max": 40.0
     }
   },
   "starting_resources": {
@@ -728,45 +2388,5 @@
       "only_commander_remaining"
     ]
   },
-  "dressing": [
-    {
-      "boulders": 5,
-      "facing": "south",
-      "id": "shepherds_fold",
-      "kind": "sheepfold",
-      "x": 14.5,
-      "z": 32.5
-    },
-    {
-      "boulders": 4,
-      "dead_trees": 5,
-      "id": "north_boneyard",
-      "kind": "boneyard",
-      "radius": 8.5,
-      "ruins": 2,
-      "statues": 1,
-      "x": 35.5,
-      "z": 14.5
-    },
-    {
-      "count": 7,
-      "id": "south_road_copse",
-      "kind": "copse",
-      "radius": 5,
-      "trees": [
-        "pine_tree"
-      ],
-      "x": 45.5,
-      "z": 62.5
-    },
-    {
-      "boulders": 5,
-      "fire": false,
-      "id": "east_marker",
-      "kind": "cairn",
-      "radius": 3.2,
-      "x": 62.5,
-      "z": 28.5
-    }
-  ]
+  "dressing": []
 }

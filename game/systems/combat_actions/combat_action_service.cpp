@@ -213,8 +213,8 @@ auto CombatActionService::request_attack(
   Engine::Core::CombatAttackFamily attack_family =
       Engine::Core::CombatAttackFamily::None;
   if (unit != nullptr && attack != nullptr) {
-    attack_family = Engine::Core::resolve_combat_attack_family(unit->spawn_type,
-                                                               attack->current_mode);
+    attack_family = Engine::Core::attack_family_of(
+        *attacker, unit->spawn_type, attack->current_mode);
   }
 
   CombatActionId action_id = CombatActionId::None;

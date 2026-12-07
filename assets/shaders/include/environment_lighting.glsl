@@ -81,6 +81,10 @@ float environment_wetness() {
   return u_env_shadow_softness_wetness.y;
 }
 
+float environment_gloom() {
+  return u_env_shadow_softness_wetness.w;
+}
+
 float environment_darkness_amount() {
   float dim = 1.0 - smoothstep(0.30, 0.62, environment_primary_intensity());
   return max(environment_night_amount(), dim);

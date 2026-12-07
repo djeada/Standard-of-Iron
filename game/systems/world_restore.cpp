@@ -77,6 +77,10 @@ void rebuild_building_collisions(Engine::Core::World* world) {
                                transform.position.z,
                                unit.owner_id,
                                transform.rotation.y);
+    if (unit.spawn_type == Game::Units::SpawnType::Barracks &&
+        unit.nation_id == Game::Systems::NationID::IronSepulcher) {
+      registry.set_barracks_guise(entity_id, true, transform.rotation.y);
+    }
   }
 
   Game::Systems::WallNetworkService::refresh_world(*world);

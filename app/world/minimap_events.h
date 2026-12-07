@@ -35,6 +35,33 @@ private:
   double m_last_alarm_seconds = -1.0e9;
 };
 
+// The commander's death ends many missions, and in the army view nothing on the
+// field says the one soldier who matters is the one being cut down.
+class CommanderDangerAlarm {
+public:
+  enum class Level : std::uint8_t {
+    None,
+    Attacked,
+    Wounded,
+    Dying
+  };
+
+  static constexpr double k_repeat_seconds = 20.0;
+  static constexpr float k_wounded_fraction = 0.5F;
+  static constexpr float k_dying_fraction = 0.25F;
+
+  // What to say about this blow, or None. A worse state is said at once; the
+  // same one again only after a while. A commander in hand is not told they are
+  // being attacked, only that they are badly hurt.
+  [[nodiscard]] auto
+  note_hit(float health_fraction, bool in_hand, double now_seconds) -> Level;
+  void reset();
+
+private:
+  Level m_said = Level::None;
+  double m_said_at = -1.0e9;
+};
+
 struct MinimapEventSources {
   MinimapManager* manager = nullptr;
   App::ViewModels::MinimapViewModel* view_model = nullptr;
@@ -63,6 +90,9 @@ private:
   void sound_troops_under_attack(const Engine::Core::CombatHitEvent& event,
                                  float world_x,
                                  float world_z);
+  void warn_if_commander(const Engine::Core::CombatHitEvent& event,
+                         float world_x,
+                         float world_z);
   [[nodiscard]] auto beside_the_commander_in_hand(float world_x,
                                                   float world_z) const -> bool;
   [[nodiscard]] auto
@@ -72,6 +102,7 @@ private:
   float m_landmark_poll_accumulator = 0.0F;
   double m_elapsed_seconds = 0.0;
   TroopsUnderAttackAlarm m_troops_alarm;
+  CommanderDangerAlarm m_commander_alarm;
   Engine::Core::ScopedEventSubscription<Engine::Core::UnitDiedEvent>
       m_unit_died_subscription;
   Engine::Core::ScopedEventSubscription<Engine::Core::UndeadZoneAwakenedEvent>

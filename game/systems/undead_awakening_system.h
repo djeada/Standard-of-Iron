@@ -6,13 +6,17 @@
 #include <QString>
 #include <QVector3D>
 
+#include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
+#include <set>
 #include <vector>
 
 #include "game/core/system.h"
 #include "game/map/undead_shrine_placement.h"
+#include "game/systems/render_effects_frame.h"
 #include "game/systems/undead_guardians.h"
 #include "game/systems/undead_shrine.h"
 #include "game/systems/undead_zone_music.h"
@@ -48,6 +52,7 @@ public:
     NationRegistry& nations;
     GlobalStatsRegistry& stats;
     PlayerResourceRegistry& economy;
+    std::function<std::uint64_t()> match_seed{};
   };
 
   explicit UndeadAwakeningSystem(Services services);
@@ -55,12 +60,18 @@ public:
 
   void configure(const Game::Map::MapDefinition& map_definition);
 
+  void set_expansion_enabled(bool enabled);
+  void set_expansion_enabled(Engine::Core::World& world, bool enabled);
+  [[nodiscard]] auto expansion_enabled() const -> bool { return m_expansion_enabled; }
+
   void set_wave_multiplier(float multiplier);
   [[nodiscard]] auto wave_multiplier() const -> float { return m_wave_multiplier; }
   [[nodiscard]] auto wave_squad_count(const QString& zone_id,
                                       int wave_index) const -> int;
   void restore_state(const QJsonArray& state);
   [[nodiscard]] auto serialize_state() const -> QJsonArray;
+  void restore_expansion_state(const QJsonObject& state);
+  [[nodiscard]] auto serialize_expansion_state() const -> QJsonObject;
   [[nodiscard]] auto capture_checkpoint() const -> QJsonObject;
   [[nodiscard]] auto restore_checkpoint(const QJsonObject& state) -> bool;
 
@@ -88,11 +99,48 @@ public:
     QVector3D world_position;
     bool awakened = false;
     bool cleared = false;
+    bool purified = false;
   };
 
   [[nodiscard]] auto shrine_markers() const -> std::vector<ShrineMarker>;
 
+  [[nodiscard]] auto
+  active_shrine_corruptions() const -> std::vector<ShrineCorruptionView>;
+  [[nodiscard]] auto active_shrine_pulses() const -> std::vector<ShrinePulseView>;
+  [[nodiscard]] auto is_corrupted_at(float world_x, float world_z) const -> bool;
+  [[nodiscard]] auto converted_outpost_count() const -> int override {
+    return static_cast<int>(std::count_if(
+        m_active_shrines.begin(), m_active_shrines.end(), [](const auto& shrine) {
+          return !shrine.original_sepulcher_shrine;
+        }));
+  }
+  [[nodiscard]] auto active_shrine_count() const -> std::size_t {
+    return m_active_shrines.size();
+  }
+
 private:
+  struct ActiveShrineRecord {
+    Engine::Core::EntityID entity_id = 0;
+    QVector3D position;
+    float radius = 16.0F;
+    std::uint64_t conversion_prop_id = 0;
+    bool original_sepulcher_shrine = false;
+    std::uint32_t seed = 0;
+  };
+
+  struct ActiveShrinePulse {
+    QVector3D position;
+    float radius = 16.0F;
+    float elapsed = 0.0F;
+    float duration = 2.4F;
+    bool purifying = true;
+    std::uint32_t seed = 0;
+  };
+
+  void reconcile_shrines(Engine::Core::World& world, float delta_time);
+  void publish_render_effects(Engine::Core::World& world) const;
+  [[nodiscard]] auto
+  corruption_radius_for_entity(Engine::Core::EntityID entity_id) const -> float;
   void ensure_factory_registry();
   [[nodiscard]] auto
   build_zone(const Game::Map::MapDefinition& map_definition,
@@ -128,7 +176,15 @@ private:
   std::shared_ptr<Game::Units::UnitFactoryRegistry> m_factory_registry;
 
   bool m_allow_mission_start_trigger = false;
+  bool m_expansion_enabled = true;
+  bool m_shrines_seeded = false;
   float m_wave_multiplier = 1.0F;
+  std::vector<ActiveShrineRecord> m_active_shrines;
+  std::vector<ActiveShrinePulse> m_pulses;
+  // Shrines that have been purified once; a retaken one pays no second hoard.
+  std::set<Engine::Core::EntityID> m_purified_shrines;
+  // Zone shrines whose garrison broke this tick, and so already announced.
+  std::vector<Engine::Core::EntityID> m_just_purified;
 };
 
 } // namespace Game::Systems

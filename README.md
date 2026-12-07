@@ -271,8 +271,8 @@ All gameplay bindings can be changed under **Settings → Controls**.
 | Orders    | Right-click                  | Context move, attack, or interact     |
 | Orders    | C / M                        | Attack mode / move mode               |
 | Orders    | Z / H / G                    | Stop / hold / guard                   |
-| Orders    | P, then two clicks           | Patrol route                          |
-| Game      | Space                        | Pause/resume                          |
+| Orders    | T, then two clicks           | Patrol route                          |
+| Game      | Space or P                   | Pause/resume (P as commander too)     |
 | Game      | Enter                        | Enter/leave direct commander control  |
 | Game      | F5 / F9                      | Quick-save / quick-load               |
 | Game      | Shift+Enter / ~              | Open chat in a multiplayer battle     |

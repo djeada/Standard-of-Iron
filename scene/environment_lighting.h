@@ -31,6 +31,9 @@ struct EnvironmentLightingState {
   float cloud_cover = 0.0F;
   float wetness = 0.0F;
   float cloud_time = 0.0F;
+  // How far the night swallows whatever no lantern or fire reaches. Zero on
+  // every map that does not ask for it.
+  float gloom = 0.0F;
 
   [[nodiscard]] auto darkness_amount() const noexcept -> float {
     auto smooth = [](float edge0, float edge1, float value) {
@@ -55,6 +58,7 @@ struct EnvironmentLightingState {
     result.exposure = std::max(0.01F, exposure);
     result.cloud_cover = std::clamp(cloud_cover, 0.0F, 1.0F);
     result.wetness = std::clamp(wetness, 0.0F, 1.0F);
+    result.gloom = std::clamp(gloom, 0.0F, 1.0F);
     return result;
   }
 
@@ -89,7 +93,7 @@ struct EnvironmentLightingState {
         value.shadow_softness,
         value.wetness,
         value.cloud_time,
-        0.0F,
+        value.gloom,
     };
   }
 };
@@ -130,6 +134,7 @@ interpolate_environment_lighting(const EnvironmentLightingState& from,
   result.exposure = mix_float(from.exposure, to.exposure);
   result.cloud_cover = mix_float(from.cloud_cover, to.cloud_cover);
   result.wetness = mix_float(from.wetness, to.wetness);
+  result.gloom = mix_float(from.gloom, to.gloom);
   return result.sanitized();
 }
 

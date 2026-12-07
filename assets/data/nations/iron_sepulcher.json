@@ -1,7 +1,7 @@
 {
   "id": "iron_sepulcher",
   "display_name": "The Iron Sepulcher",
-  "primary_building": "none",
+  "primary_building": "barracks",
   "playable": false,
   "has_economy": false,
   "ai_profile": "sepulcher_defense",
@@ -13,7 +13,7 @@
       "display_name": "Skeleton Swordsman",
       "production": {
         "cost": 0,
-        "build_time": 0.0,
+        "build_time": 180.0,
         "priority": 10,
         "is_melee": true
       },
@@ -46,7 +46,7 @@
       "display_name": "Skeleton Archer",
       "production": {
         "cost": 0,
-        "build_time": 0.0,
+        "build_time": 180.0,
         "priority": 8,
         "is_melee": false
       },
@@ -82,7 +82,7 @@
       "display_name": "Grave Priest",
       "production": {
         "cost": 0,
-        "build_time": 0.0,
+        "build_time": 180.0,
         "priority": 20,
         "is_melee": false
       },

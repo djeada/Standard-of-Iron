@@ -2,8 +2,9 @@
   "id": "iron_sepulcher_watch",
   "menu_order": 30,
   "title": "Iron Sepulcher Watch",
-  "summary": "Rome sent sixty men to find out why the shepherds will not use the old road after dark. Build up the watch camp first, then clear the barrow ruins and take the shrine on the rise. The dead will not come to you: you choose when to wake them, and you can choose to be ready.",
+  "summary": "Beyond the broken gate the shepherds' country has gone dark. Walk it yourself with a handful of soldiers: find the old graves, take the abandoned posts before the dead do, and gather the survivors who are still hiding in them. Every shrine raises fresh dead and blights the earth around it. If they take three strongholds the road is lost, so find the Iron Sepulcher and purify it first.",
   "map_path": ":/assets/maps/map_iron_sepulcher_watch.json",
+  "start_in_commander_mode": true,
   "player_setup": {
     "nation": "roman_republic",
     "faction": "roman",
@@ -13,42 +14,55 @@
         "type": "swordsman",
         "count": 1,
         "position": {
-          "x": 22.0,
-          "z": 52.0
-        }
+          "x": 36,
+          "z": 188
+        },
+        "behavior": "follow_commander"
       },
       {
         "type": "swordsman",
         "count": 1,
         "position": {
-          "x": 24.5,
-          "z": 55.0
-        }
+          "x": 30,
+          "z": 186
+        },
+        "behavior": "follow_commander"
+      },
+      {
+        "type": "spearman",
+        "count": 1,
+        "position": {
+          "x": 36,
+          "z": 193
+        },
+        "behavior": "follow_commander"
       },
       {
         "type": "archer",
         "count": 1,
         "position": {
-          "x": 18.0,
-          "z": 51.0
-        }
+          "x": 28,
+          "z": 192
+        },
+        "behavior": "follow_commander"
       },
       {
-        "type": "builder",
+        "type": "archer",
         "count": 1,
         "position": {
-          "x": 11.0,
-          "z": 54.0
-        }
-      }
-    ],
-    "starting_buildings": [
+          "x": 33,
+          "z": 196
+        },
+        "behavior": "follow_commander"
+      },
       {
-        "type": "home",
+        "type": "healer",
+        "count": 1,
         "position": {
-          "x": 7.5,
-          "z": 62.0
-        }
+          "x": 28,
+          "z": 188
+        },
+        "behavior": "follow_commander"
       }
     ],
     "starting_resources": {
@@ -57,36 +71,356 @@
       "wood": 240,
       "stone": 140,
       "iron": 120
-    }
+    },
+    "reinforcements": [
+      {
+        "label": "The waystation holdouts",
+        "composition": [
+          {
+            "type": "swordsman",
+            "count": 1
+          },
+          {
+            "type": "archer",
+            "count": 1
+          }
+        ],
+        "entry_point": {
+          "x": 76,
+          "z": 164
+        },
+        "on_capture": {
+          "x": 76,
+          "z": 154
+        }
+      },
+      {
+        "label": "The chapel keepers",
+        "composition": [
+          {
+            "type": "healer",
+            "count": 1
+          },
+          {
+            "type": "spearman",
+            "count": 1
+          }
+        ],
+        "entry_point": {
+          "x": 112,
+          "z": 181
+        },
+        "on_capture": {
+          "x": 116,
+          "z": 172
+        }
+      },
+      {
+        "label": "The quarrymen",
+        "composition": [
+          {
+            "type": "spearman",
+            "count": 2
+          }
+        ],
+        "entry_point": {
+          "x": 166,
+          "z": 153
+        },
+        "on_capture": {
+          "x": 172,
+          "z": 144
+        }
+      },
+      {
+        "label": "The north watch",
+        "composition": [
+          {
+            "type": "archer",
+            "count": 2
+          }
+        ],
+        "entry_point": {
+          "x": 62,
+          "z": 52
+        },
+        "on_capture": {
+          "x": 60,
+          "z": 42
+        }
+      },
+      {
+        "label": "The lost patrol",
+        "composition": [
+          {
+            "type": "swordsman",
+            "count": 1
+          }
+        ],
+        "entry_point": {
+          "x": 46,
+          "z": 124
+        },
+        "on_zone_cleared": "old_graveyard"
+      },
+      {
+        "label": "The barrow diggers",
+        "composition": [
+          {
+            "type": "swordsman",
+            "count": 1
+          },
+          {
+            "type": "spearman",
+            "count": 1
+          }
+        ],
+        "entry_point": {
+          "x": 100,
+          "z": 125
+        },
+        "on_zone_cleared": "ruins_guard"
+      },
+      {
+        "label": "The last cohort",
+        "composition": [
+          {
+            "type": "swordsman",
+            "count": 2
+          },
+          {
+            "type": "archer",
+            "count": 1
+          }
+        ],
+        "entry_point": {
+          "x": 176,
+          "z": 112
+        },
+        "on_zone_cleared": "sunken_necropolis"
+      }
+    ]
   },
-  "ai_setups": [],
+  "ai_setups": [
+    {
+      "id": "sepulcher_restless",
+      "nation": "iron_sepulcher",
+      "faction": "iron_sepulcher",
+      "color": "black",
+      "difficulty": "normal",
+      "team_id": 99,
+      "economy": false,
+      "strategy": "defensive",
+      "posture": "garrison",
+      "starting_units": [
+        {
+          "type": "skeleton_swordsman",
+          "count": 1,
+          "position": {
+            "x": 62,
+            "z": 168
+          },
+          "behavior": "patrol",
+          "guard_radius": 9.0,
+          "patrol_waypoints": [
+            {
+              "x": 67,
+              "z": 143
+            }
+          ]
+        },
+        {
+          "type": "skeleton_archer",
+          "count": 1,
+          "position": {
+            "x": 90,
+            "z": 134
+          },
+          "behavior": "guard",
+          "guard_radius": 9.0
+        },
+        {
+          "type": "skeleton_swordsman",
+          "count": 1,
+          "position": {
+            "x": 56,
+            "z": 138
+          },
+          "behavior": "patrol",
+          "guard_radius": 9.0,
+          "patrol_waypoints": [
+            {
+              "x": 44,
+              "z": 126
+            }
+          ]
+        },
+        {
+          "type": "skeleton_swordsman",
+          "count": 1,
+          "position": {
+            "x": 98,
+            "z": 166
+          },
+          "behavior": "patrol",
+          "guard_radius": 9.0,
+          "patrol_waypoints": [
+            {
+              "x": 124,
+              "z": 158
+            }
+          ]
+        },
+        {
+          "type": "skeleton_swordsman",
+          "count": 1,
+          "position": {
+            "x": 148,
+            "z": 150
+          },
+          "behavior": "guard",
+          "guard_radius": 9.0
+        },
+        {
+          "type": "skeleton_archer",
+          "count": 1,
+          "position": {
+            "x": 152,
+            "z": 146
+          },
+          "behavior": "guard",
+          "guard_radius": 9.0
+        },
+        {
+          "type": "skeleton_swordsman",
+          "count": 1,
+          "position": {
+            "x": 54,
+            "z": 96
+          },
+          "behavior": "patrol",
+          "guard_radius": 9.0,
+          "patrol_waypoints": [
+            {
+              "x": 52,
+              "z": 70
+            }
+          ]
+        },
+        {
+          "type": "skeleton_swordsman",
+          "count": 1,
+          "position": {
+            "x": 120,
+            "z": 118
+          },
+          "behavior": "patrol",
+          "guard_radius": 9.0,
+          "patrol_waypoints": [
+            {
+              "x": 146,
+              "z": 118
+            }
+          ]
+        },
+        {
+          "type": "skeleton_archer",
+          "count": 1,
+          "position": {
+            "x": 148,
+            "z": 96
+          },
+          "behavior": "guard",
+          "guard_radius": 9.0
+        },
+        {
+          "type": "skeleton_swordsman",
+          "count": 2,
+          "position": {
+            "x": 100,
+            "z": 60
+          },
+          "behavior": "patrol",
+          "guard_radius": 9.0,
+          "patrol_waypoints": [
+            {
+              "x": 138,
+              "z": 64
+            }
+          ]
+        },
+        {
+          "type": "skeleton_swordsman",
+          "count": 1,
+          "position": {
+            "x": 164,
+            "z": 66
+          },
+          "behavior": "patrol",
+          "guard_radius": 9.0,
+          "patrol_waypoints": [
+            {
+              "x": 188,
+              "z": 62
+            }
+          ]
+        },
+        {
+          "type": "grave_priest",
+          "count": 1,
+          "position": {
+            "x": 176,
+            "z": 66
+          },
+          "behavior": "guard",
+          "guard_radius": 9.0
+        },
+        {
+          "type": "skeleton_swordsman",
+          "count": 1,
+          "position": {
+            "x": 26,
+            "z": 67
+          },
+          "behavior": "guard",
+          "guard_radius": 8.5
+        },
+        {
+          "type": "skeleton_archer",
+          "count": 1,
+          "position": {
+            "x": 23,
+            "z": 63
+          },
+          "behavior": "guard",
+          "guard_radius": 8.5
+        }
+      ]
+    }
+  ],
   "victory_mode": "all",
   "victory_conditions": [
     {
       "type": "clear_undead_zone",
       "zone_id": "ruins_guard",
-      "description": "Clear the barrow ruins. Both risings of the dead must fall."
+      "description": "Break the dead of the barrow field."
     },
     {
       "type": "purify_shrine",
       "zone_id": "shrine_sentinels",
-      "description": "Take the shrine on the rise: cut down its guardians, then keep troops beside it until the standard is planted."
+      "description": "Find the Iron Sepulcher, cut down its guardians and hold the shrine until it is clean."
     }
   ],
   "optional_objectives": [
     {
-      "type": "control_structures",
-      "structure_types": [
-        "marketplace"
-      ],
-      "min_count": 1,
-      "description": "Raise a marketplace at the watch camp. Gold buys nothing buried in a barrow."
+      "type": "purify_shrine",
+      "zone_id": "old_graveyard",
+      "description": "Purify the old graveyard. One shrine fewer raising the dead."
     },
     {
-      "type": "survive_undead_wave",
-      "zone_id": "shrine_sentinels",
-      "wave_count": 2,
-      "description": "Break both risings at the shrine. Do not flinch when the ground tears open."
+      "type": "purify_shrine",
+      "zone_id": "sunken_necropolis",
+      "description": "Purify the sunken necropolis before you face what lies beyond it."
     }
   ],
   "defeat_conditions": [
@@ -96,10 +430,43 @@
     },
     {
       "type": "only_commander_remaining",
+      "structure_types": [
+        "barracks"
+      ],
       "description": "Fabius stands alone, with no soldiers left and no barracks to raise more."
+    },
+    {
+      "type": "sepulcher_overrun",
+      "min_count": 3,
+      "description": "The dead hold three strongholds. The country belongs to the Sepulcher now."
     }
   ],
-  "events": [],
+  "events": [
+    {
+      "trigger": {
+        "type": "timer",
+        "time": 110.0
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "Far off, something is counting the dead. Take the posts before it finishes."
+        }
+      ]
+    },
+    {
+      "trigger": {
+        "type": "timer",
+        "time": 175.0
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "The shrines have mustered. The dead are marching on whatever the living do not hold."
+        }
+      ]
+    }
+  ],
   "commander_messages": [
     {
       "id": "sepulcher_fabius_open",
@@ -109,7 +476,7 @@
         "type": "mission_start",
         "delay": 2.5
       },
-      "text": "Sixty men and a road the shepherds will not walk after dark. The Senate wants a report. Cut timber, raise the camp, and keep everyone off that barrow until I say otherwise.",
+      "text": "Past the gate there is no road any more, only the places where it used to go. Stay in the light, stay together, and do not answer anything that calls you by name.",
       "voice_cue": "alert.commander_message",
       "duration": 10.0,
       "priority": 100
@@ -120,12 +487,53 @@
       "pose": "dismissive",
       "trigger": {
         "type": "mission_start",
-        "delay": 28.0
+        "delay": 22.0
       },
-      "text": "The quartermaster sent gold, and gold does not hold a shield wall. Build a market and turn it into iron. When we do go to that barrow, the archers stand still and let the dead walk onto the shields.",
+      "text": "Four posts out there, all empty. Empty to us. The dead see a house with the door open. We plant a standard in each before they do.",
       "voice_cue": "alert.commander_message",
       "duration": 10.0,
       "priority": 90
+    },
+    {
+      "id": "sepulcher_fabius_creeping_dead",
+      "speaker": "roman_legion_organizer",
+      "pose": "cynical",
+      "trigger": {
+        "type": "mission_start",
+        "delay": 150.0
+      },
+      "text": "Three of those posts in their hands and there is no marching home. I have marched further for worse reasons. Not by much.",
+      "voice_cue": "alert.commander_message",
+      "duration": 10.0,
+      "priority": 95
+    },
+    {
+      "id": "sepulcher_fabius_graveyard_wake",
+      "speaker": "roman_legion_organizer",
+      "pose": "cynical",
+      "trigger": {
+        "type": "undead_awakened",
+        "delay": 0.8,
+        "zone_id": "old_graveyard"
+      },
+      "text": "Shepherds' graves. The shepherds appear to have views on visitors. Shields forward.",
+      "voice_cue": "alert.commander_message",
+      "duration": 9.0,
+      "priority": 110
+    },
+    {
+      "id": "sepulcher_fabius_graveyard_clear",
+      "speaker": "roman_legion_organizer",
+      "pose": "dismissive",
+      "trigger": {
+        "type": "undead_cleared",
+        "delay": 1.5,
+        "zone_id": "old_graveyard"
+      },
+      "text": "Quiet. Get a man onto that shrine and it stops breeding them. And check the tombs for anyone who is merely hiding.",
+      "voice_cue": "alert.commander_message",
+      "duration": 9.0,
+      "priority": 100
     },
     {
       "id": "sepulcher_fabius_ruins_wake",
@@ -133,12 +541,12 @@
       "pose": "cynical",
       "trigger": {
         "type": "undead_awakened",
-        "zone_id": "ruins_guard",
-        "delay": 0.8
+        "delay": 0.8,
+        "zone_id": "ruins_guard"
       },
-      "text": "Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else. Archers, hold where you stand and let them come to the shields.",
+      "text": "Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else.",
       "voice_cue": "alert.commander_message",
-      "duration": 10.0,
+      "duration": 9.0,
       "priority": 110
     },
     {
@@ -147,10 +555,10 @@
       "pose": "cynical",
       "trigger": {
         "type": "undead_stirring",
-        "zone_id": "ruins_guard",
-        "delay": 0.5
+        "delay": 0.5,
+        "zone_id": "ruins_guard"
       },
-      "text": "Listen. The ground is still moving, and one of them is coming up in robes. That one first, archers. The rest are only bones.",
+      "text": "The ground is still moving, and one of them is coming up in robes. That one first. The rest are only bones.",
       "voice_cue": "alert.commander_message",
       "duration": 8.0,
       "priority": 105
@@ -161,12 +569,40 @@
       "pose": "dismissive",
       "trigger": {
         "type": "undead_cleared",
-        "zone_id": "ruins_guard",
-        "delay": 2.0
+        "delay": 2.0,
+        "zone_id": "ruins_guard"
       },
-      "text": "Quiet again. Count the living, bring the builders up, and find out what the dead were sitting on. Then look at that shrine and tell me you want to go up there.",
+      "text": "The old king can go back to sleep. Whatever woke him lives further north and east, where the sky is the wrong colour.",
       "voice_cue": "alert.commander_message",
       "duration": 10.0,
+      "priority": 100
+    },
+    {
+      "id": "sepulcher_fabius_necropolis_wake",
+      "speaker": "roman_legion_organizer",
+      "pose": "cynical",
+      "trigger": {
+        "type": "undead_awakened",
+        "delay": 0.8,
+        "zone_id": "sunken_necropolis"
+      },
+      "text": "A whole street of them. Someone paid a great deal for these tombs and nobody is getting any rest for the money.",
+      "voice_cue": "alert.commander_message",
+      "duration": 9.0,
+      "priority": 110
+    },
+    {
+      "id": "sepulcher_fabius_necropolis_clear",
+      "speaker": "roman_legion_organizer",
+      "pose": "dismissive",
+      "trigger": {
+        "type": "undead_cleared",
+        "delay": 1.5,
+        "zone_id": "sunken_necropolis"
+      },
+      "text": "That was their barracks, if the dead keep such things. What is left stands between us and the Sepulcher.",
+      "voice_cue": "alert.commander_message",
+      "duration": 9.0,
       "priority": 100
     },
     {
@@ -175,10 +611,10 @@
       "pose": "cynical",
       "trigger": {
         "type": "undead_awakened",
-        "zone_id": "shrine_sentinels",
-        "delay": 0.8
+        "delay": 0.8,
+        "zone_id": "shrine_sentinels"
       },
-      "text": "The hill as well. Of course the hill as well. Shields in front, every bow on the one in robes, and nobody chases anything into that haze.",
+      "text": "There it is. Shields in front, every bow on the ones in robes, and nobody chases anything into that haze.",
       "voice_cue": "alert.commander_message",
       "duration": 9.0,
       "priority": 110
@@ -189,10 +625,10 @@
       "pose": "cynical",
       "trigger": {
         "type": "undead_stirring",
-        "zone_id": "shrine_sentinels",
-        "delay": 0.5
+        "delay": 0.5,
+        "zone_id": "shrine_sentinels"
       },
-      "text": "It is calling up the last of them, and another priest with them. Whatever comes out of that ground now is all it has left. So is what we have.",
+      "text": "It is calling up the last of them. Whatever comes out of that ground now is all it has left. So is what we have.",
       "voice_cue": "alert.commander_message",
       "duration": 8.0,
       "priority": 105
@@ -203,10 +639,10 @@
       "pose": "dismissive",
       "trigger": {
         "type": "undead_cleared",
-        "zone_id": "shrine_sentinels",
-        "delay": 1.0
+        "delay": 1.0,
+        "zone_id": "shrine_sentinels"
       },
-      "text": "Now. Get men onto that shrine and keep them there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.",
+      "text": "Now. Get onto that shrine and stay there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.",
       "voice_cue": "alert.commander_message",
       "duration": 9.0,
       "priority": 115
@@ -219,7 +655,7 @@
         "type": "heavy_losses",
         "delay": 1.0
       },
-      "text": "Pull the wounded back to the camp and send for the men we still have. The dead are patient. We can afford to be patient too.",
+      "text": "Pull back to the fires. There are people still hiding in those posts, and they would rather die standing next to us.",
       "voice_cue": "alert.commander_message",
       "duration": 8.0,
       "priority": 105
@@ -232,7 +668,7 @@
         "type": "mission_victory",
         "delay": 1.0
       },
-      "text": "The lights are out and the ground is quiet. Count them twice and burn what will burn. Whatever was in there stood here before Rome and will stand here after it. Tonight it simply has other business.",
+      "text": "The lights are out and the ground is quiet. Count them twice and burn what will burn. Tonight it simply has other business.",
       "voice_cue": "alert.commander_message",
       "duration": 9.0,
       "priority": 120
@@ -245,7 +681,7 @@
         "type": "mission_defeat",
         "delay": 1.0
       },
-      "text": "They are getting up again. Do not look at the faces; you will know some of them. Fall back to the road, keep walking, and do not stop to bury anything. It does not stay buried here.",
+      "text": "They are getting up again. Do not look at the faces; you will know some of them.",
       "voice_cue": "alert.commander_message",
       "duration": 9.0,
       "priority": 120

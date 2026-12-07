@@ -320,3 +320,16 @@ TEST_F(BuildingCollisionRegistryTest, ASnapshotEditedAfterItsGridWasBuiltStillAn
   EXPECT_TRUE(snapshot.is_point_in_building(0.0F, 0.0F));
   EXPECT_FALSE(snapshot.is_point_in_building(25.0F, 25.0F));
 }
+
+TEST_F(BuildingCollisionRegistryTest, ASepulcherShrineIsSolidOnlyAtItsAltar) {
+  auto& registry = BuildingCollisionRegistry::instance();
+  registry.register_building(7, "barracks", 0.0F, 0.0F, 0);
+  float const hall = registry.find_building(7)->body_width;
+
+  registry.set_barracks_guise(7, true, 0.0F);
+  EXPECT_LT(registry.find_building(7)->body_width, 1.5F);
+  EXPECT_LT(registry.find_building(7)->body_depth, 1.5F);
+
+  registry.set_barracks_guise(7, false, 0.0F);
+  EXPECT_FLOAT_EQ(registry.find_building(7)->body_width, hall);
+}

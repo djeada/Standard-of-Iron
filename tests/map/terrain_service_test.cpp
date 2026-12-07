@@ -970,6 +970,29 @@ TEST_F(TerrainServiceTest, SealBlocksSetupMutationsAndInitializeUnseals) {
   EXPECT_FALSE(terrain.is_sealed());
 }
 
+TEST_F(TerrainServiceTest, SealedTerrainStillTakesPropsRaisedDuringPlay) {
+  Game::Map::MapDefinition map_def;
+  map_def.grid.width = 8;
+  map_def.grid.height = 8;
+  map_def.grid.tile_size = 1.0F;
+
+  auto& terrain = Game::Map::TerrainService::instance();
+  terrain.initialize(map_def);
+  terrain.seal();
+  std::uint64_t const world_revision = terrain.world_props_revision();
+
+  Game::Map::WorldProp shrine;
+  shrine.type = Game::Map::WorldProp::Type::MagicShrine;
+  std::uint64_t const id = terrain.add_runtime_world_prop_at_world(shrine, 1.0F, 1.0F);
+
+  EXPECT_NE(id, 0U);
+  ASSERT_EQ(terrain.world_props().size(), 1U);
+  EXPECT_TRUE(terrain.authored_world_props().empty());
+  EXPECT_NE(terrain.world_props_revision(), world_revision);
+  EXPECT_TRUE(terrain.remove_world_prop_by_id(id));
+  EXPECT_TRUE(terrain.world_props().empty());
+}
+
 TEST_F(TerrainServiceTest, TreeHelpersReserveAndHarvestTrees) {
   Game::Map::MapDefinition map_def;
   map_def.grid.width = 8;

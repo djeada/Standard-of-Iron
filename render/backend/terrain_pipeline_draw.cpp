@@ -319,6 +319,7 @@ void TerrainPipeline::set_terrain_chunk_uniforms(
   Texture* const height_tex = context.textures.resolve(height.texture);
   Texture* const field_tex = context.textures.resolve(height.field_texture);
   Texture* const cover_tex = context.textures.resolve(height.cover_texture);
+  Texture* const corruption_tex = context.textures.resolve(height.corruption_texture);
   if (uniforms.has_height_texture != Shader::InvalidUniform) {
     shader.set_uniform(uniforms.has_height_texture,
                        height.enabled && height_tex != nullptr ? 1 : 0);
@@ -353,14 +354,34 @@ void TerrainPipeline::set_terrain_chunk_uniforms(
     }
   }
   const bool cover_ready = height.enabled && cover_tex != nullptr;
+  const bool corruption_ready = height.enabled && corruption_tex != nullptr;
   if (uniforms.has_cover_texture != Shader::InvalidUniform) {
     shader.set_uniform(uniforms.has_cover_texture, cover_ready ? 1 : 0);
   }
+  if (cover_ready || corruption_ready) {
+    context.frame.surface.ground_cover = {
+        cover_tex, corruption_tex, height.uv_scale, height.uv_offset};
+  }
   if (cover_ready) {
-    context.frame.surface.ground_cover = {cover_tex, height.uv_scale, height.uv_offset};
     cover_tex->bind(TextureUnit::terrain_cover);
     if (uniforms.cover_texture != Shader::InvalidUniform) {
       shader.set_uniform(uniforms.cover_texture, TextureUnit::terrain_cover);
+    }
+  }
+  if (uniforms.has_corruption_texture != Shader::InvalidUniform) {
+    shader.set_uniform(uniforms.has_corruption_texture, corruption_ready ? 1 : 0);
+  }
+  if (corruption_ready) {
+    corruption_tex->bind(TextureUnit::terrain_corruption);
+    glActiveTexture(GL_TEXTURE0);
+    if (uniforms.corruption_texture != Shader::InvalidUniform) {
+      shader.set_uniform(uniforms.corruption_texture, TextureUnit::terrain_corruption);
+    }
+    if (uniforms.corruption_uv_scale != Shader::InvalidUniform) {
+      shader.set_uniform(uniforms.corruption_uv_scale, height.uv_scale);
+    }
+    if (uniforms.corruption_uv_offset != Shader::InvalidUniform) {
+      shader.set_uniform(uniforms.corruption_uv_offset, height.uv_offset);
     }
   }
 
@@ -580,6 +601,26 @@ void TerrainPipeline::draw_grass(const TerrainScatterCmd& deco_cmd_,
       }
       if (grass_uniforms.cover_uv_offset != Shader::InvalidUniform) {
         m_grass_shader->set_uniform(grass_uniforms.cover_uv_offset, cover.uv_offset);
+      }
+    }
+    const bool corruption_ready = cover.corruption_texture != nullptr;
+    if (grass_uniforms.has_corruption_texture != Shader::InvalidUniform) {
+      m_grass_shader->set_uniform(grass_uniforms.has_corruption_texture,
+                                  corruption_ready ? 1 : 0);
+    }
+    if (corruption_ready) {
+      cover.corruption_texture->bind(TextureUnit::terrain_corruption);
+      glActiveTexture(GL_TEXTURE0);
+      if (grass_uniforms.corruption_texture != Shader::InvalidUniform) {
+        m_grass_shader->set_uniform(grass_uniforms.corruption_texture,
+                                    TextureUnit::terrain_corruption);
+      }
+      if (grass_uniforms.corruption_uv_scale != Shader::InvalidUniform) {
+        m_grass_shader->set_uniform(grass_uniforms.corruption_uv_scale, cover.uv_scale);
+      }
+      if (grass_uniforms.corruption_uv_offset != Shader::InvalidUniform) {
+        m_grass_shader->set_uniform(grass_uniforms.corruption_uv_offset,
+                                    cover.uv_offset);
       }
     }
   }

@@ -475,7 +475,7 @@ void GameEngine::wire_event_subscriptions() {
             if (text.isEmpty() || !audience.addresses(e.owner_id)) {
               return;
             }
-            m_mission->queue_announcement(text);
+            m_mission->queue_announcement(text, e.headline);
           });
 
   m_combat_hit_subscription =

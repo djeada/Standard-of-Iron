@@ -115,6 +115,9 @@ public:
   [[nodiscard]] auto is_terrain_walkable(int x, int y) const -> bool;
 
   static constexpr float k_max_scramble_grade = 2.0F;
+  // A mountain's skirt reaches far out over ground that looks flat. A commander
+  // walked by hand may climb it up to 45 degrees; the faces stay shut.
+  static constexpr float k_max_mountain_scramble_grade = 1.0F;
 
   [[nodiscard]] auto terrain_grade(int x, int y) const -> float;
 

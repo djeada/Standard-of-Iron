@@ -579,6 +579,46 @@ void paint_statue(const Local& local) {
   painter.drawEllipse(QPointF(-0.08, -0.1), 0.14, 0.14);
 }
 
+void paint_graves(const Local& local, unsigned seed) {
+  QPainter& painter = local.painter;
+  painter.setPen(Qt::NoPen);
+  painter.setBrush(QColor(78, 72, 62, 120));
+  painter.drawRect(QRectF(-1.6, -1.65, 3.2, 3.3));
+  for (unsigned row = 0; row < 3U; ++row) {
+    for (unsigned column = 0; column < 3U; ++column) {
+      const unsigned index = row * 3U + column;
+      const double lean = (unit_random(seed, 60U + index) - 0.5F) * 0.22;
+      const double x = -1.05 + 1.05 * column + lean;
+      const double y = -1.1 + 1.1 * row;
+      painter.setPen(Qt::NoPen);
+      painter.setBrush(QColor(106, 94, 76));
+      painter.drawEllipse(QPointF(x, y + 0.36), 0.28, 0.42);
+      stone_run(local, QRectF(x - 0.28, y - 0.2, 0.56, 0.2));
+    }
+  }
+}
+
+void paint_mausoleum(const Local& local) {
+  QPainter& painter = local.painter;
+  const QRectF plinth(-2.0, -2.3, 4.0, 4.6);
+  cast_rect(local, plinth, 2.2F);
+  painter.setPen(hairline(k_stone_dark, 0.08F));
+  painter.setBrush(QColor(150, 148, 142));
+  painter.drawRect(plinth);
+  gable_roof(local,
+             plinth.adjusted(0.35, 0.35, -0.35, -0.65),
+             false,
+             QColor(188, 186, 178),
+             QColor(142, 140, 134),
+             QColor(96, 94, 90));
+  painter.setPen(Qt::NoPen);
+  painter.setBrush(QColor(24, 22, 24));
+  painter.drawRect(QRectF(-0.5, 1.55, 1.0, 0.45));
+  painter.setBrush(QColor(96, 214, 168));
+  painter.drawEllipse(QPointF(-1.5, 1.95), 0.22, 0.22);
+  painter.drawEllipse(QPointF(1.5, 1.95), 0.22, 0.22);
+}
+
 void paint_firecamp(
     const Local& local, float glow_radius, unsigned seed, double seconds, float night) {
   QPainter& painter = local.painter;
@@ -767,7 +807,8 @@ auto has_prop_sprite(const QString& type) -> bool {
          type == QLatin1String("weapon_rack") || type == QLatin1String("ruins") ||
          type == QLatin1String("abandoned_home") || type == QLatin1String("statue") ||
          type == QLatin1String("firecamp") || type == QLatin1String("magic_shrine") ||
-         type == QLatin1String("cursed_gold_vein");
+         type == QLatin1String("cursed_gold_vein") || type == QLatin1String("graves") ||
+         type == QLatin1String("mausoleum");
 }
 
 void paint_prop_sprite(QPainter& painter,
@@ -807,6 +848,10 @@ void paint_prop_sprite(QPainter& painter,
     paint_shrine(local, seed, seconds);
   } else if (type == QLatin1String("cursed_gold_vein")) {
     paint_gold_vein(local, seed, seconds);
+  } else if (type == QLatin1String("graves")) {
+    paint_graves(local, seed);
+  } else if (type == QLatin1String("mausoleum")) {
+    paint_mausoleum(local);
   }
   painter.restore();
 }

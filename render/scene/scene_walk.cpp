@@ -213,6 +213,71 @@ void Renderer::refresh_building_ground_from(Engine::Core::World& world) {
                 std::string(Game::Units::spawn_type_name(unit.spawn_type))),
             facing_degrees);
       });
+
+  const auto& fx = world.render_effects_frame();
+  std::vector<Render::Ground::ShrineCorruptionCircle> circles;
+  circles.reserve(fx.shrine_corruptions.size());
+  for (const auto& c : fx.shrine_corruptions) {
+    circles.push_back(
+        {.x = c.position.x(), .z = c.position.z(), .radius = c.radius, .seed = c.seed});
+  }
+  if (circles.empty() && fx.shrine_pulses.empty() && !fx.has_sepulcher_shrines) {
+    for (auto [id, building, unit, tr] :
+         world.view<const Engine::Core::BuildingComponent,
+                    const Engine::Core::UnitComponent,
+                    const Engine::Core::TransformComponent>()) {
+      (void)building;
+      if (unit.health > 0 && unit.spawn_type == Game::Units::SpawnType::Barracks &&
+          unit.nation_id == Game::Systems::NationID::IronSepulcher &&
+          unit.owner_id > 0) {
+        circles.push_back({.x = tr.position.x,
+                           .z = tr.position.z,
+                           .radius = 16.0F,
+                           .seed = static_cast<std::uint32_t>(id * 2654435761ULL)});
+      }
+    }
+  }
+  const bool has_sepulcher_shrines = fx.has_sepulcher_shrines || !circles.empty();
+
+  std::vector<Render::Ground::ShrinePulseWave> pulses;
+  pulses.reserve(fx.shrine_pulses.size());
+  for (const auto& p : fx.shrine_pulses) {
+    pulses.push_back({.x = p.position.x(),
+                      .y = p.position.y(),
+                      .z = p.position.z(),
+                      .radius = p.radius,
+                      .progress = p.progress,
+                      .purifying = p.purifying,
+                      .seed = p.seed});
+  }
+
+  std::uint64_t chash = 1469598103934665603ULL;
+  auto mix = [&chash](std::int64_t v) {
+    chash ^= static_cast<std::uint64_t>(v);
+    chash *= 1099511628211ULL;
+  };
+  for (const auto& c : circles) {
+    mix(static_cast<std::int64_t>(std::lround(c.x * 16.0F)));
+    mix(static_cast<std::int64_t>(std::lround(c.z * 16.0F)));
+    mix(static_cast<std::int64_t>(std::lround(c.radius * 16.0F)));
+    mix(static_cast<std::int64_t>(c.seed));
+  }
+  for (const auto& p : pulses) {
+    mix(static_cast<std::int64_t>(std::lround(p.x * 16.0F)));
+    mix(static_cast<std::int64_t>(std::lround(p.z * 16.0F)));
+    mix(static_cast<std::int64_t>(std::lround(p.progress * 512.0F)));
+    mix(p.purifying ? 1 : 0);
+  }
+  mix(static_cast<std::int64_t>(circles.size()));
+  mix(static_cast<std::int64_t>(pulses.size()));
+  mix(has_sepulcher_shrines ? 1 : 0);
+
+  if (chash != m_building_ground.corruption_revision) {
+    m_building_ground.shrine_corruptions = std::move(circles);
+    m_building_ground.shrine_pulses = std::move(pulses);
+    m_building_ground.corruption_revision = chash;
+    m_building_ground.has_sepulcher_shrines = has_sepulcher_shrines;
+  }
 }
 
 // The first frames of a match are drawn before the simulation has published a

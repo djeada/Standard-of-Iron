@@ -702,7 +702,7 @@ signals:
   void control_mode_changed();
   void game_mode_changed();
   void commander_control_available_changed();
-  void mission_announcement(QString text);
+  void mission_announcement(QString text, bool headline);
   void player_defeated(QString text, bool ally, int owner_id);
   void ally_exchange(QString text, bool positive);
   void ally_appeal_opened(QVariantMap appeal);

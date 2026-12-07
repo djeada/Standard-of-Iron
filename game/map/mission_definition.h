@@ -22,7 +22,8 @@ enum class UnitBehavior {
   Strategic,
   Guard,
   Hold,
-  Patrol
+  Patrol,
+  FollowCommander
 };
 
 struct UnitSetup {
@@ -46,19 +47,6 @@ struct BuildingSetup {
 };
 
 using Resources = Game::Systems::ResourceAmounts;
-
-struct PlayerSetup {
-  QString nation;
-  QString faction;
-  QString color;
-
-  std::optional<int> team_id;
-  std::vector<UnitSetup> starting_units;
-  std::vector<BuildingSetup> starting_buildings;
-  Game::Systems::ResourceOverlay starting_resources;
-
-  QStringList historical_commanders;
-};
 
 struct AIPersonality {
   float aggression = 0.5F;
@@ -97,6 +85,11 @@ struct Wave {
   QString label;
   QString convoy_checkpoint;
   Resources clear_reward;
+  // A reinforcement of the player's own side may wait for a deed instead of a
+  // clock: taking the structure that stands at capture_site, or emptying the
+  // named undead zone.
+  std::optional<Position> capture_site;
+  QString cleared_zone;
 
   [[nodiscard]] auto resolved_entry_points() const -> std::vector<Position> {
     if (!entry_points.empty()) {
@@ -104,6 +97,21 @@ struct Wave {
     }
     return {entry_point};
   }
+};
+
+struct PlayerSetup {
+  QString nation;
+  QString faction;
+  QString color;
+
+  std::optional<int> team_id;
+  std::vector<UnitSetup> starting_units;
+  std::vector<BuildingSetup> starting_buildings;
+  Game::Systems::ResourceOverlay starting_resources;
+  // Troops who join the commander in the course of the mission.
+  std::vector<Wave> reinforcements;
+
+  QStringList historical_commanders;
 };
 
 struct ConvoyWaypoint {

@@ -103,7 +103,8 @@ auto commander_reach(const Engine::Core::Entity& commander,
   }
   auto const* commander_unit = commander.get_component<Engine::Core::UnitComponent>();
   auto const family = commander_unit != nullptr
-                          ? Engine::Core::resolve_combat_attack_family(
+                          ? Engine::Core::attack_family_of(
+                                commander,
                                 commander_unit->spawn_type,
                                 Engine::Core::AttackComponent::CombatMode::Melee)
                           : Engine::Core::CombatAttackFamily::Sword;

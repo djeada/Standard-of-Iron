@@ -203,8 +203,10 @@ TEST_F(CommanderEquipmentTest,
   ASSERT_NE(consul_kit, nullptr);
   EXPECT_TRUE(consul_kit->melee.filled());
   EXPECT_FALSE(consul_kit->ranged.filled()) << "a sword commander carries no bow";
-  EXPECT_EQ(consul_kit->melee.effect, Engine::Core::EquippedWeaponEffect{})
-      << "his own sword is the yardstick, so it changes nothing";
+  Engine::Core::EquippedWeaponEffect own_sword;
+  own_sword.family = Engine::Core::CombatAttackFamily::Sword;
+  EXPECT_EQ(consul_kit->melee.effect, own_sword)
+      << "his own sword is the yardstick, so it changes none of the numbers";
   EXPECT_EQ(
       world.try_get<Engine::Core::AttackComponent>(consul->get_id())->melee_damage,
       consul_damage);
@@ -241,11 +243,49 @@ TEST_F(CommanderEquipmentTest, AnotherWeaponChangesTheNumbersAndTheLook) {
                    std::lround(static_cast<float>(before) * kit->melee.effect.damage)));
   EXPECT_EQ(attack->melee_damage, expected)
       << "the hand's damage is the profile times the weapon";
+}
+
+TEST_F(CommanderEquipmentTest, ASpearOutsideTheKitGoesWithoutTheMasteryBonus) {
+  auto* consul = spawn(Game::Units::SpawnType::RomanVeteranConsul, k_player, {4, 0, 4});
+  ASSERT_NE(consul, nullptr);
+  const auto type = world.try_get<UnitComponent>(consul->get_id())->spawn_type;
+  const auto* spear = catalog().default_for_family(WeaponFamily::Spear);
+  ASSERT_NE(spear, nullptr);
+
+  ASSERT_TRUE(Equipment::can_wield(type, *spear));
+  EXPECT_EQ(Equipment::favoured_family(type), WeaponFamily::Sword);
+  EXPECT_FALSE(Equipment::is_trained_with(type, WeaponFamily::Spear));
+  const auto effect = Equipment::effect_for("", type, *spear);
+  EXPECT_NEAR(effect.damage, 1.0F / (1.0F + Equipment::k_favoured_weapon_bonus), 0.001F)
+      << "the plain weapon of a foreign family shows the whole penalty";
+  EXPECT_EQ(effect.family, Engine::Core::CombatAttackFamily::Spear);
+
+  Equipment::ensure_loadouts(world);
+  ASSERT_TRUE(Equipment::equip(*consul, *spear, "test/spear").equipped);
+  EXPECT_EQ(Engine::Core::attack_family_of(
+                *consul, type, Engine::Core::AttackComponent::CombatMode::Melee),
+            Engine::Core::CombatAttackFamily::Spear)
+      << "he fights the way the weapon in his hand does";
+}
+
+TEST_F(CommanderEquipmentTest, ABorrowedBowLetsASwordCommanderShoot) {
+  auto* consul = spawn(Game::Units::SpawnType::RomanVeteranConsul, k_player, {4, 0, 4});
+  ASSERT_NE(consul, nullptr);
+  Equipment::ensure_loadouts(world);
+  Equipment::apply_attack_stats(world);
+  const auto* attack = world.try_get<Engine::Core::AttackComponent>(consul->get_id());
+  ASSERT_FALSE(attack->can_ranged);
 
   const auto* bow = catalog().find("hasdrubal_war_bow");
   ASSERT_NE(bow, nullptr);
-  EXPECT_FALSE(Equipment::equip(*consul, *bow, "test/bow").equipped)
-      << "a sword commander cannot draw a bow";
+  ASSERT_TRUE(Equipment::equip(*consul, *bow, "test/bow").equipped);
+  Equipment::apply_attack_stats(world);
+
+  EXPECT_TRUE(attack->can_ranged);
+  EXPECT_GT(attack->damage, 0);
+  EXPECT_GT(attack->range, attack->melee_range);
+  const auto* kit = world.try_get<CommanderEquipmentComponent>(consul->get_id());
+  EXPECT_TRUE(kit->melee.filled()) << "the bow does not take the sword's place";
 }
 
 TEST_F(CommanderEquipmentTest, AFallenCommanderDropsTheVeryWeaponsHeHeldOnce) {
@@ -402,10 +442,25 @@ TEST_F(CommanderEquipmentTest, EquippingFromThePackSwapsAndKeepsEveryKeyInOnePla
       << "a key already in a hand cannot be handed out again";
 
   ASSERT_TRUE(loot.grant(world, k_player, "punic_horn_bow", "test/bow"));
-  EXPECT_EQ(loot.equip(world, *hero, "test/bow"),
-            CommanderLootSystem::EquipOutcome::WrongBody);
   EXPECT_TRUE(loot.discard(world, *hero, "test/bow"));
   EXPECT_EQ(loot.drops().size(), 1U);
+}
+
+TEST_F(CommanderEquipmentTest, ADroppedWeaponStaysDroppedUntilTakenAgain) {
+  auto loot = make_loot();
+  auto* hero = spawn(Game::Units::SpawnType::RomanVeteranConsul, k_player, {4, 0, 4});
+  ASSERT_NE(hero, nullptr);
+  Equipment::ensure_loadouts(world);
+  ASSERT_TRUE(loot.grant(world, k_player, "punic_horn_bow", "test/bow"));
+  ASSERT_TRUE(loot.discard(world, *hero, "test/bow"));
+  EXPECT_TRUE(loot.discarded_keys().contains("test/bow"));
+
+  const QJsonObject saved = loot.serialize_state();
+  auto restored = make_loot();
+  restored.restore_state(
+      &world, QJsonDocument::fromJson(QJsonDocument(saved).toJson()).object());
+  EXPECT_TRUE(restored.discarded_keys().contains("test/bow"))
+      << "a reload does not hand the armoury back a weapon thrown away";
 }
 
 } // namespace

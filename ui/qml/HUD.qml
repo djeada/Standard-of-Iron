@@ -18,7 +18,7 @@ Item {
     readonly property int bottom_reserved_height: rpgFpvOverlay.visible ? Math.max(bottomPanel.height, Math.ceil(rpgFpvOverlay.reservedBottom)) : bottomPanel.height
     readonly property real top_reserved_height: rpgFpvOverlay.visible ? rpgFpvOverlay.reservedTop : Math.max(topPanel.height, hudTop.barHeight)
 
-    readonly property int left_stack_bottom: convoyTracker.visible ? convoyTracker.y + convoyTracker.height : (waveTracker.visible ? waveTracker.y + waveTracker.height : topPanel.height)
+    readonly property int left_stack_bottom: questLog.visible ? questLog.y + questLog.height : (convoyTracker.visible ? convoyTracker.y + convoyTracker.height : (waveTracker.visible ? waveTracker.y + waveTracker.height : topPanel.height))
     property int left_overlay_right: 0
     // What else is stacked on the bottom panel's left end, for overlays to clear.
     readonly property int bottom_left_badge_height: formationPanel.visible ? formationPanel.height + Design.Metrics.space12 : (formationStatusBadge.visible ? formationStatusBadge.height + Design.Metrics.space12 : 0)
@@ -140,7 +140,7 @@ Item {
         }
         if (hud.blocks_edge_scroll(x, y))
             return true;
-        var floating = [cameraLegendDock, commanderMessage, convoyTracker, waveTracker, economyCoach, allyAppeals, objectivesCard, placementHintBar, hudVictory.strip];
+        var floating = [cameraLegendDock, commanderMessage, questLog, convoyTracker, waveTracker, economyCoach, allyAppeals, objectivesCard, placementHintBar, hudVictory.strip];
         for (var i = 0; i < floating.length; ++i) {
             if (hud.item_covers_pointer(floating[i], x, y))
                 return true;
@@ -391,7 +391,7 @@ Item {
         implicitHeight: objectiveCardContent.implicitHeight + Design.Metrics.space16
         raised: true
 
-        visible: !convoyTracker.active && !hudTop.objectiveShownInline && hudTop.primaryObjectiveText !== "" && !hud.commander_finale && !(typeof game !== 'undefined' && game.is_spectator_mode)
+        visible: !convoyTracker.active && !hudTop.objectiveShownInline && !questLog.visible && hudTop.primaryObjectiveText !== "" && !hud.commander_finale && !(typeof game !== 'undefined' && game.is_spectator_mode)
 
         RowLayout {
             id: objectiveCardContent
@@ -495,13 +495,24 @@ Item {
         visible: has_deadline && !hud.commander_finale
     }
 
+    QuestLog {
+        id: questLog
+
+        anchors.top: topPanel.bottom
+        anchors.left: parent.left
+        anchors.leftMargin: Design.Metrics.hudZoneMargin
+        anchors.topMargin: Design.Metrics.space8 + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0) + (missionDeadline.visible ? missionDeadline.height + Design.Metrics.space8 : 0)
+
+        visible: has_quests && !hud.commander_finale && (typeof game === 'undefined' || (game.victory_state === "" && !game.is_spectator_mode))
+    }
+
     EconomyCoach {
         id: economyCoach
 
         anchors.top: topPanel.bottom
         anchors.left: parent.left
         anchors.leftMargin: Design.Metrics.hudZoneMargin
-        anchors.topMargin: Design.Metrics.space8 + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0) + (missionDeadline.visible ? missionDeadline.height + Design.Metrics.space8 : 0)
+        anchors.topMargin: Design.Metrics.space8 + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0) + (missionDeadline.visible ? missionDeadline.height + Design.Metrics.space8 : 0) + (questLog.visible ? questLog.height + Design.Metrics.space8 : 0)
 
         economy: hud.economy
         gate: !convoyTracker.active && !hud.commander_rpg_mode && !!hud.economy && hud.economy.coach_visible
@@ -715,7 +726,7 @@ Item {
         anchors.top: topPanel.bottom
         anchors.left: parent.left
         anchors.leftMargin: Design.Metrics.hudZoneMargin
-        anchors.topMargin: Design.Metrics.space8 + (convoyTracker.visible ? convoyTracker.height + Design.Metrics.space8 : 0) + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0) + (missionDeadline.visible ? missionDeadline.height + Design.Metrics.space8 : 0) + (economyCoach.visible ? economyCoach.height + Design.Metrics.space8 : 0)
+        anchors.topMargin: Design.Metrics.space8 + (convoyTracker.visible ? convoyTracker.height + Design.Metrics.space8 : 0) + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0) + (missionDeadline.visible ? missionDeadline.height + Design.Metrics.space8 : 0) + (questLog.visible ? questLog.height + Design.Metrics.space8 : 0) + (economyCoach.visible ? economyCoach.height + Design.Metrics.space8 : 0)
         width: Math.max(Design.Metrics.space24 * 10, Math.min(Design.A11y.scaled(380), Math.round(hud.width * 0.36)))
         height: Math.min(objectivesCard.max_height, objectivesCard.natural_height)
         visible: hud.objectives_visible && !hud.commander_rpg_mode && !formationPanel.placing && !hud.tutorial_active && !(typeof game !== 'undefined' && game.is_spectator_mode)

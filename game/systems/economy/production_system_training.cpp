@@ -97,9 +97,13 @@ auto spawn_recruit(Engine::Core::World& world,
   const bool through_gate = owner.spawn_type == Game::Units::SpawnType::Barracks;
   const RecruitmentGate gate = barracks_gate(transform);
   if (through_gate) {
-    sp.position =
-        Walkability::nearest_standable(gate.position, BodyProfile{}, k_gate_search)
-            .value_or(gate.position);
+    auto standable =
+        Walkability::nearest_standable(gate.position, BodyProfile{}, k_gate_search);
+    if (!standable.has_value()) {
+      standable = Walkability::nearest_standable(
+          gate.position, BodyProfile{}, k_recruit_exit_search);
+    }
+    sp.position = standable.value_or(gate.position);
   } else {
     sp.position = Walkability::nearest_standable(
                       raw_exit_pos, BodyProfile{}, k_recruit_exit_search)
@@ -349,8 +353,10 @@ void advance_unit_training(Engine::Core::World& world, float delta_time) {
       continue;
     }
 
-    prod->reserve_short = unit_comp != nullptr && ProductionService::reserve_is_short(
-                                                      *prod, unit_comp->spawn_type);
+    prod->reserve_short =
+        unit_comp != nullptr &&
+        ProductionService::reserve_is_short(
+            *prod, unit_comp->spawn_type, owner_nation(world, unit_comp->owner_id));
 
     if (prod->rally_default && !prod->assembly_cached && unit_comp != nullptr &&
         unit_comp->spawn_type == Game::Units::SpawnType::Barracks) {

@@ -64,8 +64,8 @@ void begin_attack_animation(Engine::Core::Entity* attacker, bool preserve_seed) 
         Engine::Core::CombatStateComponent::k_advance_duration *
         commander_attack_advance_scale(attacker);
     if (unit != nullptr && attack != nullptr) {
-      combat_state->attack_family = Engine::Core::resolve_combat_attack_family(
-          unit->spawn_type, attack->current_mode);
+      combat_state->attack_family = Engine::Core::attack_family_of(
+          *attacker, unit->spawn_type, attack->current_mode);
     } else {
       combat_state->attack_family = Engine::Core::CombatAttackFamily::None;
     }

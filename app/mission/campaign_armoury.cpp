@@ -134,8 +134,8 @@ void bring(Engine::Core::World& world,
       continue;
     }
     if (commander != nullptr) {
-      // Refused when this mission's commander cannot use it; it then waits in
-      // the pack for one who can.
+      // Any commander body takes any weapon; one that stays in the pack is one
+      // that could not be put in a hand.
       (void)loot->equip(world, *commander, weapon.key);
     }
   }
@@ -216,19 +216,22 @@ auto bank(Engine::Core::World& world,
   }
   for (const auto& weapon : loot->bag(local_owner_id)) {
     // A spare this commander could have drawn and did not is a spare by
-    // choice. One his body cannot use says nothing about the commander who
-    // could, so its slot is left as it was.
+    // choice.
     const auto* definition = catalog.find(weapon.item);
     const bool could_draw =
         unit != nullptr && definition != nullptr &&
         Game::Systems::CommanderEquipment::can_wield(unit->spawn_type, *definition);
     record(weapon.key, weapon.item, "", could_draw);
   }
-  if (won.empty()) {
+  QStringList dropped;
+  for (const auto& key : loot->discarded_keys()) {
+    dropped.append(QString::fromStdString(key));
+  }
+  if (won.empty() && dropped.empty()) {
     return true;
   }
   QString error;
-  if (!saves->bank_campaign_weapons(context.campaign_id, won, held, &error)) {
+  if (!saves->bank_campaign_weapons(context.campaign_id, won, held, &error, dropped)) {
     qWarning() << "Campaign armoury could not be saved:" << error;
     return false;
   }

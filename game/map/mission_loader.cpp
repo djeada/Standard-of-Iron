@@ -37,6 +37,9 @@ auto parse_unit_behavior(const QString& value) -> UnitBehavior {
   if (lowered == "patrol") {
     return UnitBehavior::Patrol;
   }
+  if (lowered == "follow_commander") {
+    return UnitBehavior::FollowCommander;
+  }
   return UnitBehavior::Strategic;
 }
 
@@ -133,6 +136,9 @@ auto MissionLoader::parse_player_setup(const QJsonObject& obj) -> PlayerSetup {
   setup.starting_resources =
       Game::Systems::read_resource_overlay(obj["starting_resources"].toObject());
   setup.historical_commanders = read_historical_commanders(obj);
+  for (const auto wave_val : obj["reinforcements"].toArray()) {
+    setup.reinforcements.push_back(parse_wave(wave_val.toObject()));
+  }
 
   return setup;
 }
@@ -186,6 +192,10 @@ auto MissionLoader::parse_wave(const QJsonObject& obj) -> Wave {
   wave.strength = static_cast<float>(obj["strength"].toDouble(1.0));
   wave.label = obj["label"].toString();
   wave.convoy_checkpoint = obj["convoy_checkpoint"].toString().trimmed();
+  if (obj.contains("on_capture")) {
+    wave.capture_site = parse_position(obj["on_capture"].toObject());
+  }
+  wave.cleared_zone = obj["on_zone_cleared"].toString().trimmed();
   if (obj.contains("clear_reward")) {
     wave.clear_reward = parse_resources(obj["clear_reward"].toObject());
   }

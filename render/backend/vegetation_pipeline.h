@@ -59,6 +59,10 @@ private:
     GL::Shader::UniformHandle light_direction{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle camera_pos{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle snow_coverage{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle has_corruption_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_uv_scale{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_uv_offset{GL::Shader::InvalidUniform};
   };
 
   FoliageUniforms m_plant_uniforms;
@@ -113,6 +117,10 @@ private:
     GL::Shader::UniformHandle camera_pos{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle time{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle magic_strength{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle has_corruption_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_uv_scale{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_uv_offset{GL::Shader::InvalidUniform};
   };
 
   PropUniforms m_tent_uniforms;
@@ -135,6 +143,8 @@ private:
   StaticMeshBuffers m_cursed_gold_vein_mesh;
   StaticMeshBuffers m_abandoned_home_mesh;
   StaticMeshBuffers m_statue_mesh;
+  StaticMeshBuffers m_graves_mesh;
+  StaticMeshBuffers m_mausoleum_mesh;
 
   struct FoliageDraw {
     GL::Shader* shader{nullptr};
@@ -154,7 +164,7 @@ private:
   [[nodiscard]] auto
   resolve_prop_draw(TerrainScatterCmd::Species species) const -> PropDraw;
 
-  static constexpr std::size_t k_mesh_count = 17;
+  static constexpr std::size_t k_mesh_count = 19;
 
   auto all_meshes() -> std::array<StaticMeshBuffers*, k_mesh_count>;
 
@@ -175,6 +185,7 @@ private:
   void initialize_cursed_gold_vein_pipeline();
   void initialize_abandoned_home_pipeline();
   void initialize_statue_pipeline();
+  void initialize_graveyard_pipelines();
 
   void upload_prop_mesh_impl(const std::vector<std::pair<QVector3D, QVector3D>>& verts,
                              const std::vector<uint16_t>& idx,

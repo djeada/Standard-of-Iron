@@ -717,3 +717,21 @@ TEST(SaveStorageSafetyTest, UpgradingKeepsAWinsDifficultyAndNeverInventsOne) {
   EXPECT_EQ(rank_of(QStringLiteral("cannae")), -1)
       << "a mission that was never won has no difficulty";
 }
+
+TEST_F(SaveStorageTest, AWeaponThrownAwayLeavesTheCampaignArmoury) {
+  const QString campaign = QStringLiteral("second_punic_war");
+  const std::vector<CampaignWeapon> won{
+      {.key = "m1/bow", .item = "punic_horn_bow", .mission_id = "m1"},
+      {.key = "m1/spear", .item = "hasta", .mission_id = "m1"}};
+  QString error;
+  ASSERT_TRUE(storage->bank_campaign_weapons(campaign, won, {}, &error))
+      << error.toStdString();
+
+  ASSERT_TRUE(storage->bank_campaign_weapons(
+      campaign, {}, {}, &error, QStringList{QStringLiteral("m1/bow")}))
+      << error.toStdString();
+
+  const auto kept = storage->load_campaign_armoury(campaign, &error);
+  ASSERT_EQ(kept.size(), 1U);
+  EXPECT_EQ(kept.front().key, QString("m1/spear"));
+}

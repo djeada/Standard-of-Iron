@@ -817,6 +817,7 @@ add_library(
     systems/ai_system/behaviors/retreat_behavior.cpp
     systems/ai_system/behaviors/expand_behavior.cpp
     systems/ai_system/behaviors/gold_vein_behavior.cpp
+    systems/ai_system/behaviors/sepulcher_expedition_behavior.cpp
     systems/ai_system/behaviors/garrison_behavior.cpp
     systems/ai_system/behaviors/rampart_behavior.cpp
     systems/ai_system/behaviors/builder_behavior.cpp
@@ -862,6 +863,7 @@ add_library(
     mission/commander_speaker_roster.cpp
     mission/commander_voice_observer.cpp
     mission/difficulty_forces.cpp
+    mission/mission_companions.cpp
     mission/mission_convoy.cpp
     mission/mission_setup_coordinator.cpp
     mission/mission_wave_director.cpp

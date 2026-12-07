@@ -1085,6 +1085,18 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <source>Close weapon</source>
         <translation>Arma corpo a corpo</translation>
     </message>
+    <message>
+        <source>Favoured weapon: includes the %1% mastery bonus.</source>
+        <translation>Arma favorita: inclui o bônus de maestria de %1%.</translation>
+    </message>
+    <message>
+        <source>Trained with this: full damage.</source>
+        <translation>Treinado com esta arma: dano total.</translation>
+    </message>
+    <message>
+        <source>Not their favoured weapon: no %1% mastery bonus.</source>
+        <translation>Não é a arma favorita: sem o bônus de maestria de %1%.</translation>
+    </message>
 </context>
 <context>
     <name>CommanderInputLayer</name>
@@ -8895,10 +8907,6 @@ para ver a prévia</translation>
         <translation>Aurélia Magna</translation>
     </message>
     <message>
-        <source>A Roman watch camp on the old road, the night it finds out why the shepherds stopped using it. Timber, stone and a flock are close to the camp; the barrow ruins hold the middle ground; the cursed shrine stands alone on the north-east ground. A low knoll between the camp and the barrow is the only high ground worth having, and the road runs past the dead the whole way.</source>
-        <translation>Um acampamento de vigia romano na velha estrada, na noite em que descobre por que os pastores deixaram de usá-la. Madeira, pedra e um rebanho ficam perto do acampamento; as ruínas do sepulcro ocupam o terreno central; o santuário amaldiçoado ergue-se sozinho no terreno a nordeste. Um outeiro baixo entre o acampamento e o sepulcro é a única elevação que vale a pena, e a estrada passa pelos mortos o caminho inteiro.</translation>
-    </message>
-    <message>
         <source>Victumulae</source>
         <translation>Victumulae</translation>
     </message>
@@ -8937,6 +8945,10 @@ para ver a prévia</translation>
     <message>
         <source>Salt Road</source>
         <translation>Estrada do Sal</translation>
+    </message>
+    <message>
+        <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
+        <translation>A terra dos pastores além do portão quebrado, à noite. Um acampamento de vigia guarda o canto sudoeste; quatro postos abandonados, quatro campos de túmulos antigos e o próprio Sepulcro de Ferro estão lá fora no escuro. O posto que os vivos não guardarem, os mortos tomarão.</translation>
     </message>
 </context>
 <context>
@@ -9089,6 +9101,18 @@ para ver a prévia</translation>
     <message>
         <source>Your %1 is under attack</source>
         <translation>Seu prédio está sob ataque: %1</translation>
+    </message>
+    <message>
+        <source>Your commander is about to fall</source>
+        <translation>Seu comandante está prestes a cair</translation>
+    </message>
+    <message>
+        <source>Your commander is badly wounded</source>
+        <translation>Seu comandante está gravemente ferido</translation>
+    </message>
+    <message>
+        <source>Your commander is under attack</source>
+        <translation>Seu comandante está sob ataque</translation>
     </message>
 </context>
 <context>
@@ -9406,6 +9430,10 @@ para ver a prévia</translation>
         <source>The road is clear. The wagons are moving.</source>
         <translation>A estrada está livre. As carroças estão avançando.</translation>
     </message>
+    <message>
+        <source>New to your company: %1.</source>
+        <translation>Reforço na sua companhia: %1.</translation>
+    </message>
 </context>
 <context>
     <name>Missions</name>
@@ -9562,10 +9590,6 @@ para ver a prévia</translation>
         <translation>O confronto final é Cartago contra três comandos romanos coordenados, até que uma hoste do Sepulcro de Ferro ataque pelo flanco negligenciado do campo de batalha.</translation>
     </message>
     <message>
-        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Whatever was in there stood here before Rome and will stand here after it. Tonight it simply has other business.</source>
-        <translation>As luzes se apagaram e o chão está quieto. Contem-nos duas vezes e queimem o que arder. Seja lá o que estivesse ali dentro, já estava aqui antes de Roma e estará aqui depois dela. Hoje à noite, simplesmente, tem outros afazeres.</translation>
-    </message>
-    <message>
         <source>The pass keeps them, then. A word of advice to whoever reads this: do not follow the lights on the snowfield. Whatever carries a lantern at that height stopped being a shepherd a long time ago.</source>
         <translation>O desfiladeiro fica com eles, então. Um conselho a quem ler isto: não siga as luzes no campo de neve. O que carrega uma lanterna naquela altitude deixou de ser pastor há muito tempo.</translation>
     </message>
@@ -9584,10 +9608,6 @@ para ver a prévia</translation>
     <message>
         <source>There. That is what the river was for. Have your surgeons work quickly, and tell whatever is left of your baggage train that the road home goes back up the mountain.</source>
         <translation>Pronto. Era para isso que servia o rio. Que seus cirurgiões trabalhem depressa, e diga ao que restou da sua bagagem que a estrada de casa volta a subir a montanha.</translation>
-    </message>
-    <message>
-        <source>They are getting up again. Do not look at the faces; you will know some of them. Fall back to the road, keep walking, and do not stop to bury anything. It does not stay buried here.</source>
-        <translation>Eles estão se levantando de novo. Não olhe para os rostos; você reconhecerá alguns. Recuem para a estrada, continuem andando e não parem para enterrar nada. Aqui nada permanece enterrado.</translation>
     </message>
     <message>
         <source>Twenty minutes before the mist lifts. If a cohort clears the basin, Rome learns the shape of the trap.</source>
@@ -10614,68 +10634,12 @@ para ver a prévia</translation>
         <translation>África, então, e nós dois, e nenhum rio para nos abrigar. Conheço a medida dos seus elefantes e tenho os seus númidas. O que quer que pretenda fazer, faça onde eu possa ver. Esperei dezesseis anos para estar diante de você num campo com um exército meu.</translation>
     </message>
     <message>
-        <source>Break both risings at the shrine. Do not flinch when the ground tears open.</source>
-        <translation>Rompa as duas revoltas no santuário. Não vacile quando o chão se abrir.</translation>
-    </message>
-    <message>
-        <source>Clear the barrow ruins. Both risings of the dead must fall.</source>
-        <translation>Limpe as ruínas do sepulcro. As duas revoltas dos mortos devem cair.</translation>
-    </message>
-    <message>
         <source>Fabius falls. The watch ends, and the dead keep walking.</source>
         <translation>Fábio cai. A vigília termina, e os mortos continuam andando.</translation>
     </message>
     <message>
         <source>Fabius stands alone, with no soldiers left and no barracks to raise more.</source>
         <translation>Fábio está sozinho, sem soldados e sem quartel para recrutar mais.</translation>
-    </message>
-    <message>
-        <source>It is calling up the last of them, and another priest with them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
-        <translation>Está chamando os últimos deles, e outro sacerdote sepulcral junto. O que sair daquele chão agora é tudo o que lhe resta. Assim como o que temos.</translation>
-    </message>
-    <message>
-        <source>Listen. The ground is still moving, and one of them is coming up in robes. That one first, archers. The rest are only bones.</source>
-        <translation>Escutem. O chão ainda está se mexendo, e um deles está subindo de túnica. Esse primeiro, arqueiros. O resto é só osso.</translation>
-    </message>
-    <message>
-        <source>Now. Get men onto that shrine and keep them there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
-        <translation>Agora. Ponham homens naquele santuário e mantenham-nos lá até o estandarte estar de pé. Ninguém sai dali. Nem por saque, nem pelos feridos, nem por mim.</translation>
-    </message>
-    <message>
-        <source>Pull the wounded back to the camp and send for the men we still have. The dead are patient. We can afford to be patient too.</source>
-        <translation>Levem os feridos de volta ao acampamento e mandem buscar os homens que ainda temos. Os mortos são pacientes. Nós também podemos nos dar ao luxo de ser.</translation>
-    </message>
-    <message>
-        <source>Quiet again. Count the living, bring the builders up, and find out what the dead were sitting on. Then look at that shrine and tell me you want to go up there.</source>
-        <translation>Silêncio de novo. Contem os vivos, tragam os construtores e descubram sobre o que os mortos estavam sentados. Depois olhem para aquele santuário e me digam que querem subir lá.</translation>
-    </message>
-    <message>
-        <source>Raise a marketplace at the watch camp. Gold buys nothing buried in a barrow.</source>
-        <translation>Erga um mercado no acampamento de vigia. O ouro não compra nada do que jaz num sepulcro.</translation>
-    </message>
-    <message>
-        <source>Rome sent sixty men to find out why the shepherds will not use the old road after dark. Build up the watch camp first, then clear the barrow ruins and take the shrine on the rise. The dead will not come to you: you choose when to wake them, and you can choose to be ready.</source>
-        <translation>Roma enviou sessenta homens para descobrir por que os pastores não usam a velha estrada depois de escurecer. Fortaleça primeiro o acampamento de vigia, depois limpe as ruínas do sepulcro e tome o santuário na colina. Os mortos não virão até você: você escolhe quando despertá-los, e pode escolher estar pronto.</translation>
-    </message>
-    <message>
-        <source>Sixty men and a road the shepherds will not walk after dark. The Senate wants a report. Cut timber, raise the camp, and keep everyone off that barrow until I say otherwise.</source>
-        <translation>Sessenta homens e uma estrada que os pastores não percorrem depois de escurecer. O Senado quer um relatório. Cortem madeira, ergam o acampamento e mantenham todos longe daquele sepulcro até eu dizer o contrário.</translation>
-    </message>
-    <message>
-        <source>Take the shrine on the rise: cut down its guardians, then keep troops beside it until the standard is planted.</source>
-        <translation>Tome o santuário na colina: abata seus guardiões e depois mantenha tropas ao lado dele até o estandarte ser plantado.</translation>
-    </message>
-    <message>
-        <source>The hill as well. Of course the hill as well. Shields in front, every bow on the one in robes, and nobody chases anything into that haze.</source>
-        <translation>A colina também. Claro, a colina também. Escudos na frente, todos os arcos no de túnica, e ninguém persegue nada para dentro daquela névoa.</translation>
-    </message>
-    <message>
-        <source>The quartermaster sent gold, and gold does not hold a shield wall. Build a market and turn it into iron. When we do go to that barrow, the archers stand still and let the dead walk onto the shields.</source>
-        <translation>O intendente mandou ouro, e ouro não segura uma parede de escudos. Construam um mercado e transformem-no em ferro. Quando formos até aquele sepulcro, os arqueiros ficam parados e deixam os mortos caminharem até os escudos.</translation>
-    </message>
-    <message>
-        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else. Archers, hold where you stand and let them come to the shields.</source>
-        <translation>São homens. Eram homens. Júpiter nos guarde. ...Firmes. Ossos quebram como qualquer outra coisa. Arqueiros, fiquem onde estão e deixem que venham até os escudos.</translation>
     </message>
     <message>
         <source>A general alone at the foot of a wall is a target, not a siege.</source>
@@ -11684,6 +11648,130 @@ para ver a prévia</translation>
     <message>
         <source>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</source>
         <translation>Você perde se o seu comandante morrer. Mantenha-o atrás das lanças: se ele cair, todo o exército se desfaz e a batalha acaba.</translation>
+    </message>
+    <message>
+        <source>A whole street of them. Someone paid a great deal for these tombs and nobody is getting any rest for the money.</source>
+        <translation>Uma rua inteira deles. Alguém pagou muito por estas tumbas e ninguém está descansando pelo preço.</translation>
+    </message>
+    <message>
+        <source>Beyond the broken gate the shepherds&apos; country has gone dark. Walk it yourself with a handful of soldiers: find the old graves, take the abandoned posts before the dead do, and gather the survivors who are still hiding in them. Every shrine raises fresh dead and blights the earth around it. If they take three strongholds the road is lost, so find the Iron Sepulcher and purify it first.</source>
+        <translation>Além do portão quebrado, a terra dos pastores mergulhou no escuro. Percorra-a você mesmo com um punhado de soldados: encontre os túmulos antigos, tome os postos abandonados antes dos mortos e reúna os sobreviventes que ainda se escondem neles. Cada santuário ergue novos mortos e corrompe a terra ao redor. Se tomarem três fortalezas, a estrada está perdida; portanto, ache o Sepulcro de Ferro e purifique-o primeiro.</translation>
+    </message>
+    <message>
+        <source>Break the dead of the barrow field.</source>
+        <translation>Destrua os mortos do campo de túmulos.</translation>
+    </message>
+    <message>
+        <source>Far off, something is counting the dead. Take the posts before it finishes.</source>
+        <translation>Ao longe, algo está contando os mortos. Tomem os postos antes que termine.</translation>
+    </message>
+    <message>
+        <source>Find the Iron Sepulcher, cut down its guardians and hold the shrine until it is clean.</source>
+        <translation>Encontre o Sepulcro de Ferro, derrube seus guardiões e segure o santuário até que esteja limpo.</translation>
+    </message>
+    <message>
+        <source>Four posts out there, all empty. Empty to us. The dead see a house with the door open. We plant a standard in each before they do.</source>
+        <translation>Quatro postos lá fora, todos vazios. Vazios para nós. Os mortos veem uma casa de porta aberta. Vamos fincar um estandarte em cada um antes deles.</translation>
+    </message>
+    <message>
+        <source>It is calling up the last of them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
+        <translation>Está chamando os últimos. O que sair desse chão agora é tudo o que lhe resta. O mesmo vale para nós.</translation>
+    </message>
+    <message>
+        <source>Now. Get onto that shrine and stay there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
+        <translation>Agora. Subam naquele santuário e fiquem até o estandarte subir. Ninguém sai dali. Nem por saque, nem pelos feridos, nem por mim.</translation>
+    </message>
+    <message>
+        <source>Past the gate there is no road any more, only the places where it used to go. Stay in the light, stay together, and do not answer anything that calls you by name.</source>
+        <translation>Depois do portão não há mais estrada, só os lugares por onde ela passava. Fiquem na luz, fiquem juntos e não respondam a nada que os chame pelo nome.</translation>
+    </message>
+    <message>
+        <source>Pull back to the fires. There are people still hiding in those posts, and they would rather die standing next to us.</source>
+        <translation>Recuem para as fogueiras. Ainda há gente escondida naqueles postos, e preferem morrer ao nosso lado.</translation>
+    </message>
+    <message>
+        <source>Purify the old graveyard. One shrine fewer raising the dead.</source>
+        <translation>Purifique o velho cemitério. Um santuário a menos erguendo mortos.</translation>
+    </message>
+    <message>
+        <source>Purify the sunken necropolis before you face what lies beyond it.</source>
+        <translation>Purifique a necrópole afundada antes de encarar o que há além dela.</translation>
+    </message>
+    <message>
+        <source>Quiet. Get a man onto that shrine and it stops breeding them. And check the tombs for anyone who is merely hiding.</source>
+        <translation>Silêncio. Ponham um homem naquele santuário e ele para de criá-los. E procurem nas tumbas quem esteja só escondido.</translation>
+    </message>
+    <message>
+        <source>Shepherds&apos; graves. The shepherds appear to have views on visitors. Shields forward.</source>
+        <translation>Túmulos de pastores. Os pastores parecem ter opiniões sobre visitas. Escudos à frente.</translation>
+    </message>
+    <message>
+        <source>That was their barracks, if the dead keep such things. What is left stands between us and the Sepulcher.</source>
+        <translation>Aquele era o quartel deles, se os mortos têm dessas coisas. O que sobrou está entre nós e o Sepulcro.</translation>
+    </message>
+    <message>
+        <source>The dead hold three strongholds. The country belongs to the Sepulcher now.</source>
+        <translation>Os mortos dominam três fortalezas. A terra agora pertence ao Sepulcro.</translation>
+    </message>
+    <message>
+        <source>The ground is still moving, and one of them is coming up in robes. That one first. The rest are only bones.</source>
+        <translation>O chão ainda se mexe, e um deles está saindo de manto. Esse primeiro. O resto é só osso.</translation>
+    </message>
+    <message>
+        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Tonight it simply has other business.</source>
+        <translation>As luzes se apagaram e o chão está quieto. Contem duas vezes e queimem o que queimar. Esta noite ele só tem outros afazeres.</translation>
+    </message>
+    <message>
+        <source>The old king can go back to sleep. Whatever woke him lives further north and east, where the sky is the wrong colour.</source>
+        <translation>O velho rei pode voltar a dormir. O que o acordou vive mais a nordeste, onde o céu tem a cor errada.</translation>
+    </message>
+    <message>
+        <source>The shrines have mustered. The dead are marching on whatever the living do not hold.</source>
+        <translation>Os santuários reuniram suas hostes. Os mortos marcham sobre tudo o que os vivos não guardam.</translation>
+    </message>
+    <message>
+        <source>There it is. Shields in front, every bow on the ones in robes, and nobody chases anything into that haze.</source>
+        <translation>Ali está. Escudos à frente, todos os arcos nos de manto, e ninguém persegue nada para dentro daquela névoa.</translation>
+    </message>
+    <message>
+        <source>They are getting up again. Do not look at the faces; you will know some of them.</source>
+        <translation>Estão se levantando de novo. Não olhem os rostos; vocês conhecerão alguns.</translation>
+    </message>
+    <message>
+        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else.</source>
+        <translation>Aqueles são homens. Eram homens. Que Júpiter nos guarde. ...Firmes. Ossos quebram como qualquer coisa.</translation>
+    </message>
+    <message>
+        <source>Three of those posts in their hands and there is no marching home. I have marched further for worse reasons. Not by much.</source>
+        <translation>Três daqueles postos nas mãos deles e não há marcha para casa. Já marchei mais longe por motivos piores. Não muito.</translation>
+    </message>
+    <message>
+        <source>The barrow diggers</source>
+        <translation>Os escavadores de túmulos</translation>
+    </message>
+    <message>
+        <source>The chapel keepers</source>
+        <translation>Os guardiões da capela</translation>
+    </message>
+    <message>
+        <source>The last cohort</source>
+        <translation>A última coorte</translation>
+    </message>
+    <message>
+        <source>The lost patrol</source>
+        <translation>A patrulha perdida</translation>
+    </message>
+    <message>
+        <source>The north watch</source>
+        <translation>A vigia do norte</translation>
+    </message>
+    <message>
+        <source>The quarrymen</source>
+        <translation>Os cavouqueiros</translation>
+    </message>
+    <message>
+        <source>The waystation holdouts</source>
+        <translation>Os resistentes do posto de muda</translation>
     </message>
 </context>
 <context>
@@ -14178,6 +14266,17 @@ Clique com o botão direito para cancelar.</translation>
     </message>
 </context>
 <context>
+    <name>QuestLog</name>
+    <message>
+        <source>Quests</source>
+        <translation>Missões</translation>
+    </message>
+    <message>
+        <source>Strongholds lost to the dead: %1 of %2</source>
+        <translation>Fortalezas perdidas para os mortos: %1 de %2</translation>
+    </message>
+</context>
+<context>
     <name>RecruitCard</name>
     <message>
         <source>Recruit %1</source>
@@ -14574,6 +14673,10 @@ Clique com o botão direito para cancelar.</translation>
         <source>W</source>
         <translation>O</translation>
     </message>
+    <message>
+        <source>Objective</source>
+        <translation>Objetivo</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>
@@ -14662,8 +14765,8 @@ Clique com o botão direito para cancelar.</translation>
         <translation>A bolsa está vazia. Comandantes caídos deixam suas armas onde caem, e santuários quebrados entregam o que guardavam.</translation>
     </message>
     <message>
-        <source>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</source>
-        <translation>Setas ou clique para examinar · Enter ou clique duplo para equipar · Del para largar · [%1] pegar do chão</translation>
+        <source>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</source>
+        <translation>Enter equipa · Del, clique direito ou ✕ larga · [%1] pega do chão</translation>
     </message>
 </context>
 <context>
@@ -15355,6 +15458,10 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Failed to add the campaign armoury table</source>
         <translation>Não foi possível criar a tabela do arsenal da campanha</translation>
+    </message>
+    <message>
+        <source>Failed to remove a weapon from the campaign armoury</source>
+        <translation>Falha ao remover uma arma do arsenal da campanha</translation>
     </message>
 </context>
 <context>
@@ -16254,28 +16361,12 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Sepulcro de Ferro %1</translation>
     </message>
     <message>
-        <source>The shrine answers to you now. Its dead fall still.</source>
-        <translation>O santuário agora responde a você. Seus mortos tornam a cair.</translation>
-    </message>
-    <message>
-        <source>The shrine is broken. Every risen guardian crumbles.</source>
-        <translation>O santuário foi quebrado. Todo guardião erguido se desfaz.</translation>
-    </message>
-    <message>
         <source>Wave %1/%2</source>
         <translation>Onda %1/%2</translation>
     </message>
     <message>
-        <source>The Iron Sepulcher wakes. %1 rises to meet you.</source>
-        <translation>O Sepulcro de Ferro desperta. %1 se ergue para enfrentá-lo.</translation>
-    </message>
-    <message>
         <source>%1 claws out of the ground.</source>
         <translation>%1 irrompe do solo.</translation>
-    </message>
-    <message>
-        <source>The barrow gives up its hoard: %1.</source>
-        <translation>O túmulo entrega seu tesouro: %1.</translation>
     </message>
     <message>
         <source>The risen guardians are put down. Hold the shrine to purify it.</source>
@@ -16284,6 +16375,30 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>The ground is moving under the dead. More are coming up.</source>
         <translation>O chão se move sob os mortos. Mais deles estão subindo.</translation>
+    </message>
+    <message>
+        <source>A barracks falls to the Iron Sepulcher! Dark stone rises where living banners stood.</source>
+        <translation>Um quartel cai diante do Sepulcro de Ferro! Pedra escura ergue-se onde antes tremulavam estandartes vivos.</translation>
+    </message>
+    <message>
+        <source>A bell tolls out in the dark. The dead have taken a stronghold. Strongholds they hold: %1.</source>
+        <translation>Um sino dobra no escuro. Os mortos tomaram uma fortaleza. Fortalezas em poder deles: %1.</translation>
+    </message>
+    <message>
+        <source>The shrine is destroyed and the ground around it is purified.</source>
+        <translation>O santuário foi destruído e a terra ao redor está purificada.</translation>
+    </message>
+    <message>
+        <source>The shrine is purified. Its dead fall still and colour returns to the earth.</source>
+        <translation>O santuário está purificado. Seus mortos se aquietam e a cor volta à terra.</translation>
+    </message>
+    <message>
+        <source>%1 Spoils recovered: %2.</source>
+        <translation>%1 Espólio recuperado: %2.</translation>
+    </message>
+    <message>
+        <source>The graves open. %1 rises to meet you.</source>
+        <translation>As sepulturas se abrem. %1 se ergue contra você.</translation>
     </message>
 </context>
 <context>

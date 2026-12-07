@@ -125,6 +125,20 @@ struct WeaponPickupView {
   std::string visual;
 };
 
+struct ShrineCorruptionView {
+  QVector3D position;
+  float radius{16.0F};
+  std::uint32_t seed{0};
+};
+
+struct ShrinePulseView {
+  QVector3D position;
+  float radius{16.0F};
+  float progress{0.0F};
+  bool purifying{true};
+  std::uint32_t seed{0};
+};
+
 struct RenderEffectsFrame {
   std::vector<ArrowInstance> arrows;
   std::vector<HealingBeamView> healing_beams;
@@ -139,6 +153,9 @@ struct RenderEffectsFrame {
   std::vector<RaftRenderView> rafts;
   std::vector<WeaponDropView> weapon_drops;
   std::vector<WeaponPickupView> weapon_pickups;
+  std::vector<ShrineCorruptionView> shrine_corruptions;
+  std::vector<ShrinePulseView> shrine_pulses;
+  bool has_sepulcher_shrines{false};
 };
 
 } // namespace Game::Systems

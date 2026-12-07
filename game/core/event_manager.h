@@ -537,6 +537,8 @@ public:
   int owner_id;
   int personal_owner_id = k_owner_everyone;
   QString personal_text;
+  // News that must not wait behind the announcements already queued.
+  bool headline = false;
   [[nodiscard]] auto get_type_name() const -> const char* override {
     return "MISSION_ANNOUNCEMENT";
   }

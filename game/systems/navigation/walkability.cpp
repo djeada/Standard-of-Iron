@@ -83,7 +83,8 @@ auto bridge_parapet_penetration(const Pathfinding* pathfinder,
 
 auto prop_body_penetration(float x, float z, float radius) -> float {
   auto const props = Game::Map::shared_world_prop_clearance_index();
-  return props != nullptr ? std::max(0.0F, props->overlap_depth(x, z, radius)) : 0.0F;
+  return props != nullptr ? std::max(0.0F, props->walker_overlap_depth(x, z, radius))
+                          : 0.0F;
 }
 
 // A facade body (the commander) collides with what is drawn -- building

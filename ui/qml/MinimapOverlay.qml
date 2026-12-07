@@ -72,12 +72,12 @@ Item {
 
             readonly property string state_id: modelData.state || "dormant"
             readonly property bool gold_vein: (modelData.kind || "") === "gold_vein"
-            readonly property color tint: gold_vein ? (state_id === "owned" ? Design.Theme.success : (state_id === "enemy" ? Design.Theme.danger : (state_id === "destroyed" ? Design.Theme.textDisabled : "#d9a83c"))) : (state_id === "cleared" ? Design.Theme.success : (state_id === "awakened" ? Design.Theme.danger : Design.Theme.textDisabled))
+            readonly property color tint: gold_vein ? (state_id === "owned" ? Design.Theme.success : (state_id === "enemy" ? Design.Theme.danger : (state_id === "destroyed" ? Design.Theme.textDisabled : "#d9a83c"))) : (state_id === "cleared" ? Design.Theme.success : (state_id === "exposed" ? Design.Theme.warning : (state_id === "awakened" ? Design.Theme.danger : Design.Theme.textDisabled)))
 
             property real pulse: 1
 
             SequentialAnimation on pulse  {
-                running: landmarkPin.state_id === "awakened" && !Design.A11y.reducedMotion
+                running: (landmarkPin.state_id === "awakened" || landmarkPin.state_id === "exposed") && !Design.A11y.reducedMotion
                 loops: Animation.Infinite
 
                 NumberAnimation {

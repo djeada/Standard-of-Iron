@@ -68,6 +68,8 @@ public:
                   int actor_owner_id);
 
   void note_home_attacked(const QString& structure_name, float world_x, float world_z);
+  // severity: 1 under attack, 2 badly wounded, 3 about to fall.
+  void note_commander_in_danger(int severity, float world_x, float world_z);
 
   void set_destinations(QVariantList destinations);
   void set_landmarks(QVariantList landmarks);
@@ -93,6 +95,7 @@ signals:
                   qreal lifetime_seconds);
 
   void home_attacked(const QString& text, qreal world_x, qreal world_z);
+  void commander_endangered(const QString& text, qreal world_x, qreal world_z);
 
 private:
   struct AlertSlot {

@@ -4,14 +4,21 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
+#include <vector>
 
+#include "../core/ambient_session.h"
+#include "../core/component_commander.h"
 #include "../core/component_gameplay.h"
 #include "../core/system_context.h"
 #include "../core/world.h"
+#include "../units/combat_role.h"
 #include "../units/rigid_body.h"
 #include "combat_system/combat_utils.h"
+#include "combat_system/target_rules.h"
 #include "movement/command_service.h"
 #include "movement/order_service.h"
+#include "run_stamina.h"
 
 namespace Game::Systems {
 
@@ -36,6 +43,142 @@ constexpr float k_follow_pace_release_distance = 7.0F;
 constexpr float k_follow_lead_tolerance = 1.85F;
 constexpr float k_follow_lead_tolerance_per_metre = 0.25F;
 constexpr float k_guarded_velocity_smoothing = 0.4F;
+// A commander out-walks the rank and file. Left this far behind, a retinue
+// runs; back at heel, it walks again.
+constexpr float k_retinue_run_distance = 7.0F;
+constexpr float k_retinue_walk_distance = 3.5F;
+// Healers, builders and civilians following someone into a battle stop short of
+// it. Close enough that a healer still reaches the line from behind.
+constexpr float k_fighting_standoff = 4.0F;
+constexpr float k_hang_back_tolerance = 0.6F;
+constexpr float k_retreat_step = 1.5F;
+constexpr int k_retreat_steps = 16;
+
+auto nearest_enemy_fighter(Engine::Core::World& world,
+                           int owner_id,
+                           const QVector3D& spot) -> std::optional<QVector3D> {
+  std::vector<Engine::Core::EntityID> nearby;
+  Combat::collect_unit_ids_near(world, spot.x(), spot.z(), k_fighting_standoff, nearby);
+  const auto& owners = *Game::Session::services_for(world).owners;
+  std::optional<QVector3D> nearest;
+  float nearest_distance = k_fighting_standoff;
+  for (auto const id : nearby) {
+    auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    auto const* transform = world.try_get<Engine::Core::TransformComponent>(id);
+    if (unit == nullptr || transform == nullptr || unit->health <= 0 ||
+        !Game::Units::pursues_targets(unit->spawn_type) ||
+        !Combat::owners_are_hostile(owners, owner_id, unit->owner_id)) {
+      continue;
+    }
+    float const distance =
+        std::hypot(transform->position.x - spot.x(), transform->position.z - spot.z());
+    if (distance < nearest_distance) {
+      nearest_distance = distance;
+      nearest = QVector3D(transform->position.x, 0.0F, transform->position.z);
+    }
+  }
+  return nearest;
+}
+
+// The first enemy a follower would come within reach of on a straight walk from
+// where it is to `post`. The whole walk counts: a post on the far side of a
+// fight may itself be quiet.
+auto enemy_on_the_way(Engine::Core::World& world,
+                      int owner_id,
+                      const QVector3D& from,
+                      const QVector3D& post) -> std::optional<QVector3D> {
+  QVector3D const walk = post - from;
+  int const samples = std::max(
+      1, static_cast<int>(std::ceil(walk.length() / (k_fighting_standoff * 0.5F))));
+  for (int sample = 0; sample <= samples; ++sample) {
+    auto const enemy = nearest_enemy_fighter(
+        world,
+        owner_id,
+        from + (walk * (static_cast<float>(sample) / static_cast<float>(samples))));
+    if (enemy.has_value()) {
+      return enemy;
+    }
+  }
+  return std::nullopt;
+}
+
+// Where a follower that does not fight should stand instead of walking to
+// `post` when that would take it into the thick of it: straight back from the
+// enemy toward the side the follower is on, or where it already is if there is
+// no clear ground that way. Empty when the walk is safe.
+auto spot_clear_of_fighting(Engine::Core::World& world,
+                            int owner_id,
+                            const QVector3D& post,
+                            const QVector3D& follower) -> std::optional<QVector3D> {
+  auto const threat = enemy_on_the_way(world, owner_id, follower, post);
+  if (!threat.has_value()) {
+    return std::nullopt;
+  }
+  QVector3D back = follower - *threat;
+  if (back.lengthSquared() < 0.01F) {
+    back = post - *threat;
+  }
+  if (back.lengthSquared() < 0.01F) {
+    back = QVector3D(1.0F, 0.0F, 0.0F);
+  }
+  back.normalize();
+  for (int step = 1; step <= k_retreat_steps; ++step) {
+    QVector3D const spot =
+        *threat + (back * (k_fighting_standoff +
+                           (k_retreat_step * static_cast<float>(step - 1))));
+    if (!nearest_enemy_fighter(world, owner_id, spot).has_value()) {
+      return spot;
+    }
+  }
+  return follower;
+}
+
+void hang_back(Engine::Core::World& world,
+               Engine::Core::Entity& entity,
+               Engine::Core::GuardModeComponent& guard,
+               const Engine::Core::MovementComponent& movement,
+               const Engine::Core::TransformComponent& transform,
+               const QVector3D& spot) {
+  if (std::hypot(spot.x() - transform.position.x, spot.z() - transform.position.z) <=
+      k_hang_back_tolerance) {
+    if (movement.get_has_target()) {
+      OrderService::reset_movement(&entity);
+    }
+    guard.returning_to_guard_position = false;
+    return;
+  }
+  if (movement.get_has_target() && guard.returning_to_guard_position) {
+    float const goal_x = movement.get_has_requested_goal()
+                             ? movement.get_requested_goal_x()
+                             : movement.get_goal_x();
+    float const goal_z = movement.get_has_requested_goal()
+                             ? movement.get_requested_goal_z()
+                             : movement.get_goal_y();
+    if (std::hypot(goal_x - spot.x(), goal_z - spot.z()) <= k_hang_back_tolerance) {
+      return;
+    }
+  }
+  guard.returning_to_guard_position = true;
+  CommandService::MoveOptions options;
+  options.kind = MoveOrderKind::GuardReturn;
+  CommandService::move_unit(world, entity.get_id(), spot, options);
+}
+
+void keep_pace_with_commander(Engine::Core::Entity& follower,
+                              const Engine::Core::TransformComponent& transform,
+                              const QVector3D& post) {
+  auto* stamina = ensure_run_stamina(follower);
+  if (stamina == nullptr) {
+    return;
+  }
+  float const gap =
+      std::hypot(post.x() - transform.position.x, post.z() - transform.position.z);
+  if (gap > k_retinue_run_distance) {
+    stamina->run_requested = true;
+  } else if (gap < k_retinue_walk_distance) {
+    stamina->run_requested = false;
+  }
+}
 
 void follow_moving_post(Engine::Core::World& world,
                         Engine::Core::Entity& entity,
@@ -161,6 +304,22 @@ void GuardSystem::run(Engine::Core::SystemContext& context) {
     if (guard_mode->guarded_entity_id != 0) {
       guard_mode->guard_position_x = post->x();
       guard_mode->guard_position_z = post->z();
+      if (context.try_get<Engine::Core::CommanderComponent>(
+              guard_mode->guarded_entity_id) != nullptr) {
+        keep_pace_with_commander(*entity, transform_ref, *post);
+      }
+      if (!Game::Units::pursues_targets(unit_ref.spawn_type)) {
+        auto const spot = spot_clear_of_fighting(
+            context.world(),
+            unit_ref.owner_id,
+            *post,
+            QVector3D(transform_ref.position.x, 0.0F, transform_ref.position.z));
+        if (spot.has_value()) {
+          hang_back(
+              context.world(), *entity, *guard_mode, *movement, transform_ref, *spot);
+          continue;
+        }
+      }
     }
 
     float threshold = -1.0F;

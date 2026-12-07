@@ -29,6 +29,7 @@
 #include "../owner_queries.h"
 #include "../owner_registry.h"
 #include "../player_resource_registry.h"
+#include "../undead_awakening_system.h"
 #include "ai_utils.h"
 #include "core/wall_walk_geometry.h"
 #include "systems/ai_system/ai_types.h"
@@ -651,6 +652,9 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
   auto enemies = Game::Systems::Combat::collect_hostile_contacts(world, ai_owner_id);
   snapshot.visible_enemies.reserve(enemies.size());
   snapshot.strategic_objectives.reserve(enemies.size());
+  if (const auto* undead = world.get_system<Game::Systems::UndeadAwakeningSystem>()) {
+    snapshot.sepulcher_expansion_enabled = undead->expansion_enabled();
+  }
 
   if (nation != nullptr && !nation->has_economy) {
     const auto& world_props = terrain_service.world_props();
@@ -779,7 +783,20 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
     contact.health = unit->health;
     contact.max_health = unit->max_health;
     contact.spawn_type = unit->spawn_type;
-    contact.holds_ground = garrison_owners.holds_ground(unit->owner_id);
+    bool unit_holds_ground = garrison_owners.holds_ground(unit->owner_id);
+    if (unit_holds_ground && !is_building) {
+      const auto eid = entity->get_id();
+      const auto* guard = world.try_get<Engine::Core::GuardModeComponent>(eid);
+      const bool on_guard =
+          guard != nullptr && guard->active && guard->has_guard_target;
+      const auto* atk = world.try_get<Engine::Core::AttackTargetComponent>(eid);
+      const auto* mv = world.try_get<Engine::Core::MovementComponent>(eid);
+      if (!on_guard && ((atk != nullptr && atk->target_id != 0) ||
+                        (mv != nullptr && mv->get_has_target()))) {
+        unit_holds_ground = false;
+      }
+    }
+    contact.holds_ground = unit_holds_ground;
     if (auto const* commander =
             world.try_get<Engine::Core::CommanderComponent>(contact.id)) {
       contact.player_driven = commander->fpv_controlled;
@@ -824,6 +841,104 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
                                                              friendly.march_target_z);
     }
   }
+  if (nation != nullptr && nation->id == Game::Systems::NationID::IronSepulcher &&
+      snapshot.sepulcher_expansion_enabled) {
+    std::vector<std::pair<float, float>> shrine_positions;
+    for (const auto& friendly : snapshot.friendly_units) {
+      if (friendly.is_building &&
+          friendly.spawn_type == Game::Units::SpawnType::Barracks) {
+        shrine_positions.emplace_back(friendly.pos_x, friendly.pos_z);
+      }
+    }
+    auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();
+    std::vector<HostileGate> gates;
+    bool gates_collected = false;
+    constexpr float k_defender_scan_radius_sq = 18.0F * 18.0F;
+
+    for (auto [id, unit, transform, building] :
+         world.view<const Engine::Core::UnitComponent,
+                    const Engine::Core::TransformComponent,
+                    const Engine::Core::BuildingComponent>()) {
+      (void)building;
+      if (unit.health <= 0 || unit.spawn_type != Game::Units::SpawnType::Barracks ||
+          unit.owner_id == ai_owner_id ||
+          world.has<Engine::Core::PendingRemovalComponent>(id) ||
+          world.has<Engine::Core::DismantleSiteComponent>(id) ||
+          is_gold_vein_anchor(snapshot, id)) {
+        continue;
+      }
+      const bool is_neutral = Game::Core::is_neutral_owner(unit.owner_id);
+      if (!is_neutral && !session.owners().are_enemies(ai_owner_id, unit.owner_id)) {
+        continue;
+      }
+
+      CapturableBarracksSnapshot target;
+      target.id = id;
+      target.owner_id = unit.owner_id;
+      target.pos_x = transform.position.x;
+      target.pos_z = transform.position.z;
+      target.is_neutral = is_neutral;
+      if (const auto* cap = world.try_get<Engine::Core::CaptureComponent>(id)) {
+        target.capture_blocked = cap->capture_blocked;
+      }
+
+      for (const auto* foe : enemies) {
+        const auto* foe_unit =
+            world.try_get<Engine::Core::UnitComponent>(foe->get_id());
+        const auto* foe_tr =
+            world.try_get<Engine::Core::TransformComponent>(foe->get_id());
+        if (foe_unit == nullptr || foe_tr == nullptr || foe_unit->health <= 0) {
+          continue;
+        }
+        const bool is_combat_defender =
+            Game::Units::is_combatant_spawn(foe_unit->spawn_type) ||
+            foe_unit->spawn_type == Game::Units::SpawnType::DefenseTower;
+        if (!is_combat_defender) {
+          continue;
+        }
+        if (distance_squared(foe_tr->position.x,
+                             0.0F,
+                             foe_tr->position.z,
+                             target.pos_x,
+                             0.0F,
+                             target.pos_z) <= k_defender_scan_radius_sq) {
+          ++target.nearby_hostile_defenders;
+        }
+      }
+
+      if (pathfinder != nullptr && !shrine_positions.empty()) {
+        float best_shrine_x = shrine_positions.front().first;
+        float best_shrine_z = shrine_positions.front().second;
+        float best_dist_sq = std::numeric_limits<float>::infinity();
+        for (const auto& [sx, sz] : shrine_positions) {
+          const float d2 =
+              distance_squared(sx, 0.0F, sz, target.pos_x, 0.0F, target.pos_z);
+          if (d2 < best_dist_sq) {
+            best_dist_sq = d2;
+            best_shrine_x = sx;
+            best_shrine_z = sz;
+          }
+        }
+        if (!gates_collected) {
+          gates = hostile_gates(world, snapshot);
+          gates_collected = true;
+        }
+        target.reachable = !objective_is_sealed(*pathfinder,
+                                                gates,
+                                                best_shrine_x,
+                                                best_shrine_z,
+                                                target.pos_x,
+                                                target.pos_z);
+      }
+
+      snapshot.capturable_barracks.push_back(target);
+    }
+    std::sort(snapshot.capturable_barracks.begin(),
+              snapshot.capturable_barracks.end(),
+              [](const CapturableBarracksSnapshot& a,
+                 const CapturableBarracksSnapshot& b) { return a.id < b.id; });
+  }
+
   collect_ally_calls(world, allied_units, snapshot);
 
   for (auto& friendly : snapshot.friendly_units) {

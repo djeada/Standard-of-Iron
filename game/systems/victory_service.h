@@ -109,6 +109,14 @@ public:
 
   [[nodiscard]] auto seconds_until_deadline() const -> float;
 
+  // How many strongholds the dead have taken, against how many end the mission.
+  // A limit of zero means the mission sets no such rule.
+  struct OverrunStatus {
+    int lost = 0;
+    int limit = 0;
+  };
+  [[nodiscard]] auto overrun_status() const -> OverrunStatus;
+
   [[nodiscard]] auto is_game_over() const -> bool { return !m_victory_state.isEmpty(); }
 
   using VictoryCallback = std::function<void(const QString& state)>;

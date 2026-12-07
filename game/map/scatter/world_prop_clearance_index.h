@@ -30,6 +30,10 @@ public:
   [[nodiscard]] auto
   overlap_depth(float world_x, float world_z, float radius) const -> float;
 
+  // The same against only what stands in a hand-walked body's way.
+  [[nodiscard]] auto
+  walker_overlap_depth(float world_x, float world_z, float radius) const -> float;
+
   auto push_out(float& world_x, float& world_z, float radius) const -> bool;
 
   struct Point {

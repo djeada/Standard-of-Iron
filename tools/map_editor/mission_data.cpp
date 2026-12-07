@@ -432,7 +432,8 @@ QStringList MissionData::supported_defeat_conditions() {
           "lose_structure",
           "lose_commander",
           "only_commander_remaining",
-          "time_limit"};
+          "time_limit",
+          "sepulcher_overrun"};
 }
 
 QStringList MissionData::supported_optional_objectives() {

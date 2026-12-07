@@ -3,6 +3,7 @@
 #include "game/core/component_commander.h"
 #include "game/core/entity.h"
 #include "render/creature/humanoid/asset/humanoid_capabilities.h"
+#include "render/creature/runtime_bake_guard.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
 
 namespace Render::GL {
@@ -21,6 +22,28 @@ auto commander_weapon_visual(const Engine::Core::Entity* entity,
   const auto& slot =
       hand == CommanderWeaponHand::Ranged ? equipment->ranged : equipment->melee;
   return slot.visual;
+}
+
+auto commander_draws_bow(const Engine::Core::Entity* entity,
+                         bool attacking,
+                         bool melee) -> bool {
+  if (entity == nullptr || entity->registry() == nullptr) {
+    return false;
+  }
+  const auto* registry = entity->registry();
+  const auto id = entity->get_id();
+  const auto* equipment =
+      registry->try_get<Engine::Core::CommanderEquipmentComponent>(id);
+  if (equipment == nullptr ||
+      equipment->ranged.effect.family != Engine::Core::CombatAttackFamily::Bow) {
+    return false;
+  }
+  if (attacking) {
+    return !melee;
+  }
+  const auto* aim = registry->try_get<Engine::Core::RpgCommanderAimComponent>(id);
+  return aim != nullptr && aim->stance_resolved &&
+         aim->stance == Engine::Core::FpvWeaponStance::Bow;
 }
 
 void CommanderWeaponSpecs::configure(std::string_view debug_name,
@@ -67,6 +90,7 @@ auto CommanderWeaponSpecs::resolve(
   entry->spec.debug_name = entry->debug_name;
   entry->spec.archetype_id = resolve_humanoid_equipment_archetype(
       entry->debug_name, m_base_archetype, std::span<const EquipmentHandle>(handles));
+  Render::Creature::allow_bake_on_first_use(entry->spec.archetype_id);
   entry->spec.capabilities =
       Render::Humanoid::resolve_humanoid_capabilities(entry->spec.archetype_id);
   const auto& spec = entry->spec;

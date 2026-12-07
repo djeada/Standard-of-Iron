@@ -45,6 +45,10 @@ void CursedGoldVeinRenderer::submit(FrameSubmitter& renderer,
   for (const auto& inst : m_state.visible_instances) {
     const QVector3D vein_pos = inst.pos_scale.toVector3D();
     const float scale = std::max(inst.pos_scale.w(), 0.1F);
+    if (!renderer.submission_visibility().accepts_sphere(
+            vein_pos, scale * 1.5F, SubmissionFogMode::Revealed)) {
+      continue;
+    }
     const float phase = inst.color_rot.w();
     const float t = m_state.params.time;
     const float flicker = 0.82F + 0.12F * std::sin(t * 2.3F + phase) +

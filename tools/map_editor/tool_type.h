@@ -31,6 +31,8 @@ enum class ToolType {
   PropAbandonedHome,
   PropStatue,
   PropCursedGoldVein,
+  PropGraves,
+  PropMausoleum,
   TroopArcher,
   TroopSwordsman,
   TroopSpearman,

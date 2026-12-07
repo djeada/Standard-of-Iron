@@ -61,6 +61,10 @@ void IronOreRenderer::submit(FrameSubmitter& renderer, const DrawResources* reso
   for (const auto& inst : m_state.visible_instances) {
     const QVector3D ore_pos = inst.pos_scale.toVector3D();
     const float scale = std::max(inst.pos_scale.w(), 0.1F);
+    if (!renderer.submission_visibility().accepts_sphere(
+            ore_pos, scale * 1.5F, SubmissionFogMode::Revealed)) {
+      continue;
+    }
     const float phase = inst.color_rot.w();
     const float time = m_state.params.time;
     const float pulse = 0.84F + 0.16F * std::sin((time * 1.9F) + phase);

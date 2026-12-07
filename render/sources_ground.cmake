@@ -24,6 +24,7 @@ set(RENDER_GROUND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/road_network_geometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/road_network_graph.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/road_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ground/graveyard_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/ruins_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/abandoned_home_scatter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/boulder_scatter.cpp
@@ -34,6 +35,7 @@ set(RENDER_GROUND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/iron_ore_scatter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/magic_shrine_scatter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/plant_scatter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/graveyard_scatter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/ruins_scatter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/scatter_budget.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/statue_scatter.cpp

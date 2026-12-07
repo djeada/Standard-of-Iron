@@ -6,6 +6,7 @@
 #include <numbers>
 #include <optional>
 
+#include "../../core/component_commander.h"
 #include "../../core/component_economy.h"
 #include "../../core/component_gameplay.h"
 #include "../../core/component_structures.h"
@@ -39,6 +40,9 @@ constexpr float k_walk_around_arrival_slack = 1.5F;
 // Escorts of a rigid body (a wagon) walk this far out from its side, filed
 // along it rather than all aiming at one spot where they would jostle.
 constexpr float k_escort_side_gap = 3.78F;
+constexpr float k_retinue_inner_radius = 2.6F;
+constexpr float k_retinue_ring_step = 1.7F;
+constexpr float k_golden_angle = 2.39996F;
 constexpr float k_escort_file_spacing = 4.0F;
 
 constexpr float k_max_answer_fire_margin = 12.0F;
@@ -224,6 +228,16 @@ auto guard_post_of(const Engine::Core::Entity* entity) -> std::optional<QVector3
       auto const body = target != nullptr
                             ? Game::Units::rigid_body_shape(target->spawn_type)
                             : std::nullopt;
+      if (!body.has_value() && registry->try_get<Engine::Core::CommanderComponent>(
+                                   guard->guarded_entity_id) != nullptr) {
+        // A retinue stands around its commander, each in a place of its own
+        // that does not swing about when the commander turns their head.
+        auto const slot = static_cast<std::uint32_t>(entity->get_id());
+        const float angle = static_cast<float>(slot) * k_golden_angle;
+        const float reach = k_retinue_inner_radius +
+                            k_retinue_ring_step * static_cast<float>(slot % 2U);
+        post += QVector3D(std::cos(angle), 0.0F, std::sin(angle)) * reach;
+      }
       if (body.has_value() && escort != nullptr) {
         const float yaw = guarded->rotation.y * (std::numbers::pi_v<float> / 180.0F);
         const QVector3D shoulder(std::cos(yaw), 0.0F, -std::sin(yaw));

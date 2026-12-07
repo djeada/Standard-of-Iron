@@ -34,6 +34,11 @@ struct PendingMissionWave {
   QString convoy_checkpoint;
   float checkpoint_reached_at = -1.0F;
   bool reinforcement = false;
+  // A reinforcement that waits for a deed, and joins the commander when it
+  // comes.
+  std::optional<QVector3D> capture_site;
+  QString cleared_zone;
+  bool joins_commander = false;
   float trigger_time = 0.0F;
   Game::Mission::WaveTriggerMode trigger = Game::Mission::WaveTriggerMode::Time;
   float grace_seconds = Game::Mission::k_default_wave_grace_seconds;

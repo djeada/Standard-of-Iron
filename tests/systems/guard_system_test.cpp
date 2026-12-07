@@ -293,3 +293,64 @@ TEST_F(GuardSystemTest, EscortStandsWhenTheWagonHalts) {
   EXPECT_FALSE(movement->get_has_target())
       << "beside a halted wagon the escort stops instead of walking on past it";
 }
+
+namespace {
+
+auto add_troop(World& world,
+               Game::Units::SpawnType type,
+               int owner_id,
+               float x,
+               float z) -> Entity* {
+  auto* entity = world.create_entity();
+  entity->add_component<TransformComponent>(x, 0.0F, z);
+  auto* unit = entity->add_component<UnitComponent>(100, 100, 2.0F, 12.0F);
+  unit->owner_id = owner_id;
+  unit->spawn_type = type;
+  entity->add_component<MovementComponent>();
+  return entity;
+}
+
+void follow(Entity& follower, const Entity& leader) {
+  auto const* where = leader.get_component<TransformComponent>();
+  auto* guard = follower.add_component<GuardModeComponent>();
+  guard->active = true;
+  guard->has_guard_target = true;
+  guard->guarded_entity_id = leader.get_id();
+  guard->guard_position_x = where->position.x;
+  guard->guard_position_z = where->position.z;
+}
+
+} // namespace
+
+TEST_F(GuardSystemTest, APeacefulFollowerStopsShortOfTheFighting) {
+  for (auto const type : {Game::Units::SpawnType::Healer,
+                          Game::Units::SpawnType::Builder,
+                          Game::Units::SpawnType::Civilian}) {
+    world = std::make_unique<World>();
+    auto* leader =
+        add_troop(*world, Game::Units::SpawnType::Swordsman, 1, 20.0F, 20.0F);
+    add_troop(*world, Game::Units::SpawnType::SkeletonSwordsman, 2, 22.0F, 20.0F);
+    auto* follower = add_troop(*world, type, 1, 4.0F, 20.0F);
+    follow(*follower, *leader);
+
+    guard_system.update(world.get(), 0.1F);
+
+    auto const* movement = follower->get_component<MovementComponent>();
+    ASSERT_TRUE(movement->get_has_target());
+    EXPECT_LE(movement->get_goal_x(), 22.0F - 3.5F)
+        << "sent into the enemy beside its leader";
+  }
+}
+
+TEST_F(GuardSystemTest, ASoldierStillFollowsItsLeaderIntoTheFighting) {
+  auto* leader = add_troop(*world, Game::Units::SpawnType::Swordsman, 1, 20.0F, 20.0F);
+  add_troop(*world, Game::Units::SpawnType::SkeletonSwordsman, 2, 22.0F, 20.0F);
+  auto* follower = add_troop(*world, Game::Units::SpawnType::Spearman, 1, 4.0F, 20.0F);
+  follow(*follower, *leader);
+
+  guard_system.update(world.get(), 0.1F);
+
+  auto const* movement = follower->get_component<MovementComponent>();
+  ASSERT_TRUE(movement->get_has_target());
+  EXPECT_GT(movement->get_goal_x(), 16.0F);
+}

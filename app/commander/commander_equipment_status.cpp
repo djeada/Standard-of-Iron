@@ -89,6 +89,20 @@ auto refusal_for(WeaponFamily family) -> QString {
   return EquipmentText::tr("Only a sword commander can fight with this.");
 }
 
+auto mastery_text(Game::Units::SpawnType spawn_type, WeaponFamily family) -> QString {
+  const auto bonus =
+      QString::number(std::lround(Equipment::k_favoured_weapon_bonus * 100.0F));
+  if (Equipment::favoured_family(spawn_type) == family) {
+    return EquipmentText::tr("Favoured weapon: includes the %1% mastery bonus.")
+        .arg(bonus);
+  }
+  if (Equipment::is_trained_with(spawn_type, family)) {
+    return EquipmentText::tr("Trained with this: full damage.");
+  }
+  return EquipmentText::tr("Not their favoured weapon: no %1% mastery bonus.")
+      .arg(bonus);
+}
+
 // What the magic does, in numbers the player can weigh.
 auto magic_effect_text(const EquippedWeaponEffect& stats) -> QString {
   const auto seconds =
@@ -436,6 +450,14 @@ auto describe(const Context& context,
           : Game::Util::tr_asset(Game::Util::k_weapons_context, weapon.description);
   item["equipped"] = equipped;
   item["can_wield"] = wieldable;
+  const bool commander_body =
+      context.unit != nullptr &&
+      Equipment::favoured_family(context.unit->spawn_type).has_value();
+  item["favoured"] = commander_body && Equipment::favoured_family(
+                                           context.unit->spawn_type) == weapon.family;
+  item["mastery"] = commander_body
+                        ? mastery_text(context.unit->spawn_type, weapon.family)
+                        : QString();
   item["refusal"] = wieldable ? QString() : refusal_for(weapon.family);
   item["is_new"] = !equipped && serial > context.seen_serial;
   item["serial"] = static_cast<qint64>(serial);
@@ -509,15 +531,16 @@ auto build_commander_equipment_status(const CommanderEquipmentStatusInput& input
       context.equipment != nullptr ? &context.equipment->melee : nullptr;
   const auto* ranged =
       context.equipment != nullptr ? &context.equipment->ranged : nullptr;
+  const auto* in_hand =
+      melee != nullptr && melee->filled() ? catalog.find(melee->item) : nullptr;
   add_slot(melee,
            QStringLiteral("melee"),
-           body.has_value() ? family_label(body->melee)
-                            : EquipmentText::tr("Close weapon"),
+           in_hand != nullptr ? family_label(in_hand->family)
+           : body.has_value() ? family_label(body->melee)
+                              : EquipmentText::tr("Close weapon"),
            true);
-  add_slot(ranged,
-           QStringLiteral("ranged"),
-           EquipmentText::tr("Bow"),
-           body.has_value() && body->carries_bow);
+  add_slot(
+      ranged, QStringLiteral("ranged"), EquipmentText::tr("Bow"), body.has_value());
   result["slots"] = hands;
   result["available"] = true;
 

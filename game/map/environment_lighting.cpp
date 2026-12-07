@@ -370,6 +370,33 @@ auto iron_sepulcher_profile() -> const std::array<LightingKeyframe, 8>& {
   return keyframes;
 }
 
+// A moonless-looking night that holds whatever the clock says, with enough
+// gloom that the world beyond a lantern or a fire is only shapes.
+auto sepulcher_night_profile() -> const std::array<LightingKeyframe, 8>& {
+  static const std::array<LightingKeyframe, 8> keyframes = [] {
+    auto result = mediterranean_summer_profile();
+    auto const night = make_keyframe(0.0F,
+                                     {-0.34F, 0.46F, 0.52F},
+                                     {0.38F, 0.55F, 0.84F},
+                                     0.46F,
+                                     {0.12F, 0.18F, 0.30F},
+                                     {0.13F, 0.16F, 0.22F},
+                                     0.44F,
+                                     {0.07F, 0.12F, 0.15F},
+                                     0.009F,
+                                     {0.16F, 0.22F, 0.34F},
+                                     0.55F,
+                                     0.62F,
+                                     0.84F);
+    for (auto& keyframe : result) {
+      keyframe.lighting = night.lighting;
+      keyframe.lighting.gloom = 0.76F;
+    }
+    return result;
+  }();
+  return keyframes;
+}
+
 auto profile_for_name(const QString& name) -> const std::array<LightingKeyframe, 8>& {
   const QString normalized = name.trimmed().toLower();
   if (normalized == QStringLiteral("delta_haze")) {
@@ -395,6 +422,9 @@ auto profile_for_name(const QString& name) -> const std::array<LightingKeyframe,
   }
   if (normalized == QStringLiteral("iron_sepulcher")) {
     return iron_sepulcher_profile();
+  }
+  if (normalized == QStringLiteral("sepulcher_night")) {
+    return sepulcher_night_profile();
   }
   return mediterranean_summer_profile();
 }

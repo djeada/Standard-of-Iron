@@ -63,6 +63,7 @@ private:
   [[nodiscard]] auto is_phase_spawned(int phase_index) const -> bool;
   [[nodiscard]] auto live_units_in_phase(int phase_index) const -> int;
   [[nodiscard]] auto wave_is_cleared(const PendingMissionWave& wave) const -> bool;
+  [[nodiscard]] auto deed_is_done(const PendingMissionWave& wave) const -> bool;
   [[nodiscard]] auto ready_time_for(std::size_t index) const -> float;
   void refresh_ready_times();
   void stand_down_leaderless_waves();

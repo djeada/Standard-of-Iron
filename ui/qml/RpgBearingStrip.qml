@@ -51,6 +51,8 @@ Item {
             return Design.Icons.rally;
         case "convoy":
             return Design.Icons.deliver;
+        case "objective":
+            return Design.Icons.objective;
         default:
             return Design.Icons.attack;
         }
@@ -63,6 +65,7 @@ Item {
             return root.ember;
         case "army":
         case "convoy":
+        case "objective":
             return root.bronze;
         default:
             return root.bone;
@@ -80,6 +83,8 @@ Item {
             return qsTr("Rally flag") + "  ·  " + metres;
         case "convoy":
             return qsTr("Supply convoy") + "  ·  " + metres;
+        case "objective":
+            return qsTr("Objective") + "  ·  " + metres;
         default:
             return qsTr("Enemy") + "  ·  " + metres;
         }

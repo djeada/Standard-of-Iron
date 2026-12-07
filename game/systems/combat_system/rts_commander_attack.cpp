@@ -286,8 +286,8 @@ void begin_rts_melee_action(Engine::Core::World& world,
   if (unit == nullptr || action == nullptr) {
     return;
   }
-  auto const family = Engine::Core::resolve_combat_attack_family(
-      unit->spawn_type, Engine::Core::AttackComponent::CombatMode::Melee);
+  auto const family = Engine::Core::attack_family_of(
+      *attacker, unit->spawn_type, Engine::Core::AttackComponent::CombatMode::Melee);
   bool const chaining_from_link = is_chaining_from_commander_link(*action);
   auto const signature = claim_commander_signature(attacker, damage);
   auto const routine_id = routine_melee_action(attacker, target, family);

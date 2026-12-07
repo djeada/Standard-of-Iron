@@ -89,6 +89,9 @@ auto action_names() -> QStringList {
           QStringLiteral("commander_aim_drop"),
           QStringLiteral("commander_equipment_bag"),
           QStringLiteral("commander_equip"),
+          QStringLiteral("commander_drop"),
+          QStringLiteral("commander_attack_down"),
+          QStringLiteral("commander_attack_up"),
 
           QStringLiteral("select_id"),
           QStringLiteral("select_at_world"),

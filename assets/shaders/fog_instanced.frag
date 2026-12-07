@@ -1,4 +1,5 @@
 #version 330 core
+#include "environment_lighting.glsl"
 #include "visibility_mask.glsl"
 
 in vec3 v_world_pos;
@@ -58,11 +59,14 @@ void main() {
   }
 
   float mottle = large * 0.55 + erosion * 0.30 + detail * 0.15;
-  float alpha = v_alpha * body * mix(0.45, 1.0, mottle);
+  float darkness = environment_darkness_amount();
+  float alpha = v_alpha * body * mix(0.45, 1.0, mottle) * mix(1.0, 0.72, darkness);
 
   if (alpha <= 0.004) {
     discard;
   }
 
-  frag_color = vec4(v_color, clamp(alpha, 0.0, 1.0));
+  vec3 night_fog = max(environment_fog_color() * 1.45, vec3(0.06, 0.10, 0.13));
+  vec3 tint = mix(v_color, night_fog, darkness * 0.88);
+  frag_color = vec4(tint, clamp(alpha, 0.0, 1.0));
 }

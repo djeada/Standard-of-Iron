@@ -218,6 +218,12 @@ auto build_victory_rules(const MissionDefinition& mission)
       continue;
     }
 
+    if (type == "sepulcher_overrun") {
+      add_defeat_rule(Game::Systems::SepulcherOverrunDefeatRule{
+          std::max(1, condition.min_count.value_or(3))});
+      continue;
+    }
+
     if (type == "only_commander_remaining") {
       add_defeat_rule(Game::Systems::OnlyCommanderRemainingDefeatRule{
           normalize_structure_types(condition)});
