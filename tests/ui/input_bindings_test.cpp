@@ -767,6 +767,19 @@ TEST_F(InputBindingsTest, TheSelectionCanBeCentredWithoutLosingPause) {
             QStringList{QStringLiteral("rts.pause")});
 }
 
+TEST_F(InputBindingsTest, OneKeyPausesInBothViews) {
+  auto* bindings = InputBindings::instance();
+  const QString rts = QString::fromLatin1(InputBindings::kContextRts);
+  const QString commander = QString::fromLatin1(InputBindings::kContextCommander);
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_P, Qt::NoModifier, rts),
+            QStringList{QStringLiteral("rts.pause")});
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_P, Qt::NoModifier, commander),
+            QStringList{QStringLiteral("commander.pause")});
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_T, Qt::NoModifier, rts),
+            QStringList{QStringLiteral("rts.order_patrol")});
+  EXPECT_FALSE(bindings->has_conflicts());
+}
+
 TEST_F(InputBindingsTest, TheRevisionMovesWithEveryChangeAndOnlyThen) {
   auto* bindings = InputBindings::instance();
   const int before = bindings->revision();

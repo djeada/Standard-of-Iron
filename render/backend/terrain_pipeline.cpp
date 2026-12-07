@@ -115,6 +115,14 @@ void TerrainPipeline::cache_grass_uniforms() {
       m_grass_shader->optional_uniform_handle("u_cover_uv_scale");
   m_grass_uniforms.cover_uv_offset =
       m_grass_shader->optional_uniform_handle("u_cover_uv_offset");
+  m_grass_uniforms.has_corruption_texture =
+      m_grass_shader->optional_uniform_handle("u_has_corruption_tex");
+  m_grass_uniforms.corruption_texture =
+      m_grass_shader->optional_uniform_handle("u_corruption_tex");
+  m_grass_uniforms.corruption_uv_scale =
+      m_grass_shader->optional_uniform_handle("u_corruption_uv_scale");
+  m_grass_uniforms.corruption_uv_offset =
+      m_grass_shader->optional_uniform_handle("u_corruption_uv_offset");
 }
 
 void TerrainPipeline::cache_ground_uniforms() {
@@ -248,6 +256,13 @@ void TerrainPipeline::cache_terrain_uniforms(GL::Shader* shader,
       shader->optional_uniform_handle("u_noise_atlas_world_size");
   uniforms.field_texture = shader->optional_uniform_handle("u_field_tex");
   uniforms.cover_texture = shader->optional_uniform_handle("u_cover_tex");
+  uniforms.has_corruption_texture =
+      shader->optional_uniform_handle("u_has_corruption_tex");
+  uniforms.corruption_texture = shader->optional_uniform_handle("u_corruption_tex");
+  uniforms.corruption_uv_scale =
+      shader->optional_uniform_handle("u_corruption_uv_scale");
+  uniforms.corruption_uv_offset =
+      shader->optional_uniform_handle("u_corruption_uv_offset");
   uniforms.height_texel_size = shader->optional_uniform_handle("u_height_texel_size");
   uniforms.height_uv_scale = shader->optional_uniform_handle("u_height_uv_scale");
   uniforms.height_uv_offset = shader->optional_uniform_handle("u_height_uv_offset");

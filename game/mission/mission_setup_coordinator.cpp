@@ -30,6 +30,7 @@
 #include "game/mission/campaign_manager.h"
 #include "game/mission/difficulty_forces.h"
 #include "game/mission/mission_commander_setup.h"
+#include "game/mission/mission_companions.h"
 #include "game/mission/mission_waves.h"
 #include "game/mission/spawn_placement.h"
 #include "game/session/session_context.h"
@@ -41,6 +42,7 @@
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/walkability.h"
 #include "game/systems/owner_registry.h"
+#include "game/systems/undead_awakening_system.h"
 #include "game/systems/world_restore.h"
 #include "game/units/commander_catalog.h"
 #include "game/units/factory.h"
@@ -63,7 +65,8 @@ namespace {
 auto is_scenario_controlled_behavior(Game::Mission::UnitBehavior behavior) -> bool {
   return behavior == Game::Mission::UnitBehavior::Guard ||
          behavior == Game::Mission::UnitBehavior::Hold ||
-         behavior == Game::Mission::UnitBehavior::Patrol;
+         behavior == Game::Mission::UnitBehavior::Patrol ||
+         behavior == Game::Mission::UnitBehavior::FollowCommander;
 }
 
 } // namespace
@@ -401,7 +404,12 @@ auto MissionSetupCoordinator::apply_mission_setup(
           }
         }
 
-        if (unit_setup.behavior == Game::Mission::UnitBehavior::Guard) {
+        if (unit_setup.behavior == Game::Mission::UnitBehavior::FollowCommander) {
+          if (!Game::Mission::join_commander(ctx.world, entity->get_id(), owner_id)) {
+            qWarning() << "Mission setup:" << unit_setup.type << "of owner" << owner_id
+                       << "has no commander to follow";
+          }
+        } else if (unit_setup.behavior == Game::Mission::UnitBehavior::Guard) {
           auto* guard = entity->get_component<Engine::Core::GuardModeComponent>();
           if (guard == nullptr) {
             guard = entity->add_component<Engine::Core::GuardModeComponent>();
@@ -682,6 +690,27 @@ auto MissionSetupCoordinator::apply_mission_setup(
   effects.troop_count_changed = true;
   effects.owner_info_changed = true;
   mark_capture_objectives(ctx.world, mission, ctx.local_owner_id);
+
+  if (auto* undead = ctx.world.get_system<Game::Systems::UndeadAwakeningSystem>()) {
+    bool allow_sepulcher_expansion = mission.include_ambient_undead;
+    for (const auto& vc : mission.victory_conditions) {
+      if (vc.type.trimmed().compare(QStringLiteral("purify_shrine"),
+                                    Qt::CaseInsensitive) == 0) {
+        allow_sepulcher_expansion = true;
+        break;
+      }
+    }
+    for (const auto& ai_setup : mission.ai_setups) {
+      if (ai_setup.nation.trimmed().compare(QStringLiteral("iron_sepulcher"),
+                                            Qt::CaseInsensitive) == 0 ||
+          ai_setup.faction.trimmed().compare(QStringLiteral("iron_sepulcher"),
+                                             Qt::CaseInsensitive) == 0) {
+        allow_sepulcher_expansion = true;
+        break;
+      }
+    }
+    undead->set_expansion_enabled(ctx.world, allow_sepulcher_expansion);
+  }
 
   return effects;
 }

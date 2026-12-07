@@ -297,3 +297,19 @@ TEST(MissionVictoryRulesTest, TracksMeasurableOptionalObjectivesByTheirMissionIn
       rules.optional_rules.front().rule));
   EXPECT_EQ(rules.victory_rules.front().source_index, 0);
 }
+
+TEST(MissionVictoryRulesTest, BuildsSepulcherOverrunWithItsStrongholdCount) {
+  Game::Mission::MissionDefinition mission;
+  Game::Mission::Condition overrun;
+  overrun.type = QStringLiteral("sepulcher_overrun");
+  overrun.min_count = 2;
+  mission.defeat_conditions = {overrun};
+
+  const auto rules = Game::Mission::build_victory_rules(mission);
+
+  ASSERT_EQ(rules.defeat_rules.size(), 1U);
+  auto const* rule = std::get_if<Game::Systems::SepulcherOverrunDefeatRule>(
+      &rules.defeat_rules.front().rule);
+  ASSERT_NE(rule, nullptr);
+  EXPECT_EQ(rule->outposts, 2);
+}

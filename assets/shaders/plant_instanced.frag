@@ -3,6 +3,7 @@
 #include "environment_lighting.glsl"
 #include "frame_data.glsl"
 #include "local_lighting.glsl"
+#include "shrine_corruption.glsl"
 #include "visibility_mask.glsl"
 
 in vec3 v_normal;
@@ -142,6 +143,11 @@ void main() {
 
   if (coverage <= 0.003)
     discard;
+  float shrine_corruption = sample_shrine_corruption(v_world_pos.xz);
+  if (shrine_corruption > 0.22 &&
+      h11(v_seed * 13.7 + v_type * 3.1) < shrine_corruption * 0.55) {
+    discard;
+  }
   if (depth_only) {
     return;
   }
@@ -195,6 +201,13 @@ void main() {
   vec3 albedo = base;
   albedo *= mix(1.0, 1.08, tip);
   albedo *= mix(0.95, 1.0, inner);
+  if (shrine_corruption > 0.02) {
+    float luma = dot(albedo, vec3(0.299, 0.587, 0.114));
+    vec3 dead_shrub = mix(
+        vec3(0.18, 0.16, 0.15), vec3(0.28, 0.25, 0.22), clamp(luma * 1.6, 0.0, 1.0));
+    albedo = mix(albedo, dead_shrub, smoothstep(0.05, 0.75, shrine_corruption));
+    sss *= (1.0 - 0.90 * shrine_corruption);
+  }
 
   float leaf_angle = atan(uv2.y, uv2.x);
   float vein_count = floor(mix(5.0, 9.999, h11(v_seed * 8.1)));

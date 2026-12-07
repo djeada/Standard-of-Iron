@@ -93,6 +93,8 @@ WORLD_PROP_RENDER_SCALE = {
     "magic_shrine": 1.80,
     "abandoned_home": 1.90,
     "statue": 1.05,
+    "graves": 1.55,
+    "mausoleum": 2.30,
 }
 
 WORLD_PROP_MODEL_HALF_EXTENTS = {
@@ -102,6 +104,8 @@ WORLD_PROP_MODEL_HALF_EXTENTS = {
     "weapon_rack": (0.88, 0.54),
     "magic_shrine": (0.86, 0.86),
     "statue": (0.55, 0.55),
+    "graves": (1.05, 1.08),
+    "mausoleum": (1.0, 1.16),
     "tent": (0.69, 0.90),
     "firecamp": (0.90, 0.90),
     "boulder": (0.60, 0.55),
@@ -206,6 +210,8 @@ PROP_PRIORITY = {
     "ruins": 50,
     "magic_shrine": 50,
     "statue": 45,
+    "mausoleum": 55,
+    "graves": 22,
     "firecamp": 40,
     "tent": 30,
     "supply_cart": 28,

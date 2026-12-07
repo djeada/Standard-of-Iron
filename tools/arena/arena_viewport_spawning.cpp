@@ -139,6 +139,12 @@ auto world_prop_type_from_string(const QString& prop_type)
   if (normalized == QStringLiteral("abandoned_home")) {
     return Game::Map::WorldProp::Type::AbandonedHome;
   }
+  if (normalized == QStringLiteral("graves")) {
+    return Game::Map::WorldProp::Type::Graves;
+  }
+  if (normalized == QStringLiteral("mausoleum")) {
+    return Game::Map::WorldProp::Type::Mausoleum;
+  }
   if (normalized == QStringLiteral("statue")) {
     return Game::Map::WorldProp::Type::Statue;
   }

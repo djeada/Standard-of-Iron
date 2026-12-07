@@ -5,6 +5,7 @@
 #include "game/audio/cue_ids.h"
 #include "game/core/world.h"
 #include "game/mission/campaign_manager.h"
+#include "game/mission/mission_companions.h"
 #include "game/session/session_context.h"
 #include "game/systems/match_snapshot.h"
 #include "game/systems/rockfall_system.h"
@@ -160,7 +161,11 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
         {*binding.world, *binding.level, static_cast<float>(m_elapsed)}, wave);
     if (wave.reinforcement && !spawn_effects.spawned_entity_ids.empty()) {
       for (const auto id : spawn_effects.spawned_entity_ids) {
-        m_convoy.assign_escort(id);
+        if (wave.joins_commander) {
+          Game::Mission::join_commander(*binding.world, id, wave.owner_id);
+        } else {
+          m_convoy.assign_escort(id);
+        }
       }
       effects.audio_cues.append(
           QString::fromLatin1(Game::Audio::Cue::k_alert_reinforcements));

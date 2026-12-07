@@ -303,6 +303,27 @@ void TerrainService::remove_non_persistent_props() {
   bump_world_props_revision();
 }
 
+namespace {
+
+void place_prop_at_world(WorldProp& prop,
+                         CoordSystem coord_system,
+                         const TerrainHeightMap* height_map,
+                         float world_x,
+                         float world_z) {
+  if (coord_system == CoordSystem::World || height_map == nullptr) {
+    prop.x = world_x;
+    prop.z = world_z;
+  } else {
+    float const safe_tile_size = std::max(height_map->get_tile_size(), k_min_tile_size);
+    prop.x = world_x / safe_tile_size +
+             (static_cast<float>(height_map->get_width()) * 0.5F - 0.5F);
+    prop.z = world_z / safe_tile_size +
+             (static_cast<float>(height_map->get_height()) * 0.5F - 0.5F);
+  }
+}
+
+} // namespace
+
 auto TerrainService::add_world_prop_at_world(WorldProp prop,
                                              float world_x,
                                              float world_z) -> std::uint64_t {
@@ -310,22 +331,23 @@ auto TerrainService::add_world_prop_at_world(WorldProp prop,
     qWarning() << "TerrainService: add_world_prop_at_world ignored; terrain is sealed";
     return 0;
   }
-  if (m_coord_system == CoordSystem::World || m_height_map == nullptr) {
-    prop.x = world_x;
-    prop.z = world_z;
-  } else {
-    float const safe_tile_size =
-        std::max(m_height_map->get_tile_size(), k_min_tile_size);
-    prop.x = world_x / safe_tile_size +
-             (static_cast<float>(m_height_map->get_width()) * 0.5F - 0.5F);
-    prop.z = world_z / safe_tile_size +
-             (static_cast<float>(m_height_map->get_height()) * 0.5F - 0.5F);
-  }
+  place_prop_at_world(prop, m_coord_system, m_height_map.get(), world_x, world_z);
 
   prop.id = m_next_world_prop_id++;
   m_authored_world_props.push_back(prop);
   m_world_props.push_back(prop);
   bump_authored_world_props_revision();
+  bump_world_props_revision();
+  return prop.id;
+}
+
+auto TerrainService::add_runtime_world_prop_at_world(WorldProp prop,
+                                                     float world_x,
+                                                     float world_z) -> std::uint64_t {
+  place_prop_at_world(prop, m_coord_system, m_height_map.get(), world_x, world_z);
+
+  prop.id = m_next_world_prop_id++;
+  m_world_props.push_back(prop);
   bump_world_props_revision();
   return prop.id;
 }
@@ -489,6 +511,24 @@ auto TerrainService::harvest_world_prop(std::uint64_t world_prop_id) -> bool {
                                  return prop.id == world_prop_id &&
                                         is_harvestable_world_prop_type(prop.type);
                                });
+  if (it == m_world_props.end()) {
+    release_world_prop(world_prop_id);
+    return false;
+  }
+  m_world_props.erase(it);
+  release_world_prop(world_prop_id);
+  bump_world_props_revision();
+  return true;
+}
+
+auto TerrainService::remove_world_prop_by_id(std::uint64_t world_prop_id) -> bool {
+  if (world_prop_id == 0) {
+    return false;
+  }
+  const auto it = std::find_if(
+      m_world_props.begin(),
+      m_world_props.end(),
+      [world_prop_id](const WorldProp& prop) { return prop.id == world_prop_id; });
   if (it == m_world_props.end()) {
     release_world_prop(world_prop_id);
     return false;

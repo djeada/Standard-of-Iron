@@ -65,11 +65,15 @@ private:
                     Game::Map::TerrainType chunk_type,
                     float tint) const -> TerrainChunkParams;
 
-  auto update_height_texture(const Render::Ground::BuildingGroundSet& building_ground)
-      -> TerrainSurfaceCmd::HeightResources;
+  auto
+  update_height_texture(const Render::Ground::BuildingGroundSet& building_ground,
+                        FrameSubmitter& renderer) -> TerrainSurfaceCmd::HeightResources;
   void bake_terrain_fields();
   void bake_cover_mask(const Render::Ground::CoverCells& cells);
   void refresh_cover_texture(const Render::Ground::BuildingGroundSet& building_ground);
+  void
+  refresh_corruption_texture(const Render::Ground::BuildingGroundSet& building_ground,
+                             FrameSubmitter& renderer);
   [[nodiscard]] auto building_cover_map() -> Render::Ground::BuildingCoverMap;
 
   [[nodiscard]] auto noise_request() const -> TerrainNoiseRequest;
@@ -111,6 +115,13 @@ private:
   std::vector<Render::Ground::CoverCells> m_cover_pending;
   std::uint64_t m_building_ground_revision = 0U;
   bool m_cover_dirty = true;
+  TextureImage m_corruption_texture;
+  std::vector<float> m_perceived_corruption;
+  std::uint64_t m_corruption_revision = 0U;
+  std::uint64_t m_corruption_visibility_version =
+      std::numeric_limits<std::uint64_t>::max();
+  bool m_corruption_filter_enabled = false;
+  bool m_corruption_dirty = true;
 
   std::uint64_t m_noise_revision = 0U;
   std::vector<ChunkMesh> m_chunks;

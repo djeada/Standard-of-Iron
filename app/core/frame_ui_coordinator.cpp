@@ -32,9 +32,11 @@
 #include "render/overlay/attack_target_markers.h"
 #include "render/overlay/formation_arrow.h"
 #include "render/overlay/interaction_target_markers.h"
+#include "render/overlay/lantern_renderer.h"
 #include "render/overlay/patrol_flags.h"
 #include "render/overlay/projectile_renderer.h"
 #include "render/overlay/range_rings.h"
+#include "render/overlay/shrine_pulse_renderer.h"
 #include "render/overlay/target_focus_rings.h"
 #include "render/overlay/weapon_drop_renderer.h"
 #include "render/scene/scene_renderer.h"
@@ -282,6 +284,9 @@ void render_effects(const RenderEffectsContext& context,
     return;
   }
 
+  Render::GL::render_lanterns(
+      context.renderer, *context.snapshot, context.local_owner_id);
+
   if (context.effects != nullptr) {
     Render::GL::render_arrows(context.renderer, res, context.effects->arrows);
   }
@@ -294,6 +299,7 @@ void render_effects(const RenderEffectsContext& context,
     Render::GL::render_rockfall(context.renderer, *context.effects, &view);
     Render::GL::render_rafts(context.renderer, *context.effects);
     Render::GL::render_weapon_drops(context.renderer, *context.effects);
+    Render::GL::render_shrine_pulses(context.renderer, view.reduced_effects);
   }
 
   if (context.effects != nullptr) {

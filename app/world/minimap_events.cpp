@@ -50,6 +50,28 @@ void TroopsUnderAttackAlarm::reset() {
   m_last_alarm_seconds = -1.0e9;
 }
 
+auto CommanderDangerAlarm::note_hit(float health_fraction,
+                                    bool in_hand,
+                                    double now_seconds) -> Level {
+  Level const level = health_fraction <= k_dying_fraction     ? Level::Dying
+                      : health_fraction <= k_wounded_fraction ? Level::Wounded
+                                                              : Level::Attacked;
+  if (in_hand && level == Level::Attacked) {
+    return Level::None;
+  }
+  if (level <= m_said && now_seconds - m_said_at < k_repeat_seconds) {
+    return Level::None;
+  }
+  m_said = level;
+  m_said_at = now_seconds;
+  return level;
+}
+
+void CommanderDangerAlarm::reset() {
+  m_said = Level::None;
+  m_said_at = -1.0e9;
+}
+
 MinimapEvents::MinimapEvents(const MinimapEventSources& sources)
     : m_sources(sources) {
   m_undead_zone_awakened_subscription =
@@ -75,6 +97,7 @@ auto MinimapEvents::minimap_ready() const -> bool {
 void MinimapEvents::reset() {
   m_landmark_poll_accumulator = 0.0F;
   m_troops_alarm.reset();
+  m_commander_alarm.reset();
   if (m_sources.view_model != nullptr) {
     m_sources.view_model->clear_overlays();
   }
@@ -103,6 +126,7 @@ void MinimapEvents::note_combat_hit(const Engine::Core::CombatHitEvent& event) {
   const bool is_building = Game::Units::is_building_spawn(unit->spawn_type);
   if (!is_building && unit->owner_id == local && event.attacker_owner_id != local) {
     sound_troops_under_attack(event, transform->position.x, transform->position.z);
+    warn_if_commander(event, transform->position.x, transform->position.z);
   }
   if (is_building && unit->owner_id == local && attacked_by_an_enemy(event)) {
     m_sources.view_model->note_home_attacked(App::Core::building_display_name(*unit),
@@ -150,6 +174,29 @@ void MinimapEvents::sound_troops_under_attack(const Engine::Core::CombatHitEvent
     Game::Audio::play_cue(Game::Audio::Cue::k_alert_base_under_attack);
     m_sources.view_model->note_home_attacked({}, world_x, world_z);
   }
+}
+
+void MinimapEvents::warn_if_commander(const Engine::Core::CombatHitEvent& event,
+                                      float world_x,
+                                      float world_z) {
+  const auto* commander =
+      m_sources.world->try_get<Engine::Core::CommanderComponent>(event.target_id);
+  const auto* unit =
+      m_sources.world->try_get<Engine::Core::UnitComponent>(event.target_id);
+  if (commander == nullptr || unit == nullptr || unit->health <= 0 ||
+      unit->max_health <= 0 || !attacked_by_an_enemy(event)) {
+    return;
+  }
+  auto const level = m_commander_alarm.note_hit(
+      static_cast<float>(unit->health) / static_cast<float>(unit->max_health),
+      commander->fpv_controlled,
+      m_elapsed_seconds);
+  if (level == CommanderDangerAlarm::Level::None) {
+    return;
+  }
+  Game::Audio::play_cue(Game::Audio::Cue::k_alert_base_under_attack);
+  m_sources.view_model->note_commander_in_danger(
+      static_cast<int>(level), world_x, world_z);
 }
 
 auto MinimapEvents::beside_the_commander_in_hand(float world_x,
@@ -282,7 +329,8 @@ void MinimapEvents::publish_landmarks() {
         entry["nx"] = nx;
         entry["ny"] = ny;
         entry["kind"] = QStringLiteral("shrine");
-        entry["state"] = shrine.cleared    ? QStringLiteral("cleared")
+        entry["state"] = shrine.purified   ? QStringLiteral("cleared")
+                         : shrine.cleared  ? QStringLiteral("exposed")
                          : shrine.awakened ? QStringLiteral("awakened")
                                            : QStringLiteral("dormant");
         landmarks.append(entry);

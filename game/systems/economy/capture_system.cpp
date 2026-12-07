@@ -8,6 +8,7 @@
 
 #include "core/ambient_session.h"
 #include "core/component_gameplay.h"
+#include "core/component_structures.h"
 #include "core/event_manager.h"
 #include "core/ownership_constants.h"
 #include "core/world.h"
@@ -21,6 +22,7 @@
 #include "units/spawn_type.h"
 #include "units/troop_config.h"
 #include "units/troop_type.h"
+#include "visuals/building_asset_key.h"
 
 namespace Game::Systems {
 
@@ -43,8 +45,8 @@ void CaptureSystem::tally_nearby_troops(std::span<const CaptureTroop> troops,
       continue;
     }
 
-    int const production_cost =
-        Game::Units::TroopConfig::instance().get_production_cost(troop.spawn_type);
+    int const production_cost = std::max(
+        1, Game::Units::TroopConfig::instance().get_population_cost(troop.spawn_type));
 
     auto tally = std::find_if(
         out.begin(), out.end(), [owner_id = troop.owner_id](const OwnerTroopTally& t) {
@@ -61,10 +63,11 @@ void CaptureSystem::tally_nearby_troops(std::span<const CaptureTroop> troops,
 void CaptureSystem::transfer_barrack_ownership(Engine::Core::World* world,
                                                Engine::Core::Entity* barrack,
                                                int new_owner_id) {
-  auto* unit = barrack->get_component<Engine::Core::UnitComponent>();
-  auto* renderable = barrack->get_component<Engine::Core::RenderableComponent>();
-  auto* transform = barrack->get_component<Engine::Core::TransformComponent>();
-  auto* prod = barrack->get_component<Engine::Core::ProductionComponent>();
+  const auto barrack_id = barrack->get_id();
+  auto* unit = world->try_get<Engine::Core::UnitComponent>(barrack_id);
+  auto* renderable = world->try_get<Engine::Core::RenderableComponent>(barrack_id);
+  auto* transform = world->try_get<Engine::Core::TransformComponent>(barrack_id);
+  auto* prod = world->try_get<Engine::Core::ProductionComponent>(barrack_id);
 
   if ((unit == nullptr) || (renderable == nullptr) || (transform == nullptr)) {
     return;
@@ -73,11 +76,115 @@ void CaptureSystem::transfer_barrack_ownership(Engine::Core::World* world,
   int const previous_owner_id = unit->owner_id;
   unit->owner_id = new_owner_id;
 
-  Game::Session::services_for(*world).building_collision->update_building_owner(
-      barrack->get_id(), new_owner_id);
+  const auto& services = Game::Session::services_for(*world);
+  services.building_collision->update_building_owner(barrack->get_id(), new_owner_id);
 
-  if (!Game::Core::is_neutral_owner(new_owner_id) && (prod == nullptr)) {
-    prod = barrack->add_component<Engine::Core::ProductionComponent>();
+  if (services.owners != nullptr && services.owners->is_ai(new_owner_id)) {
+    if (!world->has<Engine::Core::AIControlledComponent>(barrack_id)) {
+      (void)world->emplace<Engine::Core::AIControlledComponent>(barrack_id);
+    }
+  } else {
+    (void)world->remove<Engine::Core::AIControlledComponent>(barrack_id);
+  }
+
+  auto resolve_owner_nation = [&](int owner_id) -> Game::Systems::NationID {
+    if (services.nations != nullptr) {
+      if (const auto* n = services.nations->get_nation_for_player(owner_id)) {
+        return n->id;
+      }
+      return services.nations->default_nation_id();
+    }
+    return unit->nation_id;
+  };
+
+  const auto new_nation = Game::Core::is_neutral_owner(new_owner_id)
+                              ? unit->nation_id
+                              : resolve_owner_nation(new_owner_id);
+  const bool was_sepulcher = unit->nation_id == Game::Systems::NationID::IronSepulcher;
+  const bool now_sepulcher = !Game::Core::is_neutral_owner(new_owner_id) &&
+                             new_nation == Game::Systems::NationID::IronSepulcher;
+  const auto* building = world->try_get<Engine::Core::BuildingComponent>(barrack_id);
+
+  if (now_sepulcher) {
+    unit->nation_id = Game::Systems::NationID::IronSepulcher;
+    renderable->renderer_id = Game::Visuals::building_asset_key(
+        Game::Systems::NationID::IronSepulcher, "barracks");
+    renderable->structure_foundation_visible = false;
+    services.building_collision->set_barracks_guise(
+        barrack->get_id(), true, transform->rotation.y);
+    if (prod == nullptr) {
+      prod = world->emplace<Engine::Core::ProductionComponent>(barrack_id);
+    }
+    if (prod != nullptr) {
+      prod->product_type = Game::Units::TroopType::SkeletonSwordsman;
+      prod->max_units = 150;
+      prod->in_progress = false;
+      prod->time_remaining = 0.0F;
+      prod->produced_count = 0;
+      prod->manpower_available = 0;
+      prod->manpower_ceiling = 0;
+      prod->production_queue.clear();
+      prod->repeat_active = false;
+      prod->has_product_nation = false;
+      prod->rally_x = transform->position.x + 4.0F;
+      prod->rally_z = transform->position.z + 2.0F;
+      prod->rally_set = true;
+      prod->rally_default = true;
+      prod->assembly_cached = false;
+      const auto& profile = TroopProfileService::instance().get_profile_ref(
+          unit->nation_id, prod->product_type);
+      prod->build_time = profile.production.build_time;
+      prod->villager_cost = profile.production.cost;
+    }
+  } else if (was_sepulcher) {
+    const bool converted_living_barracks =
+        building != nullptr &&
+        building->original_nation_id != Game::Systems::NationID::IronSepulcher;
+    if (converted_living_barracks) {
+      const auto restored_nation = Game::Core::is_neutral_owner(new_owner_id)
+                                       ? building->original_nation_id
+                                       : new_nation;
+      unit->nation_id = restored_nation;
+      renderable->renderer_id =
+          Game::Visuals::building_asset_key(restored_nation, "barracks");
+      renderable->structure_foundation_visible = true;
+      services.building_collision->set_barracks_guise(
+          barrack->get_id(), false, transform->rotation.y);
+      if (Game::Core::is_neutral_owner(new_owner_id)) {
+        (void)world->remove<Engine::Core::ProductionComponent>(barrack_id);
+      } else {
+        if (prod == nullptr) {
+          prod = world->emplace<Engine::Core::ProductionComponent>(barrack_id);
+        }
+        if (prod != nullptr) {
+          prod->product_type = Game::Units::TroopType::Archer;
+          prod->max_units = 150;
+          prod->in_progress = false;
+          prod->time_remaining = 0.0F;
+          prod->produced_count = 0;
+          prod->manpower_available = 0;
+          prod->manpower_ceiling = k_built_barracks_reserve_ceiling;
+          prod->production_queue.clear();
+          prod->repeat_active = false;
+          prod->has_product_nation = false;
+          prod->rally_x = transform->position.x + 4.0F;
+          prod->rally_z = transform->position.z + 2.0F;
+          prod->rally_set = true;
+          prod->rally_default = true;
+          prod->assembly_cached = false;
+          const auto& profile = TroopProfileService::instance().get_profile_ref(
+              unit->nation_id, prod->product_type);
+          prod->build_time = profile.production.build_time;
+          prod->villager_cost = profile.production.cost;
+        }
+      }
+    } else {
+      if (prod != nullptr) {
+        (void)world->remove<Engine::Core::ProductionComponent>(barrack_id);
+      }
+    }
+  } else if (!Game::Core::is_neutral_owner(new_owner_id) && (prod == nullptr)) {
+    prod = world->emplace<Engine::Core::ProductionComponent>(barrack_id);
     if (prod != nullptr) {
       prod->product_type = Game::Units::TroopType::Archer;
       prod->max_units = 150;
@@ -94,7 +201,7 @@ void CaptureSystem::transfer_barrack_ownership(Engine::Core::World* world,
       prod->villager_cost = profile.production.cost;
     }
   } else if (Game::Core::is_neutral_owner(new_owner_id) && (prod != nullptr)) {
-    barrack->remove_component<Engine::Core::ProductionComponent>();
+    (void)world->remove<Engine::Core::ProductionComponent>(barrack_id);
   } else if (prod != nullptr) {
     prod->produced_count = 0;
     constexpr auto healer = Game::Units::TroopType::Healer;
@@ -231,7 +338,8 @@ void CaptureSystem::process_barrack_capture(Engine::Core::World* world,
 auto CaptureSystem::access() const -> Engine::Core::SystemAccess {
   using namespace Engine::Core;
   return SystemAccess::declare(Reads<TransformComponent, BuildingComponent>{},
-                               Writes<CaptureComponent,
+                               Writes<AIControlledComponent,
+                                      CaptureComponent,
                                       ProductionComponent,
                                       RenderableComponent,
                                       UnitComponent>{});

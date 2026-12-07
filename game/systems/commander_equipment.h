@@ -18,27 +18,42 @@ class UnitComponent;
 } // namespace Engine::Core
 
 // What a commander holds and what it does to him. The catalogue says what a
-// weapon is; this decides who may wield it and turns the equipped pair into
-// the attack numbers the rest of the simulation already reads.
+// weapon is; this turns the equipped pair into the attack numbers the rest of
+// the simulation already reads. Every commander may wield every weapon: a
+// sword or a spear in hand, and a bow.
 //
 // A commander's troop profile was tuned with the weapon he is known for in his
 // hand. So a weapon's catalogue numbers are not applied raw: they are measured
 // against that signature weapon. With his own kit a commander fights exactly
-// as his profile says, and any other weapon moves him by the difference.
+// as his profile says, and any other weapon moves him by the difference. A
+// family outside his own kit is measured against that family's plain weapon and
+// goes without the mastery bonus.
 namespace Game::Systems::CommanderEquipment {
+
+inline constexpr float k_favoured_weapon_bonus = 0.2F;
 
 struct BodyWeapons {
   Game::Units::WeaponFamily melee = Game::Units::WeaponFamily::Sword;
   bool carries_bow = false;
 };
 
-// Which weapons a body can fight with, or nothing for a unit that is not a
+// The weapons a body is trained in, or nothing for a unit that is not a
 // commander body at all.
 [[nodiscard]] auto
 body_weapons(Game::Units::SpawnType spawn_type) -> std::optional<BodyWeapons>;
 
 [[nodiscard]] auto can_wield(Game::Units::SpawnType spawn_type,
                              const Game::Units::WeaponDefinition& weapon) -> bool;
+
+// The family a commander is known for: the bow for one who carries it, else
+// his close weapon.
+[[nodiscard]] auto favoured_family(Game::Units::SpawnType spawn_type)
+    -> std::optional<Game::Units::WeaponFamily>;
+
+// Whether a family is part of the body's own kit, and so fought with the
+// mastery bonus. A bow commander's sidearm counts.
+[[nodiscard]] auto is_trained_with(Game::Units::SpawnType spawn_type,
+                                   Game::Units::WeaponFamily family) -> bool;
 
 // The weapons a commander is known for: what he starts a match holding and
 // what every other weapon is measured against.
@@ -98,6 +113,8 @@ struct AttackNumbers {
   int ranged_damage = 0;
   float ranged_range = 0.0F;
   float ranged_cooldown = 0.0F;
+  // The body has no bow of its own and shoots with one it picked up.
+  bool borrowed_bow = false;
 };
 
 [[nodiscard]] auto

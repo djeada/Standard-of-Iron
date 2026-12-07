@@ -49,7 +49,8 @@ auto SaveStorage::load_campaign_armoury(const QString& campaign_id, QString* out
 auto SaveStorage::bank_campaign_weapons(const QString& campaign_id,
                                         const std::vector<CampaignWeapon>& won,
                                         const std::vector<CampaignWeapon>& held,
-                                        QString* out_error) -> bool {
+                                        QString* out_error,
+                                        const QStringList& dropped) -> bool {
   if (campaign_id.isEmpty()) {
     return false;
   }
@@ -122,6 +123,22 @@ auto SaveStorage::bank_campaign_weapons(const QString& campaign_id,
            QCoreApplication::translate("SaveStorage",
                                        "Failed to record the commander's loadout"),
            update.lastError());
+      transaction.rollback();
+      return false;
+    }
+  }
+
+  for (const auto& key : dropped) {
+    QSqlQuery forget(m_database);
+    forget.prepare(QStringLiteral("DELETE FROM campaign_armoury WHERE campaign_id = "
+                                  ":campaign_id AND item_key = :item_key"));
+    forget.bindValue(QStringLiteral(":campaign_id"), campaign_id);
+    forget.bindValue(QStringLiteral(":item_key"), key);
+    if (!forget.exec()) {
+      fail(out_error,
+           QCoreApplication::translate(
+               "SaveStorage", "Failed to remove a weapon from the campaign armoury"),
+           forget.lastError());
       transaction.rollback();
       return false;
     }

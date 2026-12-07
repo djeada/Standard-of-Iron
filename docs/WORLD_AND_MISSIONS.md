@@ -171,12 +171,22 @@ zones** authored on a map: dormant barrows that wake when someone comes near.
 - A zone raises a **garrison**, by default two skeleton swordsmen, a skeleton
   archer and a grave priest, or whatever waves the map authors, which can grow
   stronger after each one is cleared.
-- **Guardians defend; they never march.** Each stands at a post on a ring around
-  the zone and is leashed to it.
+- **Guardians defend; they never march.** Each authored wave guardian stands at a
+  post on a ring around the zone and is leashed to it.
 - Every zone has exactly one **shrine**, placed by the game, never by the map.
   The shrine is the zone's anchor: capture it or destroy it and the garrison
   breaks. Every guardian falls, no more waves rise, and the zone pays its
-  **clear reward** in resources that never count as harvested.
+  **clear reward** in resources that never count as harvested. Each resource
+  rolls within a quarter either side of the authored amount, from the match seed,
+  and the purification message tells the winner what was recovered.
+- On skirmish maps and Sepulcher missions, active shrines also **recruit** the
+  Iron Sepulcher roster at zero resource cost (~3 minutes per regiment), blight
+  the surrounding ground and trees within their territory (respecting fog of
+  war), and send expeditions of recruited dead to capture nearby barracks and
+  convert them into new shrines. Capturing or destroying a shrine stops its
+  recruitment and sends a restorative purification pulse over the ground. A
+  stronghold the dead converted gives up 45–75 gold and 30–50 iron the first time
+  it is purified, and nothing if it is lost and taken again.
 - A zone can fill its ground with a thin haze, and announces when it wakes, when
   a wave rises and when it is cleared.
 - A broken shrine also gives up one **weapon** for the commander, drawn from the
@@ -187,6 +197,29 @@ zones** authored on a map: dormant barrows that wake when someone comes near.
 Clearing a zone is a strategic choice: a hoard that finances the next push, at
 the price of a fight you did not have to take. Missions can also field the dead
 as an ordinary opponent with waves, as at the Sepulcher Bridge.
+
+### The Iron Sepulcher Watch
+
+A hidden side mission played as a night descent. It opens in commander mode at a
+lit camp, with a small company that follows the commander and no builder.
+
+- **The dark is the map's.** The `sepulcher_night` lighting profile holds the
+  night and swallows whatever no fire reaches. Your squads carry lanterns.
+- **Four places to find:** the old graveyard, the barrow field, the sunken
+  necropolis and the Sepulcher itself, each an undead zone. Winning needs the
+  barrow field cleared and the Sepulcher's shrine purified; the other two are
+  optional and leave the dead fewer shrines to recruit from.
+- **A race for four empty strongholds.** The shrines muster after a few minutes
+  and march. A stronghold they take becomes a shrine, a bell tolls and the ground
+  around it cracks. When they hold three, the mission is lost.
+- **The company grows by deeds.** Taking a stronghold or breaking a zone brings
+  survivors in to march with you.
+
+Missions author these pieces as data: a unit with `"behavior":
+"follow_commander"`; `player_setup.reinforcements`, whose groups arrive
+`on_capture` of a position or `on_zone_cleared` of a zone; and the
+`sepulcher_overrun` defeat condition, whose `min_count` is the number of
+strongholds. `graves` and `mausoleum` are the world props that dress a necropolis.
 
 ## The campaign: the Second Punic War
 

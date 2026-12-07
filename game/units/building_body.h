@@ -14,7 +14,7 @@ struct BuildingBodyExtent {
   float offset_z;
 };
 
-inline constexpr std::array<BuildingBodyExtent, 8> k_building_body_extents{{
+inline constexpr std::array<BuildingBodyExtent, 9> k_building_body_extents{{
     {"barracks", 3.85F, 3.80F, 0.0F, -0.02F},
     {"home", 2.36F, 2.42F, 0.0F, 0.03F},
     {"marketplace", 2.80F, 2.80F, 0.0F, 0.0F},
@@ -23,6 +23,8 @@ inline constexpr std::array<BuildingBodyExtent, 8> k_building_body_extents{{
     {"defense_tower", 2.60F, 2.60F, 0.0F, 0.0F},
     {"wall_segment", 2.02F, 0.76F, 0.0F, 0.0F},
     {"wall_gate", 2.02F, 0.76F, 0.0F, 0.0F},
+    // A barracks the Iron Sepulcher holds draws no hall, only its shrine.
+    {"sepulcher_shrine", 1.2F, 1.2F, 0.0F, 0.0F},
 }};
 
 struct BuildingSpawnScale {

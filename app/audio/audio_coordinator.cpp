@@ -193,6 +193,19 @@ auto map_is_a_city(const Game::Map::MapDefinition* map_def) -> bool {
   return false;
 }
 
+auto map_is_haunted_night(const Game::Map::MapDefinition* map_def) -> bool {
+  if (map_def == nullptr) {
+    return false;
+  }
+  const QString profile = map_def->environment.lighting_profile.trimmed().toLower();
+  if (profile == QStringLiteral("sepulcher_night")) {
+    return true;
+  }
+  return !map_def->undead_zones.empty() &&
+         Game::Map::time_of_day_for_hour(map_def->environment.start_time) ==
+             Game::Map::TimeOfDay::Night;
+}
+
 auto build_mission_ambience_queries(const Game::Mission::MissionDefinition* mission,
                                     const QString& map_path,
                                     const Game::Map::MapDefinition* map_def,
@@ -200,6 +213,13 @@ auto build_mission_ambience_queries(const Game::Mission::MissionDefinition* miss
     -> std::vector<QMap<QString, QString>> {
   std::vector<QMap<QString, QString>> queries;
   const QString context_text = build_audio_context_text(mission, map_path, map_def);
+
+  if (map_is_haunted_night(map_def)) {
+    queries.push_back({{QStringLiteral("biome"), QStringLiteral("mountain")},
+                       {QStringLiteral("variant"), QStringLiteral("camp")}});
+    queries.push_back({{QStringLiteral("biome"), QStringLiteral("village")},
+                       {QStringLiteral("variant"), QStringLiteral("aftermath")}});
+  }
 
   if (map_is_a_city(map_def)) {
     queries.push_back({{QStringLiteral("biome"), QStringLiteral("city")}});
@@ -499,6 +519,28 @@ void AudioCoordinator::apply_mission_ambience(
   Game::Map::MapContext map_context;
   if (!map_path.isEmpty()) {
     map_context = Game::Map::MapContextStore::acquire(map_path);
+  }
+
+  if (m_event_handler != nullptr && map_is_haunted_night(map_context.definition())) {
+    static constexpr const char* k_nocturnal_peaceful_tracks[] = {
+        "music.base.ancient_peak_fires",
+        "music.base.echoes_ancient_outpost",
+        "music.base.uneasy_rest_punic_camp",
+        "music.base.uneasy_rest_punic_camp_alt",
+        "music.base.legion_at_dusk",
+    };
+    std::vector<std::string> nocturnal_ids;
+    for (const char* raw_id : k_nocturnal_peaceful_tracks) {
+      const QString track_id = QString::fromLatin1(raw_id);
+      if (AudioResourceLoader::has_manifest_entry(track_id)) {
+        AudioResourceLoader::ensure_audio_resource_loaded(track_id);
+        nocturnal_ids.push_back(track_id.toStdString());
+      }
+    }
+    if (!nocturnal_ids.empty()) {
+      m_event_handler->load_ambient_music(Engine::Core::AmbientState::PEACEFUL,
+                                          nocturnal_ids);
+    }
   }
 
   const QStringList ambience_candidates = collect_matching_resource_ids(

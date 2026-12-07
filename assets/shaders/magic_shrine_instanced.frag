@@ -4,6 +4,7 @@
 #include "frame_data.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
+#include "shrine_corruption.glsl"
 #include "visibility_mask.glsl"
 
 in vec3 v_world_pos;
@@ -239,8 +240,13 @@ void main() {
   float molten = 0.62 + 0.38 * smoothstep(0.30, 0.70, flow);
 
   float strength = max(u_magic_strength, 0.0);
+  float corruption_weight = 1.0;
+  if (u_has_corruption_tex == 1) {
+    corruption_weight =
+        smoothstep(0.05, 0.35, sample_shrine_corruption(v_world_pos.xz));
+  }
   float night = environment_night_amount();
-  float kindle = mix(0.85, 1.25, night);
+  float kindle = mix(0.85, 1.35, night);
 
   vec3 sun_color = environment_primary_color() * environment_primary_intensity();
 
@@ -282,7 +288,13 @@ void main() {
       fresnel * (1.0 - bronze) * (0.10 + 0.32 * night) * (0.55 + 0.45 * base_heat);
   emission += mix(k_abyss, k_blood, 0.55) * aura * pulse;
 
-  color += emission * strength * kindle;
+  color += emission * strength * kindle * corruption_weight;
+  if (u_has_corruption_tex == 1) {
+    float sanctified = 1.0 - corruption_weight;
+    vec3 sanctified_rim =
+        vec3(0.42, 0.72, 0.58) * fresnel * (0.12 + 0.18 * night) * sanctified;
+    color += sanctified_rim * (0.65 + 0.35 * top_face);
+  }
   color += albedo * ao * local_lighting(v_world_pos, normalize(v_normal));
   color = apply_visibility_world_shading(color, v_world_pos.xz);
   frag_color = vec4(color, 1.0);

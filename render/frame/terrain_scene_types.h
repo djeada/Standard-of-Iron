@@ -99,7 +99,9 @@ enum class ScatterSpeciesId {
   MagicShrine,
   AbandonedHome,
   Statue,
-  CursedGoldVein
+  CursedGoldVein,
+  Graves,
+  Mausoleum
 };
 
 [[nodiscard]] constexpr auto scatter_species_name(ScatterSpeciesId species) -> const
@@ -143,6 +145,10 @@ enum class ScatterSpeciesId {
     return "statue";
   case ScatterSpeciesId::CursedGoldVein:
     return "cursed_gold_vein";
+  case ScatterSpeciesId::Graves:
+    return "graves";
+  case ScatterSpeciesId::Mausoleum:
+    return "mausoleum";
   }
   return "unknown";
 }

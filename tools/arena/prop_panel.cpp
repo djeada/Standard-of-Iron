@@ -66,6 +66,8 @@ PropPanel::PropPanel(QWidget* parent)
   add_prop_button(m_prop_group, button_grid, 7, 1, "Statue", "statue");
   add_prop_button(
       m_prop_group, button_grid, 8, 0, "Cursed Gold Vein", "cursed_gold_vein");
+  add_prop_button(m_prop_group, button_grid, 8, 1, "Graves", "graves");
+  add_prop_button(m_prop_group, button_grid, 9, 0, "Mausoleum", "mausoleum");
   placement_layout->addLayout(button_grid);
 
   auto* hint = new QLabel("Click the arena to set an anchor, then place the "

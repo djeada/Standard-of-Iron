@@ -32,6 +32,7 @@ class MagicShrineRenderer;
 class CursedGoldVeinRenderer;
 class AbandonedHomeRenderer;
 class StatueRenderer;
+class GraveyardRenderer;
 class PlantRenderer;
 class RuinsRenderer;
 class StoneRenderer;
@@ -167,6 +168,8 @@ private:
   std::unique_ptr<CursedGoldVeinRenderer> m_cursed_gold_vein;
   std::unique_ptr<AbandonedHomeRenderer> m_abandoned_home;
   std::unique_ptr<StatueRenderer> m_statue;
+  std::unique_ptr<GraveyardRenderer> m_graves;
+  std::unique_ptr<GraveyardRenderer> m_mausoleum;
   std::vector<ScatterSourceEntry> m_scatter_sources;
   std::vector<AnchoredTree> m_anchored_trees;
   std::vector<IDrawSource*> m_sources;

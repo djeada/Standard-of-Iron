@@ -53,6 +53,10 @@ public:
     GL::Shader::UniformHandle cover_texture{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle cover_uv_scale{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle cover_uv_offset{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle has_corruption_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_uv_scale{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_uv_offset{GL::Shader::InvalidUniform};
   };
 
   struct GroundUniforms {
@@ -151,6 +155,10 @@ public:
     GL::Shader::UniformHandle noise_atlas_world_size{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle field_texture{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle cover_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle has_corruption_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_uv_scale{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_uv_offset{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle height_texel_size{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle height_uv_scale{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle height_uv_offset{GL::Shader::InvalidUniform};

@@ -91,12 +91,17 @@ struct LoseConvoyDefeatRule {
   int required_wagons = 1;
 };
 
+struct SepulcherOverrunDefeatRule {
+  int outposts = 3;
+};
+
 using DefeatRule = std::variant<NoUnitsDefeatRule,
                                 NoKeyStructuresDefeatRule,
                                 NoCommanderDefeatRule,
                                 OnlyCommanderRemainingDefeatRule,
                                 TimeLimitDefeatRule,
-                                LoseConvoyDefeatRule>;
+                                LoseConvoyDefeatRule,
+                                SepulcherOverrunDefeatRule>;
 
 struct VictoryObjective {
   VictoryObjective() = default;

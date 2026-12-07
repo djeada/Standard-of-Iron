@@ -135,6 +135,7 @@ struct PropBatchParams {
   float time = 0.0F;
 
   float magic_strength = -1.0F;
+  bool use_corruption_mask = false;
 };
 
 } // namespace Render::GL

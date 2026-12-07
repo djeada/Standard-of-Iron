@@ -6,6 +6,7 @@
 #include <unordered_map>
 
 #include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
+#include "render/creature/runtime_bake_guard.h"
 
 namespace Render::Humanoid {
 
@@ -73,6 +74,9 @@ auto facial_hair_body_archetype(Render::Creature::ArchetypeId base_archetype,
     return base_archetype;
   }
   body_variant_cache().emplace(key, id);
+  if (Render::Creature::bakes_on_first_use(base_archetype)) {
+    Render::Creature::allow_bake_on_first_use(id);
+  }
   return id;
 }
 

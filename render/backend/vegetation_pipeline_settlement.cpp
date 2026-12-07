@@ -20,6 +20,7 @@
 #include "render/backend/vegetation_pipeline.h"
 #include "render/geom/props/abandoned_home_parts.h"
 #include "render/geom/props/cursed_gold_vein_mesh.h"
+#include "render/geom/props/graveyard_mesh.h"
 #include "render/geom/props/magic_shrine_parts.h"
 #include "render/geom/props/prop_mesh_builder.h"
 #include "render/geom/props/prop_parts.h"
@@ -371,6 +372,17 @@ void VegetationPipeline::initialize_abandoned_home_pipeline() {
   }
 
   upload_prop_mesh_impl(verts, idx, m_abandoned_home_mesh);
+}
+
+void VegetationPipeline::initialize_graveyard_pipelines() {
+  initializeOpenGLFunctions();
+  m_graves_mesh.reset();
+  m_mausoleum_mesh.reset();
+
+  GraveyardMeshData const graves = build_graves_mesh();
+  upload_prop_mesh_impl(graves.vertices, graves.indices, m_graves_mesh);
+  GraveyardMeshData const mausoleum = build_mausoleum_mesh();
+  upload_prop_mesh_impl(mausoleum.vertices, mausoleum.indices, m_mausoleum_mesh);
 }
 
 void VegetationPipeline::initialize_statue_pipeline() {

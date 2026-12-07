@@ -48,7 +48,11 @@ public:
   QSet<QString> cleared_zones;
   QSet<QString> purified_shrines;
   QHash<QString, int> completed_waves;
+  int converted_outposts = 0;
 
+  [[nodiscard]] auto converted_outpost_count() const -> int override {
+    return converted_outposts;
+  }
   [[nodiscard]] auto has_zone(const QString& zone_id) const -> bool override {
     return cleared_zones.contains(zone_id) || purified_shrines.contains(zone_id) ||
            completed_waves.contains(zone_id);
@@ -821,6 +825,33 @@ TEST_F(VictoryServiceTest, TimeLimitDefeatRuleEndsMissionAtDeadline) {
   EXPECT_FALSE(m_service->is_game_over());
 
   m_service->update(world, 0.6F);
+  EXPECT_EQ(m_service->get_victory_state(), QStringLiteral("defeat"));
+}
+
+TEST_F(VictoryServiceTest, SepulcherOverrunEndsTheMissionOnceEnoughStrongholdsFall) {
+  Engine::Core::World world;
+  ASSERT_NE(create_unit(world,
+                        1,
+                        Game::Units::SpawnType::Barracks,
+                        Game::Systems::NationID::RomanRepublic),
+            nullptr);
+
+  StubUndeadZoneQuery zones;
+  Game::Systems::VictoryRuleSet rules;
+  rules.victory_rules.push_back(capture_structures({QStringLiteral("barracks")}, 4));
+  rules.defeat_rules.emplace_back(Game::Systems::SepulcherOverrunDefeatRule{3});
+
+  m_service->configure(rules, 1);
+  m_service->set_undead_zone_query(&zones);
+  advance_past_startup_delay(world);
+  zones.converted_outposts = 2;
+  m_service->update(world, 0.5F);
+  EXPECT_FALSE(m_service->is_game_over());
+  EXPECT_EQ(m_service->overrun_status().lost, 2);
+  EXPECT_EQ(m_service->overrun_status().limit, 3);
+
+  zones.converted_outposts = 3;
+  m_service->update(world, 0.5F);
   EXPECT_EQ(m_service->get_victory_state(), QStringLiteral("defeat"));
 }
 

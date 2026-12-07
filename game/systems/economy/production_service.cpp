@@ -386,9 +386,29 @@ auto ProductionService::cheapest_recruit_cost(Game::Units::SpawnType building) -
 
 auto ProductionService::reserve_is_short(
     const Engine::Core::ProductionComponent& production,
-    Game::Units::SpawnType building) -> bool {
+    Game::Units::SpawnType building,
+    const Nation* nation_def) -> bool {
   if (!Game::Units::is_recruitment_building(building)) {
     return false;
+  }
+  if (nation_def != nullptr) {
+    bool has_recruits_for_building = false;
+    int nation_cheapest = 0;
+    for (const auto& troop : nation_def->available_troops) {
+      if (!troop.recruitable || Game::Units::is_commander_troop(troop.unit_type) ||
+          nation_def->recruiting_building(troop.unit_type) != building) {
+        continue;
+      }
+      has_recruits_for_building = true;
+      if (troop.cost <= 0) {
+        return false;
+      }
+      nation_cheapest =
+          nation_cheapest == 0 ? troop.cost : std::min(nation_cheapest, troop.cost);
+    }
+    if (has_recruits_for_building) {
+      return nation_cheapest > 0 && production.manpower_available < nation_cheapest;
+    }
   }
   const int cheapest = cheapest_recruit_cost(building);
   return cheapest > 0 && production.manpower_available < cheapest;
@@ -427,7 +447,8 @@ auto ProductionService::get_selected_barracks_state(
     out_state.repeat_product = p->repeat_product;
     out_state.cheapest_recruit_cost =
         cheapest_recruit_cost(Game::Units::SpawnType::Barracks);
-    out_state.reserve_short = reserve_is_short(*p, Game::Units::SpawnType::Barracks);
+    out_state.reserve_short = reserve_is_short(
+        *p, Game::Units::SpawnType::Barracks, owner_nation(world, owner_id));
   }
   return true;
 }
@@ -498,7 +519,8 @@ auto ProductionService::get_selected_temple_state(
     out_state.repeat_product = p->repeat_product;
     out_state.cheapest_recruit_cost =
         cheapest_recruit_cost(Game::Units::SpawnType::Temple);
-    out_state.reserve_short = reserve_is_short(*p, Game::Units::SpawnType::Temple);
+    out_state.reserve_short = reserve_is_short(
+        *p, Game::Units::SpawnType::Temple, owner_nation(world, owner_id));
   }
   return true;
 }

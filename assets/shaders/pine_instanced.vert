@@ -8,6 +8,7 @@ layout(location = 4) in vec4 a_color_sway;
 layout(location = 5) in vec4 a_rotation;
 
 #include "frame_data.glsl"
+#include "shrine_corruption.glsl"
 uniform float u_time;
 uniform float u_wind_strength;
 uniform float u_wind_speed;
@@ -21,12 +22,14 @@ out float v_needle_seed;
 out float v_bark_seed;
 out vec3 v_local_pos;
 out float v_bough;
+out float v_corruption;
 
 void main() {
   const float TWO_PI = 6.2831853;
 
   float scale = a_pos_scale.w;
   vec3 world_pos = a_pos_scale.xyz;
+  float corruption = sample_shrine_corruption(world_pos.xz);
   float sway_phase = a_color_sway.a;
   float rotation = a_rotation.x;
   float silhouette_seed = a_rotation.y;
@@ -48,6 +51,10 @@ void main() {
 #endif
   model_pos.xz *= mix(1.0, aspect_w, foliage_mask);
   model_pos.y *= mix(1.0, aspect_h, foliage_mask);
+  if (corruption > 0.02) {
+    model_pos.xz *= mix(1.0, mix(1.0, 0.36, foliage_mask), corruption);
+    model_pos.y -= corruption * foliage_mask * 0.055;
+  }
 
   // Change the azimuth gradually up the crown. Branch whorls keep their
   // individual shapes while neighbouring instances expose different gaps.
@@ -109,6 +116,7 @@ void main() {
   v_needle_seed = needle_seed;
   v_bark_seed = bark_seed;
   v_local_pos = model_pos;
+  v_corruption = corruption;
 
   gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
 }

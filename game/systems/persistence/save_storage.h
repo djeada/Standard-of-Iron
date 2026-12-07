@@ -123,11 +123,13 @@ public:
   // commander is holding. A key the armoury already has keeps the weapon it
   // was first banked with, so a mission won twice adds nothing and changes
   // nothing. `held` lists every armoury key whose slot should change; an empty
-  // slot puts the weapon back in the pack.
+  // slot puts the weapon back in the pack. `dropped` lists keys the player
+  // threw away, which the armoury forgets.
   auto bank_campaign_weapons(const QString& campaign_id,
                              const std::vector<CampaignWeapon>& won,
                              const std::vector<CampaignWeapon>& held,
-                             QString* out_error = nullptr) -> bool;
+                             QString* out_error = nullptr,
+                             const QStringList& dropped = {}) -> bool;
 
   auto
   ensure_campaign_missions_in_db(const Game::Campaign::CampaignDefinition& campaign,

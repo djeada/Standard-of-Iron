@@ -323,3 +323,35 @@ TEST_F(CommanderHillScrambleTest, HandingControlBackWalksHimOffTheHillside) {
 }
 
 } // namespace
+
+TEST_F(CommanderHillScrambleTest, AMountainsGentleSkirtIsOpenToALedCommanderOnly) {
+  Game::Map::TerrainFeature mountain;
+  mountain.type = Game::Map::TerrainType::Mountain;
+  mountain.center_x = 0.0F;
+  mountain.center_z = 0.0F;
+  mountain.radius = 14.0F;
+  mountain.height = 7.0F;
+  raise(mountain);
+
+  auto const* pathfinder = NavGrid::get_pathfinder();
+  auto const& terrain = Game::Map::TerrainService::instance();
+  int open_skirt = 0;
+  int shut_face = 0;
+  for (int z = 0; z < k_grid; ++z) {
+    for (int x = 0; x < k_grid; ++x) {
+      if (terrain.get_terrain_type(x, z) != Game::Map::TerrainType::Mountain) {
+        continue;
+      }
+      EXPECT_FALSE(pathfinder->is_walkable(x, z, Pathfinding::Passability::Light));
+      if (pathfinder->is_scramble_slope(x, z)) {
+        EXPECT_LE(pathfinder->terrain_grade(x, z),
+                  Pathfinding::k_max_mountain_scramble_grade);
+        ++open_skirt;
+      } else {
+        ++shut_face;
+      }
+    }
+  }
+  EXPECT_GT(open_skirt, 0);
+  EXPECT_GT(shut_face, 0);
+}

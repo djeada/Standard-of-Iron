@@ -1085,6 +1085,18 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Close weapon</source>
         <translation>Yakın silah</translation>
     </message>
+    <message>
+        <source>Favoured weapon: includes the %1% mastery bonus.</source>
+        <translation>Gözde silah: ustalık bonusu (%1%) dahil.</translation>
+    </message>
+    <message>
+        <source>Trained with this: full damage.</source>
+        <translation>Bu silahta eğitimli: tam hasar.</translation>
+    </message>
+    <message>
+        <source>Not their favoured weapon: no %1% mastery bonus.</source>
+        <translation>Gözde silahı değil: ustalık bonusu (%1%) yok.</translation>
+    </message>
 </context>
 <context>
     <name>CommanderInputLayer</name>
@@ -8889,10 +8901,6 @@ bir harita seç</translation>
         <translation>Aurelia Magna</translation>
     </message>
     <message>
-        <source>A Roman watch camp on the old road, the night it finds out why the shepherds stopped using it. Timber, stone and a flock are close to the camp; the barrow ruins hold the middle ground; the cursed shrine stands alone on the north-east ground. A low knoll between the camp and the barrow is the only high ground worth having, and the road runs past the dead the whole way.</source>
-        <translation>Eski yol üzerinde bir Roma gözcü kampı, çobanların o yolu neden bıraktığını öğrendiği gece. Kereste, taş ve bir koyun sürüsü kampa yakındır; mezar harabeleri ortadaki araziyi tutar; lanetli tapınak kuzeydoğudaki arazide tek başına durur. Kampla mezar arasındaki alçak bir tümsek, sahip olmaya değer tek yüksek yerdir ve yol baştan sona ölülerin yanından geçer.</translation>
-    </message>
-    <message>
         <source>Victumulae</source>
         <translation>Victumulae</translation>
     </message>
@@ -8931,6 +8939,10 @@ bir harita seç</translation>
     <message>
         <source>Salt Road</source>
         <translation>Tuz Yolu</translation>
+    </message>
+    <message>
+        <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
+        <translation>Kırık kapının ötesindeki çoban yurdu, gece vakti. Güneybatı köşesinde bir nöbet kampı var; terk edilmiş dört karakol, dört eski mezarlık ve Demir Kabir&apos;in kendisi karanlıkta bekliyor. Yaşayanların tutmadığı her karakolu ölüler alacak.</translation>
     </message>
 </context>
 <context>
@@ -9083,6 +9095,18 @@ bir harita seç</translation>
     <message>
         <source>Your %1 is under attack</source>
         <translation>Binan saldırı altında: %1</translation>
+    </message>
+    <message>
+        <source>Your commander is about to fall</source>
+        <translation>Komutanın düşmek üzere</translation>
+    </message>
+    <message>
+        <source>Your commander is badly wounded</source>
+        <translation>Komutanın ağır yaralı</translation>
+    </message>
+    <message>
+        <source>Your commander is under attack</source>
+        <translation>Komutanın saldırı altında</translation>
     </message>
 </context>
 <context>
@@ -9399,6 +9423,10 @@ bir harita seç</translation>
     <message>
         <source>The road is clear. The wagons are moving.</source>
         <translation>Yol açık. Arabalar ilerliyor.</translation>
+    </message>
+    <message>
+        <source>New to your company: %1.</source>
+        <translation>Birliğine katılan: %1.</translation>
     </message>
 </context>
 <context>
@@ -9832,10 +9860,6 @@ bir harita seç</translation>
         <translation>Son kamp kuzeydoğuda, konsül hattının ötesinde.</translation>
     </message>
     <message>
-        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Whatever was in there stood here before Rome and will stand here after it. Tonight it simply has other business.</source>
-        <translation>Işıklar söndü ve toprak sessiz. İki kez say ve yanacak olanı yak. İçeride her ne varsa Roma&apos;dan önce burada duruyordu ve ondan sonra da duracak. Bu gece yalnızca başka işleri var.</translation>
-    </message>
-    <message>
         <source>The officer of the detail falls. Nobody else here can sign for the levy.</source>
         <translation>Ekibin subayı düşer. Burada vergiyi imzalayabilecek başka kimse yok.</translation>
     </message>
@@ -9886,10 +9910,6 @@ bir harita seç</translation>
     <message>
         <source>There. That is what the river was for. Have your surgeons work quickly, and tell whatever is left of your baggage train that the road home goes back up the mountain.</source>
         <translation>İşte. Nehir bunun içindi. Bırak cerrahların hızlı çalışsın ve ağırlık katarından geriye ne kaldıysa söyle ki eve giden yol dağdan geri çıkıyor.</translation>
-    </message>
-    <message>
-        <source>They are getting up again. Do not look at the faces; you will know some of them. Fall back to the road, keep walking, and do not stop to bury anything. It does not stay buried here.</source>
-        <translation>Yine kalkıyorlar. Yüzlerine bakma; bazılarını tanıyacaksın. Yola çekil, yürümeyi sürdür ve hiçbir şeyi gömmek için durma. Burada gömülü kalmıyor.</translation>
     </message>
     <message>
         <source>Timber for the sledges, stone for the roadbed, iron for shoes and axles.</source>
@@ -10608,68 +10628,12 @@ bir harita seç</translation>
         <translation>Demek Afrika, ikimiz ve arkasında durulacak bir nehir yok. Fillerinin ölçüsünü aldım, Numidyalıların da artık bende. Ne yapacaksan, göreceğim yerde yap. On altı yıldır, kendi ordumla bir alanın karşı yakasında sana karşı durmayı bekledim.</translation>
     </message>
     <message>
-        <source>Break both risings at the shrine. Do not flinch when the ground tears open.</source>
-        <translation>Tapınaktaki iki kalkışı da kır. Toprak yarıldığında gözünü kırpma.</translation>
-    </message>
-    <message>
-        <source>Clear the barrow ruins. Both risings of the dead must fall.</source>
-        <translation>Mezar harabelerini temizle. Ölülerin iki kalkışı da düşmeli.</translation>
-    </message>
-    <message>
         <source>Fabius falls. The watch ends, and the dead keep walking.</source>
         <translation>Fabius düşer. Nöbet sona erer, ölüler ise yürümeye devam eder.</translation>
     </message>
     <message>
         <source>Fabius stands alone, with no soldiers left and no barracks to raise more.</source>
         <translation>Fabius yapayalnız kaldı; ne askeri var ne de yenilerini toplayacak bir kışlası.</translation>
-    </message>
-    <message>
-        <source>It is calling up the last of them, and another priest with them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
-        <translation>Sonuncularını çağırıyor, yanlarında bir mezar rahibi daha. O topraktan şimdi ne çıkarsa, elinde kalan tek şey o. Bizim elimizdeki de öyle.</translation>
-    </message>
-    <message>
-        <source>Listen. The ground is still moving, and one of them is coming up in robes. That one first, archers. The rest are only bones.</source>
-        <translation>Dinleyin. Toprak hâlâ kıpırdıyor ve içlerinden biri cübbeyle çıkıyor. Önce o, okçular. Gerisi sadece kemik.</translation>
-    </message>
-    <message>
-        <source>Now. Get men onto that shrine and keep them there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
-        <translation>Şimdi. O tapınağa adam çıkarın ve sancak dikilene dek orada tutun. Kimse ayrılmıyor. Ganimet için de, yaralılar için de, benim için de.</translation>
-    </message>
-    <message>
-        <source>Pull the wounded back to the camp and send for the men we still have. The dead are patient. We can afford to be patient too.</source>
-        <translation>Yaralıları kampa geri çekin ve elimizde kalan adamları çağırın. Ölüler sabırlıdır. Biz de sabırlı olmayı göze alabiliriz.</translation>
-    </message>
-    <message>
-        <source>Quiet again. Count the living, bring the builders up, and find out what the dead were sitting on. Then look at that shrine and tell me you want to go up there.</source>
-        <translation>Yine sessiz. Yaşayanları sayın, inşaatçıları getirin ve ölülerin neyin üstünde oturduğunu öğrenin. Sonra o tapınağa bakın ve bana oraya çıkmak istediğinizi söyleyin.</translation>
-    </message>
-    <message>
-        <source>Raise a marketplace at the watch camp. Gold buys nothing buried in a barrow.</source>
-        <translation>Gözcü kampına bir pazar yeri kur. Altın, bir mezarda gömülü hiçbir şeyi satın almaz.</translation>
-    </message>
-    <message>
-        <source>Rome sent sixty men to find out why the shepherds will not use the old road after dark. Build up the watch camp first, then clear the barrow ruins and take the shrine on the rise. The dead will not come to you: you choose when to wake them, and you can choose to be ready.</source>
-        <translation>Roma, çobanların karanlıktan sonra eski yolu neden kullanmadığını öğrenmek için altmış adam gönderdi. Önce gözcü kampını büyüt, sonra mezar harabelerini temizle ve yamaçtaki tapınağı al. Ölüler sana gelmeyecek: onları ne zaman uyandıracağını sen seçersin, hazır olmayı da seçebilirsin.</translation>
-    </message>
-    <message>
-        <source>Sixty men and a road the shepherds will not walk after dark. The Senate wants a report. Cut timber, raise the camp, and keep everyone off that barrow until I say otherwise.</source>
-        <translation>Altmış adam ve çobanların karanlıktan sonra yürümediği bir yol. Senato bir rapor istiyor. Kereste kesin, kampı kurun ve ben aksini söyleyene dek herkesi o mezardan uzak tutun.</translation>
-    </message>
-    <message>
-        <source>Take the shrine on the rise: cut down its guardians, then keep troops beside it until the standard is planted.</source>
-        <translation>Yamaçtaki tapınağı al: muhafızlarını biç, sonra sancak dikilene dek yanında asker tut.</translation>
-    </message>
-    <message>
-        <source>The hill as well. Of course the hill as well. Shields in front, every bow on the one in robes, and nobody chases anything into that haze.</source>
-        <translation>Tepe de. Tabii ki tepe de. Kalkanlar önde, bütün yaylar cübbeliye, ve kimse o pusun içine hiçbir şeyin peşinden gitmiyor.</translation>
-    </message>
-    <message>
-        <source>The quartermaster sent gold, and gold does not hold a shield wall. Build a market and turn it into iron. When we do go to that barrow, the archers stand still and let the dead walk onto the shields.</source>
-        <translation>Levazımcı altın gönderdi, altın ise kalkan duvarını ayakta tutmaz. Bir pazar kurun ve onu demire çevirin. O mezara gittiğimizde okçular kıpırdamadan durur ve ölülerin kalkanlara yürümesine izin verir.</translation>
-    </message>
-    <message>
-        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else. Archers, hold where you stand and let them come to the shields.</source>
-        <translation>Bunlar insan. İnsandı. Jüpiter bizi korusun. ...Sakin. Kemik de her şey gibi kırılır. Okçular, olduğunuz yerde durun, bırakın kalkanlara gelsinler.</translation>
     </message>
     <message>
         <source>A general alone at the foot of a wall is a target, not a siege.</source>
@@ -11678,6 +11642,130 @@ bir harita seç</translation>
     <message>
         <source>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</source>
         <translation>Komutanın ölürse kaybedersin. Onu mızrakların arkasında tut: düşerse bütün ordu dağılır ve savaş biter.</translation>
+    </message>
+    <message>
+        <source>A whole street of them. Someone paid a great deal for these tombs and nobody is getting any rest for the money.</source>
+        <translation>Koca bir sokak dolusu. Birileri bu mezarlara servet ödemiş ve parasının karşılığında kimse dinlenemiyor.</translation>
+    </message>
+    <message>
+        <source>Beyond the broken gate the shepherds&apos; country has gone dark. Walk it yourself with a handful of soldiers: find the old graves, take the abandoned posts before the dead do, and gather the survivors who are still hiding in them. Every shrine raises fresh dead and blights the earth around it. If they take three strongholds the road is lost, so find the Iron Sepulcher and purify it first.</source>
+        <translation>Kırık kapının ötesinde çoban yurdu karanlığa gömüldü. Bir avuç askerle bizzat yürü: eski mezarları bul, terk edilmiş karakolları ölülerden önce al ve içlerinde hâlâ saklanan sağ kalanları topla. Her tapınak yeni ölüler kaldırır ve çevresindeki toprağı kirletir. Üç kaleyi ele geçirirlerse yol kaybedilir; o yüzden önce Demir Kabir&apos;i bul ve arındır.</translation>
+    </message>
+    <message>
+        <source>Break the dead of the barrow field.</source>
+        <translation>Höyük tarlasının ölülerini kır.</translation>
+    </message>
+    <message>
+        <source>Far off, something is counting the dead. Take the posts before it finishes.</source>
+        <translation>Uzaklarda bir şey ölüleri sayıyor. O bitirmeden karakolları alın.</translation>
+    </message>
+    <message>
+        <source>Find the Iron Sepulcher, cut down its guardians and hold the shrine until it is clean.</source>
+        <translation>Demir Kabir&apos;i bul, muhafızlarını biç ve tapınağı arınana dek tut.</translation>
+    </message>
+    <message>
+        <source>Four posts out there, all empty. Empty to us. The dead see a house with the door open. We plant a standard in each before they do.</source>
+        <translation>Orada dört karakol var, hepsi boş. Bize göre boş. Ölüler ise kapısı açık bir ev görüyor. Onlardan önce her birine bir sancak dikeceğiz.</translation>
+    </message>
+    <message>
+        <source>It is calling up the last of them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
+        <translation>Sonuncularını çağırıyor. Şimdi o topraktan ne çıkarsa elinde kalan o. Bizimki de öyle.</translation>
+    </message>
+    <message>
+        <source>Now. Get onto that shrine and stay there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
+        <translation>Şimdi. O tapınağa çıkın ve sancak dikilene kadar orada kalın. Kimse inmeyecek. Ne ganimet için, ne yaralılar için, ne de benim için.</translation>
+    </message>
+    <message>
+        <source>Past the gate there is no road any more, only the places where it used to go. Stay in the light, stay together, and do not answer anything that calls you by name.</source>
+        <translation>Kapının ötesinde artık yol yok, yalnızca eskiden geçtiği yerler var. Işıkta kalın, birlikte kalın ve sizi adınızla çağıran hiçbir şeye cevap vermeyin.</translation>
+    </message>
+    <message>
+        <source>Pull back to the fires. There are people still hiding in those posts, and they would rather die standing next to us.</source>
+        <translation>Ateşlerin başına çekilin. O karakollarda hâlâ saklanan insanlar var ve yanımızda durarak ölmeyi yeğlerler.</translation>
+    </message>
+    <message>
+        <source>Purify the old graveyard. One shrine fewer raising the dead.</source>
+        <translation>Eski mezarlığı arındır. Ölü kaldıran bir tapınak eksilsin.</translation>
+    </message>
+    <message>
+        <source>Purify the sunken necropolis before you face what lies beyond it.</source>
+        <translation>Ötesindekiyle yüzleşmeden önce batık nekropolü arındır.</translation>
+    </message>
+    <message>
+        <source>Quiet. Get a man onto that shrine and it stops breeding them. And check the tombs for anyone who is merely hiding.</source>
+        <translation>Sessizlik. O tapınağa bir adam koyun, üremeleri durur. Mezarlara da bakın, belki yalnızca saklanan biri vardır.</translation>
+    </message>
+    <message>
+        <source>Shepherds&apos; graves. The shepherds appear to have views on visitors. Shields forward.</source>
+        <translation>Çoban mezarları. Çobanların ziyaretçiler hakkında bir fikri var gibi. Kalkanlar öne.</translation>
+    </message>
+    <message>
+        <source>That was their barracks, if the dead keep such things. What is left stands between us and the Sepulcher.</source>
+        <translation>Orası onların kışlasıydı, ölüler öyle şey tutuyorsa. Geriye kalanlar Kabir ile aramızda.</translation>
+    </message>
+    <message>
+        <source>The dead hold three strongholds. The country belongs to the Sepulcher now.</source>
+        <translation>Ölüler üç kaleyi tutuyor. Bu topraklar artık Kabir&apos;in.</translation>
+    </message>
+    <message>
+        <source>The ground is still moving, and one of them is coming up in robes. That one first. The rest are only bones.</source>
+        <translation>Toprak hâlâ kıpırdıyor ve biri cübbeyle çıkıyor. Önce o. Gerisi yalnızca kemik.</translation>
+    </message>
+    <message>
+        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Tonight it simply has other business.</source>
+        <translation>Işıklar söndü, toprak sakin. İki kez sayın ve yanacak ne varsa yakın. Bu gece yalnızca başka işi var.</translation>
+    </message>
+    <message>
+        <source>The old king can go back to sleep. Whatever woke him lives further north and east, where the sky is the wrong colour.</source>
+        <translation>Yaşlı kral uykusuna dönebilir. Onu uyandıran şey daha kuzeydoğuda, göğün renginin yanlış olduğu yerde yaşıyor.</translation>
+    </message>
+    <message>
+        <source>The shrines have mustered. The dead are marching on whatever the living do not hold.</source>
+        <translation>Tapınaklar toplandı. Ölüler, yaşayanların tutmadığı her yere yürüyor.</translation>
+    </message>
+    <message>
+        <source>There it is. Shields in front, every bow on the ones in robes, and nobody chases anything into that haze.</source>
+        <translation>İşte orada. Kalkanlar öne, her yay cübbelilere, kimse o pusun içine bir şey kovalamayacak.</translation>
+    </message>
+    <message>
+        <source>They are getting up again. Do not look at the faces; you will know some of them.</source>
+        <translation>Yine ayağa kalkıyorlar. Yüzlerine bakmayın; bazılarını tanıyacaksınız.</translation>
+    </message>
+    <message>
+        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else.</source>
+        <translation>Onlar adam. Adamdı. Jüpiter bizi korusun. ...Sağlam durun. Kemik de her şey gibi kırılır.</translation>
+    </message>
+    <message>
+        <source>Three of those posts in their hands and there is no marching home. I have marched further for worse reasons. Not by much.</source>
+        <translation>O karakolların üçü onların eline geçerse eve dönüş yok. Daha kötü sebeplerle daha uzağa yürüdüm. Pek de uzağa değil.</translation>
+    </message>
+    <message>
+        <source>The barrow diggers</source>
+        <translation>Höyük kazıcıları</translation>
+    </message>
+    <message>
+        <source>The chapel keepers</source>
+        <translation>Şapel bekçileri</translation>
+    </message>
+    <message>
+        <source>The last cohort</source>
+        <translation>Son kohort</translation>
+    </message>
+    <message>
+        <source>The lost patrol</source>
+        <translation>Kayıp devriye</translation>
+    </message>
+    <message>
+        <source>The north watch</source>
+        <translation>Kuzey nöbeti</translation>
+    </message>
+    <message>
+        <source>The quarrymen</source>
+        <translation>Taş ocağı işçileri</translation>
+    </message>
+    <message>
+        <source>The waystation holdouts</source>
+        <translation>Menzil hanının direnişçileri</translation>
     </message>
 </context>
 <context>
@@ -14171,6 +14259,17 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>QuestLog</name>
+    <message>
+        <source>Quests</source>
+        <translation>Görevler</translation>
+    </message>
+    <message>
+        <source>Strongholds lost to the dead: %1 of %2</source>
+        <translation>Ölülere kaybedilen kaleler: %1/%2</translation>
+    </message>
+</context>
+<context>
     <name>RecruitCard</name>
     <message>
         <source>Recruit %1</source>
@@ -14567,6 +14666,10 @@ Right-click to cancel.</source>
         <source>W</source>
         <translation>B</translation>
     </message>
+    <message>
+        <source>Objective</source>
+        <translation>Hedef</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>
@@ -14655,8 +14758,8 @@ Right-click to cancel.</source>
         <translation>Çanta boş. Düşen komutanlar silahlarını düştükleri yerde bırakır, kırılan tapınaklar koruduklarını teslim eder.</translation>
     </message>
     <message>
-        <source>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</source>
-        <translation>İncelemek için oklar veya tıkla · kuşanmak için Enter veya çift tıkla · bırakmak için Del · [%1] yerden al</translation>
+        <source>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</source>
+        <translation>Enter kuşanır · Del, sağ tık veya ✕ bırakır · [%1] yerden alır</translation>
     </message>
 </context>
 <context>
@@ -15347,6 +15450,10 @@ Right-click to cancel.</source>
     <message>
         <source>Failed to add the campaign armoury table</source>
         <translation>Sefer cephaneliği tablosu eklenemedi</translation>
+    </message>
+    <message>
+        <source>Failed to remove a weapon from the campaign armoury</source>
+        <translation>Sefer cephaneliğinden bir silah çıkarılamadı</translation>
     </message>
 </context>
 <context>
@@ -16246,24 +16353,8 @@ Right-click to cancel.</source>
         <translation>Demir Kabir %1</translation>
     </message>
     <message>
-        <source>The shrine answers to you now. Its dead fall still.</source>
-        <translation>Tapınak artık sana yanıt veriyor. Ölüleri kımıldamadan yatıyor.</translation>
-    </message>
-    <message>
-        <source>The shrine is broken. Every risen guardian crumbles.</source>
-        <translation>Tapınak kırıldı. Kalkmış her muhafız ufalanıyor.</translation>
-    </message>
-    <message>
-        <source>The barrow gives up its hoard: %1.</source>
-        <translation>Kurgan hazinesini veriyor: %1.</translation>
-    </message>
-    <message>
         <source>Wave %1/%2</source>
         <translation>Dalga %1/%2</translation>
-    </message>
-    <message>
-        <source>The Iron Sepulcher wakes. %1 rises to meet you.</source>
-        <translation>Demir Kabir uyanıyor. %1 seni karşılamak için kalkıyor.</translation>
     </message>
     <message>
         <source>%1 claws out of the ground.</source>
@@ -16276,6 +16367,30 @@ Right-click to cancel.</source>
     <message>
         <source>The ground is moving under the dead. More are coming up.</source>
         <translation>Ölülerin altında toprak kıpırdıyor. Daha fazlası yükseliyor.</translation>
+    </message>
+    <message>
+        <source>A barracks falls to the Iron Sepulcher! Dark stone rises where living banners stood.</source>
+        <translation>Bir kışla Demir Mezar&apos;ın eline geçti! Yaşayanların sancaklarının durduğu yerde kara taşlar yükseliyor.</translation>
+    </message>
+    <message>
+        <source>A bell tolls out in the dark. The dead have taken a stronghold. Strongholds they hold: %1.</source>
+        <translation>Karanlıkta bir çan çalıyor. Ölüler bir kaleyi aldı. Ellerindeki kale sayısı: %1.</translation>
+    </message>
+    <message>
+        <source>The shrine is destroyed and the ground around it is purified.</source>
+        <translation>Tapınak yıkıldı, çevresindeki toprak arındı.</translation>
+    </message>
+    <message>
+        <source>The shrine is purified. Its dead fall still and colour returns to the earth.</source>
+        <translation>Tapınak arındı. Ölüleri susuyor, toprağa rengi geri dönüyor.</translation>
+    </message>
+    <message>
+        <source>%1 Spoils recovered: %2.</source>
+        <translation>%1 Ele geçen ganimet: %2.</translation>
+    </message>
+    <message>
+        <source>The graves open. %1 rises to meet you.</source>
+        <translation>Mezarlar açılıyor. %1 seni karşılamak için doğruluyor.</translation>
     </message>
 </context>
 <context>

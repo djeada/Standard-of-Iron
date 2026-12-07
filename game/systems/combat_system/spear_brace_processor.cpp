@@ -15,10 +15,11 @@ constexpr float k_brace_ready_progress = 0.85F;
 
 [[nodiscard]] auto is_spear_user(const Engine::Core::Entity& entity) -> bool {
   auto const* unit = entity.get_component<Engine::Core::UnitComponent>();
-  return unit != nullptr &&
-         Engine::Core::resolve_combat_attack_family(
-             unit->spawn_type, Engine::Core::AttackComponent::CombatMode::Melee) ==
-             Engine::Core::CombatAttackFamily::Spear;
+  return unit != nullptr && Engine::Core::attack_family_of(
+                                entity,
+                                unit->spawn_type,
+                                Engine::Core::AttackComponent::CombatMode::Melee) ==
+                                Engine::Core::CombatAttackFamily::Spear;
 }
 
 struct BraceIntent {

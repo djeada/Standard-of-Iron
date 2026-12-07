@@ -197,6 +197,10 @@ struct EquippedWeaponEffect {
   // Scales bow spread; lower groups tighter.
   float steadiness{1.0F};
 
+  // How the weapon is fought with. None on a bare slot, and on the catalogue's
+  // own numbers before a weapon is in anybody's hand.
+  CombatAttackFamily family{CombatAttackFamily::None};
+
   WeaponMagic magic{WeaponMagic::None};
   // How long the burn, chill or venom lasts on the struck unit.
   float magic_duration{0.0F};
@@ -231,6 +235,35 @@ public:
   // same body cannot drop them again.
   bool dropped{false};
 };
+
+// A commander fights as the weapon he holds, not as the body he was drawn
+// with; everybody else fights as their body.
+[[nodiscard]] inline auto equipped_attack_family(
+    const CommanderEquipmentComponent* equipment,
+    Game::Units::SpawnType spawn_type,
+    AttackComponent::CombatMode mode) noexcept -> CombatAttackFamily {
+  if (equipment != nullptr) {
+    const auto& slot = mode == AttackComponent::CombatMode::Ranged ? equipment->ranged
+                                                                   : equipment->melee;
+    if (slot.effect.family != CombatAttackFamily::None) {
+      return slot.effect.family;
+    }
+  }
+  return resolve_combat_attack_family(spawn_type, mode);
+}
+
+[[nodiscard]] inline auto
+attack_family_of(const Entity& entity,
+                 Game::Units::SpawnType spawn_type,
+                 AttackComponent::CombatMode mode) noexcept -> CombatAttackFamily {
+  const auto* registry = entity.registry();
+  return equipped_attack_family(
+      registry != nullptr
+          ? registry->try_get<const CommanderEquipmentComponent>(entity.get_id())
+          : nullptr,
+      spawn_type,
+      mode);
+}
 
 [[nodiscard]] inline auto
 melee_weapon_effect(const Entity* entity) noexcept -> const EquippedWeaponEffect* {

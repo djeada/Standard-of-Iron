@@ -288,6 +288,17 @@ struct GoldVeinSnapshot {
   float pos_z = 0.0F;
 };
 
+struct CapturableBarracksSnapshot {
+  Engine::Core::EntityID id = 0;
+  int owner_id = 0;
+  float pos_x = 0.0F;
+  float pos_z = 0.0F;
+  bool is_neutral = false;
+  bool capture_blocked = false;
+  bool reachable = true;
+  int nearby_hostile_defenders = 0;
+};
+
 using KnownObjectives = std::unordered_map<Engine::Core::EntityID, ContactSnapshot>;
 
 struct AllyCall {
@@ -321,7 +332,9 @@ struct AISnapshot {
   std::vector<ContactSnapshot> strategic_objectives;
   std::vector<ContactSnapshot> defense_anchors;
   std::vector<GoldVeinSnapshot> gold_veins;
+  std::vector<CapturableBarracksSnapshot> capturable_barracks;
   std::vector<ResourceNodeSnapshot> resource_nodes;
+  bool sepulcher_expansion_enabled = true;
 
   std::vector<WallPostSnapshot> wall_posts;
   std::vector<WallPostSnapshot> wall_garrison;
@@ -645,6 +658,15 @@ struct AIContext {
   Game::Systems::ResourceAmounts saving_for_a_roof{};
 
   std::vector<Engine::Core::EntityID> garrison_unit_ids;
+
+  struct SepulcherExpedition {
+    Engine::Core::EntityID target_barracks_id = 0;
+    Engine::Core::EntityID origin_shrine_id = 0;
+    std::vector<Engine::Core::EntityID> members;
+    float started_at = 0.0F;
+  };
+  std::vector<SepulcherExpedition> sepulcher_expeditions;
+  std::unordered_map<Engine::Core::EntityID, float> sepulcher_target_cooldowns;
 
   struct StallRecord {
     float first_seen = 0.0F;

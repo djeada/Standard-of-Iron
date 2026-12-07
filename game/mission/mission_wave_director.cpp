@@ -14,12 +14,14 @@
 #include "game/core/world.h"
 #include "game/mission/mission_waves.h"
 #include "game/systems/economy/nation_collapse_service.h"
+#include "game/systems/undead_awakening_system.h"
 
 namespace Game::Mission {
 
 namespace {
 
 constexpr float k_wave_survivor_clear_fraction = 0.1F;
+constexpr float k_capture_site_radius = 6.0F;
 
 auto is_entity_alive(Engine::Core::World& world,
                      Engine::Core::EntityID entity_id) -> bool {
@@ -187,8 +189,35 @@ auto MissionWaveDirector::live_units_in_phase(int phase_index) const -> int {
   return live;
 }
 
+auto MissionWaveDirector::deed_is_done(const PendingMissionWave& wave) const -> bool {
+  if (m_world == nullptr) {
+    return false;
+  }
+  if (!wave.cleared_zone.isEmpty()) {
+    const auto* undead = m_world->get_system<Game::Systems::UndeadAwakeningSystem>();
+    return undead != nullptr && undead->is_zone_cleared(wave.cleared_zone);
+  }
+  for (auto [id, building, unit, transform] :
+       m_world->view<const Engine::Core::BuildingComponent,
+                     const Engine::Core::UnitComponent,
+                     const Engine::Core::TransformComponent>()) {
+    (void)id;
+    (void)building;
+    const float dx = transform.position.x - wave.capture_site->x();
+    const float dz = transform.position.z - wave.capture_site->z();
+    if (unit.owner_id == wave.owner_id && unit.health > 0 &&
+        dx * dx + dz * dz <= k_capture_site_radius * k_capture_site_radius) {
+      return true;
+    }
+  }
+  return false;
+}
+
 auto MissionWaveDirector::ready_time_for(std::size_t index) const -> float {
   const auto& wave = (*m_waves)[index];
+  if (wave.capture_site.has_value() || !wave.cleared_zone.isEmpty()) {
+    return wave.spawned || deed_is_done(wave) ? 0.0F : -1.0F;
+  }
   if (!wave.convoy_checkpoint.isEmpty()) {
     return wave.checkpoint_reached_at >= 0.0F
                ? wave.checkpoint_reached_at + wave.trigger_time

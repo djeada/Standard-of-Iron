@@ -1,6 +1,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <map>
+#include <set>
 #include <tuple>
 #include <vector>
 
@@ -475,10 +476,15 @@ TEST_F(UndeadAwakeningSystemTest, ShrineZoneGarrisonsACapturableSepulcherBarrack
   EXPECT_EQ(unit->spawn_type, Game::Units::SpawnType::Barracks);
   EXPECT_EQ(unit->owner_id, 99);
   EXPECT_EQ(unit->nation_id, Game::Systems::NationID::IronSepulcher);
-  EXPECT_EQ(anchor->get_component<Engine::Core::ProductionComponent>(), nullptr);
+  EXPECT_NE(anchor->get_component<Engine::Core::ProductionComponent>(), nullptr)
+      << "an expanding shrine recruits the dead";
 
   system.update(&world, 0.1F);
   EXPECT_EQ(system.anchor_entity(k_shrine_zone_id), anchor_id);
+
+  system.set_expansion_enabled(world, false);
+  EXPECT_EQ(anchor->get_component<Engine::Core::ProductionComponent>(), nullptr)
+      << "without expansion a shrine is only captured";
 }
 
 TEST_F(UndeadAwakeningSystemTest, RuinZoneAlsoRaisesAShrineBesideItsRuins) {
@@ -540,8 +546,8 @@ TEST_F(UndeadAwakeningSystemTest, EveryZoneRaisesExactlyOneShrineOfItsOwn) {
     EXPECT_EQ(unit->spawn_type, Game::Units::SpawnType::Barracks);
     EXPECT_EQ(unit->owner_id, 99);
     EXPECT_EQ(unit->nation_id, Game::Systems::NationID::IronSepulcher);
-    EXPECT_EQ(anchor->get_component<Engine::Core::ProductionComponent>(), nullptr)
-        << "a shrine is captured, never recruited from";
+    EXPECT_NE(anchor->get_component<Engine::Core::ProductionComponent>(), nullptr)
+        << "every expanding shrine recruits";
 
     auto* transform = anchor->get_component<Engine::Core::TransformComponent>();
     ASSERT_NE(transform, nullptr);
@@ -727,14 +733,86 @@ TEST_F(UndeadAwakeningSystemTest, BreakingTheGarrisonPaysTheAuthoredClearReward)
   system.update(&world, 0.1F);
   ASSERT_TRUE(system.is_zone_cleared(k_shrine_zone_id));
 
-  EXPECT_EQ(resources.get(1, Game::Systems::ResourceType::Stone), stone_before + 120);
-  EXPECT_EQ(resources.get(1, Game::Systems::ResourceType::Iron), iron_before + 60);
+  const int stone_paid =
+      resources.get(1, Game::Systems::ResourceType::Stone) - stone_before;
+  const int iron_paid =
+      resources.get(1, Game::Systems::ResourceType::Iron) - iron_before;
+  EXPECT_GE(stone_paid, 90);
+  EXPECT_LE(stone_paid, 150);
+  EXPECT_GE(iron_paid, 45);
+  EXPECT_LE(iron_paid, 75);
   EXPECT_EQ(resources.get(1, Game::Systems::ResourceType::Gold), gold_before)
       << "unlisted resources must not be granted";
 
   system.update(&world, 0.1F);
-  EXPECT_EQ(resources.get(1, Game::Systems::ResourceType::Stone), stone_before + 120)
+  EXPECT_EQ(resources.get(1, Game::Systems::ResourceType::Stone),
+            stone_before + stone_paid)
       << "the hoard must only be paid once";
+}
+
+TEST_F(UndeadAwakeningSystemTest, ShrineSpoilsStayInRangeAndRepeatForTheSameSeed) {
+  Game::Systems::ResourceAmounts hoard;
+  hoard.set(Game::Systems::ResourceType::Gold, 90);
+
+  std::set<int> seen;
+  for (std::uint64_t seed = 0; seed < 64; ++seed) {
+    const auto spoils =
+        Game::Systems::roll_shrine_spoils(hoard, seed, "zone/old_graveyard");
+    const int gold = spoils.get(Game::Systems::ResourceType::Gold);
+    EXPECT_GE(gold, 70);
+    EXPECT_LE(gold, 110);
+    EXPECT_EQ(gold % 5, 0);
+    EXPECT_EQ(spoils.get(Game::Systems::ResourceType::Iron), 0);
+    EXPECT_EQ(gold,
+              Game::Systems::roll_shrine_spoils(hoard, seed, "zone/old_graveyard")
+                  .get(Game::Systems::ResourceType::Gold));
+    seen.insert(gold);
+  }
+  EXPECT_GT(seen.size(), 1U) << "the drop must vary from match to match";
+}
+
+TEST_F(UndeadAwakeningSystemTest, HoldingAClearedShrineStillReportsThePurification) {
+  Engine::Core::World world;
+  Game::Systems::UndeadAwakeningSystem system(undead_services());
+
+  std::vector<QString> announcements;
+  std::vector<QString> personal;
+  bool last_was_headline = false;
+  Engine::Core::ScopedEventSubscription<Engine::Core::MissionAnnouncementEvent> const
+      subscription([&](const Engine::Core::MissionAnnouncementEvent& e) {
+        announcements.push_back(e.text);
+        personal.push_back(e.personal_text);
+        last_was_headline = e.headline;
+      });
+
+  Game::Map::MapDefinition map_definition = make_shrine_map();
+  map_definition.undead_zones.front().clear_reward.set(
+      Game::Systems::ResourceType::Gold, 100);
+  Game::Map::TerrainService::instance().initialize(map_definition);
+  system.configure(map_definition);
+
+  add_intruder(world, {0.5F, 0.0F, 0.5F});
+  system.update(&world, 0.1F);
+  for (auto* entity : world.collect_entities_with<Engine::Core::UnitComponent>()) {
+    auto* unit = entity->get_component<Engine::Core::UnitComponent>();
+    if (unit != nullptr && unit->owner_id == 99 &&
+        Game::Units::is_troop_spawn(unit->spawn_type)) {
+      unit->health = 0;
+    }
+  }
+  system.update(&world, 0.1F);
+
+  world.get_entity(system.anchor_entity(k_shrine_zone_id))
+      ->get_component<Engine::Core::UnitComponent>()
+      ->owner_id = 1;
+  system.update(&world, 0.1F);
+
+  ASSERT_FALSE(announcements.empty());
+  EXPECT_TRUE(announcements.back().contains(QStringLiteral("purified")))
+      << announcements.back().toStdString();
+  EXPECT_TRUE(personal.back().contains(QStringLiteral("Gold")))
+      << personal.back().toStdString();
+  EXPECT_TRUE(last_was_headline);
 }
 
 TEST_F(UndeadAwakeningSystemTest, ZoneWithoutAClearRewardPaysNothing) {
@@ -965,7 +1043,7 @@ TEST_F(UndeadAwakeningSystemTest, AwakeningAndDefeatEachAnnounceExactlyOnce) {
   system.update(&world, 0.1F);
   system.update(&world, 0.1F);
   ASSERT_EQ(announcements.size(), 1U);
-  EXPECT_TRUE(announcements.front().contains(QStringLiteral("wakes")));
+  EXPECT_TRUE(announcements.front().contains(QStringLiteral("graves open")));
   EXPECT_TRUE(announcements.front().contains(QStringLiteral("Wave 1/1")));
 
   world.get_entity(system.anchor_entity(k_shrine_zone_id))
@@ -1046,8 +1124,9 @@ TEST_F(UndeadAwakeningSystemTest, KillingEveryWaveLeavesTheShrineToBeTaken) {
 
   EXPECT_TRUE(system.is_shrine_purified(k_shrine_zone_id));
   EXPECT_TRUE(system.is_zone_cleared(k_shrine_zone_id));
-  EXPECT_EQ(announcements.size(), 2U)
-      << "taking an already silent shrine does not announce a second defeat";
+  ASSERT_EQ(announcements.size(), 3U)
+      << "taking a silent shrine announces the purification, and only once";
+  EXPECT_TRUE(announcements.back().contains(QStringLiteral("purified")));
 }
 
 TEST_F(UndeadAwakeningSystemTest, RisenGuardiansHoldPostsOnALeashAroundTheShrine) {

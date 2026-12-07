@@ -340,6 +340,10 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
   // back out of sight, and the troops march in through it.
   std::vector<QVector3D> entry_positions = wave.entry_positions();
   for (auto& entry : entry_positions) {
+    if (wave.joins_commander) {
+      // Survivors step out of the place that was just made safe for them.
+      break;
+    }
     const QVector3D authored = entry;
     entry = Game::Mission::find_hidden_arrival(
         ctx.world, entry, wave.defense_reference_world_position, wave.owner_id);
@@ -400,7 +404,7 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
       sp.player_id = wave.owner_id;
       sp.spawn_type = spawn_type.value();
       sp.ai_controlled = ai_controlled;
-      sp.is_initial_spawn = wave.convoy_checkpoint.isEmpty();
+      sp.is_initial_spawn = !wave.reinforcement && wave.convoy_checkpoint.isEmpty();
       sp.nation_id = Game::Systems::authored_nation_or(comp.nation, wave.nation_id);
 
       auto unit = reg->create(sp.spawn_type, ctx.world, sp);
@@ -410,7 +414,8 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
         continue;
       }
 
-      if (i >= baseline_count || !wave.convoy_checkpoint.isEmpty()) {
+      if (i >= baseline_count || !wave.convoy_checkpoint.isEmpty() ||
+          wave.reinforcement) {
 
         if (!Game::Mission::place_clear_of_units(
                  ctx.world, unit->id(), pos, Game::Mission::BuildingFootprints::Refuse)
@@ -420,7 +425,7 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
             ++extras_unplaced;
             continue;
           }
-          qWarning() << "No clear ground at convoy wave entry" << wave.label << pos;
+          qWarning() << "No clear ground at wave entry" << wave.label << pos;
         }
       }
 
@@ -459,8 +464,11 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
   if (spawned_units > 0) {
     if (wave.reinforcement) {
       effects.mission_announcements.append(
-          QCoreApplication::translate("MissionSetupCoordinator",
-                                      "%1 joined the escort.")
+          (wave.joins_commander
+               ? QCoreApplication::translate("MissionSetupCoordinator",
+                                             "New to your company: %1.")
+               : QCoreApplication::translate("MissionSetupCoordinator",
+                                             "%1 joined the escort."))
               .arg(wave_display_name(wave)));
       return effects;
     }
@@ -599,6 +607,22 @@ auto build_pending_mission_waves(const MissionWaveBuildContext& ctx)
       pending.baseline_composition = wave.composition;
       waves.push_back(std::move(pending));
     }
+  }
+  int retinue_ordinal = 0;
+  for (const auto& wave : ctx.mission.player_setup.reinforcements) {
+    auto pending = build_wave(wave);
+    pending.owner_id = ctx.local_owner_id;
+    pending.nation_id = resolve_nation(ctx.mission.player_setup.nation);
+    pending.ai_id = QStringLiteral("retinue_%1").arg(retinue_ordinal++);
+    pending.reinforcement = true;
+    pending.joins_commander = true;
+    if (wave.capture_site.has_value()) {
+      pending.capture_site = to_world(*wave.capture_site);
+    }
+    pending.cleared_zone = wave.cleared_zone;
+    pending.composition = wave.composition;
+    pending.baseline_composition = wave.composition;
+    waves.push_back(std::move(pending));
   }
   return waves;
 }

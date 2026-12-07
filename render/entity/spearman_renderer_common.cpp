@@ -309,10 +309,16 @@ public:
 
   // A commander draws the spear he holds, not the one he was painted with.
   [[nodiscard]] auto visual_spec_for_context(const DrawContext& ctx,
-                                             const AnimationInputs&) const noexcept
+                                             const AnimationInputs& anim) const noexcept
       -> const Render::Creature::Pipeline::UnitVisualSpec& override {
     if (!m_is_commander) {
       return visual_spec();
+    }
+    // One weapon slot serves both: the bow takes the spear's place while drawn.
+    if (commander_draws_bow(ctx.entity, anim.is_attacking, anim.is_melee)) {
+      return m_weapons.resolve(
+          visual_spec(),
+          commander_weapon_visual(ctx.entity, CommanderWeaponHand::Ranged));
     }
     return m_weapons.resolve(
         visual_spec(), commander_weapon_visual(ctx.entity, CommanderWeaponHand::Melee));

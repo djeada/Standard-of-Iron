@@ -15,11 +15,13 @@
 #include "core/ownership_constants.h"
 #include "core/world.h"
 #include "game/map/terrain_service.h"
+#include "game/session/deterministic_rng.h"
 #include "game/systems/commander_loot_system.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/player_feedback.h"
+#include "game/systems/troop_profile_service.h"
 #include "units/factory.h"
 #include "units/unit.h"
 
@@ -39,16 +41,104 @@ auto anchor_owner(Engine::Core::World& world,
   return unit->owner_id;
 }
 
+void configure_sepulcher_shrine_production(Engine::Core::ProductionComponent& prod,
+                                           const QVector3D& shrine_world) {
+  prod.product_type = Game::Units::TroopType::SkeletonSwordsman;
+  prod.max_units = 150;
+  prod.in_progress = false;
+  prod.time_remaining = 0.0F;
+  prod.produced_count = 0;
+  prod.manpower_available = 0;
+  prod.manpower_ceiling = 0;
+  prod.rally_x = shrine_world.x() + 4.0F;
+  prod.rally_z = shrine_world.z() + 2.0F;
+  prod.rally_set = true;
+  prod.rally_default = true;
+  prod.assembly_cached = false;
+  prod.production_queue.clear();
+  prod.repeat_active = false;
+  prod.has_product_nation = false;
+  const auto& profile = TroopProfileService::instance().get_profile_ref(
+      Game::Systems::NationID::IronSepulcher, prod.product_type);
+  prod.build_time = profile.production.build_time;
+  prod.villager_cost = profile.production.cost;
+}
+
 } // namespace
+
+auto roll_shrine_spoils(const ResourceAmounts& hoard,
+                        std::uint64_t match_seed,
+                        std::string_view shrine_key) -> ResourceAmounts {
+  constexpr int k_step = 5;
+  std::uint64_t seed = match_seed;
+  for (const char c : shrine_key) {
+    seed ^= static_cast<std::uint8_t>(c);
+    seed = Game::Session::splitmix64(seed);
+  }
+  Game::Session::DeterministicRng rng(seed);
+
+  ResourceAmounts spoils;
+  for (ResourceType const type : k_all_resource_types) {
+    int const amount = hoard.get(type);
+    if (amount <= 0) {
+      continue;
+    }
+    int const lowest = (((amount * 3) + 3) / 4 + k_step - 1) / k_step;
+    int const highest = std::max(lowest, (amount * 5 / 4) / k_step);
+    spoils.set(type, k_step * rng.next_int_in(lowest, highest));
+  }
+  return spoils;
+}
+
+auto grant_shrine_spoils(int owner_id,
+                         Engine::Core::EntityID anchor,
+                         const ResourceAmounts& spoils) -> QString {
+  QStringList worded;
+  for (ResourceType const type : k_all_resource_types) {
+    int const amount = spoils.get(type);
+    if (amount <= 0) {
+      continue;
+    }
+    grant_resource(owner_id, anchor, type, amount);
+    worded.append(QStringLiteral("%1 %2").arg(amount).arg(resource_display_name(type)));
+  }
+  return worded.join(QStringLiteral(", "));
+}
+
+void announce_shrine_purified(int audience_owner,
+                              int paid_owner,
+                              const QString& spoils,
+                              bool destroyed) {
+  QString const message =
+      destroyed
+          ? QCoreApplication::translate(
+                "UndeadAwakeningSystem",
+                "The shrine is destroyed and the ground around it is purified.")
+          : QCoreApplication::translate("UndeadAwakeningSystem",
+                                        "The shrine is purified. Its dead fall still "
+                                        "and colour returns to the earth.");
+  auto event =
+      Engine::Core::MissionAnnouncementEvent::for_owner(audience_owner, message);
+  event.headline = true;
+  if (!spoils.isEmpty()) {
+    event.personal_owner_id = paid_owner;
+    event.personal_text =
+        QCoreApplication::translate("UndeadAwakeningSystem", "%1 Spoils recovered: %2.")
+            .arg(message, spoils);
+  }
+  Engine::Core::EventManager::instance().publish(event);
+}
 
 UndeadShrine::UndeadShrine(Game::Map::TerrainService& terrain,
                            OwnerRegistry& owners,
                            NationRegistry& nations,
-                           GlobalStatsRegistry& stats)
+                           GlobalStatsRegistry& stats,
+                           std::function<std::uint64_t()> match_seed)
     : m_terrain(terrain)
     , m_owners(owners)
     , m_nations(nations)
-    , m_stats(stats) {
+    , m_stats(stats)
+    , m_match_seed(std::move(match_seed)) {
 }
 
 void UndeadShrine::register_zone_owner(const UndeadRuntimeZone& zone) const {
@@ -105,10 +195,10 @@ void UndeadShrine::place(const Game::Map::MapDefinition& map_definition,
   exclusions.reserved_sites.push_back(placement.world_position);
 }
 
-void UndeadShrine::ensure_anchor_structure(
-    Engine::Core::World& world,
-    UndeadRuntimeZone& zone,
-    Game::Units::UnitFactoryRegistry* factories) const {
+void UndeadShrine::ensure_anchor_structure(Engine::Core::World& world,
+                                           UndeadRuntimeZone& zone,
+                                           Game::Units::UnitFactoryRegistry* factories,
+                                           bool enables_production) const {
   if (!zone.anchor_pending || factories == nullptr) {
     if (zone.anchor_entity_id != 0) {
       if (auto* renderable =
@@ -130,8 +220,8 @@ void UndeadShrine::ensure_anchor_structure(
   params.nation_id = Game::Systems::NationID::IronSepulcher;
   params.is_initial_spawn = true;
 
-  params.enables_production = false;
-  params.max_population = 0;
+  params.enables_production = enables_production;
+  params.max_population = enables_production ? 150 : 0;
 
   auto anchor = factories->create(Game::Units::SpawnType::Barracks, world, params);
   if (!anchor) {
@@ -141,6 +231,39 @@ void UndeadShrine::ensure_anchor_structure(
   if (auto* renderable =
           world.try_get<Engine::Core::RenderableComponent>(zone.anchor_entity_id)) {
     renderable->structure_foundation_visible = false;
+  }
+  if (enables_production) {
+    if (auto* prod =
+            world.try_get<Engine::Core::ProductionComponent>(zone.anchor_entity_id)) {
+      configure_sepulcher_shrine_production(*prod, zone.shrine_world);
+    }
+  }
+}
+
+void UndeadShrine::sync_anchor_production(Engine::Core::World& world,
+                                          const UndeadRuntimeZone& zone,
+                                          bool enables_production) const {
+  if (zone.anchor_entity_id == 0 || zone.garrison_broken) {
+    return;
+  }
+  auto* entity = world.get_entity(zone.anchor_entity_id);
+  auto* unit = entity != nullptr
+                   ? world.try_get<Engine::Core::UnitComponent>(zone.anchor_entity_id)
+                   : nullptr;
+  if (entity == nullptr || unit == nullptr || unit->health <= 0 ||
+      unit->owner_id != zone.definition.owner_id) {
+    return;
+  }
+  if (!enables_production) {
+    (void)world.remove<Engine::Core::ProductionComponent>(zone.anchor_entity_id);
+    return;
+  }
+  if (world.try_get<Engine::Core::ProductionComponent>(zone.anchor_entity_id) ==
+      nullptr) {
+    if (auto* prod =
+            world.emplace<Engine::Core::ProductionComponent>(zone.anchor_entity_id)) {
+      configure_sepulcher_shrine_production(*prod, zone.shrine_world);
+    }
   }
 }
 
@@ -172,6 +295,15 @@ void UndeadShrine::break_garrison(Engine::Core::World& world,
   zone.next_wave_index = static_cast<int>(zone.definition.waves.size());
   zone.completed_waves = zone.next_wave_index;
 
+  if (zone.anchor_entity_id != 0) {
+    const auto* building =
+        world.try_get<Engine::Core::BuildingComponent>(zone.anchor_entity_id);
+    if (building == nullptr ||
+        building->original_nation_id == Game::Systems::NationID::IronSepulcher) {
+      (void)world.remove<Engine::Core::ProductionComponent>(zone.anchor_entity_id);
+    }
+  }
+
   for (Engine::Core::EntityID const spawn_id : zone.active_spawn_ids) {
     auto* entity = world.get_entity(spawn_id);
     auto* unit = entity != nullptr
@@ -187,33 +319,30 @@ void UndeadShrine::break_garrison(Engine::Core::World& world,
   }
   zone.active_spawn_ids.clear();
 
-  if (!zone.announced_defeat) {
-    zone.announced_defeat = true;
-
-    int const victor = captured ? anchor_owner(world, zone.anchor_entity_id)
-                                : Engine::Core::k_owner_everyone;
-    Engine::Core::EventManager::instance().publish(
-        Engine::Core::MissionAnnouncementEvent::for_owner(
-            victor,
-            captured ? QCoreApplication::translate(
-                           "UndeadAwakeningSystem",
-                           "The shrine answers to you now. Its dead fall still.")
-                     : QCoreApplication::translate(
-                           "UndeadAwakeningSystem",
-                           "The shrine is broken. Every risen guardian crumbles.")));
-    Engine::Core::EventManager::instance().publish(
-        Engine::Core::AudioCueEvent::for_owner(victor, "alert.objective_complete"));
+  // Putting the guardians down already set announced_defeat; the purification
+  // is its own news and is always told.
+  zone.announced_defeat = true;
+  int const victor = captured ? anchor_owner(world, zone.anchor_entity_id)
+                              : Engine::Core::k_owner_everyone;
+  int const beneficiary = clear_beneficiary(world, zone, captured);
+  QString spoils;
+  if (beneficiary > 0) {
+    spoils = grant_shrine_spoils(
+        beneficiary,
+        zone.anchor_entity_id,
+        roll_shrine_spoils(zone.definition.clear_reward,
+                           m_match_seed ? m_match_seed() : 0ULL,
+                           "zone/" + zone.definition.id.toStdString()));
   }
-
-  pay_clear_reward(world, zone, captured);
+  announce_shrine_purified(victor, beneficiary, spoils, !captured);
+  Engine::Core::EventManager::instance().publish(
+      Engine::Core::AudioCueEvent::for_owner(victor, "alert.objective_complete"));
 
   // The shrine gives up a weapon as well. The loot system answers once per
   // shrine, so a garrison broken twice over still yields one.
   if (auto* loot = world.get_system<CommanderLootSystem>()) {
-    (void)loot->award_shrine_loot(world,
-                                  zone.definition.id.toStdString(),
-                                  zone.shrine_world,
-                                  clear_beneficiary(world, zone, captured));
+    (void)loot->award_shrine_loot(
+        world, zone.definition.id.toStdString(), zone.shrine_world, beneficiary);
   }
 }
 
@@ -235,41 +364,6 @@ auto UndeadShrine::clear_beneficiary(Engine::Core::World& world,
     beneficiary = *std::ranges::min_element(humans);
   }
   return beneficiary;
-}
-
-void UndeadShrine::pay_clear_reward(Engine::Core::World& world,
-                                    const UndeadRuntimeZone& zone,
-                                    bool captured) const {
-  if (zone.definition.clear_reward.empty()) {
-    return;
-  }
-
-  int const beneficiary = clear_beneficiary(world, zone, captured);
-  if (beneficiary <= 0) {
-    return;
-  }
-
-  QStringList spoils;
-  for (ResourceType const type : k_all_resource_types) {
-    int const amount = zone.definition.clear_reward.get(type);
-    if (amount <= 0) {
-      continue;
-    }
-    grant_resource(beneficiary, zone.anchor_entity_id, type, amount);
-    spoils.append(QStringLiteral("%1 %2").arg(amount).arg(
-        QString::fromLatin1(resource_type_key(type))));
-  }
-
-  if (spoils.isEmpty()) {
-    return;
-  }
-
-  Engine::Core::EventManager::instance().publish(
-      Engine::Core::MissionAnnouncementEvent::for_owner(
-          beneficiary,
-          QCoreApplication::translate("UndeadAwakeningSystem",
-                                      "The barrow gives up its hoard: %1.")
-              .arg(spoils.join(QStringLiteral(", ")))));
 }
 
 void UndeadShrine::refresh_capture_lock(Engine::Core::World& world,

@@ -403,6 +403,10 @@ void apply_benchmark_action(GameEngine* engine,
   } else if (commander != nullptr && name == QLatin1String("commander_attack")) {
     commander->primary_action_down();
     commander->primary_action_up();
+  } else if (commander != nullptr && name == QLatin1String("commander_attack_down")) {
+    commander->primary_action_down();
+  } else if (commander != nullptr && name == QLatin1String("commander_attack_up")) {
+    commander->primary_action_up();
   } else if (commander != nullptr && name == QLatin1String("commander_heavy")) {
     commander->heavy_action();
   } else if (commander != nullptr && name == QLatin1String("commander_special")) {
@@ -463,6 +467,9 @@ void apply_benchmark_action(GameEngine* engine,
   } else if (commander != nullptr && name == QLatin1String("commander_equip")) {
     commander->equip_item(action.argument.isEmpty() ? newest_pack_weapon(*commander)
                                                     : action.argument);
+  } else if (commander != nullptr && name == QLatin1String("commander_drop")) {
+    commander->drop_item(action.argument.isEmpty() ? newest_pack_weapon(*commander)
+                                                   : action.argument);
   }
 }
 

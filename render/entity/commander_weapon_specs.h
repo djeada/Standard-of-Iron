@@ -31,6 +31,11 @@ enum class CommanderWeaponHand : std::uint8_t {
 commander_weapon_visual(const Engine::Core::Entity* entity,
                         CommanderWeaponHand hand) -> std::string_view;
 
+// Whether a body without a bow of its own is shooting or aiming one now.
+[[nodiscard]] auto commander_draws_bow(const Engine::Core::Entity* entity,
+                                       bool attacking,
+                                       bool melee) -> bool;
+
 // The visual specs of one renderer's body with each weapon a commander can
 // hold in one slot. Built the first time a weapon is seen, then kept: the
 // archetype a spec names lives as long as the renderer.

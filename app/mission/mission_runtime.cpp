@@ -17,6 +17,7 @@
 #include "game/mission/skirmish_setup.h"
 #include "game/session/session_context.h"
 #include "game/systems/player_feedback.h"
+#include "game/systems/undead_awakening_system.h"
 #include "game/systems/victory_service.h"
 #include "game/units/spawn_type.h"
 #include "game/util/asset_text.h"
@@ -237,6 +238,10 @@ void MissionRuntime::publish_deadline(const MissionBinding& binding) {
                               : -1.0F;
   m_mission_view_model->set_seconds_until_deadline(
       remaining < 0.0F ? -1.0 : std::floor(static_cast<double>(remaining)));
+  const auto overrun = binding.victory_service != nullptr
+                           ? binding.victory_service->overrun_status()
+                           : Game::Systems::VictoryService::OverrunStatus{};
+  m_mission_view_model->set_overrun(overrun.lost, overrun.limit);
 }
 
 void MissionRuntime::publish_optional_objectives(const MissionBinding& binding) {
@@ -317,6 +322,16 @@ void MissionRuntime::publish_victory_objectives(const MissionBinding& binding) {
   }
 
   const auto objectives = binding.victory_service->objectives();
+  // An objective that names an undead zone is at that zone's shrine, so the
+  // minimap and the compass can point the way to it.
+  std::vector<Game::Systems::UndeadAwakeningSystem::ShrineMarker> shrines;
+  if (binding.world != nullptr) {
+    if (auto* undead =
+            binding.world->get_system<Game::Systems::UndeadAwakeningSystem>()) {
+      shrines = undead->shrine_markers();
+    }
+  }
+  const bool minimap_ready = has_minimap(binding);
   QVariantList stages;
   int index = 0;
   for (const auto& objective : objectives) {
@@ -341,6 +356,23 @@ void MissionRuntime::publish_victory_objectives(const MissionBinding& binding) {
     entry["has_target"] = false;
     entry["target_structure_present"] = false;
     entry["target_structure_is_local"] = false;
+    const auto shrine = std::ranges::find_if(shrines, [&objective](const auto& marker) {
+      return marker.zone_id == objective.id;
+    });
+    if (shrine != shrines.end()) {
+      const float world_x = shrine->world_position.x();
+      const float world_z = shrine->world_position.z();
+      entry["has_target"] = true;
+      entry["world_x"] = world_x;
+      entry["world_z"] = world_z;
+      float nx = 0.0F;
+      float ny = 0.0F;
+      if (minimap_ready &&
+          binding.minimap->world_to_normalized(world_x, world_z, nx, ny)) {
+        entry["nx"] = std::clamp(nx, 0.0F, 1.0F);
+        entry["ny"] = std::clamp(ny, 0.0F, 1.0F);
+      }
+    }
     stages.append(entry);
     ++index;
   }
@@ -417,13 +449,14 @@ void MissionRuntime::publish_convoy(const MissionBinding& binding) {
   m_mission_view_model->set_convoy(status);
 }
 
-void MissionRuntime::queue_announcement(const QString& text) {
+void MissionRuntime::queue_announcement(const QString& text, bool headline) {
   if (text.isEmpty()) {
     return;
   }
-  if (m_announcement_cooldown <= 0.0F && m_pending_announcements.isEmpty()) {
+  if (headline ||
+      (m_announcement_cooldown <= 0.0F && m_pending_announcements.isEmpty())) {
     m_announcement_cooldown = k_announcement_spacing_seconds;
-    m_announce(text);
+    m_announce(text, headline);
     return;
   }
   if (m_pending_announcements.contains(text)) {
@@ -440,7 +473,7 @@ void MissionRuntime::flush_announcements(float dt) {
   }
   const QString text = m_pending_announcements.takeFirst();
   m_announcement_cooldown = k_announcement_spacing_seconds;
-  m_announce(text);
+  m_announce(text, false);
 }
 
 } // namespace App::Mission

@@ -37,6 +37,8 @@ class MissionViewModel : public QObject {
                  NOTIFY stages_changed)
   Q_PROPERTY(
       qreal seconds_until_deadline READ seconds_until_deadline NOTIFY deadline_changed)
+  Q_PROPERTY(int outposts_lost READ outposts_lost NOTIFY overrun_changed)
+  Q_PROPERTY(int outposts_limit READ outposts_limit NOTIFY overrun_changed)
 
 public:
   MissionViewModel(const App::Core::ClientContext& context,
@@ -46,6 +48,7 @@ public:
 
   void set_stages(const QVariantList& stages, bool mirrors_victory_conditions = false);
   void set_seconds_until_deadline(qreal seconds);
+  void set_overrun(int lost, int limit);
 
   void set_optional(const QVariantList& optional);
   void set_convoy(const QVariantMap& convoy);
@@ -74,11 +77,15 @@ public:
     return m_seconds_until_deadline;
   }
 
+  [[nodiscard]] auto outposts_lost() const -> int { return m_outposts_lost; }
+  [[nodiscard]] auto outposts_limit() const -> int { return m_outposts_limit; }
+
   Q_INVOKABLE void focus_active_stage();
 
 signals:
   void stages_changed();
   void deadline_changed();
+  void overrun_changed();
   void optional_changed();
   void convoy_changed();
 
@@ -96,6 +103,8 @@ private:
   int m_active_index = -1;
   bool m_stages_mirror_victory_conditions = false;
   qreal m_seconds_until_deadline = -1.0;
+  int m_outposts_lost = 0;
+  int m_outposts_limit = 0;
 };
 
 } // namespace App::ViewModels

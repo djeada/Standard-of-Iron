@@ -222,7 +222,8 @@ auto edit_force_dialog(const QJsonArray& ai_setups,
   const QJsonObject position = initial.value("position").toObject();
   auto* x = double_box(-10000, 10000, position.value("x").toDouble(), &dialog);
   auto* z = double_box(-10000, 10000, position.value("z").toDouble(), &dialog);
-  auto* behavior = combo({"strategic", "guard", "hold", "patrol"}, &dialog);
+  auto* behavior =
+      combo({"strategic", "guard", "hold", "patrol", "follow_commander"}, &dialog);
   select_value(behavior, initial.value("behavior").toString("strategic"));
 
   form->addRow(QStringLiteral("Owner"), owner);

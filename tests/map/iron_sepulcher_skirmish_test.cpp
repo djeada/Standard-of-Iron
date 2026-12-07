@@ -383,8 +383,8 @@ TEST_F(IronSepulcherSkirmishTest, EveryZoneOnTheMapOwnsAShrineBarracks) {
     EXPECT_EQ(unit->spawn_type, Game::Units::SpawnType::Barracks);
     EXPECT_EQ(unit->owner_id, zone.owner_id);
     EXPECT_EQ(unit->nation_id, Game::Systems::NationID::IronSepulcher);
-    EXPECT_EQ(anchor->get_component<Engine::Core::ProductionComponent>(), nullptr)
-        << zone.id.toStdString() << " must be captured, not recruited from";
+    EXPECT_NE(anchor->get_component<Engine::Core::ProductionComponent>(), nullptr)
+        << zone.id.toStdString() << " must actively raise the sepulcher's dead";
 
     const QVector3D zone_world = zone_world_position(map_definition, zone);
     const QVector3D shrine = undead->shrine_world_position(zone.id);
@@ -503,8 +503,8 @@ TEST_F(IronSepulcherSkirmishTest, RazingTheShrineBarracksDestroysItsGarrison) {
   EXPECT_EQ(anchor_unit->spawn_type, Game::Units::SpawnType::Barracks);
   EXPECT_EQ(anchor_unit->owner_id, shrine->owner_id);
   EXPECT_EQ(anchor_unit->nation_id, Game::Systems::NationID::IronSepulcher);
-  EXPECT_EQ(anchor->get_component<Engine::Core::ProductionComponent>(), nullptr)
-      << "the shrine is a barracks only so it can be taken or razed";
+  EXPECT_NE(anchor->get_component<Engine::Core::ProductionComponent>(), nullptr)
+      << "an active sepulcher shrine raises undead until broken or purified";
 
   anchor_unit->health = 0;
   undead->update(&world, 0.1F);

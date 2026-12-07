@@ -16,6 +16,7 @@ in float v_needle_seed;
 in float v_bark_seed;
 in vec3 v_local_pos;
 in float v_bough;
+in float v_corruption;
 
 uniform vec3 u_camera_pos;
 uniform float u_snow_coverage;
@@ -45,6 +46,14 @@ const float PI = 3.14159265359;
 const float TWO_PI = 6.28318530718;
 
 void main() {
+  vec3 needle_seed_offset =
+      vec3(v_needle_seed * 41.0, v_needle_seed * 17.0, v_needle_seed * 63.0);
+  if (v_corruption > 0.10 && v_foliage_mask > 0.44 && length(v_local_pos.xz) > 0.055) {
+    float strip_noise = soi_noise3(v_local_pos * 7.5 + needle_seed_offset);
+    if (strip_noise < v_corruption * 0.80) {
+      discard;
+    }
+  }
   if (soi_depth_only_pass()) {
     if (v_tex_coord.y < k_trunk_base_cut)
       discard;
@@ -57,9 +66,6 @@ void main() {
   vec3 geometric_normal = normalize(v_normal);
   vec3 l = environment_primary_direction();
   vec3 view_dir = normalize(u_camera_pos - v_world_pos);
-
-  vec3 needle_seed_offset =
-      vec3(v_needle_seed * 41.0, v_needle_seed * 17.0, v_needle_seed * 63.0);
 
   vec3 pixel_span = fwidth(v_local_pos);
   float footprint = max(max(pixel_span.x, pixel_span.z), pixel_span.y);
@@ -146,16 +152,20 @@ void main() {
   trunk_color *= mix(1.0, 0.62, smoothstep(0.30, 0.58, v_local_pos.y));
 
   vec3 base_color = mix(trunk_color, needle_color, v_foliage_mask);
+  if (v_corruption > 0.02) {
+    vec3 dead_wood = mix(vec3(0.15, 0.14, 0.14), vec3(0.25, 0.23, 0.22), bark_noise);
+    base_color = mix(base_color, dead_wood, smoothstep(0.05, 0.78, v_corruption));
+  }
   float snow_dust =
-      clamp(u_snow_coverage, 0.0, 1.0) * v_foliage_mask *
+      clamp(u_snow_coverage, 0.0, 1.0) * v_foliage_mask * (1.0 - 0.75 * v_corruption) *
       smoothstep(0.10, 0.70, geometric_normal.y + (needle_clump - 0.5) * 0.45);
   base_color =
       mix(base_color, vec3(0.86, 0.89, 0.94), clamp(snow_dust * 0.85, 0.0, 0.80));
   vec3 color = base_color * illumination * ao * environment_exposure();
 
-  float translucency = backlight * backlight *
-                       (0.20 + smoothstep(0.82, 1.02, v_tex_coord.y) * 0.22) *
-                       v_foliage_mask * (0.35 + bough_edge * 0.85);
+  float translucency =
+      backlight * backlight * (0.20 + smoothstep(0.82, 1.02, v_tex_coord.y) * 0.22) *
+      v_foliage_mask * (0.35 + bough_edge * 0.85) * (1.0 - 0.95 * v_corruption);
   color += needle_color * vec3(0.34, 0.46, 0.20) * translucency * sun;
 
   vec3 half_dir = normalize(l + view_dir);

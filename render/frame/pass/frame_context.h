@@ -28,6 +28,7 @@ struct SurfaceResources {
 
   struct GroundCover {
     Render::GL::Texture* texture{nullptr};
+    Render::GL::Texture* corruption_texture{nullptr};
     QVector2D uv_scale{0.0F, 0.0F};
     QVector2D uv_offset{0.5F, 0.5F};
   };

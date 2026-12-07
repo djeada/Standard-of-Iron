@@ -8,13 +8,22 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
+#include "core/ambient_session.h"
 #include "core/component_core.h"
+#include "core/component_gameplay.h"
+#include "core/component_structures.h"
+#include "core/death_sequence.h"
 #include "core/entity.h"
 #include "core/event_manager.h"
+#include "core/ownership_constants.h"
 #include "core/world.h"
 #include "core/world_spatial_index.h"
 #include "game/map/terrain_service.h"
+#include "game/map/visibility_service.h"
+#include "game/systems/commander_loot_system.h"
+#include "game/systems/cursed_gold_vein_system.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/spawn_flare.h"
@@ -33,6 +42,53 @@ constexpr float k_max_wave_multiplier = 8.0F;
 constexpr float k_anchor_match_distance = 3.5F;
 
 constexpr const char* k_awakening_cue = "alert.undead_awakening";
+constexpr const char* k_toll_cue = "city.temple_bell";
+constexpr const char* k_conversion_spell_cue = "combat.spell_cast";
+constexpr const char* k_purify_cue = "combat.heal";
+constexpr float k_default_shrine_corruption_radius = 16.0F;
+// A shrine with no zone of its own, such as a converted stronghold.
+constexpr int k_stronghold_hoard_gold = 60;
+constexpr int k_stronghold_hoard_iron = 40;
+constexpr float k_min_shrine_corruption_radius = 12.0F;
+constexpr float k_max_shrine_corruption_radius = 24.0F;
+constexpr float k_shrine_pulse_duration = 2.6F;
+constexpr float k_existing_shrine_prop_match = 3.2F;
+
+[[nodiscard]] auto
+shrine_seed_for(Engine::Core::EntityID id, float x, float z) -> std::uint32_t {
+  const auto qx = static_cast<std::uint32_t>(std::lround(x * 10.0F) + 100000);
+  const auto qz = static_cast<std::uint32_t>(std::lround(z * 10.0F) + 100000);
+  return static_cast<std::uint32_t>((id * 2654435761ULL) ^ (qx * 73856093U) ^
+                                    (qz * 19349663U));
+}
+
+[[nodiscard]] auto is_spot_visible_to_human(const Engine::Core::World& world,
+                                            const OwnerRegistry& owners,
+                                            float world_x,
+                                            float world_z) -> std::vector<int> {
+  std::vector<int> viewers;
+  const auto* services = Game::Session::services_for_or_null(world);
+  const auto humans = owners.get_player_owner_ids();
+  for (int const human_id : humans) {
+    if (services != nullptr && services->simulation_visibility != nullptr) {
+      if (const auto* grid =
+              std::as_const(*services->simulation_visibility).grid_for(human_id);
+          grid != nullptr && grid->is_initialized()) {
+        if (grid->is_visible_world(world_x, world_z)) {
+          viewers.push_back(human_id);
+        }
+        continue;
+      }
+    }
+    if (services != nullptr && services->visibility != nullptr &&
+        services->visibility->is_initialized()) {
+      if (services->visibility->is_visible_world(world_x, world_z)) {
+        viewers.push_back(human_id);
+      }
+    }
+  }
+  return viewers;
+}
 
 auto should_trigger_on_mission_start(const QString& trigger) -> bool {
   return trigger == QStringLiteral("mission_start") ||
@@ -65,7 +121,11 @@ auto is_followup_wave_trigger(const QString& trigger) -> bool {
 
 UndeadAwakeningSystem::UndeadAwakeningSystem(Services services)
     : m_services(services)
-    , m_shrine(services.terrain, services.owners, services.nations, services.stats)
+    , m_shrine(services.terrain,
+               services.owners,
+               services.nations,
+               services.stats,
+               services.match_seed)
     , m_guardians(services.terrain)
     , m_music(services.owners) {
 }
@@ -136,6 +196,12 @@ void UndeadAwakeningSystem::configure(const Game::Map::MapDefinition& map_defini
 
   m_zones.clear();
   m_zone_index.clear();
+  m_active_shrines.clear();
+  m_pulses.clear();
+  m_purified_shrines.clear();
+  m_just_purified.clear();
+  m_shrines_seeded = false;
+  m_expansion_enabled = true;
   m_zones.reserve(map_definition.undead_zones.size());
 
   Game::Map::UndeadShrineExclusions shrine_exclusions;
@@ -147,6 +213,18 @@ void UndeadAwakeningSystem::configure(const Game::Map::MapDefinition& map_defini
   }
 
   m_allow_mission_start_trigger = true;
+}
+
+void UndeadAwakeningSystem::set_expansion_enabled(bool enabled) {
+  m_expansion_enabled = enabled;
+}
+
+void UndeadAwakeningSystem::set_expansion_enabled(Engine::Core::World& world,
+                                                  bool enabled) {
+  m_expansion_enabled = enabled;
+  for (const auto& zone : m_zones) {
+    m_shrine.sync_anchor_production(world, zone, m_expansion_enabled);
+  }
 }
 
 void UndeadAwakeningSystem::set_wave_multiplier(float multiplier) {
@@ -223,6 +301,106 @@ auto UndeadAwakeningSystem::serialize_state() const -> QJsonArray {
   return array;
 }
 
+auto UndeadAwakeningSystem::serialize_expansion_state() const -> QJsonObject {
+  QJsonArray shrines;
+  for (const auto& shrine : m_active_shrines) {
+    QJsonObject entry;
+    entry[QStringLiteral("entity_id")] = static_cast<qint64>(shrine.entity_id);
+    entry[QStringLiteral("x")] = static_cast<double>(shrine.position.x());
+    entry[QStringLiteral("y")] = static_cast<double>(shrine.position.y());
+    entry[QStringLiteral("z")] = static_cast<double>(shrine.position.z());
+    entry[QStringLiteral("radius")] = static_cast<double>(shrine.radius);
+    entry[QStringLiteral("conversion_prop_id")] =
+        static_cast<qint64>(shrine.conversion_prop_id);
+    entry[QStringLiteral("original_sepulcher")] = shrine.original_sepulcher_shrine;
+    entry[QStringLiteral("seed")] = static_cast<qint64>(shrine.seed);
+    shrines.append(entry);
+  }
+  QJsonArray pulses;
+  for (const auto& pulse : m_pulses) {
+    QJsonObject entry;
+    entry[QStringLiteral("x")] = static_cast<double>(pulse.position.x());
+    entry[QStringLiteral("y")] = static_cast<double>(pulse.position.y());
+    entry[QStringLiteral("z")] = static_cast<double>(pulse.position.z());
+    entry[QStringLiteral("radius")] = static_cast<double>(pulse.radius);
+    entry[QStringLiteral("elapsed")] = static_cast<double>(pulse.elapsed);
+    entry[QStringLiteral("duration")] = static_cast<double>(pulse.duration);
+    entry[QStringLiteral("purifying")] = pulse.purifying;
+    entry[QStringLiteral("seed")] = static_cast<qint64>(pulse.seed);
+    pulses.append(entry);
+  }
+  QJsonObject obj;
+  obj[QStringLiteral("expansion_enabled")] = m_expansion_enabled;
+  obj[QStringLiteral("shrines_seeded")] = m_shrines_seeded;
+  obj[QStringLiteral("active_shrines")] = shrines;
+  obj[QStringLiteral("pulses")] = pulses;
+  QJsonArray purified;
+  for (Engine::Core::EntityID const id : m_purified_shrines) {
+    purified.append(static_cast<qint64>(id));
+  }
+  obj[QStringLiteral("purified")] = purified;
+  return obj;
+}
+
+void UndeadAwakeningSystem::restore_expansion_state(const QJsonObject& state) {
+  if (state.isEmpty()) {
+    return;
+  }
+  m_expansion_enabled =
+      state.value(QStringLiteral("expansion_enabled")).toBool(m_expansion_enabled);
+  m_shrines_seeded =
+      state.value(QStringLiteral("shrines_seeded")).toBool(m_shrines_seeded);
+  m_active_shrines.clear();
+  for (const auto val : state.value(QStringLiteral("active_shrines")).toArray()) {
+    const auto entry = val.toObject();
+    ActiveShrineRecord rec;
+    rec.entity_id = static_cast<Engine::Core::EntityID>(
+        entry.value(QStringLiteral("entity_id")).toVariant().toULongLong());
+    rec.position =
+        QVector3D(static_cast<float>(entry.value(QStringLiteral("x")).toDouble()),
+                  static_cast<float>(entry.value(QStringLiteral("y")).toDouble()),
+                  static_cast<float>(entry.value(QStringLiteral("z")).toDouble()));
+    rec.radius = static_cast<float>(entry.value(QStringLiteral("radius"))
+                                        .toDouble(k_default_shrine_corruption_radius));
+    rec.conversion_prop_id =
+        entry.value(QStringLiteral("conversion_prop_id")).toVariant().toULongLong();
+    rec.original_sepulcher_shrine =
+        entry.value(QStringLiteral("original_sepulcher")).toBool(false);
+    rec.seed = static_cast<std::uint32_t>(
+        entry.value(QStringLiteral("seed")).toVariant().toULongLong());
+    if (rec.entity_id != 0) {
+      m_active_shrines.push_back(rec);
+    }
+  }
+  m_purified_shrines.clear();
+  for (const auto val : state.value(QStringLiteral("purified")).toArray()) {
+    m_purified_shrines.insert(
+        static_cast<Engine::Core::EntityID>(val.toVariant().toULongLong()));
+  }
+  m_pulses.clear();
+  for (const auto val : state.value(QStringLiteral("pulses")).toArray()) {
+    const auto entry = val.toObject();
+    ActiveShrinePulse pulse;
+    pulse.position =
+        QVector3D(static_cast<float>(entry.value(QStringLiteral("x")).toDouble()),
+                  static_cast<float>(entry.value(QStringLiteral("y")).toDouble()),
+                  static_cast<float>(entry.value(QStringLiteral("z")).toDouble()));
+    pulse.radius =
+        static_cast<float>(entry.value(QStringLiteral("radius"))
+                               .toDouble(k_default_shrine_corruption_radius));
+    pulse.elapsed =
+        static_cast<float>(entry.value(QStringLiteral("elapsed")).toDouble());
+    pulse.duration = std::max(
+        0.1F,
+        static_cast<float>(
+            entry.value(QStringLiteral("duration")).toDouble(k_shrine_pulse_duration)));
+    pulse.purifying = entry.value(QStringLiteral("purifying")).toBool(true);
+    pulse.seed = static_cast<std::uint32_t>(
+        entry.value(QStringLiteral("seed")).toVariant().toULongLong());
+    m_pulses.push_back(pulse);
+  }
+}
+
 auto UndeadAwakeningSystem::capture_checkpoint() const -> QJsonObject {
   QJsonObject zones;
   for (const auto& zone : m_zones) {
@@ -237,7 +415,8 @@ auto UndeadAwakeningSystem::capture_checkpoint() const -> QJsonObject {
            Game::CheckpointValues::write(m_guardians.m_leash_poll,
                                          m_allow_mission_start_trigger,
                                          m_wave_multiplier)},
-          {"zones", zones}};
+          {"zones", zones},
+          {"expansion", serialize_expansion_state()}};
 }
 
 auto UndeadAwakeningSystem::restore_checkpoint(const QJsonObject& state) -> bool {
@@ -262,6 +441,9 @@ auto UndeadAwakeningSystem::restore_checkpoint(const QJsonObject& state) -> bool
     }
   }
   set_wave_multiplier(multiplier);
+  if (state.contains("expansion") && state.value("expansion").isObject()) {
+    restore_expansion_state(state.value("expansion").toObject());
+  }
   return true;
 }
 
@@ -458,14 +640,14 @@ void UndeadAwakeningSystem::announce_wave(const UndeadRuntimeZone& zone) const {
           .arg(wave_number)
           .arg(wave_total);
 
-  QString const text = wave_number <= 1
-                           ? QCoreApplication::translate(
-                                 "UndeadAwakeningSystem",
-                                 "The Iron Sepulcher wakes. %1 rises to meet you.")
-                                 .arg(progress)
-                           : QCoreApplication::translate("UndeadAwakeningSystem",
-                                                         "%1 claws out of the ground.")
-                                 .arg(progress);
+  QString const text =
+      wave_number <= 1
+          ? QCoreApplication::translate("UndeadAwakeningSystem",
+                                        "The graves open. %1 rises to meet you.")
+                .arg(progress)
+          : QCoreApplication::translate("UndeadAwakeningSystem",
+                                        "%1 claws out of the ground.")
+                .arg(progress);
   Engine::Core::EventManager::instance().publish(
       Engine::Core::MissionAnnouncementEvent::for_owner(zone.awakened_by_owner_id,
                                                         text));
@@ -490,8 +672,14 @@ void UndeadAwakeningSystem::announce_zone_cleared(UndeadRuntimeZone& zone) const
 void UndeadAwakeningSystem::update_zone(Engine::Core::World& world,
                                         UndeadRuntimeZone& zone,
                                         float delta_time) {
-  m_shrine.ensure_anchor_structure(world, zone, m_factory_registry.get());
+  m_shrine.ensure_anchor_structure(
+      world, zone, m_factory_registry.get(), m_expansion_enabled);
+  const bool was_broken = zone.garrison_broken;
   m_shrine.refresh_anchor_structure(world, zone);
+  if (!was_broken && zone.garrison_broken) {
+    m_just_purified.push_back(zone.anchor_entity_id);
+    m_purified_shrines.insert(zone.anchor_entity_id);
+  }
   refresh_active_spawns(world, zone);
 
   if (!zone.garrison_broken && !zone.awakened) {
@@ -527,13 +715,308 @@ void UndeadAwakeningSystem::update(Engine::Core::World* world, float delta_time)
     world->spatial_index().refresh(*world);
   }
 
+  m_just_purified.clear();
   for (auto& zone : m_zones) {
     update_zone(*world, zone, delta_time);
   }
 
+  reconcile_shrines(*world, delta_time);
   m_guardians.enforce_leashes(*world, m_zones, delta_time);
   m_music.update(*world, m_zones, delta_time);
+  publish_render_effects(*world);
   m_allow_mission_start_trigger = false;
+}
+
+auto UndeadAwakeningSystem::corruption_radius_for_entity(
+    Engine::Core::EntityID entity_id) const -> float {
+  for (const auto& zone : m_zones) {
+    if (zone.anchor_entity_id == entity_id) {
+      return std::clamp(zone.definition.radius,
+                        k_min_shrine_corruption_radius,
+                        k_max_shrine_corruption_radius);
+    }
+  }
+  return k_default_shrine_corruption_radius;
+}
+
+void UndeadAwakeningSystem::reconcile_shrines(Engine::Core::World& world,
+                                              float delta_time) {
+  for (auto& pulse : m_pulses) {
+    pulse.elapsed += std::max(0.0F, delta_time);
+  }
+  m_pulses.erase(std::remove_if(m_pulses.begin(),
+                                m_pulses.end(),
+                                [](const ActiveShrinePulse& p) {
+                                  return p.elapsed >= p.duration;
+                                }),
+                 m_pulses.end());
+
+  const auto* veins = world.get_system<CursedGoldVeinSystem>();
+  auto is_active_sepulcher_shrine = [&](Engine::Core::EntityID id) -> bool {
+    if (veins != nullptr && veins->is_anchor(id)) {
+      return false;
+    }
+    const auto* entity = world.get_entity(id);
+    if (entity == nullptr || !Engine::Core::is_live_entity(*entity)) {
+      return false;
+    }
+    const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    if (unit == nullptr || unit->health <= 0 ||
+        unit->spawn_type != Game::Units::SpawnType::Barracks ||
+        Game::Core::is_neutral_owner(unit->owner_id)) {
+      return false;
+    }
+    const auto* owner_nation = m_services.nations.get_nation_for_player(unit->owner_id);
+    if (owner_nation != nullptr) {
+      return owner_nation->id == Game::Systems::NationID::IronSepulcher;
+    }
+    return unit->nation_id == Game::Systems::NationID::IronSepulcher;
+  };
+
+  auto is_zone_anchor = [&](Engine::Core::EntityID id) -> bool {
+    return std::any_of(m_zones.begin(), m_zones.end(), [id](const auto& zone) {
+      return zone.anchor_entity_id == id;
+    });
+  };
+
+  for (auto it = m_active_shrines.begin(); it != m_active_shrines.end();) {
+    if (is_active_sepulcher_shrine(it->entity_id)) {
+      if (const auto* tr =
+              world.try_get<Engine::Core::TransformComponent>(it->entity_id)) {
+        it->position = QVector3D(tr->position.x,
+                                 m_services.terrain.resolve_surface_world_y(
+                                     tr->position.x, tr->position.z, 0.05F),
+                                 tr->position.z);
+      }
+      ++it;
+      continue;
+    }
+
+    if (it->conversion_prop_id != 0) {
+      (void)m_services.terrain.remove_world_prop_by_id(it->conversion_prop_id);
+    }
+
+    const auto* unit = world.try_get<Engine::Core::UnitComponent>(it->entity_id);
+    const bool destroyed = unit == nullptr || unit->health <= 0;
+    const bool captured_by_living =
+        !destroyed && !Game::Core::is_neutral_owner(unit->owner_id);
+    const int victor =
+        captured_by_living ? unit->owner_id : Engine::Core::k_owner_everyone;
+    int beneficiary = victor;
+    if (beneficiary <= 0) {
+      const auto humans = m_services.owners.get_player_owner_ids();
+      if (!humans.empty()) {
+        beneficiary = *std::min_element(humans.begin(), humans.end());
+      }
+    }
+    const bool zone_anchor = is_zone_anchor(it->entity_id);
+
+    if (it->original_sepulcher_shrine && !zone_anchor) {
+      if (auto* loot = world.get_system<CommanderLootSystem>()) {
+        (void)loot->award_shrine_loot(world,
+                                      std::string("shrine_entity/") +
+                                          std::to_string(it->entity_id),
+                                      it->position,
+                                      beneficiary);
+      }
+    }
+
+    m_pulses.push_back(ActiveShrinePulse{.position = it->position,
+                                         .radius = it->radius,
+                                         .elapsed = 0.0F,
+                                         .duration = k_shrine_pulse_duration,
+                                         .purifying = true,
+                                         .seed = it->seed});
+
+    if (captured_by_living) {
+      Engine::Core::EventManager::instance().publish(
+          Engine::Core::AudioCueEvent::for_owner(victor, k_purify_cue));
+    } else {
+      for (int const viewer : is_spot_visible_to_human(
+               world, m_services.owners, it->position.x(), it->position.z())) {
+        Engine::Core::EventManager::instance().publish(
+            Engine::Core::AudioCueEvent::for_owner(viewer, k_purify_cue));
+      }
+    }
+
+    const bool already_told =
+        std::ranges::find(m_just_purified, it->entity_id) != m_just_purified.end();
+    if ((captured_by_living || destroyed) && !already_told) {
+      const bool first_time = m_purified_shrines.insert(it->entity_id).second;
+      QString spoils;
+      if (first_time && !zone_anchor && beneficiary > 0) {
+        ResourceAmounts hoard;
+        hoard.set(ResourceType::Gold, k_stronghold_hoard_gold);
+        hoard.set(ResourceType::Iron, k_stronghold_hoard_iron);
+        spoils = grant_shrine_spoils(
+            beneficiary,
+            it->entity_id,
+            roll_shrine_spoils(hoard,
+                               m_services.match_seed ? m_services.match_seed() : 0ULL,
+                               "stronghold/" + std::to_string(it->entity_id)));
+      }
+      announce_shrine_purified(victor, beneficiary, spoils, destroyed);
+    }
+
+    it = m_active_shrines.erase(it);
+  }
+
+  std::vector<Engine::Core::EntityID> candidates;
+  for (auto [id, unit, building] :
+       world.view<const Engine::Core::UnitComponent,
+                  const Engine::Core::BuildingComponent>()) {
+    (void)building;
+    if (unit.spawn_type == Game::Units::SpawnType::Barracks &&
+        is_active_sepulcher_shrine(id)) {
+      candidates.push_back(id);
+    }
+  }
+  std::sort(candidates.begin(), candidates.end());
+
+  for (Engine::Core::EntityID const id : candidates) {
+    const bool already_tracked = std::any_of(
+        m_active_shrines.begin(),
+        m_active_shrines.end(),
+        [id](const ActiveShrineRecord& rec) { return rec.entity_id == id; });
+    if (already_tracked) {
+      continue;
+    }
+
+    const auto* tr = world.try_get<Engine::Core::TransformComponent>(id);
+    if (tr == nullptr) {
+      continue;
+    }
+    const auto* building = world.try_get<Engine::Core::BuildingComponent>(id);
+    const bool original_sepulcher =
+        building == nullptr ||
+        building->original_nation_id == Game::Systems::NationID::IronSepulcher;
+    const QVector3D pos(tr->position.x,
+                        m_services.terrain.resolve_surface_world_y(
+                            tr->position.x, tr->position.z, 0.05F),
+                        tr->position.z);
+
+    std::uint64_t conversion_prop_id = 0;
+    const bool has_nearby_shrine_prop = std::any_of(
+        m_services.terrain.world_props().begin(),
+        m_services.terrain.world_props().end(),
+        [&](const Game::Map::WorldProp& prop) {
+          if (prop.type != Game::Map::WorldProp::Type::MagicShrine) {
+            return false;
+          }
+          auto const [px, pz] = m_services.terrain.world_prop_world_xz(prop);
+          const float dx = px - pos.x();
+          const float dz = pz - pos.z();
+          return (dx * dx + dz * dz) <=
+                 k_existing_shrine_prop_match * k_existing_shrine_prop_match;
+        });
+    if (!has_nearby_shrine_prop) {
+      Game::Map::WorldProp shrine_prop;
+      shrine_prop.type = Game::Map::WorldProp::Type::MagicShrine;
+      shrine_prop.persistent = true;
+      conversion_prop_id = m_services.terrain.add_runtime_world_prop_at_world(
+          shrine_prop, pos.x(), pos.z());
+    }
+
+    ActiveShrineRecord rec;
+    rec.entity_id = id;
+    rec.position = pos;
+    rec.radius = corruption_radius_for_entity(id);
+    rec.conversion_prop_id = conversion_prop_id;
+    rec.original_sepulcher_shrine = original_sepulcher;
+    rec.seed = shrine_seed_for(id, pos.x(), pos.z());
+    m_active_shrines.push_back(rec);
+
+    if (m_shrines_seeded) {
+      m_pulses.push_back(ActiveShrinePulse{.position = pos,
+                                           .radius = rec.radius,
+                                           .elapsed = 0.0F,
+                                           .duration = k_shrine_pulse_duration,
+                                           .purifying = false,
+                                           .seed = rec.seed});
+      const auto viewers =
+          is_spot_visible_to_human(world, m_services.owners, pos.x(), pos.z());
+      if (!rec.original_sepulcher_shrine) {
+        // A stronghold lost out of sight still tolls: the player learns that
+        // time is running out, never where.
+        for (int const human : m_services.owners.get_player_owner_ids()) {
+          Engine::Core::EventManager::instance().publish(
+              Engine::Core::AudioCueEvent::for_owner(human, k_toll_cue));
+          if (std::find(viewers.begin(), viewers.end(), human) != viewers.end()) {
+            continue;
+          }
+          Engine::Core::EventManager::instance().publish(
+              Engine::Core::MissionAnnouncementEvent::for_owner(
+                  human,
+                  QCoreApplication::translate(
+                      "UndeadAwakeningSystem",
+                      "A bell tolls out in the dark. The dead have taken a "
+                      "stronghold. Strongholds they hold: %1.")
+                      .arg(converted_outpost_count())));
+        }
+      }
+      for (int const viewer : viewers) {
+        Engine::Core::EventManager::instance().publish(
+            Engine::Core::AudioCueEvent::for_owner(viewer, k_awakening_cue));
+        Engine::Core::EventManager::instance().publish(
+            Engine::Core::AudioCueEvent::for_owner(viewer, k_conversion_spell_cue));
+        Engine::Core::EventManager::instance().publish(
+            Engine::Core::MissionAnnouncementEvent::for_owner(
+                viewer,
+                QCoreApplication::translate(
+                    "UndeadAwakeningSystem",
+                    "A barracks falls to the Iron Sepulcher! Dark stone rises where "
+                    "living banners stood.")));
+      }
+    }
+  }
+
+  m_shrines_seeded = true;
+}
+
+void UndeadAwakeningSystem::publish_render_effects(Engine::Core::World& world) const {
+  auto& fx = world.render_effects_frame();
+  fx.shrine_corruptions = active_shrine_corruptions();
+  fx.shrine_pulses = active_shrine_pulses();
+  fx.has_sepulcher_shrines =
+      !m_zones.empty() || !m_active_shrines.empty() || !m_purified_shrines.empty();
+}
+
+auto UndeadAwakeningSystem::active_shrine_corruptions() const
+    -> std::vector<ShrineCorruptionView> {
+  std::vector<ShrineCorruptionView> out;
+  out.reserve(m_active_shrines.size());
+  for (const auto& shrine : m_active_shrines) {
+    out.push_back(ShrineCorruptionView{
+        .position = shrine.position, .radius = shrine.radius, .seed = shrine.seed});
+  }
+  return out;
+}
+
+auto UndeadAwakeningSystem::active_shrine_pulses() const
+    -> std::vector<ShrinePulseView> {
+  std::vector<ShrinePulseView> out;
+  out.reserve(m_pulses.size());
+  for (const auto& pulse : m_pulses) {
+    const float progress =
+        std::clamp(pulse.elapsed / std::max(0.01F, pulse.duration), 0.0F, 1.0F);
+    out.push_back(ShrinePulseView{.position = pulse.position,
+                                  .radius = pulse.radius,
+                                  .progress = progress,
+                                  .purifying = pulse.purifying,
+                                  .seed = pulse.seed});
+  }
+  return out;
+}
+
+auto UndeadAwakeningSystem::is_corrupted_at(float world_x,
+                                            float world_z) const -> bool {
+  return std::any_of(m_active_shrines.begin(),
+                     m_active_shrines.end(),
+                     [world_x, world_z](const ActiveShrineRecord& shrine) {
+                       const float dx = world_x - shrine.position.x();
+                       const float dz = world_z - shrine.position.z();
+                       return (dx * dx + dz * dz) <= (shrine.radius * shrine.radius);
+                     });
 }
 
 auto UndeadAwakeningSystem::find_zone(const QString& zone_id) const
@@ -620,7 +1103,8 @@ auto UndeadAwakeningSystem::shrine_markers() const -> std::vector<ShrineMarker> 
     markers.push_back(ShrineMarker{zone.definition.id,
                                    zone.shrine_world,
                                    zone.awakened,
-                                   is_zone_cleared(zone.definition.id)});
+                                   is_zone_cleared(zone.definition.id),
+                                   is_shrine_purified(zone.definition.id)});
   }
   return markers;
 }

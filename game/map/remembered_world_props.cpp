@@ -52,7 +52,8 @@ auto RememberedWorldProps::sync(const std::vector<WorldProp>& live,
     for (const auto& prop : m_live) {
       known.insert(prop.id);
       if (still_standing.contains(prop.id) ||
-          !is_harvestable_world_prop_type(prop.type)) {
+          (!is_harvestable_world_prop_type(prop.type) &&
+           prop.type != WorldProp::Type::MagicShrine)) {
         continue;
       }
       const QVector3D at = position_of(prop);

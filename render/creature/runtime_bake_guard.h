@@ -26,6 +26,13 @@ public:
   auto operator=(const RuntimeBakeAllowScope&) -> RuntimeBakeAllowScope& = delete;
 };
 
+// For a body that only exists once play asks for it, such as a commander
+// holding a weapon taken from the field. Baking every combination while the
+// level loads costs far more than the one that turns up.
+void allow_bake_on_first_use(ArchetypeId archetype);
+
+[[nodiscard]] auto bakes_on_first_use(ArchetypeId archetype) noexcept -> bool;
+
 void report_runtime_bake_violation(RuntimeBakeOperation operation,
                                    std::string_view detail);
 

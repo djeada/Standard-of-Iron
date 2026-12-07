@@ -1,5 +1,8 @@
 #include <QByteArray>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QString>
 #include <QTemporaryDir>
 #include <QVector3D>
@@ -17,6 +20,7 @@
 #include "core/component_combat.h"
 #include "core/component_commander.h"
 #include "core/component_core.h"
+#include "core/component_gameplay.h"
 #include "core/component_structures.h"
 #include "core/world.h"
 #include "game/map/map_definition.h"
@@ -36,13 +40,10 @@
 #include "game/session/session_context.h"
 #include "game/systems/default_content.h"
 #include "game/systems/economy/capture_system.h"
-#include "game/systems/economy/construction_cost_catalog.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/match_snapshot.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
-#include "game/systems/player_resource_registry.h"
-#include "game/systems/resource_types.h"
 #include "game/systems/runtime_system_registry.h"
 #include "game/systems/undead_awakening_system.h"
 #include "game/systems/victory_service.h"
@@ -141,14 +142,6 @@ public:
   [[nodiscard]] auto undead() -> Game::Systems::UndeadAwakeningSystem* {
     return m_world.get_system<Game::Systems::UndeadAwakeningSystem>();
   }
-  [[nodiscard]] auto stockpile() const -> Game::Systems::ResourceAmounts {
-    Game::Systems::ResourceAmounts amounts;
-    for (const auto type : Game::Systems::k_all_resource_types) {
-      amounts.set(type, m_session->economy().get(k_local_owner, type));
-    }
-    return amounts;
-  }
-
   ~WatchRun() { TestSupport::quiesce_ai(m_world); }
   WatchRun(const WatchRun&) = delete;
   WatchRun(WatchRun&&) = delete;
@@ -244,23 +237,33 @@ TEST_F(IronSepulcherWatchMissionTest, TheWatchIsQuietUntilThePlayerWakesTheDead)
       << "the player lost troops before giving a single order";
 }
 
-TEST_F(IronSepulcherWatchMissionTest, TheOpeningTreasuryCanBuyAMarketplaceOrAnArmy) {
+TEST_F(IronSepulcherWatchMissionTest, TheCommanderOpensInPersonWithACompanyAtHisBack) {
   WatchRun run{QStringLiteral("normal")};
   QString error;
   ASSERT_TRUE(run.run(&error)) << error.toStdString();
+  EXPECT_TRUE(run.mission().start_in_commander_mode);
 
-  const auto stockpile = run.stockpile();
-  const auto marketplace = Game::Systems::construction_cost_info("marketplace");
-  EXPECT_TRUE(stockpile.can_cover(marketplace.resource_costs))
-      << "the briefing offers a marketplace the opening stockpile cannot pay for";
-
-  Game::Systems::ResourceAmounts marketplace_and_home = marketplace.resource_costs;
-  const auto home = Game::Systems::construction_cost_info("home").resource_costs;
-  for (const auto type : Game::Systems::k_all_resource_types) {
-    marketplace_and_home.add(type, home.get(type));
+  auto& world = run.world();
+  Engine::Core::EntityID commander_id = 0;
+  for (auto [id, commander, unit] :
+       world.view<const Engine::Core::CommanderComponent, const UnitComponent>()) {
+    (void)commander;
+    if (unit.owner_id == k_local_owner) {
+      commander_id = id;
+    }
   }
-  EXPECT_TRUE(stockpile.can_cover(marketplace_and_home))
-      << "investing in the camp should leave room for a second household";
+  ASSERT_NE(commander_id, 0U);
+
+  int followers = 0;
+  for (auto [id, guard, unit] :
+       world.view<const Engine::Core::GuardModeComponent, const UnitComponent>()) {
+    (void)id;
+    if (unit.owner_id == k_local_owner && guard.guarded_entity_id == commander_id) {
+      ++followers;
+    }
+  }
+  EXPECT_EQ(followers, living_troops(world, k_local_owner) - 1)
+      << "every squad of the company should march with the commander";
 }
 
 TEST_F(IronSepulcherWatchMissionTest, TheRisingsGrowWithTheChosenDifficulty) {
@@ -411,6 +414,12 @@ TEST_F(IronSepulcherWatchMissionTest, HoldingTheSilentShrineWinsTheWatch) {
   victory.update(world, k_tick);
   EXPECT_FALSE(victory.is_game_over())
       << "a silent shrine still has to be taken before the watch is over";
+  for (const auto& marker : undead->shrine_markers()) {
+    EXPECT_TRUE(marker.cleared);
+    EXPECT_FALSE(marker.purified)
+        << marker.zone_id.toStdString()
+        << " must report exposed, not purified, while its altar still stands";
+  }
 
   stand_at(undead->shrine_world_position(QStringLiteral("shrine_sentinels")));
   Game::Systems::CaptureSystem capture;
@@ -420,7 +429,58 @@ TEST_F(IronSepulcherWatchMissionTest, HoldingTheSilentShrineWinsTheWatch) {
     victory.update(world, 0.25F);
   }
   EXPECT_TRUE(undead->is_shrine_purified(QStringLiteral("shrine_sentinels")));
+  const auto markers = undead->shrine_markers();
+  const auto sepulcher_marker =
+      std::find_if(markers.begin(), markers.end(), [](const auto& m) {
+        return m.zone_id == QStringLiteral("shrine_sentinels");
+      });
+  ASSERT_NE(sepulcher_marker, markers.end());
+  EXPECT_TRUE(sepulcher_marker->purified);
+  EXPECT_TRUE(world.render_effects_frame().has_sepulcher_shrines);
   EXPECT_EQ(victory.get_victory_state(), QStringLiteral("victory"));
+}
+
+TEST_F(IronSepulcherWatchMissionTest,
+       TheWatchAuthorsHauntedMiasmaSpatialSoundscapeAndFabiusVoice) {
+  WatchRun run{QStringLiteral("normal")};
+  QString error;
+  ASSERT_TRUE(run.run(&error)) << error.toStdString();
+
+  EXPECT_GE(run.map().fog_zones.size(), 4U)
+      << "the watch graveyards and the Sepulcher heart must carry ground miasma";
+  EXPECT_GE(run.map().ambience_zones.size(), 4U)
+      << "the watch must crossfade hearth, aftermath, and catacomb ambience zones";
+
+  const QVector3D sepulcher_pos =
+      run.undead()->shrine_world_position(QStringLiteral("shrine_sentinels"));
+  const bool sepulcher_in_haze = std::any_of(
+      run.map().fog_zones.begin(), run.map().fog_zones.end(), [&](const auto& fog) {
+        return std::abs(fog.x - sepulcher_pos.x()) <= fog.width * 0.5F &&
+               std::abs(fog.z - sepulcher_pos.z()) <= fog.height * 0.5F;
+      });
+  EXPECT_TRUE(sepulcher_in_haze)
+      << "Fabius warns the archers not to chase anything into the Sepulcher haze";
+
+  QFile manifest_file(QStringLiteral("assets/audio/audio_manifest.json"));
+  ASSERT_TRUE(manifest_file.open(QIODevice::ReadOnly));
+  const auto doc = QJsonDocument::fromJson(manifest_file.readAll());
+  QString fabius_unit;
+  QString marcellus_unit;
+  for (const auto val : doc.object().value(QStringLiteral("tracks")).toArray()) {
+    const auto obj = val.toObject();
+    const QString id = obj.value(QStringLiteral("id")).toString();
+    const QString unit_def = obj.value(QStringLiteral("tags"))
+                                 .toObject()
+                                 .value(QStringLiteral("unit_def"))
+                                 .toString();
+    if (id == QStringLiteral("voice.commander.fabius")) {
+      fabius_unit = unit_def;
+    } else if (id == QStringLiteral("voice.commander.marcellus")) {
+      marcellus_unit = unit_def;
+    }
+  }
+  EXPECT_EQ(fabius_unit, QStringLiteral("roman_legion_organizer"));
+  EXPECT_EQ(marcellus_unit, QStringLiteral("roman_field_commander"));
 }
 
 } // namespace

@@ -286,7 +286,8 @@ TEST(NationLoader, IronSepulcherMetadataLoadsAsNonPlayableRoster) {
 
   EXPECT_EQ(it->display_name, "The Iron Sepulcher");
   EXPECT_EQ(it->doctrine, "iron_sepulcher");
-  EXPECT_FALSE(it->primary_building.has_value());
+  ASSERT_TRUE(it->primary_building.has_value())
+      << "the dead recruit at their shrines, which are barracks";
   EXPECT_FALSE(it->playable);
   EXPECT_FALSE(it->has_economy);
   EXPECT_EQ(it->ai_profile, "sepulcher_defense");

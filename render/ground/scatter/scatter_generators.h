@@ -54,6 +54,9 @@ auto generate_magic_shrines(const ScatterRequest& request)
     -> std::vector<Render::GL::PropInstanceGpu>;
 auto generate_abandoned_homes(const ScatterRequest& request)
     -> std::vector<Render::GL::PropInstanceGpu>;
+auto generate_graveyard_props(const ScatterRequest& request,
+                              Game::Map::WorldProp::Type type)
+    -> std::vector<Render::GL::PropInstanceGpu>;
 auto generate_statues(const ScatterRequest& request)
     -> std::vector<Render::GL::PropInstanceGpu>;
 auto generate_cursed_gold_veins(const ScatterRequest& request)

@@ -4,6 +4,7 @@
 #include <functional>
 #include <ios>
 #include <memory>
+#include <optional>
 #include <span>
 #include <sstream>
 #include <string>
@@ -368,6 +369,11 @@ auto CreaturePipeline::submit_requests(
       }
     }
     resolve_bone_probe(req, draw_world, primary);
+
+    std::optional<RuntimeBakeAllowScope> first_use_bake;
+    if (bakes_on_first_use(primary.archetype)) {
+      first_use_bake.emplace();
+    }
 
     const bool prebaked_lowpoly_required =
         req.lod == CreatureLOD::Minimal && handle->requires_prebaked_minimal_snapshot;

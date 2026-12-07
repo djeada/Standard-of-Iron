@@ -61,7 +61,7 @@ Item {
         id: container
 
         width: Math.min(parent.width * 0.7, Design.Metrics.space24 * 34)
-        height: Math.min(parent.height * 0.8, Design.Metrics.space24 * 26)
+        height: Math.min(parent.height * 0.8, Design.Metrics.space24 * 34)
         anchors.centerIn: parent
         accessibleName: qsTr("Mission briefing")
 

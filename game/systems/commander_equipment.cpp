@@ -22,19 +22,40 @@ using Game::Units::WeaponFamily;
 constexpr float k_min_melee_range = 0.8F;
 constexpr float k_min_ranged_range = 3.0F;
 constexpr float k_min_cooldown = 0.2F;
+constexpr float k_sword_reach = 1.8F;
+constexpr float k_spear_reach = 2.4F;
+
+[[nodiscard]] auto attack_family(WeaponFamily family) -> CombatAttackFamily {
+  switch (family) {
+  case WeaponFamily::Spear:
+    return CombatAttackFamily::Spear;
+  case WeaponFamily::Bow:
+    return CombatAttackFamily::Bow;
+  case WeaponFamily::Sword:
+    break;
+  }
+  return CombatAttackFamily::Sword;
+}
+
+// A body without a bow shoots with the numbers of its nation's own bow
+// commander.
+[[nodiscard]] auto
+bow_troop_for(Game::Systems::NationID nation) -> Game::Units::TroopType {
+  return nation == Game::Systems::NationID::Carthage
+             ? Game::Units::TroopType::CarthageBowCommander
+             : Game::Units::TroopType::RomanFieldCommander;
+}
 
 void refresh_slot(CommanderEquipmentComponent::Slot& slot,
-                  const std::string& signature_item) {
-  const auto& catalog = CommanderWeaponCatalog::instance();
-  const auto* weapon = catalog.find(slot.item);
+                  std::string_view commander_id,
+                  Game::Units::SpawnType spawn_type) {
+  const auto* weapon = CommanderWeaponCatalog::instance().find(slot.item);
   if (weapon == nullptr) {
     slot = {};
     return;
   }
-  const auto* signature = catalog.find(signature_item);
   slot.visual = weapon->visual;
-  slot.effect = relative_effect(weapon->stats,
-                                signature != nullptr ? &signature->stats : nullptr);
+  slot.effect = effect_for(commander_id, spawn_type, *weapon);
 }
 
 [[nodiscard]] auto ratio(float value, float baseline) -> float {
@@ -66,12 +87,22 @@ auto body_weapons(Game::Units::SpawnType spawn_type) -> std::optional<BodyWeapon
 
 auto can_wield(Game::Units::SpawnType spawn_type,
                const Game::Units::WeaponDefinition& weapon) -> bool {
+  (void)weapon;
+  return body_weapons(spawn_type).has_value();
+}
+
+auto favoured_family(Game::Units::SpawnType spawn_type) -> std::optional<WeaponFamily> {
   const auto body = body_weapons(spawn_type);
   if (!body.has_value()) {
-    return false;
+    return std::nullopt;
   }
-  return weapon.family == WeaponFamily::Bow ? body->carries_bow
-                                            : weapon.family == body->melee;
+  return body->carries_bow ? WeaponFamily::Bow : body->melee;
+}
+
+auto is_trained_with(Game::Units::SpawnType spawn_type, WeaponFamily family) -> bool {
+  const auto body = body_weapons(spawn_type);
+  return body.has_value() &&
+         (family == WeaponFamily::Bow ? body->carries_bow : family == body->melee);
 }
 
 auto display_name(const Game::Units::WeaponDefinition& weapon) -> QString {
@@ -117,19 +148,27 @@ auto effect_for(std::string_view commander_id,
                 Game::Units::SpawnType spawn_type,
                 const Game::Units::WeaponDefinition& weapon)
     -> Engine::Core::EquippedWeaponEffect {
+  const auto& catalog = CommanderWeaponCatalog::instance();
   const auto ids = signature_loadout(commander_id, spawn_type);
-  const auto* signature = CommanderWeaponCatalog::instance().find(
-      weapon.family == WeaponFamily::Bow ? ids.ranged : ids.melee);
-  return relative_effect(weapon.stats,
-                         signature != nullptr ? &signature->stats : nullptr);
+  const auto* signature =
+      catalog.find(weapon.family == WeaponFamily::Bow ? ids.ranged : ids.melee);
+  if (signature == nullptr || signature->family != weapon.family) {
+    signature = catalog.default_for_family(weapon.family);
+  }
+  auto effect =
+      relative_effect(weapon.stats, signature != nullptr ? &signature->stats : nullptr);
+  if (!is_trained_with(spawn_type, weapon.family)) {
+    effect.damage /= 1.0F + k_favoured_weapon_bonus;
+  }
+  effect.family = attack_family(weapon.family);
+  return effect;
 }
 
 void refresh(CommanderEquipmentComponent& equipment,
              std::string_view commander_id,
              Game::Units::SpawnType spawn_type) {
-  const auto ids = signature_loadout(commander_id, spawn_type);
-  refresh_slot(equipment.melee, ids.melee);
-  refresh_slot(equipment.ranged, ids.ranged);
+  refresh_slot(equipment.melee, commander_id, spawn_type);
+  refresh_slot(equipment.ranged, commander_id, spawn_type);
 }
 
 auto ensure_loadout(Engine::Core::Entity& commander) -> CommanderEquipmentComponent* {
@@ -206,6 +245,10 @@ auto equip(Engine::Core::Entity& commander,
     if (numbers.melee_damage > 0) {
       attack->melee_range = numbers.melee_range;
       attack->melee_cooldown = numbers.melee_cooldown;
+      if (numbers.borrowed_bow) {
+        attack->can_ranged = true;
+        attack->damage = numbers.ranged_damage;
+      }
       if (attack->can_ranged) {
         attack->range = numbers.ranged_range;
         attack->cooldown = numbers.ranged_cooldown;
@@ -228,18 +271,31 @@ auto attack_numbers(const Engine::Core::UnitComponent& unit,
   const Engine::Core::EquippedWeaponEffect plain{};
   const auto& hand = melee != nullptr ? *melee : plain;
   const auto& bow = ranged != nullptr ? *ranged : plain;
+  const auto body = body_weapons(unit.spawn_type);
+  float melee_reach = profile.combat.melee_range;
+  if (body.has_value() && hand.family != CombatAttackFamily::None &&
+      hand.family != attack_family(body->melee)) {
+    melee_reach =
+        hand.family == CombatAttackFamily::Spear ? k_spear_reach : k_sword_reach;
+  }
   numbers.melee_damage = scaled_damage(profile.combat.melee_damage, hand.damage);
-  numbers.melee_range =
-      std::max(k_min_melee_range, profile.combat.melee_range + hand.reach);
+  numbers.melee_range = std::max(k_min_melee_range, melee_reach + hand.reach);
   numbers.melee_cooldown = std::max(
       k_min_cooldown, profile.combat.melee_cooldown / std::max(0.1F, hand.speed));
-  numbers.ranged_damage = scaled_damage(profile.combat.ranged_damage, bow.damage);
+
+  numbers.borrowed_bow =
+      body.has_value() && !body->carries_bow && bow.family == CombatAttackFamily::Bow;
+  const auto& shooter = numbers.borrowed_bow
+                            ? TroopProfileService::instance().get_profile_ref(
+                                  unit.nation_id, bow_troop_for(unit.nation_id))
+                            : profile;
+  numbers.ranged_damage = scaled_damage(shooter.combat.ranged_damage, bow.damage);
   numbers.ranged_range =
-      profile.combat.can_ranged
-          ? std::max(k_min_ranged_range, profile.combat.ranged_range + bow.range)
-          : profile.combat.ranged_range;
+      shooter.combat.can_ranged
+          ? std::max(k_min_ranged_range, shooter.combat.ranged_range + bow.range)
+          : shooter.combat.ranged_range;
   numbers.ranged_cooldown = std::max(
-      k_min_cooldown, profile.combat.ranged_cooldown / std::max(0.1F, bow.speed));
+      k_min_cooldown, shooter.combat.ranged_cooldown / std::max(0.1F, bow.speed));
   return numbers;
 }
 
@@ -277,9 +333,21 @@ void write_attack_numbers(const CommanderEquipmentComponent& equipment,
   if (hand.damage != 1.0F) {
     attack.melee_damage = scaled_damage(attack.melee_damage, hand.damage);
   }
-  if (hand.reach != 0.0F || hand.speed != 1.0F) {
+  const auto body = body_weapons(unit.spawn_type);
+  bool const foreign_hand = body.has_value() &&
+                            hand.family != CombatAttackFamily::None &&
+                            hand.family != attack_family(body->melee);
+  if (foreign_hand || hand.reach != 0.0F || hand.speed != 1.0F) {
     attack.melee_range = numbers.melee_range;
     attack.melee_cooldown = numbers.melee_cooldown;
+  }
+  if (numbers.borrowed_bow) {
+    // The body's own ranged numbers are placeholders, so these replace them.
+    attack.can_ranged = true;
+    attack.damage = numbers.ranged_damage;
+    attack.range = numbers.ranged_range;
+    attack.cooldown = numbers.ranged_cooldown;
+    return;
   }
   if (!attack.can_ranged) {
     return;

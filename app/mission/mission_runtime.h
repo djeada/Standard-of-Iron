@@ -55,7 +55,7 @@ struct WaveFrameResult {
 
 class MissionRuntime {
 public:
-  using Announce = std::function<void(const QString& text)>;
+  using Announce = std::function<void(const QString& text, bool headline)>;
 
   MissionRuntime(App::ViewModels::MissionViewModel* mission_view_model,
                  App::ViewModels::WaveViewModel* wave_view_model,
@@ -105,7 +105,7 @@ public:
   void publish_stages(const MissionBinding& binding);
   void publish_deadline(const MissionBinding& binding);
 
-  void queue_announcement(const QString& text);
+  void queue_announcement(const QString& text, bool headline = false);
   void flush_announcements(float dt);
 
 private:

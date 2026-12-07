@@ -3,6 +3,7 @@
 #include "environment_lighting.glsl"
 #include "ground_readability.glsl"
 #include "ground_shade.glsl"
+#include "shrine_corruption.glsl"
 
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec4 a_uv;
@@ -79,6 +80,42 @@ void main() {
   float sway_speed = a_sway_params.y * u_wind_speed;
   float sway_phase = a_sway_params.z;
   float orientation = a_sway_params.w;
+
+  float shrine_corruption = sample_shrine_corruption(base_pos.xz);
+  if (shrine_corruption > 0.02) {
+    if (is_flower) {
+      float flower_keep = 1.0 - smoothstep(0.06, 0.26, shrine_corruption);
+      if (flower_keep <= 0.02) {
+        gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+        v_color = vec3(0.0);
+        v_world_pos = base_pos;
+        v_alpha = 0.0;
+        v_edge = 0.0;
+        v_edge_softness = 1.0;
+        return;
+      }
+      blade_height *= flower_keep;
+      blade_width *= flower_keep;
+    } else {
+      float wither_seed =
+          hash11(sway_phase * 3.17 + base_pos.x * 0.73 + base_pos.z * 1.13);
+      if (shrine_corruption > 0.18 && wither_seed < shrine_corruption * 0.64) {
+        gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+        v_color = vec3(0.0);
+        v_world_pos = base_pos;
+        v_alpha = 0.0;
+        v_edge = 0.0;
+        v_edge_softness = 1.0;
+        return;
+      }
+      blade_height *= mix(1.0, 0.42, shrine_corruption);
+      blade_width *= mix(1.0, 0.72, shrine_corruption);
+      sway_strength *= mix(1.0, 0.22, shrine_corruption);
+      blade_color = mix(blade_color,
+                        vec3(0.22, 0.20, 0.18),
+                        smoothstep(0.04, 0.68, shrine_corruption));
+    }
+  }
 
   float ring = clamp(a_uv.y, 0.0, 1.0);
   float tip = is_flower ? smoothstep(0.0, k_flower_stem_top, ring) : ring;

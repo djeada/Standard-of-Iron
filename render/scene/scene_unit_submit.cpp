@@ -417,6 +417,7 @@ void Renderer::submit_unit_entry(
       return;
     }
 
+    enqueue_commander_marker(entry.entity, entry.transform, entry.owner_id);
     if (entry.selected || entry.hovered || entry.sheltered) {
       enqueue_selection_ring(entry.entity,
                              entry.transform,

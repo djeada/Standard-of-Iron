@@ -90,6 +90,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/WaveTracker.qml
             ui/qml/ConvoyTracker.qml
             ui/qml/MissionDeadline.qml
+            ui/qml/QuestLog.qml
             ui/qml/HUDBottom.qml
             ui/qml/HudConsolePlate.qml
             ui/qml/HUDBottomCommander.qml
@@ -153,6 +154,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
         assets/shaders/include/local_lighting.glsl
         assets/shaders/include/directional_shadows.glsl
         assets/shaders/include/visibility_mask.glsl
+        assets/shaders/include/shrine_corruption.glsl
         assets/shaders/include/noise.glsl
         assets/shaders/include/foliage_bump.glsl
         assets/shaders/include/terrain_noise.glsl

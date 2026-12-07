@@ -15,9 +15,9 @@
 
 namespace Game::Units {
 
-// The body decides which weapons a commander can use: a spear commander fights
-// with spears, a sword commander with swords, and a bow commander carries a bow
-// and a sidearm. A weapon of another family can still be carried in the bag.
+// Every commander can fight with every family. The body decides which of them
+// it is trained in: spears for a spear commander, swords for a sword commander,
+// a bow and a sidearm for a bow commander.
 enum class WeaponFamily : std::uint8_t {
   Sword = 0,
   Spear,

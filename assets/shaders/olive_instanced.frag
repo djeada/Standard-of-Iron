@@ -15,6 +15,7 @@ in float v_leaf_seed;
 in float v_bark_seed;
 in float v_leaf_tone;
 in vec3 v_local_pos;
+in float v_corruption;
 
 uniform vec3 u_camera_pos;
 uniform float u_snow_coverage;
@@ -24,6 +25,13 @@ out vec4 frag_color;
 const float k_trunk_base_cut = 0.035;
 
 void main() {
+  vec3 seed = vec3(v_leaf_seed * 17.0, v_bark_seed * 11.0, v_leaf_seed * 31.0);
+  if (v_corruption > 0.08 && v_foliage_mask > 0.5) {
+    float strip = soi_noise3(v_local_pos * 6.0 + seed);
+    if (strip < v_corruption * 0.90) {
+      discard;
+    }
+  }
   if (soi_depth_only_pass()) {
     if (v_tex_coord.y < k_trunk_base_cut)
       discard;
@@ -43,7 +51,6 @@ void main() {
   if (blade && !gl_FrontFacing) {
     geometric_normal = -geometric_normal;
   }
-  vec3 seed = vec3(v_leaf_seed * 17.0, v_bark_seed * 11.0, v_leaf_seed * 31.0);
   float canopy_radius = length(v_local_pos.xz);
   float canopy_edge = smoothstep(0.10, 0.50, canopy_radius);
   float canopy_height = smoothstep(0.60, 1.23, v_local_pos.y);
@@ -92,15 +99,21 @@ void main() {
   }
 
   vec3 base_color = mix(bark_color, leaf_color, v_foliage_mask);
+  if (v_corruption > 0.02) {
+    float luma = dot(base_color, vec3(0.299, 0.587, 0.114));
+    vec3 dead_ash_bark = mix(
+        vec3(0.16, 0.15, 0.15), vec3(0.28, 0.26, 0.25), clamp(luma * 1.8, 0.0, 1.0));
+    base_color = mix(base_color, dead_ash_bark, smoothstep(0.04, 0.76, v_corruption));
+  }
   float snow_dust =
-      clamp(u_snow_coverage, 0.0, 1.0) * v_foliage_mask *
+      clamp(u_snow_coverage, 0.0, 1.0) * v_foliage_mask * (1.0 - 0.85 * v_corruption) *
       smoothstep(0.10, 0.70, geometric_normal.y + (leaf_clump - 0.5) * 0.45);
   base_color =
       mix(base_color, vec3(0.86, 0.89, 0.94), clamp(snow_dust * 0.80, 0.0, 0.75));
   vec3 color = base_color * illumination * ao * environment_exposure();
 
-  float translucency =
-      backlight * backlight * v_foliage_mask * (0.16 + canopy_edge * 0.34);
+  float translucency = backlight * backlight * v_foliage_mask *
+                       (0.16 + canopy_edge * 0.34) * (1.0 - 0.96 * v_corruption);
   color += leaf_color * vec3(0.48, 0.56, 0.26) * translucency * sun;
 
   vec3 half_dir = normalize(l + view_dir);

@@ -190,7 +190,7 @@
       "tags": {
         "faction": "roman",
         "role": "commander",
-        "unit_def": "roman_legion_organizer"
+        "unit_def": "roman_field_commander"
       },
       "provenance": {
         "origin": "Recorded by the project author",
@@ -220,7 +220,7 @@
       "tags": {
         "faction": "roman",
         "role": "commander",
-        "unit_def": "roman_field_commander"
+        "unit_def": "roman_legion_organizer"
       },
       "provenance": {
         "origin": "Recorded by the project author",

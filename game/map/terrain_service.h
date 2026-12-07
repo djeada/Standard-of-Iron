@@ -153,6 +153,11 @@ public:
 
   void remove_non_persistent_props();
 
+  // Something that appears during play, such as the shrine the dead raise over a
+  // stronghold. Allowed on sealed terrain and never part of the authored map.
+  auto add_runtime_world_prop_at_world(WorldProp prop,
+                                       float world_x,
+                                       float world_z) -> std::uint64_t;
   auto add_world_prop_at_world(WorldProp prop,
                                float world_x,
                                float world_z) -> std::uint64_t;
@@ -205,6 +210,7 @@ public:
   [[nodiscard]] auto reserve_world_prop(std::uint64_t world_prop_id) -> bool;
   void release_world_prop(std::uint64_t world_prop_id);
   [[nodiscard]] auto harvest_world_prop(std::uint64_t world_prop_id) -> bool;
+  auto remove_world_prop_by_id(std::uint64_t world_prop_id) -> bool;
 
   [[nodiscard]] auto road_segments() const -> const std::vector<RoadSegment>& {
     return m_road_segments;

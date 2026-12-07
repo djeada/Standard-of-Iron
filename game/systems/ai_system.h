@@ -181,6 +181,7 @@ private:
   std::atomic<bool> m_initial_decisions_ready{false};
 
   void initialize_ai_players();
+  void sync_new_ai_owners();
 
   auto submit_decision_job(AIInstance& ai,
                            Engine::Core::World& world,

@@ -134,6 +134,11 @@ fixture in `assets/balance/` states what should happen and within what bounds,
 and the tool fails when a change breaks a relationship. A new rule like "X
 counters Y" is only real once there is a fixture for it.
 
+**Healers, builders and civilians** never go looking for a fight. They strike
+back when an enemy reaches them. Of the three only civilians accept an attack
+order. When they are following a commander or escorting someone into a battle,
+they stop short of the enemy and wait behind.
+
 **Healers** tend the wounded of their own side and their allies without being
 told, about 15 HP a pulse within a few metres. A troop can be healed only once
 every 1.5 seconds however many healers stand near it, so stacking healers buys
@@ -197,7 +202,8 @@ camera holds on the final blow for a few seconds before the verdict.
 obeys the same ground rules, with person-sized clearances, so you can slip
 between trees a formation would route round and slide along a wall instead of
 stopping. Unlike the army, you can scramble up a hillside instead of using the
-ramps. A dodge is a 2.5 m leap with invulnerability for its first 0.2 seconds,
+ramps, and walk the low skirts of mountains. Only what stands in your way stops
+you: you can pass between a ruin's columns and step onto a shrine's plinth. A dodge is a 2.5 m leap with invulnerability for its first 0.2 seconds,
 in whichever direction you roll. The model flips forward, sideways or backward
 to match.
 
@@ -254,9 +260,15 @@ steel takes the colour, and the burning, chilled or poisoned target shows it.
 yardstick and changes nothing, so the roster's balance is untouched until a
 weapon changes hands. Another weapon multiplies damage, swing or draw time,
 stamina per attack, guard break and finishing blows, and adds reach or range.
-The simulation applies the same numbers the equipment panel prints. A sword
-commander can only wield swords, a spear commander spears, and only a commander
-who already carries a bow can draw one.
+The simulation applies the same numbers the equipment panel prints.
+
+**Anyone can carry anything.** Every commander can fight with a sword, a spear
+or a bow, and the attacks, reach and range follow the weapon in hand. What the
+body changes is mastery: a commander's own kind of weapon (and a bow
+commander's sidearm) gets the full damage, while a weapon of another family goes
+without the 20% mastery bonus and so hits about a sixth softer. A sword or spear
+commander who takes up a bow can shoot, swapping to it with the weapon toggle.
+A borrowed weapon is held in the commander's usual stance.
 
 **Where weapons come from.** A fallen commander drops exactly the weapons he
 held. A broken Iron Sepulcher shrine gives one weapon from a loot table: a
@@ -272,8 +284,13 @@ it. A taken weapon goes into the pack, which holds twelve, with a flash and a
 sound. A full pack refuses with a message, and a shrine's weapon stays reserved
 for the side that broke it. AI commanders, and yours while you command the
 army, walk over weapons to take them; the AI waits eight seconds first, so a
-player racing for a drop gets there first. The AI picks up a better weapon and
-wields it.
+player racing for a drop gets there first. The AI picks up a better weapon of a
+kind it is trained in and wields it.
+
+**Throwing them out.** Anything in the pack can be dropped from the equipment
+panel with its ✕, a right-click, **Del** or the Drop button. It falls at the
+commander's feet and is not picked up again until they walk away and come back.
+A dropped campaign weapon leaves the armoury when the mission is won.
 
 **Keeping them.** Packs and hands are saved with the match and checkpointed in
 replays. In a campaign, weapons won in a mission are banked in the campaign's
@@ -293,7 +310,10 @@ satisfied victory rule wins and any satisfied defeat rule loses.
 Unless content says otherwise, you lose when your commander dies, or when your
 army has been reduced to the commander alone. That second rule is armed only once
 you have actually had an army, so a mission that starts you with a lone
-commander does not end on the first tick.
+commander does not end on the first tick. Because that death can end a mission,
+the game warns you when your commander is attacked in the army view, badly
+wounded or about to fall. Once the verdict is in, the battlefield is held as the
+battle report describes it.
 
 Rules are cheap to evaluate. The service rebuilds one summary of the world only
 when something relevant happens (a unit spawns or dies, a barracks changes

@@ -40,4 +40,23 @@ TEST(TroopsUnderAttackAlarmTest, AnAreaThatFellQuietAlarmsAgain) {
       << "a new match starts with a clean alarm";
 }
 
+using Danger = App::World::CommanderDangerAlarm;
+
+TEST(CommanderDangerAlarmTest, AWorseStateIsSaidAtOnceAndTheSameOneOnlyLater) {
+  Danger alarm;
+  EXPECT_EQ(alarm.note_hit(0.9F, false, 10.0), Danger::Level::Attacked);
+  EXPECT_EQ(alarm.note_hit(0.8F, false, 11.0), Danger::Level::None);
+  EXPECT_EQ(alarm.note_hit(0.4F, false, 12.0), Danger::Level::Wounded);
+  EXPECT_EQ(alarm.note_hit(0.2F, false, 13.0), Danger::Level::Dying);
+  EXPECT_EQ(alarm.note_hit(0.1F, false, 14.0), Danger::Level::None);
+  EXPECT_EQ(alarm.note_hit(0.1F, false, 13.0 + Danger::k_repeat_seconds),
+            Danger::Level::Dying);
+}
+
+TEST(CommanderDangerAlarmTest, ACommanderInHandHearsOnlyOfBadWounds) {
+  Danger alarm;
+  EXPECT_EQ(alarm.note_hit(0.9F, true, 10.0), Danger::Level::None);
+  EXPECT_EQ(alarm.note_hit(0.45F, true, 11.0), Danger::Level::Wounded);
+}
+
 } // namespace

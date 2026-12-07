@@ -293,7 +293,7 @@ TEST(MapLoaderTest, IronSepulcherWatchMapDrivesVictoryFromItsUndeadZones) {
       &error))
       << error.toStdString();
 
-  ASSERT_EQ(map_definition.undead_zones.size(), 2U);
+  ASSERT_EQ(map_definition.undead_zones.size(), 4U);
   EXPECT_EQ(map_definition.victory.victory_type, QStringLiteral("undead_zones"));
   ASSERT_EQ(map_definition.victory.undead_objectives.size(), 2U);
 

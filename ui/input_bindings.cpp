@@ -183,7 +183,8 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                   QObject::tr("Pause"),
                   {},
                   QStringLiteral("Space"),
-                  false});
+                  false,
+                  QStringLiteral("P")});
   catalog.append({QStringLiteral("commander.pause"),
                   commander,
                   system,
@@ -370,7 +371,7 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                   orders,
                   QObject::tr("Patrol"),
                   {},
-                  QStringLiteral("P"),
+                  QStringLiteral("T"),
                   false});
   catalog.append({QStringLiteral("rts.order_guard"),
                   rts,

@@ -195,3 +195,9 @@ ShippedAudioTest.VariantPlayCountsAreReportedForTuning
 # Builds both 801-by-801 city maps and measures the farms their bases can place.
 ShippedSkirmishMaps/SkirmishFarmlandTest.EveryBaseHasRoomForFieldsWithinAShortWalk/carthage
 ShippedSkirmishMaps/SkirmishFarmlandTest.EveryBaseHasRoomForFieldsWithinAShortWalk/rome
+
+# tools_tests
+# Paints the full 224-by-224 night watch map and a shipped day map to compare
+# them: 12.4 s on a pull-request runner in Debug. The other backdrop tests keep
+# the painter itself on PRs.
+MapEditorWorldBackdrop.ANightMapIsPaintedDarkAndSaysSo

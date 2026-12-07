@@ -46,6 +46,7 @@ ASSET_CONTEXTS: list[dict] = [
             "events[]/actions[]/text",
             "commander_messages[]/text",
             "ai_setups[]/waves[]/label",
+            "player_setup/reinforcements[]/label",
             "convoy/wagons[]",
             "convoy/route[]/name",
             "convoy/reinforcements[]/label",

@@ -276,6 +276,7 @@ auto write_equipment_slot(const CommanderEquipmentComponent::Slot& slot)
   out["magic_duration"] = static_cast<double>(slot.effect.magic_duration);
   out["magic_tick"] = static_cast<double>(slot.effect.magic_tick);
   out["magic_power"] = static_cast<double>(slot.effect.magic_power);
+  out["family"] = static_cast<int>(slot.effect.family);
   return out;
 }
 
@@ -300,6 +301,8 @@ void read_equipment_slot(const QJsonObject& in,
   slot.effect.magic_duration = number("magic_duration", 0.0F);
   slot.effect.magic_tick = number("magic_tick", 0.0F);
   slot.effect.magic_power = number("magic_power", 0.0F);
+  slot.effect.family = static_cast<CombatAttackFamily>(
+      std::clamp(in["family"].toInt(0), 0, static_cast<int>(CombatAttackFamily::Bow)));
 }
 
 // A save made before commanders carried named weapons has no such block. The

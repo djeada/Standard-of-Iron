@@ -8,6 +8,7 @@ layout(location = 4) in vec4 a_color_sway;
 layout(location = 5) in vec4 a_rotation;
 
 #include "frame_data.glsl"
+#include "shrine_corruption.glsl"
 uniform float u_time;
 uniform float u_wind_strength;
 uniform float u_wind_speed;
@@ -21,12 +22,14 @@ out float v_leaf_seed;
 out float v_bark_seed;
 out float v_leaf_tone;
 out vec3 v_local_pos;
+out float v_corruption;
 
 void main() {
   const float TWO_PI = 6.2831853;
 
   float scale = a_pos_scale.w;
   vec3 world_pos = a_pos_scale.xyz;
+  float corruption = sample_shrine_corruption(world_pos.xz);
   float sway_phase = a_color_sway.a;
   float rotation = a_rotation.x;
   float silhouette_seed = a_rotation.y;
@@ -89,6 +92,7 @@ void main() {
   v_bark_seed = bark_seed;
   v_leaf_tone = a_tex_coord.z;
   v_local_pos = model_pos;
+  v_corruption = corruption;
 
   gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
 }

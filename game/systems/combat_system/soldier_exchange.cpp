@@ -347,7 +347,8 @@ void exchange_soldier_blows(Engine::Core::World& world) {
       continue;
     }
     auto const* attack = world.try_get<Engine::Core::AttackComponent>(id);
-    auto const family = Engine::Core::resolve_combat_attack_family(
+    auto const family = Engine::Core::equipped_attack_family(
+        world.try_get<Engine::Core::CommanderEquipmentComponent>(id),
         unit->spawn_type,
         attack != nullptr ? attack->current_mode
                           : Engine::Core::AttackComponent::CombatMode::Melee);

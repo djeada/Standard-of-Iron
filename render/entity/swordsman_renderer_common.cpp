@@ -87,10 +87,15 @@ public:
 
   // A commander draws the sword he holds, not the one he was painted with.
   [[nodiscard]] auto visual_spec_for_context(const DrawContext& ctx,
-                                             const AnimationInputs&) const noexcept
+                                             const AnimationInputs& anim) const noexcept
       -> const Render::Creature::Pipeline::UnitVisualSpec& override {
     if (!m_is_commander) {
       return visual_spec();
+    }
+    if (commander_draws_bow(ctx.entity, anim.is_attacking, anim.is_melee)) {
+      return m_bows.resolve(
+          visual_spec(),
+          commander_weapon_visual(ctx.entity, CommanderWeaponHand::Ranged));
     }
     return m_weapons.resolve(
         visual_spec(), commander_weapon_visual(ctx.entity, CommanderWeaponHand::Melee));
@@ -151,6 +156,7 @@ private:
       Render::Humanoid::HumanoidPosePolicy::None};
   bool m_is_commander{false};
   CommanderWeaponSpecs m_weapons;
+  CommanderWeaponSpecs m_bows;
 
   void configure_commander_weapons() {
     m_is_commander = m_renderer_key.find("/commanders/") != std::string_view::npos;
@@ -168,6 +174,17 @@ private:
     }
     m_weapons.configure(
         m_renderer_key,
+        Render::Creature::ArchetypeRegistry::k_humanoid_base,
+        std::span<const EquipmentHandle>(handles.data(), m_profile.loadout_slot_count),
+        sword_slot);
+    // The bow takes the shield arm.
+    for (std::size_t i = 0; i < m_profile.loadout_slot_count; ++i) {
+      if (m_profile.loadout_slots[i] == SwordsmanLoadoutSlot::Shield) {
+        handles[i] = k_invalid_equipment_handle;
+      }
+    }
+    m_bows.configure(
+        std::string(m_renderer_key) + "/bow",
         Render::Creature::ArchetypeRegistry::k_humanoid_base,
         std::span<const EquipmentHandle>(handles.data(), m_profile.loadout_slot_count),
         sword_slot);

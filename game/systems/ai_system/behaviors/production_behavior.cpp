@@ -12,6 +12,7 @@
 #include "../../economy/civilian_delivery_system.h"
 #include "../../economy/production_service.h"
 #include "../../nation_registry.h"
+#include "../../troop_profile_service.h"
 #include "../ai_base_manager.h"
 #include "../ai_doctrine_catalog.h"
 #include "../ai_doctrine_rules.h"
@@ -435,6 +436,111 @@ void ProductionBehavior::execute(const AISnapshot& snapshot,
   if (nation == nullptr) {
     return;
   }
+  if (nation->id == Game::Systems::NationID::IronSepulcher) {
+    if (!snapshot.sepulcher_expansion_enabled) {
+      return;
+    }
+    std::vector<const EntitySnapshot*> shrines;
+    int sword_count = 0;
+    int archer_count = 0;
+    int priest_count = 0;
+    int projected_individuals = std::max(0, snapshot.troop_count);
+
+    auto count_troop = [&](Game::Units::TroopType t, bool add_individuals) {
+      if (t == Game::Units::TroopType::SkeletonSwordsman) {
+        ++sword_count;
+      } else if (t == Game::Units::TroopType::SkeletonArcher) {
+        ++archer_count;
+      } else if (t == Game::Units::TroopType::GravePriest) {
+        ++priest_count;
+      }
+      if (add_individuals) {
+        const auto& prof =
+            Game::Systems::TroopProfileService::instance().get_profile_ref(nation->id,
+                                                                           t);
+        projected_individuals += std::max(1, prof.individuals_per_unit);
+      }
+    };
+
+    for (const auto& entity : snapshot.friendly_units) {
+      if (!entity.is_building) {
+        if (auto const t = Game::Units::spawn_typeToTroopType(entity.spawn_type)) {
+          count_troop(*t, false);
+        }
+        continue;
+      }
+      if (entity.spawn_type == Game::Units::SpawnType::Barracks &&
+          !Game::Core::is_neutral_owner(entity.owner_id) &&
+          entity.production.has_component) {
+        shrines.push_back(&entity);
+        if (entity.production.in_progress) {
+          count_troop(entity.production.product_type, true);
+        }
+        for (const auto queued : entity.production.queued) {
+          count_troop(queued, true);
+        }
+      }
+    }
+
+    std::sort(
+        shrines.begin(),
+        shrines.end(),
+        [](const EntitySnapshot* a, const EntitySnapshot* b) { return a->id < b->id; });
+
+    constexpr int k_shrine_target_queue_depth = 2;
+    for (const auto* shrine : shrines) {
+      const auto& prod = shrine->production;
+      const int in_queue = (prod.in_progress ? 1 : 0) + prod.queue_size;
+      if (in_queue >= k_shrine_target_queue_depth) {
+        continue;
+      }
+
+      const int total = std::max(1, sword_count + archer_count + priest_count);
+      const float sword_deficit =
+          0.55F - (static_cast<float>(sword_count) / static_cast<float>(total));
+      const float archer_deficit =
+          0.30F - (static_cast<float>(archer_count) / static_cast<float>(total));
+      const float priest_deficit =
+          0.15F - (static_cast<float>(priest_count) / static_cast<float>(total));
+
+      std::array<std::pair<float, Game::Units::TroopType>, 3> ranked{{
+          {sword_deficit, Game::Units::TroopType::SkeletonSwordsman},
+          {archer_deficit, Game::Units::TroopType::SkeletonArcher},
+          {priest_deficit, Game::Units::TroopType::GravePriest},
+      }};
+      std::stable_sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) {
+        return a.first > b.first;
+      });
+
+      for (const auto& [deficit, candidate_type] : ranked) {
+        (void)deficit;
+        const auto* troop_def = nation->get_troop(candidate_type);
+        if (troop_def == nullptr || !troop_def->recruitable ||
+            !roster_allows(*troop_def, snapshot)) {
+          continue;
+        }
+        const int indiv = std::max(1,
+                                   Game::Systems::TroopProfileService::instance()
+                                       .get_profile_ref(nation->id, candidate_type)
+                                       .individuals_per_unit);
+        if (snapshot.max_troops_per_player > 0 &&
+            projected_individuals + indiv > snapshot.max_troops_per_player) {
+          continue;
+        }
+
+        AICommand command;
+        command.type = AICommandType::StartProduction;
+        command.building_id = shrine->id;
+        command.product_type = candidate_type;
+        out_commands.push_back(std::move(command));
+        count_troop(candidate_type, false);
+        projected_individuals += indiv;
+        ++m_production_counter;
+        break;
+      }
+    }
+    return;
+  }
   if (is_no_economy_nation(context)) {
     return;
   }
@@ -805,7 +911,12 @@ void ProductionBehavior::queue_civilians_at_homes(
 
 auto ProductionBehavior::should_execute(const AISnapshot& snapshot,
                                         const AIContext& context) const -> bool {
-  (void)snapshot;
+  if (context.nation != nullptr &&
+      context.nation->id == Game::Systems::NationID::IronSepulcher) {
+    return snapshot.sepulcher_expansion_enabled && context.barracks_count > 0 &&
+           (snapshot.max_troops_per_player <= 0 ||
+            snapshot.troop_count < snapshot.max_troops_per_player);
+  }
 
   if (is_no_economy_nation(context)) {
     return false;

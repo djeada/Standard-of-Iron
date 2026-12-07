@@ -73,6 +73,21 @@ auto hold_mode_range_multiplier(const Engine::Core::Entity& entity,
   return 1.0F;
 }
 
+namespace {
+
+// A commander who picked up a bow shoots by a bow's rules.
+auto weapon_class_of(const Engine::Core::Entity& entity,
+                     Game::Units::SpawnType spawn_type) -> RangeWeaponClass {
+  if (Engine::Core::attack_family_of(
+          entity, spawn_type, Engine::Core::AttackComponent::CombatMode::Ranged) ==
+      Engine::Core::CombatAttackFamily::Bow) {
+    return RangeWeaponClass::Bow;
+  }
+  return range_weapon_class(spawn_type);
+}
+
+} // namespace
+
 auto ranged_reach_multiplier(const Engine::Core::Entity& entity,
                              Game::Units::SpawnType spawn_type) -> float {
   float multiplier = hold_mode_range_multiplier(entity, spawn_type);
@@ -83,7 +98,7 @@ auto ranged_reach_multiplier(const Engine::Core::Entity& entity,
           : nullptr;
   if (walker != nullptr &&
       walker->phase == Engine::Core::WallWalkerComponent::Phase::OnDeck &&
-      range_weapon_class(spawn_type) == RangeWeaponClass::Bow) {
+      weapon_class_of(entity, spawn_type) == RangeWeaponClass::Bow) {
     multiplier *= Combat::Constants::k_range_multiplier_wall_walk;
   }
   return multiplier;
@@ -155,7 +170,7 @@ auto resolve_attack_range(const Engine::Core::Entity& entity) -> AttackRangeProf
   profile.max_range = attack->range * multiplier;
   profile.current_range = attack->get_current_range() * multiplier;
   profile.min_range = std::min(attack->min_range, profile.max_range);
-  profile.weapon_class = range_weapon_class(unit->spawn_type);
+  profile.weapon_class = weapon_class_of(entity, unit->spawn_type);
   return profile;
 }
 

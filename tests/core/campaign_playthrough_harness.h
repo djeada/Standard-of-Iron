@@ -1052,12 +1052,12 @@ private:
                                               .owners = m_session->owners(),
                                               .nations = m_session->nations(),
                                               .economy = m_session->economy()}};
-  App::Mission::MissionRuntime m_runtime{nullptr, nullptr, [](const QString& text) {
-                                           if (narrating()) {
-                                             std::printf("          \"%s\"\n",
-                                                         text.toStdString().c_str());
-                                           }
-                                         }};
+  App::Mission::MissionRuntime m_runtime{
+      nullptr, nullptr, [](const QString& text, bool) {
+        if (narrating()) {
+          std::printf("          \"%s\"\n", text.toStdString().c_str());
+        }
+      }};
 
   Engine::Core::ScopedEventSubscription<Engine::Core::BarrackCapturedEvent> m_captured{
       [this](const Engine::Core::BarrackCapturedEvent& e) {

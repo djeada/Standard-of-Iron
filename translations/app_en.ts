@@ -1085,6 +1085,18 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Close weapon</source>
         <translation>Close weapon</translation>
     </message>
+    <message>
+        <source>Favoured weapon: includes the %1% mastery bonus.</source>
+        <translation>Favoured weapon: includes the %1% mastery bonus.</translation>
+    </message>
+    <message>
+        <source>Trained with this: full damage.</source>
+        <translation>Trained with this: full damage.</translation>
+    </message>
+    <message>
+        <source>Not their favoured weapon: no %1% mastery bonus.</source>
+        <translation>Not their favoured weapon: no %1% mastery bonus.</translation>
+    </message>
 </context>
 <context>
     <name>CommanderInputLayer</name>
@@ -8895,10 +8907,6 @@ to see preview</translation>
         <translation>Aurelia Magna</translation>
     </message>
     <message>
-        <source>A Roman watch camp on the old road, the night it finds out why the shepherds stopped using it. Timber, stone and a flock are close to the camp; the barrow ruins hold the middle ground; the cursed shrine stands alone on the north-east ground. A low knoll between the camp and the barrow is the only high ground worth having, and the road runs past the dead the whole way.</source>
-        <translation>A Roman watch camp on the old road, the night it finds out why the shepherds stopped using it. Timber, stone and a flock are close to the camp; the barrow ruins hold the middle ground; the cursed shrine stands alone on the north-east ground. A low knoll between the camp and the barrow is the only high ground worth having, and the road runs past the dead the whole way.</translation>
-    </message>
-    <message>
         <source>Victumulae</source>
         <translation>Victumulae</translation>
     </message>
@@ -8937,6 +8945,10 @@ to see preview</translation>
     <message>
         <source>Salt Road</source>
         <translation>Salt Road</translation>
+    </message>
+    <message>
+        <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
+        <translation>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</translation>
     </message>
 </context>
 <context>
@@ -9089,6 +9101,18 @@ to see preview</translation>
     <message>
         <source>Your %1 is under attack</source>
         <translation>Your %1 is under attack</translation>
+    </message>
+    <message>
+        <source>Your commander is about to fall</source>
+        <translation>Your commander is about to fall</translation>
+    </message>
+    <message>
+        <source>Your commander is badly wounded</source>
+        <translation>Your commander is badly wounded</translation>
+    </message>
+    <message>
+        <source>Your commander is under attack</source>
+        <translation>Your commander is under attack</translation>
     </message>
 </context>
 <context>
@@ -9406,6 +9430,10 @@ to see preview</translation>
         <source>The road is clear. The wagons are moving.</source>
         <translation>The road is clear. The wagons are moving.</translation>
     </message>
+    <message>
+        <source>New to your company: %1.</source>
+        <translation>New to your company: %1.</translation>
+    </message>
 </context>
 <context>
     <name>Missions</name>
@@ -9562,10 +9590,6 @@ to see preview</translation>
         <translation>The final confrontation is Carthage against three coordinated Roman commands, until an Iron Sepulcher host attacks from the battlefield&apos;s neglected flank.</translation>
     </message>
     <message>
-        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Whatever was in there stood here before Rome and will stand here after it. Tonight it simply has other business.</source>
-        <translation>The lights are out and the ground is quiet. Count them twice and burn what will burn. Whatever was in there stood here before Rome and will stand here after it. Tonight it simply has other business.</translation>
-    </message>
-    <message>
         <source>The pass keeps them, then. A word of advice to whoever reads this: do not follow the lights on the snowfield. Whatever carries a lantern at that height stopped being a shepherd a long time ago.</source>
         <translation>The pass keeps them, then. A word of advice to whoever reads this: do not follow the lights on the snowfield. Whatever carries a lantern at that height stopped being a shepherd a long time ago.</translation>
     </message>
@@ -9584,10 +9608,6 @@ to see preview</translation>
     <message>
         <source>There. That is what the river was for. Have your surgeons work quickly, and tell whatever is left of your baggage train that the road home goes back up the mountain.</source>
         <translation>There. That is what the river was for. Have your surgeons work quickly, and tell whatever is left of your baggage train that the road home goes back up the mountain.</translation>
-    </message>
-    <message>
-        <source>They are getting up again. Do not look at the faces; you will know some of them. Fall back to the road, keep walking, and do not stop to bury anything. It does not stay buried here.</source>
-        <translation>They are getting up again. Do not look at the faces; you will know some of them. Fall back to the road, keep walking, and do not stop to bury anything. It does not stay buried here.</translation>
     </message>
     <message>
         <source>Twenty minutes before the mist lifts. If a cohort clears the basin, Rome learns the shape of the trap.</source>
@@ -10614,68 +10634,12 @@ to see preview</translation>
         <translation>Africa, then, and the two of us, and no river to stand behind. I have the measure of your elephants and I have your Numidians. Whatever you mean to do, do it where I can see it. I have waited sixteen years to stand across a field from you with an army of my own.</translation>
     </message>
     <message>
-        <source>Break both risings at the shrine. Do not flinch when the ground tears open.</source>
-        <translation>Break both risings at the shrine. Do not flinch when the ground tears open.</translation>
-    </message>
-    <message>
-        <source>Clear the barrow ruins. Both risings of the dead must fall.</source>
-        <translation>Clear the barrow ruins. Both risings of the dead must fall.</translation>
-    </message>
-    <message>
         <source>Fabius falls. The watch ends, and the dead keep walking.</source>
         <translation>Fabius falls. The watch ends, and the dead keep walking.</translation>
     </message>
     <message>
         <source>Fabius stands alone, with no soldiers left and no barracks to raise more.</source>
         <translation>Fabius stands alone, with no soldiers left and no barracks to raise more.</translation>
-    </message>
-    <message>
-        <source>It is calling up the last of them, and another priest with them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
-        <translation>It is calling up the last of them, and another priest with them. Whatever comes out of that ground now is all it has left. So is what we have.</translation>
-    </message>
-    <message>
-        <source>Listen. The ground is still moving, and one of them is coming up in robes. That one first, archers. The rest are only bones.</source>
-        <translation>Listen. The ground is still moving, and one of them is coming up in robes. That one first, archers. The rest are only bones.</translation>
-    </message>
-    <message>
-        <source>Now. Get men onto that shrine and keep them there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
-        <translation>Now. Get men onto that shrine and keep them there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</translation>
-    </message>
-    <message>
-        <source>Pull the wounded back to the camp and send for the men we still have. The dead are patient. We can afford to be patient too.</source>
-        <translation>Pull the wounded back to the camp and send for the men we still have. The dead are patient. We can afford to be patient too.</translation>
-    </message>
-    <message>
-        <source>Quiet again. Count the living, bring the builders up, and find out what the dead were sitting on. Then look at that shrine and tell me you want to go up there.</source>
-        <translation>Quiet again. Count the living, bring the builders up, and find out what the dead were sitting on. Then look at that shrine and tell me you want to go up there.</translation>
-    </message>
-    <message>
-        <source>Raise a marketplace at the watch camp. Gold buys nothing buried in a barrow.</source>
-        <translation>Raise a marketplace at the watch camp. Gold buys nothing buried in a barrow.</translation>
-    </message>
-    <message>
-        <source>Rome sent sixty men to find out why the shepherds will not use the old road after dark. Build up the watch camp first, then clear the barrow ruins and take the shrine on the rise. The dead will not come to you: you choose when to wake them, and you can choose to be ready.</source>
-        <translation>Rome sent sixty men to find out why the shepherds will not use the old road after dark. Build up the watch camp first, then clear the barrow ruins and take the shrine on the rise. The dead will not come to you: you choose when to wake them, and you can choose to be ready.</translation>
-    </message>
-    <message>
-        <source>Sixty men and a road the shepherds will not walk after dark. The Senate wants a report. Cut timber, raise the camp, and keep everyone off that barrow until I say otherwise.</source>
-        <translation>Sixty men and a road the shepherds will not walk after dark. The Senate wants a report. Cut timber, raise the camp, and keep everyone off that barrow until I say otherwise.</translation>
-    </message>
-    <message>
-        <source>Take the shrine on the rise: cut down its guardians, then keep troops beside it until the standard is planted.</source>
-        <translation>Take the shrine on the rise: cut down its guardians, then keep troops beside it until the standard is planted.</translation>
-    </message>
-    <message>
-        <source>The hill as well. Of course the hill as well. Shields in front, every bow on the one in robes, and nobody chases anything into that haze.</source>
-        <translation>The hill as well. Of course the hill as well. Shields in front, every bow on the one in robes, and nobody chases anything into that haze.</translation>
-    </message>
-    <message>
-        <source>The quartermaster sent gold, and gold does not hold a shield wall. Build a market and turn it into iron. When we do go to that barrow, the archers stand still and let the dead walk onto the shields.</source>
-        <translation>The quartermaster sent gold, and gold does not hold a shield wall. Build a market and turn it into iron. When we do go to that barrow, the archers stand still and let the dead walk onto the shields.</translation>
-    </message>
-    <message>
-        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else. Archers, hold where you stand and let them come to the shields.</source>
-        <translation>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else. Archers, hold where you stand and let them come to the shields.</translation>
     </message>
     <message>
         <source>A general alone at the foot of a wall is a target, not a siege.</source>
@@ -11684,6 +11648,130 @@ to see preview</translation>
     <message>
         <source>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</source>
         <translation>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</translation>
+    </message>
+    <message>
+        <source>A whole street of them. Someone paid a great deal for these tombs and nobody is getting any rest for the money.</source>
+        <translation>A whole street of them. Someone paid a great deal for these tombs and nobody is getting any rest for the money.</translation>
+    </message>
+    <message>
+        <source>Beyond the broken gate the shepherds&apos; country has gone dark. Walk it yourself with a handful of soldiers: find the old graves, take the abandoned posts before the dead do, and gather the survivors who are still hiding in them. Every shrine raises fresh dead and blights the earth around it. If they take three strongholds the road is lost, so find the Iron Sepulcher and purify it first.</source>
+        <translation>Beyond the broken gate the shepherds&apos; country has gone dark. Walk it yourself with a handful of soldiers: find the old graves, take the abandoned posts before the dead do, and gather the survivors who are still hiding in them. Every shrine raises fresh dead and blights the earth around it. If they take three strongholds the road is lost, so find the Iron Sepulcher and purify it first.</translation>
+    </message>
+    <message>
+        <source>Break the dead of the barrow field.</source>
+        <translation>Break the dead of the barrow field.</translation>
+    </message>
+    <message>
+        <source>Far off, something is counting the dead. Take the posts before it finishes.</source>
+        <translation>Far off, something is counting the dead. Take the posts before it finishes.</translation>
+    </message>
+    <message>
+        <source>Find the Iron Sepulcher, cut down its guardians and hold the shrine until it is clean.</source>
+        <translation>Find the Iron Sepulcher, cut down its guardians and hold the shrine until it is clean.</translation>
+    </message>
+    <message>
+        <source>Four posts out there, all empty. Empty to us. The dead see a house with the door open. We plant a standard in each before they do.</source>
+        <translation>Four posts out there, all empty. Empty to us. The dead see a house with the door open. We plant a standard in each before they do.</translation>
+    </message>
+    <message>
+        <source>It is calling up the last of them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
+        <translation>It is calling up the last of them. Whatever comes out of that ground now is all it has left. So is what we have.</translation>
+    </message>
+    <message>
+        <source>Now. Get onto that shrine and stay there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
+        <translation>Now. Get onto that shrine and stay there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</translation>
+    </message>
+    <message>
+        <source>Past the gate there is no road any more, only the places where it used to go. Stay in the light, stay together, and do not answer anything that calls you by name.</source>
+        <translation>Past the gate there is no road any more, only the places where it used to go. Stay in the light, stay together, and do not answer anything that calls you by name.</translation>
+    </message>
+    <message>
+        <source>Pull back to the fires. There are people still hiding in those posts, and they would rather die standing next to us.</source>
+        <translation>Pull back to the fires. There are people still hiding in those posts, and they would rather die standing next to us.</translation>
+    </message>
+    <message>
+        <source>Purify the old graveyard. One shrine fewer raising the dead.</source>
+        <translation>Purify the old graveyard. One shrine fewer raising the dead.</translation>
+    </message>
+    <message>
+        <source>Purify the sunken necropolis before you face what lies beyond it.</source>
+        <translation>Purify the sunken necropolis before you face what lies beyond it.</translation>
+    </message>
+    <message>
+        <source>Quiet. Get a man onto that shrine and it stops breeding them. And check the tombs for anyone who is merely hiding.</source>
+        <translation>Quiet. Get a man onto that shrine and it stops breeding them. And check the tombs for anyone who is merely hiding.</translation>
+    </message>
+    <message>
+        <source>Shepherds&apos; graves. The shepherds appear to have views on visitors. Shields forward.</source>
+        <translation>Shepherds&apos; graves. The shepherds appear to have views on visitors. Shields forward.</translation>
+    </message>
+    <message>
+        <source>That was their barracks, if the dead keep such things. What is left stands between us and the Sepulcher.</source>
+        <translation>That was their barracks, if the dead keep such things. What is left stands between us and the Sepulcher.</translation>
+    </message>
+    <message>
+        <source>The dead hold three strongholds. The country belongs to the Sepulcher now.</source>
+        <translation>The dead hold three strongholds. The country belongs to the Sepulcher now.</translation>
+    </message>
+    <message>
+        <source>The ground is still moving, and one of them is coming up in robes. That one first. The rest are only bones.</source>
+        <translation>The ground is still moving, and one of them is coming up in robes. That one first. The rest are only bones.</translation>
+    </message>
+    <message>
+        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Tonight it simply has other business.</source>
+        <translation>The lights are out and the ground is quiet. Count them twice and burn what will burn. Tonight it simply has other business.</translation>
+    </message>
+    <message>
+        <source>The old king can go back to sleep. Whatever woke him lives further north and east, where the sky is the wrong colour.</source>
+        <translation>The old king can go back to sleep. Whatever woke him lives further north and east, where the sky is the wrong colour.</translation>
+    </message>
+    <message>
+        <source>The shrines have mustered. The dead are marching on whatever the living do not hold.</source>
+        <translation>The shrines have mustered. The dead are marching on whatever the living do not hold.</translation>
+    </message>
+    <message>
+        <source>There it is. Shields in front, every bow on the ones in robes, and nobody chases anything into that haze.</source>
+        <translation>There it is. Shields in front, every bow on the ones in robes, and nobody chases anything into that haze.</translation>
+    </message>
+    <message>
+        <source>They are getting up again. Do not look at the faces; you will know some of them.</source>
+        <translation>They are getting up again. Do not look at the faces; you will know some of them.</translation>
+    </message>
+    <message>
+        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else.</source>
+        <translation>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else.</translation>
+    </message>
+    <message>
+        <source>Three of those posts in their hands and there is no marching home. I have marched further for worse reasons. Not by much.</source>
+        <translation>Three of those posts in their hands and there is no marching home. I have marched further for worse reasons. Not by much.</translation>
+    </message>
+    <message>
+        <source>The barrow diggers</source>
+        <translation>The barrow diggers</translation>
+    </message>
+    <message>
+        <source>The chapel keepers</source>
+        <translation>The chapel keepers</translation>
+    </message>
+    <message>
+        <source>The last cohort</source>
+        <translation>The last cohort</translation>
+    </message>
+    <message>
+        <source>The lost patrol</source>
+        <translation>The lost patrol</translation>
+    </message>
+    <message>
+        <source>The north watch</source>
+        <translation>The north watch</translation>
+    </message>
+    <message>
+        <source>The quarrymen</source>
+        <translation>The quarrymen</translation>
+    </message>
+    <message>
+        <source>The waystation holdouts</source>
+        <translation>The waystation holdouts</translation>
     </message>
 </context>
 <context>
@@ -14178,6 +14266,17 @@ Right-click to cancel.</translation>
     </message>
 </context>
 <context>
+    <name>QuestLog</name>
+    <message>
+        <source>Quests</source>
+        <translation>Quests</translation>
+    </message>
+    <message>
+        <source>Strongholds lost to the dead: %1 of %2</source>
+        <translation>Strongholds lost to the dead: %1 of %2</translation>
+    </message>
+</context>
+<context>
     <name>RecruitCard</name>
     <message>
         <source>Recruit %1</source>
@@ -14574,6 +14673,10 @@ Right-click to cancel.</translation>
         <source>W</source>
         <translation>W</translation>
     </message>
+    <message>
+        <source>Objective</source>
+        <translation>Objective</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>
@@ -14662,8 +14765,8 @@ Right-click to cancel.</translation>
         <translation>The pack is empty. Fallen commanders leave their weapons where they fall, and broken shrines give up what they guarded.</translation>
     </message>
     <message>
-        <source>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</source>
-        <translation>Arrows or click to inspect · Enter or double-click to equip · Del to drop · [%1] take from the ground</translation>
+        <source>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</source>
+        <translation>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</translation>
     </message>
 </context>
 <context>
@@ -15355,6 +15458,10 @@ Right-click to cancel.</translation>
     <message>
         <source>Failed to add the campaign armoury table</source>
         <translation>Failed to add the campaign armoury table</translation>
+    </message>
+    <message>
+        <source>Failed to remove a weapon from the campaign armoury</source>
+        <translation>Failed to remove a weapon from the campaign armoury</translation>
     </message>
 </context>
 <context>
@@ -16254,28 +16361,12 @@ Right-click to cancel.</translation>
         <translation>Iron Sepulcher %1</translation>
     </message>
     <message>
-        <source>The shrine answers to you now. Its dead fall still.</source>
-        <translation>The shrine answers to you now. Its dead fall still.</translation>
-    </message>
-    <message>
-        <source>The shrine is broken. Every risen guardian crumbles.</source>
-        <translation>The shrine is broken. Every risen guardian crumbles.</translation>
-    </message>
-    <message>
         <source>Wave %1/%2</source>
         <translation>Wave %1/%2</translation>
     </message>
     <message>
-        <source>The Iron Sepulcher wakes. %1 rises to meet you.</source>
-        <translation>The Iron Sepulcher wakes. %1 rises to meet you.</translation>
-    </message>
-    <message>
         <source>%1 claws out of the ground.</source>
         <translation>%1 claws out of the ground.</translation>
-    </message>
-    <message>
-        <source>The barrow gives up its hoard: %1.</source>
-        <translation>The barrow gives up its hoard: %1.</translation>
     </message>
     <message>
         <source>The risen guardians are put down. Hold the shrine to purify it.</source>
@@ -16284,6 +16375,30 @@ Right-click to cancel.</translation>
     <message>
         <source>The ground is moving under the dead. More are coming up.</source>
         <translation>The ground is moving under the dead. More are coming up.</translation>
+    </message>
+    <message>
+        <source>A barracks falls to the Iron Sepulcher! Dark stone rises where living banners stood.</source>
+        <translation>A barracks falls to the Iron Sepulcher! Dark stone rises where living banners stood.</translation>
+    </message>
+    <message>
+        <source>A bell tolls out in the dark. The dead have taken a stronghold. Strongholds they hold: %1.</source>
+        <translation>A bell tolls out in the dark. The dead have taken a stronghold. Strongholds they hold: %1.</translation>
+    </message>
+    <message>
+        <source>The shrine is destroyed and the ground around it is purified.</source>
+        <translation>The shrine is destroyed and the ground around it is purified.</translation>
+    </message>
+    <message>
+        <source>The shrine is purified. Its dead fall still and colour returns to the earth.</source>
+        <translation>The shrine is purified. Its dead fall still and colour returns to the earth.</translation>
+    </message>
+    <message>
+        <source>%1 Spoils recovered: %2.</source>
+        <translation>%1 Spoils recovered: %2.</translation>
+    </message>
+    <message>
+        <source>The graves open. %1 rises to meet you.</source>
+        <translation>The graves open. %1 rises to meet you.</translation>
     </message>
 </context>
 <context>

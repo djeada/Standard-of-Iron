@@ -233,6 +233,15 @@ void MinimapViewModel::note_home_attacked(const QString& structure_name,
                      world_z);
 }
 
+void MinimapViewModel::note_commander_in_danger(int severity,
+                                                float world_x,
+                                                float world_z) {
+  const QString text = severity >= 3   ? tr("Your commander is about to fall")
+                       : severity == 2 ? tr("Your commander is badly wounded")
+                                       : tr("Your commander is under attack");
+  emit commander_endangered(text, world_x, world_z);
+}
+
 void MinimapViewModel::note_alert(MinimapAlert kind,
                                   float world_x,
                                   float world_z,

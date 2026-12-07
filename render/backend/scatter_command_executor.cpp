@@ -41,6 +41,8 @@ void Backend::execute_scatter_commands(const PreparedBatch& prepared,
     case TerrainScatterCmd::Species::CursedGoldVein:
     case TerrainScatterCmd::Species::AbandonedHome:
     case TerrainScatterCmd::Species::Statue:
+    case TerrainScatterCmd::Species::Graves:
+    case TerrainScatterCmd::Species::Mausoleum:
       if (m_vegetation_pipeline) {
         m_vegetation_pipeline->draw_prop(deco_cmd_, context);
       }

@@ -171,6 +171,7 @@ void add_combat_inputs(Animation::HumanoidActionSampleInputs& inputs,
 void add_melee_lock_inputs(Animation::HumanoidActionSampleInputs& inputs,
                            const AttackComponent* attack,
                            const UnitComponent* unit,
+                           const CommanderEquipmentComponent* equipment,
                            bool rpg_rules) {
   if (attack == nullptr) {
     return;
@@ -179,9 +180,10 @@ void add_melee_lock_inputs(Animation::HumanoidActionSampleInputs& inputs,
       .in_lock = attack->in_melee_lock,
       .participates = !rpg_rules,
       .fallback_attack_family =
-          unit != nullptr ? to_animation_family(resolve_combat_attack_family(
-                                unit->spawn_type, AttackComponent::CombatMode::Melee))
-                          : Animation::CombatAttackFamily::None,
+          unit != nullptr
+              ? to_animation_family(equipped_attack_family(
+                    equipment, unit->spawn_type, AttackComponent::CombatMode::Melee))
+              : Animation::CombatAttackFamily::None,
   };
 }
 
@@ -236,8 +238,8 @@ void apply_action_sample(CreaturePresentationComponent& next,
       combat != nullptr ? combat->attack_family : CombatAttackFamily::None;
   if (action.attack_family != Animation::CombatAttackFamily::None &&
       next.attack_family == CombatAttackFamily::None && unit != nullptr) {
-    next.attack_family = resolve_combat_attack_family(
-        unit->spawn_type, AttackComponent::CombatMode::Melee);
+    next.attack_family =
+        attack_family_of(entity, unit->spawn_type, AttackComponent::CombatMode::Melee);
   }
   next.attack_variant = action.attack_variant;
   next.finisher_attack = action.finisher_attack;
@@ -428,7 +430,11 @@ auto publish_creature_presentation_entity(Entity* entity, World* world)
   std::uint8_t const construction_job =
       add_construction_inputs(action_inputs, *entity, death);
   add_combat_inputs(action_inputs, combat, attack);
-  add_melee_lock_inputs(action_inputs, attack, unit, uses_rpg_rules(*entity));
+  add_melee_lock_inputs(action_inputs,
+                        attack,
+                        unit,
+                        entity->get_component<CommanderEquipmentComponent>(),
+                        uses_rpg_rules(*entity));
   add_hit_and_cast_inputs(action_inputs,
                           entity->get_component<HitFeedbackComponent>(),
                           entity->get_component<SpecialAttackComponent>());

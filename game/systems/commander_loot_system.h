@@ -100,6 +100,10 @@ public:
   [[nodiscard]] auto bag_is_full(int owner_id) const -> bool;
   [[nodiscard]] auto drops() const -> const std::vector<Drop>& { return m_drops; }
   [[nodiscard]] auto latest_serial(int owner_id) const -> std::uint32_t;
+  [[nodiscard]] auto
+  discarded_keys() const -> const std::set<std::string, std::less<>>& {
+    return m_discarded;
+  }
 
   // Puts a weapon straight into a side's pack: a mission reward, or the armoury
   // a campaign brings into its next mission. Refused when the key is already
@@ -192,6 +196,9 @@ private:
   // Every key this match has minted, so a shrine or a body asked twice gives
   // once.
   std::set<std::string, std::less<>> m_minted;
+  // Keys the player threw out and has not taken back, so a campaign forgets
+  // them too.
+  std::set<std::string, std::less<>> m_discarded;
   std::uint32_t m_next_drop_id = 1;
   std::vector<Pickup> m_pickups;
 };
