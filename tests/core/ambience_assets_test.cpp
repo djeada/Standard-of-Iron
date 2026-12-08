@@ -5,6 +5,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QString>
 
 #include <algorithm>
@@ -111,6 +112,14 @@ TEST(AmbienceLoadingTest, NoBedIsPreloadedForEveryMission) {
 }
 
 TEST(AmbienceLoadingTest, ASoundscapePreparesItsOwnMapsBedsAndNoOthers) {
+  const auto offline = qgetenv("SOI_AUDIO_OFFLINE");
+  const auto restore = qScopeGuard([&] {
+    if (offline.isNull()) {
+      qunsetenv("SOI_AUDIO_OFFLINE");
+    } else {
+      qputenv("SOI_AUDIO_OFFLINE", offline);
+    }
+  });
   qputenv("SOI_AUDIO_OFFLINE", "1");
   auto& audio = AudioSystem::get_instance();
   audio.shutdown();

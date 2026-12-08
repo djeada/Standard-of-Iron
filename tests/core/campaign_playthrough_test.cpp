@@ -740,13 +740,8 @@ TEST_F(CampaignPlaythroughTest, BattleOfTicinoIsWinnable) {
 }
 
 TEST_F(CampaignPlaythroughTest, BattleOfTrebiaKeepsItsProgress) {
-  expect_progress(
-      play(
-          "battle_of_trebia",
-          {recruiting(),
-           decapitate({.garrison = 0, .defend_radius = 0.0F, .engaged_radius = 0.0F})}),
-
-      Progress{.commanders_killed = 1, .survives_seconds = 460.0F});
+  expect_progress(play("battle_of_trebia", default_plan()),
+                  Progress{.commanders_killed = 1, .survives_seconds = 460.0F});
 }
 
 TEST_F(CampaignPlaythroughTest, BattleOfTrasimeneKeepsItsProgress) {

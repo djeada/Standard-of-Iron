@@ -13453,8 +13453,8 @@
             "player_id": 1,
             "rotation": 0,
             "type": "farm",
-            "x": -169.38,
-            "z": 246.91
+            "x": -174.38,
+            "z": 226.41
         },
         {
             "group": "capital_farm_9",
@@ -21423,7 +21423,7 @@
             "player_id": 1,
             "rotation": 180,
             "type": "home",
-            "x": 93.27,
+            "x": 100.4,
             "z": 125.8
         },
         {

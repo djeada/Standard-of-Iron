@@ -629,6 +629,7 @@ auto site_access_on_foot(float from_x,
   if (pathfinder == nullptr) {
     return SiteAccess::Unknown;
   }
+  pathfinder->update_navigation_grid();
   const Point start =
       Pathfinding::find_nearest_walkable_point(NavGrid::world_to_grid(from_x, from_z),
                                                k_start_snap_cells,
@@ -637,16 +638,23 @@ auto site_access_on_foot(float from_x,
   if (!pathfinder->is_walkable(start.x, start.y, k_passability)) {
     return SiteAccess::Unknown;
   }
-  const Point goal =
-      Pathfinding::find_nearest_walkable_point(NavGrid::world_to_grid(site_x, site_z),
-                                               k_site_snap_cells,
-                                               *pathfinder,
-                                               k_passability);
-  if (!pathfinder->is_walkable(goal.x, goal.y, k_passability)) {
-    return SiteAccess::Unknown;
+
+  const Point site = NavGrid::world_to_grid(site_x, site_z);
+  if (pathfinder->is_walkable(site.x, site.y, k_passability)) {
+    return pathfinder->can_reach(start, site, k_passability) ? SiteAccess::Reachable
+                                                             : SiteAccess::CutOff;
   }
-  return pathfinder->can_reach(start, goal, k_passability) ? SiteAccess::Reachable
-                                                           : SiteAccess::CutOff;
+  // A finished building blocks its own centre. Approach it from any reachable
+  // side, even if the first walkable cell is on the other side of a wall.
+  if (pathfinder->find_nearest_connected_point(
+          site, start, k_site_snap_cells, k_passability)) {
+    return SiteAccess::Reachable;
+  }
+  const Point nearest = Pathfinding::find_nearest_walkable_point(
+      site, k_site_snap_cells, *pathfinder, k_passability);
+  return pathfinder->is_walkable(nearest.x, nearest.y, k_passability)
+             ? SiteAccess::CutOff
+             : SiteAccess::Unknown;
 }
 
 namespace {

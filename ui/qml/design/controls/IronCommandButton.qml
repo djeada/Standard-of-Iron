@@ -42,7 +42,7 @@ AbstractButton {
     property bool tile: false
 
     readonly property real minimumTightLabelWidth: Design.Metrics.space24 + Design.Metrics.space4
-    readonly property real tightChromeWidth: Design.Metrics.iconMedium + 3 * Design.Metrics.space2
+    readonly property real tightChromeWidth: Design.Metrics.iconMedium + Design.Metrics.space2
     readonly property bool compact: control.iconOnly || (availableWidth > 0 && availableWidth < tightChromeWidth + minimumTightLabelWidth)
     readonly property bool tightLabel: !control.compact && availableWidth > 0 && availableWidth < minimumShortWidth
     readonly property bool cornerHotkey: control.tightLabel && control.hotkey !== "" && availableWidth < tightChromeWidth + hotkeyWidth + Math.ceil(Math.max(tightLabelMetrics.width, tightLabelMetrics.advanceWidth))
@@ -208,7 +208,7 @@ AbstractButton {
             id: iconSlot
 
             anchors.left: parent.left
-            anchors.leftMargin: control.tile || control.compact ? Math.max(0, (parent.width - width - (hotkeyLabel.visible ? hotkeyLabel.width : 0)) / 2) : control.tightLabel ? Design.Metrics.space2 : Design.Metrics.space8
+            anchors.leftMargin: control.tile || control.compact ? Math.max(0, (parent.width - width - (hotkeyLabel.visible ? hotkeyLabel.width : 0)) / 2) : control.tightLabel ? 0 : Design.Metrics.space8
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: control.tile && tileHotkey.visible ? -Design.Metrics.space2 : 0
 
@@ -254,9 +254,9 @@ AbstractButton {
 
             visible: !control.compact
             anchors.left: iconSlot.right
-            anchors.leftMargin: control.tightLabel ? Design.Metrics.space2 : Design.Metrics.space8
+            anchors.leftMargin: control.tightLabel ? 0 : Design.Metrics.space8
             anchors.right: hotkeyLabel.visible ? hotkeyLabel.left : parent.right
-            anchors.rightMargin: control.tightLabel ? Design.Metrics.space2 : Design.Metrics.space4
+            anchors.rightMargin: control.tightLabel ? (hotkeyLabel.visible ? Design.Metrics.space2 : 0) : Design.Metrics.space4
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
 

@@ -81,7 +81,7 @@
         "preferred": ["horse_swordsman", "velites", "swordsman"]
       },
       "wave": {
-        "size": 5,
+        "size": 3,
         "regroup_seconds": 18.0,
         "spent_fraction": 0.25,
         "target_priority": ["barracks", "army", "economy", "any"]
