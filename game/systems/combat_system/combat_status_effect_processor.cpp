@@ -41,7 +41,8 @@ auto apply_burning_tick_damage(Engine::Core::World* world,
                    .attack_direction = Engine::Core::AttackDirection::Thrust,
                    .contact_point = entity_position(target),
                    .from_projectile = true,
-                   .projectile_kind = Game::Systems::ProjectileKind::Arrow},
+                   .projectile_kind = Game::Systems::ProjectileKind::Arrow,
+                   .unaimed = true},
        .explicit_raw_damage = damage});
   return result.applied;
 }

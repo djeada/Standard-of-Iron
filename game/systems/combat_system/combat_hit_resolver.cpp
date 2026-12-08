@@ -780,8 +780,11 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
         result.raw_damage,
         request.contact.attacker_id,
         // A missile arrives point first, at the height it flew in at.
-        commander_damage_profile(request.damage_profile,
-                                 Engine::Core::AttackDirection::Thrust),
+        commander_damage_profile(
+            request.damage_profile,
+            request.contact.unaimed
+                ? std::nullopt
+                : std::optional(Engine::Core::AttackDirection::Thrust)),
         reported_contact_point(request.contact),
         result.contact.relative_speed);
     result.applied = result.damage.effective_damage > 0;

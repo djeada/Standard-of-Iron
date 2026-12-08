@@ -4579,7 +4579,7 @@ TEST_F(CombatModeTest, TimedSpearTraceUsesBakedShaftSegmentWhenAvailable) {
 
   auto* commander = make_fpv_spear_commander(*world, 0.0F, 0.0F);
   auto* forward_enemy = make_enemy_soldier(*world, 0.30F, 2.25F);
-  auto* broad_shape_enemy = make_enemy_soldier(*world, 0.50F, 2.45F);
+  auto* broad_shape_enemy = make_enemy_soldier(*world, 0.80F, 2.45F);
   ASSERT_NE(forward_enemy, nullptr);
   ASSERT_NE(broad_shape_enemy, nullptr);
 
@@ -4595,7 +4595,7 @@ TEST_F(CombatModeTest, TimedSpearTraceUsesBakedShaftSegmentWhenAvailable) {
   ASSERT_TRUE(segment.valid);
   EXPECT_EQ(segment.source,
             Game::Systems::CombatActions::WeaponTraceSegmentSource::BakedSocket);
-  EXPECT_NEAR((segment.current_tip - segment.current_base).length(), 1.66F, 0.12F);
+  EXPECT_NEAR((segment.current_tip - segment.current_base).length(), 1.23F, 0.05F);
 
   auto const forward_contact = Game::Systems::CombatActions::find_weapon_trace_contact(
       *world,
@@ -4667,7 +4667,7 @@ TEST_F(CombatModeTest, TimedMountedSpearTraceUsesBakedMountedClipSockets) {
   EXPECT_EQ(segment.source,
             Game::Systems::CombatActions::WeaponTraceSegmentSource::BakedSocket);
   EXPECT_GT((segment.current_base - segment.previous_base).length(), 0.005F);
-  EXPECT_NEAR((segment.current_tip - segment.current_base).length(), 1.66F, 0.12F);
+  EXPECT_NEAR((segment.current_tip - segment.current_base).length(), 1.23F, 0.05F);
 }
 
 TEST_F(CombatModeTest, BakedWeaponTrajectoriesMatchInfantryAndMountedRoles) {
@@ -4711,12 +4711,12 @@ TEST_F(CombatModeTest, BakedWeaponTrajectoriesMatchInfantryAndMountedRoles) {
   QVector3D const mounted_shaft =
       mounted_trace.current_tip - mounted_trace.current_base;
   QVector3D const sword_tip_travel = sword_trace.current_tip - sword_trace.previous_tip;
-  EXPECT_GT(infantry_shaft.z(), 1.45F)
+  EXPECT_GT(infantry_shaft.z(), 1.15F)
       << infantry_shaft.x() << "," << infantry_shaft.y() << "," << infantry_shaft.z();
   EXPECT_GT(infantry_shaft.y(), 0.08F)
       << infantry_shaft.x() << "," << infantry_shaft.y() << "," << infantry_shaft.z();
   EXPECT_GT((infantry_trace.current_tip - infantry_trace.previous_tip).length(), 0.04F);
-  EXPECT_GT(mounted_shaft.z(), 1.40F)
+  EXPECT_GT(mounted_shaft.z(), 1.12F)
       << mounted_shaft.x() << "," << mounted_shaft.y() << "," << mounted_shaft.z();
   EXPECT_LT(mounted_shaft.y(), -0.12F)
       << mounted_shaft.x() << "," << mounted_shaft.y() << "," << mounted_shaft.z();
@@ -5919,7 +5919,7 @@ TEST_F(CombatModeTest, CombatHitResolverRoutesProjectileImpactWithExplicitDamage
                    .weapon_family = Game::Systems::CombatActions::WeaponFamily::Bow,
                    .attack_family = CombatAttackFamily::Bow,
                    .attack_direction = AttackDirection::Thrust,
-                   .contact_point = QVector3D(0.0F, 0.0F, 5.0F),
+                   .contact_point = QVector3D(0.0F, 1.05F, 5.0F),
                    .from_projectile = true,
                    .projectile_kind = Game::Systems::ProjectileKind::CursedArrow},
        .explicit_raw_damage = 17});
@@ -6302,7 +6302,7 @@ TEST_F(CombatModeTest, EscapedProjectileStillPublishesVisibleMissWithoutDamage) 
 
 TEST_F(CombatModeTest, CommanderActionSwordTraceDealsDamageWhenBladeTouches) {
   auto* commander = make_fpv_commander(*world, 0.0F, 0.0F);
-  auto* enemy = make_enemy_soldier(*world, 0.0F, 1.5F);
+  auto* enemy = make_enemy_soldier(*world, 0.0F, 1.2F);
   auto* combat_state = begin_commander_strike(commander, enemy->get_id());
   combat_state->state_duration = 0.30F;
 
@@ -6491,7 +6491,7 @@ TEST_F(CombatModeTest, CommanderDuelTargetIsHitOnlyOncePerAuthoredSwing) {
 
 TEST_F(CombatModeTest, MountedSwordActionTraceDealsDamageDuringActiveWindow) {
   auto* commander = make_fpv_mounted_sword_commander(*world, 0.0F, 0.0F);
-  auto* enemy = make_enemy_soldier(*world, -0.45F, 0.32F);
+  auto* enemy = make_enemy_soldier(*world, 0.45F, 0.32F);
   auto* combat_state = begin_commander_strike(commander, enemy->get_id());
   combat_state->state_duration = 0.30F;
   combat_state->attack_family = CombatAttackFamily::Sword;

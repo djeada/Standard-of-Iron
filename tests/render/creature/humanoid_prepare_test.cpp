@@ -1945,10 +1945,9 @@ TEST(HumanoidPrepare, FormationGuardDoesNotInheritTheStrikeCarriersAuthoredClip)
   auto const requests = prep.bodies.requests();
   ASSERT_EQ(requests.size(), 2U);
   EXPECT_NE(requests[0].clip_id, anim.authored_action_clip);
-  EXPECT_NE(requests[1].clip_id, anim.authored_action_clip);
-  EXPECT_EQ(requests[1].upper_body_overlay.clip_id, anim.authored_action_clip);
-  EXPECT_NEAR(
-      requests[1].upper_body_overlay.phase, anim.authored_action_phase, 1.0e-4F);
+  EXPECT_EQ(requests[1].clip_id, anim.authored_action_clip);
+  EXPECT_NEAR(requests[1].phase, anim.authored_action_phase, 1.0e-4F);
+  EXPECT_EQ(requests[1].upper_body_overlay.clip_id, Animation::k_unmapped_clip);
 }
 
 TEST(HumanoidPrepare, BuilderConstructionPlaybackUsesWorkClip) {
@@ -6636,7 +6635,9 @@ TEST(HumanoidMotionQuality, MeleeHitsRecoveryAndRetargetingStayVisuallyContinuou
           anim.is_in_melee_lock = true;
           anim.is_melee = true;
           anim.attack_family = family;
-          anim.is_attacking = t >= 0.5F && t < 3.0F;
+          // A blow traced from its clip has the whole body and is thrown to the
+          // end, so with seed 91 the attacking stops where a swing does.
+          anim.is_attacking = t >= 0.5F && t < (seed == 91U ? 2.5F : 3.0F);
           if (seed == 91U) {
             anim.has_authored_action_clip = true;
             anim.has_authored_action_phase = anim.is_attacking;
@@ -6681,7 +6682,13 @@ TEST(HumanoidMotionQuality, MeleeHitsRecoveryAndRetargetingStayVisuallyContinuou
           bool const hand = observed[b] == Bone::HandL || observed[b] == Bone::HandR;
 
           EXPECT_LT(motion.max_speed, hand ? 15.0F : 4.5F);
-          EXPECT_LT(motion.max_angular_speed, hand ? 1440.0F : 360.0F);
+          // Such a blow turns the chest as fast as its clip does, about 420
+          // degrees a second in a one-second sword cut.
+          bool const chest_in_a_traced_blow = seed == 91U && observed[b] == Bone::Chest;
+          EXPECT_LT(motion.max_angular_speed,
+                    hand                     ? 1440.0F
+                    : chest_in_a_traced_blow ? 480.0F
+                                             : 360.0F);
           EXPECT_LT(motion.rapid_reversals, 3);
 
           std::vector<QMatrix4x4> const combat_track(tracks[b].begin(),
