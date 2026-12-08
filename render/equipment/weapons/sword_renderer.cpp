@@ -114,7 +114,9 @@ auto sword_local_pose(const QVector3D& blade_axis_local) -> QMatrix4x4 {
   pose.setColumn(0, QVector4D(guard_right, 0.0F));
   pose.setColumn(1, QVector4D(blade_dir, 0.0F));
   pose.setColumn(2, QVector4D(z_axis, 0.0F));
-  pose.setColumn(3, QVector4D(blade_dir * 0.05F, 1.0F));
+  pose.setColumn(
+      3,
+      QVector4D(blade_dir * Animation::Rig::IssueWeapon::sword_blade_from_grip, 1.0F));
   return pose;
 }
 

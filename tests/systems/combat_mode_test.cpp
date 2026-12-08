@@ -2916,7 +2916,6 @@ TEST_F(CombatModeTest, GuardBreakDropsGuardAndLetsTheBreakingHitThrough) {
 
   auto* target_rpg = target->add_component<RpgHealthComponent>();
   target_rpg->active = true;
-  target_rpg->crit_chance = 0.0F;
 
   Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
       world.get(), target, 20, attacker->get_id());
@@ -4245,7 +4244,6 @@ TEST_F(CombatModeTest, AnUnblockableHeavyGoesStraightThroughARaisedGuard) {
   guard->active = true;
   auto* rpg = commander->add_component<RpgHealthComponent>();
   rpg->active = true;
-  rpg->crit_chance = 0.0F;
   auto* enemy = make_enemy_soldier(*world, 0.0F, 1.4F);
 
   auto const* heavy = Game::Systems::CombatActions::find_combat_action_definition(
@@ -4365,7 +4363,6 @@ TEST_F(CombatModeTest, AnOrdinaryStrikeIsStillStoppedByTheGuard) {
   guard->active = true;
   auto* rpg = commander->add_component<RpgHealthComponent>();
   rpg->active = true;
-  rpg->crit_chance = 0.0F;
   auto* enemy = make_enemy_soldier(*world, 0.0F, 1.4F);
 
   auto const* light = Game::Systems::CombatActions::find_combat_action_definition(
@@ -5667,7 +5664,6 @@ TEST_F(CombatModeTest, NormalCommanderBlockPreventsHealthDamageAtWeaponContact) 
   guard->perfect_guard_remaining = 0.0F;
   auto* target_rpg = target->add_component<RpgHealthComponent>();
   target_rpg->active = true;
-  target_rpg->crit_chance = 0.0F;
 
   auto const result = Game::Systems::Combat::resolve_commander_action_hit(
       world.get(),
@@ -5708,7 +5704,6 @@ TEST_F(CombatModeTest, CombatHitResolverAppliesAuthoredPostureDamageToCommander)
   ASSERT_NE(target_cmd, nullptr);
   auto* target_rpg = target->add_component<RpgHealthComponent>();
   target_rpg->active = true;
-  target_rpg->crit_chance = 0.0F;
 
   auto const* definition = Game::Systems::CombatActions::find_combat_action_definition(
       Game::Systems::CombatActions::CombatActionId::RpgSwordFinisher);
@@ -5746,7 +5741,6 @@ TEST_F(CombatModeTest, CombatHitResolverAppliesAuthoredGuardPressure) {
   guard->active = true;
   auto* target_rpg = target->add_component<RpgHealthComponent>();
   target_rpg->active = true;
-  target_rpg->crit_chance = 0.0F;
 
   auto const* definition = Game::Systems::CombatActions::find_combat_action_definition(
       Game::Systems::CombatActions::CombatActionId::RpgSwordFinisher);
@@ -5823,7 +5817,6 @@ TEST_F(CombatModeTest, CommanderFinisherUsesPunishOpeningThroughSharedResolver) 
   target_commander->punish_window_remaining = 0.5F;
   auto* target_rpg = target->add_component<RpgHealthComponent>();
   target_rpg->active = true;
-  target_rpg->crit_chance = 0.0F;
 
   auto const* definition = Game::Systems::CombatActions::find_combat_action_definition(
       Game::Systems::CombatActions::CombatActionId::RpgSwordFinisher);
@@ -5854,7 +5847,6 @@ TEST_F(CombatModeTest, APerfectGuardDoesNotExposeTheDefenderToTheNextHit) {
   guard->perfect_guard_remaining = 0.1F;
   auto* defender_rpg = defender->add_component<RpgHealthComponent>();
   defender_rpg->active = true;
-  defender_rpg->crit_chance = 0.0F;
   auto* attacker = make_enemy_soldier(*world, 0.0F, 1.0F);
 
   auto const turned = Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
@@ -5919,7 +5911,6 @@ TEST_F(CombatModeTest, CombatHitResolverRoutesProjectileImpactWithExplicitDamage
   morale->morale = 70.0F;
   auto* target_rpg = target->add_component<RpgHealthComponent>();
   target_rpg->active = true;
-  target_rpg->crit_chance = 0.0F;
 
   auto result = Game::Systems::Combat::resolve_projectile_impact_hit(
       world.get(),
@@ -6126,7 +6117,6 @@ TEST_F(CombatModeTest, CombatStatusEffectsBurningTickRoutesThroughHitResolver) {
   ASSERT_NE(target_cmd, nullptr);
   auto* target_rpg = target->add_component<RpgHealthComponent>();
   target_rpg->active = true;
-  target_rpg->crit_chance = 0.0F;
 
   auto* burning = target->add_component<BurningStatusComponent>();
   burning->remaining_duration = 1.0F;
@@ -6212,7 +6202,6 @@ TEST_F(CombatModeTest, ProjectileSystemImpactRoutesThroughRpgResolver) {
   ASSERT_NE(target_cmd, nullptr);
   auto* target_rpg = target->add_component<RpgHealthComponent>();
   target_rpg->active = true;
-  target_rpg->crit_chance = 0.0F;
 
   auto* projectile_system = world->get_system<Game::Systems::ProjectileSystem>();
   ASSERT_NE(projectile_system, nullptr);
@@ -6386,7 +6375,6 @@ TEST_F(CombatModeTest, EnemyRtsSwordDamagesCommanderOnlyAtAuthoredBladeContact) 
   auto* commander = make_fpv_commander(*world, 0.0F, 0.0F);
   auto* rpg_health = commander->add_component<RpgHealthComponent>();
   rpg_health->active = true;
-  rpg_health->crit_chance = 0.0F;
 
   auto* attacker = make_enemy_soldier(*world, 0.0F, -1.45F);
   auto* attack = attacker->add_component<AttackComponent>();
@@ -6427,7 +6415,6 @@ TEST_F(CombatModeTest, MovingCommanderOutsideBladeTracePreventsEnemyRtsDamage) {
   ASSERT_NE(commander_transform, nullptr);
   auto* rpg_health = commander->add_component<RpgHealthComponent>();
   rpg_health->active = true;
-  rpg_health->crit_chance = 0.0F;
 
   auto* attacker = make_enemy_soldier(*world, 0.0F, -1.45F);
   auto* attack = attacker->add_component<AttackComponent>();
@@ -6483,7 +6470,6 @@ TEST_F(CombatModeTest, CommanderDuelTargetIsHitOnlyOncePerAuthoredSwing) {
   target->add_component<CommanderComponent>();
   auto* target_rpg = target->add_component<RpgHealthComponent>();
   target_rpg->active = true;
-  target_rpg->crit_chance = 0.0F;
   auto* combat_state = begin_commander_strike(commander, target->get_id());
   combat_state->state_duration = 0.30F;
   auto* action = start_authored_action_at(

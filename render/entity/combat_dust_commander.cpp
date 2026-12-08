@@ -39,7 +39,11 @@ void draw_commander_swing(
     float progress) {
   constexpr float k_cut_tilt = 0.62F;
   constexpr float k_slam_tilt = 1.02F;
-  float const reach = std::max(1.2F, entry.reach);
+  // `entry.reach` is how far the point of the weapon gets from the body, and
+  // the cue sits `k_swing_cue_lead` of that in front of him: every arc below
+  // ends where the weapon does, so the light never cuts what the blade cannot.
+  float const reach = entry.reach;
+  float const arc = reach * (1.0F - Engine::Core::k_swing_cue_lead);
   float const arc_alpha = entry.intensity * 0.90F;
   QVector3D const hot = accent * 0.65F + QVector3D(0.35F, 0.37F, 0.40F);
   QVector3D const across(-forward.z(), 0.0F, forward.x());
@@ -80,41 +84,34 @@ void draw_commander_swing(
   switch (entry.form) {
   case Engine::Core::CommanderSignatureForm::Cut: {
     float const tilt = entry.span < 0.0F ? -k_cut_tilt : k_cut_tilt;
-    renderer->weapon_arc(contact,
-                         hot,
-                         reach * 1.05F,
-                         1.15F * arc_alpha,
-                         progress,
-                         forward,
-                         entry.span,
-                         tilt);
-    cutting_wake(contact, reach * 1.05F, entry.span, tilt);
+    renderer->weapon_arc(
+        contact, hot, arc, 1.15F * arc_alpha, progress, forward, entry.span, tilt);
+    cutting_wake(contact, arc, entry.span, tilt);
     break;
   }
   case Engine::Core::CommanderSignatureForm::Sweep: {
     renderer->weapon_arc(contact - QVector3D(0.0F, 0.22F, 0.0F),
                          hot,
-                         reach * 0.92F,
+                         arc,
                          1.0F * arc_alpha,
                          progress,
                          forward,
                          entry.span,
                          0.0F);
-    cutting_wake(
-        contact - QVector3D(0.0F, 0.22F, 0.0F), reach * 0.92F, entry.span, 0.0F);
+    cutting_wake(contact - QVector3D(0.0F, 0.22F, 0.0F), arc, entry.span, 0.0F);
     break;
   }
   case Engine::Core::CommanderSignatureForm::Slam: {
     renderer->weapon_arc(contact - forward * (reach * 0.12F),
                          hot,
-                         reach * 0.95F,
+                         arc + reach * 0.12F,
                          1.2F * arc_alpha,
                          progress,
                          forward,
                          std::abs(entry.span) * 0.8F,
                          k_slam_tilt);
     cutting_wake(contact - forward * (reach * 0.12F),
-                 reach * 0.95F,
+                 arc + reach * 0.12F,
                  std::abs(entry.span) * 0.8F,
                  k_slam_tilt);
     constexpr float k_shock_start = 0.34F;
@@ -124,7 +121,7 @@ void draw_commander_swing(
       QVector3D const ground(contact.x(), contact.y() - 0.90F, contact.z());
       renderer->weapon_arc(ground + forward * (reach * 0.40F),
                            accent,
-                           reach * 0.80F,
+                           arc - reach * 0.40F,
                            0.55F * arc_alpha,
                            shock,
                            forward,
@@ -141,7 +138,7 @@ void draw_commander_swing(
   case Engine::Core::CommanderSignatureForm::Thrust: {
     float const drive =
         1.0F - std::pow(1.0F - std::clamp(progress * 1.7F, 0.0F, 1.0F), 3.0F);
-    QVector3D const tip = contact + forward * (reach * (0.12F + 0.68F * drive));
+    QVector3D const tip = contact + forward * (arc * (0.15F + 0.85F * drive));
     float const flash = (1.0F - progress) * arc_alpha;
 
     for (int streak = 0; streak < 4; ++streak) {

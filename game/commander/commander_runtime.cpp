@@ -77,6 +77,10 @@ auto CommanderRuntime::checkpoint_fields(Runtime& runtime) {
                   move.m_jump_followup_pending,
                   facing.m_body_yaw,
                   facing.m_body_yaw_valid,
+                  lunge.m_carry.sequence,
+                  lunge.m_carry.requested,
+                  lunge.m_carry.delivered,
+                  lunge.m_carry.on_target,
                   lunge.m_aim_offset,
                   lunge.m_aim_sequence,
                   targets.m_locked_target_id,
@@ -88,14 +92,9 @@ auto CommanderRuntime::checkpoint_fields(Runtime& runtime) {
                   targets.m_lock_spring_yaw,
                   targets.m_lock_spring_yaw_valid,
                   targets.m_lock_manual_override_timer,
-                  targets.m_hit_confirm_adopted,
-                  targets.m_observed_hit_confirm_sequence,
                   guard.m_guard_was_active,
-                  guard.m_contacts_adopted,
-                  guard.m_observed_blocked_contacts,
-                  guard.m_observed_perfect_guard_contacts,
-                  guard.m_observed_dodged_contacts,
-                  guard.m_observed_guard_broken_contacts,
+                  guard.m_blows_adopted,
+                  guard.m_blow_sequence_seen,
                   strike.m_combo_miss_timer,
                   strike.m_primary_held_duration,
                   strike.m_held_restart_delay,
@@ -619,13 +618,9 @@ void CommanderRuntime::advance_targeting(Engine::Core::World& world,
   auto const aim_candidate_id = m_targeting.resolve_aim_candidate(
       world, body.entity, commander_id, owner, aim, m_view_yaw);
 
-  m_defence.publish_resolved_feedback(
-      body.entity, commander_id, body.transform, m_feedback);
-
-  if (auto const kick = m_targeting.publish_targets(body.entity, aim_candidate_id, dt);
-      kick.has_value()) {
-    m_impact_kick += *kick;
-  }
+  m_impact_kick +=
+      m_defence.observe_blow(body.entity, commander_id, body.transform, m_feedback);
+  m_targeting.publish_targets(body.entity, aim_candidate_id, dt);
 }
 
 void CommanderRuntime::record_trace(const CommanderHandles& body,
@@ -635,44 +630,42 @@ void CommanderRuntime::record_trace(const CommanderHandles& body,
                                     float traced_stamina,
                                     float dt) {
   auto const& tick = m_input_port.tick();
-  record_tick_trace(
-      m_trace,
-      body.entity,
-      dt,
-      {.edges = m_input_port.edges(),
-       .frame_index = m_input_port.tick().sequence,
-       .forward_axis = motion.forward_axis,
-       .right_axis = motion.right_axis,
-       .run_held = tick.run,
-       .primary_held = tick.primary_held,
-       .guard_held = tick.guard_held,
-       .primary_held_duration = m_strike.primary_held_duration(),
-       .view_yaw = m_view_yaw,
-       .view_pitch = m_view_pitch,
-       .previous_view_yaw = m_previous_yaw,
-       .previous_view_pitch = m_previous_pitch},
-      {.transform = body.transform,
-       .direct_control =
-           body.commander_data != nullptr && body.commander_data->fpv_controlled,
-       .report = motion.report,
-       .previous_position = motion.previous_position,
-       .smoothed_speed = m_locomotion.planar_speed(),
-       .grounded = !motion.jump_active,
-       .dt = dt,
-       .pose = {},
-       .camera = {}},
-      {.action = facts.active_action,
-       .intents = queue.intents,
-       .dodge_state = m_locomotion.dodge_state(),
-       .dodge_timer = m_locomotion.dodge_timer(),
-       .dodge_grace_remaining = queue.dodge_grace_remaining,
-       .locked_target_id = m_targeting.locked_id(),
-       .locked_target_slot = m_targeting.locked_slot(),
-       .soft_target_id = m_targeting.soft_id(),
-       .soft_target_slot = m_targeting.soft_slot(),
-       .hit_confirm_sequence = m_targeting.observed_hit_confirm_sequence(),
-       .stamina = traced_stamina,
-       .health = body.unit.health});
+  record_tick_trace(m_trace,
+                    body.entity,
+                    dt,
+                    {.edges = m_input_port.edges(),
+                     .frame_index = m_input_port.tick().sequence,
+                     .forward_axis = motion.forward_axis,
+                     .right_axis = motion.right_axis,
+                     .run_held = tick.run,
+                     .primary_held = tick.primary_held,
+                     .guard_held = tick.guard_held,
+                     .primary_held_duration = m_strike.primary_held_duration(),
+                     .view_yaw = m_view_yaw,
+                     .view_pitch = m_view_pitch,
+                     .previous_view_yaw = m_previous_yaw,
+                     .previous_view_pitch = m_previous_pitch},
+                    {.transform = body.transform,
+                     .direct_control = body.commander_data != nullptr &&
+                                       body.commander_data->fpv_controlled,
+                     .report = motion.report,
+                     .previous_position = motion.previous_position,
+                     .smoothed_speed = m_locomotion.planar_speed(),
+                     .grounded = !motion.jump_active,
+                     .dt = dt,
+                     .pose = {},
+                     .camera = {}},
+                    {.action = facts.active_action,
+                     .intents = queue.intents,
+                     .dodge_state = m_locomotion.dodge_state(),
+                     .dodge_timer = m_locomotion.dodge_timer(),
+                     .dodge_grace_remaining = queue.dodge_grace_remaining,
+                     .locked_target_id = m_targeting.locked_id(),
+                     .locked_target_slot = m_targeting.locked_slot(),
+                     .soft_target_id = m_targeting.soft_id(),
+                     .soft_target_slot = m_targeting.soft_slot(),
+                     .stamina = traced_stamina,
+                     .health = body.unit.health});
 }
 
 auto CommanderRuntime::resolve_handles(Engine::Core::Entity& commander,

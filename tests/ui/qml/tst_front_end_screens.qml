@@ -308,24 +308,23 @@ TestCase {
         host.destroy();
     }
 
-    // The note used to be drawn underneath the button: it was picked after the
-    // row was laid out, starting from a mission that is not won.
-    function test_a_won_mission_says_so_beside_the_button_not_under_it() {
+    function test_only_a_won_mission_wears_stars_for_its_difficulty() {
         var host = make(missionsComponent, {
                 "missions": testCase.missions,
                 "selected_index": 1
             });
         var screen = host.children[0];
+        var stars = findChild(host, "missionCompletionStars");
         var note = findChild(host, "missionCarriedOutNote");
-        var button = findChild(host, "missionDeployButton");
-        verify(!note.visible, "an open order claims it was carried out");
+        verify(!stars.visible && !note.visible, "an open order claims it was carried out");
         screen.selected_index = 0;
         wait(60);
-        verify(note.visible, "a won mission no longer says it was carried out");
+        verify(stars.visible && note.visible, "a won mission no longer says it was carried out");
         verify(note.width >= note.implicitWidth, "the note is cut short");
-        var note_right = note.mapToItem(host, note.width, 0).x;
-        var button_left = button.mapToItem(host, 0, 0).x;
-        verify(note_right <= button_left, "the note runs under the button");
+        stars.difficulty_id = "hard";
+        compare(stars.earned, 3);
+        stars.difficulty_id = "";
+        compare(stars.earned, 0, "an old save must not be awarded a difficulty");
         host.destroy();
     }
 
@@ -348,9 +347,6 @@ TestCase {
                 verify(!texts[i].truncated && texts[i].text.length > 0, "difficulty summary clipped: " + texts[i].text);
         }
         compare(titles, 3);
-        var hotkey = findChild(host, "missionDeployHotkey");
-        var badge = findChild(host, "missionDifficultyBadge");
-        verify(badge.x >= hotkey.x + hotkey.width, "the difficulty badge is drawn over the Enter hint");
         host.destroy();
     }
 
@@ -383,7 +379,7 @@ TestCase {
         var texts = visible_texts(host, []);
         for (var j = 0; j < texts.length; ++j) {
             if (texts[j].objectName === "missionRowTitle") {
-                var card = texts[j].parent.parent.parent.parent;
+                var card = texts[j].parent.parent.parent;
                 var cardRight = card.mapToItem(host, card.width, 0).x;
                 var barLeft = scrollBar.mapToItem(host, 0, 0).x;
                 verify(cardRight <= barLeft + 0.5, "mission card overlaps scrollbar (cardW=" + card.width + " cardRight=" + cardRight + " barLeft=" + barLeft + " barW=" + scrollBar.width + " barX=" + scrollBar.x + ")");

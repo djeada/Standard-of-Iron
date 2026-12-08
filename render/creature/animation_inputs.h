@@ -87,6 +87,14 @@ struct AnimationInputs {
   float authored_action_phase{0.0F};
   bool has_authored_action_phase{false};
   bool simulation_owns_root_motion{false};
+
+  // The simulation runs this body's blow on the action's own clock and traces
+  // it from the action's clip. The clip then has the whole body, whatever the
+  // feet are doing: a blow drawn as an overlay on a walk lands from a hand
+  // that is somewhere else.
+  [[nodiscard]] auto action_owns_the_body() const noexcept -> bool {
+    return is_attacking && has_authored_action_phase && has_authored_action_clip;
+  }
   bool finisher_attack{false};
   float attack_offset{0.0F};
   bool has_attack_offset{false};

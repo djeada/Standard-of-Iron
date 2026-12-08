@@ -236,10 +236,12 @@ auto bow_muzzle(const Engine::Core::Entity& commander,
   QVector3D const forward(std::sin(yaw), 0.0F, std::cos(yaw));
   QVector3D const right(-forward.z(), 0.0F, forward.x());
 
+  // The bow hand of the figure as it is drawn, not of the 1.8 m one.
+  float const drawn = std::max(0.05F, transform->scale.y);
   return QVector3D(transform->position.x,
-                   transform->position.y + k_bow_hand_height,
+                   transform->position.y + k_bow_hand_height * drawn,
                    transform->position.z) +
-         (forward * k_bow_hand_forward) - (right * k_bow_hand_lateral);
+         ((forward * k_bow_hand_forward) - (right * k_bow_hand_lateral)) * drawn;
 }
 
 auto commander_aim_ray(const Engine::Core::Entity& commander,
@@ -287,9 +289,11 @@ auto raycast_enemy_bodies(Engine::Core::World& world,
     }
 
     for (auto const& target : live_soldier_targets(*candidate)) {
-      float const radius = std::min(target.body_radius, 0.45F) + forgiveness;
-      auto const distance = ray_cylinder_distance(
-          ray, target.position, radius, k_aim_body_height, max_range);
+      auto const distance = ray_cylinder_distance(ray,
+                                                  target.position,
+                                                  target.body_radius + forgiveness,
+                                                  k_aim_body_height * target.scale,
+                                                  max_range);
       if (!distance.has_value()) {
         continue;
       }

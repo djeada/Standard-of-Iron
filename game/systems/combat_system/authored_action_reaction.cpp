@@ -9,20 +9,11 @@
 #include "combat_hit_resolver.h"
 #include "combat_utils.h"
 #include "damage_application.h"
+#include "hit_feedback_processor.h"
 
 namespace Game::Systems::Combat {
 
 namespace {
-
-[[nodiscard]] auto poise_capacity_for(const Engine::Core::Entity& target) -> float {
-  if (target.has_component<Engine::Core::CommanderComponent>()) {
-    return 300.0F;
-  }
-  auto const* unit = target.get_component<Engine::Core::UnitComponent>();
-  return unit != nullptr
-             ? std::clamp(static_cast<float>(unit->max_health) * 0.35F, 20.0F, 100.0F)
-             : 20.0F;
-}
 
 void apply_hit_stop(
     Engine::Core::Entity& target,
@@ -33,28 +24,6 @@ void apply_hit_stop(
     target_combat->hit_pause_remaining = std::max(
         target_combat->hit_pause_remaining, authored_hit_stop_seconds(definition));
   }
-}
-
-[[nodiscard]] auto drain_poise(
-    Engine::Core::Entity& target,
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> bool {
-  bool poise_broken = definition.damage.posture_damage <= 0.0F;
-  if (definition.damage.posture_damage <= 0.0F) {
-    return poise_broken;
-  }
-  auto* poise = Engine::Core::get_or_add_component<Engine::Core::PoiseComponent>(
-      &target, poise_capacity_for(target));
-  if (poise == nullptr) {
-    return poise_broken;
-  }
-  poise->current = std::max(0.0F, poise->current - definition.damage.posture_damage);
-  poise->regeneration_delay =
-      Engine::Core::PoiseComponent::k_regeneration_delay_seconds;
-  poise_broken = poise->current <= 0.0F;
-  if (poise_broken) {
-    poise->current = poise->maximum * 0.25F;
-  }
-  return poise_broken;
 }
 
 void stagger_target(
@@ -148,7 +117,10 @@ void apply_authored_action_reaction(
     return;
   }
   apply_hit_stop(target, definition);
-  bool const poise_broken = drain_poise(target, definition);
+  // An action that carries no poise damage staggers on contact; the rest have
+  // to spend the target's poise first.
+  bool const poise_broken = definition.damage.posture_damage <= 0.0F ||
+                            spend_poise(target, definition.damage.posture_damage);
   if (poise_broken && definition.reaction.stagger_seconds > 0.0F) {
     stagger_target(world, attacker, target, definition, contact_point, contact_speed);
   }

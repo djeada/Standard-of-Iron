@@ -151,4 +151,10 @@ struct MeleeBodySolveSample {
 [[nodiscard]] auto resolve_melee_body_solve(const MeleeBodySolveInputs& inputs) noexcept
     -> MeleeBodySolveSample;
 
+// Where the weapon hand gets to when the body is asked to put it at `asked`:
+// the arm stops at its own length from the shoulder.
+[[nodiscard]] auto weapon_hand_within_reach(const PoseVec3& asked,
+                                            float shoulder_y,
+                                            float arm_reach) noexcept -> PoseVec3;
+
 } // namespace Animation

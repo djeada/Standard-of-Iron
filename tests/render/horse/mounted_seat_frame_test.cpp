@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "animation/rig/issue_weapons.h"
 #include "animation/rig/mounted_seat.h"
 #include "render/creature/horse/dimensions.h"
 #include "render/creature/horse/horse_motion.h"
@@ -39,11 +40,13 @@ TEST(MountedSeatFrame, FrozenGameplayValuesMatchTheRig) {
 TEST(MountedSeatFrame, FrozenSpearReachMatchesTheRenderConfig) {
   Render::GL::SpearRenderConfig const config{};
 
-  EXPECT_NEAR(
-      config.spear_length, Animation::Rig::WeaponReach::spear_shaft, k_tolerance);
-  EXPECT_NEAR(
-      config.spearhead_length, Animation::Rig::WeaponReach::spear_head, k_tolerance);
+  EXPECT_NEAR(config.spear_length,
+              Animation::Rig::IssueWeapon::spear_shaft_length,
+              k_tolerance);
+  EXPECT_NEAR(config.spearhead_length,
+              Animation::Rig::IssueWeapon::spear_head_length,
+              k_tolerance);
   EXPECT_NEAR(config.spear_length + config.spearhead_length,
-              Animation::Rig::WeaponReach::spear_total,
+              Animation::Rig::IssueWeapon::spear_length,
               k_tolerance);
 }

@@ -16,6 +16,9 @@ public:
   static void give_ground_in_melee(Mover& mover,
                                    const Engine::Core::AttackComponent* atk);
 
+  // The order a man was following waits for his blow to be over.
+  static void stand_through_blow(Mover& mover);
+
   static void step_builder_bypass(Mover& mover);
 };
 

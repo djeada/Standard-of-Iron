@@ -3744,6 +3744,24 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
+    <name>DifficultySelector</name>
+    <message>
+        <source>The enemy fights at the strength the scenario sets.</source>
+        <translation>يقاتل العدو بالقوة التي يحددها السيناريو.</translation>
+    </message>
+</context>
+<context>
+    <name>DifficultyStars</name>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>أُنجزت على مستوى %1</translation>
+    </message>
+    <message>
+        <source>Cleared</source>
+        <translation>أُنجزت</translation>
+    </message>
+</context>
+<context>
     <name>EconomyCoach</name>
     <message>
         <source>How it works</source>
@@ -7233,6 +7251,17 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     </message>
 </context>
 <context>
+    <name>IronSetupLayout</name>
+    <message>
+        <source>← Back</source>
+        <translation>← رجوع</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>رجوع</translation>
+    </message>
+</context>
+<context>
     <name>LevelLoader</name>
     <message>
         <source>Map load failed: %1</source>
@@ -8540,6 +8569,10 @@ to see preview</source>
     <message>
         <source>Bases in player colours</source>
         <translation>القواعد بألوان اللاعبين</translation>
+    </message>
+    <message>
+        <source>Placing: %1</source>
+        <translation>يجري وضع: %1</translation>
     </message>
 </context>
 <context>
@@ -11833,10 +11866,6 @@ to see preview</source>
         <translation>لا توجد مهام مثبَّتة.</translation>
     </message>
     <message>
-        <source>Carried out</source>
-        <translation>مُنفَّذة</translation>
-    </message>
-    <message>
         <source>Worth doing as well</source>
         <translation>يستحق التنفيذ أيضًا</translation>
     </message>
@@ -11849,14 +11878,6 @@ to see preview</source>
         <translation>تنتهي بسوء إذا</translation>
     </message>
     <message>
-        <source>Take it again</source>
-        <translation>نفّذها مجددًا</translation>
-    </message>
-    <message>
-        <source>Take the field</source>
-        <translation>انطلق إلى الميدان</translation>
-    </message>
-    <message>
         <source>%1 %2</source>
         <translation>%1 %2</translation>
     </message>
@@ -11865,56 +11886,12 @@ to see preview</source>
         <translation>أوامر المهمة</translation>
     </message>
     <message>
-        <source>ORDERS FULFILLED</source>
-        <translation>نُفّذت الأوامر</translation>
-    </message>
-    <message>
-        <source>Mission completion</source>
-        <translation>إتمام المهمة</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>رجوع</translation>
-    </message>
-    <message>
-        <source>DONE</source>
-        <translation>تم</translation>
-    </message>
-    <message>
-        <source>MISSION BRIEF</source>
-        <translation>إحاطة المهمة</translation>
-    </message>
-    <message>
-        <source>ORDER FULFILLED</source>
-        <translation>نُفّذ الأمر</translation>
-    </message>
-    <message>
-        <source>OPEN ORDER</source>
-        <translation>أمر مفتوح</translation>
-    </message>
-    <message>
-        <source>COMMANDER&apos;S INTENT</source>
-        <translation>مقصد القيادة</translation>
-    </message>
-    <message>
         <source>You start with</source>
         <translation>تبدأ بـ</translation>
     </message>
     <message>
         <source>Nothing in the stores. Everything you spend, you gather first.</source>
         <translation>لا شيء في المخازن. كل ما تنفقه تجمعه أولاً.</translation>
-    </message>
-    <message>
-        <source>FIELD RECONNAISSANCE</source>
-        <translation>استطلاع ميداني</translation>
-    </message>
-    <message>
-        <source>Enter</source>
-        <translation>ادخل</translation>
-    </message>
-    <message>
-        <source>Previously carried out</source>
-        <translation>نُفّذت سابقاً</translation>
     </message>
     <message>
         <source>Choose a dispatch to review its field orders.</source>
@@ -11937,12 +11914,16 @@ to see preview</source>
         <translation>أوامر الميدان · الحرب البونيقية الثانية</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>→ رجوع</translation>
-    </message>
-    <message>
         <source>Dispatches</source>
         <translation>الرسائل الميدانية</translation>
+    </message>
+    <message>
+        <source>Start ▶</source>
+        <translation>ابدأ ▶</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>ابدأ</translation>
     </message>
 </context>
 <context>

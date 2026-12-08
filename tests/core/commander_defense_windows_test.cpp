@@ -69,7 +69,6 @@ protected:
     }
     commander->fpv_controlled = true;
     rpg->active = true;
-    rpg->crit_chance = 0.0F;
     return entity;
   }
 
@@ -147,9 +146,11 @@ TEST_F(CommanderDefenseWindowsTest, PerfectGuardOnlyResolvesInsideTheAuthoredWin
 
     auto const* rpg = commander->get_component<Engine::Core::RpgHealthComponent>();
     ASSERT_NE(rpg, nullptr) << scenario.name;
-    EXPECT_EQ(rpg->perfect_guard_contacts, scenario.expect_perfect ? 1U : 0U)
+    EXPECT_EQ(rpg->taken(Engine::Core::RpgContactOutcome::PerfectGuard),
+              scenario.expect_perfect ? 1U : 0U)
         << scenario.name;
-    EXPECT_EQ(rpg->blocked_contacts, scenario.expect_perfect ? 0U : 1U)
+    EXPECT_EQ(rpg->taken(Engine::Core::RpgContactOutcome::Block),
+              scenario.expect_perfect ? 0U : 1U)
         << scenario.name;
   }
 }
@@ -239,7 +240,8 @@ TEST_F(CommanderDefenseWindowsTest, DodgeIFramesRejectOnlyContactsInsideTheirWin
 
       auto const* rpg = commander->get_component<Engine::Core::RpgHealthComponent>();
       ASSERT_NE(rpg, nullptr) << scenario.name << " at " << rate << " Hz";
-      EXPECT_EQ(rpg->dodged_contacts, scenario.expect_dodged ? 1U : 0U)
+      EXPECT_EQ(rpg->taken(Engine::Core::RpgContactOutcome::Dodge),
+                scenario.expect_dodged ? 1U : 0U)
           << scenario.name << " at " << rate << " Hz";
     }
   }
@@ -384,8 +386,8 @@ TEST_F(CommanderDefenseWindowsTest, SimultaneousContactsEachResolveOnTheirOwnMer
 
   auto const* rpg = commander->get_component<Engine::Core::RpgHealthComponent>();
   ASSERT_NE(rpg, nullptr);
-  EXPECT_EQ(rpg->blocked_contacts, 1U);
-  EXPECT_EQ(rpg->damaging_contacts, 1U);
+  EXPECT_EQ(rpg->taken(Engine::Core::RpgContactOutcome::Block), 1U);
+  EXPECT_EQ(rpg->taken(Engine::Core::RpgContactOutcome::Damage), 1U);
 }
 
 TEST_F(CommanderDefenseWindowsTest, AnUnblockableContactIsNotCountedAsABlock) {
@@ -416,8 +418,8 @@ TEST_F(CommanderDefenseWindowsTest, AnUnblockableContactIsNotCountedAsABlock) {
 
   auto const* rpg = commander->get_component<Engine::Core::RpgHealthComponent>();
   ASSERT_NE(rpg, nullptr);
-  EXPECT_EQ(rpg->blocked_contacts, 0U);
-  EXPECT_EQ(rpg->damaging_contacts, 1U);
+  EXPECT_EQ(rpg->taken(Engine::Core::RpgContactOutcome::Block), 0U);
+  EXPECT_EQ(rpg->taken(Engine::Core::RpgContactOutcome::Damage), 1U);
 }
 
 TEST_F(CommanderDefenseWindowsTest, ADodgeRejectsEveryContactInsideItsWindow) {
@@ -466,11 +468,11 @@ TEST_F(CommanderDefenseWindowsTest, EveryResolvedContactIsCountedExactlyOnce) {
 
   auto const* rpg = commander->get_component<Engine::Core::RpgHealthComponent>();
   ASSERT_NE(rpg, nullptr);
-  EXPECT_EQ(rpg->damaging_contacts, 2U);
-  EXPECT_EQ(rpg->blocked_contacts, 0U);
-  EXPECT_EQ(rpg->dodged_contacts, 0U);
-  EXPECT_EQ(rpg->perfect_guard_contacts, 0U);
-  EXPECT_EQ(rpg->last_contact_outcome, Engine::Core::RpgContactOutcome::Damage);
+  EXPECT_EQ(rpg->taken(Engine::Core::RpgContactOutcome::Damage), 2U);
+  EXPECT_EQ(rpg->taken(Engine::Core::RpgContactOutcome::Block), 0U);
+  EXPECT_EQ(rpg->taken(Engine::Core::RpgContactOutcome::Dodge), 0U);
+  EXPECT_EQ(rpg->taken(Engine::Core::RpgContactOutcome::PerfectGuard), 0U);
+  EXPECT_EQ(rpg->last_blow.outcome, Engine::Core::RpgContactOutcome::Damage);
 }
 
 } // namespace

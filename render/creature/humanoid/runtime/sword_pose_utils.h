@@ -2,13 +2,15 @@
 
 #include <QVector3D>
 
+#include "animation/rig/issue_weapons.h"
+
 namespace Render::GL {
 
 struct SwordRenderConfig {
   QVector3D metal_color{0.72F, 0.73F, 0.78F};
   QVector3D grip_color{};
   QVector3D fuller_color{};
-  float sword_length = 0.84F;
+  float sword_length = Animation::Rig::IssueWeapon::sword_blade_length;
   float sword_width = 0.072F;
   float guard_half_width = 0.125F;
   float handle_radius = 0.016F;

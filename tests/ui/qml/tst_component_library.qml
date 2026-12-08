@@ -159,6 +159,9 @@ TestCase {
                 "tag": "IronScreenHeader",
                 "qml": "IronScreenHeader { eyebrow: \"War table\"; title: \"Skirmish\" }"
             }, {
+                "tag": "IronSetupLayout",
+                "qml": "IronSetupLayout { title: \"Missions\"; listTitle: \"Dispatches\" }"
+            }, {
                 "tag": "IronSectionHeading",
                 "qml": "IronSectionHeading { text: \"Battlefields\" }"
             }, {

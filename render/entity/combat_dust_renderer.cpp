@@ -446,6 +446,7 @@ void render_combat_dust(FrameSubmitter* renderer,
         intensity_scale = 0.48F;
         break;
       case Engine::Core::RpgContactOutcome::Damage:
+      case Engine::Core::RpgContactOutcome::GuardBreak:
         break;
       }
       renderer->metal_spark(QVector3D(contact.x, contact.y, contact.z),

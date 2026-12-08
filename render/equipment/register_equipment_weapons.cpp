@@ -1,6 +1,7 @@
 #include "render/equipment/material_palette.h"
 #include "render/equipment/register_equipment_internal.h"
 #include "render/equipment/weapons/bow_renderer.h"
+#include "render/equipment/weapons/commander_weapon_looks.h"
 #include "render/equipment/weapons/quiver_renderer.h"
 #include "render/equipment/weapons/roman_scutum.h"
 #include "render/equipment/weapons/shield_carthage.h"
@@ -330,15 +331,7 @@ auto caetra_config() -> const ShieldRenderConfig& {
 constexpr float k_scabbard_radius = 0.060F * 0.85F;
 auto build_spear_attachments(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  static const SpearRenderConfig config = []() {
-    SpearRenderConfig cfg;
-    cfg.shaft_color = QVector3D(0.5F, 0.3F, 0.2F) * QVector3D(0.85F, 0.75F, 0.65F);
-    cfg.spearhead_color = QVector3D(0.75F, 0.76F, 0.80F);
-    cfg.spear_length = 1.15F;
-    cfg.shaft_radius = 0.018F;
-    cfg.spearhead_length = 0.16F;
-    return cfg;
-  }();
+  const SpearRenderConfig& config = Render::GL::plain_spear_config();
   return to_vector(Render::GL::spear_make_static_attachments(config, base_role_byte));
 }
 
@@ -582,15 +575,7 @@ auto spear_role_colors(const void* variant_void,
                        QVector3D* out,
                        std::uint32_t base_count,
                        std::size_t max_count) -> std::uint32_t {
-  static const SpearRenderConfig config = []() {
-    SpearRenderConfig cfg;
-    cfg.shaft_color = QVector3D(0.5F, 0.3F, 0.2F) * QVector3D(0.85F, 0.75F, 0.65F);
-    cfg.spearhead_color = QVector3D(0.75F, 0.76F, 0.80F);
-    cfg.spear_length = 1.15F;
-    cfg.shaft_radius = 0.018F;
-    cfg.spearhead_length = 0.16F;
-    return cfg;
-  }();
+  const SpearRenderConfig& config = Render::GL::plain_spear_config();
   return with_variant_palette(
       variant_void,
       [&](const HumanoidVariant& variant,

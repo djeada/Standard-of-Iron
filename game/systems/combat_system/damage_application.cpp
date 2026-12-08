@@ -312,11 +312,16 @@ struct HitContext {
   Engine::Core::EntityID attacker_id{0};
   AttackerInfo attacker;
   std::optional<QVector3D> contact_point;
-  std::optional<Game::Units::SpawnType> sourceless_hit_sound_as;
+  HitManner manner;
   bool structure{false};
   int effective_damage{0};
   bool killing_blow{false};
   int men_felled{0};
+
+  [[nodiscard]] auto reaction() const -> Engine::Core::HitReactionKind {
+    return manner.on_shield ? Engine::Core::HitReactionKind::Block
+                            : Engine::Core::HitReactionKind::Flinch;
+  }
 };
 
 void present_formation_hit(const HitContext& hit,
@@ -331,7 +336,7 @@ void present_formation_hit(const HitContext& hit,
   publish_formation_hit(*hit.target,
                         hit.attacker_id,
                         preferred_hit_slot,
-                        Engine::Core::HitReactionKind::Flinch,
+                        hit.reaction(),
                         hit.world,
                         hit.contact_point);
   result.queued_soldier_casualties = begin_soldier_casualties(hit.target,
@@ -347,7 +352,7 @@ void present_formation_hit(const HitContext& hit,
 
 void publish_hit_event(const HitContext& hit) {
   Game::Units::SpawnType const attacker_type = hit.attacker.spawn_type.value_or(
-      hit.sourceless_hit_sound_as.value_or(Game::Units::SpawnType::Swordsman));
+      hit.manner.sourceless_as.value_or(Game::Units::SpawnType::Swordsman));
   Engine::Core::EventManager::instance().publish(
       Engine::Core::CombatHitEvent(hit.attacker_id,
                                    hit.target->get_id(),
@@ -357,7 +362,8 @@ void publish_hit_event(const HitContext& hit) {
                                    hit.attacker.owner_id,
                                    hit.unit->owner_id,
                                    hit.structure,
-                                   hit.men_felled));
+                                   hit.men_felled,
+                                   hit.manner.on_shield));
 }
 
 void react_to_survived_hit(const HitContext& hit,
@@ -367,7 +373,7 @@ void react_to_survived_hit(const HitContext& hit,
   apply_hit_feedback(hit.target,
                      hit.attacker_id,
                      hit.world,
-                     Engine::Core::HitReactionKind::Flinch,
+                     hit.reaction(),
                      {.contact_point = contact_point, .weapon_speed = impact_speed});
   assign_retaliation_target_if_needed(hit.world, hit.target, hit.attacker.entity);
 }
@@ -425,7 +431,7 @@ apply_unit_damage(Engine::Core::World* world,
                   std::optional<QVector3D> contact_point,
                   std::optional<std::uint16_t> preferred_soldier_slot,
                   float impact_speed,
-                  std::optional<Game::Units::SpawnType> sourceless_hit_sound_as) {
+                  HitManner manner) {
   DamageApplicationResult result;
   if (target == nullptr || damage <= 0) {
     return result;
@@ -441,7 +447,7 @@ apply_unit_damage(Engine::Core::World* world,
                  .attacker_id = attacker_id,
                  .attacker = resolve_attacker(world, attacker_id),
                  .contact_point = contact_point,
-                 .sourceless_hit_sound_as = sourceless_hit_sound_as};
+                 .manner = manner};
   hit.structure = is_building(target);
   int const raw_damage =
       hit.structure ? resolve_structure_damage(hit.attacker.entity, damage) : damage;

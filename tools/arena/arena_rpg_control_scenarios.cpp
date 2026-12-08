@@ -165,6 +165,54 @@ auto build_rpg_control_definitions() -> std::vector<ArenaScenarioDefinition> {
 
   {
     auto s = definition(
+        QString::fromLatin1(k_rpg_shield_turn_id),
+        QStringLiteral("RPG Shield Turns a Light Blow"),
+        QStringLiteral(
+            "A commander strikes a standing line of swordsmen from the front, "
+            "first with a light blow and then with a heavy one. The light blow "
+            "is turned on a shield and shows as a block; the heavy one goes "
+            "through and shows as a wound."),
+        5.0F);
+    s.rpg_mode = true;
+    s.rpg_commander_group = QStringLiteral("rpg_commander");
+    s.suppress_terrain_scatter = true;
+    s.select_spawned_units = false;
+    s.suppress_spawn_anchor = true;
+    s.suppress_ui_overlays = true;
+    auto commander = group(QStringLiteral("rpg_commander"),
+                           Troop::RomanVeteranConsul,
+                           1,
+                           1,
+                           {0.0F, 0.0F, -1.8F},
+                           1);
+    commander.facing_degrees = 0.0F;
+    auto front = group(
+        QStringLiteral("shield_front"), Troop::Swordsman, 2, 1, {0.0F, 0.0F, 0.5F}, 6);
+    front.facing_degrees = 180.0F;
+    front.health_override = front.max_health_override = 4000;
+    // A man caught mid-swing has no shield up, so this line only stands.
+    front.attacks_disabled = true;
+    s.groups = {commander, front};
+    s.steps = {
+        at(0.10F,
+           Command::RpgAim,
+           QStringLiteral("rpg_commander"),
+           QStringLiteral("shield_front")),
+        at(0.60F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
+        at(2.40F, Command::RpgHeavyAttack, QStringLiteral("rpg_commander")),
+    };
+    s.expectations.push_back(
+        expectation(Expect::RpgBlockContactObserved, QStringLiteral("shield_front")));
+    s.expectations.push_back(
+        expectation(Expect::RpgDamageContactObserved, QStringLiteral("shield_front")));
+    s.expectations.push_back(
+        expectation(Expect::GroupHealthReduced, QStringLiteral("shield_front")));
+    s.expectations.push_back(expectation(Expect::NoFullscreenFlash));
+    result.push_back(std::move(s));
+  }
+
+  {
+    auto s = definition(
         QString::fromLatin1(k_rpg_defense_contact_id),
         QStringLiteral("RPG Block and Dodge Contact"),
         QStringLiteral(
@@ -185,8 +233,11 @@ auto build_rpg_control_definitions() -> std::vector<ArenaScenarioDefinition> {
                            {0.0F, 0.0F, 0.0F},
                            1);
     commander.facing_degrees = 0.0F;
+    // A spearman only ever thrusts. A swordsman throws an overhead that goes
+    // through a guard every fourth blow, and which blow is the fourth turns on
+    // his entity id.
     auto guard_attacker = group(QStringLiteral("guard_attacker"),
-                                Troop::Swordsman,
+                                Troop::Spearman,
                                 2,
                                 1,
                                 {0.0F, 0.0F, 1.45F},

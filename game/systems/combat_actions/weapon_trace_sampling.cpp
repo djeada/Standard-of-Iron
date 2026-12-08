@@ -3,10 +3,14 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <optional>
+#include <unordered_map>
 
 #include "../../../animation/attack_pose_manifest.h"
 #include "../../../animation/melee_swing_manifest.h"
+#include "../../core/component_commander.h"
 #include "animation/rig/humanoid_proportions.h"
+#include "animation/rig/issue_weapons.h"
 #include "animation/rig/mounted_seat.h"
 #include "weapon_trace_baked.h"
 
@@ -16,20 +20,6 @@ namespace {
 
 [[nodiscard]] auto pose_vec_to_qvec(Animation::PoseVec3 value) -> QVector3D {
   return {value.x, value.y, value.z};
-}
-
-[[nodiscard]] auto attacker_frame(
-    const Game::Systems::RpgCombat::SoldierTarget& soldier) -> AttackerFrame {
-  AttackerFrame frame;
-  if (soldier.entity == nullptr) {
-    return frame;
-  }
-  float const yaw = soldier.yaw_degrees * (std::numbers::pi_v<float> / 180.0F);
-  frame.forward = QVector3D(std::sin(yaw), 0.0F, std::cos(yaw));
-  frame.right = QVector3D(frame.forward.z(), 0.0F, -frame.forward.x());
-  frame.origin = soldier.position;
-  frame.valid = true;
-  return frame;
 }
 
 [[nodiscard]] auto
@@ -108,187 +98,138 @@ mounted_seat_relative(Animation::MountedSeatOffset offset) -> QVector3D {
   });
 }
 
-[[nodiscard]] auto
-sample_mounted_spear_trace_segment(const AttackerFrame& frame,
-                                   const CombatActionDefinition& definition,
-                                   float previous,
-                                   float current) -> WeaponTraceSegment {
-  WeaponTraceSegment segment;
-  if (definition.id != CombatActionId::MountedSpearThrust) {
-    return segment;
-  }
-
-  auto const previous_pose = Animation::resolve_mounted_spear_thrust_pose({previous});
-  auto const current_pose = Animation::resolve_mounted_spear_thrust_pose({current});
-
-  QVector3D const previous_grip = mounted_seat_relative(previous_pose.right_hand);
-  QVector3D const current_grip = mounted_seat_relative(current_pose.right_hand);
-
-  QVector3D const spear_dir = normalized_or(Animation::Rig::MountedSeat::forward +
-                                                Animation::Rig::MountedSeat::up * 0.05F,
-                                            QVector3D(0.0F, 0.0F, 1.0F));
-  float constexpr k_shaft_base_offset = -0.28F;
-  float const spear_tip_offset = Animation::Rig::WeaponReach::spear_total;
-
-  segment.previous_base =
-      to_world(frame, previous_grip + spear_dir * k_shaft_base_offset);
-  segment.previous_tip = to_world(frame, previous_grip + spear_dir * spear_tip_offset);
-  segment.current_base =
-      to_world(frame, current_grip + spear_dir * k_shaft_base_offset);
-  segment.current_tip = to_world(frame, current_grip + spear_dir * spear_tip_offset);
-  segment.radius = std::max(0.04F, definition.hit_shape.radius);
-  segment.source = WeaponTraceSegmentSource::AuthoredPose;
-  segment.valid = true;
-  return segment;
+[[nodiscard]] auto sample_mounted_spear_sweep(float previous,
+                                              float current) -> WeaponSweep {
+  QVector3D const couched = normalized_or(Animation::Rig::MountedSeat::forward +
+                                              Animation::Rig::MountedSeat::up * 0.05F,
+                                          QVector3D(0.0F, 0.0F, 1.0F));
+  auto held_at = [&](float time) {
+    return HeldWeapon{
+        .grip = mounted_seat_relative(
+            Animation::resolve_mounted_spear_thrust_pose({time}).right_hand),
+        .along = couched};
+  };
+  return {.valid = true,
+          .source = WeaponTraceSegmentSource::AuthoredPose,
+          .previous = held_at(previous),
+          .current = held_at(current)};
 }
 
-inline constexpr float k_steered_trace_threshold = 0.15F;
+inline constexpr float k_weapon_arm_reach =
+    Render::GL::HumanProportions::UPPER_ARM_LEN +
+    Render::GL::HumanProportions::FORE_ARM_LEN;
 
-[[nodiscard]] auto steer_amount(const CombatActionDefinition& definition,
-                                const Engine::Core::MeleeIntent& intent) -> float {
-  return Engine::Core::melee_intent_strike_delta(anchor_intent_for(definition), intent);
-}
-
-[[nodiscard]] auto sample_solved_swing_segment(const AttackerFrame& frame,
-                                               const CombatActionDefinition& definition,
-                                               const Engine::Core::MeleeIntent& intent,
-                                               float window_start,
-                                               float window_end,
-                                               float previous,
-                                               float current) -> WeaponTraceSegment {
+// The pose a clip is baked from, for a build that has no baked clips to read.
+[[nodiscard]] auto sample_authored_pose_sweep(const CombatActionDefinition& definition,
+                                              const Engine::Core::MeleeIntent& intent,
+                                              float previous,
+                                              float current) -> WeaponSweep {
   using HP = Render::GL::HumanProportions;
-  WeaponTraceSegment segment;
-
-  float const window = std::max(window_end - window_start, 1.0e-4F);
-  auto swing_phase = [&](float action_time) {
-    float const t = std::clamp((action_time - window_start) / window, 0.0F, 1.0F);
-    return std::lerp(Animation::k_melee_apex_time, Animation::k_melee_follow_time, t);
+  bool const spear = definition.weapon_family == WeaponFamily::Spear;
+  QVector3D const blade = normalized_or_forward(
+      QVector3D(intent.blade_dir_x, intent.blade_dir_y, intent.blade_dir_z));
+  auto held_at = [&](float time) {
+    auto const pose = sample_weapon_attack_pose(definition, time);
+    return HeldWeapon{.grip = pose_vec_to_qvec(Animation::weapon_hand_within_reach(
+                          pose.right_hand, HP::SHOULDER_Y, k_weapon_arm_reach)),
+                      .along = spear ? normalized_or_forward(pose_vec_to_qvec(
+                                           pose.offhand_spear_direction))
+                                     : blade};
   };
-
-  Animation::MeleeSwingInputs swing{};
-  swing.intent = intent;
-  swing.shoulder_y = HP::SHOULDER_Y;
-  swing.arm_reach = HP::UPPER_ARM_LEN + HP::FORE_ARM_LEN;
-
-  swing.phase = swing_phase(previous);
-  auto const previous_sample = Animation::resolve_melee_swing(swing);
-  swing.phase = swing_phase(current);
-  auto const current_sample = Animation::resolve_melee_swing(swing);
-
-  auto grip_of = [](const Animation::MeleeSwingSample& sample) {
-    return QVector3D(sample.grip.x, sample.grip.y, sample.grip.z);
-  };
-  auto blade_of = [](const Animation::MeleeSwingSample& sample) {
-    return QVector3D(
-        sample.blade_direction.x, sample.blade_direction.y, sample.blade_direction.z);
-  };
-
-  float const blade_length = definition.weapon_family == WeaponFamily::Spear
-                                 ? definition.hit_shape.reach
-                                 : std::max(0.45F, definition.hit_shape.reach * 0.46F);
-  float const base_offset =
-      definition.weapon_family == WeaponFamily::Spear ? 0.15F : 0.08F;
-
-  QVector3D const previous_grip = grip_of(previous_sample);
-  QVector3D const current_grip = grip_of(current_sample);
-  QVector3D const previous_dir = blade_of(previous_sample);
-  QVector3D const current_dir = blade_of(current_sample);
-
-  segment.previous_base = to_world(frame, previous_grip + previous_dir * base_offset);
-  segment.current_base = to_world(frame, current_grip + current_dir * base_offset);
-  segment.previous_tip = to_world(frame, previous_grip + previous_dir * blade_length);
-  segment.current_tip = to_world(frame, current_grip + current_dir * blade_length);
-  segment.radius = std::max(0.04F, definition.hit_shape.radius);
-  segment.source = WeaponTraceSegmentSource::AuthoredPose;
-  segment.valid = true;
-  return segment;
+  return {.valid = true,
+          .source = WeaponTraceSegmentSource::AuthoredPose,
+          .previous = held_at(previous),
+          .current = held_at(current)};
 }
 
-[[nodiscard]] auto
-sample_authored_pose_segment(const AttackerFrame& frame,
-                             const CombatActionDefinition& definition,
-                             const Engine::Core::MeleeIntent& intent,
-                             float previous,
-                             float current) -> WeaponTraceSegment {
-  WeaponTraceSegment segment;
-  auto const previous_pose = sample_weapon_attack_pose(definition, previous);
-  auto const current_pose = sample_weapon_attack_pose(definition, current);
-  QVector3D const previous_grip = pose_vec_to_qvec(previous_pose.right_hand);
-  QVector3D const current_grip = pose_vec_to_qvec(current_pose.right_hand);
-
-  QVector3D previous_tip;
-  QVector3D current_tip;
-  if (definition.weapon_family == WeaponFamily::Spear) {
-    QVector3D const previous_dir =
-        normalized_or_forward(pose_vec_to_qvec(previous_pose.offhand_spear_direction));
-    QVector3D const current_dir =
-        normalized_or_forward(pose_vec_to_qvec(current_pose.offhand_spear_direction));
-    previous_tip = previous_grip + previous_dir * definition.hit_shape.reach;
-    current_tip = current_grip + current_dir * definition.hit_shape.reach;
-    segment.previous_base = to_world(frame, previous_grip + previous_dir * 0.15F);
-    segment.current_base = to_world(frame, current_grip + current_dir * 0.15F);
-  } else {
-    float const blade_length = std::max(0.45F, definition.hit_shape.reach * 0.46F);
-    QVector3D const previous_dir = normalized_or_forward(
-        QVector3D(intent.blade_dir_x, intent.blade_dir_y, intent.blade_dir_z));
-    QVector3D const current_dir = previous_dir;
-    previous_tip = previous_grip + previous_dir * blade_length;
-    current_tip = current_grip + current_dir * blade_length;
-    segment.previous_base = to_world(frame, previous_grip + previous_dir * 0.08F);
-    segment.current_base = to_world(frame, current_grip + current_dir * 0.08F);
+// Where the weapon is through a stretch of an action: where the clip that is
+// drawn for it carries it. A body is drawn from its clip and nothing else, so
+// the trace reads the clip and nothing else. Only when there is no clip to
+// read does it fall back to the pose the clip was baked from.
+[[nodiscard]] auto sweep_of(const CombatActionDefinition& definition,
+                            const Engine::Core::MeleeIntent& intent,
+                            WeaponTraceTimeSpan time_span) -> WeaponSweep {
+  if (definition.weapon_family != WeaponFamily::Sword &&
+      definition.weapon_family != WeaponFamily::Spear) {
+    return {};
   }
-
-  segment.previous_tip = to_world(frame, previous_tip);
-  segment.current_tip = to_world(frame, current_tip);
-  segment.radius = std::max(0.04F, definition.hit_shape.radius);
-  segment.source = WeaponTraceSegmentSource::AuthoredPose;
-  segment.valid = true;
-  return segment;
-}
-
-struct PreferredSegment {
-  WeaponTraceSegment segment;
-  bool handled{false};
-};
-
-[[nodiscard]] auto
-sample_baked_or_mounted_segment(const AttackerFrame& frame,
-                                const CombatActionDefinition& definition,
-                                float previous,
-                                float current) -> PreferredSegment {
-  if (definition.weapon_family == WeaponFamily::Sword) {
-    auto baked_segment =
-        sample_baked_sword_trace_segment(frame, definition, previous, current);
-    if (baked_segment.valid) {
-      return {.segment = baked_segment, .handled = true};
-    }
-  } else if (definition.weapon_family == WeaponFamily::Spear) {
-    auto baked_segment =
-        sample_baked_spear_trace_segment(frame, definition, previous, current);
-    if (baked_segment.valid) {
-      return {.segment = baked_segment, .handled = true};
-    }
+  float const window_start = trace_window_start(definition);
+  float const window_end = trace_window_end(definition);
+  if (time_span.current_normalized_time < window_start ||
+      time_span.previous_normalized_time > window_end) {
+    return {};
   }
+  float const current =
+      std::clamp(time_span.current_normalized_time, window_start, window_end);
+  float const previous = std::min(
+      current,
+      std::clamp(time_span.previous_normalized_time, window_start, window_end));
 
+  auto const baked = definition.weapon_family == WeaponFamily::Spear
+                         ? sample_baked_spear_sweep(definition, previous, current)
+                         : sample_baked_sword_sweep(definition, previous, current);
+  if (baked.valid) {
+    return baked;
+  }
   if (definition.id == CombatActionId::MountedSpearThrust) {
-    auto mounted_segment =
-        sample_mounted_spear_trace_segment(frame, definition, previous, current);
-    if (mounted_segment.valid) {
-      return {.segment = mounted_segment, .handled = true};
-    }
+    return sample_mounted_spear_sweep(previous, current);
   }
-  if (is_mounted_weapon_action(definition.id)) {
-    return {.handled = true};
+  return is_mounted_weapon_action(definition.id)
+             ? WeaponSweep{}
+             : sample_authored_pose_sweep(definition, intent, previous, current);
+}
+
+// A weapon at the instant its blow carries it furthest in front of the body,
+// on the authored figure with the issue weapon in hand. Empty for an action
+// that swings no weapon.
+[[nodiscard]] auto weapon_at_full_reach(const CombatActionDefinition& definition)
+    -> std::optional<HeldWeapon> {
+  thread_local std::unordered_map<CombatActionId, HeldWeapon> read_from_clips;
+  if (auto const known = read_from_clips.find(definition.id);
+      known != read_from_clips.end()) {
+    return known->second;
   }
 
-  return {};
+  constexpr int k_instants = 8;
+  float const start = trace_window_start(definition);
+  float const end = trace_window_end(definition);
+  float const issue = weapon_in_hand(AttackerFrame{}, definition.weapon_family);
+  auto const intent = anchor_intent_for(definition);
+
+  std::optional<HeldWeapon> furthest;
+  float furthest_forward = 0.0F;
+  bool every_instant_from_a_clip = true;
+  for (int i = 0; i < k_instants; ++i) {
+    float const at = std::lerp(
+        start, end, static_cast<float>(i) / static_cast<float>(k_instants - 1));
+    auto const sweep =
+        sweep_of(definition,
+                 intent,
+                 {.previous_normalized_time = at, .current_normalized_time = at});
+    if (!sweep.valid) {
+      continue;
+    }
+    every_instant_from_a_clip = every_instant_from_a_clip &&
+                                sweep.source == WeaponTraceSegmentSource::BakedSocket;
+    float const forward = (sweep.current.grip + sweep.current.along * issue).z();
+    if (!furthest || forward > furthest_forward) {
+      furthest = sweep.current;
+      furthest_forward = forward;
+    }
+  }
+  // A clip never changes. The pose that stands in for a clip not loaded yet
+  // gives way to it, so that one is read again next time.
+  if (furthest && every_instant_from_a_clip) {
+    read_from_clips.emplace(definition.id, *furthest);
+  }
+  return furthest;
 }
 
 } // namespace
 
-auto attacker_frame(Engine::Core::Entity& attacker) -> AttackerFrame {
+auto attacker_frame(const Engine::Core::Entity& attacker) -> AttackerFrame {
   AttackerFrame frame;
-  auto* transform = attacker.get_component<Engine::Core::TransformComponent>();
+  auto const* transform = attacker.get_component<Engine::Core::TransformComponent>();
   if (transform == nullptr) {
     return frame;
   }
@@ -298,28 +239,56 @@ auto attacker_frame(Engine::Core::Entity& attacker) -> AttackerFrame {
   frame.right = QVector3D(frame.forward.z(), 0.0F, -frame.forward.x());
   frame.origin =
       QVector3D(transform->position.x, transform->position.y, transform->position.z);
+  frame.scale = std::max(0.05F, transform->scale.y);
+  frame.weapon_longer = weapon_longer_than_issue(attacker);
   frame.valid = true;
   return frame;
 }
 
-auto presented_attacker_frame(Engine::Core::Entity& attacker,
-                              Engine::Core::EntityID target_id)
-    -> PresentedAttackerFrame {
-  auto const carrier =
-      Game::Systems::RpgCombat::resolve_damage_carrier(attacker, target_id);
-  if (carrier.has_value()) {
-    return {
-        .frame = attacker_frame(*carrier),
-        .soldier_slot = carrier->soldier_slot,
-    };
-  }
-  return {.frame = attacker_frame(attacker)};
+auto weapon_longer_than_issue(const Engine::Core::Entity& fighter) -> float {
+  auto const* weapon = Engine::Core::melee_weapon_effect(&fighter);
+  return weapon != nullptr ? weapon->reach : 0.0F;
+}
+
+auto weapon_in_hand(const AttackerFrame& fighter, WeaponFamily family) -> float {
+  namespace Issue = Animation::Rig::IssueWeapon;
+  float const issue =
+      family == WeaponFamily::Spear ? Issue::spear_length : Issue::sword_length;
+  return std::max(0.3F, issue + fighter.weapon_longer);
+}
+
+auto drawn_reach(const AttackerFrame& fighter,
+                 const CombatActionDefinition& definition) -> float {
+  auto const held = weapon_at_full_reach(definition);
+  float const on_the_authored_figure =
+      held ? (held->grip +
+              held->along * weapon_in_hand(fighter, definition.weapon_family))
+                 .z()
+           : definition.hit_shape.reach;
+  return std::max(0.0F, on_the_authored_figure) * fighter.scale;
+}
+
+auto drawn_reach(const Engine::Core::Entity& fighter) -> float {
+  auto const* unit = fighter.get_component<Engine::Core::UnitComponent>();
+  auto const fights_with =
+      unit != nullptr
+          ? Engine::Core::equipped_attack_family(
+                fighter.get_component<Engine::Core::CommanderEquipmentComponent>(),
+                unit->spawn_type,
+                Engine::Core::AttackComponent::CombatMode::Melee)
+          : Engine::Core::CombatAttackFamily::None;
+  auto const* opening = find_combat_action_definition(opening_blow(
+      fights_with == Engine::Core::CombatAttackFamily::Spear ? WeaponFamily::Spear
+                                                             : WeaponFamily::Sword,
+      fighter.has_component<Engine::Core::CommanderComponent>()));
+  return opening != nullptr ? drawn_reach(attacker_frame(fighter), *opening) : 0.0F;
 }
 
 [[nodiscard]] auto to_world(const AttackerFrame& frame,
                             const QVector3D& local) -> QVector3D {
-  return frame.origin + frame.right * local.x() +
-         QVector3D(0.0F, 1.0F, 0.0F) * local.y() + frame.forward * local.z();
+  QVector3D const drawn = local * frame.scale;
+  return frame.origin + frame.right * drawn.x() +
+         QVector3D(0.0F, 1.0F, 0.0F) * drawn.y() + frame.forward * drawn.z();
 }
 
 auto normalized_or(QVector3D value, const QVector3D& fallback) -> QVector3D {
@@ -351,46 +320,41 @@ auto live_intent_of(const Engine::Core::Entity& attacker,
   return anchor_intent_for(definition);
 }
 
+auto segment_as_drawn(const AttackerFrame& fighter,
+                      const CombatActionDefinition& definition,
+                      const WeaponSweep& sweep) -> WeaponTraceSegment {
+  WeaponTraceSegment segment;
+  if (!sweep.valid || !fighter.valid) {
+    return segment;
+  }
+  // The part of a weapon that wounds: a blade from above the guard, a spear
+  // from in front of the hand that holds it.
+  constexpr float k_spear_ahead_of_hand = 0.15F;
+  float const from = definition.weapon_family == WeaponFamily::Spear
+                         ? k_spear_ahead_of_hand
+                         : Animation::Rig::IssueWeapon::sword_blade_from_grip;
+  float const to = weapon_in_hand(fighter, definition.weapon_family);
+  auto point = [&](const HeldWeapon& held, float along) {
+    return to_world(fighter, held.grip + held.along * along);
+  };
+  segment.previous_base = point(sweep.previous, from);
+  segment.previous_tip = point(sweep.previous, to);
+  segment.current_base = point(sweep.current, from);
+  segment.current_tip = point(sweep.current, to);
+  segment.previous_grip = point(sweep.previous, 0.0F);
+  segment.current_grip = point(sweep.current, 0.0F);
+  // A weapon's thickness is authored like its length, for the 1.8 m figure.
+  segment.radius = std::max(0.04F, definition.hit_shape.radius) * fighter.scale;
+  segment.source = sweep.source;
+  segment.valid = true;
+  return segment;
+}
+
 auto sample_segment_in_frame(const AttackerFrame& frame,
                              const CombatActionDefinition& definition,
                              const Engine::Core::MeleeIntent& intent,
                              WeaponTraceTimeSpan time_span) -> WeaponTraceSegment {
-  WeaponTraceSegment segment;
-  if (definition.weapon_family != WeaponFamily::Sword &&
-      definition.weapon_family != WeaponFamily::Spear) {
-    return segment;
-  }
-
-  if (!frame.valid) {
-    return segment;
-  }
-
-  float const window_start = trace_window_start(definition);
-  float const window_end = trace_window_end(definition);
-  float const raw_previous = time_span.previous_normalized_time;
-  float const raw_current = time_span.current_normalized_time;
-  if (raw_current < window_start || raw_previous > window_end) {
-    return segment;
-  }
-  float previous = std::clamp(raw_previous, window_start, window_end);
-  float const current = std::clamp(raw_current, window_start, window_end);
-  if (previous > current) {
-    previous = current;
-  }
-
-  if (steer_amount(definition, intent) > k_steered_trace_threshold &&
-      !is_mounted_weapon_action(definition.id)) {
-    return sample_solved_swing_segment(
-        frame, definition, intent, window_start, window_end, previous, current);
-  }
-
-  auto const preferred =
-      sample_baked_or_mounted_segment(frame, definition, previous, current);
-  if (preferred.handled) {
-    return preferred.segment;
-  }
-
-  return sample_authored_pose_segment(frame, definition, intent, previous, current);
+  return segment_as_drawn(frame, definition, sweep_of(definition, intent, time_span));
 }
 
 } // namespace Game::Systems::CombatActions

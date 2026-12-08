@@ -16,6 +16,8 @@ struct StrikeCarry {
   std::uint8_t sequence = 0xFFU;
   float requested = 0.0F;
   float delivered = 0.0F;
+  // The lunge has already been driven at its man this strike.
+  bool on_target = false;
 };
 
 class CommanderLunge {

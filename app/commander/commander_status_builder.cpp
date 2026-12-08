@@ -11,6 +11,7 @@
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
+#include "game/systems/rpg_combat_system/body_wounds.h"
 #include "game/systems/rpg_combat_system/rpg_bow_aim.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "game/util/asset_text.h"
@@ -52,6 +53,12 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["aura_cooldown_remaining"] = 0.0;
   result["aura_ready"] = false;
   result["posture"] = 0.0;
+  result["blow_sequence"] = 0;
+  result["blow_outcome"] = 0;
+  result["blow_region"] = 1;
+  result["blow_screen_bearing"] = 0.0;
+  result["blow_severity"] = 0.0;
+  result["wounds"] = QVariantList{0.0, 0.0, 0.0, 0.0};
   result["posture_max"] = 100.0;
   result["posture_ratio"] = 0.0;
   result["punish_window_remaining"] = 0.0;
@@ -204,6 +211,29 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["aura_cooldown"] = commander->aura_ability_cooldown;
   result["aura_cooldown_remaining"] = commander->aura_ability_cooldown_remaining;
   result["aura_ready"] = commander->can_activate_aura_ability();
+  if (auto const* rpg = world->try_get<Engine::Core::RpgHealthComponent>(
+          input.controlled_commander_id)) {
+    auto const& blow = rpg->last_blow;
+    auto const* body =
+        world->try_get<Engine::Core::TransformComponent>(input.controlled_commander_id);
+    result["blow_sequence"] = static_cast<int>(blow.sequence);
+    result["blow_outcome"] = static_cast<int>(blow.outcome);
+    result["blow_region"] = static_cast<int>(blow.region);
+    // The record is kept against the way the body faced; the screen needs it
+    // against the way the camera looks.
+    result["blow_screen_bearing"] = static_cast<double>(
+        blow.bearing_degrees + (body != nullptr ? body->rotation.y : 0.0F) -
+        input.view_yaw);
+    result["blow_severity"] = static_cast<double>(blow.severity);
+    QVariantList wounds;
+    for (std::size_t region = 0; region < Engine::Core::k_body_region_count; ++region) {
+      wounds.append(static_cast<double>(
+          Game::Systems::RpgCombat::wound_share(
+              *entity, static_cast<Engine::Core::BodyRegion>(region)) /
+          Game::Systems::RpgCombat::k_wound_threshold));
+    }
+    result["wounds"] = wounds;
+  }
   result["posture"] = static_cast<double>(commander->posture);
   result["posture_max"] = static_cast<double>(commander->posture_max);
   result["posture_ratio"] =

@@ -392,6 +392,20 @@ public:
   EntityID last_impact_target_id{0};
 };
 
+// The last blow that reached a fighter under RPG rules, however it ended.
+// Camera, HUD and sound all read this one record; `sequence` counts every
+// resolved contact, so a reader that remembers it knows when a new one landed.
+struct BlowTaken {
+  std::uint32_t sequence{0};
+  RpgContactOutcome outcome{RpgContactOutcome::Damage};
+  BodyRegion region{BodyRegion::Torso};
+  // Where it came from relative to the way the body faced: 0 ahead, +90 from
+  // the right hand, 180 behind.
+  float bearing_degrees{0.0F};
+  // Share of full health it took.
+  float severity{0.0F};
+};
+
 class RpgHealthComponent {
 public:
   RpgHealthComponent() = default;
@@ -399,20 +413,42 @@ public:
   float incoming_damage_scale{1.0F};
 
   float armor{0.0F};
-  float crit_chance{0.05F};
-  float crit_multiplier{1.8F};
   bool active{false};
 
   float dodge_grace_remaining{0.0F};
   float dodge_dir_x{0.0F};
   float dodge_dir_z{0.0F};
 
-  std::uint32_t blocked_contacts{0};
-  std::uint32_t perfect_guard_contacts{0};
-  std::uint32_t dodged_contacts{0};
-  std::uint32_t damaging_contacts{0};
-  std::uint32_t guard_broken_contacts{0};
-  RpgContactOutcome last_contact_outcome{RpgContactOutcome::Damage};
+  std::array<std::uint32_t, k_rpg_contact_outcome_count> contacts{};
+  BlowTaken last_blow;
+
+  // Damage each region has soaked up. Only the proportions matter: the wounds
+  // a body carries are these shares of whatever health is missing right now,
+  // so healing closes them without anything having to be kept in step.
+  std::array<float, k_body_region_count> region_damage{};
+
+  [[nodiscard]] auto taken(RpgContactOutcome outcome) const noexcept -> std::uint32_t {
+    return contacts[static_cast<std::size_t>(outcome)];
+  }
+
+  void record(const BlowTaken& blow) noexcept {
+    ++contacts[static_cast<std::size_t>(blow.outcome)];
+    std::uint32_t const sequence = last_blow.sequence + 1U;
+    last_blow = blow;
+    last_blow.sequence = sequence;
+  }
+
+  // Share of full health missing through one region, 0..1.
+  [[nodiscard]] auto wound(BodyRegion region,
+                           float missing_health_share) const noexcept -> float {
+    float total = 0.0F;
+    for (float const soaked : region_damage) {
+      total += soaked;
+    }
+    return total > 0.0F ? std::clamp(missing_health_share, 0.0F, 1.0F) *
+                              region_damage[static_cast<std::size_t>(region)] / total
+                        : 0.0F;
+  }
 };
 
 class StaggerComponent {
@@ -487,6 +523,10 @@ public:
   float pressure_clock{0.0F};
   FightContext fight_context{FightContext::None};
 
+  // Reading of `pressure_clock` from which the next swing at the commander
+  // may begin.
+  float swing_ready_at{0.0F};
+
   std::vector<PressTenure> press_tenure;
 
   [[nodiscard]] auto pressing_count() const noexcept -> int {
@@ -504,6 +544,28 @@ public:
       }
     }
     return false;
+  }
+
+  // True for a fighter in the ring who is not let through to press.
+  [[nodiscard]] auto holds_back(EntityID entity_id) const noexcept -> bool {
+    for (auto const& slot : engagement_slots) {
+      if (slot.entity_id == entity_id) {
+        return !slot.pressing;
+      }
+    }
+    return false;
+  }
+
+  // Asks leave to begin a swing at the commander. Only a fighter the ring lets
+  // press gets it, and only once the swing before has had `beat_seconds` to
+  // itself.
+  [[nodiscard]] auto claim_swing(EntityID entity_id,
+                                 float beat_seconds) noexcept -> bool {
+    if (!is_pressing(entity_id) || pressure_clock < swing_ready_at) {
+      return false;
+    }
+    swing_ready_at = pressure_clock + beat_seconds;
+    return true;
   }
 };
 

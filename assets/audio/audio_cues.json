@@ -758,6 +758,20 @@
       "spatial": true
     },
     {
+      "id": "combat.hit.shield",
+      "description": "A blow is turned on a soldier's shield and only part of it gets through.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.7,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "resources": [
+        "sfx.combat.gladius_shield_impacts_close",
+        "sfx.combat.block"
+      ],
+      "spatial": true
+    },
+    {
       "id": "combat.distant_battle",
       "description": "Fighting the player cannot hear individually, because it is too far away, carried as one distant mass instead.",
       "category": "sfx",

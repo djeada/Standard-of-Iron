@@ -866,7 +866,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
     {
         .id = CombatActionId::RtsCommanderCut,
         .weapon_family = WeaponFamily::Sword,
-        .sword_clip = Animation::SwordAttackAnimation::InfantrySlashC,
+        .sword_clip = Animation::SwordAttackAnimation::RpgOverhead,
         .attack_family = Engine::Core::CombatAttackFamily::Sword,
         .attack_direction = Engine::Core::AttackDirection::HeavyOverhead,
         .hit_shape = {.reach = 2.1F, .radius = 0.55F},
@@ -1004,6 +1004,18 @@ auto all_combat_action_definitions() -> std::span<const CombatActionDefinition> 
   return k_definitions;
 }
 
+auto opening_blow(WeaponFamily weapon, bool commander) noexcept -> CombatActionId {
+  if (commander) {
+    return resolve_commander_action(CombatActionId::None,
+                                    Engine::Core::CommanderCombatIntentType::Light,
+                                    weapon,
+                                    false,
+                                    false);
+  }
+  return weapon == WeaponFamily::Spear ? CombatActionId::RtsSpearThrust
+                                       : CombatActionId::RtsSwordStrike;
+}
+
 auto find_combat_action_definition(CombatActionId id) -> const CombatActionDefinition* {
   for (auto const& definition : k_definitions) {
     if (definition.id == id) {
@@ -1011,6 +1023,25 @@ auto find_combat_action_definition(CombatActionId id) -> const CombatActionDefin
     }
   }
   return nullptr;
+}
+
+auto drawn_clip(const CombatActionDefinition& definition) -> std::uint16_t {
+  if (definition.authored_clip_id != Animation::k_unmapped_clip) {
+    return definition.authored_clip_id;
+  }
+  switch (definition.weapon_family) {
+  case WeaponFamily::Sword:
+    return Animation::humanoid_sword_attack_clip(definition.sword_clip);
+  case WeaponFamily::Spear:
+    return Animation::k_humanoid_attack_spear_a_clip;
+  case WeaponFamily::None:
+  case WeaponFamily::Bow:
+  case WeaponFamily::Shield:
+  case WeaponFamily::Mount:
+  case WeaponFamily::Body:
+    break;
+  }
+  return Animation::k_unmapped_clip;
 }
 
 auto action_event_normalized_time(const CombatActionDefinition& definition,

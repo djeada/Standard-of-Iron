@@ -5,6 +5,8 @@
 #include <numbers>
 
 #include "../../core/world.h"
+#include "../combat_actions/weapon_trace_sampling.h"
+#include "../rpg_combat_system/rpg_targeting.h"
 #include "combat_action_predicates.h"
 #include "combat_utils.h"
 #include "damage_application.h"
@@ -244,9 +246,12 @@ void record_commander_swing(
   float const forward_z = std::cos(yaw);
 
   Engine::Core::CommanderSignaturePresentationComponent::Entry entry;
-  entry.x = attacker_transform.position.x + forward_x * reach * 0.30F;
-  entry.y = attacker_transform.position.y + 0.95F;
-  entry.z = attacker_transform.position.z + forward_z * reach * 0.30F;
+  float const lead = reach * Engine::Core::k_swing_cue_lead;
+  entry.x = attacker_transform.position.x + forward_x * lead;
+  entry.y =
+      attacker_transform.position.y +
+      Game::Systems::RpgCombat::k_hurt_body_chest_height * attacker_transform.scale.y;
+  entry.z = attacker_transform.position.z + forward_z * lead;
   entry.dir_x = forward_x;
   entry.dir_z = forward_z;
   entry.form = form;
@@ -276,15 +281,16 @@ void record_swing_for_weapon_trace_start(
   }
   auto const* transform =
       world.try_get<Engine::Core::TransformComponent>(entity.get_id());
-  auto const* attack = entity.get_component<Engine::Core::AttackComponent>();
   if (commander == nullptr || transform == nullptr) {
     return;
   }
-  float const reach = std::max(attack != nullptr ? attack->melee_range : 0.0F,
-                               definition.hit_shape.reach) +
-                      (commander->signature_strike_active
-                           ? std::max(0.0F, commander->signature_bonus_reach)
-                           : 0.0F);
+  // The arc drawn for a swing is as long as the weapon that swings it.
+  float const reach =
+      Game::Systems::CombatActions::drawn_reach(
+          Game::Systems::CombatActions::attacker_frame(entity), definition) +
+      (commander->signature_strike_active
+           ? std::max(0.0F, commander->signature_bonus_reach)
+           : 0.0F);
   record_commander_swing(entity, *transform, definition, commander, reach);
 }
 

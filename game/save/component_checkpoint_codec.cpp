@@ -100,12 +100,20 @@ auto fields(Component& component) {
                     component.dodge_grace_remaining,
                     component.dodge_dir_x,
                     component.dodge_dir_z,
-                    component.blocked_contacts,
-                    component.perfect_guard_contacts,
-                    component.dodged_contacts,
-                    component.damaging_contacts,
-                    component.guard_broken_contacts,
-                    component.last_contact_outcome);
+                    component.contacts[0],
+                    component.contacts[1],
+                    component.contacts[2],
+                    component.contacts[3],
+                    component.contacts[4],
+                    component.last_blow.sequence,
+                    component.last_blow.outcome,
+                    component.last_blow.region,
+                    component.last_blow.bearing_degrees,
+                    component.last_blow.severity,
+                    component.region_damage[0],
+                    component.region_damage[1],
+                    component.region_damage[2],
+                    component.region_damage[3]);
   } else if constexpr (std::is_same_v<Type, RpgCommanderAimComponent>) {
     return std::tie(component.view_yaw_degrees,
                     component.view_pitch_degrees,
@@ -406,8 +414,10 @@ auto fields(Component& component) {
   } else if constexpr (std::is_same_v<Type, SquadReformSoldier>) {
     return std::tie(component.slot_index, component.world_x, component.world_z);
   } else if constexpr (std::is_same_v<Type, RpgEngagementComponent>) {
-    return std::tie(
-        component.ring_radius, component.pressure_clock, component.fight_context);
+    return std::tie(component.ring_radius,
+                    component.pressure_clock,
+                    component.fight_context,
+                    component.swing_ready_at);
   } else if constexpr (std::is_same_v<Type, RpgEngagementComponent::Slot>) {
     return std::tie(component.entity_id,
                     component.distance,

@@ -46,6 +46,7 @@ add_executable(
     systems/death_sequence_test.cpp
     systems/hold_mode_test.cpp
     systems/rpg_bow_test.cpp
+    systems/rpg_blow_rules_test.cpp
     systems/rpg_engagement_system_test.cpp
     systems/commander_system_test.cpp
     systems/commander_duel_test.cpp

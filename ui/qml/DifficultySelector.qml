@@ -10,6 +10,8 @@ FocusScope {
     property string selected_id: DifficultyCatalog.defaultId
     property bool compact: false
     property bool show_heading: true
+    // One row of names and a line about the chosen one, for a screen's footer.
+    property bool segmented: false
 
     signal chosen(string difficulty_id)
 
@@ -55,11 +57,18 @@ FocusScope {
         root.chosen(next);
     }
 
+    function segment_summary() {
+        let preset = DifficultyCatalog.preset_for(root.presets, root.selected_id);
+        if (preset && preset.resource_multiplier === 1 && preset.unit_multiplier === 1 && preset.wave_multiplier === 1)
+            return qsTr("The enemy fights at the strength the scenario sets.");
+        return DifficultyCatalog.summary(preset);
+    }
+
     function step(delta) {
         root.select_index(root.index_of(root.selected_id) + delta);
     }
 
-    implicitWidth: root.preferred_width
+    implicitWidth: root.segmented ? 480 : root.preferred_width
     implicitHeight: column.implicitHeight
 
     Keys.onLeftPressed: root.step(-1)
@@ -77,7 +86,7 @@ FocusScope {
             id: heading_row
 
             width: column.width
-            visible: root.show_heading
+            visible: root.show_heading && !root.segmented
             spacing: 8
 
             Text {
@@ -101,14 +110,113 @@ FocusScope {
             }
         }
 
+        Rectangle {
+            width: parent.width
+            height: Design.Metrics.controlHeight + Design.Metrics.space4
+            visible: root.segmented
+            radius: Design.Metrics.radiusSmall
+            color: "transparent"
+            border.width: Design.Metrics.borderThin
+            border.color: root.activeFocus ? Design.Theme.borderStrong : Design.Theme.borderSubtle
+
+            Row {
+                anchors.fill: parent
+                anchors.margins: Design.Metrics.borderThin
+
+                Repeater {
+                    model: root.segmented ? root.entries : []
+
+                    delegate: Rectangle {
+                        id: segment
+
+                        required property int index
+                        required property var modelData
+
+                        readonly property bool selected: root.selected_id === segment.modelData.id
+
+                        width: parent.width / root.entries.length
+                        height: parent.height
+                        radius: Design.Metrics.radiusSmall
+                        color: segment.selected ? Qt.alpha(segment.modelData.accent, 0.2) : (segment_mouse.containsMouse ? Design.Theme.rowHoverFill : "transparent")
+                        border.width: segment.selected ? Design.Metrics.borderThin : 0
+                        border.color: segment.modelData.accent
+
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.name: segment.modelData.name
+                        Accessible.description: DifficultyCatalog.summary_for(root.presets, segment.modelData.id)
+                        Accessible.checked: segment.selected
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: Design.Metrics.space8
+
+                            Design.IronVectorIcon {
+                                id: segment_icon
+
+                                anchors.verticalCenter: parent.verticalCenter
+                                iconId: segment.modelData.icon
+                                accent: segment.modelData.accent
+                                width: Design.Metrics.iconMedium
+                                height: width
+                                opacity: segment.selected ? 1 : 0.82
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, Math.max(0, segment.width - segment_icon.width - parent.spacing - Design.Metrics.space8))
+                                text: segment.modelData.name
+                                color: segment.selected ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                                font.family: Design.Typography.family
+                                font.pixelSize: Design.Typography.label
+                                font.weight: segment.selected ? Design.Typography.bold : Design.Typography.medium
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        MouseArea {
+                            id: segment_mouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onContainsMouseChanged: {
+                                if (containsMouse)
+                                    Design.UiSound.hover();
+                            }
+                            onClicked: {
+                                root.forceActiveFocus();
+                                root.select_index(segment.index);
+                            }
+                        }
+
+                        ToolTip.visible: segment_mouse.containsMouse
+                        ToolTip.delay: Design.Metrics.tooltipDelay
+                        ToolTip.text: segment.modelData.quip + "\n" + DifficultyCatalog.summary_for(root.presets, segment.modelData.id)
+                    }
+                }
+            }
+        }
+
+        Text {
+            objectName: "difficultyCompactSummary"
+            width: parent.width
+            visible: root.segmented
+            text: root.segmented ? root.segment_summary() : ""
+            color: Design.Theme.textSecondary
+            font.family: Design.Typography.family
+            font.pixelSize: Design.Typography.caption
+            wrapMode: Text.WordWrap
+        }
+
         Flow {
+            visible: !root.segmented
             width: parent.width
             spacing: root.card_spacing
 
             Repeater {
                 id: card_repeater
 
-                model: root.entries
+                model: root.segmented ? [] : root.entries
                 onItemAdded: Qt.callLater(root.refresh_compact_content_height)
 
                 delegate: Rectangle {

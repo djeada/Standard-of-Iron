@@ -44,9 +44,6 @@ public:
   [[nodiscard]] auto primary_slot() const -> std::uint16_t {
     return m_primary_target_slot;
   }
-  [[nodiscard]] auto observed_hit_confirm_sequence() const -> std::uint32_t {
-    return m_observed_hit_confirm_sequence;
-  }
   void clear_primary_slot() { m_primary_target_slot = k_no_slot; }
 
   [[nodiscard]] auto
@@ -89,9 +86,9 @@ public:
                                            Engine::Core::RpgCommanderAimComponent* aim,
                                            float view_yaw) -> Engine::Core::EntityID;
 
-  [[nodiscard]] auto publish_targets(Engine::Core::Entity& commander,
-                                     Engine::Core::EntityID aim_candidate_id,
-                                     float dt) -> std::optional<float>;
+  void publish_targets(Engine::Core::Entity& commander,
+                       Engine::Core::EntityID aim_candidate_id,
+                       float dt);
 
   void reset();
 
@@ -128,9 +125,6 @@ private:
   float m_lock_spring_yaw = 0.0F;
   bool m_lock_spring_yaw_valid = false;
   float m_lock_manual_override_timer = 0.0F;
-
-  bool m_hit_confirm_adopted = false;
-  std::uint32_t m_observed_hit_confirm_sequence = 0;
 };
 
 } // namespace Game::Commander

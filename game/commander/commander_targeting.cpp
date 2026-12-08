@@ -190,7 +190,6 @@ void CommanderTargeting::reset() {
   m_primary_target_slot = k_no_slot;
   m_lock_spring_yaw_valid = false;
   m_lock_manual_override_timer = 0.0F;
-  m_hit_confirm_adopted = false;
 }
 
 auto CommanderTargeting::locked_position(Engine::Core::World& world) const
@@ -580,15 +579,14 @@ auto CommanderTargeting::resolve_aim_candidate(
   return 0;
 }
 
-auto CommanderTargeting::publish_targets(Engine::Core::Entity& commander,
+void CommanderTargeting::publish_targets(Engine::Core::Entity& commander,
                                          Engine::Core::EntityID aim_candidate_id,
-                                         float dt) -> std::optional<float> {
-  std::optional<float> impact_kick;
+                                         float dt) {
   auto* rpg_targets =
       Engine::Core::get_or_add_component<Engine::Core::RpgCommanderTargetComponent>(
           &commander);
   if (rpg_targets == nullptr) {
-    return impact_kick;
+    return;
   }
   rpg_targets->explicit_lock_target_id = m_locked_target_id;
   rpg_targets->explicit_lock_soldier_slot = m_locked_target_slot;
@@ -597,19 +595,11 @@ auto CommanderTargeting::publish_targets(Engine::Core::Entity& commander,
       aim_candidate_id != 0 ? m_primary_target_slot : k_no_slot;
   rpg_targets->aim_candidate_in_range = aim_candidate_id != 0;
 
-  if (!m_hit_confirm_adopted) {
-    m_hit_confirm_adopted = true;
-    m_observed_hit_confirm_sequence = rpg_targets->hit_confirm_sequence;
-  } else if (rpg_targets->hit_confirm_sequence != m_observed_hit_confirm_sequence) {
-    m_observed_hit_confirm_sequence = rpg_targets->hit_confirm_sequence;
-    impact_kick = rpg_targets->recent_hit_killed ? 1.0F : 0.7F;
-  }
   rpg_targets->recent_hit_timer = std::max(0.0F, rpg_targets->recent_hit_timer - dt);
   if (rpg_targets->recent_hit_timer <= 0.0F) {
     rpg_targets->recent_hit_target_id = 0;
     rpg_targets->recent_hit_soldier_slot = k_no_slot;
   }
-  return impact_kick;
 }
 
 } // namespace Game::Commander

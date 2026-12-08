@@ -3740,6 +3740,24 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
 </context>
 <context>
+    <name>DifficultySelector</name>
+    <message>
+        <source>The enemy fights at the strength the scenario sets.</source>
+        <translation>Der Feind kämpft in der Stärke, die das Szenario vorgibt.</translation>
+    </message>
+</context>
+<context>
+    <name>DifficultyStars</name>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>Gewonnen auf %1</translation>
+    </message>
+    <message>
+        <source>Cleared</source>
+        <translation>Gewonnen</translation>
+    </message>
+</context>
+<context>
     <name>EconomyCoach</name>
     <message>
         <source>How it works</source>
@@ -7209,6 +7227,17 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
     </message>
 </context>
 <context>
+    <name>IronSetupLayout</name>
+    <message>
+        <source>← Back</source>
+        <translation>← Zurück</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Zurück</translation>
+    </message>
+</context>
+<context>
     <name>LevelLoader</name>
     <message>
         <source>Map load failed: %1</source>
@@ -8516,6 +8545,10 @@ um die Vorschau zu sehen</translation>
     <message>
         <source>Bases in player colours</source>
         <translation>Basen in Spielerfarben</translation>
+    </message>
+    <message>
+        <source>Placing: %1</source>
+        <translation>Wird platziert: %1</translation>
     </message>
 </context>
 <context>
@@ -11809,10 +11842,6 @@ um die Vorschau zu sehen</translation>
         <translation>Es sind keine Einsätze installiert.</translation>
     </message>
     <message>
-        <source>Carried out</source>
-        <translation>Ausgeführt</translation>
-    </message>
-    <message>
         <source>Worth doing as well</source>
         <translation>Auch lohnend</translation>
     </message>
@@ -11825,14 +11854,6 @@ um die Vorschau zu sehen</translation>
         <translation>Es endet übel, wenn</translation>
     </message>
     <message>
-        <source>Take it again</source>
-        <translation>Noch einmal antreten</translation>
-    </message>
-    <message>
-        <source>Take the field</source>
-        <translation>Ins Feld ziehen</translation>
-    </message>
-    <message>
         <source>%1 %2</source>
         <translation>%1 %2</translation>
     </message>
@@ -11841,56 +11862,12 @@ um die Vorschau zu sehen</translation>
         <translation>Missionsbefehle</translation>
     </message>
     <message>
-        <source>ORDERS FULFILLED</source>
-        <translation>BEFEHLE ERFÜLLT</translation>
-    </message>
-    <message>
-        <source>Mission completion</source>
-        <translation>Missionsabschluss</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Zurück</translation>
-    </message>
-    <message>
-        <source>DONE</source>
-        <translation>ERLEDIGT</translation>
-    </message>
-    <message>
-        <source>MISSION BRIEF</source>
-        <translation>MISSIONSBRIEF</translation>
-    </message>
-    <message>
-        <source>ORDER FULFILLED</source>
-        <translation>BEFEHL ERFÜLLT</translation>
-    </message>
-    <message>
-        <source>OPEN ORDER</source>
-        <translation>OFFENER BEFEHL</translation>
-    </message>
-    <message>
-        <source>COMMANDER&apos;S INTENT</source>
-        <translation>ABSICHT DES FELDHERRN</translation>
-    </message>
-    <message>
         <source>You start with</source>
         <translation>Du beginnst mit</translation>
     </message>
     <message>
         <source>Nothing in the stores. Everything you spend, you gather first.</source>
         <translation>Nichts in den Vorräten. Alles, was du ausgibst, sammelst du zuerst.</translation>
-    </message>
-    <message>
-        <source>FIELD RECONNAISSANCE</source>
-        <translation>FELDAUFKLÄRUNG</translation>
-    </message>
-    <message>
-        <source>Enter</source>
-        <translation>Beginnen</translation>
-    </message>
-    <message>
-        <source>Previously carried out</source>
-        <translation>Zuvor ausgeführt</translation>
     </message>
     <message>
         <source>Choose a dispatch to review its field orders.</source>
@@ -11913,12 +11890,16 @@ um die Vorschau zu sehen</translation>
         <translation>FELDBEFEHLE · ZWEITER PUNISCHER KRIEG</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>← Zurück</translation>
-    </message>
-    <message>
         <source>Dispatches</source>
         <translation>Depeschen</translation>
+    </message>
+    <message>
+        <source>Start ▶</source>
+        <translation>Starten ▶</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Starten</translation>
     </message>
 </context>
 <context>

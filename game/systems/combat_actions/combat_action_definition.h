@@ -163,11 +163,22 @@ resolve_commander_action(CombatActionId current_action,
                          bool airborne,
                          bool target_outside_normal_reach) noexcept -> CombatActionId;
 
+// The blow a fighter opens with: a commander's light attack, a soldier's
+// routine strike.
+[[nodiscard]] auto opening_blow(WeaponFamily weapon,
+                                bool commander) noexcept -> CombatActionId;
+
 [[nodiscard]] auto
 all_combat_action_definitions() -> std::span<const CombatActionDefinition>;
 
 [[nodiscard]] auto
 find_combat_action_definition(CombatActionId id) -> const CombatActionDefinition*;
+
+// The clip a body is drawn with while it throws this action, when the blow is
+// seen from the ground. The picture plays it and the blow is traced from it:
+// there is no second table of which clip goes with which action.
+[[nodiscard]] auto
+drawn_clip(const CombatActionDefinition& definition) -> std::uint16_t;
 
 [[nodiscard]] auto
 action_event_normalized_time(const CombatActionDefinition& definition,

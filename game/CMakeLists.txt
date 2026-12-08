@@ -298,6 +298,9 @@ add_library(
     formation/formation_data_loader.cpp
     formation/unit_layout_state_system.cpp
     systems/cohort_system.cpp
+    systems/combat_actions/combat_action_definition.cpp
+    systems/combat_actions/weapon_trace_baked.cpp
+    systems/combat_actions/weapon_trace_sampling.cpp
     systems/defensive_unit_layout_service.cpp
     systems/duel_spacing.cpp
     systems/formation_geometry_cache.cpp
@@ -440,17 +443,15 @@ add_library(
     systems/combat_system/elephant_lane_run.cpp
     systems/combat_system/siege_special_processor.cpp
     systems/combat_actions/body_impact.cpp
-    systems/combat_actions/combat_action_definition.cpp
     systems/combat_actions/combat_action_events.cpp
     systems/combat_actions/combat_action_service.cpp
     systems/combat_actions/melee_intent_solver.cpp
     systems/combat_actions/projectile_release.cpp
     systems/combat_actions/weapon_trace.cpp
-    systems/combat_actions/weapon_trace_baked.cpp
-    systems/combat_actions/weapon_trace_sampling.cpp
     systems/rpg_combat_system/rpg_bow_aim.cpp
     systems/rpg_combat_system/rpg_bow_draw.cpp
     systems/rpg_combat_system/rpg_bow_shot.cpp
+    systems/rpg_combat_system/body_wounds.cpp
     systems/rpg_combat_system/rpg_commander_damage.cpp
     systems/rpg_combat_system/rpg_damage_resolver.cpp
     systems/rpg_combat_system/rpg_combat_processor.cpp

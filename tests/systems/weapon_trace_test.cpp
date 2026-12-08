@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <gtest/gtest.h>
@@ -13,6 +14,7 @@
 #include "systems/combat_actions/weapon_trace_sampling.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/owner_registry.h"
+#include "systems/rpg_combat_system/rpg_targeting.h"
 
 namespace {
 
@@ -65,6 +67,58 @@ protected:
 
   static auto sword() -> const CombatActionDefinition& {
     return *find_combat_action_definition(CombatActionId::RpgSwordSlashLeft);
+  }
+
+  static auto spear() -> const CombatActionDefinition& {
+    return *find_combat_action_definition(CombatActionId::RpgSpearThrust);
+  }
+
+  // The size the game draws its people at: well under the 1.8 m figure every
+  // pose and weapon is authored for.
+  static constexpr float k_drawn_scale = 0.62F;
+
+  static void draw_at(Entity* body, float scale) {
+    body->get_component<TransformComponent>()->scale = {scale, scale, scale};
+  }
+
+  struct SpearPoint {
+    float forward{0.0F};
+    float across{0.0F};
+    float thickness{0.0F};
+    // The furthest to the right any part of the weapon gets during the thrust.
+    float widest{-1000.0F};
+    // The stretch of the action in which the weapon can wound.
+    WeaponTraceTimeSpan live{.previous_normalized_time = 1.0F,
+                             .current_normalized_time = 0.0F};
+  };
+
+  // Where the point of a thrust gets to at its furthest, for a spearman
+  // standing at the origin and facing down +z.
+  static auto furthest_point_of_a_thrust(Entity& spearman) -> SpearPoint {
+    SpearPoint point;
+    for (float at = 0.0F; at < 1.0F; at += 0.02F) {
+      auto const segment = sample_authored_weapon_trace_segment(
+          spearman,
+          spear(),
+          {.previous_normalized_time = at, .current_normalized_time = at + 0.02F});
+      if (!segment.valid) {
+        continue;
+      }
+      point.live.previous_normalized_time =
+          std::min(point.live.previous_normalized_time, at);
+      point.live.current_normalized_time = at + 0.02F;
+      point.widest = std::max({point.widest,
+                               segment.previous_base.x(),
+                               segment.previous_tip.x(),
+                               segment.current_base.x(),
+                               segment.current_tip.x()});
+      if (segment.current_tip.z() > point.forward) {
+        point.forward = segment.current_tip.z();
+        point.across = segment.current_tip.x();
+        point.thickness = segment.radius;
+      }
+    }
+    return point;
   }
 
   std::unique_ptr<World> world;
@@ -235,6 +289,129 @@ TEST_F(WeaponTraceTest, TheSweptContactReportsTipSpeedInsideTheWindow) {
     EXPECT_GE(contact.contact_speed, 0.0F);
     EXPECT_TRUE(std::isfinite(contact.contact_speed));
   }
+}
+
+// What the player sees is a small figure with a small spear. A blow that is
+// traced with the full-size weapon lands on men the drawn point never reached.
+TEST_F(WeaponTraceTest, TheTracedWeaponIsTheSizeTheBodyIsDrawn) {
+  auto* authored = make_commander(0.0F, 0.0F);
+  auto* drawn = make_commander(0.0F, 0.0F);
+  draw_at(drawn, k_drawn_scale);
+
+  auto const full = furthest_point_of_a_thrust(*authored);
+  auto const small = furthest_point_of_a_thrust(*drawn);
+  ASSERT_GT(full.forward, 0.5F) << "the thrust has to go somewhere";
+  EXPECT_NEAR(small.forward, full.forward * k_drawn_scale, 1.0e-3F);
+  EXPECT_NEAR(small.across, full.across * k_drawn_scale, 1.0e-3F);
+  EXPECT_NEAR(small.thickness, full.thickness * k_drawn_scale, 1.0e-4F);
+}
+
+TEST_F(WeaponTraceTest, ASpearThatStopsShortOfAManMissesHim) {
+  auto* commander = make_commander(0.0F, 0.0F);
+  draw_at(commander, k_drawn_scale);
+  auto const point = furthest_point_of_a_thrust(*commander);
+  float const mans_width = Game::Systems::RpgCombat::k_hurt_body_radius * k_drawn_scale;
+
+  auto* out_of_reach =
+      make_enemy(point.across, point.forward + point.thickness + mans_width + 0.15F);
+  draw_at(out_of_reach, k_drawn_scale);
+  EXPECT_EQ(
+      find_weapon_trace_contact(*world, *commander, spear(), point.live).target_id, 0U)
+      << "a hand's breadth of air between the point and the man is a miss";
+
+  auto* in_reach = make_enemy(point.across, point.forward - 0.05F);
+  draw_at(in_reach, k_drawn_scale);
+  EXPECT_EQ(
+      find_weapon_trace_contact(*world, *commander, spear(), point.live).target_id,
+      in_reach->get_id());
+}
+
+TEST_F(WeaponTraceTest, AThrustPastAMansShoulderMissesHim) {
+  auto* commander = make_commander(0.0F, 0.0F);
+  draw_at(commander, k_drawn_scale);
+  auto const point = furthest_point_of_a_thrust(*commander);
+  float const mans_width = Game::Systems::RpgCombat::k_hurt_body_radius * k_drawn_scale;
+
+  auto* beside = make_enemy(point.widest + point.thickness + mans_width + 0.12F,
+                            point.forward * 0.85F);
+  draw_at(beside, k_drawn_scale);
+  EXPECT_EQ(
+      find_weapon_trace_contact(*world, *commander, spear(), point.live).target_id, 0U)
+      << "the point went by beside him";
+
+  auto* in_the_way = make_enemy(point.across, point.forward - 0.05F);
+  draw_at(in_the_way, k_drawn_scale);
+  EXPECT_EQ(
+      find_weapon_trace_contact(*world, *commander, spear(), point.live).target_id,
+      in_the_way->get_id());
+}
+
+// Where a fighter has to stand, how far he lunges and how long an arc is drawn
+// for his swing all ask how far his blow reaches. The answer is read off the
+// same sweep that decides the blow, so none of them can drift from it.
+TEST_F(WeaponTraceTest, AFightersReachIsHowFarHisBlowCarriesHisPoint) {
+  auto* spearman = make_commander(0.0F, 0.0F);
+  draw_at(spearman, k_drawn_scale);
+  auto const point = furthest_point_of_a_thrust(*spearman);
+
+  EXPECT_NEAR(drawn_reach(attacker_frame(*spearman), spear()), point.forward, 0.06F);
+}
+
+TEST_F(WeaponTraceTest, ReachFollowsTheSizeOfTheManAndTheLengthOfHisWeapon) {
+  AttackerFrame man;
+  man.valid = true;
+  AttackerFrame small = man;
+  small.scale = 0.5F;
+  AttackerFrame long_spear = man;
+  long_spear.weapon_longer = 0.40F;
+
+  float const reach = drawn_reach(man, spear());
+  ASSERT_GT(reach, 1.0F) << "a spear thrust reaches past arm's length";
+  EXPECT_NEAR(drawn_reach(small, spear()), reach * 0.5F, 1.0e-4F);
+  EXPECT_GT(drawn_reach(long_spear, spear()), reach + 0.25F);
+  EXPECT_GT(reach, drawn_reach(man, sword())) << "a spear outreaches a sword";
+}
+
+TEST_F(WeaponTraceTest, AnActionThatSwingsNoWeaponReachesWhatItsCatalogueSays) {
+  auto const* stomp = find_combat_action_definition(CombatActionId::RtsElephantStomp);
+  ASSERT_NE(stomp, nullptr);
+  AttackerFrame beast;
+  beast.valid = true;
+  beast.scale = 2.0F;
+  EXPECT_FLOAT_EQ(drawn_reach(beast, *stomp), stomp->hit_shape.reach * 2.0F);
+}
+
+// The picture and the trace each used to keep a table of which clip goes with
+// which action, and the tables disagreed. There is one answer now.
+TEST(DrawnClipTest, EveryBlowWithASwordOrASpearIsDrawnWithAClip) {
+  for (auto const& definition : all_combat_action_definitions()) {
+    if (definition.weapon_family != WeaponFamily::Sword &&
+        definition.weapon_family != WeaponFamily::Spear) {
+      continue;
+    }
+    EXPECT_NE(drawn_clip(definition), Animation::k_unmapped_clip)
+        << "action " << static_cast<int>(definition.id);
+  }
+}
+
+TEST(DrawnClipTest, AnActionsOwnClipWinsOverItsWeaponsDefault) {
+  auto const* thrust = find_combat_action_definition(CombatActionId::RpgSpearThrust);
+  auto const* routine = find_combat_action_definition(CombatActionId::RtsSpearThrust);
+  auto const* cut = find_combat_action_definition(CombatActionId::RtsCommanderCut);
+  ASSERT_NE(thrust, nullptr);
+  ASSERT_NE(routine, nullptr);
+  ASSERT_NE(cut, nullptr);
+
+  EXPECT_EQ(drawn_clip(*thrust), Animation::k_humanoid_rpg_spear_thrust_clip);
+  EXPECT_EQ(drawn_clip(*routine), Animation::k_humanoid_attack_spear_a_clip);
+  EXPECT_EQ(drawn_clip(*cut), Animation::humanoid_sword_attack_clip(cut->sword_clip));
+}
+
+TEST(OpeningBlowTest, ACommanderOpensWithHisLightAttackAndASoldierWithHisRoutineOne) {
+  EXPECT_EQ(opening_blow(WeaponFamily::Sword, true), CombatActionId::RpgSwordSlashLeft);
+  EXPECT_EQ(opening_blow(WeaponFamily::Spear, true), CombatActionId::RpgSpearThrust);
+  EXPECT_EQ(opening_blow(WeaponFamily::Sword, false), CombatActionId::RtsSwordStrike);
+  EXPECT_EQ(opening_blow(WeaponFamily::Spear, false), CombatActionId::RtsSpearThrust);
 }
 
 } // namespace

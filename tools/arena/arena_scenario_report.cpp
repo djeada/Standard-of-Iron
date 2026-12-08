@@ -168,6 +168,9 @@ auto commander_trace_json(const Game::Commander::CommanderPresentationTrace& tra
       {QStringLiteral("dodged_contacts"), static_cast<qint64>(combat.dodged_contacts)},
       {QStringLiteral("damaging_contacts"),
        static_cast<qint64>(combat.damaging_contacts)},
+      {QStringLiteral("last_blow_region"), static_cast<int>(combat.last_blow_region)},
+      {QStringLiteral("last_blow_bearing_degrees"),
+       static_cast<double>(combat.last_blow_bearing_degrees)},
       {QStringLiteral("guard_broken_contacts"),
        static_cast<qint64>(combat.guard_broken_contacts)}};
 
@@ -598,6 +601,7 @@ auto ArenaScenarioRunner::write_artifacts(const QString& directory,
           {QStringLiteral("engagement_target_id"),
            static_cast<qint64>(unit.engagement_target_id)},
           {QStringLiteral("engagement_range"), unit.engagement_range},
+          {QStringLiteral("weapon_reach"), unit.weapon_reach},
           {QStringLiteral("engagement_reason"), unit.engagement_reason},
           {QStringLiteral("command_source"), unit.command_source}});
     }
@@ -673,7 +677,9 @@ auto ArenaScenarioRunner::write_artifacts(const QString& directory,
           {QStringLiteral("cull_reason"), soldier.cull_reason},
           {QStringLiteral("lod"), soldier.lod},
           {QStringLiteral("pelvis_yaw_degrees"), soldier.pelvis_yaw_degrees},
-          {QStringLiteral("torso_yaw_degrees"), soldier.torso_yaw_degrees}});
+          {QStringLiteral("torso_yaw_degrees"), soldier.torso_yaw_degrees},
+          {QStringLiteral("traced_hand_world"), json_vector(soldier.traced_hand_world)},
+          {QStringLiteral("weapon_hand_gap"), soldier.weapon_hand_gap}});
     }
     QJsonObject line{
         {QStringLiteral("time_seconds"), frame.time_seconds},

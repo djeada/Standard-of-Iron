@@ -11,6 +11,7 @@
 #include "../../units/spawn_type.h"
 #include "../combat_rules.h"
 #include "../formation_combat_geometry.h"
+#include "../rpg_combat_system/body_wounds.h"
 #include "../rpg_combat_system/rpg_commander_damage.h"
 #include "../rpg_combat_system/rpg_targeting.h"
 #include "combat_utils.h"
@@ -182,91 +183,19 @@ weapon_damage(const Engine::Core::AttackComponent& attack,
     const Game::Systems::CombatActions::DamageProfile& damage_profile,
     Game::Systems::CombatActions::WeaponFamily family,
     std::uint8_t bodies_already_struck) -> int {
-  int damage = 10;
-  if (auto const* attack = attacker.get_component<Engine::Core::AttackComponent>()) {
-    damage = std::max(1, weapon_damage(*attack, family));
-  }
-  if (bodies_already_struck > 0U) {
-    damage = std::max(1,
-                      static_cast<int>(std::round(static_cast<float>(damage) *
-                                                  k_glancing_blow_share)));
-  }
-
+  auto const* attack = attacker.get_component<Engine::Core::AttackComponent>();
   auto const* stamina = attacker.get_component<Engine::Core::StaminaComponent>();
-  if (stamina != nullptr && stamina->stamina < CSC::k_low_stamina_threshold) {
-    damage = static_cast<int>(static_cast<float>(damage) *
-                              CSC::k_low_stamina_damage_penalty);
-    damage = std::max(1, damage);
-  }
-
-  return std::max(
-      1,
-      static_cast<int>(std::round(static_cast<float>(damage) *
-                                  std::max(0.0F, damage_profile.base_multiplier))));
-}
-
-void queue_rpg_contact_presentation(
-    Engine::Core::Entity& target,
-    const QVector3D& contact_point,
-    const Game::Systems::RpgCombat::CommanderDamageResult& result,
-    bool applied) {
-  using Engine::Core::RpgContactOutcome;
-  std::optional<RpgContactOutcome> outcome;
-  if (result.perfect_guarded) {
-    outcome = RpgContactOutcome::PerfectGuard;
-  } else if (result.dodged) {
-    outcome = RpgContactOutcome::Dodge;
-  } else if (result.blocked) {
-    outcome = RpgContactOutcome::Block;
-  } else if (applied) {
-    outcome = RpgContactOutcome::Damage;
-  }
-  if (!outcome.has_value()) {
-    return;
-  }
-
-  auto* presentation =
-      Engine::Core::get_or_add_component<Engine::Core::RpgContactPresentationComponent>(
-          &target);
-  if (presentation == nullptr) {
-    return;
-  }
-
-  QVector3D point = contact_point;
-  if (auto const* target_transform =
-          target.get_component<Engine::Core::TransformComponent>()) {
-    constexpr float k_max_contact_offset = 4.0F;
-    constexpr float k_chest_height = 1.05F;
-    constexpr float k_min_impact_height = 0.35F;
-    constexpr float k_max_impact_height = 1.55F;
-    QVector3D const body(target_transform->position.x,
-                         target_transform->position.y,
-                         target_transform->position.z);
-
-    QVector3D const planar_offset(point.x() - body.x(), 0.0F, point.z() - body.z());
-    if (planar_offset.lengthSquared() > k_max_contact_offset * k_max_contact_offset) {
-      point = body + QVector3D(0.0F, k_chest_height, 0.0F);
-    }
-
-    point.setY(std::clamp(
-        point.y(), body.y() + k_min_impact_height, body.y() + k_max_impact_height));
-  }
-  if (presentation->entries.size() >=
-      Engine::Core::RpgContactPresentationComponent::k_max_entries) {
-    presentation->entries.erase(presentation->entries.begin());
-  }
-  float const intensity = *outcome == RpgContactOutcome::PerfectGuard
-                              ? 1.35F
-                              : (*outcome == RpgContactOutcome::Damage ? 1.0F : 0.85F);
-  presentation->entries.push_back({
-      .x = point.x(),
-      .y = point.y(),
-      .z = point.z(),
-      .age = 0.0F,
-      .lifetime = *outcome == RpgContactOutcome::Dodge ? 0.16F : 0.24F,
-      .intensity = intensity,
-      .outcome = *outcome,
-  });
+  bool const winded =
+      stamina != nullptr && stamina->stamina < CSC::k_low_stamina_threshold;
+  float const damage =
+      static_cast<float>(attack != nullptr ? std::max(1, weapon_damage(*attack, family))
+                                           : 10) *
+      (bodies_already_struck > 0U ? k_glancing_blow_share : 1.0F) *
+      (winded ? CSC::k_low_stamina_damage_penalty : 1.0F) *
+      Game::Systems::RpgCombat::wound_penalty(attacker,
+                                              Engine::Core::BodyRegion::Arms) *
+      std::max(0.0F, damage_profile.base_multiplier);
+  return std::max(1, static_cast<int>(std::round(damage)));
 }
 
 [[nodiscard]] auto
@@ -278,10 +207,12 @@ reported_contact_point(const CombatHitContact& contact) -> std::optional<QVector
 }
 
 [[nodiscard]] auto commander_damage_profile(
-    const Game::Systems::CombatActions::DamageProfile& damage_profile)
+    const Game::Systems::CombatActions::DamageProfile& damage_profile,
+    std::optional<Engine::Core::AttackDirection> swing = std::nullopt)
     -> Game::Systems::RpgCombat::CommanderDamageProfile {
   return {.posture_damage = damage_profile.posture_damage,
           .guard_pressure = damage_profile.guard_pressure,
+          .swing = swing,
           .unblockable = damage_profile.unblockable};
 }
 
@@ -695,28 +626,52 @@ void queue_melee_contact_burst(Engine::Core::Entity& target,
                                const QVector3D& contact_point,
                                Engine::Core::RpgContactOutcome outcome,
                                float intensity) {
-  Game::Systems::RpgCombat::CommanderDamageResult result;
-  bool applied = false;
-  switch (outcome) {
-  case Engine::Core::RpgContactOutcome::Block:
-    result.blocked = true;
-    break;
-  case Engine::Core::RpgContactOutcome::PerfectGuard:
-    result.perfect_guarded = true;
-    break;
-  case Engine::Core::RpgContactOutcome::Dodge:
-    result.dodged = true;
-    break;
-  case Engine::Core::RpgContactOutcome::Damage:
-    applied = true;
-    break;
+  using Engine::Core::RpgContactOutcome;
+  auto* presentation =
+      Engine::Core::get_or_add_component<Engine::Core::RpgContactPresentationComponent>(
+          &target);
+  if (presentation == nullptr) {
+    return;
   }
-  queue_rpg_contact_presentation(target, contact_point, result, applied);
-  if (auto* presentation =
-          target.get_component<Engine::Core::RpgContactPresentationComponent>();
-      presentation != nullptr && !presentation->entries.empty()) {
-    presentation->entries.back().intensity *= std::max(0.1F, intensity);
+
+  QVector3D point = contact_point;
+  if (auto const* target_transform =
+          target.get_component<Engine::Core::TransformComponent>()) {
+    constexpr float k_max_contact_offset = 4.0F;
+    constexpr float k_chest_height = 1.05F;
+    constexpr float k_min_impact_height = 0.35F;
+    constexpr float k_max_impact_height = 1.55F;
+    QVector3D const body(target_transform->position.x,
+                         target_transform->position.y,
+                         target_transform->position.z);
+
+    QVector3D const planar_offset(point.x() - body.x(), 0.0F, point.z() - body.z());
+    if (planar_offset.lengthSquared() > k_max_contact_offset * k_max_contact_offset) {
+      point = body + QVector3D(0.0F, k_chest_height, 0.0F);
+    }
+
+    point.setY(std::clamp(
+        point.y(), body.y() + k_min_impact_height, body.y() + k_max_impact_height));
   }
+  if (presentation->entries.size() >=
+      Engine::Core::RpgContactPresentationComponent::k_max_entries) {
+    presentation->entries.erase(presentation->entries.begin());
+  }
+  float const weight = outcome == RpgContactOutcome::PerfectGuard
+                           ? 1.35F
+                           : (outcome == RpgContactOutcome::Damage ||
+                                      outcome == RpgContactOutcome::GuardBreak
+                                  ? 1.0F
+                                  : 0.85F);
+  presentation->entries.push_back({
+      .x = point.x(),
+      .y = point.y(),
+      .z = point.z(),
+      .age = 0.0F,
+      .lifetime = outcome == RpgContactOutcome::Dodge ? 0.16F : 0.24F,
+      .intensity = weight * std::max(0.1F, intensity),
+      .outcome = outcome,
+  });
 }
 
 auto resolve_commander_action_hit(Engine::Core::World* world,
@@ -749,7 +704,8 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
                                                         request.damage_profile,
                                                         request.contact.weapon_family,
                                                         request.bodies_already_struck);
-  auto blow_profile = commander_damage_profile(request.damage_profile);
+  auto blow_profile = commander_damage_profile(request.damage_profile,
+                                               request.contact.attack_direction);
   if (!request.contact.from_projectile) {
     result.raw_damage = melee_damage_against(*target, result.raw_damage);
     // The weapon's own character: some finish harder, some batter a guard
@@ -785,8 +741,9 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
           *target, *weapon, result.damage.effective_damage, attacker->get_id());
     }
   }
-  queue_rpg_contact_presentation(
-      *target, result.contact.contact_point, result.damage, result.applied);
+  if (auto const outcome = result.damage.outcome()) {
+    queue_melee_contact_burst(*target, result.contact.contact_point, *outcome, 1.0F);
+  }
   result.interrupted_charge =
       apply_cavalry_interrupt_if_needed(*attacker, *target, result.contact);
   return result;
@@ -822,12 +779,15 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
         target,
         result.raw_damage,
         request.contact.attacker_id,
-        commander_damage_profile(request.damage_profile),
+        // A missile arrives point first, at the height it flew in at.
+        commander_damage_profile(request.damage_profile,
+                                 Engine::Core::AttackDirection::Thrust),
         reported_contact_point(request.contact),
         result.contact.relative_speed);
     result.applied = result.damage.effective_damage > 0;
-    queue_rpg_contact_presentation(
-        *target, result.contact.contact_point, result.damage, result.applied);
+    if (auto const outcome = result.damage.outcome()) {
+      queue_melee_contact_burst(*target, result.contact.contact_point, *outcome, 1.0F);
+    }
     apply_projectile_impact_effects_if_needed(
         *target, special_attack, result.contact, result.damage.effective_damage);
     return result;

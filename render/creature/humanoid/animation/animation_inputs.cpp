@@ -143,64 +143,6 @@ void reset_humanoid_animation_state(
   });
 }
 
-[[nodiscard]] auto commander_sword_attack_animation(
-    std::uint8_t authored_action_id) noexcept -> Animation::SwordAttackAnimation {
-  switch (
-      static_cast<Game::Systems::CombatActions::CombatActionId>(authored_action_id)) {
-  case Game::Systems::CombatActions::CombatActionId::RpgSwordSlashLeft:
-    return Animation::SwordAttackAnimation::RpgSlashLeft;
-  case Game::Systems::CombatActions::CombatActionId::RpgSwordSlashRight:
-    return Animation::SwordAttackAnimation::RpgSlashRight;
-  case Game::Systems::CombatActions::CombatActionId::RpgSwordOverhead:
-    return Animation::SwordAttackAnimation::RpgOverhead;
-  case Game::Systems::CombatActions::CombatActionId::RpgSwordThrust:
-    return Animation::SwordAttackAnimation::RpgThrust;
-  case Game::Systems::CombatActions::CombatActionId::RpgSwordFinisher:
-    return Animation::SwordAttackAnimation::RpgFinisher;
-  case Game::Systems::CombatActions::CombatActionId::CommanderSwordSpin:
-    return Animation::SwordAttackAnimation::RpgSlashRight;
-  case Game::Systems::CombatActions::CombatActionId::CommanderSwordLauncher:
-    return Animation::SwordAttackAnimation::RpgOverhead;
-  case Game::Systems::CombatActions::CombatActionId::CommanderSwordGapCloser:
-    return Animation::SwordAttackAnimation::RpgThrust;
-  case Game::Systems::CombatActions::CombatActionId::CommanderSwordAirLight:
-    return Animation::SwordAttackAnimation::RpgSlashLeft;
-  case Game::Systems::CombatActions::CombatActionId::CommanderSwordAirReverse:
-    return Animation::SwordAttackAnimation::RpgSlashRight;
-  case Game::Systems::CombatActions::CombatActionId::CommanderSwordDive:
-    return Animation::SwordAttackAnimation::RpgFinisher;
-  case Game::Systems::CombatActions::CombatActionId::MountedSwordSlash:
-    return Animation::SwordAttackAnimation::RpgSlashRight;
-  case Game::Systems::CombatActions::CombatActionId::RpgSpearThrust:
-  case Game::Systems::CombatActions::CombatActionId::CommanderSpearStepThrust:
-  case Game::Systems::CombatActions::CombatActionId::RpgSpearSweep:
-  case Game::Systems::CombatActions::CombatActionId::RpgSpearFinisher:
-  case Game::Systems::CombatActions::CombatActionId::CommanderSpearLauncher:
-  case Game::Systems::CombatActions::CombatActionId::CommanderSpearGapCloser:
-  case Game::Systems::CombatActions::CombatActionId::CommanderSpearAirThrust:
-  case Game::Systems::CombatActions::CombatActionId::CommanderSpearDive:
-  case Game::Systems::CombatActions::CombatActionId::RpgBowShot:
-  case Game::Systems::CombatActions::CombatActionId::CommanderBowPowerShot:
-  case Game::Systems::CombatActions::CombatActionId::CommanderBowEvasiveShot:
-  case Game::Systems::CombatActions::CombatActionId::MountedSpearThrust:
-  case Game::Systems::CombatActions::CombatActionId::MountedChargeImpact:
-  case Game::Systems::CombatActions::CombatActionId::RtsSpearThrust:
-  case Game::Systems::CombatActions::CombatActionId::RtsBowShot:
-  case Game::Systems::CombatActions::CombatActionId::RtsElephantStomp:
-  case Game::Systems::CombatActions::CombatActionId::None:
-  case Game::Systems::CombatActions::CombatActionId::RtsCommanderThrust:
-  case Game::Systems::CombatActions::CombatActionId::RtsCommanderShot:
-    break;
-  case Game::Systems::CombatActions::CombatActionId::RtsCommanderCut:
-    return Animation::SwordAttackAnimation::RpgOverhead;
-  case Game::Systems::CombatActions::CombatActionId::RtsHeavyOverhead:
-    return Animation::SwordAttackAnimation::RpgOverhead;
-  case Game::Systems::CombatActions::CombatActionId::RtsSwordStrike:
-    return Animation::SwordAttackAnimation::InfantrySlashA;
-  }
-  return Animation::SwordAttackAnimation::InfantrySlashA;
-}
-
 void apply_presentation_sample(
     AnimationInputs& anim,
     const Engine::Core::CreaturePresentationComponent& presentation) noexcept {
@@ -269,6 +211,62 @@ void apply_authored_action_presentation(
     }
   }
   return fallback;
+}
+
+// The action a body is throwing, as the simulation runs it. A blow that is
+// seen from the ground is drawn on the action's own clock with the action's
+// own clip, which are the clock and the clip the blow is traced with.
+void follow_authored_action(
+    AnimationInputs& anim,
+    const Engine::Core::CreaturePresentationComponent& presentation) noexcept {
+  namespace Actions = Game::Systems::CombatActions;
+  auto const* definition = Actions::find_combat_action_definition(
+      static_cast<Actions::CombatActionId>(presentation.authored_action_id));
+  if (definition == nullptr) {
+    return;
+  }
+  bool const follows_the_action =
+      presentation.fpv_controlled || definition->commander_only ||
+      definition->id == Actions::CombatActionId::RtsCommanderCut ||
+      definition->id == Actions::CombatActionId::RtsCommanderThrust ||
+      presentation.authored_action_seen_from_the_ground;
+
+  if (follows_the_action && anim.is_melee &&
+      anim.attack_family == Engine::Core::CombatAttackFamily::Sword) {
+    anim.has_sword_attack_animation = true;
+    anim.sword_attack_animation = definition->sword_clip;
+  }
+
+  anim.authored_action_phase =
+      std::clamp(presentation.authored_action_phase, 0.0F, 1.0F);
+  if (presentation.fpv_controlled &&
+      definition->weapon_family == Actions::WeaponFamily::Bow) {
+    // The bow pose reaches the string anchor halfway through its clip.
+    constexpr float k_bow_pose_release_phase = 0.5F;
+    const float release =
+        action_event_time(*definition,
+                          Actions::CombatActionEventType::ProjectileRelease,
+                          k_bow_pose_release_phase);
+    const float phase = anim.authored_action_phase;
+    if (release > 0.0F && release < 1.0F) {
+      anim.authored_action_phase =
+          phase <= release ? k_bow_pose_release_phase * phase / release
+                           : std::lerp(k_bow_pose_release_phase,
+                                       1.0F,
+                                       (phase - release) / (1.0F - release));
+    }
+  }
+  anim.has_authored_action_phase =
+      follows_the_action &&
+      (presentation.authored_action_running ||
+       presentation.combat_phase != Engine::Core::CombatAnimationState::Idle);
+
+  std::uint16_t const clip = follows_the_action ? Actions::drawn_clip(*definition)
+                                                : definition->authored_clip_id;
+  if (clip != Animation::k_unmapped_clip) {
+    anim.has_authored_action_clip = true;
+    anim.authored_action_clip = clip;
+  }
 }
 
 void apply_authored_action_sample(
@@ -598,67 +596,7 @@ auto sample_anim_state(const DrawContext& ctx) -> AnimationInputs {
 
     anim.simulation_owns_root_motion = presentation->fpv_controlled;
 
-    auto const* authored_definition =
-        presentation->authored_action_id != 0U
-            ? Game::Systems::CombatActions::find_combat_action_definition(
-                  static_cast<Game::Systems::CombatActions::CombatActionId>(
-                      presentation->authored_action_id))
-            : nullptr;
-    bool const commander_link =
-        authored_definition != nullptr &&
-        (authored_definition->commander_only ||
-         authored_definition->id ==
-             Game::Systems::CombatActions::CombatActionId::RtsCommanderCut ||
-         authored_definition->id ==
-             Game::Systems::CombatActions::CombatActionId::RtsCommanderThrust);
-    bool const has_authored_action = presentation->authored_action_id != 0U &&
-                                     (presentation->fpv_controlled || commander_link);
-
-    bool const authored_timeline_is_authoritative =
-        has_authored_action &&
-        (presentation->authored_action_running ||
-         presentation->combat_phase != Engine::Core::CombatAnimationState::Idle);
-
-    if (has_authored_action && anim.is_melee &&
-        anim.attack_family == Engine::Core::CombatAttackFamily::Sword) {
-      anim.has_sword_attack_animation = true;
-      anim.sword_attack_animation =
-          commander_sword_attack_animation(presentation->authored_action_id);
-    }
-    if (presentation->authored_action_id != 0U) {
-      auto const action_id = static_cast<Game::Systems::CombatActions::CombatActionId>(
-          presentation->authored_action_id);
-      auto const* definition =
-          Game::Systems::CombatActions::find_combat_action_definition(action_id);
-      if (definition != nullptr) {
-
-        anim.authored_action_phase =
-            std::clamp(presentation->authored_action_phase, 0.0F, 1.0F);
-        if (presentation->fpv_controlled &&
-            definition->weapon_family ==
-                Game::Systems::CombatActions::WeaponFamily::Bow) {
-          // The bow pose reaches the string anchor halfway through its clip.
-          constexpr float k_bow_pose_release_phase = 0.5F;
-          const float release = action_event_time(
-              *definition,
-              Game::Systems::CombatActions::CombatActionEventType::ProjectileRelease,
-              k_bow_pose_release_phase);
-          const float phase = anim.authored_action_phase;
-          if (release > 0.0F && release < 1.0F) {
-            anim.authored_action_phase =
-                phase <= release ? k_bow_pose_release_phase * phase / release
-                                 : std::lerp(k_bow_pose_release_phase,
-                                             1.0F,
-                                             (phase - release) / (1.0F - release));
-          }
-        }
-        anim.has_authored_action_phase = authored_timeline_is_authoritative;
-        if (definition->authored_clip_id != Animation::k_unmapped_clip) {
-          anim.has_authored_action_clip = true;
-          anim.authored_action_clip = definition->authored_clip_id;
-        }
-      }
-    }
+    follow_authored_action(anim, *presentation);
 
     auto const stance =
         resolve_stance_targets(*presentation, humanoid_state, anim, stands_for_melee);

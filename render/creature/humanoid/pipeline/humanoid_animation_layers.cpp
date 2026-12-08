@@ -483,6 +483,10 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
                                Render::Creature::resolve_pose(action_anim.inputs),
                                seed,
                                variant);
+  bool const action_owns_the_body = anim.inputs.action_owns_the_body();
+  if (action_owns_the_body) {
+    selection = action_selection;
+  }
   bool const moving =
       Render::Creature::is_moving_animation(anim.inputs.movement_state) &&
       base_selection.state != Render::Creature::AnimationStateId::Idle;
@@ -500,7 +504,8 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
       .moving = moving,
       .forced_displacement = anim.inputs.visual_movement.forced_displacement,
       .preserve_base_stance = anim.inputs.is_in_hold_mode && !action_keeps_hold_stance,
-      .rooted_action = anim.inputs.is_in_melee_lock || steps_over_ground(anim),
+      .rooted_action = !action_owns_the_body &&
+                       (anim.inputs.is_in_melee_lock || steps_over_ground(anim)),
       .action_state_differs_from_base = action_selection.state != base_selection.state,
       .selection_state_differs_from_base = selection.state != base_selection.state,
       .action_state_differs_from_selection = action_selection.state != selection.state,

@@ -4,6 +4,7 @@
 
 #include "animation/attack_pose_manifest.h"
 #include "animation/pose_manifest.h"
+#include "animation/rig/issue_weapons.h"
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/humanoid/runtime/pose_primitives.h"
 
@@ -12,9 +13,9 @@ namespace Render::GL {
 struct SpearRenderConfig {
   QVector3D shaft_color{0.5F, 0.3F, 0.2F};
   QVector3D spearhead_color{0.70F, 0.71F, 0.76F};
-  float spear_length = 1.20F;
+  float spear_length = Animation::Rig::IssueWeapon::spear_shaft_length;
   float shaft_radius = 0.020F;
-  float spearhead_length = 0.18F;
+  float spearhead_length = Animation::Rig::IssueWeapon::spear_head_length;
   int material_id = 3;
 };
 

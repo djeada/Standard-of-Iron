@@ -44,6 +44,8 @@ constexpr float k_pressure_epoch_seconds = 1.35F;
 
 constexpr float k_waiting_band_near = 2.3F;
 constexpr float k_waiting_band_far = 4.1F;
+constexpr float k_waiting_band_margin = 0.6F;
+constexpr float k_reposition_gain = 0.4F;
 
 constexpr float k_goal_hysteresis = 0.65F;
 
@@ -474,9 +476,22 @@ void tick_rpg_combat(Engine::Core::World* world,
           0.0F, 27.0F, -27.0F, 58.0F, -58.0F};
       float const own_bearing = std::atan2(dx, dz);
       float best_score = -1.0e9F;
+      float stay_score = -1.0e9F;
       QVector3D best_goal(enemy_tf->position.x, 0.0F, enemy_tf->position.z);
+      auto const in_the_band = [&](float x, float z) {
+        float const from_commander = std::hypot(x - cmd_x, z - cmd_z);
+        return from_commander >= k_waiting_band_near &&
+               from_commander <= k_waiting_band_far;
+      };
+      bool const in_band = in_the_band(enemy_tf->position.x, enemy_tf->position.z);
+      // A man in the band keeps the distance he has. One outside it is sent
+      // well inside: a walk ends a little short of where it was sent, and one
+      // sent to the band's edge ends outside it and is sent again, for ever.
       float const band_target =
-          std::clamp(dist, k_waiting_band_near, k_waiting_band_far);
+          in_band ? dist
+                  : std::clamp(dist,
+                               k_waiting_band_near + k_waiting_band_margin,
+                               k_waiting_band_far - k_waiting_band_margin);
       for (float const probe : k_probe_degrees) {
         float const bearing = own_bearing + (probe * k_degrees_to_radians);
         float const goal_x = cmd_x + (std::sin(bearing) * band_target);
@@ -494,14 +509,31 @@ void tick_rpg_combat(Engine::Core::World* world,
 
         float const commander_facing = std::abs(signed_angle_degrees(
             commander_forward_x, commander_forward_z, goal_x - cmd_x, goal_z - cmd_z));
+        // A man waiting his turn stands where the commander can see him.
+        // Drifting round to the back instead has the next blow arrive from
+        // somebody the player never saw coming.
         float const score =
-            clearance + (commander_facing * 0.012F) - (std::abs(probe) * 0.006F);
+            clearance - (commander_facing * 0.012F) - (std::abs(probe) * 0.006F);
+        if (probe == 0.0F) {
+          stay_score = score;
+        }
         if (score > best_score) {
           best_score = score;
           best_goal = QVector3D(goal_x, 0.0F, goal_z);
         }
       }
-      issue_local_move(*world, enemy->get_id(), *enemy_tf, best_goal);
+      // A waiting man keeps his place in the band unless another place is
+      // clearly better. Chasing every small gain has him start and stop on
+      // the spot.
+      // Nor is a man already walking to a place in the band sent to another
+      // one half way there.
+      auto const* walking =
+          world->try_get<Engine::Core::MovementComponent>(enemy->get_id());
+      bool const on_his_way = walking != nullptr && walking->get_has_target() &&
+                              in_the_band(walking->get_goal_x(), walking->get_goal_y());
+      if (!on_his_way && (!in_band || best_score > stay_score + k_reposition_gain)) {
+        issue_local_move(*world, enemy->get_id(), *enemy_tf, best_goal);
+      }
     }
 
     turn_body_toward(*enemy_tf, std::atan2(-dx, -dz) * k_radians_to_degrees, dt);

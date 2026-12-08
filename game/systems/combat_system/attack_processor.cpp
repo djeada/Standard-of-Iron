@@ -105,21 +105,39 @@ auto is_charge_resolving(const Engine::Core::Entity* attacker) -> bool {
           charge->state == Engine::Core::MountedChargeState::ImpactActive);
 }
 
+// Men pressing a commander the player controls take their swings this far
+// apart, so a crowd's blows arrive one at a time and each can be guarded,
+// dodged or answered. A crowd then hits about as often as one and a half men,
+// however many it is.
+constexpr float k_crowd_swing_beat_seconds = 0.75F;
+
+// The ring of fighters around a commander the player controls, when there is
+// anyone in it.
+auto commander_ring(Engine::Core::Entity* target)
+    -> Engine::Core::RpgEngagementComponent* {
+  auto const* commander =
+      target != nullptr ? target->get_component<Engine::Core::CommanderComponent>()
+                        : nullptr;
+  auto* ring = commander != nullptr && commander->fpv_controlled
+                   ? target->get_component<Engine::Core::RpgEngagementComponent>()
+                   : nullptr;
+  return ring != nullptr && !ring->engagement_slots.empty() ? ring : nullptr;
+}
+
 auto melee_strike_has_no_room(Engine::Core::Entity* attacker,
                               Engine::Core::Entity* target) -> bool {
-  if (attacker == nullptr || target == nullptr) {
-    return false;
-  }
-  auto const* commander = target->get_component<Engine::Core::CommanderComponent>();
-  if (commander == nullptr || !commander->fpv_controlled) {
-    return false;
-  }
-  auto const* engagement =
-      target->get_component<Engine::Core::RpgEngagementComponent>();
-  if (engagement == nullptr || engagement->engagement_slots.empty()) {
-    return false;
-  }
-  return !engagement->is_pressing(attacker->get_id());
+  auto* ring = commander_ring(target);
+  return attacker != nullptr && ring != nullptr &&
+         !ring->claim_swing(attacker->get_id(), k_crowd_swing_beat_seconds);
+}
+
+// A lone fighter the ring holds back stands where the ring puts him. Chasing
+// him in from here as well has the two walk him back and forth.
+auto ring_holds_back(Engine::Core::Entity* attacker,
+                     Engine::Core::Entity* target) -> bool {
+  auto const* ring = commander_ring(target);
+  return ring != nullptr && !FormationCombat::has_formation_slots(*attacker) &&
+         ring->holds_back(attacker->get_id());
 }
 
 auto load_eligible_attacker(Engine::Core::Entity* entity,
@@ -215,6 +233,9 @@ void select_ordered_target(const Attacker& attacker,
     }
   }
 
+  if (ring_holds_back(attacker.entity, target)) {
+    return;
+  }
   if (reached_by_range_or_contact(attacker, target, stats.range)) {
     choice.target = target;
     choice.unit = target_unit;

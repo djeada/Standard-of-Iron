@@ -186,8 +186,11 @@ void write_rpg_health(const Entity* entity, QJsonObject& entity_obj) {
     QJsonObject rpg_obj;
     rpg_obj["incoming_damage_scale"] = static_cast<double>(rpg->incoming_damage_scale);
     rpg_obj["armor"] = static_cast<double>(rpg->armor);
-    rpg_obj["crit_chance"] = static_cast<double>(rpg->crit_chance);
-    rpg_obj["crit_multiplier"] = static_cast<double>(rpg->crit_multiplier);
+    QJsonArray region_damage;
+    for (float const soaked : rpg->region_damage) {
+      region_damage.append(static_cast<double>(soaked));
+    }
+    rpg_obj["region_damage"] = region_damage;
 
     entity_obj["rpg_health"] = rpg_obj;
   }
@@ -200,10 +203,13 @@ void read_rpg_health(Entity* entity, const QJsonObject& json) {
     rpg->incoming_damage_scale = static_cast<float>(
         rpg_obj["incoming_damage_scale"].toDouble(rpg->incoming_damage_scale));
     rpg->armor = static_cast<float>(rpg_obj["armor"].toDouble(rpg->armor));
-    rpg->crit_chance =
-        static_cast<float>(rpg_obj["crit_chance"].toDouble(rpg->crit_chance));
-    rpg->crit_multiplier =
-        static_cast<float>(rpg_obj["crit_multiplier"].toDouble(rpg->crit_multiplier));
+    const auto region_damage = rpg_obj["region_damage"].toArray();
+    for (qsizetype region = 0;
+         region < std::min<qsizetype>(region_damage.size(), rpg->region_damage.size());
+         ++region) {
+      rpg->region_damage[static_cast<std::size_t>(region)] =
+          static_cast<float>(region_damage.at(region).toDouble());
+    }
     rpg->active = false;
   }
 }

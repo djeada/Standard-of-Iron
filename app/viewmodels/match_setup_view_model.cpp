@@ -266,6 +266,9 @@ void MatchSetupViewModel::load_missions() {
           progress.value(QStringLiteral("completed")).toBool();
       mission[QStringLiteral("completed_at")] =
           progress.value(QStringLiteral("completed_at")).toString();
+      mission[QStringLiteral("completed_difficulty")] =
+          Game::Mission::difficulty_id_for_rank(
+              progress.value(QStringLiteral("best_difficulty_rank"), -1).toInt());
       entry = mission;
     }
   }

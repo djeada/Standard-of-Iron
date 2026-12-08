@@ -66,6 +66,28 @@ TEST_F(MissionProgressTest, GetMissionProgress) {
   EXPECT_DOUBLE_EQ(progress["completion_time"].toDouble(), 200.0);
 }
 
+TEST_F(MissionProgressTest, KeepsTheHardestDifficultyWonOn) {
+  QString error;
+  const auto win_on = [&](const QString& difficulty) {
+    ASSERT_TRUE(storage->save_mission_result(
+        "mission_4", "mission", "", true, "victory", difficulty, 90.0F, &error))
+        << error.toStdString();
+  };
+  const auto best = [&]() {
+    return storage->get_mission_progress("mission_4", &error)["best_difficulty_rank"]
+        .toInt();
+  };
+
+  win_on("hard");
+  EXPECT_EQ(best(), 2);
+  win_on("easy");
+  EXPECT_EQ(best(), 2) << "an easier replay must not take the harder win away";
+  win_on("");
+  EXPECT_EQ(best(), 2);
+  win_on("very_hard");
+  EXPECT_EQ(best(), 3);
+}
+
 TEST_F(MissionProgressTest, CampaignAndSkirmishSeparate) {
   QString error;
 

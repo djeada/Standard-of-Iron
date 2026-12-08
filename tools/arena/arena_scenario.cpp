@@ -15,6 +15,7 @@ auto expectation_reads_soldier_samples(ArenaExpectationKind kind) noexcept -> bo
   case ArenaExpectationKind::NoUnexpectedFallPose:
   case ArenaExpectationKind::NoPlantedFootSliding:
   case ArenaExpectationKind::NoWeaponTeleport:
+  case ArenaExpectationKind::WeaponIsWhereItIsDrawn:
   case ArenaExpectationKind::NoLimbOverextension:
   case ArenaExpectationKind::NoPelvisSnap:
   case ArenaExpectationKind::NoLocomotionRestart:

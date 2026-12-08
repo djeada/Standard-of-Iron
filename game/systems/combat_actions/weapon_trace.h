@@ -7,6 +7,7 @@
 
 #include "../../core/entity.h"
 #include "combat_action_definition.h"
+#include "weapon_trace_segment.h"
 
 namespace Engine::Core {
 class World;
@@ -35,31 +36,16 @@ struct WeaponTraceIgnoredTarget {
       Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot};
 };
 
-struct WeaponTraceTimeSpan {
-  float previous_normalized_time{0.0F};
-  float current_normalized_time{0.0F};
-};
-
-enum class WeaponTraceSegmentSource : std::uint8_t {
-  None = 0,
-  AuthoredPose,
-  BakedSocket,
-};
-
-struct WeaponTraceSegment {
-  bool valid{false};
-  WeaponTraceSegmentSource source{WeaponTraceSegmentSource::None};
-  QVector3D previous_base{0.0F, 0.0F, 0.0F};
-  QVector3D previous_tip{0.0F, 0.0F, 0.0F};
-  QVector3D current_base{0.0F, 0.0F, 0.0F};
-  QVector3D current_tip{0.0F, 0.0F, 0.0F};
-  float radius{0.0F};
-};
-
 [[nodiscard]] auto sample_authored_weapon_trace_segment(
-    Engine::Core::Entity& attacker,
+    const Engine::Core::Entity& attacker,
     const CombatActionDefinition& definition,
     WeaponTraceTimeSpan time_span) -> WeaponTraceSegment;
+
+// The weapon a fighter is carrying through a blow this tick, exactly as the
+// blow is traced. Not valid when he is not swinging one. This is what the
+// picture is held to: the hand drawn holding the weapon has to be this hand.
+[[nodiscard]] auto
+weapon_being_swung(const Engine::Core::Entity& attacker) -> WeaponTraceSegment;
 
 [[nodiscard]] auto find_weapon_trace_contact(
     Engine::Core::World& world,

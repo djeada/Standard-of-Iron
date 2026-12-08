@@ -323,6 +323,30 @@ void announce_new_stagger(const Engine::Core::Entity* entity, bool was_staggered
 
 } // namespace
 
+auto spend_poise(Engine::Core::Entity& body, float amount) -> bool {
+  auto const* unit = body.get_component<Engine::Core::UnitComponent>();
+  float const capacity =
+      body.has_component<Engine::Core::CommanderComponent>()
+          ? 300.0F
+          : (unit != nullptr ? std::clamp(static_cast<float>(unit->max_health) * 0.35F,
+                                          20.0F,
+                                          100.0F)
+                             : 20.0F);
+  auto* poise =
+      Engine::Core::get_or_add_component<Engine::Core::PoiseComponent>(&body, capacity);
+  if (poise == nullptr || amount <= 0.0F) {
+    return false;
+  }
+  poise->current = std::max(0.0F, poise->current - amount);
+  poise->regeneration_delay =
+      Engine::Core::PoiseComponent::k_regeneration_delay_seconds;
+  bool const broken = poise->current <= 0.0F;
+  if (broken) {
+    poise->current = poise->maximum * 0.5F;
+  }
+  return broken;
+}
+
 void add_or_extend_stagger(Engine::Core::Entity* entity, float duration) {
   if (entity == nullptr || duration <= 0.0F) {
     return;

@@ -8,6 +8,7 @@
 #include "../../animation/clip_manifest.h"
 #include "../formation/unit_layout_state.h"
 #include "../systems/builder_product_types.h"
+#include "../systems/combat_rules.h"
 #include "../systems/unit_activity.h"
 #include "component.h"
 #include "core/entity.h"
@@ -85,13 +86,6 @@ void publish_target(CreaturePresentationComponent& next,
                         !target->has_component<PendingRemovalComponent>() &&
                         !target->has_component<DeathAnimationComponent>();
   }
-}
-
-[[nodiscard]] auto uses_rpg_rules(const Entity& entity) -> bool {
-  return (entity.get_component<CommanderComponent>() != nullptr &&
-          entity.get_component<CommanderComponent>()->fpv_controlled) ||
-         (entity.get_component<RpgHealthComponent>() != nullptr &&
-          entity.get_component<RpgHealthComponent>()->active);
 }
 
 void add_death_inputs(Animation::HumanoidActionSampleInputs& inputs,
@@ -353,7 +347,8 @@ void apply_guard_and_layout(CreaturePresentationComponent& next,
 }
 
 void apply_hold_showcase_authored(CreaturePresentationComponent& next,
-                                  const Entity& entity) {
+                                  const Entity& entity,
+                                  World* world) {
   auto const* hold = entity.get_component<HoldModeComponent>();
   if (hold != nullptr) {
     next.hold_requested = hold->active;
@@ -376,6 +371,11 @@ void apply_hold_showcase_authored(CreaturePresentationComponent& next,
     next.authored_action_running = authored->action_running;
     next.authored_action_completed = authored->action_completed;
     next.authored_action_phase = authored->normalized_action_time;
+    next.authored_action_seen_from_the_ground =
+        authored->action_running &&
+        Game::Systems::CombatRules::blow_is_seen_from_the_ground(
+            &entity,
+            world != nullptr ? world->get_entity(authored->active_target_id) : nullptr);
     next.authored_action_exchange_outcome = authored->exchange_outcome;
   }
 }
@@ -403,7 +403,9 @@ presentation_changed(const CreaturePresentationComponent& current,
          current.dodge_dir_z != next.dodge_dir_z ||
          current.showcase_active != next.showcase_active ||
          current.showcase_move != next.showcase_move ||
-         current.showcase_phase != next.showcase_phase;
+         current.showcase_phase != next.showcase_phase ||
+         current.authored_action_seen_from_the_ground !=
+             next.authored_action_seen_from_the_ground;
 }
 
 auto publish_creature_presentation_entity(Entity* entity, World* world)
@@ -434,7 +436,7 @@ auto publish_creature_presentation_entity(Entity* entity, World* world)
                         attack,
                         unit,
                         entity->get_component<CommanderEquipmentComponent>(),
-                        uses_rpg_rules(*entity));
+                        Game::Systems::CombatRules::uses_rpg_combat_rules(entity));
   add_hit_and_cast_inputs(action_inputs,
                           entity->get_component<HitFeedbackComponent>(),
                           entity->get_component<SpecialAttackComponent>());
@@ -445,7 +447,7 @@ auto publish_creature_presentation_entity(Entity* entity, World* world)
   apply_healing(next, *entity, action.is_in_melee_lock);
   apply_commander(next, *entity);
   apply_guard_and_layout(next, *entity, unit);
-  apply_hold_showcase_authored(next, *entity);
+  apply_hold_showcase_authored(next, *entity, world);
   next.combat_active = next.is_attacking || next.is_hit_reacting || next.is_dying ||
                        next.is_dead || next.target_id != 0U;
 

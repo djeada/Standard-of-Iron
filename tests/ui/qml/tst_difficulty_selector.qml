@@ -201,9 +201,7 @@ TestCase {
         selector.forceActiveFocus();
         keyClick(Qt.Key_Right);
         compare(screen.selected_difficulty, "hard");
-        var badge = findChild(screen, "missionDifficultyBadge");
-        verify(badge !== null, "the deploy row must show the chosen preset");
-        compare(badge.difficulty_id, "hard");
+        compare(selector.selected_id, "hard", "the footer must show the chosen preset");
         screen.start_selected();
         compare(launches.length, 1);
         compare(launches[0][1], "hard", "the launch carries the chosen preset");

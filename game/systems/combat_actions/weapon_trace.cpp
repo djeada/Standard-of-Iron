@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 
 #include "../../core/component_combat.h"
 #include "../../core/simulation_timing.h"
@@ -17,27 +18,32 @@ namespace Game::Systems::CombatActions {
 
 namespace {
 
-// The trace itself, for a definition whose reach already accounts for the
-// weapon in the hand. The public entry points arm the definition once and the
-// trace recurses through these.
-[[nodiscard]] auto
-find_contact_unarmed(Engine::Core::World& world,
-                     Engine::Core::Entity& attacker,
-                     const CombatActionDefinition& definition,
-                     WeaponTraceTimeSpan time_span,
-                     Engine::Core::EntityID target_hint_id,
-                     std::span<const Engine::Core::EntityID> ignored_target_ids,
-                     std::span<const WeaponTraceIgnoredTarget> ignored_target_slots)
-    -> WeaponTraceContact;
+struct PresentedAttackerFrame {
+  AttackerFrame frame{};
+  std::uint16_t soldier_slot{
+      Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot};
+};
 
 [[nodiscard]] auto
-find_contact_unarmed(Engine::Core::World& world,
-                     Engine::Core::Entity& attacker,
-                     const CombatActionDefinition& definition,
-                     Engine::Core::EntityID target_hint_id,
-                     std::span<const Engine::Core::EntityID> ignored_target_ids,
-                     std::span<const WeaponTraceIgnoredTarget> ignored_target_slots)
-    -> WeaponTraceContact;
+presented_attacker_frame(Engine::Core::Entity& attacker,
+                         Engine::Core::EntityID target_id) -> PresentedAttackerFrame {
+  auto const soldier =
+      Game::Systems::RpgCombat::resolve_damage_carrier(attacker, target_id);
+  if (!soldier.has_value()) {
+    return {.frame = attacker_frame(attacker)};
+  }
+  AttackerFrame frame;
+  if (soldier->entity != nullptr) {
+    float const yaw = soldier->yaw_degrees * (std::numbers::pi_v<float> / 180.0F);
+    frame.forward = QVector3D(std::sin(yaw), 0.0F, std::cos(yaw));
+    frame.right = QVector3D(frame.forward.z(), 0.0F, -frame.forward.x());
+    frame.origin = soldier->position;
+    frame.scale = soldier->scale;
+    frame.weapon_longer = weapon_longer_than_issue(*soldier->entity);
+    frame.valid = true;
+  }
+  return {.frame = frame, .soldier_slot = soldier->soldier_slot};
+}
 
 struct LocalTargetSample {
   Engine::Core::Entity* entity{nullptr};
@@ -119,6 +125,17 @@ struct SegmentDistance {
   return sample;
 }
 
+// The same sample measured on the authored 1.8 m figure, which is what an
+// action's reach and width are written for.
+[[nodiscard]] auto on_the_authored_figure(LocalTargetSample sample,
+                                          float drawn_scale) -> LocalTargetSample {
+  sample.forward /= drawn_scale;
+  sample.right /= drawn_scale;
+  sample.distance /= drawn_scale;
+  sample.radius /= drawn_scale;
+  return sample;
+}
+
 struct WeaponContactShape {
   float lateral_limit{0.0F};
   float min_forward{0.0F};
@@ -126,11 +143,12 @@ struct WeaponContactShape {
 
 [[nodiscard]] auto contact_shape(const CombatActionDefinition& definition,
                                  const Engine::Core::MeleeIntent& intent,
+                                 float weapon_reach,
                                  float target_radius) -> WeaponContactShape {
   float const vertical = std::clamp(std::abs(intent.strike_dir_y), 0.0F, 1.0F);
   float const thrust = intent.thrust_amount;
 
-  float const cut_lateral = definition.hit_shape.reach * 0.70F;
+  float const cut_lateral = weapon_reach * 0.70F;
   float const overhead_lateral = std::max(0.55F, definition.hit_shape.radius);
   float const sweep_lateral = std::lerp(cut_lateral, overhead_lateral, vertical);
 
@@ -140,22 +158,23 @@ struct WeaponContactShape {
           .min_forward = std::lerp(std::lerp(0.05F, 0.10F, vertical), 0.25F, thrust)};
 }
 
-[[nodiscard]] auto
-weapon_contact_score(const LocalTargetSample& sample,
-                     const CombatActionDefinition& definition,
-                     const Engine::Core::MeleeIntent& intent) -> float {
+// Whether a blow with no traced sweep behind it reaches a body, all measured
+// on the authored figure: `weapon_reach` is the arm and the weapon in it.
+[[nodiscard]] auto weapon_contact_score(const LocalTargetSample& sample,
+                                        const CombatActionDefinition& definition,
+                                        const Engine::Core::MeleeIntent& intent,
+                                        float weapon_reach) -> float {
   if (sample.entity == nullptr || !std::isfinite(sample.forward) ||
       !std::isfinite(sample.right) || !std::isfinite(sample.distance) ||
       sample.forward <= 0.0F) {
     return std::numeric_limits<float>::infinity();
   }
 
-  float const reach = definition.hit_shape.reach + sample.radius;
-  if (sample.distance > reach) {
+  if (sample.distance > weapon_reach + sample.radius) {
     return std::numeric_limits<float>::infinity();
   }
 
-  auto const shape = contact_shape(definition, intent, sample.radius);
+  auto const shape = contact_shape(definition, intent, weapon_reach, sample.radius);
   if (sample.forward < shape.min_forward ||
       std::abs(sample.right) > shape.lateral_limit) {
     return std::numeric_limits<float>::infinity();
@@ -297,14 +316,14 @@ find_contact_in_slices(Engine::Core::World& world,
     float const sample_end = time_span.previous_normalized_time +
                              trace_span * (static_cast<float>(sample + 1) /
                                            static_cast<float>(sample_count));
-    auto contact = find_contact_unarmed(world,
-                                        attacker,
-                                        definition,
-                                        {.previous_normalized_time = sample_start,
-                                         .current_normalized_time = sample_end},
-                                        target_hint_id,
-                                        ignored_target_ids,
-                                        ignored_target_slots);
+    auto contact = find_weapon_trace_contact(world,
+                                             attacker,
+                                             definition,
+                                             {.previous_normalized_time = sample_start,
+                                              .current_normalized_time = sample_end},
+                                             target_hint_id,
+                                             ignored_target_ids,
+                                             ignored_target_slots);
     if (contact.target_id != 0) {
       return contact;
     }
@@ -346,32 +365,34 @@ void scan_swept_contact(Engine::Core::World& world,
       });
 }
 
-// The length of the weapon in the hand. Every authored action is cut for the
-// body's plain issue weapon; a longer or shorter one moves the tip.
-[[nodiscard]] auto
-with_weapon_reach(const Engine::Core::Entity& attacker,
-                  const CombatActionDefinition& definition) -> CombatActionDefinition {
-  CombatActionDefinition armed = definition;
-  if (!is_melee_weapon(definition)) {
-    return armed;
-  }
-  if (auto const* weapon = Engine::Core::melee_weapon_effect(&attacker)) {
-    armed.hit_shape.reach = std::max(0.3F, armed.hit_shape.reach + weapon->reach);
-  }
-  return armed;
-}
-
 } // namespace
 
-auto sample_authored_weapon_trace_segment(Engine::Core::Entity& attacker,
+auto sample_authored_weapon_trace_segment(const Engine::Core::Entity& attacker,
                                           const CombatActionDefinition& authored,
                                           WeaponTraceTimeSpan time_span)
     -> WeaponTraceSegment {
-  auto const definition = with_weapon_reach(attacker, authored);
   return sample_segment_in_frame(attacker_frame(attacker),
-                                 definition,
-                                 live_intent_of(attacker, definition),
+                                 authored,
+                                 live_intent_of(attacker, authored),
                                  time_span);
+}
+
+auto weapon_being_swung(const Engine::Core::Entity& attacker) -> WeaponTraceSegment {
+  auto const* action =
+      attacker.get_component<Engine::Core::RpgCommanderActionComponent>();
+  if (action == nullptr || !action->action_running) {
+    return {};
+  }
+  auto const* definition = find_combat_action_definition(
+      static_cast<CombatActionId>(action->combat_action_id));
+  if (definition == nullptr) {
+    return {};
+  }
+  return sample_authored_weapon_trace_segment(
+      attacker,
+      *definition,
+      {.previous_normalized_time = action->previous_normalized_action_time,
+       .current_normalized_time = action->normalized_action_time});
 }
 
 auto find_weapon_trace_contact(
@@ -383,41 +404,6 @@ auto find_weapon_trace_contact(
     std::span<const Engine::Core::EntityID> ignored_target_ids,
     std::span<const WeaponTraceIgnoredTarget> ignored_target_slots)
     -> WeaponTraceContact {
-  return find_contact_unarmed(world,
-                              attacker,
-                              with_weapon_reach(attacker, definition),
-                              time_span,
-                              target_hint_id,
-                              ignored_target_ids,
-                              ignored_target_slots);
-}
-
-auto find_weapon_trace_contact(
-    Engine::Core::World& world,
-    Engine::Core::Entity& attacker,
-    const CombatActionDefinition& definition,
-    Engine::Core::EntityID target_hint_id,
-    std::span<const Engine::Core::EntityID> ignored_target_ids,
-    std::span<const WeaponTraceIgnoredTarget> ignored_target_slots)
-    -> WeaponTraceContact {
-  return find_contact_unarmed(world,
-                              attacker,
-                              with_weapon_reach(attacker, definition),
-                              target_hint_id,
-                              ignored_target_ids,
-                              ignored_target_slots);
-}
-
-namespace {
-
-auto find_contact_unarmed(Engine::Core::World& world,
-                          Engine::Core::Entity& attacker,
-                          const CombatActionDefinition& definition,
-                          WeaponTraceTimeSpan time_span,
-                          Engine::Core::EntityID target_hint_id,
-                          std::span<const Engine::Core::EntityID> ignored_target_ids,
-                          std::span<const WeaponTraceIgnoredTarget>
-                              ignored_target_slots) -> WeaponTraceContact {
   Engine::Core::Timing::ScopedAccumulator const scope(
       Engine::Core::Timing::commander_weapon_trace());
   float const trace_span =
@@ -438,12 +424,12 @@ auto find_contact_unarmed(Engine::Core::World& world,
                                                live_intent_of(attacker, definition),
                                                time_span);
   if (!segment.valid) {
-    return find_contact_unarmed(world,
-                                attacker,
-                                definition,
-                                target_hint_id,
-                                ignored_target_ids,
-                                ignored_target_slots);
+    return find_weapon_trace_contact(world,
+                                     attacker,
+                                     definition,
+                                     target_hint_id,
+                                     ignored_target_ids,
+                                     ignored_target_slots);
   }
 
   WeaponTraceContact contact;
@@ -465,13 +451,14 @@ auto find_contact_unarmed(Engine::Core::World& world,
   return contact;
 }
 
-auto find_contact_unarmed(Engine::Core::World& world,
-                          Engine::Core::Entity& attacker,
-                          const CombatActionDefinition& definition,
-                          Engine::Core::EntityID target_hint_id,
-                          std::span<const Engine::Core::EntityID> ignored_target_ids,
-                          std::span<const WeaponTraceIgnoredTarget>
-                              ignored_target_slots) -> WeaponTraceContact {
+auto find_weapon_trace_contact(
+    Engine::Core::World& world,
+    Engine::Core::Entity& attacker,
+    const CombatActionDefinition& definition,
+    Engine::Core::EntityID target_hint_id,
+    std::span<const Engine::Core::EntityID> ignored_target_ids,
+    std::span<const WeaponTraceIgnoredTarget> ignored_target_slots)
+    -> WeaponTraceContact {
   Engine::Core::Timing::ScopedAccumulator const scope(
       Engine::Core::Timing::commander_weapon_trace());
   WeaponTraceContact contact;
@@ -501,21 +488,31 @@ auto find_contact_unarmed(Engine::Core::World& world,
           float hint_bias,
           float& best_score,
           WeaponTraceContact& best_contact) {
+        auto const& fighter = presented_attacker.frame;
         float const score =
-            weapon_contact_score(sample, definition, intent) - hint_bias;
+            weapon_contact_score(on_the_authored_figure(sample, fighter.scale),
+                                 definition,
+                                 intent,
+                                 drawn_reach(fighter, definition) / fighter.scale) -
+            hint_bias;
         if (!std::isfinite(score) || score >= best_score) {
           return;
         }
         best_score = score;
-        record_contact(best_contact,
-                       candidate.get_id(),
-                       sample,
-                       Game::Systems::RpgCombat::hurt_body_contact_point(
-                           soldier, presented_attacker.frame.origin));
+        record_contact(
+            best_contact,
+            candidate.get_id(),
+            sample,
+            // No blade was traced, so the blow lands where one
+            // is aimed: square on the chest.
+            Game::Systems::RpgCombat::hurt_body_contact_point(
+                soldier,
+                to_world(presented_attacker.frame,
+                         QVector3D(0.0F,
+                                   Game::Systems::RpgCombat::k_hurt_body_chest_height,
+                                   0.0F))));
       });
   return contact;
 }
-
-} // namespace
 
 } // namespace Game::Systems::CombatActions

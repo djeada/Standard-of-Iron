@@ -63,6 +63,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/DifficultySelector.qml
             ui/qml/DifficultyBadge.qml
             ui/qml/CompletedDifficultyChip.qml
+            ui/qml/DifficultyStars.qml
             ui/qml/SkirmishChip.qml
             ui/qml/MapListPanel.qml
             ui/qml/MapThumbnails.qml

@@ -86,7 +86,6 @@ void ArenaViewport::configure_rpg_scenario_commander(Engine::Core::EntityID enti
       Engine::Core::get_or_add_component<Engine::Core::RpgHealthComponent>(entity);
   if (rpg != nullptr) {
     rpg->active = true;
-    rpg->crit_chance = 0.0F;
     rpg->dodge_grace_remaining = 0.0F;
   }
   if (auto* guard =

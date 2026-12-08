@@ -7,6 +7,7 @@
 #include "../core/world.h"
 #include "../units/spawn_type.h"
 #include "../units/troop_type.h"
+#include "rpg_combat_system/body_wounds.h"
 #include "troop_profile_service.h"
 
 namespace Game::Systems {
@@ -33,10 +34,15 @@ void deplete_stamina(Engine::Core::StaminaComponent& stamina,
       std::max(0.0F, stamina.stamina - stamina.depletion_rate * delta_time);
 }
 
-void regenerate_stamina(Engine::Core::StaminaComponent& stamina,
-                        float delta_time) noexcept {
+// A torso wound starves the breath a fighter gets back.
+void regenerate_stamina(const Engine::Core::Entity& fighter,
+                        Engine::Core::StaminaComponent& stamina,
+                        float delta_time) {
   stamina.stamina =
-      std::min(stamina.max_stamina, stamina.stamina + stamina.regen_rate * delta_time);
+      std::min(stamina.max_stamina,
+               stamina.stamina + stamina.regen_rate * delta_time *
+                                     Game::Systems::RpgCombat::wound_penalty(
+                                         fighter, Engine::Core::BodyRegion::Torso));
 }
 
 } // namespace
@@ -82,12 +88,12 @@ void StaminaSystem::run(Engine::Core::SystemContext& context) {
         }
       } else if (stamina->regen_delay_remaining <= 0.0F) {
 
-        regenerate_stamina(*stamina, delta_time);
+        regenerate_stamina(entity, *stamina, delta_time);
       }
     } else {
       stamina->is_running = false;
       if (stamina->regen_delay_remaining <= 0.0F) {
-        regenerate_stamina(*stamina, delta_time);
+        regenerate_stamina(entity, *stamina, delta_time);
       }
     }
   }

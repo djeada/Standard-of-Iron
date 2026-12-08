@@ -128,6 +128,7 @@ struct ArenaScenarioRunner::Impl {
     std::array<float, 4> local_joint_steps{};
     bool joints_valid{false};
     bool dying{false};
+    int weapon_hand_astray_frames{0};
     float attack_pelvis_yaw_min{0.0F};
     float attack_pelvis_yaw_max{0.0F};
     bool attack_yaw_tracked{false};
@@ -182,6 +183,8 @@ struct ArenaScenarioRunner::Impl {
     Engine::Core::EntityID engagement_candidate_id{0};
     Engine::Core::EntityID engagement_target_id{0};
     float engagement_range{0.0F};
+    // How far in front of it the body's opening blow carries its weapon.
+    float weapon_reach{0.0F};
     QString engagement_reason;
     QString command_source;
     // The army-formation slot this troop belongs to and the plan revision it
@@ -230,6 +233,11 @@ struct ArenaScenarioRunner::Impl {
     float torso_yaw_degrees{0.0F};
     bool attack_is_melee{false};
     bool combat_ready{false};
+    // The hand a blow is being traced from, placed on the drawn body, and how
+    // far the hand that is drawn is from the path it took this tick; the gap
+    // is negative when no blow is being traced.
+    QVector3D traced_hand_world;
+    float weapon_hand_gap{-1.0F};
   };
   struct TraceAnimal {
     Engine::Core::EntityID entity_id{0};
@@ -477,7 +485,13 @@ struct ArenaScenarioRunner::Impl {
   QHash<QString, int> rpg_action_phase_previous;
   QHash<QString, float> rpg_action_time_previous;
   QHash<QString, std::vector<float>> rpg_swing_starts;
-  QHash<QString, std::vector<float>> rpg_swing_carry;
+  // How far a swing carried the body, and whether it ended with the body
+  // standing where its weapon reaches the man it was thrown at.
+  struct SwingCarry {
+    float carried{0.0F};
+    bool stands_at_its_man{false};
+  };
+  QHash<QString, std::vector<SwingCarry>> rpg_swing_carry;
   QHash<QString, float> rpg_swing_carry_pending;
   QHash<QString, QVector3D> rpg_swing_carry_origin;
   QHash<QString, bool> rpg_swing_carry_open;

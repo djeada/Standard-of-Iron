@@ -238,6 +238,9 @@ void MovementSystem::move_unit(Engine::Core::Entity* entity,
   case MovementGate::MeleeLock:
     Gates::step_melee_lock(mover, m_duel_footwork);
     return;
+  case MovementGate::MidBlow:
+    Gates::stand_through_blow(mover);
+    return;
   case MovementGate::BuilderBypass:
     Gates::step_builder_bypass(mover);
     return;

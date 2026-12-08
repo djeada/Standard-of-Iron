@@ -193,6 +193,10 @@ struct CommanderCombatTrace {
   std::uint32_t perfect_guard_contacts{0};
   std::uint32_t dodged_contacts{0};
   std::uint32_t damaging_contacts{0};
+  // BodyRegion of the last blow taken, and where it came from (0 ahead,
+  // +90 from the right hand).
+  std::uint8_t last_blow_region{1};
+  float last_blow_bearing_degrees{0.0F};
   std::uint32_t guard_broken_contacts{0};
 };
 
