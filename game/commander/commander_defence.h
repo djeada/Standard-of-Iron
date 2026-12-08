@@ -39,14 +39,16 @@ public:
   [[nodiscard]] static auto advance_dodge_grace(Engine::Core::Entity& commander,
                                                 float dt) -> float;
 
-  void publish_resolved_feedback(Engine::Core::Entity& commander,
-                                 Engine::Core::EntityID commander_id,
-                                 const Engine::Core::TransformComponent& transform,
-                                 Game::Core::PlayerFeedbackBus* bus);
+  // Notices a newly resolved blow on the commander, tells the feedback bus
+  // how it ended and returns how hard the camera should feel it.
+  [[nodiscard]] auto observe_blow(Engine::Core::Entity& commander,
+                                  Engine::Core::EntityID commander_id,
+                                  const Engine::Core::TransformComponent& transform,
+                                  Game::Core::PlayerFeedbackBus* bus) -> float;
 
   void reset() {
     m_guard_was_active = false;
-    m_contacts_adopted = false;
+    m_blows_adopted = false;
   }
 
 private:
@@ -54,11 +56,8 @@ private:
 
   bool m_guard_was_active = false;
 
-  bool m_contacts_adopted = false;
-  std::uint32_t m_observed_blocked_contacts = 0;
-  std::uint32_t m_observed_perfect_guard_contacts = 0;
-  std::uint32_t m_observed_dodged_contacts = 0;
-  std::uint32_t m_observed_guard_broken_contacts = 0;
+  bool m_blows_adopted = false;
+  std::uint32_t m_blow_sequence_seen = 0;
 };
 
 } // namespace Game::Commander

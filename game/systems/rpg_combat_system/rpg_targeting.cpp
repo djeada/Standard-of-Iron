@@ -3,9 +3,27 @@
 #include <algorithm>
 #include <cmath>
 
+#include "../../units/spawn_type.h"
 #include "../formation_combat_geometry.h"
 
 namespace Game::Systems::RpgCombat {
+
+namespace {
+
+// A horse, an elephant or an engine is as wide as the room it takes on the
+// field. A man on foot is narrower than the room his rank gives him.
+auto hurt_radius(const Engine::Core::Entity& entity,
+                 const Engine::Core::UnitComponent& unit,
+                 float spacing_radius,
+                 float scale) -> float {
+  bool const on_foot = !Game::Units::is_cavalry(unit.spawn_type) &&
+                       !Game::Units::is_siege_engine_spawn(unit.spawn_type) &&
+                       !Game::Units::is_wildlife_spawn(unit.spawn_type) &&
+                       !entity.has_component<Engine::Core::ElephantComponent>();
+  return std::max(0.05F, on_foot ? k_hurt_body_radius * scale : spacing_radius);
+}
+
+} // namespace
 
 auto live_soldier_targets(Engine::Core::Entity& entity) -> std::vector<SoldierTarget> {
   std::vector<SoldierTarget> result;
@@ -16,6 +34,8 @@ auto live_soldier_targets(Engine::Core::Entity& entity) -> std::vector<SoldierTa
   }
 
   auto const layout = FormationCombat::resolve_layout(entity);
+  float const scale = std::max(0.05F, transform->scale.y);
+  float const body_radius = hurt_radius(entity, *unit, layout.body_radius, scale);
   if (FormationCombat::has_formation_slots(entity)) {
     auto const anchors = FormationCombat::soldier_spatial_anchors(entity, layout);
     result.reserve(anchors.size());
@@ -26,7 +46,8 @@ auto live_soldier_targets(Engine::Core::Entity& entity) -> std::vector<SoldierTa
           .soldier_slot = anchor.slot_index,
           .position = {anchor.world_x, transform->position.y, anchor.world_z},
           .yaw_degrees = transform->rotation.y + anchor.local_yaw,
-          .body_radius = layout.body_radius,
+          .scale = scale,
+          .body_radius = body_radius,
       });
     }
     return result;
@@ -37,7 +58,8 @@ auto live_soldier_targets(Engine::Core::Entity& entity) -> std::vector<SoldierTa
       .entity_id = entity.get_id(),
       .position = {transform->position.x, transform->position.y, transform->position.z},
       .yaw_degrees = transform->rotation.y,
-      .body_radius = std::max(0.05F, layout.body_radius),
+      .scale = scale,
+      .body_radius = body_radius,
   });
   return result;
 }
@@ -82,9 +104,10 @@ auto resolve_damage_carrier(Engine::Core::Entity& entity,
 auto hurt_body_contact_point(const SoldierTarget& target,
                              const QVector3D& from) noexcept -> QVector3D {
   float const radius = std::max(0.05F, target.body_radius);
-  float const y = std::clamp(from.y(),
-                             target.position.y() + k_hurt_body_min_height,
-                             target.position.y() + k_hurt_body_max_height);
+  float const y =
+      std::clamp(from.y(),
+                 target.position.y() + k_hurt_body_min_height * target.scale,
+                 target.position.y() + k_hurt_body_max_height * target.scale);
   QVector3D planar(
       from.x() - target.position.x(), 0.0F, from.z() - target.position.z());
   float const distance = planar.length();

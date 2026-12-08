@@ -230,56 +230,82 @@ Item {
         }
     }
 
-    Rectangle {
+    // Where the last blow came from. The lit edge sits on the side of the
+    // screen the blow arrived from: ahead is the top, behind is the bottom.
+    // Damage nobody struck (fire, poison) has no side and lights every edge.
+    Item {
         id: damageVignette
-        anchors.fill: parent
-        color: "transparent"
-        opacity: 0.0
-        visible: opacity > 0.0
 
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop {
-                    position: 0.0
-                    color: root.shade(root.ember, 0.62)
-                }
-                GradientStop {
-                    position: 0.35
-                    color: "transparent"
-                }
-                GradientStop {
-                    position: 0.65
-                    color: "transparent"
-                }
-                GradientStop {
-                    position: 1.0
-                    color: root.shade(root.ember, 0.62)
-                }
-            }
+        property real bearing: 0.0
+        property bool sided: true
+        property color tint: root.ember
+        // How far in from the edge the light reaches, as a share of the way to
+        // the centre. A blow from one side may reach deep; light on every edge
+        // at once has to stay thin or it covers the fight.
+        readonly property real depth: sided ? 0.48 : 0.26
+        readonly property real reach: Math.sqrt(width * width + height * height)
+
+        // Lights the edge for a hit of `strength` 0..1. The newest blow always
+        // shows, because where the danger is now matters most. Damage nobody
+        // struck only shows when it is the stronger, so the tick of a burn
+        // cannot wipe out where the blow before it came from.
+        function flash(fromOneSide, fromBearing, colour, strength) {
+            var level = Math.min(1.0, strength) * Design.A11y.screenEffectIntensity;
+            if (level <= 0.0 || (!fromOneSide && level < opacity))
+                return;
+            sided = fromOneSide;
+            bearing = fromBearing;
+            tint = colour;
+            opacity = level;
+            damageDecay.restart();
         }
 
-        Rectangle {
-            objectName: "rpgDamageVignetteSides"
-            anchors.fill: parent
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
+        // How far the screen's edge lies from its centre along a bearing, as a
+        // share of `reach`.
+        function edge(angle) {
+            var radians = angle * Math.PI / 180;
+            var up = Math.abs(Math.cos(radians));
+            var across = Math.abs(Math.sin(radians));
+            return Math.min(up > 0.001 ? height / 2 / up : reach, across > 0.001 ? width / 2 / across : reach) / reach;
+        }
 
-                GradientStop {
-                    position: 0.0
-                    color: root.shade(root.ember, 0.42)
-                }
-                GradientStop {
-                    position: 0.3
-                    color: "transparent"
-                }
-                GradientStop {
-                    position: 0.7
-                    color: "transparent"
-                }
-                GradientStop {
-                    position: 1.0
-                    color: root.shade(root.ember, 0.42)
+        objectName: "rpgBlowVignette"
+        anchors.fill: parent
+        opacity: 0.0
+        visible: opacity > 0.0
+        clip: true
+
+        Repeater {
+            model: damageVignette.sided ? [0] : [0, 90, 180, 270]
+
+            delegate: Rectangle {
+                id: litEdge
+
+                required property int modelData
+                readonly property real edge: damageVignette.edge(rotation)
+
+                objectName: "rpgBlowVignetteEdge"
+                anchors.centerIn: parent
+                width: damageVignette.reach
+                height: damageVignette.reach
+                rotation: damageVignette.bearing + modelData
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0.0
+                        color: root.shade(damageVignette.tint, 0.72)
+                    }
+                    GradientStop {
+                        position: 0.5 - litEdge.edge
+                        color: root.shade(damageVignette.tint, 0.72)
+                    }
+                    GradientStop {
+                        position: 0.5 - litEdge.edge * (1.0 - damageVignette.depth)
+                        color: root.shade(damageVignette.tint, 0.0)
+                    }
+                    GradientStop {
+                        position: 1.0
+                        color: root.shade(damageVignette.tint, 0.0)
+                    }
                 }
             }
         }
@@ -1407,6 +1433,95 @@ Item {
                         font.kerning: true
                     }
 
+                    // The body, part by part. A part reddens as blows landing
+                    // there take health, and turns solid once it is wounded
+                    // and its penalty applies.
+                    Item {
+                        id: woundFigure
+
+                        readonly property var wounds: root.status_value("wounds", [0, 0, 0, 0])
+                        readonly property real unit: root.scaled(4)
+                        property int struckRegion: -1
+
+                        function flash(region) {
+                            struckRegion = region;
+                            woundFlashFade.restart();
+                        }
+
+                        function tone(region) {
+                            var level = Math.min(1.0, Number(wounds[region] || 0));
+                            if (region === struckRegion)
+                                return root.bone;
+                            if (level >= 1.0)
+                                return root.ember;
+                            return Qt.tint(root.shade(root.bone, 0.38), root.shade(root.ember, level * 0.75));
+                        }
+
+                        objectName: "rpgWoundFigure"
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: unit * 5
+                        Layout.preferredHeight: unit * 6.5
+                        visible: Number(root.status_value("max_health", 0)) > 0
+
+                        Timer {
+                            id: woundFlashFade
+
+                            interval: 260
+                            onTriggered: woundFigure.struckRegion = -1
+                        }
+
+                        Rectangle {
+                            objectName: "rpgWoundHead"
+                            x: woundFigure.unit * 1.75
+                            width: woundFigure.unit * 1.5
+                            height: width
+                            radius: width / 2
+                            color: woundFigure.tone(0)
+                        }
+
+                        Rectangle {
+                            objectName: "rpgWoundTorso"
+                            x: woundFigure.unit * 1.5
+                            y: woundFigure.unit * 1.75
+                            width: woundFigure.unit * 2
+                            height: woundFigure.unit * 2.25
+                            radius: woundFigure.unit * 0.3
+                            color: woundFigure.tone(1)
+                        }
+
+                        Repeater {
+                            model: [0.25, 3.75]
+
+                            delegate: Rectangle {
+                                required property real modelData
+
+                                objectName: "rpgWoundArm"
+                                x: woundFigure.unit * modelData
+                                y: woundFigure.unit * 1.75
+                                width: woundFigure.unit
+                                height: woundFigure.unit * 2.4
+                                radius: width / 2
+                                color: woundFigure.tone(2)
+                            }
+                        }
+
+                        Repeater {
+                            model: [1.5, 2.6]
+
+                            delegate: Rectangle {
+                                required property real modelData
+
+                                objectName: "rpgWoundLeg"
+                                x: woundFigure.unit * modelData
+                                y: woundFigure.unit * 4.2
+                                width: woundFigure.unit * 0.9
+                                height: woundFigure.unit * 2.3
+                                radius: width / 2
+                                color: woundFigure.tone(3)
+                            }
+                        }
+                    }
+
                     Text {
                         objectName: "rpgHealthValue"
                         Layout.alignment: Qt.AlignVCenter
@@ -1880,6 +1995,7 @@ Item {
     property real _prevOutcomeAge: -1.0
     property int _prevRefusalSequence: -1
     property real _prevHealth: -1.0
+    property int _prevBlowSequence: -1
     property bool _prevAttacking: false
     property bool _prevGuardBroken: false
     property bool _prevPerfectGuard: false
@@ -1893,11 +2009,23 @@ Item {
         var perfectGuard = root.status_value("perfect_guard_active", false) === true;
         var dodgeActive = root.status_value("dodge_active", false) === true;
         var hasLockedTarget = root.lockedOn;
-        if (_prevHealth >= 0.0 && hp < _prevHealth) {
-            var damage_severity = Math.min(1.0, 0.3 + (_prevHealth - hp) * 8.0);
-            damageVignette.opacity = damage_severity * 0.8 * Design.A11y.screenEffectIntensity;
-            damageDecay.restart();
+        var blowSequence = Number(root.status_value("blow_sequence", 0));
+        var struck = _prevBlowSequence >= 0 && blowSequence !== _prevBlowSequence;
+        var blowOutcome = Number(root.status_value("blow_outcome", 0));
+        // Outcomes: 0 hurt, 1 blocked, 2 perfect guard, 3 dodged, 4 guard broken.
+        // A parry and a dodge already have flashes of their own.
+        var hurt = blowOutcome === 0 || blowOutcome === 4;
+        if (struck && (hurt || blowOutcome === 1)) {
+            var weight = hurt ? Math.min(1.0, 0.35 + Number(root.status_value("blow_severity", 0.0)) * 8.0) : 0.4;
+            damageVignette.flash(true, Number(root.status_value("blow_screen_bearing", 0.0)), hurt ? root.ember : root.bronze, weight * 0.85);
+            if (hurt)
+                woundFigure.flash(Number(root.status_value("blow_region", 1)));
+        } else if (!struck && _prevHealth >= 0.0 && hp < _prevHealth) {
+            // Nobody struck this one, so its light follows what it cost and
+            // nothing else: the small ticks of a burn stay off the screen.
+            damageVignette.flash(false, 0.0, root.ember, (_prevHealth - hp) * 10.0 * 0.5);
         }
+        _prevBlowSequence = blowSequence;
         if (attacking && !_prevAttacking) {
             attackSweep.opacity = 0.85;
             attackSweepDecay.restart();

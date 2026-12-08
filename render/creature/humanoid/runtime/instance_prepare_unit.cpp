@@ -219,6 +219,20 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
     }
   }
   seed_missing_humanoid_wear(variant, seed);
+  const HumanoidPreparationModePolicy preparation_mode(ctx.entity);
+  if (unit_comp != nullptr && unit_comp->max_health > 0 &&
+      preparation_mode.is_commander()) {
+    // A commander wears the fight he is in. Blood builds in a few steps as his
+    // health goes, so the look changes with the wounds and not every frame.
+    constexpr float k_blood_steps = 4.0F;
+    float const missing =
+        1.0F - std::clamp(static_cast<float>(unit_comp->health) /
+                              static_cast<float>(unit_comp->max_health),
+                          0.0F,
+                          1.0F);
+    variant.bloodiness = std::max(
+        variant.bloodiness, std::floor(missing * k_blood_steps) / k_blood_steps * 0.8F);
+  }
   const auto& base_visual_spec = owner.visual_spec_for_context(ctx, anim);
   const auto visual_spec =
       Render::Creature::Pipeline::resolve_unit_visual_spec(base_visual_spec, variant);

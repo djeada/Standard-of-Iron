@@ -578,7 +578,8 @@ public:
                  int attacker_owner_id = 0,
                  int target_owner_id = 0,
                  bool target_is_structure = false,
-                 int men_felled = 0)
+                 int men_felled = 0,
+                 bool on_shield = false)
       : attacker_id(attacker_id)
       , target_id(target_id)
       , damage(damage)
@@ -587,7 +588,8 @@ public:
       , attacker_owner_id(attacker_owner_id)
       , target_owner_id(target_owner_id)
       , target_is_structure(target_is_structure)
-      , men_felled(men_felled) {}
+      , men_felled(men_felled)
+      , on_shield(on_shield) {}
   EntityID attacker_id;
   EntityID target_id;
   int damage;
@@ -598,6 +600,8 @@ public:
   bool target_is_structure;
   // Men of a squad this blow struck down (0 for a structure).
   int men_felled;
+  // A shield took the blow and only part of it got through.
+  bool on_shield;
   [[nodiscard]] auto get_type_name() const -> const char* override {
     return "COMBAT_HIT";
   }

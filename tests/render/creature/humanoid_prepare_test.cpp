@@ -1945,10 +1945,9 @@ TEST(HumanoidPrepare, FormationGuardDoesNotInheritTheStrikeCarriersAuthoredClip)
   auto const requests = prep.bodies.requests();
   ASSERT_EQ(requests.size(), 2U);
   EXPECT_NE(requests[0].clip_id, anim.authored_action_clip);
-  EXPECT_NE(requests[1].clip_id, anim.authored_action_clip);
-  EXPECT_EQ(requests[1].upper_body_overlay.clip_id, anim.authored_action_clip);
-  EXPECT_NEAR(
-      requests[1].upper_body_overlay.phase, anim.authored_action_phase, 1.0e-4F);
+  EXPECT_EQ(requests[1].clip_id, anim.authored_action_clip);
+  EXPECT_NEAR(requests[1].phase, anim.authored_action_phase, 1.0e-4F);
+  EXPECT_EQ(requests[1].upper_body_overlay.clip_id, Animation::k_unmapped_clip);
 }
 
 TEST(HumanoidPrepare, BuilderConstructionPlaybackUsesWorkClip) {
@@ -6216,6 +6215,58 @@ TEST(HumanoidPrepare, MovingCombatSelectionProducesUpperBodyOverlay) {
   EXPECT_GT(selection.upper_body_overlay.weight, 0.7F);
 }
 
+TEST(HumanoidPrepare, ABlowTracedFromItsClipHasTheWholeBodyWhateverTheFeetDo) {
+  using Render::Creature::CombatVisualTransactionPhase;
+  using Render::Creature::MovementAnimationState;
+  using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
+  using Render::Creature::Pipeline::UnitVisualSpec;
+
+  UnitVisualSpec spec{};
+  spec.kind = Render::Creature::Pipeline::CreatureKind::Humanoid;
+  spec.debug_name = "tests/traced_blow_selection";
+  spec.archetype_id = Render::Creature::ArchetypeRegistry::k_humanoid_base;
+
+  // The simulation traces this blow from the right-slash clip on the action's
+  // own clock. A hand drawn from anything else lands the blow somewhere the
+  // player did not see it go.
+  auto drawn_while = [&](MovementAnimationState feet) {
+    Render::GL::HumanoidAnimationContext anim{};
+    anim.inputs.movement_state = feet;
+    anim.inputs.is_attacking = true;
+    anim.inputs.is_melee = true;
+    anim.inputs.attack_family = Engine::Core::CombatAttackFamily::Sword;
+    anim.inputs.has_sword_attack_animation = true;
+    anim.inputs.sword_attack_animation = Animation::SwordAttackAnimation::RpgSlashRight;
+    anim.inputs.has_authored_action_phase = true;
+    anim.inputs.authored_action_phase = 0.45F;
+    anim.inputs.has_authored_action_clip = true;
+    anim.inputs.authored_action_clip = Animation::k_humanoid_rpg_sword_slash_right_clip;
+    anim.gait.cycle_phase = 0.21F;
+    anim.inputs.combat_visual.authoritative = true;
+    anim.inputs.combat_visual.active = true;
+    anim.inputs.combat_visual.prioritize_action_over_locomotion = true;
+    anim.inputs.combat_visual.is_melee = true;
+    anim.inputs.combat_visual.phase = CombatVisualTransactionPhase::Strike;
+    anim.inputs.combat_visual.phase_progress = 0.5F;
+    anim.inputs.combat_visual.attack_family = Animation::CombatAttackFamily::Sword;
+    EXPECT_TRUE(anim.inputs.action_owns_the_body());
+    return resolve_humanoid_animation_selection(spec, anim, 29U);
+  };
+
+  auto const standing = drawn_while(MovementAnimationState::Idle);
+  auto const walking = drawn_while(MovementAnimationState::Walk);
+
+  ASSERT_TRUE(walking.clip_id.has_value());
+  EXPECT_EQ(*walking.clip_id, Animation::k_humanoid_rpg_sword_slash_right_clip);
+  EXPECT_FALSE(walking.upper_body_overlay.active())
+      << "the blow is not an overlay on a walk: the walk moves the hand";
+  ASSERT_TRUE(standing.clip_id.has_value());
+  EXPECT_EQ(*standing.clip_id, *walking.clip_id);
+  EXPECT_EQ(standing.state, walking.state)
+      << "feet that stop mid-swing must not start a new picture to ease into";
+  EXPECT_EQ(standing.full_body_blend.active(), walking.full_body_blend.active());
+}
+
 TEST(HumanoidPrepare, BothDefensiveDoctrinesUseBakedUpperBodyPosesWhileWalking) {
   using Render::Creature::ArchetypeRegistry;
   using Render::Creature::PlaybackLayerMode;
@@ -6584,7 +6635,9 @@ TEST(HumanoidMotionQuality, MeleeHitsRecoveryAndRetargetingStayVisuallyContinuou
           anim.is_in_melee_lock = true;
           anim.is_melee = true;
           anim.attack_family = family;
-          anim.is_attacking = t >= 0.5F && t < 3.0F;
+          // A blow traced from its clip has the whole body and is thrown to the
+          // end, so with seed 91 the attacking stops where a swing does.
+          anim.is_attacking = t >= 0.5F && t < (seed == 91U ? 2.5F : 3.0F);
           if (seed == 91U) {
             anim.has_authored_action_clip = true;
             anim.has_authored_action_phase = anim.is_attacking;
@@ -6629,7 +6682,13 @@ TEST(HumanoidMotionQuality, MeleeHitsRecoveryAndRetargetingStayVisuallyContinuou
           bool const hand = observed[b] == Bone::HandL || observed[b] == Bone::HandR;
 
           EXPECT_LT(motion.max_speed, hand ? 15.0F : 4.5F);
-          EXPECT_LT(motion.max_angular_speed, hand ? 1440.0F : 360.0F);
+          // Such a blow turns the chest as fast as its clip does, about 420
+          // degrees a second in a one-second sword cut.
+          bool const chest_in_a_traced_blow = seed == 91U && observed[b] == Bone::Chest;
+          EXPECT_LT(motion.max_angular_speed,
+                    hand                     ? 1440.0F
+                    : chest_in_a_traced_blow ? 480.0F
+                                             : 360.0F);
           EXPECT_LT(motion.rapid_reversals, 3);
 
           std::vector<QMatrix4x4> const combat_track(tracks[b].begin(),

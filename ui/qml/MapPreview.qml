@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
 import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 import StandardOfIron.Core 1.0
@@ -17,6 +18,9 @@ Rectangle {
     property var base_owners: ({})
     property string focused_base_key: ""
     property bool bases_interactive: false
+    // The army a click will move: {owner, nationId, nationName, colorHex}.
+    property var placing: null
+    readonly property bool shows_placing: bases_interactive && !!placing
 
     property string legend_text: bases_interactive ? qsTr("Click a base to reseat") : qsTr("Bases in player colours")
 
@@ -95,6 +99,7 @@ Rectangle {
 
         anchors.fill: parent
         anchors.margins: 6
+        anchors.bottomMargin: root.shows_placing ? placing_strip.height + 4 : 6
         fillMode: Image.PreserveAspectFit
         smooth: true
         cache: false
@@ -120,8 +125,11 @@ Rectangle {
                 readonly property bool taken: owner_entry !== null
                 readonly property bool focused: root.focused_base_key === String(modelData.key)
 
-                width: Design.Metrics.space24
-                height: Design.Metrics.space24
+                readonly property string emblem: taken && owner_entry.nationId ? String(Design.FactionTheme.emblemFor(owner_entry.nationId)) : ""
+
+                width: focused ? Design.Metrics.space32 : Design.Metrics.space24
+                height: width
+                z: focused ? 1 : 0
                 x: Number(modelData.previewX) * painted_area.width - width / 2
                 y: Number(modelData.previewY) * painted_area.height - height / 2
 
@@ -139,6 +147,36 @@ Rectangle {
                         NumberAnimation {
                             duration: Theme.animFast
                         }
+                    }
+                }
+
+                Rectangle {
+                    objectName: "baseNationBadge"
+                    anchors.fill: parent
+                    anchors.margins: marker.focused ? 4 : 2
+                    radius: width / 2
+                    visible: marker.taken && !!marker.owner_entry.nationId
+                    color: Design.Theme.backgroundDeep
+                    border.width: 2
+                    border.color: marker.taken ? marker.owner_entry.colorHex : "transparent"
+
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        visible: marker.emblem.length > 0
+                        source: marker.emblem
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: marker.emblem.length === 0
+                        text: marker.taken && marker.owner_entry.nationName ? String(marker.owner_entry.nationName).charAt(0) : ""
+                        color: Design.Theme.textPrimary
+                        font.pixelSize: Design.Typography.caption
+                        font.bold: true
                     }
                 }
 
@@ -172,7 +210,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         height: legend_label.implicitHeight + Theme.spacingSmall
         color: "#df100c09"
-        visible: preview_image.visible && root.legend_text.length > 0
+        visible: preview_image.visible && !root.shows_placing && root.legend_text.length > 0
 
         Rectangle {
             anchors.left: parent.left
@@ -199,6 +237,82 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
         }
+    }
+
+    Rectangle {
+        id: placing_strip
+
+        objectName: "mapPlacingStrip"
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: root.border.width
+        height: placing_row.implicitHeight + Design.Metrics.space8
+        visible: root.shows_placing
+        color: Design.Theme.backgroundDeep
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: 3
+            color: root.placing ? root.placing.colorHex : "transparent"
+        }
+
+        RowLayout {
+            id: placing_row
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: Design.Metrics.space8
+            anchors.rightMargin: Design.Metrics.space8
+            spacing: Design.Metrics.space8
+
+            Image {
+                Layout.preferredWidth: Design.Metrics.space24
+                Layout.preferredHeight: Design.Metrics.space24
+                visible: source.toString().length > 0
+                source: root.placing ? String(Design.FactionTheme.emblemFor(root.placing.nationId)) : ""
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+
+                Text {
+                    objectName: "mapPlacingNation"
+                    Layout.fillWidth: true
+                    text: root.placing ? String(root.placing.nationName) : ""
+                    color: Design.Theme.textPrimary
+                    font.pixelSize: Design.Typography.caption
+                    font.bold: true
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Design.Typography.minimumSize
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    objectName: "mapPlacingOwner"
+                    Layout.fillWidth: true
+                    text: root.placing ? qsTr("Placing: %1").arg(String(root.placing.owner)) : ""
+                    color: Design.Theme.textSecondary
+                    font.pixelSize: Design.Typography.caption
+                    elide: Text.ElideRight
+                }
+            }
+        }
+
+        HoverHandler {
+            id: placing_hover
+        }
+
+        ToolTip.visible: placing_hover.hovered
+        ToolTip.delay: Design.Metrics.tooltipDelay
+        ToolTip.text: qsTr("Click a base to reseat")
     }
 
     Text {

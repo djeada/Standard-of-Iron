@@ -211,9 +211,65 @@ to match.
 the end of the recovery window, and the blade comes back from where the last
 swing left it. A strike lunges up to 1.2 m to close on its target, and its
 direction is yours to aim during the wind-up but committed once it is thrown.
+A thrust stops where its point reaches the man. A cut that still has travel
+left when it reaches him spends it stepping round him.
 Guarding blocks blows inside its arc. A _perfect_ guard, raised just as the blow
 lands, opens the attacker up. Lock-on reaches 20 m within 70° of the view and
 lets go beyond 26 m.
+
+**Where a blow lands.** A weapon is traced through the air, and how it was swung
+and where it met the body decide what happens next. An overhead chop comes down
+on the head. A slash crosses the body, and takes an arm when it lands off the
+centre line. A thrust or an arrow lands at the height its point arrived at, so a
+low spear takes the legs. A blow to the head costs a third more, one to an arm
+or a leg a little less, and nothing is rolled: the same blow in the same place
+always costs the same. Soldiers who carry shields (swordsmen
+and spearmen) turn an ordinary blow that comes at them from the front, letting
+two fifths of it through, with the knock of iron on wood and a shower of sparks
+to tell you so. A turned blow lands with half the weight in your hand and gives
+no stamina back. Three things get past a shield: a heavy blow, a blow from the
+flank or rear, and a blow that catches the man in the middle of his own swing.
+
+**What you see is what hits.** A blow lands only where the weapon on screen
+went. The trace reads the same animation clip the body is drawn with, on the
+same clock, at the size the body is drawn, with a weapon as long as the one in
+its hand. A spear point that passes beside a man misses him, and a sword that
+stops short of him cuts air. This holds for every blow you can see from the
+ground, yours and the ones thrown at you. Nothing keeps a separate idea of how
+far a weapon reaches: where duellists stand, how far a strike lunges and how
+long an arc is painted for a swing are all measured from how far the drawn clip
+carries the drawn weapon. A commander's sword reaches a little under a metre and
+his spear about 1.4 m, so duellists stand closer than they used to and a spear
+keeps a swordsman at the end of it. A lone enemy who has started a blow at you
+stands where he threw it until it is over, so stepping out of its reach makes
+it miss, and the swing has his whole body whatever his feet were doing. A blow
+that has begun is thrown: nobody's next attack starts before the weapon of the
+one before it has passed, so a telegraphed overhead always comes down. A weapon's reach in the equipment panel is
+how much longer than the standard issue it is drawn. The Arena gate measures the
+gap between the hand a blow is traced from and the hand on screen in every
+frame of every `rpg_*` scenario, and fails a scenario where they part by more
+than 20 cm.
+
+**Being hit.** Every blow that reaches you ends one of five ways (hurt, blocked,
+parried, dodged, guard broken) and is recorded once, with the side it came from
+and the part of you it struck. The camera, the sounds and the screen all read
+that one record. The edge of the screen lights on the side the blow came from,
+red when it hurt and bronze when your guard took it, so a hit from behind your
+shield explains itself. Damage with nobody behind it, such as fire, lights every
+edge. A blow that catches you mid-swing costs you poise, not the swing: you can
+trade through two ordinary blows, and only the third breaks your attack. Men
+pressing you take their swings three quarters of a second apart, never together,
+so each can be guarded, dodged or answered. A lone enemy waiting his turn keeps
+a few paces off, on the side you are facing, and comes in only when he is let
+through.
+
+**Wounds.** The small figure beside the health bar is your body. Each part
+reddens as blows land there, and once a part has cost you about a sixth of your
+health it is wounded: wounded legs slow your stride, wounded arms weaken your
+blows, a wounded torso slows the return of stamina and a wounded head slows the
+recovery of posture. Wounds are shares of whatever health is missing, so healing
+closes them, and the commander's own figure grows bloodier as his health falls.
+Enemy commanders carry wounds by the same rules.
 
 **Stamina.** A light attack costs 12, a heavy 22, a dodge 18, and guarding 8 a
 second, out of at least 180. Regeneration is at least 30 a second after a short

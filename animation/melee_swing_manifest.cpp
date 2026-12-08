@@ -441,4 +441,15 @@ auto resolve_melee_body_solve(const MeleeBodySolveInputs& inputs) noexcept
   return solved;
 }
 
+auto weapon_hand_within_reach(const PoseVec3& asked,
+                              float shoulder_y,
+                              float arm_reach) noexcept -> PoseVec3 {
+  PoseVec3 const shoulder{k_weapon_shoulder_x, shoulder_y, 0.0F};
+  PoseVec3 const offset{
+      asked.x - shoulder.x, asked.y - shoulder.y, asked.z - shoulder.z};
+  float const distance = length(offset);
+  float const limit = std::max(arm_reach, 0.15F);
+  return distance <= limit ? asked : add(shoulder, scale(offset, limit / distance));
+}
+
 } // namespace Animation

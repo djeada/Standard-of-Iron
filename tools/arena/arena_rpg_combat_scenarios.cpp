@@ -288,6 +288,53 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
 
   {
     auto s = definition(
+        QString::fromLatin1(k_rpg_thrust_beside_its_man_id),
+        QStringLiteral("RPG Thrust Beside Its Man"),
+        QStringLiteral(
+            "A spear commander thrusts three times with a man standing a "
+            "metre away and a good half metre to the side of the line, well "
+            "inside the spear's length. The point is drawn passing him, so he "
+            "is not hurt: a blow lands on what the weapon on screen touches "
+            "and on nothing else."),
+        6.5F);
+    s.rpg_mode = true;
+    s.rpg_commander_group = QStringLiteral("rpg_commander");
+    s.suppress_terrain_scatter = true;
+    s.select_spawned_units = false;
+    s.suppress_spawn_anchor = true;
+    s.suppress_ui_overlays = true;
+    auto commander = group(QStringLiteral("rpg_commander"),
+                           Troop::RomanLegionOrganizer,
+                           1,
+                           1,
+                           {0.0F, 0.0F, 0.0F},
+                           1);
+    // Spawns settle on whole metres, so the angle between the thrust and the
+    // man comes from the way the commander faces.
+    commander.facing_degrees = 35.0F;
+    auto bystander = group(
+        QStringLiteral("man_beside"), Troop::Swordsman, 2, 1, {0.0F, 0.0F, 1.0F}, 1);
+    bystander.facing_degrees = 180.0F;
+    bystander.attacks_disabled = true;
+    bystander.health_override = bystander.max_health_override = 6000;
+    s.groups = {commander, bystander};
+    s.steps = {
+        at(0.60F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
+        at(2.40F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
+        at(4.20F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
+    };
+    add_visual_stability(
+        s, {QStringLiteral("rpg_commander"), QStringLiteral("man_beside")});
+    s.expectations.push_back(
+        expectation(Expect::AttackAnimationObserved, QStringLiteral("rpg_commander")));
+    s.expectations.push_back(
+        expectation(Expect::GroupHealthUnchanged, QStringLiteral("man_beside")));
+    s.expectations.push_back(expectation(Expect::NoFullscreenFlash));
+    result.push_back(std::move(s));
+  }
+
+  {
+    auto s = definition(
         QString::fromLatin1(k_rpg_attack_wall_contact_id),
         QStringLiteral("RPG Attack Into A Wall"),
         QStringLiteral(
@@ -884,9 +931,9 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
         QStringLiteral(
             "Scipio in direct control, locked on to Hannibal, runs his whole sword "
             "grammar -- gap closer, light chain, launcher, radial special, air "
-            "attack and dive -- while Hannibal fights back. The two bodies have "
-            "to keep a sword's reach apart the whole time instead of standing "
-            "inside each other."),
+            "attack and dive -- while Hannibal fights back. The two stand where "
+            "their drawn swords reach each other, and neither body is ever "
+            "inside the other."),
         13.0F,
         {7.5F, 30.0F, 90.0F});
     s.rpg_mode = true;
@@ -928,16 +975,14 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
         at(7.80F, Command::RpgHeavyAttack, QStringLiteral("rpg_commander")),
         at(11.20F, Command::RpgSpecial, QStringLiteral("rpg_commander")),
     };
-    {
-
-      auto apart = expectation(Expect::GroupPairKeepsApart,
-                               QStringLiteral("rpg_commander"),
-                               QStringLiteral("hannibal"),
-                               0.0F,
-                               1.0F,
-                               1.10F);
-      s.expectations.push_back(apart);
-    }
+    // Two bodies this size are shoulder to shoulder at 0.55 m. How far apart
+    // they choose to stand is the reach of the swords they are drawn with.
+    s.expectations.push_back(expectation(Expect::GroupPairKeepsApart,
+                                         QStringLiteral("rpg_commander"),
+                                         QStringLiteral("hannibal"),
+                                         0.0F,
+                                         1.0F,
+                                         0.55F));
     s.expectations.push_back(expectation(Expect::RpgApproachWithin,
                                          QStringLiteral("rpg_commander"),
                                          QStringLiteral("hannibal"),

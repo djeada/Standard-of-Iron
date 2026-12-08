@@ -80,15 +80,21 @@ TEST_F(CommanderStateRoundTripTest, TransientDodgeStateNormalizesOnLoad) {
   rpg->dodge_grace_remaining = 0.12F;
   rpg->dodge_dir_x = 1.0F;
   rpg->dodge_dir_z = -1.0F;
-  rpg->dodged_contacts = 4U;
-  rpg->blocked_contacts = 7U;
+  rpg->record({.outcome = RpgContactOutcome::Dodge});
+  rpg->record({.outcome = RpgContactOutcome::Block, .bearing_degrees = 90.0F});
+  rpg->region_damage[static_cast<std::size_t>(BodyRegion::Legs)] = 120.0F;
 
   auto const* restored = round_trip(commander)->get_component<RpgHealthComponent>();
   ASSERT_NE(restored, nullptr);
   EXPECT_FLOAT_EQ(restored->dodge_grace_remaining, 0.0F)
       << "a save must not restore mid-roll invulnerability";
-  EXPECT_EQ(restored->dodged_contacts, 0U);
-  EXPECT_EQ(restored->blocked_contacts, 0U);
+  EXPECT_EQ(restored->taken(RpgContactOutcome::Dodge), 0U);
+  EXPECT_EQ(restored->taken(RpgContactOutcome::Block), 0U);
+  EXPECT_EQ(restored->last_blow.sequence, 0U)
+      << "a loaded commander must not replay the blow he was saved with";
+  EXPECT_FLOAT_EQ(restored->region_damage[static_cast<std::size_t>(BodyRegion::Legs)],
+                  120.0F)
+      << "the wounds a commander carries are part of the commander";
 }
 
 TEST_F(CommanderStateRoundTripTest, TransientGuardStateNormalizesOnLoad) {

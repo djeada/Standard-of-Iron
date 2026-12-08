@@ -126,6 +126,9 @@ auto build_unit_setup_list(const std::vector<Game::Mission::UnitSetup>& units)
       entry["patrol_waypoints"] = waypoints;
       break;
     }
+    case Game::Mission::UnitBehavior::FollowCommander:
+      entry["behavior"] = QStringLiteral("follow_commander");
+      break;
     case Game::Mission::UnitBehavior::Strategic:
       break;
     }

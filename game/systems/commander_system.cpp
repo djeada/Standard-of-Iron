@@ -15,6 +15,7 @@
 #include "nation_registry.h"
 #include "owner_registry.h"
 #include "player_feedback.h"
+#include "rpg_combat_system/body_wounds.h"
 #include "systems/economy/nation_collapse_service.h"
 #include "systems/movement/command_service.h"
 #include "troop_profile_service.h"
@@ -377,9 +378,11 @@ void CommanderSystem::update(Engine::Core::World* world, float delta_time) {
     if (commander->riposte_window_remaining <= 0.0F) {
       commander->riposte_target_id = 0;
     }
-    float const posture_recovery = (guard != nullptr && guard->active)
-                                       ? k_guarded_posture_recovery_per_second
-                                       : k_posture_recovery_per_second;
+    float const posture_recovery =
+        ((guard != nullptr && guard->active) ? k_guarded_posture_recovery_per_second
+                                             : k_posture_recovery_per_second) *
+        Game::Systems::RpgCombat::wound_penalty(*commander_entity,
+                                                Engine::Core::BodyRegion::Head);
     commander->posture =
         std::max(0.0F, commander->posture - posture_recovery * delta_time);
 

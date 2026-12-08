@@ -3741,6 +3741,24 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
+    <name>DifficultySelector</name>
+    <message>
+        <source>The enemy fights at the strength the scenario sets.</source>
+        <translation>Враг сражается в силе, заданной сценарием.</translation>
+    </message>
+</context>
+<context>
+    <name>DifficultyStars</name>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>Пройдено на уровне: %1</translation>
+    </message>
+    <message>
+        <source>Cleared</source>
+        <translation>Пройдено</translation>
+    </message>
+</context>
+<context>
     <name>EconomyCoach</name>
     <message>
         <source>Hide these prompts</source>
@@ -7215,6 +7233,17 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     </message>
 </context>
 <context>
+    <name>IronSetupLayout</name>
+    <message>
+        <source>← Back</source>
+        <translation>← Назад</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+</context>
+<context>
     <name>LevelLoader</name>
     <message>
         <source>Map load failed: %1</source>
@@ -8522,6 +8551,10 @@ to see preview</source>
     <message>
         <source>No preview available</source>
         <translation>Предпросмотр недоступен</translation>
+    </message>
+    <message>
+        <source>Placing: %1</source>
+        <translation>Размещается: %1</translation>
     </message>
 </context>
 <context>
@@ -11815,10 +11848,6 @@ to see preview</source>
         <translation>Ни одного задания не установлено.</translation>
     </message>
     <message>
-        <source>Carried out</source>
-        <translation>Исполнено</translation>
-    </message>
-    <message>
         <source>Worth doing as well</source>
         <translation>Стоит сделать и это</translation>
     </message>
@@ -11831,14 +11860,6 @@ to see preview</source>
         <translation>Кончится плохо, если</translation>
     </message>
     <message>
-        <source>Take it again</source>
-        <translation>Исполнить снова</translation>
-    </message>
-    <message>
-        <source>Take the field</source>
-        <translation>Выйти в поле</translation>
-    </message>
-    <message>
         <source>%1 %2</source>
         <translation>%1 %2</translation>
     </message>
@@ -11847,56 +11868,12 @@ to see preview</source>
         <translation>Приказы задания</translation>
     </message>
     <message>
-        <source>ORDERS FULFILLED</source>
-        <translation>ПРИКАЗЫ ИСПОЛНЕНЫ</translation>
-    </message>
-    <message>
-        <source>Mission completion</source>
-        <translation>Завершение задания</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Назад</translation>
-    </message>
-    <message>
-        <source>DONE</source>
-        <translation>ГОТОВО</translation>
-    </message>
-    <message>
-        <source>MISSION BRIEF</source>
-        <translation>СВОДКА ЗАДАНИЯ</translation>
-    </message>
-    <message>
-        <source>ORDER FULFILLED</source>
-        <translation>ПРИКАЗ ИСПОЛНЕН</translation>
-    </message>
-    <message>
-        <source>OPEN ORDER</source>
-        <translation>ОТКРЫТЬ ПРИКАЗ</translation>
-    </message>
-    <message>
-        <source>COMMANDER&apos;S INTENT</source>
-        <translation>ЗАМЫСЕЛ КОМАНДУЮЩЕГО</translation>
-    </message>
-    <message>
         <source>You start with</source>
         <translation>Вы начинаете с</translation>
     </message>
     <message>
         <source>Nothing in the stores. Everything you spend, you gather first.</source>
         <translation>На складах пусто. Всё, что потратите, сперва придётся добыть.</translation>
-    </message>
-    <message>
-        <source>FIELD RECONNAISSANCE</source>
-        <translation>ПОЛЕВАЯ РАЗВЕДКА</translation>
-    </message>
-    <message>
-        <source>Enter</source>
-        <translation>Начать</translation>
-    </message>
-    <message>
-        <source>Previously carried out</source>
-        <translation>Выполнено ранее</translation>
     </message>
     <message>
         <source>Choose a dispatch to review its field orders.</source>
@@ -11919,12 +11896,16 @@ to see preview</source>
         <translation>ПОЛЕВЫЕ ПРИКАЗЫ · ВТОРАЯ ПУНИЧЕСКАЯ ВОЙНА</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>← Назад</translation>
-    </message>
-    <message>
         <source>Dispatches</source>
         <translation>Депеши</translation>
+    </message>
+    <message>
+        <source>Start ▶</source>
+        <translation>Начать ▶</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Начать</translation>
     </message>
 </context>
 <context>

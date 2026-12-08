@@ -65,3 +65,4 @@ OutcomeLayout 1.0 layouts/OutcomeLayout.qml
 BattleReportLayout 1.0 layouts/BattleReportLayout.qml
 BattleTimelineChart 1.0 layouts/BattleTimelineChart.qml
 ToolShell 1.0 layouts/ToolShell.qml
+IronSetupLayout 1.0 layouts/IronSetupLayout.qml

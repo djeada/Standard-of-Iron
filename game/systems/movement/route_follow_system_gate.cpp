@@ -11,6 +11,7 @@
 #include "systems/building_collision_registry.h"
 #include "systems/combat_rules.h"
 #include "systems/defensive_unit_layout_service.h"
+#include "systems/duel_spacing.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "systems/navigation/walkability.h"
@@ -187,6 +188,27 @@ auto formation_navigation_speed(const Engine::Core::Entity& entity,
   return speed;
 }
 
+namespace {
+
+// A lone man in the middle of a blow a player can see is drawn throwing it,
+// with the clip the blow is traced from. If he walked through it the blow
+// would land from a man drawn walking.
+[[nodiscard]] auto
+throws_a_blow_seen_from_the_ground(const Engine::Core::Entity& entity) -> bool {
+  auto const* action =
+      entity.get_component<Engine::Core::RpgCommanderActionComponent>();
+  auto const* registry = entity.registry();
+  if (action == nullptr || !action->action_running || registry == nullptr ||
+      !DuelSpacing::is_duel_body(entity)) {
+    return false;
+  }
+  return CombatRules::blow_is_seen_from_the_ground(
+      entity.get_component<Engine::Core::CommanderComponent>(),
+      registry->try_get<Engine::Core::CommanderComponent>(action->active_target_id));
+}
+
+} // namespace
+
 auto classify_movement_gate(const Engine::Core::Entity& entity) -> MovementGate {
   auto const* unit = entity.get_component<Engine::Core::UnitComponent>();
   if (unit == nullptr || unit->health <= 0 ||
@@ -219,6 +241,10 @@ auto classify_movement_gate(const Engine::Core::Entity& entity) -> MovementGate 
   if (attack != nullptr && attack->in_melee_lock &&
       CombatRules::participates_in_rts_melee_lock(&entity)) {
     return MovementGate::MeleeLock;
+  }
+
+  if (throws_a_blow_seen_from_the_ground(entity)) {
+    return MovementGate::MidBlow;
   }
 
   auto const* builder_prod =

@@ -81,6 +81,10 @@ public:
                 ? entity->get_component<Engine::Core::CreaturePresentationComponent>()
                 : nullptr) {}
 
+  [[nodiscard]] auto is_commander() const -> bool {
+    return m_presentation != nullptr && m_presentation->has_commander;
+  }
+
   [[nodiscard]] auto jump_pose() const -> Animation::HumanoidCommanderJumpPose {
     return Animation::resolve_humanoid_commander_jump_pose({
         .has_commander = m_presentation != nullptr && m_presentation->has_commander,

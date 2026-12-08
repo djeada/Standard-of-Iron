@@ -18,6 +18,11 @@ struct SoldierTarget {
       Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot};
   QVector3D position{0.0F, 0.0F, 0.0F};
   float yaw_degrees{0.0F};
+  // How large the body is drawn, against the 1.8 m figure every pose and
+  // weapon is authored for. A weapon and the body it meets are measured at
+  // this size, so a blow lands where the picture shows it landing.
+  float scale{1.0F};
+  // The part of the body a weapon can find.
   float body_radius{0.5F};
 
   [[nodiscard]] auto has_soldier_slot() const noexcept -> bool {
@@ -36,9 +41,14 @@ resolve_soldier_target(Engine::Core::Entity& entity,
                                           Engine::Core::EntityID opponent_id)
     -> std::optional<SoldierTarget>;
 
+// Heights and widths on the authored 1.8 m figure. A drawn body is this,
+// times its scale.
 inline constexpr float k_hurt_body_min_height = 0.30F;
 inline constexpr float k_hurt_body_max_height = 1.70F;
 inline constexpr float k_hurt_body_chest_height = 1.05F;
+// A man's own width: his shoulders and the arms beside them. Ranks stand a
+// wider circle apart than that, and a point through the gap has missed.
+inline constexpr float k_hurt_body_radius = 0.30F;
 
 [[nodiscard]] auto hurt_body_contact_point(const SoldierTarget& target,
                                            const QVector3D& from) noexcept -> QVector3D;

@@ -3739,6 +3739,24 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
 </context>
 <context>
+    <name>DifficultySelector</name>
+    <message>
+        <source>The enemy fights at the strength the scenario sets.</source>
+        <translation>Düşman, senaryonun belirlediği güçle savaşır.</translation>
+    </message>
+</context>
+<context>
+    <name>DifficultyStars</name>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>%1 zorlukta tamamlandı</translation>
+    </message>
+    <message>
+        <source>Cleared</source>
+        <translation>Tamamlandı</translation>
+    </message>
+</context>
+<context>
     <name>EconomyCoach</name>
     <message>
         <source>Hide these prompts</source>
@@ -7203,6 +7221,17 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     </message>
 </context>
 <context>
+    <name>IronSetupLayout</name>
+    <message>
+        <source>← Back</source>
+        <translation>← Geri</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Geri</translation>
+    </message>
+</context>
+<context>
     <name>LevelLoader</name>
     <message>
         <source>Map load failed: %1</source>
@@ -8510,6 +8539,10 @@ bir harita seç</translation>
     <message>
         <source>No preview available</source>
         <translation>Önizleme yok</translation>
+    </message>
+    <message>
+        <source>Placing: %1</source>
+        <translation>Yerleştirilen: %1</translation>
     </message>
 </context>
 <context>
@@ -11803,10 +11836,6 @@ bir harita seç</translation>
         <translation>Yüklü görev yok.</translation>
     </message>
     <message>
-        <source>Carried out</source>
-        <translation>Yerine getirildi</translation>
-    </message>
-    <message>
         <source>Worth doing as well</source>
         <translation>Yapılmaya değer</translation>
     </message>
@@ -11819,14 +11848,6 @@ bir harita seç</translation>
         <translation>Şu durumda kötü biter</translation>
     </message>
     <message>
-        <source>Take it again</source>
-        <translation>Yeniden üstlen</translation>
-    </message>
-    <message>
-        <source>Take the field</source>
-        <translation>Meydana çık</translation>
-    </message>
-    <message>
         <source>%1 %2</source>
         <translation>%1 %2</translation>
     </message>
@@ -11835,56 +11856,12 @@ bir harita seç</translation>
         <translation>Görev emirleri</translation>
     </message>
     <message>
-        <source>ORDERS FULFILLED</source>
-        <translation>EMİRLER YERİNE GETİRİLDİ</translation>
-    </message>
-    <message>
-        <source>Mission completion</source>
-        <translation>Görev tamamlanması</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Geri</translation>
-    </message>
-    <message>
-        <source>DONE</source>
-        <translation>TAMAM</translation>
-    </message>
-    <message>
-        <source>MISSION BRIEF</source>
-        <translation>GÖREV BRİFİNGİ</translation>
-    </message>
-    <message>
-        <source>ORDER FULFILLED</source>
-        <translation>EMİR YERİNE GETİRİLDİ</translation>
-    </message>
-    <message>
-        <source>OPEN ORDER</source>
-        <translation>EMRİ AÇ</translation>
-    </message>
-    <message>
-        <source>COMMANDER&apos;S INTENT</source>
-        <translation>KOMUTANIN NİYETİ</translation>
-    </message>
-    <message>
         <source>You start with</source>
         <translation>Şununla başlıyorsun</translation>
     </message>
     <message>
         <source>Nothing in the stores. Everything you spend, you gather first.</source>
         <translation>Ambarlarda hiçbir şey yok. Harcadığın her şeyi önce toplarsın.</translation>
-    </message>
-    <message>
-        <source>FIELD RECONNAISSANCE</source>
-        <translation>SAHA KEŞFİ</translation>
-    </message>
-    <message>
-        <source>Enter</source>
-        <translation>Başla</translation>
-    </message>
-    <message>
-        <source>Previously carried out</source>
-        <translation>Daha önce yerine getirildi</translation>
     </message>
     <message>
         <source>Choose a dispatch to review its field orders.</source>
@@ -11907,12 +11884,16 @@ bir harita seç</translation>
         <translation>SAHRA EMİRLERİ · İKİNCİ PÖN SAVAŞI</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>← Geri</translation>
-    </message>
-    <message>
         <source>Dispatches</source>
         <translation>Tebliğler</translation>
+    </message>
+    <message>
+        <source>Start ▶</source>
+        <translation>Başlat ▶</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Başlat</translation>
     </message>
 </context>
 <context>

@@ -434,6 +434,9 @@ public:
   bool authored_action_running{false};
   bool authored_action_completed{false};
   float authored_action_phase{0.0F};
+  // The blow this action throws is seen from the ground by a player: the
+  // picture follows the action's own clock and clip.
+  bool authored_action_seen_from_the_ground{false};
   std::uint8_t authored_action_exchange_outcome{0};
 
   bool showcase_active{false};

@@ -91,15 +91,22 @@ FocusScope {
     }
     readonly property var preview_configs: JSON.parse(preview_key)
 
+    function seat_summary(seat) {
+        var nation = nation_index(seat.nation);
+        return {
+            "colorHex": seat.color_hex,
+            "owner": seat.name || (seat.kind === "computer" ? qsTr("Computer Commander") : qsTr("Open Seat")),
+            "nationId": seat.nation || "",
+            "nationName": nation >= 0 ? nations[nation].name : Design.FactionTheme.describe(seat.nation || "").name
+        };
+    }
+
     readonly property var base_owners: {
         var result = {};
         for (var i = 0; i < seats.length; ++i) {
             var s = seats[i];
             if (s.kind !== "closed" && s.base)
-                result[s.base] = {
-                    "colorHex": s.color_hex,
-                    "owner": s.name || (s.kind === "computer" ? qsTr("Computer Commander") : qsTr("Open Seat"))
-                };
+                result[s.base] = seat_summary(s);
         }
         return result;
     }
@@ -1077,6 +1084,7 @@ FocusScope {
                                             bases_interactive: root.map_bases.length > 1
                                             base_owners: root.base_owners
                                             focused_base_key: root.focused_seat ? (root.focused_seat.base || "") : ""
+                                            placing: root.focused_seat ? root.seat_summary(root.focused_seat) : null
                                             onBase_activated: key => root.claim_base(key)
                                         }
 

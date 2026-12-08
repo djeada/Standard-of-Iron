@@ -28,6 +28,12 @@
       "notes": "Green. Two separate defects, neither the one the earlier note guessed. First, the scenario was authored with 500 unit health across six soldiers, so every commander strike was lethal and the victim went to Die: a killing blow is not a hit reaction. Enemy health is 4000 now, so a struck soldier survives to react. Second, a soldier struck mid-swing deliberately does not play the full-body flinch -- instance_prepare turns it into a swing recoil so the swing is not cut in half -- and nothing reported that, so the instrument saw only 'Attack'. The recoil and its tilt are on every soldier sample now (swing_recoil, hit_reaction_tilt_degrees) and HitReactionObserved accepts a recoil with real tilt. The struck soldier recoils 5.77 degrees for 17 frames per contact."
     },
     {
+      "id": "rpg_shield_turn",
+      "status": "required_green",
+      "gate": "6",
+      "notes": "A light blow into the front of a holding line of swordsmen must show as a block on the line, and the heavy blow that follows as a wound. Guards the rule that shields turn ordinary frontal blows and heavy ones go through."
+    },
+    {
       "id": "rpg_defense_contact",
       "status": "required_green",
       "gate": "5",
@@ -50,6 +56,12 @@
       "status": "required_green",
       "gate": "5",
       "notes": "Two swings at empty air. A miss commits to its timeline, recovers, and invents no contact."
+    },
+    {
+      "id": "rpg_thrust_beside_its_man",
+      "status": "required_green",
+      "gate": "5",
+      "notes": "Three spear thrusts drawn 35 degrees past a man who stands a metre away, inside the spear's 1.36 m. He is not hurt. Contact comes from the sweep of the weapon that is drawn, so a thrust beside a man is a miss however close he stands."
     },
     {
       "id": "rpg_attack_wall_contact",
@@ -165,7 +177,7 @@
       "id": "rpg_commander_duel_standoff",
       "status": "required_green",
       "gate": "5",
-      "notes": "Direct-control Scipio against AI Hannibal. The two commanders keep at least 1.1 m centre to centre through the whole sword grammar (gap closer, light chain, launcher, air attack, dive, radial special): strike lunges stop at the standoff, and the AI measures its distance to a direct-control opponent."
+      "notes": "Direct-control Scipio against AI Hannibal. The two commanders stand where their drawn swords reach each other through the whole sword grammar (gap closer, light chain, launcher, air attack, dive, radial special) and neither body is ever inside the other: strike lunges stop at the standoff, and the AI measures its distance to a direct-control opponent."
     },
     {
       "id": "rpg_commander_spear_grammar",

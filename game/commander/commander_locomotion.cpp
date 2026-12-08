@@ -9,6 +9,7 @@
 #include "game/core/ford_rules.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/combat_actions/commander_defense_timeline.h"
+#include "game/systems/rpg_combat_system/body_wounds.h"
 #include "game/systems/run_stamina.h"
 
 namespace Game::Commander {
@@ -110,7 +111,9 @@ auto plan_walk(const CommanderHandles& body,
   }
   move.normalize();
   plan.direction = move;
-  float speed = std::max(0.1F, body.unit.speed) * k_fpv_walk_speed_scale;
+  float speed = std::max(0.1F, body.unit.speed) * k_fpv_walk_speed_scale *
+                Game::Systems::RpgCombat::wound_penalty(body.entity,
+                                                        Engine::Core::BodyRegion::Legs);
 
   auto const* stamina = Game::Systems::ensure_run_stamina(body.entity);
   plan.running = input.run_held && !input.drawing_bow && stamina != nullptr &&

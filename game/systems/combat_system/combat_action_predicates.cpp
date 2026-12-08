@@ -96,17 +96,10 @@ auto melee_contact_comes_from_the_sweep(
     const Engine::Core::Entity& attacker,
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
     const Engine::Core::RpgCommanderActionComponent& action) -> bool {
-  if (!action_swings_a_traced_weapon(definition)) {
-    return false;
-  }
-
-  auto* target = Game::Systems::CombatRules::is_player_driven(&attacker)
-                     ? nullptr
-                     : world.get_entity(action.active_target_id);
-  if (target != nullptr && !Game::Systems::CombatRules::is_player_driven(target)) {
-    return false;
-  }
-  return !is_building(world.get_entity(action.active_target_id));
+  auto* target = world.get_entity(action.active_target_id);
+  return action_swings_a_traced_weapon(definition) &&
+         Game::Systems::CombatRules::blow_is_seen_from_the_ground(&attacker, target) &&
+         !is_building(target);
 }
 
 } // namespace Game::Systems::Combat

@@ -3740,6 +3740,24 @@ This may be a skirmish, or objectives have not been configured.</translation>
     </message>
 </context>
 <context>
+    <name>DifficultySelector</name>
+    <message>
+        <source>The enemy fights at the strength the scenario sets.</source>
+        <translation>The enemy fights at the strength the scenario sets.</translation>
+    </message>
+</context>
+<context>
+    <name>DifficultyStars</name>
+    <message>
+        <source>Cleared on %1</source>
+        <translation>Cleared on %1</translation>
+    </message>
+    <message>
+        <source>Cleared</source>
+        <translation>Cleared</translation>
+    </message>
+</context>
+<context>
     <name>EconomyCoach</name>
     <message>
         <source>How it works</source>
@@ -7209,6 +7227,17 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     </message>
 </context>
 <context>
+    <name>IronSetupLayout</name>
+    <message>
+        <source>← Back</source>
+        <translation>← Back</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Back</translation>
+    </message>
+</context>
+<context>
     <name>LevelLoader</name>
     <message>
         <source>Map load failed: %1</source>
@@ -8516,6 +8545,10 @@ to see preview</translation>
     <message>
         <source>Bases in player colours</source>
         <translation>Bases in player colours</translation>
+    </message>
+    <message>
+        <source>Placing: %1</source>
+        <translation>Placing: %1</translation>
     </message>
 </context>
 <context>
@@ -11809,10 +11842,6 @@ to see preview</translation>
         <translation>No missions are installed.</translation>
     </message>
     <message>
-        <source>Carried out</source>
-        <translation>Carried out</translation>
-    </message>
-    <message>
         <source>Worth doing as well</source>
         <translation>Worth doing as well</translation>
     </message>
@@ -11825,14 +11854,6 @@ to see preview</translation>
         <translation>It ends badly if</translation>
     </message>
     <message>
-        <source>Take it again</source>
-        <translation>Take it again</translation>
-    </message>
-    <message>
-        <source>Take the field</source>
-        <translation>Take the field</translation>
-    </message>
-    <message>
         <source>%1 %2</source>
         <translation>%1 %2</translation>
     </message>
@@ -11841,56 +11862,12 @@ to see preview</translation>
         <translation>Mission orders</translation>
     </message>
     <message>
-        <source>ORDERS FULFILLED</source>
-        <translation>ORDERS FULFILLED</translation>
-    </message>
-    <message>
-        <source>Mission completion</source>
-        <translation>Mission completion</translation>
-    </message>
-    <message>
-        <source>Back</source>
-        <translation>Back</translation>
-    </message>
-    <message>
-        <source>DONE</source>
-        <translation>DONE</translation>
-    </message>
-    <message>
-        <source>MISSION BRIEF</source>
-        <translation>MISSION BRIEF</translation>
-    </message>
-    <message>
-        <source>ORDER FULFILLED</source>
-        <translation>ORDER FULFILLED</translation>
-    </message>
-    <message>
-        <source>OPEN ORDER</source>
-        <translation>OPEN ORDER</translation>
-    </message>
-    <message>
-        <source>COMMANDER&apos;S INTENT</source>
-        <translation>COMMANDER&apos;S INTENT</translation>
-    </message>
-    <message>
         <source>You start with</source>
         <translation>You start with</translation>
     </message>
     <message>
         <source>Nothing in the stores. Everything you spend, you gather first.</source>
         <translation>Nothing in the stores. Everything you spend, you gather first.</translation>
-    </message>
-    <message>
-        <source>FIELD RECONNAISSANCE</source>
-        <translation>FIELD RECONNAISSANCE</translation>
-    </message>
-    <message>
-        <source>Enter</source>
-        <translation>Enter</translation>
-    </message>
-    <message>
-        <source>Previously carried out</source>
-        <translation>Previously carried out</translation>
     </message>
     <message>
         <source>Choose a dispatch to review its field orders.</source>
@@ -11913,12 +11890,16 @@ to see preview</translation>
         <translation>FIELD ORDERS · SECOND PUNIC WAR</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>← Back</translation>
-    </message>
-    <message>
         <source>Dispatches</source>
         <translation>Dispatches</translation>
+    </message>
+    <message>
+        <source>Start ▶</source>
+        <translation>Start ▶</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Start</translation>
     </message>
 </context>
 <context>

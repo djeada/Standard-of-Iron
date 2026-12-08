@@ -304,6 +304,9 @@ enum class ArenaExpectationKind : std::uint8_t {
   NoLimbOverextension,
   NoPlantedFootSliding,
   NoWeaponTeleport,
+  // The hand a blow is traced from is the hand that is drawn holding the
+  // weapon, every frame of every swing.
+  WeaponIsWhereItIsDrawn,
   NoPelvisSnap,
   NoLocomotionRestart,
   NoAttackRestart,

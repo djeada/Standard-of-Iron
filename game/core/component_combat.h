@@ -411,7 +411,17 @@ enum class RpgContactOutcome : std::uint8_t {
   Block = 1,
   PerfectGuard = 2,
   Dodge = 3,
+  GuardBreak = 4,
 };
+inline constexpr std::size_t k_rpg_contact_outcome_count = 5U;
+
+enum class BodyRegion : std::uint8_t {
+  Head = 0,
+  Torso = 1,
+  Arms = 2,
+  Legs = 3,
+};
+inline constexpr std::size_t k_body_region_count = 4U;
 
 class RpgContactPresentationComponent {
 public:
@@ -442,6 +452,10 @@ enum class CommanderStrikeCue : std::uint8_t {
   Swing,
 };
 
+// A swing's cue sits this share of the weapon's reach in front of the body
+// that swings it; the arc drawn round it takes up the rest.
+inline constexpr float k_swing_cue_lead = 0.30F;
+
 class CommanderSignaturePresentationComponent {
 public:
   struct Entry {
@@ -454,6 +468,8 @@ public:
     float age{0.0F};
     float lifetime{0.34F};
     float intensity{1.0F};
+    // How far from the body the point of the weapon gets: where a swing's arc
+    // ends.
     float reach{1.8F};
     float span{0.55F};
     CommanderSignatureForm form{CommanderSignatureForm::Cut};

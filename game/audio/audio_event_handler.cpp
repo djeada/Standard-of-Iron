@@ -170,40 +170,64 @@ auto is_siege_engine(Game::Units::SpawnType type) -> bool {
   return Game::Units::is_siege_engine_spawn(type);
 }
 
-auto hit_cue_for_attacker(Game::Units::SpawnType type) -> const char* {
-  switch (type) {
-  case Game::Units::SpawnType::Swordsman:
-  case Game::Units::SpawnType::SkeletonSwordsman:
-    return Cue::k_combat_hit_sword;
-  case Game::Units::SpawnType::Spearman:
-  case Game::Units::SpawnType::HorseSpearman:
-    return Cue::k_combat_hit_spear;
-  case Game::Units::SpawnType::Slinger:
-  case Game::Units::SpawnType::Velites:
-  case Game::Units::SpawnType::Archer:
-  case Game::Units::SpawnType::SkeletonArcher:
-  case Game::Units::SpawnType::HorseArcher:
-    return Cue::k_combat_hit_arrow;
+// The weapon that struck: what a commander holds, otherwise what his kind of
+// soldier fights with in the mode he is in.
+auto striking_family(const Engine::Core::World* world,
+                     Engine::Core::EntityID attacker_id,
+                     Game::Units::SpawnType attacker_type)
+    -> Engine::Core::CombatAttackFamily {
+  using Mode = Engine::Core::AttackComponent::CombatMode;
+  auto* live = world != nullptr && attacker_id != 0
+                   ? const_cast<Engine::Core::World*>(world)
+                   : nullptr;
+  auto const* attacker = live != nullptr ? live->get_entity(attacker_id) : nullptr;
+  auto const* attack = live != nullptr
+                           ? live->try_get<Engine::Core::AttackComponent>(attacker_id)
+                           : nullptr;
+  bool const ranged_kind =
+      Engine::Core::resolve_combat_attack_family(attacker_type, Mode::Ranged) !=
+      Engine::Core::CombatAttackFamily::None;
+  Mode const mode = attack != nullptr ? attack->current_mode
+                                      : (ranged_kind ? Mode::Ranged : Mode::Melee);
+  auto const* weapon =
+      mode == Mode::Melee ? Engine::Core::melee_weapon_effect(attacker) : nullptr;
+  return weapon != nullptr && weapon->family != Engine::Core::CombatAttackFamily::None
+             ? weapon->family
+             : Engine::Core::resolve_combat_attack_family(attacker_type, mode);
+}
+
+// One answer to "what did that blow sound like": the thing it met first, then
+// the kind of attacker, then the weapon.
+auto impact_cue_for(const Engine::Core::World* world,
+                    const Engine::Core::CombatHitEvent& event) -> const char* {
+  if (event.target_is_structure && !is_siege_engine(event.attacker_type)) {
+    return Cue::k_combat_hit_structure;
+  }
+  if (is_siege_engine(event.attacker_type)) {
+    return Cue::k_combat_hit_siege;
+  }
+  if (event.on_shield) {
+    return Cue::k_combat_hit_shield;
+  }
+  switch (event.attacker_type) {
   case Game::Units::SpawnType::MountedSwordsman:
     return Cue::k_combat_hit_cavalry;
   case Game::Units::SpawnType::Elephant:
     return Cue::k_combat_hit_elephant;
-  case Game::Units::SpawnType::Catapult:
-  case Game::Units::SpawnType::Ballista:
-  case Game::Units::SpawnType::Ram:
-  case Game::Units::SpawnType::SiegeTower:
-    return Cue::k_combat_hit_siege;
   default:
-    return Cue::k_combat_hit_generic;
+    break;
   }
-}
-
-auto impact_cue_for(Game::Units::SpawnType attacker_type,
-                    bool target_is_structure) -> const char* {
-  if (target_is_structure && !is_siege_engine(attacker_type)) {
-    return Cue::k_combat_hit_structure;
+  switch (striking_family(world, event.attacker_id, event.attacker_type)) {
+  case Engine::Core::CombatAttackFamily::Sword:
+    return Cue::k_combat_hit_sword;
+  case Engine::Core::CombatAttackFamily::Spear:
+    return Cue::k_combat_hit_spear;
+  case Engine::Core::CombatAttackFamily::Bow:
+    return Cue::k_combat_hit_arrow;
+  case Engine::Core::CombatAttackFamily::None:
+    break;
   }
-  return hit_cue_for_attacker(attacker_type);
+  return Cue::k_combat_hit_generic;
 }
 
 auto entity_point(const Engine::Core::World* world,
@@ -779,8 +803,7 @@ void AudioEventHandler::on_combat_hit(const Engine::Core::CombatHitEvent& event)
   float const base_volume = COMBAT_HIT_VOLUME * get_volume_variation();
   float const volume =
       commander_personal_hit ? std::max(base_volume, 0.90F) : base_volume;
-  const char* const impact =
-      impact_cue_for(event.attacker_type, event.target_is_structure);
+  const char* const impact = impact_cue_for(m_world, event);
 
   WorldPoint where;
   const bool located = entity_point(m_world, event.target_id, where);

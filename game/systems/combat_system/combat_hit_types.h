@@ -29,6 +29,9 @@ struct CombatHitContact {
   float relative_speed{0.0F};
   bool from_projectile{false};
   Game::Systems::ProjectileKind projectile_kind{Game::Systems::ProjectileKind::Arrow};
+  // Damage with no point arriving anywhere, such as a tick of fire: it is not
+  // placed on a part of the body.
+  bool unaimed{false};
 };
 
 struct CombatHitRequest {

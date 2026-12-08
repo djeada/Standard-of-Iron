@@ -34,6 +34,16 @@ Item {
     readonly property int available_rows_height: Math.max(200, commandList.height - 54 - command_row_spacing * Math.max(0, menuModel.count - 1))
     readonly property int command_row_height: Math.max(46, Math.min(root.narrow ? 56 : 62, Math.floor(available_rows_height / Math.max(1, weighted_slots))))
     readonly property int utility_row_height: Math.max(32, Math.min(40, Math.floor(command_row_height * 0.66)))
+    readonly property int primary_seal_size: root.narrow ? 28 : 36
+    readonly property int utility_seal_size: Math.min(utility_row_height - 4, 30)
+    // Every seal shares the size at which the widest numeral fits the smallest one.
+    readonly property int seal_font_size: {
+        var widest = 1;
+        for (var i = 0; i < menuModel.count; ++i)
+            widest = Math.max(widest, sealMetrics.advanceWidth(Design.Numerals.ordinal(i)));
+        var fitting = Math.floor(sealMetrics.font.pixelSize * (utility_seal_size - 5) / widest);
+        return Math.min(sealMetrics.font.pixelSize, fitting);
+    }
     property bool tutorial_started: false
     property bool can_restart: false
     readonly property bool tutorial_pending: !Core.UiPreferences.tutorialCompleted && !root.tutorial_started && !root.game_started
@@ -41,6 +51,14 @@ Item {
     readonly property bool ambient_motion: root.visible && Design.Motion.allowAmbientLoops && Qt.application.state === Qt.ApplicationActive
     readonly property color ink: "#0B0806"
     readonly property color bronze: hs.bronze
+
+    FontMetrics {
+        id: sealMetrics
+
+        font.family: Design.Typography.displayFamily
+        font.pixelSize: root.narrow ? Design.Typography.caption : Design.Typography.label
+        font.bold: true
+    }
 
     component LaurelRule: Canvas {
         readonly property color metal: Design.Theme.accent
@@ -1005,7 +1023,7 @@ Item {
                             spacing: 13
 
                             Rectangle {
-                                readonly property int diameter: Math.min(commandItem.height - 10, commandItem.is_primary_tier ? (root.narrow ? 28 : 36) : 26)
+                                readonly property int diameter: commandItem.is_primary_tier ? Math.min(commandItem.height - 10, root.primary_seal_size) : root.utility_seal_size
 
                                 Layout.preferredWidth: diameter
                                 Layout.preferredHeight: diameter
@@ -1041,16 +1059,11 @@ Item {
 
                                 Text {
                                     anchors.centerIn: parent
-                                    width: parent.width - 8
-                                    horizontalAlignment: Text.AlignHCenter
-                                    fontSizeMode: Text.HorizontalFit
-                                    minimumPixelSize: 8
                                     text: Design.Numerals.ordinal(commandItem.index)
                                     color: commandItem.selected ? root.ink : Design.Theme.textSecondary
-                                    font.family: Design.Typography.displayFamily
-                                    font.pixelSize: root.narrow ? Design.Typography.caption : Design.Typography.label
+                                    font.family: sealMetrics.font.family
+                                    font.pixelSize: root.seal_font_size
                                     font.bold: true
-                                    font.letterSpacing: 0.5
                                 }
                             }
 

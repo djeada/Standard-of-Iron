@@ -67,5 +67,6 @@
         <file alias="layouts/BattleReportLayout.qml">ui/qml/design/layouts/BattleReportLayout.qml</file>
         <file alias="layouts/BattleTimelineChart.qml">ui/qml/design/layouts/BattleTimelineChart.qml</file>
         <file alias="layouts/ToolShell.qml">ui/qml/design/layouts/ToolShell.qml</file>
+        <file alias="layouts/IronSetupLayout.qml">ui/qml/design/layouts/IronSetupLayout.qml</file>
     </qresource>
 </RCC>

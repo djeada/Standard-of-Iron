@@ -445,14 +445,18 @@ void deal_weapon_trace_damage(
                                    contact.contact_speed);
     record_player_swing_contact(world, attacker, *struck, definition, result);
   }
+  // A blow turned on a shield or a guard stops short: it lands with half the
+  // weight in the hand and earns no stamina back.
+  bool const turned = result.damage.blocked;
+  float const felt_speed = contact.contact_speed * (turned ? 0.5F : 1.0F);
   if (presentation_state != nullptr) {
-    present_trace_impact(*presentation_state, definition, contact.contact_speed);
+    present_trace_impact(*presentation_state, definition, felt_speed);
   }
   bool const first_hit = action.hit_target_count == 0U;
-  if (first_hit && result.applied) {
+  if (first_hit && result.applied && !turned) {
     refund_connected_blow(world, attacker, definition);
   }
-  action.last_contact_speed = contact.contact_speed;
+  action.last_contact_speed = felt_speed;
   record_hit_on_action(action,
                        contact.target_id,
                        contact.target_soldier_slot,

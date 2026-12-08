@@ -437,7 +437,9 @@ Item {
                 continue;
             owners[key] = {
                 "colorHex": p.colorHex,
-                "owner": p.playerName
+                "owner": p.playerName,
+                "nationId": p.nationId,
+                "nationName": p.nationName
             };
         }
         return owners;
@@ -450,6 +452,20 @@ Item {
         if (!seat.isEnabled)
             return "";
         return String(seat.baseKey || "");
+    }
+
+    function focused_seat_summary() {
+        if (focused_player_index < 0 || focused_player_index >= players_model.count)
+            return null;
+        let seat = players_model.get(focused_player_index);
+        if (!seat.isEnabled)
+            return null;
+        return {
+            "colorHex": seat.colorHex,
+            "owner": seat.playerName,
+            "nationId": seat.nationId,
+            "nationName": seat.nationName
+        };
     }
 
     function focus_player(index) {
@@ -494,6 +510,7 @@ Item {
     }
 
     function refresh_map_preview() {
+        roster_revision++;
         Qt.callLater(root.push_preview_configs);
     }
 
@@ -1359,7 +1376,7 @@ Item {
                         id: briefing_panel
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.min(286, Math.max(190, right_column.height - 470))
+                        Layout.preferredHeight: Math.min(340, Math.max(190, right_column.height - 270))
                         radius: Design.Metrics.radiusMedium
                         color: Design.Theme.panelIron
                         border.color: Design.Theme.borderSubtle
@@ -1374,7 +1391,7 @@ Item {
                             MapPreview {
                                 id: map_preview
 
-                                Layout.preferredWidth: Math.min(270, briefing_panel.height - Theme.spacingMedium * 2)
+                                Layout.preferredWidth: Math.min(320, Math.max(200, briefing_panel.height - Theme.spacingMedium * 2))
                                 Layout.fillHeight: true
                                 map_path: selected_map_path
                                 player_configs: get_player_configs()
@@ -1382,6 +1399,7 @@ Item {
                                 bases_interactive: root.map_bases.length > 1
                                 base_owners: roster_revision >= 0 ? root.base_owner_map() : ({})
                                 focused_base_key: roster_revision >= 0 ? root.focused_seat_base() : ""
+                                placing: roster_revision >= 0 ? root.focused_seat_summary() : null
                                 onBase_activated: key => root.claim_base(key)
                             }
 

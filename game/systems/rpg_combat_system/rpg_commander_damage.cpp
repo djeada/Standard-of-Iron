@@ -10,14 +10,17 @@
 #include "../../core/component_commander.h"
 #include "../../core/event_manager.h"
 #include "../../core/world.h"
+#include "../../formation/troop_role_registry.h"
 #include "../../units/spawn_type.h"
 #include "../combat_actions/melee_intent_solver.h"
 #include "../combat_system/damage_application.h"
 #include "../combat_system/formation_casualties.h"
 #include "../combat_system/hit_feedback_processor.h"
 #include "../formation_combat_geometry.h"
+#include "body_wounds.h"
 #include "rpg_bow_draw.h"
 #include "rpg_damage_resolver.h"
+#include "rpg_targeting.h"
 
 namespace Game::Systems::RpgCombat {
 
@@ -26,9 +29,12 @@ namespace {
 struct GuardResolution {
   int damage{0};
   bool blocked{false};
-  bool perfect_guarded{false};
   bool guard_broken{false};
 };
+
+// How much poise a blow costs a fighter caught mid-swing, per point of raw
+// damage. Two ordinary blows can be traded through; the third breaks the swing.
+constexpr float k_swing_poise_cost_per_damage = 4.0F;
 
 constexpr float k_degrees_to_radians = 0.017453292519943295F;
 
@@ -229,6 +235,19 @@ auto resolve_perfect_guard(Engine::Core::World* world,
   return true;
 }
 
+void break_guard(Engine::Core::CommanderGuardComponent& guard,
+                 Engine::Core::CommanderComponent& commander) {
+  guard.guard_break_remaining = std::max(guard.guard_break_remaining, 1.0F);
+  guard.rearm_requires_release = true;
+  guard.active = false;
+  guard.perfect_guard_remaining = 0.0F;
+  commander.punish_window_remaining = std::max(commander.punish_window_remaining, 1.0F);
+  commander.posture = commander.posture_max;
+}
+
+// A raised guard in the blow's path soaks it as posture. Posture that fills
+// breaks the guard and lets the whole blow through, and so does a blow no
+// guard can turn.
 auto resolve_commander_guard(Engine::Core::World* world,
                              Engine::Core::Entity* target,
                              int damage,
@@ -236,93 +255,100 @@ auto resolve_commander_guard(Engine::Core::World* world,
                              CommanderDamageProfile profile,
                              std::optional<QVector3D> contact_point)
     -> GuardResolution {
-  GuardResolution result{damage, false, false, false};
+  GuardResolution result{.damage = damage};
   if (world == nullptr || target == nullptr || attacker_id == 0 || damage <= 0) {
     return result;
   }
 
   auto* guard = target->get_component<Engine::Core::CommanderGuardComponent>();
   auto* attacker = world->get_entity(attacker_id);
-  if (guard == nullptr || attacker == nullptr ||
+  if (guard == nullptr || attacker == nullptr || !guard->active ||
+      guard->guard_break_remaining > 0.0F ||
       !contact_enters_guard_arc(target, attacker, *guard, contact_point)) {
     return result;
   }
 
+  float const authored_pressure = std::max(0.0F, profile.guard_pressure);
+  apply_posture_pressure(
+      target,
+      profile.unblockable
+          ? authored_pressure
+          : std::max({10.0F, static_cast<float>(damage) * 0.85F, authored_pressure}));
   auto* commander = target->get_component<Engine::Core::CommanderComponent>();
-  if (!guard->active || guard->guard_break_remaining > 0.0F) {
-    return result;
+  result.guard_broken =
+      commander != nullptr && commander->posture >= commander->posture_max;
+  if (result.guard_broken) {
+    break_guard(*guard, *commander);
   }
-
-  if (profile.unblockable) {
-
-    apply_posture_pressure(target, std::max(0.0F, profile.guard_pressure));
-    if (commander != nullptr && commander->posture >= commander->posture_max) {
-      guard->guard_break_remaining = std::max(guard->guard_break_remaining, 1.0F);
-      guard->rearm_requires_release = true;
-      guard->active = false;
-      guard->perfect_guard_remaining = 0.0F;
-      commander->punish_window_remaining =
-          std::max(commander->punish_window_remaining, 1.0F);
-      commander->posture = commander->posture_max;
-      result.guard_broken = true;
-    }
-    return result;
-  }
-
-  result.blocked = true;
-  result.damage = std::max(
-      0,
-      static_cast<int>(std::round(static_cast<float>(damage) *
-                                  std::clamp(guard->damage_multiplier, 0.0F, 1.0F))));
-  float const guard_pressure =
-      std::max(std::max(10.0F, static_cast<float>(damage) * 0.85F),
-               std::max(0.0F, profile.guard_pressure));
-  apply_posture_pressure(target, guard_pressure);
-  if (commander != nullptr && commander->posture >= commander->posture_max) {
-    guard->guard_break_remaining = std::max(guard->guard_break_remaining, 1.0F);
-    guard->rearm_requires_release = true;
-    guard->active = false;
-    guard->perfect_guard_remaining = 0.0F;
-    commander->punish_window_remaining =
-        std::max(commander->punish_window_remaining, 1.0F);
-    commander->posture = commander->posture_max;
-    result.damage = damage;
-    result.blocked = false;
-    result.guard_broken = true;
+  result.blocked = !profile.unblockable && !result.guard_broken;
+  if (result.blocked) {
+    result.damage = std::max(
+        0,
+        static_cast<int>(std::round(static_cast<float>(damage) *
+                                    std::clamp(guard->damage_multiplier, 0.0F, 1.0F))));
   }
   return result;
 }
 
-void record_resolved_contact(Engine::Core::Entity* defender,
-                             const CommanderDamageResult& result) {
-  auto* rpg = defender != nullptr
-                  ? defender->get_component<Engine::Core::RpgHealthComponent>()
-                  : nullptr;
-  if (rpg == nullptr) {
+// Writes the one record everything downstream reads: what happened to the
+// blow, where it came from and what it cost.
+void record_blow(Engine::Core::World& world,
+                 Engine::Core::Entity& defender,
+                 Engine::Core::EntityID attacker_id,
+                 std::optional<QVector3D> contact_point,
+                 Engine::Core::RpgContactOutcome outcome,
+                 Engine::Core::BodyRegion region,
+                 int damage) {
+  auto* rpg = defender.get_component<Engine::Core::RpgHealthComponent>();
+  auto const* transform = defender.get_component<Engine::Core::TransformComponent>();
+  if (rpg == nullptr || transform == nullptr) {
     return;
   }
-  if (result.dodged) {
-    ++rpg->dodged_contacts;
-    rpg->last_contact_outcome = Engine::Core::RpgContactOutcome::Dodge;
-    return;
+  auto const* attacker_transform =
+      world.try_get<Engine::Core::TransformComponent>(attacker_id);
+  QVector3D const from =
+      attacker_transform != nullptr
+          ? QVector3D(
+                attacker_transform->position.x, 0.0F, attacker_transform->position.z)
+          : contact_point.value_or(
+                QVector3D(transform->position.x, 0.0F, transform->position.z));
+  auto const* unit = defender.get_component<Engine::Core::UnitComponent>();
+  rpg->record({.outcome = outcome,
+               .region = region,
+               .bearing_degrees = blow_bearing_degrees(*transform, from.x(), from.z()),
+               .severity = unit != nullptr && unit->max_health > 0
+                               ? static_cast<float>(damage) /
+                                     static_cast<float>(unit->max_health)
+                               : 0.0F});
+}
+
+constexpr float k_shield_breaking_pressure = 22.0F;
+constexpr float k_shield_cover_degrees = 65.0F;
+constexpr float k_shield_damage_share = 0.40F;
+
+// A soldier who carries a shield, faces the blow and is not committed to a
+// swing of his own turns an ordinary blow on it. Heavy blows, blows from the
+// flank and blows that catch him open go through.
+auto shield_turns_blow(Engine::Core::World& world,
+                       Engine::Core::Entity& target,
+                       Engine::Core::EntityID attacker_id,
+                       const CommanderDamageProfile& profile) -> bool {
+  auto const* unit = target.get_component<Engine::Core::UnitComponent>();
+  auto const* body = target.get_component<Engine::Core::TransformComponent>();
+  auto const* from = world.try_get<Engine::Core::TransformComponent>(attacker_id);
+  if (unit == nullptr || body == nullptr || from == nullptr || profile.unblockable ||
+      profile.guard_pressure <= 0.0F ||
+      profile.guard_pressure >= k_shield_breaking_pressure ||
+      target.has_component<Engine::Core::StaggerComponent>()) {
+    return false;
   }
-  if (result.perfect_guarded) {
-    ++rpg->perfect_guard_contacts;
-    rpg->last_contact_outcome = Engine::Core::RpgContactOutcome::PerfectGuard;
-    return;
-  }
-  if (result.guard_broken) {
-    ++rpg->guard_broken_contacts;
-  }
-  if (result.blocked) {
-    ++rpg->blocked_contacts;
-    rpg->last_contact_outcome = Engine::Core::RpgContactOutcome::Block;
-    return;
-  }
-  if (result.effective_damage > 0) {
-    ++rpg->damaging_contacts;
-    rpg->last_contact_outcome = Engine::Core::RpgContactOutcome::Damage;
-  }
+  auto const troop = Game::Units::spawn_typeToTroopType(unit->spawn_type);
+  return troop.has_value() &&
+         Game::Formation::has_role(
+             Game::Formation::TroopRoleRegistry::instance().roles(*troop),
+             Game::Formation::RoleTag::Shielded) &&
+         std::abs(blow_bearing_degrees(*body, from->position.x, from->position.z)) <=
+             k_shield_cover_degrees;
 }
 
 void mark_commander_hit(Engine::Core::CommanderComponent& commander,
@@ -401,19 +427,40 @@ deal_commander_attack_damage(Engine::Core::World* world,
   bool const individual_contact = commander != nullptr &&
                                   target_soldier_slot.has_value() &&
                                   FormationCombat::has_formation_slots(*target);
+  bool const caught_open = punish_opening || finisher_hit || power_strike_hit;
+  result.blocked =
+      !caught_open && shield_turns_blow(*world, *target, commander_id, profile);
+  // Only a blow traced onto one soldier's body knows where on him it landed.
+  auto const struck_soldier =
+      individual_contact ? resolve_soldier_target(*target, *target_soldier_slot)
+                         : std::nullopt;
+  auto const struck = struck_soldier.has_value()
+                          ? struck_region(struck_soldier->position,
+                                          struck_soldier->yaw_degrees,
+                                          contact_point,
+                                          profile.swing,
+                                          struck_soldier->scale)
+                          : Engine::Core::BodyRegion::Torso;
+  damage = std::max(
+      1,
+      static_cast<int>(std::lround(
+          static_cast<float>(damage) *
+          (result.blocked ? k_shield_damage_share : region_damage_scale(struck)))));
   if (individual_contact) {
     auto const& unit = *world->try_get<Engine::Core::UnitComponent>(target->get_id());
     int const count = FormationCombat::resolve_definition(unit).total_count;
     // A trace pays damage once per body it touches, against a pooled unit health bar.
     damage = std::min(damage, std::max(1, unit.max_health / std::max(1, count)));
   }
-  auto const application = Game::Systems::Combat::apply_unit_damage(world,
-                                                                    target,
-                                                                    damage,
-                                                                    commander_id,
-                                                                    contact_point,
-                                                                    target_soldier_slot,
-                                                                    impact_speed);
+  auto const application =
+      Game::Systems::Combat::apply_unit_damage(world,
+                                               target,
+                                               damage,
+                                               commander_id,
+                                               contact_point,
+                                               target_soldier_slot,
+                                               impact_speed,
+                                               {.on_shield = result.blocked});
   result.effective_damage = application.applied_damage;
   result.queued_soldier_casualties = application.queued_soldier_casualties;
   result.killed = application.killed;
@@ -437,8 +484,12 @@ deal_commander_attack_damage(Engine::Core::World* world,
         commander->riposte_target_id = 0;
       }
     }
-    bool const heavy_impact = punish_opening || finisher_hit || power_strike_hit ||
-                              profile.posture_damage >= 28.0F || impact_speed >= 6.8F;
+    if (result.blocked) {
+      return result;
+    }
+    bool const heavy_impact = caught_open || profile.posture_damage >= 28.0F ||
+                              impact_speed >= 6.8F ||
+                              struck == Engine::Core::BodyRegion::Head;
     auto const* target_unit =
         world->try_get<Engine::Core::UnitComponent>(target->get_id());
     if (heavy_impact && target_unit != nullptr && target_unit->health > 0) {
@@ -480,14 +531,31 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
                              CommanderDamageProfile profile,
                              std::optional<QVector3D> contact_point,
                              float impact_speed) {
+  using Engine::Core::RpgContactOutcome;
   CommanderDamageResult result;
   if (world == nullptr || commander == nullptr || raw_damage <= 0) {
     return result;
   }
+  auto const* transform = commander->get_component<Engine::Core::TransformComponent>();
+  auto const struck = transform != nullptr
+                          ? struck_region(QVector3D(transform->position.x,
+                                                    transform->position.y,
+                                                    transform->position.z),
+                                          transform->rotation.y,
+                                          contact_point,
+                                          profile.swing,
+                                          transform->scale.y)
+                          : Engine::Core::BodyRegion::Torso;
 
   if (dodge_beats_contact(commander)) {
     result.dodged = true;
-    record_resolved_contact(commander, result);
+    record_blow(*world,
+                *commander,
+                attacker_id,
+                contact_point,
+                RpgContactOutcome::Dodge,
+                struck,
+                0);
     return result;
   }
 
@@ -496,7 +564,13 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
     result.perfect_guarded = true;
     result.blocked = true;
     play_guard_cue(commander, "combat.perfect_guard");
-    record_resolved_contact(commander, result);
+    record_blow(*world,
+                *commander,
+                attacker_id,
+                contact_point,
+                RpgContactOutcome::PerfectGuard,
+                struck,
+                0);
     return result;
   }
 
@@ -511,41 +585,53 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
   }
 
   auto const rpg_result = resolve_rpg_damage(
-      world, commander, guard.damage, attacker_id, contact_point, impact_speed);
+      world, commander, guard.damage, attacker_id, struck, contact_point, impact_speed);
   result.effective_damage = rpg_result.effective_damage;
   result.killed = rpg_result.killed;
-  record_resolved_contact(commander, result);
+  if (auto const outcome = result.outcome()) {
+    record_blow(*world,
+                *commander,
+                attacker_id,
+                contact_point,
+                *outcome,
+                struck,
+                result.effective_damage);
+  }
 
-  if (rpg_result.effective_damage <= 0) {
+  if (rpg_result.effective_damage <= 0 || result.blocked) {
     return result;
   }
 
+  bool const heavy_blow = raw_damage >= 24 || profile.posture_damage >= 28.0F;
   if (result.guard_broken) {
     Game::Systems::Combat::add_or_extend_stagger(
         commander, 0.65F, Engine::Core::StaggerTier::GuardBreak);
   } else if (has_punish_opening(commander) &&
-             !commander->has_component<Engine::Core::StaggerComponent>()) {
-    bool const interrupts =
-        !result.blocked && (raw_damage >= 24 || profile.posture_damage >= 28.0F);
+             !commander->has_component<Engine::Core::StaggerComponent>() &&
+             Game::Systems::Combat::spend_poise(
+                 *commander,
+                 std::max(static_cast<float>(raw_damage), profile.posture_damage) *
+                     k_swing_poise_cost_per_damage)) {
+    // Caught open, a fighter loses his swing only once his poise is spent. A
+    // crowd landing ordinary blows cannot hold him staggered.
     Game::Systems::Combat::add_or_extend_stagger(
         commander,
-        interrupts ? 0.32F : 0.16F,
-        interrupts ? Engine::Core::StaggerTier::HeavyStagger
+        heavy_blow ? 0.32F : 0.16F,
+        heavy_blow ? Engine::Core::StaggerTier::HeavyStagger
                    : Engine::Core::StaggerTier::LightFlinch);
   }
-  if (!result.blocked) {
-    float const posture_damage = std::max(
-        std::max(6.0F, static_cast<float>(rpg_result.effective_damage) * 0.25F),
-        std::max(0.0F, profile.posture_damage));
-    apply_posture_pressure(commander, posture_damage);
-    auto* aim =
-        world->try_get<Engine::Core::RpgCommanderAimComponent>(commander->get_id());
-    auto* action =
-        world->try_get<Engine::Core::RpgCommanderActionComponent>(commander->get_id());
-    if (aim != nullptr && action != nullptr) {
-      (void)unsettle_bow_draw(
-          *aim, *action, raw_damage >= 24 || profile.posture_damage >= 28.0F);
-    }
+
+  apply_posture_pressure(
+      commander,
+      std::max({6.0F,
+                static_cast<float>(rpg_result.effective_damage) * 0.25F,
+                profile.posture_damage}));
+  auto* aim =
+      world->try_get<Engine::Core::RpgCommanderAimComponent>(commander->get_id());
+  auto* action =
+      world->try_get<Engine::Core::RpgCommanderActionComponent>(commander->get_id());
+  if (aim != nullptr && action != nullptr) {
+    (void)unsettle_bow_draw(*aim, *action, heavy_blow);
   }
   return result;
 }

@@ -12,6 +12,7 @@
 #include "game/systems/arrow_projectile.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/combat_actions/combat_action_events.h"
+#include "game/systems/combat_actions/weapon_trace_sampling.h"
 #include "game/systems/combat_system/combat_action_processor.h"
 #include "game/systems/default_content.h"
 #include "game/systems/formation_combat_geometry.h"
@@ -548,7 +549,9 @@ TEST_F(CommanderDuelTest, EveryCommanderLinkLeavesASwingCueNotOnlyTheSignature) 
       if (entry.cue == CommanderStrikeCue::Swing) {
         ++swing_cues;
         swing_forms.insert(entry.form);
-        EXPECT_GT(entry.reach, 1.0F);
+        EXPECT_GT(entry.reach,
+                  0.5F * Game::Systems::CombatActions::drawn_reach(*commander))
+            << "the arc drawn for a swing is as long as the weapon that swings it";
         EXPECT_NEAR(std::hypot(entry.dir_x, entry.dir_z), 1.0F, 0.01F);
       } else {
         ++impact_cues;

@@ -26,6 +26,7 @@
 #include "render/equipment/equipment_registry.h"
 #include "render/equipment/helmets/carthage_heavy_helmet.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
+#include "render/equipment/weapons/commander_weapon_looks.h"
 #include "render/equipment/weapons/spear_renderer.h"
 #include "render/frame/palette.h"
 
@@ -86,16 +87,7 @@ auto loadout_handle_for_slot(const Nation::ResolvedEquipmentLoadout& loadout,
 }
 
 auto canonical_spear_cfg() -> const SpearRenderConfig& {
-  static const SpearRenderConfig cfg = []() {
-    SpearRenderConfig result;
-    result.shaft_color = QVector3D(0.5F, 0.3F, 0.2F) * QVector3D(0.85F, 0.75F, 0.65F);
-    result.spearhead_color = QVector3D(0.75F, 0.76F, 0.80F);
-    result.spear_length = 1.15F;
-    result.shaft_radius = 0.018F;
-    result.spearhead_length = 0.16F;
-    return result;
-  }();
-  return cfg;
+  return plain_spear_config();
 }
 
 auto append_spearman_role_colors_common(const HumanoidVariant& variant,

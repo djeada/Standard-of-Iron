@@ -134,6 +134,13 @@ void MovementSystem::Gates::give_ground_in_melee(
       true);
 }
 
+void MovementSystem::Gates::stand_through_blow(Mover& mover) {
+  // Nothing is published as the motor's doing: if he is shoved while he
+  // swings, that is somebody else moving him, and he is drawn swinging still.
+  mover.movement.vx = 0.0F;
+  mover.movement.vz = 0.0F;
+}
+
 void MovementSystem::Gates::step_builder_bypass(Mover& mover) {
   auto& movement = mover.movement;
   auto& transform = mover.transform;

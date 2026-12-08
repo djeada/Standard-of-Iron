@@ -152,14 +152,14 @@ auto with_glow(const BowLook& base, WeaponGlow glow) -> BowLook {
   return look;
 }
 
+// The issue spear: every plain spear in the game is this one, at the issue
+// length the hit trace measures with.
 auto plain_spear_config() -> const SpearRenderConfig& {
   static const SpearRenderConfig config = []() {
     SpearRenderConfig cfg;
     cfg.shaft_color = QVector3D(0.5F, 0.3F, 0.2F) * QVector3D(0.85F, 0.75F, 0.65F);
     cfg.spearhead_color = QVector3D(0.75F, 0.76F, 0.80F);
-    cfg.spear_length = 1.15F;
     cfg.shaft_radius = 0.018F;
-    cfg.spearhead_length = 0.16F;
     return cfg;
   }();
   return config;

@@ -20,6 +20,8 @@
 #include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
 #include "game/systems/building_collision_registry.h"
+#include "game/systems/combat_actions/combat_action_definition.h"
+#include "game/systems/combat_actions/weapon_trace.h"
 #include "game/systems/commander_system.h"
 #include "game/systems/default_content.h"
 #include "game/systems/nation_registry.h"
@@ -1590,6 +1592,102 @@ TEST(ArenaScenarioRunnerTest, RenderProbeRejectsAWeaponHandThatTeleports) {
   ASSERT_FALSE(runner.report().passed());
   EXPECT_EQ(runner.report().issues.front().code,
             QStringLiteral("weapon_hand_teleport"));
+  diagnostics.set_enabled(false);
+}
+
+// A body in the middle of a blow, and where the hand that throws it has to be
+// drawn for the picture to agree with the blow.
+struct BlowInFlight {
+  Engine::Core::EntityID fighter{0};
+  QVector3D drawn_hand;
+};
+
+auto throw_a_blow(Engine::Core::World& world,
+                  Engine::Core::EntityID fighter_id) -> BlowInFlight {
+  namespace Actions = Game::Systems::CombatActions;
+  auto* fighter = world.get_entity(fighter_id);
+  auto* action = fighter->get_component<Engine::Core::RpgCommanderActionComponent>();
+  if (action == nullptr) {
+    action = fighter->add_component<Engine::Core::RpgCommanderActionComponent>();
+  }
+  auto const& slash = *Actions::find_combat_action_definition(
+      Actions::CombatActionId::RpgSwordSlashLeft);
+  float const live =
+      0.5F * (Actions::action_event_normalized_time(
+                  slash, Actions::CombatActionEventType::WeaponTraceStart, 0.35F) +
+              Actions::action_event_normalized_time(
+                  slash, Actions::CombatActionEventType::WeaponTraceEnd, 0.60F));
+  action->combat_action_id = static_cast<std::uint8_t>(slash.id);
+  action->action_running = true;
+  action->previous_normalized_action_time = live;
+  action->normalized_action_time = live;
+
+  auto const* transform = fighter->get_component<Engine::Core::TransformComponent>();
+  QVector3D const body(
+      transform->position.x, transform->position.y, transform->position.z);
+  // submit_joint_frame draws the body's root here.
+  QVector3D const drawn_root(-2.0F, 0.0F, 0.0F);
+  return {.fighter = fighter_id,
+          .drawn_hand =
+              drawn_root + (Actions::weapon_being_swung(*fighter).current_grip - body)};
+}
+
+void draw_the_blow(Arena::ArenaScenarioRunner& runner,
+                   const BlowInFlight& blow,
+                   const QVector3D& hand_off_by) {
+  for (std::uint64_t frame = 1; frame <= 8; ++frame) {
+    submit_joint_frame(runner,
+                       blow.fighter,
+                       frame,
+                       4.0 + 0.02 * static_cast<double>(frame),
+                       joint_pose(QVector3D(-2.1F, 0.02F, 0.0F),
+                                  QVector3D(-1.9F, 0.02F, 0.0F),
+                                  QVector3D(-2.0F, 1.0F, 0.2F),
+                                  blow.drawn_hand + hand_off_by,
+                                  0.0F),
+                       Render::Profiling::SoldierVisualState::Attack);
+  }
+}
+
+TEST(ArenaScenarioRunnerTest, RenderProbeAcceptsABlowStruckWhereItIsDrawn) {
+  Engine::Core::World world;
+  auto scenario = minimal_definition();
+  scenario.groups.resize(1);
+  scenario.steps.clear();
+  scenario.expectations = {
+      {Arena::ArenaExpectationKind::WeaponIsWhereItIsDrawn, QStringLiteral("blue")}};
+  Arena::ArenaScenarioRunner runner(world, make_entity_host(world), scenario);
+  ASSERT_TRUE(runner.start());
+  auto& diagnostics = Render::Profiling::CombatAnimationDiagnostics::instance();
+  diagnostics.set_enabled(true);
+
+  auto const blow =
+      throw_a_blow(world, runner.group_entities(QStringLiteral("blue")).front());
+  draw_the_blow(runner, blow, QVector3D(0.05F, 0.0F, 0.0F));
+
+  EXPECT_TRUE(runner.report().passed());
+  diagnostics.set_enabled(false);
+}
+
+TEST(ArenaScenarioRunnerTest, RenderProbeRejectsABlowStruckAwayFromTheDrawnHand) {
+  Engine::Core::World world;
+  auto scenario = minimal_definition();
+  scenario.groups.resize(1);
+  scenario.steps.clear();
+  scenario.expectations = {
+      {Arena::ArenaExpectationKind::WeaponIsWhereItIsDrawn, QStringLiteral("blue")}};
+  Arena::ArenaScenarioRunner runner(world, make_entity_host(world), scenario);
+  ASSERT_TRUE(runner.start());
+  auto& diagnostics = Render::Profiling::CombatAnimationDiagnostics::instance();
+  diagnostics.set_enabled(true);
+
+  auto const blow =
+      throw_a_blow(world, runner.group_entities(QStringLiteral("blue")).front());
+  draw_the_blow(runner, blow, QVector3D(0.0F, 0.0F, 0.5F));
+
+  ASSERT_FALSE(runner.report().passed());
+  EXPECT_EQ(runner.report().issues.front().code,
+            QStringLiteral("weapon_not_where_it_is_drawn"));
   diagnostics.set_enabled(false);
 }
 

@@ -360,19 +360,24 @@ auto SaveStorage::save_mission_result(const QString& mission_id,
   const QString timestamp = now_iso();
 
   QSqlQuery query(m_database);
-  if (!query.prepare(QStringLiteral(
-          "INSERT INTO mission_results (mission_id, mode, campaign_id, completed, "
-          "completion_time, difficulty, result, completed_at, created_at, "
-          "updated_at) "
-          "VALUES (:mission_id, :mode, :campaign_id, :completed, :completion_time, "
-          ":difficulty, :result, :completed_at, :created_at, :updated_at) "
-          "ON CONFLICT(mission_id, mode, campaign_id) DO UPDATE SET "
-          "completed = excluded.completed, "
-          "completion_time = excluded.completion_time, "
-          "difficulty = excluded.difficulty, "
-          "result = excluded.result, "
-          "completed_at = excluded.completed_at, "
-          "updated_at = excluded.updated_at"))) {
+  if (!query.prepare(
+          QStringLiteral(
+              "INSERT INTO mission_results (mission_id, mode, campaign_id, completed, "
+              "completion_time, difficulty, result, completed_at, created_at, "
+              "updated_at, best_difficulty_rank) "
+              "VALUES (:mission_id, :mode, :campaign_id, :completed, :completion_time, "
+              ":difficulty, :result, :completed_at, :created_at, :updated_at, %1) "
+              "ON CONFLICT(mission_id, mode, campaign_id) DO UPDATE SET "
+              "completed = excluded.completed, "
+              "completion_time = excluded.completion_time, "
+              "difficulty = excluded.difficulty, "
+              "result = excluded.result, "
+              "completed_at = excluded.completed_at, "
+              "updated_at = excluded.updated_at, "
+              "best_difficulty_rank = COALESCE("
+              "MAX(best_difficulty_rank, excluded.best_difficulty_rank), "
+              "excluded.best_difficulty_rank, best_difficulty_rank)")
+              .arg(SaveSql::difficulty_rank_sql(QStringLiteral(":won_on"))))) {
     return fail(out_error,
                 QCoreApplication::translate("SaveStorage",
                                             "Failed to prepare mission result insert"),
@@ -389,6 +394,7 @@ auto SaveStorage::save_mission_result(const QString& mission_id,
   query.bindValue(QStringLiteral(":completed_at"), completed ? timestamp : QString());
   query.bindValue(QStringLiteral(":created_at"), timestamp);
   query.bindValue(QStringLiteral(":updated_at"), timestamp);
+  query.bindValue(QStringLiteral(":won_on"), completed ? text(difficulty) : QString());
 
   if (!query.exec()) {
     fail(out_error,
@@ -411,8 +417,11 @@ auto SaveStorage::get_mission_progress(const QString& mission_id,
   QSqlQuery query(m_database);
   query.prepare(QStringLiteral(
       "SELECT mode, campaign_id, completed, completion_time, difficulty, "
-      "result, completed_at FROM mission_results "
+      "result, completed_at, "
+      "(SELECT MAX(best_difficulty_rank) FROM mission_results "
+      "WHERE mission_id = :ranked_id) FROM mission_results "
       "WHERE mission_id = :mission_id ORDER BY updated_at DESC LIMIT 1"));
+  query.bindValue(QStringLiteral(":ranked_id"), mission_id);
   query.bindValue(QStringLiteral(":mission_id"), mission_id);
 
   if (!query.exec()) {
@@ -430,6 +439,8 @@ auto SaveStorage::get_mission_progress(const QString& mission_id,
     result.insert(QStringLiteral("difficulty"), query.value(4).toString());
     result.insert(QStringLiteral("result"), query.value(5).toString());
     result.insert(QStringLiteral("completed_at"), query.value(6).toString());
+    result.insert(QStringLiteral("best_difficulty_rank"),
+                  query.value(7).isNull() ? -1 : query.value(7).toInt());
   }
 
   return result;

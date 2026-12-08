@@ -75,6 +75,7 @@ inline constexpr char k_transition_gauntlet_flanked_id[] =
     "transition_gauntlet_flanked";
 inline constexpr char k_commander_aura_pulse_id[] = "commander_aura_pulse";
 inline constexpr char k_rpg_melee_contact_id[] = "rpg_melee_contact";
+inline constexpr char k_rpg_shield_turn_id[] = "rpg_shield_turn";
 inline constexpr char k_rpg_defense_contact_id[] = "rpg_defense_contact";
 inline constexpr char k_rpg_projectile_block_id[] = "rpg_projectile_block";
 inline constexpr char k_rpg_escort_crowd_id[] = "rpg_escort_crowd";
@@ -92,6 +93,7 @@ inline constexpr char k_rpg_camera_hill_bank_id[] = "rpg_camera_hill_bank";
 inline constexpr char k_rpg_one_press_one_attack_id[] = "rpg_one_press_one_attack";
 inline constexpr char k_rpg_attack_buffer_window_id[] = "rpg_attack_buffer_window";
 inline constexpr char k_rpg_attack_whiff_recovery_id[] = "rpg_attack_whiff_recovery";
+inline constexpr char k_rpg_thrust_beside_its_man_id[] = "rpg_thrust_beside_its_man";
 inline constexpr char k_rpg_attack_wall_contact_id[] = "rpg_attack_wall_contact";
 inline constexpr char k_rpg_stamina_refusal_id[] = "rpg_stamina_refusal_and_recovery";
 inline constexpr char k_rpg_skirmish_three_attackers_id[] =

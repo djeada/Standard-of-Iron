@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 
+#include "../../core/component_combat.h"
 #include "../../core/entity.h"
 
 namespace Engine::Core {
@@ -23,11 +24,34 @@ struct CommanderDamageResult {
   bool dodged{false};
   bool guard_broken{false};
   bool killed{false};
+
+  // The one way the contact ended, or nothing when it never touched. The blow
+  // record, the sparks and the sound all name it from here.
+  [[nodiscard]] auto
+  outcome() const noexcept -> std::optional<Engine::Core::RpgContactOutcome> {
+    using Engine::Core::RpgContactOutcome;
+    if (dodged) {
+      return RpgContactOutcome::Dodge;
+    }
+    if (perfect_guarded) {
+      return RpgContactOutcome::PerfectGuard;
+    }
+    if (guard_broken) {
+      return RpgContactOutcome::GuardBreak;
+    }
+    if (blocked) {
+      return RpgContactOutcome::Block;
+    }
+    return effective_damage > 0 ? std::optional(RpgContactOutcome::Damage)
+                                : std::nullopt;
+  }
 };
 
 struct CommanderDamageProfile {
   float posture_damage{0.0F};
   float guard_pressure{0.0F};
+  // How the blow was swung, when it was swung at all.
+  std::optional<Engine::Core::AttackDirection> swing{};
 
   bool unblockable{false};
 };

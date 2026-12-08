@@ -293,6 +293,37 @@ TEST_F(AudioGameplayScenarioTest, ASwordLandingOnAPlayerSoldierIsHeard) {
       << "a swordsman struck a player soldier and the blow was silent";
 }
 
+TEST_F(AudioGameplayScenarioTest, ABlowTurnedOnAShieldSoundsLikeAShield) {
+  auto* attacker = add_soldier(k_enemy_owner, Game::Units::SpawnType::Swordsman, 0.0F);
+  auto* target = add_soldier(k_local_owner, Game::Units::SpawnType::Spearman, 2.0F);
+
+  Game::Systems::Combat::apply_unit_damage(&m_world,
+                                           target,
+                                           10,
+                                           attacker->get_id(),
+                                           std::nullopt,
+                                           std::nullopt,
+                                           0.0F,
+                                           {.on_shield = true});
+
+  EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_hit_shield))
+      << "a turned blow must be told apart from one that landed";
+  EXPECT_EQ(requests(Game::Audio::Cue::k_combat_hit_sword), 0U)
+      << "the shield took it: the blade-on-body sound has no business here";
+}
+
+TEST_F(AudioGameplayScenarioTest, ACommandersBlowSoundsLikeTheWeaponHeSwings) {
+  auto* commander =
+      add_soldier(k_local_owner, Game::Units::SpawnType::CarthageSpearCommander, 0.0F);
+  auto* target = add_soldier(k_enemy_owner, Game::Units::SpawnType::Swordsman, 2.0F);
+
+  Game::Systems::Combat::apply_unit_damage(&m_world, target, 10, commander->get_id());
+
+  EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_hit_spear))
+      << "a commander's spear fell back to the sound of no weapon at all";
+  EXPECT_EQ(requests(Game::Audio::Cue::k_combat_hit_generic), 0U);
+}
+
 TEST_F(AudioGameplayScenarioTest, TheAttackersWeaponPicksTheImpactSound) {
   auto* attacker = add_soldier(k_enemy_owner, Game::Units::SpawnType::Spearman, 0.0F);
   auto* target = add_soldier(k_local_owner, Game::Units::SpawnType::Swordsman, 2.0F);

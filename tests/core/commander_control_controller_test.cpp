@@ -1366,7 +1366,6 @@ TEST_F(CommanderControlControllerTest,
   EXPECT_GT(rpg->incoming_damage_scale, 0.0F);
   EXPECT_LE(rpg->incoming_damage_scale, 1.0F);
 
-  rpg->crit_chance = 0.0F;
   rpg->armor = 0.0F;
   constexpr int k_raw_damage = 40;
   auto const result =

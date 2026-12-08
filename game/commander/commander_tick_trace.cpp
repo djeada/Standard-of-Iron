@@ -145,11 +145,20 @@ void record_combat(CommanderCombatTrace& out,
   }
   if (auto const* defense =
           commander.get_component<Engine::Core::RpgHealthComponent>()) {
-    out.blocked_contacts = defense->blocked_contacts;
-    out.perfect_guard_contacts = defense->perfect_guard_contacts;
-    out.dodged_contacts = defense->dodged_contacts;
-    out.damaging_contacts = defense->damaging_contacts;
-    out.guard_broken_contacts = defense->guard_broken_contacts;
+    using Outcome = Engine::Core::RpgContactOutcome;
+    out.blocked_contacts = defense->taken(Outcome::Block);
+    out.perfect_guard_contacts = defense->taken(Outcome::PerfectGuard);
+    out.dodged_contacts = defense->taken(Outcome::Dodge);
+    out.guard_broken_contacts = defense->taken(Outcome::GuardBreak);
+    // A broken guard lets the blow through: it hurt, whatever else it did.
+    out.damaging_contacts =
+        defense->taken(Outcome::Damage) + defense->taken(Outcome::GuardBreak);
+    out.last_blow_region = static_cast<std::uint8_t>(defense->last_blow.region);
+    out.last_blow_bearing_degrees = defense->last_blow.bearing_degrees;
+  }
+  if (auto const* struck =
+          commander.get_component<Engine::Core::RpgCommanderTargetComponent>()) {
+    out.hit_confirm_sequence = struck->hit_confirm_sequence;
   }
   if (auto const* guard =
           commander.get_component<Engine::Core::CommanderGuardComponent>()) {
@@ -164,7 +173,6 @@ void record_combat(CommanderCombatTrace& out,
   out.locked_target_slot = slot_or_minus_one(in.locked_target_slot);
   out.soft_target_id = in.soft_target_id;
   out.soft_target_slot = slot_or_minus_one(in.soft_target_slot);
-  out.hit_confirm_sequence = in.hit_confirm_sequence;
   out.stamina = in.stamina;
 }
 

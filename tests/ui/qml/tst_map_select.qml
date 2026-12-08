@@ -454,6 +454,20 @@ TestCase {
         screen.destroy();
     }
 
+    function test_the_map_names_the_new_nation_when_the_colour_stays() {
+        var screen = make_screen(two_slot_map);
+        screen.available_nations = two_nations;
+        screen.roster.setProperty(0, "nationId", "carthage");
+        screen.set_player_color(0, 3);
+        screen.set_player_color(1, 4);
+        screen.focus_player(0);
+        var before = screen.roster_revision;
+        screen.cycle_player_nation(0);
+        verify(screen.roster_revision > before, "the map is not told the nation changed");
+        compare(screen.focused_seat_summary().nationId, "roman_republic");
+        screen.destroy();
+    }
+
     function test_changing_nation_moves_the_colour_only_off_a_collision() {
         var screen = make_screen(two_slot_map);
         screen.available_nations = two_nations;

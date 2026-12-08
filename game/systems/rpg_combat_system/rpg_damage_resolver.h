@@ -4,7 +4,7 @@
 
 #include <optional>
 
-#include "../../core/entity.h"
+#include "../../core/component.h"
 
 namespace Engine::Core {
 class World;
@@ -14,7 +14,6 @@ namespace Game::Systems::RpgCombat {
 
 struct RpgDamageResult {
   int effective_damage{0};
-  bool is_crit{false};
   bool killed{false};
 };
 
@@ -23,6 +22,7 @@ resolve_rpg_damage(Engine::Core::World* world,
                    Engine::Core::Entity* target,
                    int raw_damage,
                    Engine::Core::EntityID attacker_id,
+                   Engine::Core::BodyRegion struck = Engine::Core::BodyRegion::Torso,
                    std::optional<QVector3D> contact_point = std::nullopt,
                    float impact_speed = 0.0F);
 

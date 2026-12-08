@@ -911,14 +911,88 @@ TestCase {
         host.destroy();
     }
 
-    function test_empty_status_hides_zero_hp_readout_and_keeps_side_vignette_unrotated() {
+    function test_empty_status_hides_zero_hp_readout_and_the_blow_vignette() {
         var host = makeOverlay(1280, 720, ({}));
         var hp = findChild(host.overlay, "rpgHealthValue");
         verify(hp !== null, "health readout is missing");
         verify(!hp.visible, "HP 0/0 must not show before commander status arrives");
-        var sides = findChild(host.overlay, "rpgDamageVignetteSides");
-        verify(sides !== null, "side damage vignette is missing");
-        compare(sides.rotation, 0, "side vignette must use a horizontal gradient rather than rotating a 16:9 box");
+        var vignette = findChild(host.overlay, "rpgBlowVignette");
+        verify(vignette !== null, "blow vignette is missing");
+        verify(!vignette.visible, "nothing has struck the commander yet");
+        host.destroy();
+    }
+
+    function struckStatus(sequence, outcome, bearing, region) {
+        var status = quietStatus();
+        status["has_commander"] = true;
+        status["blow_sequence"] = sequence;
+        status["blow_outcome"] = outcome;
+        status["blow_screen_bearing"] = bearing;
+        status["blow_region"] = region;
+        status["blow_severity"] = 0.05;
+        return status;
+    }
+
+    function test_a_blow_lights_the_side_of_the_screen_it_came_from() {
+        var host = makeOverlay(1280, 720, struckStatus(4, 0, 0, 1));
+        var vignette = findChild(host.overlay, "rpgBlowVignette");
+        verify(!vignette.visible, "the blow record the overlay opens on is old news");
+        host.overlay.status = struckStatus(5, 0, 90, 1);
+        tryVerify(function () {
+                return vignette.visible;
+            }, 1000, "a new blow must show");
+        var edge = findChild(vignette, "rpgBlowVignetteEdge");
+        compare(edge.rotation, 90, "a blow from the right hand lights the right edge");
+        verify(Math.abs(edge.edge * vignette.reach - 640) < 1, "the lit band must start at the right edge of a 1280 wide screen, not inside it");
+        verify(Qt.colorEqual(vignette.tint, host.overlay.ember), "a blow that hurt is shown in the danger colour");
+        host.overlay.status = struckStatus(6, 1, 180, 1);
+        compare(edge.rotation, 180, "the next blow, from behind, lights the bottom edge");
+        verify(Qt.colorEqual(vignette.tint, host.overlay.bronze), "a blocked blow is shown, but not as a wound");
+        host.destroy();
+    }
+
+    function test_damage_nobody_struck_lights_every_edge() {
+        var host = makeOverlay(1280, 720, struckStatus(2, 0, 0, 1));
+        var burning = struckStatus(2, 0, 0, 1);
+        burning["health_ratio"] = 0.8;
+        host.overlay.status = burning;
+        var vignette = findChild(host.overlay, "rpgBlowVignette");
+        tryVerify(function () {
+                return vignette.visible;
+            }, 1000, "losing a fifth of his health must show");
+        verify(!vignette.sided, "damage with no blow behind it has no side to point at");
+        host.destroy();
+    }
+
+    function test_a_burn_tick_does_not_wipe_out_where_the_blow_came_from() {
+        var host = makeOverlay(1280, 720, struckStatus(4, 0, 0, 1));
+        var vignette = findChild(host.overlay, "rpgBlowVignette");
+        host.overlay.status = struckStatus(5, 0, 90, 1);
+        tryVerify(function () {
+                return vignette.visible;
+            }, 1000, "a new blow must show");
+        var shown = vignette.opacity;
+        var burning = struckStatus(5, 0, 90, 1);
+        burning["health_ratio"] = 0.997;
+        host.overlay.status = burning;
+        verify(vignette.sided, "a small tick of fire must not take the screen from the blow still showing");
+        verify(vignette.opacity <= shown, "and must not brighten it either");
+        host.destroy();
+    }
+
+    function test_the_wound_figure_marks_the_struck_part_and_the_wounded_part() {
+        var status = struckStatus(1, 0, 0, 1);
+        status["wounds"] = [0.0, 0.2, 0.0, 1.3];
+        var host = makeOverlay(1280, 720, status);
+        var figure = findChild(host.overlay, "rpgWoundFigure");
+        verify(figure !== null && figure.visible, "the wound figure belongs beside the health readout");
+        verify(Qt.colorEqual(figure.tone(3), host.overlay.ember), "legs past the wound threshold are shown wounded");
+        verify(!Qt.colorEqual(figure.tone(1), host.overlay.ember), "a bruised torso is not yet a wound");
+        var head = struckStatus(2, 0, 0, 0);
+        head["wounds"] = status["wounds"];
+        host.overlay.status = head;
+        compare(figure.struckRegion, 0, "the part just struck flashes");
+        tryCompare(figure, "struckRegion", -1, 1500, "and the flash passes");
         host.destroy();
     }
 

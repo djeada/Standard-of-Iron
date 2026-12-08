@@ -2,6 +2,7 @@
 #include <set>
 #include <string>
 
+#include "animation/rig/issue_weapons.h"
 #include "game/units/commander_weapon_catalog.h"
 #include "render/equipment/equipment_registry.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
@@ -31,6 +32,30 @@ TEST_F(CommanderWeaponLooksTest, EveryCatalogueWeaponHasAModelAndAnIcon) {
     EXPECT_GT(shape->length, 0.3F) << weapon->id;
     EXPECT_EQ(shape->glow != Render::GL::WeaponGlow::None, weapon->enchanted())
         << weapon->id;
+  }
+}
+
+// A weapon reaches as far as it is drawn. Its reach in the catalogue says how
+// much longer than the issue weapon its model is, and a blow is traced with
+// exactly that. A spear drawn longer than its number would stop short of the
+// man its point is drawn in; one drawn shorter would wound him from the air in
+// front of him.
+TEST_F(CommanderWeaponLooksTest, AWeaponsReachIsTheLengthItIsDrawn) {
+  namespace Issue = Animation::Rig::IssueWeapon;
+  using Kind = Render::GL::CommanderWeaponShape::Kind;
+  for (const auto* weapon :
+       Game::Units::CommanderWeaponCatalog::instance().all_weapons()) {
+    const auto shape = Render::GL::commander_weapon_shape(weapon->visual);
+    ASSERT_TRUE(shape.has_value()) << weapon->id;
+    if (shape->kind == Kind::Bow) {
+      continue;
+    }
+    const bool spear = shape->kind == Kind::Spear;
+    const float drawn = shape->length + (spear ? shape->head_length : 0.0F);
+    const float issue = spear ? Issue::spear_length : Issue::sword_blade_length;
+    EXPECT_NEAR(issue + weapon->stats.reach, drawn, 0.011F)
+        << weapon->id << " is drawn " << drawn << " long, so its reach is "
+        << (drawn - issue);
   }
 }
 

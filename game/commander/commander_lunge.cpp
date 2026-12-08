@@ -67,7 +67,7 @@ auto resolve_strike_target(Engine::Core::World& world,
   if (commander != nullptr && Game::Systems::DuelSpacing::is_duel_body(*target)) {
     stop_distance = std::max(
         stop_distance,
-        Game::Systems::DuelSpacing::standoff_between(*commander, *target).preferred);
+        Game::Systems::DuelSpacing::standoff_between(*commander, *target).striking);
   }
   return {.valid = true,
           .dir_x = to_x / distance,
@@ -184,6 +184,10 @@ struct LungeStep {
   float forward_sign{1.0F};
   float dir_x{0.0F};
   float dir_z{0.0F};
+  // A cut crosses a man from wherever it is swung, so travel a cut has left
+  // over when it reaches him is spent stepping round him. A thrust has to keep
+  // its point on him: it stops where it reaches him.
+  bool steps_round_its_man{false};
   LungeProgress progress;
 };
 
@@ -210,6 +214,7 @@ void drive_lunge(StrikeCarry& carry,
   float step = std::abs(lunge_step.authored_distance) * advanced;
   float lateral_step = 0.0F;
   if (target.valid && lunge_step.forward_sign > 0.0F) {
+    carry.on_target = true;
     dir_x = target.dir_x;
     dir_z = target.dir_z;
     float const remaining_authored =
@@ -220,7 +225,9 @@ void drive_lunge(StrikeCarry& carry,
     }
     carry.requested += step;
     float const allowed = std::min(step, std::max(0.0F, gap));
-    lateral_step = (step - allowed) * k_strike_circle_share;
+    lateral_step = lunge_step.steps_round_its_man
+                       ? (step - allowed) * k_strike_circle_share
+                       : 0.0F;
     step = allowed;
   } else {
     carry.requested += step;
@@ -304,7 +311,15 @@ void CommanderLunge::advance(Engine::Core::World& world,
     m_aim_offset += std::clamp(desired - m_aim_offset, -step, step);
   }
 
-  if (target.valid && !inside_cone(*definition, transform.rotation.y, target)) {
+  if (m_carry.sequence != action->melee_attack_sequence) {
+    m_carry = {.sequence = action->melee_attack_sequence};
+  }
+  // The cone decides whether a lunge sets off at a man. Once it has, it stays
+  // on him: closing at a slant swings him out of the cone in the last step,
+  // and letting go there spends the rest of the travel carrying the body
+  // straight through him.
+  if (target.valid && !m_carry.on_target &&
+      !inside_cone(*definition, transform.rotation.y, target)) {
     target.valid = false;
   }
 
@@ -322,10 +337,6 @@ void CommanderLunge::advance(Engine::Core::World& world,
     return;
   }
 
-  if (m_carry.sequence != action->melee_attack_sequence) {
-    m_carry = {.sequence = action->melee_attack_sequence};
-  }
-
   LungeMover const move_body{motor, commander, transform, airborne, dt};
   float const forward_sign = authored_distance >= 0.0F ? 1.0F : -1.0F;
   float const yaw = transform.rotation.y * k_degrees_to_radians;
@@ -333,6 +344,8 @@ void CommanderLunge::advance(Engine::Core::World& world,
                        .forward_sign = forward_sign,
                        .dir_x = std::sin(yaw) * forward_sign,
                        .dir_z = std::cos(yaw) * forward_sign,
+                       .steps_round_its_man = definition->attack_direction !=
+                                              Engine::Core::AttackDirection::Thrust,
                        .progress = progress};
 
   if (progress.advanced <= 0.0F) {

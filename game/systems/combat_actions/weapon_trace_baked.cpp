@@ -14,128 +14,16 @@
 #include "animation/bpat/bpat_playback.h"
 #include "animation/bpat/bpat_reader.h"
 #include "animation/bpat/bpat_registry.h"
+#include "animation/rig/issue_weapons.h"
 
 namespace Game::Systems::CombatActions {
 
 namespace {
 
-struct BakedTraceClip {
-  bool valid{false};
-  std::uint32_t species_id{0U};
-  std::uint16_t clip_id{Animation::k_unmapped_clip};
-};
-
 struct SampledSocketFrame {
   bool valid{false};
   QMatrix4x4 transform;
 };
-
-[[nodiscard]] auto baked_trace_clip_for_definition(
-    const CombatActionDefinition& definition) -> BakedTraceClip {
-  if (definition.weapon_family == WeaponFamily::Sword) {
-    switch (definition.id) {
-    case CombatActionId::RpgSwordSlashLeft:
-    case CombatActionId::RpgSwordSlashRight:
-    case CombatActionId::RpgSwordOverhead:
-    case CombatActionId::RpgSwordThrust:
-    case CombatActionId::RpgSwordFinisher:
-    case CombatActionId::CommanderSwordSpin:
-    case CombatActionId::CommanderSwordLauncher:
-    case CombatActionId::CommanderSwordGapCloser:
-    case CombatActionId::CommanderSwordAirLight:
-    case CombatActionId::CommanderSwordAirReverse:
-    case CombatActionId::CommanderSwordDive:
-    case CombatActionId::RtsSwordStrike:
-    case CombatActionId::RtsHeavyOverhead:
-      return {
-          .valid = true,
-          .species_id = Render::Creature::Bpat::k_species_humanoid_sword,
-          .clip_id = Animation::humanoid_sword_attack_clip(definition.sword_clip),
-      };
-    case CombatActionId::MountedSwordSlash:
-      return {
-          .valid = true,
-          .species_id = Render::Creature::Bpat::k_species_humanoid_sword,
-          .clip_id = Animation::k_humanoid_riding_sword_strike_clip,
-      };
-    case CombatActionId::None:
-    case CombatActionId::RpgSpearThrust:
-    case CombatActionId::CommanderSpearStepThrust:
-    case CombatActionId::RpgSpearSweep:
-    case CombatActionId::RpgSpearFinisher:
-    case CombatActionId::CommanderSpearLauncher:
-    case CombatActionId::CommanderSpearGapCloser:
-    case CombatActionId::CommanderSpearAirThrust:
-    case CombatActionId::CommanderSpearDive:
-    case CombatActionId::RpgBowShot:
-    case CombatActionId::CommanderBowPowerShot:
-    case CombatActionId::CommanderBowEvasiveShot:
-    case CombatActionId::MountedSpearThrust:
-    case CombatActionId::MountedChargeImpact:
-    case CombatActionId::RtsSpearThrust:
-    case CombatActionId::RtsBowShot:
-    case CombatActionId::RtsElephantStomp:
-    case CombatActionId::RtsCommanderThrust:
-    case CombatActionId::RtsCommanderCut:
-    case CombatActionId::RtsCommanderShot:
-      break;
-    }
-  } else if (definition.weapon_family == WeaponFamily::Spear) {
-    switch (definition.id) {
-    case CombatActionId::RpgSpearThrust:
-    case CombatActionId::CommanderSpearStepThrust:
-    case CombatActionId::RpgSpearFinisher:
-    case CombatActionId::CommanderSpearGapCloser:
-    case CombatActionId::CommanderSpearAirThrust:
-    case CombatActionId::RtsSpearThrust:
-      return {
-          .valid = true,
-          .species_id = Render::Creature::Bpat::k_species_humanoid_spear,
-          .clip_id = Animation::k_humanoid_attack_spear_a_clip,
-      };
-    case CombatActionId::RpgSpearSweep:
-    case CombatActionId::CommanderSpearLauncher:
-    case CombatActionId::CommanderSpearDive:
-      return {
-          .valid = true,
-          .species_id = Render::Creature::Bpat::k_species_humanoid_spear,
-          .clip_id = Animation::k_humanoid_attack_spear_b_clip,
-      };
-    case CombatActionId::MountedSpearThrust:
-      return {
-          .valid = true,
-          .species_id = Render::Creature::Bpat::k_species_humanoid_spear,
-          .clip_id = Animation::k_humanoid_riding_spear_thrust_clip,
-      };
-    case CombatActionId::None:
-    case CombatActionId::RpgSwordSlashLeft:
-    case CombatActionId::RpgSwordSlashRight:
-    case CombatActionId::RpgSwordOverhead:
-    case CombatActionId::RpgSwordThrust:
-    case CombatActionId::RpgSwordFinisher:
-    case CombatActionId::CommanderSwordSpin:
-    case CombatActionId::CommanderSwordLauncher:
-    case CombatActionId::CommanderSwordGapCloser:
-    case CombatActionId::CommanderSwordAirLight:
-    case CombatActionId::CommanderSwordAirReverse:
-    case CombatActionId::CommanderSwordDive:
-    case CombatActionId::RtsHeavyOverhead:
-    case CombatActionId::RpgBowShot:
-    case CombatActionId::CommanderBowPowerShot:
-    case CombatActionId::CommanderBowEvasiveShot:
-    case CombatActionId::MountedSwordSlash:
-    case CombatActionId::MountedChargeImpact:
-    case CombatActionId::RtsSwordStrike:
-    case CombatActionId::RtsBowShot:
-    case CombatActionId::RtsElephantStomp:
-    case CombatActionId::RtsCommanderThrust:
-    case CombatActionId::RtsCommanderCut:
-    case CombatActionId::RtsCommanderShot:
-      break;
-    }
-  }
-  return {};
-}
 
 [[nodiscard]] auto
 matrix_from_socket_row(std::span<const float> row) -> SampledSocketFrame {
@@ -257,170 +145,118 @@ sample_interpolated_socket_frame(const Render::Creature::Bpat::BpatBlob& blob,
                        QVector3D(0.0F, 1.0F, 0.0F));
 }
 
-[[nodiscard]] auto socket_point_along_direction(const QMatrix4x4& socket,
-                                                const QVector3D& local_direction,
-                                                float distance) -> QVector3D {
-  return socket.column(3).toVector3D() +
-         socket_direction(socket, local_direction) * distance;
+struct BakedClip {
+  const Render::Creature::Bpat::BpatBlob* blob{nullptr};
+  std::uint16_t clip_id{Animation::k_unmapped_clip};
+};
+
+// The clip the action is drawn with, in the blob of the body that carries
+// that kind of weapon.
+[[nodiscard]] auto
+baked_clip_of(const CombatActionDefinition& definition) -> BakedClip {
+  std::uint16_t const clip = drawn_clip(definition);
+  if (clip == Animation::k_unmapped_clip) {
+    return {};
+  }
+  return {.blob = Render::Creature::Bpat::BpatRegistry::instance().blob(
+              definition.weapon_family == WeaponFamily::Spear
+                  ? Render::Creature::Bpat::k_species_humanoid_spear
+                  : Render::Creature::Bpat::k_species_humanoid_sword),
+          .clip_id = clip};
 }
 
-[[nodiscard]] auto
-sample_baked_sword_endpoint_trace_segment(const AttackerFrame& frame,
-                                          const CombatActionDefinition& definition,
-                                          const Render::Creature::Bpat::BpatBlob& blob,
-                                          std::uint16_t clip_id,
+// A weapon baked as two sockets along it. The nearer one sits `near_from_grip`
+// along the weapon from the hand, behind it if negative.
+[[nodiscard]] auto weapon_between_sockets(const BakedClip& clip,
+                                          std::string_view near_socket,
+                                          std::string_view far_socket,
+                                          float near_from_grip,
                                           float previous,
-                                          float current) -> WeaponTraceSegment {
-  WeaponTraceSegment segment;
-  std::uint32_t const base_index = find_socket_index(blob, "sword_blade_base_r");
-  std::uint32_t const tip_index = find_socket_index(blob, "sword_blade_tip_r");
-  if (base_index >= blob.socket_count() || tip_index >= blob.socket_count()) {
-    return segment;
+                                          float current) -> WeaponSweep {
+  WeaponSweep sweep;
+  std::uint32_t const near_index = find_socket_index(*clip.blob, near_socket);
+  std::uint32_t const far_index = find_socket_index(*clip.blob, far_socket);
+  if (near_index >= clip.blob->socket_count() ||
+      far_index >= clip.blob->socket_count()) {
+    return sweep;
   }
-
-  auto const previous_base =
-      sample_interpolated_socket_frame(blob, clip_id, base_index, previous);
-  auto const previous_tip =
-      sample_interpolated_socket_frame(blob, clip_id, tip_index, previous);
-  auto const current_base =
-      sample_interpolated_socket_frame(blob, clip_id, base_index, current);
-  auto const current_tip =
-      sample_interpolated_socket_frame(blob, clip_id, tip_index, current);
-  if (!previous_base.valid || !previous_tip.valid || !current_base.valid ||
-      !current_tip.valid) {
-    return segment;
-  }
-
-  segment.previous_base =
-      to_world(frame, previous_base.transform.column(3).toVector3D());
-  segment.previous_tip = to_world(frame, previous_tip.transform.column(3).toVector3D());
-  segment.current_base = to_world(frame, current_base.transform.column(3).toVector3D());
-  segment.current_tip = to_world(frame, current_tip.transform.column(3).toVector3D());
-  segment.radius = std::max(0.04F, definition.hit_shape.radius);
-  segment.source = WeaponTraceSegmentSource::BakedSocket;
-  segment.valid = true;
-  return segment;
+  auto held_at = [&](float time, HeldWeapon& held) {
+    auto const near_frame =
+        sample_interpolated_socket_frame(*clip.blob, clip.clip_id, near_index, time);
+    auto const far_frame =
+        sample_interpolated_socket_frame(*clip.blob, clip.clip_id, far_index, time);
+    if (!near_frame.valid || !far_frame.valid) {
+      return false;
+    }
+    QVector3D const from = near_frame.transform.column(3).toVector3D();
+    held.along = normalized_or(far_frame.transform.column(3).toVector3D() - from,
+                               QVector3D(0.0F, 0.0F, 1.0F));
+    held.grip = from - held.along * near_from_grip;
+    return true;
+  };
+  sweep.valid = held_at(previous, sweep.previous) && held_at(current, sweep.current);
+  sweep.source = WeaponTraceSegmentSource::BakedSocket;
+  return sweep;
 }
 
-[[nodiscard]] auto
-sample_baked_spear_endpoint_trace_segment(const AttackerFrame& frame,
-                                          const CombatActionDefinition& definition,
-                                          const Render::Creature::Bpat::BpatBlob& blob,
-                                          std::uint16_t clip_id,
-                                          float previous,
-                                          float current) -> WeaponTraceSegment {
-  WeaponTraceSegment segment;
-  std::uint32_t const base_index = find_socket_index(blob, "spear_shaft_base_r");
-  std::uint32_t const tip_index = find_socket_index(blob, "spear_head_tip_r");
-  if (base_index >= blob.socket_count() || tip_index >= blob.socket_count()) {
-    return segment;
+// A clip baked before blades had sockets of their own: the blade lies along
+// the grip.
+[[nodiscard]] auto weapon_along_grip_socket(const BakedClip& clip,
+                                            float previous,
+                                            float current) -> WeaponSweep {
+  WeaponSweep sweep;
+  std::uint32_t const socket_index = find_socket_index(*clip.blob, "grip_r", "hand_r");
+  if (socket_index >= clip.blob->socket_count()) {
+    return sweep;
   }
-
-  auto const previous_base =
-      sample_interpolated_socket_frame(blob, clip_id, base_index, previous);
-  auto const previous_tip =
-      sample_interpolated_socket_frame(blob, clip_id, tip_index, previous);
-  auto const current_base =
-      sample_interpolated_socket_frame(blob, clip_id, base_index, current);
-  auto const current_tip =
-      sample_interpolated_socket_frame(blob, clip_id, tip_index, current);
-  if (!previous_base.valid || !previous_tip.valid || !current_base.valid ||
-      !current_tip.valid) {
-    return segment;
-  }
-
-  segment.previous_base =
-      to_world(frame, previous_base.transform.column(3).toVector3D());
-  segment.previous_tip = to_world(frame, previous_tip.transform.column(3).toVector3D());
-  segment.current_base = to_world(frame, current_base.transform.column(3).toVector3D());
-  segment.current_tip = to_world(frame, current_tip.transform.column(3).toVector3D());
-  segment.radius = std::max(0.04F, definition.hit_shape.radius);
-  segment.source = WeaponTraceSegmentSource::BakedSocket;
-  segment.valid = true;
-  return segment;
+  QVector3D const blade_axis_local = QVector3D(0.02F, 0.97F, 0.0F).normalized();
+  auto held_at = [&](float time, HeldWeapon& held) {
+    auto const socket =
+        sample_interpolated_socket_frame(*clip.blob, clip.clip_id, socket_index, time);
+    if (!socket.valid) {
+      return false;
+    }
+    held.grip = socket.transform.column(3).toVector3D();
+    held.along = socket_direction(socket.transform, blade_axis_local);
+    return true;
+  };
+  sweep.valid = held_at(previous, sweep.previous) && held_at(current, sweep.current);
+  sweep.source = WeaponTraceSegmentSource::BakedSocket;
+  return sweep;
 }
 
 } // namespace
 
-[[nodiscard]] auto
-sample_baked_sword_trace_segment(const AttackerFrame& frame,
-                                 const CombatActionDefinition& definition,
-                                 float previous,
-                                 float current) -> WeaponTraceSegment {
-  WeaponTraceSegment segment;
-  auto const clip = baked_trace_clip_for_definition(definition);
-  if (!clip.valid) {
-    return segment;
+auto sample_baked_sword_sweep(const CombatActionDefinition& definition,
+                              float previous,
+                              float current) -> WeaponSweep {
+  auto const clip = baked_clip_of(definition);
+  if (clip.blob == nullptr) {
+    return {};
   }
-
-  auto const* blob =
-      Render::Creature::Bpat::BpatRegistry::instance().blob(clip.species_id);
-  if (blob == nullptr) {
-    return segment;
-  }
-
-  auto endpoint_segment = sample_baked_sword_endpoint_trace_segment(
-      frame, definition, *blob, clip.clip_id, previous, current);
-  if (endpoint_segment.valid) {
-    return endpoint_segment;
-  }
-
-  std::uint32_t const socket_index = find_socket_index(*blob, "grip_r", "hand_r");
-  if (socket_index >= blob->socket_count()) {
-    return segment;
-  }
-
-  auto const previous_socket =
-      sample_interpolated_socket_frame(*blob, clip.clip_id, socket_index, previous);
-  auto const current_socket =
-      sample_interpolated_socket_frame(*blob, clip.clip_id, socket_index, current);
-  if (!previous_socket.valid || !current_socket.valid) {
-    return segment;
-  }
-
-  QVector3D blade_axis_local(0.02F, 0.97F, 0.0F);
-  blade_axis_local.normalize();
-  float const blade_length = std::max(0.45F, definition.hit_shape.reach * 0.46F);
-  float constexpr k_blade_base_offset = 0.05F;
-
-  QVector3D const previous_base = socket_point_along_direction(
-      previous_socket.transform, blade_axis_local, k_blade_base_offset);
-  QVector3D const previous_tip = socket_point_along_direction(
-      previous_socket.transform, blade_axis_local, k_blade_base_offset + blade_length);
-  QVector3D const current_base = socket_point_along_direction(
-      current_socket.transform, blade_axis_local, k_blade_base_offset);
-  QVector3D const current_tip = socket_point_along_direction(
-      current_socket.transform, blade_axis_local, k_blade_base_offset + blade_length);
-
-  segment.previous_base = to_world(frame, previous_base);
-  segment.previous_tip = to_world(frame, previous_tip);
-  segment.current_base = to_world(frame, current_base);
-  segment.current_tip = to_world(frame, current_tip);
-  segment.radius = std::max(0.04F, definition.hit_shape.radius);
-  segment.source = WeaponTraceSegmentSource::BakedSocket;
-  segment.valid = true;
-  return segment;
+  auto const blade =
+      weapon_between_sockets(clip,
+                             "sword_blade_base_r",
+                             "sword_blade_tip_r",
+                             Animation::Rig::IssueWeapon::sword_blade_from_grip,
+                             previous,
+                             current);
+  return blade.valid ? blade : weapon_along_grip_socket(clip, previous, current);
 }
 
-[[nodiscard]] auto
-sample_baked_spear_trace_segment(const AttackerFrame& frame,
-                                 const CombatActionDefinition& definition,
-                                 float previous,
-                                 float current) -> WeaponTraceSegment {
-  WeaponTraceSegment segment;
-  auto const clip = baked_trace_clip_for_definition(definition);
-  if (!clip.valid) {
-    return segment;
+auto sample_baked_spear_sweep(const CombatActionDefinition& definition,
+                              float previous,
+                              float current) -> WeaponSweep {
+  auto const clip = baked_clip_of(definition);
+  if (clip.blob == nullptr) {
+    return {};
   }
-
-  auto const* blob =
-      Render::Creature::Bpat::BpatRegistry::instance().blob(clip.species_id);
-  if (blob == nullptr) {
-    return segment;
-  }
-
-  return sample_baked_spear_endpoint_trace_segment(
-      frame, definition, *blob, clip.clip_id, previous, current);
+  return weapon_between_sockets(clip,
+                                "spear_shaft_base_r",
+                                "spear_head_tip_r",
+                                -Animation::Rig::IssueWeapon::spear_butt_behind_grip,
+                                previous,
+                                current);
 }
 
 } // namespace Game::Systems::CombatActions

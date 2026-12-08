@@ -76,12 +76,18 @@ void spawn_focused_arrow_at_rpg_target(Engine::Core::Entity* attacker,
                                        const QVector3D& t_pos,
                                        const QVector3D& color,
                                        int damage) {
+  // Loosed from the archer's bow hand at his chest, as both are drawn.
   QVector3D source_pos = a_pos;
+  float bow_height = 1.18F;
   if (auto const damage_carrier =
           Game::Systems::RpgCombat::resolve_damage_carrier(*attacker, target->get_id());
       damage_carrier.has_value()) {
     source_pos = damage_carrier->position;
+    bow_height *= damage_carrier->scale;
   }
+  auto const struck = Game::Systems::RpgCombat::resolve_soldier_target(
+      *target, Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot);
+  float const chest_height = 1.25F * (struck.has_value() ? struck->scale : 1.0F);
 
   QVector3D direction = t_pos - source_pos;
   if (direction.lengthSquared() <= 1.0e-6F) {
@@ -89,9 +95,9 @@ void spawn_focused_arrow_at_rpg_target(Engine::Core::Entity* attacker,
   } else {
     direction.normalize();
   }
-  QVector3D const start = source_pos + QVector3D(0.0F, 1.18F, 0.0F) +
+  QVector3D const start = source_pos + QVector3D(0.0F, bow_height, 0.0F) +
                           direction * Constants::k_arrow_start_offset;
-  QVector3D const end = t_pos + QVector3D(0.0F, 1.25F, 0.0F) - direction * 0.42F;
+  QVector3D const end = t_pos + QVector3D(0.0F, chest_height, 0.0F) - direction * 0.42F;
   auto const missile = missile_profile(*attacker, ArrowVisualStyle::Focused);
   int const landed_damage = volley_damage_on_target(*attacker, *target, damage);
   projectile_sys->spawn_arrow(start,

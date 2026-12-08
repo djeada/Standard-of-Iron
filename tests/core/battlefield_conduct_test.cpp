@@ -1151,7 +1151,8 @@ public:
     m_fight.health_end = unit->health;
     m_fight.health_max = unit->max_health;
     if (const auto* rpg = entity->get_component<Engine::Core::RpgHealthComponent>()) {
-      m_fight.contacts_taken = static_cast<int>(rpg->damaging_contacts);
+      m_fight.contacts_taken =
+          static_cast<int>(rpg->taken(Engine::Core::RpgContactOutcome::Damage));
     }
 
     int enemy_men = 0;

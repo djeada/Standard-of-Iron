@@ -20,6 +20,7 @@ namespace Game::Systems {
 
 namespace {
 
+using SaveSql::difficulty_rank_sql;
 using SaveSql::fail;
 using SaveSql::TransactionGuard;
 
@@ -71,7 +72,8 @@ auto required_shape() -> const std::vector<TableShape>& {
         "result",
         "completed_at",
         "created_at",
-        "updated_at"}},
+        "updated_at",
+        "best_difficulty_rank"}},
       {"campaign_armoury",
        {"campaign_id",
         "item_key",
@@ -145,6 +147,7 @@ auto schema_statements() -> QStringList {
                      "completed_at TEXT, "
                      "created_at TEXT NOT NULL, "
                      "updated_at TEXT NOT NULL, "
+                     "best_difficulty_rank INTEGER, "
                      "PRIMARY KEY (mission_id, mode, campaign_id))"),
       armoury_table_statement()};
 }
@@ -444,6 +447,33 @@ auto SaveStorage::migrate_schema(int from_version, QString* out_error) const -> 
       return false;
     }
     version = 5;
+  }
+
+  if (version < 6) {
+    // The difficulty column holds the latest win; this one holds the hardest.
+    QSqlQuery add_column(m_database);
+    if (!add_column.exec(QStringLiteral(
+            "ALTER TABLE mission_results ADD COLUMN best_difficulty_rank INTEGER"))) {
+      fail(out_error,
+           QCoreApplication::translate("SaveStorage",
+                                       "Failed to add the best difficulty column"),
+           add_column.lastError());
+      transaction.rollback();
+      return false;
+    }
+
+    QSqlQuery backfill(m_database);
+    if (!backfill.exec(QStringLiteral("UPDATE mission_results SET "
+                                      "best_difficulty_rank = %1 WHERE completed = 1")
+                           .arg(difficulty_rank_sql(QStringLiteral("difficulty"))))) {
+      fail(out_error,
+           QCoreApplication::translate("SaveStorage",
+                                       "Failed to carry earlier difficulties forward"),
+           backfill.lastError());
+      transaction.rollback();
+      return false;
+    }
+    version = 6;
   }
 
   QSqlQuery set_version(m_database);

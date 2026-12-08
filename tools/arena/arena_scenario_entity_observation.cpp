@@ -3,6 +3,9 @@
 #include "animation/clip_manifest.h"
 #include "arena_scenario_internal.h"
 #include "formation/army_formation_registry.h"
+#include "game/systems/combat_actions/weapon_trace.h"
+#include "game/systems/combat_actions/weapon_trace_sampling.h"
+#include "game/systems/rpg_combat_system/rpg_targeting.h"
 
 namespace Arena {
 
@@ -29,6 +32,10 @@ constexpr float k_stride_fade_presence = 0.05F;
 constexpr float k_planted_foot_height = 0.05F;
 
 constexpr float k_default_hand_step = 0.90F;
+
+constexpr float k_default_hand_gap = 0.20F;
+
+constexpr int k_hand_gap_settle_frames = 3;
 
 constexpr float k_default_pelvis_step = 70.0F;
 
@@ -77,6 +84,46 @@ auto body_local_joints(const Render::Profiling::SoldierAnimationDebugSample& sol
           local(soldier.hand_r_world),
           local(soldier.foot_l_world),
           local(soldier.foot_r_world)};
+}
+
+// The hand a blow is being traced from this tick, carried onto the drawn body
+// so that a smoothed root does not count as a difference.
+struct TracedWeaponHand {
+  QVector3D from;
+  QVector3D to;
+
+  // How far a drawn hand is from where this one went. The picture may be a
+  // tick behind the blow, never somewhere the hand has not been.
+  [[nodiscard]] auto gap_to(const QVector3D& drawn) const -> float {
+    QVector3D const path = to - from;
+    float const length_sq = path.lengthSquared();
+    float const along =
+        length_sq > 1.0e-8F
+            ? std::clamp(
+                  QVector3D::dotProduct(drawn - from, path) / length_sq, 0.0F, 1.0F)
+            : 1.0F;
+    return (from + path * along - drawn).length();
+  }
+};
+
+// Empty when this body is not carrying a weapon through a blow.
+auto traced_weapon_hand(const Engine::Core::Entity* fighter,
+                        const Render::Profiling::SoldierAnimationDebugSample& drawn)
+    -> std::optional<TracedWeaponHand> {
+  auto const* transform =
+      fighter != nullptr ? fighter->get_component<Engine::Core::TransformComponent>()
+                         : nullptr;
+  if (transform == nullptr || !drawn.joint_sample_valid) {
+    return std::nullopt;
+  }
+  auto const traced = Game::Systems::CombatActions::weapon_being_swung(*fighter);
+  if (!traced.valid) {
+    return std::nullopt;
+  }
+  QVector3D const body(
+      transform->position.x, transform->position.y, transform->position.z);
+  return TracedWeaponHand{.from = drawn.root_position + (traced.previous_grip - body),
+                          .to = drawn.root_position + (traced.current_grip - body)};
 }
 
 auto soldier_key(Engine::Core::EntityID entity_id, int soldier_index) -> std::uint64_t {
@@ -573,6 +620,7 @@ void ArenaScenarioRunner::Impl::observe_entity(Engine::Core::EntityID entity_id,
     for (auto const& contact : contacts->entries) {
       switch (contact.outcome) {
       case Engine::Core::RpgContactOutcome::Damage:
+      case Engine::Core::RpgContactOutcome::GuardBreak:
         rpg_damage_contact_seen[group] = true;
         break;
       case Engine::Core::RpgContactOutcome::Block:
@@ -902,6 +950,10 @@ void ArenaScenarioRunner::Impl::observe_entity(Engine::Core::EntityID entity_id,
         traced.formation_revision = static_cast<int>(formation->plan_revision);
       }
     }
+  }
+  if (auto const* fighter = world.get_entity(entity_id)) {
+    frame.units.back().weapon_reach =
+        Game::Systems::CombatActions::drawn_reach(*fighter);
   }
   {
     auto& traced = frame.units.back();
@@ -1334,9 +1386,29 @@ void ArenaScenarioRunner::Impl::observe_rpg_swing_cadence(const TraceFrame& fram
         unit.rpg_action_phase == striking &&
         (previous_phase != striking || unit.rpg_action_normalized_time < previous_time);
 
+    auto const stands_at_its_man = [&]() {
+      auto const* action =
+          world.try_get<Engine::Core::RpgCommanderActionComponent>(unit.entity_id);
+      auto* man =
+          action != nullptr ? world.get_entity(action->active_target_id) : nullptr;
+      if (man == nullptr) {
+        return false;
+      }
+      // A weapon that reaches the middle of a man has also reached the near
+      // side of him. Any man of the troop he struck at will do: the one in
+      // front of him is the one the blow lands on.
+      constexpr float k_half_a_man = 0.15F;
+      auto const men = Game::Systems::RpgCombat::live_soldier_targets(*man);
+      return std::any_of(men.begin(), men.end(), [&](auto const& soldier) {
+        return horizontal_distance(unit.position, soldier.position) <=
+               unit.weapon_reach + k_half_a_man;
+      });
+    };
     auto const bank_carry = [&]() {
       if (rpg_swing_carry_open.value(group, false)) {
-        rpg_swing_carry[group].push_back(rpg_swing_carry_pending.value(group, 0.0F));
+        rpg_swing_carry[group].push_back(
+            {.carried = rpg_swing_carry_pending.value(group, 0.0F),
+             .stands_at_its_man = stands_at_its_man()});
         rpg_swing_carry_open[group] = false;
       }
     };
@@ -1630,6 +1702,17 @@ void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_i
          soldier.torso_yaw_degrees,
          soldier.attack_is_melee,
          soldier.combat_ready_stance});
+    // A formation's soldiers strike from their own places in it, which the
+    // trace resolves per target; a single body has one hand to compare.
+    auto const traced_hand =
+        directive == nullptr && !culled
+            ? traced_weapon_hand(world.get_entity(entity_id), soldier)
+            : std::nullopt;
+    float const hand_gap =
+        traced_hand ? traced_hand->gap_to(soldier.hand_r_world) : -1.0F;
+    frame.soldiers.back().traced_hand_world =
+        traced_hand ? traced_hand->to : QVector3D();
+    frame.soldiers.back().weapon_hand_gap = hand_gap;
 
     std::uint64_t const key = soldier_key(entity_id, soldier.soldier_index);
     const bool continuity_alive =
@@ -1865,6 +1948,25 @@ void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_i
         }
       }
 
+      if (expectation.kind == ArenaExpectationKind::WeaponIsWhereItIsDrawn) {
+        float const allowed =
+            expectation.threshold > 0.0F ? expectation.threshold : k_default_hand_gap;
+        // One clip easing into the next may hold the hand off the new one for
+        // a frame or two. A hand that stays away is a blow nobody was shown.
+        previous.weapon_hand_astray_frames =
+            hand_gap > allowed ? previous.weapon_hand_astray_frames + 1 : 0;
+        if (previous.weapon_hand_astray_frames > k_hand_gap_settle_frames) {
+          add_issue(QStringLiteral("weapon_not_where_it_is_drawn"),
+                    QStringLiteral("%1 entity %2 soldier %3 struck with a hand %4 m "
+                                   "from the hand that was drawn")
+                        .arg(group)
+                        .arg(entity_id)
+                        .arg(soldier.soldier_index)
+                        .arg(hand_gap, 0, 'f', 3),
+                    entity_id,
+                    soldier.soldier_index);
+        }
+      }
       if (expectation.kind == ArenaExpectationKind::NoWeaponTeleport &&
           joints_comparable) {
         float const allowed = (expectation.threshold > 0.0F ? expectation.threshold

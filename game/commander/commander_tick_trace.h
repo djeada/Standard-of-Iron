@@ -51,7 +51,6 @@ struct TickTraceCombat {
   std::uint16_t locked_target_slot{0};
   Engine::Core::EntityID soft_target_id{0};
   std::uint16_t soft_target_slot{0};
-  std::uint32_t hit_confirm_sequence{0};
   float stamina{-1.0F};
   int health{-1};
 };

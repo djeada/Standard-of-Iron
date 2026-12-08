@@ -4,6 +4,8 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
+#include <optional>
 #include <utility>
 
 #include "game/audio/cue_ids.h"
@@ -90,54 +92,49 @@ auto CommanderDefence::advance_dodge_grace(Engine::Core::Entity& commander,
   return 0.0F;
 }
 
-void CommanderDefence::publish_resolved_feedback(
-    Engine::Core::Entity& commander,
-    Engine::Core::EntityID commander_id,
-    const Engine::Core::TransformComponent& transform,
-    Game::Core::PlayerFeedbackBus* bus) {
+auto CommanderDefence::observe_blow(Engine::Core::Entity& commander,
+                                    Engine::Core::EntityID commander_id,
+                                    const Engine::Core::TransformComponent& transform,
+                                    Game::Core::PlayerFeedbackBus* bus) -> float {
   auto const* rpg = commander.get_component<Engine::Core::RpgHealthComponent>();
   if (rpg == nullptr) {
-    return;
+    return 0.0F;
   }
-  if (!m_contacts_adopted) {
-    m_contacts_adopted = true;
-    m_observed_perfect_guard_contacts = rpg->perfect_guard_contacts;
-    m_observed_dodged_contacts = rpg->dodged_contacts;
-    m_observed_blocked_contacts = rpg->blocked_contacts;
-    m_observed_guard_broken_contacts = rpg->guard_broken_contacts;
-    return;
+  auto const& blow = rpg->last_blow;
+  bool const adopted = std::exchange(m_blows_adopted, true);
+  if (std::exchange(m_blow_sequence_seen, blow.sequence) == blow.sequence || !adopted) {
+    return 0.0F;
   }
 
-  QVector3D const at(transform.position.x, transform.position.y, transform.position.z);
-  auto publish = [&](Game::Core::PlayerFeedbackType type, const char* reason) {
-    if (bus == nullptr) {
-      return;
-    }
+  struct Response {
+    std::optional<Game::Core::PlayerFeedbackType> feedback;
+    const char* reason;
+    float kick;
+  };
+  using Game::Core::PlayerFeedbackType;
+  // Indexed by RpgContactOutcome. A blow that hurt shakes the view by how much
+  // of the commander it took, and a blow to the head harder still.
+  float const hurt = std::clamp(0.35F + blow.severity * 6.0F, 0.35F, 1.0F) *
+                     (blow.region == Engine::Core::BodyRegion::Head ? 1.25F : 1.0F);
+  std::array<Response, Engine::Core::k_rpg_contact_outcome_count> const responses{{
+      {std::nullopt, "", hurt},
+      {PlayerFeedbackType::WeaponContact, "guard_block", 0.28F},
+      {PlayerFeedbackType::PerfectGuard, "perfect_guard", 0.42F},
+      {PlayerFeedbackType::DodgeSuccess, "iframe_reject", 0.0F},
+      {PlayerFeedbackType::GuardBroken, "guard_break", 1.0F},
+  }};
+  auto const& response = responses[static_cast<std::size_t>(blow.outcome)];
+  if (bus != nullptr && response.feedback.has_value()) {
     Game::Core::PlayerFeedbackEvent event;
-    event.type = type;
+    event.type = *response.feedback;
     event.entity = commander_id;
     event.has_world_position = true;
-    event.world_position = at;
-    event.reason = QString::fromLatin1(reason);
+    event.world_position =
+        QVector3D(transform.position.x, transform.position.y, transform.position.z);
+    event.reason = QString::fromLatin1(response.reason);
     bus->publish(std::move(event));
-  };
-
-  if (rpg->perfect_guard_contacts != m_observed_perfect_guard_contacts) {
-    m_observed_perfect_guard_contacts = rpg->perfect_guard_contacts;
-    publish(Game::Core::PlayerFeedbackType::PerfectGuard, "perfect_guard");
   }
-  if (rpg->dodged_contacts != m_observed_dodged_contacts) {
-    m_observed_dodged_contacts = rpg->dodged_contacts;
-    publish(Game::Core::PlayerFeedbackType::DodgeSuccess, "iframe_reject");
-  }
-  if (rpg->blocked_contacts != m_observed_blocked_contacts) {
-    m_observed_blocked_contacts = rpg->blocked_contacts;
-    publish(Game::Core::PlayerFeedbackType::WeaponContact, "guard_block");
-  }
-  if (rpg->guard_broken_contacts != m_observed_guard_broken_contacts) {
-    m_observed_guard_broken_contacts = rpg->guard_broken_contacts;
-    publish(Game::Core::PlayerFeedbackType::GuardBroken, "guard_break");
-  }
+  return response.kick;
 }
 
 } // namespace Game::Commander

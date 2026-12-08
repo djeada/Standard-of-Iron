@@ -174,6 +174,12 @@ void add_commander_control_metrics(ArenaScenarioDefinition& scenario,
       expectation(Expect::CommanderCameraClearanceAtLeast, commander_group, {}, 0.10F));
   scenario.expectations.push_back(
       expectation(Expect::CommanderPresentedPoseAgrees, commander_group, {}, 0.01F));
+  // What is drawn is what hits, for the commander and for everybody who
+  // swings at him.
+  for (auto const& group : scenario.groups) {
+    scenario.expectations.push_back(
+        expectation(Expect::WeaponIsWhereItIsDrawn, group.name));
+  }
 }
 
 auto stop_moving(float time) -> ArenaScenarioStep {

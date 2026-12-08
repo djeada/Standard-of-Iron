@@ -217,6 +217,69 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Changed
 
+- **Fighting as the commander: blows land somewhere, and you can read them.**
+    - Where a blow lands decides what it costs. An overhead chop lands on the
+      head, a slash on the torso or an arm, a thrust or an arrow at the height
+      it arrived at. A blow to the head costs a third more and one to a limb a
+      little less. The random critical hit on damage
+      you take is gone: the same blow in the same place always costs the same.
+    - Swordsmen and spearmen turn an ordinary blow from the front on their
+      shields. Two fifths of it gets through, it sounds and sparks like a
+      shield, and it gives you no stamina back. A heavy blow, a blow from the
+      flank or rear, or one that catches the man mid-swing goes through.
+    - The edge of the screen lights on the side a blow came from, red when it
+      hurt and bronze when your guard took it. Damage nobody struck, such as
+      fire, lights every edge.
+    - A small figure beside the health bar shows which part of you has been
+      hit. A part that has cost about a sixth of your health is wounded: legs
+      slow you, arms weaken your blows, the torso slows stamina and the head
+      slows posture. Healing closes wounds, and enemy commanders carry them by
+      the same rules. The commander's figure grows bloodier as his health goes.
+    - A crowd can no longer hold you staggered. Being hit mid-swing costs poise
+      and only the third ordinary blow breaks the swing, and men pressing you
+      swing three quarters of a second apart instead of all at once.
+    - A commander's blow sounds like the weapon in his hand, where it used to
+      play the sound kept for units with no weapon at all.
+    - The camera kick for a blow you land follows the weight of the swing. It
+      used to be added twice.
+    - A heavy blow started beside its target no longer carries the commander
+      through the enemy line to strike the air behind it.
+    - A blow lands only where the weapon on screen went. Hits used to be
+      traced with a full-size weapon on a figure drawn at three fifths of that
+      size, from a different animation than the one shown for spears, and on a
+      different clock for soldiers striking at you, so a spear thrust past a
+      skeleton's shoulder still wounded it. The trace now reads the clip that is
+      drawn, at the size and weapon length that are drawn.
+    - Duellists stand where their drawn weapons reach, about 0.9 m apart for
+      two swordsmen where it used to be 1.35 m, and the arc painted for a swing
+      is as long as the weapon that made it.
+    - A lone enemy who has started a blow at you stands where he threw it. He
+      used to walk after you mid-swing, drawn walking while the blow landed, so
+      stepping back from a telegraphed overhead did not save you.
+    - A soldier's telegraphed overhead now comes down. His next attack used to
+      start before the blade had fallen, so the long wind-up turned into a
+      quick cut and the blow you were warned about never arrived.
+    - A thrust that reaches its man stops there. It used to spend the rest of
+      its travel sliding sideways round him, up to a metre, and miss.
+    - Enemies waiting their turn no longer start and stop on the spot: they
+      were sent to the edge of their waiting distance, stopped just short of
+      it, and were sent again.
+    - A lone enemy waiting his turn at you keeps his distance, where you can
+      see him. He used to be walked out by one rule and back in by another,
+      starting and stopping on the spot, and to drift round behind you.
+
+- **Clearer battle setup.**
+    - Missions has more room and one clear order: the list on the left, the
+      chosen mission's orders and map in the middle, and difficulty and Start
+      along the bottom.
+    - A completed mission shows stars for the hardest difficulty you have won
+      it on, one for Easy up to four for Very Hard. The save database format
+      changed for this: an older build cannot open it afterwards.
+    - In Skirmish and Multiplayer, bases on the map show their nation's emblem,
+      and a strip under the map names the nation and player you are placing.
+      The Skirmish map is larger.
+    - The Roman numerals on the main menu are all the same size.
+
 - **Every menu screen is built the same way.** Skirmish, Missions, Campaign,
   Multiplayer, Replays, Load, Save, Settings, the Field Manual and the mission
   briefing now share one backdrop, one engraved frame and one header: where you

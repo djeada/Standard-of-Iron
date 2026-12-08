@@ -82,7 +82,6 @@ void CommanderControlController::reset() {
   snap_presentation_pose();
   m_look.reset();
   m_camera_rig.reset();
-  m_contact_subject = 0;
   if (!m_match_runtime) {
     m_runtime->reset();
   }
@@ -257,33 +256,6 @@ void CommanderControlController::update_camera(Engine::Core::World& world,
     return;
   }
 
-  if (auto const* health =
-          world.try_get<Engine::Core::RpgHealthComponent>(commander.get_id())) {
-    auto const count = health->damaging_contacts + health->blocked_contacts +
-                       health->perfect_guard_contacts + health->dodged_contacts;
-    if (m_contact_subject == commander.get_id() && count != m_seen_contacts) {
-      using Outcome = Engine::Core::RpgContactOutcome;
-      switch (health->last_contact_outcome) {
-      case Outcome::Damage: {
-        auto const* hit =
-            world.try_get<Engine::Core::HitFeedbackComponent>(commander.get_id());
-        m_camera_rig.add_impact_kick(
-            hit ? std::clamp(hit->reaction_intensity * 0.65F, 0.35F, 1.0F) : 0.65F);
-        break;
-      }
-      case Outcome::Block:
-        m_camera_rig.add_impact_kick(0.28F);
-        break;
-      case Outcome::PerfectGuard:
-        m_camera_rig.add_impact_kick(0.42F);
-        break;
-      case Outcome::Dodge:
-        break;
-      }
-    }
-    m_contact_subject = commander.get_id();
-    m_seen_contacts = count;
-  }
   App::Core::CameraFeed feed;
   feed.dt = dt;
   feed.view_yaw = m_look.yaw();

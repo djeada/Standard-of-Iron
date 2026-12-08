@@ -231,12 +231,13 @@ auto routine_melee_action(Engine::Core::Entity* attacker,
   if (attacker->has_component<Engine::Core::ElephantComponent>()) {
     return CombatActionId::RtsElephantStomp;
   }
+  using Game::Systems::CombatActions::WeaponFamily;
   if (family == Engine::Core::CombatAttackFamily::Spear) {
-    return CombatActionId::RtsSpearThrust;
+    return Game::Systems::CombatActions::opening_blow(WeaponFamily::Spear, false);
   }
   return throws_telegraphed_heavy(*attacker, *target, family)
              ? CombatActionId::RtsHeavyOverhead
-             : CombatActionId::RtsSwordStrike;
+             : Game::Systems::CombatActions::opening_blow(WeaponFamily::Sword, false);
 }
 
 auto is_chaining_from_commander_link(
@@ -340,34 +341,47 @@ auto resolve_melee_swing_cadence(Engine::Core::Entity* attacker,
       deterministic_attack_delay(attacker->get_id(), target->get_id(), cooldown);
   auto const* action =
       attacker->get_component<Engine::Core::RpgCommanderActionComponent>();
-  if (action == nullptr || attacker->has_component<Engine::Core::ElephantComponent>() ||
-      !melee_target_can_defend(attacker, target)) {
+  if (action == nullptr) {
     return -base_delay;
   }
 
-  auto const* commander = attacker->get_component<Engine::Core::CommanderComponent>();
+  using Game::Systems::CombatActions::CombatActionEventType;
   auto const* definition = Game::Systems::CombatActions::find_combat_action_definition(
       static_cast<Game::Systems::CombatActions::CombatActionId>(
           action->combat_action_id));
-  float link_length = 0.0F;
-  if (commander != nullptr && !commander->fpv_controlled &&
-      commander->advanced_combat_enabled && definition != nullptr &&
-      definition->commander_only) {
-    float const exit_safe = Game::Systems::CombatActions::action_event_normalized_time(
-        *definition,
-        Game::Systems::CombatActions::CombatActionEventType::ExitSafe,
-        0.92F);
-    link_length = std::max(0.05F, action->action_duration * exit_safe);
-  }
+  auto const blow_time_at = [&](CombatActionEventType event, float fallback) {
+    return definition != nullptr
+               ? action->action_duration *
+                     Game::Systems::CombatActions::action_event_normalized_time(
+                         *definition, event, fallback)
+               : 0.0F;
+  };
+  // A blow that has begun is thrown. The next one starts the action again, so
+  // one that came before the weapon had passed would turn a telegraphed
+  // overhead into a quick cut half way down.
+  float const thrown_by = blow_time_at(CombatActionEventType::WeaponTraceEnd, 0.0F);
 
-  auto const next_beat = resolve_melee_exchange_beat(
-      attacker->get_id(),
-      target->get_id(),
-      static_cast<std::uint8_t>((action->melee_attack_sequence + 1U) % 250U),
-      true);
-  float const interval = cooldown * next_beat.interval_weight;
-  float const delay = base_delay * next_beat.delay_weight;
-  return cooldown - std::max(interval + delay, link_length);
+  float until_next = cooldown + base_delay;
+  if (!attacker->has_component<Engine::Core::ElephantComponent>() &&
+      melee_target_can_defend(attacker, target)) {
+    auto const* commander = attacker->get_component<Engine::Core::CommanderComponent>();
+    bool const links_a_chain = commander != nullptr && !commander->fpv_controlled &&
+                               commander->advanced_combat_enabled &&
+                               definition != nullptr && definition->commander_only;
+    float const link_length =
+        links_a_chain
+            ? std::max(0.05F, blow_time_at(CombatActionEventType::ExitSafe, 0.92F))
+            : 0.0F;
+    auto const next_beat = resolve_melee_exchange_beat(
+        attacker->get_id(),
+        target->get_id(),
+        static_cast<std::uint8_t>((action->melee_attack_sequence + 1U) % 250U),
+        true);
+    until_next = std::max((cooldown * next_beat.interval_weight) +
+                              (base_delay * next_beat.delay_weight),
+                          link_length);
+  }
+  return cooldown - std::max(until_next, thrown_by);
 }
 
 void begin_rts_bow_action(Engine::Core::World& world,

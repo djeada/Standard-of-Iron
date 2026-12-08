@@ -29,8 +29,15 @@ void ArenaScenarioRunner::Impl::check_commander_expectation(
         continue;
       }
       ++compared;
-      float const gap = horizontal_distance(shot.commander_position,
-                                            frame->soldiers[0].root_position);
+      // A dodge turns the body over about its middle, so its root leaves the
+      // ground point the body is rolling across. Where he stands is compared
+      // again the moment he is back on his feet.
+      bool const turning_over = frame->commander.motor.displacement_source ==
+                                Game::Commander::CommanderDisplacementSource::DodgeRoll;
+      float const gap = turning_over
+                            ? 0.0F
+                            : horizontal_distance(shot.commander_position,
+                                                  frame->soldiers[0].root_position);
       if (gap > worst) {
         worst = gap;
         worst_time = frame->time_seconds;
@@ -741,14 +748,17 @@ void ArenaScenarioRunner::Impl::check_rpg_expectation(
                     .arg(required_swings));
       break;
     }
+    // A swing thrown from where its weapon already reaches has nowhere to go.
     for (std::size_t i = 0; i < carries.size(); ++i) {
-      if (carries[i] + 1.0e-3F < required_carry) {
+      if (!carries[i].stands_at_its_man &&
+          carries[i].carried + 1.0e-3F < required_carry) {
         add_issue(QStringLiteral("rpg_swing_planted"),
-                  QStringLiteral("%1 swing %2 carried the body %3 m but a strike "
-                                 "has to drive it at least %4 m")
+                  QStringLiteral("%1 swing %2 carried the body %3 m and stopped "
+                                 "short of its man, but a strike has to drive it "
+                                 "at least %4 m")
                       .arg(expectation.group)
                       .arg(i + 1U)
-                      .arg(carries[i], 0, 'f', 2)
+                      .arg(carries[i].carried, 0, 'f', 2)
                       .arg(required_carry, 0, 'f', 2));
         break;
       }

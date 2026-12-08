@@ -895,15 +895,15 @@ void RockfallSystem::strike(Engine::Core::World& world,
   if (Game::Systems::CombatRules::uses_rpg_combat_rules(&target)) {
     Game::Systems::Combat::deal_damage(&world, &target, damage);
   } else {
-    auto const application =
-        Game::Systems::Combat::apply_unit_damage(&world,
-                                                 &target,
-                                                 damage,
-                                                 0,
-                                                 contact,
-                                                 std::nullopt,
-                                                 speed,
-                                                 Game::Units::SpawnType::Catapult);
+    auto const application = Game::Systems::Combat::apply_unit_damage(
+        &world,
+        &target,
+        damage,
+        0,
+        contact,
+        std::nullopt,
+        speed,
+        {.sourceless_as = Game::Units::SpawnType::Catapult});
     Game::Systems::Combat::launch_new_casualties_along(
         world,
         target.get_id(),

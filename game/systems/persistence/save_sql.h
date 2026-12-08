@@ -31,6 +31,13 @@ inline auto text(const QString& value) -> QString {
   return value.isNull() ? QString::fromLatin1("") : value;
 }
 
+// A difficulty id as its index in the presets, NULL for anything unrecognised.
+inline auto difficulty_rank_sql(const QString& value) -> QString {
+  return QStringLiteral("CASE lower(%1) WHEN 'easy' THEN 0 WHEN 'normal' THEN 1 "
+                        "WHEN 'hard' THEN 2 WHEN 'very_hard' THEN 3 END")
+      .arg(value);
+}
+
 class TransactionGuard {
 public:
   explicit TransactionGuard(QSqlDatabase& database)
