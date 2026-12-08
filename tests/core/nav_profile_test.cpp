@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "game/core/nav_profile.h"
+#include "game/systems/navigation/pathfinding.h"
 
 namespace {
 
@@ -46,6 +47,27 @@ TEST_F(NavProfileTest, CountersAccumulateIntoTheClosedTick) {
   EXPECT_EQ(profile().last_tick(NavCounter::PositionTests), 7U);
   EXPECT_EQ(profile().total(NavCounter::PositionTests), 7U);
   EXPECT_EQ(profile().total(NavCounter::CellsExpanded), 3U);
+}
+
+TEST_F(NavProfileTest, ARepeatedRouteUsesTheCacheWithoutSearchingAgain) {
+  Game::Systems::Pathfinding pathfinder(24, 24);
+  pathfinder.update_navigation_grid();
+  pathfinder.set_obstacle(12, 12, true);
+  const Game::Systems::Point start{4, 4};
+  const Game::Systems::Point end{19, 19};
+  {
+    const NavTickScope tick;
+    ASSERT_FALSE(pathfinder.find_path(start, end).empty());
+  }
+  EXPECT_EQ(profile().last_tick(NavCounter::RouteCacheMisses), 1U);
+  EXPECT_GT(profile().last_tick(NavCounter::CellsExpanded), 0U);
+  {
+    const NavTickScope tick;
+    ASSERT_FALSE(pathfinder.find_path(start, end).empty());
+  }
+  EXPECT_EQ(profile().last_tick(NavCounter::RouteCacheHits), 1U);
+  EXPECT_EQ(profile().last_tick(NavCounter::RouteCacheMisses), 0U);
+  EXPECT_EQ(profile().last_tick(NavCounter::CellsExpanded), 0U);
 }
 
 TEST_F(NavProfileTest, EachTickStartsFromZero) {

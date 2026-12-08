@@ -16,6 +16,7 @@
 #include "game/net/guest_session.h"
 #include "game/net/host_session.h"
 #include "game/net/lobby_builder.h"
+#include "game/net/match.h"
 #include "game/net/protocol.h"
 #include "game/save/replay_checkpoint.h"
 #include "game/session/session_context.h"
@@ -411,10 +412,12 @@ TEST(MultiplayerMatch, PlayersTalkInTheLobbyAndInTheBattle) {
 }
 
 TEST(MultiplayerMatch, TwoGamesStayIdenticalOverTheNetwork) {
+  constexpr auto k_initial_tick = 2 * Game::Net::k_digest_interval_ticks;
+  constexpr auto k_moved_tick = k_initial_tick + 4 * Game::Net::k_digest_interval_ticks;
   Pair pair;
   ASSERT_TRUE(pair.open_lobby());
   ASSERT_TRUE(pair.begin_match());
-  ASSERT_TRUE(pair.run_to(120));
+  ASSERT_TRUE(pair.run_to(k_initial_tick));
   EXPECT_EQ(pair.digest_of(pair.host_game), pair.digest_of(pair.guest_game));
 
   // An order given on the guest's machine moves that unit on both.
@@ -434,7 +437,7 @@ TEST(MultiplayerMatch, TwoGamesStayIdenticalOverTheNetwork) {
             .units = {unit},
             .targets = {QVector3D(start_x + 8.0F, 0.0F, before->position.z)}});
   }
-  ASSERT_TRUE(pair.run_to(420));
+  ASSERT_TRUE(pair.run_to(k_moved_tick));
 
   const auto* moved =
       pair.host_game.session.world().try_get<Engine::Core::TransformComponent>(unit);

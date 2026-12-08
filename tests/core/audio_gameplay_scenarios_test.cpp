@@ -1,4 +1,3 @@
-#include <QCoreApplication>
 #include <QString>
 #include <QVector3D>
 
@@ -130,10 +129,11 @@ protected:
     owners.set_local_player_id(k_local_owner);
 
     AudioResourceLoader::load_audio_cues();
-    AudioSystem::get_instance().stop_all_sounds();
+    auto& audio = AudioSystem::get_instance();
+    audio.stop_all_sounds();
+    audio.wait_until_idle();
     Game::Audio::CueRegistry::instance().reset_cooldowns();
-    AudioSystem::get_instance().reset_playback_throttles();
-    std::this_thread::sleep_for(std::chrono::milliseconds(60));
+    audio.reset_playback_throttles();
     CueTrace::instance().reset();
 
     m_handler = std::make_unique<Game::Audio::AudioEventHandler>(&m_world);
@@ -151,15 +151,6 @@ protected:
     Game::Map::TerrainService::instance().clear();
     Game::Systems::BuildingCollisionRegistry::instance().clear();
     CueTrace::instance().reset();
-  }
-
-  static void let_the_music_player_catch_up() {
-    const auto deadline =
-        std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
-    while (std::chrono::steady_clock::now() < deadline) {
-      QCoreApplication::processEvents();
-      std::this_thread::sleep_for(std::chrono::milliseconds(5));
-    }
   }
 
   static auto heard(const char* cue_id) -> bool {
@@ -933,8 +924,9 @@ TEST_F(AudioGameplayScenarioTest, TheLastWaveHoldsTheHardestMusicUntilItIsDecide
   m_handler->rotate_ambient_music(Engine::Core::AmbientState::VICTORY);
   EXPECT_EQ(m_handler->current_music_id(), fanfare);
 
-  AudioSystem::get_instance().stop_music();
-  let_the_music_player_catch_up();
+  auto& audio = AudioSystem::get_instance();
+  audio.stop_music();
+  audio.wait_until_idle();
 }
 
 TEST_F(AudioGameplayScenarioTest, EveryScenarioCueReachedTheMixerFromRealGameplay) {
@@ -942,7 +934,9 @@ TEST_F(AudioGameplayScenarioTest, EveryScenarioCueReachedTheMixerFromRealGamepla
   auto* target = add_soldier(k_local_owner, Game::Units::SpawnType::Spearman, 2.0F);
 
   Game::Systems::Combat::apply_unit_damage(&m_world, target, 10, attacker->get_id());
-  ASSERT_TRUE(heard(Game::Audio::Cue::k_combat_hit_sword));
+  AudioSystem::get_instance().wait_until_idle();
+  constexpr auto* k_hit = Game::Audio::Cue::k_combat_hit_sword;
+  ASSERT_GT(CueTrace::instance().record_for(k_hit).accepted, 0U) << outcomes_of(k_hit);
 
   const auto silent = CueTrace::instance().never_accepted_cues();
   std::string joined;
@@ -973,6 +967,8 @@ TEST_F(AudioGameplayScenarioTest, FpvCommanderHitsAreNeverSilencedByNearbyAiMele
   // Trigger an AI clash to prime m_next_clash_at well ahead of `now`.
   Game::Systems::Combat::apply_unit_damage(
       &m_world, ai_target, 5, ai_attacker->get_id());
+  auto& audio = AudioSystem::get_instance();
+  audio.wait_until_idle();
   // Advance past combat.hit.sword's own 90 ms anti-double-trigger window while
   // staying strictly inside m_next_clash_at (140-420 ms).
   Game::Audio::Clock::advance_rendered(0.095);
@@ -989,10 +985,11 @@ TEST_F(AudioGameplayScenarioTest, FpvCommanderHitsAreNeverSilencedByNearbyAiMele
   Game::Audio::Clock::advance_rendered(0.10);
   Game::Systems::Combat::apply_unit_damage(&m_world, commander, 5, rpg_foe->get_id());
 
-  let_the_trace_catch_up(Game::Audio::Cue::k_combat_hit_sword, before_accepted + 2);
+  audio.wait_until_idle();
   const auto record =
       CueTrace::instance().record_for(Game::Audio::Cue::k_combat_hit_sword);
-  EXPECT_GE(record.accepted, before_accepted + 2);
+  EXPECT_GE(record.accepted, before_accepted + 2)
+      << outcomes_of(Game::Audio::Cue::k_combat_hit_sword);
   EXPECT_EQ(record.outcomes.at(
                 static_cast<std::size_t>(Game::Audio::CueOutcome::CueCooldown)),
             before_cooldown);
@@ -1020,7 +1017,9 @@ TEST_F(AudioGameplayScenarioTest,
   EXPECT_TRUE(saw_event);
   EXPECT_TRUE(was_positioned);
   EXPECT_FLOAT_EQ(pos_x, 6.0F);
-  EXPECT_TRUE(heard("build.building_burning"));
+  AudioSystem::get_instance().wait_until_idle();
+  EXPECT_GT(CueTrace::instance().record_for("build.building_burning").accepted, 0U)
+      << outcomes_of("build.building_burning");
 }
 
 } // namespace

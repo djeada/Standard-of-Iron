@@ -389,15 +389,9 @@ TEST_F(ShippedAudioTest, ABurstOfImpactsKeepsSoundingInsteadOfGoingQuiet) {
   Game::Audio::CueTrace::instance().reset();
 
   for (int strike = 0; strike < 4; ++strike) {
-    Game::Audio::play_cue("test.cue.burst");
+    ASSERT_TRUE(Game::Audio::play_cue("test.cue.burst"));
   }
-
-  for (int settle = 0; settle < 100; ++settle) {
-    if (Game::Audio::CueTrace::instance().record_for("test.cue.burst").requests >= 4U) {
-      break;
-    }
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
-  }
+  AudioSystem::get_instance().wait_until_idle();
 
   const auto record = Game::Audio::CueTrace::instance().record_for("test.cue.burst");
   EXPECT_EQ(record.outcomes.at(

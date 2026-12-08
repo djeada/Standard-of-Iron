@@ -281,7 +281,6 @@ jobs:
             --print-summary | tee coverage-summary.txt
 
       - name: Publish summary
-        if: always()
         run: |
           {
             echo "## Coverage"

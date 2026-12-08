@@ -149,12 +149,19 @@ void AudioSystem::shutdown() {
 }
 
 void AudioSystem::wait_until_idle() const {
+  const auto* app = QCoreApplication::instance();
+  const bool on_gui_thread =
+      app != nullptr && QThread::currentThread() == app->thread();
   while (is_running) {
     {
       std::lock_guard<std::mutex> const lock(queue_mutex);
       if (event_queue.empty() && !m_handling_event) {
         return;
       }
+    }
+    // The audio thread may be waiting for a music command on the GUI thread.
+    if (on_gui_thread && m_music_player != nullptr) {
+      QCoreApplication::sendPostedEvents(m_music_player, QEvent::MetaCall);
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }

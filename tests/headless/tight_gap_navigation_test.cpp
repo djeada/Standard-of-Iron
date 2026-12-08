@@ -529,7 +529,7 @@ TEST_F(FormationMovementRegressionTest, FormationDoesNotSqueezeAlongASingleWall)
   EXPECT_GT(position_of(id).x(), world_of(38, k_wall_z + 2).x());
 }
 
-TEST_F(TightGapNavigationTest, ACommanderBodyStopsAtTentsAndRuins) {
+TEST_F(TightGapNavigationTest, ACommanderBodyStopsAtTentsAndRuinColumns) {
   open_field();
   // Turned props are where the footprint once disagreed with the drawing: the
   // shaders turn a model by +rotation and the footprint was turned by -rotation.
@@ -555,8 +555,10 @@ TEST_F(TightGapNavigationTest, ACommanderBodyStopsAtTentsAndRuins) {
 
   for (const auto& [type, cell] : props) {
     const auto centre = world_of(cell.x, cell.y);
-    EXPECT_FALSE(Game::Systems::Walkability::can_stand(centre, commander))
-        << "the commander stood inside a " << static_cast<int>(type) << " prop";
+    const bool open_centre = type == Game::Map::WorldProp::Type::Ruins;
+    EXPECT_EQ(Game::Systems::Walkability::can_stand(centre, commander), open_centre)
+        << "unexpected commander clearance at the centre of prop "
+        << static_cast<int>(type);
     EXPECT_FALSE(Game::Systems::Walkability::can_stand(centre, soldier));
     const auto beside = world_of(cell.x, cell.y + 7);
     EXPECT_TRUE(Game::Systems::Walkability::can_stand(beside, commander));
@@ -579,6 +581,14 @@ TEST_F(TightGapNavigationTest, ACommanderBodyStopsAtTentsAndRuins) {
                                                 -s * along,
                                                 0.0F),
             0.0F);
+
+  // In model coordinates the centre of the left column is at x = -0.54.
+  const float column_x =
+      -0.54F * Game::Map::world_prop_render_scale(Game::Map::WorldProp::Type::Ruins);
+  const QVector3D column_offset(c * column_x, 0.0F, -s * column_x);
+  const auto& ruins_cell = props.back().second;
+  const auto column_at = world_of(ruins_cell.x, ruins_cell.y) + column_offset;
+  EXPECT_FALSE(Game::Systems::Walkability::can_stand(column_at, commander));
 }
 
 TEST_F(TightGapNavigationTest, ADiagonalWallOneCellThickIsStillAWall) {

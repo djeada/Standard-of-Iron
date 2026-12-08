@@ -14,14 +14,11 @@ is what an ordinary shared CI runner can honestly enforce on every commit.
 The pinned runner is .github/workflows/perf-nightly.yml, which runs this same
 script with --check-timings and records the hardware it ran on.
 
-The counter set covers navigation query amplification and, since the route
-cache learned to invalidate by region rather than by flush, its hit ratio and
-its eviction and flush counts. A ratio is gated from below: a cache that stops
-hitting is a regression even when every absolute count falls with it -- but
-only once the sample is large enough to carry that claim, see
-MIN_RATIO_SAMPLE. The fixture the armies muster into decides that: a healthy
-one buys very few routes, because group routing shares a route across a
-formation and a unit with a clear line never asks the pathfinder at all.
+The counter set covers the work done per unit and tick, including route-cache
+misses, evictions and flushes. The hit ratio is diagnostic. Group routing and
+clear-line movement can eliminate thousands of repeated cache lookups, leaving
+a lower ratio even as the pathfinder runs fewer searches. A repeated-route
+test exercises cache reuse directly.
 
 What is still NOT gated anywhere: rendered frame percentiles, the portable
 rigged fallback, allocation counts, the longest GUI stall during a save, and
@@ -53,12 +50,6 @@ AMPLIFICATION_COUNTERS = (
     "region_map_rebuilds",
     "dirty_cells_rebuilt",
 )
-
-RATIO_METRICS = ("route_cache_hit_ratio",)
-
-
-MIN_RATIO_SAMPLE = 200
-
 
 ZERO_BASELINE_EVENT_ALLOWANCE = 16
 
@@ -121,21 +112,6 @@ def compare(name: str, measured: dict, budget: dict, tolerance: float) -> list[s
             continue
         value = measured.get(key)
         if value is None:
-            continue
-        if key in RATIO_METRICS:
-            sample = measured.get("route_cache_requests", 0)
-            if sample < MIN_RATIO_SAMPLE:
-                print(
-                    f"  note: {name}: {key} not enforced, only {sample} route "
-                    f"requests (need {MIN_RATIO_SAMPLE})"
-                )
-                continue
-            floor = limit * (1.0 - tolerance)
-            if value < floor:
-                failures.append(
-                    f"{name}: {key} fell to {value:.4f}, baseline {limit:.4f} "
-                    f"(-{tolerance:.0%} tolerance = {floor:.4f})"
-                )
             continue
         allowed = limit * (1.0 + tolerance)
         if limit == 0.0:
@@ -252,7 +228,7 @@ def main(argv: list[str]) -> int:
     failures: list[str] = []
     print(
         f"{'fixture':<14}{'tick p95':>10}{'nav p95':>10}"
-        f"{'pos/unit/tick':>16}{'cells/unit/tick':>18}"
+        f"{'pos/unit/tick':>16}{'cells/unit/tick':>18}{'cache hit rate':>16}"
     )
     for entry, budget in zip(measured, baseline["fixtures"], strict=False):
         name = f"{entry['units']} units"
@@ -260,8 +236,15 @@ def main(argv: list[str]) -> int:
             f"{name:<14}{entry['tick_p95_ms']:>10.3f}{entry['navigation_p95_ms']:>10.3f}"
             f"{entry['position_tests_per_unit_tick']:>16.1f}"
             f"{entry['standability_cells_scanned_per_unit_tick']:>18.1f}"
+            f"{entry['route_cache_hit_ratio']:>16.1%}"
         )
-        skipped = {"units", "ticks", "digest", "route_cache_requests"}
+        skipped = {
+            "units",
+            "ticks",
+            "digest",
+            "route_cache_hit_ratio",
+            "route_cache_requests",
+        }
         if not args.check_timings:
             skipped |= set(TIMING_METRICS)
         gate = {key: value for key, value in budget.items() if key not in skipped}

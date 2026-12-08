@@ -219,6 +219,10 @@ TEST_F(MapEditorViewportTest, FordMarkerPicksTheCrossingAndLayersAreIndependent)
 
 TEST_F(MapEditorViewportTest,
        TerrainRefreshPausesPlacementUntilThePreviewOrModeChanges) {
+  // The pending/editable transitions need a real render, but no large map.
+  ASSERT_TRUE(data.load_from_bytes(
+      R"({"name":"Preview","grid":{"width":24,"height":24,"tile_size":1.0}})"));
+  canvas.center_on(QPointF(12, 12));
   canvas.set_world_view(true);
   EXPECT_TRUE(canvas.preview_pending());
   EXPECT_TRUE(canvas.edits_paused());
