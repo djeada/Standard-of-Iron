@@ -41,6 +41,9 @@ DefenderEngagementTest.AnAiCampRaidedByAColumnFightsWithEveryMan
 # Storms a shrine with five companies and observes its defenders for 45 s of
 # simulated time. It took 10.05 s on a pull-request runner in Debug.
 DefenderEngagementTest.GuardiansBehindTheShrineJoinAFightOnItsFarSide
+# Two forces convert neutral barracks and then capture a rival barracks over
+# 81 s of simulated time. The test took 10.6 s on a Debug pull-request runner.
+SepulcherExpansionTest.MultipleForcesSpreadTargetsAndMultiStepSandboxExpandsAcrossBarracks
 AiTownPlanTest.*
 AiEstateEconomyTest.*
 AiDuelMatchTest.*
