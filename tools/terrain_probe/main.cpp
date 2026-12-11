@@ -46,6 +46,7 @@ auto main(int argc, char** argv) -> int {
   height_map.build_from_features(map.terrain);
   height_map.add_lakes(map.lakes);
   height_map.add_river_segments(map.rivers);
+  height_map.add_fords(map.fords);
   height_map.add_bridges(map.bridges);
 
   const int width = height_map.get_width();

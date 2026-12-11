@@ -92,6 +92,9 @@
       "waves": [
         {
           "timing": 150.0,
+          "clear_reward": {
+            "food": 80
+          },
           "composition": [
             {
               "type": "spearman",
@@ -192,7 +195,7 @@
     {
       "type": "lose_structure",
       "structure_type": "barracks",
-      "description": "Your camp falls \u2014 the field goes with it."
+      "description": "The lake camp fell. Leave a guard at the barracks when you send the ambush parties down from the heights."
     },
     {
       "type": "lose_all_units",
@@ -200,7 +203,7 @@
     },
     {
       "type": "lose_commander",
-      "description": "The commander falls \u2014 and every line collapses behind him."
+      "description": "Hannibal fell on the lake road. Send the troops on the heights to close the trap before advancing his escort."
     },
     {
       "type": "only_commander_remaining",
@@ -209,7 +212,7 @@
   ],
   "optional_objectives": [
     {
-      "type": "wave_count",
+      "type": "survive_waves",
       "wave_count": 2,
       "description": "Break two of the Roman columns on the shore road."
     }
@@ -256,6 +259,18 @@
     }
   ],
   "events": [
+    {
+      "trigger": {
+        "type": "timer",
+        "time": 1080
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "Two minutes of mist remain. Check both camp flags and hunt down any surviving commander before the road clears."
+        }
+      ]
+    },
     {
       "trigger": {
         "type": "timer",

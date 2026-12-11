@@ -10,37 +10,6 @@ namespace Render::Humanoid {
 
 namespace instance_prepare_detail {
 
-void append_soldier_shadow(const SoldierScope& sc,
-                           const DrawContext& inst_ctx,
-                           const SoldierShadowInputs& in,
-                           HumanoidPreparation& out) {
-  const AnimationInputs& a = *in.anim;
-  RCP::HumanoidShadowStateInputs shadow_inputs{};
-  shadow_inputs.ctx = &inst_ctx;
-  shadow_inputs.graph = in.graph;
-  shadow_inputs.unit = sc.unit.unit_comp;
-  shadow_inputs.soldier_world_pos = in.world_pos;
-  shadow_inputs.lod = in.lod;
-  shadow_inputs.camera_distance = in.camera_distance;
-  shadow_inputs.mounted = sc.unit.is_mounted_spawn;
-  shadow_inputs.facing_yaw_degrees = in.yaw_degrees;
-  shadow_inputs.intensity_scale = ((a.is_dying || a.is_dead) ? 0.45F : 1.0F) *
-                                  RCP::corpse_shadow_scale(a.death_sink_progress);
-  shadow_inputs.surface_world_y = in.grounding.surface_world_y;
-  shadow_inputs.surface_height_valid = in.grounding.surface_height_valid;
-  const auto shadow_state = RCP::prepare_humanoid_shadow_state(shadow_inputs);
-  if (!shadow_state.enabled) {
-    return;
-  }
-  if (out.shadow_batch.empty()) {
-    out.shadow_batch.init(
-        shadow_state.shader, shadow_state.mesh, shadow_state.light_dir);
-  }
-  out.shadow_batch.add(shadow_state.model,
-                       shadow_state.alpha * in.lens_gap_visibility,
-                       shadow_state.pass);
-}
-
 void append_soldier_bodies(const SoldierScope& sc,
                            const DrawContext& inst_ctx,
                            const RCP::CreatureGraphOutput& graph_output,
@@ -251,17 +220,7 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
         record);
   }
 
-  append_soldier_shadow(sc,
-                        inst_ctx,
-                        {.graph = &graph_output,
-                         .anim = &soldier_render_anim,
-                         .world_pos = soldier_world_pos,
-                         .lod = soldier_lod,
-                         .camera_distance = lod_state.camera_distance,
-                         .yaw_degrees = placement.yaw_degrees,
-                         .grounding = grounding,
-                         .lens_gap_visibility = visibility.lens_gap_visibility},
-                        out);
+  // Humanoids cast directional shadows through the body mesh alone.
   append_soldier_bodies(sc,
                         inst_ctx,
                         graph_output,

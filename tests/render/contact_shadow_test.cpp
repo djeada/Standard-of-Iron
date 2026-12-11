@@ -84,6 +84,8 @@ TEST(ContactShadowTest, DirectionalShadowsTakeOverSmoothlyNearTheCamera) {
       Render::contact_shadow_placement(environment, make_inputs(90.0F));
 
   EXPECT_NEAR(close.opacity, Render::k_contact_shadow_grounded_opacity, 1e-5F);
+  EXPECT_FLOAT_EQ(close.opacity, 0.0F)
+      << "a creature that casts a real shadow must not get a second one under it";
   EXPECT_GT(handing_over.opacity, close.opacity);
   EXPECT_LT(handing_over.opacity, beyond_directional.opacity);
   EXPECT_FLOAT_EQ(beyond_directional.opacity, 1.0F);

@@ -8,7 +8,9 @@
 
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
+#include "render/entity/dock_ship.h"
 #include "render/entity/lot_parts.h"
+#include "render/entity/market_goods.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/town_roof.h"
 
@@ -17,19 +19,15 @@ namespace {
 
 using MarketLot::k_half;
 
-constexpr float k_quay = 0.10F;
+using Dock::k_keel;
+using Dock::k_quay;
 constexpr float k_shed_front = -0.18F;
 constexpr float k_shed_height = 0.92F;
 constexpr float k_wall = 0.08F;
-
-constexpr float k_keel = -0.62F;
-
-constexpr float k_waterline = -0.32F;
 constexpr QVector3D k_void{0.11F, 0.095F, 0.08F};
 constexpr QVector3D k_rope{0.52F, 0.43F, 0.28F};
 constexpr QVector3D k_sack{0.74F, 0.64F, 0.46F};
 constexpr QVector3D k_charred{0.15F, 0.12F, 0.10F};
-constexpr QVector3D k_eye{0.92F, 0.90F, 0.84F};
 
 class DockBuilder {
 public:
@@ -51,11 +49,14 @@ public:
       add_crane();
     }
     switch (m_variant) {
-    case 0:
-      add_ship(0.0F, k_half + 0.14F, 1.72F, 0.46F, true);
+    case k_dock_merchantman_variant:
+      add_dock_vessel(m_desc, m_look, m_state, DockVessel::Merchantman);
+      break;
+    case k_dock_galley_variant:
+      add_dock_vessel(m_desc, m_look, m_state, DockVessel::Galley);
       break;
     case 1:
-      add_ship(0.42F, k_half + 0.10F, 0.74F, 0.24F, false);
+      add_dock_vessel(m_desc, m_look, m_state, DockVessel::Boat);
       break;
     default:
       add_net_rack();
@@ -85,13 +86,35 @@ private:
   void add_quay() {
     BuildingPartLabel const label(m_desc, "quay");
     m_parts.box(-k_half, k_half, 0.0F, k_quay, -k_half, k_half - 0.10F, m_look.stone);
+    // Keep a continuous backing behind the recessed joints at the waterline.
     m_parts.box(-k_half,
                 k_half,
                 k_keel,
-                k_quay + 0.012F,
+                k_quay,
                 k_half - 0.10F,
-                k_half,
+                k_half - 0.035F,
                 m_look.stone_shade);
+    constexpr int blocks = 7;
+    constexpr float width = 2.0F * k_half / blocks;
+    for (int i = 0; i < blocks; ++i) {
+      const float x = -k_half + width * static_cast<float>(i);
+      const float tide = Dock::k_waterline + 0.055F + 0.045F * roll(70 + i);
+      const float face = k_half - 0.008F * roll(80 + i);
+      m_parts.box(x + 0.003F,
+                  x + width - 0.003F,
+                  k_keel,
+                  tide,
+                  k_half - 0.035F,
+                  face,
+                  weathered(m_look.stone_dark, i + 81, 0.08F));
+      m_parts.box(x + 0.003F,
+                  x + width - 0.003F,
+                  tide,
+                  k_quay + 0.012F,
+                  k_half - 0.035F,
+                  face,
+                  weathered(m_look.stone, i + 91, 0.09F));
+    }
     {
       BuildingPartMaterial const timber(m_desc, k_building_material_wood);
       for (const float x : {-1.20F, -0.40F, 0.40F, 1.20F}) {
@@ -105,6 +128,12 @@ private:
       }
     }
     for (const float x : {-0.80F, 0.80F}) {
+      if (!destroyed()) {
+        for (const float y : {0.045F, 0.069F, 0.093F}) {
+          m_parts.post(
+              x, k_half - 0.20F, k_quay + y, k_quay + y + 0.021F, 0.065F, k_rope);
+        }
+      }
       m_parts.post(
           x, k_half - 0.20F, k_quay, k_quay + 0.13F, 0.055F, m_look.stone_dark);
       m_parts.post(x,
@@ -148,6 +177,28 @@ private:
                  k_lot_wall_slot);
 
     const float door_top = k_quay + 0.70F;
+    if (intact()) {
+      // High slatted vents above the painted warehouse dado.
+      for (const float x : {-0.91F, 0.91F}) {
+        m_parts.box(x - 0.22F,
+                    x + 0.22F,
+                    k_quay + 0.49F,
+                    k_quay + 0.69F,
+                    k_shed_front,
+                    k_shed_front + 0.006F,
+                    k_void);
+        BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+        for (const float y : {0.49F, 0.55F, 0.61F, 0.67F}) {
+          m_parts.box(x - 0.23F,
+                      x + 0.23F,
+                      k_quay + y,
+                      k_quay + y + 0.022F,
+                      k_shed_front + 0.006F,
+                      k_shed_front + 0.036F,
+                      m_look.timber);
+        }
+      }
+    }
     m_parts.slot(-inner,
                  -0.52F,
                  k_quay,
@@ -267,62 +318,55 @@ private:
   }
 
   void add_amphora(float x, float z, float base, float scale, int salt) {
-    const QVector3D clay = weathered(m_look.clay, salt, 0.10F);
-    const float r = 0.055F * scale;
-    m_desc.add_cone(QVector3D(x, base + (0.05F * scale), z),
-                    QVector3D(x, base, z),
-                    r * 0.85F,
-                    clay);
-    m_parts.post(x, z, base + (0.045F * scale), base + (0.19F * scale), r, clay);
-    m_desc.add_cone(QVector3D(x, base + (0.185F * scale), z),
-                    QVector3D(x, base + (0.27F * scale), z),
-                    r,
-                    clay);
-    m_parts.post(
-        x, z, base + (0.24F * scale), base + (0.31F * scale), r * 0.36F, clay * 0.9F);
+    add_dock_amphora(m_desc, weathered(m_look.clay, salt, 0.10F), x, z, base, scale);
   }
 
   void add_goods() {
     BuildingPartLabel const label(m_desc, "cargo");
+    const MarketGoodsPalette goods{m_look.clay,
+                                   m_look.tile_dark,
+                                   k_rope,
+                                   k_rope * 0.8F,
+                                   k_sack,
+                                   m_look.timber,
+                                   m_look.timber_dark,
+                                   k_charred,
+                                   k_rope};
     for (int row = 0; row < 2; ++row) {
       for (int col = 0; col < 3; ++col) {
         add_amphora(-1.22F + (0.14F * static_cast<float>(col)),
                     0.10F + (0.15F * static_cast<float>(row)),
                     k_quay,
-                    1.0F,
+                    0.78F + 0.22F * roll(31 + row * 3 + col),
                     (row * 3) + col);
       }
     }
-    {
-      BuildingPartMaterial const timber(m_desc, k_building_material_wood);
-      m_parts.box(0.86F,
-                  1.12F,
-                  k_quay,
-                  k_quay + 0.20F,
-                  0.10F,
-                  0.36F,
-                  weathered(m_look.timber_light, 3, 0.08F));
-      m_parts.box(1.14F,
-                  1.36F,
-                  k_quay,
-                  k_quay + 0.17F,
-                  0.12F,
-                  0.34F,
-                  weathered(m_look.timber, 5, 0.08F));
-      m_parts.box(0.94F,
-                  1.18F,
-                  k_quay + 0.20F,
-                  k_quay + 0.36F,
-                  0.13F,
-                  0.33F,
-                  weathered(m_look.timber_light, 7, 0.08F));
+    add_market_crate(m_desc,
+                     QVector3D(0.99F, k_quay + 0.10F, 0.23F),
+                     QVector3D(0.13F, 0.10F, 0.13F),
+                     goods,
+                     true);
+    add_market_crate(m_desc,
+                     QVector3D(1.25F, k_quay + 0.085F, 0.23F),
+                     QVector3D(0.11F, 0.085F, 0.11F),
+                     goods,
+                     true);
+    if (m_variant == k_dock_merchantman_variant) {
+      add_market_crate(m_desc,
+                       QVector3D(1.00F, k_quay + 0.288F, 0.23F),
+                       QVector3D(0.105F, 0.08F, 0.10F),
+                       goods,
+                       true);
     }
-    {
-      BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
-      m_parts.box(-0.46F, -0.20F, k_quay, k_quay + 0.07F, 0.50F, 0.68F, k_sack);
-      m_parts.box(
-          -0.42F, -0.16F, k_quay + 0.07F, k_quay + 0.13F, 0.44F, 0.62F, k_sack * 0.94F);
-      m_parts.box(-0.16F, 0.08F, k_quay, k_quay + 0.07F, 0.46F, 0.64F, k_sack * 0.97F);
+    for (int i = 0; i < 3; ++i) {
+      const float x = -0.35F + 0.17F * static_cast<float>(i);
+      add_market_sack(m_desc,
+                      QVector3D(x, k_quay, 0.52F + 0.10F * roll(42 + i)),
+                      0.072F,
+                      0.125F + 0.065F * roll(52 + i),
+                      goods,
+                      QVector3D(0.86F, 0.68F, 0.32F),
+                      i == 1);
     }
     m_parts.post(0.20F, 1.02F, k_quay, k_quay + 0.035F, 0.10F, k_rope);
     m_parts.post(0.20F, 1.02F, k_quay + 0.035F, k_quay + 0.06F, 0.075F, k_rope * 0.92F);
@@ -347,6 +391,20 @@ private:
                      0.022F,
                      m_look.timber);
     m_parts.cylinder(foot + QVector3D(0.0F, 0.52F, 0.0F), tip, 0.028F, m_look.timber);
+    // Winding drum, crank and return line along the crane mast.
+    const QVector3D axle = foot + QVector3D(0.0F, 0.40F, 0.0F);
+    const QVector3D end = axle + QVector3D(0.15F, 0.0F, 0.0F);
+    m_parts.cylinder(axle, end, 0.045F, m_look.timber_dark);
+    m_parts.cylinder(axle + QVector3D(0.045F, 0.0F, 0.0F),
+                     end - QVector3D(0.025F, 0.0F, 0.0F),
+                     0.052F,
+                     k_rope);
+    m_parts.cylinder(end, end + QVector3D(0.0F, 0.10F, 0.0F), 0.013F, m_look.timber);
+    m_parts.cylinder(end + QVector3D(0.0F, 0.10F, 0.0F),
+                     end + QVector3D(0.06F, 0.10F, 0.0F),
+                     0.012F,
+                     m_look.timber_dark);
+    m_parts.cylinder(axle + QVector3D(0.08F, 0.0F, 0.05F), head, 0.007F, k_rope);
     m_parts.cylinder(head, tip, 0.007F, k_rope);
     m_parts.cylinder(tip, tip - QVector3D(0.0F, 0.46F, 0.0F), 0.007F, k_rope);
     m_parts.box(tip.x() - 0.07F,
@@ -393,264 +451,6 @@ private:
                  k_quay + 0.10F,
                  0.08F,
                  weathered(m_look.timber_light, 11, 0.08F));
-  }
-
-  void add_ship(
-      float centre_x, float quay_gap_z, float half_length, float half_beam, bool ship) {
-    BuildingPartLabel const label(m_desc, ship ? "ship" : "boat");
-    const float zc = quay_gap_z + half_beam;
-    const int sections = ship ? 9 : 5;
-    const float step = (2.0F * half_length) / static_cast<float>(sections);
-    const float sheer = ship ? 0.16F : 0.07F;
-    const float freeboard = ship ? 0.37F : 0.17F;
-    const auto gunwale = [&](float t) {
-      return k_waterline + freeboard + (sheer * t * t);
-    };
-    {
-      BuildingPartMaterial const timber(m_desc, k_building_material_wood);
-      for (int index = 0; index < sections; ++index) {
-        const float x =
-            centre_x - half_length + (step * (static_cast<float>(index) + 0.5F));
-        const float t = (x - centre_x) / half_length;
-        const float beam = half_beam * std::sqrt(std::max(0.06F, 1.0F - (t * t)));
-        const float rail = gunwale(t);
-        const float deck = rail - 0.055F;
-        const float keel = k_keel + (0.20F * t * t);
-        const QVector3D plank = weathered(m_look.hull, index + 40, 0.08F);
-        if (destroyed()) {
-
-          if ((index % 2) == 0) {
-            m_parts.box(x - (step * 0.2F),
-                        x + (step * 0.2F),
-                        keel,
-                        keel + 0.30F + (0.20F * roll(index)),
-                        zc - beam,
-                        zc + beam,
-                        k_charred * 1.3F);
-          }
-          continue;
-        }
-        m_parts.box(x - (step * 0.5F),
-                    x + (step * 0.5F),
-                    keel,
-                    deck,
-                    zc - beam,
-                    zc + beam,
-                    plank);
-        for (const float side : {-1.0F, 1.0F}) {
-          const float outer = zc + (side * beam);
-          const float inner = outer - (side * 0.035F);
-          m_parts.box(x - (step * 0.5F),
-                      x + (step * 0.5F),
-                      deck,
-                      rail,
-                      std::min(outer, inner),
-                      std::max(outer, inner),
-                      plank * 1.08F);
-          m_parts.box(x - (step * 0.5F),
-                      x + (step * 0.5F),
-                      rail,
-                      rail + 0.022F,
-                      std::min(outer, inner) - 0.006F,
-                      std::max(outer, inner) + 0.006F,
-                      m_look.timber_light);
-        }
-
-        {
-          BuildingPartMaterial const paint(m_desc, k_building_material_wood);
-          for (const float side : {-1.0F, 1.0F}) {
-            const float face = zc + (side * (beam + 0.006F));
-            m_desc.add_palette_box(QVector3D(x, rail - 0.085F, face),
-                                   QVector3D(step * 0.5F, 0.020F, 0.006F),
-                                   k_lot_accent_slot);
-          }
-        }
-      }
-      if (destroyed()) {
-        return;
-      }
-      const float bow = centre_x + half_length;
-      const float stern = centre_x - half_length;
-      const float post = ship ? 0.30F : 0.14F;
-
-      m_desc.add_rotated_box(QVector3D(bow + 0.03F, gunwale(1.0F) + (post * 0.45F), zc),
-                             QVector3D(0.045F, post, 0.045F),
-                             QVector3D(0.0F, 0.0F, -18.0F),
-                             m_look.hull * 0.9F);
-      m_desc.add_rotated_box(
-          QVector3D(stern - 0.03F, gunwale(1.0F) + (post * 0.55F), zc),
-          QVector3D(0.045F, post * 1.15F, 0.045F),
-          QVector3D(0.0F, 0.0F, 16.0F),
-          m_look.hull * 0.9F);
-      if (ship) {
-        if (m_look.horse_prow) {
-          m_desc.add_rotated_box(QVector3D(bow + 0.19F, gunwale(1.0F) + 0.62F, zc),
-                                 QVector3D(0.11F, 0.055F, 0.045F),
-                                 QVector3D(0.0F, 0.0F, -32.0F),
-                                 m_look.timber_light);
-          m_parts.box(bow + 0.06F,
-                      bow + 0.14F,
-                      gunwale(1.0F) + 0.56F,
-                      gunwale(1.0F) + 0.74F,
-                      zc - 0.012F,
-                      zc + 0.012F,
-                      m_look.hull * 0.8F);
-        } else {
-
-          m_desc.add_rotated_box(QVector3D(stern + 0.02F, gunwale(1.0F) + 0.70F, zc),
-                                 QVector3D(0.04F, 0.13F, 0.04F),
-                                 QVector3D(0.0F, 0.0F, -38.0F),
-                                 m_look.timber_light);
-        }
-      }
-    }
-    const float mid_deck = gunwale(0.0F) - 0.055F;
-    if (!ship) {
-
-      BuildingPartMaterial const timber(m_desc, k_building_material_wood);
-      m_parts.box(centre_x - 0.5F,
-                  centre_x + 0.5F,
-                  mid_deck + 0.02F,
-                  mid_deck + 0.035F,
-                  zc - 0.10F,
-                  zc - 0.07F,
-                  m_look.timber_light);
-      m_parts.box(centre_x - 0.46F,
-                  centre_x + 0.54F,
-                  mid_deck + 0.02F,
-                  mid_deck + 0.035F,
-                  zc + 0.05F,
-                  zc + 0.08F,
-                  m_look.timber_light);
-      m_parts.post(centre_x + 0.2F,
-                   zc,
-                   mid_deck,
-                   mid_deck + 0.07F,
-                   0.07F,
-                   weathered(m_look.timber_light, 13, 0.08F));
-      if (intact()) {
-        m_parts.slot(centre_x - 0.38F,
-                     centre_x - 0.06F,
-                     mid_deck,
-                     mid_deck + 0.03F,
-                     zc - 0.16F,
-                     zc + 0.16F,
-                     k_lot_cloth_slot,
-                     k_building_material_cloth);
-      }
-      return;
-    }
-
-    const float mast_x = centre_x + 0.12F;
-    const float mast_top = intact() ? k_quay + 2.05F : k_quay + 0.95F;
-    {
-      BuildingPartMaterial const timber(m_desc, k_building_material_wood);
-      m_parts.post(mast_x, zc, mid_deck, mast_top, 0.034F, m_look.timber);
-
-      const float stern = centre_x - half_length;
-      m_parts.box(stern + 0.36F,
-                  stern + 0.80F,
-                  mid_deck,
-                  mid_deck + 0.24F,
-                  zc - 0.22F,
-                  zc + 0.22F,
-                  m_look.timber);
-      m_parts.box(stern + 0.33F,
-                  stern + 0.83F,
-                  mid_deck + 0.24F,
-                  mid_deck + 0.265F,
-                  zc - 0.25F,
-                  zc + 0.25F,
-                  m_look.timber_dark);
-
-      for (const float side : {-1.0F, 1.0F}) {
-        m_desc.add_rotated_box(QVector3D(stern + 0.30F,
-                                         k_waterline + 0.14F,
-                                         zc + (side * (half_beam * 0.62F))),
-                               QVector3D(0.012F, 0.36F, 0.035F),
-                               QVector3D(0.0F, 0.0F, 22.0F),
-                               m_look.timber_light);
-      }
-
-      m_parts.box(centre_x - 0.62F,
-                  centre_x - 0.40F,
-                  k_quay + 0.012F,
-                  k_quay + 0.032F,
-                  k_half - 0.16F,
-                  zc - (half_beam * 0.55F),
-                  m_look.timber_light);
-    }
-    for (int jar = 0; jar < 4; ++jar) {
-      add_amphora(centre_x + 0.50F + (0.14F * static_cast<float>(jar % 2)),
-                  zc - 0.10F + (0.16F * static_cast<float>(jar / 2)),
-                  mid_deck,
-                  0.9F,
-                  jar + 60);
-    }
-    {
-      BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
-      m_parts.box(centre_x - 0.36F,
-                  centre_x - 0.10F,
-                  mid_deck,
-                  mid_deck + 0.07F,
-                  zc - 0.12F,
-                  zc + 0.10F,
-                  k_sack);
-    }
-
-    const float bow_t = 0.74F;
-    const float bow_x = centre_x + (half_length * bow_t);
-    const float bow_beam = half_beam * std::sqrt(1.0F - (bow_t * bow_t));
-    for (const float side : {-1.0F, 1.0F}) {
-      const float face = zc + (side * bow_beam);
-      m_parts.cylinder(QVector3D(bow_x, gunwale(bow_t) - 0.10F, face),
-                       QVector3D(bow_x, gunwale(bow_t) - 0.10F, face + (side * 0.014F)),
-                       0.045F,
-                       k_eye);
-      m_parts.cylinder(
-          QVector3D(bow_x + 0.01F, gunwale(bow_t) - 0.10F, face),
-          QVector3D(bow_x + 0.01F, gunwale(bow_t) - 0.10F, face + (side * 0.020F)),
-          0.020F,
-          k_void);
-    }
-    if (!intact()) {
-      return;
-    }
-    const float yard_y = mast_top - 0.30F;
-    {
-      BuildingPartMaterial const timber(m_desc, k_building_material_wood);
-      m_parts.cylinder(QVector3D(mast_x - 0.86F, yard_y, zc),
-                       QVector3D(mast_x + 0.86F, yard_y, zc),
-                       0.020F,
-                       m_look.timber_light);
-    }
-    {
-      BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
-      m_desc.add_palette_cylinder(QVector3D(mast_x - 0.80F, yard_y - 0.045F, zc),
-                                  QVector3D(mast_x + 0.80F, yard_y - 0.045F, zc),
-                                  0.050F,
-                                  k_lot_cloth_slot);
-      m_desc.add_palette_box(QVector3D(mast_x + 0.07F, mast_top + 0.04F, zc),
-                             QVector3D(0.075F, 0.035F, 0.004F),
-                             k_lot_team_slot);
-    }
-
-    const QVector3D masthead(mast_x, mast_top - 0.04F, zc);
-    m_parts.cylinder(masthead,
-                     QVector3D(centre_x + half_length, gunwale(1.0F) + 0.30F, zc),
-                     0.006F,
-                     k_rope);
-    m_parts.cylinder(masthead,
-                     QVector3D(centre_x - half_length, gunwale(1.0F) + 0.34F, zc),
-                     0.006F,
-                     k_rope);
-    for (const float side : {-1.0F, 1.0F}) {
-      m_parts.cylinder(
-          masthead,
-          QVector3D(mast_x - 0.18F, gunwale(0.0F), zc + (side * (half_beam - 0.02F))),
-          0.006F,
-          k_rope);
-    }
   }
 
   LotParts m_parts;

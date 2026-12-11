@@ -295,6 +295,65 @@ void read_forests(const QJsonArray& arr, std::vector<Forest>& out) {
   }
 }
 
+void read_landmarks(const QJsonArray& arr,
+                    std::vector<Landmark>& out,
+                    const GridDefinition& grid,
+                    CoordSystem coord_sys) {
+  out.clear();
+  out.reserve(arr.size());
+  constexpr float grid_center_offset = 0.5F;
+  const float tile = std::max(0.0001F, grid.tile_size);
+  for (const auto val : arr) {
+    const auto obj = val.toObject();
+    Landmark landmark;
+    landmark.id = obj.value(ID).toString().trimmed();
+    landmark.x = static_cast<float>(obj.value(X).toDouble(0.0));
+    landmark.z = static_cast<float>(obj.value(Z).toDouble(0.0));
+    if (coord_sys == CoordSystem::Grid) {
+      landmark.x =
+          (landmark.x - (grid.width * grid_center_offset - grid_center_offset)) * tile;
+      landmark.z =
+          (landmark.z - (grid.height * grid_center_offset - grid_center_offset)) * tile;
+    }
+    out.push_back(landmark);
+  }
+}
+
+void read_farmland(const QJsonArray& arr,
+                   std::vector<Farmland>& out,
+                   const GridDefinition& grid,
+                   CoordSystem coord_sys) {
+  out.clear();
+  out.reserve(arr.size());
+  constexpr float grid_center_offset = 0.5F;
+  const float tile = std::max(0.0001F, grid.tile_size);
+  int next_index = 0;
+  for (const auto val : arr) {
+    const auto obj = val.toObject();
+    Farmland land;
+    land.id = obj.value(ID).toString().trimmed();
+    if (land.id.isEmpty()) {
+      land.id = QStringLiteral("farmland_%1").arg(next_index);
+    }
+    ++next_index;
+    land.x = static_cast<float>(obj.value(X).toDouble(0.0));
+    land.z = static_cast<float>(obj.value(Z).toDouble(0.0));
+    land.width = static_cast<float>(obj.value(WIDTH).toDouble(land.width));
+    land.depth = static_cast<float>(obj.value("depth").toDouble(land.depth));
+    land.rotation_deg = static_cast<float>(obj.value(ROTATION).toDouble(0.0));
+    if (coord_sys == CoordSystem::Grid) {
+      land.x = (land.x - (grid.width * grid_center_offset - grid_center_offset)) * tile;
+      land.z = (land.z - (grid.height * grid_center_offset - grid_center_offset)) * tile;
+      land.width *= tile;
+      land.depth *= tile;
+    }
+    if (land.width <= 0.0F || land.depth <= 0.0F) {
+      continue;
+    }
+    out.push_back(land);
+  }
+}
+
 void read_undead_zones(const QJsonArray& arr, std::vector<UndeadZone>& out) {
   out.clear();
   out.reserve(arr.size());
@@ -719,6 +778,15 @@ void read_map_scenery(const QJsonObject& root, MapDefinition& out_map) {
   } else {
     out_map.forests.clear();
   }
+
+  read_landmarks(root.value(LANDMARKS).toArray(),
+                 out_map.landmarks,
+                 out_map.grid,
+                 out_map.coordSystem);
+  read_farmland(root.value(FARMLAND).toArray(),
+                out_map.farmland,
+                out_map.grid,
+                out_map.coordSystem);
 }
 
 void read_scouted_areas(const QJsonArray& arr,

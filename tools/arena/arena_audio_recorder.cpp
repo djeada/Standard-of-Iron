@@ -47,7 +47,8 @@ AudioRecorder::~AudioRecorder() {
 
 auto AudioRecorder::start(Engine::Core::World* world,
                           Game::Systems::NationRegistry& nations,
-                          const QString& map_path) -> bool {
+                          const QString& map_path,
+                          bool record_music) -> bool {
   if (m_running || world == nullptr) {
     return m_running;
   }
@@ -58,7 +59,7 @@ auto AudioRecorder::start(Engine::Core::World* world,
     return false;
   }
 
-  audio.apply_offline_reference_mix();
+  audio.apply_offline_reference_mix(record_music);
   m_world = world;
   m_handler = std::make_unique<Game::Audio::AudioEventHandler>(world);
   if (!m_handler->initialize()) {
@@ -79,8 +80,11 @@ auto AudioRecorder::start(Engine::Core::World* world,
       0);
 
   m_ambient_state = resting_state();
-  Engine::Core::EventManager::instance().publish(Engine::Core::AmbientStateChangedEvent(
-      m_ambient_state, Engine::Core::AmbientState::PEACEFUL));
+  m_record_music = record_music;
+  if (record_music) {
+    Engine::Core::EventManager::instance().publish(Engine::Core::AmbientStateChangedEvent(
+        m_ambient_state, Engine::Core::AmbientState::PEACEFUL));
+  }
   m_ambient_timer = 0.0F;
   m_score_timer = 0.0F;
   m_sample_carry = 0.0;
@@ -120,8 +124,10 @@ void AudioRecorder::advance(float seconds, bool record) {
   if (m_coordinator != nullptr) {
     m_coordinator->update_mission_ambience(seconds, m_world, m_darkness_amount);
   }
-  update_ambient_state(seconds);
-  rotate_score(seconds);
+  if (m_record_music) {
+    update_ambient_state(seconds);
+    rotate_score(seconds);
+  }
 
   m_sample_carry += static_cast<double>(seconds) * k_sample_rate;
   const auto frames = static_cast<unsigned>(std::floor(m_sample_carry));

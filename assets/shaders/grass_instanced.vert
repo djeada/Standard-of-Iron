@@ -1,6 +1,7 @@
 #version 330 core
 #include "biome_palette.glsl"
 #include "environment_lighting.glsl"
+#include "farmland.glsl"
 #include "ground_readability.glsl"
 #include "ground_shade.glsl"
 #include "shrine_corruption.glsl"
@@ -52,6 +53,9 @@ void main() {
 
   vec3 blade_color = a_color_width.xyz;
   float blade_width = a_color_width.w;
+  // 0 wild sward, 1 ripe corn, 2 green corn, 3 vine, 4 garden plant.
+  float crop = 0.0;
+  float crop_sway = 1.0;
 
   if (u_has_cover_tex == 1) {
     vec4 cover = textureLod(
@@ -72,11 +76,74 @@ void main() {
     }
     blade_height *= keep;
     blade_width *= mix(0.55, 1.0, keep);
+
+    float tilled = smoothstep(0.25, 0.75, max(-cover.b, 0.0));
+    if (tilled > 0.5) {
+      FarmPlot plot = soi_farm_plot(base_pos.xz);
+      bool track = plot.track < k_farm_track_half_width + 0.3;
+      bool standing = plot.edge > k_farm_baulk + 0.2;
+      bool corn = plot.kind == k_farm_wheat || plot.kind == k_farm_green_corn;
+      bool planted = plot.kind == k_farm_vines || plot.kind == k_farm_garden;
+      bool bare = track || (standing && !corn && !planted && plot.kind != k_farm_pasture);
+      if (standing && planted) {
+        // Every tuft that falls in a bed is gathered onto the nearest plant of
+        // its row, so a handful of them make one bush where the ground paints it.
+        vec2 across_rows = vec2(-plot.along.y, plot.along.x);
+        FarmPlant plant = soi_farm_plant(plot, base_pos.xz);
+        vec2 rooted = base_pos.xz - plot.along * plant.offset.x - across_rows * plant.offset.y;
+        FarmPlot there = soi_farm_plot(rooted);
+        FarmPlant settled = soi_farm_plant(there, rooted);
+        rooted -= plot.along * settled.offset.x + across_rows * settled.offset.y;
+        bool vine = plot.kind == k_farm_vines;
+        float spot = hash11(a_sway_params.z * 4.1 + 1.9);
+        float turn = a_sway_params.w + spot * 6.2832;
+        float spread = plant.reach * (vine ? 0.50 : 0.42) * sqrt(spot);
+        if (there.kind != plot.kind || there.edge < k_farm_baulk) {
+          bare = true;
+        } else {
+          base_pos.xz = rooted + vec2(cos(turn), sin(turn)) * spread;
+          crop = vine ? 3.0 : 4.0;
+          blade_height = vine ? mix(0.30, 0.46, spot) * mix(0.85, 1.15, plant.seed)
+                              : mix(0.13, 0.22, spot) * mix(0.85, 1.20, plant.seed);
+          blade_width *= vine ? 2.9 : 2.5;
+          blade_color =
+              vine ? mix(vec3(0.17, 0.31, 0.10), vec3(0.30, 0.44, 0.14), plant.seed)
+                   : mix(mix(vec3(0.24, 0.45, 0.24), vec3(0.42, 0.58, 0.18), plot.grain),
+                         vec3(0.30, 0.50, 0.30),
+                         plant.seed * 0.5);
+          crop_sway = 0.45;
+        }
+      }
+      if (bare) {
+        gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+        v_color = vec3(0.0);
+        v_world_pos = base_pos;
+        v_alpha = 0.0;
+        v_edge = 0.0;
+        v_edge_softness = 1.0;
+        return;
+      }
+      if (standing && corn) {
+        float stalk = hash11(a_sway_params.z * 2.3 + 0.7);
+        bool ripe = plot.kind == k_farm_wheat;
+        crop = ripe ? 1.0 : 2.0;
+        blade_height = ripe ? mix(0.40, 0.52, stalk) : mix(0.20, 0.28, stalk);
+        blade_width *= ripe ? 1.75 : 1.35;
+        blade_color = ripe ? mix(vec3(0.74, 0.56, 0.22), vec3(0.86, 0.69, 0.31), plot.tone)
+                           : mix(vec3(0.33, 0.48, 0.16), vec3(0.45, 0.58, 0.20), plot.tone);
+        crop_sway = ripe ? 1.7 : 1.3;
+      }
+    }
   }
 
   float kind = floor(a_sway_params.x / k_kind_stride + 0.01);
   bool is_flower = kind > 0.5;
-  float sway_strength = (a_sway_params.x - kind * k_kind_stride) * u_wind_strength;
+  if (crop > 0.5 && is_flower) {
+    // Weeds do not stand in the corn: the flower becomes one more stalk.
+    is_flower = false;
+  }
+  float sway_strength =
+      (a_sway_params.x - kind * k_kind_stride) * u_wind_strength * crop_sway;
   float sway_speed = a_sway_params.y * u_wind_speed;
   float sway_phase = a_sway_params.z;
   float orientation = a_sway_params.w;
@@ -195,12 +262,20 @@ void main() {
     plane = (blade_dir * along + blade_right * across * widen) * blade_width;
     lift = a_position.y * blade_height;
     taper = max(1.0 - 0.86 * pow(tip, 1.35), 0.06);
+    if (crop > 2.5) {
+      // A leaf is broadest past its middle, where a grass blade has thinned.
+      taper = max(sin(3.1416 * pow(tip, 0.62)) * 1.15, 0.10);
+    }
     float blade_variation =
         hash11(sway_phase * 5.3 + 11.7 + dot(blade_dir, vec2(3.1, 7.7)));
-    vec3 varied_color = biome_natural_sward(blade_color) * k_blade_body_gain *
-                        mix(0.86, 1.10, blade_variation);
+    vec3 varied_color = (crop > 0.5 ? blade_color : biome_natural_sward(blade_color)) *
+                        k_blade_body_gain * mix(0.86, 1.10, blade_variation);
     vec3 root_color = mix(u_soil_color, varied_color, 0.62) * k_blade_root_shade;
     vec3 tip_color = varied_color * k_blade_tip_gain;
+    if (crop > 0.5 && crop < 1.5) {
+      // The ear: paler and heavier than the straw under it.
+      tip_color = mix(tip_color, vec3(0.96, 0.84, 0.50), 0.55);
+    }
     surface_color = mix(root_color, varied_color, smoothstep(0.0, 0.50, tip));
     surface_color = mix(surface_color, tip_color, smoothstep(0.45, 1.0, tip));
     root_occlusion = mix(0.74, 1.0, smoothstep(0.0, 0.55, tip));

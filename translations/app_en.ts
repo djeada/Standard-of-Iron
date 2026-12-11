@@ -8880,8 +8880,8 @@ to see preview</translation>
         <translation>Copper Canyons</translation>
     </message>
     <message>
-        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre and no road enters it - the gates cut through its rim are the only way in, so the middle belongs to whoever will fight for it on foot. Everything else is one ring road and the trees.</source>
-        <translation>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre and no road enters it - the gates cut through its rim are the only way in, so the middle belongs to whoever will fight for it on foot. Everything else is one ring road and the trees.</translation>
+        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre, and only two narrow pilgrim tracks climb in through its gates, so the middle belongs to whoever will fight for it on foot. The cart roads stay outside, running from camp to hamlet to timber lodge among the trees.</source>
+        <translation>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre, and only two narrow pilgrim tracks climb in through its gates, so the middle belongs to whoever will fight for it on foot. The cart roads stay outside, running from camp to hamlet to timber lodge among the trees.</translation>
     </message>
     <message>
         <source>Four camps in a snowed-in basin. Two melt races cross at its centre and cut the ground into quarters, so every neighbour is a bridge away: an inner crossing in the open, or a longer one out under the rim ranges. Four corner tarns and four barrow cairns fill the rest.</source>

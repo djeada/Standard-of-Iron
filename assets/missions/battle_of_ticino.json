@@ -53,6 +53,10 @@
       "waves": [
         {
           "timing": 180.0,
+          "clear_reward": {
+            "food": 100,
+            "gold": 70
+          },
           "composition": [
             {
               "type": "spearman",
@@ -195,7 +199,7 @@
     },
     {
       "type": "lose_commander",
-      "description": "The commander falls \u2014 and every line collapses behind him."
+      "description": "Hannibal fell in the cavalry fight. Let the Iberian horse lead the pursuit and keep an escort with him."
     },
     {
       "type": "only_commander_remaining",
@@ -204,7 +208,7 @@
   ],
   "optional_objectives": [
     {
-      "type": "wave_count",
+      "type": "survive_waves",
       "wave_count": 2,
       "description": "Break two Roman waves in the field."
     }
@@ -251,6 +255,18 @@
     }
   ],
   "events": [
+    {
+      "trigger": {
+        "type": "timer",
+        "time": 155
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps."
+        }
+      ]
+    },
     {
       "trigger": {
         "type": "timer",

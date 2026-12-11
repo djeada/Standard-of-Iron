@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "game/map/ground_type.h"
+#include "game/map/map_definition.h"
 #include "game/map/scatter/value_noise.h"
 #include "game/map/terrain.h"
 #include "game/map/terrain_features.h"
@@ -28,6 +29,8 @@ struct GroundEcologyField {
   std::vector<float> talus;
   std::vector<float> coverage;
   std::vector<float> road_proximity;
+  // Tilled country, 0..1. Empty on a map with no farmland.
+  std::vector<float> farmland;
 
   [[nodiscard]] auto empty() const noexcept -> bool {
     return width <= 0 || height <= 0;
@@ -191,7 +194,8 @@ inline auto sample_bilinear(const std::vector<float>& field,
     int height,
     float tile_size,
     std::uint32_t seed,
-    const std::vector<Game::Map::RoadSegment>* roads) -> GroundEcologyField {
+    const std::vector<Game::Map::RoadSegment>* roads,
+    const std::vector<Game::Map::Farmland>* farmland = nullptr) -> GroundEcologyField {
   using namespace ecology_detail;
   GroundEcologyField field;
   if (width < 2 || height < 2) {
@@ -411,6 +415,63 @@ inline auto sample_bilinear(const std::vector<float>& field,
     }
   }
 
+  if (farmland != nullptr && !farmland->empty()) {
+    // Plots stop short of roads, water, woods and slopes, and their outer edge
+    // wanders so a field never ends on a ruled line.
+    field.farmland.assign(count, 0.0F);
+    std::vector<float> open(count, 0.0F);
+    for (std::size_t i = 0; i < count; ++i) {
+      open[i] = types[i] == Game::Map::TerrainType::Flat ? 1.0F : 0.0F;
+    }
+    int const open_radius = std::max(1, static_cast<int>(std::lround(3.0F / tile)));
+    box_blur(open, width, height, open_radius);
+    float const half_extent_x = static_cast<float>(width) * 0.5F - 0.5F;
+    float const half_extent_z = static_cast<float>(height) * 0.5F - 0.5F;
+    constexpr float k_edge_wander = 3.0F;
+    constexpr float k_edge_soft = 2.0F;
+    for (const auto& land : *farmland) {
+      float const half_w = land.width * 0.5F;
+      float const half_d = land.depth * 0.5F;
+      float const angle = land.rotation_deg * 0.017453292F;
+      float const cos_a = std::cos(angle);
+      float const sin_a = std::sin(angle);
+      float const reach = std::sqrt(half_w * half_w + half_d * half_d) + k_edge_wander;
+      int const min_x = std::max(
+          0, static_cast<int>(std::floor((land.x - reach) / tile + half_extent_x)));
+      int const max_x =
+          std::min(width - 1,
+                   static_cast<int>(std::ceil((land.x + reach) / tile + half_extent_x)));
+      int const min_z = std::max(
+          0, static_cast<int>(std::floor((land.z - reach) / tile + half_extent_z)));
+      int const max_z =
+          std::min(height - 1,
+                   static_cast<int>(std::ceil((land.z + reach) / tile + half_extent_z)));
+      for (int z = min_z; z <= max_z; ++z) {
+        float const wz = (static_cast<float>(z) - half_extent_z) * tile;
+        for (int x = min_x; x <= max_x; ++x) {
+          float const wx = (static_cast<float>(x) - half_extent_x) * tile;
+          float const dx = wx - land.x;
+          float const dz = wz - land.z;
+          float const u = dx * cos_a + dz * sin_a;
+          float const v = -dx * sin_a + dz * cos_a;
+          float const inside = std::min(half_w - std::abs(u), half_d - std::abs(v));
+          if (inside < -k_edge_wander) {
+            continue;
+          }
+          std::size_t const i = index(x, z);
+          float const wander =
+              (fbm(wx * 0.05F, wz * 0.05F, seed ^ 0x7F4A7C15U) - 0.5F) * 2.0F;
+          float value = step_between(0.0F, k_edge_soft, inside + wander * k_edge_wander);
+          value *= step_between(0.80F, 0.99F, open[i]);
+          if (!field.road_proximity.empty()) {
+            value *= 1.0F - step_between(0.62F, 0.86F, field.road_proximity[i]);
+          }
+          field.farmland[i] = std::max(field.farmland[i], value);
+        }
+      }
+    }
+  }
+
   return field;
 }
 
@@ -421,14 +482,16 @@ inline auto sample_bilinear(const std::vector<float>& field,
 [[nodiscard]] inline auto build_ground_ecology(
     const Game::Map::TerrainHeightMap& height_map,
     std::uint32_t biome_seed,
-    const std::vector<Game::Map::RoadSegment>* roads) -> GroundEcologyField {
+    const std::vector<Game::Map::RoadSegment>* roads,
+    const std::vector<Game::Map::Farmland>* farmland = nullptr) -> GroundEcologyField {
   return build_ground_ecology(height_map.get_height_data(),
                               height_map.getTerrainTypes(),
                               height_map.get_width(),
                               height_map.get_height(),
                               height_map.get_tile_size(),
                               ecology_seed(biome_seed),
-                              roads);
+                              roads,
+                              farmland);
 }
 
 [[nodiscard]] inline auto shared_ground_ecology(
@@ -443,22 +506,26 @@ inline auto sample_bilinear(const std::vector<float>& field,
     std::mutex mutex;
     const Game::Map::TerrainService* terrain = nullptr;
     std::uint64_t topology_revision = 0U;
+    std::uint64_t farmland_revision = 0U;
     std::uint32_t biome_seed = 0U;
     std::weak_ptr<const GroundEcologyField> field;
   };
   static Slot slot;
   std::lock_guard<std::mutex> const lock(slot.mutex);
   std::uint64_t const revision = terrain->navigation_topology_revision();
+  std::uint64_t const farmland_revision = terrain->farmland_revision();
   if (slot.terrain == terrain && slot.topology_revision == revision &&
-      slot.biome_seed == biome_seed) {
+      slot.farmland_revision == farmland_revision && slot.biome_seed == biome_seed) {
     if (auto cached = slot.field.lock()) {
       return cached;
     }
   }
   auto field = std::make_shared<const GroundEcologyField>(
-      build_ground_ecology(height_map, biome_seed, &terrain->road_segments()));
+      build_ground_ecology(
+          height_map, biome_seed, &terrain->road_segments(), &terrain->farmland()));
   slot.terrain = terrain;
   slot.topology_revision = revision;
+  slot.farmland_revision = farmland_revision;
   slot.biome_seed = biome_seed;
   slot.field = field;
   return field;
@@ -499,8 +566,10 @@ template <typename TerrainCache>
                          0.90F * slope_band +
                          0.35F * ecology.sample(ecology.forest, gx, gz);
   float const verge = ecology.sample(ecology.verge, gx, gz);
+  // Nothing wild is left standing in a worked field.
+  float const tilled = ecology.sample(ecology.farmland, gx, gz);
   return ecology_clump(ecology, grid_x, grid_z, 0x2545F491U) * presence *
-         (1.0F - 0.85F * verge);
+         (1.0F - 0.85F * verge) * (1.0F - step_between(0.2F, 0.6F, tilled));
 }
 
 template <typename TerrainCache>
@@ -520,8 +589,9 @@ template <typename TerrainCache>
                          1.00F * slope_band +
                          0.50F * ecology.sample(ecology.margin, gx, gz);
   float const verge = ecology.sample(ecology.verge, gx, gz);
+  float const tilled = ecology.sample(ecology.farmland, gx, gz);
   return ecology_clump(ecology, grid_x, grid_z, 0x9E3779B1U) * presence *
-         (1.0F - 0.80F * verge);
+         (1.0F - 0.80F * verge) * (1.0F - step_between(0.2F, 0.6F, tilled));
 }
 
 template <typename TerrainCache, typename DensityFn>

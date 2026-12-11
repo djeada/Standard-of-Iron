@@ -108,6 +108,7 @@ struct SurfaceContext {
 [[nodiscard]] auto build_stations(const RoadGraph& graph,
                                   const Chain& chain,
                                   float step,
+                                  float landing,
                                   float trim_start,
                                   float trim_end) -> std::vector<Station> {
   std::vector<QVector2D> points;
@@ -162,6 +163,12 @@ struct SurfaceContext {
 
   std::vector<Station> stations;
   stations.reserve(stops.size());
+  // Keep the travelled strip over the gameplay centreline. Apply the same
+  // world-space drift on both sides of a bend, independent of chain direction.
+  const bool paved =
+      chain.style == "flagstone" || chain.style == "stone" || chain.style == "paved";
+  const float drift = std::min(half_width * (paved ? 0.13F : 0.46F), 1.15F);
+
   for (const float distance : stops) {
     float remaining = distance;
     std::size_t segment = 0;
@@ -193,7 +200,14 @@ struct SurfaceContext {
     }
 
     Station station;
-    station.center = center;
+    // Leave the entire bridge blend and each junction throat undisturbed.
+    const float clearance = std::min(distance - span_start, span_end - distance);
+    const float t = std::clamp((clearance - landing) / 14.0F, 0.0F, 1.0F);
+    const float weight = t * t * (3.0F - 2.0F * t);
+    const QVector2D p = center / 19.0F;
+    const QVector2D bend(value_noise(p.x() + 31.7F, p.y()) - 0.5F,
+                         value_noise(p.x(), p.y() - 13.4F) - 0.5F);
+    station.center = center + bend * (1.4F * drift * weight);
     station.normal = normal;
 
     const float wobble =
@@ -644,8 +658,13 @@ auto build_road_network_surfaces(const std::vector<Game::Map::RoadSegment>& segm
       return 0.0F;
     };
 
-    auto stations = build_stations(
-        graph, chain, step, trim_for(start_node, true), trim_for(end_node, false));
+    const float landing = std::max(chain.width * 2.0F, tile_size * 4.0F);
+    auto stations = build_stations(graph,
+                                   chain,
+                                   step,
+                                   landing,
+                                   trim_for(start_node, true),
+                                   trim_for(end_node, false));
     if (stations.size() < 2U) {
       continue;
     }
@@ -656,10 +675,7 @@ auto build_road_network_surfaces(const std::vector<Game::Map::RoadSegment>& segm
         chain.width,
         start_graph_node.incident.size() == 1U && !start_graph_node.bridge_head,
         end_graph_node.incident.size() == 1U && !end_graph_node.bridge_head);
-    apply_bridge_blend(stations,
-                       start_graph_node,
-                       end_graph_node,
-                       std::max(chain.width * 2.0F, tile_size * 4.0F));
+    apply_bridge_blend(stations, start_graph_node, end_graph_node, landing);
 
     for (std::size_t first = 0; first + 1U < stations.size();
          first += k_stations_per_mesh) {

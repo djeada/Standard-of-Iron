@@ -283,7 +283,7 @@ auto building_reaches(const MapDefinition& map) -> std::vector<BuildingReach> {
 // Whether the road end at the start (or end) of `chain` meets something: the
 // map edge, another road's paving - a crossing street or a square laid as
 // strips of road - a bridge deck, its own road further along (a loop), or a
-// building it leads to.
+// building, landmark or wood it leads to.
 auto road_end_is_met(const MapDefinition& map,
                      const std::vector<Chain>& chains,
                      std::size_t chain_index,
@@ -333,9 +333,27 @@ auto road_end_is_met(const MapDefinition& map,
     walked += std::sqrt(xz_distance_sq(roads[index].start, roads[index].end));
   }
 
+  const auto leads_to = [&end](float x, float z, float reach) {
+    return xz_distance_sq(end, QVector3D(x, 0.0F, z)) <= reach * reach;
+  };
+  if (std::any_of(map.landmarks.begin(), map.landmarks.end(), [&](const auto& place) {
+        return leads_to(place.x, place.z, k_road_landmark_reach * tile_size);
+      })) {
+    return true;
+  }
+  if (std::any_of(map.terrain.begin(), map.terrain.end(), [&](const auto& feature) {
+        return feature.type == TerrainType::Forest &&
+               leads_to(feature.center_x,
+                        feature.center_z,
+                        feature.radius + k_road_forest_reach * tile_size);
+      })) {
+    return true;
+  }
+
   return std::any_of(buildings.begin(), buildings.end(), [&](const auto& building) {
-    const float reach = building.radius + k_road_doorstep_reach;
-    return xz_distance_sq(end, building.centre) <= reach * reach;
+    return leads_to(building.centre.x(),
+                    building.centre.z(),
+                    building.radius + k_road_doorstep_reach);
   });
 }
 
@@ -460,7 +478,8 @@ auto audit_terrain_topology(const MapDefinition& map) -> TerrainTopologyAudit {
       ++audit.dead_road_ends;
       audit.details.push_back(
           QStringLiteral("road ends in nothing at %1: carry it on to a road, a "
-                         "building or the map edge, or cut it back")
+                         "building, a landmark, a wood or the map edge, or cut it "
+                         "back")
               .arg(format_point(end)));
       audit.findings.push_back(
           {TopologyProblem::DeadRoadEnd, end, audit.details.back()});

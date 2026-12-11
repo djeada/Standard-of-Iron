@@ -16,6 +16,7 @@
 
 #include "game/map/scatter/ground_utils.h"
 #include "game/map/scatter/spawn_validator.h"
+#include "game/map/terrain_service.h"
 #include "map/biome_settings.h"
 #include "map/terrain.h"
 #include "render/frame/decoration_gpu.h"
@@ -60,6 +61,8 @@ constexpr float k_grass_width_scale = 1.10F;
 
 constexpr float k_grass_cover_scale = 4.0F;
 constexpr float k_grass_tall_tuft_share = 0.16F;
+// Tufts a square metre in a worked field at full grass density.
+constexpr float k_farmland_sowing_density = 3.2F;
 constexpr std::size_t k_grass_instance_budget = 1'100'000U;
 constexpr float k_grass_hill_slope_thinning = 1.6F;
 
@@ -159,7 +162,8 @@ public:
       , m_biome_settings(request.biome)
       , m_noise_seed(request.biome.seed)
       , m_requested_density(requested_density)
-      , m_world(request.world) {}
+      , m_world(request.world)
+      , m_farmland(request.terrain.farmland()) {}
 
   auto run() -> GrassScatter {
     generate_grass_instances();
@@ -198,7 +202,30 @@ private:
   std::uint32_t m_noise_seed;
   float m_requested_density;
   const Game::Map::ScatterWorld* m_world;
+  std::vector<Game::Map::Farmland> m_farmland;
   GrassScatter m_out;
+
+  // Worked fields are sown far thicker than the wild sward grows; the grass
+  // shader turns what stands in them into corn, vines and garden rows.
+  [[nodiscard]] auto in_farmland(float grid_x, float grid_z) const -> bool {
+    if (m_farmland.empty()) {
+      return false;
+    }
+    float const world_x = (grid_x - (float(m_width) * 0.5F - 0.5F)) * m_tile_size;
+    float const world_z = (grid_z - (float(m_height) * 0.5F - 0.5F)) * m_tile_size;
+    for (const auto& field : m_farmland) {
+      float const angle = field.rotation_deg * (MathConstants::k_two_pi / 360.0F);
+      float const dx = world_x - field.x;
+      float const dz = world_z - field.z;
+      float const along = dx * std::cos(angle) + dz * std::sin(angle);
+      float const across = -dx * std::sin(angle) + dz * std::cos(angle);
+      if (std::abs(along) <= field.width * 0.5F &&
+          std::abs(across) <= field.depth * 0.5F) {
+        return true;
+      }
+    }
+    return false;
+  }
 };
 
 void GrassGenerator::scatter_grass_clusters(const GrassScatterContext& ctx) {
@@ -376,8 +403,12 @@ void GrassGenerator::scatter_background_grass(const GrassScatterContext& ctx) {
         uint32_t state =
             hash_coords(x, z, m_noise_seed ^ 0x51bda7U ^ static_cast<uint32_t>(idx));
         float const local_density =
-            background_density * slope_keep *
-            grass_patch_density(float(x) + 0.5F, float(z) + 0.5F, m_noise_seed);
+            in_farmland(float(x) + 0.5F, float(z) + 0.5F)
+                ? std::max(background_density,
+                           k_farmland_sowing_density *
+                               std::clamp(m_requested_density, 0.0F, 1.0F))
+                : background_density * slope_keep *
+                      grass_patch_density(float(x) + 0.5F, float(z) + 0.5F, m_noise_seed);
         int base_count = static_cast<int>(std::floor(local_density));
         float const frac = local_density - float(base_count);
         if (rand_01(state) < frac) {

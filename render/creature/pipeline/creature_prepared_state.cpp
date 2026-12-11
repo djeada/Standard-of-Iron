@@ -35,9 +35,12 @@ constexpr float k_shadow_tilt_probe = 0.35F;
 auto contact_shadow_opacity(const Render::GL::DrawContext& ctx,
                             float camera_distance) -> float {
   const auto& graphics = Render::GraphicsSettings::instance();
-  const Render::ContactShadowInputs inputs{.camera_distance = camera_distance,
-                                           .fade_distance =
-                                               graphics.shadow_max_distance()};
+  const auto& directional = graphics.directional_shadows();
+  const Render::ContactShadowInputs inputs{
+      .camera_distance = camera_distance,
+      .fade_distance = graphics.shadow_max_distance(),
+      .directional_shadows_enabled = directional.enabled,
+      .directional_distance = directional.distance};
   return Render::contact_shadow_placement(*ctx.environment_lighting, inputs).opacity;
 }
 

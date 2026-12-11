@@ -101,6 +101,7 @@ class SurfaceField:
     heights: array.array
     entrances: bytes
     origin: float = 0.0
+    walkable: bytes = b""
 
     def height_at(self, x: float, z: float) -> float:
         clamped_x = min(max(x, 0.0), self.width - 1.001)
@@ -221,7 +222,9 @@ def load_surface(
     heights.frombytes(raw[offset : offset + cells * 4])
     offset += cells * 4
     entrances = raw[offset : offset + cells]
-    if len(heights) != cells or len(entrances) != cells:
+    offset += cells * 2
+    walkable = raw[offset : offset + cells]
+    if len(heights) != cells or len(entrances) != cells or len(walkable) != cells:
         raise ProbeUnavailable(f"{dump} is truncated")
     return SurfaceField(
         width=width,
@@ -230,4 +233,5 @@ def load_surface(
         heights=heights,
         entrances=entrances,
         origin=(width * 0.5 - 0.5) if world_space else 0.0,
+        walkable=walkable,
     )

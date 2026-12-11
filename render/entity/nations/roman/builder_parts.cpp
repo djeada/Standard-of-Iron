@@ -460,7 +460,7 @@ auto roman_civilian_mantle_archetype() -> const RenderArchetype& {
 auto roman_civilian_hair_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = [] {
     RenderArchetypeBuilder builder{"roman_civilian_hair"};
-    builder.add_palette_mesh(Headwear::hair_cap(false), QMatrix4x4{}, 0U);
+    builder.add_palette_mesh(Headwear::civilian_locks(false), QMatrix4x4{}, 0U);
     return std::move(builder).build();
   }();
   return archetype;

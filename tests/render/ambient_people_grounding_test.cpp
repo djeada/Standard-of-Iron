@@ -6,8 +6,20 @@
 #include "game/map/terrain.h"
 #include "game/map/terrain_service.h"
 #include "render/entity/ambient_people.h"
+#include "render/entity/ambient_visibility.h"
 
 namespace {
+
+TEST(AmbientVisibilityTest, FadesBeforeDistanceAndPixelCutoffs) {
+  using Render::GL::ambient_visibility;
+  EXPECT_FLOAT_EQ(ambient_visibility(0.0F, 100.0F, -1.0F, 20.0F), 1.0F);
+  EXPECT_FLOAT_EQ(ambient_visibility(6400.0F, 100.0F), 1.0F);
+  EXPECT_NEAR(ambient_visibility(8200.0F, 100.0F), 0.5F, 1e-5F);
+  EXPECT_FLOAT_EQ(ambient_visibility(10000.0F, 100.0F), 0.0F);
+  EXPECT_FLOAT_EQ(ambient_visibility(0.0F, 100.0F, 20.0F, 20.0F), 0.0F);
+  EXPECT_NEAR(ambient_visibility(0.0F, 100.0F, 23.5F, 20.0F), 0.5F, 1e-5F);
+  EXPECT_FLOAT_EQ(ambient_visibility(0.0F, 100.0F, 27.0F, 20.0F), 1.0F);
+}
 
 constexpr float k_hill_radius = 12.0F;
 constexpr float k_hill_height = 3.0F;
@@ -60,6 +72,26 @@ auto footing() -> Render::GL::AmbientFooting {
           .center_z = 0.0F,
           .half_width = 1.5F,
           .half_depth = 1.5F};
+}
+
+TEST_F(AmbientPeopleGroundingTest, ResidentsFollowTheStreetInBothDirections) {
+  const float seat = height_at(k_building_x, k_building_z);
+  for (const float dx : {-3.0F, 3.0F}) {
+    const QVector3D point(k_building_x + dx, seat + 0.22F, k_building_z);
+    EXPECT_FLOAT_EQ(Render::GL::doorstep_ground_height(&terrain(), point, seat, 3.0F),
+                    height_at(point.x(), point.z()));
+  }
+}
+
+TEST_F(AmbientPeopleGroundingTest, ThresholdLiftEndsWithinOneStep) {
+  const float seat = height_at(k_building_x, k_building_z);
+  const QVector3D point(k_building_x, seat + 0.22F, k_building_z);
+  EXPECT_NEAR(Render::GL::doorstep_ground_height(&terrain(), point, seat, 0.0F),
+              point.y(),
+              1e-5F);
+  EXPECT_FLOAT_EQ(Render::GL::doorstep_ground_height(&terrain(), point, seat, 0.5F),
+                  seat);
+  EXPECT_FLOAT_EQ(Render::GL::doorstep_ground_height(nullptr, point, seat, 1.0F), seat);
 }
 
 TEST_F(AmbientPeopleGroundingTest, AVillagerUphillOfTheBuildingStandsOnTheSlope) {

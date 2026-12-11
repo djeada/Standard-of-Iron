@@ -8886,8 +8886,8 @@ by zobaczyć podgląd</translation>
         <translation>Przejście przez Alpy</translation>
     </message>
     <message>
-        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre and no road enters it - the gates cut through its rim are the only way in, so the middle belongs to whoever will fight for it on foot. Everything else is one ring road and the trees.</source>
-        <translation>Głęboki, wilgotny bór sosnowy dla dwóch. Ściana krateru otacza kotlinę z kapliczką pośrodku i nie wchodzi w nią żadna droga — jedyne wejście to bramy przecięte w jej krawędzi, więc środek należy do tego, kto stoczy o niego walkę pieszo. Cała reszta to jedna droga okrężna i drzewa.</translation>
+        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre, and only two narrow pilgrim tracks climb in through its gates, so the middle belongs to whoever will fight for it on foot. The cart roads stay outside, running from camp to hamlet to timber lodge among the trees.</source>
+        <translation>Głęboki, wilgotny bór sosnowy dla dwóch. Ściana krateru otacza kotlinę z kapliczką pośrodku, a do środka przez jej bramy wspinają się tylko dwie wąskie ścieżki pielgrzymów, więc środek należy do tego, kto stoczy o niego walkę pieszo. Drogi dla wozów zostają na zewnątrz i biegną wśród drzew od obozu do osady i leśniczówki.</translation>
     </message>
     <message>
         <source>Four camps in a snowed-in basin. Two melt races cross at its centre and cut the ground into quarters, so every neighbour is a bridge away: an inner crossing in the open, or a longer one out under the rim ranges. Four corner tarns and four barrow cairns fill the rest.</source>

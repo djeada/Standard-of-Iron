@@ -2,6 +2,8 @@
 #include "biome_palette.glsl"
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
+#include "farmland.glsl"
+#include "lamplight.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
 #include "shrine_corruption.glsl"
@@ -80,10 +82,12 @@ const float k_soi_terrain_shade_amount = 0.40;
 const float k_soi_forest_floor_amount = 0.80;
 const float k_soi_forest_margin_amount = 0.55;
 const float k_soi_wall_foot_amount = 0.68;
+const float k_soi_lamp_ground_gain = 2.6;
 const float k_soi_yard_amount = 0.78;
 const float k_soi_town_ground_amount = 0.95;
 const float k_soi_paving_frequency = 3.1;
 const float k_soi_paving_relief = 0.55;
+const float k_soi_farm_relief = 0.34;
 const vec3 k_soi_paving_stone = vec3(0.54, 0.51, 0.46);
 const vec3 k_soi_paving_stone_dry = vec3(0.63, 0.58, 0.49);
 const vec3 k_soi_town_earth = vec3(0.50, 0.42, 0.31);
@@ -674,6 +678,7 @@ void main() {
   float road_verge = min(ground_ecology.g, 1.0);
   float yard_ground = clamp(ground_ecology.g - 1.0, 0.0, 1.0);
   float town_ground = clamp(ground_ecology.g - 2.0, 0.0, 1.0);
+  float tilled_ground = max(-ground_ecology.b, 0.0);
   float talus_apron = min(ground_ecology.a, 1.0);
   float wall_foot = clamp(ground_ecology.a - 1.0, 0.0, 1.0);
 
@@ -821,7 +826,7 @@ void main() {
                 forest_edge_noise * 1.6 * ground_ecology.r * (1.0 - ground_ecology.r),
             0.0,
             1.0);
-  float forest_margin = ground_ecology.b;
+  float forest_margin = max(ground_ecology.b, 0.0);
   float grain_frequency = detail_scale * 11.0;
   float granular_frequency = detail_scale * 31.0;
   float speck_frequency = detail_scale * 92.0;
@@ -1728,6 +1733,100 @@ void main() {
             forest_margin * (1.0 - forest_floor) * open_ground *
                 smoothstep(-0.20, 0.20, understory_patch) * k_soi_forest_margin_amount);
   }
+  vec2 farm_gradient = vec2(0.0);
+  float farm_occlusion = 1.0;
+  if (tilled_ground > 0.01) {
+    vec2 farm_pos = v_world_pos.xz;
+    float farm_px = max(length(fwidth(farm_pos)), 1e-4);
+    FarmPlot plot = soi_farm_plot(farm_pos);
+    float tilled = smoothstep(0.25, 0.75, tilled_ground + verge_breakup * 0.22);
+    float body = soi_farm_body(plot, farm_px) * tilled;
+    float track = (1.0 - smoothstep(k_farm_track_half_width - 0.25,
+                                    k_farm_track_half_width + 0.25 + farm_px,
+                                    plot.track)) *
+                  tilled;
+    vec2 across_rows = vec2(-plot.along.y, plot.along.x);
+    float mottle = noise21(farm_pos * 0.85);
+    float broad = noise21(farm_pos * 0.09 + vec2(4.0, 9.0));
+    vec3 loam = mix(u_soil_color, vec3(0.34, 0.25, 0.17), 0.55);
+    vec3 crop_color = terrain_color;
+    if (plot.kind == k_farm_wheat || plot.kind == k_farm_green_corn) {
+      // Standing corn: drill rows close together, and the wind walking over it.
+      float period = 0.42;
+      float resolve = 1.0 - smoothstep(0.30, 0.85, farm_px / period);
+      float wave = cos(6.2832 * plot.row / period);
+      vec3 ripe = mix(vec3(0.74, 0.56, 0.22), vec3(0.86, 0.69, 0.31), plot.tone);
+      vec3 green = mix(vec3(0.33, 0.48, 0.16), vec3(0.45, 0.58, 0.20), plot.tone);
+      vec3 corn = (plot.kind == k_farm_wheat) ? ripe : green;
+      corn *= 1.0 + 0.085 * wave * resolve;
+      corn *= 0.90 + 0.16 * mottle + 0.10 * (broad - 0.5);
+      float gust = sin(dot(farm_pos, vec2(0.21, 0.13)) -
+                       environment_cloud_time() * 1.25 + broad * 7.0);
+      float lull = sin(dot(farm_pos, vec2(-0.047, 0.083)) +
+                       environment_cloud_time() * 0.31);
+      corn *= 1.0 + 0.075 * gust * (0.55 + 0.45 * lull);
+      crop_color = corn;
+      farm_gradient = across_rows * (-sin(6.2832 * plot.row / period)) * 0.55 * resolve;
+      farm_occlusion = 1.0 - 0.10 * (0.5 - 0.5 * wave) * resolve;
+    } else if (plot.kind == k_farm_ploughed) {
+      float period = 0.92;
+      float resolve = 1.0 - smoothstep(0.30, 0.85, farm_px / period);
+      float wave = cos(6.2832 * plot.row / period);
+      float ridge = 0.5 + 0.5 * wave;
+      vec3 turned = loam * mix(0.82, 1.10, plot.tone);
+      vec3 furrow = mix(turned * 0.60, turned * 1.14, mix(0.5, ridge, resolve));
+      furrow *= 0.90 + 0.20 * mottle;
+      // Stubble left from the last harvest on the paler plots.
+      float stubble = step(0.55, plot.grain) * smoothstep(0.52, 0.70, mottle) * resolve;
+      crop_color = mix(furrow, vec3(0.66, 0.55, 0.30), stubble * 0.55);
+      farm_gradient = across_rows * (-sin(6.2832 * plot.row / period)) * 1.9 * resolve;
+      farm_occlusion = 1.0 - 0.16 * (1.0 - ridge) * resolve;
+    } else if (plot.kind == k_farm_vines || plot.kind == k_farm_garden) {
+      bool vines = plot.kind == k_farm_vines;
+      float period = vines ? 2.5 : 1.05;
+      float resolve = 1.0 - smoothstep(0.30, 0.85, farm_px / period);
+      FarmPlant plant = soi_farm_plant(plot, farm_pos);
+      float off_row = plant.offset.y;
+      float plant_seed = plant.seed;
+      float reach = plant.reach;
+      vec2 offset = plant.offset;
+      float away = length(offset);
+      float leaf = 1.0 - smoothstep(reach - 0.14, reach + 0.04 + farm_px, away);
+      // Seen from too far to count the plants, a row is a soft green band.
+      float band = 1.0 - smoothstep(reach * 0.55, reach * 1.25, abs(off_row));
+      leaf = mix(band * 0.80, leaf, resolve);
+      vec3 bed = loam * (vines ? mix(1.25, 1.55, plot.tone) : mix(0.78, 1.00, plot.tone));
+      bed *= 0.90 + 0.20 * mottle;
+      vec3 foliage = vines ? mix(vec3(0.17, 0.31, 0.10), vec3(0.30, 0.44, 0.14), plant_seed)
+                           : mix(mix(vec3(0.24, 0.45, 0.24), vec3(0.42, 0.58, 0.18), plot.grain),
+                                 vec3(0.30, 0.50, 0.30),
+                                 plant_seed * 0.5);
+      float dome = leaf * clamp(1.0 - away / max(reach, 1e-3), 0.0, 1.0);
+      foliage *= 0.82 + 0.36 * dome;
+      crop_color = mix(bed, foliage, leaf);
+      vec2 outward = (plot.along * offset.x + across_rows * offset.y) / max(reach, 1e-3);
+      farm_gradient = -outward * leaf * (vines ? 2.2 : 1.4) * resolve;
+      // The plant shades the bed on the side away from the sun.
+      vec2 sun_ground = environment_primary_direction().xz;
+      vec2 shade_at = offset + vec2(dot(sun_ground, plot.along), dot(sun_ground, across_rows)) *
+                                   (vines ? 0.55 : 0.22);
+      float shade = (1.0 - smoothstep(reach - 0.10, reach + 0.16, length(shade_at))) *
+                    (1.0 - leaf) * resolve;
+      farm_occlusion = 1.0 - 0.34 * shade;
+    } else {
+      // Pasture: left to the sward, grazed short and a little lusher.
+      crop_color = terrain_color * vec3(0.94, 1.04, 0.90);
+    }
+    vec3 rut = mix(u_soil_color, vec3(0.62, 0.53, 0.39), 0.62) * (0.92 + 0.14 * mottle);
+    float wheel = 1.0 - smoothstep(0.10, 0.24, abs(abs(plot.track - 0.1) - 0.55));
+    rut *= 1.0 - 0.14 * wheel * (1.0 - smoothstep(0.30, 0.85, farm_px / 0.5));
+    // Baulks between plots keep the wild sward, a shade darker for its length.
+    terrain_color = mix(terrain_color, terrain_color * vec3(0.88, 0.95, 0.84), tilled * 0.6);
+    terrain_color = mix(terrain_color, crop_color, body);
+    terrain_color = mix(terrain_color, rut, track * 0.85);
+    farm_gradient *= body;
+    farm_occlusion = mix(1.0, farm_occlusion, body);
+  }
   vec2 paving_gradient = vec2(0.0);
   float paving_occlusion = 1.0;
   float verge_reach = 0.64 + verge_drift * 0.90 + verge_breakup * 0.32;
@@ -1907,6 +2006,8 @@ void main() {
       normalize(normal - relief_offset * relief_amp -
                 vec3(paving_gradient.x, 0.0, paving_gradient.y) * k_soi_paving_relief *
                     (1.0 - snow_cover) -
+                vec3(farm_gradient.x, 0.0, farm_gradient.y) * k_soi_farm_relief *
+                    (1.0 - snow_cover) -
                 vec3(snow_drift_gradient.x, 0.0, snow_drift_gradient.y) *
                     k_soi_snow_drift_relief);
 
@@ -1916,7 +2017,7 @@ void main() {
   float ambient_occlusion = mix(1.0, 0.74, concavity * (1.0 - 0.55 * entry_mask));
 
   ambient_occlusion *= 1.0 - relief_lost * relief_amp * 0.30;
-  ambient_occlusion *= paving_occlusion;
+  ambient_occlusion *= paving_occlusion * farm_occlusion;
   ambient_occlusion *= 1.0 - 0.10 * smoothstep(0.20, 0.75, slope);
   ambient_occlusion *=
       mix(1.0, max(sheltered_ground, 0.38), 0.60 * (1.0 - 0.45 * entry_mask));
@@ -2022,6 +2123,11 @@ void main() {
 #endif
   lit_color *= ground_daylight_gain(open_ground_light, lit_color, open_ground_lit);
   lit_color += terrain_color * local_lighting(v_world_pos, detail_normal);
+  float lamp_ground = clamp(wall_foot + town_ground * 0.80 + yard_ground * 0.55, 0.0, 1.0);
+  if (lamp_ground > 0.01) {
+    lit_color += terrain_color * soi_lamplight(v_world_pos, detail_normal, v_world_pos.y) *
+                 (lamp_ground * k_soi_lamp_ground_gain);
+  }
   lit_color += k_blight_vein_color * blight_vein *
                mix(k_blight_vein_day, 1.0, environment_darkness_amount());
   lit_color = apply_visibility_memory_mask(lit_color, visibility);

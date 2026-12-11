@@ -407,6 +407,10 @@ auto ArenaViewport::active_lighting() const -> Game::Map::EnvironmentLightingSta
   if (m_environment_definition.exposure_override >= 0.0F) {
     lighting.exposure = m_environment_definition.exposure_override;
   }
+  if (m_environment_definition.cloud_cover_floor >= 0.0F) {
+    lighting.cloud_cover =
+        std::max(lighting.cloud_cover, m_environment_definition.cloud_cover_floor);
+  }
   if (m_scripted_fog_density.has_value()) {
     lighting.fog_density = *m_scripted_fog_density;
   }
@@ -453,6 +457,9 @@ auto ArenaViewport::active_lighting() const -> Game::Map::EnvironmentLightingSta
   }
   if (look.shadow_softness) {
     lighting.shadow_softness = *look.shadow_softness;
+  }
+  if (look.cloud_cover) {
+    lighting.cloud_cover = *look.cloud_cover;
   }
   return lighting.sanitized();
 }

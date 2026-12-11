@@ -20,6 +20,7 @@
 #include "render/creature/horse/horse_motion.h"
 #include "render/creature/horse/horse_renderer_base.h"
 #include "render/creature/humanoid/humanoid_types.h"
+#include "render/entity/ambient_visibility.h"
 #include "render/entity/barracks_flag_renderer.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_render_common.h"
@@ -354,7 +355,8 @@ void submit_camp_people(const DrawContext& ctx,
                                      .distant = distant});
     --activity->remaining_ambient_actors;
   }
-  submit_civilian_actors(out);
+  submit_civilian_actors(
+      out, ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels));
 }
 
 void draw_camp_banner(const DrawContext& ctx, ISubmitter& out, const QVector3D& team) {

@@ -7,8 +7,8 @@
 namespace Render::GL::BackendPipelines::StatueParts {
 
 inline constexpr float k_plinth_top = 1.175F;
-inline constexpr int k_limb_segs = 9;
-inline constexpr int k_body_segs = 12;
+inline constexpr int k_limb_segs = 12;
+inline constexpr int k_body_segs = 18;
 
 inline constexpr std::array<PropSlabPart, 13> k_statue_slabs{{
     {-0.030F, 0.070F, 0.545F, 0.536F},
@@ -35,27 +35,27 @@ inline constexpr std::array<PropBeamPart, 5> k_statue_beams{{
 }};
 
 inline constexpr std::array<PropLimbPart, 26> k_statue_limbs{{
-    {{0.014F, 1.229F, 0.092F}, {0.010F, 1.370F, 0.096F}, 0.044F, 0.068F, k_limb_segs},
+    {{0.014F, 1.229F, 0.092F}, {0.010F, 1.370F, 0.096F}, 0.038F, 0.068F, k_limb_segs},
     {{0.010F, 1.370F, 0.096F}, {0.016F, 1.545F, 0.086F}, 0.068F, 0.057F, k_limb_segs},
     {{0.016F, 1.512F, 0.086F}, {0.016F, 1.578F, 0.086F}, 0.062F, 0.060F, k_limb_segs},
     {{0.016F, 1.545F, 0.086F}, {0.004F, 1.850F, 0.098F}, 0.062F, 0.098F, k_limb_segs},
-    {{-0.056F, 1.226F, -0.124F},
+    {{-0.084F, 1.222F, -0.130F},
      {-0.020F, 1.372F, -0.110F},
      0.042F,
      0.064F,
      k_limb_segs},
     {{-0.020F, 1.372F, -0.110F},
-     {0.046F, 1.522F, -0.096F},
+     {0.066F, 1.520F, -0.108F},
      0.064F,
      0.054F,
      k_limb_segs},
-    {{0.044F, 1.492F, -0.096F}, {0.048F, 1.556F, -0.095F}, 0.058F, 0.056F, k_limb_segs},
-    {{0.046F, 1.522F, -0.096F}, {0.002F, 1.846F, -0.100F}, 0.058F, 0.094F, k_limb_segs},
+    {{0.060F, 1.492F, -0.108F}, {0.065F, 1.556F, -0.106F}, 0.058F, 0.056F, k_limb_segs},
+    {{0.066F, 1.520F, -0.108F}, {0.002F, 1.846F, -0.100F}, 0.058F, 0.094F, k_limb_segs},
     {{0.086F, 2.108F, 0.062F}, {0.104F, 2.176F, 0.055F}, 0.058F, 0.044F, 8},
     {{0.086F, 2.108F, -0.062F}, {0.104F, 2.176F, -0.055F}, 0.058F, 0.044F, 8},
     {{0.004F, 2.150F, 0.148F}, {0.000F, 2.226F, 0.140F}, 0.072F, 0.062F, k_limb_segs},
     {{0.004F, 2.150F, -0.148F}, {0.000F, 2.226F, -0.140F}, 0.072F, 0.062F, k_limb_segs},
-    {{0.068F, 2.374F, 0.0F}, {0.092F, 2.352F, 0.0F}, 0.020F, 0.012F, 6},
+    {{0.073F, 2.376F, 0.0F}, {0.100F, 2.334F, 0.0F}, 0.012F, 0.010F, 8},
     {{0.000F, 2.196F, -0.150F}, {0.052F, 2.108F, -0.286F}, 0.062F, 0.048F, k_limb_segs},
     {{0.052F, 2.108F, -0.286F}, {0.128F, 2.318F, -0.318F}, 0.050F, 0.034F, k_limb_segs},
     {{0.128F, 2.318F, -0.318F}, {0.156F, 2.392F, -0.322F}, 0.036F, 0.030F, 8},
@@ -80,7 +80,7 @@ inline constexpr std::array<PropFrustumPart, 10> k_statue_frustums{{
     {0.012F, 2.196F, 0.0F, 0.054F, 0.060F, 0.048F, 0.052F, 0.078F, 10},
     {0.014F, 2.274F, 0.0F, 0.050F, 0.052F, 0.068F, 0.070F, 0.062F, k_body_segs},
     {0.012F, 2.336F, 0.0F, 0.068F, 0.070F, 0.070F, 0.072F, 0.058F, k_body_segs},
-    {0.006F, 2.394F, 0.0F, 0.070F, 0.072F, 0.030F, 0.032F, 0.068F, k_body_segs},
+    {0.006F, 2.394F, 0.0F, 0.070F, 0.072F, 0.038F, 0.042F, 0.055F, k_body_segs},
     {-0.020F, 2.372F, 0.0F, 0.070F, 0.074F, 0.040F, 0.044F, 0.078F, 10},
 }};
 

@@ -173,6 +173,15 @@
   ],
   "optional_objectives": [
     {
+      "type": "control_structures",
+      "structure_types": [
+        "ram",
+        "siege_tower"
+      ],
+      "min_count": 2,
+      "description": "Field two siege engines for the upper ward."
+    },
+    {
       "type": "survive_waves",
       "wave_count": 2,
       "description": "Break both relief columns. A siege that cannot hold its own camp is only a long way of losing."
@@ -247,6 +256,18 @@
     }
   ],
   "events": [
+    {
+      "trigger": {
+        "type": "timer",
+        "time": 490
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "Relief is less than a minute away. Leave a guard on the approach from Placentia or commit everything to taking the citadel."
+        }
+      ]
+    },
     {
       "trigger": {
         "type": "timer",

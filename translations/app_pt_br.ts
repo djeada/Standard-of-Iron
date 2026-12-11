@@ -8880,8 +8880,8 @@ para ver a prévia</translation>
         <translation>Cânions de Cobre</translation>
     </message>
     <message>
-        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre and no road enters it - the gates cut through its rim are the only way in, so the middle belongs to whoever will fight for it on foot. Everything else is one ring road and the trees.</source>
-        <translation>Pinheiral fundo e encharcado para dois. Uma parede de cratera cerca a bacia do santuário no centro e nenhuma estrada entra nela — os portões abertos em sua borda são a única passagem, então o meio pertence a quem estiver disposto a disputá-lo a pé. Todo o resto é uma única estrada circular e as árvores.</translation>
+        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre, and only two narrow pilgrim tracks climb in through its gates, so the middle belongs to whoever will fight for it on foot. The cart roads stay outside, running from camp to hamlet to timber lodge among the trees.</source>
+        <translation>Pinheiral fundo e encharcado para dois. Uma parede de cratera cerca a bacia do santuário no centro, e só duas trilhas estreitas de peregrinos sobem até ela pelos portões, então o meio pertence a quem estiver disposto a disputá-lo a pé. As estradas de carroça ficam do lado de fora e vão por entre as árvores do acampamento à aldeia e à casa dos lenhadores.</translation>
     </message>
     <message>
         <source>Four camps in a snowed-in basin. Two melt races cross at its centre and cut the ground into quarters, so every neighbour is a bridge away: an inner crossing in the open, or a longer one out under the rim ranges. Four corner tarns and four barrow cairns fill the rest.</source>

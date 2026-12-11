@@ -137,6 +137,37 @@ void read_forests(Game::Map::TerrainService& terrain, const QJsonObject& terrain
   terrain.restore_forests(std::move(forests));
 }
 
+auto write_farmland(const Game::Map::TerrainService& terrain) -> QJsonArray {
+  QJsonArray farmland;
+  for (const auto& land : terrain.farmland()) {
+    QJsonObject entry;
+    entry["id"] = land.id;
+    entry["x"] = land.x;
+    entry["z"] = land.z;
+    entry["width"] = land.width;
+    entry["depth"] = land.depth;
+    entry["rotation"] = land.rotation_deg;
+    farmland.append(entry);
+  }
+  return farmland;
+}
+
+void read_farmland(Game::Map::TerrainService& terrain, const QJsonObject& terrain_obj) {
+  std::vector<Game::Map::Farmland> farmland;
+  for (const auto value : terrain_obj["farmland"].toArray()) {
+    const auto entry = value.toObject();
+    Game::Map::Farmland land;
+    land.id = entry["id"].toString();
+    land.x = static_cast<float>(entry["x"].toDouble());
+    land.z = static_cast<float>(entry["z"].toDouble());
+    land.width = static_cast<float>(entry["width"].toDouble(land.width));
+    land.depth = static_cast<float>(entry["depth"].toDouble(land.depth));
+    land.rotation_deg = static_cast<float>(entry["rotation"].toDouble());
+    farmland.push_back(land);
+  }
+  terrain.restore_farmland(std::move(farmland));
+}
+
 void write_terrain(QJsonObject& world_obj,
                    const Game::Session::SessionContext& session) {
   const auto& terrain_service = session.terrain();
@@ -149,6 +180,9 @@ void write_terrain(QJsonObject& world_obj,
                                          terrain_service.world_props(),
                                          terrain_service.authored_world_props());
     terrain_obj["forests"] = write_forests(terrain_service);
+    if (!terrain_service.farmland().empty()) {
+      terrain_obj["farmland"] = write_farmland(terrain_service);
+    }
     world_obj["terrain"] = terrain_obj;
   }
 }
@@ -220,6 +254,7 @@ void read_terrain(Game::Session::SessionContext& session,
       temp_height_map->get_fords(),
       capture == Serialization::WorldCapture::ReplayCheckpoint);
   read_forests(terrain_service, terrain_obj);
+  read_farmland(terrain_service, terrain_obj);
 }
 
 } // namespace

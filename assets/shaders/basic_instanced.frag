@@ -1,6 +1,7 @@
 #version 330 core
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
+#include "lamplight.glsl"
 #include "local_lighting.glsl"
 #include "material_detail.glsl"
 
@@ -21,7 +22,8 @@ out vec4 frag_color;
 const float k_plinth_height = 0.90;
 const float k_plinth_strength = 0.65;
 const vec3 k_plinth_tint = vec3(0.66, 0.60, 0.52);
-const vec3 k_lamplight_spill = vec3(0.30, 0.17, 0.07);
+const vec3 k_lamplight_spill = vec3(1.25, 0.72, 0.28);
+const float k_lamp_wall_gain = 2.2;
 const float k_street_bounce_gain = 2.4;
 
 const float k_roof_tone_low = 0.74;
@@ -91,6 +93,12 @@ void main() {
     vec3 roof_color = mix(
         vec3(roof_luma) * k_roof_faded, color, mix(k_roof_colour_low, 1.0, roof_age));
     color = mix(color, roof_color * roof_tone, terracotta);
+    if (soi_material == k_material_ceramic && u_has_material_detail) {
+      // Broad patches cross tile boundaries and remain stable during flyovers.
+      float firing = soi_detail_coarse(v_world_pos.xz * 0.38);
+      vec3 clay = mix(vec3(0.88, 0.83, 0.80), vec3(1.05, 1.09, 1.12), firing);
+      color *= mix(vec3(1.0), clay, terracotta * abs(surface_normal.y));
+    }
   }
   color = soi_material_variation(color, v_world_pos, normal, soi_material, v_tex_coord);
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
@@ -107,7 +115,12 @@ void main() {
   }
 
   float avg_color = (color.r + color.g + color.b) / 3.0;
-  float wrap_amount = avg_color > 0.65 ? 0.38 : (avg_color > 0.40 ? 0.16 : 0.04);
+  float wrap_amount = 0.04 + 0.12 * smoothstep(0.32, 0.48, avg_color) +
+                      0.22 * smoothstep(0.55, 0.75, avg_color);
+  // Preserve the shaded side of whitewashed walls in strong sunlight.
+  if (soi_material == k_material_mineral) {
+    wrap_amount *= 1.0 - 0.50 * plaster * wall_face;
+  }
   if (soi_material == k_material_plant) {
     wrap_amount = 0.28;
   }
@@ -122,13 +135,32 @@ void main() {
            (unlit * wall_face * k_street_bounce_gain * environment_exposure());
   color += albedo * local_lighting(v_world_pos, normal);
 
-  float night = environment_night_amount();
-  if (night > 0.0 && soi_material == k_material_wood && v_instance_tint.a < 1.03) {
+  float evening = soi_lamp_hour();
+  if (evening > 0.0) {
     float storey = v_world_pos.y - v_ground_height;
-    float opening = (1.0 - smoothstep(0.24, 0.31, tint_luma)) * wall_face *
-                    smoothstep(0.35, 0.65, storey) *
-                    (1.0 - smoothstep(2.6, 3.4, storey));
-    color += k_lamplight_spill * opening * night;
+    // Street lamps wash the foot of the walls; the light dies under the eaves.
+    float reach = 1.0 - smoothstep(1.4, 3.2, storey);
+    color += albedo * soi_lamplight(v_world_pos, surface_normal, v_ground_height) *
+             (reach * k_lamp_wall_gain);
+    // A dark opening in a wall is a room with a lamp in it, in most houses:
+    // the black behind a window, or a door or shutter of dark timber.
+    float room_void = 1.0 - smoothstep(0.112, 0.132, tint_luma);
+    float dark_timber =
+        (soi_material == k_material_wood && v_instance_tint.a < 1.03)
+            ? (1.0 - smoothstep(0.24, 0.31, tint_luma)) *
+                  (1.0 - smoothstep(2.6, 3.4, storey))
+            : 0.0;
+    float opening = max(room_void, 0.35 * dark_timber) * wall_face * smoothstep(0.35, 0.65, storey);
+    if (opening > 0.0) {
+      vec2 room = floor(v_world_pos.xz * 0.34) + floor(v_world_pos.y * 0.72) * 13.0;
+      // Neighbouring rooms share an evening activity bias.
+      float block = soi_lamp_hash(floor(v_world_pos.xz * 0.34 / 5.0));
+      float occupied = step(soi_lamp_hash(room), mix(0.26, 0.77, block));
+      float wake = smoothstep(0.0, 0.25, evening - 0.5 * soi_lamp_hash(room + 5.0));
+      float flame = 0.90 + 0.10 * sin(environment_cloud_time() * 6.0 +
+                                      soi_lamp_hash(room + 9.0) * 40.0);
+      color += k_lamplight_spill * (opening * occupied * wake * flame);
+    }
   }
   frag_color = vec4(color, soi_resolve_ghost_alpha(v_instance_alpha));
 }

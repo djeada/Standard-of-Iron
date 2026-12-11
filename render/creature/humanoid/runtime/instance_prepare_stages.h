@@ -296,17 +296,6 @@ struct SoldierGrounding {
   float surface_world_y{0.0F};
 };
 
-struct SoldierShadowInputs {
-  const RCP::CreatureGraphOutput* graph{nullptr};
-  const AnimationInputs* anim{nullptr};
-  QVector3D world_pos{};
-  HumanoidLOD lod{HumanoidLOD::Full};
-  float camera_distance{0.0F};
-  float yaw_degrees{0.0F};
-  SoldierGrounding grounding{};
-  float lens_gap_visibility{1.0F};
-};
-
 auto resolve_casualty_launch(
     const Engine::Core::SoldierCasualtyAnimationComponent::Entry& entry,
     float velocity_x,
@@ -506,11 +495,6 @@ void advance_soldier_overlay(const SoldierScope& sc,
                              bool dodging,
                              const HumanoidAnimationContext& anim_ctx,
                              RCP::CreatureGraphOutput& graph_output);
-
-void append_soldier_shadow(const SoldierScope& sc,
-                           const DrawContext& inst_ctx,
-                           const SoldierShadowInputs& in,
-                           HumanoidPreparation& out);
 
 void append_soldier_bodies(const SoldierScope& sc,
                            const DrawContext& inst_ctx,

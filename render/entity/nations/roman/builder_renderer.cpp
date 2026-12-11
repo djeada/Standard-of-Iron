@@ -7,6 +7,7 @@
 #include <qstringliteral.h>
 #include <qvectornd.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -490,15 +491,11 @@ void apply_roman_civilian_palette(const QVector3D& team_tint,
   variant.palette.metal =
       mix_palette_color(variant.palette.metal, metal_color, team_tint, 0.08F, 0.92F);
 
-  // Natural Mediterranean hair shades for the cropped hair cap.
-  if (hair_roll < 0.45F) {
-    variant.facial_hair.color = QVector3D(0.11F, 0.08F, 0.06F);
-  } else if (hair_roll < 0.82F) {
-    variant.facial_hair.color = QVector3D(0.22F, 0.14F, 0.09F);
-  } else {
-    variant.facial_hair.color = QVector3D(0.28F, 0.24F, 0.21F);
-    variant.facial_hair.greyness = 0.42F;
-  }
+  const float warmth = hash_01(seed ^ 0xE2B1U);
+  variant.facial_hair.color = QVector3D(0.10F, 0.071F, 0.050F) +
+                              QVector3D(0.18F, 0.108F, 0.069F) * hair_roll +
+                              QVector3D(0.031F, 0.009F, 0.0F) * warmth;
+  variant.facial_hair.greyness = std::max(0.0F, hash_01(seed ^ 0x317BU) - 0.80F) * 2.5F;
 }
 
 class BuilderRenderer : public HumanoidRendererBase {

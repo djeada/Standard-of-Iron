@@ -113,6 +113,9 @@
       "waves": [
         {
           "timing": 210.0,
+          "clear_reward": {
+            "food": 150
+          },
           "composition": [
             {
               "type": "spearman",
@@ -310,7 +313,7 @@
     },
     {
       "type": "lose_commander",
-      "description": "The commander falls \u2014 and every line collapses behind him."
+      "description": "Hannibal fell as the lines closed. Leave room behind the yielding centre for his escort to withdraw."
     },
     {
       "type": "only_commander_remaining",
@@ -318,6 +321,11 @@
     }
   ],
   "optional_objectives": [
+    {
+      "type": "survive_waves",
+      "wave_count": 2,
+      "description": "Break the paired assault and the river reserve to protect the grain route."
+    },
     {
       "type": "clear_undead_zone",
       "zone_id": "cannae_old_grave",
@@ -382,6 +390,18 @@
     }
   ],
   "events": [
+    {
+      "trigger": {
+        "type": "timer",
+        "time": 180
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns."
+        }
+      ]
+    },
     {
       "trigger": {
         "type": "timer",

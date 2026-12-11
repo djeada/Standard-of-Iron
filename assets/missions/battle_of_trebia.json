@@ -31,24 +31,26 @@
           "x": 298,
           "z": 416
         }
-      },
+      }
+    ],
+    "reinforcements": [
       {
-        "type": "horse_swordsman",
-        "count": 2,
-        "position": {
-          "x": 518,
-          "z": 286
+        "timing": 150,
+        "label": "Mago’s ambush",
+        "entry_point": {
+          "x": 512,
+          "z": 292
         },
-        "behavior": "hold"
-      },
-      {
-        "type": "swordsman",
-        "count": 2,
-        "position": {
-          "x": 508,
-          "z": 296
-        },
-        "behavior": "hold"
+        "composition": [
+          {
+            "type": "horse_swordsman",
+            "count": 2
+          },
+          {
+            "type": "swordsman",
+            "count": 2
+          }
+        ]
       }
     ],
     "starting_buildings": [],
@@ -298,7 +300,7 @@
     },
     {
       "type": "lose_commander",
-      "description": "The commander falls \u2014 and every line collapses behind him."
+      "description": "Hannibal fell at the fords. Keep him behind the southern line and use Mago to threaten the rear."
     },
     {
       "type": "only_commander_remaining",
@@ -341,12 +343,24 @@
     {
       "trigger": {
         "type": "timer",
+        "time": 150
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "Mago is out of the reeds at the eastern ford. Turn his horse and foot against the rear of the crossing column."
+        }
+      ]
+    },
+    {
+      "trigger": {
+        "type": "timer",
         "time": 60.0
       },
       "actions": [
         {
           "type": "show_message",
-          "text": "Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until you call him out."
+          "text": "Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until thirty seconds after the first crossing begins."
         }
       ]
     }
@@ -527,7 +541,7 @@
         "type": "wave_cleared",
         "final_wave": true
       },
-      "text": "Now, Mago. Out of the reeds and into their backs, and find me the men who sent them across.",
+      "text": "The fords are clear. Find the officers who sent them across.",
       "voice_cue": "alert.commander_message",
       "duration": 9.0,
       "priority": 85

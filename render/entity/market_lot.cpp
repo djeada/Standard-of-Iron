@@ -57,7 +57,9 @@ auto dock_visual_variant(float world_x, float world_z) -> int {
   const auto lot_z = static_cast<std::int32_t>(std::lround(world_z / k_lot));
 
   if (((lot_x + lot_z) & 1) == 0) {
-    return 0;
+    return (cell_hash(lot_x, lot_z, 0x3C6EF372U) & 1U) != 0U
+               ? k_dock_galley_variant
+               : k_dock_merchantman_variant;
   }
   return 1 + static_cast<int>(cell_hash(lot_x, lot_z, 0xBB67AE85U) & 1U);
 }

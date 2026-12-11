@@ -74,6 +74,7 @@ auto carthage_headwrap_archetype() -> const RenderArchetype& {
         builder,
         generated_ellipsoid(
             QVector3D(0.0F, 0.36F, -0.04F), QVector3D(1.24F, 1.06F, 1.34F), 0U));
+    builder.add_palette_mesh(Headwear::civilian_locks(true), QMatrix4x4{}, 1U);
     builder.add_palette_mesh(Headwear::turban_wraps(), QMatrix4x4{}, 0U);
     builder.add_palette_mesh(Headwear::turban_tail(), QMatrix4x4{}, 0U);
     return std::move(builder).build();
@@ -517,6 +518,7 @@ auto carthage_headwrap_make_static_attachment(std::uint16_t head_bone,
       .bind_radius = k_head_socket_radius,
       .bind_socket_transform = bind_head,
   });
+  spec.palette_role_remap[1] = Render::Humanoid::k_humanoid_hair_role;
   spec.palette_role_remap[0] = base_role;
   return spec;
 }

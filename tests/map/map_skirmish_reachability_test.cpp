@@ -7,6 +7,7 @@
 #include <cmath>
 #include <deque>
 #include <gtest/gtest.h>
+#include <limits>
 #include <map>
 #include <optional>
 #include <vector>
@@ -14,9 +15,11 @@
 #include "game/map/map_loader.h"
 #include "game/map/terrain.h"
 #include "game/map/terrain_service.h"
+#include "game/map/terrain_topology_audit.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/walkability.h"
+#include "game/units/building_body.h"
 #include "game/units/spawn_type.h"
 
 namespace {
@@ -175,7 +178,106 @@ auto standable_cell(const Game::Map::MapDefinition& map,
   return Game::Systems::NavGrid::world_to_grid(anchor->x(), anchor->z());
 }
 
+constexpr float k_camp_road_reach = 8.0F;
+constexpr float k_road_sample_step = 0.5F;
+
+auto distance_to_roads(const Game::Map::MapDefinition& map,
+                       float world_x,
+                       float world_z) -> float {
+  float best = std::numeric_limits<float>::max();
+  for (const auto& road : map.roads) {
+    const float dx = road.end.x() - road.start.x();
+    const float dz = road.end.z() - road.start.z();
+    const float length_sq = dx * dx + dz * dz;
+    const float t = length_sq > 0.0F ? std::clamp(((world_x - road.start.x()) * dx +
+                                                   (world_z - road.start.z()) * dz) /
+                                                      length_sq,
+                                                  0.0F,
+                                                  1.0F)
+                                     : 0.0F;
+    best = std::min(best,
+                    std::hypot(world_x - (road.start.x() + dx * t),
+                               world_z - (road.start.z() + dz * t)));
+  }
+  return best;
+}
+
 } // namespace
+
+TEST(MapSkirmishRoadTest, RoadsFormOneNetworkAndEveryLooseEndLeadsSomewhere) {
+  for (const char* file_name : k_skirmish_maps) {
+    const QString name = QString::fromLatin1(file_name);
+    const auto audit = Game::Map::audit_terrain_topology(load(name));
+    const std::string details = audit.details.join('\n').toStdString();
+    EXPECT_EQ(audit.road_components, 1) << name.toStdString() << '\n' << details;
+    EXPECT_EQ(audit.dead_road_ends, 0) << name.toStdString() << '\n' << details;
+    EXPECT_EQ(audit.roads_through_water, 0) << name.toStdString() << '\n' << details;
+  }
+}
+
+TEST(MapSkirmishRoadTest, EveryCampAndLandmarkIsOnTheNetwork) {
+  for (const char* file_name : k_skirmish_maps) {
+    const QString name = QString::fromLatin1(file_name);
+    const auto map = load(name);
+    for (const auto& entry : map.structures) {
+      const auto* point =
+          std::get_if<Game::Map::PointStructureGeometry>(&entry.geometry);
+      if (entry.type != Game::Units::SpawnType::Barracks || point == nullptr) {
+        continue;
+      }
+      const float x = point->position.x();
+      const float z = point->position.z();
+      const auto extent = Game::Units::find_building_body_world_extent(
+          Game::Units::spawn_type_name(entry.type));
+      const float body =
+          extent ? std::hypot(extent->width, extent->depth) * 0.5F : 0.0F;
+      EXPECT_LE(distance_to_roads(map, x, z), body + k_camp_road_reach)
+          << name.toStdString() << ": no road reaches the barracks at (" << x << ", "
+          << z << ")";
+    }
+    for (const auto& landmark : map.landmarks) {
+      EXPECT_LE(distance_to_roads(map, landmark.x, landmark.z),
+                Game::Map::k_road_landmark_reach * map.grid.tile_size)
+          << name.toStdString() << ": no road reaches " << landmark.id.toStdString();
+    }
+  }
+}
+
+TEST(MapSkirmishRoadTest, AHeavyBodyCanWalkEveryRoad) {
+  Game::Systems::BodyProfile profile;
+  profile.radius = k_heaviest_body_clearance;
+  profile.passability = Game::Systems::Pathfinding::Passability::Heavy;
+
+  for (const char* file_name : k_skirmish_maps) {
+    const QString name = QString::fromLatin1(file_name);
+    const auto map = load(name);
+    ASSERT_NE(build_navigation_grid(map), nullptr) << name.toStdString();
+
+    int blocked = 0;
+    QStringList places;
+    for (const auto& road : map.roads) {
+      const QVector3D span = road.end - road.start;
+      const int steps =
+          std::max(1, static_cast<int>(std::ceil(span.length() / k_road_sample_step)));
+      for (int step = 0; step <= steps; ++step) {
+        const QVector3D at =
+            road.start + span * (static_cast<float>(step) / static_cast<float>(steps));
+        if (Game::Systems::Walkability::can_stand(at, profile)) {
+          continue;
+        }
+        ++blocked;
+        if (places.size() < 8) {
+          places.push_back(QStringLiteral("(%1, %2)")
+                               .arg(static_cast<double>(at.x()), 0, 'f', 1)
+                               .arg(static_cast<double>(at.z()), 0, 'f', 1));
+        }
+      }
+    }
+    EXPECT_EQ(blocked, 0) << name.toStdString() << ": road cannot be walked at "
+                          << places.join(' ').toStdString();
+    Game::Map::TerrainService::instance().clear();
+  }
+}
 
 TEST(MapSkirmishReachabilityTest, EveryStartCanWalkToEveryOtherStart) {
   for (const char* file_name : k_skirmish_maps) {

@@ -126,6 +126,14 @@ struct WorldProp {
   bool persistent = true;
 };
 
+// A named place such as a hamlet or a shrine, in world coordinates. Its
+// buildings and props are authored separately; this is where the place is.
+struct Landmark {
+  QString id;
+  float x = 0.0F;
+  float z = 0.0F;
+};
+
 struct UndeadWaveUnitSpawn {
   Game::Units::SpawnType type = Game::Units::SpawnType::SkeletonSwordsman;
   int count = 1;
@@ -142,6 +150,18 @@ struct Forest {
   float z = 0.0F;
   float radius = 8.0F;
   float outline_seed = 0.0F;
+};
+
+// Tilled country: a turned rectangle of plots in world coordinates. The ground
+// draws the plots themselves (strips of wheat, vines, fallow and garden rows);
+// nothing here blocks movement or building.
+struct Farmland {
+  QString id;
+  float x = 0.0F;
+  float z = 0.0F;
+  float width = 40.0F;
+  float depth = 40.0F;
+  float rotation_deg = 0.0F;
 };
 
 inline constexpr float k_undead_zone_default_fog_density = 0.16F;
@@ -917,6 +937,8 @@ struct MapDefinition {
 
   bool hill_rockfall_caches = true;
   std::vector<Forest> forests;
+  std::vector<Farmland> farmland;
+  std::vector<Landmark> landmarks;
   std::vector<FogZone> fog_zones;
   std::vector<AmbienceZone> ambience_zones;
   std::vector<ScoutedArea> scouted_areas;

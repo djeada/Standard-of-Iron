@@ -10,7 +10,7 @@ const float k_sky_cloud_plane_lift = 0.12;
 const float k_sky_band_softness = 0.34;
 const float k_sky_cloud_floor = 0.18;
 const float k_sky_sun_tightness = 220.0;
-const float k_sky_sun_halo = 6.0;
+const float k_sky_sun_halo = 10.0;
 const vec3 k_sky_cloud_color = vec3(1.02, 1.00, 0.97);
 const float k_sky_sun_disc_cos = 0.9993;
 const float k_sky_sun_disc_soft = 0.0006;
@@ -97,7 +97,7 @@ vec3 sky_celestial(vec3 ray, float cloud_occlusion) {
 
   vec3 light = vec3(0.0);
   light += sun_color * pow(toward_sun, k_sky_sun_tightness) * 0.85 * (1.0 - moonlit);
-  light += sun_color * pow(toward_sun, k_sky_sun_halo) * (0.09 + 0.14 * low_sun);
+  light += sun_color * pow(toward_sun, k_sky_sun_halo) * (0.08 + 0.09 * low_sun);
   float sun_disc = smoothstep(k_sky_sun_disc_cos - k_sky_sun_disc_soft,
                               k_sky_sun_disc_cos + k_sky_sun_disc_soft,
                               toward_sun);

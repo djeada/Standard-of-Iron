@@ -28,6 +28,8 @@ struct EnvironmentDefinition {
   QString lighting_profile = QStringLiteral("mediterranean_summer");
   float fog_density_override = -1.0F;
   float exposure_override = -1.0F;
+  // Fair-weather cloud the sky never drops below; rain and storms add to it.
+  float cloud_cover_floor = -1.0F;
 };
 
 struct WeatherLightingInput {
@@ -89,6 +91,9 @@ public:
     }
     if (m_definition.exposure_override >= 0.0F) {
       result.exposure = m_definition.exposure_override;
+    }
+    if (m_definition.cloud_cover_floor >= 0.0F) {
+      result.cloud_cover = std::max(result.cloud_cover, m_definition.cloud_cover_floor);
     }
     return result.sanitized();
   }

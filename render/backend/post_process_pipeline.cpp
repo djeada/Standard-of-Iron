@@ -411,6 +411,9 @@ void PostProcessPipeline::resolve_scene() {
       m_composite_shader->optional_uniform_handle("u_ground_ao_strength"),
       m_passes.ambient_occlusion ? k_ground_ao_strength : 0.0F);
   m_composite_shader->set_uniform("u_inverse_view_proj", m_inverse_view_proj);
+  m_composite_shader->set_uniform(
+      m_composite_shader->optional_uniform_handle("u_view_proj"),
+      m_inverse_view_proj.inverted());
   m_composite_shader->set_uniform("u_camera_position", m_camera_position);
   m_composite_shader->set_uniform("u_fog_range", QVector2D(m_fog_start, m_fog_end));
   m_composite_shader->set_uniform("u_time", m_mist_time);

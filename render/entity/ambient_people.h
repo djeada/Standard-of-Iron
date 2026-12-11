@@ -68,6 +68,13 @@ struct AmbientFooting {
                                          const QVector3D& local,
                                          const QVector3D& on_plane) -> float;
 
+// Only the first step is supported by the threshold. Beyond it use the
+// street below the actor, even when it falls away from the building.
+[[nodiscard]] auto doorstep_ground_height(const Game::Map::TerrainService* terrain,
+                                          const QVector3D& point,
+                                          float building_base,
+                                          float distance_out) -> float;
+
 void submit_ambient_people(const DrawContext& ctx,
                            ISubmitter& out,
                            bool carthage,

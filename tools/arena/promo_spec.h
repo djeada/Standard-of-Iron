@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace Arena::Promo {
@@ -92,6 +93,14 @@ struct Jolt {
 
 struct LightingOverride {
   std::optional<float> hour;
+  // Where the clock stands when the shot ends; the hour runs there from `hour`.
+  std::optional<float> hour_end;
+  // Or the clock by keys, {seconds into the shot, hour}: hours may run past 24
+  // to carry a shot through midnight into the next morning.
+  std::vector<std::pair<float, float>> hours;
+  std::optional<float> cloud_cover;
+  // Share of the map's valley fog that is left, 0..1.
+  std::optional<float> ground_fog;
   std::optional<float> sun_azimuth;
   std::optional<float> sun_elevation;
   std::optional<float> sun_scale;
@@ -105,7 +114,7 @@ struct LightingOverride {
   std::optional<float> shadow_softness;
 
   [[nodiscard]] auto empty() const -> bool {
-    return !hour && !sun_azimuth && !sun_elevation && !sun_scale && !sun_color &&
+    return !hour && !hour_end && hours.empty() && !cloud_cover && !ground_fog && !sun_azimuth && !sun_elevation && !sun_scale && !sun_color &&
            !ambient_scale && !sky_color && !fog_color && !fog_density && !exposure &&
            !shadow_strength && !shadow_softness;
   }

@@ -8904,8 +8904,8 @@ to see preview</source>
         <translation>أخاديد النحاس</translation>
     </message>
     <message>
-        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre and no road enters it - the gates cut through its rim are the only way in, so the middle belongs to whoever will fight for it on foot. Everything else is one ring road and the trees.</source>
-        <translation>غابة صنوبر كثيفة ورطبة لاثنين. جدار فوهة يطوّق حوض المزار في المنتصف ولا تدخله أي طريق — البوابات المشقوقة في حافته هي المدخل الوحيد، فالوسط لمن يقاتل عليه راجلًا. وما تبقّى طريق دائري واحد والأشجار.</translation>
+        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre, and only two narrow pilgrim tracks climb in through its gates, so the middle belongs to whoever will fight for it on foot. The cart roads stay outside, running from camp to hamlet to timber lodge among the trees.</source>
+        <translation>غابة صنوبر كثيفة ورطبة لاثنين. جدار فوهة يطوّق حوض المزار في المنتصف، ولا يصعد إليه عبر بواباته سوى دربين ضيقين للحجاج، فالوسط لمن يقاتل عليه راجلًا. أما طرق العربات فتبقى في الخارج، تمتد بين الأشجار من المعسكر إلى القرية إلى نُزل الحطّابين.</translation>
     </message>
     <message>
         <source>Four camps in a snowed-in basin. Two melt races cross at its centre and cut the ground into quarters, so every neighbour is a bridge away: an inner crossing in the open, or a longer one out under the rim ranges. Four corner tarns and four barrow cairns fill the rest.</source>

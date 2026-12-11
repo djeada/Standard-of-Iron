@@ -8880,8 +8880,8 @@ um die Vorschau zu sehen</translation>
         <translation>Kupferschluchten</translation>
     </message>
     <message>
-        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre and no road enters it - the gates cut through its rim are the only way in, so the middle belongs to whoever will fight for it on foot. Everything else is one ring road and the trees.</source>
-        <translation>Tiefer, nasser Kiefernwald für zwei. Eine Kraterwand umschließt die Schreinmulde in der Mitte, und keine Straße führt hinein – die Tore in ihrem Rand sind der einzige Weg, also gehört die Mitte dem, der zu Fuß darum kämpft. Alles Übrige ist eine einzige Ringstraße und der Wald.</translation>
+        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre, and only two narrow pilgrim tracks climb in through its gates, so the middle belongs to whoever will fight for it on foot. The cart roads stay outside, running from camp to hamlet to timber lodge among the trees.</source>
+        <translation>Tiefer, nasser Kiefernwald für zwei. Eine Kraterwand umschließt die Schreinmulde in der Mitte, und nur zwei schmale Pilgerpfade steigen durch ihre Tore hinein, also gehört die Mitte dem, der zu Fuß darum kämpft. Die Karrenwege bleiben draußen und führen durch den Wald vom Lager zum Weiler und zur Holzfällerhütte.</translation>
     </message>
     <message>
         <source>Four camps in a snowed-in basin. Two melt races cross at its centre and cut the ground into quarters, so every neighbour is a bridge away: an inner crossing in the open, or a longer one out under the rim ranges. Four corner tarns and four barrow cairns fill the rest.</source>

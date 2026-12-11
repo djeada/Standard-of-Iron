@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <numbers>
 
+#include "render/entity/ambient_visibility.h"
 #include "render/entity/civilian_actor.h"
 #include "render/frame/entity_appearance.h"
 #include "render/geom/primitives.h"
@@ -36,6 +37,7 @@ void submit_market_awnings(const DrawContext& ctx,
   if (ctx.distance_sq > k_cloth_far_metres * k_cloth_far_metres) {
     return;
   }
+  const float coverage = ambient_visibility(ctx.distance_sq, k_cloth_far_metres);
   const BuildingState state = resolve_building_state(ctx);
   if (state == BuildingState::Destroyed) {
     return;
@@ -125,7 +127,7 @@ void submit_market_awnings(const DrawContext& ctx,
                  ctx.model * local,
                  color * (fold * weather),
                  nullptr,
-                 1.0F,
+                 coverage,
                  k_cloth_material);
         previous = point;
       }
@@ -156,8 +158,12 @@ void submit_market_awnings(const DrawContext& ctx,
       drop.translate((previous + tip) * 0.5F);
       drop *= drop_basis;
       drop.scale(stripe_w * 0.49F, 0.025F, 0.002F);
-      out.mesh(
-          cube, ctx.model * drop, valance * weather, nullptr, 1.0F, k_cloth_material);
+      out.mesh(cube,
+               ctx.model * drop,
+               valance * weather,
+               nullptr,
+               coverage,
+               k_cloth_material);
 
       const QVector3D point_tip = tip + hang_dir * 0.022F;
       QMatrix4x4 scallop;
@@ -169,7 +175,7 @@ void submit_market_awnings(const DrawContext& ctx,
                ctx.model * scallop,
                valance * (weather * 0.96F),
                nullptr,
-               1.0F,
+               coverage,
                k_cloth_material);
     }
   }
@@ -189,7 +195,7 @@ void submit_market_awnings(const DrawContext& ctx,
              ctx.model * Render::Geom::cylinder_between(hanging.pivot, end, 0.004F),
              QVector3D(0.42F, 0.34F, 0.22F),
              nullptr,
-             1.0F,
+             coverage,
              k_cloth_material);
     for (int b = 0; b < std::max(1, hanging.beads); ++b) {
       const float t = 1.0F - static_cast<float>(b) * 0.28F;
@@ -200,7 +206,7 @@ void submit_market_awnings(const DrawContext& ctx,
                ctx.model * bead,
                hanging.color * (1.0F - 0.06F * static_cast<float>(b)),
                nullptr,
-               1.0F,
+               coverage,
                k_produce_material);
     }
   }

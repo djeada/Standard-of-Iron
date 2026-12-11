@@ -12,8 +12,8 @@ namespace Game::Map {
 
 // What a map's roads and water must do to read as real country: every road
 // end reaches the map edge, joins another road, a bridge or a paved square,
-// or stops at a building it leads to; every river end reaches the map edge,
-// joins another river or meets the shore of a body of water big enough to
+// or stops at a building, a landmark or a wood it leads to; every river end reaches the
+// map edge, joins another river or meets the shore of a body of water big enough to
 // feed it; and no road runs into a river without a bridge or a ford.
 //
 // map_cli audit, the map editor's network check, the Arena terrain review and
@@ -22,6 +22,10 @@ namespace Game::Map {
 
 // A road end stops at a building when it comes within this far of its walls.
 inline constexpr float k_road_doorstep_reach = 4.0F;
+// A road leads to a landmark when it stops within this many tiles of its
+// centre, and to a wood when it stops within this many tiles of its edge.
+inline constexpr float k_road_landmark_reach = 12.0F;
+inline constexpr float k_road_forest_reach = 1.0F;
 // A lake feeds or drains a river only when its narrower side is at least this
 // long, and at least k_lake_river_width_ratio times the river's width.
 inline constexpr float k_min_river_lake_extent = 16.0F;

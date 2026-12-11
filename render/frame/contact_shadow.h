@@ -28,7 +28,7 @@ struct ContactShadowInputs {
 
 inline constexpr float k_contact_shadow_min_sun_elevation = 0.12F;
 inline constexpr float k_contact_shadow_max_offset_scale = 2.6F;
-inline constexpr float k_contact_shadow_grounded_opacity = 0.42F;
+inline constexpr float k_contact_shadow_grounded_opacity = 0.0F;
 inline constexpr float k_contact_shadow_grounded_offset = 0.35F;
 
 [[nodiscard]] inline auto

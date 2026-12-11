@@ -9,6 +9,7 @@
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/lot_parts.h"
+#include "render/entity/market_goods.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/town_roof.h"
 
@@ -84,13 +85,20 @@ private:
     BuildingPartLabel const label(m_desc, "stylobate");
     m_parts.box(-k_half, k_half, 0.0F, 0.04F, 1.22F, k_half, m_look.stone_dark);
     m_parts.box(-k_half, k_half, 0.0F, k_floor, -k_half, 1.26F, m_look.stone);
-    m_parts.box(-k_half,
-                k_half,
-                k_floor,
-                k_floor + 0.006F,
-                k_shop_front,
-                1.02F,
-                m_look.marble * 0.94F);
+    // Slabs sit on the continuous platform. Keep a darker border at the step.
+    constexpr float span = 2.0F * k_half / 8.0F;
+    for (int i = 0; i < 8; ++i) {
+      const float x = -k_half + span * static_cast<float>(i);
+      m_parts.box(x + 0.002F,
+                  x + span - 0.002F,
+                  k_floor,
+                  k_floor + 0.006F,
+                  k_shop_front,
+                  0.97F,
+                  weathered(m_look.marble, i + 25, 0.055F));
+    }
+    m_parts.box(
+        -k_half, k_half, k_floor, k_floor + 0.006F, 0.97F, 1.02F, m_look.stone_dark);
   }
 
   void add_column(float x, float base, float height, int salt) {
@@ -303,6 +311,18 @@ private:
                   k_shop_front - k_wall,
                   k_shop_front + 0.02F,
                   m_look.stone_dark);
+      if (intact()) {
+        BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+        for (const float x : {door[0], door[1]}) {
+          m_parts.box(x - 0.019F,
+                      x + 0.019F,
+                      k_floor + 0.012F,
+                      door_top,
+                      k_shop_front,
+                      k_shop_front + 0.018F,
+                      m_look.timber_dark);
+        }
+      }
       cursor = door[1];
     }
     pier(cursor, inner);
@@ -317,6 +337,24 @@ private:
                     k_shop_front - 0.012F,
                     k_shop_front + 0.004F,
                     k_void);
+        if (intact()) {
+          BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+          m_parts.box(x - 0.12F,
+                      x + 0.12F,
+                      sill + 0.28F,
+                      sill + 0.305F,
+                      k_shop_front,
+                      k_shop_front + 0.028F,
+                      m_look.timber_dark);
+          const float hinge = x < 0.0F ? x - 0.10F : x + 0.10F;
+          m_parts.box(hinge - 0.009F,
+                      hinge + 0.009F,
+                      sill,
+                      sill + 0.28F,
+                      k_shop_front + 0.004F,
+                      k_shop_front + 0.13F,
+                      m_look.timber);
+        }
         m_parts.box(x - 0.13F,
                     x + 0.13F,
                     sill - 0.03F,
@@ -328,14 +366,17 @@ private:
     }
     if (intact()) {
 
-      m_desc.add_cylinder(QVector3D(-0.20F, k_floor, k_shop_front + 0.12F),
-                          QVector3D(-0.20F, k_floor + 0.20F, k_shop_front + 0.12F),
-                          0.06F,
-                          weathered(m_look.tile, 3, 0.08F));
-      m_desc.add_cylinder(QVector3D(-0.05F, k_floor, k_shop_front + 0.10F),
-                          QVector3D(-0.05F, k_floor + 0.15F, k_shop_front + 0.10F),
-                          0.05F,
-                          weathered(m_look.tile_light, 5, 0.08F));
+      add_market_amphora(m_desc,
+                         QVector3D(-0.22F, k_floor + 0.006F, k_shop_front + 0.12F),
+                         m_look.tile,
+                         m_look.tile_dark,
+                         0.90F);
+      add_market_amphora(m_desc,
+                         QVector3D(-0.065F, k_floor + 0.006F, k_shop_front + 0.10F),
+                         m_look.tile_light,
+                         m_look.tile_dark,
+                         0.72F,
+                         true);
       {
         BuildingPartMaterial const timber(m_desc, k_building_material_wood);
         m_parts.box(0.02F,
@@ -519,12 +560,27 @@ private:
                    k_lot_wall_slot);
     }
     if (intact() && !aisle && !m_basilica) {
-      m_desc.add_cylinder(QVector3D(0.7F, deck, -0.5F),
-                          QVector3D(0.7F, deck + 0.16F, -0.5F),
-                          0.07F,
-                          weathered(m_look.tile, 9, 0.08F));
+      add_market_amphora(
+          m_desc, QVector3D(0.70F, deck, -0.50F), m_look.tile, m_look.tile_dark);
+      add_market_amphora(m_desc,
+                         QVector3D(0.52F, deck, -0.43F),
+                         m_look.tile_light,
+                         m_look.tile_dark,
+                         0.76F,
+                         true);
       BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
-      m_parts.box(-0.9F, -0.3F, deck, deck + 0.012F, -0.9F, -0.1F, m_look.deck * 0.9F);
+      m_parts.slot(-0.9F,
+                   -0.3F,
+                   deck,
+                   deck + 0.012F,
+                   -0.9F,
+                   -0.1F,
+                   k_lot_cloth_slot,
+                   k_building_material_cloth);
+      for (const float z : {-0.84F, -0.19F}) {
+        m_parts.box(
+            -0.9F, -0.3F, deck + 0.012F, deck + 0.015F, z, z + 0.03F, m_look.marble);
+      }
     }
   }
 

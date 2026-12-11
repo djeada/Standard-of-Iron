@@ -1,0 +1,46 @@
+{
+  "map": "map_mountain.json",
+  "style": "default",
+  "character": "A snowed-in basin cut into quarters by two melt races. Two rings of road cross the water, the inner one past the waystations in the open and the outer one under the rim; the shrine and hamlets sit on spurs inside.",
+  "symmetry": { "kind": "rot90", "centre": [162.18, 162.18] },
+  "routes": [
+    {
+      "id": "outer_ring",
+      "rank": "road",
+      "from": "bridge:outer_crossing_4",
+      "via": ["structure:p1_barracks@southeast"],
+      "to": "over:outer_crossing_1",
+      "why": "The winter road under the rim: camp to camp over the outer bridges, long but out of reach of the middle."
+    },
+    {
+      "id": "inner_ring",
+      "rank": "highway",
+      "from": "bridge:inner_crossing_4",
+      "via": ["structure:waystation_1_barracks@east"],
+      "to": "over:inner_crossing_1",
+      "why": "The old post road round the middle, from waystation to waystation: the short way to every neighbour."
+    },
+    {
+      "id": "camp_spoke",
+      "rank": "road",
+      "from": "structure:p1_barracks@southeast",
+      "via": ["point:108,104"],
+      "to": "structure:waystation_1_barracks@east",
+      "why": "Each camp comes down to its own waystation, which ties the two rings together."
+    },
+    {
+      "id": "pilgrim_spur",
+      "rank": "track",
+      "from": "road:camp_spoke@108,104",
+      "to": "landmark:frostmere_sanctuary@west",
+      "why": "A spur off the camp road to the shrine, the hamlet or the watch above it, and no further."
+    },
+    {
+      "id": "pass_road",
+      "rank": "track",
+      "from": "road:outer_ring@142,56",
+      "to": "edge:north@146",
+      "why": "The one way out of the basin between the ranges, open until the snow shuts it."
+    }
+  ]
+}

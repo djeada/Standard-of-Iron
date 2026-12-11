@@ -27,12 +27,13 @@ struct PantileRoof {
 
 inline void add_pantile_roof(BuildingArchetypeDesc& desc, const PantileRoof& roof) {
   constexpr float k_to_degrees = 180.0F / 3.14159265F;
-  constexpr int k_courses = 4;
   BuildingPartMaterial const tiles(desc, k_building_material_ceramic);
   const float ridge_z =
       roof.lean_to ? roof.rear_z : (roof.front_z + roof.rear_z) * 0.5F;
   const float half_depth = (roof.front_z - roof.rear_z) * (roof.lean_to ? 1.0F : 0.5F);
   const float slope = std::sqrt((half_depth * half_depth) + (roof.rise * roof.rise));
+  // Keep the overlap spacing comparable on sheds and deep civic roofs.
+  const int courses = std::clamp(static_cast<int>(std::lround(slope / 0.24F)), 3, 8);
   const float angle = std::atan2(roof.rise, half_depth) * k_to_degrees;
   const float centre_x = (roof.x0 + roof.x1) * 0.5F;
   const float half_x = (roof.x1 - roof.x0) * 0.5F;
@@ -42,15 +43,15 @@ inline void add_pantile_roof(BuildingArchetypeDesc& desc, const PantileRoof& roo
     if (roof.lean_to && side < 0.0F) {
       continue;
     }
-    for (int course = 0; course < k_courses; ++course) {
+    for (int course = 0; course < courses; ++course) {
       const float mid =
-          (static_cast<float>(course) + 0.5F) / static_cast<float>(k_courses);
+          (static_cast<float>(course) + 0.5F) / static_cast<float>(courses);
       desc.add_rotated_box(
           QVector3D(centre_x,
                     roof.eave_y + (roof.rise * (1.0F - mid)) + 0.010F,
                     ridge_z + (side * half_depth * mid)),
           QVector3D(
-              half_x, 0.014F, (slope / static_cast<float>(k_courses) * 0.5F) + 0.014F),
+              half_x, 0.014F, (slope / static_cast<float>(courses) * 0.5F) + 0.014F),
           QVector3D(side * (angle - 2.4F), 0.0F, 0.0F),
           weathered(roof.tile, course + (side < 0.0F ? 3 : 9), 0.05F));
     }
@@ -78,10 +79,16 @@ inline void add_pantile_roof(BuildingArchetypeDesc& desc, const PantileRoof& roo
   if (roof.lean_to) {
     return;
   }
-  desc.add_cylinder(QVector3D(roof.x0, roof.eave_y + roof.rise + 0.034F, ridge_z),
-                    QVector3D(roof.x1, roof.eave_y + roof.rise + 0.034F, ridge_z),
-                    0.038F,
-                    roof.tile_dark);
+  const int caps = std::max(2, static_cast<int>(std::lround(half_x * 2.0F / 0.34F)));
+  const float span = 2.0F * half_x / static_cast<float>(caps);
+  const float crown = roof.eave_y + roof.rise + 0.034F;
+  for (int i = 0; i < caps; ++i) {
+    const float x = roof.x0 + static_cast<float>(i) * span;
+    desc.add_cylinder(QVector3D(x, crown, ridge_z),
+                      QVector3D(x + span, crown, ridge_z),
+                      i % 2 == 0 ? 0.041F : 0.038F,
+                      weathered(roof.tile_dark, i + 71, 0.10F));
+  }
 }
 
 } // namespace Render::GL

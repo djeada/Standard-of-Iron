@@ -279,6 +279,9 @@ TEST_F(MapCrossingTraversalTest, ASquadOrderedAcrossEveryShippedFordWadesToTheFa
   const QStringList maps = {QStringLiteral("map_rivers.json"),
                             QStringLiteral("map_crossing_rhone.json"),
                             QStringLiteral("map_battle_cannae.json"),
+                            QStringLiteral("map_battle_ticino.json"),
+                            QStringLiteral("map_campania_campaign.json"),
+                            QStringLiteral("map_battle_zama.json"),
                             QStringLiteral("map_battle_trebia.json")};
 
   for (const QString& file_name : maps) {

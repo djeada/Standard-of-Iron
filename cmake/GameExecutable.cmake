@@ -157,6 +157,8 @@ if(QT_VERSION_MAJOR EQUAL 6)
         assets/shaders/include/visibility_mask.glsl
         assets/shaders/include/shrine_corruption.glsl
         assets/shaders/include/noise.glsl
+        assets/shaders/include/farmland.glsl
+        assets/shaders/include/lamplight.glsl
         assets/shaders/include/foliage_bump.glsl
         assets/shaders/include/terrain_noise.glsl
         assets/shaders/include/frame_data.glsl

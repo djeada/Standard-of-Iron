@@ -9,6 +9,7 @@
 
 #include "animation/clip_manifest.h"
 #include "game/core/component.h"
+#include "render/entity/ambient_visibility.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/building_state.h"
@@ -434,7 +435,8 @@ void submit_barracks_activity(const DrawContext& ctx,
               distant);
     --activity->remaining_ambient_actors;
   }
-  submit_civilian_actors(out);
+  submit_civilian_actors(
+      out, ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels));
 
   if (crew.valid() && activity->remaining_ambient_actors > 0) {
     begin_civilian_actors();
@@ -456,7 +458,8 @@ void submit_barracks_activity(const DrawContext& ctx,
               seed,
               distant);
     --activity->remaining_ambient_actors;
-    submit_civilian_actors(out);
+    submit_civilian_actors(
+        out, ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels));
   }
 }
 

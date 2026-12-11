@@ -578,9 +578,12 @@ void add_masonry(BuildingArchetypeDesc& desc,
                  const WallGeometry& geometry,
                  const WallLayout& layout) {
   const float half_width = geometry.masonry_half_width;
-  const float half_height = geometry.masonry_height * 0.5F;
-  const float center_y = half_height + 0.06F;
-  const float coping_y = center_y + half_height + 0.07F;
+  // Bury the footing without moving the coping, deck or battlements.
+  constexpr float k_footing_depth = 0.24F;
+  const float top = geometry.masonry_height + 0.06F;
+  const float half_height = (top + k_footing_depth) * 0.5F;
+  const float center_y = (top - k_footing_depth) * 0.5F;
+  const float coping_y = top + 0.07F;
 
   const float ruin_scale = 0.58F;
   desc.add_box(QVector3D(0.0F, center_y + 0.06F, 0.0F),

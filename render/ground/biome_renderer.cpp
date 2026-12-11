@@ -116,12 +116,15 @@ void BiomeRenderer::submit(FrameSubmitter& renderer, const DrawResources* resour
         }
         const float detail = smoothstep(
             k_grass_min_screen_fraction, k_grass_full_screen_fraction, screen_fraction);
-        const float keep = k_grass_min_density + (1.0F - k_grass_min_density) * detail;
+        // Taper the last sparse blades instead of losing the entire chunk.
+        const float edge = smoothstep(
+            k_grass_cull_screen_fraction, k_grass_min_screen_fraction, screen_fraction);
+        const float keep =
+            k_grass_min_density * edge + (1.0F - k_grass_min_density) * detail;
         if (keep >= 0.999F) {
           return chunk_size;
         }
-        return std::max<std::size_t>(
-            1U, static_cast<std::size_t>(float(chunk_size) * keep));
+        return static_cast<std::size_t>(static_cast<float>(chunk_size) * keep + 0.5F);
       });
 }
 

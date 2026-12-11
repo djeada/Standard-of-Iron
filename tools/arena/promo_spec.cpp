@@ -769,6 +769,16 @@ auto load(const QString& path, QString* error) -> std::optional<Spec> {
         return parse_vector(value, {});
       };
       shot.lighting.hour = number("hour");
+      shot.lighting.hour_end = number("hour_end");
+      for (const QJsonValue key : light.value(QStringLiteral("hours")).toArray()) {
+        const QJsonArray pair = key.toArray();
+        if (pair.size() == 2) {
+          shot.lighting.hours.emplace_back(static_cast<float>(pair[0].toDouble()),
+                                           static_cast<float>(pair[1].toDouble()));
+        }
+      }
+      shot.lighting.cloud_cover = number("cloud_cover");
+      shot.lighting.ground_fog = number("ground_fog");
       shot.lighting.sun_azimuth = number("sun_azimuth");
       shot.lighting.sun_elevation = number("sun_elevation");
       shot.lighting.sun_scale = number("sun_scale");

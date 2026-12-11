@@ -99,6 +99,21 @@ void TerrainRenderer::bake_cover_mask(const Render::Ground::CoverCells& cells) {
   copy_layer(m_ecology->forest, 0U);
   copy_layer(m_ecology->road_proximity, 1U);
   copy_layer(m_ecology->margin, 2U);
+  // Farmland rides the margin channel below zero: scrub and plots never share
+  // a cell, and a blend between either and open ground passes through nothing.
+  if (m_ecology->farmland.size() >= count) {
+    for (int z = cells.z0; z <= cells.z1; ++z) {
+      for (int x = cells.x0; x <= cells.x1; ++x) {
+        const std::size_t index =
+            static_cast<std::size_t>(z) * static_cast<std::size_t>(m_width) +
+            static_cast<std::size_t>(x);
+        const float tilled = m_ecology->farmland[index];
+        if (tilled > 0.01F) {
+          m_cover_data[index * k_cover_channels + 2U] = -tilled;
+        }
+      }
+    }
+  }
   copy_layer(m_ecology->talus, 3U);
   Render::Ground::stamp_building_cover(
       building_cover_map(), m_building_footprints, m_cover_data, cells);

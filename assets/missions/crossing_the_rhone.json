@@ -3,7 +3,7 @@
   "title": "Crossing the Rh\u00f4ne",
   "summary": "Force the Rh\u00f4ne against the Volcae massed on the far bank - by bridge or by raft, with Hanno's detachment falling on them from upstream - then capture two Roman advance camps before Scipio reaches the river.",
   "teaching_goal": "A camp is taken by standing in it, not by levelling it. A dozen companies cannot kill fifty, but they can hold two gate yards long enough to claim them - and a Roman column without its commander stops being a column.",
-  "narrative_intent": "A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno's Iberians wait upstream on their side of the water, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.",
+  "narrative_intent": "A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno’s Iberians descend on the bridgehead at the smoke signal, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.",
   "historical_context": "218 BC: Hannibal reached the Rh\u00f4ne some four days' march from the sea and found the Volcae massed on the east bank to stop him. He sent Hanno son of Bomilcar upstream by night with a picked force, mostly Iberians; they crossed on rafts and skins, came down the far bank and signalled with smoke. As the boats and rafts pushed off, Hanno fell on the Volcae from behind and broke them. The elephants were floated over on earth-covered rafts, and Scipio's scouting horse clashed with the Numidians before the consul, landed at the river mouth, arrived three days too late (Polybius 3.42-49; Livy 21.26-32). Historical: the Volcae, Hanno's flanking march, the rafts and elephants, the cavalry skirmish. Altered: the bridges, the Roman advance camps on the far-bank road and Scipio's garrisons - Rome had no army at the crossing - and the Iron Sepulcher's barrows.",
   "terrain_type": "river_valley",
   "map_path": ":/assets/maps/map_crossing_rhone.json",
@@ -22,33 +22,28 @@
           "x": 20.0,
           "z": 170.0
         }
-      },
+      }
+    ],
+    "reinforcements": [
       {
-        "type": "swordsman",
-        "count": 1,
-        "nation": "iberians",
-        "position": {
-          "x": 300.0,
-          "z": 128.0
-        }
-      },
-      {
-        "type": "swordsman",
-        "count": 1,
-        "nation": "iberians",
-        "position": {
-          "x": 306.0,
-          "z": 124.0
-        }
-      },
-      {
-        "type": "horse_swordsman",
-        "count": 1,
-        "nation": "iberians",
-        "position": {
-          "x": 308.0,
-          "z": 132.0
-        }
+        "timing": 40,
+        "label": "Hanno’s Iberians",
+        "entry_point": {
+          "x": 283,
+          "z": 185
+        },
+        "composition": [
+          {
+            "type": "swordsman",
+            "count": 2,
+            "nation": "iberians"
+          },
+          {
+            "type": "horse_swordsman",
+            "count": 1,
+            "nation": "iberians"
+          }
+        ]
       }
     ],
     "starting_buildings": [],
@@ -129,7 +124,7 @@
     },
     {
       "type": "lose_commander",
-      "description": "The commander falls \u2014 and every line collapses behind him."
+      "description": "Hannibal fell at the river. Send a company ahead to test the landing and keep Hannibal behind the crossing force."
     },
     {
       "type": "only_commander_remaining",
@@ -137,6 +132,11 @@
     }
   ],
   "optional_objectives": [
+    {
+      "type": "survive_waves",
+      "wave_count": 1,
+      "description": "Intercept Scipio’s scouting horse before it can harry the crossing."
+    },
     {
       "type": "clear_undead_zone",
       "zone_id": "rhone_gaul_barrows",
@@ -155,6 +155,18 @@
         "z": 189.5
       },
       "target_radius": 20.0
+    },
+    {
+      "id": "secure_landing",
+      "type": "reach_position",
+      "title": "Join Hanno on the east bank",
+      "description": "Move a company through the Volcae line to the eastern bridgehead.",
+      "hint": "Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.",
+      "target": {
+        "x": 265,
+        "z": 193
+      },
+      "target_radius": 8
     },
     {
       "id": "take_hill_fort",
@@ -200,6 +212,18 @@
     {
       "trigger": {
         "type": "timer",
+        "time": 8
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "Form up west of the pontoon. Hanno will reach the far end forty seconds into the crossing. Keep a screen behind you for Roman scouts."
+        }
+      ]
+    },
+    {
+      "trigger": {
+        "type": "timer",
         "time": 20.0
       },
       "actions": [
@@ -217,7 +241,7 @@
       "actions": [
         {
           "type": "show_message",
-          "text": "Six bridges span the Rh\u00f4ne, and Roman eyes watch the far end of every one. Pick a crossing and commit."
+          "text": "Send a company onto the east bank. Keep the rafts ready for the southern river town."
         }
       ]
     },
@@ -241,7 +265,7 @@
       "actions": [
         {
           "type": "show_message",
-          "text": "Smoke on the far bank, upstream of the bridge. Hanno son of Bomilcar crossed by night on rafts and skins with his Iberians; the Volcae watching the crossing have not seen him."
+          "text": "Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing."
         }
       ]
     }
@@ -411,7 +435,7 @@
         "type": "mission_start",
         "delay": 17.0
       },
-      "text": "Hanno's smoke is up on the far bank. His Iberians are behind the Volcae - across, all of you, while they look the wrong way. Scipio is three days behind and I intend to keep him there.",
+      "text": "Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.",
       "voice_cue": "alert.commander_message",
       "duration": 9.0,
       "priority": 90

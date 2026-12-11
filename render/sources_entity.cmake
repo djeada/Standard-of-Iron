@@ -162,6 +162,8 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/masonry_wall_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/portico_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/dock_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/dock_ship.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/dock_vessel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/tenement_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/tenement_shell.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wading_effects_renderer.cpp

@@ -308,4 +308,30 @@ TEST(RoadNetworkGeometryTest, ProvidesVisibilityProxyForEverySurface) {
   }
 }
 
+TEST(RoadNetworkGeometryTest, LongTracksBendWithinTheTravelLaneAndMeetTheirEnds) {
+  auto height_map = flat_height_map(161, 0.0F);
+  RoadNetworkSettings settings;
+  settings.height_map = &height_map;
+  const auto surfaces = Render::Ground::build_road_network_surfaces(
+      {segment({-70, 0, 0}, {70, 0, 0}, 4)}, settings);
+  float excursion = 0;
+  for (const auto& surface : surfaces) {
+    for (const auto& vertex : surface.mesh->get_vertices()) {
+      if (vertex.tex_coord[0] != 0.5F) {
+        continue;
+      }
+      const float offset = std::abs(vertex.position[2]);
+      if (std::abs(vertex.position[0]) >= 62.0F) {
+        EXPECT_FLOAT_EQ(offset, 0.0F);
+      }
+      excursion = std::max(excursion, offset);
+    }
+  }
+  EXPECT_GT(excursion, 0.15F);
+  EXPECT_LT(excursion, 1.0F);
+  for (int x = -68; x <= 68; ++x) {
+    EXPECT_EQ(coverage_at(surfaces, x, 0), 1);
+  }
+}
+
 } // namespace

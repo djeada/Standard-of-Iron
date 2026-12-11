@@ -139,23 +139,24 @@
     ],
     "camera": {
         "center": [
-            80,
+            -220,
             0,
-            120
+            60
         ],
-        "distance": 95,
+        "distance": 172,
         "far": 2000,
         "fov_y": 45,
         "near": 1,
-        "tilt_deg": 48,
-        "yaw": 225
+        "tilt_deg": 49,
+        "yaw": 58
     },
     "description": "The city on its headland: the Byrsa rising in terraces to the temple of Eshmun, the lower city fanning out to the sea, the round war harbour with the admiral's island and the merchant basin, the agora behind the quays, the tophet by the lagoon, the walled gardens and villas of Megara, the necropolis on the hills, and the triple wall across the isthmus.",
     "environment": {
         "day_length_seconds": 1800,
         "lighting_profile": "mediterranean_summer",
-        "start_time": 10.5,
-        "time_mode": "locked"
+        "start_time": 15.75,
+        "time_mode": "locked",
+        "cloud_cover": 0.32
     },
     "forests": [
         {
@@ -163,6 +164,48 @@
             "radius": 24,
             "x": -350,
             "z": 260
+        },
+        {
+            "id": "isthmus_olive_1",
+            "x": -342,
+            "z": -36,
+            "radius": 12
+        },
+        {
+            "id": "isthmus_olive_2",
+            "x": -329,
+            "z": -54,
+            "radius": 11
+        },
+        {
+            "id": "isthmus_olive_3",
+            "x": -322,
+            "z": -69,
+            "radius": 8
+        },
+        {
+            "id": "isthmus_olive_4",
+            "x": -311,
+            "z": 34,
+            "radius": 11
+        },
+        {
+            "id": "isthmus_olive_5",
+            "x": -320,
+            "z": 22,
+            "radius": 9
+        },
+        {
+            "id": "isthmus_olive_6",
+            "x": -190,
+            "z": -144,
+            "radius": 13
+        },
+        {
+            "id": "isthmus_olive_7",
+            "x": -207,
+            "z": -154,
+            "radius": 11
         }
     ],
     "lakes": [
@@ -4113,7 +4156,53 @@
                 126
             ],
             "style": "stone",
-            "width": 5.6
+            "width": 5.6,
+            "waypoints": [
+                [
+                    -310.0,
+                    126.0
+                ],
+                [
+                    -319.0,
+                    128.0
+                ],
+                [
+                    -328.0,
+                    131.21
+                ],
+                [
+                    -337.0,
+                    134.76
+                ],
+                [
+                    -346.0,
+                    137.32
+                ],
+                [
+                    -355.0,
+                    138.3
+                ],
+                [
+                    -364.0,
+                    138.26
+                ],
+                [
+                    -373.0,
+                    138.18
+                ],
+                [
+                    -382.0,
+                    138.46
+                ],
+                [
+                    -391.0,
+                    139.01
+                ],
+                [
+                    -400.0,
+                    140.0
+                ]
+            ]
         },
         {
             "end": [
@@ -4125,7 +4214,53 @@
                 -104
             ],
             "style": "stone",
-            "width": 5.4
+            "width": 5.4,
+            "waypoints": [
+                [
+                    -310.0,
+                    -104.0
+                ],
+                [
+                    -319.0,
+                    -105.34
+                ],
+                [
+                    -328.0,
+                    -108.15
+                ],
+                [
+                    -337.0,
+                    -111.39
+                ],
+                [
+                    -346.0,
+                    -113.42
+                ],
+                [
+                    -355.0,
+                    -113.5
+                ],
+                [
+                    -364.0,
+                    -112.34
+                ],
+                [
+                    -373.0,
+                    -111.12
+                ],
+                [
+                    -382.0,
+                    -110.34
+                ],
+                [
+                    -391.0,
+                    -109.9
+                ],
+                [
+                    -400.0,
+                    -110.0
+                ]
+            ]
         },
         {
             "end": [
@@ -45686,6 +45821,17 @@
             "width": 60,
             "x": 90,
             "z": -70
+        },
+        {
+            "type": "flat",
+            "x": -346,
+            "z": -6,
+            "width": 36,
+            "depth": 84,
+            "rotation": 8,
+            "height": 2.1,
+            "raise": true,
+            "taper": 0.68
         }
     ],
     "theme": "Two harbours, the stepped Byrsa, the gardens of Megara and the wall across the isthmus.",
@@ -60467,85 +60613,85 @@
             "scale": 1,
             "type": "palm_tree",
             "x": -316.9,
-            "z": 121
+            "z": 121.35
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -315,
-            "z": 132.9
+            "z": 133.08
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -328.7,
-            "z": 122.8
+            "z": 125.38
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -326.9,
-            "z": 134.7
+            "z": 136.84
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -340.6,
-            "z": 124.7
+            "z": 129.9
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -338.7,
-            "z": 136.5
+            "z": 141.39
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -352.4,
-            "z": 126.5
+            "z": 132.07
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -350.6,
-            "z": 138.4
+            "z": 144.09
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -364.3,
-            "z": 128.4
+            "z": 132.21
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -362.4,
-            "z": 140.2
+            "z": 144.35
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -376.1,
-            "z": 130.2
+            "z": 132.15
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -374.3,
-            "z": 142.1
+            "z": 144.3
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -388,
-            "z": 132.1
+            "z": 132.76
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -386.2,
-            "z": 143.9
+            "z": 144.73
         },
         {
             "scale": 1,
@@ -60557,103 +60703,103 @@
             "scale": 1,
             "type": "palm_tree",
             "x": -398,
-            "z": 145.8
+            "z": 145.82
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -315.6,
-            "z": -110.4
+            "z": -110.68
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -316.4,
-            "z": -98.4
+            "z": -98.76
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -327.6,
-            "z": -111.2
+            "z": -114.03
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -328.4,
-            "z": -99.2
+            "z": -102.27
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -339.5,
-            "z": -112
+            "z": -118.17
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -340.3,
-            "z": -100
+            "z": -106.33
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -351.5,
-            "z": -112.8
+            "z": -119.71
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -352.3,
-            "z": -100.8
+            "z": -107.64
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -363.5,
-            "z": -113.6
+            "z": -118.45
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -364.3,
-            "z": -101.6
+            "z": -106.27
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -375.5,
-            "z": -114.4
+            "z": -116.89
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -376.3,
-            "z": -102.4
+            "z": -104.76
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -387.4,
-            "z": -115.2
+            "z": -116.08
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -388.2,
-            "z": -103.2
+            "z": -103.99
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -399.4,
-            "z": -116
+            "z": -116.0
         },
         {
             "scale": 1,
             "type": "palm_tree",
             "x": -398.5,
-            "z": -104
+            "z": -104.02
         }
     ],
     "fords": [
@@ -60786,8 +60932,8 @@
         {
             "id": "villa_door_ford",
             "position": [
-                99.8,
-                -290.55
+                117.77,
+                -286.97
             ],
             "length": 5.0,
             "depth": 0.3
@@ -60795,8 +60941,8 @@
         {
             "id": "megara_ford_0",
             "position": [
-                -10.69,
-                -173.7
+                -16.18,
+                -182.35
             ],
             "length": 6.5,
             "depth": 0.3
@@ -60804,8 +60950,8 @@
         {
             "id": "megara_ford_1",
             "position": [
-                -164.59,
-                -181.37
+                -151.0,
+                -200.5
             ],
             "length": 11.2,
             "depth": 0.3
@@ -60813,8 +60959,8 @@
         {
             "id": "megara_ford_2",
             "position": [
-                73.96,
-                -253.73
+                76,
+                -252
             ],
             "length": 7.0,
             "depth": 0.3
@@ -60822,8 +60968,8 @@
         {
             "id": "megara_ford_3",
             "position": [
-                54.14,
-                -225.46
+                46.6,
+                -220.7
             ],
             "length": 5.5,
             "depth": 0.3
@@ -60831,8 +60977,8 @@
         {
             "id": "megara_ford_4",
             "position": [
-                -22.25,
-                -183.17
+                -26.22,
+                -188.93
             ],
             "length": 13.1,
             "depth": 0.3
@@ -60840,11 +60986,45 @@
         {
             "id": "megara_ford_5",
             "position": [
-                85.48,
-                -252.73
+                85.44,
+                -255.89
             ],
             "length": 8.9,
             "depth": 0.3
+        }
+    ],
+    "farmland": [
+        {
+            "id": "chora_west",
+            "x": -348,
+            "z": 30,
+            "width": 96,
+            "depth": 420,
+            "rotation": 0
+        },
+        {
+            "id": "megara_west",
+            "x": -150,
+            "z": -250,
+            "width": 120,
+            "depth": 110,
+            "rotation": 0
+        },
+        {
+            "id": "megara_mid",
+            "x": 20,
+            "z": -330,
+            "width": 110,
+            "depth": 110,
+            "rotation": 0
+        },
+        {
+            "id": "megara_east",
+            "x": 130,
+            "z": -200,
+            "width": 110,
+            "depth": 100,
+            "rotation": 0
         }
     ]
 }

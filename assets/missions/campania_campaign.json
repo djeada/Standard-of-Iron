@@ -40,6 +40,10 @@
       "waves": [
         {
           "timing": 180.0,
+          "clear_reward": {
+            "wood": 100,
+            "stone": 80
+          },
           "composition": [
             {
               "type": "spearman",
@@ -434,6 +438,18 @@
     }
   ],
   "events": [
+    {
+      "trigger": {
+        "type": "timer",
+        "time": 55
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "Have builders ready behind the gate. Breaking the first assault supplies timber and stone for repairs before the next advance."
+        }
+      ]
+    },
     {
       "trigger": {
         "type": "timer",

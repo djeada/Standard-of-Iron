@@ -194,7 +194,8 @@ void add_market_basket(BuildingArchetypeDesc& desc,
                                               std::sin(angle) * radius * 0.54F);
     const QVector3D colour = ((i % 2) == 0 ? goods_a : goods_b) *
                              (0.92F + 0.04F * static_cast<float>(i % 3));
-    add_market_fruit(desc, centre, fruit, colour);
+    const float size = fruit * (0.96F + 0.12F * std::sin(angle * 3.0F));
+    add_market_fruit(desc, centre + k_up * (size - fruit), size, colour);
   }
   add_market_fruit(
       desc, base + k_up * (h + radius * 0.34F + fruit * 0.35F), fruit, goods_b);
@@ -282,10 +283,15 @@ void add_market_crate(BuildingArchetypeDesc& desc,
     }
   }
   if (lidded) {
-    desc.add_box(center + QVector3D(0.0F, half.y() + 0.004F, 0.0F),
-                 QVector3D(half.x() - 0.004F, 0.004F, half.z() - 0.004F),
-                 palette.timber * 1.05F,
-                 mask);
+    const float plank = (half.x() - 0.004F) / 3.0F;
+    for (int i = -1; i <= 1; ++i) {
+      desc.add_box(center + QVector3D(2.0F * plank * static_cast<float>(i),
+                                      half.y() + 0.004F,
+                                      0.0F),
+                   QVector3D(plank - 0.001F, 0.004F, half.z() - 0.004F),
+                   palette.timber * (i == 0 ? 0.94F : 1.05F),
+                   mask);
+    }
   }
 }
 
@@ -421,6 +427,19 @@ void add_market_stall(BuildingArchetypeDesc& desc,
                     0.013F,
                     palette.timber,
                     k_building_state_mask_intact);
+  {
+    BuildingPartMaterial const cloth(desc, k_building_material_cloth);
+    // Hang the valance from the front cord, clear of the counter.
+    for (int panel = -2; panel <= 2; ++panel) {
+      const float drop = panel % 2 == 0 ? 0.066F : 0.050F;
+      desc.add_box(QVector3D(s.cx + static_cast<float>(panel) * 0.096F,
+                             s.front_post_top - 0.024F - drop * 0.5F,
+                             zf),
+                   QVector3D(0.047F, drop * 0.5F, 0.003F),
+                   panel % 2 == 0 ? s.apron : s.apron_panel,
+                   BuildingStateMask::Normal);
+    }
+  }
   desc.add_cylinder(QVector3D(s.cx - 0.24F, s.front_post_top - 0.024F, zf),
                     QVector3D(s.cx + 0.24F, s.front_post_top - 0.024F, zf),
                     0.0035F,

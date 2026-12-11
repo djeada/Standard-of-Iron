@@ -36,6 +36,8 @@ auto TerrainService::clone() const -> std::unique_ptr<TerrainService> {
   copy->m_authored_world_props = m_authored_world_props;
   copy->m_world_props = m_world_props;
   copy->m_forests = m_forests;
+  copy->m_farmland = m_farmland;
+  copy->m_farmland_revision = m_farmland_revision;
   copy->m_road_segments = m_road_segments;
   copy->m_road_index = m_road_index;
   copy->m_reserved_world_prop_ids = m_reserved_world_prop_ids;
@@ -141,6 +143,8 @@ void TerrainService::initialize(const MapDefinition& map_def) {
 
   m_road_segments = map_def.roads;
   m_forests = map_def.forests;
+  m_farmland = map_def.farmland;
+  ++m_farmland_revision;
   rebuild_road_spatial_index();
 
   m_reserved_world_prop_ids.clear();
@@ -202,6 +206,8 @@ void TerrainService::clear() {
   m_world_props.clear();
   m_road_segments.clear();
   m_forests.clear();
+  m_farmland.clear();
+  ++m_farmland_revision;
   m_road_index.clear();
   m_reserved_world_prop_ids.clear();
   m_next_world_prop_id = 1;
@@ -213,6 +219,11 @@ void TerrainService::clear() {
 void TerrainService::restore_forests(std::vector<Forest> forests) {
   m_forests = std::move(forests);
   bump_navigation_topology_revision();
+}
+
+void TerrainService::restore_farmland(std::vector<Farmland> farmland) {
+  m_farmland = std::move(farmland);
+  ++m_farmland_revision;
 }
 
 void TerrainService::seal() {

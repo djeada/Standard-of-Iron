@@ -10,6 +10,7 @@
 #include "animation/clip_manifest.h"
 #include "game/map/terrain_service.h"
 #include "game/units/building_body.h"
+#include "render/entity/ambient_visibility.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/building_state.h"
 #include "render/entity/civilian_actor.h"
@@ -59,6 +60,7 @@ struct Pose {
   float phase{0.0F};
   bool dwelling{false};
   float dwell_time{0.0F};
+  float dwell_left{0.0F};
   std::uint16_t blend_clip{0xFFFFU};
   float blend_phase{0.0F};
   float blend_weight{0.0F};
@@ -109,7 +111,8 @@ auto walk_route(const std::array<QVector3D, k_max_route>& points,
   for (std::size_t p = count - 2; p >= 1 && p < count; --p) {
     order[stops++] = p;
   }
-  const float walk_speed = k_walk_speed * (0.92F + roll(seed, 17U) * 0.16F);
+  const float walk_speed =
+      k_walk_speed * (porter ? 0.84F : 1.0F) * (0.92F + roll(seed, 17U) * 0.16F);
   auto leg_heading = [&](std::size_t leg) {
     QVector3D heading = points[order[(leg + 1) % stops]] - points[order[leg]];
     heading.setY(0.0F);
@@ -133,7 +136,7 @@ auto walk_route(const std::array<QVector3D, k_max_route>& points,
   auto apply_carry = [&](Pose& pose) {
     if (porter) {
       pose.overlay_clip = Animation::k_humanoid_resource_carry_clip;
-      pose.overlay_phase = fract(time / 1.8F);
+      pose.overlay_phase = fract(time / 1.8F + roll(seed, 19U));
     }
   };
   for (std::size_t leg = 0; leg < stops; ++leg) {
@@ -148,14 +151,17 @@ auto walk_route(const std::array<QVector3D, k_max_route>& points,
       const float travelled = eased_travel(t / seconds) * length;
       Pose pose;
       pose.position = from + (to - from) * (travelled / std::max(length, 1e-4F));
+      // The final part of the dwell already turned us toward this leg.
       const float previous =
-          from_dwell ? yaw_of(facing - from) : leg_heading((leg + stops - 1) % stops);
+          from_dwell ? heading : leg_heading((leg + stops - 1) % stops);
       pose.yaw = lerp_yaw(previous, heading, smooth(travelled / k_turn_metres));
       pose.clip = walk_clip;
       pose.phase = fract((walked + travelled) / k_metres_per_cycle);
       if (from_dwell && t < k_blend_seconds) {
         pose.blend_clip = Animation::k_humanoid_idle_clip;
-        pose.blend_phase = 0.0F;
+        const float previous_dwell = started_at == 0 ? near_dwell : far_dwell;
+        pose.blend_phase =
+            fract((previous_dwell + t) / k_idle_cycle_seconds + roll(seed, 5U));
         pose.blend_weight = 1.0F - smooth(t / k_blend_seconds);
       }
       apply_carry(pose);
@@ -182,6 +188,7 @@ auto walk_route(const std::array<QVector3D, k_max_route>& points,
       pose.phase = fract(t / k_idle_cycle_seconds + roll(seed, 5U));
       pose.dwelling = far_end;
       pose.dwell_time = t;
+      pose.dwell_left = dwell - t;
       if (t < k_blend_seconds) {
         pose.blend_clip = walk_clip;
         pose.blend_phase = fract(walked / k_metres_per_cycle);
@@ -224,6 +231,19 @@ auto ambient_ground_height(const Game::Map::TerrainService* terrain,
   const float ground =
       terrain->resolve_surface_world_y(on_plane.x(), on_plane.z(), 0.0F, on_plane.y());
   return footing.contains(local) ? std::max(ground, on_plane.y()) : ground;
+}
+
+auto doorstep_ground_height(const Game::Map::TerrainService* terrain,
+                            const QVector3D& point,
+                            float building_base,
+                            float distance_out) -> float {
+  const float street =
+      terrain != nullptr && terrain->is_initialized()
+          ? terrain->resolve_surface_world_y(point.x(), point.z(), 0.0F, building_base)
+          : building_base;
+  constexpr float k_step_run = 0.32F;
+  const float above = std::max(0.0F, point.y() - street);
+  return street + above * (1.0F - smooth(distance_out / k_step_run));
 }
 
 void submit_ambient_people(const DrawContext& ctx,
@@ -331,26 +351,39 @@ void submit_ambient_people(const DrawContext& ctx,
         pose.clip = Animation::k_humanoid_idle_squat_clip;
         pose.phase = fract(stance_time / 3.0F + roll(seed, 1U));
         break;
-      case AmbientRole::Kneel:
-        pose.clip = Animation::k_humanoid_showcase_rest_kneel_clip;
-        pose.phase = 0.6F;
-        break;
-      case AmbientRole::Haggle: {
-        const float cycle = fract(stance_time / 7.5F + roll(seed, 1U)) * 7.5F;
-        if (cycle > 5.4F) {
-          pose.clip = Animation::k_humanoid_taunt_dismissive_clip;
-          pose.phase = std::clamp((cycle - 5.4F) / 2.1F, 0.0F, 1.0F);
-        } else {
+      case AmbientRole::Kneel: {
+        // Finish turning before lowering, then stand before turning back.
+        // Leave the incoming walk blend alone during the first idle frames.
+        const float idle = fract(stance_time / k_idle_cycle_seconds + roll(seed, 5U));
+        const float edge = std::min(pose.dwell_time, pose.dwell_left);
+        const float kneel = walks ? smooth((edge - k_turn_seconds) / 0.85F) : 1.0F;
+        if (kneel <= 0.0F) {
           pose.clip = Animation::k_humanoid_idle_clip;
-          pose.phase = fract(cycle / k_idle_cycle_seconds);
+          pose.phase = idle;
+          break;
         }
+        pose.clip = Animation::k_humanoid_showcase_rest_kneel_clip;
+        pose.phase = fract(stance_time / (5.0F + roll(seed, 20U)) + roll(seed, 21U));
+        pose.blend_clip = Animation::k_humanoid_idle_clip;
+        pose.blend_phase = idle;
+        pose.blend_weight = 1.0F - kneel;
         break;
       }
-      default:
-        pose.clip = Animation::k_humanoid_idle_clip;
-        pose.phase = fract(stance_time / k_idle_cycle_seconds + roll(seed, 1U));
-        pose.yaw += linger_turn;
+      case AmbientRole::Haggle: {
+        pose.clip = Animation::k_humanoid_idle_weave_clip;
+        pose.phase = fract(stance_time / (3.4F + roll(seed, 2U)) + roll(seed, 1U));
         break;
+      }
+      default: {
+        pose.clip = Animation::k_humanoid_idle_clip;
+        pose.phase =
+            fract(stance_time / k_idle_cycle_seconds + roll(seed, walks ? 5U : 1U));
+        const float attention =
+            walks ? smooth(std::min(pose.dwell_time, pose.dwell_left) / k_turn_seconds)
+                  : 1.0F;
+        pose.yaw += linger_turn * attention;
+        break;
+      }
       }
     }
 
@@ -412,7 +445,8 @@ void submit_ambient_people(const DrawContext& ctx,
                        });
     --activity->remaining_ambient_actors;
   }
-  submit_civilian_actors(out);
+  submit_civilian_actors(
+      out, ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels));
 }
 
 } // namespace Render::GL
