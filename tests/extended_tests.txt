@@ -151,6 +151,9 @@ BalanceSimTest.*
 CampaignMaps/CampaignMapNavigationTest.*
 MapHillEntranceSmoothnessTest.*
 MapSkirmishReachabilityTest.*
+# Builds the navigation grid of each skirmish map in turn and walks every road
+# with the heaviest body: 11.2 s in the fast Debug lane.
+MapSkirmishRoadTest.AHeavyBodyCanWalkEveryRoad
 CursedGoldVeinSystemTest.EveryShippedVeinStandsOnClearGround
 HillCrownGeometryTest.CrownHalfExtentTracksAuthoredDimension
 HillNavigationTest.HillEntrancesNeverOpenWaterOrMountain

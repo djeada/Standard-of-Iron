@@ -129,16 +129,44 @@ auto scalp_surface(float angle, float along, bool tied_back) -> QVector3D {
   return k_scalp_center + k_scalp_radii * direction + normal * lift;
 }
 
-auto make_hair_cap(bool tied_back) -> std::unique_ptr<Mesh> {
-  constexpr unsigned int k_columns = 96U;
-  constexpr unsigned int k_rings = 18U;
+// A short forward-combed crop. Vary both the length and the cross section
+// of each group of locks so the fringe breaks up even in silhouette.
+auto roman_crop_surface(float a, float v) -> QVector3D {
+  const float front = std::max(0.0F, std::cos(a));
+  const float back = std::max(0.0F, -std::cos(a));
+  const float temple = std::sin(2.0F * a);
+  const float flow =
+      16.0F * a + 1.15F * std::sin(4.0F * a) + 0.65F * std::sin(7.0F * a + 3.0F * v);
+  const float lock = 0.5F + 0.5F * std::cos(flow);
+  const float edge = -0.15F + 0.50F * front - 0.48F * back +
+                     0.14F * temple * temple * front - (0.09F + 0.09F * front) * lock +
+                     0.04F * std::sin(9.0F * a);
+  const float latitude = edge + (0.5F * k_pi - edge) * v;
+  const float sweep = std::sin(k_pi * v);
+  const float longitude = a - 0.24F * sweep + 0.06F * std::sin(2.0F * k_pi * v + a);
+  const float c = std::cos(latitude);
+  const QVector3D dir(
+      c * std::sin(longitude), std::sin(latitude), c * std::cos(longitude));
+  // Sink the tips into the skin, taper the sides and blend the ridges
+  // together at the crown. No exposed rim around the forehead or ears.
+  const float taper = std::min(1.0F, v * 9.0F);
+  const float ridge = lock * (0.65F + 0.35F * std::sin(5.0F * a + 6.0F * v)) +
+                      0.15F * std::sin(2.0F * flow + 4.0F * v);
+  const float lift =
+      -0.018F + taper * (0.035F + 0.035F * v + c * (0.045F + 0.065F * front) * ridge);
+  return k_scalp_center + k_scalp_radii * dir +
+         (dir / k_scalp_radii).normalized() * lift;
+}
+
+template <unsigned int k_columns, unsigned int k_rings, typename Surface>
+auto make_scalp_mesh(Surface surface) -> std::unique_ptr<Mesh> {
   MeshBuilder mesh;
   for (unsigned int row = 0; row < k_rings; ++row) {
     float const v = static_cast<float>(row) / static_cast<float>(k_rings);
     for (unsigned int col = 0; col < k_columns; ++col) {
       float const angle =
           k_tau * static_cast<float>(col) / static_cast<float>(k_columns);
-      mesh.vertex(scalp_surface(angle, v, tied_back));
+      mesh.vertex(surface(angle, v));
     }
   }
   for (unsigned int row = 0; row + 1U < k_rings; ++row) {
@@ -151,10 +179,60 @@ auto make_hair_cap(bool tied_back) -> std::unique_ptr<Mesh> {
     }
   }
 
-  unsigned int const top = mesh.vertex(scalp_surface(0.0F, 1.0F, tied_back));
+  unsigned int const top = mesh.vertex(surface(0.0F, 1.0F));
   unsigned int const last = (k_rings - 1U) * k_columns;
   for (unsigned int col = 0; col < k_columns; ++col) {
     mesh.triangle(last + col, last + (col + 1U) % k_columns, top);
+  }
+  return mesh.build();
+}
+
+auto make_hair_cap(bool tied_back) -> std::unique_ptr<Mesh> {
+  return make_scalp_mesh<96U, 18U>(
+      [tied_back](float a, float v) { return scalp_surface(a, v, tied_back); });
+}
+
+auto make_civilian_locks(bool wrapped) -> std::unique_ptr<Mesh> {
+  if (!wrapped) {
+    return make_scalp_mesh<144U, 20U>(roman_crop_surface);
+  }
+  MeshBuilder mesh;
+  {
+    // A continuous hairline beneath the cloth joins the exposed nape curls.
+    constexpr unsigned int columns = 36U;
+    for (unsigned int row = 0; row <= 5U; ++row) {
+      for (unsigned int col = 0; col <= columns; ++col) {
+        const float angle = 1.30F + (k_tau - 2.60F) * static_cast<float>(col) / columns;
+        mesh.vertex(scalp_surface(angle, 0.06F * static_cast<float>(row), false));
+        if (row && col) {
+          const auto corner = row * (columns + 1U) + col;
+          mesh.quad(corner - columns - 2U, corner - columns - 1U, corner, corner - 1U);
+        }
+      }
+    }
+  }
+  constexpr int count = 19;
+  for (int i = 0; i < count; ++i) {
+    const float a = k_tau * (static_cast<float>(i) + 0.13F) / static_cast<float>(count);
+    if (std::cos(a) > 0.22F) {
+      continue;
+    }
+    const float wave = std::sin(a * 7.0F + 0.4F);
+    constexpr float reach = 0.18F;
+    mesh.tube(8U, 7U, false, [=](float u, float section) {
+      const float fullness = std::sin(k_pi * u);
+      const float along = u * reach;
+      const float angle = a + 0.07F * fullness * wave;
+      const QVector3D root = scalp_surface(angle, along, false);
+      const QVector3D normal = (root - k_scalp_center).normalized();
+      const QVector3D tangent =
+          QVector3D::crossProduct(QVector3D(0, 1, 0), normal).normalized();
+      const float width = (0.105F + 0.016F * wave) * (0.20F + 0.80F * fullness);
+      constexpr float curl = 0.080F;
+      const float drop = 0.17F * (1.0F - u) * (1.0F + 0.32F * wave);
+      return root - QVector3D(0, drop, 0) + tangent * (width * std::cos(section)) +
+             normal * (curl * fullness * (0.50F + std::sin(section)) - 0.036F);
+    });
   }
   return mesh.build();
 }
@@ -251,6 +329,12 @@ auto hair_cap(bool tied_back) -> Mesh* {
   return SharedGeometryCache::instance().get_or_build(
       geometry_key("equipment/headwear/hair_cap", tied_back ? 1U : 0U),
       [tied_back] { return make_hair_cap(tied_back); });
+}
+
+auto civilian_locks(bool wrapped) -> Mesh* {
+  return SharedGeometryCache::instance().get_or_build(
+      geometry_key("equipment/headwear/civilian_locks", wrapped ? 1U : 0U),
+      [wrapped] { return make_civilian_locks(wrapped); });
 }
 
 auto bun_coil() -> Mesh* {

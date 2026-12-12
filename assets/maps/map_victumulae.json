@@ -16,7 +16,7 @@
             0.31
         ],
         "ground_irregularity_enabled": true,
-        "ground_type": "forest_mud",
+        "ground_type": "alpine_mix",
         "height_noise": [
             0.18,
             0.06
@@ -49,21 +49,23 @@
             "olive": 0.0,
             "palm": 0.0,
             "pine": 1.2
-        }
+        },
+        "snow_coverage": 0.27,
+        "moisture_level": 0.68
     },
     "bridges": [],
     "camera": {
         "center": [
-            80.0,
-            0.0,
-            120.0
+            80,
+            0,
+            90
         ],
-        "distance": 60.0,
+        "distance": 95,
         "far": 420.0,
         "fov_y": 45.0,
         "near": 1.0,
-        "tilt_deg": 48.0,
-        "yaw": 225.0
+        "tilt_deg": 49,
+        "yaw": 12
     },
     "coord_system": "grid",
     "description": "A walled market town of the Insubrian plain, raised on a double hill above the winter fields. A timber curtain with a tower at every corner rings the lower ward, where the temple and the market face each other across one street; the citadel stands on the upper crown at the back of the town behind its own wall, with the garrison hall inside it. One graded ramp climbs from the camp road to the south gate, and one short ramp climbs from the lower ward to the citadel gate. The relief columns come down the flank roads and never touch the hill.",
@@ -235,6 +237,42 @@
             "radius": 7.0,
             "x": 148.0,
             "z": 104.0
+        },
+        {
+            "id": "alder_approach_1",
+            "x": 33,
+            "z": 127,
+            "radius": 7
+        },
+        {
+            "id": "alder_approach_2",
+            "x": 41,
+            "z": 132,
+            "radius": 5
+        },
+        {
+            "id": "alder_approach_3",
+            "x": 125,
+            "z": 126,
+            "radius": 7
+        },
+        {
+            "id": "alder_approach_4",
+            "x": 113,
+            "z": 129,
+            "radius": 5
+        },
+        {
+            "id": "alder_approach_5",
+            "x": 12,
+            "z": 75,
+            "radius": 8
+        },
+        {
+            "id": "alder_approach_6",
+            "x": 13,
+            "z": 62,
+            "radius": 5
         }
     ],
     "grid": {
@@ -314,16 +352,16 @@
                     112
                 ],
                 [
-                    35.3333,
-                    112
+                    35.33,
+                    115.84
                 ],
                 [
-                    50.6667,
-                    112
+                    50.67,
+                    115.89
                 ],
                 [
-                    66,
-                    112
+                    66.0,
+                    112.24
                 ],
                 [
                     80,
@@ -349,16 +387,16 @@
                     112
                 ],
                 [
-                    94,
-                    112
+                    94.0,
+                    111.63
                 ],
                 [
-                    109.3333,
-                    112
+                    109.33,
+                    107.99
                 ],
                 [
-                    124.6667,
-                    112
+                    124.67,
+                    108.18
                 ],
                 [
                     140,
@@ -388,16 +426,16 @@
                     1
                 ],
                 [
-                    20,
-                    16.8571
+                    16.61,
+                    16.86
                 ],
                 [
-                    20,
-                    32.7143
+                    14.74,
+                    32.71
                 ],
                 [
-                    20,
-                    48.5714
+                    17.85,
+                    48.57
                 ],
                 [
                     20,
@@ -435,24 +473,24 @@
                     1
                 ],
                 [
-                    140,
-                    16.8571
+                    142.66,
+                    16.86
                 ],
                 [
-                    140,
-                    32.7143
+                    146.56,
+                    32.71
                 ],
                 [
-                    140,
-                    48.5714
+                    148.04,
+                    48.57
                 ],
                 [
-                    140,
-                    64.4286
+                    145.76,
+                    64.43
                 ],
                 [
-                    140,
-                    80.2857
+                    141.8,
+                    80.29
                 ],
                 [
                     140,
@@ -1078,7 +1116,7 @@
             "description": "The broad lower crown that carries the town: a level apron runs round the curtain, and one graded ramp climbs to the south gate.",
             "entrances": [
                 {
-                    "radius": 2.0,
+                    "radius": 3.5,
                     "x": 80.0,
                     "z": 104.0
                 }
@@ -2653,6 +2691,40 @@
             "x": 80.0,
             "z": 51.0,
             "radius": 62.0
+        }
+    ],
+    "farmland": [
+        {
+            "id": "market_plots_1",
+            "x": 50,
+            "z": 140,
+            "width": 26,
+            "depth": 19,
+            "rotation": 7
+        },
+        {
+            "id": "market_plots_2",
+            "x": 107,
+            "z": 144,
+            "width": 31,
+            "depth": 20,
+            "rotation": -7
+        },
+        {
+            "id": "market_plots_3",
+            "x": 49,
+            "z": 105,
+            "width": 30,
+            "depth": 9,
+            "rotation": 0
+        },
+        {
+            "id": "market_plots_4",
+            "x": 110,
+            "z": 105,
+            "width": 26,
+            "depth": 9,
+            "rotation": 0
         }
     ]
 }

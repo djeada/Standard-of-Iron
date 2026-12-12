@@ -100,6 +100,10 @@ void read_environment(const QJsonObject& obj, EnvironmentDefinition& environment
     environment.exposure_override =
         std::max(0.01F, static_cast<float>(obj.value(EXPOSURE).toDouble(1.0)));
   }
+  if (obj.contains(CLOUD_COVER)) {
+    environment.cloud_cover_floor = std::clamp(
+        static_cast<float>(obj.value(CLOUD_COVER).toDouble(0.0)), 0.0F, 1.0F);
+  }
 }
 
 auto read_vector3(const QJsonValue& value, const QVector3D& fallback) -> QVector3D {

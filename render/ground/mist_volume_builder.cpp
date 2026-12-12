@@ -112,9 +112,21 @@ auto build_mist_volumes(const MistSources& sources,
     for (const auto& lake : *sources.lakes) {
       MistVolume mist;
       const float base_y = height_at(lake.center.x(), lake.center.z());
-      mist.start = QVector3D(lake.center.x(), base_y, lake.center.z());
-      mist.end = mist.start;
-      mist.radius = std::max(std::max(lake.width, lake.depth) * 0.5F, 1.0F);
+      // A long water (a sea along one map edge) lies under a bank along its
+      // length; a circle of its longest side would blanket the whole map.
+      constexpr float k_deg_to_rad = 0.01745329252F;
+      const float half_long = std::max(lake.width, lake.depth) * 0.5F;
+      const float half_short = std::min(lake.width, lake.depth) * 0.5F;
+      const float radius = std::max(half_short, 1.0F);
+      const float reach = std::max(half_long - radius, 0.0F);
+      const float angle = lake.rotation_deg * k_deg_to_rad;
+      const QVector3D along = lake.width >= lake.depth
+                                  ? QVector3D(std::cos(angle), 0.0F, std::sin(angle))
+                                  : QVector3D(-std::sin(angle), 0.0F, std::cos(angle));
+      const QVector3D centre(lake.center.x(), base_y, lake.center.z());
+      mist.start = centre - along * reach;
+      mist.end = centre + along * reach;
+      mist.radius = radius;
       mist.strength = k_water_mist_strength;
       mist.kind = MistVolume::Kind::WaterMist;
       volumes.push_back(mist);

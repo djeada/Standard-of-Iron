@@ -35,7 +35,8 @@ public:
 
   [[nodiscard]] auto start(Engine::Core::World* world,
                            Game::Systems::NationRegistry& nations,
-                           const QString& map_path = {}) -> bool;
+                           const QString& map_path = {},
+                           bool record_music = true) -> bool;
 
   void advance(float seconds, bool record);
   void set_darkness_amount(float darkness) noexcept { m_darkness_amount = darkness; }
@@ -77,6 +78,7 @@ private:
   float m_ambient_timer{0.0F};
   float m_score_timer{0.0F};
   float m_darkness_amount{0.0F};
+  bool m_record_music{true};
   bool m_scored_bed{false};
   double m_sample_carry{0.0};
   std::vector<float> m_scratch;

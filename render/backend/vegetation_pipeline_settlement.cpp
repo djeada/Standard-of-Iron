@@ -399,48 +399,121 @@ void VegetationPipeline::initialize_statue_pipeline() {
   append_parts(verts, idx, std::span{k_statue_limbs});
   append_parts(verts, idx, std::span{k_statue_frustums});
 
-  for (int strip = 0; strip < 11; ++strip) {
-    float const angle = 6.28318530F * (static_cast<float>(strip) + 0.5F) / 11.0F;
-    float const cs = std::cos(angle);
-    float const sn = std::sin(angle);
-    float const drop = 0.074F + 0.026F * std::cos(angle * 2.0F);
+  // The face looks down local +X. Keep the brows, lids and lips shallow
+  // enough that a distant figure reads as a single piece of carved stone.
+  for (const float side : {-1.0F, 1.0F}) {
     append_prop_limb(verts,
                      idx,
-                     {0.002F + 0.122F * cs, 1.842F, 0.160F * sn},
-                     {0.002F + 0.132F * cs, 1.842F - drop, 0.174F * sn},
-                     0.032F,
-                     0.026F,
-                     6);
-  }
-
-  for (int leaf = 0; leaf < 13; ++leaf) {
-    float const angle = 6.28318530F * static_cast<float>(leaf) / 13.0F;
-    float const next = 6.28318530F * static_cast<float>(leaf + 1) / 13.0F;
+                     {0.079F, 2.369F, side * 0.009F},
+                     {0.065F, 2.364F, side * 0.049F},
+                     0.009F,
+                     0.005F,
+                     8);
     append_prop_limb(verts,
                      idx,
-                     {0.008F + 0.076F * std::cos(angle),
-                      2.404F + 0.010F * std::sin(angle * 3.0F),
-                      0.079F * std::sin(angle)},
-                     {0.008F + 0.076F * std::cos(next),
-                      2.404F + 0.010F * std::sin(next * 3.0F),
-                      0.079F * std::sin(next)},
-                     0.019F,
-                     0.016F,
-                     6);
+                     {0.079F, 2.352F, side * 0.014F},
+                     {0.069F, 2.354F, side * 0.040F},
+                     0.004F,
+                     0.005F,
+                     8);
+    append_prop_limb(verts,
+                     idx,
+                     {0.002F, 2.327F, side * 0.067F},
+                     {0.000F, 2.363F, side * 0.069F},
+                     0.009F,
+                     0.013F,
+                     8);
+    append_prop_limb(verts,
+                     idx,
+                     {0.012F, 2.238F, side * 0.026F},
+                     {-0.005F, 2.192F, side * 0.150F},
+                     0.040F,
+                     0.053F,
+                     10);
+  }
+  append_prop_limb(verts,
+                   idx,
+                   {0.073F, 2.315F, -0.019F},
+                   {0.073F, 2.315F, 0.019F},
+                   0.005F,
+                   0.005F,
+                   8);
+  append_prop_frustum(
+      verts, idx, 0.046F, 2.276F, 0.0F, 0.021F, 0.026F, 0.029F, 0.039F, 0.032F, 12);
+
+  // The two branches of the wreath meet above the brow.
+  for (const float side : {-1.0F, 1.0F}) {
+    for (int leaf = 0; leaf < 10; ++leaf) {
+      const float a = static_cast<float>(leaf) * 0.31415927F;
+      const auto crown = [side](float angle, float y, float radius) {
+        return QVector3D(0.005F + radius * std::cos(angle),
+                         y + 0.013F * std::cos(angle),
+                         side * radius * std::sin(angle));
+      };
+      append_prop_limb(verts,
+                       idx,
+                       crown(a, 2.390F, 0.071F),
+                       crown(a + 0.32F, 2.390F, 0.071F),
+                       0.009F,
+                       0.009F,
+                       6);
+      append_prop_limb(verts,
+                       idx,
+                       crown(a + 0.33F, 2.387F, 0.071F),
+                       crown(a, 2.410F, 0.084F),
+                       0.012F,
+                       0.002F,
+                       6);
+    }
   }
 
-  for (int fold = 0; fold < 5; ++fold) {
-    float const t = (static_cast<float>(fold) - 2.0F) * 0.5F;
-    float const z = t * 0.115F;
-    float const belly = 0.012F * (1.0F - std::fabs(t));
-    float const bottom =
-        1.502F + 0.064F * std::fabs(t) + 0.030F * static_cast<float>(fold % 2);
-    append_prop_beam(verts,
-                     idx,
-                     {-0.150F - belly, 2.150F, z + 0.028F},
-                     {-0.196F - belly, bottom, z + 0.018F},
-                     0.034F,
-                     0.024F);
+  // Connected flutes flare out from the waist. The free knee lifts the hem.
+  constexpr int panels = 64;
+  const auto pleat = [](float angle, float drop) {
+    const float a = angle + 0.14F * drop;
+    const float fold = (0.004F + 0.008F * drop) *
+                       std::cos(10.0F * angle + 0.6F * std::sin(3.0F * angle));
+    const float raised = std::max(0.0F, -std::sin(a));
+    const float hem = 1.628F + 0.062F * raised + 0.012F * std::cos(4.0F * a);
+    return QVector3D(0.004F + 0.022F * drop +
+                         (0.118F + 0.034F * drop + fold) * std::cos(a),
+                     1.917F + (hem - 1.917F) * drop,
+                     (0.153F + 0.050F * drop + fold) * std::sin(a));
+  };
+  for (int i = 0; i < panels; ++i) {
+    const float a = 6.2831853F * static_cast<float>(i) / panels;
+    const float b = 6.2831853F * static_cast<float>(i + 1) / panels;
+    for (int row = 0; row < 3; ++row) {
+      const float t = static_cast<float>(row) / 3.0F;
+      const QVector3D p = pleat(a, t);
+      const QVector3D q = pleat(b, t);
+      const QVector3D r = pleat(a, t + 1.0F / 3.0F);
+      append_quad(verts,
+                  idx,
+                  p,
+                  q,
+                  pleat(b, t + 1.0F / 3.0F),
+                  r,
+                  QVector3D::crossProduct(q - p, r - p).normalized());
+    }
+    const auto hem_a = pleat(a, 1.0F);
+    const auto hem_b = pleat(b, 1.0F);
+    const auto inner = [](QVector3D point) {
+      return QVector3D(point.x() * 0.79F, point.y() + 0.008F, point.z() * 0.79F);
+    };
+    append_quad(
+        verts, idx, hem_a, hem_b, inner(hem_b), inner(hem_a), {0.0F, -1.0F, 0.0F});
+  }
+
+  // A fan of folds travels from the shoulder to the trailing mantle.
+  for (int fold = 0; fold < 6; ++fold) {
+    const float u = static_cast<float>(fold) / 5.0F;
+    const QVector3D gather(-0.102F, 2.195F, 0.025F + 0.125F * u);
+    const QVector3D waist(-0.177F, 1.925F, -0.056F + 0.240F * u);
+    const QVector3D end(
+        -0.198F, 1.458F + 0.094F * std::abs(2.0F * u - 1.0F), -0.115F + 0.310F * u);
+    append_prop_limb(verts, idx, gather, waist, 0.021F, 0.038F, 8);
+    append_prop_limb(verts, idx, waist, end, 0.038F, 0.031F, 8);
   }
 
   upload_prop_mesh_impl(verts, idx, m_statue_mesh);

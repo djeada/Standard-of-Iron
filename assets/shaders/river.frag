@@ -204,7 +204,11 @@ void main() {
   vec2 gradient;
   water_derivatives(water_uv, uv_flow, height, gradient, laplacian);
 
-  float normal_strength = 0.58 * mix(1.0, 0.36, u_water_calm);
+  // Fade subpixel normal detail as the projected water footprint grows.
+  float footprint = max(length(dFdx(water_uv)), length(dFdy(water_uv)));
+  float unresolved = smoothstep(0.035, 0.20, footprint);
+  float normal_strength =
+      0.58 * mix(1.0, 0.23, u_water_calm) * mix(1.0, 0.42, unresolved);
   vec3 normal = normalize(
       vec3(-gradient.x * normal_strength, 1.0, -gradient.y * normal_strength));
 
@@ -270,10 +274,11 @@ void main() {
   vec3 reflected_dir = reflect(-view_dir, normal);
   vec3 reflection = procedural_sky(reflected_dir, light_dir) * environment_exposure();
   float fresnel = fresnel_schlick(ndv, 0.020);
-  float reflection_weight = 0.050 + fresnel * 0.34;
+  float reflection_weight = 0.050 + fresnel * mix(0.34, 0.51, u_water_calm);
   vec3 color = mix(body_color * water_lighting, reflection, reflection_weight);
 
   float roughness = mix(0.34, 0.46, saturate(length(gradient) * 1.5));
+  roughness = mix(roughness, 0.51, unresolved);
   float specular = ggx_specular(normal, view_dir, light_dir, roughness, 0.020);
   color += sun_light * environment_exposure() * min(specular, 0.42) * 0.19;
 
@@ -338,5 +343,8 @@ void main() {
   color = apply_visibility_world_shading(color, world_pos.xz);
   color *= u_segment_visibility;
 
-  frag_color = vec4(color, 1.0);
+  // Opaque water marks itself in alpha so the composite pass can mirror the
+  // scene in it. A fading segment is blended and has to stay at one.
+  float mirror = step(0.999, u_segment_visibility) * (1.0 - exposed) * (1.0 - foam);
+  frag_color = vec4(color, 1.0 + mirror);
 }

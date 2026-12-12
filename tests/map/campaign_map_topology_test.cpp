@@ -15,14 +15,15 @@ struct CampaignTopology {
 };
 
 constexpr CampaignTopology k_reviewed_campaign_maps[] = {
-    {"map_battle_cannae.json", 1, 1},
-    {"map_battle_ticino.json", 2, 2},
-    {"map_battle_trasimene.json", 1, 1},
-    {"map_battle_trebia.json", 1, 1},
-    {"map_battle_zama.json", 1, 5},
-    {"map_campania_campaign.json", 1, 4},
+    {"map_battle_cannae.json", 1, 0},
+    {"map_battle_ticino.json", 2, 0},
+    {"map_battle_trasimene.json", 1, 0},
+    {"map_battle_trebia.json", 1, 0},
+    {"map_battle_zama.json", 1, 1},
+    {"map_campania_campaign.json", 1, 0},
     {"map_crossing_alps.json", 1, 0},
     {"map_crossing_rhone.json", 2, 0},
+    {"map_victumulae.json", 1, 2},
 };
 
 } // namespace
@@ -47,6 +48,8 @@ TEST(CampaignMapTopology, RoadNetworksAndHillApproachesMatchTheReview) {
         << reviewed.file
         << ": a contested hill lost its second approach, or a single-approach "
            "hill changed without review";
+    EXPECT_EQ(audit.dead_road_ends, 0) << reviewed.file;
+    EXPECT_EQ(audit.roads_through_water, 0) << reviewed.file;
     EXPECT_EQ(audit.invalid_river_endpoints, 0) << reviewed.file;
   }
 }

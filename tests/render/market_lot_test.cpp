@@ -176,8 +176,10 @@ TEST(MarketLot, NeighbouringDocksNeverBothMoorAShip) {
                                   : Render::GL::dock_visual_variant(-83.75F, run);
       ASSERT_GE(variant, 0);
       ASSERT_LT(variant, Render::GL::k_dock_variant_count);
-      EXPECT_FALSE(variant == 0 && previous == 0) << "lot " << lot;
-      ships += variant == 0 ? 1 : 0;
+      EXPECT_FALSE(Render::GL::dock_variant_moors_ship(variant) &&
+                   Render::GL::dock_variant_moors_ship(previous))
+          << "lot " << lot;
+      ships += Render::GL::dock_variant_moors_ship(variant) ? 1 : 0;
       previous = variant;
     }
     EXPECT_GT(ships, 12) << "a quay with no ships at it is not a harbour";
@@ -185,14 +187,17 @@ TEST(MarketLot, NeighbouringDocksNeverBothMoorAShip) {
 
   for (const auto* look :
        {&Render::GL::roman_dock_look(), &Render::GL::carthage_dock_look()}) {
-    const float ship =
-        extent_of(Render::GL::build_dock_desc(*look, BuildingState::Normal, 0),
-                  BuildingState::Normal)
-            .reach_x;
-    EXPECT_GT(ship, Lot::k_half) << "the ship is what overhangs";
-    EXPECT_LT(ship, 3.0F * Lot::k_half)
-        << "but never past the lot beyond its neighbour";
-    for (int variant = 1; variant < Render::GL::k_dock_variant_count; ++variant) {
+    for (int variant = 0; variant < Render::GL::k_dock_variant_count; ++variant) {
+      if (Render::GL::dock_variant_moors_ship(variant)) {
+        const float ship = extent_of(Render::GL::build_dock_desc(
+                                         *look, BuildingState::Normal, variant),
+                                     BuildingState::Normal)
+                               .reach_x;
+        EXPECT_GT(ship, Lot::k_half) << "the ship is what overhangs";
+        EXPECT_LT(ship, 3.0F * Lot::k_half)
+            << "but never past the lot beyond its neighbour";
+        continue;
+      }
       EXPECT_LE(
           extent_of(Render::GL::build_dock_desc(*look, BuildingState::Normal, variant),
                     BuildingState::Normal)

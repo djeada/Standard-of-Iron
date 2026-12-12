@@ -2,6 +2,7 @@
 
 #include <QImage>
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -317,8 +318,14 @@ public:
   }
   void set_ground_fog(const Render::GroundFogSettings& fog) override {
     if (m_backend) {
-      m_backend->set_ground_fog(fog);
+      Render::GroundFogSettings thinned = fog;
+      thinned.strength *= m_ground_fog_scale;
+      m_backend->set_ground_fog(thinned);
     }
+  }
+  // A film can thin the valley fog a map's relief would give it.
+  void set_ground_fog_scale(float scale) noexcept {
+    m_ground_fog_scale = std::clamp(scale, 0.0F, 1.0F);
   }
 
   [[nodiscard]] auto render_software_preview(int width, int height) -> QImage;
@@ -594,6 +601,7 @@ private:
 
   Camera* m_camera = nullptr;
   std::unique_ptr<IRenderBackend> m_backend;
+  float m_ground_fog_scale = 1.0F;
 
   Shader* m_contact_shadow_shader = nullptr;
   ShaderQuality m_shader_quality{ShaderQuality::Full};

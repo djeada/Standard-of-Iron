@@ -310,11 +310,12 @@ void AudioSystem::set_ambience_volume(float volume) {
   enqueue(AudioEvent(AudioEventType::REFRESH_VOLUMES));
 }
 
-void AudioSystem::apply_offline_reference_mix() {
+void AudioSystem::apply_offline_reference_mix(bool record_music) {
   const auto reference = Game::Audio::Settings::first_run_volumes();
   master_volume = reference.master;
   sound_volume = reference.sound;
-  music_volume = reference.music;
+  // Capture-only muting must never write the player's saved music preference.
+  music_volume = record_music ? reference.music : 0.0F;
   voice_volume = reference.voice;
   ambience_volume = reference.ambience;
 

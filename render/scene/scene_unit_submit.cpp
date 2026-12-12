@@ -222,7 +222,11 @@ auto Renderer::plan_unit_entry(UnitRenderEntry& entry,
                                                         ctx.optimizer_frame);
 
     draw_ctx.animation_time = animation_time;
-    draw_ctx.distance_sq = entry.distance_sq;
+    // A rooftop below a flying camera can be far away even at zero XZ distance.
+    draw_ctx.distance_sq =
+        entry.unit != nullptr && Game::Units::is_building_spawn(entry.unit->spawn_type)
+            ? entry.view_distance_sq
+            : entry.distance_sq;
     draw_ctx.renderer_id = entry.renderer_key;
     draw_ctx.renderer_handle = entry.renderer_handle;
     draw_ctx.environment_lighting = backend_lighting();

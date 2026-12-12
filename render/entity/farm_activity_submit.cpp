@@ -18,6 +18,7 @@
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/pipeline/creature_pipeline.h"
 #include "render/creature/pipeline/creature_render_graph.h"
+#include "render/entity/ambient_visibility.h"
 #include "render/entity/building_state.h"
 #include "render/entity/farm_worker_props.h"
 #include "render/entity/registry.h"
@@ -631,12 +632,15 @@ void submit_farm_activity(const DrawContext& ctx,
         .instance = static_cast<std::uint16_t>(i + 1),
         .seed = salt(seed, 977U + static_cast<std::uint32_t>(roster.worker[slot])),
         .distant = pixels >= 0 && pixels < 12,
+        .visibility =
+            i == 0 ? 1.0F : ambient_visibility(ctx.distance_sq, 160.0F, pixels, 15.0F),
     };
     apply_clip_blend(actor, pose);
     add_civilian_actor(ctx, rig, actor);
     --activity->remaining;
   }
-  submit_civilian_actors(out);
+  submit_civilian_actors(out,
+                         ambient_visibility(ctx.distance_sq, 160.0F, pixels, 7.0F));
 }
 
 } // namespace Render::GL

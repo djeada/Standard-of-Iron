@@ -144,6 +144,15 @@ public:
   // not know them). Their coordinates are in this terrain's coord_system().
   void restore_forests(std::vector<Forest> forests);
 
+  // Tilled country, always in world coordinates. Drawn, never simulated.
+  [[nodiscard]] auto farmland() const -> const std::vector<Farmland>& {
+    return m_farmland;
+  }
+  [[nodiscard]] auto farmland_revision() const -> std::uint64_t {
+    return m_farmland_revision;
+  }
+  void restore_farmland(std::vector<Farmland> farmland);
+
   [[nodiscard]] auto authored_world_props() const -> const std::vector<WorldProp>& {
     return m_authored_world_props;
   }
@@ -282,6 +291,8 @@ private:
   std::vector<WorldProp> m_authored_world_props;
   std::vector<WorldProp> m_world_props;
   std::vector<Forest> m_forests;
+  std::vector<Farmland> m_farmland;
+  std::uint64_t m_farmland_revision = 0U;
   std::vector<RoadSegment> m_road_segments;
   RoadSpatialIndex m_road_index;
   std::unordered_set<std::uint64_t> m_reserved_world_prop_ids;

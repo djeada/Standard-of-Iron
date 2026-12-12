@@ -1,0 +1,59 @@
+{
+  "map": "map_forest.json",
+  "style": "default",
+  "character": "A wet pine forest round a crater. The trade ring runs camp to hamlet to hunters' lodge outside the wall; two pilgrim paths climb in through the rim gates to the shrine; short tracks go off into the deep woods.",
+  "symmetry": { "kind": "rot180", "centre": [119.17, 119.17] },
+  "routes": [
+    {
+      "id": "camp_road",
+      "rank": "road",
+      "from": "structure:p1_barracks@northeast",
+      "to": "landmark:south_hamlet@north",
+      "why": "The camp's supplies come up from the nearest hamlet."
+    },
+    {
+      "id": "lodge_road",
+      "rank": "road",
+      "from": "landmark:south_hamlet@north",
+      "to": "structure:east_lodge_barracks@west",
+      "why": "The hamlet feeds the hunters' lodge, which either side can take."
+    },
+    {
+      "id": "timber_road",
+      "rank": "road",
+      "from": "structure:p1_barracks@northeast",
+      "via": ["point:33,119"],
+      "to": "structure:west_lodge_barracks@south",
+      "why": "The long way to the far lodge, under the west woods; it closes the ring so every camp has two roads out."
+    },
+    {
+      "id": "pilgrim_climb",
+      "rank": "track",
+      "from": "road:timber_road@33,119",
+      "via": ["point:56,112", "point:81,114"],
+      "to": "structure:hollow_sanctuary@west",
+      "why": "Pilgrims leave the ring and climb to the shrine through the rim gate, the only slope a cart can take."
+    },
+    {
+      "id": "trade_road",
+      "rank": "highway",
+      "from": "landmark:south_hamlet@north",
+      "to": "edge:south@119",
+      "why": "The road out of the forest: everything the hamlet cannot make comes in this way."
+    },
+    {
+      "id": "deep_wood_track",
+      "rank": "track",
+      "from": "road:trade_road@116,228",
+      "to": "forest:south_deep",
+      "why": "Woodcutters drag pine out of the deep wood by the tarn."
+    },
+    {
+      "id": "marsh_road",
+      "rank": "road",
+      "from": "road:timber_road@33,119",
+      "to": "edge:west@119",
+      "why": "The western way out, where the timber leaves."
+    }
+  ]
+}

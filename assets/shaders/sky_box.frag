@@ -60,12 +60,12 @@ const float k_box_detail_scale = 0.0034;
 const float k_box_detail_drift = 1.7;
 const float k_box_coverage_floor = 0.34;
 const float k_box_coverage_gain = 0.50;
-const float k_box_coverage_softness = 0.055;
+const float k_box_coverage_softness = 0.085;
 const float k_box_billow_gain = 3.4;
 const float k_box_top_minimum = 0.30;
 const float k_box_base_round = 0.20;
 const float k_box_shoulder = 0.52;
-const float k_box_erosion = 0.62;
+const float k_box_erosion = 0.74;
 const float k_box_erosion_floor = 0.55;
 const float k_box_density_gain = 2.10;
 const float k_box_extinction = 0.0072;
@@ -73,11 +73,16 @@ const float k_box_light_step = 55.0;
 const float k_box_light_step_growth = 2.10;
 const float k_box_light_extinction = 0.0045;
 const float k_box_light_skip_transmittance = 0.06;
+const float k_box_scatter_second = 0.55;
+const float k_box_scatter_second_reach = 0.28;
+const float k_box_scatter_third = 0.32;
+const float k_box_scatter_third_reach = 0.07;
 const float k_box_powder = 2.4;
 const float k_box_powder_floor = 0.30;
-const float k_box_sun_gain = 1.55;
+const float k_box_sun_gain = 1.35;
 const float k_box_ambient_gain = 0.50;
-const float k_box_base_shade = 0.58;
+const float k_box_sun_whiten = 0.55;
+const float k_box_base_shade = 0.70;
 const float k_box_base_sky_tint = 0.45;
 const float k_box_anisotropy_forward = 0.72;
 const float k_box_anisotropy_back = 0.25;
@@ -195,7 +200,13 @@ float sky_box_light_transmittance(vec3 position, vec3 sun_direction, float cover
     optical_depth += sky_box_density(sample_position, coverage) * step_length;
     step_length *= k_box_light_step_growth;
   }
-  return exp(-optical_depth * k_box_light_extinction);
+  // Light that has scattered many times inside a cloud still comes out of it.
+  // Without those softer octaves every cloud is a dark body in a bright rim.
+  float depth = optical_depth * k_box_light_extinction;
+  return (exp(-depth) +
+          k_box_scatter_second * exp(-depth * k_box_scatter_second_reach) +
+          k_box_scatter_third * exp(-depth * k_box_scatter_third_reach)) /
+         (1.0 + k_box_scatter_second + k_box_scatter_third);
 }
 
 float sky_box_henyey(float cos_angle, float anisotropy) {
@@ -239,6 +250,10 @@ vec4 sky_box_clouds(vec3 ray, float dither) {
       clamp(cloud_cover * k_box_coverage_gain + k_box_coverage_floor, 0.0, 1.0);
   vec3 sun_direction = environment_primary_direction();
   vec3 sun_color = environment_primary_color() * environment_primary_intensity();
+  // Cloud is white: an amber sun warms it, it does not paint it yellow.
+  sun_color = mix(sun_color,
+                  vec3(max(sun_color.r, max(sun_color.g, sun_color.b))),
+                  k_box_sun_whiten);
   vec3 ambient = sky_cloud_tint(ray) * k_box_ambient_gain;
   vec3 ambient_base =
       mix(ambient, environment_sky_color() * k_box_ambient_gain, k_box_base_sky_tint) *

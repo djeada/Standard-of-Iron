@@ -1,0 +1,66 @@
+{
+  "map": "map_spanish_grove.json",
+  "style": "default",
+  "character": "A dry terraced hillside with no river. One cart road links camp to press farm all the way round; a worn track climbs from every camp to the top of the press mound, and short paths go out to the shrine, the cork stands and the passes.",
+  "symmetry": { "kind": "rot90", "centre": [162.18, 162.18] },
+  "routes": [
+    {
+      "id": "oil_road",
+      "rank": "highway",
+      "from": "structure:p1_barracks@south",
+      "via": [
+        "structure:press_farm_2_barracks@west",
+        "landmark:east_hamlet@west"
+      ],
+      "to": "structure:p2_barracks@west",
+      "why": "The oil carts go round the hill from camp to press farm, past the hamlet or shrine beside it, to the next camp; it is the longest way and the safest."
+    },
+    {
+      "id": "press_track_north",
+      "rank": "track",
+      "from": "structure:p1_barracks@south",
+      "via": ["point:165.9,109.6"],
+      "to": "point:162.18,162.18",
+      "twin": false,
+      "why": "A worn track from the north camp up the mound's own ramp. All four meet at the top, so the high ground is the short way to anywhere and the worst place to be caught."
+    },
+    {
+      "id": "press_track_east",
+      "rank": "track",
+      "from": "structure:p2_barracks@west",
+      "to": "point:162.18,162.18",
+      "twin": false,
+      "why": "The east camp's track to the top of the mound."
+    },
+    {
+      "id": "press_track_south",
+      "rank": "track",
+      "from": "structure:p3_barracks@north",
+      "to": "point:162.18,162.18",
+      "twin": false,
+      "why": "The south camp's track to the top of the mound."
+    },
+    {
+      "id": "press_track_west",
+      "rank": "track",
+      "from": "structure:p4_barracks@east",
+      "to": "point:162.18,162.18",
+      "twin": false,
+      "why": "The west camp's track to the top of the mound."
+    },
+    {
+      "id": "sierra_road",
+      "rank": "road",
+      "from": "structure:p1_barracks@south",
+      "to": "edge:north@150",
+      "why": "Out through the gate in the camp's terrace wall to the sierra pass: the back door."
+    },
+    {
+      "id": "cork_track",
+      "rank": "track",
+      "from": "structure:press_farm_2_barracks@west",
+      "to": "forest:cork_stand_2",
+      "why": "Cork and firewood come down from the corner stand to the press."
+    }
+  ]
+}

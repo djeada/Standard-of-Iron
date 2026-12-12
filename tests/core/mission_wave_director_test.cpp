@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include <QJsonObject>
 
 #include <gtest/gtest.h>
@@ -6,6 +7,8 @@
 #include "game/core/component_commander.h"
 #include "game/core/component_structures.h"
 #include "game/core/world.h"
+#include "game/map/mission_loader.h"
+#include "game/map/mission_victory_rules.h"
 #include "game/mission/mission_setup_coordinator.h"
 #include "game/mission/mission_wave_director.h"
 #include "game/mission/mission_wave_runtime.h"
@@ -571,4 +574,114 @@ TEST(MissionWaveRuntime, ALoadedMatchContinuesTheSavedPlayTimeWithoutAMission) {
 
   runtime.restore({}, QJsonObject{});
   EXPECT_FLOAT_EQ(runtime.elapsed(), 0.0F);
+}
+
+TEST(MissionWaveBuild, HistoricalMissionsScheduleTheirObjectivesAndDetachments) {
+  struct Scenario {
+    const char* id;
+    int phases;
+    int arrival;
+    int warriors;
+    const char* primary;
+  };
+  for (const Scenario scenario : {
+           Scenario{"crossing_the_rhone", 1, 40, 3, "capture_structures"},
+           Scenario{"crossing_the_alps", 6, 0, 0, "accumulate_resources"},
+           Scenario{"battle_of_ticino", 4, 0, 0, "capture_structures"},
+           Scenario{"battle_of_trebia", 3, 150, 4, "survive_waves"},
+           Scenario{"storming_of_victumulae", 2, 0, 0, "capture_structures"},
+           Scenario{"battle_of_trasimene", 3, 0, 0, "capture_structures"},
+           Scenario{"battle_of_cannae", 4, 0, 0, "capture_structures"},
+           Scenario{"campania_campaign", 3, 0, 0, "survive_waves"},
+           Scenario{"hannibal_ad_portas", 5, 270, 2, "survive_waves"},
+           Scenario{"hannibal_comes_home", 5, 0, 0, "survive_waves"},
+           Scenario{"battle_of_zama", 5, 0, 0, "capture_structures"},
+       }) {
+    SCOPED_TRACE(scenario.id);
+    Game::Mission::MissionDefinition mission;
+    const auto path = QCoreApplication::applicationDirPath() +
+                      "/../../assets/missions/" + scenario.id + ".json";
+    ASSERT_TRUE(Game::Mission::MissionLoader::load_from_json_file(path, mission));
+    const auto rules = Game::Mission::build_victory_rules(mission);
+    ASSERT_FALSE(rules.victory_rules.empty());
+    EXPECT_EQ(rules.victory_rules.front().id, scenario.primary);
+    EXPECT_EQ(rules.require_all_victory_rules,
+              mission.id != "hannibal_ad_portas" &&
+                  mission.id != "hannibal_comes_home");
+    const auto events = Game::Mission::build_pending_mission_events(mission);
+    ASSERT_FALSE(events.empty());
+    EXPECT_EQ(events.size(), mission.events.size());
+    EXPECT_EQ(rules.victory_rules.size(), mission.victory_conditions.size());
+    EXPECT_EQ(rules.optional_rules.size(), mission.optional_objectives.size());
+    EXPECT_EQ(rules.defeat_rules.size(), mission.defeat_conditions.size());
+    EXPECT_TRUE(std::any_of(
+        rules.defeat_rules.begin(), rules.defeat_rules.end(), [](const auto& entry) {
+          return std::holds_alternative<Game::Systems::NoCommanderDefeatRule>(
+              entry.rule);
+        }));
+    if (mission.id == "crossing_the_alps") {
+      using Game::Systems::ResourceType;
+      const auto stores = mission.victory_conditions.front().resources;
+      ASSERT_TRUE(stores);
+      EXPECT_EQ(stores->get(ResourceType::Wood), 400);
+      EXPECT_EQ(stores->get(ResourceType::Stone), 175);
+      EXPECT_EQ(stores->get(ResourceType::Iron), 135);
+    }
+    if (mission.id == "storming_of_victumulae") {
+      ASSERT_FALSE(mission.stages.empty());
+      EXPECT_EQ(mission.stages.front().required_count, 2);
+      EXPECT_EQ(mission.stages.front().structure_types,
+                (std::vector<QString>{"ram", "siege_tower"}));
+    }
+    if (mission.id == "battle_of_trasimene") {
+      EXPECT_EQ(mission.defeat_conditions.front().duration, 1200.0F);
+    }
+    Game::Systems::LevelSnapshot level;
+    auto waves = Game::Mission::build_pending_mission_waves(
+        {.mission = mission,
+         .mission_difficulty = QStringLiteral("normal"),
+         .level = level,
+         .nations = Game::Session::SessionContext::active().nations()});
+    ASSERT_FALSE(waves.empty());
+    EXPECT_EQ(waves.front().phase_count, scenario.phases);
+    for (const auto& objective : rules.optional_rules) {
+      if (auto* wave =
+              std::get_if<Game::Systems::SurviveWavesVictoryRule>(&objective.rule)) {
+        EXPECT_LE(wave->required_wave_count, scenario.phases);
+      }
+    }
+    if (!scenario.arrival) {
+      EXPECT_FALSE(waves.front().clear_reward.empty());
+      continue;
+    }
+    const auto& allies = waves.back();
+    ASSERT_TRUE(allies.reinforcement);
+    EXPECT_EQ(allies.owner_id, 1);
+    int count = 0;
+    for (const auto& group : allies.composition) {
+      count += group.count;
+    }
+    EXPECT_EQ(count, scenario.warriors);
+    Engine::Core::World world;
+    MissionWaveDirector director;
+    director.bind(&waves, &world);
+    auto restored_waves = waves;
+    EXPECT_EQ(director.total_wave_count(), scenario.phases);
+    auto arriving = [&](float time) {
+      director.set_elapsed(time);
+      const auto due = director.advance().waves_to_spawn;
+      return std::find(due.begin(), due.end(), waves.size() - 1) != due.end();
+    };
+    EXPECT_FALSE(arriving(scenario.arrival - 1));
+    EXPECT_TRUE(arriving(scenario.arrival));
+    spawn_into(director, world, waves.size() - 1, count);
+    EXPECT_FALSE(arriving(scenario.arrival + 1));
+    MissionWaveDirector restored;
+    restored.bind(&restored_waves, &world);
+    restored.restore(director.serialize());
+    EXPECT_TRUE(restored_waves.back().spawned);
+    EXPECT_EQ(restored_waves.back().spawned_entity_ids, allies.spawned_entity_ids);
+    const auto due = restored.advance().waves_to_spawn;
+    EXPECT_EQ(std::count(due.begin(), due.end(), waves.size() - 1), 0);
+  }
 }

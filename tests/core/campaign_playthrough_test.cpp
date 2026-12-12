@@ -688,7 +688,7 @@ TEST_F(CampaignPlaythroughTest, CrossingTheAlpsKeepsItsProgress) {
     return m.active_stage_id() != QStringLiteral("reach_first_pass");
   };
   expect_progress(play("crossing_the_alps",
-                       {gather_quota(600, 350, 300),
+                       {gather_quota(400, 175, 135),
                         recruiting(),
                         {"send the mounted scouts to the first pass",
                          always(),
@@ -710,7 +710,7 @@ TEST_F(CampaignPlaythroughTest, CrossingTheAlpsKeepsItsProgress) {
                                          : m.all_but(m.army(), m.group("pass_scouts"));
                             },
                             k_defensive_line)}),
-                  Progress{.stages_complete = 1, .survives_seconds = 1150.0F});
+                  Progress{.stages_complete = 2, .survives_seconds = 1150.0F});
 }
 
 auto horse(Mission& m) -> Ids {
@@ -782,10 +782,10 @@ TEST_F(CampaignPlaythroughTest, HannibalAdPortasKeepsItsProgress) {
                   Progress{.stages_complete = 1, .survives_seconds = 1400.0F});
 }
 
-TEST_F(CampaignPlaythroughTest, HannibalComesHomeKeepsItsProgress) {
-  expect_progress(play("hannibal_comes_home",
-                       {recruiting(), fight_men_not_stones(), decapitate({})}),
-                  Progress{.commanders_killed = 1, .survives_seconds = 1400.0F});
+TEST_F(CampaignPlaythroughTest, HannibalComesHomeCanWinBySortie) {
+  // Capturing the last Roman camp can end the siege with Scipio still alive.
+  expect_victory(play("hannibal_comes_home",
+                      {recruiting(), fight_men_not_stones(), decapitate({})}));
 }
 
 namespace {

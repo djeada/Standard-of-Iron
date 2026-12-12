@@ -88,6 +88,9 @@ auto GameStateSerializer::build_metadata(const Engine::Core::World& world,
   if (level.environment.exposure_override >= 0.0F) {
     environment_obj["exposure"] = level.environment.exposure_override;
   }
+  if (level.environment.cloud_cover_floor >= 0.0F) {
+    environment_obj["cloud_cover"] = level.environment.cloud_cover_floor;
+  }
   environment_obj["current_time"] = level.environment_clock.hour;
   environment_obj["transition_active"] = level.environment_clock.transition_active;
   environment_obj["transition_start_time"] =
@@ -360,6 +363,13 @@ void GameStateSerializer::restore_level_from_metadata(const QJsonObject& metadat
         environment.contains("exposure")
             ? std::max(0.01F,
                        static_cast<float>(environment.value("exposure").toDouble(1.0)))
+            : -1.0F;
+    level.environment.cloud_cover_floor =
+        environment.contains("cloud_cover")
+            ? std::clamp(
+                  static_cast<float>(environment.value("cloud_cover").toDouble(0.0)),
+                  0.0F,
+                  1.0F)
             : -1.0F;
     level.environment_clock.hour = Game::Map::normalize_hour(static_cast<float>(
         environment.value("current_time").toDouble(level.environment.start_time)));

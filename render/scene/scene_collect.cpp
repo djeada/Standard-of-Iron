@@ -29,6 +29,7 @@
 #include "game/map/visibility_service.h"
 #include "game/systems/formation_combat_geometry.h"
 #include "game/systems/nation_registry.h"
+#include "game/units/building_body.h"
 #include "game/units/spawn_type.h"
 #include "game/units/troop_catalog.h"
 #include "game/units/troop_config.h"
@@ -177,8 +178,57 @@ float compute_unit_cull_radius(const Engine::Core::UnitComponent& unit,
   return std::max(base_radius, formation_radius);
 }
 
-float get_unit_cull_radius(const Engine::Core::UnitComponent& unit) {
+// World-space sphere about the ground anchor. A footprint alone misses the
+// roofline when the camera is close and the base is outside the viewport.
+float building_view_radius(Game::Units::SpawnType type,
+                           const Engine::Core::TransformComponent& transform,
+                           float minimum) {
+  using Game::Units::SpawnType;
+  const auto& scale = transform.scale;
+  const float horizontal = std::max(std::abs(scale.x), std::abs(scale.z));
+  const float vertical = std::abs(scale.y);
+  float reach = 0.0F;
+  float height = 3.5F;
+  if (const auto extent = Game::Units::find_building_foundation_extent(
+          Game::Units::spawn_type_name(type))) {
+    const float x = extent->width * 0.5F + std::abs(extent->offset_x);
+    const float z = extent->depth * 0.5F + std::abs(extent->offset_z);
+    reach = std::sqrt(x * x + z * z);
+  }
+  // Nation buildings use world-unit meshes outside the foundation table.
+  switch (type) {
+  case SpawnType::ElephantStables:
+    reach = 7.6F;
+    height = 4.5F;
+    break;
+  case SpawnType::MercenaryCamp:
+    reach = 5.7F;
+    break;
+  case SpawnType::Castra:
+  case SpawnType::Fabrica:
+    reach = 5.2F;
+    break;
+  case SpawnType::Temple:
+  case SpawnType::DefenseTower:
+    height = 5.5F;
+    break;
+  case SpawnType::Farm:
+    height = 0.65F;
+    break;
+  default:
+    break;
+  }
+  const float r = reach * horizontal;
+  const float h = height * vertical;
+  return std::max(minimum, std::sqrt(r * r + h * h));
+}
+
+float get_unit_cull_radius(const Engine::Core::UnitComponent& unit,
+                           const Engine::Core::TransformComponent& transform) {
   const float base_radius = get_unit_base_cull_radius(unit.spawn_type);
+  if (Game::Units::is_building_spawn(unit.spawn_type)) {
+    return building_view_radius(unit.spawn_type, transform, base_radius);
+  }
   if (!is_formation_render_spawn(unit.spawn_type)) {
     return base_radius;
   }
@@ -296,7 +346,7 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
           QVector3D const position(
               transform->position.x, transform->position.y, transform->position.z);
           float const radius = std::max(
-              get_unit_cull_radius(*unit_comp),
+              get_unit_cull_radius(*unit_comp, *transform),
               published_soldier_extent(world,
                                        entity_id,
                                        position,
@@ -352,7 +402,7 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
                                cached.transform->position.y,
                                cached.transform->position.z);
       float const cull_radius = std::max(
-          get_unit_cull_radius(*unit_comp),
+          get_unit_cull_radius(*unit_comp, *cached.transform),
           published_soldier_extent(world,
                                    entity_id,
                                    unit_pos,

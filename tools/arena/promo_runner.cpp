@@ -941,14 +941,13 @@ private:
       m_audio = std::make_unique<AudioRecorder>();
       if (!m_audio->start(m_viewport.world(),
                           m_viewport.session().nations(),
-                          m_viewport.scenario_map_path())) {
+                          m_viewport.scenario_map_path(),
+                          m_spec.record_music)) {
         qWarning().noquote() << QStringLiteral(
                                     "Promo pass over '%1' runs without audio")
                                     .arg(pass.scenario);
         m_audio.reset();
-      } else if (!m_spec.record_music) {
-        AudioSystem::get_instance().set_music_volume(0.0F);
-      } else {
+      } else if (m_spec.record_music) {
         m_audio->play_music_bed(m_spec.music_track, m_spec.music_volume);
       }
     }
@@ -1245,6 +1244,41 @@ private:
     QVector3D target;
     std::optional<GroundFootprint> footprint;
     m_tick_shot_time = shot_time;
+    if (!shot.lighting.hours.empty()) {
+      const auto& keys = shot.lighting.hours;
+      float hour = keys.front().second;
+      if (shot_time >= keys.back().first) {
+        hour = keys.back().second;
+      } else {
+        for (std::size_t k = 0; k + 1 < keys.size(); ++k) {
+          if (shot_time >= keys[k].first && shot_time < keys[k + 1].first) {
+            const float span = std::max(keys[k + 1].first - keys[k].first, 1e-3F);
+            const float t = (shot_time - keys[k].first) / span;
+            hour = keys[k].second + (keys[k + 1].second - keys[k].second) * t;
+            break;
+          }
+        }
+      }
+      LightingOverride moving = shot.lighting;
+      moving.hour = hour - 24.0F * std::floor(hour / 24.0F);
+      m_viewport.set_promo_lighting(moving);
+    } else if (shot.lighting.hour.has_value() && shot.lighting.hour_end.has_value()) {
+      // The clock runs through the shot: the long way round is never taken, so
+      // 22 to 5 passes midnight.
+      float span = *shot.lighting.hour_end - *shot.lighting.hour;
+      if (span > 12.0F) {
+        span -= 24.0F;
+      } else if (span < -12.0F) {
+        span += 24.0F;
+      }
+      const float progress =
+          std::clamp(shot_time / std::max(shot.duration_seconds, 1e-3F), 0.0F, 1.0F);
+      LightingOverride moving = shot.lighting;
+      float hour = *shot.lighting.hour + span * progress;
+      hour = hour < 0.0F ? hour + 24.0F : (hour >= 24.0F ? hour - 24.0F : hour);
+      moving.hour = hour;
+      m_viewport.set_promo_lighting(moving);
+    }
     if (shot.gameplay_camera || shot.flame_card) {
 
       m_viewport.clear_cinematic_view();
@@ -1279,8 +1313,14 @@ private:
       const auto& cap_cam = m_viewport.capture_camera();
       QVector3D listener_pos = cap_cam.valid ? cap_cam.target : target;
       const char* listener_mode = "rts";
-      if (const auto rpg_id = m_viewport.rpg_commander_id();
-          rpg_id != 0 && m_viewport.world() != nullptr) {
+      // City flights and the simulated walking tour follow independent routes.
+      // Keep local ambience and stereo direction on the same camera.
+      if (shot.rig == Rig::Free &&
+          shot.scenario.startsWith(QStringLiteral("city_film_"))) {
+        listener_pos = cap_cam.valid ? cap_cam.eye : target;
+        listener_mode = "camera";
+      } else if (const auto rpg_id = m_viewport.rpg_commander_id();
+                 rpg_id != 0 && m_viewport.world() != nullptr) {
         if (const auto* transform =
                 m_viewport.world()->try_get<Engine::Core::TransformComponent>(rpg_id)) {
           listener_pos = QVector3D(transform->position.x,

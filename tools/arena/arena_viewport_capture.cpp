@@ -174,6 +174,7 @@ void ArenaViewport::set_cinematic_lens(float near_plane,
 void ArenaViewport::set_promo_lighting(const Arena::Promo::LightingOverride& lighting) {
   m_promo_lighting = lighting;
   if (m_renderer != nullptr) {
+    m_renderer->set_ground_fog_scale(lighting.ground_fog.value_or(1.0F));
     m_renderer->set_environment_lighting(active_lighting());
   }
 }

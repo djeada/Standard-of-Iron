@@ -15,6 +15,8 @@
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "render/creature/archetype_registry.h"
+#include "render/entity/ambient_people.h"
+#include "render/entity/ambient_visibility.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/building_state.h"
 #include "render/entity/civilian_actor.h"
@@ -72,7 +74,6 @@ struct DoorFrame {
   QVector3D doorstep;
   QVector3D outward;
   QVector3D lateral;
-  float scale{1.0F};
 };
 
 auto door_frame(const DrawContext& ctx,
@@ -86,22 +87,12 @@ auto door_frame(const DrawContext& ctx,
   outward.normalize();
   return DoorFrame{.doorstep = doorstep,
                    .outward = outward,
-                   .lateral = QVector3D(outward.z(), 0.0F, -outward.x()),
-                   .scale = ctx.model.column(1).toVector3D().length()};
+                   .lateral = QVector3D(outward.z(), 0.0F, -outward.x())};
 }
 
-auto ground(const DrawContext& ctx,
-            const DoorFrame& frame,
-            QVector3D point,
-            float out) -> QVector3D {
-  if (!ctx.world_view.has_terrain()) {
-    return point;
-  }
-  const float terrain = ctx.world_view.terrain()->resolve_surface_world_y(
-      point.x(), point.z(), 0.3F, point.y());
-  const float street = std::max(terrain, frame.doorstep.y() - (0.18F * frame.scale));
-  const float off_plinth = std::clamp(out / 0.7F, 0.0F, 1.0F);
-  point.setY(std::max(terrain, point.y() + ((street - point.y()) * off_plinth)));
+auto ground(const DrawContext& ctx, QVector3D point, float out) -> QVector3D {
+  point.setY(doorstep_ground_height(
+      ctx.world_view.terrain(), point, ctx.model.column(3).y(), out));
   return point;
 }
 
@@ -167,7 +158,9 @@ auto resident_pose(const DrawContext& ctx,
     return along(visit.out_metres * s, lateral * (0.25F + (0.75F * s)));
   };
   const QVector3D settle = path(1.0F);
-  const QVector3D heading = (settle - path(0.0F)).normalized();
+  const QVector3D stride = settle - path(0.0F);
+  const QVector3D heading = stride.normalized();
+  const float cycles = stride.length() / Spill::k_walk_metres_per_cycle;
 
   pose.drawn = true;
   if (t < step) {
@@ -176,8 +169,8 @@ auto resident_pose(const DrawContext& ctx,
     pose.yaw = yaw_of(heading);
     pose.clip = Animation::k_humanoid_walk_clip;
 
-    pose.phase = (visit.out_metres * s) / Spill::k_walk_metres_per_cycle;
-    pose.position = ground(ctx, frame, pose.position, visit.out_metres * s);
+    pose.phase = cycles * s;
+    pose.position = ground(ctx, pose.position, visit.out_metres * s);
     return pose;
   }
   if (t >= duration - step) {
@@ -189,33 +182,36 @@ auto resident_pose(const DrawContext& ctx,
     pose.yaw =
         resident_turn(settled_yaw, yaw_of(-heading), back / k_resident_turn_seconds);
     pose.clip = Animation::k_humanoid_walk_clip;
-    pose.phase = (visit.out_metres * (1.0F - s)) / Spill::k_walk_metres_per_cycle;
+    pose.phase = cycles * (1.0F - s);
     blend_from(pose, Animation::k_humanoid_idle_clip, time * breath_rate, back);
-    pose.position = ground(ctx, frame, pose.position, visit.out_metres * s);
+    pose.position = ground(ctx, pose.position, visit.out_metres * s);
     return pose;
   }
 
   const float busy = t - step;
   const float busy_end = duration - (2.0F * step);
-  pose.position = ground(ctx, frame, settle, visit.out_metres);
+  pose.position = ground(ctx, settle, visit.out_metres);
 
   const float turn = (roll(seed, 13U) - 0.5F) * 60.0F;
   pose.yaw = yaw_of(frame.outward) + turn;
   pose.phase = (time * idle_rate) + idle_phase;
-  const float arrival_phase = visit.out_metres / Spill::k_walk_metres_per_cycle;
+  const float arrival_phase = cycles;
   switch (visit.activity) {
   case DoorstepActivity::Stand:
     pose.clip = Animation::k_humanoid_idle_weave_clip;
     break;
-  case DoorstepActivity::Sweep:
-    pose.clip = Animation::k_humanoid_construct_chisel_clip;
-    pose.phase = (time / 2.6F) + idle_phase;
+  case DoorstepActivity::LookAround: {
+    // Turn once, settling back to the departure heading before walking home.
+    const float progress = std::clamp(busy / std::max(busy_end, 0.01F), 0.0F, 1.0F);
+    const float glance = std::sin(k_pi * progress);
+    pose.yaw += (roll(seed, 15U) < 0.5F ? -24.0F : 24.0F) * glance * glance;
+    pose.clip = Animation::k_humanoid_idle_clip;
+    pose.phase = (time * breath_rate) + idle_phase;
     break;
-  case DoorstepActivity::Scrub:
-
-    pose.clip = Animation::k_humanoid_construct_kneel_chisel_clip;
-    pose.phase = (time / 3.0F) + idle_phase;
-    pose.yaw = yaw_of(-frame.outward) + (turn * 0.4F);
+  }
+  case DoorstepActivity::Rest:
+    pose.clip = Animation::k_humanoid_idle_clip;
+    pose.phase = (time * breath_rate) + idle_phase;
     break;
   case DoorstepActivity::Sit: {
     pose.yaw = yaw_of(frame.outward) + (turn * 0.5F);
@@ -253,8 +249,8 @@ auto resident_pose(const DrawContext& ctx,
       back = true;
     }
     walked = std::clamp(walked, 0.0F, visit.errand_metres);
-    pose.position = ground(
-        ctx, frame, settle + (frame.lateral * (side * walked)), visit.out_metres);
+    pose.position =
+        ground(ctx, settle + (frame.lateral * (side * walked)), visit.out_metres);
     const float out_yaw = yaw_of((far_end - settle).normalized());
     const float pause_yaw = yaw_of(frame.outward) + (side * 40.0F);
     if (walking) {
@@ -320,7 +316,8 @@ void submit_doorstep_residents(const DrawContext& ctx,
                                const HomeSmokeAnchor& anchor,
                                std::uint64_t id,
                                const QVector3D& doorstep,
-                               float fallen_for = -1.0F) {
+                               float fallen_for = -1.0F,
+                               float visibility = 1.0F) {
   auto* activity = ctx.home_activity;
   if (activity == nullptr || activity->remaining_actors <= 0) {
     return;
@@ -382,7 +379,7 @@ void submit_doorstep_residents(const DrawContext& ctx,
     ++submitted;
   }
   if (submitted > 0) {
-    submit_civilian_actors(out);
+    submit_civilian_actors(out, visibility);
   }
 }
 
@@ -615,12 +612,18 @@ void submit_hens(const DrawContext& ctx,
       }
     }
 
+    if (ctx.world_view.has_terrain()) {
+      position.setY(ctx.world_view.terrain()->resolve_surface_world_y(
+          position.x(), position.z(), 0.0F, position.y()));
+    }
     const int breed = static_cast<int>(roll(hen_seed, 8U) * (k_hen_breeds - 0.01F));
     QMatrix4x4 body;
     body.translate(position + QVector3D(0.0F, body_bob, 0.0F));
     body.rotate(yaw, 0.0F, 1.0F, 0.0F);
-    submit_render_instance(
-        out, RenderInstance{.archetype = &hen_body_archetype(breed), .world = body});
+    submit_render_instance(out,
+                           RenderInstance{.archetype = &hen_body_archetype(breed),
+                                          .world = body,
+                                          .alpha_multiplier = ctx.alpha_multiplier});
 
     QMatrix4x4 head = body;
     const QVector3D neck_up(0.0F, 0.146F, 0.070F);
@@ -628,8 +631,10 @@ void submit_hens(const DrawContext& ctx,
     head.translate(neck_up + (neck_down - neck_up) * head_drop);
     head.rotate(head_turn, 0.0F, 1.0F, 0.0F);
     head.rotate(72.0F * head_drop, 1.0F, 0.0F, 0.0F);
-    submit_render_instance(
-        out, RenderInstance{.archetype = &hen_head_archetype(breed), .world = head});
+    submit_render_instance(out,
+                           RenderInstance{.archetype = &hen_head_archetype(breed),
+                                          .world = head,
+                                          .alpha_multiplier = ctx.alpha_multiplier});
   }
 }
 
@@ -723,7 +728,7 @@ void submit_home_activity(const DrawContext& ctx,
     placed.translate(local);
     return placed.column(3).toVector3D();
   };
-  auto visible = [&](const QVector3D& point, float radius) {
+  auto visible = [&](const QVector3D& point, float radius, bool check_lens = true) {
     if (ctx.submission_visibility == nullptr) {
       return false;
     }
@@ -738,7 +743,7 @@ void submit_home_activity(const DrawContext& ctx,
     return ctx.submission_visibility
                ->evaluate_sphere_with_margin(point, radius, mode, FogExtent::Anchor)
                .accepted() &&
-           !ctx.submission_visibility->occludes_lens_gap(point);
+           (!check_lens || !ctx.submission_visibility->occludes_lens_gap(point));
   };
 
   const float intensity = activity->hearth_intensity(id, ctx.animation_time);
@@ -766,8 +771,10 @@ void submit_home_activity(const DrawContext& ctx,
           vent,
           tint,
           anchor.plume_radius * character.size * scale,
-          std::clamp(
-              intensity * character.density * puff * far_fade * night_thin, 0.0F, 1.0F),
+          std::clamp(intensity * character.density * puff * far_fade * night_thin *
+                         smoothstep(9.0F, 13.0F, pixels < 0.0F ? 13.0F : pixels),
+                     0.0F,
+                     1.0F),
           (ctx.animation_time * character.speed) + character.time_offset);
       --activity->remaining_plumes;
     }
@@ -775,21 +782,28 @@ void submit_home_activity(const DrawContext& ctx,
 
   const bool detailed =
       (pixels < 0 || pixels >= 14) && visible(to_world(anchor.doorstep), 1.4F);
-  if (anchor.cloth_span > 0.0F && detailed) {
-    const float parting =
-        anchor.cloth_at_door ? activity->curtain_parting(id, ctx.animation_time) : 0.0F;
-    submit_cloth(ctx, out, anchor, id, parting);
+  if (detailed) {
+    DrawContext detail = ctx;
+    detail.alpha_multiplier *=
+        ambient_visibility(ctx.distance_sq, k_far, pixels, 14.0F) *
+        ctx.submission_visibility->lens_gap_visibility(to_world(anchor.doorstep));
+    if (anchor.cloth_span > 0.0F) {
+      const float parting = anchor.cloth_at_door
+                                ? activity->curtain_parting(id, ctx.animation_time)
+                                : 0.0F;
+      submit_cloth(detail, out, anchor, id, parting);
+    }
+    if (anchor.shutter_width > 0.0F) {
+      submit_shutters(detail, out, carthage, anchor, id);
+    }
+    if (anchor.max_laundry > 0) {
+      submit_laundry(detail, out, carthage, anchor, id);
+    }
+    if (activity->hens && anchor.hens) {
+      submit_hens(detail, out, anchor, id);
+    }
   }
-  if (anchor.shutter_width > 0.0F && detailed) {
-    submit_shutters(ctx, out, carthage, anchor, id);
-  }
-  if (anchor.max_laundry > 0 && detailed) {
-    submit_laundry(ctx, out, carthage, anchor, id);
-  }
-  if (detailed && activity->hens && anchor.hens) {
-    submit_hens(ctx, out, anchor, id);
-  }
-
+  const float house_gain = ambient_visibility(ctx.distance_sq, k_far, pixels, 9.0F);
   if (activity->night() > 0.02F) {
     const auto lamp = activity->lamp_state(id, ctx.animation_time);
     const auto lamp_at = to_world(anchor.lamp);
@@ -799,15 +813,16 @@ void submit_home_activity(const DrawContext& ctx,
       auto glow = model.column(3);
       model = QMatrix4x4{};
       model.setColumn(3, glow);
-      submit_render_instance(out,
-                             RenderInstance{.archetype = &lamp_glow_archetype(),
-                                            .world = model,
-                                            .alpha_multiplier = 0.42F * lamp.strength});
+      submit_render_instance(
+          out,
+          RenderInstance{.archetype = &lamp_glow_archetype(),
+                         .world = model,
+                         .alpha_multiplier = 0.42F * lamp.strength * house_gain});
       Render::LocalLight light;
       light.position = lamp_at + QVector3D(0.0F, 0.45F, 0.0F);
       light.color = lamp.color;
       light.radius = 3.8F;
-      light.intensity = 0.72F * lamp.strength;
+      light.intensity = 0.72F * lamp.strength * house_gain;
       out.local_light(light);
     }
   }
@@ -821,26 +836,32 @@ void submit_home_activity(const DrawContext& ctx,
     return;
   }
   const auto doorstep = to_world(anchor.doorstep);
-  if (!visible(doorstep, 1.4F)) {
+  // Errands extend several metres beyond the door. Test the route envelope
+  // against the frustum, then fade each actor at its actual lens position.
+  if (!visible(doorstep, 4.8F, false)) {
     return;
   }
+  const float actor_visibility =
+      ambient_visibility(ctx.distance_sq, k_far, pixels, 22.0F);
   const float t = activity->gag(id, ctx.animation_time);
   if (t < 0.0F || t >= Spill::k_sequence_end) {
 
-    submit_doorstep_residents(ctx, out, carthage, anchor, id, doorstep);
+    submit_doorstep_residents(
+        ctx, out, carthage, anchor, id, doorstep, -1.0F, actor_visibility);
     return;
   }
 
   const auto frame = door_frame(ctx, anchor, doorstep);
   const auto& outward = frame.outward;
   const float walked = spill_walk_metres(t);
-  const auto position = ground(ctx, frame, doorstep + (outward * walked), walked);
+  const auto position = ground(ctx, doorstep + (outward * walked), walked);
 
   const float yaw = yaw_of(outward);
-  const bool returning = t >= Spill::k_return_end;
+  const float turn = resident_smooth(
+      (t - (Spill::k_return_end - k_resident_turn_seconds)) / k_resident_turn_seconds);
   QMatrix4x4 world;
   world.translate(position);
-  world.rotate(returning ? yaw + 180.0F : yaw, 0, 1, 0);
+  world.rotate(yaw + 180.0F * turn, 0, 1, 0);
 
   auto archetype = bowl;
   std::uint16_t clip = Animation::k_humanoid_walk_clip;
@@ -876,8 +897,8 @@ void submit_home_activity(const DrawContext& ctx,
     clip = Animation::k_humanoid_idle_clip;
     phase = (t - Spill::k_rise_end) * 0.4F;
   } else {
-
     archetype = rig.idle;
+    phase = (Spill::k_walk_out_metres - walked) / Spill::k_walk_metres_per_cycle;
   }
 
   begin_civilian_actors();
@@ -894,12 +915,13 @@ void submit_home_activity(const DrawContext& ctx,
           .seed = mix(static_cast<std::uint32_t>(id) * 2654435761U),
           .distant = false,
       });
-  submit_civilian_actors(out);
+  submit_civilian_actors(out, actor_visibility);
 
   if (t >= Spill::k_trip_end) {
 
     auto puddle = doorstep + (outward * (Spill::k_walk_out_metres + 0.55F));
-    puddle.setY(position.y() + 0.01F);
+    puddle = ground(ctx, puddle, Spill::k_walk_out_metres + 0.55F);
+    puddle.setY(puddle.y() + 0.01F);
     QMatrix4x4 spill;
     spill.translate(puddle);
     spill.rotate(yaw, 0, 1, 0);
@@ -908,10 +930,11 @@ void submit_home_activity(const DrawContext& ctx,
                               (Spill::k_sequence_end - Spill::k_trip_end),
                           0.0F,
                           1.0F);
-    submit_render_instance(out,
-                           RenderInstance{.archetype = &soup_puddle_archetype(),
-                                          .world = spill,
-                                          .alpha_multiplier = 0.30F + 0.55F * fade});
+    submit_render_instance(
+        out,
+        RenderInstance{.archetype = &soup_puddle_archetype(),
+                       .world = spill,
+                       .alpha_multiplier = (0.30F + 0.55F * fade) * actor_visibility});
   }
 }
 

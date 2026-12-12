@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
+#include "render/entity/ambient_visibility.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/building_state.h"
 #include "render/entity/home_activity.h"
@@ -25,7 +26,7 @@ constexpr float k_shaft_radius = 0.016F;
 constexpr float k_head_length = 0.055F;
 constexpr float k_head_radius = 0.026F;
 constexpr float k_lean = 0.30F;
-constexpr float k_light_reach = 5.0F;
+constexpr float k_light_reach = 3.8F;
 constexpr float k_light_intensity = 1.05F;
 constexpr float k_lit_from_night = 0.08F;
 constexpr float k_far_metres = 150.0F;
@@ -39,10 +40,13 @@ const QVector3D k_firelight{1.00F, 0.58F, 0.26F};
 
 const QVector3D k_ghost_outer{0.18F, 0.86F, 0.70F};
 const QVector3D k_ghost_inner{0.78F, 1.00F, 0.94F};
-const QVector3D k_ghost_light{0.34F, 1.00F, 0.82F};
+const QVector3D k_ghost_light{0.49F, 0.76F, 0.68F};
 
-constexpr float k_ghost_reach = 6.2F;
-constexpr float k_ghost_intensity = 1.25F;
+constexpr float k_ghost_reach = 3.2F;
+constexpr float k_ghost_intensity = 0.40F;
+// Ghost fire is green, which the eye reads far brighter than flame, and it
+// burns against whitewash: bowls and braziers give well under a flame's light.
+constexpr float k_ghost_bowl_share = 0.28F;
 
 auto hash01(std::uint32_t value) -> float {
   value ^= value >> 16U;
@@ -70,7 +74,8 @@ void submit_brazier(ISubmitter& out,
                     float night,
                     float time,
                     std::uint32_t seed,
-                    bool ghost) {
+                    bool ghost,
+                    float coverage) {
   constexpr float k_bowl_height = 0.42F;
   constexpr float k_bowl_radius = 0.15F;
   Mesh* const unit_cylinder = get_unit_cylinder();
@@ -85,19 +90,19 @@ void submit_brazier(ISubmitter& out,
              cylinder(foot, bowl - up * 0.03F, 0.012F),
              k_bronze * 0.8F,
              nullptr,
-             1.0F);
+             coverage);
   }
   out.mesh(
       unit_cone,
       Render::Geom::cone_from_to(bowl + up * 0.05F, bowl - up * 0.07F, k_bowl_radius),
       k_bronze,
       nullptr,
-      1.0F);
+      coverage);
   out.mesh(unit_cylinder,
            cylinder(bowl + up * 0.035F, bowl + up * 0.05F, k_bowl_radius * 0.86F),
            k_coals,
            nullptr,
-           1.0F);
+           coverage);
 
   const float burn = 0.55F + 0.45F * night;
   const float phase = hash01(seed) * k_tau;
@@ -117,15 +122,16 @@ void submit_brazier(ISubmitter& out,
              tongue == 0 ? (ghost ? k_ghost_inner : k_flame_inner)
                          : (ghost ? k_ghost_outer : k_flame_outer),
              nullptr,
-             1.0F);
+             coverage);
   }
   Render::LocalLight light;
   light.position = bowl + up * 0.35F;
   light.color = ghost ? k_ghost_light : k_firelight;
-  light.radius = ghost ? 8.0F : 7.0F;
-  light.intensity =
-      (0.35F + 1.05F * night) * (0.94F + 0.04F * std::sin(time * 6.7F + phase) +
-                                 0.02F * std::sin(time * 11.3F + phase * 1.7F));
+  light.radius = ghost ? 4.1F : 5.2F;
+  light.intensity = (ghost ? k_ghost_bowl_share : 1.0F) * (0.35F + 1.05F * night) *
+                    (0.94F + 0.04F * std::sin(time * 6.7F + phase) +
+                     0.02F * std::sin(time * 11.3F + phase * 1.7F));
+  light.intensity *= coverage;
   out.local_light(light);
 }
 
@@ -138,6 +144,7 @@ void submit_archetype_fires(const DrawContext& ctx,
       ctx.distance_sq > k_far_metres * k_far_metres) {
     return;
   }
+  const float coverage = ambient_visibility(ctx.distance_sq, k_far_metres);
   const float night = ctx.home_activity != nullptr ? ctx.home_activity->night() : 0.0F;
   const float time = ctx.animation_time;
   const auto owner =
@@ -172,15 +179,17 @@ void submit_archetype_fires(const DrawContext& ctx,
                    base, tip, 0.046F * size * (1.10F - (0.15F * flick))),
                tongue == 0 ? inner : outer,
                nullptr,
-               1.0F);
+               coverage);
     }
     Render::LocalLight light;
     light.position = bowl + (up * (0.30F * size));
     light.color = fire.ghost ? k_ghost_light : k_firelight;
-    light.radius = 4.0F + (2.5F * size);
-    light.intensity = (fire.ghost ? 0.78F : 1.0F) * (0.30F + (0.95F * night)) *
+    light.radius = (fire.ghost ? 2.2F : 2.8F) + (1.9F * size);
+    light.intensity = (fire.ghost ? k_ghost_bowl_share : 1.0F) *
+                      (0.30F + (0.95F * night)) *
                       (0.94F + (0.04F * std::sin((time * 6.7F) + phase)) +
                        (0.02F * std::sin((time * 11.3F) + (phase * 1.7F))));
+    light.intensity *= coverage;
     out.local_light(light);
   }
 }
@@ -202,7 +211,9 @@ void submit_temple_incense(const DrawContext& ctx,
     out.hearth_smoke(ctx.model.map(vent),
                      QVector3D(0.74F, 0.73F, 0.78F),
                      0.30F,
-                     0.34F,
+                     0.34F * ambient_visibility(ctx.distance_sq, k_far_metres) *
+                         (0.88F + 0.12F * std::sin(ctx.animation_time * 0.63F +
+                                                   hash01(owner + index) * k_tau)),
                      ctx.animation_time * 0.55F + hash01(owner + index) * 50.0F);
   }
 }
@@ -227,7 +238,7 @@ void submit_cookfire_smoke(const DrawContext& ctx,
     out.hearth_smoke(ctx.model.map(vent),
                      QVector3D(0.42F, 0.40F, 0.39F),
                      1.15F,
-                     1.0F * breath,
+                     ambient_visibility(ctx.distance_sq, k_far_metres) * breath,
                      ctx.animation_time * 0.8F + offset);
   }
 }
@@ -246,6 +257,7 @@ void submit_building_torches(const DrawContext& ctx,
     return;
   }
 
+  const float coverage = ambient_visibility(ctx.distance_sq, k_far_metres);
   const float night = ctx.home_activity != nullptr ? ctx.home_activity->night() : 0.0F;
   const float lit = smoothstep(k_lit_from_night, k_lit_from_night + 0.25F, night);
   const float time = ctx.animation_time;
@@ -258,8 +270,13 @@ void submit_building_torches(const DrawContext& ctx,
   for (const TorchMount& mount : mounts) {
     ++index;
     if (mount.brazier) {
-      submit_brazier(
-          out, ctx.model.map(mount.at), lit, time, owner * 97U + index, mount.ghost);
+      submit_brazier(out,
+                     ctx.model.map(mount.at),
+                     lit,
+                     time,
+                     owner * 97U + index,
+                     mount.ghost,
+                     coverage);
       continue;
     }
     const QVector3D wall = ctx.model.map(mount.at);
@@ -273,21 +290,27 @@ void submit_building_torches(const DrawContext& ctx,
 
     const QVector3D elbow = wall + outward * k_bracket_reach;
     const QVector3D socket = elbow + up * 0.045F;
-    out.mesh(unit_cylinder, cylinder(wall, elbow, 0.008F), k_iron, nullptr, 1.0F);
+    out.mesh(unit_cylinder, cylinder(wall, elbow, 0.008F), k_iron, nullptr, coverage);
     out.mesh(unit_cylinder,
              cylinder(elbow - up * 0.035F, socket, 0.020F),
              k_iron,
              nullptr,
-             1.0F);
+             coverage);
 
     const QVector3D axis = (up + outward * k_lean).normalized();
     const QVector3D butt = socket - axis * (k_shaft_length * 0.45F);
     const QVector3D neck = socket + axis * (k_shaft_length * 0.55F);
     const QVector3D crown = neck + axis * k_head_length;
-    out.mesh(
-        unit_cylinder, cylinder(butt, neck, k_shaft_radius), k_shaft, nullptr, 1.0F);
-    out.mesh(
-        unit_cylinder, cylinder(neck, crown, k_head_radius), k_pitch, nullptr, 1.0F);
+    out.mesh(unit_cylinder,
+             cylinder(butt, neck, k_shaft_radius),
+             k_shaft,
+             nullptr,
+             coverage);
+    out.mesh(unit_cylinder,
+             cylinder(neck, crown, k_head_radius),
+             k_pitch,
+             nullptr,
+             coverage);
 
     if (lit <= 0.0F) {
       continue;
@@ -308,14 +331,14 @@ void submit_building_torches(const DrawContext& ctx,
                  crown, crown + up * outer_height + tip_drift, k_head_radius * 1.35F),
              mount.ghost ? k_ghost_outer : k_flame_outer,
              nullptr,
-             1.0F);
+             coverage);
     out.mesh(unit_cone,
              Render::Geom::cone_from_to(crown + up * 0.01F,
                                         crown + up * inner_height + tip_drift * 0.6F,
                                         k_head_radius * 0.80F),
              mount.ghost ? k_ghost_inner : k_flame_inner,
              nullptr,
-             1.0F);
+             coverage);
 
     Render::LocalLight light;
     light.position = crown + up * 0.12F + outward * 0.05F;
@@ -323,6 +346,7 @@ void submit_building_torches(const DrawContext& ctx,
     light.radius = mount.ghost ? k_ghost_reach : k_light_reach;
     light.intensity = (mount.ghost ? k_ghost_intensity : k_light_intensity) * lit *
                       (0.86F + 0.14F * flicker);
+    light.intensity *= coverage;
     out.local_light(light);
   }
 }

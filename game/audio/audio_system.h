@@ -125,7 +125,7 @@ public:
   void set_voice_volume(float volume);
   void set_ambience_volume(float volume);
 
-  void apply_offline_reference_mix();
+  void apply_offline_reference_mix(bool record_music = true);
   auto load_sound(const std::string& sound_id,
                   const std::string& file_path,
                   const AudioResourceConfig& config = {}) -> bool;

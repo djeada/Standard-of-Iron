@@ -55,6 +55,7 @@ struct CivilianActor {
   std::uint16_t overlay_clip{0xFFFFU};
   float overlay_phase{0.0F};
   float overlay_weight{1.0F};
+  float visibility{1.0F};
 };
 
 [[nodiscard]] auto civilian_render_scale(const DrawContext& ctx,
@@ -66,7 +67,7 @@ void begin_civilian_actors();
 void add_civilian_actor(const DrawContext& ctx,
                         const NationCivilianRig& rig,
                         const CivilianActor& actor);
-void submit_civilian_actors(ISubmitter& out);
+void submit_civilian_actors(ISubmitter& out, float visibility = 1.0F);
 
 [[nodiscard]] auto ambient_hash(std::uint32_t value) noexcept -> std::uint32_t;
 

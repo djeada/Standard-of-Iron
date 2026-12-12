@@ -309,7 +309,10 @@ cubic, whitewashed lanes.
 Sun shadows are cascaded, fitted to the view, and capped in how many rigged
 bodies may cast into each cascade. In a crowded siege it was the shadow pass,
 not the simulation, that limited the frame. Contact shadows have their own
-budget, so grounding cues survive on presets with no sun shadows at all. Local
+budget, so grounding cues survive on presets with no sun shadows at all. A
+horse or elephant gets that round contact shadow only where the sun shadow
+does not reach it; close to the camera, where it casts a real one, it has no
+second shadow underneath. Soldiers cast through their body mesh alone. Local
 lights from fires and torches are collected separately, faded by distance and
 capped per pixel on Low.
 

@@ -7,6 +7,7 @@
 #include <qstringliteral.h>
 #include <qvectornd.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -558,6 +559,10 @@ void apply_carthage_civilian_palette(const QVector3D& team_tint,
       mix_palette_color(variant.palette.wood, wood_color, team_tint, 0.08F, 0.92F);
   variant.palette.metal =
       mix_palette_color(variant.palette.metal, metal_color, team_tint, 0.06F, 0.94F);
+  const float shade = hash_01(seed ^ 0x71ABU);
+  variant.facial_hair.color =
+      QVector3D(0.085F, 0.063F, 0.048F) + QVector3D(0.13F, 0.071F, 0.034F) * shade;
+  variant.facial_hair.greyness = std::max(0.0F, hash_01(seed ^ 0x2DC1U) - 0.84F) * 2.4F;
   variant.palette.skin = make_skin_tone(seed, k_punic_skin_depth);
 }
 

@@ -8880,8 +8880,8 @@ para ver a prévia</translation>
         <translation>Cânions de Cobre</translation>
     </message>
     <message>
-        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre and no road enters it - the gates cut through its rim are the only way in, so the middle belongs to whoever will fight for it on foot. Everything else is one ring road and the trees.</source>
-        <translation>Pinheiral fundo e encharcado para dois. Uma parede de cratera cerca a bacia do santuário no centro e nenhuma estrada entra nela — os portões abertos em sua borda são a única passagem, então o meio pertence a quem estiver disposto a disputá-lo a pé. Todo o resto é uma única estrada circular e as árvores.</translation>
+        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre, and only two narrow pilgrim tracks climb in through its gates, so the middle belongs to whoever will fight for it on foot. The cart roads stay outside, running from camp to hamlet to timber lodge among the trees.</source>
+        <translation>Pinheiral fundo e encharcado para dois. Uma parede de cratera cerca a bacia do santuário no centro, e só duas trilhas estreitas de peregrinos sobem até ela pelos portões, então o meio pertence a quem estiver disposto a disputá-lo a pé. As estradas de carroça ficam do lado de fora e vão por entre as árvores do acampamento à aldeia e à casa dos lenhadores.</translation>
     </message>
     <message>
         <source>Four camps in a snowed-in basin. Two melt races cross at its centre and cut the ground into quarters, so every neighbour is a bridge away: an inner crossing in the open, or a longer one out under the rim ranges. Four corner tarns and four barrow cairns fill the rest.</source>
@@ -9615,10 +9615,6 @@ para ver a prévia</translation>
         <translation>A Vigília Campânia</translation>
     </message>
     <message>
-        <source>The commander falls — and every line collapses behind him.</source>
-        <translation>O comandante tomba — e toda linha desmorona atrás dele.</translation>
-    </message>
-    <message>
         <source>The final confrontation is Carthage against three coordinated Roman commands, until an Iron Sepulcher host attacks from the battlefield&apos;s neglected flank.</source>
         <translation>O confronto final é Cartago contra três comandos romanos coordenados, até que uma hoste do Sepulcro de Ferro ataque pelo flanco negligenciado do campo de batalha.</translation>
     </message>
@@ -9661,10 +9657,6 @@ para ver a prévia</translation>
     <message>
         <source>You killed a consul. Good. Rome keeps forty more in cupboards in the city, and I promise you the ones still in the cupboards are worse. He will be missed - briefly, and only by his creditors.</source>
         <translation>Você matou um cônsul. Ótimo. Roma guarda outros quarenta em armários na cidade, e garanto que os que ainda estão nos armários são piores. Sentirão falta dele — brevemente, e apenas os seus credores.</translation>
-    </message>
-    <message>
-        <source>Your camp falls — the field goes with it.</source>
-        <translation>Seu acampamento cai — e o campo vai junto.</translation>
     </message>
     <message>
         <source>Your command falls — and the wings fold inward.</source>
@@ -9857,10 +9849,6 @@ para ver a prévia</translation>
     <message>
         <source>Seize the second camp at the eastern end of the lake.</source>
         <translation>Tome o segundo acampamento na ponta leste do lago.</translation>
-    </message>
-    <message>
-        <source>Set builders on the slopes; the pass is paid for in materials, not blood.</source>
-        <translation>Ponha construtores nas encostas; o desfiladeiro se paga com materiais, não com sangue.</translation>
     </message>
     <message>
         <source>Stand in the gate yard of the northern advance camp until it falls to Carthage.</source>
@@ -10355,10 +10343,6 @@ para ver a prévia</translation>
         <translation>Aqui não. Atrás deste campo não há nada além de Cartago.</translation>
     </message>
     <message>
-        <source>Now, Mago. Out of the reeds and into their backs, and find me the men who sent them across.</source>
-        <translation>Agora, Magão. Para fora dos juncos e contra as costas deles, e me traga os homens que os mandaram atravessar.</translation>
-    </message>
-    <message>
         <source>One crossing broken. Nobody follows them into the water; the river is ours only while we stay out of it.</source>
         <translation>Uma travessia rompida. Ninguém os segue na água; o rio só é nosso enquanto ficarmos fora dele.</translation>
     </message>
@@ -10377,10 +10361,6 @@ para ver a prévia</translation>
     <message>
         <source>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</source>
         <translation>Tome o forte da colina e a cidade do rio. Não deixe nenhuma travessia para o exército de Cipião herdar.</translation>
-    </message>
-    <message>
-        <source>Six bridges span the Rhône, and Roman eyes watch the far end of every one. Pick a crossing and commit.</source>
-        <translation>Seis pontes cruzam o Ródano, e olhos romanos vigiam a outra ponta de cada uma. Escolha uma travessia e comprometa-se.</translation>
     </message>
     <message>
         <source>Take a Roman barracks. The winter camp&apos;s grain is worth the ride.</source>
@@ -10859,10 +10839,6 @@ para ver a prévia</translation>
         <translation>218 a.C.: Aníbal chegou ao Ródano a uns quatro dias de marcha do mar e encontrou os volcas reunidos na margem leste para detê-lo. Enviou Hanão, filho de Bomílcar, rio acima durante a noite com uma força escolhida, na maioria iberos; eles atravessaram em jangadas e odres, desceram pela outra margem e fizeram sinal com fumaça. Quando os barcos e as jangadas partiram, Hanão caiu sobre os volcas pela retaguarda e os desbaratou. Os elefantes foram levados em jangadas cobertas de terra, e a cavalaria de reconhecimento de Cipião enfrentou os númidas antes que o cônsul, desembarcado na foz do rio, chegasse três dias tarde demais (Políbio 3.42-49; Tito Lívio 21.26-32). Histórico: os volcas, a marcha de flanco de Hanão, as jangadas e os elefantes, a escaramuça de cavalaria. Alterado: as pontes, os acampamentos avançados romanos na estrada da outra margem e as guarnições de Cipião — Roma não tinha exército na travessia — e os túmulos do Sepulcro de Ferro.</translation>
     </message>
     <message>
-        <source>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno&apos;s Iberians wait upstream on their side of the water, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</source>
-        <translation>Uma ampla operação fluvial com balsas, desvios arborizados, cabeças de ponte e quartéis de suprimento fortificados: os volcas guardam a outra ponta da travessia, os iberos de Hanão esperam rio acima, do mesmo lado da água que eles, e o Sepulcro de Ferro ocupa uma ruína evitável no flanco sul.</translation>
-    </message>
-    <message>
         <source>A camp is taken by standing in it, not by levelling it. A dozen companies cannot kill fifty, but they can hold two gate yards long enough to claim them - and a Roman column without its commander stops being a column.</source>
         <translation>Um acampamento se toma ficando dentro dele, não arrasando-o. Uma dúzia de companhias não mata cinquenta, mas pode segurar dois pátios de portão tempo bastante para reivindicá-los — e uma coluna romana sem seu comandante deixa de ser uma coluna.</translation>
     </message>
@@ -10955,10 +10931,6 @@ para ver a prévia</translation>
         <translation>A obra-prima de Aníbal torna-se uma batalha operacional prolongada, não uma única colisão frontal: uma meia-lua gaulesa e ibera que cede terreno, alas africanas que resistem e a cavalaria pesada de Asdrúbal no flanco do rio.</translation>
     </message>
     <message>
-        <source>Hanno&apos;s smoke is up on the far bank. His Iberians are behind the Volcae - across, all of you, while they look the wrong way. Scipio is three days behind and I intend to keep him there.</source>
-        <translation>A fumaça de Hanão subiu na outra margem. Os iberos dele estão atrás dos volcas - atravessem, todos, enquanto eles olham para o lado errado. Cipião está três dias atrás e pretendo mantê-lo lá.</translation>
-    </message>
-    <message>
         <source>Here they come - the whole consular line, deeper than it is wide, at Varro&apos;s tempo. Eighty thousand men do not turn. Remember that when you want them to.</source>
         <translation>Lá vêm eles - toda a linha consular, mais funda do que larga, no compasso de Varrão. Oitenta mil homens não giram. Lembre disso quando quiser que girem.</translation>
     </message>
@@ -10969,10 +10941,6 @@ para ver a prévia</translation>
     <message>
         <source>Hold Hannibal&apos;s Punic quarter in Campania against three coordinated Roman assaults - Fabius down the Volturnus, the allied wing from the south, and Marcellus&apos;s siege column bringing rams and a tower against the walls.</source>
         <translation>Segure o bairro púnico de Aníbal na Campânia contra três assaltos romanos coordenados — Fábio descendo o Volturno, a ala aliada vindo do sul e a coluna de cerco de Marcelo trazendo aríetes e uma torre contra as muralhas.</translation>
-    </message>
-    <message>
-        <source>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until you call him out.</source>
-        <translation>Mantenha a disciplina. Deixe os romanos se comprometerem nos vaus. Magão espera no mato junto à travessia oriental até que você o chame.</translation>
     </message>
     <message>
         <source>Hold the crescent, win both cavalry wings, close the double envelopment, then seize all three Roman camps before their reserves can restore the line.</source>
@@ -11057,10 +11025,6 @@ para ver a prévia</translation>
     <message>
         <source>Seize the consular town at the centre of the Roman line, behind the legions.</source>
         <translation>Tome a cidade consular no centro da linha romana, atrás das legiões.</translation>
-    </message>
-    <message>
-        <source>Smoke on the far bank, upstream of the bridge. Hanno son of Bomilcar crossed by night on rafts and skins with his Iberians; the Volcae watching the crossing have not seen him.</source>
-        <translation>Fumaça na outra margem, rio acima da ponte. Hanão, filho de Bomílcar, atravessou à noite em jangadas e odres com seus iberos; os volcas que vigiam a travessia não o viram.</translation>
     </message>
     <message>
         <source>So the centre gave and the wings closed, and I rode out of it with seventy horse to Venusia. The Senate will come out to thank me for not despairing of the Republic. It is the strangest thanks a man was ever given, and I will take it.</source>
@@ -11395,10 +11359,6 @@ para ver a prévia</translation>
         <translation>Duas carroças de suprimentos foram perdidas. Não é possível abastecer o Posto do Farol.</translation>
     </message>
     <message>
-        <source>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
-        <translation>203 a.C.: Cipião desembarcou na África, queimou os acampamentos de Sífax e de Asdrúbal Giscão e tomou Túnis, à vista de Cartago. O Senado chamou Aníbal de volta da Itália e quebrou a trégua que havia jurado ao capturar um comboio romano de suprimentos. A decisão veio em Zama, no ano seguinte. Esta missão mantém a guerra nas muralhas: Cipião chega ao istmo e Aníbal tem uma cidade para defender.</translation>
-    </message>
-    <message>
         <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
         <translation>211 a.C.: para afastar as legiões de Cápua, Aníbal marchou sobre Roma e acampou junto ao Ânio, a três milhas. Tito Lívio o faz cavalgar até a Porta Colina com dois mil cavaleiros para olhar as muralhas; duas vezes os exércitos se alinharam e duas vezes uma chuva de granizo os mandou de volta ao acampamento; e o campo onde ele acampava foi vendido no Fórum, a preço cheio, enquanto ele estava sentado nele. Ele recuou. Esta missão o deixa entrar.</translation>
     </message>
@@ -11441,14 +11401,6 @@ para ver a prévia</translation>
     <message>
         <source>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</source>
         <translation>Todas as legiões para o istmo. Ele segurou a Itália por quinze anos; vejamos se segura três muralhas por uma tarde.</translation>
-    </message>
-    <message>
-        <source>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
-        <translation>Quinze anos na Itália e nem um navio de homens deste Senado. Agora Cipião está em Túnis e eles se lembram do meu nome. Muito bem. Guarneçam a muralha tripla, e alguém conte os elefantes antes que o Senado os venda.</translation>
-    </message>
-    <message>
-        <source>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
-        <translation>Quinze anos na Itália, e o Senado o chama de volta para salvar a cidade que não lhe mandou um único reforço. Cipião acampa em Túnis. Segure a muralha tripla durante cinco assaltos, ou saia e queime o acampamento romano.</translation>
     </message>
     <message>
         <source>Fight at the ditch gate, fall back through the outwork, hold the curtain. The elephants are for the column caught between two rings.</source>
@@ -11671,10 +11623,6 @@ para ver a prévia</translation>
         <translation>O acampamento púnico fica na estrada do Ânio, a nordeste da cidade, atrás de torres e dos veteranos dele. Vá quando os assaltos dele o tiverem sangrado, não antes.</translation>
     </message>
     <message>
-        <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
-        <translation>O acampamento romano fica a oeste da Porta de Túnis, atrás de torres e das próprias legiões de Cipião. Vá quando os assaltos dele o tiverem sangrado, não antes.</translation>
-    </message>
-    <message>
         <source>You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more.</source>
         <translation>Você também perde se só restar o seu comandante: todas as outras tropas mortas e nenhum quartel de pé para recrutar mais.</translation>
     </message>
@@ -11805,6 +11753,174 @@ para ver a prévia</translation>
     <message>
         <source>The waystation holdouts</source>
         <translation>Os resistentes do posto de muda</translation>
+    </message>
+    <message>
+        <source>203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
+        <translation>203 a.C.: com Cipião em Túnis, o Senado cartaginês chamou Aníbal de volta da Itália. Ele desembarcou em Hadrumeto. A captura de suprimentos romanos ajudou a pôr fim a uma trégua instável. A decisão veio em Zama, no ano seguinte. Esta missão mantém a guerra junto às muralhas: Cipião chega ao istmo e Aníbal tem uma cidade para defender.</translation>
+    </message>
+    <message>
+        <source>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno’s Iberians descend on the bridgehead at the smoke signal, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</source>
+        <translation>Uma ampla operação fluvial com travessias de balsa, desvios arborizados, cabeças de ponte e quarteirões de suprimentos fortificados: os volcas seguram a outra ponta da travessia, os íberos de Hanão descem sobre a cabeça de ponte ao sinal de fumaça, e o Sepulcro de Ferro ocupa uma ruína evitável no flanco sul.</translation>
+    </message>
+    <message>
+        <source>After fifteen years in Italy, Hannibal is recalled to defend Carthage. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
+        <translation>Depois de quinze anos na Itália, Aníbal é chamado de volta para defender Cartago. Cipião está acampado em Túnis. Mantenha a muralha tripla durante cinco assaltos, ou saia e queime o acampamento romano.</translation>
+    </message>
+    <message>
+        <source>Break four Roman and Numidian assault phases on the plain.</source>
+        <translation>Rompa quatro fases de assalto romanas e númidas na planície.</translation>
+    </message>
+    <message>
+        <source>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</source>
+        <translation>Repila os três primeiros ataques para garantir o istmo antes de lançar os veteranos numa surtida.</translation>
+    </message>
+    <message>
+        <source>Break the paired assault and the river reserve to protect the grain route.</source>
+        <translation>Rompa o assalto duplo e a reserva do rio para proteger a rota de grãos.</translation>
+    </message>
+    <message>
+        <source>Deliver five loads of timber, five of stone and three of iron. Keep the route back to the supply camp open.</source>
+        <translation>Entregue cinco cargas de madeira, cinco de pedra e três de ferro. Mantenha aberto o caminho de volta ao acampamento de suprimentos.</translation>
+    </message>
+    <message>
+        <source>Field two siege engines for the upper ward.</source>
+        <translation>Disponha duas máquinas de cerco para a cidade alta.</translation>
+    </message>
+    <message>
+        <source>Fifteen years fighting in Italy. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
+        <translation>Quinze anos lutando na Itália. Agora Cipião está em Túnis e eles se lembram do meu nome. Muito bem. Guarneçam a muralha tripla, e que alguém conte os elefantes antes que o Senado os venda.</translation>
+    </message>
+    <message>
+        <source>Form up west of the pontoon. Hanno will reach the far end forty seconds into the crossing. Keep a screen behind you for Roman scouts.</source>
+        <translation>Forme a tropa a oeste da ponte de pontões. Hanão chegará à outra ponta quarenta segundos depois de começar a travessia. Deixe uma cobertura atrás de você contra os batedores romanos.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell as the lines closed. Leave room behind the yielding centre for his escort to withdraw.</source>
+        <translation>Aníbal caiu quando as linhas se fecharam. Deixe espaço atrás do centro que cede para que a escolta dele possa recuar.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell at the fords. Keep him behind the southern line and use Mago to threaten the rear.</source>
+        <translation>Aníbal caiu nos vaus. Mantenha-o atrás da linha sul e use Magão para ameaçar a retaguarda.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell at the river. Send a company ahead to test the landing and keep Hannibal behind the crossing force.</source>
+        <translation>Aníbal caiu no rio. Envie uma companhia à frente para sondar o desembarque e mantenha Aníbal atrás da força que atravessa.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell in the cavalry fight. Let the Iberian horse lead the pursuit and keep an escort with him.</source>
+        <translation>Aníbal caiu no combate de cavalaria. Deixe a cavalaria ibérica liderar a perseguição e mantenha uma escolta com ele.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell in the passes. Scout the heights with riders while Hannibal screens the supply camp.</source>
+        <translation>Aníbal caiu nos desfiladeiros. Explore as alturas com cavaleiros enquanto Aníbal protege o acampamento de suprimentos.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell on the lake road. Send the troops on the heights to close the trap before advancing his escort.</source>
+        <translation>Aníbal caiu na estrada do lago. Envie as tropas das alturas para fechar a armadilha antes de avançar a escolta dele.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell on the plain. Keep a mobile escort near him when the Numidian horse returns.</source>
+        <translation>Aníbal caiu na planície. Mantenha uma escolta móvel perto dele quando a cavalaria númida retornar.</translation>
+    </message>
+    <message>
+        <source>Hanno’s Iberians</source>
+        <translation>Os íberos de Hanão</translation>
+    </message>
+    <message>
+        <source>Have builders ready behind the gate. Breaking the first assault supplies timber and stone for repairs before the next advance.</source>
+        <translation>Deixe construtores prontos atrás do portão. Rechaçar o primeiro assalto fornece madeira e pedra para reparos antes do próximo avanço.</translation>
+    </message>
+    <message>
+        <source>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until thirty seconds after the first crossing begins.</source>
+        <translation>Mantenha a disciplina. Deixe os romanos se comprometerem nos vaus. Magão espera no mato junto à travessia leste até trinta segundos depois do início da primeira travessia.</translation>
+    </message>
+    <message>
+        <source>Hold the supply line against the lower pass and high pass sorties.</source>
+        <translation>Defenda a linha de suprimentos contra as surtidas do desfiladeiro baixo e do desfiladeiro alto.</translation>
+    </message>
+    <message>
+        <source>Horsemen approach the northern gates. Keep both castra manned. A sortie against the Anio camp can end the siege early.</source>
+        <translation>Cavaleiros se aproximam dos portões do norte. Mantenha os dois acampamentos guarnecidos. Uma surtida contra o acampamento do Ânio pode encerrar o cerco mais cedo.</translation>
+    </message>
+    <message>
+        <source>Intercept Scipio’s scouting horse before it can harry the crossing.</source>
+        <translation>Intercepte a cavalaria de reconhecimento de Cipião antes que ela assedie a travessia.</translation>
+    </message>
+    <message>
+        <source>Join Hanno on the east bank</source>
+        <translation>Junte-se a Hanão na margem leste</translation>
+    </message>
+    <message>
+        <source>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</source>
+        <translation>Mantenha uma força em casa. Masinissa retorna primeiro; depois a reserva do norte e a cavalaria itálica atacam juntas.</translation>
+    </message>
+    <message>
+        <source>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</source>
+        <translation>Mantenha os construtores trabalhando atrás da cobertura. A contagem da estrada soma tudo o que foi coletado, até os materiais que você gasta. Rechaçar os primeiros saqueadores traz comida e ouro.</translation>
+    </message>
+    <message>
+        <source>Mago is out of the reeds at the eastern ford. Turn his horse and foot against the rear of the crossing column.</source>
+        <translation>Magão saiu dos juncos no vau leste. Volte a cavalaria e a infantaria dele contra a retaguarda da coluna que atravessa.</translation>
+    </message>
+    <message>
+        <source>Mago’s ambush</source>
+        <translation>A emboscada de Magão</translation>
+    </message>
+    <message>
+        <source>Masinissa rides in from the north. Guard the temples or send a sortie between the two towers on the Tunis road while Scipio’s columns are away.</source>
+        <translation>Masinissa chega cavalgando do norte. Proteja os templos ou lance uma surtida entre as duas torres da estrada de Túnis enquanto as colunas de Cipião estão longe.</translation>
+    </message>
+    <message>
+        <source>Move a company through the Volcae line to the eastern bridgehead.</source>
+        <translation>Leve uma companhia através da linha dos volcas até a cabeça de ponte leste.</translation>
+    </message>
+    <message>
+        <source>Relief is less than a minute away. Leave a guard on the approach from Placentia or commit everything to taking the citadel.</source>
+        <translation>O reforço chega em menos de um minuto. Deixe uma guarda no acesso vindo de Placência ou lance tudo na tomada da cidadela.</translation>
+    </message>
+    <message>
+        <source>Scipio left a small guard between two towers west of the Gate of Tunis. Commit to an early sortie or wait until the assault columns pass.</source>
+        <translation>Cipião deixou uma pequena guarda entre duas torres a oeste do Portão de Túnis. Decida-se por uma surtida antecipada ou espere até que as colunas de assalto passem.</translation>
+    </message>
+    <message>
+        <source>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</source>
+        <translation>A cobertura de Cipião sai cavalgando. Encurrale-a contra o rio para obter montarias de reposição e provisões, ou passe por ela e cavalgue até os acampamentos.</translation>
+    </message>
+    <message>
+        <source>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</source>
+        <translation>Selecione os íberos atrás dos defensores ou avance pela ponte de pontões. Qualquer uma das forças pode garantir o desembarque.</translation>
+    </message>
+    <message>
+        <source>Send a company onto the east bank. Keep the rafts ready for the southern river town.</source>
+        <translation>Envie uma companhia à margem leste. Mantenha as jangadas prontas para a cidade ribeirinha do sul.</translation>
+    </message>
+    <message>
+        <source>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</source>
+        <translation>Fumaça rio acima! Os íberos de Hanão estão atrás dos volcas. Selecione-os a leste da ponte de pontões e avance sobre o desembarque.</translation>
+    </message>
+    <message>
+        <source>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</source>
+        <translation>O centro e a infantaria aliada marcham juntos. Mantenha uma reserva junto ao rio. Recupere o grão deles derrotando as duas colunas.</translation>
+    </message>
+    <message>
+        <source>The civic levy</source>
+        <translation>A leva cívica</translation>
+    </message>
+    <message>
+        <source>The fords are clear. Find the officers who sent them across.</source>
+        <translation>Os vaus estão livres. Encontre os oficiais que os mandaram atravessar.</translation>
+    </message>
+    <message>
+        <source>The lake camp fell. Leave a guard at the barracks when you send the ambush parties down from the heights.</source>
+        <translation>O acampamento do lago caiu. Deixe uma guarda no quartel quando enviar os grupos de emboscada das alturas.</translation>
+    </message>
+    <message>
+        <source>Two minutes of mist remain. Check both camp flags and hunt down any surviving commander before the road clears.</source>
+        <translation>Restam dois minutos de névoa. Verifique as duas bandeiras dos acampamentos e cace qualquer comandante sobrevivente antes que a estrada se desanuvie.</translation>
+    </message>
+    <message>
+        <source>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</source>
+        <translation>Fique de olho na fumaça rio acima. Quando Hanão descer atrás dos volcas, avance pela ponte. Cipião está três dias atrás e pretendo mantê-lo lá.</translation>
     </message>
 </context>
 <context>

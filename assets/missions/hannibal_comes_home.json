@@ -2,10 +2,10 @@
   "id": "hannibal_comes_home",
   "menu_order": 70,
   "title": "Hannibal Comes Home",
-  "summary": "Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.",
+  "summary": "After fifteen years in Italy, Hannibal is recalled to defend Carthage. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.",
   "theme": "He was always going to have to defend Carthage from Carthage first.",
   "terrain_type": "city",
-  "historical_context": "203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.",
+  "historical_context": "203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.",
   "narrative_intent": "The mirror of the Roman siege: the player is the defender behind the famous triple wall across the isthmus, with an elephant yard, a war harbour and a city full of merchants who would rather not pay for any of it. The Romans come down the Tunis and Utica roads; Masinissa's horse probe Megara and the gardens.",
   "teaching_goal": "The triple wall is a ladder, not a line: ditch, outwork, curtain. Give ground one ring at a time, keep the elephants for the moment a column is caught between two of them, and strike the camp when its army is committed.",
   "map_path": ":/assets/maps/map_carthage.json",
@@ -41,7 +41,7 @@
       "starting_units": [
         {
           "type": "spearman",
-          "count": 8,
+          "count": 4,
           "position": {
             "x": -370,
             "z": 107
@@ -51,7 +51,7 @@
         },
         {
           "type": "spearman",
-          "count": 16,
+          "count": 4,
           "position": {
             "x": -352,
             "z": 100
@@ -61,7 +61,7 @@
         },
         {
           "type": "swordsman",
-          "count": 16,
+          "count": 5,
           "position": {
             "x": -358,
             "z": 82
@@ -70,18 +70,8 @@
           "guard_radius": 30.0
         },
         {
-          "type": "swordsman",
-          "count": 6,
-          "position": {
-            "x": -358,
-            "z": 120
-          },
-          "behavior": "guard",
-          "guard_radius": 30.0
-        },
-        {
           "type": "archer",
-          "count": 10,
+          "count": 4,
           "position": {
             "x": -382,
             "z": 100
@@ -91,7 +81,7 @@
         },
         {
           "type": "velites",
-          "count": 6,
+          "count": 4,
           "position": {
             "x": -345,
             "z": 92
@@ -101,40 +91,10 @@
         },
         {
           "type": "horse_swordsman",
-          "count": 8,
+          "count": 3,
           "position": {
             "x": -385,
             "z": 120
-          },
-          "behavior": "guard",
-          "guard_radius": 30.0
-        },
-        {
-          "type": "spearman",
-          "count": 12,
-          "position": {
-            "x": -335,
-            "z": 115
-          },
-          "behavior": "guard",
-          "guard_radius": 30.0
-        },
-        {
-          "type": "archer",
-          "count": 8,
-          "position": {
-            "x": -365,
-            "z": 65
-          },
-          "behavior": "guard",
-          "guard_radius": 30.0
-        },
-        {
-          "type": "horse_spearman",
-          "count": 6,
-          "position": {
-            "x": -340,
-            "z": 80
           },
           "behavior": "guard",
           "guard_radius": 30.0
@@ -153,34 +113,6 @@
           "position": {
             "x": -342,
             "z": 130
-          }
-        },
-        {
-          "type": "defense_tower",
-          "position": {
-            "x": -392,
-            "z": 78
-          }
-        },
-        {
-          "type": "defense_tower",
-          "position": {
-            "x": -392,
-            "z": 128
-          }
-        },
-        {
-          "type": "defense_tower",
-          "position": {
-            "x": -338,
-            "z": 100
-          }
-        },
-        {
-          "type": "defense_tower",
-          "position": {
-            "x": -375,
-            "z": 145
           }
         }
       ],
@@ -424,6 +356,11 @@
   ],
   "optional_objectives": [
     {
+      "type": "survive_waves",
+      "wave_count": 3,
+      "description": "Break the first three attacks to secure the isthmus before committing the veterans to a sortie."
+    },
+    {
       "type": "control_structures",
       "structure_types": [
         "temple"
@@ -465,7 +402,7 @@
       "wave_count": 5,
       "title": "Break Scipio",
       "description": "Megara by night, then everything Scipio has. Or go out while his army is at your wall, and burn the camp on the Tunis road.",
-      "hint": "The Roman camp stands west of the Gate of Tunis, behind towers and Scipio's own legions. Go when his assaults have bled him, not before.",
+      "hint": "Scipio left a small guard between two towers west of the Gate of Tunis. Commit to an early sortie or wait until the assault columns pass.",
       "target": {
         "x": -370.0,
         "z": 100.0
@@ -473,7 +410,20 @@
       "target_radius": 70.0
     }
   ],
-  "events": [],
+  "events": [
+    {
+      "trigger": {
+        "type": "timer",
+        "time": 120
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "Masinissa rides in from the north. Guard the temples or send a sortie between the two towers on the Tunis road while Scipio’s columns are away."
+        }
+      ]
+    }
+  ],
   "commander_voices": {
     "generic": false
   },
@@ -486,7 +436,7 @@
         "type": "mission_start",
         "delay": 2.5
       },
-      "text": "Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.",
+      "text": "Fifteen years fighting in Italy. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.",
       "voice_cue": "alert.commander_message",
       "duration": 12.0,
       "priority": 100

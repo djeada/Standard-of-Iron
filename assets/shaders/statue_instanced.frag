@@ -29,6 +29,9 @@ void main() {
   float figure = smoothstep(1.168, 1.184, height);
   float lateral = min(abs(v_local_pos.x), abs(v_local_pos.z));
 
+  // Keep the fine carving and marble grain from shimmering on distant statues.
+  float footprint = max(length(dFdx(v_local_pos)), length(dFdy(v_local_pos)));
+  float close_detail = 1.0 - smoothstep(0.005, 0.023, footprint);
   float grain = soi_noise21_b0e82b(v_local_pos.xz * 31.0 + vec2(height * 23.0));
   float mottle =
       soi_noise21_b0e82b(v_local_pos.xz * 8.5 + vec2(height * 5.1, height * 3.3));
@@ -40,11 +43,13 @@ void main() {
   float vein = 1.0 - smoothstep(0.0, 0.085, abs(vein_field - 0.5));
 
   vec3 stone = v_color;
-  stone *= mix(0.966, 1.034, grain);
+  stone *= mix(0.966, 1.034, mix(0.5, grain, close_detail));
   stone *= mix(0.930, 1.048, mottle);
   stone = mix(stone, stone * vec3(0.80, 0.80, 0.84), vein * 0.55);
   stone = mix(stone * vec3(0.905, 0.910, 0.905), stone, figure);
 
+  // A warmer dressed stone base below the paler carved figure.
+  stone *= mix(vec3(1.015, 0.974, 0.905), vec3(1.0), figure);
   float to_panel_top = 0.828 - height;
   float to_panel_bottom = height - 0.446;
   float to_panel_side = 0.196 - lateral;
@@ -99,8 +104,24 @@ void main() {
   cavity *= mix(1.0, 0.93, panel);
   cavity *= mix(1.0, 0.95, streaks);
   cavity *= mix(1.0, 0.92, grime);
+  float undercut = 1.0 - smoothstep(-0.78, -0.10, N.y);
+  cavity *= 1.0 - undercut * mix(0.12, 0.21, figure);
+  // Local coordinates keep the recessed eyes aligned as the statue rotates.
+  vec2 socket = vec2((abs(v_local_pos.z) - 0.029) / 0.023, (height - 2.353) / 0.013);
+  float face = smoothstep(0.048, 0.069, v_local_pos.x);
+  float socket_shade = 1.0 - smoothstep(0.15, 1.0, dot(socket, socket));
+  cavity *= 1.0 - 0.24 * face * socket_shade * close_detail;
+  float ledge = 1.0 - smoothstep(0.0, 0.055, abs(height - 0.92));
+  cavity *= 1.0 - 0.14 * vertical * ledge;
 
-  vec3 illumination = environment_ambient_light(N) * 1.12 * environment_exposure() +
+  // Polished marble in open shade stays stone-coloured; the full sky tint
+  // turned every statue the blue of a legionary's shield.
+  vec3 ambient = environment_ambient_light(N);
+  ambient =
+      mix(vec3(dot(ambient, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.03, 1.00, 0.95),
+          ambient,
+          0.35);
+  vec3 illumination = ambient * 1.12 * environment_exposure() +
                       soi_key_light(N) * 0.86 * environment_exposure() + subsurface;
   float gloss = mix(0.020, 0.052, figure) * (1.0 + environment_wetness() * 1.8);
   float specular = pow(max(dot(N, H), 0.0), mix(22.0, 52.0, figure)) * gloss;

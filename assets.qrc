@@ -18,6 +18,8 @@
         <file>assets/shaders/include/shrine_corruption.glsl</file>
         <file>assets/shaders/include/fog_reveal.glsl</file>
         <file>assets/shaders/include/noise.glsl</file>
+        <file>assets/shaders/include/farmland.glsl</file>
+        <file>assets/shaders/include/lamplight.glsl</file>
         <file>assets/shaders/include/foliage_bump.glsl</file>
         <file>assets/shaders/include/material_detail.glsl</file>
         <file>assets/shaders/include/biome_palette.glsl</file>

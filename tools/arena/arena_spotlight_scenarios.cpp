@@ -343,6 +343,106 @@ auto read_city_route(const QString& path, bool& run) -> std::vector<QVector3D> {
   return route;
 }
 
+// A film can ask for columns on the march: each is drawn up in files at a
+// place, facing along its road, and walks the legs it is given without
+// breaking ranks. They are film extras and not part of the map.
+void add_city_marches(ArenaScenarioDefinition& s, const QString& route_path) {
+  QFile file(route_path);
+  if (!file.open(QIODevice::ReadOnly)) {
+    return;
+  }
+  const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+  Nation nation = Nation::RomanRepublic;
+  for (const auto& group : s.groups) {
+    if (group.owner_id == k_player_owner && !group.spawn_type.has_value()) {
+      nation = group.nation_id;
+      break;
+    }
+  }
+  int index = 0;
+  for (const QJsonValue value : root.value(QStringLiteral("marches")).toArray()) {
+    const QJsonObject march = value.toObject();
+    Game::Units::TroopType troop = Game::Units::TroopType::Swordsman;
+    if (!Game::Units::try_parse_troop_type(
+            march.value(QStringLiteral("troop")).toString(), troop)) {
+      continue;
+    }
+    const QJsonArray at = march.value(QStringLiteral("at")).toArray();
+    const QJsonArray legs = march.value(QStringLiteral("to")).toArray();
+    if (at.size() != 2 || legs.isEmpty()) {
+      continue;
+    }
+    const QVector3D head(static_cast<float>(at[0].toDouble()),
+                         0.0F,
+                         static_cast<float>(at[1].toDouble()));
+    std::vector<QVector3D> road{head};
+    for (const QJsonValue leg : legs) {
+      const QJsonArray pair = leg.toArray();
+      if (pair.size() == 2) {
+        road.emplace_back(static_cast<float>(pair[0].toDouble()),
+                          0.0F,
+                          static_cast<float>(pair[1].toDouble()));
+      }
+    }
+    if (road.size() < 2) {
+      continue;
+    }
+    const int files = std::max(1, march.value(QStringLiteral("files")).toInt(2));
+    const int ranks = std::max(1, march.value(QStringLiteral("ranks")).toInt(4));
+    const auto file_gap =
+        static_cast<float>(march.value(QStringLiteral("file_gap")).toDouble(3.2));
+    const auto rank_gap =
+        static_cast<float>(march.value(QStringLiteral("rank_gap")).toDouble(4.2));
+    const auto start =
+        static_cast<float>(march.value(QStringLiteral("start")).toDouble(0.5));
+    const QVector3D forward = (road[1] - road[0]).normalized();
+    const QVector3D right(forward.z(), 0.0F, -forward.x());
+    const float facing =
+        std::atan2(forward.x(), forward.z()) * 180.0F / std::numbers::pi_v<float>;
+    const QString base = march.value(QStringLiteral("name"))
+                             .toString(QStringLiteral("march%1").arg(index));
+    ++index;
+    for (int f = 0; f < files; ++f) {
+      const float side =
+          (static_cast<float>(f) - 0.5F * static_cast<float>(files - 1)) * file_gap;
+      ArenaScenarioGroup group;
+      group.name = QStringLiteral("%1_file%2").arg(base).arg(f);
+      group.troop_type = troop;
+      group.nation_id = nation;
+      group.owner_id = k_player_owner;
+      group.count = ranks;
+      group.origin = head + right * side;
+      group.spacing = -forward * rank_gap;
+      group.facing_degrees = facing;
+      group.attacks_disabled = true;
+      s.groups.push_back(group);
+
+      // The centre of a file trails its head by half the file's length.
+      const QVector3D trail =
+          right * side - forward * (rank_gap * 0.5F * static_cast<float>(ranks - 1));
+      for (std::size_t leg = 0; leg + 1 < road.size(); ++leg) {
+        ArenaScenarioStep step;
+        step.name = QStringLiteral("%1_leg%2").arg(group.name).arg(leg);
+        step.command = ScenarioCommandKind::ShapeMove;
+        step.group = group.name;
+        // Each leg aims at its own waypoint: a leg measured from wherever the
+        // column happened to be when it turned stopped a little shorter every
+        // time, and the third leg never began.
+        step.destination = road[leg + 1] + trail;
+        if (leg == 0) {
+          step.trigger = {ScenarioTriggerKind::AtTime, start, {}, {}, 0.0F};
+        } else {
+          step.trigger.kind = ScenarioTriggerKind::GroupEnteredArea;
+          step.trigger.group = group.name;
+          step.trigger.position = road[leg] + trail;
+          step.trigger.distance = 2.5F;
+        }
+        s.steps.push_back(step);
+      }
+    }
+  }
+}
+
 auto city_film(const CityFilm& film) -> std::optional<ArenaScenarioDefinition> {
   auto scenario = spotlight_map(QString::fromLatin1(film.id),
                                 QString::fromLatin1(film.title),
@@ -368,9 +468,10 @@ auto city_film(const CityFilm& film) -> std::optional<ArenaScenarioDefinition> {
   s.expectations.clear();
 
   bool run = false;
-  const std::vector<QVector3D> route = read_city_route(
-      Utils::Resources::resolve_resource_path(QString::fromLatin1(film.route_path)),
-      run);
+  const QString route_file =
+      Utils::Resources::resolve_resource_path(QString::fromLatin1(film.route_path));
+  const std::vector<QVector3D> route = read_city_route(route_file, run);
+  add_city_marches(s, route_file);
   ArenaScenarioGroup* commander = nullptr;
   for (auto& group : s.groups) {
     if (group.owner_id == k_player_owner && !group.spawn_type.has_value() &&

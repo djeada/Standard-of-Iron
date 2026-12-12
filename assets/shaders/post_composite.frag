@@ -18,6 +18,7 @@ uniform vec2 u_inverse_resolution;
 uniform float u_ground_ao_radius;
 uniform float u_ground_ao_strength;
 uniform mat4 u_inverse_view_proj;
+uniform mat4 u_view_proj;
 uniform vec3 u_camera_position;
 uniform vec2 u_fog_range;
 uniform float u_time;
@@ -390,6 +391,138 @@ vec3 far_softened_scene(float fog) {
 #endif
 }
 
+// Low sun lights the dust that hangs in streets and over fields. It lies close
+// to the ground, so a camera looking down through it sees little and a camera
+// looking along a street toward the sun sees the far end dissolve in gold.
+const float k_sun_haze_reach = 240.0;
+const float k_sun_haze_scale_height = 16.0;
+const float k_sun_haze_max = 0.30;
+const float k_sun_haze_back_share = 0.07;
+const float k_sun_haze_gain = 0.40;
+const vec3 k_sun_haze_tone = vec3(1.00, 0.93, 0.80);
+
+float sun_haze_amount(vec3 world) {
+  float low_sun = environment_low_sun_amount();
+  if (low_sun <= 0.0) {
+    return 0.0;
+  }
+  vec3 ray = world - u_camera_position;
+  float view_distance = max(length(ray), 1e-4);
+  float low = max(min(world.y, u_camera_position.y), 0.0) / k_sun_haze_scale_height;
+  float span = abs(ray.y) / k_sun_haze_scale_height;
+  float density = exp(-low) * ((span > 1e-3) ? (1.0 - exp(-span)) / span : 1.0);
+  float toward_sun = clamp(
+      dot(ray / view_distance, environment_primary_direction()) * 0.5 + 0.5, 0.0, 1.0);
+  float phase = mix(k_sun_haze_back_share, 1.0, toward_sun * toward_sun * toward_sun);
+  float amount = 1.0 - exp(-view_distance * density / k_sun_haze_reach);
+  return min(amount * phase * low_sun, k_sun_haze_max);
+}
+
+vec3 sun_haze_color() {
+  vec3 sun = environment_primary_color() * min(environment_primary_intensity(), 0.85);
+  return mix(environment_horizon_haze(), sun * k_sun_haze_tone, 0.72) *
+         (k_sun_haze_gain * environment_exposure());
+}
+
+#if SOI_QUALITY_TIER >= SOI_TIER_ULTRA
+#define SOI_MIRROR_STEPS 40
+#elif SOI_QUALITY_TIER >= SOI_TIER_HIGH
+#define SOI_MIRROR_STEPS 22
+#else
+#define SOI_MIRROR_STEPS 0
+#endif
+
+const float k_mirror_reach_min = 14.0;
+const float k_mirror_reach_max = 260.0;
+const float k_mirror_ripple = 0.085;
+const float k_mirror_base = 0.10;
+const float k_mirror_fresnel_gain = 1.15;
+const float k_mirror_max = 0.80;
+const vec3 k_mirror_tint = vec3(0.80, 0.88, 0.90);
+
+// Water marked by the water pass mirrors what stands over it: hulls, quays,
+// walls. The ray is marched against the depth buffer, so only what is on
+// screen can be mirrored; the water's own sky reflection covers the rest.
+vec4 water_mirror(vec3 world, float mark) {
+#if SOI_MIRROR_STEPS == 0
+  return vec4(0.0);
+#else
+  vec3 to_water = world - u_camera_position;
+  float view_distance = max(length(to_water), 1e-4);
+  vec3 view_dir = to_water / view_distance;
+
+  vec2 point = world.xz;
+  vec2 ripple =
+      vec2(soi_value_noise_e2c097(point * 0.85 + vec2(u_time * 0.31, 3.0)),
+           soi_value_noise_e2c097(point * 0.85 + vec2(41.0, -u_time * 0.27))) -
+      0.5;
+  ripple +=
+      0.45 * (vec2(soi_value_noise_e2c097(point * 2.9 - vec2(u_time * 0.52, 0.0)),
+                   soi_value_noise_e2c097(point * 2.9 + vec2(9.0, u_time * 0.44))) -
+              0.5);
+  float calm_with_distance = 1.0 / (1.0 + view_distance * 0.012);
+  vec3 normal = normalize(vec3(ripple.x * k_mirror_ripple * calm_with_distance,
+                               1.0,
+                               ripple.y * k_mirror_ripple * calm_with_distance));
+  vec3 mirrored = reflect(view_dir, normal);
+  mirrored.y = max(mirrored.y, 0.015);
+  mirrored = normalize(mirrored);
+
+  float facing = clamp(dot(-view_dir, normal), 0.0, 1.0);
+  float fresnel = pow(1.0 - facing, 5.0);
+  float strength =
+      min(k_mirror_base + fresnel * k_mirror_fresnel_gain, k_mirror_max) * mark;
+
+  float reach = clamp(view_distance * 1.6, k_mirror_reach_min, k_mirror_reach_max);
+  // Interleaved gradient noise: neighbouring pixels start at evenly spread
+  // offsets, so a missed step shows as fine grain and not as speckle.
+  float jitter =
+      fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float previous = 0.0;
+  for (int step_index = 0; step_index < SOI_MIRROR_STEPS; ++step_index) {
+    float fraction = (float(step_index) + jitter) / float(SOI_MIRROR_STEPS);
+    float travelled = reach * fraction * fraction;
+    vec4 clip = u_view_proj * vec4(world + mirrored * travelled, 1.0);
+    if (clip.w <= 0.0) {
+      break;
+    }
+    vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+      break;
+    }
+    float behind = clip.w - linear_depth(uv);
+    float thickness = max((travelled - previous) * 1.6, 1.2);
+    if (behind > 0.02 && behind < thickness) {
+      float near = previous;
+      float far = travelled;
+      for (int refine = 0; refine < 4; ++refine) {
+        float middle = 0.5 * (near + far);
+        vec4 probe = u_view_proj * vec4(world + mirrored * middle, 1.0);
+        vec2 probe_uv = probe.xy / probe.w * 0.5 + 0.5;
+        if (probe.w - linear_depth(probe_uv) > 0.0) {
+          far = middle;
+        } else {
+          near = middle;
+        }
+      }
+      vec4 hit = u_view_proj * vec4(world + mirrored * far, 1.0);
+      vec2 hit_uv = clamp(hit.xy / hit.w * 0.5 + 0.5, vec2(0.0), vec2(1.0));
+      vec4 seen = texture(u_scene, hit_uv);
+      if (seen.a > 1.05) {
+        return vec4(0.0);
+      }
+      vec2 border = min(hit_uv, 1.0 - hit_uv);
+      float inside = smoothstep(0.0, 0.06, min(border.x, border.y));
+      float nearness = 1.0 - smoothstep(0.75, 1.0, far / reach);
+      return vec4(finite_or_black(seen.rgb) * k_mirror_tint,
+                  strength * inside * nearness);
+    }
+    previous = travelled;
+  }
+  return vec4(0.0);
+#endif
+}
+
 void main() {
   float center_depth = linear_depth(v_uv);
   bool has_geometry = center_depth < u_depth_range.y * 0.999;
@@ -397,6 +530,11 @@ void main() {
   float fog = has_geometry ? scene_fog_amount(world) : 0.0;
   vec3 scene = far_softened_scene(fog);
   vec3 combined = scene;
+  float water_mark = clamp(texture(u_scene, v_uv).a - 1.0, 0.0, 1.0);
+  if (has_geometry && water_mark > 0.0) {
+    vec4 mirror = water_mirror(world, water_mark);
+    combined = mix(combined, mirror.rgb, mirror.a);
+  }
   if (u_bloom_intensity > 0.0) {
     combined += finite_or_black(texture(u_bloom, v_uv).rgb) * u_bloom_intensity *
                 mix(1.0, k_night_bloom_boost, environment_darkness_amount());
@@ -424,6 +562,7 @@ void main() {
     float aerial_luma = dot(combined, vec3(0.2126, 0.7152, 0.0722));
     combined = mix(combined, vec3(aerial_luma), aerial * k_aerial_desaturation);
     combined = mix(combined, aerial_haze_color(world, aerial), aerial);
+    combined = mix(combined, sun_haze_color(), sun_haze_amount(world));
 
     float haze_luma = dot(combined, vec3(0.2126, 0.7152, 0.0722));
     combined = mix(combined, vec3(haze_luma), fog * k_fog_desaturation);

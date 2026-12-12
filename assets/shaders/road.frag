@@ -133,10 +133,14 @@ void main() {
   float edge_blades = noise_2d(uv * 7.5 + vec2(13.0, -21.0)) - 0.5;
   float edge_resolved =
       1.0 - smoothstep(0.10, 0.45, max(length(dFdx(uv)), length(dFdy(uv))));
-  float edge_threshold = clamp(0.34 + edge_noise * 0.70 + edge_tufts * 0.30 +
-                                   edge_blades * 0.20 * edge_resolved,
-                               0.08,
-                               0.74);
+  // Long patches of encroaching grass break up the two parallel shoulders.
+  float bank = noise_2d(uv * 0.075 + vec2(41.0, -9.0)) - 0.5;
+  float verge_shift = bank * (u_surface_kind == 2 ? 0.16 : 0.48);
+  float edge_threshold =
+      clamp(0.34 + verge_shift + edge_noise * 0.70 + edge_tufts * 0.30 +
+                edge_blades * 0.20 * edge_resolved,
+            0.08,
+            0.74);
   float edge_alpha =
       smoothstep(edge_threshold - 0.085, edge_threshold + 0.085, boundary) *
       smoothstep(0.0, 0.10, boundary);
@@ -146,13 +150,13 @@ void main() {
   float medium = fbm_2d(uv * 0.34 + vec2(-11.0, 3.0));
   float grain = noise_2d(uv * 3.7 + vec2(29.0, -17.0));
   float road_age = fbm_2d(uv * 0.018 + vec2(-37.0, 23.0));
-  float rut_wander = (noise_2d(uv * 0.075 + vec2(41.0, -9.0)) - 0.5) * 0.035;
+  float rut_wander = bank * (u_surface_kind == 2 ? 0.035 : 0.12);
   float rut_left = 1.0 - smoothstep(0.030, 0.090, abs(across - (0.31 + rut_wander)));
   float rut_right = 1.0 - smoothstep(0.030, 0.090, abs(across - (0.69 + rut_wander)));
   float ruts = max(rut_left, rut_right);
   float traveled = smoothstep(0.24, 0.68, broad * 0.70 + medium * 0.30);
   ruts *= mix(0.35, 1.0, traveled);
-  float center_wear = 1.0 - smoothstep(0.08, 0.48, abs(across - 0.5));
+  float center_wear = 1.0 - smoothstep(0.08, 0.48, abs(across - 0.5 - rut_wander));
 
   vec3 base_color;
   float h;
@@ -169,8 +173,8 @@ void main() {
     float edge_aa = max(fwidth(edge_metric) * 0.75, 0.008);
     float footprint = max(length(dFdx(stone_uv)), length(dFdy(stone_uv)));
     float resolved = 1.0 - smoothstep(0.28, 0.85, footprint);
-    float stone_mask = smoothstep(0.025 - edge_aa, 0.085 + edge_aa, edge_metric);
-    stone_mask = mix(0.82, stone_mask, resolved);
+    float stone_mask = smoothstep(0.012 - edge_aa, 0.060 + edge_aa, edge_metric);
+    stone_mask = mix(0.91, stone_mask, resolved);
     float mortar_mask = 1.0 - stone_mask;
     float stone_variation = (worley_result.z - 0.5) * 0.28 * resolved +
                             (broad - 0.5) * 0.09 + (grain - 0.5) * 0.055 * resolved;
@@ -178,15 +182,18 @@ void main() {
                        vec3(1.09, 1.04, 0.94),
                        worley_result.z * resolved + 0.5 * (1.0 - resolved));
     vec3 stone_color = u_color * mineral * (1.01 + stone_variation);
-    vec3 mortar_color = mix(u_color * 0.72, vec3(0.32, 0.28, 0.21), 0.35);
+    vec3 mortar_color = mix(u_color * 0.81, vec3(0.32, 0.28, 0.21), 0.22);
     base_color = mix(mortar_color, stone_color, stone_mask);
     float verge = 1.0 - smoothstep(0.07, 0.30, edge_distance);
     float settled_soil = verge * smoothstep(0.38, 0.67, medium) * mortar_mask;
     base_color = mix(base_color, vec3(0.28, 0.29, 0.18), settled_soil * 0.42);
     base_color *= 1.0 + center_wear * traveled * 0.045;
-    ao = mix(0.86, 1.0, stone_mask);
-    h = ((grain - 0.5) * 0.004 * stone_mask - mortar_mask * 0.016) * resolved;
-    material_roughness = 0.86;
+    // Traffic polishes exposed stones while the recessed joints stay rough.
+    float polish = stone_mask * ruts * mix(0.55, 1.0, traveled);
+    ao = mix(0.92, 1.0, stone_mask);
+    h = ((grain - 0.5) * 0.004 * stone_mask - mortar_mask * 0.010) * resolved;
+    h *= 1.0 - 0.45 * polish;
+    material_roughness = 0.86 - 0.21 * polish;
   } else if (u_surface_kind == 1) {
     vec3 dry_earth = u_color * 1.02;
     vec3 compressed_earth = u_color * 0.78;

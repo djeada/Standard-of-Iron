@@ -146,15 +146,24 @@ void add_civilian_actor(const DrawContext& ctx,
   const Render::GL::HumanoidAnimationContext anim{};
   Render::GL::HumanoidVariant variant{};
   rig.fill_variant(ctx, actor.seed, variant);
+  const auto first = batch().requests().size();
   add_humanoid(batch(), output, pose, variant, anim);
+  const float clear = ctx.submission_visibility != nullptr
+                          ? ctx.submission_visibility->lens_gap_visibility(
+                                actor.world.column(3).toVector3D(), actor.owner_id)
+                          : 1.0F;
+  batch().fade_requests_from(first, clear * actor.visibility);
 }
 
-void submit_civilian_actors(ISubmitter& out) {
+void submit_civilian_actors(ISubmitter& out, float visibility) {
   static thread_local Render::Creature::Pipeline::CreaturePipeline pipeline;
   if (batch().empty()) {
     return;
   }
-  (void)pipeline.submit_requests(batch().requests(), out);
+  if (visibility > 0.0F) {
+    batch().fade_requests_from(0, visibility);
+    (void)pipeline.submit_requests(batch().requests(), out);
+  }
   batch().clear();
 }
 

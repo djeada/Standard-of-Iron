@@ -248,8 +248,6 @@ void WaterRenderer::build_meshes() {
         {std::move(river_meshes[index]),
          WaterSurfaceKind::River,
          segment.calm ? 1.0F : 0.0F,
-         segment.start,
-         segment.end,
          fords_near(segment.start, segment.end, segment.width),
          water_neighbors_near(segment.start,
                               segment.end,
@@ -262,8 +260,6 @@ void WaterRenderer::build_meshes() {
         {std::move(junction.mesh),
          WaterSurfaceKind::River,
          0.0F,
-         junction.center,
-         junction.center,
          fords_near(junction.center, junction.center, 4.0F),
          water_neighbors_near(junction.center, junction.center, 4.0F, -1, -1)});
   }
@@ -273,8 +269,6 @@ void WaterRenderer::build_meshes() {
         {Ground::build_lake_surface_mesh(lake, m_tile_size, 0.12F, m_lakes),
          WaterSurfaceKind::Lake,
          lake.calm ? 1.0F : 0.0F,
-         lake.center,
-         lake.center,
          {},
          water_neighbors_near(lake.center,
                               lake.center,
@@ -311,11 +305,14 @@ void WaterRenderer::submit(FrameSubmitter& renderer, const DrawResources* resour
       continue;
     }
 
+    // A bend can fill the view even when its centerline is off screen.
+    // Include the full junction disk and the vertex shader's wave displacement.
+    constexpr float k_wave_margin = 0.04F;
     if (surface.kind == WaterSurfaceKind::River &&
-        !renderer.submission_visibility().accepts_segment(surface.visibility_start,
-                                                          surface.visibility_end,
-                                                          m_tile_size,
-                                                          SubmissionFogMode::Ignore)) {
+        !renderer.submission_visibility().accepts_sphere(mesh->bounds_center(),
+                                                         mesh->bounds_radius() +
+                                                             k_wave_margin,
+                                                         SubmissionFogMode::Ignore)) {
       continue;
     }
 

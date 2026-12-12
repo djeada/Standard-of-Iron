@@ -14,6 +14,22 @@
     "faction": "roman",
     "color": "red",
     "starting_units": [],
+    "reinforcements": [
+      {
+        "timing": 270,
+        "label": "The civic levy",
+        "entry_point": {
+          "x": 32,
+          "z": -227
+        },
+        "composition": [
+          {
+            "type": "spearman",
+            "count": 2
+          }
+        ]
+      }
+    ],
     "starting_buildings": [],
     "starting_resources": {
       "gold": 800,
@@ -433,7 +449,20 @@
       "target_radius": 70.0
     }
   ],
-  "events": [],
+  "events": [
+    {
+      "trigger": {
+        "type": "timer",
+        "time": 110
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "Horsemen approach the northern gates. Keep both castra manned. A sortie against the Anio camp can end the siege early."
+        }
+      ]
+    }
+  ],
   "commander_voices": {
     "generic": false
   },

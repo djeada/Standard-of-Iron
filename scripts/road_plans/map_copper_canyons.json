@@ -1,0 +1,55 @@
+{
+  "map": "map_copper_canyons.json",
+  "style": "default",
+  "character": "A copper desert split into six wedges. The rim road runs camp to camp over the outer bridges, the ore road runs mine to mine over the inner ones, each camp has a spur down to its own diggings, and the woodcutters have a track along the rim.",
+  "symmetry": { "kind": "rot60", "centre": [202.68, 202.68] },
+  "routes": [
+    {
+      "id": "rim_road",
+      "rank": "road",
+      "from": "structure:p1_barracks@west",
+      "via": ["bridge:outer_crossing_1"],
+      "to": "structure:p2_barracks",
+      "why": "Camp to camp over the outer bridges: the long way, out among the rock stacks."
+    },
+    {
+      "id": "ore_road",
+      "rank": "highway",
+      "from": "structure:mine_camp_1_barracks@south",
+      "via": ["bridge:inner_crossing_1"],
+      "to": "structure:mine_camp_2_barracks@east",
+      "why": "The ore road. Carts go mine to mine round the junction, and whoever holds it reaches any neighbour first."
+    },
+    {
+      "id": "mine_spur",
+      "rank": "road",
+      "from": "structure:p1_barracks@west",
+      "to": "structure:mine_camp_1_barracks@south",
+      "why": "Each camp's own road down past the mesa to its diggings."
+    },
+    {
+      "id": "shrine_spur",
+      "rank": "track",
+      "from": "road:ore_road@243,252",
+      "via": ["point:245.8,261.4"],
+      "to": "point:255,264",
+      "why": "A spur off the ore road to the shrine, hamlet or watch above the bridge."
+    },
+    {
+      "id": "cutters_track_north",
+      "rank": "track",
+      "from": "road:rim_road_5@215,42",
+      "to": "edge:north@214",
+      "twin": false,
+      "why": "The rim cutters' track: pit props are hauled in from the timber above the canyon."
+    },
+    {
+      "id": "cutters_track_south",
+      "rank": "track",
+      "from": "road:rim_road_2@190,362",
+      "to": "edge:south@191",
+      "twin": false,
+      "why": "The cutters' track out of the southern end of the canyon."
+    }
+  ]
+}

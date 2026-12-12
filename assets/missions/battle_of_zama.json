@@ -72,6 +72,10 @@
       "waves": [
         {
           "timing": 220.0,
+          "clear_reward": {
+            "iron": 60,
+            "food": 120
+          },
           "composition": [
             {
               "type": "spearman",
@@ -309,7 +313,7 @@
     },
     {
       "type": "lose_commander",
-      "description": "The commander falls \u2014 and every line collapses behind him."
+      "description": "Hannibal fell on the plain. Keep a mobile escort near him when the Numidian horse returns."
     },
     {
       "type": "only_commander_remaining",
@@ -317,6 +321,11 @@
     }
   ],
   "optional_objectives": [
+    {
+      "type": "survive_waves",
+      "wave_count": 4,
+      "description": "Break four Roman and Numidian assault phases on the plain."
+    },
     {
       "type": "clear_undead_zone",
       "zone_id": "zama_desert_shrine",
@@ -397,6 +406,18 @@
     }
   ],
   "events": [
+    {
+      "trigger": {
+        "type": "timer",
+        "time": 380
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together."
+        }
+      ]
+    },
     {
       "trigger": {
         "type": "timer",

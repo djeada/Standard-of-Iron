@@ -8880,8 +8880,8 @@ to see preview</translation>
         <translation>Copper Canyons</translation>
     </message>
     <message>
-        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre and no road enters it - the gates cut through its rim are the only way in, so the middle belongs to whoever will fight for it on foot. Everything else is one ring road and the trees.</source>
-        <translation>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre and no road enters it - the gates cut through its rim are the only way in, so the middle belongs to whoever will fight for it on foot. Everything else is one ring road and the trees.</translation>
+        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre, and only two narrow pilgrim tracks climb in through its gates, so the middle belongs to whoever will fight for it on foot. The cart roads stay outside, running from camp to hamlet to timber lodge among the trees.</source>
+        <translation>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre, and only two narrow pilgrim tracks climb in through its gates, so the middle belongs to whoever will fight for it on foot. The cart roads stay outside, running from camp to hamlet to timber lodge among the trees.</translation>
     </message>
     <message>
         <source>Four camps in a snowed-in basin. Two melt races cross at its centre and cut the ground into quarters, so every neighbour is a bridge away: an inner crossing in the open, or a longer one out under the rim ranges. Four corner tarns and four barrow cairns fill the rest.</source>
@@ -9615,10 +9615,6 @@ to see preview</translation>
         <translation>The Campanian Vigil</translation>
     </message>
     <message>
-        <source>The commander falls — and every line collapses behind him.</source>
-        <translation>The commander falls — and every line collapses behind him.</translation>
-    </message>
-    <message>
         <source>The final confrontation is Carthage against three coordinated Roman commands, until an Iron Sepulcher host attacks from the battlefield&apos;s neglected flank.</source>
         <translation>The final confrontation is Carthage against three coordinated Roman commands, until an Iron Sepulcher host attacks from the battlefield&apos;s neglected flank.</translation>
     </message>
@@ -9661,10 +9657,6 @@ to see preview</translation>
     <message>
         <source>You killed a consul. Good. Rome keeps forty more in cupboards in the city, and I promise you the ones still in the cupboards are worse. He will be missed - briefly, and only by his creditors.</source>
         <translation>You killed a consul. Good. Rome keeps forty more in cupboards in the city, and I promise you the ones still in the cupboards are worse. He will be missed - briefly, and only by his creditors.</translation>
-    </message>
-    <message>
-        <source>Your camp falls — the field goes with it.</source>
-        <translation>Your camp falls — the field goes with it.</translation>
     </message>
     <message>
         <source>Your command falls — and the wings fold inward.</source>
@@ -9857,10 +9849,6 @@ to see preview</translation>
     <message>
         <source>Seize the second camp at the eastern end of the lake.</source>
         <translation>Seize the second camp at the eastern end of the lake.</translation>
-    </message>
-    <message>
-        <source>Set builders on the slopes; the pass is paid for in materials, not blood.</source>
-        <translation>Set builders on the slopes; the pass is paid for in materials, not blood.</translation>
     </message>
     <message>
         <source>Stand in the gate yard of the northern advance camp until it falls to Carthage.</source>
@@ -10355,10 +10343,6 @@ to see preview</translation>
         <translation>Not here. There is nothing behind this field but Carthage.</translation>
     </message>
     <message>
-        <source>Now, Mago. Out of the reeds and into their backs, and find me the men who sent them across.</source>
-        <translation>Now, Mago. Out of the reeds and into their backs, and find me the men who sent them across.</translation>
-    </message>
-    <message>
         <source>One crossing broken. Nobody follows them into the water; the river is ours only while we stay out of it.</source>
         <translation>One crossing broken. Nobody follows them into the water; the river is ours only while we stay out of it.</translation>
     </message>
@@ -10377,10 +10361,6 @@ to see preview</translation>
     <message>
         <source>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</source>
         <translation>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</translation>
-    </message>
-    <message>
-        <source>Six bridges span the Rhône, and Roman eyes watch the far end of every one. Pick a crossing and commit.</source>
-        <translation>Six bridges span the Rhône, and Roman eyes watch the far end of every one. Pick a crossing and commit.</translation>
     </message>
     <message>
         <source>Take a Roman barracks. The winter camp&apos;s grain is worth the ride.</source>
@@ -10859,10 +10839,6 @@ to see preview</translation>
         <translation>218 BC: Hannibal reached the Rhône some four days&apos; march from the sea and found the Volcae massed on the east bank to stop him. He sent Hanno son of Bomilcar upstream by night with a picked force, mostly Iberians; they crossed on rafts and skins, came down the far bank and signalled with smoke. As the boats and rafts pushed off, Hanno fell on the Volcae from behind and broke them. The elephants were floated over on earth-covered rafts, and Scipio&apos;s scouting horse clashed with the Numidians before the consul, landed at the river mouth, arrived three days too late (Polybius 3.42-49; Livy 21.26-32). Historical: the Volcae, Hanno&apos;s flanking march, the rafts and elephants, the cavalry skirmish. Altered: the bridges, the Roman advance camps on the far-bank road and Scipio&apos;s garrisons - Rome had no army at the crossing - and the Iron Sepulcher&apos;s barrows.</translation>
     </message>
     <message>
-        <source>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno&apos;s Iberians wait upstream on their side of the water, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</source>
-        <translation>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno&apos;s Iberians wait upstream on their side of the water, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</translation>
-    </message>
-    <message>
         <source>A camp is taken by standing in it, not by levelling it. A dozen companies cannot kill fifty, but they can hold two gate yards long enough to claim them - and a Roman column without its commander stops being a column.</source>
         <translation>A camp is taken by standing in it, not by levelling it. A dozen companies cannot kill fifty, but they can hold two gate yards long enough to claim them - and a Roman column without its commander stops being a column.</translation>
     </message>
@@ -10955,10 +10931,6 @@ to see preview</translation>
         <translation>Hannibal&apos;s masterpiece becomes a prolonged operational battle, not a single frontal collision: a Gallic and Iberian crescent that gives ground, African wings that hold, and Hasdrubal&apos;s heavy horse on the river flank.</translation>
     </message>
     <message>
-        <source>Hanno&apos;s smoke is up on the far bank. His Iberians are behind the Volcae - across, all of you, while they look the wrong way. Scipio is three days behind and I intend to keep him there.</source>
-        <translation>Hanno&apos;s smoke is up on the far bank. His Iberians are behind the Volcae - across, all of you, while they look the wrong way. Scipio is three days behind and I intend to keep him there.</translation>
-    </message>
-    <message>
         <source>Here they come - the whole consular line, deeper than it is wide, at Varro&apos;s tempo. Eighty thousand men do not turn. Remember that when you want them to.</source>
         <translation>Here they come - the whole consular line, deeper than it is wide, at Varro&apos;s tempo. Eighty thousand men do not turn. Remember that when you want them to.</translation>
     </message>
@@ -10969,10 +10941,6 @@ to see preview</translation>
     <message>
         <source>Hold Hannibal&apos;s Punic quarter in Campania against three coordinated Roman assaults - Fabius down the Volturnus, the allied wing from the south, and Marcellus&apos;s siege column bringing rams and a tower against the walls.</source>
         <translation>Hold Hannibal&apos;s Punic quarter in Campania against three coordinated Roman assaults - Fabius down the Volturnus, the allied wing from the south, and Marcellus&apos;s siege column bringing rams and a tower against the walls.</translation>
-    </message>
-    <message>
-        <source>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until you call him out.</source>
-        <translation>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until you call him out.</translation>
     </message>
     <message>
         <source>Hold the crescent, win both cavalry wings, close the double envelopment, then seize all three Roman camps before their reserves can restore the line.</source>
@@ -11057,10 +11025,6 @@ to see preview</translation>
     <message>
         <source>Seize the consular town at the centre of the Roman line, behind the legions.</source>
         <translation>Seize the consular town at the centre of the Roman line, behind the legions.</translation>
-    </message>
-    <message>
-        <source>Smoke on the far bank, upstream of the bridge. Hanno son of Bomilcar crossed by night on rafts and skins with his Iberians; the Volcae watching the crossing have not seen him.</source>
-        <translation>Smoke on the far bank, upstream of the bridge. Hanno son of Bomilcar crossed by night on rafts and skins with his Iberians; the Volcae watching the crossing have not seen him.</translation>
     </message>
     <message>
         <source>So the centre gave and the wings closed, and I rode out of it with seventy horse to Venusia. The Senate will come out to thank me for not despairing of the Republic. It is the strangest thanks a man was ever given, and I will take it.</source>
@@ -11395,10 +11359,6 @@ to see preview</translation>
         <translation>Two supply wagons were lost. Beacon Post cannot be resupplied.</translation>
     </message>
     <message>
-        <source>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
-        <translation>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</translation>
-    </message>
-    <message>
         <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
         <translation>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</translation>
     </message>
@@ -11441,14 +11401,6 @@ to see preview</translation>
     <message>
         <source>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</source>
         <translation>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</translation>
-    </message>
-    <message>
-        <source>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
-        <translation>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</translation>
-    </message>
-    <message>
-        <source>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
-        <translation>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</translation>
     </message>
     <message>
         <source>Fight at the ditch gate, fall back through the outwork, hold the curtain. The elephants are for the column caught between two rings.</source>
@@ -11671,10 +11623,6 @@ to see preview</translation>
         <translation>The Punic camp stands on the Anio road, north-east of the city, behind towers and his veterans. Go when his assaults have bled him, not before.</translation>
     </message>
     <message>
-        <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
-        <translation>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</translation>
-    </message>
-    <message>
         <source>You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more.</source>
         <translation>You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more.</translation>
     </message>
@@ -11805,6 +11753,174 @@ to see preview</translation>
     <message>
         <source>The waystation holdouts</source>
         <translation>The waystation holdouts</translation>
+    </message>
+    <message>
+        <source>203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
+        <translation>203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</translation>
+    </message>
+    <message>
+        <source>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno’s Iberians descend on the bridgehead at the smoke signal, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</source>
+        <translation>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno’s Iberians descend on the bridgehead at the smoke signal, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</translation>
+    </message>
+    <message>
+        <source>After fifteen years in Italy, Hannibal is recalled to defend Carthage. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
+        <translation>After fifteen years in Italy, Hannibal is recalled to defend Carthage. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</translation>
+    </message>
+    <message>
+        <source>Break four Roman and Numidian assault phases on the plain.</source>
+        <translation>Break four Roman and Numidian assault phases on the plain.</translation>
+    </message>
+    <message>
+        <source>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</source>
+        <translation>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</translation>
+    </message>
+    <message>
+        <source>Break the paired assault and the river reserve to protect the grain route.</source>
+        <translation>Break the paired assault and the river reserve to protect the grain route.</translation>
+    </message>
+    <message>
+        <source>Deliver five loads of timber, five of stone and three of iron. Keep the route back to the supply camp open.</source>
+        <translation>Deliver five loads of timber, five of stone and three of iron. Keep the route back to the supply camp open.</translation>
+    </message>
+    <message>
+        <source>Field two siege engines for the upper ward.</source>
+        <translation>Field two siege engines for the upper ward.</translation>
+    </message>
+    <message>
+        <source>Fifteen years fighting in Italy. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
+        <translation>Fifteen years fighting in Italy. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</translation>
+    </message>
+    <message>
+        <source>Form up west of the pontoon. Hanno will reach the far end forty seconds into the crossing. Keep a screen behind you for Roman scouts.</source>
+        <translation>Form up west of the pontoon. Hanno will reach the far end forty seconds into the crossing. Keep a screen behind you for Roman scouts.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell as the lines closed. Leave room behind the yielding centre for his escort to withdraw.</source>
+        <translation>Hannibal fell as the lines closed. Leave room behind the yielding centre for his escort to withdraw.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell at the fords. Keep him behind the southern line and use Mago to threaten the rear.</source>
+        <translation>Hannibal fell at the fords. Keep him behind the southern line and use Mago to threaten the rear.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell at the river. Send a company ahead to test the landing and keep Hannibal behind the crossing force.</source>
+        <translation>Hannibal fell at the river. Send a company ahead to test the landing and keep Hannibal behind the crossing force.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell in the cavalry fight. Let the Iberian horse lead the pursuit and keep an escort with him.</source>
+        <translation>Hannibal fell in the cavalry fight. Let the Iberian horse lead the pursuit and keep an escort with him.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell in the passes. Scout the heights with riders while Hannibal screens the supply camp.</source>
+        <translation>Hannibal fell in the passes. Scout the heights with riders while Hannibal screens the supply camp.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell on the lake road. Send the troops on the heights to close the trap before advancing his escort.</source>
+        <translation>Hannibal fell on the lake road. Send the troops on the heights to close the trap before advancing his escort.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell on the plain. Keep a mobile escort near him when the Numidian horse returns.</source>
+        <translation>Hannibal fell on the plain. Keep a mobile escort near him when the Numidian horse returns.</translation>
+    </message>
+    <message>
+        <source>Hanno’s Iberians</source>
+        <translation>Hanno’s Iberians</translation>
+    </message>
+    <message>
+        <source>Have builders ready behind the gate. Breaking the first assault supplies timber and stone for repairs before the next advance.</source>
+        <translation>Have builders ready behind the gate. Breaking the first assault supplies timber and stone for repairs before the next advance.</translation>
+    </message>
+    <message>
+        <source>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until thirty seconds after the first crossing begins.</source>
+        <translation>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until thirty seconds after the first crossing begins.</translation>
+    </message>
+    <message>
+        <source>Hold the supply line against the lower pass and high pass sorties.</source>
+        <translation>Hold the supply line against the lower pass and high pass sorties.</translation>
+    </message>
+    <message>
+        <source>Horsemen approach the northern gates. Keep both castra manned. A sortie against the Anio camp can end the siege early.</source>
+        <translation>Horsemen approach the northern gates. Keep both castra manned. A sortie against the Anio camp can end the siege early.</translation>
+    </message>
+    <message>
+        <source>Intercept Scipio’s scouting horse before it can harry the crossing.</source>
+        <translation>Intercept Scipio’s scouting horse before it can harry the crossing.</translation>
+    </message>
+    <message>
+        <source>Join Hanno on the east bank</source>
+        <translation>Join Hanno on the east bank</translation>
+    </message>
+    <message>
+        <source>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</source>
+        <translation>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</translation>
+    </message>
+    <message>
+        <source>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</source>
+        <translation>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</translation>
+    </message>
+    <message>
+        <source>Mago is out of the reeds at the eastern ford. Turn his horse and foot against the rear of the crossing column.</source>
+        <translation>Mago is out of the reeds at the eastern ford. Turn his horse and foot against the rear of the crossing column.</translation>
+    </message>
+    <message>
+        <source>Mago’s ambush</source>
+        <translation>Mago’s ambush</translation>
+    </message>
+    <message>
+        <source>Masinissa rides in from the north. Guard the temples or send a sortie between the two towers on the Tunis road while Scipio’s columns are away.</source>
+        <translation>Masinissa rides in from the north. Guard the temples or send a sortie between the two towers on the Tunis road while Scipio’s columns are away.</translation>
+    </message>
+    <message>
+        <source>Move a company through the Volcae line to the eastern bridgehead.</source>
+        <translation>Move a company through the Volcae line to the eastern bridgehead.</translation>
+    </message>
+    <message>
+        <source>Relief is less than a minute away. Leave a guard on the approach from Placentia or commit everything to taking the citadel.</source>
+        <translation>Relief is less than a minute away. Leave a guard on the approach from Placentia or commit everything to taking the citadel.</translation>
+    </message>
+    <message>
+        <source>Scipio left a small guard between two towers west of the Gate of Tunis. Commit to an early sortie or wait until the assault columns pass.</source>
+        <translation>Scipio left a small guard between two towers west of the Gate of Tunis. Commit to an early sortie or wait until the assault columns pass.</translation>
+    </message>
+    <message>
+        <source>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</source>
+        <translation>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</translation>
+    </message>
+    <message>
+        <source>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</source>
+        <translation>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</translation>
+    </message>
+    <message>
+        <source>Send a company onto the east bank. Keep the rafts ready for the southern river town.</source>
+        <translation>Send a company onto the east bank. Keep the rafts ready for the southern river town.</translation>
+    </message>
+    <message>
+        <source>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</source>
+        <translation>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</translation>
+    </message>
+    <message>
+        <source>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</source>
+        <translation>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</translation>
+    </message>
+    <message>
+        <source>The civic levy</source>
+        <translation>The civic levy</translation>
+    </message>
+    <message>
+        <source>The fords are clear. Find the officers who sent them across.</source>
+        <translation>The fords are clear. Find the officers who sent them across.</translation>
+    </message>
+    <message>
+        <source>The lake camp fell. Leave a guard at the barracks when you send the ambush parties down from the heights.</source>
+        <translation>The lake camp fell. Leave a guard at the barracks when you send the ambush parties down from the heights.</translation>
+    </message>
+    <message>
+        <source>Two minutes of mist remain. Check both camp flags and hunt down any surviving commander before the road clears.</source>
+        <translation>Two minutes of mist remain. Check both camp flags and hunt down any surviving commander before the road clears.</translation>
+    </message>
+    <message>
+        <source>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</source>
+        <translation>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</translation>
     </message>
 </context>
 <context>

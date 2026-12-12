@@ -1,0 +1,67 @@
+{
+  "map": "map_rivers.json",
+  "style": "default",
+  "character": "A farming valley cut in two by one river. One road crosses at each ford, and each bank has a spine from the camp through its hamlet to the toll house that watches the other ford.",
+  "symmetry": { "kind": "rot180", "centre": [119.17, 119.17] },
+  "routes": [
+    {
+      "id": "bank_spine_south",
+      "rank": "road",
+      "from": "structure:p1_barracks@north",
+      "via": ["point:30,124"],
+      "to": "landmark:west_hamlet@east",
+      "why": "The bank's own road: the camp reaches its hamlet the long way round the cross spur, out of sight of the water."
+    },
+    {
+      "id": "bank_spine_north",
+      "rank": "road",
+      "from": "landmark:west_hamlet@east",
+      "to": "structure:north_toll_barracks@south",
+      "why": "The hamlet's carts go to the toll house, which closes the spine at the ford."
+    },
+    {
+      "id": "ford_road",
+      "rank": "highway",
+      "from": "structure:north_toll_barracks@south",
+      "via": ["ford:north_ford"],
+      "to": "structure:p2_barracks@south",
+      "why": "One road per ford: it is the only way across here, and whoever holds the toll house holds the western end of it."
+    },
+    {
+      "id": "water_lane",
+      "rank": "track",
+      "from": "structure:p1_barracks@north",
+      "via": ["point:98,119"],
+      "to": "structure:north_toll_barracks@south",
+      "why": "The short way past the spur, along the water and within bowshot of the far bank."
+    },
+    {
+      "id": "pilgrim_way",
+      "rank": "track",
+      "from": "structure:p1_barracks@north",
+      "to": "landmark:lower_sanctuary@west",
+      "why": "The camp's path to the shrine on its own bank."
+    },
+    {
+      "id": "holt_track",
+      "rank": "track",
+      "from": "structure:north_toll_barracks@south",
+      "to": "forest:upper_holt",
+      "why": "Woodcutters haul from the holt to the toll house."
+    },
+    {
+      "id": "valley_trade_road",
+      "rank": "highway",
+      "from": "landmark:west_hamlet@east",
+      "to": "edge:west@119",
+      "why": "The hamlet sells out of the valley."
+    },
+    {
+      "id": "drove_road",
+      "rank": "road",
+      "from": "landmark:lower_sanctuary@west",
+      "to": "edge:south@88",
+      "why": "Pilgrims and drovers come down the valley to the shrine."
+    }
+  ]
+}

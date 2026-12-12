@@ -68,8 +68,8 @@ struct LampState {
 
 enum class DoorstepActivity : std::uint8_t {
   Stand,
-  Sweep,
-  Scrub,
+  LookAround,
+  Rest,
   Sit,
   Errand,
   Talk,

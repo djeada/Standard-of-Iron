@@ -8874,8 +8874,8 @@ bir harita seç</translation>
         <translation>Alpler&apos;i Geçiş</translation>
     </message>
     <message>
-        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre and no road enters it - the gates cut through its rim are the only way in, so the middle belongs to whoever will fight for it on foot. Everything else is one ring road and the trees.</source>
-        <translation>İki kişilik derin ve nemli çam ormanı. Ortadaki mabet çanağını bir krater duvarı çevreler ve içine hiçbir yol girmez - kenarında açılmış kapılar tek giriştir, bu yüzden orta, uğruna yaya çarpışmayı göze alanındır. Geri kalan her şey tek bir çevre yolu ve ağaçlardır.</translation>
+        <source>Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre, and only two narrow pilgrim tracks climb in through its gates, so the middle belongs to whoever will fight for it on foot. The cart roads stay outside, running from camp to hamlet to timber lodge among the trees.</source>
+        <translation>İki kişilik derin ve nemli çam ormanı. Ortadaki mabet çanağını bir krater duvarı çevreler ve kapılarından içeri yalnızca iki dar hacı patikası tırmanır, bu yüzden orta, uğruna yaya çarpışmayı göze alanındır. Araba yolları dışarıda kalır ve ağaçların arasından ordugâhtan köye, oradan keresteci konağına uzanır.</translation>
     </message>
     <message>
         <source>Four camps in a snowed-in basin. Two melt races cross at its centre and cut the ground into quarters, so every neighbour is a bridge away: an inner crossing in the open, or a longer one out under the rim ranges. Four corner tarns and four barrow cairns fill the rest.</source>
@@ -9797,10 +9797,6 @@ bir harita seç</translation>
         <translation>Gölün doğu ucundaki ikinci kampı ele geçir.</translation>
     </message>
     <message>
-        <source>Set builders on the slopes; the pass is paid for in materials, not blood.</source>
-        <translation>İnşaatçıları yamaçlara koş; geçidin bedeli kanla değil malzemeyle ödenir.</translation>
-    </message>
-    <message>
         <source>So you came down the far side. Fewer, and on foot, and I am told you left the baggage up in the snow along with the men who were carrying it. Italy is waiting. Italy is not empty.</source>
         <translation>Demek öbür yamaçtan indin. Daha az sayıda, yaya ve duyduğuma göre ağırlıkları, onları taşıyan adamlarla birlikte karda bırakmışsın. İtalya bekliyor. İtalya boş değil.</translation>
     </message>
@@ -9875,10 +9871,6 @@ bir harita seç</translation>
     <message>
         <source>The commander falls and the line behind him is just men standing in a dry riverbed.</source>
         <translation>Komutan düşer ve arkasındaki hat, kuru bir dere yatağında duran adamlardan ibaret kalır.</translation>
-    </message>
-    <message>
-        <source>The commander falls — and every line collapses behind him.</source>
-        <translation>Komutan düşer — ve arkasındaki her hat çöker.</translation>
     </message>
     <message>
         <source>The crew is gone and the officer is standing in a clearing with an axe. That is not a work party.</source>
@@ -9975,10 +9967,6 @@ bir harita seç</translation>
     <message>
         <source>You killed a consul. Good. Rome keeps forty more in cupboards in the city, and I promise you the ones still in the cupboards are worse. He will be missed - briefly, and only by his creditors.</source>
         <translation>Bir konsül öldürdün. Güzel. Roma şehirdeki dolaplarda kırk tane daha tutuyor ve sana söz veriyorum, dolapta kalanlar daha kötüdür. Ardından ağlanacak - kısa bir süre ve yalnızca alacaklıları tarafından.</translation>
-    </message>
-    <message>
-        <source>Your camp falls — the field goes with it.</source>
-        <translation>Kampın düşer — meydan da onunla gider.</translation>
     </message>
     <message>
         <source>Your command falls — and the wings fold inward.</source>
@@ -10349,10 +10337,6 @@ bir harita seç</translation>
         <translation>Burada değil. Bu alanın ardında Kartaca&apos;dan başka bir şey yok.</translation>
     </message>
     <message>
-        <source>Now, Mago. Out of the reeds and into their backs, and find me the men who sent them across.</source>
-        <translation>Şimdi, Mago. Sazlıklardan çık, sırtlarına dal ve onları karşıya gönderenleri bana bul.</translation>
-    </message>
-    <message>
         <source>One crossing broken. Nobody follows them into the water; the river is ours only while we stay out of it.</source>
         <translation>Bir geçit kırıldı. Kimse ardlarından suya girmesin; nehir ancak biz dışında kaldıkça bizimdir.</translation>
     </message>
@@ -10371,10 +10355,6 @@ bir harita seç</translation>
     <message>
         <source>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</source>
         <translation>Tepe kalesini ve nehir kasabasını ele geçir. Scipio&apos;nun ordusuna miras kalacak tek bir geçit bırakma.</translation>
-    </message>
-    <message>
-        <source>Six bridges span the Rhône, and Roman eyes watch the far end of every one. Pick a crossing and commit.</source>
-        <translation>Rhône&apos;un üzerinde altı köprü var ve her birinin öbür ucunu Roma gözleri izliyor. Bir geçit seç ve kararlı ol.</translation>
     </message>
     <message>
         <source>Take a Roman barracks. The winter camp&apos;s grain is worth the ride.</source>
@@ -10853,10 +10833,6 @@ bir harita seç</translation>
         <translation>MÖ 218: Hannibal Rhône&apos;a denizden yaklaşık dört günlük yürüyüş mesafesinde ulaştı ve Volcae&apos;yi onu durdurmak için doğu kıyısında toplanmış buldu. Bomilkar oğlu Hanno&apos;yu çoğu İber olan seçme bir kuvvetle geceleyin nehrin yukarısına gönderdi; bunlar sallar ve tulumlarla karşıya geçti, karşı kıyıdan aşağı indi ve dumanla işaret verdi. Kayıklar ve sallar kıyıdan ayrılırken Hanno Volcae&apos;ye arkadan saldırıp onları dağıttı. Filler üstü toprakla örtülü sallarla karşıya yüzdürüldü; Scipio&apos;nun keşif atlıları Numidyalılarla çarpıştı, nehir ağzına çıkan konsül ise üç gün geç geldi (Polybios 3.42-49; Livius 21.26-32). Tarihî olan: Volcae, Hanno&apos;nun kuşatma yürüyüşü, sallar ve filler, süvari çarpışması. Değiştirilen: köprüler, karşı kıyı yolundaki Roma ileri kampları ve Scipio&apos;nun garnizonları - Roma&apos;nın geçitte hiç ordusu yoktu - ve Demir Kabir&apos;in kurganları.</translation>
     </message>
     <message>
-        <source>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno&apos;s Iberians wait upstream on their side of the water, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</source>
-        <translation>Sallar, ormanlık dolambaçlar, köprübaşları ve tahkimli ikmal mahalleleriyle geniş bir nehir harekâtı: geçidin öbür ucunu Volcae tutuyor, Hanno&apos;nun İberleri nehrin yukarısında suyun kendi yakasında bekliyor, Demir Kabir ise güney kanadında kaçınılabilir bir harabeyi tutuyor.</translation>
-    </message>
-    <message>
         <source>A camp is taken by standing in it, not by levelling it. A dozen companies cannot kill fifty, but they can hold two gate yards long enough to claim them - and a Roman column without its commander stops being a column.</source>
         <translation>Bir kamp, yerle bir edilerek değil, içinde durularak alınır. Bir düzine bölük ellisini öldüremez, ama iki kapı avlusunu sahiplenecek kadar tutabilir - ve komutansız bir Roma kolu artık kol olmaktan çıkar.</translation>
     </message>
@@ -10949,10 +10925,6 @@ bir harita seç</translation>
         <translation>Hannibal&apos;ın başyapıtı, tek bir cepheden çarpışma değil, uzun süreli bir harekât savaşına dönüşür: geri veren bir Galyalı ve İber hilali, dayanan Afrikalı kanatlar ve nehir kanadında Hasdrubal&apos;ın ağır süvarisi.</translation>
     </message>
     <message>
-        <source>Hanno&apos;s smoke is up on the far bank. His Iberians are behind the Volcae - across, all of you, while they look the wrong way. Scipio is three days behind and I intend to keep him there.</source>
-        <translation>Hanno&apos;nun dumanı karşı kıyıda yükseldi. İberleri Volcae&apos;nin arkasında - onlar yanlış yöne bakarken hepiniz karşıya. Scipio üç gün geride ve onu orada tutmaya niyetliyim.</translation>
-    </message>
-    <message>
         <source>Here they come - the whole consular line, deeper than it is wide, at Varro&apos;s tempo. Eighty thousand men do not turn. Remember that when you want them to.</source>
         <translation>İşte geliyorlar: bütün konsül hattı, genişliğinden derin, Varro&apos;nun temposunda. Seksen bin adam dönmez. Dönmelerini istediğinde bunu hatırla.</translation>
     </message>
@@ -10963,10 +10935,6 @@ bir harita seç</translation>
     <message>
         <source>Hold Hannibal&apos;s Punic quarter in Campania against three coordinated Roman assaults - Fabius down the Volturnus, the allied wing from the south, and Marcellus&apos;s siege column bringing rams and a tower against the walls.</source>
         <translation>Hannibal&apos;ın Campania&apos;daki Pön mahallesini üç eşgüdümlü Roma taarruzuna karşı tut - Volturnus boyunca inen Fabius, güneyden müttefik kanadı ve surlara koçbaşları ile bir kule getiren Marcellus&apos;un kuşatma kolu.</translation>
-    </message>
-    <message>
-        <source>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until you call him out.</source>
-        <translation>Disiplini koru. Bırak Romalılar geçitlerde kendilerini adasın. Mago, sen çağırana dek doğu geçidinin yanındaki çalılıkta bekliyor.</translation>
     </message>
     <message>
         <source>Hold the crescent, win both cavalry wings, close the double envelopment, then seize all three Roman camps before their reserves can restore the line.</source>
@@ -11051,10 +11019,6 @@ bir harita seç</translation>
     <message>
         <source>Seize the consular town at the centre of the Roman line, behind the legions.</source>
         <translation>Roma hattının merkezinde, lejyonların gerisindeki konsül kasabasını ele geçir.</translation>
-    </message>
-    <message>
-        <source>Smoke on the far bank, upstream of the bridge. Hanno son of Bomilcar crossed by night on rafts and skins with his Iberians; the Volcae watching the crossing have not seen him.</source>
-        <translation>Karşı kıyıda, köprünün yukarısında duman. Bomilkar oğlu Hanno İberleriyle geceleyin sallar ve tulumlarla karşıya geçti; geçidi gözleyen Volcae onu görmedi.</translation>
     </message>
     <message>
         <source>So the centre gave and the wings closed, and I rode out of it with seventy horse to Venusia. The Senate will come out to thank me for not despairing of the Republic. It is the strangest thanks a man was ever given, and I will take it.</source>
@@ -11389,10 +11353,6 @@ bir harita seç</translation>
         <translation>İki ikmal arabası kaybedildi. İşaret Karakolu&apos;na ikmal yapılamıyor.</translation>
     </message>
     <message>
-        <source>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
-        <translation>MÖ 203: Scipio Afrika&apos;ya çıktı, Syphax ile Hasdrubal Gisco&apos;nun ordugâhlarını yaktı ve Kartaca&apos;nın gözü önünde Tunus&apos;u aldı. Senato Hannibal&apos;i İtalya&apos;dan geri çağırdı ve bir Roma ikmal kervanını ele geçirerek yemin ettiği ateşkesi bozdu. Karar ertesi yıl Zama&apos;da verildi. Bu görev savaşı surlarda tutar: Scipio berzaha gelir ve Hannibal&apos;in savunacak bir şehri vardır.</translation>
-    </message>
-    <message>
         <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
         <translation>MÖ 211: Lejyonları Capua&apos;dan çekmek için Hannibal Roma üzerine yürüdü ve şehrin üç mil dışında, Anio kıyısında ordugâh kurdu. Livius&apos;a göre surlara bakmak için iki bin atlıyla Colline Kapısı&apos;na kadar gitti; iki kez ordular savaş düzenine girdi ve iki kez dolu onları ordugâha geri yolladı; ve üzerinde ordugâh kurduğu tarla, o hâlâ oradayken Forum&apos;da tam fiyatına satıldı. Geri çekildi. Bu görev onu içeri sokar.</translation>
     </message>
@@ -11435,14 +11395,6 @@ bir harita seç</translation>
     <message>
         <source>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</source>
         <translation>Bütün lejyonlar berzaha. On beş yıl İtalya&apos;da tutundu; bakalım üç surda bir öğleden sonra tutunabilecek mi.</translation>
-    </message>
-    <message>
-        <source>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
-        <translation>İtalya&apos;da on beş yıl ve bu senatodan tek bir gemi dolusu adam gelmedi. Şimdi Scipio Tunus&apos;ta ve adımı hatırlıyorlar. Peki. Üçlü surlara adam koyun ve biri senato filleri satmadan önce onları saysın.</translation>
-    </message>
-    <message>
-        <source>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
-        <translation>İtalya&apos;da on beş yıl, ve senato onu, kendisine tek bir takviye göndermeyen şehri kurtarmak için eve çağırıyor. Scipio Tunus&apos;ta ordugâh kurdu. Üçlü surları beş saldırı boyunca tut ya da dışarı çıkıp Roma ordugâhını yak.</translation>
     </message>
     <message>
         <source>Fight at the ditch gate, fall back through the outwork, hold the curtain. The elephants are for the column caught between two rings.</source>
@@ -11665,10 +11617,6 @@ bir harita seç</translation>
         <translation>Pön ordugâhı, şehrin kuzeydoğusunda, Anio yolunda, kulelerin ve gazilerinin ardında. Saldırıları onu tükettiğinde çık, daha önce değil.</translation>
     </message>
     <message>
-        <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
-        <translation>Roma ordugâhı Tunus Kapısı&apos;nın batısında, kulelerin ve Scipio&apos;nun kendi lejyonlarının ardında. Saldırıları onu tükettiğinde çık, daha önce değil.</translation>
-    </message>
-    <message>
         <source>You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more.</source>
         <translation>Elinde yalnızca komutanın kalırsa da kaybedersin: diğer bütün birlikler ölmüş ve yenilerini toplayacak kışla kalmamışsa.</translation>
     </message>
@@ -11799,6 +11747,174 @@ bir harita seç</translation>
     <message>
         <source>The waystation holdouts</source>
         <translation>Menzil hanının direnişçileri</translation>
+    </message>
+    <message>
+        <source>203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
+        <translation>MÖ 203: Scipio Tunus&apos;tayken Kartaca Senatosu Hannibal&apos;ı İtalya&apos;dan geri çağırdı. Hannibal Hadrumetum&apos;a çıktı. Roma erzakına el konulması, huzursuz bir ateşkesin sona ermesine yardım etti. Karar ertesi yıl Zama&apos;da verildi. Bu görev savaşı surların dibinde tutar: Scipio berzaha gelir ve Hannibal&apos;ın savunacak bir şehri vardır.</translation>
+    </message>
+    <message>
+        <source>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno’s Iberians descend on the bridgehead at the smoke signal, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</source>
+        <translation>Vapurlar, ormanlık dolambaçlar, köprübaşları ve tahkimli ikmal mahalleleriyle geniş bir nehir harekâtı: Volcae geçidin öbür ucunu tutuyor, Hanno&apos;nun İberleri duman işaretiyle köprübaşının üzerine iniyor ve Demir Kabir güney kanadında kaçınılabilir bir harabeyi işgal ediyor.</translation>
+    </message>
+    <message>
+        <source>After fifteen years in Italy, Hannibal is recalled to defend Carthage. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
+        <translation>İtalya&apos;da on beş yılın ardından Hannibal, Kartaca&apos;yı savunmak üzere geri çağrılır. Scipio Tunus&apos;ta ordugâh kurmuştur. Üçlü surları beş hücum boyunca tut ya da dışarı çıkıp Roma ordugâhını yak.</translation>
+    </message>
+    <message>
+        <source>Break four Roman and Numidian assault phases on the plain.</source>
+        <translation>Ovada dört Roma ve Numidya hücum evresini kır.</translation>
+    </message>
+    <message>
+        <source>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</source>
+        <translation>Kıdemlileri bir çıkışa sürmeden önce berzahı güvenceye almak için ilk üç saldırıyı kır.</translation>
+    </message>
+    <message>
+        <source>Break the paired assault and the river reserve to protect the grain route.</source>
+        <translation>Tahıl yolunu korumak için çifte hücumu ve nehir ihtiyatını kır.</translation>
+    </message>
+    <message>
+        <source>Deliver five loads of timber, five of stone and three of iron. Keep the route back to the supply camp open.</source>
+        <translation>Beş yük kereste, beş yük taş ve üç yük demir teslim et. İkmal ordugâhına dönen yolu açık tut.</translation>
+    </message>
+    <message>
+        <source>Field two siege engines for the upper ward.</source>
+        <translation>Yukarı şehir için iki kuşatma makinesi hazırla.</translation>
+    </message>
+    <message>
+        <source>Fifteen years fighting in Italy. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
+        <translation>İtalya&apos;da on beş yıl savaştım. Şimdi Scipio Tunus&apos;ta ve adımı hatırlıyorlar. Peki. Üçlü surlara adam koyun, biri de Senato filleri satmadan önce saysın.</translation>
+    </message>
+    <message>
+        <source>Form up west of the pontoon. Hanno will reach the far end forty seconds into the crossing. Keep a screen behind you for Roman scouts.</source>
+        <translation>Dubalı köprünün batısında düzen al. Hanno, geçiş başladıktan kırk saniye sonra öbür uca ulaşacak. Roma keşifçilerine karşı arkanda bir perde bırak.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell as the lines closed. Leave room behind the yielding centre for his escort to withdraw.</source>
+        <translation>Hatlar kapanırken Hannibal düştü. Geri çekilen merkezin arkasında muhafızlarının çekilebileceği yer bırak.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell at the fords. Keep him behind the southern line and use Mago to threaten the rear.</source>
+        <translation>Hannibal geçitlerde düştü. Onu güney hattının gerisinde tut ve arkayı tehdit etmek için Mago&apos;yu kullan.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell at the river. Send a company ahead to test the landing and keep Hannibal behind the crossing force.</source>
+        <translation>Hannibal nehirde düştü. Çıkarmayı yoklamak için öne bir bölük gönder ve Hannibal&apos;ı geçiş gücünün gerisinde tut.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell in the cavalry fight. Let the Iberian horse lead the pursuit and keep an escort with him.</source>
+        <translation>Hannibal süvari çarpışmasında düştü. Takibi İber atlıları yönetsin ve yanında bir muhafız bölüğü tut.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell in the passes. Scout the heights with riders while Hannibal screens the supply camp.</source>
+        <translation>Hannibal geçitlerde düştü. Atlılarla yükseklikleri keşfet; Hannibal ise ikmal ordugâhını korusun.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell on the lake road. Send the troops on the heights to close the trap before advancing his escort.</source>
+        <translation>Hannibal göl yolunda düştü. Muhafızlarını ilerletmeden önce tuzağı kapatmak için yüksekteki birlikleri gönder.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell on the plain. Keep a mobile escort near him when the Numidian horse returns.</source>
+        <translation>Hannibal ovada düştü. Numidya süvarisi döndüğünde yanında hareketli bir muhafız bölüğü tut.</translation>
+    </message>
+    <message>
+        <source>Hanno’s Iberians</source>
+        <translation>Hanno&apos;nun İberleri</translation>
+    </message>
+    <message>
+        <source>Have builders ready behind the gate. Breaking the first assault supplies timber and stone for repairs before the next advance.</source>
+        <translation>Kapının arkasında inşaatçıları hazır tut. İlk hücumu kırmak, bir sonraki ilerleyişten önce onarım için kereste ve taş sağlar.</translation>
+    </message>
+    <message>
+        <source>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until thirty seconds after the first crossing begins.</source>
+        <translation>Disiplini koru. Romalılar geçitlerde ileri atılsın. Mago, ilk geçiş başladıktan otuz saniye sonrasına kadar doğudaki geçidin yanında çalılıkta bekler.</translation>
+    </message>
+    <message>
+        <source>Hold the supply line against the lower pass and high pass sorties.</source>
+        <translation>Alçak geçit ve yüksek geçit çıkışlarına karşı ikmal hattını tut.</translation>
+    </message>
+    <message>
+        <source>Horsemen approach the northern gates. Keep both castra manned. A sortie against the Anio camp can end the siege early.</source>
+        <translation>Atlılar kuzey kapılarına yaklaşıyor. İki ordugâhı da adamlı tut. Anio ordugâhına yapılacak bir çıkış kuşatmayı erkenden bitirebilir.</translation>
+    </message>
+    <message>
+        <source>Intercept Scipio’s scouting horse before it can harry the crossing.</source>
+        <translation>Scipio&apos;nun keşif atlılarını geçişi rahatsız edemeden önce yakala.</translation>
+    </message>
+    <message>
+        <source>Join Hanno on the east bank</source>
+        <translation>Doğu kıyısında Hanno&apos;ya katıl</translation>
+    </message>
+    <message>
+        <source>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</source>
+        <translation>Evde bir güç tut. Önce Masinissa döner, ardından kuzeydeki ihtiyat ile İtalyan süvarisi birlikte vurur.</translation>
+    </message>
+    <message>
+        <source>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</source>
+        <translation>İnşaatçıları perdenin arkasında çalıştırmaya devam et. Yol sayımı, harcadığın malzemeler dahil toplanan her şeyi sayar. İlk akıncıları kırmak yiyecek ve altın getirir.</translation>
+    </message>
+    <message>
+        <source>Mago is out of the reeds at the eastern ford. Turn his horse and foot against the rear of the crossing column.</source>
+        <translation>Mago doğudaki geçitte sazlıktan çıktı. Süvarisini ve piyadesini geçen kolonun arkasına yönelt.</translation>
+    </message>
+    <message>
+        <source>Mago’s ambush</source>
+        <translation>Mago&apos;nun pususu</translation>
+    </message>
+    <message>
+        <source>Masinissa rides in from the north. Guard the temples or send a sortie between the two towers on the Tunis road while Scipio’s columns are away.</source>
+        <translation>Masinissa kuzeyden atla geliyor. Tapınakları koru ya da Scipio&apos;nun kolları uzaktayken Tunus yolundaki iki kule arasından bir çıkış yap.</translation>
+    </message>
+    <message>
+        <source>Move a company through the Volcae line to the eastern bridgehead.</source>
+        <translation>Bir bölüğü Volcae hattından geçirip doğudaki köprübaşına ulaştır.</translation>
+    </message>
+    <message>
+        <source>Relief is less than a minute away. Leave a guard on the approach from Placentia or commit everything to taking the citadel.</source>
+        <translation>Yardım bir dakikadan az uzakta. Placentia yolundaki geçişe bir nöbetçi bırak ya da her şeyi kaleyi almaya sür.</translation>
+    </message>
+    <message>
+        <source>Scipio left a small guard between two towers west of the Gate of Tunis. Commit to an early sortie or wait until the assault columns pass.</source>
+        <translation>Scipio, Tunus Kapısı&apos;nın batısında iki kule arasında küçük bir nöbetçi birliği bıraktı. Ya erken bir çıkışa karar ver ya da hücum kolları geçene dek bekle.</translation>
+    </message>
+    <message>
+        <source>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</source>
+        <translation>Scipio&apos;nun perdesi atla çıkıyor. Yedek atlar ve erzak için onu nehre sıkıştır ya da yanından geçip ordugâhlara sür.</translation>
+    </message>
+    <message>
+        <source>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</source>
+        <translation>Savunucuların arkasındaki İberleri seç ya da dubalı köprüden ilerle. İki güçten biri de çıkarmayı güvenceye alabilir.</translation>
+    </message>
+    <message>
+        <source>Send a company onto the east bank. Keep the rafts ready for the southern river town.</source>
+        <translation>Doğu kıyısına bir bölük gönder. Salları güneydeki nehir kasabası için hazır tut.</translation>
+    </message>
+    <message>
+        <source>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</source>
+        <translation>Yukarıda duman var! Hanno&apos;nun İberleri Volcae&apos;nin arkasında. Onları dubalı köprünün doğusunda seç ve çıkarmaya yaklaş.</translation>
+    </message>
+    <message>
+        <source>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</source>
+        <translation>Merkez ile müttefik piyade birlikte yürüyor. Nehrin yanında bir ihtiyat tut. İki kolu da yenerek tahıllarını geri al.</translation>
+    </message>
+    <message>
+        <source>The civic levy</source>
+        <translation>Şehir levisi</translation>
+    </message>
+    <message>
+        <source>The fords are clear. Find the officers who sent them across.</source>
+        <translation>Geçitler temiz. Onları karşıya gönderen subayları bul.</translation>
+    </message>
+    <message>
+        <source>The lake camp fell. Leave a guard at the barracks when you send the ambush parties down from the heights.</source>
+        <translation>Göl ordugâhı düştü. Pusu birliklerini yüksekten indirirken kışlada bir nöbetçi bırak.</translation>
+    </message>
+    <message>
+        <source>Two minutes of mist remain. Check both camp flags and hunt down any surviving commander before the road clears.</source>
+        <translation>Sisin bitmesine iki dakika var. İki ordugâh bayrağını da kontrol et ve yol açılmadan önce hayatta kalan her komutanı avla.</translation>
+    </message>
+    <message>
+        <source>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</source>
+        <translation>Yukarıda duman var mı diye gözle. Hanno Volcae&apos;nin arkasından inince köprüden geç. Scipio üç gün geride ve onu orada tutmak niyetindeyim.</translation>
     </message>
 </context>
 <context>

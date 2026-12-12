@@ -183,7 +183,11 @@ auto HomeActivity::hearth_intensity(std::uint64_t id, float time) const -> float
   const float rise = std::clamp(phase / ramp, 0.0F, 1.0F);
   const float fall = std::clamp((lit_seconds - phase) / ramp, 0.0F, 1.0F);
   const float strength = 0.55F + (static_cast<float>((seed >> 5U) % 450U) / 1000.0F);
-  return rise * fall * strength;
+  // Slow changes in the draft break up otherwise constant smoke columns.
+  const float draft =
+      0.89F + 0.11F * std::sin(time * (0.38F + 0.31F * roll(seed, 12U)) +
+                               k_tau * roll(seed, 13U));
+  return rise * fall * strength * draft;
 }
 
 auto HomeActivity::lamp_state(std::uint64_t id, float time) const -> LampState {
@@ -208,8 +212,10 @@ auto HomeActivity::lamp_state(std::uint64_t id, float time) const -> LampState {
     return state;
   }
   constexpr float k_ramp = 6.0F;
-  const float schedule = std::clamp(phase / k_ramp, 0.0F, 1.0F) *
-                         std::clamp((lit_seconds - phase) / k_ramp, 0.0F, 1.0F);
+  // A wick catches quickly and burns down more slowly.
+  const float fade = 10.0F + 12.0F * roll(seed, 10U);
+  const float schedule =
+      smoothstep(0.0F, k_ramp, phase) * smoothstep(0.0F, fade, lit_seconds - phase);
 
   const float rate = 1.6F + (2.2F * roll(seed, 6U));
   const float depth = 0.05F + (0.12F * roll(seed, 7U));
@@ -235,7 +241,9 @@ auto HomeActivity::doorstep_plan(std::uint64_t id, float time) const -> Doorstep
   const auto cycle = static_cast<std::uint32_t>(std::floor(shifted / period));
   const float phase = shifted - (static_cast<float>(cycle) * period);
   const auto turn = mix(seed ^ mix(cycle * 0x27d4eb2fU));
-  if (roll(turn, 1U) >= 0.72F) {
+  // Busy households recur across cycles without synchronizing neighbours.
+  const float participation = 0.72F + 0.26F * roll(seed, 8U);
+  if (roll(turn, 1U) >= participation) {
     return visit;
   }
   visit.activity = static_cast<DoorstepActivity>(
@@ -253,7 +261,7 @@ auto HomeActivity::doorstep_plan(std::uint64_t id, float time) const -> Doorstep
         std::max(visit.duration,
                  (2.0F * visit.step_seconds()) +
                      (2.0F * visit.errand_metres / Doorstep::k_walk_speed) + 5.0F);
-  } else if (visit.activity == DoorstepActivity::Scrub) {
+  } else if (visit.activity == DoorstepActivity::Rest) {
     visit.out_metres = 0.75F;
     visit.lateral *= 0.5F;
   } else if (visit.activity == DoorstepActivity::Sit) {
@@ -306,7 +314,9 @@ auto HomeActivity::shutter_angle(std::uint64_t id, int window) const -> float {
     angle = 135.0F + (38.0F * roll(seed, 2U));
   }
 
-  const float threshold = 0.18F + (0.50F * roll(seed, 3U));
+  // Rooms in one home close around a shared household schedule.
+  const float household = roll(mix(low32(id)), 14U);
+  const float threshold = 0.18F + 0.36F * household + 0.14F * roll(seed, 3U);
   const float closing = smoothstep(threshold, threshold + 0.28F, night_factor);
   return angle * (1.0F - closing);
 }

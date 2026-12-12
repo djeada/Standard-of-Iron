@@ -46,6 +46,10 @@
       "waves": [
         {
           "timing": 150.0,
+          "clear_reward": {
+            "food": 120,
+            "gold": 80
+          },
           "composition": [
             {
               "type": "spearman",
@@ -208,9 +212,9 @@
     {
       "type": "accumulate_resources",
       "resources": {
-        "wood": 600,
-        "stone": 350,
-        "iron": 300
+        "wood": 400,
+        "stone": 175,
+        "iron": 135
       },
       "description": "Cut timber for the sledges, break stone for the road, and draw iron for the shoes and axles. The column crosses on what your builders can carry."
     },
@@ -231,7 +235,7 @@
     },
     {
       "type": "lose_commander",
-      "description": "The commander falls \u2014 and every line collapses behind him."
+      "description": "Hannibal fell in the passes. Scout the heights with riders while Hannibal screens the supply camp."
     },
     {
       "type": "only_commander_remaining",
@@ -239,6 +243,11 @@
     }
   ],
   "optional_objectives": [
+    {
+      "type": "survive_waves",
+      "wave_count": 2,
+      "description": "Hold the supply line against the lower pass and high pass sorties."
+    },
     {
       "type": "survive_duration",
       "duration": 900.0,
@@ -262,13 +271,13 @@
       "id": "cut_road_stores",
       "type": "accumulate_resources",
       "resources": {
-        "wood": 600,
-        "stone": 350,
-        "iron": 300
+        "wood": 400,
+        "stone": 175,
+        "iron": 135
       },
       "title": "Cut the stores for the road",
       "description": "Timber for the sledges, stone for the roadbed, iron for shoes and axles.",
-      "hint": "Set builders on the slopes; the pass is paid for in materials, not blood."
+      "hint": "Deliver five loads of timber, five of stone and three of iron. Keep the route back to the supply camp open."
     },
     {
       "id": "kill_commanders",
@@ -279,6 +288,18 @@
     }
   ],
   "events": [
+    {
+      "trigger": {
+        "type": "timer",
+        "time": 25
+      },
+      "actions": [
+        {
+          "type": "show_message",
+          "text": "Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold."
+        }
+      ]
+    },
     {
       "trigger": {
         "type": "timer",

@@ -26,6 +26,22 @@ collision registry, and `prop_model_footprint_test` holds the models to them.
 Trees are the deliberate exception: a pine blocks only its stem, so a forest stays
 walkable, while its crown is drawn full size.
 
+**Farmland.** A map can mark tracts of worked country with a `farmland` list:
+rectangles in metres, each with a centre, a `width`, a `depth` and a `rotation`.
+The renderer cuts a tract into plough strips and gives every strip a crop:
+ripe wheat, green corn, ploughed fallow, vines, garden beds or pasture, with
+cart tracks and grass baulks between them. The ground is painted to match and
+the grass layer grows what stands there, so corn waves in the wind and vines
+stand in their rows. Farmland is scenery only: it blocks nothing, it yields to
+roads, hills and buildings, and it is kept in a save. Rome and Carthage get
+theirs from `scripts/author-city-countryside.py`.
+
+**Sky and lamplight.** A map's `environment` block can set `cloud_cover`, the
+fair-weather cloud its sky never drops below; rain and storms add to it. After
+dark every settlement lights itself: lamps stand along its streets and at the
+foot of its walls, each household lighting up at its own moment of the dusk,
+and the rooms behind dark windows glow. None of this is authored per map.
+
 ### Raised ground
 
 A `hill` is a plateau with slopes and authored entrances, and its `shape` gives
@@ -115,6 +131,17 @@ explicitly; otherwise they are placed from the map's own terrain.
   over a brook) is a geometry rule in the script. `--report` lists each finding
   with its map, object and position, `--json` writes them out, and the editor's
   Problems panel runs the same audit on the open map with **Check placement**.
+- **Skirmish roads are authored as plans.** A road exists to join places: a
+  camp's door, a hamlet or shrine, a farm, a bridge or ford, a wood, or the edge
+  of the map. Each of the six skirmish maps has a plan in `scripts/road_plans/`
+  that lists its routes, the places each one names and why it exists.
+  `scripts/author-map-roads.py PLAN --write` finds each path over the heightfield
+  the engine builds, gives it a width by rank (highway, road, track) and, on a
+  symmetric map, lays the matching road for every other player.
+  `scripts/audit-map-roads.py` then fails on a road over ground nobody can walk,
+  a second network, a camp or landmark with no road, a loose end, a gap at a
+  bridge or anything standing in the road. The simulation tests hold the same
+  rules, including a heavy body being able to stand on every step.
 - **The two capitals are generated.** The scripts in
   `tools/map_editor/plans/generators/` write `rome.ops.json` and
   `carthage.ops.json`, `map_cli new` and `map_cli apply` build the map, and the
@@ -245,26 +272,25 @@ The campaign follows Hannibal from the Rhône to Zama, playing Carthage against
 Rome. Each mission's Goal column describes the structure of its victory, and a
 test reads every mission's conditions to keep the column honest.
 
-| #   | Mission                  | Region           | Player base | Goal      | What it asks of you                                               |
-| --- | ------------------------ | ---------------- | ----------- | --------- | ----------------------------------------------------------------- |
-| 1   | Crossing the Rhône       | transalpine_gaul | none        | Offensive | Take ground you cannot afford to level, with what you landed with |
-| 2   | Crossing the Alps        | alps             | barracks    | Economic  | Win on the length of the haul, not the fight at the far end       |
-| 3   | Battle of Ticino         | cisalpine_gaul   | barracks    | Offensive | Spend minutes on high ground instead of on more men               |
-| 4   | Battle of Trebia         | cisalpine_gaul   | barracks    | Defensive | Choose where the assault goes by choosing what it can see         |
-| 5   | Battle of Lake Trasimene | etruria          | barracks    | Offensive | Behead the army instead of beating it, against a hard clock       |
-| 6   | Battle of Cannae         | apulia           | barracks    | Offensive | Run the ridge, the bait and the beheading at once                 |
-| 7   | The Campanian Vigil      | campania         | barracks    | Defensive | Defend supply, and notice theirs is raidable too                  |
-| 8   | Battle of Zama           | carthage_core    | barracks    | Both      | Fight something the campaign's one reliable rule cannot kill      |
+| #   | Mission                  | Region           | Player base | Goal      | What it asks of you                                         |
+| --- | ------------------------ | ---------------- | ----------- | --------- | ----------------------------------------------------------- |
+| 1   | Crossing the Rhône       | transalpine_gaul | none        | Offensive | Coordinate the crossing with Hanno and seize two camps      |
+| 2   | Crossing the Alps        | alps             | barracks    | Economic  | Protect builders until all three road quotas are met        |
+| 3   | Battle of Ticino         | cisalpine_gaul   | barracks    | Offensive | Choose between intercepting scouts and riding for the camps |
+| 4   | Battle of Trebia         | cisalpine_gaul   | barracks    | Defensive | Hold the fords and turn the crossing with Mago’s ambush     |
+| 5   | Battle of Lake Trasimene | etruria          | barracks    | Offensive | Close both ends of the lake road within twenty minutes      |
+| 6   | Battle of Cannae         | apulia           | barracks    | Offensive | Contain a paired assault while keeping a river reserve      |
+| 7   | The Campanian Vigil      | campania         | barracks    | Defensive | Rebuild between assaults and protect the market district    |
+| 8   | Battle of Zama           | carthage_core    | barracks    | Both      | Take four camps while surviving two supernatural attacks    |
 
 **Offensive** means taking ground, **Defensive** holding it, **Economic**
-reaching a stockpile (only the Alps), **Both** taking and holding (only Zama).
+delivering harvested materials (only the Alps), **Both** taking and holding (only Zama).
 
 A few design choices run through the whole campaign:
 
 - **The Rhône is the only mission without a barracks.** You land with a small
   force and a stretch of palisade, so victory comes from occupying two Roman camps
-  rather than grinding them down. It is also the shortest mission, and its only
-  pressure is a single early wave.
+  with support from Hanno. One early scouting wave threatens the rear.
 - **A nation dies with its commander.** Every mission requires eliminating the
   enemy commanders, and when one falls, his nation's barracks turn neutral, its
   works come down, its troops leave the field, and any waves it had not yet sent
@@ -285,6 +311,8 @@ A few design choices run through the whole campaign:
 
 ### History underneath
 
+See the [mission inventory and source notes](BARCID_SCENARIOS.md) for the design of each battle.
+
 The campaign is an altered history, and every mission's `historical_context`
 says plainly which is which. The real part follows Polybius (book 3) and Livy
 (books 21-22 and 30): the Volcae on the far bank of the Rhône and the elephants
@@ -297,7 +325,7 @@ Hannibal is the only commander on the player's side; his officers (Hanno, Mago,
 Maharbal, Hasdrubal) appear in the briefings and through their detachments. An
 enemy historical commander, such as Scipio at Ticino, takes over his owner's
 single commander spawn. Gallic and Iberian allies are authored per unit and can
-stand with Rome too, as the Volcae and the Allobroges did.
+appear under Roman control to represent independent local opposition.
 
 ### Tuning the campaign
 

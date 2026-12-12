@@ -57,8 +57,8 @@ void main() {
   float shoot = clamp(v_leaf_tone, 0.0, 1.0);
   float leaf_clump = soi_noise3(v_local_pos * 5.0 + seed);
   float leaf_age = smoothstep(0.14, 0.87, shoot * 0.65 + leaf_clump * 0.35);
-  vec3 mature = mix(vec3(0.115, 0.265, 0.165), vec3(0.20, 0.34, 0.135), v_leaf_seed);
-  vec3 leaf_color = mix(mature, vec3(0.44, 0.53, 0.215), leaf_age);
+  vec3 mature = mix(vec3(0.125, 0.215, 0.150), vec3(0.185, 0.265, 0.150), v_leaf_seed);
+  vec3 leaf_color = mix(mature, vec3(0.385, 0.450, 0.275), leaf_age);
   // Glancing light picks out the waxy surface between the green shoots.
   float grazing = 1.0 - abs(dot(geometric_normal, view_dir));
   leaf_color = mix(leaf_color, vec3(0.49, 0.57, 0.37), grazing * grazing * 0.42);

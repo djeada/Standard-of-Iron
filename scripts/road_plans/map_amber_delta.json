@@ -1,0 +1,119 @@
+{
+  "map": "map_amber_delta.json",
+  "style": "default",
+  "character": "A river delta where each bank is a front line. A highway behind the bank links the three camps, three ferry roads cross on the only bridges, a bank road joins the bridgeheads along the water, and barge roads run off the top and bottom of the map.",
+  "symmetry": { "kind": "mirror_x", "centre": [202.67, 202.67] },
+  "routes": [
+    {
+      "id": "north_ferry_road",
+      "rank": "road",
+      "from": "structure:p1_barracks@east",
+      "via": ["point:124,90", "bridge:crossing_1", "point:281,90"],
+      "to": "structure:p4_barracks@west",
+      "twin": false,
+      "why": "The northern crossing: camp to camp over the first bridge."
+    },
+    {
+      "id": "great_ferry_road",
+      "rank": "road",
+      "from": "structure:p2_barracks@east",
+      "via": ["bridge:crossing_2"],
+      "to": "structure:p5_barracks@west",
+      "twin": false,
+      "why": "The middle crossing, shortest way between the two centre camps."
+    },
+    {
+      "id": "south_ferry_road",
+      "rank": "road",
+      "from": "structure:p3_barracks@east",
+      "via": ["point:124,314", "bridge:crossing_3", "point:281,314"],
+      "to": "structure:p6_barracks@west",
+      "twin": false,
+      "why": "The southern crossing."
+    },
+    {
+      "id": "highway_north",
+      "rank": "highway",
+      "from": "structure:p1_barracks@east",
+      "to": "structure:p2_barracks@east",
+      "why": "The highway behind the bank: reinforcements move along it without being seen from the water."
+    },
+    {
+      "id": "highway_south",
+      "rank": "highway",
+      "from": "structure:p2_barracks@east",
+      "to": "structure:p3_barracks@east",
+      "why": "The highway's southern half, to the third camp."
+    },
+    {
+      "id": "bank_road_north",
+      "rank": "track",
+      "from": "road:north_ferry_road@168,80",
+      "to": "road:great_ferry_road@185,203",
+      "why": "Along the water between bridgeheads: quick for a raiding party and open to the far bank."
+    },
+    {
+      "id": "bank_road_south",
+      "rank": "track",
+      "from": "road:great_ferry_road@185,203",
+      "to": "road:south_ferry_road@168,326",
+      "why": "The bank road's southern reach."
+    },
+    {
+      "id": "north_ferry_house_spur",
+      "rank": "track",
+      "from": "road:north_ferry_road@118,88",
+      "to": "structure:ferry_house_1_barracks@south",
+      "why": "The ferry house that takes the tolls for the northern bridge."
+    },
+    {
+      "id": "south_ferry_house_spur",
+      "rank": "track",
+      "from": "road:south_ferry_road@118,316",
+      "to": "structure:ferry_house_3_barracks@north",
+      "why": "The ferry house that takes the tolls for the southern bridge."
+    },
+    {
+      "id": "north_hamlet_lane",
+      "rank": "track",
+      "from": "road:north_ferry_road@96,80",
+      "to": "landmark:north_west_hamlet",
+      "why": "The camp's bread comes from the hamlet behind it."
+    },
+    {
+      "id": "south_hamlet_lane",
+      "rank": "track",
+      "from": "road:south_ferry_road@96,325",
+      "to": "landmark:south_west_hamlet",
+      "why": "The southern camp's hamlet."
+    },
+    {
+      "id": "shrine_lane",
+      "rank": "track",
+      "from": "road:great_ferry_road@96,205",
+      "to": "landmark:west_sanctuary@north",
+      "why": "A lane off the ferry road to the delta shrine."
+    },
+    {
+      "id": "north_barge_road",
+      "rank": "road",
+      "from": "road:north_ferry_road@168,80",
+      "to": "edge:north@172",
+      "why": "Barges tie up above the delta; their loads come down to the northern bridge."
+    },
+    {
+      "id": "south_barge_road",
+      "rank": "road",
+      "from": "road:south_ferry_road@168,326",
+      "to": "edge:south@172",
+      "why": "The barge road below the delta."
+    },
+    {
+      "id": "inland_road",
+      "rank": "road",
+      "from": "structure:p2_barracks@east",
+      "to": "edge:west@232",
+      "why": "The way inland, where the delta's grain is sold."
+    }
+  ]
+}
