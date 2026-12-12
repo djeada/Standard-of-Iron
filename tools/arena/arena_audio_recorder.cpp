@@ -82,8 +82,9 @@ auto AudioRecorder::start(Engine::Core::World* world,
   m_ambient_state = resting_state();
   m_record_music = record_music;
   if (record_music) {
-    Engine::Core::EventManager::instance().publish(Engine::Core::AmbientStateChangedEvent(
-        m_ambient_state, Engine::Core::AmbientState::PEACEFUL));
+    Engine::Core::EventManager::instance().publish(
+        Engine::Core::AmbientStateChangedEvent(m_ambient_state,
+                                               Engine::Core::AmbientState::PEACEFUL));
   }
   m_ambient_timer = 0.0F;
   m_score_timer = 0.0F;

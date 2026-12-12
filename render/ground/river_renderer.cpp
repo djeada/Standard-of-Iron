@@ -309,9 +309,10 @@ void WaterRenderer::submit(FrameSubmitter& renderer, const DrawResources* resour
     // Include the full junction disk and the vertex shader's wave displacement.
     constexpr float k_wave_margin = 0.04F;
     if (surface.kind == WaterSurfaceKind::River &&
-        !renderer.submission_visibility().accepts_sphere(
-            mesh->bounds_center(), mesh->bounds_radius() + k_wave_margin,
-            SubmissionFogMode::Ignore)) {
+        !renderer.submission_visibility().accepts_sphere(mesh->bounds_center(),
+                                                         mesh->bounds_radius() +
+                                                             k_wave_margin,
+                                                         SubmissionFogMode::Ignore)) {
       continue;
     }
 

@@ -343,7 +343,8 @@ void read_farmland(const QJsonArray& arr,
     land.rotation_deg = static_cast<float>(obj.value(ROTATION).toDouble(0.0));
     if (coord_sys == CoordSystem::Grid) {
       land.x = (land.x - (grid.width * grid_center_offset - grid_center_offset)) * tile;
-      land.z = (land.z - (grid.height * grid_center_offset - grid_center_offset)) * tile;
+      land.z =
+          (land.z - (grid.height * grid_center_offset - grid_center_offset)) * tile;
       land.width *= tile;
       land.depth *= tile;
     }

@@ -145,12 +145,12 @@ void main() {
     // A dark opening in a wall is a room with a lamp in it, in most houses:
     // the black behind a window, or a door or shutter of dark timber.
     float room_void = 1.0 - smoothstep(0.112, 0.132, tint_luma);
-    float dark_timber =
-        (soi_material == k_material_wood && v_instance_tint.a < 1.03)
-            ? (1.0 - smoothstep(0.24, 0.31, tint_luma)) *
-                  (1.0 - smoothstep(2.6, 3.4, storey))
-            : 0.0;
-    float opening = max(room_void, 0.35 * dark_timber) * wall_face * smoothstep(0.35, 0.65, storey);
+    float dark_timber = (soi_material == k_material_wood && v_instance_tint.a < 1.03)
+                            ? (1.0 - smoothstep(0.24, 0.31, tint_luma)) *
+                                  (1.0 - smoothstep(2.6, 3.4, storey))
+                            : 0.0;
+    float opening =
+        max(room_void, 0.35 * dark_timber) * wall_face * smoothstep(0.35, 0.65, storey);
     if (opening > 0.0) {
       vec2 room = floor(v_world_pos.xz * 0.34) + floor(v_world_pos.y * 0.72) * 13.0;
       // Neighbouring rooms share an evening activity bias.

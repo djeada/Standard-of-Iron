@@ -391,7 +391,6 @@ vec3 far_softened_scene(float fog) {
 #endif
 }
 
-
 // Low sun lights the dust that hangs in streets and over fields. It lies close
 // to the ground, so a camera looking down through it sees little and a camera
 // looking along a street toward the sun sees the far end dissolve in gold.
@@ -412,10 +411,8 @@ float sun_haze_amount(vec3 world) {
   float low = max(min(world.y, u_camera_position.y), 0.0) / k_sun_haze_scale_height;
   float span = abs(ray.y) / k_sun_haze_scale_height;
   float density = exp(-low) * ((span > 1e-3) ? (1.0 - exp(-span)) / span : 1.0);
-  float toward_sun =
-      clamp(dot(ray / view_distance, environment_primary_direction()) * 0.5 + 0.5,
-            0.0,
-            1.0);
+  float toward_sun = clamp(
+      dot(ray / view_distance, environment_primary_direction()) * 0.5 + 0.5, 0.0, 1.0);
   float phase = mix(k_sun_haze_back_share, 1.0, toward_sun * toward_sun * toward_sun);
   float amount = 1.0 - exp(-view_distance * density / k_sun_haze_reach);
   return min(amount * phase * low_sun, k_sun_haze_max);
@@ -455,12 +452,14 @@ vec4 water_mirror(vec3 world, float mark) {
   vec3 view_dir = to_water / view_distance;
 
   vec2 point = world.xz;
-  vec2 ripple = vec2(soi_value_noise_e2c097(point * 0.85 + vec2(u_time * 0.31, 3.0)),
-                     soi_value_noise_e2c097(point * 0.85 + vec2(41.0, -u_time * 0.27))) -
-                0.5;
-  ripple += 0.45 * (vec2(soi_value_noise_e2c097(point * 2.9 - vec2(u_time * 0.52, 0.0)),
-                         soi_value_noise_e2c097(point * 2.9 + vec2(9.0, u_time * 0.44))) -
-                    0.5);
+  vec2 ripple =
+      vec2(soi_value_noise_e2c097(point * 0.85 + vec2(u_time * 0.31, 3.0)),
+           soi_value_noise_e2c097(point * 0.85 + vec2(41.0, -u_time * 0.27))) -
+      0.5;
+  ripple +=
+      0.45 * (vec2(soi_value_noise_e2c097(point * 2.9 - vec2(u_time * 0.52, 0.0)),
+                   soi_value_noise_e2c097(point * 2.9 + vec2(9.0, u_time * 0.44))) -
+              0.5);
   float calm_with_distance = 1.0 / (1.0 + view_distance * 0.012);
   vec3 normal = normalize(vec3(ripple.x * k_mirror_ripple * calm_with_distance,
                                1.0,

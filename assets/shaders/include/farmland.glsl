@@ -63,7 +63,8 @@ FarmPlot soi_farm_plot(vec2 world) {
   float band = floor(q.y / k_farm_strip_width);
   float across = q.y - band * k_farm_strip_width;
 
-  float plot_length = k_farm_plot_length * mix(0.72, 1.45, soi_farm_hash(vec2(band, 3.7)));
+  float plot_length =
+      k_farm_plot_length * mix(0.72, 1.45, soi_farm_hash(vec2(band, 3.7)));
   float run = q.x / plot_length + soi_farm_hash(vec2(band, 9.1)) * 7.0;
   float cell = floor(run);
   float f = run - cell;
@@ -86,7 +87,8 @@ FarmPlot soi_farm_plot(vec2 world) {
   vec2 id = vec2(cell, band);
   // Some plots are worked as two narrow strips.
   float halved = step(0.58, soi_farm_hash(id + vec2(13.0, 71.0)));
-  float half_line = k_farm_strip_width * mix(0.42, 0.58, soi_farm_hash(id + vec2(5.0, 3.0)));
+  float half_line =
+      k_farm_strip_width * mix(0.42, 0.58, soi_farm_hash(id + vec2(5.0, 3.0)));
   float upper = step(half_line, across);
   edge_across = mix(edge_across, min(edge_across, abs(across - half_line)), halved);
   id += vec2(0.0, 0.5) * halved * upper;
@@ -118,9 +120,8 @@ FarmPlot soi_farm_plot(vec2 world) {
 // How much of a point is standing crop rather than baulk or track.
 float soi_farm_body(FarmPlot plot, float soften) {
   float body = smoothstep(k_farm_baulk, k_farm_baulk + 0.45 + soften, plot.edge);
-  body *= smoothstep(k_farm_track_half_width,
-                     k_farm_track_half_width + 0.5 + soften,
-                     plot.track);
+  body *= smoothstep(
+      k_farm_track_half_width, k_farm_track_half_width + 0.5 + soften, plot.track);
   return body;
 }
 

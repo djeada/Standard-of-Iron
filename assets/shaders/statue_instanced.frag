@@ -107,8 +107,7 @@ void main() {
   float undercut = 1.0 - smoothstep(-0.78, -0.10, N.y);
   cavity *= 1.0 - undercut * mix(0.12, 0.21, figure);
   // Local coordinates keep the recessed eyes aligned as the statue rotates.
-  vec2 socket = vec2((abs(v_local_pos.z) - 0.029) / 0.023,
-                     (height - 2.353) / 0.013);
+  vec2 socket = vec2((abs(v_local_pos.z) - 0.029) / 0.023, (height - 2.353) / 0.013);
   float face = smoothstep(0.048, 0.069, v_local_pos.x);
   float socket_shade = 1.0 - smoothstep(0.15, 1.0, dot(socket, socket));
   cavity *= 1.0 - 0.24 * face * socket_shade * close_detail;
@@ -118,9 +117,10 @@ void main() {
   // Polished marble in open shade stays stone-coloured; the full sky tint
   // turned every statue the blue of a legionary's shield.
   vec3 ambient = environment_ambient_light(N);
-  ambient = mix(vec3(dot(ambient, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.03, 1.00, 0.95),
-                ambient,
-                0.35);
+  ambient =
+      mix(vec3(dot(ambient, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.03, 1.00, 0.95),
+          ambient,
+          0.35);
   vec3 illumination = ambient * 1.12 * environment_exposure() +
                       soi_key_light(N) * 0.86 * environment_exposure() + subsurface;
   float gloss = mix(0.020, 0.052, figure) * (1.0 + environment_wetness() * 1.8);

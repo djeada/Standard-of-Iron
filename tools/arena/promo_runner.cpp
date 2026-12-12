@@ -1315,7 +1315,8 @@ private:
       const char* listener_mode = "rts";
       // City flights and the simulated walking tour follow independent routes.
       // Keep local ambience and stereo direction on the same camera.
-      if (shot.rig == Rig::Free && shot.scenario.startsWith(QStringLiteral("city_film_"))) {
+      if (shot.rig == Rig::Free &&
+          shot.scenario.startsWith(QStringLiteral("city_film_"))) {
         listener_pos = cap_cam.valid ? cap_cam.eye : target;
         listener_mode = "camera";
       } else if (const auto rpg_id = m_viewport.rpg_commander_id();

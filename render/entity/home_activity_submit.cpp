@@ -90,9 +90,7 @@ auto door_frame(const DrawContext& ctx,
                    .lateral = QVector3D(outward.z(), 0.0F, -outward.x())};
 }
 
-auto ground(const DrawContext& ctx,
-            QVector3D point,
-            float out) -> QVector3D {
+auto ground(const DrawContext& ctx, QVector3D point, float out) -> QVector3D {
   point.setY(doorstep_ground_height(
       ctx.world_view.terrain(), point, ctx.model.column(3).y(), out));
   return point;

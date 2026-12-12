@@ -203,7 +203,8 @@ float sky_box_light_transmittance(vec3 position, vec3 sun_direction, float cover
   // Light that has scattered many times inside a cloud still comes out of it.
   // Without those softer octaves every cloud is a dark body in a bright rim.
   float depth = optical_depth * k_box_light_extinction;
-  return (exp(-depth) + k_box_scatter_second * exp(-depth * k_box_scatter_second_reach) +
+  return (exp(-depth) +
+          k_box_scatter_second * exp(-depth * k_box_scatter_second_reach) +
           k_box_scatter_third * exp(-depth * k_box_scatter_third_reach)) /
          (1.0 + k_box_scatter_second + k_box_scatter_third);
 }

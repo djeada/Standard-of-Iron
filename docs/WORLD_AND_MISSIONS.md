@@ -272,16 +272,16 @@ The campaign follows Hannibal from the Rhône to Zama, playing Carthage against
 Rome. Each mission's Goal column describes the structure of its victory, and a
 test reads every mission's conditions to keep the column honest.
 
-| #   | Mission                  | Region           | Player base | Goal      | What it asks of you                                               |
-| --- | ------------------------ | ---------------- | ----------- | --------- | ----------------------------------------------------------------- |
-| 1   | Crossing the Rhône       | transalpine_gaul | none        | Offensive | Coordinate the crossing with Hanno and seize two camps            |
-| 2   | Crossing the Alps        | alps             | barracks    | Economic  | Protect builders until all three road quotas are met              |
-| 3   | Battle of Ticino         | cisalpine_gaul   | barracks    | Offensive | Choose between intercepting scouts and riding for the camps       |
-| 4   | Battle of Trebia         | cisalpine_gaul   | barracks    | Defensive | Hold the fords and turn the crossing with Mago’s ambush           |
-| 5   | Battle of Lake Trasimene | etruria          | barracks    | Offensive | Close both ends of the lake road within twenty minutes            |
-| 6   | Battle of Cannae         | apulia           | barracks    | Offensive | Contain a paired assault while keeping a river reserve            |
-| 7   | The Campanian Vigil      | campania         | barracks    | Defensive | Rebuild between assaults and protect the market district          |
-| 8   | Battle of Zama           | carthage_core    | barracks    | Both      | Take four camps while surviving two supernatural attacks          |
+| #   | Mission                  | Region           | Player base | Goal      | What it asks of you                                         |
+| --- | ------------------------ | ---------------- | ----------- | --------- | ----------------------------------------------------------- |
+| 1   | Crossing the Rhône       | transalpine_gaul | none        | Offensive | Coordinate the crossing with Hanno and seize two camps      |
+| 2   | Crossing the Alps        | alps             | barracks    | Economic  | Protect builders until all three road quotas are met        |
+| 3   | Battle of Ticino         | cisalpine_gaul   | barracks    | Offensive | Choose between intercepting scouts and riding for the camps |
+| 4   | Battle of Trebia         | cisalpine_gaul   | barracks    | Defensive | Hold the fords and turn the crossing with Mago’s ambush     |
+| 5   | Battle of Lake Trasimene | etruria          | barracks    | Offensive | Close both ends of the lake road within twenty minutes      |
+| 6   | Battle of Cannae         | apulia           | barracks    | Offensive | Contain a paired assault while keeping a river reserve      |
+| 7   | The Campanian Vigil      | campania         | barracks    | Defensive | Rebuild between assaults and protect the market district    |
+| 8   | Battle of Zama           | carthage_core    | barracks    | Both      | Take four camps while surviving two supernatural attacks    |
 
 **Offensive** means taking ground, **Defensive** holding it, **Economic**
 delivering harvested materials (only the Alps), **Both** taking and holding (only Zama).

@@ -145,7 +145,8 @@ public:
     constexpr unsigned k_sides = 11;
     const auto start = static_cast<unsigned>(mesh.vertices.size());
     for (unsigned band = 0; band <= k_bands; ++band) {
-      const float latitude = (static_cast<float>(band) / k_bands - 0.5F) * (k_tau * 0.5F);
+      const float latitude =
+          (static_cast<float>(band) / k_bands - 0.5F) * (k_tau * 0.5F);
       const bool pole = band == 0U || band == k_bands;
       for (unsigned i = 0; i < k_sides; ++i) {
         const float longitude = k_tau * i / k_sides + band * 0.37F;

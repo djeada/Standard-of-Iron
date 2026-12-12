@@ -1762,8 +1762,8 @@ void main() {
       corn *= 0.90 + 0.16 * mottle + 0.10 * (broad - 0.5);
       float gust = sin(dot(farm_pos, vec2(0.21, 0.13)) -
                        environment_cloud_time() * 1.25 + broad * 7.0);
-      float lull = sin(dot(farm_pos, vec2(-0.047, 0.083)) +
-                       environment_cloud_time() * 0.31);
+      float lull =
+          sin(dot(farm_pos, vec2(-0.047, 0.083)) + environment_cloud_time() * 0.31);
       corn *= 1.0 + 0.075 * gust * (0.55 + 0.45 * lull);
       crop_color = corn;
       farm_gradient = across_rows * (-sin(6.2832 * plot.row / period)) * 0.55 * resolve;
@@ -1795,21 +1795,25 @@ void main() {
       // Seen from too far to count the plants, a row is a soft green band.
       float band = 1.0 - smoothstep(reach * 0.55, reach * 1.25, abs(off_row));
       leaf = mix(band * 0.80, leaf, resolve);
-      vec3 bed = loam * (vines ? mix(1.25, 1.55, plot.tone) : mix(0.78, 1.00, plot.tone));
+      vec3 bed =
+          loam * (vines ? mix(1.25, 1.55, plot.tone) : mix(0.78, 1.00, plot.tone));
       bed *= 0.90 + 0.20 * mottle;
-      vec3 foliage = vines ? mix(vec3(0.17, 0.31, 0.10), vec3(0.30, 0.44, 0.14), plant_seed)
-                           : mix(mix(vec3(0.24, 0.45, 0.24), vec3(0.42, 0.58, 0.18), plot.grain),
-                                 vec3(0.30, 0.50, 0.30),
-                                 plant_seed * 0.5);
+      vec3 foliage =
+          vines ? mix(vec3(0.17, 0.31, 0.10), vec3(0.30, 0.44, 0.14), plant_seed)
+                : mix(mix(vec3(0.24, 0.45, 0.24), vec3(0.42, 0.58, 0.18), plot.grain),
+                      vec3(0.30, 0.50, 0.30),
+                      plant_seed * 0.5);
       float dome = leaf * clamp(1.0 - away / max(reach, 1e-3), 0.0, 1.0);
       foliage *= 0.82 + 0.36 * dome;
       crop_color = mix(bed, foliage, leaf);
-      vec2 outward = (plot.along * offset.x + across_rows * offset.y) / max(reach, 1e-3);
+      vec2 outward =
+          (plot.along * offset.x + across_rows * offset.y) / max(reach, 1e-3);
       farm_gradient = -outward * leaf * (vines ? 2.2 : 1.4) * resolve;
       // The plant shades the bed on the side away from the sun.
       vec2 sun_ground = environment_primary_direction().xz;
-      vec2 shade_at = offset + vec2(dot(sun_ground, plot.along), dot(sun_ground, across_rows)) *
-                                   (vines ? 0.55 : 0.22);
+      vec2 shade_at =
+          offset + vec2(dot(sun_ground, plot.along), dot(sun_ground, across_rows)) *
+                       (vines ? 0.55 : 0.22);
       float shade = (1.0 - smoothstep(reach - 0.10, reach + 0.16, length(shade_at))) *
                     (1.0 - leaf) * resolve;
       farm_occlusion = 1.0 - 0.34 * shade;
@@ -1821,7 +1825,8 @@ void main() {
     float wheel = 1.0 - smoothstep(0.10, 0.24, abs(abs(plot.track - 0.1) - 0.55));
     rut *= 1.0 - 0.14 * wheel * (1.0 - smoothstep(0.30, 0.85, farm_px / 0.5));
     // Baulks between plots keep the wild sward, a shade darker for its length.
-    terrain_color = mix(terrain_color, terrain_color * vec3(0.88, 0.95, 0.84), tilled * 0.6);
+    terrain_color =
+        mix(terrain_color, terrain_color * vec3(0.88, 0.95, 0.84), tilled * 0.6);
     terrain_color = mix(terrain_color, crop_color, body);
     terrain_color = mix(terrain_color, rut, track * 0.85);
     farm_gradient *= body;
@@ -2123,9 +2128,11 @@ void main() {
 #endif
   lit_color *= ground_daylight_gain(open_ground_light, lit_color, open_ground_lit);
   lit_color += terrain_color * local_lighting(v_world_pos, detail_normal);
-  float lamp_ground = clamp(wall_foot + town_ground * 0.80 + yard_ground * 0.55, 0.0, 1.0);
+  float lamp_ground =
+      clamp(wall_foot + town_ground * 0.80 + yard_ground * 0.55, 0.0, 1.0);
   if (lamp_ground > 0.01) {
-    lit_color += terrain_color * soi_lamplight(v_world_pos, detail_normal, v_world_pos.y) *
+    lit_color += terrain_color *
+                 soi_lamplight(v_world_pos, detail_normal, v_world_pos.y) *
                  (lamp_ground * k_soi_lamp_ground_gain);
   }
   lit_color += k_blight_vein_color * blight_vein *

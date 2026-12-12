@@ -438,14 +438,14 @@ inline auto sample_bilinear(const std::vector<float>& field,
       float const reach = std::sqrt(half_w * half_w + half_d * half_d) + k_edge_wander;
       int const min_x = std::max(
           0, static_cast<int>(std::floor((land.x - reach) / tile + half_extent_x)));
-      int const max_x =
-          std::min(width - 1,
-                   static_cast<int>(std::ceil((land.x + reach) / tile + half_extent_x)));
+      int const max_x = std::min(
+          width - 1,
+          static_cast<int>(std::ceil((land.x + reach) / tile + half_extent_x)));
       int const min_z = std::max(
           0, static_cast<int>(std::floor((land.z - reach) / tile + half_extent_z)));
-      int const max_z =
-          std::min(height - 1,
-                   static_cast<int>(std::ceil((land.z + reach) / tile + half_extent_z)));
+      int const max_z = std::min(
+          height - 1,
+          static_cast<int>(std::ceil((land.z + reach) / tile + half_extent_z)));
       for (int z = min_z; z <= max_z; ++z) {
         float const wz = (static_cast<float>(z) - half_extent_z) * tile;
         for (int x = min_x; x <= max_x; ++x) {
@@ -461,7 +461,8 @@ inline auto sample_bilinear(const std::vector<float>& field,
           std::size_t const i = index(x, z);
           float const wander =
               (fbm(wx * 0.05F, wz * 0.05F, seed ^ 0x7F4A7C15U) - 0.5F) * 2.0F;
-          float value = step_between(0.0F, k_edge_soft, inside + wander * k_edge_wander);
+          float value =
+              step_between(0.0F, k_edge_soft, inside + wander * k_edge_wander);
           value *= step_between(0.80F, 0.99F, open[i]);
           if (!field.road_proximity.empty()) {
             value *= 1.0F - step_between(0.62F, 0.86F, field.road_proximity[i]);
@@ -520,9 +521,8 @@ inline auto sample_bilinear(const std::vector<float>& field,
       return cached;
     }
   }
-  auto field = std::make_shared<const GroundEcologyField>(
-      build_ground_ecology(
-          height_map, biome_seed, &terrain->road_segments(), &terrain->farmland()));
+  auto field = std::make_shared<const GroundEcologyField>(build_ground_ecology(
+      height_map, biome_seed, &terrain->road_segments(), &terrain->farmland()));
   slot.terrain = terrain;
   slot.topology_revision = revision;
   slot.farmland_revision = farmland_revision;

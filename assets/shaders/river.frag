@@ -207,8 +207,8 @@ void main() {
   // Fade subpixel normal detail as the projected water footprint grows.
   float footprint = max(length(dFdx(water_uv)), length(dFdy(water_uv)));
   float unresolved = smoothstep(0.035, 0.20, footprint);
-  float normal_strength = 0.58 * mix(1.0, 0.23, u_water_calm) *
-                          mix(1.0, 0.42, unresolved);
+  float normal_strength =
+      0.58 * mix(1.0, 0.23, u_water_calm) * mix(1.0, 0.42, unresolved);
   vec3 normal = normalize(
       vec3(-gradient.x * normal_strength, 1.0, -gradient.y * normal_strength));
 

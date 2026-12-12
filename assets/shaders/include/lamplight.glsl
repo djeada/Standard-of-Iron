@@ -49,13 +49,12 @@ vec3 soi_lamplight(vec3 world, vec3 normal, float ground_height) {
       float near = clamp(distance_to_lamp / reach, 0.0, 1.0);
       float falloff = 1.0 - near * near;
       falloff = falloff * falloff / (1.0 + 2.0 * near * near);
-      float facing =
-          clamp((dot(normal, delta / max(distance_to_lamp, 1e-3)) + 0.45) / 1.45,
-                0.0,
-                1.0);
+      float facing = clamp(
+          (dot(normal, delta / max(distance_to_lamp, 1e-3)) + 0.45) / 1.45, 0.0, 1.0);
       float flame = 0.86 + 0.14 * sin(environment_cloud_time() * (5.0 + 4.0 * pick) +
                                       pick * 60.0);
-      vec3 tone = mix(k_lamp_color, k_lamp_color * vec3(1.0, 0.86, 0.70), fract(pick * 7.0));
+      vec3 tone =
+          mix(k_lamp_color, k_lamp_color * vec3(1.0, 0.86, 0.70), fract(pick * 7.0));
       light += tone * (falloff * facing * lit * flame);
     }
   }

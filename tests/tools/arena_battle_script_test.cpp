@@ -574,7 +574,8 @@ TEST(BattleWeatherTest, SharedMistBuilderMatchesTheSkirmishRules) {
   EXPECT_FLOAT_EQ(volumes[0].radius, 5.0F);
   EXPECT_EQ(volumes[1].kind, Render::MistVolume::Kind::WaterMist);
   EXPECT_FLOAT_EQ(volumes[1].end.x(), 20.0F) << "collinear river segments merge";
-  EXPECT_FLOAT_EQ(volumes[2].radius, 10.0F) << "a long water is banked along its length";
+  EXPECT_FLOAT_EQ(volumes[2].radius, 10.0F)
+      << "a long water is banked along its length";
   EXPECT_FLOAT_EQ(volumes[2].start.x(), 20.0F);
   EXPECT_FLOAT_EQ(volumes[2].end.x(), 40.0F);
   EXPECT_FLOAT_EQ(volumes[2].strength, Render::k_water_mist_strength);

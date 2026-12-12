@@ -7,9 +7,9 @@ namespace Render::GL {
 // Fade before the existing submission limits. Negative pixel size means
 // projection data is unavailable (previews and headless rendering).
 [[nodiscard]] constexpr auto ambient_visibility(float distance_sq,
-                                                 float far_metres,
-                                                 float pixels = -1.0F,
-                                                 float min_pixels = 0.0F) -> float {
+                                                float far_metres,
+                                                float pixels = -1.0F,
+                                                float min_pixels = 0.0F) -> float {
   const auto ease = [](float x) {
     const float t = std::clamp(x, 0.0F, 1.0F);
     return t * t * (3.0F - 2.0F * t);

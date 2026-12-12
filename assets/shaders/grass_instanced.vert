@@ -84,13 +84,15 @@ void main() {
       bool standing = plot.edge > k_farm_baulk + 0.2;
       bool corn = plot.kind == k_farm_wheat || plot.kind == k_farm_green_corn;
       bool planted = plot.kind == k_farm_vines || plot.kind == k_farm_garden;
-      bool bare = track || (standing && !corn && !planted && plot.kind != k_farm_pasture);
+      bool bare =
+          track || (standing && !corn && !planted && plot.kind != k_farm_pasture);
       if (standing && planted) {
         // Every tuft that falls in a bed is gathered onto the nearest plant of
         // its row, so a handful of them make one bush where the ground paints it.
         vec2 across_rows = vec2(-plot.along.y, plot.along.x);
         FarmPlant plant = soi_farm_plant(plot, base_pos.xz);
-        vec2 rooted = base_pos.xz - plot.along * plant.offset.x - across_rows * plant.offset.y;
+        vec2 rooted =
+            base_pos.xz - plot.along * plant.offset.x - across_rows * plant.offset.y;
         FarmPlot there = soi_farm_plot(rooted);
         FarmPlant settled = soi_farm_plant(there, rooted);
         rooted -= plot.along * settled.offset.x + across_rows * settled.offset.y;
@@ -107,10 +109,11 @@ void main() {
                               : mix(0.13, 0.22, spot) * mix(0.85, 1.20, plant.seed);
           blade_width *= vine ? 2.9 : 2.5;
           blade_color =
-              vine ? mix(vec3(0.17, 0.31, 0.10), vec3(0.30, 0.44, 0.14), plant.seed)
-                   : mix(mix(vec3(0.24, 0.45, 0.24), vec3(0.42, 0.58, 0.18), plot.grain),
-                         vec3(0.30, 0.50, 0.30),
-                         plant.seed * 0.5);
+              vine
+                  ? mix(vec3(0.17, 0.31, 0.10), vec3(0.30, 0.44, 0.14), plant.seed)
+                  : mix(mix(vec3(0.24, 0.45, 0.24), vec3(0.42, 0.58, 0.18), plot.grain),
+                        vec3(0.30, 0.50, 0.30),
+                        plant.seed * 0.5);
           crop_sway = 0.45;
         }
       }
@@ -129,8 +132,9 @@ void main() {
         crop = ripe ? 1.0 : 2.0;
         blade_height = ripe ? mix(0.40, 0.52, stalk) : mix(0.20, 0.28, stalk);
         blade_width *= ripe ? 1.75 : 1.35;
-        blade_color = ripe ? mix(vec3(0.74, 0.56, 0.22), vec3(0.86, 0.69, 0.31), plot.tone)
-                           : mix(vec3(0.33, 0.48, 0.16), vec3(0.45, 0.58, 0.20), plot.tone);
+        blade_color =
+            ripe ? mix(vec3(0.74, 0.56, 0.22), vec3(0.86, 0.69, 0.31), plot.tone)
+                 : mix(vec3(0.33, 0.48, 0.16), vec3(0.45, 0.58, 0.20), plot.tone);
         crop_sway = ripe ? 1.7 : 1.3;
       }
     }

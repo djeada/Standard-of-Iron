@@ -408,7 +408,8 @@ void GrassGenerator::scatter_background_grass(const GrassScatterContext& ctx) {
                            k_farmland_sowing_density *
                                std::clamp(m_requested_density, 0.0F, 1.0F))
                 : background_density * slope_keep *
-                      grass_patch_density(float(x) + 0.5F, float(z) + 0.5F, m_noise_seed);
+                      grass_patch_density(
+                          float(x) + 0.5F, float(z) + 0.5F, m_noise_seed);
         int base_count = static_cast<int>(std::floor(local_density));
         float const frac = local_density - float(base_count);
         if (rand_01(state) < frac) {

@@ -136,10 +136,11 @@ void main() {
   // Long patches of encroaching grass break up the two parallel shoulders.
   float bank = noise_2d(uv * 0.075 + vec2(41.0, -9.0)) - 0.5;
   float verge_shift = bank * (u_surface_kind == 2 ? 0.16 : 0.48);
-  float edge_threshold = clamp(0.34 + verge_shift + edge_noise * 0.70 + edge_tufts * 0.30 +
-                                   edge_blades * 0.20 * edge_resolved,
-                               0.08,
-                               0.74);
+  float edge_threshold =
+      clamp(0.34 + verge_shift + edge_noise * 0.70 + edge_tufts * 0.30 +
+                edge_blades * 0.20 * edge_resolved,
+            0.08,
+            0.74);
   float edge_alpha =
       smoothstep(edge_threshold - 0.085, edge_threshold + 0.085, boundary) *
       smoothstep(0.0, 0.10, boundary);

@@ -62,11 +62,14 @@ def tidy_rome_crossings(data: dict) -> None:
     approach = [[-113.07, 33.2], [-124.0, 32.2], [-134.0, 30.9], [-143.04, 30.33]]
 
     data["rivers"] = [
-        river for river in data["rivers"]
+        river
+        for river in data["rivers"]
         if not (same_point(river["start"], channel_start) and river.get("width") == 10)
     ]
     data["bridges"] = [
-        bridge for bridge in data["bridges"] if not same_point(bridge["start"], channel_bridge)
+        bridge
+        for bridge in data["bridges"]
+        if not same_point(bridge["start"], channel_bridge)
     ]
     for bridge in data["bridges"]:
         if bridge.get("width", 0) > 12:
@@ -75,7 +78,9 @@ def tidy_rome_crossings(data: dict) -> None:
     for road in data["roads"]:
         if any(same_point(road["start"], join) for join in island_joins):
             continue
-        if same_point(road["start"], approach[0]) and same_point(road["end"], [-125.07, 33.11]):
+        if same_point(road["start"], approach[0]) and same_point(
+            road["end"], [-125.07, 33.11]
+        ):
             road["waypoints"] = approach
             road["end"] = approach[-1]
         roads.append(road)
@@ -124,7 +129,9 @@ def main() -> int:
             print(f"{name}: countryside is out of date")
         else:
             path.write_text(text)
-            print(f"{name}: wrote {len(FARMLAND[name])} tracts of farmland and the crossings")
+            print(
+                f"{name}: wrote {len(FARMLAND[name])} tracts of farmland and the crossings"
+            )
     return 1 if check and stale else 0
 
 

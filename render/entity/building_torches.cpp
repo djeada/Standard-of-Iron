@@ -128,9 +128,9 @@ void submit_brazier(ISubmitter& out,
   light.position = bowl + up * 0.35F;
   light.color = ghost ? k_ghost_light : k_firelight;
   light.radius = ghost ? 4.1F : 5.2F;
-  light.intensity =
-      (ghost ? k_ghost_bowl_share : 1.0F) * (0.35F + 1.05F * night) * (0.94F + 0.04F * std::sin(time * 6.7F + phase) +
-                                 0.02F * std::sin(time * 11.3F + phase * 1.7F));
+  light.intensity = (ghost ? k_ghost_bowl_share : 1.0F) * (0.35F + 1.05F * night) *
+                    (0.94F + 0.04F * std::sin(time * 6.7F + phase) +
+                     0.02F * std::sin(time * 11.3F + phase * 1.7F));
   light.intensity *= coverage;
   out.local_light(light);
 }
@@ -185,7 +185,8 @@ void submit_archetype_fires(const DrawContext& ctx,
     light.position = bowl + (up * (0.30F * size));
     light.color = fire.ghost ? k_ghost_light : k_firelight;
     light.radius = (fire.ghost ? 2.2F : 2.8F) + (1.9F * size);
-    light.intensity = (fire.ghost ? k_ghost_bowl_share : 1.0F) * (0.30F + (0.95F * night)) *
+    light.intensity = (fire.ghost ? k_ghost_bowl_share : 1.0F) *
+                      (0.30F + (0.95F * night)) *
                       (0.94F + (0.04F * std::sin((time * 6.7F) + phase)) +
                        (0.02F * std::sin((time * 11.3F) + (phase * 1.7F))));
     light.intensity *= coverage;

@@ -114,7 +114,8 @@ struct LightingOverride {
   std::optional<float> shadow_softness;
 
   [[nodiscard]] auto empty() const -> bool {
-    return !hour && !hour_end && hours.empty() && !cloud_cover && !ground_fog && !sun_azimuth && !sun_elevation && !sun_scale && !sun_color &&
+    return !hour && !hour_end && hours.empty() && !cloud_cover && !ground_fog &&
+           !sun_azimuth && !sun_elevation && !sun_scale && !sun_color &&
            !ambient_scale && !sky_color && !fog_color && !fog_density && !exposure &&
            !shadow_strength && !shadow_softness;
   }
