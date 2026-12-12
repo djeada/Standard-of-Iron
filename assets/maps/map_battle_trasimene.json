@@ -3135,8 +3135,8 @@
             "player_id": 3,
             "rotation": 0,
             "type": "farm",
-            "x": 599.0,
-            "z": 99.0
+            "x": 600.94,
+            "z": 100.94
         },
         {
             "dressing": "trasimene_shore_fields_2",
@@ -4288,8 +4288,8 @@
             "rotation": 5.1000000000000005,
             "scale": 0.9,
             "type": "dead_tree",
-            "x": 498.47,
-            "z": 243.70000000000002
+            "x": 501.22,
+            "z": 243.7
         },
         {
             "rotation": 1.8,
@@ -4556,8 +4556,8 @@
             "radius": 2.8000000000000003,
             "scale": 1,
             "type": "firecamp",
-            "x": 620.1,
-            "z": 74.46000000000001
+            "x": 621.35,
+            "z": 74.46
         },
         {
             "intensity": 0.9400000000000001,
@@ -4572,8 +4572,8 @@
             "rotation": 341.6,
             "scale": 0.9500000000000001,
             "type": "tent",
-            "x": 103.41,
-            "z": 102.17
+            "x": 102.12,
+            "z": 107
         },
         {
             "intensity": 1.09,
@@ -4618,8 +4618,8 @@
             "rotation": 334.6,
             "scale": 0.97,
             "type": "weapon_rack",
-            "x": 267.24,
-            "z": 596.89
+            "x": 263.86,
+            "z": 597.8
         },
         {
             "rotation": 152.8,
@@ -4632,8 +4632,8 @@
             "rotation": 84.7,
             "scale": 1.1300000000000001,
             "type": "supply_cart",
-            "x": 612.01,
-            "z": 82.91
+            "x": 615.04,
+            "z": 84.66
         },
         {
             "intensity": 1.25,
@@ -4655,8 +4655,8 @@
             "rotation": 113.2,
             "scale": 1.12,
             "type": "tent",
-            "x": 260.38,
-            "z": 595.55
+            "x": 260.51,
+            "z": 596.03
         },
         {
             "rotation": 200.6,
@@ -5172,15 +5172,15 @@
         {
             "type": "plant",
             "x": 362.35,
-            "z": 117.49,
+            "z": 120.99,
             "scale": 1.32,
             "rotation": 2.042,
             "dressing": "trasimene_fishing_village"
         },
         {
             "type": "plant",
-            "x": 354.56,
-            "z": 118.49,
+            "x": 355.27,
+            "z": 121.15,
             "scale": 1.27,
             "rotation": 5.721,
             "dressing": "trasimene_fishing_village"
@@ -5188,63 +5188,63 @@
         {
             "type": "plant",
             "x": 342.3,
-            "z": 117.98,
+            "z": 121.48,
             "scale": 0.92,
             "rotation": 2.29,
             "dressing": "trasimene_fishing_village"
         },
         {
             "type": "plant",
-            "x": 328.09,
-            "z": 118.76,
+            "x": 328.8,
+            "z": 121.42,
             "scale": 1.15,
             "rotation": 1.322,
             "dressing": "trasimene_fishing_village"
         },
         {
             "type": "plant",
-            "x": 329.95,
-            "z": 117.94,
+            "x": 332.07,
+            "z": 121.62,
             "scale": 1.35,
             "rotation": 5.405,
             "dressing": "trasimene_fishing_village"
         },
         {
             "type": "plant",
-            "x": 335.01,
-            "z": 117.75,
+            "x": 337.13,
+            "z": 121.43,
             "scale": 1.31,
             "rotation": 2.682,
             "dressing": "trasimene_fishing_village"
         },
         {
             "type": "plant",
-            "x": 351.0,
-            "z": 119.1,
+            "x": 352.38,
+            "z": 121.48,
             "scale": 1.2,
             "rotation": 2.48,
             "dressing": "trasimene_fishing_village"
         },
         {
             "type": "boulder",
-            "x": 369.63,
-            "z": 118.93,
+            "x": 370.5,
+            "z": 120.45,
             "scale": 0.64,
             "rotation": 6.039,
             "dressing": "trasimene_fishing_village"
         },
         {
             "type": "boulder",
-            "x": 348.23,
-            "z": 120.41,
+            "x": 348.73,
+            "z": 121.28,
             "scale": 0.66,
             "rotation": 3.427,
             "dressing": "trasimene_fishing_village"
         },
         {
             "type": "boulder",
-            "x": 364.37,
-            "z": 117.59,
+            "x": 365.28,
+            "z": 120.97,
             "scale": 0.7,
             "rotation": 4.893,
             "dressing": "trasimene_fishing_village"
@@ -5946,8 +5946,8 @@
         },
         {
             "type": "firecamp",
-            "x": 183.89,
-            "z": 410.68,
+            "x": 182.59,
+            "z": 409.93,
             "scale": 1.0,
             "rotation": 0.0,
             "dressing": "trasimene_south_bridge",
@@ -6008,8 +6008,8 @@
         },
         {
             "type": "firecamp",
-            "x": 501.86,
-            "z": 263.72,
+            "x": 501.14,
+            "z": 263.91,
             "scale": 1.0,
             "rotation": 0.0,
             "dressing": "trasimene_ridge_bridge",
@@ -8238,8 +8238,8 @@
             "rotation": 270,
             "scale": 0.9,
             "type": "ruins",
-            "x": 494.28,
-            "z": 487.84
+            "x": 494.93,
+            "z": 488.21
         },
         {
             "landmark": "trasimene_ridge_sanctuary",
@@ -8331,8 +8331,8 @@
             "rotation": 180,
             "scale": 1,
             "type": "statue",
-            "x": 449,
-            "z": 305.5
+            "x": 448.35,
+            "z": 305.12
         },
         {
             "landmark": "trasimene_shore_sanctuary",
@@ -8477,7 +8477,7 @@
             "scale": 1.1,
             "type": "ruins",
             "x": 91.94,
-            "z": 427.24
+            "z": 428.49
         },
         {
             "landmark": "trasimene_drowned_hamlet",

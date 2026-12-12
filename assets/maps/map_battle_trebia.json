@@ -5138,8 +5138,8 @@
             "rotation": 175,
             "scale": 1.17,
             "type": "tent",
-            "x": 218.37,
-            "z": 36.77
+            "x": 217.75,
+            "z": 35.69
         },
         {
             "rotation": 323.7,
@@ -6388,8 +6388,8 @@
         },
         {
             "type": "dead_tree",
-            "x": 470.76,
-            "z": 259.57,
+            "x": 470.33,
+            "z": 259.32,
             "scale": 1.0,
             "rotation": 6.035,
             "dressing": "trebia_east_bridge"
@@ -8226,8 +8226,8 @@
             "rotation": 180,
             "scale": 1,
             "type": "ruins",
-            "x": 92.42,
-            "z": 365.87
+            "x": 93.91,
+            "z": 371.42
         },
         {
             "landmark": "trebia_west_shrine",
@@ -8241,8 +8241,8 @@
             "rotation": 180,
             "scale": 1.1500000000000001,
             "type": "ruins",
-            "x": 86.17,
-            "z": 362.26
+            "x": 86.11,
+            "z": 362.5
         },
         {
             "intensity": 1.2,

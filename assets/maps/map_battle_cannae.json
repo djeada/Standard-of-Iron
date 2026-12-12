@@ -4481,8 +4481,8 @@
             "rotation": 278.6,
             "scale": 1.03,
             "type": "ruins",
-            "x": 169.74,
-            "z": 163.65
+            "x": 169.21,
+            "z": 163.12
         },
         {
             "rotation": 293.90000000000003,
@@ -4966,16 +4966,16 @@
         },
         {
             "type": "boulder",
-            "x": 384.62,
-            "z": 226.4,
+            "x": 378.37,
+            "z": 237.23,
             "scale": 0.96,
             "rotation": 1.244,
             "dressing": "cannae_citadel_ramp"
         },
         {
             "type": "boulder",
-            "x": 382.27,
-            "z": 224.4,
+            "x": 389.27,
+            "z": 212.28,
             "scale": 1.39,
             "rotation": 4.22,
             "dressing": "cannae_citadel_ramp"

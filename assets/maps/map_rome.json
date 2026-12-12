@@ -44634,8 +44634,8 @@
             "rotation": 149.6,
             "style": "tenement",
             "type": "home",
-            "x": 285.82,
-            "z": 55.43
+            "x": 284.33,
+            "z": 60.98
         },
         {
             "id": "suburb_tiburtina_l0_17",
@@ -44643,8 +44643,8 @@
             "player_id": 1,
             "rotation": 149,
             "type": "home",
-            "x": 289.46,
-            "z": 57.62
+            "x": 289.08,
+            "z": 58.27
         },
         {
             "id": "suburb_tiburtina_l0_18",
@@ -45002,8 +45002,8 @@
             "rotation": 251.7,
             "style": "tenement",
             "type": "home",
-            "x": 60.35,
-            "z": -325.81
+            "x": 65.98,
+            "z": -329.06
         },
         {
             "id": "suburb_salaria_l0_15",
@@ -45157,7 +45157,7 @@
             "style": "tenement",
             "type": "home",
             "x": 40.63,
-            "z": -309.41
+            "z": -307.41
         },
         {
             "id": "suburb_salaria_r0_31",
@@ -45203,8 +45203,8 @@
             "player_id": 1,
             "rotation": 71.7,
             "type": "home",
-            "x": 48.48,
-            "z": -329.72
+            "x": 45.82,
+            "z": -330.43
         },
         {
             "id": "suburb_salaria_r0_36",
@@ -50630,8 +50630,8 @@
         {
             "scale": 1.02,
             "type": "pine_tree",
-            "x": 67.48,
-            "z": -328.68
+            "x": 72.46,
+            "z": -331.56
         },
         {
             "scale": 1,
@@ -51207,7 +51207,7 @@
             "scale": 0.96,
             "type": "olive_tree",
             "x": 44.3,
-            "z": -335.2
+            "z": -335.7
         },
         {
             "scale": 0.89,
@@ -55949,8 +55949,8 @@
         {
             "scale": 1.12,
             "type": "olive_tree",
-            "x": 285.73,
-            "z": 62.67
+            "x": 286.64,
+            "z": 66.8
         },
         {
             "scale": 1.13,

@@ -7123,7 +7123,7 @@
             "rotation": 204.20000000000002,
             "scale": 1.08,
             "type": "tent",
-            "x": 426.22,
+            "x": 426.97,
             "z": 197.02
         },
         {
@@ -7798,7 +7798,7 @@
             "rotation": 4.04,
             "scale": 1.0,
             "type": "cursed_gold_vein",
-            "x": 462,
+            "x": 446.5,
             "z": 362
         },
         {
@@ -7970,8 +7970,8 @@
         },
         {
             "type": "cypress_tree",
-            "x": 489.37,
-            "z": 275.41,
+            "x": 488.65,
+            "z": 275.6,
             "scale": 1.02,
             "rotation": 4.044,
             "dressing": "campania_appian_way"
@@ -8918,8 +8918,8 @@
         },
         {
             "type": "boulder",
-            "x": 197.47,
-            "z": 187.06,
+            "x": 197.23,
+            "z": 187,
             "scale": 1.24,
             "rotation": 2.04,
             "dressing": "campania_volturnus_bridge"
@@ -11438,8 +11438,8 @@
             "rotation": 180,
             "scale": 1,
             "type": "statue",
-            "x": 154.58,
-            "z": 221.89
+            "x": 154.15,
+            "z": 221.64
         },
         {
             "landmark": "campania_appian_sanctuary",
@@ -11486,8 +11486,8 @@
             "landmark": "campania_vesuvian_shrine",
             "scale": 1.1,
             "type": "statue",
-            "x": 195.43,
-            "z": 356.34
+            "x": 195.3,
+            "z": 355.86
         },
         {
             "landmark": "campania_vesuvian_shrine",

@@ -5951,8 +5951,8 @@
             "rotation": 222.6,
             "scale": 0.88,
             "type": "tent",
-            "x": 785.62,
-            "z": 179.81
+            "x": 785.86,
+            "z": 179.87
         },
         {
             "rotation": 312.1,
@@ -6288,8 +6288,8 @@
             "rotation": 305.6,
             "scale": 1.05,
             "type": "ruins",
-            "x": 325.1,
-            "z": 278.90000000000003
+            "x": 323.22,
+            "z": 271.9
         },
         {
             "rotation": 189.4,
@@ -6302,8 +6302,8 @@
             "rotation": 210.3,
             "scale": 1.08,
             "type": "ruins",
-            "x": 333.35,
-            "z": 274.75
+            "x": 329.73,
+            "z": 268.47
         },
         {
             "rotation": 41.7,
@@ -6434,8 +6434,8 @@
             "radius": 3.6,
             "scale": 1,
             "type": "firecamp",
-            "x": 192.23,
-            "z": 372.26
+            "x": 192.35,
+            "z": 372.48
         },
         {
             "authored_camp": true,
@@ -6632,7 +6632,7 @@
         },
         {
             "type": "palm_tree",
-            "x": 289.26,
+            "x": 289.76,
             "z": 505.06,
             "scale": 0.86,
             "rotation": 2.42,
@@ -6640,7 +6640,7 @@
         },
         {
             "type": "palm_tree",
-            "x": 292.25,
+            "x": 298.75,
             "z": 490.64,
             "scale": 1.04,
             "rotation": 3.856,
@@ -6648,8 +6648,8 @@
         },
         {
             "type": "palm_tree",
-            "x": 295.8,
-            "z": 489.8,
+            "x": 298.83,
+            "z": 488.05,
             "scale": 1.06,
             "rotation": 3.294,
             "dressing": "zama_oasis"
@@ -6688,8 +6688,8 @@
         },
         {
             "type": "supply_cart",
-            "x": 297.0,
-            "z": 481.0,
+            "x": 308.35,
+            "z": 484.04,
             "scale": 1.0,
             "rotation": -1.45,
             "dressing": "zama_oasis"
@@ -7639,7 +7639,7 @@
         },
         {
             "type": "boulder",
-            "x": 50.96,
+            "x": 51.46,
             "z": 481.29,
             "scale": 1.13,
             "rotation": 3.838,
@@ -7647,8 +7647,8 @@
         },
         {
             "type": "firecamp",
-            "x": 51.85,
-            "z": 485.96,
+            "x": 53.15,
+            "z": 485.21,
             "scale": 1.0,
             "rotation": 0.0,
             "dressing": "zama_west_bridge",
@@ -7682,7 +7682,7 @@
         },
         {
             "type": "dead_tree",
-            "x": 554.0,
+            "x": 556.75,
             "z": 416.5,
             "scale": 1.0,
             "rotation": 3.403,
@@ -9909,8 +9909,8 @@
             "rotation": 0.0,
             "scale": 1.0,
             "type": "supply_cart",
-            "x": 584.17,
-            "z": 396.72
+            "x": 584.69,
+            "z": 398.65
         },
         {
             "dressing": "zama_north_fields_1",
@@ -10020,8 +10020,8 @@
             "rotation": 180,
             "scale": 1,
             "type": "statue",
-            "x": 122.01,
-            "z": 471.46
+            "x": 121.64,
+            "z": 470.81
         },
         {
             "landmark": "zama_west_sanctuary",
@@ -10101,7 +10101,7 @@
             "rotation": 90,
             "scale": 1.1,
             "type": "ruins",
-            "x": 88.1,
+            "x": 88.35,
             "z": 646.72
         },
         {
@@ -10227,15 +10227,15 @@
             "rotation": 180,
             "scale": 0.85,
             "type": "ruins",
-            "x": 308,
-            "z": 286
+            "x": 307.12,
+            "z": 285.12
         },
         {
             "landmark": "zama_desert_shrine_way",
             "scale": 1.1500000000000001,
             "type": "ruins",
-            "x": 313,
-            "z": 279
+            "x": 312.28,
+            "z": 278.81
         },
         {
             "intensity": 1.2,
@@ -10407,7 +10407,7 @@
             "rotation": 90,
             "scale": 1,
             "type": "ruins",
-            "x": 67.59,
+            "x": 68.09,
             "z": 566.35
         },
         {

@@ -4616,8 +4616,8 @@
             "rotation": 309.6,
             "scale": 1.1,
             "type": "tent",
-            "x": 135.49,
-            "z": 330.31
+            "x": 133.02,
+            "z": 327.84
         },
         {
             "rotation": 25.8,
@@ -4854,8 +4854,8 @@
             "rotation": 33.8,
             "scale": 1,
             "type": "ruins",
-            "x": 334.77,
-            "z": 590.71
+            "x": 334.38,
+            "z": 592.16
         },
         {
             "rotation": 326.1,
@@ -5029,8 +5029,8 @@
             "authored_camp": true,
             "scale": 1,
             "type": "tent",
-            "x": 153.47,
-            "z": 268.21
+            "x": 153.65,
+            "z": 268.39
         },
         {
             "authored_camp": true,
@@ -7982,8 +7982,8 @@
             "rotation": 180,
             "scale": 1,
             "type": "firecamp",
-            "x": 236,
-            "z": 183.23
+            "x": 235.13,
+            "z": 182.73
         },
         {
             "landmark": "ticino_river_shrine",
@@ -8054,8 +8054,8 @@
             "rotation": 270,
             "scale": 1,
             "type": "abandoned_home",
-            "x": 335,
-            "z": 583
+            "x": 335.32,
+            "z": 581.79
         },
         {
             "landmark": "ticino_burnt_hamlet",
@@ -8564,6 +8564,15 @@
             "depth": 0.46,
             "speed": 0.68,
             "exposure": 1.2
+        },
+        {
+            "id": "ticino_road_ford",
+            "position": [
+                345.9,
+                428.8
+            ],
+            "length": 9.0,
+            "depth": 0.3
         }
     ],
     "farmland": [

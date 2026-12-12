@@ -3504,8 +3504,8 @@
             "rotation": 5.2,
             "scale": 0.9,
             "type": "supply_cart",
-            "x": 179.03,
-            "z": 329.93
+            "x": 178.66,
+            "z": 330.58
         },
         {
             "rotation": 2,
@@ -3553,7 +3553,7 @@
             "rotation": 1.2,
             "scale": 0.9,
             "type": "tent",
-            "x": 547.4,
+            "x": 547.65,
             "z": 529.5
         },
         {
@@ -3569,8 +3569,8 @@
             "radius": 3.2,
             "scale": 0.9,
             "type": "firecamp",
-            "x": 563.35,
-            "z": 532.63
+            "x": 563,
+            "z": 532.28
         },
         {
             "rotation": 0.37,
@@ -4072,8 +4072,8 @@
             "rotation": 96.60000000000001,
             "scale": 0.93,
             "type": "tent",
-            "x": 60.32,
-            "z": 156.82
+            "x": 59.61,
+            "z": 157.53
         },
         {
             "intensity": 1.24,
@@ -4182,7 +4182,7 @@
             "rotation": 267,
             "scale": 0.9500000000000001,
             "type": "supply_cart",
-            "x": 308.13,
+            "x": 308.38,
             "z": 508.33
         },
         {
@@ -4294,8 +4294,8 @@
             "rotation": 256.8,
             "scale": 1.08,
             "type": "abandoned_home",
-            "x": 271.1,
-            "z": 114.01
+            "x": 270.86,
+            "z": 113.95
         },
         {
             "rotation": 12.6,
@@ -4388,8 +4388,8 @@
             "radius": 3.4,
             "scale": 1,
             "type": "firecamp",
-            "x": 208.85,
-            "z": 363.65
+            "x": 209.1,
+            "z": 364.08
         },
         {
             "authored_camp": true,
@@ -4838,8 +4838,8 @@
         },
         {
             "type": "boulder",
-            "x": 95.57,
-            "z": 255.15,
+            "x": 92.54,
+            "z": 253.4,
             "scale": 1.48,
             "rotation": 5.757,
             "dressing": "alps_avalanche"
@@ -4870,16 +4870,16 @@
         },
         {
             "type": "boulder",
-            "x": 98.73,
-            "z": 256.16,
+            "x": 93.07,
+            "z": 261.82,
             "scale": 0.83,
             "rotation": 2.398,
             "dressing": "alps_avalanche"
         },
         {
             "type": "supply_cart",
-            "x": 87.55,
-            "z": 261.34,
+            "x": 83.44,
+            "z": 260.24,
             "scale": 1.0,
             "rotation": 1.884,
             "dressing": "alps_avalanche"
@@ -4910,16 +4910,16 @@
         },
         {
             "type": "boulder",
-            "x": 261.28,
-            "z": 400.95,
+            "x": 261.6,
+            "z": 402.16,
             "scale": 1.03,
             "rotation": 3.145,
             "dressing": "alps_summit_cairn"
         },
         {
             "type": "boulder",
-            "x": 258.18,
-            "z": 400.88,
+            "x": 258.43,
+            "z": 401.31,
             "scale": 0.99,
             "rotation": 6.238,
             "dressing": "alps_summit_cairn"
@@ -6375,15 +6375,15 @@
         },
         {
             "type": "plant",
-            "x": 422.04,
-            "z": 267.26,
+            "x": 422.3,
+            "z": 266.29,
             "scale": 1.09,
             "rotation": 2.866,
             "dressing": "alps_larch_shelf"
         },
         {
             "type": "boulder",
-            "x": 428.02,
+            "x": 428.27,
             "z": 273.98,
             "scale": 0.65,
             "rotation": 0.55,
@@ -6487,8 +6487,8 @@
         },
         {
             "type": "plant",
-            "x": 235.76,
-            "z": 215.03,
+            "x": 236.15,
+            "z": 213.58,
             "scale": 1.17,
             "rotation": 0.984,
             "dressing": "alps_pines_first_bend"
@@ -7527,7 +7527,7 @@
             "scale": 0.9,
             "type": "ruins",
             "x": 385.45,
-            "z": 445.52
+            "z": 445.77
         },
         {
             "landmark": "alps_woodside_hamlet",
@@ -7755,7 +7755,7 @@
             "rotation": 90,
             "scale": 1,
             "type": "ruins",
-            "x": 328.68,
+            "x": 328.93,
             "z": 427
         },
         {
@@ -7771,8 +7771,8 @@
             "rotation": 90,
             "scale": 1.1500000000000001,
             "type": "ruins",
-            "x": 317.12,
-            "z": 434.26
+            "x": 316.69,
+            "z": 434.51
         },
         {
             "intensity": 1.2,
@@ -7781,7 +7781,7 @@
             "radius": 3.2,
             "scale": 1,
             "type": "firecamp",
-            "x": 320,
+            "x": 320.5,
             "z": 406
         },
         {
@@ -7909,8 +7909,8 @@
             "rotation": 180,
             "scale": 0.9,
             "type": "ruins",
-            "x": 311.05,
-            "z": 526.77
+            "x": 308.04,
+            "z": 529.78
         }
     ],
     "dressing": [
