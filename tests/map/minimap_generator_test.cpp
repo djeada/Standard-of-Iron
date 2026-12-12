@@ -62,6 +62,25 @@ auto point_structure(Game::Units::SpawnType type,
   };
 }
 
+// A preview is drawn at its map's own camera yaw, and the generator puts the
+// global orientation back when it returns. A test that places a pixel afterwards
+// has to measure at that same yaw, not at whatever the global happens to be.
+class ScopedPreviewYaw {
+public:
+  explicit ScopedPreviewYaw(float yaw_deg)
+      : m_previous(MinimapOrientation::instance().yaw_degrees()) {
+    MinimapOrientation::instance().set_yaw_degrees(yaw_deg);
+  }
+  ~ScopedPreviewYaw() { MinimapOrientation::instance().set_yaw_degrees(m_previous); }
+  ScopedPreviewYaw(const ScopedPreviewYaw&) = delete;
+  auto operator=(const ScopedPreviewYaw&) -> ScopedPreviewYaw& = delete;
+  ScopedPreviewYaw(ScopedPreviewYaw&&) = delete;
+  auto operator=(ScopedPreviewYaw&&) -> ScopedPreviewYaw& = delete;
+
+private:
+  float m_previous;
+};
+
 } // namespace
 
 class MinimapGeneratorTest : public ::testing::Test {
@@ -478,6 +497,7 @@ TEST(MapPreviewGeneratorTest, PlayerBasesLandOnTheCappedPreviewScale) {
   ASSERT_FALSE(preview.isNull());
   EXPECT_LE(std::max(preview.width(), preview.height()), 512);
 
+  const ScopedPreviewYaw yaw(map_def.camera.yaw_deg);
   const auto [axis_width, axis_height] = world_dimensions(map_def.grid);
   const auto [world_width, world_height] =
       Game::Map::Minimap::rotated_world_bounds(axis_width, axis_height);
@@ -510,6 +530,7 @@ TEST(MapPreviewGeneratorTest, MapCornersStayInsideTheRotatedPreview) {
   const QImage preview = generator.generate_preview(map_path, QVariantList{});
   ASSERT_FALSE(preview.isNull());
 
+  const ScopedPreviewYaw yaw(map_def.camera.yaw_deg);
   const float last_x = static_cast<float>(map_def.grid.width) - 1.0F;
   const float last_z = static_cast<float>(map_def.grid.height) - 1.0F;
   const std::pair<float, float> corners[] = {
