@@ -9639,10 +9639,6 @@ to see preview</source>
         <translation>سهر كامبانيا</translation>
     </message>
     <message>
-        <source>The commander falls — and every line collapses behind him.</source>
-        <translation>يسقط القائد — فينهار كل خط خلفه.</translation>
-    </message>
-    <message>
         <source>The final confrontation is Carthage against three coordinated Roman commands, until an Iron Sepulcher host attacks from the battlefield&apos;s neglected flank.</source>
         <translation>المواجهة الأخيرة هي قرطاج ضد ثلاث قيادات رومانية منسّقة، حتى يهاجم حشد من ضريح الحديد من جناح الميدان المهمَل.</translation>
     </message>
@@ -9685,10 +9681,6 @@ to see preview</source>
     <message>
         <source>You killed a consul. Good. Rome keeps forty more in cupboards in the city, and I promise you the ones still in the cupboards are worse. He will be missed - briefly, and only by his creditors.</source>
         <translation>قتلتَ قنصلًا. جيّد. تحتفظ روما بأربعين غيره في خزائن المدينة، وأُؤكّد لك أنّ من بقي في الخزائن أسوأ. سيُفتقد — قليلًا، ومن دائنيه وحدهم.</translation>
-    </message>
-    <message>
-        <source>Your camp falls — the field goes with it.</source>
-        <translation>يسقط معسكرك — ويذهب الميدان معه.</translation>
     </message>
     <message>
         <source>Your command falls — and the wings fold inward.</source>
@@ -9881,10 +9873,6 @@ to see preview</source>
     <message>
         <source>Seize the second camp at the eastern end of the lake.</source>
         <translation>استولِ على المعسكر الثاني عند الطرف الشرقي للبحيرة.</translation>
-    </message>
-    <message>
-        <source>Set builders on the slopes; the pass is paid for in materials, not blood.</source>
-        <translation>أرسل البنّائين إلى المنحدرات؛ فثمن الممر مواد لا دماء.</translation>
     </message>
     <message>
         <source>Stand in the gate yard of the northern advance camp until it falls to Carthage.</source>
@@ -10379,10 +10367,6 @@ to see preview</source>
         <translation>ليس هنا. لا شيء خلف هذا الميدان إلا قرطاج.</translation>
     </message>
     <message>
-        <source>Now, Mago. Out of the reeds and into their backs, and find me the men who sent them across.</source>
-        <translation>الآن يا ماغو. اخرج من القصب إلى ظهورهم، وجِد لي الرجال الذين أرسلوهم عبر النهر.</translation>
-    </message>
-    <message>
         <source>One crossing broken. Nobody follows them into the water; the river is ours only while we stay out of it.</source>
         <translation>انكسر معبر واحد. لا يتبعهم أحد إلى الماء؛ فالنهر لنا ما دمنا خارجه.</translation>
     </message>
@@ -10401,10 +10385,6 @@ to see preview</source>
     <message>
         <source>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</source>
         <translation>استولِ على حصن التل ومدينة النهر. لا تترك معبراً يرثه جيش سكيبيو.</translation>
-    </message>
-    <message>
-        <source>Six bridges span the Rhône, and Roman eyes watch the far end of every one. Pick a crossing and commit.</source>
-        <translation>ستة جسور تمتد فوق الرون، وعيون رومانية تراقب الطرف البعيد من كل منها. اختر معبراً والتزم به.</translation>
     </message>
     <message>
         <source>Take a Roman barracks. The winter camp&apos;s grain is worth the ride.</source>
@@ -10883,10 +10863,6 @@ to see preview</source>
         <translation>218 ق.م: بلغ حنبعل الرون على مسيرة نحو أربعة أيام من البحر، فوجد الفولكاي محتشدين على الضفة الشرقية لصدّه. فأرسل حنون بن بوملقار ليلًا إلى أعلى النهر مع قوة منتقاة معظمها من الأيبيريين؛ فعبروا على الأطواف والقِرَب، ونزلوا على الضفة البعيدة وأشاروا بالدخان. وحين دُفعت القوارب والأطواف إلى الماء، انقضّ حنون على الفولكاي من الخلف فكسرهم. وعُبِّرت الفيلة على أطواف مغطاة بالتراب، واشتبكت خيالة سكيبيو الاستطلاعية مع النوميديين قبل أن يصل القنصل، وقد نزل عند مصبّ النهر، متأخرًا ثلاثة أيام (بوليبيوس 3.42-49؛ ليفيوس 21.26-32). تاريخي: الفولكاي، ومسيرة حنون الالتفافية، والأطواف والفيلة، ومناوشة الفرسان. معدّل: الجسور، ومعسكرات الطليعة الرومانية على طريق الضفة البعيدة وحاميات سكيبيو - فلم يكن لروما جيش عند المعبر - وتلال ضريح الحديد الجنائزية.</translation>
     </message>
     <message>
-        <source>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno&apos;s Iberians wait upstream on their side of the water, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</source>
-        <translation>عملية نهرية واسعة بمعدّيات ومنعطفات عبر الغابات ورؤوس جسور ومراكز إمداد محصّنة: يمسك الفولكاي الطرف البعيد من المعبر، وأيبيريو حنون ينتظرون في أعلى النهر على جانبهم من الماء، ويحتل ضريح الحديد أطلالًا يمكن تجنبها على الجناح الجنوبي.</translation>
-    </message>
-    <message>
         <source>A camp is taken by standing in it, not by levelling it. A dozen companies cannot kill fifty, but they can hold two gate yards long enough to claim them - and a Roman column without its commander stops being a column.</source>
         <translation>يؤخذ المعسكر بالوقوف فيه، لا بتسويته بالأرض. لا تستطيع اثنتا عشرة سريّة أن تقتل خمسين، لكنها تستطيع أن تمسك ساحتي بوابة مدة تكفي للاستيلاء عليهما - والرتل الروماني بلا قائده يكفّ عن أن يكون رتلًا.</translation>
     </message>
@@ -10979,10 +10955,6 @@ to see preview</source>
         <translation>تتحول تحفة حنبعل إلى معركة عملياتية مطوّلة لا إلى صدام جبهي واحد: هلال غالي وأيبيري يتنازل عن الأرض، وجناحان أفريقيان يثبتان، وخيالة حصدربعل الثقيلة على جناح النهر.</translation>
     </message>
     <message>
-        <source>Hanno&apos;s smoke is up on the far bank. His Iberians are behind the Volcae - across, all of you, while they look the wrong way. Scipio is three days behind and I intend to keep him there.</source>
-        <translation>دخان حنون يرتفع على الضفة البعيدة. أيبيريّوه خلف الفولكاي - اعبروا جميعًا، ما داموا ينظرون في الاتجاه الخطأ. سكيبيو متأخر ثلاثة أيام، وأنوي أن أبقيه كذلك.</translation>
-    </message>
-    <message>
         <source>Here they come - the whole consular line, deeper than it is wide, at Varro&apos;s tempo. Eighty thousand men do not turn. Remember that when you want them to.</source>
         <translation>ها هم قادمون - الخط القنصلي كله، أعمق منه عرضًا، على إيقاع فارو. ثمانون ألف رجل لا يستديرون. تذكّر ذلك حين تريد منهم أن يفعلوا.</translation>
     </message>
@@ -10993,10 +10965,6 @@ to see preview</source>
     <message>
         <source>Hold Hannibal&apos;s Punic quarter in Campania against three coordinated Roman assaults - Fabius down the Volturnus, the allied wing from the south, and Marcellus&apos;s siege column bringing rams and a tower against the walls.</source>
         <translation>احتفظ بالحي القرطاجي لحنبعل في كامبانيا أمام ثلاث هجمات رومانية منسّقة - فابيوس نزولًا على فولتورنوس، والجناح الحليف من الجنوب، ورتل حصار مارتشيلوس يجلب الكباش وبرجًا على الأسوار.</translation>
-    </message>
-    <message>
-        <source>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until you call him out.</source>
-        <translation>حافظ على الانضباط. دع الرومان يلتزمون عند المخاضات. ماغون ينتظر في الأحراش عند المعبر الشرقي حتى تستدعيه.</translation>
     </message>
     <message>
         <source>Hold the crescent, win both cavalry wings, close the double envelopment, then seize all three Roman camps before their reserves can restore the line.</source>
@@ -11081,10 +11049,6 @@ to see preview</source>
     <message>
         <source>Seize the consular town at the centre of the Roman line, behind the legions.</source>
         <translation>استولِ على المدينة القنصلية في قلب الخط الروماني، خلف الفيالق.</translation>
-    </message>
-    <message>
-        <source>Smoke on the far bank, upstream of the bridge. Hanno son of Bomilcar crossed by night on rafts and skins with his Iberians; the Volcae watching the crossing have not seen him.</source>
-        <translation>دخان على الضفة البعيدة، أعلى الجسر. عبر حنون بن بوملقار ليلًا على الأطواف والقِرَب مع أيبيريّيه؛ ولم يره الفولكاي الذين يراقبون المعبر.</translation>
     </message>
     <message>
         <source>So the centre gave and the wings closed, and I rode out of it with seventy horse to Venusia. The Senate will come out to thank me for not despairing of the Republic. It is the strangest thanks a man was ever given, and I will take it.</source>
@@ -11419,10 +11383,6 @@ to see preview</source>
         <translation>فُقدت عربتا إمداد. لا يمكن تزويد مخفر المنارة.</translation>
     </message>
     <message>
-        <source>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
-        <translation>عام 203 ق.م: نزل سكيبيو في أفريقيا وأحرق معسكري سيفاكس وهزدروبال جيسكو واستولى على تونس على مرأى من قرطاج. فاستدعى مجلس الشيوخ هانيبال من إيطاليا، ونقض الهدنة التي أقسم عليها بالاستيلاء على قافلة إمداد رومانية. وجاء الحسم في زاما في العام التالي. هذه المهمة تُبقي الحرب عند الأسوار: يصل سكيبيو إلى البرزخ ولدى هانيبال مدينة عليه أن يصمد فيها.</translation>
-    </message>
-    <message>
         <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
         <translation>عام 211 ق.م: لكي يصرف الفيالق عن كابوا، زحف هانيبال على روما وعسكر عند نهر أنيو على بعد ثلاثة أميال. ويروي ليفيوس أنه ركب مع ألفي فارس حتى البوابة الكولينية ليتفقد الأسوار؛ ومرتين اصطفت الجيوش، ومرتين ردّتها عاصفة بَرَد إلى المعسكر؛ وبيع الحقل الذي عسكر فيه في الفوروم بسعره الكامل وهو جالس عليه. ثم انسحب. هذه المهمة تتركه يدخل.</translation>
     </message>
@@ -11465,14 +11425,6 @@ to see preview</source>
     <message>
         <source>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</source>
         <translation>كل الفيالق إلى البرزخ. صمد في إيطاليا خمسة عشر عامًا؛ لنرَ هل يصمد ثلاثة أسوار عصرًا واحدًا.</translation>
-    </message>
-    <message>
-        <source>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
-        <translation>خمسة عشر عامًا في إيطاليا ولا سفينة واحدة من الرجال من هذا المجلس. والآن سكيبيو في تونس وقد تذكّروا اسمي. حسنًا. احرسوا السور الثلاثي، وليعدّ أحدكم الفيلة قبل أن يبيعها المجلس.</translation>
-    </message>
-    <message>
-        <source>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
-        <translation>خمسة عشر عامًا في إيطاليا، ثم يستدعيه المجلس ليُنقذ المدينة التي لم ترسل إليه تعزيزًا واحدًا. سكيبيو معسكر في تونس. اصمد على السور الثلاثي خلال خمس هجمات، أو اخرج وأحرق المعسكر الروماني.</translation>
     </message>
     <message>
         <source>Fight at the ditch gate, fall back through the outwork, hold the curtain. The elephants are for the column caught between two rings.</source>
@@ -11695,10 +11647,6 @@ to see preview</source>
         <translation>يقع المعسكر البوني على طريق أنيو شمال شرقي المدينة، خلف الأبراج ومحاربيه القدامى. اخرج حين تستنزفه هجماته، لا قبل ذلك.</translation>
     </message>
     <message>
-        <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
-        <translation>يقع المعسكر الروماني غرب بوابة تونس، خلف الأبراج وفيالق سكيبيو نفسه. اخرج حين تستنزفه هجماته، لا قبل ذلك.</translation>
-    </message>
-    <message>
         <source>You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more.</source>
         <translation>تخسر أيضاً إذا لم يبقَ لك سوى قائدك: كل القوات الأخرى قتلى ولا ثكنة قائمة لتجنيد المزيد.</translation>
     </message>
@@ -11829,6 +11777,174 @@ to see preview</source>
     <message>
         <source>The waystation holdouts</source>
         <translation>صامدو محطة الطريق</translation>
+    </message>
+    <message>
+        <source>203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
+        <translation>عام 203 ق.م: مع وجود سكيبيو عند تونس، استدعى مجلس الشيوخ القرطاجي حنبعل من إيطاليا، فنزل في هادروميتوم. وأسهم الاستيلاء على المؤن الرومانية في إنهاء هدنة قلقة. وجاء الحسم في زاما في العام التالي. تُبقي هذه المهمة الحرب عند الأسوار: يصل سكيبيو إلى البرزخ، ويتعيّن على حنبعل الدفاع عن مدينة.</translation>
+    </message>
+    <message>
+        <source>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno’s Iberians descend on the bridgehead at the smoke signal, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</source>
+        <translation>عملية نهرية واسعة تشمل عبّارات وطرقًا ملتفّة عبر الغابات ورؤوس جسور وأحياء إمداد محصّنة: يمسك الفولكاي الطرف البعيد من المعبر، وينقضّ إيبيريو حانون على رأس الجسر عند إشارة الدخان، ويحتل ضريح الحديد خربة يمكن تجنبها في الجناح الجنوبي.</translation>
+    </message>
+    <message>
+        <source>After fifteen years in Italy, Hannibal is recalled to defend Carthage. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
+        <translation>بعد خمسة عشر عامًا في إيطاليا، يُستدعى حنبعل للدفاع عن قرطاج. وسكيبيو معسكر عند تونس. اصمد بالسور الثلاثي أمام خمس هجمات، أو اخرج وأحرق المعسكر الروماني.</translation>
+    </message>
+    <message>
+        <source>Break four Roman and Numidian assault phases on the plain.</source>
+        <translation>اكسر أربع مراحل هجوم رومانية ونوميدية في السهل.</translation>
+    </message>
+    <message>
+        <source>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</source>
+        <translation>صُدّ الهجمات الثلاث الأولى لتأمين البرزخ قبل الزجّ بالمخضرمين في غارة.</translation>
+    </message>
+    <message>
+        <source>Break the paired assault and the river reserve to protect the grain route.</source>
+        <translation>اكسر الهجوم المزدوج واحتياط النهر لحماية طريق الحبوب.</translation>
+    </message>
+    <message>
+        <source>Deliver five loads of timber, five of stone and three of iron. Keep the route back to the supply camp open.</source>
+        <translation>سلّم خمس حمولات من الخشب وخمسًا من الحجر وثلاثًا من الحديد. أبقِ الطريق المؤدي إلى معسكر الإمداد مفتوحًا.</translation>
+    </message>
+    <message>
+        <source>Field two siege engines for the upper ward.</source>
+        <translation>انشر آلتي حصار من أجل المدينة العليا.</translation>
+    </message>
+    <message>
+        <source>Fifteen years fighting in Italy. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
+        <translation>خمسة عشر عامًا من القتال في إيطاليا. والآن سكيبيو عند تونس وصاروا يتذكرون اسمي. حسنًا. احرسوا السور الثلاثي، وليعدّ أحدكم الفيلة قبل أن يبيعها مجلس الشيوخ.</translation>
+    </message>
+    <message>
+        <source>Form up west of the pontoon. Hanno will reach the far end forty seconds into the crossing. Keep a screen behind you for Roman scouts.</source>
+        <translation>اصطفّ غرب الجسر العائم. سيبلغ حانون الطرف البعيد بعد أربعين ثانية من بدء العبور. أبقِ ستارًا خلفك في مواجهة الكشّافة الرومان.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell as the lines closed. Leave room behind the yielding centre for his escort to withdraw.</source>
+        <translation>سقط حنبعل حين أطبقت الصفوف. اترك مساحة خلف القلب المتراجع كي ينسحب حرسه.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell at the fords. Keep him behind the southern line and use Mago to threaten the rear.</source>
+        <translation>سقط حنبعل عند المخاضات. أبقِه خلف الخط الجنوبي واستخدم ماغون لتهديد المؤخرة.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell at the river. Send a company ahead to test the landing and keep Hannibal behind the crossing force.</source>
+        <translation>سقط حنبعل عند النهر. أرسل سرية إلى الأمام لاختبار مرسى الإنزال، وأبقِ حنبعل خلف قوة العبور.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell in the cavalry fight. Let the Iberian horse lead the pursuit and keep an escort with him.</source>
+        <translation>سقط حنبعل في معركة الفرسان. دع الخيالة الإيبيرية تقود المطاردة وأبقِ حرسًا معه.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell in the passes. Scout the heights with riders while Hannibal screens the supply camp.</source>
+        <translation>سقط حنبعل في الممرات. استطلع المرتفعات بالفرسان بينما يحمي حنبعل معسكر الإمداد.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell on the lake road. Send the troops on the heights to close the trap before advancing his escort.</source>
+        <translation>سقط حنبعل على طريق البحيرة. أرسل القوات على المرتفعات لإغلاق الفخ قبل أن تقدّم حرسه.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell on the plain. Keep a mobile escort near him when the Numidian horse returns.</source>
+        <translation>سقط حنبعل في السهل. أبقِ حرسًا متحركًا بالقرب منه حين تعود الخيالة النوميدية.</translation>
+    </message>
+    <message>
+        <source>Hanno’s Iberians</source>
+        <translation>إيبيريو حانون</translation>
+    </message>
+    <message>
+        <source>Have builders ready behind the gate. Breaking the first assault supplies timber and stone for repairs before the next advance.</source>
+        <translation>جهّز البنّائين خلف البوابة. صدّ الهجوم الأول يمنحك الخشب والحجر للإصلاحات قبل التقدم التالي.</translation>
+    </message>
+    <message>
+        <source>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until thirty seconds after the first crossing begins.</source>
+        <translation>حافظ على الانضباط. دع الرومان يتورطون عند المخاضات. يكمن ماغون في الأحراش قرب المعبر الشرقي حتى تمضي ثلاثون ثانية على بدء العبور الأول.</translation>
+    </message>
+    <message>
+        <source>Hold the supply line against the lower pass and high pass sorties.</source>
+        <translation>احمِ خط الإمداد من غارات الممر المنخفض والممر العالي.</translation>
+    </message>
+    <message>
+        <source>Horsemen approach the northern gates. Keep both castra manned. A sortie against the Anio camp can end the siege early.</source>
+        <translation>يقترب فرسان من البوابات الشمالية. أبقِ المعسكرين مأهولين. وقد تنهي غارة على معسكر أنيو الحصار مبكرًا.</translation>
+    </message>
+    <message>
+        <source>Intercept Scipio’s scouting horse before it can harry the crossing.</source>
+        <translation>اعترض خيالة الاستطلاع التابعة لسكيبيو قبل أن تضايق العبور.</translation>
+    </message>
+    <message>
+        <source>Join Hanno on the east bank</source>
+        <translation>انضم إلى حانون على الضفة الشرقية</translation>
+    </message>
+    <message>
+        <source>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</source>
+        <translation>أبقِ قوة في الداخل. يعود ماسينيسا أولًا، ثم يضرب احتياط الشمال والخيالة الإيطالية معًا.</translation>
+    </message>
+    <message>
+        <source>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</source>
+        <translation>أبقِ البنّائين يعملون خلف الستار. يحتسب إحصاء الطريق كل ما جُمع، حتى المواد التي تنفقها. ويجلب صدّ أول المغيرين الطعام والذهب.</translation>
+    </message>
+    <message>
+        <source>Mago is out of the reeds at the eastern ford. Turn his horse and foot against the rear of the crossing column.</source>
+        <translation>خرج ماغون من القصب عند المخاضة الشرقية. وجّه خيّالته ومشاته إلى مؤخرة رتل العبور.</translation>
+    </message>
+    <message>
+        <source>Mago’s ambush</source>
+        <translation>كمين ماغون</translation>
+    </message>
+    <message>
+        <source>Masinissa rides in from the north. Guard the temples or send a sortie between the two towers on the Tunis road while Scipio’s columns are away.</source>
+        <translation>يصل ماسينيسا على صهوة جواده من الشمال. احرس المعابد أو أطلق غارة بين البرجين على طريق تونس بينما أرتال سكيبيو بعيدة.</translation>
+    </message>
+    <message>
+        <source>Move a company through the Volcae line to the eastern bridgehead.</source>
+        <translation>مرّر سرية عبر خط الفولكاي إلى رأس الجسر الشرقي.</translation>
+    </message>
+    <message>
+        <source>Relief is less than a minute away. Leave a guard on the approach from Placentia or commit everything to taking the citadel.</source>
+        <translation>الإمداد على بُعد أقل من دقيقة. اترك حرسًا عند الطريق القادم من بلاسنتيا أو ادفع بكل شيء للاستيلاء على القلعة.</translation>
+    </message>
+    <message>
+        <source>Scipio left a small guard between two towers west of the Gate of Tunis. Commit to an early sortie or wait until the assault columns pass.</source>
+        <translation>ترك سكيبيو حرسًا صغيرًا بين برجين غرب بوابة تونس. إما أن تقرر غارة مبكرة أو تنتظر حتى تعبر أرتال الهجوم.</translation>
+    </message>
+    <message>
+        <source>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</source>
+        <translation>ستار سكيبيو يخرج على صهوات الخيل. حاصره عند النهر لتظفر بالخيول البديلة والمؤن، أو تجاوزه واندفع نحو المعسكرات.</translation>
+    </message>
+    <message>
+        <source>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</source>
+        <translation>حدّد الإيبيريين خلف المدافعين أو تقدّم عبر الجسر العائم. وأي من القوتين قادر على تأمين مرسى الإنزال.</translation>
+    </message>
+    <message>
+        <source>Send a company onto the east bank. Keep the rafts ready for the southern river town.</source>
+        <translation>أرسل سرية إلى الضفة الشرقية. أبقِ الأطواف جاهزة لبلدة النهر الجنوبية.</translation>
+    </message>
+    <message>
+        <source>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</source>
+        <translation>دخان في أعلى النهر! إيبيريو حانون خلف الفولكاي. حدّدهم شرق الجسر العائم وتقدّم نحو مرسى الإنزال.</translation>
+    </message>
+    <message>
+        <source>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</source>
+        <translation>يزحف القلب والمشاة الحلفاء معًا. أبقِ احتياطًا عند النهر. استرد حبوبهم بهزيمة الرتلين كليهما.</translation>
+    </message>
+    <message>
+        <source>The civic levy</source>
+        <translation>الحشد المدني</translation>
+    </message>
+    <message>
+        <source>The fords are clear. Find the officers who sent them across.</source>
+        <translation>المخاضات خالية. اعثر على الضباط الذين أرسلوهم عبرها.</translation>
+    </message>
+    <message>
+        <source>The lake camp fell. Leave a guard at the barracks when you send the ambush parties down from the heights.</source>
+        <translation>سقط معسكر البحيرة. اترك حرسًا عند الثكنة حين ترسل مجموعات الكمين من المرتفعات.</translation>
+    </message>
+    <message>
+        <source>Two minutes of mist remain. Check both camp flags and hunt down any surviving commander before the road clears.</source>
+        <translation>بقيت دقيقتان من الضباب. تفقّد علمي المعسكرين وطارد أي قائد ناجٍ قبل أن ينجلي الطريق.</translation>
+    </message>
+    <message>
+        <source>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</source>
+        <translation>راقب الدخان في أعلى النهر. حين ينزل حانون خلف الفولكاي، اندفع عبر الجسر. سكيبيو متأخر عنا ثلاثة أيام وأنوي إبقاءه هناك.</translation>
     </message>
 </context>
 <context>

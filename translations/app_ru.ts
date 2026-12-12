@@ -9809,10 +9809,6 @@ to see preview</source>
         <translation>Займите второй лагерь на восточном краю озера.</translation>
     </message>
     <message>
-        <source>Set builders on the slopes; the pass is paid for in materials, not blood.</source>
-        <translation>Поставьте строителей на склоны; за перевал платят материалами, а не кровью.</translation>
-    </message>
-    <message>
         <source>So you came down the far side. Fewer, and on foot, and I am told you left the baggage up in the snow along with the men who were carrying it. Italy is waiting. Italy is not empty.</source>
         <translation>Значит, ты спустился с той стороны. Вас меньше, и вы пешие, и мне говорят, что обоз ты оставил в снегу вместе с теми, кто его нёс. Италия ждёт. Италия не пуста.</translation>
     </message>
@@ -9887,10 +9883,6 @@ to see preview</source>
     <message>
         <source>The commander falls and the line behind him is just men standing in a dry riverbed.</source>
         <translation>Полководец падает, и линия за ним — просто люди, стоящие в сухом русле.</translation>
-    </message>
-    <message>
-        <source>The commander falls — and every line collapses behind him.</source>
-        <translation>Полководец падает — и каждая линия за ним рушится.</translation>
     </message>
     <message>
         <source>The crew is gone and the officer is standing in a clearing with an axe. That is not a work party.</source>
@@ -9987,10 +9979,6 @@ to see preview</source>
     <message>
         <source>You killed a consul. Good. Rome keeps forty more in cupboards in the city, and I promise you the ones still in the cupboards are worse. He will be missed - briefly, and only by his creditors.</source>
         <translation>Ты убил консула. Хорошо. У Рима в городе ещё сорок таких по шкафам, и уверяю тебя, те, что ещё в шкафах, хуже. По нему будут скучать — недолго и только кредиторы.</translation>
-    </message>
-    <message>
-        <source>Your camp falls — the field goes with it.</source>
-        <translation>Ваш лагерь падает — а с ним и поле.</translation>
     </message>
     <message>
         <source>Your command falls — and the wings fold inward.</source>
@@ -10361,10 +10349,6 @@ to see preview</source>
         <translation>Не здесь. За этим полем нет ничего, кроме Карфагена.</translation>
     </message>
     <message>
-        <source>Now, Mago. Out of the reeds and into their backs, and find me the men who sent them across.</source>
-        <translation>Давай, Магон. Из камышей им в спину, и найди мне тех, кто послал их через реку.</translation>
-    </message>
-    <message>
         <source>One crossing broken. Nobody follows them into the water; the river is ours only while we stay out of it.</source>
         <translation>Одна переправа сорвана. Никто не идёт за ними в воду; река наша, лишь пока мы в неё не лезем.</translation>
     </message>
@@ -10383,10 +10367,6 @@ to see preview</source>
     <message>
         <source>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</source>
         <translation>Захватите горную крепость и речной город. Не оставьте армии Сципиона ни одной переправы в наследство.</translation>
-    </message>
-    <message>
-        <source>Six bridges span the Rhône, and Roman eyes watch the far end of every one. Pick a crossing and commit.</source>
-        <translation>Шесть мостов пересекают Родан, и за дальним концом каждого следят римские глаза. Выберите переправу и идите до конца.</translation>
     </message>
     <message>
         <source>Take a Roman barracks. The winter camp&apos;s grain is worth the ride.</source>
@@ -10865,10 +10845,6 @@ to see preview</source>
         <translation>218 г. до н. э.: Ганнибал вышел к Родану примерно в четырёх днях пути от моря и нашёл вольков, собравшихся на восточном берегу, чтобы его остановить. Он послал Ганнона, сына Бомилькара, ночью вверх по течению с отборным отрядом, в основном из иберов; те переправились на плотах и бурдюках, спустились по дальнему берегу и подали знак дымом. Когда лодки и плоты отчалили, Ганнон ударил волькам в тыл и разбил их. Слонов переправили на плотах, засыпанных землёй, а разведывательная конница Сципиона столкнулась с нумидийцами; сам консул, высадившийся в устье реки, подоспел на три дня позже, чем следовало (Полибий 3.42–49; Ливий 21.26–32). Исторически достоверно: вольки, обходной марш Ганнона, плоты и слоны, конная стычка. Изменено: мосты, римские передовые лагеря на дороге по дальнему берегу и гарнизоны Сципиона — у Рима не было армии у переправы, — и курганы Железной Гробницы.</translation>
     </message>
     <message>
-        <source>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno&apos;s Iberians wait upstream on their side of the water, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</source>
-        <translation>Широкая речная операция с паромами, лесными обходами, плацдармами и укреплёнными кварталами снабжения: вольки держат дальний конец переправы, иберы Ганнона ждут выше по течению на их стороне реки, а Железная Гробница занимает руину на южном фланге, которую можно обойти.</translation>
-    </message>
-    <message>
         <source>A camp is taken by standing in it, not by levelling it. A dozen companies cannot kill fifty, but they can hold two gate yards long enough to claim them - and a Roman column without its commander stops being a column.</source>
         <translation>Лагерь берут, стоя в нём, а не сравнивая с землёй. Дюжина рот не перебьёт пятьдесят, но сможет удержать два надворотных двора достаточно долго, чтобы их занять, — а римская колонна без начальника перестаёт быть колонной.</translation>
     </message>
@@ -10961,10 +10937,6 @@ to see preview</source>
         <translation>Шедевр Ганнибала становится затяжной операцией, а не единственным лобовым столкновением: галльский и иберийский полумесяц, уступающий землю, африканские крылья, что держатся, и тяжёлая конница Гасдрубала на речном фланге.</translation>
     </message>
     <message>
-        <source>Hanno&apos;s smoke is up on the far bank. His Iberians are behind the Volcae - across, all of you, while they look the wrong way. Scipio is three days behind and I intend to keep him there.</source>
-        <translation>Дым Ганнона поднялся на том берегу. Его иберы за спиной у вольков — все на ту сторону, пока те смотрят не туда. Сципион отстаёт на три дня, и я намерен держать его там.</translation>
-    </message>
-    <message>
         <source>Here they come - the whole consular line, deeper than it is wide, at Varro&apos;s tempo. Eighty thousand men do not turn. Remember that when you want them to.</source>
         <translation>Вот и они — вся консульская линия, в глубину больше, чем в ширину, в темпе Варрона. Восемьдесят тысяч человек не поворачивают. Помни об этом, когда захочешь, чтобы повернули.</translation>
     </message>
@@ -10975,10 +10947,6 @@ to see preview</source>
     <message>
         <source>Hold Hannibal&apos;s Punic quarter in Campania against three coordinated Roman assaults - Fabius down the Volturnus, the allied wing from the south, and Marcellus&apos;s siege column bringing rams and a tower against the walls.</source>
         <translation>Удержите пунический квартал Ганнибала в Кампании против трёх согласованных римских ударов — Фабия вниз по Вольтурну, союзного крыла с юга и осадной колонны Марцелла, что ведёт к стенам тараны и башню.</translation>
-    </message>
-    <message>
-        <source>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until you call him out.</source>
-        <translation>Держите дисциплину. Пусть римляне ввяжутся у бродов. Магон ждёт в зарослях у восточной переправы, пока вы его не позовёте.</translation>
     </message>
     <message>
         <source>Hold the crescent, win both cavalry wings, close the double envelopment, then seize all three Roman camps before their reserves can restore the line.</source>
@@ -11063,10 +11031,6 @@ to see preview</source>
     <message>
         <source>Seize the consular town at the centre of the Roman line, behind the legions.</source>
         <translation>Займите консульский город в середине римской линии, за легионами.</translation>
-    </message>
-    <message>
-        <source>Smoke on the far bank, upstream of the bridge. Hanno son of Bomilcar crossed by night on rafts and skins with his Iberians; the Volcae watching the crossing have not seen him.</source>
-        <translation>Дым на том берегу, выше моста по течению. Ганнон, сын Бомилькара, переправился ночью на плотах и бурдюках со своими иберами; вольки, стерегущие переправу, его не заметили.</translation>
     </message>
     <message>
         <source>So the centre gave and the wings closed, and I rode out of it with seventy horse to Venusia. The Senate will come out to thank me for not despairing of the Republic. It is the strangest thanks a man was ever given, and I will take it.</source>
@@ -11401,10 +11365,6 @@ to see preview</source>
         <translation>Потеряны две повозки с припасами. Снабдить Сигнальный пост невозможно.</translation>
     </message>
     <message>
-        <source>203 BC: Scipio landed in Africa, burned the camps of Syphax and Hasdrubal Gisco and took Tunis, in sight of Carthage. The Senate recalled Hannibal from Italy, and broke the truce it had sworn by seizing a Roman supply convoy. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
-        <translation>203 год до н. э.: Сципион высадился в Африке, сжёг лагеря Сифакса и Гасдрубала Гискона и взял Тунет, на виду у Карфагена. Сенат отозвал Ганнибала из Италии и нарушил клятвенное перемирие, захватив римский обоз с припасами. Развязка наступила при Заме на следующий год. Эта миссия держит войну у стен: Сципион выходит к перешейку, а у Ганнибала есть город, который нужно удержать.</translation>
-    </message>
-    <message>
         <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
         <translation>211 год до н. э.: чтобы отвлечь легионы от Капуи, Ганнибал двинулся на Рим и встал лагерем у Аниена, в трёх милях от города. По Ливию, он подъехал к Коллинским воротам с двумя тысячами всадников, чтобы осмотреть стены; дважды войска выстраивались к бою, и дважды град загонял их обратно в лагерь; а поле, на котором он стоял, было продано на Форуме по полной цене, пока он на нём сидел. Он отступил. В этой миссии он входит в город.</translation>
     </message>
@@ -11447,14 +11407,6 @@ to see preview</source>
     <message>
         <source>Every legion to the isthmus. He held Italy for fifteen years; let us see whether he can hold three walls for an afternoon.</source>
         <translation>Все легионы к перешейку. Он пятнадцать лет держался в Италии; посмотрим, удержит ли он три стены до вечера.</translation>
-    </message>
-    <message>
-        <source>Fifteen years in Italy and not one ship of men from this Senate. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
-        <translation>Пятнадцать лет в Италии и ни одного корабля с людьми от этого сената. Теперь Сципион в Тунете, и они вспомнили моё имя. Что ж. Занять тройную стену, и пусть кто-нибудь пересчитает слонов, пока сенат их не продал.</translation>
-    </message>
-    <message>
-        <source>Fifteen years in Italy, and the Senate calls him home to save the city that would not send him a single reinforcement. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
-        <translation>Пятнадцать лет в Италии, и сенат зовёт его домой спасать город, не приславший ему ни одного подкрепления. Сципион стоит лагерем в Тунете. Удержите тройную стену пять штурмов или выйдите и сожгите римский лагерь.</translation>
     </message>
     <message>
         <source>Fight at the ditch gate, fall back through the outwork, hold the curtain. The elephants are for the column caught between two rings.</source>
@@ -11677,10 +11629,6 @@ to see preview</source>
         <translation>Пунийский лагерь стоит на дороге к Аниену, к северо-востоку от города, за башнями и его ветеранами. Выступайте, когда его штурмы обескровят его, не раньше.</translation>
     </message>
     <message>
-        <source>The Roman camp stands west of the Gate of Tunis, behind towers and Scipio&apos;s own legions. Go when his assaults have bled him, not before.</source>
-        <translation>Римский лагерь стоит к западу от Тунетских ворот, за башнями и собственными легионами Сципиона. Выступайте, когда его штурмы обескровят его, не раньше.</translation>
-    </message>
-    <message>
         <source>You also lose if your commander is all you have left: every other troop dead and no barracks standing to recruit more.</source>
         <translation>Вы также проигрываете, если у вас остался только полководец: все прочие войска погибли и нет казарм, чтобы набрать новые.</translation>
     </message>
@@ -11811,6 +11759,174 @@ to see preview</source>
     <message>
         <source>The waystation holdouts</source>
         <translation>Засевшие на путевой станции</translation>
+    </message>
+    <message>
+        <source>203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
+        <translation>203 г. до н. э.: когда Сципион стоял у Тунета, карфагенский сенат отозвал Ганнибала из Италии. Он высадился в Гадрумете. Захват римских припасов помог положить конец непрочному перемирию. Решение пришло на следующий год при Заме. Эта миссия держит войну у стен: Сципион выходит к перешейку, а Ганнибалу надо удержать город.</translation>
+    </message>
+    <message>
+        <source>A broad river operation with ferries, wooded detours, bridgeheads, and fortified supply quarters: the Volcae hold the far end of the crossing, Hanno’s Iberians descend on the bridgehead at the smoke signal, and the Iron Sepulcher occupies an avoidable ruin on the southern flank.</source>
+        <translation>Широкая речная операция с паромами, лесными обходами, плацдармами и укреплёнными кварталами снабжения: вольки держат дальний конец переправы, иберы Ганнона по дымовому сигналу обрушиваются на плацдарм, а Железная Гробница занимает обходимые руины на южном фланге.</translation>
+    </message>
+    <message>
+        <source>After fifteen years in Italy, Hannibal is recalled to defend Carthage. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</source>
+        <translation>После пятнадцати лет в Италии Ганнибала отзывают защищать Карфаген. Сципион стоит лагерем у Тунета. Удержите тройную стену в пяти приступах или выйдите и сожгите римский лагерь.</translation>
+    </message>
+    <message>
+        <source>Break four Roman and Numidian assault phases on the plain.</source>
+        <translation>Отбейте четыре фазы приступа римлян и нумидийцев на равнине.</translation>
+    </message>
+    <message>
+        <source>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</source>
+        <translation>Отбейте первые три атаки, чтобы удержать перешеек, прежде чем бросать ветеранов на вылазку.</translation>
+    </message>
+    <message>
+        <source>Break the paired assault and the river reserve to protect the grain route.</source>
+        <translation>Отбейте двойной приступ и речной резерв, чтобы защитить зерновой путь.</translation>
+    </message>
+    <message>
+        <source>Deliver five loads of timber, five of stone and three of iron. Keep the route back to the supply camp open.</source>
+        <translation>Доставьте пять грузов древесины, пять камня и три железа. Держите открытым путь назад к лагерю снабжения.</translation>
+    </message>
+    <message>
+        <source>Field two siege engines for the upper ward.</source>
+        <translation>Выставьте две осадные машины для верхнего города.</translation>
+    </message>
+    <message>
+        <source>Fifteen years fighting in Italy. Now Scipio is at Tunis and they remember my name. Very well. Man the triple wall, and somebody count the elephants before the Senate sells them.</source>
+        <translation>Пятнадцать лет войны в Италии. Теперь Сципион под Тунетом, и моё имя вдруг вспомнили. Что ж. Займите тройную стену, и пусть кто-нибудь пересчитает слонов, пока сенат их не продал.</translation>
+    </message>
+    <message>
+        <source>Form up west of the pontoon. Hanno will reach the far end forty seconds into the crossing. Keep a screen behind you for Roman scouts.</source>
+        <translation>Постройтесь к западу от понтонного моста. Ганнон достигнет дальнего конца через сорок секунд после начала переправы. Оставьте позади заслон против римских разведчиков.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell as the lines closed. Leave room behind the yielding centre for his escort to withdraw.</source>
+        <translation>Ганнибал пал, когда линии сомкнулись. Оставьте место позади подающегося центра, чтобы его эскорт мог отойти.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell at the fords. Keep him behind the southern line and use Mago to threaten the rear.</source>
+        <translation>Ганнибал пал у бродов. Держите его за южной линией, а Магоном грозите тылу.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell at the river. Send a company ahead to test the landing and keep Hannibal behind the crossing force.</source>
+        <translation>Ганнибал пал у реки. Отправьте вперёд роту проверить место высадки и держите Ганнибала позади переправляющихся сил.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell in the cavalry fight. Let the Iberian horse lead the pursuit and keep an escort with him.</source>
+        <translation>Ганнибал пал в конной схватке. Пусть иберийская конница ведёт погоню, а при нём оставьте эскорт.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell in the passes. Scout the heights with riders while Hannibal screens the supply camp.</source>
+        <translation>Ганнибал пал в проходах. Разведайте высоты всадниками, пока Ганнибал прикрывает лагерь снабжения.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell on the lake road. Send the troops on the heights to close the trap before advancing his escort.</source>
+        <translation>Ганнибал пал на озёрной дороге. Пошлите войска с высот закрыть ловушку, прежде чем двигать его эскорт.</translation>
+    </message>
+    <message>
+        <source>Hannibal fell on the plain. Keep a mobile escort near him when the Numidian horse returns.</source>
+        <translation>Ганнибал пал на равнине. Держите рядом с ним подвижный эскорт, когда вернётся нумидийская конница.</translation>
+    </message>
+    <message>
+        <source>Hanno’s Iberians</source>
+        <translation>Иберы Ганнона</translation>
+    </message>
+    <message>
+        <source>Have builders ready behind the gate. Breaking the first assault supplies timber and stone for repairs before the next advance.</source>
+        <translation>Держите строителей наготове за воротами. Отбитый первый приступ даёт древесину и камень для починки до следующего натиска.</translation>
+    </message>
+    <message>
+        <source>Hold discipline. Let the Romans commit at the fords. Mago waits in the brush by the eastern crossing until thirty seconds after the first crossing begins.</source>
+        <translation>Держите дисциплину. Пусть римляне увязнут у бродов. Магон ждёт в зарослях у восточной переправы, пока не пройдёт тридцать секунд с начала первой переправы.</translation>
+    </message>
+    <message>
+        <source>Hold the supply line against the lower pass and high pass sorties.</source>
+        <translation>Удержите линию снабжения против вылазок с нижнего и верхнего перевалов.</translation>
+    </message>
+    <message>
+        <source>Horsemen approach the northern gates. Keep both castra manned. A sortie against the Anio camp can end the siege early.</source>
+        <translation>Всадники подходят к северным воротам. Держите оба лагеря под охраной. Вылазка на лагерь у Аниена может прервать осаду досрочно.</translation>
+    </message>
+    <message>
+        <source>Intercept Scipio’s scouting horse before it can harry the crossing.</source>
+        <translation>Перехватите разведывательную конницу Сципиона, пока она не стала тревожить переправу.</translation>
+    </message>
+    <message>
+        <source>Join Hanno on the east bank</source>
+        <translation>Соединиться с Ганноном на восточном берегу</translation>
+    </message>
+    <message>
+        <source>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</source>
+        <translation>Оставьте силы дома. Первым возвращается Масинисса, затем северный резерв и италийская конница бьют вместе.</translation>
+    </message>
+    <message>
+        <source>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</source>
+        <translation>Пусть строители продолжают работать за заслоном. Дорожный счёт учитывает всё добытое, даже материалы, которые вы потратили. Разгром первых налётчиков приносит еду и золото.</translation>
+    </message>
+    <message>
+        <source>Mago is out of the reeds at the eastern ford. Turn his horse and foot against the rear of the crossing column.</source>
+        <translation>Магон вышел из тростника у восточного брода. Обрушьте его конницу и пехоту на тыл переправляющейся колонны.</translation>
+    </message>
+    <message>
+        <source>Mago’s ambush</source>
+        <translation>Засада Магона</translation>
+    </message>
+    <message>
+        <source>Masinissa rides in from the north. Guard the temples or send a sortie between the two towers on the Tunis road while Scipio’s columns are away.</source>
+        <translation>Масинисса скачет с севера. Охраняйте храмы или отправьте вылазку между двумя башнями на дороге в Тунет, пока колонны Сципиона далеко.</translation>
+    </message>
+    <message>
+        <source>Move a company through the Volcae line to the eastern bridgehead.</source>
+        <translation>Проведите роту сквозь линию вольков к восточному плацдарму.</translation>
+    </message>
+    <message>
+        <source>Relief is less than a minute away. Leave a guard on the approach from Placentia or commit everything to taking the citadel.</source>
+        <translation>Подкрепление меньше чем в минуте. Оставьте охрану на подходе от Плаценции или бросьте всё на взятие цитадели.</translation>
+    </message>
+    <message>
+        <source>Scipio left a small guard between two towers west of the Gate of Tunis. Commit to an early sortie or wait until the assault columns pass.</source>
+        <translation>Сципион оставил небольшую охрану между двумя башнями к западу от Тунетских ворот. Решите: ранняя вылазка или ждать, пока пройдут штурмовые колонны.</translation>
+    </message>
+    <message>
+        <source>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</source>
+        <translation>Заслон Сципиона выходит в поле. Прижмите его к реке ради заводных коней и припасов или проскачите мимо к лагерям.</translation>
+    </message>
+    <message>
+        <source>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</source>
+        <translation>Выберите иберов за спинами защитников или двигайтесь через понтонный мост. Любой из двух отрядов способен захватить место высадки.</translation>
+    </message>
+    <message>
+        <source>Send a company onto the east bank. Keep the rafts ready for the southern river town.</source>
+        <translation>Отправьте роту на восточный берег. Держите плоты наготове для южного речного городка.</translation>
+    </message>
+    <message>
+        <source>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</source>
+        <translation>Дым выше по течению! Иберы Ганнона позади вольков. Выберите их к востоку от понтонного моста и двигайтесь к месту высадки.</translation>
+    </message>
+    <message>
+        <source>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</source>
+        <translation>Центр и союзная пехота идут вместе. Держите резерв у реки. Верните их зерно, разбив обе колонны.</translation>
+    </message>
+    <message>
+        <source>The civic levy</source>
+        <translation>Городское ополчение</translation>
+    </message>
+    <message>
+        <source>The fords are clear. Find the officers who sent them across.</source>
+        <translation>Броды свободны. Найдите офицеров, пославших их через реку.</translation>
+    </message>
+    <message>
+        <source>The lake camp fell. Leave a guard at the barracks when you send the ambush parties down from the heights.</source>
+        <translation>Лагерь у озера пал. Оставьте охрану у казармы, когда пошлёте засадные отряды с высот.</translation>
+    </message>
+    <message>
+        <source>Two minutes of mist remain. Check both camp flags and hunt down any surviving commander before the road clears.</source>
+        <translation>Осталось две минуты тумана. Проверьте знамёна обоих лагерей и выследите любого уцелевшего командира, пока дорога не расчистилась.</translation>
+    </message>
+    <message>
+        <source>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</source>
+        <translation>Следи за дымом выше по течению. Когда Ганнон спустится за спиной вольков, наступай через мост. Сципион отстал на три дня, и я намерен удержать его там.</translation>
     </message>
 </context>
 <context>
