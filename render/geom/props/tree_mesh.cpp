@@ -154,8 +154,11 @@ public:
                             std::sin(latitude),
                             std::cos(latitude) * std::sin(longitude));
         const unsigned key = seed + band * 131U + (pole ? 0U : i * 17U);
-        const float lobes = std::sin(3.0F * longitude + noise(seed) * k_tau) *
-                            std::cos(2.0F * latitude);
+        // A pole is one point: lobes that vary with longitude would stretch it
+        // into a ragged ring of sliver triangles that face every which way.
+        const float lobes = pole ? 0.0F
+                                 : std::sin(3.0F * longitude + noise(seed) * k_tau) *
+                                       std::cos(2.0F * latitude);
         const float lump = 0.90F + 0.14F * noise(key) + 0.10F * lobes;
         const float underside = dir.y() < 0.0F ? 0.58F : 1.0F;
         const QVector3D reach(radii.x() * dir.x() * lump,
@@ -179,8 +182,14 @@ public:
       for (unsigned i = 0; i < k_sides; ++i) {
         const unsigned a = start + band * k_sides + i;
         const unsigned b = start + band * k_sides + (i + 1U) % k_sides;
-        triangle(a, a + k_sides, b);
-        triangle(b, a + k_sides, b + k_sides);
+        // The first and last bands close on a pole, where one of each quad's
+        // two triangles collapses to a line.
+        if (band != 0U) {
+          triangle(a, a + k_sides, b);
+        }
+        if (band + 1U != k_bands) {
+          triangle(b, a + k_sides, b + k_sides);
+        }
       }
     }
   }
@@ -425,16 +434,18 @@ auto build_olive_tree_mesh() -> TreeMesh {
     tree.leaf_cloud(tip - dir * 0.05F + QVector3D(0.0F, 0.01F, 0.0F),
                     QVector3D(0.32F, 0.215F, 0.30F) * girth,
                     seed + 3U);
+    // Held inside the olive's 0.80 footprint: blades set beyond the tip reached
+    // 0.88 from the trunk.
     tree.olive_crown(
-        tip + dir * 0.07F, QVector3D(0.33F, 0.125F, 0.28F), angle, seed + 5U, 4U);
+        tip - dir * 0.03F, QVector3D(0.31F, 0.125F, 0.27F), angle, seed + 5U, 4U);
     for (int twig = -1; twig <= 1; twig += 2) {
       const QVector3D end = tip - dir * 0.13F + side * (0.16F * twig) +
                             QVector3D(0.0F, 0.055F + noise(seed + 7U) * 0.065F, 0.0F);
       const QVector3D junction = (base + elbow * 2.0F + tip) * 0.25F;
       tree.olive_limb(junction, end - dir * 0.082F, end, 0.032F, 0.006F, seed + 11U);
-      tree.leaf_cloud(end + QVector3D(0.0F, 0.01F, 0.0F),
-                      QVector3D(0.25F, 0.17F, 0.23F),
-                      seed + (twig < 0 ? 17U : 27U));
+      // Flat enough that the highest twig stays under the olive's 1.25 height.
+      tree.leaf_cloud(
+          end, QVector3D(0.25F, 0.16F, 0.23F), seed + (twig < 0 ? 17U : 27U));
       tree.olive_crown(end,
                        QVector3D(0.24F, 0.097F, 0.20F),
                        angle + twig * 0.6F,
