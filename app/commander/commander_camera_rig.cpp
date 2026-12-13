@@ -223,6 +223,8 @@ void CommanderCameraRig::reset() {
   m_bob_phase = 0.0F;
   m_bob_amplitude = 0.0F;
   m_run_presence = 0.0F;
+  m_strafe_lead = 0.0F;
+  m_strafe_velocity = 0.0F;
   m_breath_phase = 0.0F;
   m_idle_presence = 1.0F;
   m_eye_lift = 0.0F;
@@ -341,8 +343,8 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   } else if (m_bob_amplitude < 0.01F) {
     m_bob_phase = 0.0F;
   }
-  float const bob = m_bob_amplitude * sway_scale *
-                    std::lerp(1.0F, k_bob_run_mult, m_run_presence);
+  float const bob =
+      m_bob_amplitude * sway_scale * std::lerp(1.0F, k_bob_run_mult, m_run_presence);
   float const bob_v = std::sin(m_bob_phase) * k_bob_vert_amp * bob;
   float const bob_l = std::sin(m_bob_phase * 0.5F) * k_bob_lat_amp * bob;
 
@@ -368,11 +370,10 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   m_hit_kick_dolly_envelope +=
       (hit_kick - m_hit_kick_dolly_envelope) * smooth_alpha(k_hit_kick_rise, dt);
 
-  float const framing_fov = (m_framing_current.fov * fov_scale) +
-                            ((inputs.move_running && moving)
-                                 ? k_fov_run_boost * motion_scale
-                                 : 0.0F) +
-                            (inputs.dodge_fov_kick * motion_scale);
+  float const framing_fov =
+      (m_framing_current.fov * fov_scale) +
+      ((inputs.move_running && moving) ? k_fov_run_boost * motion_scale : 0.0F) +
+      (inputs.dodge_fov_kick * motion_scale);
 
   float const yaw_rad = inputs.view_yaw_degrees * k_deg2rad;
   float const pitch_rad = inputs.view_pitch_degrees * k_deg2rad;
@@ -466,13 +467,26 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   }
   m_shoulder += (m_shoulder_target - m_shoulder) * smooth_alpha(k_shoulder_follow, dt);
 
+  // Leave space on the side the player is moving into. Use accepted
+  // speed so holding a direction against a wall returns to neutral.
+  float const speed_share = std::clamp(inputs.move_speed / 3.0F, 0.0F, 1.0F);
+  float const lateral = static_cast<float>(std::clamp(inputs.move_right_axis, -1, 1));
+  float const lead_target = inputs.dodge_rolling ? 0.0F : lateral * speed_share;
+  critically_damped_step(m_strafe_lead, m_strafe_velocity, lead_target, 10.0F, dt);
+  float const travel_scale = motion_scale * (1.0F - aim_blend);
+  float const lead =
+      (inputs.close_camera_mode ? 0.16F : 0.32F) * m_strafe_lead * travel_scale;
+  float const pull_back =
+      (inputs.close_camera_mode ? 0.18F : 0.44F) * m_run_presence * travel_scale;
+
   float const side_offset =
       (shoulder_side * m_shoulder) +
       (k_threat_bias_side * m_threat_bias_smooth * (1.0F - aim_blend));
   QVector3D eye_desired =
-      pivot + orbit_back * (m_framing_current.back + (k_crowd_pull_back * crowd)) +
+      pivot +
+      orbit_back * (m_framing_current.back + pull_back + (k_crowd_pull_back * crowd)) +
       orbit_up * (m_framing_current.up + crowd_lift + bob_v + breath_v) +
-      flat_right * (side_offset + bob_l);
+      flat_right * (side_offset + bob_l + lead);
   eye_desired -= flat_forward * (k_hit_kick_dolly * m_hit_kick_dolly_envelope);
 
   auto const reach_out = [&pivot](QVector3D focus) {

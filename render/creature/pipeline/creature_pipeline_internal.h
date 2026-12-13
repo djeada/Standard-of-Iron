@@ -99,7 +99,7 @@ struct ResolvedRequestPlayback {
   std::uint32_t next_frame_in_clip{0U};
   float frame_lerp{0.0F};
   bool snapshot{false};
-  bool arms_only{false};
+  PlaybackLayerMode overlay_mode{PlaybackLayerMode::None};
 
   [[nodiscard]] auto valid() const noexcept -> bool {
     return handle != nullptr && blob != nullptr && clip_id != k_invalid_bpat_clip;
@@ -235,11 +235,11 @@ struct PaletteBlendKey {
   std::array<std::uint32_t, 12> frames{};
   std::array<std::uint32_t, 16> buckets{};
   std::array<std::uint64_t, 2> flipped_bones{};
-  bool arms_overlay{false};
+  PlaybackLayerMode overlay_mode{PlaybackLayerMode::None};
 
   auto operator==(const PaletteBlendKey& other) const noexcept -> bool {
     return entry == other.entry && frames == other.frames && buckets == other.buckets &&
-           flipped_bones == other.flipped_bones && arms_overlay == other.arms_overlay;
+           flipped_bones == other.flipped_bones && overlay_mode == other.overlay_mode;
   }
 };
 
@@ -292,7 +292,7 @@ private:
     for (auto const v : key.flipped_bones) {
       hash ^= std::hash<std::uint64_t>{}(v) + 0x9E3779B9U + (hash << 6U) + (hash >> 2U);
     }
-    hash ^= static_cast<std::size_t>(key.arms_overlay) * 0x27D4EB2FU;
+    hash ^= static_cast<std::size_t>(key.overlay_mode) * 0x27D4EB2FU;
     return hash;
   }
 

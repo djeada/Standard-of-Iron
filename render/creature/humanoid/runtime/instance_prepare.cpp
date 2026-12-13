@@ -204,6 +204,10 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
     SoldierDebugRecord record;
     record.attack_phase = anim_ctx.attack_phase;
     record.animation_state = graph_output.humanoid_selection->state;
+    auto const& overlay = graph_output.humanoid_selection->upper_body_overlay;
+    if (overlay.mode == Render::Creature::PlaybackLayerMode::LegsOverlay) {
+      record.leg_stride_weight = overlay.weight;
+    }
     record.lod = soldier_lod;
     record.cull_reason = Render::Profiling::SoldierCullReason::None;
     record.transient_recovery_override = transient_recovery_override;

@@ -83,6 +83,7 @@ void record_soldier_debug(const SoldierScope& sc,
   sample.locomotion_state = resolved_anim.movement_state;
   sample.animation_state = record.animation_state;
   sample.animation_clip = record.animation_clip;
+  sample.leg_stride_weight = record.leg_stride_weight;
   sample.lod = static_cast<std::uint8_t>(record.lod);
   sample.cull_reason = record.cull_reason;
   sample.root_position = record.root.position;

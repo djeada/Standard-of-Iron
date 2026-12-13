@@ -5887,9 +5887,8 @@ TEST(AnimationCoreSelectionManifest, RecoveryReleasesLegsWithoutDoublingTorsoWei
     ASSERT_TRUE(policy.use_base_selection);
     float const body = policy.full_body_weight;
     EXPECT_LE(body, previous);
-    EXPECT_NEAR(body + (1.0F - body) * policy.upper_body_weight,
-                policy.combat_weight,
-                1.0e-6F);
+    EXPECT_NEAR(
+        body + (1.0F - body) * policy.upper_body_weight, policy.combat_weight, 1.0e-6F);
     if (step == 0) {
       EXPECT_FLOAT_EQ(body, policy.combat_weight);
     } else if (step >= 10) {
@@ -6256,9 +6255,13 @@ TEST(HumanoidPrepare, TracedBlowKeepsContactThenReleasesTheLegs) {
   // own clock. A hand drawn from anything else lands the blow somewhere the
   // player did not see it go.
   auto drawn_while = [&](MovementAnimationState feet,
-                         CombatVisualTransactionPhase phase) {
+                         CombatVisualTransactionPhase phase,
+                         bool direct = false) {
     Render::GL::HumanoidAnimationContext anim{};
     anim.inputs.movement_state = feet;
+    anim.inputs.visual_movement.facing_independent_of_travel = direct;
+    anim.gait.locomotion_presence = direct ? 1.0F : 0.0F;
+    anim.gait.turn_amount = direct ? -0.85F : 0.0F;
     anim.inputs.is_attacking = true;
     anim.inputs.is_melee = true;
     anim.inputs.attack_family = Engine::Core::CombatAttackFamily::Sword;
@@ -6284,6 +6287,16 @@ TEST(HumanoidPrepare, TracedBlowKeepsContactThenReleasesTheLegs) {
   auto const strike = CombatVisualTransactionPhase::Strike;
   auto const standing = drawn_while(MovementAnimationState::Idle, strike);
   auto const walking = drawn_while(MovementAnimationState::Walk, strike);
+
+  auto const strafing = drawn_while(MovementAnimationState::Walk, strike, true);
+  EXPECT_EQ(strafing.clip_id, standing.clip_id);
+  EXPECT_FLOAT_EQ(strafing.phase, standing.phase);
+  ASSERT_TRUE(strafing.upper_body_overlay.active());
+  EXPECT_EQ(strafing.upper_body_overlay.mode,
+            Render::Creature::PlaybackLayerMode::LegsOverlay);
+  EXPECT_EQ(strafing.upper_body_overlay.state,
+            Render::Creature::AnimationStateId::WalkStrafeLeft);
+  EXPECT_FLOAT_EQ(strafing.upper_body_overlay.phase, 0.21F);
 
   ASSERT_TRUE(walking.clip_id.has_value());
   EXPECT_EQ(*walking.clip_id, Animation::k_humanoid_rpg_sword_slash_right_clip);
@@ -6846,6 +6859,28 @@ TEST(HumanoidPrepare, CreaturePipelineUpperBodyOverlayKeepsLegsOnBaseClip) {
   auto const forearm_index = static_cast<std::size_t>(Bone::ForearmR);
   auto const pelvis_index = static_cast<std::size_t>(Bone::Pelvis);
   auto const neck_index = static_cast<std::size_t>(Bone::Neck);
+  CreatureRenderRequest stepping = attack;
+  stepping.upper_body_overlay.archetype = walk.archetype;
+  stepping.upper_body_overlay.state = walk.state;
+  stepping.upper_body_overlay.phase = walk.phase;
+  stepping.upper_body_overlay.weight = 1.0F;
+  stepping.upper_body_overlay.mode = PlaybackLayerMode::LegsOverlay;
+  auto const stepping_palette = request_bone_palette_copy(stepping);
+  ASSERT_GT(stepping_palette.size(), foot_index);
+  ASSERT_GT(attack_palette.size(), foot_index);
+  for (auto bone : {Bone::Pelvis, Bone::Chest, Bone::HandL, Bone::HandR}) {
+    auto const index = static_cast<std::size_t>(bone);
+    EXPECT_LT(max_matrix_delta(stepping_palette[index], attack_palette[index]),
+              1.0e-5F);
+  }
+  EXPECT_GT(max_matrix_delta(stepping_palette[foot_index], attack_palette[foot_index]),
+            1.0e-3F);
+  stepping.upper_body_overlay.phase = 0.73F;
+  auto const later = request_bone_palette_copy(stepping);
+  ASSERT_GT(later.size(), foot_index);
+  EXPECT_GT(max_matrix_delta(stepping_palette[foot_index], later[foot_index]), 1.0e-3F);
+  EXPECT_LT(max_matrix_delta(stepping_palette[hand_index], later[hand_index]), 1.0e-5F);
+
   ASSERT_GT(overlay_palette.size(), hand_index);
   ASSERT_GT(attack_palette.size(), hand_index);
   ASSERT_GT(walk_palette.size(), hand_index);

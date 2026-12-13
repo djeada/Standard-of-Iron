@@ -40,6 +40,8 @@ enum class PlaybackLayerMode : std::uint8_t {
   // Shoulders to hands only: the weapon held ready over a walk, whose spine and
   // chest keep the gait's counter-rotation of the pelvis.
   ArmsOverlay,
+  // Both leg chains below the pelvis. The action retains the entire hand path.
+  LegsOverlay,
 };
 
 struct PlaybackLayerRequest {

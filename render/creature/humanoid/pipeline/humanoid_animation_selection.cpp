@@ -480,8 +480,11 @@ auto locomotion_only_context(const Render::GL::HumanoidAnimationContext& anim) n
   auto const phase = anim.inputs.combat_visual.phase;
   bool const recovering = phase == Animation::CombatTransactionPhase::Recover ||
                           phase == Animation::CombatTransactionPhase::ExitBlend;
-  bool const resume_stride = recovering && !anim.inputs.is_mounted &&
-                             !anim.inputs.visual_movement.forced_displacement;
+  // Direct control already carries a separate stride below the pelvis.
+  bool const resume_stride =
+      recovering && !anim.inputs.is_mounted &&
+      !anim.inputs.visual_movement.facing_independent_of_travel &&
+      !anim.inputs.visual_movement.forced_displacement;
   if ((anim.inputs.action_owns_the_body() && !resume_stride) ||
       (anim.inputs.is_in_melee_lock &&
        !anim.inputs.visual_movement.measured_from_ground)) {

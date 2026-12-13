@@ -298,6 +298,47 @@ void keep_weapon_ready_while_stepping(HumanoidAnimationSelection& selection,
       ready, 1.0F, Render::Creature::PlaybackLayerMode::ArmsOverlay);
 }
 
+void apply_direct_control_stride(HumanoidAnimationSelection& selection,
+                                 const UnitVisualSpec& spec,
+                                 const Render::GL::HumanoidAnimationContext& anim,
+                                 std::uint32_t seed,
+                                 const Render::GL::HumanoidVariant* variant) noexcept {
+  auto const& in = anim.inputs;
+  if (!in.action_owns_the_body() || !in.visual_movement.facing_independent_of_travel ||
+      in.visual_movement.forced_displacement || in.is_mounted || in.is_hit_reacting ||
+      in.is_dead || in.is_dying || in.is_in_hold_mode || anim.gait.is_airborne ||
+      !Render::Creature::is_moving_animation(in.movement_state) ||
+      selection.upper_body_overlay.active() || anim.gait.locomotion_presence <= 0.0F) {
+    return;
+  }
+
+  // The primary clip and its pelvis stay on the simulation clock. Only
+  // the legs sample the distance clock, including while backing away.
+  using State = Render::Creature::AnimationStateId;
+  bool const running = Render::Creature::is_running_animation(in.movement_state);
+  auto state = running ? State::Run : State::Walk;
+  if (std::abs(anim.gait.turn_amount) > 0.5F) {
+    bool const left = anim.gait.turn_amount < 0.0F;
+    state = running ? (left ? State::RunStrafeLeft : State::RunStrafeRight)
+                    : (left ? State::WalkStrafeLeft : State::WalkStrafeRight);
+  }
+  auto stride = locomotion_only_context(anim);
+  stride.inputs.movement_state = in.movement_state;
+  stride.inputs.has_authored_action_phase = false;
+  auto const legs = build_selection_for_pose(
+      spec,
+      stride,
+      Render::Creature::resolve_pose_for_intent(locomotion_pose_intent(state)),
+      seed,
+      variant);
+  if (legs.clip_id.has_value()) {
+    selection.upper_body_overlay = playback_layer_from_selection(
+        legs,
+        std::clamp(anim.gait.locomotion_presence, 0.0F, 1.0F),
+        Render::Creature::PlaybackLayerMode::LegsOverlay);
+  }
+}
+
 void apply_hit_reaction_while_moving_or_mounted(
     HumanoidAnimationSelection& selection,
     const Render::GL::HumanoidAnimationContext& anim) noexcept {
@@ -346,6 +387,7 @@ auto resolve_selection_layers(const UnitVisualSpec& spec,
     -> HumanoidAnimationSelection {
   HumanoidAnimationSelection selection =
       resolve_action_layers(spec, anim, seed, variant);
+  apply_direct_control_stride(selection, spec, anim, seed, variant);
   apply_hit_reaction_while_moving_or_mounted(selection, anim);
   keep_weapon_ready_while_stepping(selection, anim, seed);
   return selection;

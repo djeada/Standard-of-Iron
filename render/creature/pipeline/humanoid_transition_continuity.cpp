@@ -78,8 +78,12 @@ auto advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requ
 
   PlaybackLayerRequest next = memory.shown;
   float velocity = memory.weight_velocity;
-  if (!continuous) {
-
+  // Leg presence and cadence are already filtered by the motor gait.
+  // Fading a previous overlay here would hold the outgoing foot in place
+  // for several frames across a direction change or a long frame.
+  using Render::Creature::PlaybackLayerMode;
+  if (!continuous || target.mode == PlaybackLayerMode::LegsOverlay ||
+      next.mode == PlaybackLayerMode::LegsOverlay) {
     next = frame.full_body_takeover ? PlaybackLayerRequest{} : target;
     velocity = 0.0F;
   } else if (elapsed > 0.0F) {

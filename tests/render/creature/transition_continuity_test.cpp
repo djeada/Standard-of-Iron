@@ -234,6 +234,27 @@ auto water_overlay(float phase = 0.5F) -> Render::Creature::PlaybackLayerRequest
           .mode = Render::Creature::PlaybackLayerMode::UpperBodyOverlay};
 }
 
+TEST(HumanoidOverlayContinuity, StrideTracksDirectionAndPhaseThroughAHitch) {
+  using namespace Render::Creature::Pipeline;
+  HumanoidOverlayMemory memory{};
+  Render::Creature::PlaybackLayerRequest stride{
+      .archetype = k_archetype,
+      .state = AnimationStateId::Walk,
+      .phase = 0.8F,
+      .weight = 0.75F,
+      .clip_id = Animation::k_humanoid_walk_clip,
+      .mode = Render::Creature::PlaybackLayerMode::LegsOverlay};
+  (void)advance_humanoid_overlay(stride, memory, {.time = 1.0F});
+  stride.state = AnimationStateId::RunStrafeLeft;
+  stride.clip_id = Animation::k_humanoid_run_strafe_left_clip;
+  stride.phase = 0.15F;
+  auto const next = advance_humanoid_overlay(stride, memory, {.time = 1.1F});
+  EXPECT_EQ(next.clip_id, stride.clip_id);
+  EXPECT_FLOAT_EQ(next.phase, stride.phase);
+  EXPECT_FLOAT_EQ(next.weight, stride.weight);
+  EXPECT_FALSE(advance_humanoid_overlay({}, memory, {.time = 1.1F + k_frame}).active());
+}
+
 TEST(HumanoidOverlayContinuity, WaterCycleWrapDoesNotDropTheArms) {
   using namespace Render::Creature::Pipeline;
   HumanoidOverlayMemory memory{};

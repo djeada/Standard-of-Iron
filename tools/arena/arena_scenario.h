@@ -397,6 +397,7 @@ enum class ArenaExpectationKind : std::uint8_t {
   RpgRunObserved,
   RpgLocomotionAnimationMatched,
   RpgStrikeAnimationMatched,
+  RpgMovingStrikeFootwork,
   RpgSwingCadenceWithin,
   RpgSwingCarriesBody,
   RpgTravelObserved,

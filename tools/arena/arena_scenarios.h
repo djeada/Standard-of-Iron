@@ -79,6 +79,7 @@ inline constexpr char k_rpg_shield_turn_id[] = "rpg_shield_turn";
 inline constexpr char k_rpg_defense_contact_id[] = "rpg_defense_contact";
 inline constexpr char k_rpg_projectile_block_id[] = "rpg_projectile_block";
 inline constexpr char k_rpg_escort_crowd_id[] = "rpg_escort_crowd";
+inline constexpr char k_rpg_moving_strike_id[] = "rpg_moving_strike";
 inline constexpr char k_rpg_locomotion_id[] = "rpg_locomotion";
 inline constexpr char k_rpg_motor_start_stop_id[] = "rpg_motor_start_stop";
 inline constexpr char k_rpg_motor_diagonal_id[] = "rpg_motor_diagonal";
