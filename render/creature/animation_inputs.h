@@ -89,9 +89,8 @@ struct AnimationInputs {
   bool simulation_owns_root_motion{false};
 
   // The simulation runs this body's blow on the action's own clock and traces
-  // it from the action's clip. The clip then has the whole body, whatever the
-  // feet are doing: a blow drawn as an overlay on a walk lands from a hand
-  // that is somewhere else.
+  // it from the action's clip. Keep the whole body on that path through
+  // contact. The layer policy can release the legs during recovery.
   [[nodiscard]] auto action_owns_the_body() const noexcept -> bool {
     return is_attacking && has_authored_action_phase && has_authored_action_clip;
   }

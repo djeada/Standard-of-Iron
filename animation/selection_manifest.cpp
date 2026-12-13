@@ -161,21 +161,31 @@ auto resolve_combat_playback_layer_policy(
     return policy;
   }
 
-  if (inputs.rooted_action && inputs.action_state_differs_from_base &&
-      policy.combat_weight > 0.01F) {
+  // Keep the gait underneath the action until its last frame. Switching to
+  // a full-body clip at recovery would plant both feet mid-stride.
+  bool const travelling =
+      !inputs.mounted && inputs.moving && !inputs.forced_displacement;
+  if ((inputs.rooted_action || travelling) && inputs.action_state_differs_from_base &&
+      inputs.phase != CombatTransactionPhase::None) {
     policy.use_base_selection = true;
-    policy.upper_body_source = PlaybackLayerSource::Action;
-    policy.upper_body_weight = policy.combat_weight;
-    return policy;
-  }
-
-  if (!inputs.mounted && inputs.moving && !inputs.forced_displacement &&
-      inputs.phase != CombatTransactionPhase::Recover &&
-      inputs.phase != CombatTransactionPhase::ExitBlend &&
-      inputs.action_state_differs_from_base && policy.combat_weight > 0.01F) {
-    policy.use_base_selection = true;
-    policy.upper_body_source = PlaybackLayerSource::Action;
-    policy.upper_body_weight = policy.combat_weight;
+    if (policy.combat_weight > 0.01F) {
+      policy.upper_body_source = PlaybackLayerSource::Action;
+      policy.upper_body_weight = policy.combat_weight;
+      if (inputs.authored_action && travelling &&
+          inputs.phase == CombatTransactionPhase::Recover) {
+        // Release the legs over the first half of recovery. The overlay
+        // acts on the remaining gait contribution, so avoid counting the
+        // same action twice on the torso.
+        float const release = smooth01(2.0F * inputs.phase_progress);
+        float const body = policy.combat_weight * (1.0F - release);
+        if (body > 0.001F) {
+          policy.full_body_source = PlaybackLayerSource::Action;
+          policy.full_body_weight = body;
+          policy.upper_body_weight =
+              body < 1.0F ? (policy.combat_weight - body) / (1.0F - body) : 0.0F;
+        }
+      }
+    }
     return policy;
   }
 

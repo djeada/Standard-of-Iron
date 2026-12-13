@@ -117,6 +117,7 @@ private:
 
   float m_bob_phase{0.0F};
   float m_bob_amplitude{0.0F};
+  float m_run_presence{0.0F};
   float m_breath_phase{0.0F};
   float m_idle_presence{1.0F};
   float m_eye_lift{0.0F};

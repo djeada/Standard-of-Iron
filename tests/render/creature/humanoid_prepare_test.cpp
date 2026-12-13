@@ -5873,6 +5873,32 @@ TEST(AnimationCoreSelectionManifest, VariantTableOverrideUsesAnimationCorePolicy
   EXPECT_EQ(hinted_override.state, Animation::StateId::Cast);
 }
 
+TEST(AnimationCoreSelectionManifest, RecoveryReleasesLegsWithoutDoublingTorsoWeight) {
+  float previous = 1.0F;
+  for (int step = 0; step <= 20; ++step) {
+    auto const policy = Animation::resolve_combat_playback_layer_policy({
+        .has_authoritative_combat = true,
+        .phase = Animation::CombatTransactionPhase::Recover,
+        .phase_progress = static_cast<float>(step) / 20.0F,
+        .moving = true,
+        .authored_action = true,
+        .action_state_differs_from_base = true,
+    });
+    ASSERT_TRUE(policy.use_base_selection);
+    float const body = policy.full_body_weight;
+    EXPECT_LE(body, previous);
+    EXPECT_NEAR(body + (1.0F - body) * policy.upper_body_weight,
+                policy.combat_weight,
+                1.0e-6F);
+    if (step == 0) {
+      EXPECT_FLOAT_EQ(body, policy.combat_weight);
+    } else if (step >= 10) {
+      EXPECT_FLOAT_EQ(body, 0.0F);
+    }
+    previous = body;
+  }
+}
+
 TEST(AnimationCoreSelectionManifest, CombatLayerPolicyOwnsBlendAndOverlayRules) {
   auto const moving_overlay = Animation::resolve_combat_playback_layer_policy({
       .has_authoritative_combat = true,
@@ -6215,7 +6241,7 @@ TEST(HumanoidPrepare, MovingCombatSelectionProducesUpperBodyOverlay) {
   EXPECT_GT(selection.upper_body_overlay.weight, 0.7F);
 }
 
-TEST(HumanoidPrepare, ABlowTracedFromItsClipHasTheWholeBodyWhateverTheFeetDo) {
+TEST(HumanoidPrepare, TracedBlowKeepsContactThenReleasesTheLegs) {
   using Render::Creature::CombatVisualTransactionPhase;
   using Render::Creature::MovementAnimationState;
   using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
@@ -6229,7 +6255,8 @@ TEST(HumanoidPrepare, ABlowTracedFromItsClipHasTheWholeBodyWhateverTheFeetDo) {
   // The simulation traces this blow from the right-slash clip on the action's
   // own clock. A hand drawn from anything else lands the blow somewhere the
   // player did not see it go.
-  auto drawn_while = [&](MovementAnimationState feet) {
+  auto drawn_while = [&](MovementAnimationState feet,
+                         CombatVisualTransactionPhase phase) {
     Render::GL::HumanoidAnimationContext anim{};
     anim.inputs.movement_state = feet;
     anim.inputs.is_attacking = true;
@@ -6238,7 +6265,8 @@ TEST(HumanoidPrepare, ABlowTracedFromItsClipHasTheWholeBodyWhateverTheFeetDo) {
     anim.inputs.has_sword_attack_animation = true;
     anim.inputs.sword_attack_animation = Animation::SwordAttackAnimation::RpgSlashRight;
     anim.inputs.has_authored_action_phase = true;
-    anim.inputs.authored_action_phase = 0.45F;
+    anim.inputs.authored_action_phase =
+        phase == CombatVisualTransactionPhase::Strike ? 0.45F : 0.87F;
     anim.inputs.has_authored_action_clip = true;
     anim.inputs.authored_action_clip = Animation::k_humanoid_rpg_sword_slash_right_clip;
     anim.gait.cycle_phase = 0.21F;
@@ -6246,15 +6274,16 @@ TEST(HumanoidPrepare, ABlowTracedFromItsClipHasTheWholeBodyWhateverTheFeetDo) {
     anim.inputs.combat_visual.active = true;
     anim.inputs.combat_visual.prioritize_action_over_locomotion = true;
     anim.inputs.combat_visual.is_melee = true;
-    anim.inputs.combat_visual.phase = CombatVisualTransactionPhase::Strike;
+    anim.inputs.combat_visual.phase = phase;
     anim.inputs.combat_visual.phase_progress = 0.5F;
     anim.inputs.combat_visual.attack_family = Animation::CombatAttackFamily::Sword;
     EXPECT_TRUE(anim.inputs.action_owns_the_body());
     return resolve_humanoid_animation_selection(spec, anim, 29U);
   };
 
-  auto const standing = drawn_while(MovementAnimationState::Idle);
-  auto const walking = drawn_while(MovementAnimationState::Walk);
+  auto const strike = CombatVisualTransactionPhase::Strike;
+  auto const standing = drawn_while(MovementAnimationState::Idle, strike);
+  auto const walking = drawn_while(MovementAnimationState::Walk, strike);
 
   ASSERT_TRUE(walking.clip_id.has_value());
   EXPECT_EQ(*walking.clip_id, Animation::k_humanoid_rpg_sword_slash_right_clip);
@@ -6265,6 +6294,17 @@ TEST(HumanoidPrepare, ABlowTracedFromItsClipHasTheWholeBodyWhateverTheFeetDo) {
   EXPECT_EQ(standing.state, walking.state)
       << "feet that stop mid-swing must not start a new picture to ease into";
   EXPECT_EQ(standing.full_body_blend.active(), walking.full_body_blend.active());
+
+  for (auto const phase : {CombatVisualTransactionPhase::Recover,
+                           CombatVisualTransactionPhase::ExitBlend}) {
+    auto const recovery = drawn_while(MovementAnimationState::Walk, phase);
+    EXPECT_EQ(recovery.state, Render::Creature::AnimationStateId::Walk);
+    ASSERT_TRUE(recovery.upper_body_overlay.active());
+    EXPECT_EQ(recovery.upper_body_overlay.clip_id, *standing.clip_id);
+    EXPECT_FLOAT_EQ(recovery.upper_body_overlay.phase, 0.87F);
+    EXPECT_FALSE(recovery.full_body_blend.active());
+    EXPECT_EQ(drawn_while(MovementAnimationState::Idle, phase).state, standing.state);
+  }
 }
 
 TEST(HumanoidPrepare, BothDefensiveDoctrinesUseBakedUpperBodyPosesWhileWalking) {

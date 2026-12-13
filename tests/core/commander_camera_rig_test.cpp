@@ -611,6 +611,23 @@ TEST(CommanderCameraRig, TheBowKeepsItsAimingViewWhateverTheWheelSays) {
   EXPECT_NEAR(rest, far, 1.0e-3F);
 }
 
+TEST(CommanderCameraRig, ChangingGaitWithoutAdvancingTimeKeepsTheEyeStill) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(true);
+  Game::Accessibility::MotionSettings::set_camera_motion_scale(1.0F);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = default_inputs();
+  inputs.move_speed = 2.0F;
+  settle(rig, camera, inputs, 100);
+  auto const before = camera.get_position();
+  inputs.dt = 0.0F;
+  inputs.move_running = true;
+  rig.update(camera, inputs);
+  EXPECT_LT((camera.get_position() - before).length(), 1.0e-5F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
 TEST(CommanderCameraRig, ResetClearsSmoothedState) {
   CommanderCameraRig rig;
   Render::GL::Camera camera;

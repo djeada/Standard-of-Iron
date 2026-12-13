@@ -222,6 +222,7 @@ void CommanderCameraRig::reset() {
   m_framing_valid = false;
   m_bob_phase = 0.0F;
   m_bob_amplitude = 0.0F;
+  m_run_presence = 0.0F;
   m_breath_phase = 0.0F;
   m_idle_presence = 1.0F;
   m_eye_lift = 0.0F;
@@ -326,25 +327,29 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   float const aim_blend = std::clamp(m_aim_blend, 0.0F, 1.0F);
   float const sway_scale = 1.0F - (k_aim_sway_damping * aim_blend);
 
-  float const bob_amp_target = (inputs.move_speed > 0.05F) ? bob_scale : 0.0F;
-  m_bob_amplitude += (bob_amp_target - m_bob_amplitude) * smooth_alpha(k_bob_decay, dt);
+  // Ease the run boost along with the bob so changing gait mid-step
+  // cannot jump the camera. Keep the distance clock for footstep cues.
+  bool const moving = inputs.move_speed > 0.05F;
+  float const bob_alpha = smooth_alpha(k_bob_decay, dt);
+  float const run_target = moving && inputs.move_running ? 1.0F : 0.0F;
+  m_run_presence += (run_target - m_run_presence) * bob_alpha;
+  m_bob_amplitude += ((moving ? bob_scale : 0.0F) - m_bob_amplitude) * bob_alpha;
   float const previous_bob_phase = m_bob_phase;
-  if (inputs.move_speed > 0.05F) {
+  if (moving) {
     m_bob_phase += inputs.move_speed *
                    (inputs.move_running ? k_run_bob_freq : k_walk_bob_freq) * dt;
   } else if (m_bob_amplitude < 0.01F) {
     m_bob_phase = 0.0F;
   }
-  float const bob_run_factor = inputs.move_running ? k_bob_run_mult : 1.0F;
-  float const bob_v = std::sin(m_bob_phase) * k_bob_vert_amp * bob_run_factor *
-                      m_bob_amplitude * sway_scale;
-  float const bob_l = std::sin(m_bob_phase * 0.5F) * k_bob_lat_amp * bob_run_factor *
-                      m_bob_amplitude * sway_scale;
+  float const bob = m_bob_amplitude * sway_scale *
+                    std::lerp(1.0F, k_bob_run_mult, m_run_presence);
+  float const bob_v = std::sin(m_bob_phase) * k_bob_vert_amp * bob;
+  float const bob_l = std::sin(m_bob_phase * 0.5F) * k_bob_lat_amp * bob;
 
   m_breath_phase += k_breath_freq * 2.0F * k_pi * std::max(dt, 0.0F);
 
-  float const idle_target = (inputs.move_speed > 0.05F) ? 0.0F : 1.0F;
-  m_idle_presence += (idle_target - m_idle_presence) * smooth_alpha(k_bob_decay, dt);
+  float const idle_target = moving ? 0.0F : 1.0F;
+  m_idle_presence += (idle_target - m_idle_presence) * bob_alpha;
   float const breath_v = std::sin(m_breath_phase) * k_breath_vert_amp * bob_scale *
                          m_idle_presence * sway_scale;
 
@@ -364,7 +369,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
       (hit_kick - m_hit_kick_dolly_envelope) * smooth_alpha(k_hit_kick_rise, dt);
 
   float const framing_fov = (m_framing_current.fov * fov_scale) +
-                            ((inputs.move_running && inputs.move_speed > 0.05F)
+                            ((inputs.move_running && moving)
                                  ? k_fov_run_boost * motion_scale
                                  : 0.0F) +
                             (inputs.dodge_fov_kick * motion_scale);

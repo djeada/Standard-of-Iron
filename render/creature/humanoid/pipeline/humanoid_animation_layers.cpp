@@ -506,6 +506,7 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
       .preserve_base_stance = anim.inputs.is_in_hold_mode && !action_keeps_hold_stance,
       .rooted_action = !action_owns_the_body &&
                        (anim.inputs.is_in_melee_lock || steps_over_ground(anim)),
+      .authored_action = action_owns_the_body,
       .action_state_differs_from_base = action_selection.state != base_selection.state,
       .selection_state_differs_from_base = selection.state != base_selection.state,
       .action_state_differs_from_selection = action_selection.state != selection.state,
