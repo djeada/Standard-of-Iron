@@ -220,7 +220,6 @@ struct SoldierDebugRecord {
   Render::Profiling::SoldierCullReason cull_reason{
       Render::Profiling::SoldierCullReason::None};
   bool transient_recovery_override{false};
-  float leg_stride_weight{0.0F};
   SoldierDebugRoot root{};
   SoldierDebugGait gait{};
   std::optional<std::uint16_t> animation_clip{};

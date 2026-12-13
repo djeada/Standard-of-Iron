@@ -715,7 +715,8 @@ void ArenaScenarioRunner::Impl::check_rpg_expectation(
         }
         for (auto const& soldier : frame->soldiers) {
           if (soldier.entity_id != unit.entity_id || soldier.culled ||
-              soldier.leg_stride_weight < 0.25F ||
+              !soldier.submitted_body_pose_valid ||
+              soldier.locomotion_presence < 0.25F ||
               soldier.visual != QStringLiteral("Attack")) {
             continue;
           }

@@ -394,6 +394,19 @@ TEST(DrawnClipTest, EveryBlowWithASwordOrASpearIsDrawnWithAClip) {
   }
 }
 
+TEST(DrawnClipTest, CommanderFollowUpsUseTheirOwnBakedMotion) {
+  auto check = [](CombatActionId id, std::uint16_t clip) {
+    auto const* definition = find_combat_action_definition(id);
+    ASSERT_NE(definition, nullptr);
+    EXPECT_EQ(drawn_clip(*definition), clip);
+  };
+  check(CombatActionId::CommanderSwordSpin, Animation::k_humanoid_rpg_sword_spin_clip);
+  check(CombatActionId::CommanderSpearStepThrust,
+        Animation::k_humanoid_rpg_spear_step_clip);
+  check(CombatActionId::CommanderBowPowerShot,
+        Animation::k_humanoid_rpg_bow_power_clip);
+}
+
 TEST(DrawnClipTest, AnActionsOwnClipWinsOverItsWeaponsDefault) {
   auto const* thrust = find_combat_action_definition(CombatActionId::RpgSpearThrust);
   auto const* routine = find_combat_action_definition(CombatActionId::RtsSpearThrust);

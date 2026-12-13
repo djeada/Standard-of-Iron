@@ -238,7 +238,6 @@ struct ArenaScenarioRunner::Impl {
     // is negative when no blow is being traced.
     QVector3D traced_hand_world;
     float weapon_hand_gap{-1.0F};
-    float leg_stride_weight{0.0F};
   };
   struct TraceAnimal {
     Engine::Core::EntityID entity_id{0};

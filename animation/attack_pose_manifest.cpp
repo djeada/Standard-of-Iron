@@ -49,6 +49,22 @@ namespace {
   return t * t * (3.0F - 2.0F * t);
 }
 
+// Move and lift the foot on the same curve. The flat interval covers contact.
+void plant_lead_foot(HumanoidWeaponAttackPoseSample& sample,
+                     float phase,
+                     float start,
+                     float land,
+                     float release,
+                     float width,
+                     float reach) noexcept {
+  float const step = smoothstep((phase - start) / (land - start)) -
+                     smoothstep((phase - release) / (0.96F - release));
+  sample.foot_r_x_delta += width * step;
+  sample.foot_r_y_delta += 0.34F * step * (1.0F - step);
+  sample.foot_r_z_delta += reach * step;
+  sample.knee_r_z_delta += reach * 0.65F * step;
+}
+
 [[nodiscard]] auto spear_direction_for_thrust(float attack_phase) noexcept -> PoseVec3 {
 
   (void)attack_phase;
@@ -163,14 +179,6 @@ lerp(MountedSeatOffset a, MountedSeatOffset b, float t) noexcept -> MountedSeatO
 
   float const forward_commit = 0.15F * drive - 0.05F * chamber;
   float const rear_shoulder_drive = 0.100F * drive - 0.055F * chamber;
-  float const step_out_lift =
-      (phase > 0.18F && phase < 0.44F)
-          ? std::sin(std::numbers::pi_v<float> * ((phase - 0.18F) / 0.26F))
-          : 0.0F;
-  float const step_back_lift =
-      (phase > 0.60F && phase < 0.96F)
-          ? std::sin(std::numbers::pi_v<float> * ((phase - 0.60F) / 0.36F))
-          : 0.0F;
   sample.shoulder_r_z_delta += forward_commit + rear_shoulder_drive;
   sample.shoulder_l_z_delta += forward_commit - rear_shoulder_drive * 0.60F;
   sample.shoulder_r_x_delta -= 0.028F * drive - 0.018F * chamber;
@@ -181,10 +189,7 @@ lerp(MountedSeatOffset a, MountedSeatOffset b, float t) noexcept -> MountedSeatO
   sample.pelvis_x_delta -= 0.022F * drive - 0.014F * chamber;
   sample.pelvis_y_delta -= 0.050F * drive + 0.020F * chamber;
   sample.hip_twist = 0.16F * drive - 0.10F * chamber;
-  sample.foot_r_x_delta += 0.035F * drive;
-  sample.foot_r_y_delta += 0.085F * std::max(step_out_lift, step_back_lift);
-  sample.foot_r_z_delta += 0.20F * drive;
-  sample.knee_r_z_delta += 0.13F * drive;
+  plant_lead_foot(sample, phase, 0.18F, 0.42F, 0.66F, 0.035F, 0.20F);
   sample.foot_pitch_l_delta -= 0.18F * drive;
 
   if (crouch > 0.001F || crouch < -0.001F) {
@@ -261,14 +266,6 @@ void apply_sword_body_drive(HumanoidWeaponAttackPoseSample& sample,
   float const swing_drive = std::sin(swing_phase * std::numbers::pi_v<float>);
   float const chamber_coil = std::sin(std::clamp(attack_phase / 0.34F, 0.0F, 1.0F) *
                                       std::numbers::pi_v<float>);
-  float const step_out_arc =
-      (attack_phase > 0.28F && attack_phase < 0.56F)
-          ? std::sin(std::numbers::pi_v<float> * ((attack_phase - 0.28F) / 0.28F))
-          : 0.0F;
-  float const step_back_arc =
-      (attack_phase > 0.68F && attack_phase < 0.96F)
-          ? std::sin(std::numbers::pi_v<float> * ((attack_phase - 0.68F) / 0.28F))
-          : 0.0F;
   float const pelvis_drop =
       0.022F * chamber_coil +
       swing_drive * ((combat_variant ? 0.058F : 0.044F) +
@@ -298,10 +295,14 @@ void apply_sword_body_drive(HumanoidWeaponAttackPoseSample& sample,
   sample.foot_pitch_l_delta -= 0.20F * swing_drive;
   sample.knee_l_z_delta -= 0.04F * swing_drive;
 
-  sample.foot_r_x_delta += 0.035F * std::max(0.0F, weight_shift);
-  sample.foot_r_y_delta += 0.085F * std::max(step_out_arc, step_back_arc);
-  sample.foot_r_z_delta += std::max(0.0F, weight_shift) * 1.05F;
-  sample.knee_r_z_delta += weight_shift * (combat_variant ? 0.72F : 0.68F);
+  plant_lead_foot(sample,
+                  attack_phase,
+                  0.16F,
+                  0.43F,
+                  0.68F,
+                  0.04F + 0.03F * strike_direction,
+                  0.16F + 0.08F * amplified_weight + 0.05F * finisher_bonus);
+  sample.knee_r_z_delta += 0.24F * weight_shift;
 }
 
 [[nodiscard]] auto

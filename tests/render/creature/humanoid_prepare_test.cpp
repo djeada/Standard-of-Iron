@@ -2888,6 +2888,27 @@ TEST(AnimationCoreAttackPoseManifest, CombatSwordVariantOwnsReachAndBodyDrive) {
   EXPECT_EQ(sample.foot_l_z_delta, 0.0F);
 }
 
+TEST(AnimationCoreAttackPoseManifest, FrontFootLandsBeforeContactAndStaysPlanted) {
+  using Kind = Animation::HumanoidWeaponAttackKind;
+  for (auto kind : {Kind::CombatSwordSlash, Kind::SpearThrust}) {
+    auto sample = [kind](float phase) {
+      return Animation::resolve_humanoid_weapon_attack_pose(
+          {.kind = kind, .attack_phase = phase, .shoulder_y = 1.20F, .waist_y = 0.75F});
+    };
+    EXPECT_GT(sample(0.30F).foot_r_y_delta, 0.05F);
+    auto const plant = sample(0.44F);
+    EXPECT_GT(plant.foot_r_z_delta, 0.10F);
+    for (float phase : {0.44F, 0.52F, 0.60F, 0.65F}) {
+      auto const hit = sample(phase);
+      EXPECT_FLOAT_EQ(hit.foot_r_y_delta, 0.0F);
+      EXPECT_FLOAT_EQ(hit.foot_r_z_delta, plant.foot_r_z_delta);
+      EXPECT_FLOAT_EQ(hit.foot_r_x_delta, plant.foot_r_x_delta);
+    }
+    EXPECT_GT(sample(0.82F).foot_r_y_delta, 0.05F);
+    EXPECT_FLOAT_EQ(sample(1.0F).foot_r_z_delta, 0.0F);
+  }
+}
+
 TEST(AnimationCoreAttackPoseManifest, CombatSwordSpendsLateCycleInFollowThrough) {
   auto const early_followthrough = Animation::resolve_humanoid_weapon_attack_pose({
       .kind = Animation::HumanoidWeaponAttackKind::CombatSwordSlash,
@@ -5873,31 +5894,6 @@ TEST(AnimationCoreSelectionManifest, VariantTableOverrideUsesAnimationCorePolicy
   EXPECT_EQ(hinted_override.state, Animation::StateId::Cast);
 }
 
-TEST(AnimationCoreSelectionManifest, RecoveryReleasesLegsWithoutDoublingTorsoWeight) {
-  float previous = 1.0F;
-  for (int step = 0; step <= 20; ++step) {
-    auto const policy = Animation::resolve_combat_playback_layer_policy({
-        .has_authoritative_combat = true,
-        .phase = Animation::CombatTransactionPhase::Recover,
-        .phase_progress = static_cast<float>(step) / 20.0F,
-        .moving = true,
-        .authored_action = true,
-        .action_state_differs_from_base = true,
-    });
-    ASSERT_TRUE(policy.use_base_selection);
-    float const body = policy.full_body_weight;
-    EXPECT_LE(body, previous);
-    EXPECT_NEAR(
-        body + (1.0F - body) * policy.upper_body_weight, policy.combat_weight, 1.0e-6F);
-    if (step == 0) {
-      EXPECT_FLOAT_EQ(body, policy.combat_weight);
-    } else if (step >= 10) {
-      EXPECT_FLOAT_EQ(body, 0.0F);
-    }
-    previous = body;
-  }
-}
-
 TEST(AnimationCoreSelectionManifest, CombatLayerPolicyOwnsBlendAndOverlayRules) {
   auto const moving_overlay = Animation::resolve_combat_playback_layer_policy({
       .has_authoritative_combat = true,
@@ -6240,7 +6236,7 @@ TEST(HumanoidPrepare, MovingCombatSelectionProducesUpperBodyOverlay) {
   EXPECT_GT(selection.upper_body_overlay.weight, 0.7F);
 }
 
-TEST(HumanoidPrepare, TracedBlowKeepsContactThenReleasesTheLegs) {
+TEST(HumanoidPrepare, TracedBlowKeepsItsHandPathWhileTheFeetStep) {
   using Render::Creature::CombatVisualTransactionPhase;
   using Render::Creature::MovementAnimationState;
   using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
@@ -6310,13 +6306,15 @@ TEST(HumanoidPrepare, TracedBlowKeepsContactThenReleasesTheLegs) {
 
   for (auto const phase : {CombatVisualTransactionPhase::Recover,
                            CombatVisualTransactionPhase::ExitBlend}) {
-    auto const recovery = drawn_while(MovementAnimationState::Walk, phase);
-    EXPECT_EQ(recovery.state, Render::Creature::AnimationStateId::Walk);
+    auto const recovery = drawn_while(MovementAnimationState::Run, phase, true);
+    EXPECT_EQ(recovery.clip_id, standing.clip_id);
     ASSERT_TRUE(recovery.upper_body_overlay.active());
-    EXPECT_EQ(recovery.upper_body_overlay.clip_id, *standing.clip_id);
-    EXPECT_FLOAT_EQ(recovery.upper_body_overlay.phase, 0.87F);
-    EXPECT_FALSE(recovery.full_body_blend.active());
-    EXPECT_EQ(drawn_while(MovementAnimationState::Idle, phase).state, standing.state);
+    EXPECT_EQ(recovery.upper_body_overlay.state,
+              Render::Creature::AnimationStateId::RunStrafeLeft);
+    EXPECT_FLOAT_EQ(recovery.phase, 0.87F);
+    EXPECT_FLOAT_EQ(recovery.upper_body_overlay.phase, 0.21F);
+    EXPECT_FALSE(
+        drawn_while(MovementAnimationState::Idle, phase).upper_body_overlay.active());
   }
 }
 
@@ -7558,6 +7556,7 @@ auto weapon_a_clip_swings(std::uint16_t clip) -> HeldWeapon {
   case Animation::k_humanoid_attack_sword_a_clip:
   case Animation::k_humanoid_attack_sword_b_clip:
   case Animation::k_humanoid_attack_sword_c_clip:
+  case Animation::k_humanoid_rpg_sword_spin_clip:
   case Animation::k_humanoid_rpg_sword_slash_left_clip:
   case Animation::k_humanoid_rpg_sword_slash_right_clip:
   case Animation::k_humanoid_rpg_sword_overhead_clip:
@@ -7568,11 +7567,13 @@ auto weapon_a_clip_swings(std::uint16_t clip) -> HeldWeapon {
   case Animation::k_humanoid_attack_spear_b_clip:
   case Animation::k_humanoid_attack_spear_c_clip:
   case Animation::k_humanoid_hold_spear_attack_clip:
+  case Animation::k_humanoid_rpg_spear_step_clip:
   case Animation::k_humanoid_rpg_spear_thrust_clip:
   case Animation::k_humanoid_rpg_spear_sweep_clip:
   case Animation::k_humanoid_rpg_spear_launcher_clip:
   case Animation::k_humanoid_rpg_spear_finisher_clip:
     return HeldWeapon::Spear;
+  case Animation::k_humanoid_rpg_bow_power_clip:
   case Animation::k_humanoid_attack_bow_clip:
   case Animation::k_humanoid_hold_bow_attack_clip:
   case Animation::k_humanoid_archer_melee_clip:

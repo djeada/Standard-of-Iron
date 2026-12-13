@@ -113,7 +113,6 @@ struct SoldierAnimationDebugSample {
       Engine::Core::HitReactionKind::Flinch};
 
   bool is_swing_recoiling{false};
-  float leg_stride_weight{0.0F};
   bool is_in_melee_lock{false};
   bool transient_recovery_override{false};
   Render::Creature::MovementAnimationState locomotion_state{

@@ -124,6 +124,10 @@ void CommanderStrike::queue_held_continuation(
     Engine::Core::CombatIntentQueueComponent& intents,
     const CommanderInputSnapshot& tick,
     const IntentGate& gate) {
+  if (!tick.primary_held || !intents.empty() || gate.guarding || gate.bow_stance ||
+      !gate.dodge_clear) {
+    return;
+  }
   auto const* held_action =
       commander.get_component<Engine::Core::RpgCommanderActionComponent>();
   auto const* held_definition =
@@ -133,7 +137,6 @@ void CommanderStrike::queue_held_continuation(
                     held_action->combat_action_id))
           : nullptr;
   bool const held_melee_combo =
-      tick.primary_held && !tick.primary_pressed && intents.empty() &&
       held_definition != nullptr &&
       (held_definition->weapon_family ==
            Game::Systems::CombatActions::WeaponFamily::Sword ||
@@ -145,10 +148,8 @@ void CommanderStrike::queue_held_continuation(
               Game::Systems::CombatActions::CombatActionEventType::RecoveryStart,
               0.75F);
 
-  bool const held_melee_restart = tick.primary_held && !tick.primary_pressed &&
-                                  intents.empty() && held_definition == nullptr &&
-                                  !gate.guarding && !gate.bow_stance &&
-                                  gate.dodge_clear && m_held_restart_delay <= 0.0F;
+  bool const held_melee_restart =
+      held_definition == nullptr && m_held_restart_delay <= 0.0F;
   if (!held_melee_combo && !held_melee_restart) {
     return;
   }
@@ -172,10 +173,9 @@ auto CommanderStrike::queue_intents(Engine::Core::Entity& commander,
                                     Engine::Core::CombatIntentQueueComponent& intents,
                                     const CommanderInputSnapshot& tick,
                                     const IntentGate& gate) -> bool {
-  queue_held_continuation(commander, intents, tick, gate);
-
   if (!(tick.primary_pressed || tick.heavy_pressed || tick.special_pressed ||
         gate.jump_followup_pending)) {
+    queue_held_continuation(commander, intents, tick, gate);
     return false;
   }
   auto const* body =

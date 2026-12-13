@@ -475,17 +475,10 @@ auto locomotion_only_context(const Render::GL::HumanoidAnimationContext& anim) n
   base_inputs.combat_visual = {};
   base_inputs.has_authored_action_clip = false;
   base_inputs.authored_action_clip = Animation::k_unmapped_clip;
-  // Keep the traced hand on its authored path through follow-through.
-  // Once contact is over, voluntary travel can drive the legs again.
-  auto const phase = anim.inputs.combat_visual.phase;
-  bool const recovering = phase == Animation::CombatTransactionPhase::Recover ||
-                          phase == Animation::CombatTransactionPhase::ExitBlend;
-  // Direct control already carries a separate stride below the pelvis.
-  bool const resume_stride =
-      recovering && !anim.inputs.is_mounted &&
-      !anim.inputs.visual_movement.facing_independent_of_travel &&
-      !anim.inputs.visual_movement.forced_displacement;
-  if ((anim.inputs.action_owns_the_body() && !resume_stride) ||
+  // Under a blow that has the whole body there is one stance from its first
+  // frame to its last. A stance that changed with the feet would be a new
+  // picture to ease into in the middle of the swing.
+  if (anim.inputs.action_owns_the_body() ||
       (anim.inputs.is_in_melee_lock &&
        !anim.inputs.visual_movement.measured_from_ground)) {
     base_inputs.movement_state = Render::Creature::MovementAnimationState::Idle;

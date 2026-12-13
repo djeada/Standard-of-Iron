@@ -298,45 +298,39 @@ void keep_weapon_ready_while_stepping(HumanoidAnimationSelection& selection,
       ready, 1.0F, Render::Creature::PlaybackLayerMode::ArmsOverlay);
 }
 
-void apply_direct_control_stride(HumanoidAnimationSelection& selection,
-                                 const UnitVisualSpec& spec,
-                                 const Render::GL::HumanoidAnimationContext& anim,
-                                 std::uint32_t seed,
-                                 const Render::GL::HumanoidVariant* variant) noexcept {
-  auto const& in = anim.inputs;
-  if (!in.action_owns_the_body() || !in.visual_movement.facing_independent_of_travel ||
-      in.visual_movement.forced_displacement || in.is_mounted || in.is_hit_reacting ||
-      in.is_dead || in.is_dying || in.is_in_hold_mode || anim.gait.is_airborne ||
-      !Render::Creature::is_moving_animation(in.movement_state) ||
-      selection.upper_body_overlay.active() || anim.gait.locomotion_presence <= 0.0F) {
-    return;
-  }
-
-  // The primary clip and its pelvis stay on the simulation clock. Only
-  // the legs sample the distance clock, including while backing away.
+// Both feet sample the existing gait clock. Leave the authored pelvis
+// and its hand path alone, even during a sidestep or a reversal.
+auto combat_stride(const HumanoidAnimationSelection& action,
+                   const Render::GL::HumanoidAnimationContext& anim) noexcept
+    -> HumanoidPlaybackLayerSelection {
   using State = Render::Creature::AnimationStateId;
-  bool const running = Render::Creature::is_running_animation(in.movement_state);
-  auto state = running ? State::Run : State::Walk;
-  if (std::abs(anim.gait.turn_amount) > 0.5F) {
+  auto const& in = anim.inputs;
+  if (action.clip_id == Animation::k_humanoid_rpg_sword_spin_clip || in.is_mounted ||
+      in.visual_movement.forced_displacement || in.is_in_hold_mode ||
+      anim.gait.is_airborne ||
+      !Render::Creature::is_moving_animation(in.movement_state) ||
+      anim.gait.locomotion_presence <= 0.0F) {
+    return {};
+  }
+  bool const run = Render::Creature::is_running_animation(in.movement_state);
+  auto state = run ? State::Run : State::Walk;
+  if (in.visual_movement.facing_independent_of_travel &&
+      std::abs(anim.gait.turn_amount) > 0.5F) {
     bool const left = anim.gait.turn_amount < 0.0F;
-    state = running ? (left ? State::RunStrafeLeft : State::RunStrafeRight)
-                    : (left ? State::WalkStrafeLeft : State::WalkStrafeRight);
+    state = run ? (left ? State::RunStrafeLeft : State::RunStrafeRight)
+                : (left ? State::WalkStrafeLeft : State::WalkStrafeRight);
   }
-  auto stride = locomotion_only_context(anim);
-  stride.inputs.movement_state = in.movement_state;
-  stride.inputs.has_authored_action_phase = false;
-  auto const legs = build_selection_for_pose(
-      spec,
-      stride,
-      Render::Creature::resolve_pose_for_intent(locomotion_pose_intent(state)),
-      seed,
-      variant);
-  if (legs.clip_id.has_value()) {
-    selection.upper_body_overlay = playback_layer_from_selection(
-        legs,
-        std::clamp(anim.gait.locomotion_presence, 0.0F, 1.0F),
-        Render::Creature::PlaybackLayerMode::LegsOverlay);
+  auto const clip =
+      ArchetypeRegistry::instance().resolve_bpat_clip(action.resolved_archetype, state);
+  if (clip == Animation::k_unmapped_clip) {
+    return {};
   }
+  return {.archetype = action.resolved_archetype,
+          .state = state,
+          .phase = anim.gait.cycle_phase,
+          .weight = anim.gait.locomotion_presence,
+          .clip_id = clip,
+          .mode = PlaybackLayerMode::LegsOverlay};
 }
 
 void apply_hit_reaction_while_moving_or_mounted(
@@ -387,7 +381,6 @@ auto resolve_selection_layers(const UnitVisualSpec& spec,
     -> HumanoidAnimationSelection {
   HumanoidAnimationSelection selection =
       resolve_action_layers(spec, anim, seed, variant);
-  apply_direct_control_stride(selection, spec, anim, seed, variant);
   apply_hit_reaction_while_moving_or_mounted(selection, anim);
   keep_weapon_ready_while_stepping(selection, anim, seed);
   return selection;
@@ -515,6 +508,14 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
     return selection;
   }
 
+  bool const action_owns_the_body = anim.inputs.action_owns_the_body();
+  if (action_owns_the_body && selection.clip_id == anim.inputs.authored_action_clip) {
+    selection.upper_body_overlay = combat_stride(selection, anim);
+    if (selection.upper_body_overlay.active()) {
+      return selection;
+    }
+  }
+
   auto const base_anim = locomotion_only_context(anim);
   auto const action_anim = action_only_context(anim);
   auto const base_selection = build_selection_for_pose(
@@ -525,7 +526,6 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
                                Render::Creature::resolve_pose(action_anim.inputs),
                                seed,
                                variant);
-  bool const action_owns_the_body = anim.inputs.action_owns_the_body();
   if (action_owns_the_body) {
     selection = action_selection;
   }
@@ -548,7 +548,6 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
       .preserve_base_stance = anim.inputs.is_in_hold_mode && !action_keeps_hold_stance,
       .rooted_action = !action_owns_the_body &&
                        (anim.inputs.is_in_melee_lock || steps_over_ground(anim)),
-      .authored_action = action_owns_the_body,
       .action_state_differs_from_base = action_selection.state != base_selection.state,
       .selection_state_differs_from_base = selection.state != base_selection.state,
       .action_state_differs_from_selection = action_selection.state != selection.state,

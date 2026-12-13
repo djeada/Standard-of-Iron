@@ -73,7 +73,6 @@ struct CombatPlaybackLayerPolicyInputs {
   bool preserve_base_stance{false};
 
   bool rooted_action{false};
-  bool authored_action{false};
   bool action_state_differs_from_base{false};
   bool selection_state_differs_from_base{false};
   bool action_state_differs_from_selection{false};

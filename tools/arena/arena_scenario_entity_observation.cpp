@@ -1710,8 +1710,6 @@ void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_i
             : std::nullopt;
     float const hand_gap =
         traced_hand ? traced_hand->gap_to(soldier.hand_r_world) : -1.0F;
-    frame.soldiers.back().leg_stride_weight =
-        soldier.joint_sample_valid ? soldier.leg_stride_weight : 0.0F;
     frame.soldiers.back().traced_hand_world =
         traced_hand ? traced_hand->to : QVector3D();
     frame.soldiers.back().weapon_hand_gap = hand_gap;

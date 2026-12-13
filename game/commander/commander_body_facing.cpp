@@ -47,7 +47,9 @@ auto CommanderBodyFacing::advance(const BodyFacingInput& input) -> float {
     static_cast<void>(turn_toward(m_body_yaw, view_yaw, step));
     return m_body_yaw;
   }
-  if (input.snap_to_view) {
+  // A planted swing can line up immediately. While travelling, use the
+  // same bounded turn as guard so a backpedal cannot flip in one frame.
+  if (input.snap_to_view && !input.travel_yaw.has_value()) {
     m_body_yaw = view_yaw;
     return m_body_yaw;
   }

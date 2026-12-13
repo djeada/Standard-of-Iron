@@ -103,7 +103,7 @@
       "id": "rpg_moving_strike",
       "status": "required_green",
       "gate": "3",
-      "notes": "Check the submitted leg layer and relative foot motion during attacks on the move, including a sidestep."
+      "notes": "Check gait phase and relative foot motion during attacks on the move, including a sidestep."
     },
     {
       "id": "rpg_locomotion",

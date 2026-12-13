@@ -356,6 +356,11 @@ void bake_humanoid_clip_frame(BakeProfile profile,
   variation.posture_slump = 0.0F;
   variation.shoulder_tilt = 0.0F;
 
+  auto const smooth01 = [](float v) {
+    v = std::clamp(v, 0.0F, 1.0F);
+    return v * v * (3.0F - 2.0F * v);
+  };
+  std::string_view const name{clip.name};
   float const phase =
       (!clip.loops && clip.frames > 1U)
           ? static_cast<float>(frame_index) / static_cast<float>(clip.frames - 1U)
@@ -405,6 +410,13 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       break;
     case BakerAttackType::Sword:
       if (is_rpg_sword_clip(clip)) {
+        if (name == "rpg_sword_spin") {
+          float const pivot = smooth01(phase / 0.52F);
+          float const lift = 4.0F * pivot * (1.0F - pivot);
+          ctrl.crouch(0.085F * lift);
+          pose.foot_r += QVector3D(-0.09F, 0.16F, -0.13F) * lift;
+          pose.knee_r += QVector3D(-0.06F, 0.15F, 0.10F) * lift;
+        }
         apply_authored_rpg_sword_pose(ctrl, clip.attack_variant, phase, pose);
       } else if (profile == BakeProfile::SwordReady ||
                  profile == BakeProfile::Skeleton) {
@@ -415,6 +427,16 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       break;
     case BakerAttackType::Spear:
       if (is_rpg_spear_clip(clip)) {
+        if (name == "rpg_spear_step") {
+          float const load =
+              smooth01(phase / 0.22F) - smooth01((phase - 0.22F) / 0.24F);
+          float const drive =
+              smooth01((phase - 0.15F) / 0.26F) - smooth01((phase - 0.66F) / 0.34F);
+          ctrl.crouch(0.11F * load + 0.065F * drive);
+          pose.foot_r += QVector3D(0.09F * drive, 0.11F * load, 0.0F);
+          pose.knee_r += QVector3D(0.07F * drive, 0.10F * load, 0.11F * load);
+          ctrl.tilt_torso(0.15F * drive, -0.22F * load);
+        }
         apply_authored_rpg_spear_pose(ctrl, clip.attack_variant, phase, pose);
       } else {
         ctrl.spear_thrust_variant(phase, clip.attack_variant);
@@ -425,10 +447,6 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       break;
     case BakerAttackType::Javelin: {
       constexpr float k_pi = std::numbers::pi_v<float>;
-      auto const smooth01 = [](float v) {
-        v = std::clamp(v, 0.0F, 1.0F);
-        return v * v * (3.0F - 2.0F * v);
-      };
       float const windup = smooth01(phase / 0.34F);
       float const release = smooth01((phase - 0.34F) / 0.12F);
       float const follow = smooth01((phase - 0.46F) / 0.16F);
@@ -471,9 +489,19 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       pose.grip_axis_l = QVector3D(0.0F, 1.0F, 0.0F);
       break;
     }
-    case BakerAttackType::Bow:
+    case BakerAttackType::Bow: {
+      float const tension = name == "rpg_bow_power" ? 1.8F : 1.0F;
+      float const brace = smooth01(phase / 0.26F) - smooth01((phase - 0.72F) / 0.28F);
+      float const recoil =
+          smooth01((phase - 0.50F) / 0.09F) - smooth01((phase - 0.59F) / 0.36F);
+      pose.foot_l +=
+          QVector3D(-0.045F * brace, 0.20F * brace * (1.0F - brace), 0.11F * brace);
+      ctrl.crouch(tension * (0.045F * brace - 0.020F * recoil));
+      ctrl.tilt_torso(tension * (0.045F * brace - 0.13F * recoil),
+                      -0.12F * tension * brace);
       ctrl.aim_bow(phase);
       break;
+    }
     case BakerAttackType::BowMelee:
       ctrl.bow_melee_strike(phase, clip.attack_variant);
       break;
@@ -966,6 +994,22 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       break;
     }
     out_sockets.push_back(Render::Humanoid::socket_transform(palette, spec.socket));
+  }
+
+  // Bake the turn into both skinning and attachment frames so the trace follows the
+  // blade.
+  if (name == "rpg_sword_spin") {
+    QMatrix4x4 turn;
+    turn.translate(pose.foot_l);
+    turn.rotate(360.0F * smooth01(phase / 0.52F), 0.0F, 1.0F, 0.0F);
+    turn.translate(-pose.foot_l);
+    auto rotate_frame = [&](auto& frames, std::size_t count) {
+      for (auto i = frames.size() - count; i < frames.size(); ++i) {
+        frames[i] = turn * frames[i];
+      }
+    };
+    rotate_frame(out_palettes, Render::Humanoid::k_bone_count);
+    rotate_frame(out_sockets, k_humanoid_sockets.size());
   }
 }
 
