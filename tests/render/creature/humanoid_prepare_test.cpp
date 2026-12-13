@@ -5917,8 +5917,8 @@ TEST(AnimationCoreSelectionManifest, CombatLayerPolicyOwnsBlendAndOverlayRules) 
       .action_state_differs_from_base = true,
   });
   EXPECT_TRUE(rooted_overlay.use_base_selection);
-  EXPECT_EQ(rooted_overlay.upper_body_source, Animation::PlaybackLayerSource::Action);
-  EXPECT_EQ(rooted_overlay.full_body_source, Animation::PlaybackLayerSource::None);
+  EXPECT_EQ(rooted_overlay.upper_body_source, Animation::PlaybackLayerSource::None);
+  EXPECT_EQ(rooted_overlay.full_body_source, Animation::PlaybackLayerSource::Action);
 
   auto const held_overlay = Animation::resolve_combat_playback_layer_policy({
       .has_authoritative_combat = true,
@@ -6423,7 +6423,7 @@ TEST(HumanoidPrepare, HeldBowCombatPlaysTheKneelingDrawClip) {
   EXPECT_FALSE(selection.upper_body_overlay.active());
 }
 
-TEST(HumanoidPrepare, FormationMeleeKeepsLowerBodyOnRootedBaseLayer) {
+TEST(HumanoidPrepare, StationaryFormationMeleeStepsInsideTheAttackPose) {
   using Render::Creature::AnimationStateId;
   using Render::Creature::ArchetypeRegistry;
   using Render::Creature::CombatVisualTransactionPhase;
@@ -6453,10 +6453,11 @@ TEST(HumanoidPrepare, FormationMeleeKeepsLowerBodyOnRootedBaseLayer) {
   auto const selection = resolve_humanoid_animation_selection(spec, anim, 41U);
 
   EXPECT_EQ(selection.state, AnimationStateId::Idle);
-  ASSERT_TRUE(selection.upper_body_overlay.active());
-  EXPECT_EQ(selection.upper_body_overlay.mode, PlaybackLayerMode::UpperBodyOverlay);
-  EXPECT_EQ(selection.upper_body_overlay.state, AnimationStateId::AttackSpear);
-  EXPECT_FALSE(selection.full_body_blend.active());
+  EXPECT_FALSE(selection.upper_body_overlay.active());
+  ASSERT_TRUE(selection.full_body_blend.active());
+  EXPECT_EQ(selection.full_body_blend.mode, PlaybackLayerMode::FullBodyBlend);
+  EXPECT_EQ(selection.full_body_blend.state, AnimationStateId::AttackSpear);
+  EXPECT_GT(selection.full_body_blend.weight, 0.7F);
 }
 
 TEST(HumanoidPrepare, AStrikingSoldierWhoIsShovedWalksUnderHisSwing) {
