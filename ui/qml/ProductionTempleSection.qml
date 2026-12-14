@@ -146,12 +146,14 @@ Rectangle {
 
                 delegate: RecruitCard {
                     required property var modelData
+                    required property int index
 
                     panel: section.panel
                     prod: templeContent.prod
                     unit_type: modelData.unit_type
                     fallback_name: modelData.fallback_name
                     fallback_build_time: modelData.build_time
+                    hotkey_text: index < 9 ? ("Alt+" + (index + 1)) : ""
                     tooltip_text: panel ? panel.recruit_tooltip(unit_info, modelData.fallback_name, modelData.build_time, false) : ""
                     onRecruit_requested: function (unitType) {
                         panel.recruit_unit(unitType);

@@ -80,6 +80,15 @@ auto BattleStats::player_stats(Game::Session::SessionContext& session,
       }
     }
     result["lossesByClass"] = by_class;
+    QVariantMap kills_by_class;
+    for (std::size_t i = 0; i < Game::Systems::k_troop_class_count; ++i) {
+      if (stats->kills_by_class[i] > 0) {
+        kills_by_class[QString::fromLatin1(
+            Game::Systems::troop_class_key(static_cast<Game::Systems::TroopClass>(i))
+                .data())] = stats->kills_by_class[i];
+      }
+    }
+    result["killsByClass"] = kills_by_class;
     result["commanderDamage"] = stats->commander_damage;
     result["commanderMenFelled"] = stats->commander_men_felled;
     result["commanderStructureDamage"] = stats->commander_structure_damage;
@@ -92,6 +101,7 @@ auto BattleStats::player_stats(Game::Session::SessionContext& session,
     result["playTimeSec"] = 0.0F;
     result["gameEnded"] = false;
     result["lossesByClass"] = QVariantMap();
+    result["killsByClass"] = QVariantMap();
     result["commanderDamage"] = 0;
     result["commanderMenFelled"] = 0;
     result["commanderStructureDamage"] = 0;

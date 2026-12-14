@@ -1773,14 +1773,14 @@ void main() {
       float resolve = 1.0 - smoothstep(0.30, 0.85, farm_px / period);
       float wave = cos(6.2832 * plot.row / period);
       float ridge = 0.5 + 0.5 * wave;
-      vec3 turned = loam * mix(0.82, 1.10, plot.tone);
-      vec3 furrow = mix(turned * 0.60, turned * 1.14, mix(0.5, ridge, resolve));
-      furrow *= 0.90 + 0.20 * mottle;
+      vec3 turned = loam * mix(0.84, 1.08, plot.tone);
+      vec3 furrow = mix(turned * 0.78, turned * 1.06, mix(0.5, ridge, resolve));
+      furrow *= 0.92 + 0.16 * mottle;
       // Stubble left from the last harvest on the paler plots.
       float stubble = step(0.55, plot.grain) * smoothstep(0.52, 0.70, mottle) * resolve;
       crop_color = mix(furrow, vec3(0.66, 0.55, 0.30), stubble * 0.55);
-      farm_gradient = across_rows * (-sin(6.2832 * plot.row / period)) * 1.9 * resolve;
-      farm_occlusion = 1.0 - 0.16 * (1.0 - ridge) * resolve;
+      farm_gradient = across_rows * (-sin(6.2832 * plot.row / period)) * 1.15 * resolve;
+      farm_occlusion = 1.0 - 0.08 * (1.0 - ridge) * resolve;
     } else if (plot.kind == k_farm_vines || plot.kind == k_farm_garden) {
       bool vines = plot.kind == k_farm_vines;
       float period = vines ? 2.5 : 1.05;
@@ -2084,7 +2084,7 @@ void main() {
   lit_color = apply_directional_shadow(
       lit_color,
       v_world_pos,
-      detail_normal,
+      normal,
       mix(k_soi_unlit_shadow_share, 1.0, smoothstep(0.03, 0.42, ndl)));
   float landform_fill = smoothstep(0.12, 0.62, slope) *
                         clamp(hill_surface * 0.72 + mountain_surface, 0.0, 1.0);

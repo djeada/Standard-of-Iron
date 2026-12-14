@@ -223,7 +223,7 @@ AbstractButton {
                 source: control.iconSource.toString() !== "" ? control.iconSource : vectorArt.available ? "" : Design.Icons.command(control.actionId)
                 fillMode: Image.PreserveAspectFit
                 smooth: true
-                mipmap: true
+                mipmap: false
                 visible: status === Image.Ready
             }
 

@@ -477,7 +477,7 @@
         "delay": 2.0
       },
       "once": false,
-      "text": "That gate holds. Do not stand there admiring it -- the crews go out now, and they come back before the next horn.",
+      "text": "That gate holds. Do not stand there admiring it — the crews go out now, and they come back before the next horn.",
       "voice_cue": "alert.commander_message",
       "duration": 9.0,
       "priority": 55
@@ -537,7 +537,7 @@
         "type": "mission_victory",
         "delay": 1.0
       },
-      "text": "Six assaults and the granaries full. The city will say the walls held. The walls did nothing -- the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.",
+      "text": "Six assaults and the granaries full. The city will say the walls held. The walls did nothing — the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.",
       "voice_cue": "alert.commander_message",
       "duration": 12.0,
       "priority": 120
@@ -550,7 +550,7 @@
         "type": "mission_defeat",
         "delay": 1.0
       },
-      "text": "Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way -- I want the citadel standing when they come to see what is left of it.",
+      "text": "Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way — I want the citadel standing when they come to see what is left of it.",
       "voice_cue": "alert.commander_message",
       "duration": 11.0,
       "priority": 120

@@ -200,7 +200,7 @@ Item {
                                         source: queueSlot.occupied && root.panel ? root.panel.unit_icon_source(queueSlot.unitType, root.prod.nation_id) : ""
                                         fillMode: Image.PreserveAspectFit
                                         smooth: true
-                                        mipmap: true
+                                        mipmap: false
                                         visible: status === Image.Ready
                                     }
 
@@ -237,6 +237,24 @@ Item {
                             visible: root.prod.in_progress === true
                             value: root.progress_value()
                             fillColor: Design.Theme.accent
+                        }
+
+                        Text {
+                            id: activeTrainingLabel
+
+                            readonly property string activeType: root.prod.product_type || ""
+                            readonly property var activeInfo: (root.prod.in_progress === true && activeType !== "" && root.panel) ? root.panel.get_unit_production_info(activeType, root.prod.nation_id) : null
+                            readonly property string activeName: (activeInfo && activeInfo.display_name) ? activeInfo.display_name : activeType
+
+                            objectName: "barracksActiveTrainingLabel"
+                            width: queueRow.width
+                            visible: root.prod.in_progress === true
+                            text: qsTr("%1 · %2% (%3s)").arg(activeName).arg(Math.round(root.progress_value() * 100)).arg(Math.max(0, Number(root.prod.time_remaining || 0)).toFixed(1))
+                            color: Design.Theme.textPrimary
+                            font.family: Design.Typography.family
+                            font.pixelSize: Design.Typography.caption
+                            maximumLineCount: 1
+                            elide: Text.ElideRight
                         }
                     }
 
@@ -319,6 +337,7 @@ Item {
 
                 delegate: Item {
                     required property var modelData
+                    required property int index
 
                     width: recruitGrid.cellWidth
                     height: recruitGrid.cellHeight
@@ -336,6 +355,7 @@ Item {
                         fallback_name: modelData.fallback_name
                         fallback_build_time: modelData.build_time
                         cost_pitch: recruitGrid.costPitch
+                        hotkey_text: index < 9 ? ("Alt+" + (index + 1)) : ""
                         tooltip_text: panel ? panel.recruit_tooltip(unit_info, modelData.fallback_name, modelData.build_time, modelData.carthage_only === true) : ""
                         onRecruit_requested: function (unitType) {
                             root.recruit_requested(unitType);

@@ -312,6 +312,10 @@
         <source>Levy in %1s</source>
         <translation>التجنيد بعد %1 ث</translation>
     </message>
+    <message>
+        <source>%1 · %2% (%3s)</source>
+        <translation>%1 · %2% (%3s)</translation>
+    </message>
 </context>
 <context>
     <name>BattleReportLayout</name>
@@ -442,6 +446,18 @@
     <message>
         <source>YOUR COMMANDER, IN PERSON</source>
         <translation>قائدك بنفسه</translation>
+    </message>
+    <message>
+        <source>%1 felled, none lost</source>
+        <translation>%1 صرعى، بلا خسائر</translation>
+    </message>
+    <message>
+        <source>%1 felled · %2 lost · %3 : 1</source>
+        <translation>%1 صرعى · %2 خسائر · %3 : 1</translation>
+    </message>
+    <message>
+        <source>YOUR MOST EFFECTIVE ARMS</source>
+        <translation>أكثر أسلحتك فاعلية</translation>
     </message>
 </context>
 <context>
@@ -1103,6 +1119,34 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>No secondary weapon carried</source>
         <translation>لا يحمل سلاحاً ثانوياً</translation>
+    </message>
+    <message>
+        <source>Form on me!</source>
+        <translation>اصطفّوا معي!</translation>
+    </message>
+    <message>
+        <source>Charge!</source>
+        <translation>هجوم!</translation>
+    </message>
+    <message>
+        <source>Hold the line!</source>
+        <translation>اثبتوا في الصف!</translation>
+    </message>
+    <message>
+        <source>Advance and engage!</source>
+        <translation>تقدّموا واشتبكوا!</translation>
+    </message>
+    <message>
+        <source>%1 One squad answers.</source>
+        <translation>%1 تستجيب فرقة واحدة.</translation>
+    </message>
+    <message>
+        <source>%1 %2 squads answer.</source>
+        <translation>%1 تستجيب %2 فرق.</translation>
+    </message>
+    <message>
+        <source>No squads within earshot</source>
+        <translation>لا فرق على مسمع منك</translation>
     </message>
 </context>
 <context>
@@ -3711,36 +3755,36 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>سهل</translation>
     </message>
     <message>
-        <source>The legions forgot their alarm clock.</source>
-        <translation>نسيت الفيالق ضبط المنبّه.</translation>
-    </message>
-    <message>
         <source>Normal</source>
         <translation>عادي</translation>
-    </message>
-    <message>
-        <source>A perfectly respectable amount of chaos.</source>
-        <translation>قدر محترم تمامًا من الفوضى.</translation>
     </message>
     <message>
         <source>Hard</source>
         <translation>صعب</translation>
     </message>
     <message>
-        <source>The treasury has discovered your location.</source>
-        <translation>اكتشفت الخزانة موقعك.</translation>
-    </message>
-    <message>
         <source>Brutal</source>
         <translation>وحشي</translation>
     </message>
     <message>
-        <source>HONK. The empire has doubled its budget.</source>
-        <translation>بَطّ! ضاعفت الإمبراطورية ميزانيتها.</translation>
-    </message>
-    <message>
         <source>Enemy resources %1 · starting troops %2 · reinforcements %3</source>
         <translation>موارد العدو %1 · القوات الأولية %2 · التعزيزات %3</translation>
+    </message>
+    <message>
+        <source>Thin garrisons and slow relief columns leave room to learn the field.</source>
+        <translation>حاميات ضعيفة وأرتال نجدة بطيئة تتيح لك تعلّم الميدان.</translation>
+    </message>
+    <message>
+        <source>Balanced war chests, full cohorts, and steady reinforcements.</source>
+        <translation>خزائن حرب متوازنة وكتائب كاملة وإمدادات منتظمة.</translation>
+    </message>
+    <message>
+        <source>Deep enemy coffers, reinforced ranks, and relentless relief waves.</source>
+        <translation>خزائن عدو عامرة وصفوف معززة وموجات نجدة لا تهدأ.</translation>
+    </message>
+    <message>
+        <source>The Senate and Council empty their treasuries to crush your host.</source>
+        <translation>يفرغ مجلس الشيوخ والمجلس خزائنهما لسحق جيشك.</translation>
     </message>
 </context>
 <context>
@@ -4243,8 +4287,8 @@ This may be a skirmish, or objectives have not been configured.</source>
 <context>
     <name>FloatingNumbers</name>
     <message>
-        <source>POP</source>
-        <translation>سكان</translation>
+        <source>RESERVE</source>
+        <translation>احتياط</translation>
     </message>
 </context>
 <context>
@@ -5276,6 +5320,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>No idle builders</source>
         <translation>لا يوجد بنّاؤون عاطلون</translation>
     </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>لا توجد مبانٍ إنتاجية متاحة</translation>
+    </message>
 </context>
 <context>
     <name>GraphicsSettingsProxy</name>
@@ -5310,6 +5358,10 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>High plus contact-hardening shadows, foliage translucency, extra terrain detail and 8x anti-aliasing. Needs a strong GPU.</source>
         <translation>عالٍ مع ظلال تتصلّب عند التماس، أوراق شبه شفافة، تفاصيل تضاريس إضافية وتنعيم حواف 8x. يتطلب بطاقة رسوميات قوية.</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>إيقاف</translation>
     </message>
 </context>
 <context>
@@ -6084,6 +6136,70 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
         <translation>يداوي المعالجون الحلفاء الآخرين القريبين تلقائيًا. يستعيد المعالج صحة أقل عندما يداويه معالج آخر.</translation>
     </message>
+    <message>
+        <source>Sub-group: %1 (Shift+Tab)</source>
+        <translation>مجموعة فرعية: %1 (Shift+Tab)</translation>
+    </message>
+    <message>
+        <source>Lead Commander</source>
+        <translation>قيادة القائد</translation>
+    </message>
+    <message>
+        <source>Lead</source>
+        <translation>قيادة</translation>
+    </message>
+    <message>
+        <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
+        <translation>تقمّص دور قائدك لتقاتل وتقود القوات مباشرة من أرض المعركة.</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>الوضع</translation>
+    </message>
+    <message>
+        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
+        <translation>يبدّل بين العرض التكتيكي وقتال القائد المباشر من منظور الشخص الثالث.</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>العودة</translation>
+    </message>
+    <message>
+        <source>Press %1 again at any time to return to the tactical battle view.</source>
+        <translation>اضغط %1 مجددًا في أي وقت للعودة إلى العرض التكتيكي للمعركة.</translation>
+    </message>
+    <message>
+        <source>Select your commander to take direct control</source>
+        <translation>اختر قائدك للتحكم به مباشرة</translation>
+    </message>
+    <message>
+        <source>Formation</source>
+        <translation>التشكيل</translation>
+    </message>
+    <message>
+        <source>Form</source>
+        <translation>تشكيل</translation>
+    </message>
+    <message>
+        <source>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</source>
+        <translation>يرتّب القوات المقاتلة المختارة في خط أو رتل أو إسفين أو مربع أو تشكيلات خاصة بالفصيل.</translation>
+    </message>
+    <message>
+        <source>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</source>
+        <translation>اضغط التشكيل (أو اسحب بالزر الأيمن على الأرض) لاختيار الشكل والعرض والاتجاه.</translation>
+    </message>
+    <message>
+        <source>Mixed groups</source>
+        <translation>مجموعات مختلطة</translation>
+    </message>
+    <message>
+        <source>Works even when builders or commanders are selected alongside your troops.</source>
+        <translation>يعمل حتى عند اختيار البنّائين أو القادة مع قواتك.</translation>
+    </message>
+    <message>
+        <source>Select at least two fighting units to form up</source>
+        <translation>اختر وحدتين مقاتلتين على الأقل للتشكيل</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomCommander</name>
@@ -6544,6 +6660,30 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Speed up %1, slow down %2</source>
         <translation>تسريع %1، إبطاء %2</translation>
+    </message>
+    <message>
+        <source>No idle builders</source>
+        <translation>لا يوجد بنّاؤون عاطلون</translation>
+    </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>لا توجد مبانٍ إنتاجية متاحة</translation>
+    </message>
+    <message>
+        <source>Idle builders</source>
+        <translation>بنّاؤون عاطلون</translation>
+    </message>
+    <message>
+        <source>%1 idle builders. Click to select them; click again to look at them (%2).</source>
+        <translation>%1 بنّاؤون عاطلون. انقر لاختيارهم، وانقر مجددًا للنظر إليهم (%2).</translation>
+    </message>
+    <message>
+        <source>Every builder is at work.</source>
+        <translation>كل البنّائين يعملون.</translation>
+    </message>
+    <message>
+        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
+        <translation>مبنى الإنتاج التالي (%1). جنّد أو تاجر دون تحريك الكاميرا؛ اضغط Shift مع المفتاح للنظر إليه.</translation>
     </message>
 </context>
 <context>
@@ -7271,24 +7411,24 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
 <context>
     <name>LevelOrchestrator</name>
     <message>
-        <source>Prewarming templates: scanning unit profiles...</source>
-        <translation>تسخين القوالب: جارٍ فحص ملفات الوحدات...</translation>
+        <source>Mustering battle standards...</source>
+        <translation>حشد رايات المعركة...</translation>
     </message>
     <message>
-        <source>Prewarming templates: %1 / %2</source>
-        <translation>تسخين القوالب: %1 / %2</translation>
+        <source>Preparing troop formations (%1 / %2)...</source>
+        <translation>تجهيز تشكيلات القوات (%1 / %2)...</translation>
     </message>
     <message>
-        <source>Queued deferred template warmup (%1 additional)</source>
-        <translation>أُدرج تسخين القوالب المؤجل في الطابور (%1 إضافية)</translation>
+        <source>Staging reserve cohorts (%1)...</source>
+        <translation>تجهيز كتائب الاحتياط (%1)...</translation>
     </message>
     <message>
-        <source>Template warmup complete (%1 core, %2 total)</source>
-        <translation>اكتمل تسخين القوالب (%1 أساسية، %2 إجمالاً)</translation>
+        <source>Army mustered and ready</source>
+        <translation>الجيش محتشد وجاهز</translation>
     </message>
     <message>
-        <source>Template warmup cancelled</source>
-        <translation>أُلغي تسخين القوالب</translation>
+        <source>Muster cancelled</source>
+        <translation>أُلغي الحشد</translation>
     </message>
 </context>
 <context>
@@ -8336,14 +8476,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>سكيبيو الأفريقي</translation>
     </message>
     <message>
-        <source>CARTHAGE</source>
-        <translation>قرطاج</translation>
-    </message>
-    <message>
-        <source>ROME</source>
-        <translation>روما</translation>
-    </message>
-    <message>
         <source>Tutorial</source>
         <translation>الدليل التعليمي</translation>
     </message>
@@ -8380,14 +8512,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>التفاصيل</translation>
     </message>
     <message>
-        <source>Save game</source>
-        <translation>حفظ اللعبة</translation>
-    </message>
-    <message>
-        <source>Load game</source>
-        <translation>تحميل اللعبة</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>متابعة</translation>
     </message>
@@ -8412,20 +8536,12 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>أغلق هذه القائمة وتابع القتال</translation>
     </message>
     <message>
-        <source>Restart battle</source>
-        <translation>إعادة بدء المعركة</translation>
-    </message>
-    <message>
         <source>Fight this battle again from the start</source>
         <translation>خض هذه المعركة مجددًا من البداية</translation>
     </message>
     <message>
         <source>Again</source>
         <translation>مجددًا</translation>
-    </message>
-    <message>
-        <source>Quit to main menu</source>
-        <translation>الخروج إلى القائمة الرئيسية</translation>
     </message>
     <message>
         <source>Abandon this battle and return to the war table</source>
@@ -8446,14 +8562,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Command Scipio&apos;s legions in a skirmish</source>
         <translation>قُد فيالق سكيبيو في مناوشة</translation>
-    </message>
-    <message>
-        <source>Campaign  ›</source>
-        <translation>الحملة  ›</translation>
-    </message>
-    <message>
-        <source>Skirmish  ›</source>
-        <translation>مناوشة  ›</translation>
     </message>
     <message>
         <source>Replays</source>
@@ -8490,6 +8598,38 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>ARCHIVE &amp; OPTIONS</source>
         <translation>الأرشيف والخيارات</translation>
+    </message>
+    <message>
+        <source>Save Game</source>
+        <translation>حفظ اللعبة</translation>
+    </message>
+    <message>
+        <source>Load Game</source>
+        <translation>تحميل اللعبة</translation>
+    </message>
+    <message>
+        <source>Restart Battle</source>
+        <translation>إعادة المعركة</translation>
+    </message>
+    <message>
+        <source>Quit to Main Menu</source>
+        <translation>الخروج إلى القائمة الرئيسية</translation>
+    </message>
+    <message>
+        <source>March Campaign  ›</source>
+        <translation>ابدأ الحملة  ›</translation>
+    </message>
+    <message>
+        <source>CARTHAGE · Campaign  ›</source>
+        <translation>قرطاج · الحملة  ›</translation>
+    </message>
+    <message>
+        <source>Play Skirmish  ›</source>
+        <translation>العب مناوشة  ›</translation>
+    </message>
+    <message>
+        <source>ROME · Skirmish  ›</source>
+        <translation>روما · مناوشة  ›</translation>
     </message>
 </context>
 <context>
@@ -8940,10 +9080,6 @@ to see preview</source>
         <translation>مخاضة الصفصاف</translation>
     </message>
     <message>
-        <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes -- the cart gate in the west, the goat path in the east -- and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
-        <translation>حصنٌ فوق مخاضة جافة، للاعب واحد. يمتد نتوء صخري بطول مسار الاقتراب، ويغلق الكتفان الجناحين، فكل قادم من الشمال محصور في واحدة من ممرين -- بوابة العربات غربًا، ودرب الماعز شرقًا -- ولا يلتقيان مجددًا إلا في الأرض أمام المعسكر. لا يستطيع خط واحد سد الفوهتين معًا، فالصمود هنا مسألة أي ممر تقف فيه ومتى تتركه.</translation>
-    </message>
-    <message>
         <source>Pinewater Cut</source>
         <translation>مقطع ماء الصنوبر</translation>
     </message>
@@ -9006,6 +9142,10 @@ to see preview</source>
     <message>
         <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
         <translation>أرض الرعاة وراء البوابة المحطمة، ليلاً. معسكر حراسة يحتل الركن الجنوبي الغربي؛ وأربعة مواقع مهجورة وأربعة حقول من القبور القديمة والضريح الحديدي نفسه تقبع في الظلام. كل موقع لا يمسكه الأحياء سيأخذه الموتى.</translation>
+    </message>
+    <message>
+        <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes — the cart gate in the west, the goat path in the east — and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
+        <translation>حصن صغير فوق مخاضة جافة، للاعب واحد. يمتد نتوء صخري على طول الطريق ويغلق الكتفان الجناحين، فكل ما ينزل من الشمال يُرغم على أحد ممرّين — بوابة العربات في الغرب ودرب الماعز في الشرق — ولا يلتقيان إلا في الأرض أمام المعسكر. خط واحد لا يحمي الفتحتين، فالصمود هنا مسألة أي ممر تقف فيه ومتى تغادره.</translation>
     </message>
 </context>
 <context>
@@ -10231,20 +10371,12 @@ to see preview</source>
         <translation>فرسان عند بوابة المرعى. لم يأتوا من أجل السور، بل من أجل القطعان. وأيّاً كان ما ترسله، عليه أن يصل قبل أن تصل القطعان.</translation>
     </message>
     <message>
-        <source>Six assaults and the granaries full. The city will say the walls held. The walls did nothing -- the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</source>
-        <translation>ستة هجمات والأهراء ممتلئة. ستقول المدينة إن الأسوار صمدت. الأسوار لم تفعل شيئاً؛ الطريق إلى النهر هو الذي صمد، والأطقم التي سلكته لم تكفّ عن سلوكه. دوّن ذلك، ودعهم ينقشون الرواية الأخرى.</translation>
-    </message>
-    <message>
         <source>Six assaults, and the last one comes at three gates with elephants behind it.</source>
         <translation>ستة هجمات، والأخير يأتي عند ثلاث بوابات وخلفه الفيلة.</translation>
     </message>
     <message>
         <source>Stone is the scarce one: the only boulders are at the two quarries outside the walls.</source>
         <translation>الحجر هو النادر: الصخور الوحيدة عند المحجرين خارج الأسوار.</translation>
-    </message>
-    <message>
-        <source>That gate holds. Do not stand there admiring it -- the crews go out now, and they come back before the next horn.</source>
-        <translation>تلك البوابة صامدة. لا تقف تتأملها؛ تخرج الأطقم الآن وتعود قبل البوق التالي.</translation>
     </message>
     <message>
         <source>The Siege of Aurelia Magna</source>
@@ -10273,10 +10405,6 @@ to see preview</source>
     <message>
         <source>Three walls, seventeen gates, and not one field inside them. The capital cannot be held by standing on its ramparts and it cannot be fed without leaving them. Break six assaults and still bring the harvest in.</source>
         <translation>ثلاثة أسوار وسبع عشرة بوابة، ولا حقل واحد داخلها. لا تُحفظ العاصمة بالوقوف على متاريسها، ولا تُطعَم دون مغادرتها. اكسر ستة هجمات وأدخِل الحصاد مع ذلك.</translation>
-    </message>
-    <message>
-        <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way -- I want the citadel standing when they come to see what is left of it.</source>
-        <translation>ثلاثة أسوار. ولم نكن نحتاج قط سوى الحقول. افتحوا الأهراء وأطفئوا الحرائق على الطريق المقدس؛ أريد القلعة قائمة حين يأتون ليروا ما بقي منها.</translation>
     </message>
     <message>
         <source>We are spending the garrison faster than the city makes it. Pull back inside the Republican wall. It is shorter, it is older, and it has four gates instead of nine.</source>
@@ -11946,6 +12074,18 @@ to see preview</source>
         <source>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</source>
         <translation>راقب الدخان في أعلى النهر. حين ينزل حانون خلف الفولكاي، اندفع عبر الجسر. سكيبيو متأخر عنا ثلاثة أيام وأنوي إبقاءه هناك.</translation>
     </message>
+    <message>
+        <source>Six assaults and the granaries full. The city will say the walls held. The walls did nothing — the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</source>
+        <translation>ستّ هجمات والأهراء ممتلئة. ستقول المدينة إن الأسوار صمدت. الأسوار لم تفعل شيئًا — الطريق إلى النهر هو الذي صمد، والطواقم التي سارت فيه لم تتوقف عن السير. دوّنوا ذلك ودعوهم ينقشون الرواية الأخرى.</translation>
+    </message>
+    <message>
+        <source>That gate holds. Do not stand there admiring it — the crews go out now, and they come back before the next horn.</source>
+        <translation>تلك البوابة صامدة. لا تقفوا معجبين بها — الطواقم تخرج الآن وتعود قبل النفير التالي.</translation>
+    </message>
+    <message>
+        <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way — I want the citadel standing when they come to see what is left of it.</source>
+        <translation>ثلاثة أسوار. لم نكن نحتاج إلا الحقول. افتحوا الأهراء وأطفئوا النيران على الطريق المقدس — أريد القلعة قائمة حين يأتون ليروا ما تبقى منها.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11988,10 +12128,6 @@ to see preview</source>
     <message>
         <source>You bring</source>
         <translation>تصطحب معك</translation>
-    </message>
-    <message>
-        <source>It ends badly if</source>
-        <translation>تنتهي بسوء إذا</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -12040,6 +12176,14 @@ to see preview</source>
     <message>
         <source>Start</source>
         <translation>ابدأ</translation>
+    </message>
+    <message>
+        <source>Garrison &amp; works</source>
+        <translation>الحامية والأشغال</translation>
+    </message>
+    <message>
+        <source>Defeat conditions</source>
+        <translation>شروط الهزيمة</translation>
     </message>
 </context>
 <context>
@@ -12816,6 +12960,10 @@ to see preview</source>
     <message>
         <source>%1 cannot enter the woods and halt at the tree line.</source>
         <translation>%1 لا يستطيعون دخول الغابة ويتوقفون عند حافة الأشجار.</translation>
+    </message>
+    <message>
+        <source>Face direction</source>
+        <translation>مواجهة الاتجاه</translation>
     </message>
 </context>
 <context>
@@ -14388,6 +14536,102 @@ Right-click to cancel.</source>
     <message>
         <source>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</source>
         <translation>يضع أقرب سلاح في المتناول في متاع القائد.</translation>
+    </message>
+    <message>
+        <source>Cycle production buildings</source>
+        <translation>التنقل بين مباني الإنتاج</translation>
+    </message>
+    <message>
+        <source>Selects your next Barracks, Home, Temple, Marketplace, or Mercenary Camp so you can queue troops or trade from anywhere. Hold Shift to centre the camera on it.</source>
+        <translation>يختار ثكنتك أو بيتك أو معبدك أو سوقك أو معسكر المرتزقة التالي لتجنّد أو تتاجر من أي مكان. اضغط Shift لتوسيط الكاميرا عليه.</translation>
+    </message>
+    <message>
+        <source>Open builder structure list</source>
+        <translation>فتح قائمة البناء</translation>
+    </message>
+    <message>
+        <source>Enters construction mode for selected builders; press 1-9 or Alt+1-9 to pick a structure.</source>
+        <translation>يدخل وضع البناء للبنّائين المختارين؛ اضغط 1-9 أو Alt+1-9 لاختيار مبنى.</translation>
+    </message>
+    <message>
+        <source>Collect resource</source>
+        <translation>جمع مورد</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to gather from a clicked resource node or farm.</source>
+        <translation>يأمر البنّائين المختارين بالجمع من مورد أو مزرعة تنقر عليها.</translation>
+    </message>
+    <message>
+        <source>Cycle auto gather</source>
+        <translation>تبديل الجمع التلقائي</translation>
+    </message>
+    <message>
+        <source>Cycles automatic gathering priority for selected builders across any resource, wood, stone, iron, food, and off.</source>
+        <translation>يبدّل أولوية الجمع التلقائي للبنّائين المختارين: أي مورد، خشب، حجر، حديد، طعام، وإيقاف.</translation>
+    </message>
+    <message>
+        <source>Repair building</source>
+        <translation>إصلاح مبنى</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to repair a damaged friendly building.</source>
+        <translation>يأمر البنّائين المختارين بإصلاح مبنى صديق متضرر.</translation>
+    </message>
+    <message>
+        <source>Dismantle building</source>
+        <translation>تفكيك مبنى</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to dismantle one of your own buildings and recover part of its cost.</source>
+        <translation>يأمر البنّائين المختارين بتفكيك أحد مبانيك واسترداد جزء من تكلفته.</translation>
+    </message>
+    <message>
+        <source>Join depleted squads</source>
+        <translation>دمج الفرق المنقوصة</translation>
+    </message>
+    <message>
+        <source>Merges nearby depleted squads of the same unit type into full-strength squads.</source>
+        <translation>يدمج الفرق المنقوصة القريبة من النوع نفسه في فرق كاملة.</translation>
+    </message>
+    <message>
+        <source>Split squad</source>
+        <translation>تقسيم الفرقة</translation>
+    </message>
+    <message>
+        <source>Splits the selected squad into two smaller squads.</source>
+        <translation>يقسم الفرقة المختارة إلى فرقتين أصغر.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: form on me</source>
+        <translation>القوات القريبة: اصطفّوا معي</translation>
+    </message>
+    <message>
+        <source>Gathers friendly fighting squads within command reach to form up around the commander.</source>
+        <translation>يجمع الفرق المقاتلة الصديقة ضمن مدى القيادة لتصطف حول القائد.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: charge</source>
+        <translation>القوات القريبة: هجوم</translation>
+    </message>
+    <message>
+        <source>Sends nearby friendly squads against your locked or focused enemy target, or forward along your line of sight.</source>
+        <translation>يرسل الفرق الصديقة القريبة نحو هدفك المقفل أو المحدد، أو إلى الأمام في خط نظرك.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: hold ground</source>
+        <translation>القوات القريبة: اثبتوا</translation>
+    </message>
+    <message>
+        <source>Orders nearby friendly archers and spearmen to dig in and other nearby squads to guard their ground.</source>
+        <translation>يأمر الرماة وحملة الرماح القريبين بالتحصّن وبقية الفرق القريبة بحراسة مواقعها.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: free engage</source>
+        <translation>القوات القريبة: اشتباك حر</translation>
+    </message>
+    <message>
+        <source>Releases hold or guard stances on nearby friendly squads and advances them forward to engage.</source>
+        <translation>يلغي أوضاع الثبات أو الحراسة للفرق الصديقة القريبة ويدفعها للتقدم والاشتباك.</translation>
     </message>
 </context>
 <context>
@@ -16044,10 +16288,6 @@ Right-click to cancel.</source>
         <translation>العرض</translation>
     </message>
     <message>
-        <source>Language &amp; About</source>
-        <translation>اللغة وحول اللعبة</translation>
-    </message>
-    <message>
         <source>Volumes and listening preset</source>
         <translation>مستويات الصوت ونمط الاستماع</translation>
     </message>
@@ -16064,12 +16304,80 @@ Right-click to cancel.</source>
         <translation>المقياس ورؤية الألوان والتلميحات والحركة</translation>
     </message>
     <message>
-        <source>Language, autosaves, diagnostics and credits</source>
-        <translation>اللغة والحفظ التلقائي والتشخيص والشكر</translation>
-    </message>
-    <message>
         <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
         <translation>تفضيلات القيادة · العرض والصوت والتحكم</translation>
+    </message>
+    <message>
+        <source>System &amp; Saves</source>
+        <translation>النظام والحفظ</translation>
+    </message>
+    <message>
+        <source>Autosaves, language, diagnostics and credits</source>
+        <translation>الحفظ التلقائي واللغة والتشخيص والشكر</translation>
+    </message>
+    <message>
+        <source>Unlimited</source>
+        <translation>غير محدود</translation>
+    </message>
+    <message>
+        <source>%1 FPS</source>
+        <translation>%1 إطار/ث</translation>
+    </message>
+    <message>
+        <source>Frame Rate Limit:</source>
+        <translation>حد معدل الإطارات:</translation>
+    </message>
+    <message>
+        <source>Render Scale:</source>
+        <translation>مقياس العرض:</translation>
+    </message>
+    <message>
+        <source>Shadows:</source>
+        <translation>الظلال:</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>متوسطة</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>عالية</translation>
+    </message>
+    <message>
+        <source>Grass &amp; Foliage Density:</source>
+        <translation>كثافة العشب والنبات:</translation>
+    </message>
+    <message>
+        <source>Post-processing</source>
+        <translation>المعالجة اللاحقة</translation>
+    </message>
+    <message>
+        <source>Enables bloom, ambient occlusion, sun shafts, and anti-aliasing</source>
+        <translation>يفعّل التوهج والانسداد المحيطي وأشعة الشمس ومنع التعرّج</translation>
+    </message>
+    <message>
+        <source>Custom graphics overrides active</source>
+        <translation>إعدادات رسومية مخصصة مفعّلة</translation>
+    </message>
+    <message>
+        <source>Reset to Preset</source>
+        <translation>إعادة إلى الإعداد المسبق</translation>
+    </message>
+    <message>
+        <source>All Controls</source>
+        <translation>كل عناصر التحكم</translation>
+    </message>
+    <message>
+        <source>Camera &amp; Mouse</source>
+        <translation>الكاميرا والفأرة</translation>
+    </message>
+    <message>
+        <source>Key Bindings</source>
+        <translation>تعيين المفاتيح</translation>
+    </message>
+    <message>
+        <source>%1° (%2)</source>
+        <translation>%1° (%2)</translation>
     </message>
 </context>
 <context>
@@ -16481,6 +16789,14 @@ Right-click to cancel.</source>
     <message>
         <source>End tutorial</source>
         <translation>إنهاء الدليل التعليمي</translation>
+    </message>
+    <message>
+        <source>Keep tutorial</source>
+        <translation>إبقاء الدرس التعليمي</translation>
+    </message>
+    <message>
+        <source>Confirm end</source>
+        <translation>تأكيد الإنهاء</translation>
     </message>
 </context>
 <context>

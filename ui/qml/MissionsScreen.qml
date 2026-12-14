@@ -74,13 +74,17 @@ Item {
         return root.condition_lines(mission ? mission.defeat_conditions : null);
     }
 
-    function starting_force_text(mission) {
+    function starting_force_text(mission, want_structures) {
         if (!mission || !mission.starting_force || mission.starting_force.length === 0)
             return "";
+        var check_structures = want_structures === true;
         var parts = [];
         for (var i = 0; i < mission.starting_force.length; i++) {
             var unit = mission.starting_force[i];
             if (!unit)
+                continue;
+            var is_struct = !!unit.is_structure;
+            if (want_structures !== undefined && is_struct !== check_structures)
                 continue;
             parts.push(qsTr("%1 × %2").arg(Design.Numerals.grouped(unit.count)).arg(Design.Icons.humanise(String(unit.type))));
         }
@@ -595,7 +599,15 @@ Item {
                                 heading: qsTr("You bring")
                                 heading_color: Design.Theme.textSecondary
                                 marker: Design.Icons.formation
-                                lines: root.starting_force_text(root.selected).length > 0 ? [root.starting_force_text(root.selected)] : []
+                                lines: root.starting_force_text(root.selected, false).length > 0 ? [root.starting_force_text(root.selected, false)] : []
+                            }
+
+                            MissionOrderList {
+                                Layout.fillWidth: true
+                                heading: qsTr("Garrison & works")
+                                heading_color: Design.Theme.textSecondary
+                                marker: Design.Icons.build
+                                lines: root.starting_force_text(root.selected, true).length > 0 ? [root.starting_force_text(root.selected, true)] : []
                             }
 
                             MissionOrderList {
@@ -608,7 +620,7 @@ Item {
 
                             MissionOrderList {
                                 Layout.fillWidth: true
-                                heading: qsTr("It ends badly if")
+                                heading: qsTr("Defeat conditions")
                                 heading_color: Design.Theme.danger
                                 marker: Design.Icons.warning
                                 lines: root.failure_lines(root.selected)

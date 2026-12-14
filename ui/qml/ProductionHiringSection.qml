@@ -101,6 +101,7 @@ Column {
 
             RecruitCard {
                 required property var modelData
+                required property int index
 
                 objectName: "hiringOffer_" + modelData.key
                 width: offersGrid.cardWidth
@@ -113,6 +114,7 @@ Column {
                 unit_info: modelData
                 cost_pitch: offersGrid.costPitch
                 recruit_key: modelData.key
+                hotkey_text: index < 9 ? ("Alt+" + (index + 1)) : ""
                 card_state: ({
                         "enabled": modelData.available === true,
                         "reason": modelData.blocked_reason || ""

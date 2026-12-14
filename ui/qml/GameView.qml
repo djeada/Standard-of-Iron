@@ -273,6 +273,30 @@ Item {
                 return false;
             game.placement.on_formation_command();
             return true;
+        case "rts.order_build":
+            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("build") : false;
+        case "rts.order_collect":
+            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("collect") : false;
+        case "rts.order_auto_gather":
+            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("auto_gather") : false;
+        case "rts.order_repair":
+            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("repair") : false;
+        case "rts.order_dismantle":
+            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("dismantle") : false;
+        case "rts.order_join":
+            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("join") : false;
+        case "rts.order_divide":
+            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("divide") : false;
+        case "rts.cycle_production_building":
+            if (event.isAutoRepeat || !game.orders || !game.orders.cycle_production_building)
+                return false;
+            if (game.orders.cycle_production_building("") > 0) {
+                if (shiftHeld && game.camera && game.camera.center_on_selection)
+                    game.camera.center_on_selection();
+            } else {
+                Design.Notifications.ambient(qsTr("No production buildings available"));
+            }
+            return true;
         case "rts.camera_pan_up":
             begin_pan_action(actionId, event);
             game.camera.move(0, inputStep);
@@ -388,6 +412,20 @@ Item {
             game_view.select_formation_intent_slot(digit_key === Qt.Key_0 ? 9 : digit_key - Qt.Key_1);
             event.accepted = true;
             return;
+        }
+        if (!replay_active && !is_commander_mode() && !event.isAutoRepeat && digit_key >= Qt.Key_1 && digit_key <= Qt.Key_9 && typeof hud !== 'undefined' && hud.visible && hud.trigger_production_slot) {
+            var altHeld = (event.modifiers & Qt.AltModifier) !== 0;
+            var bareBuildDigit = event.modifiers === Qt.NoModifier && hud.current_command_mode === "build";
+            if ((altHeld || bareBuildDigit) && hud.trigger_production_slot(digit_key - Qt.Key_1, bareBuildDigit)) {
+                event.accepted = true;
+                return;
+            }
+        }
+        if ((event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier) !== 0)) && !event.isAutoRepeat && !replay_active && !is_commander_mode() && typeof hud !== 'undefined' && hud.visible && hud.cycle_subgroup) {
+            if (hud.cycle_subgroup(false)) {
+                event.accepted = true;
+                return;
+            }
         }
         if (event.key === Qt.Key_O && event.modifiers === Qt.NoModifier && !event.isAutoRepeat && !is_commander_mode() && typeof hud !== 'undefined' && hud.visible && InputBindings.actions_for_key(event.key, event.modifiers, input_context()).length === 0) {
             hud.toggle_objectives();
@@ -517,6 +555,13 @@ Item {
             onPositionChanged: function (mouse) {
                 if (game_view.replay_active && !(mouse.buttons & Qt.MiddleButton))
                     return;
+                if ((mouse.buttons & Qt.MiddleButton) && typeof game !== 'undefined') {
+                    if (mouseArea.middle_orbit)
+                        game.camera.orbit_drag_update(mouse.x, mouse.y);
+                    else
+                        game.camera.drag_pan_update(mouse.x, mouse.y);
+                    return;
+                }
                 if (is_selecting) {
                     var endX = mouse.x;
                     var endY = mouse.y;
@@ -527,12 +572,7 @@ Item {
                 } else {
                     if (!game_view.replay_active && typeof game !== 'undefined' && game.orders.set_hover_at_screen)
                         game.orders.set_hover_at_screen(mouse.x, mouse.y);
-                    if ((mouse.buttons & Qt.MiddleButton) && typeof game !== 'undefined') {
-                        if (mouseArea.middle_orbit)
-                            game.camera.orbit_drag_update(mouse.x, mouse.y);
-                        else
-                            game.camera.drag_pan_update(mouse.x, mouse.y);
-                    } else if ((mouse.buttons & Qt.RightButton) && typeof game !== 'undefined' && game.orders.on_right_move) {
+                    if ((mouse.buttons & Qt.RightButton) && typeof game !== 'undefined' && game.orders.on_right_move) {
                         if (!game_view.is_rally_placement())
                             game.orders.on_right_move(mouse.x, mouse.y);
                     } else if (game_view.is_placing_formation) {
@@ -573,6 +613,10 @@ Item {
                 if (mouse.button === Qt.MiddleButton) {
                     if (typeof game === 'undefined')
                         return;
+                    if (is_selecting) {
+                        is_selecting = false;
+                        selectionBox.visible = false;
+                    }
                     mouseArea.middle_orbit = (mouse.modifiers & Qt.AltModifier) !== 0;
                     if (mouseArea.middle_orbit)
                         game.camera.orbit_drag_begin(mouse.x, mouse.y);

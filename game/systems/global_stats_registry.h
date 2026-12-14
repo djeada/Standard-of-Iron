@@ -47,6 +47,8 @@ struct PlayerStats {
 
   // Men lost, by the kind of troop they served in.
   std::array<int, k_troop_class_count> losses_by_class{};
+  // Enemy men cut down, by the kind of troop that struck the killing blow.
+  std::array<int, k_troop_class_count> kills_by_class{};
 
   // What the player's own commander did while they fought him in Direct
   // Commander mode: damage dealt, and enemy men and buildings it cost.

@@ -119,6 +119,17 @@ Item {
         return available_nations[offset % available_nations.length];
     }
 
+    function opposing_nation_entry(excludeNationId, offset) {
+        if (!available_nations || available_nations.length === 0)
+            return default_nation_entry();
+        for (let k = 0; k < available_nations.length; k++) {
+            let candidate = available_nations[(offset + k) % available_nations.length];
+            if (candidate.id !== excludeNationId)
+                return candidate;
+        }
+        return nation_entry_at(offset);
+    }
+
     property string preferred_human_nation: ""
     property string preferred_human_commander: ""
 
@@ -157,6 +168,22 @@ Item {
                 apply_commander(i, commander);
             let usedColors = used_player_colors(i);
             set_player_color(i, preferred_color_index(nation.id, usedColors));
+            let humanTeam = players_model.get(i).team_id;
+            for (let r = 0; r < players_model.count; r++) {
+                if (r === i || players_model.get(r).isHuman)
+                    continue;
+                if (players_model.get(r).team_id !== humanTeam && players_model.get(r).nationId === nation.id) {
+                    let rival = opposing_nation_entry(nation.id, r);
+                    players_model.setProperty(r, "nationId", rival.id);
+                    players_model.setProperty(r, "nationName", rival.name);
+                    let rivalCmd = least_used_commander_entry(rival.id, r);
+                    if (rivalCmd)
+                        apply_commander(r, rivalCmd);
+                    if (!players_model.get(r).colorPicked)
+                        set_player_color(r, preferred_color_index(rival.id, used_player_colors(r)));
+                }
+            }
+            enforce_city_nations();
             update_validation_error();
             refresh_map_preview();
             return;
@@ -356,16 +383,62 @@ Item {
     }
 
     function free_base_for(playerId, exceptIndex) {
-        for (let i = 0; i < map_bases.length; i++) {
-            let candidate = map_bases[i];
-            if (Number(candidate.defaultPlayerId) === Number(playerId) && roster_index_for_base(candidate.key, exceptIndex) === -1)
-                return String(candidate.key);
+        let freeBases = [];
+        for (let k = 0; k < map_bases.length; k++) {
+            if (roster_index_for_base(map_bases[k].key, exceptIndex) === -1)
+                freeBases.push(map_bases[k]);
         }
-        for (let j = 0; j < map_bases.length; j++) {
-            if (roster_index_for_base(map_bases[j].key, exceptIndex) === -1)
-                return String(map_bases[j].key);
+        if (freeBases.length === 0)
+            return "";
+        if (exceptIndex >= 0 && exceptIndex < players_model.count) {
+            let myTeam = players_model.get(exceptIndex).team_id;
+            let enemyBases = [];
+            let allyBases = [];
+            for (let s = 0; s < players_model.count; s++) {
+                if (s === exceptIndex || !players_model.get(s).isEnabled)
+                    continue;
+                let claimed = base_entry(players_model.get(s).baseKey);
+                if (!claimed)
+                    continue;
+                if (players_model.get(s).team_id !== myTeam)
+                    enemyBases.push(claimed);
+                else
+                    allyBases.push(claimed);
+            }
+            if (enemyBases.length > 0) {
+                let bestKey = "";
+                let bestScore = -1e9;
+                for (let f = 0; f < freeBases.length; f++) {
+                    let cand = freeBases[f];
+                    let cx = Number(cand.previewX !== undefined ? cand.previewX : 0.5);
+                    let cy = Number(cand.previewY !== undefined ? cand.previewY : 0.5);
+                    let minEnemyD2 = 1e9;
+                    for (let e = 0; e < enemyBases.length; e++) {
+                        let dx = cx - Number(enemyBases[e].previewX !== undefined ? enemyBases[e].previewX : 0.5);
+                        let dy = cy - Number(enemyBases[e].previewY !== undefined ? enemyBases[e].previewY : 0.5);
+                        minEnemyD2 = Math.min(minEnemyD2, dx * dx + dy * dy);
+                    }
+                    let allyPenalty = 0;
+                    for (let a = 0; a < allyBases.length; a++) {
+                        let adx = cx - Number(allyBases[a].previewX !== undefined ? allyBases[a].previewX : 0.5);
+                        let ady = cy - Number(allyBases[a].previewY !== undefined ? allyBases[a].previewY : 0.5);
+                        allyPenalty += (adx * adx + ady * ady) * 0.25;
+                    }
+                    let score = minEnemyD2 - allyPenalty;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestKey = String(cand.key);
+                    }
+                }
+                if (bestKey !== "")
+                    return bestKey;
+            }
         }
-        return "";
+        for (let i = 0; i < freeBases.length; i++) {
+            if (Number(freeBases[i].defaultPlayerId) === Number(playerId))
+                return String(freeBases[i].key);
+        }
+        return String(freeBases[0].key);
     }
 
     function apply_base(index, key) {
@@ -693,7 +766,14 @@ Item {
                 teamSizes[seatTeam]++;
         }
         let defaultTeamId = players_model.count > 0 && teamSizes[0] < teamSizes[1] ? 0 : (players_model.count > 0 ? 1 : 0);
-        let defaultNation = nation_entry_at(players_model.count);
+        let rivalNationId = "";
+        for (let p = 0; p < players_model.count; p++) {
+            if (players_model.get(p).team_id !== defaultTeamId) {
+                rivalNationId = players_model.get(p).nationId;
+                break;
+            }
+        }
+        let defaultNation = rivalNationId !== "" ? opposing_nation_entry(rivalNationId, players_model.count) : nation_entry_at(players_model.count);
         let colorIdx = preferred_color_index(defaultNation.id, used_player_colors(-1));
         let color = player_color(colorIdx);
         let defaultCommander = least_used_commander_entry(defaultNation.id, -1);
@@ -1163,10 +1243,14 @@ Item {
                                 keyNavigationWraps: false
                                 boundsBehavior: Flickable.StopAtBounds
                                 visible: count > 0
-                                onCurrentIndexChanged: select_map(currentIndex)
+                                onCurrentIndexChanged: {
+                                    if (currentIndex >= 0)
+                                        list.positionViewAtIndex(currentIndex, ListView.Contain);
+                                    select_map(currentIndex);
+                                }
 
-                                ScrollBar.vertical: ScrollBar {
-                                    policy: list.contentHeight > list.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                                ScrollBar.vertical: Design.IronScrollBar {
+                                    id: map_list_scroll_bar
                                 }
 
                                 delegate: Rectangle {
@@ -1175,7 +1259,7 @@ Item {
                                     readonly property bool current: index === list.currentIndex
                                     readonly property int slot_count: Number((typeof playerCount !== "undefined") ? playerCount : ((modelData && modelData.playerCount !== undefined) ? modelData.playerCount : 0))
 
-                                    width: list.width - (list.ScrollBar.vertical.visible ? Theme.spacingMedium : 0)
+                                    width: list.width - (map_list_scroll_bar.overflowing ? map_list_scroll_bar.thickness + Theme.spacingTiny : 0)
                                     height: 84
                                     radius: Design.Metrics.radiusSmall
                                     clip: true
@@ -1862,6 +1946,7 @@ Item {
 
                 Row {
                     spacing: Theme.spacingSmall
+                    layoutDirection: root.LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
 
                     Design.IronHotkeyLabel {
                         text: qsTr("↑ ↓ Choose")

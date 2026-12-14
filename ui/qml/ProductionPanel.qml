@@ -9,6 +9,7 @@ Rectangle {
     id: productionPanel
 
     property int selection_tick: 0
+    property bool build_mode_active: false
     property var production: null
     property var placement: null
     property var player_state: null
@@ -30,6 +31,94 @@ Rectangle {
 
     function has_selected_type(type) {
         return !!(productionPanel.production && productionPanel.production.has_selected_type && productionPanel.production.has_selected_type(type));
+    }
+
+    function trigger_hotkey_slot(slotIndex, bareDigit) {
+        if (slotIndex < 0 || !productionPanel.production)
+            return false;
+        if (bareDigit === true) {
+            if (!productionPanel.build_mode_active || !productionPanel.has_selected_type("builder"))
+                return false;
+        }
+        if (!bareDigit && productionPanel.has_barracks_selection) {
+            var bCards = barracksView.cards || [];
+            if (slotIndex >= bCards.length)
+                return false;
+            var bEntry = bCards[slotIndex];
+            var bInfo = productionPanel.get_unit_production_info(bEntry.unit_type, productionPanel.barracks_state.nation_id);
+            var bQueue = (productionPanel.barracks_state.in_progress ? 1 : 0) + (productionPanel.barracks_state.queue_size || 0);
+            var bState = productionPanel.recruit_card_state(productionPanel.barracks_state, bInfo, bQueue, bEntry.unit_type);
+            var bRepeating = productionPanel.barracks_state.repeat_product === bEntry.unit_type;
+            if (bState.enabled || bRepeating) {
+                Design.UiSound.activate();
+                productionPanel.recruit_unit(bEntry.unit_type);
+            } else {
+                Design.UiSound.warning();
+            }
+            return true;
+        }
+        if (!bareDigit && productionPanel.hiring_state.has_hiring === true) {
+            var offers = productionPanel.hiring_state.offers || [];
+            if (slotIndex >= offers.length)
+                return false;
+            var offer = offers[slotIndex];
+            if (offer.available === true) {
+                Design.UiSound.activate();
+                productionPanel.recruit_unit(offer.key);
+            } else {
+                Design.UiSound.warning();
+            }
+            return true;
+        }
+        if (!bareDigit && productionPanel.has_selected_type("temple")) {
+            if (slotIndex >= productionPanel.temple_recruit_cards.length)
+                return false;
+            var tEntry = productionPanel.temple_recruit_cards[slotIndex];
+            var tProd = (productionPanel.production && productionPanel.production.selected_temple_state) ? productionPanel.production.selected_temple_state() : productionPanel.default_production_state();
+            var tInfo = productionPanel.get_unit_production_info(tEntry.unit_type, tProd.nation_id);
+            var tQueue = (tProd.in_progress ? 1 : 0) + (tProd.queue_size || 0);
+            var tState = productionPanel.recruit_card_state(tProd, tInfo, tQueue, tEntry.unit_type);
+            if (tState.enabled) {
+                Design.UiSound.activate();
+                productionPanel.recruit_unit(tEntry.unit_type);
+            } else {
+                Design.UiSound.warning();
+            }
+            return true;
+        }
+        if (!bareDigit && productionPanel.has_selected_type("home")) {
+            if (slotIndex !== 0)
+                return false;
+            var hProd = (productionPanel.production && productionPanel.production.selected_home_state) ? productionPanel.production.selected_home_state() : productionPanel.default_production_state();
+            var hInfo = productionPanel.get_unit_production_info("civilian", hProd.nation_id);
+            var hQueue = (hProd.in_progress ? 1 : 0) + (hProd.queue_size || 0);
+            var hCap = ((hProd.produced_count || 0) + hQueue) < (hProd.max_units || 0);
+            var hState = productionPanel.recruit_card_state(hProd, hInfo, hQueue, "civilian");
+            if (hProd.has_home === true && hCap && hState.enabled) {
+                Design.UiSound.activate();
+                productionPanel.recruit_unit("civilian");
+            } else {
+                Design.UiSound.warning();
+            }
+            return true;
+        }
+        if (productionPanel.has_selected_type("builder")) {
+            var builderProd = (productionPanel.production && productionPanel.production.selected_builder_state) ? productionPanel.production.selected_builder_state() : ({});
+            var specs = builderSectionItem.visible_specs(builderProd.nation_buildings);
+            if (slotIndex >= specs.length)
+                return false;
+            var spec = specs[slotIndex];
+            var cInfo = productionPanel.get_construction_info(spec.item_type);
+            var cState = productionPanel.construction_card_state(builderProd, cInfo, spec.item_type);
+            if (cState.enabled) {
+                Design.UiSound.activate();
+                productionPanel.builder_construction(spec.item_type);
+            } else {
+                Design.UiSound.warning();
+            }
+            return true;
+        }
+        return false;
     }
 
     readonly property var recruit_unit_cards: [{
@@ -435,6 +524,7 @@ Rectangle {
             }
 
             ProductionBuilderSection {
+                id: builderSectionItem
                 panel: productionPanel
             }
 

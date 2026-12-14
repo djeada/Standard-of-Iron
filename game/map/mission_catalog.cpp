@@ -88,13 +88,17 @@ auto build_objective_list(const std::vector<Game::Mission::Condition>& condition
 
 constexpr int k_local_player_id = 1;
 
-void add_to_force(QVariantList& force, const QString& type, int count) {
+void add_to_force(QVariantList& force,
+                  const QString& type,
+                  int count,
+                  bool is_structure = false) {
   if (type.isEmpty() || count <= 0) {
     return;
   }
   for (auto& value : force) {
     QVariantMap entry = value.toMap();
-    if (entry.value(QStringLiteral("type")).toString() == type) {
+    if (entry.value(QStringLiteral("type")).toString() == type &&
+        entry.value(QStringLiteral("is_structure")).toBool() == is_structure) {
       entry[QStringLiteral("count")] =
           entry.value(QStringLiteral("count")).toInt() + count;
       value = entry;
@@ -104,18 +108,24 @@ void add_to_force(QVariantList& force, const QString& type, int count) {
   QVariantMap entry;
   entry[QStringLiteral("type")] = type;
   entry[QStringLiteral("count")] = count;
+  entry[QStringLiteral("is_structure")] = is_structure;
   force.append(entry);
 }
 
 void add_authored_map_force(const QJsonObject& map_object, QVariantList& force) {
   for (const char* key : {SPAWNS, STRUCTURES}) {
+    const bool is_structure = (QLatin1String(key) == QLatin1String(STRUCTURES));
     for (const auto value : map_object.value(QLatin1String(key)).toArray()) {
       const QJsonObject entry = value.toObject();
       if (entry.value(QLatin1String(PLAYER_ID)).toInt(k_local_player_id) !=
           k_local_player_id) {
         continue;
       }
-      add_to_force(force, entry.value(QLatin1String(TYPE)).toString(), 1);
+      const QString type = entry.value(QLatin1String(TYPE)).toString();
+      if (is_structure && type == QStringLiteral("wall")) {
+        continue;
+      }
+      add_to_force(force, type, 1, is_structure);
     }
   }
 }

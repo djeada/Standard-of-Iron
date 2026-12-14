@@ -155,6 +155,10 @@ Item {
             for (var cls in entry.lossesByClass)
                 classes[cls] = (Number(classes[cls]) || 0) + (Number(entry.lossesByClass[cls]) || 0);
             into.lossesByClass = classes;
+            var kills = Object.assign({}, into.killsByClass);
+            for (var kcls in entry.killsByClass)
+                kills[kcls] = (Number(kills[kcls]) || 0) + (Number(entry.killsByClass[kcls]) || 0);
+            into.killsByClass = kills;
         }
         return merged;
     }
@@ -203,6 +207,7 @@ Item {
                     "barracks": stats.barracksOwned,
                     "timeline": stats.timeline || [],
                     "lossesByClass": stats.lossesByClass || {},
+                    "killsByClass": stats.killsByClass || {},
                     "commanderDamage": stats.commanderDamage || 0,
                     "commanderMenFelled": stats.commanderMenFelled || 0,
                     "commanderStructureDamage": stats.commanderStructureDamage || 0,

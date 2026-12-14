@@ -3,6 +3,7 @@
 #include <QJsonObject>
 
 #include <algorithm>
+#include <optional>
 #include <unordered_map>
 
 #include "../core/ambient_session.h"
@@ -37,6 +38,22 @@ auto men_of(Engine::Core::EntityID unit_id, Game::Units::SpawnType spawn_type) -
     }
   }
   return std::max(1, troop_type_men(NationID::RomanRepublic, spawn_type));
+}
+
+// The troop class of the entity that struck a killing blow, while it still
+// stands in the world; towers, traps and vanished killers have none.
+auto killer_troop_class(Engine::Core::EntityID killer_id) -> std::optional<TroopClass> {
+  if (killer_id == 0) {
+    return std::nullopt;
+  }
+  const auto* world = Game::Session::ambient_services().world;
+  const auto* killer = world != nullptr
+                           ? world->try_get<Engine::Core::UnitComponent>(killer_id)
+                           : nullptr;
+  if (killer == nullptr || Game::Units::is_building_spawn(killer->spawn_type)) {
+    return std::nullopt;
+  }
+  return troop_class_of(killer->spawn_type);
 }
 
 auto killer_is_contender(int killer_owner_id) -> bool {
@@ -166,6 +183,17 @@ auto GlobalStatsRegistry::serialize_counters() const -> QJsonArray {
     if (!by_class.isEmpty()) {
       entry["losses_by_class"] = by_class;
     }
+    QJsonObject kills_by_class;
+    for (std::size_t i = 0; i < k_troop_class_count; ++i) {
+      if (stats.kills_by_class[i] != 0) {
+        kills_by_class[QString::fromLatin1(
+            troop_class_key(static_cast<TroopClass>(i)).data())] =
+            stats.kills_by_class[i];
+      }
+    }
+    if (!kills_by_class.isEmpty()) {
+      entry["kills_by_class"] = kills_by_class;
+    }
     if (stats.commander_damage != 0 || stats.commander_structure_damage != 0) {
       entry["commander_damage"] = stats.commander_damage;
       entry["commander_men_felled"] = stats.commander_men_felled;
@@ -188,12 +216,12 @@ void GlobalStatsRegistry::restore_counters(const QJsonArray& counters) {
     stats.losses = entry.value("losses").toInt();
     stats.losses_to_wild = entry.value("losses_to_wild").toInt();
     const QJsonObject by_class = entry.value("losses_by_class").toObject();
+    const QJsonObject kills_by_class = entry.value("kills_by_class").toObject();
     for (std::size_t i = 0; i < k_troop_class_count; ++i) {
-      stats.losses_by_class[i] =
-          by_class
-              .value(QString::fromLatin1(
-                  troop_class_key(static_cast<TroopClass>(i)).data()))
-              .toInt();
+      const QString key =
+          QString::fromLatin1(troop_class_key(static_cast<TroopClass>(i)).data());
+      stats.losses_by_class[i] = by_class.value(key).toInt();
+      stats.kills_by_class[i] = kills_by_class.value(key).toInt();
     }
     stats.commander_damage = entry.value("commander_damage").toInt();
     stats.commander_men_felled = entry.value("commander_men_felled").toInt();
@@ -294,7 +322,11 @@ void GlobalStatsRegistry::on_unit_died(const Engine::Core::UnitDiedEvent& event)
   const bool wild_killer = Game::Core::is_neutral_owner(event.killer_owner_id);
   if (wild_killer ||
       OwnerRegistry::instance().are_enemies(event.killer_owner_id, event.owner_id)) {
-    m_player_stats[event.killer_owner_id].enemies_killed += men;
+    auto& killer_stats = m_player_stats[event.killer_owner_id];
+    killer_stats.enemies_killed += men;
+    if (const auto killer_class = killer_troop_class(event.killer_id)) {
+      killer_stats.kills_by_class[static_cast<std::size_t>(*killer_class)] += men;
+    }
   }
 }
 
@@ -353,6 +385,7 @@ void GlobalStatsRegistry::rebuild_from_world(Engine::Core::World& world) {
     counters.losses = stats.losses;
     counters.losses_to_wild = stats.losses_to_wild;
     counters.losses_by_class = stats.losses_by_class;
+    counters.kills_by_class = stats.kills_by_class;
     counters.commander_damage = stats.commander_damage;
     counters.commander_men_felled = stats.commander_men_felled;
     counters.commander_structure_damage = stats.commander_structure_damage;

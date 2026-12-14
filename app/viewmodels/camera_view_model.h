@@ -84,6 +84,9 @@ private:
   [[nodiscard]] auto
   ground_under_screen(float sx, float sy, QVector3D& out) const -> bool;
   bool m_drag_pan_active = false;
+  bool m_drag_pan_ground_valid = false;
+  float m_drag_pan_last_x = 0.0F;
+  float m_drag_pan_last_y = 0.0F;
   QVector3D m_drag_pan_anchor;
   bool m_orbit_drag_active = false;
   float m_orbit_drag_last_x = 0.0F;

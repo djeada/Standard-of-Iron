@@ -215,7 +215,16 @@ auto parse_command_line(QCoreApplication& app,
     opts.screenshot_view = parser.value(screenshot_view_opt).trimmed().toLower();
     bool delay_ok = false;
     const int parsed_delay = parser.value(screenshot_delay_opt).toInt(&delay_ok);
-    opts.screenshot_delay_ms = (delay_ok && parsed_delay >= 0) ? parsed_delay : 1200;
+    const bool is_battle_view = opts.screenshot_view == QStringLiteral("hud") ||
+                                opts.screenshot_view == QStringLiteral("rpg") ||
+                                opts.screenshot_view == QStringLiteral("briefing") ||
+                                opts.screenshot_view == QStringLiteral("tutorial") ||
+                                opts.screenshot_view == QStringLiteral("commander");
+    const int fallback_delay = is_battle_view ? 20000 : 1200;
+    opts.screenshot_delay_ms =
+        (parser.isSet(screenshot_delay_opt) && delay_ok && parsed_delay >= 0)
+            ? parsed_delay
+            : fallback_delay;
     const QStringList size = parser.value(screenshot_size_opt).split(QLatin1Char('x'));
     if (size.size() == 2) {
       opts.screenshot_size = QSize(std::clamp(size[0].toInt(), 320, 7680),

@@ -217,9 +217,25 @@ Item {
         bottomRoot.recent_order_text = accepted ? qsTr("Order given: %1").arg(message) : qsTr("Refused: %1").arg(message);
         recentOrderClear.interval = accepted ? 2800 : 4200;
         recentOrderClear.restart();
+        if (!accepted && current_command_mode !== "normal")
+            Design.Notifications.warning(message);
+    }
+
+    function cycle_subgroup(reverse) {
+        var name = selectionZone.cycleSubgroup(reverse);
+        if (name && name.length > 0) {
+            bottomRoot.recent_order_accepted = true;
+            bottomRoot.recent_order_text = qsTr("Sub-group: %1 (Shift+Tab)").arg(name);
+            recentOrderClear.interval = 2200;
+            recentOrderClear.restart();
+            return true;
+        }
+        return false;
     }
 
     function command_banner_text() {
+        if (!bottomRoot.recent_order_accepted && bottomRoot.recent_order_text !== "")
+            return bottomRoot.recent_order_text;
         if (!has_movable_units)
             return qsTr("No troops selected");
         if (current_command_mode === "normal")
@@ -252,6 +268,8 @@ Item {
     }
 
     function banner_tone() {
+        if (!bottomRoot.recent_order_accepted && bottomRoot.recent_order_text !== "")
+            return Design.Theme.danger;
         if (!has_movable_units)
             return Design.Theme.textDisabled;
         if (current_command_mode === "normal" && bottomRoot.recent_order_text !== "")
@@ -344,6 +362,7 @@ Item {
         }, {
             "id": "build",
             "label": qsTr("Build"),
+            "binding": "rts.order_build",
             "needsTroops": true,
             "mode": "build",
             "hint": qsTr("Open the builder's structure list and place one."),
@@ -372,6 +391,7 @@ Item {
         }, {
             "id": "collect",
             "label": qsTr("Collect"),
+            "binding": "rts.order_collect",
             "needsTroops": true,
             "activeFromPlacing": true,
             "hint": qsTr("Send a builder to fell a tree, break a boulder, work an ore seam, reap a ripe farm or slaughter a sheep."),
@@ -402,6 +422,7 @@ Item {
             "id": "auto_gather",
             "label": qsTr("Auto Gather"),
             "shortLabel": qsTr("Auto"),
+            "binding": "rts.order_auto_gather",
             "needsTroops": true,
             "hint": qsTr("Builders keep finding and working the nearest resource on their own."),
             "details": [{
@@ -422,6 +443,7 @@ Item {
         }, {
             "id": "repair",
             "label": qsTr("Repair"),
+            "binding": "rts.order_repair",
             "needsTroops": true,
             "activeFromPlacing": true,
             "hint": qsTr("Send a builder to mend one of your damaged buildings."),
@@ -441,6 +463,7 @@ Item {
             "id": "dismantle",
             "label": qsTr("Dismantle"),
             "shortLabel": qsTr("Scrap"),
+            "binding": "rts.order_dismantle",
             "needsTroops": true,
             "activeFromPlacing": true,
             "hint": qsTr("Send builders to take one of your own buildings apart and get part of its cost back."),
@@ -462,6 +485,7 @@ Item {
         }, {
             "id": "divide",
             "label": qsTr("Split"),
+            "binding": "rts.order_divide",
             "needsTroops": true,
             "hint": qsTr("Break the selected squad into two smaller ones so they can work or fight in two places at once."),
             "details": [{
@@ -479,6 +503,7 @@ Item {
         }, {
             "id": "join",
             "label": qsTr("Join"),
+            "binding": "rts.order_join",
             "needsTroops": true,
             "hint": qsTr("Fold squads of the same kind that have lost men back into full-strength ones."),
             "details": [{
@@ -600,10 +625,48 @@ Item {
                     bottomRoot.update_action_states();
                 }
             }
+        }, {
+            "id": "lead_commander",
+            "label": qsTr("Lead Commander"),
+            "shortLabel": qsTr("Lead"),
+            "binding": "global.toggle_control_mode",
+            "hint": qsTr("Step into your commander's boots to fight and lead troops directly from the battlefield."),
+            "details": [{
+                    "term": qsTr("Mode"),
+                    "text": qsTr("Switches between tactical RTS view and 3rd-person direct commander combat.")
+                }, {
+                    "term": qsTr("Return"),
+                    "text": qsTr("Press %1 again at any time to return to the tactical battle view.").arg(InputBindings.display_shortcut_for("global.toggle_control_mode"))
+                }],
+            "unavailable": qsTr("Select your commander to take direct control"),
+            "invoke": function () {
+                if (bottomRoot.game_ready() && game.commander.toggle_mode)
+                    game.commander.toggle_mode();
+            }
+        }, {
+            "id": "formation",
+            "label": qsTr("Formation"),
+            "shortLabel": qsTr("Form"),
+            "binding": "rts.order_formation",
+            "needsTroops": true,
+            "activeFromPlacing": true,
+            "hint": qsTr("Arrange the selected fighting troops into line, column, wedge, square, or faction formations."),
+            "details": [{
+                    "term": qsTr("Give it"),
+                    "text": qsTr("Press Formation (or right-drag on the ground) to choose a shape, width, and facing.")
+                }, {
+                    "term": qsTr("Mixed groups"),
+                    "text": qsTr("Works even when builders or commanders are selected alongside your troops.")
+                }],
+            "unavailable": qsTr("Select at least two fighting units to form up"),
+            "invoke": function () {
+                if (bottomRoot.game_ready() && game.placement.on_formation_command)
+                    game.placement.on_formation_command();
+            }
         }]
 
     readonly property var primaryCommandIds: ["attack", "guard", "patrol", "hold", "stop"]
-    readonly property var contextualCommandIds: ["build", "collect", "auto_gather", "repair", "dismantle", "divide", "join", "deliver", "rally", "aura", "gate", "roll_stones", "cross_raft", "heal"]
+    readonly property var contextualCommandIds: ["lead_commander", "formation", "build", "collect", "auto_gather", "repair", "dismantle", "divide", "join", "deliver", "rally", "aura", "gate", "roll_stones", "cross_raft", "heal"]
     readonly property var primaryCommands: bottomRoot.commands_for_ids(bottomRoot.primaryCommandIds)
 
     property var contextualCommands: []
@@ -650,6 +713,11 @@ Item {
             if (!entry)
                 continue;
             var state = bottomRoot.action_state(entry.id);
+            if (entry.id === "formation") {
+                if (state.eligibleCount >= 2 || state.active || state.placing)
+                    out.push(entry.id);
+                continue;
+            }
             var isCurrentMode = entry.mode && bottomRoot.current_command_mode === entry.mode;
             if (state.eligibleCount > 0 || state.active || state.mixed || state.placing || state.passive || isCurrentMode)
                 out.push(entry.id);
@@ -660,7 +728,25 @@ Item {
     function hotkey_for(entry) {
         if (!entry.binding)
             return "";
+        var rev = InputBindings.revision;
+        void rev;
         return InputBindings.display_shortcut_for(entry.binding);
+    }
+
+    function invoke_command_by_id(commandId) {
+        var entry = bottomRoot.command_by_id(commandId);
+        if (!entry)
+            return false;
+        var state = bottomRoot.action_state(commandId);
+        var isCurrentMode = entry.mode && bottomRoot.current_command_mode === entry.mode;
+        if (state.passive || (entry.needsTroops && !bottomRoot.has_movable_units) || (!entry.ignoreActionState && !state.enabled && !isCurrentMode && !state.placing))
+            return false;
+        bottomRoot.invoke_command(entry);
+        return true;
+    }
+
+    function trigger_production_slot(slotIndex, bareDigit) {
+        return productionZone.visible && productionZone.trigger_hotkey_slot ? productionZone.trigger_hotkey_slot(slotIndex, bareDigit) : false;
     }
 
     function invoke_command(entry) {
@@ -1137,6 +1223,7 @@ Item {
                 cornerRadius: Design.Metrics.radiusMedium
             }
             selection_tick: bottomRoot.selection_tick
+            build_mode_active: bottomRoot.current_command_mode === "build"
             production: bottomRoot.game_ready() ? game.production : null
             placement: bottomRoot.game_ready() ? game.placement : null
             player_state: bottomRoot.game_ready() ? game.selected_player_state : null

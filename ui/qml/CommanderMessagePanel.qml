@@ -175,7 +175,7 @@ Item {
                         visible: !portrait.live && status === Image.Ready
                         fillMode: Image.PreserveAspectFit
                         smooth: true
-                        mipmap: true
+                        mipmap: false
                         asynchronous: false
                     }
 

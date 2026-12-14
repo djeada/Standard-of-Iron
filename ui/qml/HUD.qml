@@ -64,6 +64,18 @@ Item {
         return rpgFpvOverlay.visible && rpgFpvOverlay.equipment_key(command, dx, dy);
     }
 
+    function cycle_subgroup(reverse) {
+        return bottomPanelLoader.item && bottomPanelLoader.item.cycle_subgroup ? bottomPanelLoader.item.cycle_subgroup(reverse === true) : false;
+    }
+
+    function invoke_rts_command(command_id) {
+        return bottomPanelLoader.item && bottomPanelLoader.item.invoke_command_by_id ? bottomPanelLoader.item.invoke_command_by_id(command_id) : false;
+    }
+
+    function trigger_production_slot(slot_index, bare_digit) {
+        return bottomPanelLoader.item && bottomPanelLoader.item.trigger_production_slot ? bottomPanelLoader.item.trigger_production_slot(slot_index, bare_digit === true) : false;
+    }
+
     function toggle_objectives() {
         hud.objectives_visible = !hud.objectives_visible;
         if (hud.objectives_visible)
@@ -283,6 +295,7 @@ Item {
             game_is_paused: hud.game_is_paused
             current_speed: hud.current_speed
             speed_locked: hud.speed_locked
+            commander_rpg_mode: hud.commander_rpg_mode
             onPause_toggled: {
                 hud.pause_toggled();
             }

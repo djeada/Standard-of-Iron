@@ -10,6 +10,27 @@ Design.IronPanel {
 
     property var groups: []
     property int unitCount: 0
+    property int focusedGroupIndex: -1
+
+    onGroupsChanged: {
+        if (!groups || groups.length <= 1)
+            focusedGroupIndex = -1;
+        else if (focusedGroupIndex >= groups.length)
+            focusedGroupIndex = 0;
+    }
+
+    function cycleSubgroup(reverse) {
+        if (!groups || groups.length <= 1) {
+            focusedGroupIndex = -1;
+            return "";
+        }
+        var step = reverse ? -1 : 1;
+        if (focusedGroupIndex < 0)
+            focusedGroupIndex = 0;
+        else
+            focusedGroupIndex = (focusedGroupIndex + step + groups.length) % groups.length;
+        return groups[focusedGroupIndex] && groups[focusedGroupIndex].name ? String(groups[focusedGroupIndex].name) : "";
+    }
 
     property int detailCap: 12
 
@@ -479,7 +500,7 @@ Design.IronPanel {
                     fillMode: Image.PreserveAspectFit
                     source: root.iconFor(root.inspected.typeKey, root.inspected.nation, root.inspected.name)
                     smooth: true
-                    mipmap: true
+                    mipmap: false
                 }
             }
 
@@ -690,7 +711,7 @@ Design.IronPanel {
                     fillMode: Image.PreserveAspectFit
                     source: root.iconFor(root.groups[0].typeKey, root.groups[0].nation, root.groups[0].name)
                     smooth: true
-                    mipmap: true
+                    mipmap: false
                 }
             }
 
@@ -863,7 +884,7 @@ Design.IronPanel {
                         fillMode: Image.PreserveAspectFit
                         source: root.iconFor(chip.row.unit_type, chip.row.nation, chip.row.name)
                         smooth: true
-                        mipmap: true
+                        mipmap: false
                     }
 
                     Text {
@@ -948,7 +969,9 @@ Design.IronPanel {
                 delegate: Rectangle {
                     id: groupCard
 
+                    required property int index
                     required property var modelData
+                    readonly property bool subgroupFocused: root.focusedGroupIndex === groupCard.index
 
                     readonly property var row: (groupCard.modelData !== undefined && groupCard.modelData !== null && groupCard.modelData.typeKey !== undefined) ? groupCard.modelData : ({
                             "typeKey": "",
@@ -964,9 +987,9 @@ Design.IronPanel {
                     width: groupFlow.cardWidth
                     height: groupFlow.cardHeight
                     radius: Design.Metrics.radiusMedium
-                    color: groupMouse.containsMouse ? Design.Theme.panelLeather : Design.Theme.backgroundDeep
-                    border.width: groupMouse.containsMouse ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-                    border.color: groupMouse.containsMouse ? Design.Theme.selection : groupCard.row.woundedCount > 0 ? root.healthColor(groupCard.row.health) : Design.Theme.borderSubtle
+                    color: (groupCard.subgroupFocused || groupMouse.containsMouse) ? Design.Theme.panelLeather : Design.Theme.backgroundDeep
+                    border.width: (groupCard.subgroupFocused || groupMouse.containsMouse) ? Design.Metrics.borderFocus : Design.Metrics.borderThin
+                    border.color: groupCard.subgroupFocused ? Design.Theme.focus : groupMouse.containsMouse ? Design.Theme.selection : groupCard.row.woundedCount > 0 ? root.healthColor(groupCard.row.health) : Design.Theme.borderSubtle
 
                     readonly property string activityText: Design.ActivityIcons.summary(root.groupActivity(groupCard.row), root.groupActivityState(groupCard.row)) + (groupCard.row.mixedActivity ? qsTr(" (mixed)") : "")
 
@@ -1004,7 +1027,7 @@ Design.IronPanel {
                             fillMode: Image.PreserveAspectFit
                             source: root.iconFor(groupCard.row.typeKey, groupCard.row.nation, groupCard.row.name)
                             smooth: true
-                            mipmap: true
+                            mipmap: false
                         }
 
                         Rectangle {

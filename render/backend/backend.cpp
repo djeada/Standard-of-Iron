@@ -104,6 +104,9 @@ auto Backend::initialize() -> bool {
     return false;
   }
 
+  while (glGetError() != GL_NO_ERROR) {
+  }
+
   apply_graphics_profile(Render::GraphicsSettings::instance().profile(), true);
 
   m_frame_ubo = BufferHandle::create();

@@ -7,9 +7,10 @@ Rectangle {
     property alias text: label.text
     implicitWidth: Math.max(label.implicitWidth + Design.Metrics.space8, label.implicitHeight + Design.Metrics.space2)
     implicitHeight: label.implicitHeight + Design.Metrics.space2
-    color: Qt.rgba(0, 0, 0, 0.28)
+    color: Qt.rgba(0, 0, 0, 0.38)
     radius: Design.Metrics.radiusSmall
-    border.width: 0
+    border.width: 1
+    border.color: Qt.alpha(Design.Theme.borderStrong, 0.55)
 
     Text {
         id: label

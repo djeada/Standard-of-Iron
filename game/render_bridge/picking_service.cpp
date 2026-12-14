@@ -359,7 +359,7 @@ auto PickingService::pick_nearest(float sx,
                                   int owner_filter,
                                   const EntityFilter& accept) -> NearestPicks {
 
-  const float base_unit_pick_radius = 30.0F;
+  const float base_unit_pick_radius = 36.0F;
   const float base_building_pick_radius = 30.0F;
   float best_unit_dist2 = std::numeric_limits<float>::max();
   float best_building_dist2 = std::numeric_limits<float>::max();
@@ -466,9 +466,18 @@ auto PickingService::pick_nearest(float sx,
         best_building_id = e->get_id();
       }
     } else {
+      float unit_d2 = d2;
+      QPointF torso_sp;
+      if (projector.project(
+              QVector3D(t->position.x, t->position.y + 1.1F, t->position.z),
+              torso_sp)) {
+        auto const tdx = float(sx - torso_sp.x());
+        auto const tdy = float(sy - torso_sp.y());
+        unit_d2 = std::min(unit_d2, tdx * tdx + tdy * tdy);
+      }
       float const r2 = base_unit_pick_radius * base_unit_pick_radius;
-      if (d2 <= r2 && d2 < best_unit_dist2) {
-        best_unit_dist2 = d2;
+      if (unit_d2 <= r2 && unit_d2 < best_unit_dist2) {
+        best_unit_dist2 = unit_d2;
         best_unit_id = e->get_id();
       }
     }

@@ -53,31 +53,26 @@ void prewarm_match_render_templates(Engine::Core::World& world,
         using Phase = Render::GL::Renderer::TemplatePrewarmProgress::Phase;
         switch (progress.phase) {
         case Phase::CollectingProfiles:
-          detail = QCoreApplication::translate(
-              "LevelOrchestrator", "Prewarming templates: scanning unit profiles...");
+          detail = QCoreApplication::translate("LevelOrchestrator",
+                                               "Mustering battle standards...");
           break;
         case Phase::BuildingCoreTemplates:
-          detail = QCoreApplication::translate("LevelOrchestrator",
-                                               "Prewarming templates: %1 / %2")
+          detail = QCoreApplication::translate(
+                       "LevelOrchestrator", "Preparing troop formations (%1 / %2)...")
                        .arg(progress.completed)
                        .arg(progress.total);
           break;
         case Phase::QueueingExtendedTemplates:
-          detail = QCoreApplication::translate(
-                       "LevelOrchestrator",
-                       "Queued deferred template warmup (%1 additional)")
+          detail = QCoreApplication::translate("LevelOrchestrator",
+                                               "Staging reserve cohorts (%1)...")
                        .arg(progress.total);
           break;
         case Phase::Completed:
-          detail =
-              QCoreApplication::translate(
-                  "LevelOrchestrator", "Template warmup complete (%1 core, %2 total)")
-                  .arg(progress.completed)
-                  .arg(progress.total);
+          detail = QCoreApplication::translate("LevelOrchestrator",
+                                               "Army mustered and ready");
           break;
         case Phase::Cancelled:
-          detail = QCoreApplication::translate("LevelOrchestrator",
-                                               "Template warmup cancelled");
+          detail = QCoreApplication::translate("LevelOrchestrator", "Muster cancelled");
           break;
         }
 

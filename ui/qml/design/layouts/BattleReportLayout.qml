@@ -103,6 +103,39 @@ FocusScope {
         return rows;
     }
 
+    // Each arm of the local army: men it cut down, men it lost, and the trade
+    // between the two, best killers first.
+    readonly property var localClassEfficiency: {
+        var rows = [];
+        var kills = root.localArmy && root.localArmy.killsByClass ? root.localArmy.killsByClass : {};
+        var losses = root.localArmy && root.localArmy.lossesByClass ? root.localArmy.lossesByClass : {};
+        for (var key in kills) {
+            var felled = Number(kills[key]) || 0;
+            if (felled <= 0)
+                continue;
+            var lost = Number(losses[key]) || 0;
+            rows.push({
+                    "key": key,
+                    "label": root.class_label(key),
+                    "kills": felled,
+                    "losses": lost,
+                    "ratio": lost > 0 ? felled / lost : felled
+                });
+        }
+        rows.sort(function (a, b) {
+                return b.kills - a.kills;
+            });
+        return rows;
+    }
+
+    function efficiency_text(row) {
+        if (!row)
+            return "";
+        if (row.losses <= 0)
+            return qsTr("%1 felled, none lost").arg(Design.Numerals.grouped(row.kills));
+        return qsTr("%1 felled · %2 lost · %3 : 1").arg(Design.Numerals.grouped(row.kills)).arg(Design.Numerals.grouped(row.losses)).arg(Number(row.ratio).toFixed(1));
+    }
+
     signal dismissed
     signal menuRequested
     signal retryRequested
@@ -754,6 +787,75 @@ FocusScope {
                         width: parent.width
                         armies: root.armies
                         metric: root.timelineMetrics[Math.max(0, timelineTabs.currentIndex)].key
+                    }
+                }
+
+                Column {
+                    objectName: "battleReportKillsByClass"
+                    width: parent.width
+                    visible: root.localClassEfficiency.length > 0
+                    spacing: Design.Metrics.space4
+
+                    Text {
+                        text: qsTr("YOUR MOST EFFECTIVE ARMS")
+                        color: Design.Theme.textSecondary
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        font.weight: Design.Typography.bold
+                        font.letterSpacing: Design.Typography.trackingWide
+                    }
+
+                    Repeater {
+                        model: root.localClassEfficiency
+
+                        delegate: Item {
+                            id: killRow
+
+                            required property var modelData
+                            required property int index
+
+                            objectName: "battleReportKillRow"
+                            width: parent.width
+                            height: killLabel.implicitHeight + Design.Metrics.space4
+
+                            Text {
+                                id: killLabel
+
+                                width: Design.A11y.scaled(110)
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: (killRow.index === 0 ? Design.Icons.objective + " " : "") + killRow.modelData.label
+                                color: killRow.index === 0 ? Design.Theme.accent : Design.Theme.textPrimary
+                                font.family: Design.Typography.family
+                                font.pixelSize: Design.Typography.label
+                                font.weight: killRow.index === 0 ? Design.Typography.bold : Design.Typography.regular
+                                elide: Text.ElideRight
+                            }
+
+                            Rectangle {
+                                anchors.left: killLabel.right
+                                anchors.leftMargin: Design.Metrics.space8
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.max(Design.Metrics.space4, (parent.width - killLabel.width - killFigures.width - Design.Metrics.space8 * 2) * root.share(killRow.modelData.kills, root.localClassEfficiency[0].kills))
+                                height: Design.Metrics.space8
+                                radius: height / 2
+                                color: Design.Theme.success
+                                opacity: 0.75
+                            }
+
+                            Text {
+                                id: killFigures
+
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Design.A11y.scaled(190)
+                                text: root.efficiency_text(killRow.modelData)
+                                color: Design.Theme.textSecondary
+                                font.family: Design.Typography.family
+                                font.pixelSize: Design.Typography.label
+                                horizontalAlignment: Text.AlignRight
+                                elide: Text.ElideLeft
+                            }
+                        }
                     }
                 }
 

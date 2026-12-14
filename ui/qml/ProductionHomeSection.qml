@@ -90,6 +90,13 @@ Rectangle {
                 opacity: parent.is_enabled ? 0.9 : 0.4
             }
 
+            Design.IronHotkeyLabel {
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: 4
+                text: "Alt+1"
+            }
+
             Flow {
                 anchors.left: parent.left
                 anchors.right: parent.right

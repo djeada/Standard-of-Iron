@@ -11,6 +11,7 @@ Rectangle {
     required property var builder_prod
     required property var spec
     property int cardWidth: 150
+    property string hotkey_text: ""
 
     readonly property bool compact: cardWidth < Design.A11y.scaled(110)
     readonly property bool compactHeight: panel !== null && panel.height > 0 && panel.height < Design.A11y.scaled(205)
@@ -159,6 +160,15 @@ Rectangle {
         color: Design.Theme.textPrimary
         opacity: cardMouseArea.pressed ? 0.2 : 0
         radius: parent.radius
+    }
+
+    Design.IronHotkeyLabel {
+        objectName: "constructionHotkeyBadge"
+        visible: card.hotkey_text !== ""
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: Design.Metrics.space2
+        text: card.hotkey_text
     }
 
     Behavior on color  {

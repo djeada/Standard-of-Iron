@@ -20,7 +20,7 @@ Healer::Healer(Engine::Core::World& world)
 
 auto Healer::Create(Engine::Core::World& world,
                     const SpawnParams& params) -> std::unique_ptr<Healer> {
-  if (!Game::Core::is_neutral_owner(params.player_id) &&
+  if (!params.is_initial_spawn && !Game::Core::is_neutral_owner(params.player_id) &&
       Game::Systems::squads_fielded_or_training(
           world, params.player_id, TroopType::Healer) >=
           Game::Systems::k_healer_limit) {

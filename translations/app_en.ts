@@ -312,6 +312,10 @@
         <source>Levy in %1s</source>
         <translation>Levy in %1s</translation>
     </message>
+    <message>
+        <source>%1 · %2% (%3s)</source>
+        <translation>%1 · %2% (%3s)</translation>
+    </message>
 </context>
 <context>
     <name>BattleReportLayout</name>
@@ -442,6 +446,18 @@
     <message>
         <source>YOUR COMMANDER, IN PERSON</source>
         <translation>YOUR COMMANDER, IN PERSON</translation>
+    </message>
+    <message>
+        <source>%1 felled, none lost</source>
+        <translation>%1 felled, none lost</translation>
+    </message>
+    <message>
+        <source>%1 felled · %2 lost · %3 : 1</source>
+        <translation>%1 felled · %2 lost · %3 : 1</translation>
+    </message>
+    <message>
+        <source>YOUR MOST EFFECTIVE ARMS</source>
+        <translation>YOUR MOST EFFECTIVE ARMS</translation>
     </message>
 </context>
 <context>
@@ -1103,6 +1119,34 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>No secondary weapon carried</source>
         <translation>No secondary weapon carried</translation>
+    </message>
+    <message>
+        <source>Form on me!</source>
+        <translation>Form on me!</translation>
+    </message>
+    <message>
+        <source>Charge!</source>
+        <translation>Charge!</translation>
+    </message>
+    <message>
+        <source>Hold the line!</source>
+        <translation>Hold the line!</translation>
+    </message>
+    <message>
+        <source>Advance and engage!</source>
+        <translation>Advance and engage!</translation>
+    </message>
+    <message>
+        <source>%1 One squad answers.</source>
+        <translation>%1 One squad answers.</translation>
+    </message>
+    <message>
+        <source>%1 %2 squads answer.</source>
+        <translation>%1 %2 squads answer.</translation>
+    </message>
+    <message>
+        <source>No squads within earshot</source>
+        <translation>No squads within earshot</translation>
     </message>
 </context>
 <context>
@@ -3707,36 +3751,36 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Easy</translation>
     </message>
     <message>
-        <source>The legions forgot their alarm clock.</source>
-        <translation>The legions forgot their alarm clock.</translation>
-    </message>
-    <message>
         <source>Normal</source>
         <translation>Normal</translation>
-    </message>
-    <message>
-        <source>A perfectly respectable amount of chaos.</source>
-        <translation>A perfectly respectable amount of chaos.</translation>
     </message>
     <message>
         <source>Hard</source>
         <translation>Hard</translation>
     </message>
     <message>
-        <source>The treasury has discovered your location.</source>
-        <translation>The treasury has discovered your location.</translation>
-    </message>
-    <message>
         <source>Brutal</source>
         <translation>Brutal</translation>
     </message>
     <message>
-        <source>HONK. The empire has doubled its budget.</source>
-        <translation>HONK. The empire has doubled its budget.</translation>
-    </message>
-    <message>
         <source>Enemy resources %1 · starting troops %2 · reinforcements %3</source>
         <translation>Enemy resources %1 · starting troops %2 · reinforcements %3</translation>
+    </message>
+    <message>
+        <source>Thin garrisons and slow relief columns leave room to learn the field.</source>
+        <translation>Thin garrisons and slow relief columns leave room to learn the field.</translation>
+    </message>
+    <message>
+        <source>Balanced war chests, full cohorts, and steady reinforcements.</source>
+        <translation>Balanced war chests, full cohorts, and steady reinforcements.</translation>
+    </message>
+    <message>
+        <source>Deep enemy coffers, reinforced ranks, and relentless relief waves.</source>
+        <translation>Deep enemy coffers, reinforced ranks, and relentless relief waves.</translation>
+    </message>
+    <message>
+        <source>The Senate and Council empty their treasuries to crush your host.</source>
+        <translation>The Senate and Council empty their treasuries to crush your host.</translation>
     </message>
 </context>
 <context>
@@ -4239,8 +4283,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
 <context>
     <name>FloatingNumbers</name>
     <message>
-        <source>POP</source>
-        <translation>POP</translation>
+        <source>RESERVE</source>
+        <translation>RESERVE</translation>
     </message>
 </context>
 <context>
@@ -5268,6 +5312,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>No idle builders</source>
         <translation>No idle builders</translation>
     </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>No production buildings available</translation>
+    </message>
 </context>
 <context>
     <name>GraphicsSettingsProxy</name>
@@ -5302,6 +5350,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>High plus contact-hardening shadows, foliage translucency, extra terrain detail and 8x anti-aliasing. Needs a strong GPU.</source>
         <translation>High plus contact-hardening shadows, foliage translucency, extra terrain detail and 8x anti-aliasing. Needs a strong GPU.</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Off</translation>
     </message>
 </context>
 <context>
@@ -6072,6 +6124,70 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
         <translation>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</translation>
     </message>
+    <message>
+        <source>Sub-group: %1 (Shift+Tab)</source>
+        <translation>Sub-group: %1 (Shift+Tab)</translation>
+    </message>
+    <message>
+        <source>Lead Commander</source>
+        <translation>Lead Commander</translation>
+    </message>
+    <message>
+        <source>Lead</source>
+        <translation>Lead</translation>
+    </message>
+    <message>
+        <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
+        <translation>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Mode</translation>
+    </message>
+    <message>
+        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
+        <translation>Switches between tactical RTS view and 3rd-person direct commander combat.</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Return</translation>
+    </message>
+    <message>
+        <source>Press %1 again at any time to return to the tactical battle view.</source>
+        <translation>Press %1 again at any time to return to the tactical battle view.</translation>
+    </message>
+    <message>
+        <source>Select your commander to take direct control</source>
+        <translation>Select your commander to take direct control</translation>
+    </message>
+    <message>
+        <source>Formation</source>
+        <translation>Formation</translation>
+    </message>
+    <message>
+        <source>Form</source>
+        <translation>Form</translation>
+    </message>
+    <message>
+        <source>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</source>
+        <translation>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</translation>
+    </message>
+    <message>
+        <source>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</source>
+        <translation>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</translation>
+    </message>
+    <message>
+        <source>Mixed groups</source>
+        <translation>Mixed groups</translation>
+    </message>
+    <message>
+        <source>Works even when builders or commanders are selected alongside your troops.</source>
+        <translation>Works even when builders or commanders are selected alongside your troops.</translation>
+    </message>
+    <message>
+        <source>Select at least two fighting units to form up</source>
+        <translation>Select at least two fighting units to form up</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomCommander</name>
@@ -6532,6 +6648,30 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Speed up %1, slow down %2</source>
         <translation>Speed up %1, slow down %2</translation>
+    </message>
+    <message>
+        <source>No idle builders</source>
+        <translation>No idle builders</translation>
+    </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>No production buildings available</translation>
+    </message>
+    <message>
+        <source>Idle builders</source>
+        <translation>Idle builders</translation>
+    </message>
+    <message>
+        <source>%1 idle builders. Click to select them; click again to look at them (%2).</source>
+        <translation>%1 idle builders. Click to select them; click again to look at them (%2).</translation>
+    </message>
+    <message>
+        <source>Every builder is at work.</source>
+        <translation>Every builder is at work.</translation>
+    </message>
+    <message>
+        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
+        <translation>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</translation>
     </message>
 </context>
 <context>
@@ -7247,24 +7387,24 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
 <context>
     <name>LevelOrchestrator</name>
     <message>
-        <source>Prewarming templates: scanning unit profiles...</source>
-        <translation>Prewarming templates: scanning unit profiles...</translation>
+        <source>Mustering battle standards...</source>
+        <translation>Mustering battle standards...</translation>
     </message>
     <message>
-        <source>Prewarming templates: %1 / %2</source>
-        <translation>Prewarming templates: %1 / %2</translation>
+        <source>Preparing troop formations (%1 / %2)...</source>
+        <translation>Preparing troop formations (%1 / %2)...</translation>
     </message>
     <message>
-        <source>Queued deferred template warmup (%1 additional)</source>
-        <translation>Queued deferred template warmup (%1 additional)</translation>
+        <source>Staging reserve cohorts (%1)...</source>
+        <translation>Staging reserve cohorts (%1)...</translation>
     </message>
     <message>
-        <source>Template warmup complete (%1 core, %2 total)</source>
-        <translation>Template warmup complete (%1 core, %2 total)</translation>
+        <source>Army mustered and ready</source>
+        <translation>Army mustered and ready</translation>
     </message>
     <message>
-        <source>Template warmup cancelled</source>
-        <translation>Template warmup cancelled</translation>
+        <source>Muster cancelled</source>
+        <translation>Muster cancelled</translation>
     </message>
 </context>
 <context>
@@ -8312,14 +8452,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Scipio Africanus</translation>
     </message>
     <message>
-        <source>CARTHAGE</source>
-        <translation>CARTHAGE</translation>
-    </message>
-    <message>
-        <source>ROME</source>
-        <translation>ROME</translation>
-    </message>
-    <message>
         <source>Tutorial</source>
         <translation>Tutorial</translation>
     </message>
@@ -8356,14 +8488,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Detail</translation>
     </message>
     <message>
-        <source>Save game</source>
-        <translation>Save game</translation>
-    </message>
-    <message>
-        <source>Load game</source>
-        <translation>Load game</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Continue</translation>
     </message>
@@ -8388,20 +8512,12 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Close this menu and carry on fighting</translation>
     </message>
     <message>
-        <source>Restart battle</source>
-        <translation>Restart battle</translation>
-    </message>
-    <message>
         <source>Fight this battle again from the start</source>
         <translation>Fight this battle again from the start</translation>
     </message>
     <message>
         <source>Again</source>
         <translation>Again</translation>
-    </message>
-    <message>
-        <source>Quit to main menu</source>
-        <translation>Quit to main menu</translation>
     </message>
     <message>
         <source>Abandon this battle and return to the war table</source>
@@ -8422,14 +8538,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Command Scipio&apos;s legions in a skirmish</source>
         <translation>Command Scipio&apos;s legions in a skirmish</translation>
-    </message>
-    <message>
-        <source>Campaign  ›</source>
-        <translation>Campaign  ›</translation>
-    </message>
-    <message>
-        <source>Skirmish  ›</source>
-        <translation>Skirmish  ›</translation>
     </message>
     <message>
         <source>Replays</source>
@@ -8466,6 +8574,38 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>ARCHIVE &amp; OPTIONS</source>
         <translation>ARCHIVE &amp; OPTIONS</translation>
+    </message>
+    <message>
+        <source>Save Game</source>
+        <translation>Save Game</translation>
+    </message>
+    <message>
+        <source>Load Game</source>
+        <translation>Load Game</translation>
+    </message>
+    <message>
+        <source>Restart Battle</source>
+        <translation>Restart Battle</translation>
+    </message>
+    <message>
+        <source>Quit to Main Menu</source>
+        <translation>Quit to Main Menu</translation>
+    </message>
+    <message>
+        <source>March Campaign  ›</source>
+        <translation>March Campaign  ›</translation>
+    </message>
+    <message>
+        <source>CARTHAGE · Campaign  ›</source>
+        <translation>CARTHAGE · Campaign  ›</translation>
+    </message>
+    <message>
+        <source>Play Skirmish  ›</source>
+        <translation>Play Skirmish  ›</translation>
+    </message>
+    <message>
+        <source>ROME · Skirmish  ›</source>
+        <translation>ROME · Skirmish  ›</translation>
     </message>
 </context>
 <context>
@@ -8916,10 +9056,6 @@ to see preview</translation>
         <translation>Sallow Ford</translation>
     </message>
     <message>
-        <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes -- the cart gate in the west, the goat path in the east -- and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
-        <translation>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes -- the cart gate in the west, the goat path in the east -- and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</translation>
-    </message>
-    <message>
         <source>Pinewater Cut</source>
         <translation>Pinewater Cut</translation>
     </message>
@@ -8982,6 +9118,10 @@ to see preview</translation>
     <message>
         <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
         <translation>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</translation>
+    </message>
+    <message>
+        <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes — the cart gate in the west, the goat path in the east — and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
+        <translation>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes — the cart gate in the west, the goat path in the east — and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</translation>
     </message>
 </context>
 <context>
@@ -10207,20 +10347,12 @@ to see preview</translation>
         <translation>Riders on the pasture gate. They are not here for the wall; they are here for the flocks. Whatever you send has to get there before the herds do.</translation>
     </message>
     <message>
-        <source>Six assaults and the granaries full. The city will say the walls held. The walls did nothing -- the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</source>
-        <translation>Six assaults and the granaries full. The city will say the walls held. The walls did nothing -- the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</translation>
-    </message>
-    <message>
         <source>Six assaults, and the last one comes at three gates with elephants behind it.</source>
         <translation>Six assaults, and the last one comes at three gates with elephants behind it.</translation>
     </message>
     <message>
         <source>Stone is the scarce one: the only boulders are at the two quarries outside the walls.</source>
         <translation>Stone is the scarce one: the only boulders are at the two quarries outside the walls.</translation>
-    </message>
-    <message>
-        <source>That gate holds. Do not stand there admiring it -- the crews go out now, and they come back before the next horn.</source>
-        <translation>That gate holds. Do not stand there admiring it -- the crews go out now, and they come back before the next horn.</translation>
     </message>
     <message>
         <source>The Siege of Aurelia Magna</source>
@@ -10249,10 +10381,6 @@ to see preview</translation>
     <message>
         <source>Three walls, seventeen gates, and not one field inside them. The capital cannot be held by standing on its ramparts and it cannot be fed without leaving them. Break six assaults and still bring the harvest in.</source>
         <translation>Three walls, seventeen gates, and not one field inside them. The capital cannot be held by standing on its ramparts and it cannot be fed without leaving them. Break six assaults and still bring the harvest in.</translation>
-    </message>
-    <message>
-        <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way -- I want the citadel standing when they come to see what is left of it.</source>
-        <translation>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way -- I want the citadel standing when they come to see what is left of it.</translation>
     </message>
     <message>
         <source>We are spending the garrison faster than the city makes it. Pull back inside the Republican wall. It is shorter, it is older, and it has four gates instead of nine.</source>
@@ -11922,6 +12050,18 @@ to see preview</translation>
         <source>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</source>
         <translation>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</translation>
     </message>
+    <message>
+        <source>Six assaults and the granaries full. The city will say the walls held. The walls did nothing — the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</source>
+        <translation>Six assaults and the granaries full. The city will say the walls held. The walls did nothing — the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</translation>
+    </message>
+    <message>
+        <source>That gate holds. Do not stand there admiring it — the crews go out now, and they come back before the next horn.</source>
+        <translation>That gate holds. Do not stand there admiring it — the crews go out now, and they come back before the next horn.</translation>
+    </message>
+    <message>
+        <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way — I want the citadel standing when they come to see what is left of it.</source>
+        <translation>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way — I want the citadel standing when they come to see what is left of it.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11964,10 +12104,6 @@ to see preview</translation>
     <message>
         <source>You bring</source>
         <translation>You bring</translation>
-    </message>
-    <message>
-        <source>It ends badly if</source>
-        <translation>It ends badly if</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -12016,6 +12152,14 @@ to see preview</translation>
     <message>
         <source>Start</source>
         <translation>Start</translation>
+    </message>
+    <message>
+        <source>Garrison &amp; works</source>
+        <translation>Garrison &amp; works</translation>
+    </message>
+    <message>
+        <source>Defeat conditions</source>
+        <translation>Defeat conditions</translation>
     </message>
 </context>
 <context>
@@ -12792,6 +12936,10 @@ to see preview</translation>
     <message>
         <source>%1 cannot enter the woods and halt at the tree line.</source>
         <translation>%1 cannot enter the woods and halt at the tree line.</translation>
+    </message>
+    <message>
+        <source>Face direction</source>
+        <translation>Face direction</translation>
     </message>
 </context>
 <context>
@@ -14360,6 +14508,102 @@ Right-click to cancel.</translation>
     <message>
         <source>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</source>
         <translation>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</translation>
+    </message>
+    <message>
+        <source>Cycle production buildings</source>
+        <translation>Cycle production buildings</translation>
+    </message>
+    <message>
+        <source>Selects your next Barracks, Home, Temple, Marketplace, or Mercenary Camp so you can queue troops or trade from anywhere. Hold Shift to centre the camera on it.</source>
+        <translation>Selects your next Barracks, Home, Temple, Marketplace, or Mercenary Camp so you can queue troops or trade from anywhere. Hold Shift to centre the camera on it.</translation>
+    </message>
+    <message>
+        <source>Open builder structure list</source>
+        <translation>Open builder structure list</translation>
+    </message>
+    <message>
+        <source>Enters construction mode for selected builders; press 1-9 or Alt+1-9 to pick a structure.</source>
+        <translation>Enters construction mode for selected builders; press 1-9 or Alt+1-9 to pick a structure.</translation>
+    </message>
+    <message>
+        <source>Collect resource</source>
+        <translation>Collect resource</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to gather from a clicked resource node or farm.</source>
+        <translation>Orders selected builders to gather from a clicked resource node or farm.</translation>
+    </message>
+    <message>
+        <source>Cycle auto gather</source>
+        <translation>Cycle auto gather</translation>
+    </message>
+    <message>
+        <source>Cycles automatic gathering priority for selected builders across any resource, wood, stone, iron, food, and off.</source>
+        <translation>Cycles automatic gathering priority for selected builders across any resource, wood, stone, iron, food, and off.</translation>
+    </message>
+    <message>
+        <source>Repair building</source>
+        <translation>Repair building</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to repair a damaged friendly building.</source>
+        <translation>Orders selected builders to repair a damaged friendly building.</translation>
+    </message>
+    <message>
+        <source>Dismantle building</source>
+        <translation>Dismantle building</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to dismantle one of your own buildings and recover part of its cost.</source>
+        <translation>Orders selected builders to dismantle one of your own buildings and recover part of its cost.</translation>
+    </message>
+    <message>
+        <source>Join depleted squads</source>
+        <translation>Join depleted squads</translation>
+    </message>
+    <message>
+        <source>Merges nearby depleted squads of the same unit type into full-strength squads.</source>
+        <translation>Merges nearby depleted squads of the same unit type into full-strength squads.</translation>
+    </message>
+    <message>
+        <source>Split squad</source>
+        <translation>Split squad</translation>
+    </message>
+    <message>
+        <source>Splits the selected squad into two smaller squads.</source>
+        <translation>Splits the selected squad into two smaller squads.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: form on me</source>
+        <translation>Order nearby troops: form on me</translation>
+    </message>
+    <message>
+        <source>Gathers friendly fighting squads within command reach to form up around the commander.</source>
+        <translation>Gathers friendly fighting squads within command reach to form up around the commander.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: charge</source>
+        <translation>Order nearby troops: charge</translation>
+    </message>
+    <message>
+        <source>Sends nearby friendly squads against your locked or focused enemy target, or forward along your line of sight.</source>
+        <translation>Sends nearby friendly squads against your locked or focused enemy target, or forward along your line of sight.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: hold ground</source>
+        <translation>Order nearby troops: hold ground</translation>
+    </message>
+    <message>
+        <source>Orders nearby friendly archers and spearmen to dig in and other nearby squads to guard their ground.</source>
+        <translation>Orders nearby friendly archers and spearmen to dig in and other nearby squads to guard their ground.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: free engage</source>
+        <translation>Order nearby troops: free engage</translation>
+    </message>
+    <message>
+        <source>Releases hold or guard stances on nearby friendly squads and advances them forward to engage.</source>
+        <translation>Releases hold or guard stances on nearby friendly squads and advances them forward to engage.</translation>
     </message>
 </context>
 <context>
@@ -16012,10 +16256,6 @@ Right-click to cancel.</translation>
         <translation>Display</translation>
     </message>
     <message>
-        <source>Language &amp; About</source>
-        <translation>Language &amp; About</translation>
-    </message>
-    <message>
         <source>Volumes and listening preset</source>
         <translation>Volumes and listening preset</translation>
     </message>
@@ -16032,12 +16272,80 @@ Right-click to cancel.</translation>
         <translation>Scale, colour vision, prompts and motion</translation>
     </message>
     <message>
-        <source>Language, autosaves, diagnostics and credits</source>
-        <translation>Language, autosaves, diagnostics and credits</translation>
-    </message>
-    <message>
         <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
         <translation>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</translation>
+    </message>
+    <message>
+        <source>System &amp; Saves</source>
+        <translation>System &amp; Saves</translation>
+    </message>
+    <message>
+        <source>Autosaves, language, diagnostics and credits</source>
+        <translation>Autosaves, language, diagnostics and credits</translation>
+    </message>
+    <message>
+        <source>Unlimited</source>
+        <translation>Unlimited</translation>
+    </message>
+    <message>
+        <source>%1 FPS</source>
+        <translation>%1 FPS</translation>
+    </message>
+    <message>
+        <source>Frame Rate Limit:</source>
+        <translation>Frame Rate Limit:</translation>
+    </message>
+    <message>
+        <source>Render Scale:</source>
+        <translation>Render Scale:</translation>
+    </message>
+    <message>
+        <source>Shadows:</source>
+        <translation>Shadows:</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Medium</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>High</translation>
+    </message>
+    <message>
+        <source>Grass &amp; Foliage Density:</source>
+        <translation>Grass &amp; Foliage Density:</translation>
+    </message>
+    <message>
+        <source>Post-processing</source>
+        <translation>Post-processing</translation>
+    </message>
+    <message>
+        <source>Enables bloom, ambient occlusion, sun shafts, and anti-aliasing</source>
+        <translation>Enables bloom, ambient occlusion, sun shafts, and anti-aliasing</translation>
+    </message>
+    <message>
+        <source>Custom graphics overrides active</source>
+        <translation>Custom graphics overrides active</translation>
+    </message>
+    <message>
+        <source>Reset to Preset</source>
+        <translation>Reset to Preset</translation>
+    </message>
+    <message>
+        <source>All Controls</source>
+        <translation>All Controls</translation>
+    </message>
+    <message>
+        <source>Camera &amp; Mouse</source>
+        <translation>Camera &amp; Mouse</translation>
+    </message>
+    <message>
+        <source>Key Bindings</source>
+        <translation>Key Bindings</translation>
+    </message>
+    <message>
+        <source>%1° (%2)</source>
+        <translation>%1° (%2)</translation>
     </message>
 </context>
 <context>
@@ -16449,6 +16757,14 @@ Right-click to cancel.</translation>
     <message>
         <source>End tutorial</source>
         <translation>End tutorial</translation>
+    </message>
+    <message>
+        <source>Keep tutorial</source>
+        <translation>Keep tutorial</translation>
+    </message>
+    <message>
+        <source>Confirm end</source>
+        <translation>Confirm end</translation>
     </message>
 </context>
 <context>

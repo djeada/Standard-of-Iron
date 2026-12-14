@@ -6,6 +6,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <mutex>
+#include <optional>
 
 #include "render/frame/i_render_backend.h"
 
@@ -309,9 +311,89 @@ public:
   }
 
   void set_quality(GraphicsQuality q) noexcept {
+    std::scoped_lock lock(m_override_mutex);
+    m_render_scale_override.reset();
+    m_shadows_override.reset();
+    m_grass_density_override.reset();
+    m_post_process_override.reset();
+    m_has_custom_overrides.store(false, std::memory_order_release);
     m_profile.store(&graphics_profile_for(q), std::memory_order_release);
     m_quality.store(q, std::memory_order_release);
     m_generation.fetch_add(1U, std::memory_order_release);
+  }
+
+  [[nodiscard]] auto has_custom_overrides() const noexcept -> bool {
+    return m_has_custom_overrides.load(std::memory_order_acquire);
+  }
+
+  void clear_overrides() noexcept {
+    std::scoped_lock lock(m_override_mutex);
+    m_render_scale_override.reset();
+    m_shadows_override.reset();
+    m_grass_density_override.reset();
+    m_post_process_override.reset();
+    rebuild_locked();
+  }
+
+  void set_render_scale_override(std::optional<float> scale) noexcept {
+    std::scoped_lock lock(m_override_mutex);
+    if (scale.has_value()) {
+      m_render_scale_override = std::clamp(*scale, 0.50F, 1.00F);
+    } else {
+      m_render_scale_override.reset();
+    }
+    rebuild_locked();
+  }
+
+  void set_shadows_override(std::optional<int> tier) noexcept {
+    std::scoped_lock lock(m_override_mutex);
+    if (tier.has_value()) {
+      m_shadows_override = std::clamp(*tier, 0, 2);
+    } else {
+      m_shadows_override.reset();
+    }
+    rebuild_locked();
+  }
+
+  void set_grass_density_override(std::optional<float> density) noexcept {
+    std::scoped_lock lock(m_override_mutex);
+    if (density.has_value()) {
+      m_grass_density_override = std::clamp(*density, 0.25F, 1.00F);
+    } else {
+      m_grass_density_override.reset();
+    }
+    rebuild_locked();
+  }
+
+  void set_post_process_override(std::optional<bool> enabled) noexcept {
+    std::scoped_lock lock(m_override_mutex);
+    m_post_process_override = enabled;
+    rebuild_locked();
+  }
+
+  [[nodiscard]] auto effective_shadows_tier() const noexcept -> int {
+    const auto& ds = profile().directional_shadows;
+    if (!ds.enabled) {
+      return 0;
+    }
+    return ds.cascade_count >= 3 ? 2 : 1;
+  }
+
+  [[nodiscard]] auto effective_post_process_enabled() const noexcept -> bool {
+    const auto& pp = profile().post_process;
+    return pp.bloom || pp.godrays || pp.ambient_occlusion || pp.fxaa;
+  }
+
+  [[nodiscard]] auto frame_rate_limit() const noexcept -> int {
+    return m_frame_rate_limit.load(std::memory_order_acquire);
+  }
+
+  void set_frame_rate_limit(int fps) noexcept {
+    const int normalized = fps > 0 ? std::clamp(fps, 15, 360) : 0;
+    if (m_frame_rate_limit.exchange(normalized, std::memory_order_acq_rel) !=
+        normalized) {
+      m_generation.fetch_add(1U, std::memory_order_release);
+    }
   }
 
   [[nodiscard]] auto quality_chosen_by_user() const noexcept -> bool {
@@ -418,9 +500,67 @@ public:
 private:
   GraphicsSettings() { set_quality(k_default_graphics_quality); }
 
+  void rebuild_locked() noexcept {
+    const GraphicsQuality q = m_quality.load(std::memory_order_relaxed);
+    const bool any_override =
+        m_render_scale_override.has_value() || m_shadows_override.has_value() ||
+        m_grass_density_override.has_value() || m_post_process_override.has_value();
+    m_has_custom_overrides.store(any_override, std::memory_order_release);
+    if (!any_override) {
+      m_profile.store(&graphics_profile_for(q), std::memory_order_release);
+      m_generation.fetch_add(1U, std::memory_order_release);
+      return;
+    }
+
+    GraphicsProfile custom = graphics_profile_for(q);
+    if (m_render_scale_override.has_value()) {
+      custom.render_scale.scale = *m_render_scale_override;
+      custom.render_scale.max_pixels = 0;
+    }
+    if (m_shadows_override.has_value()) {
+      if (*m_shadows_override <= 0) {
+        custom.directional_shadows =
+            graphics_profile_for(GraphicsQuality::Low).directional_shadows;
+      } else if (*m_shadows_override == 1) {
+        custom.directional_shadows =
+            graphics_profile_for(GraphicsQuality::Medium).directional_shadows;
+      } else {
+        custom.directional_shadows =
+            graphics_profile_for(q == GraphicsQuality::Ultra ? GraphicsQuality::Ultra
+                                                             : GraphicsQuality::High)
+                .directional_shadows;
+      }
+    }
+    if (m_grass_density_override.has_value()) {
+      custom.grass_density = *m_grass_density_override;
+    }
+    if (m_post_process_override.has_value()) {
+      const bool on = *m_post_process_override;
+      custom.post_process.bloom = on;
+      custom.post_process.ambient_occlusion = on;
+      custom.post_process.fxaa = on;
+      custom.post_process.godrays =
+          on && (q == GraphicsQuality::High || q == GraphicsQuality::Ultra);
+    }
+
+    const std::size_t slot = m_custom_ring_index % m_custom_ring.size();
+    m_custom_ring_index += 1U;
+    m_custom_ring[slot] = custom;
+    m_profile.store(&m_custom_ring[slot], std::memory_order_release);
+    m_generation.fetch_add(1U, std::memory_order_release);
+  }
+
   static constexpr float k_base_humanoid_full = 10.0F;
   static constexpr float k_base_horse_full = 20.0F;
   static constexpr float k_base_elephant_full = 35.0F;
+
+  mutable std::mutex m_override_mutex;
+  std::array<GraphicsProfile, 16> m_custom_ring{};
+  std::size_t m_custom_ring_index = 0U;
+  std::optional<float> m_render_scale_override;
+  std::optional<int> m_shadows_override;
+  std::optional<float> m_grass_density_override;
+  std::optional<bool> m_post_process_override;
 
   std::atomic<GraphicsQuality> m_quality{k_default_graphics_quality};
   std::atomic<const GraphicsProfile*> m_profile{
@@ -428,6 +568,8 @@ private:
   std::atomic<ShaderQuality> m_backend_kind{ShaderQuality::Full};
   std::atomic<std::uint32_t> m_generation{0U};
   std::atomic<bool> m_quality_chosen_by_user{false};
+  std::atomic<bool> m_has_custom_overrides{false};
+  std::atomic<int> m_frame_rate_limit{0};
 };
 
 } // namespace Render

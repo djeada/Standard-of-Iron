@@ -14,11 +14,19 @@ enum CommanderHelmetPaletteSlot : std::uint8_t {
   k_plume_slot = 3U,
 };
 
-inline constexpr std::array<GeneratedPrimitiveSpec, 11> k_base_helmet_primitives{{
+inline constexpr std::array<GeneratedPrimitiveSpec, 12> k_base_helmet_primitives{{
     {GeneratedPrimitiveSpec::Shape::Ellipsoid,
      {0.0F, 0.30F, -0.06F},
      {0.0F, 0.0F, 0.0F},
      {1.46F, 1.16F, 1.56F},
+     0.0F,
+     k_metal_slot,
+     1.0F,
+     2},
+    {GeneratedPrimitiveSpec::Shape::Ellipsoid,
+     {0.0F, -0.24F, -0.78F},
+     {0.0F, 0.0F, 0.0F},
+     {1.34F, 0.74F, 0.90F},
      0.0F,
      k_metal_slot,
      1.0F,
@@ -105,11 +113,19 @@ inline constexpr std::array<GeneratedPrimitiveSpec, 11> k_base_helmet_primitives
      2},
 }};
 
-inline constexpr std::array<GeneratedPrimitiveSpec, 7> k_roman_base_helmet_primitives{{
+inline constexpr std::array<GeneratedPrimitiveSpec, 8> k_roman_base_helmet_primitives{{
     {GeneratedPrimitiveSpec::Shape::Ellipsoid,
      {0.0F, 0.40F, -0.06F},
      {0.0F, 0.0F, 0.0F},
      {1.48F, 1.34F, 1.60F},
+     0.0F,
+     k_metal_slot,
+     1.0F,
+     2},
+    {GeneratedPrimitiveSpec::Shape::Ellipsoid,
+     {0.0F, -0.24F, -0.80F},
+     {0.0F, 0.0F, 0.0F},
+     {1.34F, 0.74F, 0.90F},
      0.0F,
      k_metal_slot,
      1.0F,

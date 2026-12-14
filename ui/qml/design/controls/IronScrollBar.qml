@@ -20,8 +20,10 @@ ScrollBar {
         implicitWidth: control.thickness
         implicitHeight: control.thickness
         radius: Math.min(width, height) / 2
-        color: (control.pressed || control.hovered) ? Design.Theme.accent : Design.Theme.borderStrong
-        opacity: control.lit ? 1 : 0.8
+        color: (control.pressed || control.hovered) ? Design.Theme.accent : Qt.lighter(Design.Theme.borderStrong, 1.35)
+        border.width: 1
+        border.color: Qt.alpha(Design.Theme.accent, 0.38)
+        opacity: control.lit ? 1 : 0.92
 
         Behavior on opacity  {
             NumberAnimation {

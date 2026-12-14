@@ -151,7 +151,7 @@ Item {
                         fillMode: Image.PreserveAspectFit
                         source: Design.Icons.unit(root.unit_type, root.nation)
                         smooth: true
-                        mipmap: true
+                        mipmap: false
                     }
                 }
 

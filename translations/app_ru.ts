@@ -312,6 +312,10 @@
         <source>Levy in %1s</source>
         <translation>Набор через %1 с</translation>
     </message>
+    <message>
+        <source>%1 · %2% (%3s)</source>
+        <translation>%1 · %2% (%3s)</translation>
+    </message>
 </context>
 <context>
     <name>BattleReportLayout</name>
@@ -442,6 +446,18 @@
     <message>
         <source>YOUR COMMANDER, IN PERSON</source>
         <translation>ВАШ ПОЛКОВОДЕЦ ЛИЧНО</translation>
+    </message>
+    <message>
+        <source>%1 felled, none lost</source>
+        <translation>%1 сражено, без потерь</translation>
+    </message>
+    <message>
+        <source>%1 felled · %2 lost · %3 : 1</source>
+        <translation>%1 сражено · %2 потеряно · %3 : 1</translation>
+    </message>
+    <message>
+        <source>YOUR MOST EFFECTIVE ARMS</source>
+        <translation>ВАШИ САМЫЕ ДЕЙСТВЕННЫЕ РОДА ВОЙСК</translation>
     </message>
 </context>
 <context>
@@ -1103,6 +1119,34 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>No secondary weapon carried</source>
         <translation>Нет запасного оружия</translation>
+    </message>
+    <message>
+        <source>Form on me!</source>
+        <translation>Ко мне, в строй!</translation>
+    </message>
+    <message>
+        <source>Charge!</source>
+        <translation>В атаку!</translation>
+    </message>
+    <message>
+        <source>Hold the line!</source>
+        <translation>Держать строй!</translation>
+    </message>
+    <message>
+        <source>Advance and engage!</source>
+        <translation>Вперёд, в бой!</translation>
+    </message>
+    <message>
+        <source>%1 One squad answers.</source>
+        <translation>%1 Откликается один отряд.</translation>
+    </message>
+    <message>
+        <source>%1 %2 squads answer.</source>
+        <translation>%1 Откликается отрядов: %2.</translation>
+    </message>
+    <message>
+        <source>No squads within earshot</source>
+        <translation>Ни одного отряда в пределах слышимости</translation>
     </message>
 </context>
 <context>
@@ -3708,36 +3752,36 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Лёгкая</translation>
     </message>
     <message>
-        <source>The legions forgot their alarm clock.</source>
-        <translation>Легионы забыли завести будильник.</translation>
-    </message>
-    <message>
         <source>Normal</source>
         <translation>Обычная</translation>
-    </message>
-    <message>
-        <source>A perfectly respectable amount of chaos.</source>
-        <translation>Вполне приличное количество хаоса.</translation>
     </message>
     <message>
         <source>Hard</source>
         <translation>Высокая</translation>
     </message>
     <message>
-        <source>The treasury has discovered your location.</source>
-        <translation>Казна узнала, где вы находитесь.</translation>
-    </message>
-    <message>
         <source>Brutal</source>
         <translation>Зверская</translation>
     </message>
     <message>
-        <source>HONK. The empire has doubled its budget.</source>
-        <translation>ГА-ГА. Империя удвоила свой бюджет.</translation>
-    </message>
-    <message>
         <source>Enemy resources %1 · starting troops %2 · reinforcements %3</source>
         <translation>Ресурсы врага %1 · начальные войска %2 · подкрепления %3</translation>
+    </message>
+    <message>
+        <source>Thin garrisons and slow relief columns leave room to learn the field.</source>
+        <translation>Слабые гарнизоны и медленные подкрепления дают время освоиться на поле.</translation>
+    </message>
+    <message>
+        <source>Balanced war chests, full cohorts, and steady reinforcements.</source>
+        <translation>Сбалансированная казна, полные когорты и постоянные подкрепления.</translation>
+    </message>
+    <message>
+        <source>Deep enemy coffers, reinforced ranks, and relentless relief waves.</source>
+        <translation>Полная вражеская казна, усиленные ряды и беспощадные волны подкреплений.</translation>
+    </message>
+    <message>
+        <source>The Senate and Council empty their treasuries to crush your host.</source>
+        <translation>Сенат и Совет опустошают казну, чтобы раздавить ваше войско.</translation>
     </message>
 </context>
 <context>
@@ -4240,8 +4284,8 @@ This may be a skirmish, or objectives have not been configured.</source>
 <context>
     <name>FloatingNumbers</name>
     <message>
-        <source>POP</source>
-        <translation>НАСЕЛЕНИЕ</translation>
+        <source>RESERVE</source>
+        <translation>РЕЗЕРВ</translation>
     </message>
 </context>
 <context>
@@ -5270,6 +5314,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>No idle builders</source>
         <translation>Нет свободных строителей</translation>
     </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>Нет производственных зданий</translation>
+    </message>
 </context>
 <context>
     <name>GraphicsSettingsProxy</name>
@@ -5304,6 +5352,10 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>High plus contact-hardening shadows, foliage translucency, extra terrain detail and 8x anti-aliasing. Needs a strong GPU.</source>
         <translation>Высокое плюс тени, твердеющие у контакта, просвечивающая листва, дополнительные детали местности и сглаживание 8x. Нужна мощная видеокарта.</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Выкл.</translation>
     </message>
 </context>
 <context>
@@ -6075,6 +6127,70 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
         <translation>Целители автоматически лечат других союзников поблизости. Целитель восстанавливает меньше здоровья, если его лечит другой целитель.</translation>
     </message>
+    <message>
+        <source>Sub-group: %1 (Shift+Tab)</source>
+        <translation>Подгруппа: %1 (Shift+Tab)</translation>
+    </message>
+    <message>
+        <source>Lead Commander</source>
+        <translation>Вести полководца</translation>
+    </message>
+    <message>
+        <source>Lead</source>
+        <translation>Вести</translation>
+    </message>
+    <message>
+        <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
+        <translation>Встаньте на место полководца, чтобы сражаться и вести войска прямо на поле боя.</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Режим</translation>
+    </message>
+    <message>
+        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
+        <translation>Переключает между тактическим видом и прямым боем полководцем от третьего лица.</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Возврат</translation>
+    </message>
+    <message>
+        <source>Press %1 again at any time to return to the tactical battle view.</source>
+        <translation>Нажмите %1 ещё раз в любой момент, чтобы вернуться к тактическому виду.</translation>
+    </message>
+    <message>
+        <source>Select your commander to take direct control</source>
+        <translation>Выберите полководца, чтобы управлять им напрямую</translation>
+    </message>
+    <message>
+        <source>Formation</source>
+        <translation>Строй</translation>
+    </message>
+    <message>
+        <source>Form</source>
+        <translation>Строй</translation>
+    </message>
+    <message>
+        <source>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</source>
+        <translation>Выстраивает выбранные боевые отряды линией, колонной, клином, каре или строем своей фракции.</translation>
+    </message>
+    <message>
+        <source>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</source>
+        <translation>Нажмите «Строй» (или протяните правой кнопкой по земле), чтобы выбрать форму, ширину и направление.</translation>
+    </message>
+    <message>
+        <source>Mixed groups</source>
+        <translation>Смешанные группы</translation>
+    </message>
+    <message>
+        <source>Works even when builders or commanders are selected alongside your troops.</source>
+        <translation>Работает, даже если вместе с войсками выбраны строители или полководцы.</translation>
+    </message>
+    <message>
+        <source>Select at least two fighting units to form up</source>
+        <translation>Выберите хотя бы два боевых отряда для построения</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomCommander</name>
@@ -6535,6 +6651,30 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Speed up %1, slow down %2</source>
         <translation>Быстрее %1, медленнее %2</translation>
+    </message>
+    <message>
+        <source>No idle builders</source>
+        <translation>Нет бездействующих строителей</translation>
+    </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>Нет производственных зданий</translation>
+    </message>
+    <message>
+        <source>Idle builders</source>
+        <translation>Бездействующие строители</translation>
+    </message>
+    <message>
+        <source>%1 idle builders. Click to select them; click again to look at them (%2).</source>
+        <translation>Бездействующих строителей: %1. Щёлкните, чтобы выбрать; ещё раз — чтобы взглянуть на них (%2).</translation>
+    </message>
+    <message>
+        <source>Every builder is at work.</source>
+        <translation>Все строители заняты.</translation>
+    </message>
+    <message>
+        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
+        <translation>Следующее производственное здание (%1). Набирайте войска или торгуйте, не двигая камеру; удерживайте Shift с клавишей, чтобы взглянуть на него.</translation>
     </message>
 </context>
 <context>
@@ -7253,24 +7393,24 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
 <context>
     <name>LevelOrchestrator</name>
     <message>
-        <source>Prewarming templates: scanning unit profiles...</source>
-        <translation>Прогрев шаблонов: просмотр профилей отрядов...</translation>
+        <source>Mustering battle standards...</source>
+        <translation>Собираем боевые знамёна...</translation>
     </message>
     <message>
-        <source>Prewarming templates: %1 / %2</source>
-        <translation>Прогрев шаблонов: %1 / %2</translation>
+        <source>Preparing troop formations (%1 / %2)...</source>
+        <translation>Готовим построения войск (%1 / %2)...</translation>
     </message>
     <message>
-        <source>Queued deferred template warmup (%1 additional)</source>
-        <translation>Отложенный прогрев шаблонов поставлен в очередь (ещё %1)</translation>
+        <source>Staging reserve cohorts (%1)...</source>
+        <translation>Готовим резервные когорты (%1)...</translation>
     </message>
     <message>
-        <source>Template warmup complete (%1 core, %2 total)</source>
-        <translation>Прогрев шаблонов завершён (%1 основных, %2 всего)</translation>
+        <source>Army mustered and ready</source>
+        <translation>Войско собрано и готово</translation>
     </message>
     <message>
-        <source>Template warmup cancelled</source>
-        <translation>Прогрев шаблонов отменён</translation>
+        <source>Muster cancelled</source>
+        <translation>Сбор отменён</translation>
     </message>
 </context>
 <context>
@@ -8250,20 +8390,12 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Приказы</translation>
     </message>
     <message>
-        <source>Save game</source>
-        <translation>Сохранить игру</translation>
-    </message>
-    <message>
         <source>Record the current campaign state</source>
         <translation>Записать нынешнее состояние кампании</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Архив</translation>
-    </message>
-    <message>
-        <source>Load game</source>
-        <translation>Загрузить игру</translation>
     </message>
     <message>
         <source>Return to a saved command</source>
@@ -8362,14 +8494,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Сципион Африканский</translation>
     </message>
     <message>
-        <source>CARTHAGE</source>
-        <translation>КАРФАГЕН</translation>
-    </message>
-    <message>
-        <source>ROME</source>
-        <translation>РИМ</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Далее</translation>
     </message>
@@ -8394,20 +8518,12 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Закрыть меню и продолжить бой</translation>
     </message>
     <message>
-        <source>Restart battle</source>
-        <translation>Начать битву заново</translation>
-    </message>
-    <message>
         <source>Fight this battle again from the start</source>
         <translation>Провести эту битву с самого начала</translation>
     </message>
     <message>
         <source>Again</source>
         <translation>Заново</translation>
-    </message>
-    <message>
-        <source>Quit to main menu</source>
-        <translation>Выйти в главное меню</translation>
     </message>
     <message>
         <source>Abandon this battle and return to the war table</source>
@@ -8428,14 +8544,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Command Scipio&apos;s legions in a skirmish</source>
         <translation>Командуйте легионами Сципиона в стычке</translation>
-    </message>
-    <message>
-        <source>Campaign  ›</source>
-        <translation>Кампания  ›</translation>
-    </message>
-    <message>
-        <source>Skirmish  ›</source>
-        <translation>Стычка  ›</translation>
     </message>
     <message>
         <source>Replays</source>
@@ -8472,6 +8580,38 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>ARCHIVE &amp; OPTIONS</source>
         <translation>АРХИВ И НАСТРОЙКИ</translation>
+    </message>
+    <message>
+        <source>Save Game</source>
+        <translation>Сохранить игру</translation>
+    </message>
+    <message>
+        <source>Load Game</source>
+        <translation>Загрузить игру</translation>
+    </message>
+    <message>
+        <source>Restart Battle</source>
+        <translation>Начать битву заново</translation>
+    </message>
+    <message>
+        <source>Quit to Main Menu</source>
+        <translation>Выйти в главное меню</translation>
+    </message>
+    <message>
+        <source>March Campaign  ›</source>
+        <translation>Начать поход  ›</translation>
+    </message>
+    <message>
+        <source>CARTHAGE · Campaign  ›</source>
+        <translation>КАРФАГЕН · Поход  ›</translation>
+    </message>
+    <message>
+        <source>Play Skirmish  ›</source>
+        <translation>Играть в сражение  ›</translation>
+    </message>
+    <message>
+        <source>ROME · Skirmish  ›</source>
+        <translation>РИМ · Сражение  ›</translation>
     </message>
 </context>
 <context>
@@ -8838,10 +8978,6 @@ to see preview</source>
         <translation>Тихий луг между карфагенским лагерем и римской заставой, разложенный под обучение: древесина, камень и руда в двух шагах от казарм, разведывательный отряд для упражнений и небольшой вражеский лагерь, который берут, когда армия готова.</translation>
     </message>
     <message>
-        <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes -- the cart gate in the west, the goat path in the east -- and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
-        <translation>Редут над сухим бродом, для одного. Скальный отрог идёт вдоль всего подхода, а два плеча запирают фланги, так что всё, что спускается с севера, обязано войти в один из двух коридоров — тележные ворота на западе или козью тропу на востоке, — и вновь они сходятся лишь на земле перед лагерем. Одна линия не удержит оба устья, так что оборона здесь сводится к тому, в каком коридоре вы стоите и когда его покидаете.</translation>
-    </message>
-    <message>
         <source>A timber detail&apos;s cut above the Pinewater, for one. The near stand beside the camp is already half felled, so the levy is only filled out of the deep pines a long haul north-east, past the spine of rock the haul road has to swing around. The scree that gives up the stone lies the other way entirely, and the crew is not big enough to work both without splitting it.</source>
         <translation>Лесная делянка над Сосновой Водой, для одного. Ближняя роща у лагеря уже наполовину сведена, так что набор пополняют лишь из густых сосен в долгом переходе на северо-восток, за скальным хребтом, который вывозной дороге приходится огибать. Осыпь, дающая камень, лежит совсем в другой стороне, а бригада не так велика, чтобы работать на обеих, не разделившись.</translation>
     </message>
@@ -8988,6 +9124,10 @@ to see preview</source>
     <message>
         <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
         <translation>Пастуший край за разбитыми воротами, ночью. Дозорный лагерь держит юго-западный угол; четыре брошенных поста, четыре поля старых могил и сама Железная Гробница лежат во тьме. Пост, который не удержат живые, заберут мёртвые.</translation>
+    </message>
+    <message>
+        <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes — the cart gate in the west, the goat path in the east — and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
+        <translation>Редут над сухим бродом, для одного. Скальный отрог тянется вдоль всего подхода, а два плеча закрывают фланги, так что всё, что спускается с севера, вынуждено идти одним из двух проходов — воротами для повозок на западе или козьей тропой на востоке, — и сходятся они лишь на земле перед лагерем. Одна линия не удержит оба устья: оборона здесь — это вопрос, в каком проходе ты стоишь и когда его покидаешь.</translation>
     </message>
 </context>
 <context>
@@ -10213,20 +10353,12 @@ to see preview</source>
         <translation>Всадники у пастбищных ворот. Они здесь не ради стены, а ради стад. Что бы ты ни послал, оно должно прийти туда раньше стад.</translation>
     </message>
     <message>
-        <source>Six assaults and the granaries full. The city will say the walls held. The walls did nothing -- the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</source>
-        <translation>Шесть приступов и полные житницы. Город скажет, что выстояли стены. Стены не сделали ничего — выстояла дорога к реке, и артели, что по ней ходили, не переставали по ней ходить. Запиши это и позволь им высечь другую версию.</translation>
-    </message>
-    <message>
         <source>Six assaults, and the last one comes at three gates with elephants behind it.</source>
         <translation>Шесть приступов, и последний придёт к трём воротам, а за ним слоны.</translation>
     </message>
     <message>
         <source>Stone is the scarce one: the only boulders are at the two quarries outside the walls.</source>
         <translation>Камень — вот чего мало: единственные валуны у двух каменоломен за стенами.</translation>
-    </message>
-    <message>
-        <source>That gate holds. Do not stand there admiring it -- the crews go out now, and they come back before the next horn.</source>
-        <translation>Эти ворота держат. Не стой и не любуйся — артели выходят сейчас и возвращаются до следующего рога.</translation>
     </message>
     <message>
         <source>The Siege of Aurelia Magna</source>
@@ -10255,10 +10387,6 @@ to see preview</source>
     <message>
         <source>Three walls, seventeen gates, and not one field inside them. The capital cannot be held by standing on its ramparts and it cannot be fed without leaving them. Break six assaults and still bring the harvest in.</source>
         <translation>Три стены, семнадцать ворот и ни одного поля внутри. Столицу не удержать, стоя на её валах, и не прокормить, не сходя с них. Сломите шесть приступов и всё же соберите урожай.</translation>
-    </message>
-    <message>
-        <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way -- I want the citadel standing when they come to see what is left of it.</source>
-        <translation>Три стены. Нам всегда нужны были только поля. Откройте житницы и потушите пожары на священной дороге — я хочу, чтобы цитадель стояла, когда они придут смотреть, что от неё осталось.</translation>
     </message>
     <message>
         <source>We are spending the garrison faster than the city makes it. Pull back inside the Republican wall. It is shorter, it is older, and it has four gates instead of nine.</source>
@@ -11928,6 +12056,18 @@ to see preview</source>
         <source>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</source>
         <translation>Следи за дымом выше по течению. Когда Ганнон спустится за спиной вольков, наступай через мост. Сципион отстал на три дня, и я намерен удержать его там.</translation>
     </message>
+    <message>
+        <source>Six assaults and the granaries full. The city will say the walls held. The walls did nothing — the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</source>
+        <translation>Шесть штурмов, а амбары полны. Город скажет, что выстояли стены. Стены ничего не сделали — выстояла дорога к реке, и бригады, ходившие по ней, не переставали ходить. Запишите это, а другую версию пусть высекают в камне.</translation>
+    </message>
+    <message>
+        <source>That gate holds. Do not stand there admiring it — the crews go out now, and they come back before the next horn.</source>
+        <translation>Эти ворота держатся. Не стойте, любуясь ими, — бригады выходят сейчас и вернутся до следующего рога.</translation>
+    </message>
+    <message>
+        <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way — I want the citadel standing when they come to see what is left of it.</source>
+        <translation>Три стены. Нам всегда были нужны только поля. Откройте амбары и потушите огни на священной дороге — я хочу, чтобы цитадель стояла, когда они придут посмотреть, что от неё осталось.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11970,10 +12110,6 @@ to see preview</source>
     <message>
         <source>You bring</source>
         <translation>Вы приводите</translation>
-    </message>
-    <message>
-        <source>It ends badly if</source>
-        <translation>Кончится плохо, если</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -12022,6 +12158,14 @@ to see preview</source>
     <message>
         <source>Start</source>
         <translation>Начать</translation>
+    </message>
+    <message>
+        <source>Garrison &amp; works</source>
+        <translation>Гарнизон и работы</translation>
+    </message>
+    <message>
+        <source>Defeat conditions</source>
+        <translation>Условия поражения</translation>
     </message>
 </context>
 <context>
@@ -12798,6 +12942,10 @@ to see preview</source>
     <message>
         <source>%1 cannot enter the woods and halt at the tree line.</source>
         <translation>Не могут войти в лес и остановятся на опушке: %1.</translation>
+    </message>
+    <message>
+        <source>Face direction</source>
+        <translation>Развернуться</translation>
     </message>
 </context>
 <context>
@@ -14367,6 +14515,102 @@ Right-click to cancel.</source>
     <message>
         <source>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</source>
         <translation>Забирает ближайшее оружие в пределах досягаемости в сумку полководца.</translation>
+    </message>
+    <message>
+        <source>Cycle production buildings</source>
+        <translation>Перебор производственных зданий</translation>
+    </message>
+    <message>
+        <source>Selects your next Barracks, Home, Temple, Marketplace, or Mercenary Camp so you can queue troops or trade from anywhere. Hold Shift to centre the camera on it.</source>
+        <translation>Выбирает следующие казармы, дом, храм, рынок или лагерь наёмников, чтобы набирать войска или торговать откуда угодно. Удерживайте Shift, чтобы навести на него камеру.</translation>
+    </message>
+    <message>
+        <source>Open builder structure list</source>
+        <translation>Открыть список построек</translation>
+    </message>
+    <message>
+        <source>Enters construction mode for selected builders; press 1-9 or Alt+1-9 to pick a structure.</source>
+        <translation>Переводит выбранных строителей в режим строительства; нажмите 1-9 или Alt+1-9, чтобы выбрать постройку.</translation>
+    </message>
+    <message>
+        <source>Collect resource</source>
+        <translation>Собрать ресурс</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to gather from a clicked resource node or farm.</source>
+        <translation>Приказывает выбранным строителям добывать из указанного ресурса или поля.</translation>
+    </message>
+    <message>
+        <source>Cycle auto gather</source>
+        <translation>Переключить автосбор</translation>
+    </message>
+    <message>
+        <source>Cycles automatic gathering priority for selected builders across any resource, wood, stone, iron, food, and off.</source>
+        <translation>Переключает приоритет автосбора у выбранных строителей: любой ресурс, дерево, камень, железо, еда и выкл.</translation>
+    </message>
+    <message>
+        <source>Repair building</source>
+        <translation>Починить здание</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to repair a damaged friendly building.</source>
+        <translation>Приказывает выбранным строителям починить повреждённое своё здание.</translation>
+    </message>
+    <message>
+        <source>Dismantle building</source>
+        <translation>Разобрать здание</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to dismantle one of your own buildings and recover part of its cost.</source>
+        <translation>Приказывает выбранным строителям разобрать одно из ваших зданий и вернуть часть стоимости.</translation>
+    </message>
+    <message>
+        <source>Join depleted squads</source>
+        <translation>Объединить поредевшие отряды</translation>
+    </message>
+    <message>
+        <source>Merges nearby depleted squads of the same unit type into full-strength squads.</source>
+        <translation>Сводит ближайшие поредевшие отряды одного типа в полные.</translation>
+    </message>
+    <message>
+        <source>Split squad</source>
+        <translation>Разделить отряд</translation>
+    </message>
+    <message>
+        <source>Splits the selected squad into two smaller squads.</source>
+        <translation>Делит выбранный отряд на два меньших.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: form on me</source>
+        <translation>Ближние войска: строиться ко мне</translation>
+    </message>
+    <message>
+        <source>Gathers friendly fighting squads within command reach to form up around the commander.</source>
+        <translation>Собирает дружественные боевые отряды в пределах слышимости, чтобы они построились у полководца.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: charge</source>
+        <translation>Ближние войска: в атаку</translation>
+    </message>
+    <message>
+        <source>Sends nearby friendly squads against your locked or focused enemy target, or forward along your line of sight.</source>
+        <translation>Бросает ближние дружественные отряды на захваченную цель или вперёд по линии взгляда.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: hold ground</source>
+        <translation>Ближние войска: держать позицию</translation>
+    </message>
+    <message>
+        <source>Orders nearby friendly archers and spearmen to dig in and other nearby squads to guard their ground.</source>
+        <translation>Приказывает ближним лучникам и копейщикам окопаться, а прочим отрядам — охранять свою позицию.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: free engage</source>
+        <translation>Ближние войска: свободный бой</translation>
+    </message>
+    <message>
+        <source>Releases hold or guard stances on nearby friendly squads and advances them forward to engage.</source>
+        <translation>Снимает с ближних отрядов приказы удерживать или охранять и ведёт их вперёд в бой.</translation>
     </message>
 </context>
 <context>
@@ -16020,10 +16264,6 @@ Right-click to cancel.</source>
         <translation>Экран</translation>
     </message>
     <message>
-        <source>Language &amp; About</source>
-        <translation>Язык и об игре</translation>
-    </message>
-    <message>
         <source>Volumes and listening preset</source>
         <translation>Громкость и профиль звука</translation>
     </message>
@@ -16040,12 +16280,80 @@ Right-click to cancel.</source>
         <translation>Масштаб, цветовое зрение, подсказки и движение</translation>
     </message>
     <message>
-        <source>Language, autosaves, diagnostics and credits</source>
-        <translation>Язык, автосохранения, диагностика и авторы</translation>
-    </message>
-    <message>
         <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
         <translation>НАСТРОЙКИ КОМАНДОВАНИЯ · ЭКРАН, ЗВУК И УПРАВЛЕНИЕ</translation>
+    </message>
+    <message>
+        <source>System &amp; Saves</source>
+        <translation>Система и сохранения</translation>
+    </message>
+    <message>
+        <source>Autosaves, language, diagnostics and credits</source>
+        <translation>Автосохранения, язык, диагностика и авторы</translation>
+    </message>
+    <message>
+        <source>Unlimited</source>
+        <translation>Без ограничения</translation>
+    </message>
+    <message>
+        <source>%1 FPS</source>
+        <translation>%1 кадр/с</translation>
+    </message>
+    <message>
+        <source>Frame Rate Limit:</source>
+        <translation>Ограничение кадров:</translation>
+    </message>
+    <message>
+        <source>Render Scale:</source>
+        <translation>Масштаб отрисовки:</translation>
+    </message>
+    <message>
+        <source>Shadows:</source>
+        <translation>Тени:</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Средние</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>Высокие</translation>
+    </message>
+    <message>
+        <source>Grass &amp; Foliage Density:</source>
+        <translation>Плотность травы и листвы:</translation>
+    </message>
+    <message>
+        <source>Post-processing</source>
+        <translation>Постобработка</translation>
+    </message>
+    <message>
+        <source>Enables bloom, ambient occlusion, sun shafts, and anti-aliasing</source>
+        <translation>Включает свечение, фоновое затенение, солнечные лучи и сглаживание</translation>
+    </message>
+    <message>
+        <source>Custom graphics overrides active</source>
+        <translation>Действуют пользовательские настройки графики</translation>
+    </message>
+    <message>
+        <source>Reset to Preset</source>
+        <translation>Сбросить к пресету</translation>
+    </message>
+    <message>
+        <source>All Controls</source>
+        <translation>Всё управление</translation>
+    </message>
+    <message>
+        <source>Camera &amp; Mouse</source>
+        <translation>Камера и мышь</translation>
+    </message>
+    <message>
+        <source>Key Bindings</source>
+        <translation>Назначение клавиш</translation>
+    </message>
+    <message>
+        <source>%1° (%2)</source>
+        <translation>%1° (%2)</translation>
     </message>
 </context>
 <context>
@@ -16457,6 +16765,14 @@ Right-click to cancel.</source>
     <message>
         <source>End tutorial</source>
         <translation>Завершить обучение</translation>
+    </message>
+    <message>
+        <source>Keep tutorial</source>
+        <translation>Остаться в обучении</translation>
+    </message>
+    <message>
+        <source>Confirm end</source>
+        <translation>Подтвердить выход</translation>
     </message>
 </context>
 <context>

@@ -44,7 +44,7 @@ Rectangle {
         source: chip.emblem_source
         fillMode: Image.PreserveAspectFit
         smooth: true
-        mipmap: true
+        mipmap: false
 
         anchors {
             left: parent.left
@@ -107,10 +107,10 @@ Rectangle {
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
                 horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
+                wrapMode: Text.NoWrap
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: Design.Typography.minimumSize
-                maximumLineCount: chip.value_fits ? 1 : 2
+                maximumLineCount: 1
                 elide: Text.ElideRight
             }
         }

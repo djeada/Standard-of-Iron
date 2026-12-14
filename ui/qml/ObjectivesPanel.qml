@@ -32,10 +32,16 @@ Item {
     z: 10
     focus: true
     Keys.onPressed: function (event) {
-        if (event.key === Qt.Key_Escape || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+        if (event.key === Qt.Key_Escape || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
             root.close_requested();
             event.accepted = true;
         }
+    }
+
+    Shortcut {
+        enabled: root.visible
+        sequences: ["Return", "Enter", "Space", "Esc"]
+        onActivated: root.close_requested()
     }
     Component.onCompleted: refresh_objectives()
     onVisibleChanged: {

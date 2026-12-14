@@ -17,6 +17,7 @@
 #include "app/viewmodels/commander_view_model.h"
 #include "app/viewmodels/placement_view_model.h"
 #include "game/core/component_commander.h"
+#include "game/core/component_structures.h"
 #include "game/core/presentation_coverage.h"
 #include "game/core/world.h"
 #include "game/render_bridge/picking_service.h"
@@ -199,6 +200,36 @@ auto owned_buildings_of_type(Engine::Core::World& world,
   return found;
 }
 
+// Buildings whose panel queues troops or trades: everything with a production
+// queue (barracks, temples, homes, stables...) plus the market and the
+// mercenary camp.
+auto owned_production_buildings(Engine::Core::World& world,
+                                int owner_id) -> std::vector<OwnedPlace> {
+  std::vector<OwnedPlace> found;
+  for (auto* entity : world.get_units_owned_by(owner_id)) {
+    const auto id = entity->get_id();
+    const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    if (unit == nullptr || unit->health <= 0 ||
+        !Game::Units::is_building_spawn(unit->spawn_type) ||
+        Game::Systems::is_gold_vein_anchor(world, id)) {
+      continue;
+    }
+    const bool trades = unit->spawn_type == Game::Units::SpawnType::Marketplace ||
+                        unit->spawn_type == Game::Units::SpawnType::MercenaryCamp;
+    if (!trades && !world.has<Engine::Core::ProductionComponent>(id)) {
+      continue;
+    }
+    const auto position = ground_position(world, id);
+    if (position.has_value()) {
+      found.push_back({.id = id, .position = *position});
+    }
+  }
+  std::sort(found.begin(), found.end(), [](const auto& lhs, const auto& rhs) {
+    return lhs.id < rhs.id;
+  });
+  return found;
+}
+
 void look_at_ground(Render::GL::Camera& camera, const QVector3D& target) {
   const QVector3D offset = camera.get_position() - camera.get_target();
   camera.look_at(target + offset, target, camera.get_up_vector());
@@ -243,6 +274,35 @@ auto OrdersViewModel::focus_owned_building(const QString& building_type) -> bool
     look_at_ground(*camera, next.position);
   }
   return true;
+}
+
+auto OrdersViewModel::cycle_production_building(const QString& building_type) -> int {
+  Engine::Core::note_coverage(Engine::Core::CoverageEvent::SelectionChange);
+  m_host.ensure_initialized();
+  const auto frame_lock = m_host.lock_frame();
+  if (m_context.world == nullptr || m_context.input == nullptr) {
+    return 0;
+  }
+  std::vector<OwnedPlace> buildings;
+  if (!building_type.isEmpty()) {
+    buildings = owned_buildings_of_type(
+        *m_context.world, m_context.local_owner_id, building_type);
+  } else {
+    buildings = owned_production_buildings(*m_context.world, m_context.local_owner_id);
+  }
+  if (buildings.empty()) {
+    return 0;
+  }
+  auto next = buildings.front();
+  for (const auto& candidate : buildings) {
+    if (candidate.id > m_last_focused_building) {
+      next = candidate;
+      break;
+    }
+  }
+  m_last_focused_building = next.id;
+  m_context.input->select_unit_by_id(next.id, m_context.local_owner_id);
+  return static_cast<int>(buildings.size());
 }
 
 auto OrdersViewModel::look_at_army(int owner_id) -> bool {

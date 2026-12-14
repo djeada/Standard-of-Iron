@@ -21,6 +21,11 @@ Row {
 
     property string tooltipText: ""
 
+    // A counter the player can click, such as the idle builder badge.
+    property bool clickable: false
+
+    signal clicked
+
     readonly property string effectiveTooltip: root.tooltipText !== "" ? root.tooltipText : (root.label !== "" ? root.label + ": " + root.displayText : "")
 
     readonly property string displayText: amountText !== "" ? amountText : amount.toString()
@@ -28,7 +33,7 @@ Row {
 
     spacing: Design.Metrics.space4
 
-    Accessible.role: Accessible.StaticText
+    Accessible.role: root.clickable ? Accessible.Button : Accessible.StaticText
     Accessible.name: root.label
     Accessible.description: root.displayText
 
@@ -38,6 +43,13 @@ Row {
 
     HoverHandler {
         id: hover
+
+        cursorShape: root.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+    }
+
+    TapHandler {
+        enabled: root.clickable
+        onTapped: root.clicked()
     }
 
     Item {
@@ -52,7 +64,7 @@ Row {
             source: root.iconSource
             fillMode: Image.PreserveAspectFit
             smooth: true
-            mipmap: true
+            mipmap: false
             visible: source.toString() !== "" && status === Image.Ready
         }
 

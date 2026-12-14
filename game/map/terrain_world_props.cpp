@@ -213,16 +213,57 @@ auto find_world_prop_by_id(const TerrainHeightMap* height_map,
 auto build_runtime_world_props(const TerrainHeightMap& height_map,
                                const BiomeSettings& biome_settings,
                                CoordSystem coord_system,
-                               const std::vector<WorldProp>& authored_world_props)
+                               const std::vector<WorldProp>& authored_world_props,
+                               const std::vector<UnitSpawn>& unit_spawns)
     -> std::vector<WorldProp> {
   std::vector<WorldProp> runtime_world_props = authored_world_props;
   auto generated_world_props = generate_procedural_world_props(
       height_map, biome_settings, coord_system, authored_world_props);
+
+  struct SpawnClearance {
+    float x = 0.0F;
+    float z = 0.0F;
+    float radius = 0.0F;
+  };
+  std::vector<SpawnClearance> spawn_clearances;
+  spawn_clearances.reserve(unit_spawns.size());
+  for (const auto& spawn : unit_spawns) {
+    if (Game::Units::is_building_spawn(spawn.type)) {
+      continue;
+    }
+    const float wx = (coord_system == CoordSystem::World)
+                         ? spawn.x
+                         : authored_grid_to_world(spawn.x,
+                                                  height_map.get_width(),
+                                                  height_map.get_tile_size());
+    const float wz = (coord_system == CoordSystem::World)
+                         ? spawn.z
+                         : authored_grid_to_world(spawn.z,
+                                                  height_map.get_height(),
+                                                  height_map.get_tile_size());
+    const bool solo_unit = Game::Units::is_commander_spawn(spawn.type) ||
+                           spawn.type == Game::Units::SpawnType::Builder ||
+                           spawn.type == Game::Units::SpawnType::Healer;
+    spawn_clearances.push_back(
+        SpawnClearance{.x = wx, .z = wz, .radius = solo_unit ? 3.5F : 6.2F});
+  }
+
   std::erase_if(generated_world_props, [&](const WorldProp& prop) {
     const auto [world_x, world_z] =
         authored_prop_world_xz(&height_map, coord_system, prop);
-    return lies_in_fields(
-        height_map, world_x, world_z, world_prop_ground_radius(prop.type, prop.scale));
+    const float prop_radius = world_prop_ground_radius(prop.type, prop.scale);
+    if (lies_in_fields(height_map, world_x, world_z, prop_radius)) {
+      return true;
+    }
+    for (const auto& clearance : spawn_clearances) {
+      const float dx = world_x - clearance.x;
+      const float dz = world_z - clearance.z;
+      const float min_dist = clearance.radius + prop_radius;
+      if (dx * dx + dz * dz < min_dist * min_dist) {
+        return true;
+      }
+    }
+    return false;
   });
   for (auto& prop : generated_world_props) {
     prop.persistent = false;

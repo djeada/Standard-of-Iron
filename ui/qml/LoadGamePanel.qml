@@ -43,10 +43,12 @@ Item {
         root.status_message = "";
         loadListModel.load_from_game();
         loadListView.selected_index = loadListModel.first_loadable_index();
+        root.forceActiveFocus();
     }
     Keys.onPressed: function (event) {
         if (event.key === Qt.Key_Escape) {
-            root.cancelled();
+            if (!confirmDeleteDialog.opened && !verifyResultDialog.opened && !importDialog.opened)
+                root.cancelled();
             event.accepted = true;
         } else if (event.key === Qt.Key_Down) {
             if (loadListView.selected_index < loadListModel.count - 1)
@@ -61,9 +63,11 @@ Item {
             event.accepted = true;
         }
     }
+    focus: true
     Component.onCompleted: {
-        forceActiveFocus();
         loadListView.selected_index = loadListModel.first_loadable_index();
+        if (visible)
+            root.forceActiveFocus();
     }
 
     Timer {

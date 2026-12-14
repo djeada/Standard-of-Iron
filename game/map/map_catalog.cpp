@@ -63,6 +63,10 @@ MapCatalog::MapCatalog(QObject* parent)
 auto MapCatalog::available_maps() -> QVariantList {
   QVariantList list;
   const QSet<QString> mission_map_paths = MissionCatalog::mission_map_paths();
+  QSet<QString> mission_map_names;
+  for (const QString& mp : mission_map_paths) {
+    mission_map_names.insert(QFileInfo(mp).fileName());
+  }
   QDir const dir = maps_dir();
   if (!dir.exists()) {
     return list;
@@ -72,7 +76,7 @@ auto MapCatalog::available_maps() -> QVariantList {
        dir.entryList(QStringList() << "*.json", QDir::Files, QDir::Name)) {
     QString const path =
         Utils::Resources::resolve_resource_path(dir.filePath(file_name));
-    if (mission_map_paths.contains(path)) {
+    if (mission_map_paths.contains(path) || mission_map_names.contains(file_name)) {
       continue;
     }
     QVariantMap const entry = load_single_map(path);
@@ -126,7 +130,17 @@ void MapCatalog::load_next_map() {
   QString const path =
       Utils::Resources::resolve_resource_path(maps_dir().filePath(file_name));
 
-  if (!m_mission_map_paths.contains(path)) {
+  bool is_mission_map = m_mission_map_paths.contains(path);
+  if (!is_mission_map) {
+    for (const QString& mp : m_mission_map_paths) {
+      if (QFileInfo(mp).fileName() == file_name) {
+        is_mission_map = true;
+        break;
+      }
+    }
+  }
+
+  if (!is_mission_map) {
     QVariantMap const entry = load_single_map(path);
     if (!entry.isEmpty()) {
       m_maps.append(entry);
@@ -196,6 +210,10 @@ auto MapCatalog::load_single_map(const QString& path) -> QVariantMap {
         }
       }
     }
+  }
+
+  if (player_ids.size() < 2 && !solo_playable) {
+    return {};
   }
 
   QVariantMap entry;

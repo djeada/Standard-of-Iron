@@ -22,6 +22,7 @@ Rectangle {
     }
 
     anchors.fill: parent
+    clip: true
     color: "#0B0806"
     visible: is_loading
 
@@ -76,6 +77,8 @@ Rectangle {
         cache: true
         asynchronous: false
         fillMode: Image.PreserveAspectCrop
+        horizontalAlignment: Image.AlignHCenter
+        verticalAlignment: Image.AlignVCenter
     }
 
     Rectangle {
@@ -288,12 +291,29 @@ Rectangle {
             }
         }
 
-        Text {
+        Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: load_screen.stage_text
-            color: Theme.textSubLite
-            font.pixelSize: Design.Typography.label
-            font.letterSpacing: 0.6
+            width: Math.min(parent.width, stage_label.implicitWidth + 28)
+            height: stage_label.implicitHeight + 10
+            radius: 4
+            color: "#CC120D09"
+            border.color: Qt.rgba(load_screen.hs.bronze.r, load_screen.hs.bronze.g, load_screen.hs.bronze.b, 0.45)
+            border.width: 1
+
+            Text {
+                id: stage_label
+
+                anchors.centerIn: parent
+                width: Math.min(parent.width - 20, implicitWidth)
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                text: load_screen.stage_text
+                color: Theme.textMain
+                font.pixelSize: Design.Typography.label
+                font.letterSpacing: 0.6
+                style: Text.Outline
+                styleColor: "#120D09"
+            }
         }
     }
 

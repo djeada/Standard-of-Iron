@@ -49,6 +49,10 @@ public:
   Q_INVOKABLE [[nodiscard]] int
   owned_building_count(const QString& building_type) const;
   Q_INVOKABLE bool focus_owned_building(const QString& building_type);
+  // Selects the next of the player's production buildings (any that recruits,
+  // trains or trades; only `building_type` when given) without moving the
+  // camera. Returns how many such buildings the player owns.
+  Q_INVOKABLE int cycle_production_building(const QString& building_type);
   Q_INVOKABLE bool look_at_army(int owner_id);
 
   void select_all_of_type(const QString& unit_type);

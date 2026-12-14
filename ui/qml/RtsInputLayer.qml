@@ -172,6 +172,12 @@ Item {
                 return false;
             root.game.orders.select_all_troops();
             return true;
+        case "rts.cycle_production_building":
+            if (event.isAutoRepeat || !root.game.orders || !root.game.orders.cycle_production_building)
+                return false;
+            if (root.game.orders.cycle_production_building("") > 0 && shiftHeld && root.game.camera && root.game.camera.center_on_selection)
+                root.game.camera.center_on_selection();
+            return true;
         case "rts.build_rotate_left":
         case "rts.build_rotate_right":
             if (!root.game.placement.construction_preview_rotatable || !root.game.placement.construction_preview_rotatable())

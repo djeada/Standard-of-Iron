@@ -5,7 +5,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointF>
 #include <QSet>
+#include <QVector>
 
 #include <algorithm>
 #include <map>
@@ -459,6 +461,11 @@ auto MatchSetupViewModel::build_observer_player_configs(
     nation_ids.append(nation_ids.first());
   }
 
+  const QVariantList markers = map_bases(map_path);
+  QSet<QString> used_bases;
+  QVector<QPointF> team1_pts;
+  QVector<QPointF> team2_pts;
+
   int index = 0;
   std::map<QString, int> seats_by_nation;
   for (const int player_id : slot_ids) {
@@ -474,6 +481,69 @@ auto MatchSetupViewModel::build_observer_player_configs(
     config["commanderTroop"] = Game::Mission::commander_troop_for_seat(
         nation_id, seats_by_nation[nation_id]++);
     config["isHuman"] = human;
+
+    if (!markers.isEmpty()) {
+      QString chosen_key;
+      QPointF chosen_pt(0.5, 0.5);
+      const QVector<QPointF>& enemy_pts = (side == 0) ? team2_pts : team1_pts;
+      if (enemy_pts.isEmpty()) {
+        for (const QVariant& mv : markers) {
+          const QVariantMap m = mv.toMap();
+          const QString key = m.value(QStringLiteral("key")).toString();
+          if (!used_bases.contains(key) &&
+              m.value(QStringLiteral("defaultPlayerId")).toInt() == player_id) {
+            chosen_key = key;
+            chosen_pt = QPointF(m.value(QStringLiteral("previewX"), 0.5).toReal(),
+                                m.value(QStringLiteral("previewY"), 0.5).toReal());
+            break;
+          }
+        }
+      } else {
+        qreal best_d2 = -1.0;
+        for (const QVariant& mv : markers) {
+          const QVariantMap m = mv.toMap();
+          const QString key = m.value(QStringLiteral("key")).toString();
+          if (used_bases.contains(key)) {
+            continue;
+          }
+          const QPointF pt(m.value(QStringLiteral("previewX"), 0.5).toReal(),
+                           m.value(QStringLiteral("previewY"), 0.5).toReal());
+          qreal min_enemy_d2 = 1e9;
+          for (const QPointF& ep : enemy_pts) {
+            const qreal dx = pt.x() - ep.x();
+            const qreal dy = pt.y() - ep.y();
+            min_enemy_d2 = std::min(min_enemy_d2, dx * dx + dy * dy);
+          }
+          if (min_enemy_d2 > best_d2) {
+            best_d2 = min_enemy_d2;
+            chosen_key = key;
+            chosen_pt = pt;
+          }
+        }
+      }
+      if (chosen_key.isEmpty()) {
+        for (const QVariant& mv : markers) {
+          const QVariantMap m = mv.toMap();
+          const QString key = m.value(QStringLiteral("key")).toString();
+          if (!used_bases.contains(key)) {
+            chosen_key = key;
+            chosen_pt = QPointF(m.value(QStringLiteral("previewX"), 0.5).toReal(),
+                                m.value(QStringLiteral("previewY"), 0.5).toReal());
+            break;
+          }
+        }
+      }
+      if (!chosen_key.isEmpty()) {
+        used_bases.insert(chosen_key);
+        config["baseKey"] = chosen_key;
+        if (side == 0) {
+          team1_pts.push_back(chosen_pt);
+        } else {
+          team2_pts.push_back(chosen_pt);
+        }
+      }
+    }
+
     configs.append(config);
     ++index;
   }

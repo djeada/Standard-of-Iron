@@ -167,7 +167,7 @@ Rectangle {
                         source: marker.emblem
                         fillMode: Image.PreserveAspectFit
                         smooth: true
-                        mipmap: true
+                        mipmap: false
                     }
 
                     Text {
@@ -276,7 +276,7 @@ Rectangle {
                 source: root.placing ? String(Design.FactionTheme.emblemFor(root.placing.nationId)) : ""
                 fillMode: Image.PreserveAspectFit
                 smooth: true
-                mipmap: true
+                mipmap: false
             }
 
             ColumnLayout {

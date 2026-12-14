@@ -195,7 +195,7 @@ build: run-map-pipeline configure
 .PHONY: build-app
 build-app: run-map-pipeline configure
 	@echo "$(BOLD)$(BLUE)Building Standard of Iron...$(RESET)"
-	@$(CMAKE) --build $(BUILD_DIR) --parallel $(BUILD_JOBS) --target $(BINARY_NAME)
+	@$(CMAKE) --build $(BUILD_DIR) --parallel $(BUILD_JOBS) --target $(BINARY_NAME) soi_headless
 	@echo "$(GREEN)✓ Application build complete$(RESET)"
 
 # CMake owns the baker's inputs and outputs, including the staged runtime copy.

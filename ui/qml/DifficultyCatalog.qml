@@ -12,25 +12,25 @@ QtObject {
     readonly property var entries: [{
             "id": "easy",
             "name": qsTr("Easy"),
-            "quip": qsTr("The legions forgot their alarm clock."),
+            "quip": qsTr("Thin garrisons and slow relief columns leave room to learn the field."),
             "icon": "difficulty_easy",
             "accent": Design.Theme.success
         }, {
             "id": "normal",
             "name": qsTr("Normal"),
-            "quip": qsTr("A perfectly respectable amount of chaos."),
+            "quip": qsTr("Balanced war chests, full cohorts, and steady reinforcements."),
             "icon": "difficulty_normal",
             "accent": Design.Theme.accent
         }, {
             "id": "hard",
             "name": qsTr("Hard"),
-            "quip": qsTr("The treasury has discovered your location."),
+            "quip": qsTr("Deep enemy coffers, reinforced ranks, and relentless relief waves."),
             "icon": "difficulty_hard",
             "accent": Design.Theme.focus
         }, {
             "id": "very_hard",
             "name": qsTr("Brutal"),
-            "quip": qsTr("HONK. The empire has doubled its budget."),
+            "quip": qsTr("The Senate and Council empty their treasuries to crush your host."),
             "icon": "difficulty_very_hard",
             "accent": Design.Theme.danger
         }]

@@ -31,11 +31,11 @@ Rectangle {
     property int label_refresh: 0
 
     readonly property string map_label_family: Design.Typography.displayFamily
-    readonly property int capital_font_px: Math.round(Design.Typography.body * 1.05)
-    readonly property int town_font_px: Design.Typography.label
-    readonly property int capital_plate_pad_x: 7
-    readonly property int town_plate_pad_x: 6
-    readonly property int plate_pad_y: 3
+    readonly property int capital_font_px: Design.Typography.body
+    readonly property int town_font_px: Design.Typography.caption
+    readonly property int capital_plate_pad_x: 5
+    readonly property int town_plate_pad_x: 4
+    readonly property int plate_pad_y: 2
 
     property alias key_handler: map_keys
     property bool pan_fast: false
@@ -820,14 +820,19 @@ Rectangle {
             }
         }
 
-        Row {
+        Flow {
             id: map_control_row
+
+            readonly property bool stack_below_badge: region_badge.visible && (parent.width - region_badge.width - Theme.spacingMedium * 3) < (pitch_down_button.width + pitch_up_button.width + reset_view_button.width + Theme.spacingSmall * 2)
 
             anchors.top: parent.top
             anchors.right: parent.right
-            anchors.margins: Theme.spacingMedium
+            anchors.topMargin: stack_below_badge ? (region_badge.y + region_badge.height + Theme.spacingTiny) : Theme.spacingMedium
+            anchors.rightMargin: Theme.spacingMedium
+            width: Math.min(implicitWidth, Math.max(120, parent.width - Theme.spacingMedium * 2))
+            layoutDirection: Qt.RightToLeft
             spacing: Theme.spacingSmall
-            z: 8
+            z: 12
             visible: campaign_map_loader.item
 
             Rectangle {
@@ -1168,7 +1173,7 @@ Rectangle {
                 x: -width / 2
                 y: -height / 2
                 smooth: true
-                mipmap: true
+                mipmap: false
                 fillMode: Image.PreserveAspectFit
                 cache: true
                 asynchronous: false

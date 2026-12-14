@@ -228,8 +228,30 @@ Item {
             if (root.commander.toggle_camera_mode)
                 root.commander.toggle_camera_mode();
             return true;
+        case "commander.order_follow":
+            return root.shout_battle_order("follow", qsTr("Form on me!"), event);
+        case "commander.order_charge":
+            return root.shout_battle_order("charge", qsTr("Charge!"), event);
+        case "commander.order_hold":
+            return root.shout_battle_order("hold", qsTr("Hold the line!"), event);
+        case "commander.order_advance":
+            return root.shout_battle_order("advance", qsTr("Advance and engage!"), event);
         }
         return false;
+    }
+
+    function shout_battle_order(order, shout, event) {
+        if (event.isAutoRepeat || !root.commander.battle_order)
+            return true;
+        var squads = root.commander.battle_order(order);
+        if (squads > 0) {
+            Design.UiSound.activate();
+            Design.Notifications.ambient(squads === 1 ? qsTr("%1 One squad answers.").arg(shout) : qsTr("%1 %2 squads answer.").arg(shout).arg(squads));
+        } else {
+            Design.UiSound.warning();
+            Design.Notifications.ambient(qsTr("No squads within earshot"));
+        }
+        return true;
     }
 
     function handle_key_released(event) {
@@ -258,6 +280,8 @@ Item {
             return;
         }
         var candidates = InputBindings.actions_for_mouse(button, modifiers, "commander");
+        if (candidates.length === 0 && button === Qt.LeftButton && (modifiers & Qt.ShiftModifier) !== 0)
+            candidates = ["commander.heavy_action"];
         for (var i = 0; i < candidates.length; ++i) {
             switch (candidates[i]) {
             case "commander.primary_action":
