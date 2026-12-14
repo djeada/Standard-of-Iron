@@ -241,7 +241,9 @@ auto build_runtime_world_props(const TerrainHeightMap& height_map,
                          : authored_grid_to_world(spawn.z,
                                                   height_map.get_height(),
                                                   height_map.get_tile_size());
-    const bool solo_unit = Game::Units::is_commander_spawn(spawn.type) ||
+    const auto troop_type = Game::Units::spawn_typeToTroopType(spawn.type);
+    const bool solo_unit = (troop_type.has_value() &&
+                            Game::Units::is_commander_troop(*troop_type)) ||
                            spawn.type == Game::Units::SpawnType::Builder ||
                            spawn.type == Game::Units::SpawnType::Healer;
     spawn_clearances.push_back(

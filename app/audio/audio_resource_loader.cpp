@@ -388,7 +388,8 @@ auto AudioResourceLoader::ensure_audio_resource_loaded(const QString& resource_i
   if (entry == nullptr) {
     return false;
   }
-  return load_cached_entry(AudioSystem::get_instance(), *entry);
+  return load_cached_entry(AudioSystem::get_instance(), *entry) !=
+         CachedLoadOutcome::Failed;
 }
 
 auto AudioResourceLoader::has_manifest_entry(const QString& resource_id) -> bool {
