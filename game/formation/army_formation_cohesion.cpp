@@ -143,11 +143,7 @@ auto survey_slots(Engine::Core::World& world,
   float const radius_sq = radius * radius;
   ShapeSurvey survey;
   for (const auto& slot : formation.slot_list) {
-    if (slot.occupant == 0U) {
-      continue;
-    }
-    if (slot.status == SlotStatus::Blocked) {
-      ++survey.expected;
+    if (slot.occupant == 0U || slot.status == SlotStatus::Blocked) {
       continue;
     }
     ++survey.expected;
