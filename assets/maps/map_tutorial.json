@@ -164,8 +164,8 @@
     {
       "id": "p1_commander",
       "type": "carthage_sword_commander",
-      "x": 29.5,
-      "z": 74.5,
+      "x": 28.42,
+      "z": 75.12,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage",
@@ -174,8 +174,8 @@
     {
       "id": "p1_builder_01",
       "type": "builder",
-      "x": 21.5,
-      "z": 66.5,
+      "x": 20.78,
+      "z": 66.69,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage"
@@ -183,8 +183,8 @@
     {
       "id": "p1_builder_02",
       "type": "builder",
-      "x": 21.5,
-      "z": 70.0,
+      "x": 20.78,
+      "z": 70.19,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage"
@@ -210,7 +210,7 @@
     {
       "id": "p1_archer_01",
       "type": "archer",
-      "x": 32.2,
+      "x": 33.45,
       "z": 68.5,
       "player_id": 1,
       "team_id": 1,
@@ -219,8 +219,8 @@
     {
       "id": "p1_archer_02",
       "type": "archer",
-      "x": 32.2,
-      "z": 77.5,
+      "x": 32.83,
+      "z": 76.42,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage"
