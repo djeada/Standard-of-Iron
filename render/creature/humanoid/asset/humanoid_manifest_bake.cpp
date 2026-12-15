@@ -967,10 +967,11 @@ void bake_humanoid_clip_frame(BakeProfile profile,
 
   // Bake the turn into both skinning and attachment frames so the trace follows the
   // blade.
-  if (name == "rpg_sword_spin") {
+  if (float const turn_degrees = baked_body_turn_degrees(name, phase);
+      turn_degrees != 0.0F) {
     QMatrix4x4 turn;
     turn.translate(pose.foot_l);
-    turn.rotate(360.0F * smooth01(phase / 0.52F), 0.0F, 1.0F, 0.0F);
+    turn.rotate(turn_degrees, 0.0F, 1.0F, 0.0F);
     turn.translate(-pose.foot_l);
     auto rotate_frame = [&](auto& frames, std::size_t count) {
       for (auto i = frames.size() - count; i < frames.size(); ++i) {
@@ -983,5 +984,13 @@ void bake_humanoid_clip_frame(BakeProfile profile,
 }
 
 } // namespace humanoid_manifest_detail
+
+auto baked_body_turn_degrees(std::string_view clip_name,
+                             float phase) noexcept -> float {
+  if (clip_name != "rpg_sword_spin") {
+    return 0.0F;
+  }
+  return 360.0F * humanoid_manifest_detail::smooth01(phase / 0.52F);
+}
 
 } // namespace Render::Humanoid
