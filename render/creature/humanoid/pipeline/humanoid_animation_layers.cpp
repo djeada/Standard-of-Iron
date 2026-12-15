@@ -573,10 +573,12 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
   if (auto const* upper_body = selection_from_layer_source(
           policy.upper_body_source, base_selection, action_selection);
       upper_body != nullptr) {
-    selection.upper_body_overlay = playback_layer_from_selection(
-        *upper_body,
-        policy.upper_body_weight,
-        Render::Creature::PlaybackLayerMode::UpperBodyOverlay);
+    using Render::Creature::PlaybackLayerMode;
+    auto const mode = policy.overlay_includes_legs
+                          ? PlaybackLayerMode::UpperBodyAndLegsOverlay
+                          : PlaybackLayerMode::UpperBodyOverlay;
+    selection.upper_body_overlay =
+        playback_layer_from_selection(*upper_body, policy.upper_body_weight, mode);
   }
 
   return selection;

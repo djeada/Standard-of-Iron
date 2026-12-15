@@ -5906,6 +5906,7 @@ TEST(AnimationCoreSelectionManifest, CombatLayerPolicyOwnsBlendAndOverlayRules) 
   EXPECT_TRUE(moving_overlay.use_base_selection);
   EXPECT_EQ(moving_overlay.upper_body_source, Animation::PlaybackLayerSource::Action);
   EXPECT_EQ(moving_overlay.full_body_source, Animation::PlaybackLayerSource::None);
+  EXPECT_FALSE(moving_overlay.overlay_includes_legs);
   EXPECT_GT(moving_overlay.upper_body_weight, 0.7F);
 
   auto const rooted_overlay = Animation::resolve_combat_playback_layer_policy({
@@ -5917,8 +5918,9 @@ TEST(AnimationCoreSelectionManifest, CombatLayerPolicyOwnsBlendAndOverlayRules) 
       .action_state_differs_from_base = true,
   });
   EXPECT_TRUE(rooted_overlay.use_base_selection);
-  EXPECT_EQ(rooted_overlay.upper_body_source, Animation::PlaybackLayerSource::None);
-  EXPECT_EQ(rooted_overlay.full_body_source, Animation::PlaybackLayerSource::Action);
+  EXPECT_EQ(rooted_overlay.upper_body_source, Animation::PlaybackLayerSource::Action);
+  EXPECT_EQ(rooted_overlay.full_body_source, Animation::PlaybackLayerSource::None);
+  EXPECT_TRUE(rooted_overlay.overlay_includes_legs);
 
   auto const held_overlay = Animation::resolve_combat_playback_layer_policy({
       .has_authoritative_combat = true,
@@ -6453,11 +6455,12 @@ TEST(HumanoidPrepare, StationaryFormationMeleeStepsInsideTheAttackPose) {
   auto const selection = resolve_humanoid_animation_selection(spec, anim, 41U);
 
   EXPECT_EQ(selection.state, AnimationStateId::Idle);
-  EXPECT_FALSE(selection.upper_body_overlay.active());
-  ASSERT_TRUE(selection.full_body_blend.active());
-  EXPECT_EQ(selection.full_body_blend.mode, PlaybackLayerMode::FullBodyBlend);
-  EXPECT_EQ(selection.full_body_blend.state, AnimationStateId::AttackSpear);
-  EXPECT_GT(selection.full_body_blend.weight, 0.7F);
+  EXPECT_FALSE(selection.full_body_blend.active());
+  ASSERT_TRUE(selection.upper_body_overlay.active());
+  EXPECT_EQ(selection.upper_body_overlay.mode,
+            PlaybackLayerMode::UpperBodyAndLegsOverlay);
+  EXPECT_EQ(selection.upper_body_overlay.state, AnimationStateId::AttackSpear);
+  EXPECT_GT(selection.upper_body_overlay.weight, 0.7F);
 }
 
 TEST(HumanoidPrepare, AStrikingSoldierWhoIsShovedWalksUnderHisSwing) {
@@ -6889,6 +6892,19 @@ TEST(HumanoidPrepare, CreaturePipelineUpperBodyOverlayKeepsLegsOnBaseClip) {
   EXPECT_GT(max_matrix_delta(overlay_palette[foot_index], attack_palette[foot_index]),
             1.0e-3F);
   EXPECT_GT(max_matrix_delta(overlay_palette[hand_index], walk_palette[hand_index]),
+            1.0e-3F);
+
+  overlay.upper_body_overlay.mode = PlaybackLayerMode::UpperBodyAndLegsOverlay;
+  auto const planted_palette = request_bone_palette_copy(overlay);
+  auto const lead_foot_index = static_cast<std::size_t>(Bone::FootR);
+  ASSERT_GT(planted_palette.size(), lead_foot_index);
+  ASSERT_GT(walk_palette.size(), lead_foot_index);
+  EXPECT_LT(max_matrix_delta(planted_palette[pelvis_index], walk_palette[pelvis_index]),
+            1.0e-5F);
+  EXPECT_LT(max_matrix_delta(planted_palette[hand_index], overlay_palette[hand_index]),
+            1.0e-5F);
+  EXPECT_GT(max_matrix_delta(planted_palette[lead_foot_index],
+                             walk_palette[lead_foot_index]),
             1.0e-3F);
 
   auto const bind = Render::Humanoid::humanoid_bind_palette();

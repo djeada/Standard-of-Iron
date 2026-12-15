@@ -255,6 +255,28 @@ TEST(HumanoidOverlayContinuity, StrideTracksDirectionAndPhaseThroughAHitch) {
   EXPECT_FALSE(advance_humanoid_overlay({}, memory, {.time = 1.1F + k_frame}).active());
 }
 
+TEST(HumanoidOverlayContinuity, AttackContinuesWhenItsFootworkChanges) {
+  using Render::Creature::PlaybackLayerMode;
+  using namespace Render::Creature::Pipeline;
+  HumanoidOverlayMemory memory{};
+  Render::Creature::PlaybackLayerRequest attack{
+      .archetype = k_archetype,
+      .state = AnimationStateId::AttackSword,
+      .phase = 0.30F,
+      .weight = 0.75F,
+      .clip_id = Animation::k_humanoid_attack_sword_a_clip,
+      .mode = PlaybackLayerMode::UpperBodyAndLegsOverlay};
+  (void)advance_humanoid_overlay(attack, memory, {.time = 1.0F, .combat_pose = true});
+
+  attack.mode = PlaybackLayerMode::UpperBodyOverlay;
+  attack.phase = 0.32F;
+  auto const moving = advance_humanoid_overlay(
+      attack, memory, {.time = 1.0F + k_frame, .combat_pose = true});
+  EXPECT_EQ(moving.mode, attack.mode);
+  EXPECT_FLOAT_EQ(moving.phase, attack.phase);
+  EXPECT_FLOAT_EQ(moving.weight, attack.weight);
+}
+
 TEST(HumanoidOverlayContinuity, WaterCycleWrapDoesNotDropTheArms) {
   using namespace Render::Creature::Pipeline;
   HumanoidOverlayMemory memory{};

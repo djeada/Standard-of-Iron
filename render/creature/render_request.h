@@ -42,6 +42,8 @@ enum class PlaybackLayerMode : std::uint8_t {
   ArmsOverlay,
   // Both leg chains below the pelvis. The action retains the entire hand path.
   LegsOverlay,
+  // The torso and leg chains follow the attack with the pelvis held by the stance.
+  UpperBodyAndLegsOverlay,
 };
 
 struct PlaybackLayerRequest {

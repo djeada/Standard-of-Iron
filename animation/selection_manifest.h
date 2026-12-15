@@ -83,6 +83,7 @@ struct CombatPlaybackLayerPolicy {
   PlaybackLayerSource full_body_source{PlaybackLayerSource::None};
   float full_body_weight{0.0F};
   PlaybackLayerSource upper_body_source{PlaybackLayerSource::None};
+  bool overlay_includes_legs{false};
   float upper_body_weight{0.0F};
   float combat_weight{0.0F};
 };

@@ -173,18 +173,21 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
     const auto* blend_profile = asset->blend_profile;
     LocalPose pose{};
     // The overlay replaces only its own bones; with no profile it plays nowhere.
-    static constexpr BoneMask k_no_bones{};
-    const BoneMask* overlay_mask = &k_no_bones;
+    BoneMask overlay_mask{};
     if (blend_profile != nullptr) {
       switch (key.overlay_mode) {
       case PlaybackLayerMode::ArmsOverlay:
-        overlay_mask = &blend_profile->arms;
+        overlay_mask = blend_profile->arms;
         break;
       case PlaybackLayerMode::LegsOverlay:
-        overlay_mask = &blend_profile->legs;
+        overlay_mask = blend_profile->legs;
+        break;
+      case PlaybackLayerMode::UpperBodyAndLegsOverlay:
+        overlay_mask =
+            BoneMask{blend_profile->upper_body.bits() | blend_profile->legs.bits()};
         break;
       default:
-        overlay_mask = &blend_profile->upper_body;
+        overlay_mask = blend_profile->upper_body;
         break;
       }
     }
@@ -229,7 +232,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
         blend_layer(*upper_body_overlay,
                     1U,
                     blend_bucket_weight(key.buckets[4], k_layer_weight_buckets),
-                    overlay_mask);
+                    &overlay_mask);
       }
       return true;
     };

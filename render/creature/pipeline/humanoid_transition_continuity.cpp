@@ -88,10 +88,18 @@ auto advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requ
     velocity = 0.0F;
   } else if (elapsed > 0.0F) {
     float const max_step = k_overlay_weight_rate_per_second * elapsed;
+    // Starting or stopping a step changes which bones the attack drives.
+    // The torso still follows the same clip and blend.
+    auto const continuity_mode = [](PlaybackLayerMode mode) {
+      return mode == PlaybackLayerMode::UpperBodyAndLegsOverlay
+                 ? PlaybackLayerMode::UpperBodyOverlay
+                 : mode;
+    };
     bool const same_clip =
         next.active() && target.active() && next.clip_id == target.clip_id &&
         next.archetype == target.archetype &&
-        next.clip_variant == target.clip_variant && next.mode == target.mode;
+        next.clip_variant == target.clip_variant &&
+        continuity_mode(next.mode) == continuity_mode(target.mode);
     float phase_delta = std::abs(target.phase - next.phase);
     if (same_clip && humanoid_clip_loops(target.clip_id)) {
 
