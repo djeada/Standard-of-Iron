@@ -95,11 +95,11 @@ auto advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requ
                  ? PlaybackLayerMode::UpperBodyOverlay
                  : mode;
     };
+    bool const same_mode = continuity_mode(next.mode) == continuity_mode(target.mode);
     bool const same_clip =
         next.active() && target.active() && next.clip_id == target.clip_id &&
         next.archetype == target.archetype &&
-        next.clip_variant == target.clip_variant &&
-        continuity_mode(next.mode) == continuity_mode(target.mode);
+        next.clip_variant == target.clip_variant && same_mode;
     float phase_delta = std::abs(target.phase - next.phase);
     if (same_clip && humanoid_clip_loops(target.clip_id)) {
 

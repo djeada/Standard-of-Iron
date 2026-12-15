@@ -6903,9 +6903,8 @@ TEST(HumanoidPrepare, CreaturePipelineUpperBodyOverlayKeepsLegsOnBaseClip) {
             1.0e-5F);
   EXPECT_LT(max_matrix_delta(planted_palette[hand_index], overlay_palette[hand_index]),
             1.0e-5F);
-  EXPECT_GT(max_matrix_delta(planted_palette[lead_foot_index],
-                             walk_palette[lead_foot_index]),
-            1.0e-3F);
+  auto const& planted_foot = planted_palette[lead_foot_index];
+  EXPECT_GT(max_matrix_delta(planted_foot, walk_palette[lead_foot_index]), 1.0e-3F);
 
   auto const bind = Render::Humanoid::humanoid_bind_palette();
   auto posed_global = [&](const auto& palette, std::size_t bone) {
