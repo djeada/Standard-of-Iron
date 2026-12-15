@@ -71,8 +71,7 @@ void main() {
   float ripple = sin(wind_time * 2.6 + dot(model_pos.xz, vec2(8.2, 5.6)) + sway_phase +
                      leaf_seed * TWO_PI);
   wind_offset +=
-      surface_wind_cross() * ripple * reach * gust * u_wind_strength *
-      (0.019 * scale);
+      surface_wind_cross() * ripple * reach * gust * u_wind_strength * (0.019 * scale);
   local_pos.y += (ripple * reach * u_wind_strength * 0.008 - abs(sway) * 0.010) * scale;
 
   float cos_r = cos(rotation);

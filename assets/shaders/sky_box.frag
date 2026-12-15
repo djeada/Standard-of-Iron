@@ -333,8 +333,8 @@ vec4 sky_box_cirrus(vec3 ray) {
               max(environment_primary_intensity(), 0.35);
   float alpha = veil * k_box_cirrus_opacity *
                 smoothstep(k_box_horizon_fade_start, k_box_horizon_fade_end, ray.y);
-  vec3 color =
-      mix(tint * alpha, sky_gradient(ray) * alpha, sky_box_haze(distance_to_layer) * 0.58);
+  vec3 color = mix(
+      tint * alpha, sky_gradient(ray) * alpha, sky_box_haze(distance_to_layer) * 0.58);
   return vec4(color, alpha);
 }
 #endif

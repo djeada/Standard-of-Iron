@@ -577,9 +577,8 @@ auto CitySoundscape::water_bed_weight(float px, float pz) const -> float {
         lo = mid;
       }
     }
-    const float t = std::clamp((0.5F * (lo + hi) - 1.5F) / (k_lake_fade - 1.5F),
-                               0.0F,
-                               1.0F);
+    const float t =
+        std::clamp((0.5F * (lo + hi) - 1.5F) / (k_lake_fade - 1.5F), 0.0F, 1.0F);
     const float w = 0.5F * (1.0F + std::cos(std::numbers::pi_v<float> * t));
     best = std::max(best, peak * w);
   }

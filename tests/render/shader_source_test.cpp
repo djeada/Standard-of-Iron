@@ -269,8 +269,8 @@ TEST(ShaderSource, GpuInstancedRiggedShaderGuardsRoleColorFetches) {
 
 TEST(ShaderSource, AllCharacterPathsPassIndividualLidClosureToTheFace) {
   const auto shaders = find_repo_root() / "assets" / "shaders";
-  for (const auto* name : {"character_skinned_gpu_instanced.vert",
-                           "character_skinned_gpudriven.vert"}) {
+  for (const auto* name :
+       {"character_skinned_gpu_instanced.vert", "character_skinned_gpudriven.vert"}) {
     const auto source = read_text(shaders / name);
     EXPECT_NE(source.find("v_eyelid_closure = data.role_meta.w;"), std::string::npos)
         << name;

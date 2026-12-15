@@ -158,8 +158,7 @@ void main() {
   }
   // Sparse needle tips admit more indirect skylight than the deep wood
   // around the trunk. Keep the outer boughs readable against a low sun.
-  float tips = smoothstep(0.22, 0.86, v_bough) * v_foliage_mask *
-               (1.0 - v_corruption);
+  float tips = smoothstep(0.22, 0.86, v_bough) * v_foliage_mask * (1.0 - v_corruption);
   base_color = mix(base_color, needle_light, tips * (0.12 + needle_clump * 0.16));
   float snow_dust =
       clamp(u_snow_coverage, 0.0, 1.0) * v_foliage_mask * (1.0 - 0.75 * v_corruption) *

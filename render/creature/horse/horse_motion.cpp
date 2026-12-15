@@ -429,9 +429,9 @@ auto evaluate_horse_motion(const HorseProfile& profile,
   auto const& individuality = rider_ctx.individuality;
   // The narrow marching offset keeps infantry in step. Give each mount
   // the rider's full-cycle variation when its own stride clock starts.
-  resolved.phase_offset = Quadruped::wrap_phase(resolved.phase_offset +
-                                                individuality.gait_phase_offset +
-                                                individuality.idle_phase_offset);
+  resolved.phase_offset =
+      Quadruped::wrap_phase(resolved.phase_offset + individuality.gait_phase_offset +
+                            individuality.idle_phase_offset);
 
   sample.is_moving = gait_has_motion(state);
   if (sample.is_moving) {

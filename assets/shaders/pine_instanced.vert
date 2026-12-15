@@ -85,7 +85,8 @@ void main() {
   float bend = height_factor * height_factor;
   // The canopy follows the leading edge of the gust with a small lag.
   float gust = wind_gust(world_pos.xz, u_time * u_wind_speed - 0.45);
-  float sway = (gust + 0.32 * sin(wind_time * 0.48 + sway_phase)) * u_wind_strength * bend;
+  float sway =
+      (gust + 0.32 * sin(wind_time * 0.48 + sway_phase)) * u_wind_strength * bend;
   float secondary =
       sin(wind_time * 0.73 + sway_phase * 1.71 + 1.4) * u_wind_strength * 0.34 * bend;
 
@@ -99,9 +100,8 @@ void main() {
   float branch_flutter =
       sin(wind_time * 2.45 + angle * 3.0 + sway_phase * 1.37 + needle_seed * TWO_PI) *
       sin(wind_time * 0.91 + angle * 1.7 + silhouette_seed * TWO_PI);
-  wind_offset +=
-      surface_wind_cross() * branch_flutter * branch_flex * gust * u_wind_strength *
-      (0.018 * scale);
+  wind_offset += surface_wind_cross() * branch_flutter * branch_flex * gust *
+                 u_wind_strength * (0.018 * scale);
   local_pos.y -= abs(sway) * 0.012 * reach * scale;
 
   vec3 local_normal = a_normal / vec3(spread, aspect_h, spread);

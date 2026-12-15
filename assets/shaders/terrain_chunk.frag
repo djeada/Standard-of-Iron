@@ -2156,8 +2156,8 @@ void main() {
     float gully = soi_fbm_23e5ab(folds) - 0.47;
     float sunward = smoothstep(0.02, 0.74, ridge_light + 0.85 * gully);
     vec3 rock = mix(u_rock_low, u_rock_high, 0.5 + gully * 0.85);
-    vec3 daylight = environment_sky_color() * vec3(0.32, 0.39, 0.46) +
-                    sun_light * sunward * 0.52;
+    vec3 daylight =
+        environment_sky_color() * vec3(0.32, 0.39, 0.46) + sun_light * sunward * 0.52;
     vec3 slope_color = rock * daylight * environment_exposure();
     lit_color = mix(lit_color, slope_color, ridge * 0.88 * (1.0 - snow_cover));
     float aerial = (1.0 - v_feature_foot) * (0.18 + 0.48 * distance_fade) *

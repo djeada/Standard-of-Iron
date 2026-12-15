@@ -171,8 +171,8 @@ vec3 shade_readable_character(vec3 base,
     vec3 metal_tint = mix(base, sqrt(max(base, vec3(0.0))), 0.35);
     vec3 reflected = reflect(-view_dir, surface_normal);
     float sky_view = smoothstep(-0.18, 0.38, reflected.y);
-    vec3 reflected_environment =
-        mix(environment_ground_bounce_color() * 0.32, environment_sky_color(), sky_view);
+    vec3 reflected_environment = mix(
+        environment_ground_bounce_color() * 0.32, environment_sky_color(), sky_view);
     color += metal_weight * sun_color * environment_primary_intensity() *
              (metal_glint * mix(0.52, 0.36, zoom) * (1.0 + wetness * 0.35) +
               metal_sheen * k_metal_sheen_gain) *
@@ -451,11 +451,8 @@ const vec3 k_face_feature_tones[6] = vec3[6](vec3(0.93, 0.90, 0.84),
                                              vec3(0.42, 0.15, 0.11),
                                              vec3(0.17, 0.095, 0.060));
 
-vec3 apply_face_features(vec3 base,
-                         int material_id,
-                         int color_role,
-                         vec2 tex,
-                         float closure) {
+vec3 apply_face_features(
+    vec3 base, int material_id, int color_role, vec2 tex, float closure) {
   float height = (tex.x - k_face_feature_uv) * 4.0;
   float aa = clamp(0.55 * fwidth(height), 0.02, 0.34);
 
@@ -503,8 +500,8 @@ vec3 apply_cloak_trim(vec3 base, vec2 tex) {
   float aa = texel.y * 0.65;
   float visible = 1.0 - smoothstep(0.024, 0.085, texel.y);
   float border = 1.0 - smoothstep(0.084 - aa, 0.084 + aa, hem);
-  float stripe = woven_stripe(hem, 0.066, 0.006, aa) +
-                 woven_stripe(hem, 0.020, 0.009, aa);
+  float stripe =
+      woven_stripe(hem, 0.066, 0.006, aa) + woven_stripe(hem, 0.020, 0.009, aa);
   float piping = woven_stripe(edge, 0.024, 0.006, texel.x * 0.65) *
                  smoothstep(0.22, 0.56, tex.y) *
                  (1.0 - smoothstep(0.015, 0.048, texel.x));
@@ -540,8 +537,8 @@ vec3 apply_garment_detail(vec3 base, vec2 tex) {
   }
   if (tex.x <= 21.0) {
     float band = 1.0 - smoothstep(0.20 - aa.y, 0.20 + aa.y, y);
-    float braid = woven_stripe(y, 0.134, 0.018, aa.y) +
-                  woven_stripe(y, 0.059, 0.011, aa.y);
+    float braid =
+        woven_stripe(y, 0.134, 0.018, aa.y) + woven_stripe(y, 0.059, 0.011, aa.y);
     vec3 dyed = base * (1.0 - 0.36 * band * detail);
     return mix(dyed, brass, 0.75 * braid * detail);
   }

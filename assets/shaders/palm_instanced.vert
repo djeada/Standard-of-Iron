@@ -69,9 +69,8 @@ void main() {
       sin(wind_time * 3.4 + a_tex_coord.x * TWO_PI * 3.0 + leaf_seed * TWO_PI) *
       sin(wind_time * 1.3 + sway_phase * 0.83 + a_tex_coord.x * 7.0);
   float flutter_flex = reach * reach;
-  wind_offset +=
-      surface_wind_cross() * frond_flutter * flutter_flex * gust * u_wind_strength *
-      (0.030 * scale);
+  wind_offset += surface_wind_cross() * frond_flutter * flutter_flex * gust *
+                 u_wind_strength * (0.030 * scale);
   local_pos.y += frond_flutter * flutter_flex * u_wind_strength * 0.022 * scale;
 
   float cos_r = cos(rotation);

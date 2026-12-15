@@ -115,14 +115,15 @@ float grounding_occlusion(vec3 world, float center_depth) {
   if (u_ground_ao_strength <= 0.0 || center_depth >= u_depth_range.y * 0.999) {
     return 0.0;
   }
-  float pixel_size = max(0.0001, center_depth * 2.0 * u_inverse_resolution.y *
-                         length(u_inverse_view_proj[1].xyz));
+  float pixel_size = max(0.0001,
+                         center_depth * 2.0 * u_inverse_resolution.y *
+                             length(u_inverse_view_proj[1].xyz));
   float radius = max(0.001, u_ground_ao_radius);
   float projected = radius / pixel_size;
   // Avoid using derivatives across silhouettes as surface normals.
   float span = max(length(dx), length(dy)) / pixel_size;
-  float reliable = (1.0 - smoothstep(5.0, 12.0, span)) *
-                   smoothstep(1.0, 4.0, projected);
+  float reliable =
+      (1.0 - smoothstep(5.0, 12.0, span)) * smoothstep(1.0, 4.0, projected);
   if (reliable <= 0.0) {
     return 0.0;
   }

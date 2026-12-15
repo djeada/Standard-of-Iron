@@ -199,8 +199,7 @@ void main() {
   float footprint = max(length(dFdx(water_uv)), length(dFdy(water_uv)));
   float unresolved = smoothstep(0.035, 0.20, footprint);
   float normal_strength =
-      mix(0.42, 0.27, lake) * mix(1.0, 0.23, u_water_calm) *
-      mix(1.0, 0.42, unresolved);
+      mix(0.42, 0.27, lake) * mix(1.0, 0.23, u_water_calm) * mix(1.0, 0.42, unresolved);
   // Sampled slopes live in the water grid. Bring them back to the same
   // world axes as the reflected sky and the channel's flow direction.
   gradient = rotate2d(-0.31) * gradient;
@@ -258,8 +257,8 @@ void main() {
   // with the waves and fades before the fine ripples become subpixel.
   float caustic = 1.0 - smoothstep(0.0, 0.045, abs(height + 0.03));
   float shelf = bed_visibility * (1.0 - bed_visibility) * 4.0;
-  body_color += vec3(0.082, 0.116, 0.078) * caustic * shelf *
-                (1.0 - unresolved) * (1.0 - sediment);
+  body_color += vec3(0.082, 0.116, 0.078) * caustic * shelf * (1.0 - unresolved) *
+                (1.0 - sediment);
   bed_visibility *= mix(0.7, 1.0, bed_visibility);
   body_color = mix(body_color, shallow_bed, bed_visibility * k_shallow_bed_amount);
 
@@ -331,8 +330,8 @@ void main() {
   exposed_reach *= mix(1.0, 0.50, lake) * (1.0 - ford_mix);
   // Move the wet edge in short, staggered washes. The distance is
   // measured across the ribbon, so keep broad lake margins quieter.
-  float wash = sin(dot(world_pos.xz, world_flow) * 0.72 - time * 1.65 +
-                   shore_noise * 5.0);
+  float wash =
+      sin(dot(world_pos.xz, world_flow) * 0.72 - time * 1.65 + shore_noise * 5.0);
   float surge = (0.5 + 0.5 * wash) * (1.0 - 0.8 * u_water_calm);
   exposed_reach *= 1.0 - 0.46 * surge;
   float edge_aa = max(shore_aa, 0.005);
@@ -359,7 +358,8 @@ void main() {
   color = mix(color, vec3(0.70, 0.80, 0.78) * water_lighting, froth);
   float tide = (1.0 - smoothstep(0.0, exposed_reach + edge_aa, shore_distance));
   // Grade wet silt into the submerged gravel instead of a solid ribbon.
-  vec3 wet_shingle = mix(shallow_bed * water_lighting, sediment_lit, 0.28 + tide * 0.72);
+  vec3 wet_shingle =
+      mix(shallow_bed * water_lighting, sediment_lit, 0.28 + tide * 0.72);
   color = mix(color, wet_shingle, exposed);
 
   color = apply_visibility_world_shading(color, world_pos.xz);
@@ -367,7 +367,7 @@ void main() {
 
   // Opaque water marks itself in alpha so the composite pass can mirror the
   // scene in it. A fading segment is blended and has to stay at one.
-  float mirror = step(0.999, u_segment_visibility) * (1.0 - exposed) *
-                 (1.0 - foam) * (1.0 - froth);
+  float mirror = step(0.999, u_segment_visibility) * (1.0 - exposed) * (1.0 - foam) *
+                 (1.0 - froth);
   frag_color = vec4(color, 1.0 + mirror);
 }
