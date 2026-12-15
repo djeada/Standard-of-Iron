@@ -65,10 +65,10 @@ const float k_soi_snow_ledge_amount = 0.85;
 const float k_soi_snow_cliff_shed = 0.90;
 const float k_soi_snow_tuft_burial = 0.82;
 const float k_soi_sward_lean = 0.785;
-const float k_soi_sward_frequency = 3.10;
+const float k_soi_sward_frequency = 4.65;
 const float k_soi_sward_fine_frequency = 7.4;
-const float k_soi_sward_light = 0.20;
-const float k_soi_sward_dark = 0.22;
+const float k_soi_sward_light = 0.13;
+const float k_soi_sward_dark = 0.18;
 const float k_soi_sward_gap = 0.15;
 const float k_soi_sward_hue = 0.30;
 const float k_soi_sward_fine_amount = 0.50;
@@ -104,17 +104,17 @@ const float k_soi_cliff_rock = 0.96;
 const float k_soi_cliff_warmth = 0.16;
 const vec3 k_soi_cliff_tone = vec3(0.90, 0.87, 0.82);
 const float k_soi_mosaic_ragged = 0.16;
-const float k_soi_mosaic_edge_width = 0.040;
-const float k_soi_mosaic_straw_edge = 0.530;
-const float k_soi_mosaic_deep_edge = 0.512;
+const float k_soi_mosaic_edge_width = 0.092;
+const float k_soi_mosaic_straw_edge = 0.543;
+const float k_soi_mosaic_deep_edge = 0.426;
 const float k_soi_mosaic_bare_edge = 0.610;
 const float k_soi_mosaic_straw_amount = 0.50;
 const float k_soi_mosaic_deep_amount = 0.85;
-const float k_soi_mosaic_bare_amount = 0.80;
+const float k_soi_mosaic_bare_amount = 0.65;
 const vec3 k_soi_mosaic_straw_tone = vec3(0.94, 1.02, 1.22);
-const vec3 k_soi_mosaic_deep_tone = vec3(0.68, 0.82, 0.64);
-const float k_soi_mosaic_deep_green = 0.62;
-const vec3 k_soi_mosaic_bare_tone = vec3(1.16, 1.10, 1.02);
+const vec3 k_soi_mosaic_deep_tone = vec3(0.52, 0.79, 0.81);
+const float k_soi_mosaic_deep_green = 0.76;
+const vec3 k_soi_mosaic_bare_tone = vec3(1.03, 1.04, 1.08);
 
 uniform float u_snow_coverage;
 uniform float u_moisture_level;
@@ -300,10 +300,10 @@ PaintedSward soi_painted_sward(vec2 p, float softness, float sparsity) {
         continue;
       }
       vec2 jitter = hash22(cell + offset);
-      float angle = k_soi_sward_lean + 0.55 * jitter.x;
+      float angle = k_soi_sward_lean + 1.15 * jitter.x;
       vec2 up = vec2(cos(angle), sin(angle));
       vec2 side = vec2(-up.y, up.x);
-      float reach = 0.70 + 0.46 * fract(seed * 3.17);
+      float reach = 0.48 + 0.62 * fract(seed * 3.17);
       vec2 q = local - (offset + 0.5 + 0.46 * jitter - up * reach * 0.42);
       float t = dot(q, up) / reach;
       if (t < -0.05 || t > 1.02) {
@@ -323,7 +323,8 @@ PaintedSward soi_painted_sward(vec2 p, float softness, float sparsity) {
       float centre = 1.0 - abs((blade_id + 0.5) / blade_count * 2.0 - 1.0);
       float blade_length = mix(0.62, 1.0, blade_seed) * mix(0.78, 1.0, centre);
       float blade_t = t / blade_length;
-      float blade_half = 0.5 * (1.0 - smoothstep(0.64, 1.0, blade_t)) + 0.05;
+      // Taper from the base to avoid broad, petal-shaped stamps at eye level.
+      float blade_half = mix(0.43, 0.035, smoothstep(0.12, 1.0, blade_t));
       float blade_soft =
           clamp(softness * blade_count / max(2.0 * fan, 1e-4), 0.04, 0.5);
       float inside = (1.0 - smoothstep(blade_half - blade_soft,
@@ -1133,7 +1134,7 @@ void main() {
       PaintedSward tufts = soi_painted_sward(
           sward_coord, clamp(sward_footprint * 0.9, 0.012, 0.20), steppe);
       float tall_sward = smoothstep(0.30, 0.70, 0.5 + sod * 0.9 - dry_patch * 0.25);
-      float strength = sward_fade * mix(0.66, 1.0, max(tall_sward, steppe));
+      float strength = sward_fade * mix(0.34, 0.78, tall_sward);
       float lit = max(tufts.tone, 0.0);
       float shaded = max(-tufts.tone, 0.0);
       float value = 1.0 + lit * k_soi_sward_light - shaded * k_soi_sward_dark;
@@ -1154,7 +1155,7 @@ void main() {
       tuft_color =
           mix(tuft_color, grass_color, (0.35 + 0.30 * tufts.variety) * (1.0 - steppe));
       vec3 painted_tuft =
-          mix(grass_color, tuft_color, mix(k_soi_sward_hue, 0.88, steppe)) * value;
+          mix(grass_color, tuft_color, mix(k_soi_sward_hue, 0.62, steppe)) * value;
       vec3 painted_gap =
           mix(grass_color * (1.0 - k_soi_sward_gap * (1.0 - 0.5 * cured)),
               open_earth,
@@ -1677,7 +1678,7 @@ void main() {
   float bare_field = soil_field * 0.56 + material_patch * 0.30 + earth_field * 0.14 +
                      understory_patch * 0.05 + mosaic_dry_bias * 0.5;
   float bare_patch_edge =
-      smoothstep(k_soi_mosaic_bare_edge, k_soi_mosaic_bare_edge + 0.022, bare_field) *
+      smoothstep(k_soi_mosaic_bare_edge, k_soi_mosaic_bare_edge + 0.065, bare_field) *
       mosaic_level * (1.0 - 0.75 * forest_cover);
 
   float in_map = 1.0 - step(0.5, u_horizon_dressing);
@@ -2146,11 +2147,23 @@ void main() {
   }
 
   if (u_horizon_dressing > 0.5) {
-    float reach = length(v_world_pos - u_camera_pos);
-    float aerial = (1.0 - v_feature_foot) *
-                   (0.12 + 0.42 * smoothstep(24.0, 160.0, reach)) *
+    // Broad folds carry the sun and sky across the distant ridges. Keep
+    // the foreground stone pattern on the foothills where it reads to scale.
+    float distance_fade = smoothstep(25.0, 170.0, view_distance);
+    float ridge = (1.0 - v_feature_foot) * smoothstep(0.7, 5.0, v_world_pos.y);
+    vec2 folds = v_world_pos.xz * 0.18 + v_world_pos.y * vec2(-0.02, 0.06);
+    float ridge_light = dot(normal, L);
+    float gully = soi_fbm_23e5ab(folds) - 0.47;
+    float sunward = smoothstep(0.02, 0.74, ridge_light + 0.85 * gully);
+    vec3 rock = mix(u_rock_low, u_rock_high, 0.5 + gully * 0.85);
+    vec3 daylight = environment_sky_color() * vec3(0.32, 0.39, 0.46) +
+                    sun_light * sunward * 0.52;
+    vec3 slope_color = rock * daylight * environment_exposure();
+    lit_color = mix(lit_color, slope_color, ridge * 0.88 * (1.0 - snow_cover));
+    float aerial = (1.0 - v_feature_foot) * (0.18 + 0.48 * distance_fade) *
                    (1.0 - 0.55 * environment_night_amount());
-    vec3 distance_tone = environment_horizon_haze() * 1.10 * environment_exposure();
+    vec3 haze = environment_horizon_haze() * environment_exposure();
+    vec3 distance_tone = mix(haze, haze * vec3(0.54, 0.71, 0.87), ridge);
     lit_color = mix(lit_color, distance_tone, aerial);
   }
 

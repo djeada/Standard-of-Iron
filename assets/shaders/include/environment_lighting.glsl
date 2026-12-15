@@ -8,7 +8,10 @@ layout(std140) uniform EnvironmentLighting {
   vec4 u_env_fog_color_cloud_cover;
   vec4 u_env_shadow_tint_strength;
   vec4 u_env_shadow_softness_wetness;
+  vec4 u_env_surface_wind;
 };
+
+#include "wind_field.glsl"
 
 vec3 environment_primary_direction() {
   return normalize(u_env_primary_direction_intensity.xyz);
@@ -130,7 +133,8 @@ float soi_cloud_value_noise(vec2 p) {
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-const vec2 k_cloud_wind = vec2(1.15, 0.55);
+// Noise is sampled at position + offset, so the offset moves upwind.
+const vec2 k_cloud_wind = -1.27 * k_wind_direction;
 const float k_cloud_scale = 0.0105;
 const float k_cloud_clear_strength = 0.24;
 const float k_cloud_overcast_strength = 0.46;

@@ -288,6 +288,39 @@ TEST(HumanoidOverlayContinuity, WaterCycleWrapDoesNotDropTheArms) {
   EXPECT_EQ(next.clip_id, Animation::k_humanoid_wade_clip);
 }
 
+TEST(HumanoidOverlayContinuity, FormationGesturesBecomeVisibleWithinTheirBeat) {
+  using Render::Creature::PlaybackLayerMode;
+  using namespace Render::Creature::Pipeline;
+  for (int const hz : {30, 60, 120}) {
+    SCOPED_TRACE(hz);
+    HumanoidOverlayMemory memory{};
+    auto ready = water_overlay();
+    ready.mode = PlaybackLayerMode::ArmsOverlay;
+    ready.clip_id = Animation::k_humanoid_combat_ready_clip;
+    (void)advance_humanoid_overlay(
+        ready, memory, {.time = 0.0F, .formation_fight = true});
+    auto gesture = ready;
+    gesture.state = AnimationStateId::Hold;
+    gesture.clip_id = Animation::k_humanoid_hold_clip;
+    for (int frame = 1; frame <= hz * 3 / 10; ++frame) {
+      auto const previous = memory.shown;
+      auto const shown = advance_humanoid_overlay(
+          gesture,
+          memory,
+          {.time = static_cast<float>(frame) / static_cast<float>(hz),
+           .combat_pose = true,
+           .formation_fight = true});
+      EXPECT_LE(std::abs(shown.weight - previous.weight),
+                8.0F / static_cast<float>(hz));
+      if (shown.clip_id != previous.clip_id) {
+        EXPECT_TRUE(!previous.active() || !shown.active());
+      }
+    }
+    EXPECT_EQ(memory.shown.clip_id, gesture.clip_id);
+    EXPECT_GT(memory.shown.weight, 0.7F);
+  }
+}
+
 TEST(HumanoidOverlayContinuity, BlendWeightDoesNotDependOnFrameRate) {
   using namespace Render::Creature::Pipeline;
   for (const int hz : {30, 60, 120}) {
@@ -303,6 +336,29 @@ TEST(HumanoidOverlayContinuity, BlendWeightDoesNotDependOnFrameRate) {
     }
 
     EXPECT_NEAR(shown.weight, 0.2F * k_overlay_weight_rate_per_second, 1.0e-4F);
+  }
+}
+
+TEST(HumanoidOverlayContinuity, LongFramesStillSettleMonotonically) {
+  using namespace Render::Creature::Pipeline;
+  for (int const hz : {10, 15, 24, 30, 60, 120}) {
+    SCOPED_TRACE(hz);
+    auto target = water_overlay();
+    target.weight = 0.6F;
+    HumanoidOverlayMemory memory{};
+    (void)advance_humanoid_overlay(target, memory, {.time = 0.0F});
+    target.weight = 1.0F;
+    for (int frame = 1; frame <= hz; ++frame) {
+      float const previous = memory.shown.weight;
+      auto const shown = advance_humanoid_overlay(
+          target,
+          memory,
+          {.time = static_cast<float>(frame) / static_cast<float>(hz),
+           .formation_fight = true});
+      EXPECT_GE(shown.weight, previous - 1.0e-6F);
+      EXPECT_LE(shown.weight, target.weight);
+    }
+    EXPECT_NEAR(memory.shown.weight, target.weight, 1.0e-5F);
   }
 }
 

@@ -40,12 +40,9 @@ const float k_dusk_exposure_lift = 1.45;
 const float k_grain_shadow_bias = 0.65;
 const int k_ao_tap_count = 8;
 const int k_ao_ring_count = 3;
-const float k_ao_ring_spread[3] = float[3](2.5, 6.0, 12.0);
-const float k_ao_ring_weight[3] = float[3](1.0, 0.65, 0.24);
-const float k_ao_ring_reach = 1.7;
-
-const float k_ao_far_cutoff = 4.0;
-const vec3 k_ao_tint = vec3(0.80, 0.83, 0.89);
+const float k_ao_ring_spread[3] = float[3](0.09, 0.26, 0.61);
+const float k_ao_ring_weight[3] = float[3](1.0, 0.78, 0.52);
+const vec3 k_ao_tint = vec3(0.54, 0.59, 0.67);
 
 const float k_fog_horizon_weight = 0.46;
 const float k_fog_horizon_gain = 0.48;
@@ -100,42 +97,54 @@ float linear_depth(vec2 uv) {
          (far_plane + near_plane - ndc * (far_plane - near_plane));
 }
 
-float grounding_occlusion() {
-#if !SOI_SURFACE_DETAIL
-
-  return 0.0;
-#else
-  float center = linear_depth(v_uv);
-  if (center >= u_depth_range.y * 0.999) {
-    return 0.0;
-  }
-
-  float occlusion = 0.0;
-  float weight_total = 0.0;
-  for (int ring = 0; ring < k_ao_ring_count; ++ring) {
-    float spread = k_ao_ring_spread[ring];
-    float weight = k_ao_ring_weight[ring];
-    float reach = u_ground_ao_radius * (1.0 + float(ring) * k_ao_ring_reach);
-    for (int tap = 0; tap < k_ao_tap_count; ++tap) {
-      vec2 offset = k_ao_taps[tap] * u_inverse_resolution * spread;
-      float neighbour = linear_depth(v_uv + offset);
-      float difference = center - neighbour;
-      float contribution =
-          smoothstep(0.0, reach, difference) *
-          (1.0 - smoothstep(reach, reach * k_ao_far_cutoff, difference));
-      occlusion += contribution * weight;
-    }
-    weight_total += weight * float(k_ao_tap_count);
-  }
-  return clamp(occlusion / max(weight_total, 1e-4), 0.0, 1.0);
-#endif
-}
-
 vec3 world_position(vec2 uv) {
   float raw = texture(u_depth, uv).r;
   vec4 ndc = vec4(uv * 2.0 - 1.0, raw * 2.0 - 1.0, 1.0);
   vec4 world = u_inverse_view_proj * ndc;
   return world.xyz / world.w;
+}
+
+float grounding_occlusion(vec3 world, float center_depth) {
+#if !SOI_SURFACE_DETAIL
+  return 0.0;
+#else
+  // Work in the receiving surface's hemisphere. A sloping floor should
+  // stay bright, while a shoe or a wall meeting the floor darkens it.
+  vec3 dx = dFdx(world);
+  vec3 dy = dFdy(world);
+  if (u_ground_ao_strength <= 0.0 || center_depth >= u_depth_range.y * 0.999) {
+    return 0.0;
+  }
+  float pixel_size = max(0.0001, center_depth * 2.0 * u_inverse_resolution.y *
+                         length(u_inverse_view_proj[1].xyz));
+  float radius = max(0.001, u_ground_ao_radius);
+  float projected = radius / pixel_size;
+  // Avoid using derivatives across silhouettes as surface normals.
+  float span = max(length(dx), length(dy)) / pixel_size;
+  float reliable = (1.0 - smoothstep(5.0, 12.0, span)) *
+                   smoothstep(1.0, 4.0, projected);
+  if (reliable <= 0.0) {
+    return 0.0;
+  }
+  vec3 n = cross(dx, dy);
+  n *= inversesqrt(max(dot(n, n), 1e-18));
+  float occlusion = 0.0;
+  float weight_total = 0.0;
+  for (int ring = 0; ring < k_ao_ring_count; ++ring) {
+    float spread = max(1.5, min(52.0, projected) * k_ao_ring_spread[ring]);
+    float weight = k_ao_ring_weight[ring];
+    for (int tap = 0; tap < k_ao_tap_count; ++tap) {
+      vec2 offset = k_ao_taps[tap] * u_inverse_resolution * spread;
+      vec3 delta = world_position(v_uv + offset) - world;
+      float reach = max(length(delta), 0.0001);
+      float horizon = max(0.0, dot(delta, n) / reach - 0.08);
+      float falloff = 1.0 - smoothstep(radius * 0.20, radius * 1.24, reach);
+      occlusion += horizon * weight * falloff;
+    }
+    weight_total += weight * float(k_ao_tap_count);
+  }
+  return reliable * occlusion / weight_total;
+#endif
 }
 
 float scene_fog_amount(vec3 world) {
@@ -527,6 +536,7 @@ void main() {
   float center_depth = linear_depth(v_uv);
   bool has_geometry = center_depth < u_depth_range.y * 0.999;
   vec3 world = has_geometry ? world_position(v_uv) : vec3(0.0);
+  float ao = grounding_occlusion(world, center_depth);
   float fog = has_geometry ? scene_fog_amount(world) : 0.0;
   vec3 scene = far_softened_scene(fog);
   vec3 combined = scene;
@@ -546,7 +556,7 @@ void main() {
                 (rays * u_godray_strength);
   }
 
-  float occlusion = clamp(grounding_occlusion() * u_ground_ao_strength, 0.0, 1.0);
+  float occlusion = clamp(ao * u_ground_ao_strength, 0.0, 1.0);
   combined = mix(combined, combined * k_ao_tint, occlusion);
 
   if (has_geometry) {

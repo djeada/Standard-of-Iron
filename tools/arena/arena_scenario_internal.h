@@ -233,6 +233,8 @@ struct ArenaScenarioRunner::Impl {
     float torso_yaw_degrees{0.0F};
     bool attack_is_melee{false};
     bool combat_ready{false};
+    int upper_body_clip{-1};
+    float upper_body_weight{0.0F};
     // The hand a blow is being traced from, placed on the drawn body, and how
     // far the hand that is drawn is from the path it took this tick; the gap
     // is negative when no blow is being traced.

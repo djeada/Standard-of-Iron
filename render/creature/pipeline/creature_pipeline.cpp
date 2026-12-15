@@ -109,7 +109,8 @@ auto make_rigged_cmd(Render::GL::RiggedMesh* mesh,
                      const QVector4D& wear_params,
                      std::int32_t material_id,
                      float alpha,
-                     float team_emphasis) -> Render::GL::RiggedCreatureCmd {
+                     float team_emphasis,
+                     float eyelid_closure) -> Render::GL::RiggedCreatureCmd {
   Render::GL::RiggedCreatureCmd cmd{};
   cmd.mesh = mesh;
   cmd.world = world_from_unit;
@@ -122,6 +123,7 @@ auto make_rigged_cmd(Render::GL::RiggedMesh* mesh,
   cmd.material_id = material_id;
   cmd.alpha = alpha;
   cmd.team_emphasis = team_emphasis;
+  cmd.eyelid_closure = eyelid_closure;
   return cmd;
 }
 
@@ -437,6 +439,7 @@ auto CreaturePipeline::submit_requests(
                                    req.instance_index,
                                    req.alpha,
                                    req.team_emphasis,
+                                   req.eyelid_closure,
                                    out,
                                    submission,
                                    !prebaked_lowpoly_required);
@@ -498,6 +501,7 @@ auto CreaturePipeline::submit_requests(
                            req.instance_index,
                            req.alpha,
                            req.team_emphasis,
+                           req.eyelid_closure,
                            out,
                            submission);
   };

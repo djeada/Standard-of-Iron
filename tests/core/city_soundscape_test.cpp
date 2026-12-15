@@ -650,4 +650,70 @@ TEST_F(CitySoundscapeTest, FootstepSurfacesAndFpvMeleeSwingPlayDistinctCues) {
   handler.shutdown();
 }
 
+TEST_F(CitySoundscapeTest,
+       SkirmishBattlefieldsPlayDryBiomeAwayFromWaterAndRiverOnlyNearWater) {
+  auto& nations = Game::Systems::NationRegistry::instance();
+  nations.clear();
+  Game::Systems::initialize_default_content(nations);
+  nations.set_player_nation(1, Game::Systems::NationID::RomanRepublic);
+
+  Engine::Core::World world;
+  Game::Audio::AudioEventHandler handler(&world);
+  ASSERT_TRUE(handler.initialize());
+  AudioCoordinator coordinator(&handler, nations);
+
+  // First skirmish map: Amber Delta (fertile plain with a central river at x~202.7)
+  coordinator.apply_mission_ambience(
+      nullptr, QStringLiteral("assets/maps/map_amber_delta.json"), 1);
+
+  auto& scape = CitySoundscape::instance();
+  // At Player 1's starting base (75.8, 78.5) -- ~125 m from the river -- no water
+  // and no urban drill-crowd bed may play.
+  set_listener_xz(75.8F, 78.5F);
+  for (int i = 0; i < 12; ++i) {
+    coordinator.update_mission_ambience(0.30F, &world, 0.0F);
+  }
+  EXPECT_TRUE(contains_bed(scape.active_bed_ids(), "ambient.mediterranean_plains"));
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.river_crossing"));
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.drill_field"));
+
+  // Panning right over The Amber river (218.9, 202.7) brings in river water,
+  // even while the game is paused.
+  set_listener_xz(218.9F, 202.7F);
+  for (int i = 0; i < 12; ++i) {
+    coordinator.update_mission_ambience(0.30F, &world, 0.0F, /*paused=*/true);
+  }
+  EXPECT_TRUE(contains_bed(scape.active_bed_ids(), "ambient.river_crossing"));
+
+  // Panning back onto dry ground fades river water out completely.
+  set_listener_xz(80.0F, 150.0F);
+  for (int i = 0; i < 14; ++i) {
+    coordinator.update_mission_ambience(0.30F, &world, 0.0F, /*paused=*/true);
+  }
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.river_crossing"));
+
+  // Wilderness forest map with tarns: forest bed inland, water only at tarn shore,
+  // never a Mediterranean sea harbour with gulls.
+  coordinator.apply_mission_ambience(
+      nullptr, QStringLiteral("assets/maps/map_forest.json"), 1);
+  set_listener_xz(58.0F, 180.3F);
+  for (int i = 0; i < 12; ++i) {
+    coordinator.update_mission_ambience(0.30F, &world, 0.0F);
+  }
+  EXPECT_TRUE(contains_bed(scape.active_bed_ids(), "ambient.forest_ambush"));
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.river_crossing"));
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.mediterranean_harbor"));
+
+  set_listener_xz(22.0F, 22.0F);
+  for (int i = 0; i < 12; ++i) {
+    coordinator.update_mission_ambience(0.30F, &world, 0.0F);
+  }
+  EXPECT_TRUE(contains_bed(scape.active_bed_ids(), "ambient.river_crossing"));
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.mediterranean_harbor"));
+
+  coordinator.stop_mission_ambience();
+  handler.shutdown();
+  nations.clear();
+}
+
 } // namespace

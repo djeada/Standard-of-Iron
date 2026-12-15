@@ -400,6 +400,9 @@ auto ArenaViewport::active_lighting() const -> Game::Map::EnvironmentLightingSta
   }
   const float hour = m_promo_lighting.hour.value_or(m_environment_hour);
   auto lighting = Game::Map::lighting_for_hour(hour, m_lighting_profile, weather);
+  if (m_rain != nullptr) {
+    lighting.surface_wind = m_rain->surface_wind();
+  }
 
   if (m_environment_definition.fog_density_override >= 0.0F) {
     lighting.fog_density = m_environment_definition.fog_density_override;

@@ -87,7 +87,14 @@ auto advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requ
     next = frame.full_body_takeover ? PlaybackLayerRequest{} : target;
     velocity = 0.0F;
   } else if (elapsed > 0.0F) {
-    float const max_step = k_overlay_weight_rate_per_second * elapsed;
+    // A formation exchanges two clips in one slot. The outgoing arms have
+    // to clear before the next gesture can start. At the ambient fade rate
+    // that handoff takes nearly a second and can hide a whole gesture.
+    constexpr float k_formation_blend_seconds = 0.14F;
+    float const rate = frame.formation_fight && !frame.full_body_takeover
+                           ? 1.0F / k_formation_blend_seconds
+                           : k_overlay_weight_rate_per_second;
+    float const max_step = rate * elapsed;
     // Starting or stopping a step changes which bones the attack drives.
     // The torso still follows the same clip and blend.
     auto const continuity_mode = [](PlaybackLayerMode mode) {
@@ -116,17 +123,22 @@ auto advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requ
       if (target.active()) {
         next = target;
         next.weight = std::min(target.weight, max_step);
+        velocity = std::min(rate, k_weight_spring * (target.weight - next.weight));
       }
     } else if (same_clip && phase_delta <= k_phase_jump) {
       float const weight = next.weight;
       next = target;
-      velocity += (k_weight_spring * k_weight_spring * (target.weight - weight) -
-                   2.0F * k_weight_spring * velocity) *
-                  elapsed;
-      velocity = std::clamp(velocity,
-                            -k_overlay_weight_rate_per_second,
-                            k_overlay_weight_rate_per_second);
-      next.weight = std::clamp(weight + velocity * elapsed, 0.0F, 1.0F);
+      // Exact critically damped step. Euler integration can alternate between
+      // lifting and dropping the arms when an animation frame runs long.
+      float const offset = weight - target.weight;
+      float const slope = velocity + k_weight_spring * offset;
+      float const decay = std::exp(-k_weight_spring * elapsed);
+      float const desired = target.weight + (offset + slope * elapsed) * decay;
+      velocity = std::clamp(
+          (velocity - k_weight_spring * slope * elapsed) * decay, -rate, rate);
+      next.weight = std::clamp(desired,
+                               std::max(0.0F, weight - max_step),
+                               std::min(1.0F, weight + max_step));
     } else {
 
       next.weight = std::max(0.0F, next.weight - max_step);
@@ -251,12 +263,14 @@ auto displayed_clip_mix(const HumanoidAnimationSelection& selection) noexcept
     }
   }
 
-  std::sort(candidates.begin(),
-            candidates.begin() + static_cast<std::ptrdiff_t>(count),
-            [](const auto& lhs, const auto& rhs) {
-              return lhs.upper_body_share + lhs.lower_body_share >
-                     rhs.upper_body_share + rhs.lower_body_share;
-            });
+  if (count > 1U) {
+    // Unused entries have zero weight and sort behind every active source.
+    std::sort(
+        candidates.begin(), candidates.end(), [](const auto& lhs, const auto& rhs) {
+          return lhs.upper_body_share + lhs.lower_body_share >
+                 rhs.upper_body_share + rhs.lower_body_share;
+        });
+  }
   HumanoidShownMix shown{};
   float upper_total = 0.0F;
   float lower_total = 0.0F;

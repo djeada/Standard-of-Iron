@@ -26,8 +26,8 @@ BiomeGrassPalette biome_grass_palette(int ground_type) {
   return BiomeGrassPalette(vec3(1.0), vec3(1.0));
 }
 
-const float k_sward_red_share = 0.71;
-const float k_sward_blue_share = 0.50;
+const float k_sward_red_share = 0.62;
+const float k_sward_blue_share = 0.56;
 const float k_sward_natural_amount = 0.88;
 const float k_sward_value_gain = 1.08;
 const vec3 k_sward_luma = vec3(0.2126, 0.7152, 0.0722);

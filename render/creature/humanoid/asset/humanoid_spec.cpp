@@ -1,6 +1,7 @@
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 
 #include <QMatrix4x4>
+#include <QQuaternion>
 #include <QVector3D>
 
 #include <algorithm>
@@ -135,7 +136,9 @@ auto make_tunic_body(unsigned int radial,
       },
       radial,
       subdivisions,
-      true);
+      true,
+      0,
+      Render::GL::GarmentDetail::Tunic);
   auto vertices = shell->get_vertices();
   for (auto& vertex : vertices) {
     float const h = vertex.position[1] / height;
@@ -150,22 +153,90 @@ auto make_tunic_body(unsigned int radial,
   return std::make_unique<Render::GL::Mesh>(vertices, shell->get_indices());
 }
 
+auto make_shoe(unsigned int radial, bool left) -> std::unique_ptr<Render::GL::Mesh> {
+  // The foot bone pivots at the ankle. Keep the sole flat between the
+  // heel and toe contacts used by the gait, then draw the instep back.
+  constexpr float sole = -HP::FOOT_Y_OFFSET_DEFAULT;
+  auto shell = Render::GL::make_garment_shell({{sole, 0.054F, 0.1125F, 0.0525F},
+                                               {sole + 0.013F, 0.058F, 0.114F, 0.0525F},
+                                               {sole + 0.018F, 0.054F, 0.109F, 0.0525F},
+                                               {0.016F, 0.052F, 0.102F, 0.047F},
+                                               {0.035F, 0.048F, 0.072F, 0.019F},
+                                               {0.060F, 0.046F, 0.053F, 0.004F},
+                                               {0.077F, 0.047F, 0.049F, 0.0F}},
+                                              radial,
+                                              1,
+                                              true,
+                                              0,
+                                              Render::GL::GarmentDetail::Shoe);
+  // The foot is level in the bind pose, but the shin leans forward.
+  // Fit the opening around that axis, and flex just the instep on toe-off.
+  auto const foot = bone(left ? HumanoidBone::FootL : HumanoidBone::FootR);
+  auto const shin = bone(left ? HumanoidBone::KneeL : HumanoidBone::KneeR);
+  auto const bind = humanoid_bind_palette();
+  auto const shin_axis = (bind[foot].inverted() * bind[shin]).mapVector({0, -1, 0});
+  auto const tilt = QQuaternion::rotationTo({0, 1, 0}, shin_axis);
+  auto vertices = shell->get_vertices();
+  for (auto& vertex : vertices) {
+    float const t = std::clamp((vertex.position[1] - 0.016F) / 0.044F, 0.0F, 1.0F);
+    auto const rotation = QQuaternion::nlerp(QQuaternion{}, tilt, t);
+    auto rotate = [&](auto& value) {
+      auto const v = rotation.rotatedVector({value[0], value[1], value[2]});
+      value = {v.x(), v.y(), v.z()};
+    };
+    rotate(vertex.position);
+    rotate(vertex.normal);
+    vertex.bone_indices = {
+        static_cast<std::uint8_t>(foot), static_cast<std::uint8_t>(shin), 0, 0};
+    vertex.bone_weights = {1.0F - t, t, 0.0F, 0.0F};
+  }
+  return std::make_unique<Render::GL::Mesh>(vertices, shell->get_indices());
+}
+
+template <unsigned int Radial>
+void fit_shoes(std::span<Creature::PrimitiveInstance> parts) {
+  static auto const left = make_shoe(Radial, true);
+  static auto const right = make_shoe(Radial, false);
+  for (auto& part : parts) {
+    if (part.shape == Creature::PrimitiveShape::Mesh &&
+        (part.params.anchor_bone == bone(HumanoidBone::FootL) ||
+         part.params.anchor_bone == bone(HumanoidBone::FootR))) {
+      part.custom_mesh = part.params.anchor_bone == bone(HumanoidBone::FootL)
+                             ? left.get()
+                             : right.get();
+      part.mesh_skinning = Creature::MeshSkinning::Authored;
+    }
+  }
+}
+
 auto tunic_hem_mesh() -> Render::GL::Mesh* {
   static auto mesh = []() {
-    auto shell = Render::GL::make_garment_shell({
-        {-0.225F, 0.242F, 0.163F},
-        {-0.10F, 0.178F, 0.111F},
-        {-0.045F, 0.150F, 0.085F},
-        {0.02F, 0.140F, 0.075F},
-        {0.12F, 0.108F, 0.055F},
-    });
+    // Both thighs already slope forward in the bind pose. Centre the
+    // opening over them before applying any per-frame skinning.
+    auto shell = Render::GL::make_garment_shell(
+        {
+            {-0.245F, 0.264F, 0.184F, 0.069F, 0.014F},
+            {-0.13F, 0.241F, 0.164F, 0.035F, 0.009F},
+            {-0.05F, 0.221F, 0.144F, 0.011F, 0.003F},
+            {0.02F, 0.171F, 0.104F},
+            {0.12F, 0.108F, 0.055F},
+        },
+        32,
+        6,
+        false,
+        8,
+        Render::GL::GarmentDetail::Hem);
     auto vertices = shell->get_vertices();
     for (auto& vertex : vertices) {
       float const y = vertex.position[1];
-      float t = std::clamp(-y / 0.20F, 0.0F, 1.0F);
+      // The waist stays on the pelvis. Follow the outside of each thigh
+      // through a step and leave the middle loose between the two legs.
+      float t = std::clamp((0.017F - y) / 0.085F, 0.0F, 1.0F);
       t = t * t * (3.0F - 2.0F * t);
-      float const legs = t * 0.45F;
-      float const right = std::clamp(0.5F + vertex.position[0] / 0.08F, 0.0F, 1.0F);
+      float const side = std::clamp(
+          vertex.position[0] / (HP::HIP_LATERAL_OFFSET * 0.90F), -1.0F, 1.0F);
+      float const legs = t * (0.53F + 0.46F * std::abs(side));
+      float const right = 0.5F + 0.5F * side;
       float const spine = std::clamp(y / 0.12F, 0.0F, 1.0F) * 0.65F;
       vertex.bone_indices = {static_cast<std::uint8_t>(HumanoidBone::Pelvis),
                              static_cast<std::uint8_t>(HumanoidBone::Spine),
@@ -208,6 +279,7 @@ struct SmoothBodyParts {
     std::copy(k_full_parts.begin(), k_full_parts.end(), parts.begin());
     meshes.push_back(make_tunic_body(28, 3));
     parts.front().custom_mesh = meshes.back().get();
+    fit_shoes<16>(parts);
     constexpr auto cranium = make_full_cranium();
     constexpr auto jaw = make_full_jaw();
     meshes.push_back(build_humanoid_face_mesh(cranium.params.head_offset,
@@ -300,6 +372,7 @@ auto smooth_minimal_parts() {
   auto parts = k_minimal_parts;
   static const auto tunic = make_tunic_body(12, 1);
   parts.front().custom_mesh = tunic.get();
+  fit_shoes<8>(parts);
 
   constexpr int k_radial_segments = 12;
   constexpr int k_latitude_segments = 8;

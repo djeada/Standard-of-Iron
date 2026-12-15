@@ -399,6 +399,48 @@ TEST(MountedPrepare, TemplatePrewarmRenderWarmsMountedSnapshotCache) {
   EXPECT_TRUE(recorder.commands().empty());
 }
 
+TEST(MountedPrepare, CompanyMembersKeepIndividualStridesAndFactionCoats) {
+  const Render::GL::MountedSwordsmanRendererConfig cfg{};
+  const InspectableMountedSwordsmanRenderer renderer(cfg);
+  Engine::Core::StandaloneEntity scratch(13);
+  auto& entity = scratch.entity();
+  auto* unit = entity.add_component<Engine::Core::UnitComponent>(100, 100, 0.0F, 0.0F);
+  ASSERT_NE(unit, nullptr);
+  unit->spawn_type = Game::Units::SpawnType::MountedSwordsman;
+  unit->nation_id = Game::Systems::NationID::RomanRepublic;
+  Render::GL::DrawContext ctx{};
+  ctx.entity = &entity;
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  Render::GL::HumanoidAnimationContext rider{};
+  rider.inputs.movement_state = Render::Creature::MovementAnimationState::Walk;
+  const auto sample = [&](std::uint16_t slot) {
+    ctx.soldier_index = slot;
+    rider.individuality.idle_phase_offset = 0.5F * slot;
+    Render::GL::HorseProfile profile{};
+    Render::GL::HorseDimensions dims{};
+    Render::GL::MountedAttachmentFrame mount{};
+    Render::GL::HorseMotionSample motion{};
+    renderer.resolve_mount_render_state(
+        ctx, 65U + slot, {}, rider, true, profile, dims, mount, motion);
+    return std::pair{profile.variant, motion.phase};
+  };
+  const auto [first, phase] = sample(0);
+  const auto [second, other_phase] = sample(1);
+  EXPECT_NEAR(std::abs(phase - other_phase), 0.5F, 1.0e-4F);
+  EXPECT_EQ(first.coat_kind, Render::GL::HorseCoatKind::Bay);
+  EXPECT_EQ(second.coat_kind, first.coat_kind);
+  EXPECT_NE(first.coat_color, second.coat_color);
+  const auto [again, same_phase] = sample(0);
+  EXPECT_EQ(again.coat_color, first.coat_color);
+  EXPECT_FLOAT_EQ(same_phase, phase);
+
+  unit->nation_id = Game::Systems::NationID::Carthage;
+  const auto grey = sample(0).first;
+  EXPECT_EQ(grey.coat_kind, Render::GL::HorseCoatKind::DappleGrey);
+  EXPECT_NE(grey.coat_color, sample(1).first.coat_color);
+  EXPECT_GT(grey.coat_color.z(), first.coat_color.z());
+}
+
 TEST(MountedPrepare, MountedHumanoidPreparationQueuesRiderAndHorseBodies) {
   using namespace Render::Creature::Pipeline;
 

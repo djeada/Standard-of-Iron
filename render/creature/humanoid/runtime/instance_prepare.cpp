@@ -210,6 +210,12 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
     record.root = debug_root;
     record.gait = debug_gait_of(anim_ctx);
     record.animation_clip = graph_output.humanoid_selection->clip_id;
+    auto const& overlay = graph_output.humanoid_selection->upper_body_overlay;
+    if (overlay.active() &&
+        overlay.mode != Render::Creature::PlaybackLayerMode::LegsOverlay) {
+      record.upper_body_clip = overlay.clip_id;
+      record.upper_body_weight = overlay.weight;
+    }
     record_soldier_debug(
         sc,
         anim_ctx.inputs,

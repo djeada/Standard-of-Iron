@@ -266,15 +266,12 @@ void attach_owned_palette(
   cmd.palette_offset = 0U;
 }
 
-void blend_transition_into(
-    LocalPose& pose,
-    const Render::Creature::Bpat::BpatBlob& blob,
-    const ResolvedTransition& transition,
-    float upper_body_weight,
-    float lower_body_weight,
-    std::uint32_t bone_count,
-    const Render::Creature::SkeletonBlendProfile* blend_profile) {
-  LocalPose outgoing{};
+auto sample_transition_pose(LocalPose& outgoing,
+                            const Render::Creature::Bpat::BpatBlob& blob,
+                            const ResolvedTransition& transition,
+                            std::uint32_t bone_count,
+                            const Render::Creature::SkeletonBlendProfile* blend_profile)
+    -> bool {
   float upper_total = 0.0F;
   float lower_total = 0.0F;
   bool seeded = false;
@@ -287,7 +284,7 @@ void blend_transition_into(
     }
     if (!seeded) {
       if (!sample_local_pose(blob, source, bone_count, outgoing)) {
-        return;
+        return false;
       }
       seeded = true;
     } else {
@@ -308,16 +305,7 @@ void blend_transition_into(
     upper_total += upper;
     lower_total += lower;
   }
-  if (!seeded) {
-    return;
-  }
-  lerp_local_pose_by_region(pose,
-                            outgoing,
-                            bone_count,
-                            upper_body_weight,
-                            lower_body_weight,
-                            blend_profile,
-                            shortest_path_flips(pose, outgoing, bone_count));
+  return seeded;
 }
 
 } // namespace creature_pipeline_detail

@@ -1,5 +1,7 @@
 #version 330 core
+#include "cloak_motion.glsl"
 layout(location = 0) in vec3 a_position;
+layout(location = 2) in vec2 a_tex;
 layout(location = 3) in ivec4 a_bone_indices;
 layout(location = 4) in vec4 a_bone_weights;
 uniform mat4 u_light_vp;
@@ -17,5 +19,6 @@ void main() {
   float weight_sum = dot(a_bone_weights, vec4(1.0));
   if (weight_sum < 0.001)
     skin = mat4(1.0);
-  gl_Position = u_light_vp * u_model * skin * vec4(a_position * u_variation_scale, 1.0);
+  vec3 position = cloak_position(a_position, a_tex, u_model[3].xz);
+  gl_Position = u_light_vp * u_model * skin * vec4(position * u_variation_scale, 1.0);
 }

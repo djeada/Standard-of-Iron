@@ -21,6 +21,8 @@
         <file>assets/shaders/include/farmland.glsl</file>
         <file>assets/shaders/include/lamplight.glsl</file>
         <file>assets/shaders/include/foliage_bump.glsl</file>
+        <file>assets/shaders/include/wind_field.glsl</file>
+        <file>assets/shaders/include/cloak_motion.glsl</file>
         <file>assets/shaders/include/material_detail.glsl</file>
         <file>assets/shaders/include/biome_palette.glsl</file>
         <file>assets/shaders/include/ground_readability.glsl</file>

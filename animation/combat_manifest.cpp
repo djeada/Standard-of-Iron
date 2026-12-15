@@ -429,6 +429,9 @@ auto resolve_combat_transaction_state(const CombatPersistentState& previous,
   CombatPersistentState& next = resolution.persistent;
 
   if (raw.has_authored_action_phase && next.active) {
+    // Once the timeline is available the fallback clock must stop advancing.
+    // Otherwise persistence can be several frames ahead of the visible pose.
+    next.presentation_driven_followup = false;
     next.attack_phase = std::clamp(raw.authored_action_phase, 0.0F, 0.995F);
     next.phase = transaction_phase_from_attack_phase(next.attack_phase);
     next.phase_progress =

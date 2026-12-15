@@ -267,6 +267,20 @@ TEST(ShaderSource, GpuInstancedRiggedShaderGuardsRoleColorFetches) {
             std::string::npos);
 }
 
+TEST(ShaderSource, AllCharacterPathsPassIndividualLidClosureToTheFace) {
+  const auto shaders = find_repo_root() / "assets" / "shaders";
+  for (const auto* name : {"character_skinned_gpu_instanced.vert",
+                           "character_skinned_gpudriven.vert"}) {
+    const auto source = read_text(shaders / name);
+    EXPECT_NE(source.find("v_eyelid_closure = data.role_meta.w;"), std::string::npos)
+        << name;
+  }
+  const auto single = read_text(shaders / "character_skinned.frag");
+  const auto batch = read_text(shaders / "character_skinned_gpu_instanced.frag");
+  EXPECT_NE(single.find("color_role, v_tex, u_eyelid_closure)"), std::string::npos);
+  EXPECT_NE(batch.find("color_role, v_tex, v_eyelid_closure)"), std::string::npos);
+}
+
 TEST(ShaderSource, HealerAuraKeepsTheUnitReadable) {
   const auto root = find_repo_root();
   const auto frag = read_text(root / "assets" / "shaders" / "healing_aura.frag");
@@ -363,7 +377,8 @@ TEST(ShaderSource, EveryWorldLightingVariantUsesSharedEnvironmentBlock) {
                             "u_env_ground_bounce_color_fog_density",
                             "u_env_fog_color_cloud_cover",
                             "u_env_shadow_tint_strength",
-                            "u_env_shadow_softness_wetness"}) {
+                            "u_env_shadow_softness_wetness",
+                            "u_env_surface_wind"}) {
     EXPECT_NE(common.find(field), std::string::npos) << field;
   }
 }
@@ -417,6 +432,22 @@ TEST(ShaderSource, WorldShadersLeaveGradingToThePostProcessPass) {
   const auto fxaa = read_text(root / "assets" / "shaders" / "post_fxaa.frag");
   ASSERT_FALSE(fxaa.empty());
   EXPECT_NE(fxaa.find("u_inverse_resolution"), std::string::npos);
+}
+
+TEST(ShaderSource, ContactOcclusionFollowsTheSurfaceAndSkipsDisabledSampling) {
+  const auto composite =
+      read_text(find_repo_root() / "assets" / "shaders" / "post_composite.frag");
+  auto const start = composite.find("float grounding_occlusion(");
+  ASSERT_NE(start, std::string::npos);
+  auto const disabled = composite.find("u_ground_ao_strength <= 0.0", start);
+  auto const taps = composite.find("world_position(v_uv + offset)", start);
+  ASSERT_NE(taps, std::string::npos);
+  EXPECT_LT(disabled, taps);
+  // Surface derivatives must be evaluated before neighboring fragments can exit.
+  EXPECT_LT(composite.find("dFdx(world)", start), disabled);
+  EXPECT_LT(composite.find("dFdy(world)", start), disabled);
+  EXPECT_LT(composite.find("radius / pixel_size", start), taps);
+  EXPECT_NE(composite.find("dot(delta, n)", taps), std::string::npos);
 }
 
 TEST(ShaderSource, WorldSurfacesTakeTheirKeyLightFromTheSharedModel) {
@@ -618,6 +649,8 @@ TEST(ShaderSource, PeltCloaksAreMarkedByTheirUvOffset) {
       read_text(root / "assets" / "shaders" / "include" / "character_shading.glsl");
   ASSERT_FALSE(shading.empty());
   EXPECT_FLOAT_EQ(Render::GL::k_cloak_pelt_uv_offset, -16.0F);
+  EXPECT_FLOAT_EQ(Render::GL::k_cloak_cloth_uv_offset, 16.0F);
+  EXPECT_NE(shading.find("const float k_cloth_uv_offset = 16.0;"), std::string::npos);
   EXPECT_NE(shading.find("const float k_pelt_uv_offset = -16.0;"), std::string::npos)
       << "the shader must look for pelt cloaks at the offset the cloak mesh writes";
   for (const auto* name :
@@ -626,6 +659,28 @@ TEST(ShaderSource, PeltCloaksAreMarkedByTheirUvOffset) {
     ASSERT_FALSE(source.empty()) << name;
     EXPECT_NE(source.find("base = apply_pelt_pattern(base, v_tex);"), std::string::npos)
         << name;
+    EXPECT_NE(source.find("base = apply_cloak_trim(base, v_tex);"), std::string::npos)
+        << name;
+    EXPECT_NE(source.find("base = apply_garment_detail(base, v_tex);"),
+              std::string::npos)
+        << name;
+  }
+}
+
+TEST(ShaderSource, VegetationAndClothShareWorldSpaceGusts) {
+  const auto shaders = find_repo_root() / "assets" / "shaders";
+  for (const auto* name : {"banner.vert", "include/cloak_motion.glsl"}) {
+    const auto source = read_text(shaders / name);
+    EXPECT_NE(source.find("wind_gust("), std::string::npos) << name;
+  }
+  for (const auto* name : {"grass_instanced.vert",
+                           "plant_instanced.vert",
+                           "pine_instanced.vert",
+                           "olive_instanced.vert",
+                           "palm_instanced.vert"}) {
+    const auto source = read_text(shaders / name);
+    EXPECT_NE(source.find("wind_gust("), std::string::npos) << name;
+    EXPECT_NE(source.find("surface_wind_direction()"), std::string::npos) << name;
   }
 }
 
@@ -643,8 +698,9 @@ TEST(ShaderSource, TreeCrownsCarrySecondaryWindMotion) {
   // Olive twigs and blades sample the same spatial wind field at their joints.
   EXPECT_NE(flat_olive.find("dot(model_pos.xz, vec2(8.2, 5.6))"), std::string::npos);
   EXPECT_NE(flat_olive.find("float ripple = sin(wind_time"), std::string::npos);
-  EXPECT_NE(flat_olive.find("wind_offset += cross_dir * ripple * reach * gust"),
-            std::string::npos);
+  EXPECT_NE(
+      flat_olive.find("wind_offset += surface_wind_cross() * ripple * reach * gust"),
+      std::string::npos);
   EXPECT_NE(flat_olive.find("local_pos.y += (ripple * reach * u_wind_strength"),
             std::string::npos);
   const auto palm = read_text(root / "assets" / "shaders" / "palm_instanced.vert");

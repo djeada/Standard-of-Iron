@@ -175,6 +175,8 @@ void CitySoundscape::configure(const Game::Map::MapDefinition* map_def,
                                const QString& faction_tag) {
   stop();
   m_zones.clear();
+  m_rivers.clear();
+  m_wilderness_lakes.clear();
   m_gate_positions.clear();
   m_static_emitters.clear();
   m_entity_cooldowns.clear();
@@ -251,6 +253,10 @@ void CitySoundscape::prefetch_zone_beds() const {
       }
     }
   }
+  if (!m_rivers.empty() || !m_wilderness_lakes.empty()) {
+    AudioResourceLoader::ensure_audio_resource_loaded(
+        QStringLiteral("ambient.river_crossing"));
+  }
 }
 
 void CitySoundscape::build_derived_zones(const Game::Map::MapDefinition& map_def) {
@@ -284,44 +290,41 @@ void CitySoundscape::build_derived_zones(const Game::Map::MapDefinition& map_def
     });
   }
 
-  // 2. Water within ~25 m -> river or harbour/garden bed
-  for (const auto& lake : map_def.lakes) {
-    const float span = std::max(lake.width, lake.depth) * 0.5F;
-    const float lx = lake.center.x();
-    const float lz = lake.center.z();
-    if (span > 400.0F || covered_near(lx, lz, std::max(24.0F, span))) {
-      continue;
+  // 2. Water: exact polyline distance along rivers/fords, plus city harbours/basins
+  // or wilderness lake shorelines (never playing water on dry land away from banks).
+  m_rivers = map_def.rivers;
+  if (m_is_city) {
+    for (const auto& lake : map_def.lakes) {
+      const float span = std::max(lake.width, lake.depth) * 0.5F;
+      const float lx = lake.center.x();
+      const float lz = lake.center.z();
+      if (span > 400.0F || covered_near(lx, lz, std::max(24.0F, span))) {
+        continue;
+      }
+      const bool small_basin = span <= 14.0F;
+      m_zones.push_back(ZoneRuntime{
+          .id = small_basin ? "derived_basin" : "derived_harbor",
+          .day_bed =
+              small_basin ? "ambient.city_garden_day" : "ambient.mediterranean_harbor",
+          .night_bed =
+              small_basin ? "ambient.city_garden_dusk" : "ambient.mediterranean_harbor",
+          .x = lx,
+          .z = lz,
+          .radius = std::max(12.0F, span + 10.0F),
+          .fade = 14.0F,
+          .garden_or_sand = small_basin,
+      });
     }
-    const bool small_basin = span <= 14.0F;
-    m_zones.push_back(ZoneRuntime{
-        .id = small_basin ? "derived_basin" : "derived_harbor",
-        .day_bed =
-            small_basin ? "ambient.city_garden_day" : "ambient.mediterranean_harbor",
-        .night_bed =
-            small_basin ? "ambient.city_garden_dusk" : "ambient.mediterranean_harbor",
-        .x = lx,
-        .z = lz,
-        .radius = std::max(12.0F, span + 10.0F),
-        .fade = 14.0F,
-        .garden_or_sand = small_basin,
-    });
-  }
-  for (std::size_t i = 0; i < map_def.rivers.size(); i += 3U) {
-    const auto& river = map_def.rivers[i];
-    const float rx = (river.start.x() + river.end.x()) * 0.5F;
-    const float rz = (river.start.z() + river.end.z()) * 0.5F;
-    if (covered_near(rx, rz, 28.0F)) {
-      continue;
+  } else {
+    for (const auto& lake : map_def.lakes) {
+      const float lx = lake.center.x();
+      const float lz = lake.center.z();
+      const float span = std::max(lake.width, lake.depth) * 0.5F;
+      if (covered_near(lx, lz, std::max(18.0F, span))) {
+        continue;
+      }
+      m_wilderness_lakes.push_back(lake);
     }
-    m_zones.push_back(ZoneRuntime{
-        .id = "derived_river",
-        .day_bed = "ambient.river_crossing",
-        .night_bed = "ambient.river_crossing",
-        .x = rx,
-        .z = rz,
-        .radius = river.width * 0.5F + 12.0F,
-        .fade = 13.0F,
-    });
   }
 
   // 3. Tree & plant garden clusters (matching terrain_renderer_submission garden mask)
@@ -381,65 +384,68 @@ void CitySoundscape::build_derived_zones(const Game::Map::MapDefinition& map_def
     }
   }
 
-  // 4. Troop concentrations -> camp or drill bed
-  struct SpawnCell {
-    int squads = 0;
-    float sum_x = 0.0F;
-    float sum_z = 0.0F;
-  };
-  std::unordered_map<std::uint64_t, SpawnCell> troop_cells;
-  for (const auto& sp : map_def.spawns) {
-    if (!Game::Units::is_combatant_spawn(sp.type)) {
-      continue;
+  // 4. City garrison districts -> camp or drill bed (only in cities; on open
+  // skirmish battlefields troops move dynamically and neutral outposts stand empty).
+  if (m_is_city) {
+    struct SpawnCell {
+      int squads = 0;
+      float sum_x = 0.0F;
+      float sum_z = 0.0F;
+    };
+    std::unordered_map<std::uint64_t, SpawnCell> troop_cells;
+    for (const auto& sp : map_def.spawns) {
+      if (!Game::Units::is_combatant_spawn(sp.type)) {
+        continue;
+      }
+      const auto cx = static_cast<std::int32_t>(std::floor(sp.x / 36.0F));
+      const auto cz = static_cast<std::int32_t>(std::floor(sp.z / 36.0F));
+      const std::uint64_t key =
+          (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cx)) << 32U) |
+          static_cast<std::uint32_t>(cz);
+      auto& cell = troop_cells[key];
+      ++cell.squads;
+      cell.sum_x += sp.x;
+      cell.sum_z += sp.z;
     }
-    const auto cx = static_cast<std::int32_t>(std::floor(sp.x / 36.0F));
-    const auto cz = static_cast<std::int32_t>(std::floor(sp.z / 36.0F));
-    const std::uint64_t key =
-        (static_cast<std::uint64_t>(static_cast<std::uint32_t>(cx)) << 32U) |
-        static_cast<std::uint32_t>(cz);
-    auto& cell = troop_cells[key];
-    ++cell.squads;
-    cell.sum_x += sp.x;
-    cell.sum_z += sp.z;
-  }
-  for (const auto& [_, cell] : troop_cells) {
-    if (cell.squads < 4) {
-      continue;
+    for (const auto& [_, cell] : troop_cells) {
+      if (cell.squads < 4) {
+        continue;
+      }
+      const float tx = cell.sum_x / static_cast<float>(cell.squads);
+      const float tz = cell.sum_z / static_cast<float>(cell.squads);
+      if (covered_near(tx, tz, 28.0F)) {
+        continue;
+      }
+      m_zones.push_back(ZoneRuntime{
+          .id = "derived_troop_camp",
+          .day_bed = "ambient.drill_field",
+          .night_bed = m_faction_tag == "carthage" ? "ambient.carthage_war_camp_01"
+                                                   : "ambient.roman_army_camp_01",
+          .x = tx,
+          .z = tz,
+          .radius = 24.0F,
+          .fade = 12.0F,
+      });
     }
-    const float tx = cell.sum_x / static_cast<float>(cell.squads);
-    const float tz = cell.sum_z / static_cast<float>(cell.squads);
-    if (covered_near(tx, tz, 28.0F)) {
-      continue;
+    for (const auto& s : map_def.structures) {
+      if (s.type != Game::Units::SpawnType::Barracks) {
+        continue;
+      }
+      const auto [bx, bz] = structure_xz(s);
+      if (covered_near(bx, bz, 26.0F)) {
+        continue;
+      }
+      m_zones.push_back(ZoneRuntime{
+          .id = "derived_drill",
+          .day_bed = "ambient.drill_field",
+          .night_bed = m_faction_tag == "carthage" ? "ambient.carthage_war_camp_01"
+                                                   : "ambient.roman_army_camp_01",
+          .x = bx,
+          .z = bz,
+          .radius = 24.0F,
+          .fade = 12.0F,
+      });
     }
-    m_zones.push_back(ZoneRuntime{
-        .id = "derived_troop_camp",
-        .day_bed = "ambient.drill_field",
-        .night_bed = m_faction_tag == "carthage" ? "ambient.carthage_war_camp_01"
-                                                 : "ambient.roman_army_camp_01",
-        .x = tx,
-        .z = tz,
-        .radius = 24.0F,
-        .fade = 12.0F,
-    });
-  }
-  for (const auto& s : map_def.structures) {
-    if (s.type != Game::Units::SpawnType::Barracks) {
-      continue;
-    }
-    const auto [bx, bz] = structure_xz(s);
-    if (covered_near(bx, bz, 26.0F)) {
-      continue;
-    }
-    m_zones.push_back(ZoneRuntime{
-        .id = "derived_drill",
-        .day_bed = "ambient.drill_field",
-        .night_bed = m_faction_tag == "carthage" ? "ambient.carthage_war_camp_01"
-                                                 : "ambient.roman_army_camp_01",
-        .x = bx,
-        .z = bz,
-        .radius = 24.0F,
-        .fade = 12.0F,
-    });
   }
 }
 
@@ -530,6 +536,56 @@ void CitySoundscape::build_static_emitters(const Game::Map::MapDefinition& map_d
   }
 }
 
+auto CitySoundscape::water_bed_weight(float px, float pz) const -> float {
+  float best = 0.0F;
+  constexpr float k_river_bank_pad = 3.5F;
+  constexpr float k_river_fade = 14.0F;
+  for (const auto& seg : m_rivers) {
+    const float inner = std::max(1.5F, seg.width * 0.5F + k_river_bank_pad);
+    const float dist = segment_distance(
+        px, pz, seg.start.x(), seg.start.z(), seg.end.x(), seg.end.z());
+    if (dist >= inner + k_river_fade) {
+      continue;
+    }
+    const float peak = seg.calm ? 0.56F : 0.82F;
+    if (dist <= inner) {
+      best = std::max(best, peak);
+    } else {
+      const float t = (dist - inner) / k_river_fade;
+      const float w = 0.5F * (1.0F + std::cos(std::numbers::pi_v<float> * t));
+      best = std::max(best, peak * w);
+    }
+  }
+
+  constexpr float k_lake_fade = 15.0F;
+  for (const auto& lake : m_wilderness_lakes) {
+    if (!Game::Map::point_in_lake(lake, px, pz, k_lake_fade)) {
+      continue;
+    }
+    const float peak = lake.calm ? 0.50F : 0.68F;
+    if (Game::Map::point_in_lake(lake, px, pz, 1.5F)) {
+      best = std::max(best, peak);
+      continue;
+    }
+    float lo = 1.5F;
+    float hi = k_lake_fade;
+    for (int step = 0; step < 6; ++step) {
+      const float mid = 0.5F * (lo + hi);
+      if (Game::Map::point_in_lake(lake, px, pz, mid)) {
+        hi = mid;
+      } else {
+        lo = mid;
+      }
+    }
+    const float t = std::clamp((0.5F * (lo + hi) - 1.5F) / (k_lake_fade - 1.5F),
+                               0.0F,
+                               1.0F);
+    const float w = 0.5F * (1.0F + std::cos(std::numbers::pi_v<float> * t));
+    best = std::max(best, peak * w);
+  }
+  return best;
+}
+
 void CitySoundscape::stop() {
   for (auto& [bed_id, ch] : m_beds) {
     if (ch.playing) {
@@ -543,7 +599,8 @@ void CitySoundscape::stop() {
 
 void CitySoundscape::update(float dt,
                             const Engine::Core::World* world,
-                            float darkness_amount) {
+                            float darkness_amount,
+                            bool paused) {
   if (!m_configured || dt <= 0.0F) {
     return;
   }
@@ -560,7 +617,10 @@ void CitySoundscape::update(float dt,
   }
 
   update_beds(dt, listener.position.x, listener.position.z, m_night_latched);
-  update_emitters(dt, world, listener.position.x, listener.position.z, darkness_amount);
+  if (!paused) {
+    update_emitters(
+        dt, world, listener.position.x, listener.position.z, darkness_amount);
+  }
 }
 
 void CitySoundscape::update_beds(float dt, float lx, float lz, bool is_night) {
@@ -587,6 +647,19 @@ void CitySoundscape::update_beds(float dt, float lx, float lz, bool is_night) {
       it->interior = it->interior || z.interior;
     } else {
       hits.push_back(Candidate{.bed = bed, .weight = w, .interior = z.interior});
+    }
+  }
+
+  const float water_w = water_bed_weight(lx, lz);
+  if (water_w > 0.005F) {
+    const std::string water_bed = "ambient.river_crossing";
+    auto it = std::find_if(hits.begin(), hits.end(), [&](const Candidate& c) {
+      return c.bed == water_bed;
+    });
+    if (it != hits.end()) {
+      it->weight = std::max(it->weight, water_w);
+    } else {
+      hits.push_back(Candidate{.bed = water_bed, .weight = water_w, .interior = false});
     }
   }
 
@@ -752,7 +825,7 @@ void CitySoundscape::update_emitters(float dt,
         continue;
       }
 
-      // 3. Barracks smithy / forge hammering tied to barracks activity
+      // 3. Barracks smithy / forge hammering tied to active production
       if (const auto* u = world->try_get<Engine::Core::UnitComponent>(id);
           u != nullptr && u->health > 0 &&
           u->spawn_type == Game::Units::SpawnType::Barracks &&
@@ -760,15 +833,17 @@ void CitySoundscape::update_emitters(float dt,
         const auto* prod = world->try_get<Engine::Core::ProductionComponent>(id);
         const bool active =
             prod != nullptr && (prod->in_progress || !prod->production_queue.empty());
-        consider(
-            PendingCue{Cue::k_city_forge_hammer,
-                       tr.position.x,
-                       tr.position.z,
-                       active ? 0.58F : 0.44F,
-                       d2,
-                       static_cast<std::size_t>(-1),
-                       id,
-                       active ? next_random(7.0F, 13.0F) : next_random(18.0F, 32.0F)});
+        if (m_is_city || (active && u->owner_id > 0)) {
+          consider(PendingCue{Cue::k_city_forge_hammer,
+                              tr.position.x,
+                              tr.position.z,
+                              active ? 0.52F : 0.38F,
+                              d2,
+                              static_cast<std::size_t>(-1),
+                              id,
+                              active ? next_random(9.0F, 16.0F)
+                                     : next_random(20.0F, 34.0F)});
+        }
       }
     }
   }

@@ -104,7 +104,7 @@ constexpr auto make_full_deltoid(bool left) noexcept -> Creature::PrimitiveInsta
   p.params.anchor_bone = bone(left ? HumanoidBone::ShoulderL : HumanoidBone::ShoulderR);
   p.params.head_offset = QVector3D(0.0F, 0.0F, 0.0F);
 
-  float const r = HP::UPPER_ARM_R * 1.04F;
+  float const r = HP::UPPER_ARM_R * 0.91F;
   p.params.half_extents = QVector3D(r, r * 0.84F, r * 0.96F);
   p.color_role = Cloth;
   p.lod_mask = Creature::k_lod_full;
@@ -119,7 +119,7 @@ make_full_deltoid_cap(bool left) noexcept -> Creature::PrimitiveInstance {
   p.params.anchor_bone = bone(left ? HumanoidBone::UpperArmL : HumanoidBone::UpperArmR);
   p.params.head_offset = QVector3D(0.0F, HP::UPPER_ARM_LEN * 0.17F, 0.0F);
   p.params.half_extents = QVector3D(
-      HP::UPPER_ARM_R * 1.02F, HP::UPPER_ARM_R * 1.20F, HP::UPPER_ARM_R * 0.96F);
+      HP::UPPER_ARM_R * 0.79F, HP::UPPER_ARM_R * 1.22F, HP::UPPER_ARM_R * 0.78F);
   p.color_role = Cloth;
   p.lod_mask = Creature::k_lod_full;
   return p;
@@ -240,7 +240,7 @@ constexpr auto make_full_hand(bool left) noexcept -> Creature::PrimitiveInstance
   p.params.anchor_bone = bone(left ? HumanoidBone::HandL : HumanoidBone::HandR);
   p.params.head_offset = QVector3D(0.0F, HP::HAND_RADIUS * 0.86F, 0.0F);
   p.params.half_extents = QVector3D(
-      HP::HAND_RADIUS * 1.22F, HP::HAND_RADIUS * 1.65F, HP::HAND_RADIUS * 0.83F);
+      HP::HAND_RADIUS * 1.02F, HP::HAND_RADIUS * 1.30F, HP::HAND_RADIUS * 0.81F);
   p.color_role = Skin;
   p.lod_mask = Creature::k_lod_full;
   return p;
@@ -391,28 +391,49 @@ make_full_calf_distal(bool left) noexcept -> Creature::PrimitiveInstance {
 }
 
 constexpr auto make_full_ankle(bool left) noexcept -> Creature::PrimitiveInstance {
+  auto p = make_limb_segment(left ? "humanoid_full_ankle_l" : "humanoid_full_ankle_r",
+                             left ? HumanoidBone::KneeL : HumanoidBone::KneeR,
+                             HP::LOWER_LEG_LEN - 0.080F,
+                             HP::LOWER_LEG_LEN - 0.057F,
+                             0.052F,
+                             0.052F,
+                             LeatherDark);
+  p.shape = Creature::PrimitiveShape::Cylinder;
+  return p;
+}
+
+constexpr auto make_full_foot(bool left) noexcept -> Creature::PrimitiveInstance {
   Creature::PrimitiveInstance p{};
-  p.debug_name = left ? "humanoid_full_ankle_l" : "humanoid_full_ankle_r";
-  p.shape = Creature::PrimitiveShape::Sphere;
+  p.debug_name = left ? "humanoid_full_foot_l" : "humanoid_full_foot_r";
+  p.shape = Creature::PrimitiveShape::Mesh;
   p.params.anchor_bone = bone(left ? HumanoidBone::FootL : HumanoidBone::FootR);
-  p.params.radius = HP::LOWER_LEG_R * 0.80F;
+  p.params.half_extents = QVector3D(1.0F, 1.0F, 1.0F);
   p.color_role = Leather;
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
 
-constexpr auto make_full_foot(bool left) noexcept -> Creature::PrimitiveInstance {
+constexpr auto make_sleeve_trim(bool left) noexcept -> Creature::PrimitiveInstance {
+  auto p = make_limb_segment(left ? "humanoid_sleeve_trim_l" : "humanoid_sleeve_trim_r",
+                             left ? HumanoidBone::UpperArmL : HumanoidBone::UpperArmR,
+                             HP::UPPER_ARM_LEN * 0.78F,
+                             HP::UPPER_ARM_LEN * 0.88F,
+                             HP::UPPER_ARM_R * 1.07F,
+                             HP::UPPER_ARM_R * 1.07F,
+                             ClothDark);
+  p.shape = Creature::PrimitiveShape::Cylinder;
+  return p;
+}
 
-  Creature::PrimitiveInstance p{};
-  p.debug_name = left ? "humanoid_full_foot_l" : "humanoid_full_foot_r";
-  p.shape = Creature::PrimitiveShape::OrientedSphere;
-  p.params.anchor_bone = bone(left ? HumanoidBone::FootL : HumanoidBone::FootR);
-  p.params.head_offset =
-      QVector3D(0.0F, HP::LOWER_LEG_R * 0.18F, HP::LOWER_LEG_R * 1.20F);
-  p.params.half_extents = QVector3D(
-      HP::LOWER_LEG_R * 0.78F, HP::LOWER_LEG_R * 0.28F, HP::LOWER_LEG_R * 1.55F);
-  p.color_role = LeatherDark;
-  p.lod_mask = Creature::k_lod_full;
+constexpr auto make_wrist_wrap(bool left) noexcept -> Creature::PrimitiveInstance {
+  auto p = make_limb_segment(left ? "humanoid_wrist_wrap_l" : "humanoid_wrist_wrap_r",
+                             left ? HumanoidBone::ForearmL : HumanoidBone::ForearmR,
+                             HP::FORE_ARM_LEN * 0.74F,
+                             HP::FORE_ARM_LEN * 0.94F,
+                             HP::FORE_ARM_R * 1.15F,
+                             HP::FORE_ARM_R * 1.15F,
+                             Leather);
+  p.shape = Creature::PrimitiveShape::Cylinder;
   return p;
 }
 
@@ -489,7 +510,7 @@ constexpr std::array<Creature::PrimitiveInstance, 16> k_minimal_parts = {
     as_minimal(make_full_foot(false)),
 };
 
-constexpr std::array<Creature::PrimitiveInstance, 41> k_full_parts = {
+constexpr std::array<Creature::PrimitiveInstance, 45> k_full_parts = {
 
     make_full_chest(),
     make_full_pelvis_block(),
@@ -505,6 +526,10 @@ constexpr std::array<Creature::PrimitiveInstance, 41> k_full_parts = {
     make_full_upper_arm_proximal(false),
     make_full_upper_arm_distal(true),
     make_full_upper_arm_distal(false),
+    make_sleeve_trim(true),
+    make_sleeve_trim(false),
+    make_wrist_wrap(true),
+    make_wrist_wrap(false),
     make_full_elbow(true),
     make_full_elbow(false),
     make_full_forearm_proximal(true),

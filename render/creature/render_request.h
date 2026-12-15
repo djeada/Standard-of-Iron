@@ -115,6 +115,7 @@ struct CreatureRenderRequest {
   QVector4D wear_params{0.0F, 0.0F, 0.0F, 0.0F};
   float alpha{1.0F};
   float team_emphasis{0.0F};
+  float eyelid_closure{0.0F};
   PlaybackLayerRequest full_body_blend{};
   PlaybackLayerRequest upper_body_overlay{};
   TransitionLayerRequest transition{};

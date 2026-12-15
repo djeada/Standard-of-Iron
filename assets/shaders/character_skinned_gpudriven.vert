@@ -14,6 +14,7 @@ flat out int v_instance_id;
 flat out int v_role_color_count;
 flat out vec4 v_wear_params;
 flat out float v_team_emphasis;
+flat out float v_eyelid_closure;
 
 void main() {
   uint gid = uint(gl_VertexID);
@@ -24,17 +25,19 @@ void main() {
 
   mat4 skin = rg_skin_matrix(v, instance);
   vec3 variation_scale = data.variation_material.xyz;
-  vec4 pos_local = vec4(rg_position(v) * variation_scale, 1.0);
+  vec3 normal = rg_normal(v);
+  v_tex = rg_texcoord(v);
+  vec3 position = cloak_position(rg_position(v), v_tex, data.world[3].xz, normal);
+  vec4 pos_local = vec4(position * variation_scale, 1.0);
   vec4 skinned_local = skin * pos_local;
   vec4 pos_world = data.world * skinned_local;
   gl_Position = u_view_proj * pos_world;
 
   mat3 skin_rot = mat3(skin);
   mat3 model_rot = mat3(data.world);
-  v_normal_ws = normalize(model_rot * skin_rot * rg_normal(v));
+  v_normal_ws = normalize(model_rot * skin_rot * normal);
   v_pos_ws = pos_world.xyz;
   v_pos_local = skinned_local.xyz;
-  v_tex = rg_texcoord(v);
   v_color = data.color_alpha.rgb;
   v_alpha = data.color_alpha.a;
   v_material_id = int(data.variation_material.w);
@@ -43,4 +46,5 @@ void main() {
   v_role_color_count = int(data.role_meta.x);
   v_wear_params = data.wear_params;
   v_team_emphasis = data.role_meta.z;
+  v_eyelid_closure = data.role_meta.w;
 }

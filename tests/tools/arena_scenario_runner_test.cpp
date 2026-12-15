@@ -888,7 +888,9 @@ namespace {
 
 auto formation_fight_issues(Engine::Core::FormationSoldierAction waiting_action,
                             bool combat_ready_stance,
-                            std::uint32_t hit_frames = 0U) -> QStringList {
+                            std::uint32_t hit_frames = 0U,
+                            Render::Profiling::SoldierAnimationDebugSample waiting = {})
+    -> QStringList {
   Engine::Core::World world;
   auto scenario = minimal_definition();
   scenario.duration_seconds = 5.0F;
@@ -922,7 +924,6 @@ auto formation_fight_issues(Engine::Core::FormationSoldierAction waiting_action,
     striker.is_attacking = true;
     striker.animation_state = Render::Creature::AnimationStateId::AttackSword;
     diagnostics.record_soldier_sample(entity_id, striker);
-    Render::Profiling::SoldierAnimationDebugSample waiting;
     waiting.soldier_index = 1;
     waiting.is_hit_reacting = frame <= hit_frames;
     waiting.combat_ready_stance = combat_ready_stance && !waiting.is_hit_reacting;
@@ -956,6 +957,28 @@ TEST(ArenaScenarioRunnerTest, AStrikerMayRecoverInTheReadyStanceAfterAHit) {
   EXPECT_TRUE(formation_fight_issues(
                   Engine::Core::FormationSoldierAction::MeleeEngaged, false, 2U)
                   .contains(QStringLiteral("living_soldier_idle_in_fight")));
+}
+
+TEST(ArenaScenarioRunnerTest, MovingRanksMustActuallyShowTheStanceOnTheirArms) {
+  using Action = Engine::Core::FormationSoldierAction;
+  Render::Profiling::SoldierAnimationDebugSample step;
+  step.locomotion_state = Render::Creature::MovementAnimationState::Walk;
+  step.animation_state = Render::Creature::AnimationStateId::Walk;
+  step.animation_clip = Animation::k_humanoid_walk_clip;
+  auto const missed = [&](Action action) {
+    return formation_fight_issues(action, false, 0U, step)
+        .contains(QStringLiteral("living_soldier_idle_in_fight"));
+  };
+  EXPECT_TRUE(missed(Action::MeleeReady));
+  step.upper_body_clip = Animation::k_humanoid_combat_ready_clip;
+  step.upper_body_weight = 0.25F;
+  EXPECT_TRUE(missed(Action::MeleeReady));
+  step.upper_body_weight = 0.9F;
+  EXPECT_FALSE(missed(Action::MeleeReady));
+  EXPECT_TRUE(missed(Action::MeleeEngaged));
+  EXPECT_TRUE(missed(Action::MeleeGuard));
+  step.upper_body_clip = Animation::k_humanoid_hold_clip;
+  EXPECT_FALSE(missed(Action::MeleeGuard));
 }
 
 TEST(ArenaScenarioRunnerTest, AnOrdinaryIdleOrAStrikerAtEaseStillFailsTheFight) {
@@ -1978,17 +2001,24 @@ TEST(ArenaScenarioRunnerTest, ReloadSweepsEntitiesTheGameCreatedOnItsOwn) {
   raised_home->add_component<Engine::Core::BuildingComponent>();
   auto* wall_site = world.create_entity();
   wall_site->add_component<Engine::Core::WallConstructionSiteComponent>();
+  auto* stain = world.create_entity();
+  stain->add_component<Engine::Core::BloodStainComponent>();
+  auto* embers = world.create_entity();
+  embers->add_component<Engine::Core::FirePatchComponent>();
   auto* scenery = world.create_entity();
   const Engine::Core::EntityID raised_id = raised_home->get_id();
   const Engine::Core::EntityID site_id = wall_site->get_id();
+  const Engine::Core::EntityID stain_id = stain->get_id();
+  const Engine::Core::EntityID embers_id = embers->get_id();
   const Engine::Core::EntityID scenery_id = scenery->get_id();
 
-  EXPECT_EQ(Arena::destroy_remaining_gameplay_entities(world), 2U);
+  EXPECT_EQ(Arena::destroy_remaining_gameplay_entities(world), 4U);
 
   EXPECT_EQ(world.get_entity(raised_id), nullptr);
   EXPECT_EQ(world.get_entity(site_id), nullptr);
+  EXPECT_EQ(world.get_entity(stain_id), nullptr);
+  EXPECT_EQ(world.get_entity(embers_id), nullptr);
   EXPECT_NE(world.get_entity(scenery_id), nullptr)
-      << "entities that are neither units nor sites belong to the world, not the "
-         "scenario";
+      << "reloading a scenario should preserve persistent scenery";
   EXPECT_EQ(Arena::destroy_remaining_gameplay_entities(world), 0U);
 }

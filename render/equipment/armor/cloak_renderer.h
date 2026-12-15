@@ -38,6 +38,9 @@ struct CloakMeshes {
 
 inline constexpr std::uint32_t k_cloak_role_count = 2;
 
+// Separate horizontal UV bands identify the two flexible fabrics in
+// cloak_motion.glsl, including when many attachments share a baked mesh.
+inline constexpr float k_cloak_cloth_uv_offset = 16.0F;
 inline constexpr float k_cloak_pelt_uv_offset = -16.0F;
 
 auto cloak_fill_role_colors(const CloakConfig& config,

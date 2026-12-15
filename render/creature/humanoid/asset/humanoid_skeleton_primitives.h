@@ -363,6 +363,9 @@ constexpr auto make_skeleton_hand(bool left) noexcept -> Creature::PrimitiveInst
 
 constexpr auto make_skeleton_foot(bool left) noexcept -> Creature::PrimitiveInstance {
   Creature::PrimitiveInstance p = make_full_foot(left);
+  p.shape = Creature::PrimitiveShape::OrientedSphere;
+  p.params.head_offset =
+      QVector3D(0.0F, HP::LOWER_LEG_R * 0.18F, HP::LOWER_LEG_R * 1.20F);
   p.debug_name = left ? "skeleton_foot_l" : "skeleton_foot_r";
   p.params.half_extents = QVector3D(
       HP::LOWER_LEG_R * 0.50F, HP::LOWER_LEG_R * 0.18F, HP::LOWER_LEG_R * 1.20F);

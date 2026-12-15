@@ -8,8 +8,8 @@ uniform vec3 u_camera_position;
 const float k_readable_zoom_near = 18.0;
 const float k_readable_zoom_far = 70.0;
 const float k_readable_pivot = 0.42;
-const float k_readable_contrast_gain = 0.44;
-const float k_readable_saturation_gain = 0.40;
+const float k_readable_contrast_gain = 0.26;
+const float k_readable_saturation_gain = 0.24;
 const float k_readable_fill_near = 0.18;
 const float k_readable_fill_far = 0.22;
 const float k_readable_rim_near = 0.040;
@@ -17,7 +17,7 @@ const float k_readable_rim_far = 0.055;
 const float k_readable_wear_far = 0.30;
 const float k_readable_grime_far = 0.20;
 const float k_readable_blood_far = 0.75;
-const float k_readable_shadow_floor = 0.62;
+const float k_readable_shadow_floor = 0.56;
 const float k_sun_rim_power = 2.4;
 const float k_sun_rim_wrap = 0.35;
 const float k_sun_rim_gain = 0.10;
@@ -61,7 +61,7 @@ const int k_humanoid_role_metal = 6;
 const int k_humanoid_role_cloth_dark = 7;
 const int k_humanoid_last_body_role = 8;
 const float k_metal_diffuse_scale = 0.64;
-const float k_metal_environment_gain = 0.55;
+const float k_metal_environment_gain = 0.72;
 const float k_metal_sheen_gain = 0.20;
 const float k_night_direct_keep = 0.84;
 const float k_night_shadow_floor_keep = 0.66;
@@ -170,9 +170,9 @@ vec3 shade_readable_character(vec3 base,
     float metal_sheen = pow(n_dot_h, 9.0);
     vec3 metal_tint = mix(base, sqrt(max(base, vec3(0.0))), 0.35);
     vec3 reflected = reflect(-view_dir, surface_normal);
-    float sky_view = smoothstep(-0.30, 0.70, reflected.y);
+    float sky_view = smoothstep(-0.18, 0.38, reflected.y);
     vec3 reflected_environment =
-        mix(environment_ground_bounce_color() * 0.45, sky_color, sky_view);
+        mix(environment_ground_bounce_color() * 0.32, environment_sky_color(), sky_view);
     color += metal_weight * sun_color * environment_primary_intensity() *
              (metal_glint * mix(0.52, 0.36, zoom) * (1.0 + wetness * 0.35) +
               metal_sheen * k_metal_sheen_gain) *
@@ -291,6 +291,12 @@ vec3 soi_finish_character(vec3 color,
                                                             : k_readable_shadow_floor;
 
   shadow_floor *= mix(1.0, k_night_shadow_floor_keep, environment_night_amount());
+  // Keep the fill directional at eye level. A constant minimum across
+  // every normal erases the curvature of faces and armour in shade.
+  if (material_id == 0) {
+    float up = clamp(surface_normal.y * 0.5 + 0.5, 0.0, 1.0);
+    shadow_floor *= mix(0.54 + 0.58 * up, 1.10, zoom);
+  }
   color = max(color, base * sky_color * shadow_floor);
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_WILDLIFE)
   if (material_id == k_wildlife_material) {
@@ -445,7 +451,13 @@ const vec3 k_face_feature_tones[6] = vec3[6](vec3(0.93, 0.90, 0.84),
                                              vec3(0.42, 0.15, 0.11),
                                              vec3(0.17, 0.095, 0.060));
 
-vec3 apply_face_features(vec3 base, int material_id, int color_role, vec2 tex) {
+vec3 apply_face_features(vec3 base,
+                         int material_id,
+                         int color_role,
+                         vec2 tex,
+                         float closure) {
+  float height = (tex.x - k_face_feature_uv) * 4.0;
+  float aa = clamp(0.55 * fwidth(height), 0.02, 0.34);
 
   if (material_id == 0 && color_role == k_humanoid_role_skin &&
       abs(tex.x + 5.0) < 0.01) {
@@ -455,7 +467,104 @@ vec3 apply_face_features(vec3 base, int material_id, int color_role, vec2 tex) {
       abs(tex.x - k_face_feature_uv) > 0.5) {
     return base;
   }
-  return k_face_feature_tones[clamp(int(tex.y + 0.5), 0, 5)];
+  int tone = clamp(int(tex.y + 0.5), 0, 5);
+  vec3 feature = k_face_feature_tones[tone];
+  if (tone == 4 || closure <= 0.0) {
+    return feature;
+  }
+  // Both lids meet a little below centre. The upper lash follows the
+  // moving edge across the iris, sclera and catchlight without a seam.
+  float upper = mix(1.05, -0.30, closure);
+  float lower = mix(-1.25, -0.30, closure);
+  float opening = 1.0 - smoothstep(-aa, aa, max(height - upper, lower - height));
+  opening *= 1.0 - smoothstep(0.86, 1.0, closure);
+  float lash = 1.0 - smoothstep(0.10 - aa, 0.10 + aa, abs(height - upper));
+  vec3 eyelid = base * mix(0.82, 0.94, smoothstep(-0.4, 1.1, height));
+  vec3 blink = mix(mix(eyelid, feature, opening), k_face_feature_tones[5], lash);
+  return mix(feature, blink, smoothstep(0.0, 0.16, closure));
+}
+
+const float k_cloth_uv_offset = 16.0;
+
+// The trim is woven into the sheet, so it travels with the pleats. Filter
+// each stripe by its width in pixels and let fine stitches disappear first.
+float woven_stripe(float position, float center, float half_width, float aa) {
+  return 1.0 - smoothstep(half_width - aa, half_width + aa, abs(position - center));
+}
+
+vec3 apply_cloak_trim(vec3 base, vec2 tex) {
+  vec2 texel = max(fwidth(tex), vec2(0.0001));
+  float u = tex.x - k_cloth_uv_offset;
+  if (u < 0.0 || u > 1.0) {
+    return base;
+  }
+  float hem = 1.0 - tex.y;
+  float edge = min(u, 1.0 - u);
+  float aa = texel.y * 0.65;
+  float visible = 1.0 - smoothstep(0.024, 0.085, texel.y);
+  float border = 1.0 - smoothstep(0.084 - aa, 0.084 + aa, hem);
+  float stripe = woven_stripe(hem, 0.066, 0.006, aa) +
+                 woven_stripe(hem, 0.020, 0.009, aa);
+  float piping = woven_stripe(edge, 0.024, 0.006, texel.x * 0.65) *
+                 smoothstep(0.22, 0.56, tex.y) *
+                 (1.0 - smoothstep(0.015, 0.048, texel.x));
+#if SOI_SURFACE_DETAIL
+  float stitch = abs(fract(u * 18.0) - 0.5);
+  float diamond = abs(hem - 0.045) + stitch * 0.044;
+  stripe += woven_stripe(diamond, 0.012, 0.0035, aa + texel.x * 0.4) *
+            (1.0 - smoothstep(0.008, 0.026, max(texel.x, texel.y)));
+#endif
+  vec3 thread = mix(vec3(0.86, 0.62, 0.27), base, 0.24);
+  vec3 dyed = base * (1.0 - 0.35 * border * visible);
+  return mix(dyed, thread, clamp(stripe + piping, 0.0, 1.0) * visible);
+}
+
+// GarmentDetail in garment_shell.h projects these bands on the rest mesh.
+// Attenuate stitching before the underlying blocks of colour as we zoom out.
+vec3 apply_garment_detail(vec3 base, vec2 tex) {
+  vec2 aa = max(fwidth(tex) * 0.6, vec2(0.0001));
+  if (tex.x < 18.0 || tex.x > 27.0) {
+    return base;
+  }
+  float x = abs(fract(tex.x * 0.5) * 2.0 - 0.5);
+  float y = tex.y;
+  float detail = 1.0 - smoothstep(0.030, 0.120, max(aa.x, aa.y));
+  vec3 brass = vec3(0.82, 0.56, 0.23);
+  if (tex.x <= 19.0) {
+    float seam = woven_stripe(x, 0.213, 0.031, aa.x);
+    float collar = smoothstep(0.92 - aa.y, 0.92 + aa.y, y);
+    float cord = woven_stripe(x, 0.213, 0.006, aa.x);
+    vec3 dyed = base * mix(0.82, 1.04, smoothstep(0.05, 0.62, y));
+    dyed *= 1.0 - 0.35 * max(seam, collar) * detail;
+    return mix(dyed, brass, 0.38 * cord * detail);
+  }
+  if (tex.x <= 21.0) {
+    float band = 1.0 - smoothstep(0.20 - aa.y, 0.20 + aa.y, y);
+    float braid = woven_stripe(y, 0.134, 0.018, aa.y) +
+                  woven_stripe(y, 0.059, 0.011, aa.y);
+    vec3 dyed = base * (1.0 - 0.36 * band * detail);
+    return mix(dyed, brass, 0.75 * braid * detail);
+  }
+  if (tex.x <= 23.0) {
+    float sole = smoothstep(0.16 - aa.y, 0.16 + aa.y, y);
+    float welt = woven_stripe(y, 0.188, 0.025, aa.y);
+    float toe = smoothstep(0.25, 0.62, y + x * 0.28);
+    vec3 leather = base * mix(0.32, 1.12 - 0.25 * toe, sole);
+    return mix(leather, base * 1.45, welt * detail);
+  }
+  if (tex.x <= 25.0) {
+    float edge = woven_stripe(y, 0.90, 0.030, aa.y);
+    float crest = abs(y - 0.56) * 0.37 + x;
+    float brooch = woven_stripe(crest, 0.078, 0.016, aa.x + aa.y * 0.37);
+    float stud = 1.0 - smoothstep(0.016, 0.043, crest);
+    vec3 dyed = base * mix(0.72, 1.05, smoothstep(0.03, 0.52, y));
+    return mix(dyed, brass, max(edge, brooch + stud) * detail * 0.92);
+  }
+  float buckle = max(x, abs(y - 0.5) * 0.20);
+  float rim = woven_stripe(buckle, 0.064, 0.017, max(aa.x, 0.2 * aa.y));
+  float dots = length(vec2(abs(x - 0.225) - 0.075, (y - 0.5) * 0.16));
+  float studs = 1.0 - smoothstep(0.017 - aa.x, 0.017 + aa.x, dots);
+  return mix(base, brass, max(studs, rim) * detail);
 }
 
 const float k_pelt_uv_offset = -16.0;

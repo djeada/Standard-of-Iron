@@ -84,7 +84,8 @@ auto make_rigged_cmd(Render::GL::RiggedMesh* mesh,
                      const QVector4D& wear_params,
                      std::int32_t material_id,
                      float alpha,
-                     float team_emphasis) -> Render::GL::RiggedCreatureCmd;
+                     float team_emphasis,
+                     float eyelid_closure) -> Render::GL::RiggedCreatureCmd;
 
 struct ResolvedRequestPlayback {
   const CreatureRenderAssetHandle* handle{nullptr};
@@ -234,7 +235,7 @@ struct PaletteBlendKey {
   const Render::GL::RiggedMeshEntry* entry{nullptr};
   std::array<std::uint32_t, 12> frames{};
   std::array<std::uint32_t, 16> buckets{};
-  std::array<std::uint64_t, 2> flipped_bones{};
+  std::array<std::uint64_t, 3> flipped_bones{};
   PlaybackLayerMode overlay_mode{PlaybackLayerMode::None};
 
   auto operator==(const PaletteBlendKey& other) const noexcept -> bool {
@@ -398,13 +399,12 @@ struct ResolvedTransition {
   }
 };
 
-void blend_transition_into(LocalPose& pose,
-                           const Render::Creature::Bpat::BpatBlob& blob,
-                           const ResolvedTransition& transition,
-                           float upper_body_weight,
-                           float lower_body_weight,
-                           std::uint32_t bone_count,
-                           const Render::Creature::SkeletonBlendProfile* blend_profile);
+auto sample_transition_pose(LocalPose& outgoing,
+                            const Render::Creature::Bpat::BpatBlob& blob,
+                            const ResolvedTransition& transition,
+                            std::uint32_t bone_count,
+                            const Render::Creature::SkeletonBlendProfile* blend_profile)
+    -> bool;
 
 void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                             CreatureLOD lod,
@@ -431,6 +431,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                             std::uint16_t instance_index,
                             float alpha,
                             float team_emphasis,
+                            float eyelid_closure,
                             Render::GL::ISubmitter& out,
                             const CreatureSubmissionContext* submission);
 
@@ -454,6 +455,7 @@ auto submit_snapshot_creature(
     std::uint16_t instance_index,
     float alpha,
     float team_emphasis,
+    float eyelid_closure,
     Render::GL::ISubmitter& out,
     const CreatureSubmissionContext* submission,
     bool allow_bake_fallback = true) -> bool;

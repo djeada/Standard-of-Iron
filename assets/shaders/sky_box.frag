@@ -52,7 +52,7 @@ const float k_box_march_reach = 13000.0;
 const float k_box_min_upward = 0.002;
 const float k_box_horizon_fade_start = 0.004;
 const float k_box_horizon_fade_end = 0.040;
-const vec2 k_box_wind = vec2(11.0, 4.5);
+const vec2 k_box_wind = -11.88 * k_wind_direction;
 const float k_box_field_scale = 0.00080;
 const float k_box_edge_scale = 3.7;
 const float k_box_edge_weight = 0.24;
@@ -99,9 +99,9 @@ const float k_box_cirrus_altitude = 5400.0;
 const float k_box_cirrus_scale = 0.00030;
 const float k_box_cirrus_stretch = 3.6;
 const float k_box_cirrus_drift = 2.4;
-const float k_box_cirrus_coverage = 0.38;
+const float k_box_cirrus_coverage = 0.425;
 const float k_box_cirrus_softness = 0.26;
-const float k_box_cirrus_opacity = 0.24;
+const float k_box_cirrus_opacity = 0.40;
 const float k_box_cirrus_sun_gain = 0.35;
 const float k_box_dither_x = 0.06711056;
 const float k_box_dither_y = 0.00583715;
@@ -334,7 +334,7 @@ vec4 sky_box_cirrus(vec3 ray) {
   float alpha = veil * k_box_cirrus_opacity *
                 smoothstep(k_box_horizon_fade_start, k_box_horizon_fade_end, ray.y);
   vec3 color =
-      mix(tint * alpha, sky_gradient(ray) * alpha, sky_box_haze(distance_to_layer));
+      mix(tint * alpha, sky_gradient(ray) * alpha, sky_box_haze(distance_to_layer) * 0.58);
   return vec4(color, alpha);
 }
 #endif

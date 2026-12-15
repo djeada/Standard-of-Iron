@@ -2,6 +2,8 @@
 
 #include "render/frame/graphics_settings.h"
 #include "render/frame/rain_gpu.h"
+#include "render/ground/rain_renderer.h"
+#include "scene/environment_lighting.h"
 
 namespace {
 
@@ -12,6 +14,33 @@ auto density_at(float intensity, float quality_scale, float camera_height) -> fl
 }
 
 } // namespace
+
+TEST(WeatherMotion, PrecipitationAndSurfaceGustsShareAHeading) {
+  Render::GL::RainRenderer rain;
+  rain.set_wind_strength(0.65F);
+  rain.set_wind_direction_deg(270.0F);
+  EXPECT_TRUE(rain.surface_wind().isNull());
+
+  rain.set_enabled(true);
+  Render::EnvironmentLightingState state;
+  state.surface_wind = rain.surface_wind();
+  const auto packed = state.packed_std140();
+  EXPECT_NEAR(packed[28], -1.0F, 1.0e-5F);
+  EXPECT_NEAR(packed[29], 0.0F, 1.0e-5F);
+  EXPECT_FLOAT_EQ(packed[30], 0.65F);
+
+  rain.set_weather_type(Game::Map::WeatherType::Snow);
+  rain.set_wind_direction_deg(0.0F);
+  rain.set_wind_strength(1.5F);
+  state.surface_wind = rain.surface_wind();
+  const auto snow = state.packed_std140();
+  EXPECT_FLOAT_EQ(snow[28], 0.0F);
+  EXPECT_FLOAT_EQ(snow[29], 1.0F);
+  EXPECT_FLOAT_EQ(snow[30], 1.0F);
+  rain.set_enabled(false);
+  state.surface_wind = rain.surface_wind();
+  EXPECT_FLOAT_EQ(state.packed_std140()[30], 0.0F);
+}
 
 TEST(WeatherParticleBudgetTest, LightMediumAndHeavyProduceDistinctDensities) {
   const float light = density_at(Game::Map::k_weather_intensity_light, 1.0F, 0.0F);

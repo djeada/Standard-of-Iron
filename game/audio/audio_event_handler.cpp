@@ -442,7 +442,7 @@ void AudioEventHandler::on_unit_selected(const Engine::Core::UnitSelectedEvent& 
   }
 
   auto* unit_component = entity->get_component<Engine::Core::UnitComponent>();
-  if (unit_component == nullptr) {
+  if (unit_component == nullptr || !m_audience.includes(unit_component->owner_id)) {
     return;
   }
 
@@ -658,8 +658,8 @@ void AudioEventHandler::on_ambient_state_changed(
   if (sfx_it != m_ambient_state_sfx_map.end() && !sfx_it->second.empty()) {
     play_sound_group(ambient_sfx_group_key(event.new_state),
                      sfx_it->second,
-                     0.9F,
-                     7,
+                     0.48F,
+                     6,
                      AudioCategory::SFX,
                      STATE_STINGER_COOLDOWN_MS);
   }

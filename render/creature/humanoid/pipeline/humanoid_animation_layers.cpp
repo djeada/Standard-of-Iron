@@ -280,17 +280,25 @@ void keep_weapon_ready_while_stepping(HumanoidAnimationSelection& selection,
                                       std::uint32_t seed) noexcept {
   bool const strides = selection.state == Render::Creature::AnimationStateId::Walk ||
                        selection.state == Render::Creature::AnimationStateId::Run;
-  if (!steps_over_ground(anim) || !anim.inputs.is_in_melee_lock || !strides ||
-      selection.upper_body_overlay.active() || anim.inputs.is_hit_reacting ||
-      anim.inputs.is_dying || anim.inputs.is_dead || anim.inputs.is_constructing ||
-      anim.inputs.is_healing || anim.inputs.is_casting ||
+  bool const guarding = anim.inputs.is_guarding && !anim.inputs.is_attacking;
+  if (!steps_over_ground(anim) || (!anim.inputs.is_in_melee_lock && !guarding) ||
+      !strides || selection.upper_body_overlay.active() ||
+      anim.inputs.is_hit_reacting || anim.inputs.is_dying || anim.inputs.is_dead ||
+      anim.inputs.is_constructing || anim.inputs.is_healing || anim.inputs.is_casting ||
       anim.inputs.has_showcase_clip || anim.inputs.is_in_hold_mode ||
       anim.inputs.is_exiting_hold || anim.inputs.is_defensive_layout_locked) {
     return;
   }
   HumanoidAnimationSelection ready = selection;
-  ready.clip_id = Animation::k_humanoid_combat_ready_clip;
   ready.clip_variant = 0U;
+  if (guarding) {
+    // Keep the guard through a step without applying the planted lower body.
+    ready.state = Render::Creature::AnimationStateId::Hold;
+    update_clip_id(ready);
+  } else {
+    ready.clip_id = Animation::k_humanoid_combat_ready_clip;
+  }
+  // The arms breathe steadily even when the feet reverse or change cadence.
   ready.phase = Animation::wrap_locomotion_phase(
       anim.inputs.time / Animation::k_humanoid_combat_ready_cycle_time +
       Animation::humanoid_idle_breath_offset(seed));

@@ -14,7 +14,10 @@ inline auto cuirass_shoulder_yoke() -> Mesh* {
           {-0.195F, 1.105F, 1.13F},
       },
       32,
-      3);
+      3,
+      false,
+      0,
+      GarmentDetail::Yoke);
   return yoke.get();
 }
 
@@ -27,7 +30,10 @@ inline auto cuirass_waist_binding() -> Mesh* {
           {0.44F, 0.95F, 0.925F},
       },
       32,
-      2);
+      2,
+      false,
+      0,
+      GarmentDetail::Belt);
   return belt.get();
 }
 

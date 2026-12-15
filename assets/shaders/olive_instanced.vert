@@ -1,4 +1,5 @@
 #version 330 core
+#include "environment_lighting.glsl"
 
 layout(location = 0) in vec3 a_pos;
 layout(location = 1) in vec3 a_tex_coord;
@@ -57,19 +58,21 @@ void main() {
   float height_factor = clamp(a_pos.y / 1.10, 0.0, 1.0);
   float bend = height_factor * height_factor;
   float wind_time = u_time * u_wind_speed * 0.4;
-  float gust = 0.60 + 0.40 * sin(wind_time * 0.23 + sway_phase * 0.41);
-  float sway = sin(wind_time + sway_phase) * u_wind_strength * gust * bend;
+  // The canopy follows the leading edge of the gust with a small lag.
+  float gust = wind_gust(world_pos.xz, u_time * u_wind_speed - 0.45);
+  float sway = (gust + 0.32 * sin(wind_time + sway_phase)) * u_wind_strength * bend;
   float sway2 = sin(wind_time * 1.7 + sway_phase * 2.3) * u_wind_strength * 0.38 * bend;
 
   float sway_amount = 0.16 * scale;
-  vec2 wind_dir = normalize(vec2(0.78, 0.62));
-  vec2 cross_dir = vec2(-wind_dir.y, wind_dir.x);
-  vec2 wind_offset = (wind_dir * sway + cross_dir * sway2) * sway_amount;
+  vec2 wind_offset =
+      (surface_wind_direction() * sway + surface_wind_cross() * sway2) * sway_amount;
   // Sample one continuous wind field across wood, twig and blade attachments.
   float reach = smoothstep(0.10, 0.54, length(model_pos.xz)) * bend;
   float ripple = sin(wind_time * 2.6 + dot(model_pos.xz, vec2(8.2, 5.6)) + sway_phase +
                      leaf_seed * TWO_PI);
-  wind_offset += cross_dir * ripple * reach * gust * u_wind_strength * 0.019 * scale;
+  wind_offset +=
+      surface_wind_cross() * ripple * reach * gust * u_wind_strength *
+      (0.019 * scale);
   local_pos.y += (ripple * reach * u_wind_strength * 0.008 - abs(sway) * 0.010) * scale;
 
   float cos_r = cos(rotation);

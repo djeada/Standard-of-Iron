@@ -37,7 +37,10 @@ public:
 
   void stop();
 
-  void update(float dt, const Engine::Core::World* world, float darkness_amount);
+  void update(float dt,
+              const Engine::Core::World* world,
+              float darkness_amount,
+              bool paused = false);
 
   [[nodiscard]] static auto classify_footstep_surface(const Engine::Core::World& world,
                                                       float world_x,
@@ -100,6 +103,7 @@ private:
                        float lz,
                        float darkness_amount);
 
+  [[nodiscard]] auto water_bed_weight(float px, float pz) const -> float;
   [[nodiscard]] static auto
   zone_weight(const ZoneRuntime& zone, float px, float pz) -> float;
   [[nodiscard]] auto resolve_bed(const std::string& day_bed,
@@ -115,6 +119,8 @@ private:
   std::string m_base_night_bed;
 
   std::vector<ZoneRuntime> m_zones;
+  std::vector<Game::Map::RiverSegment> m_rivers;
+  std::vector<Game::Map::Lake> m_wilderness_lakes;
   std::vector<std::pair<float, float>> m_gate_positions;
   std::unordered_map<std::string, BedChannel> m_beds;
 

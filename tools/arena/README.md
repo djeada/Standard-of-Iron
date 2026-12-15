@@ -1590,14 +1590,14 @@ shore contact, and water/terrain overlap after renderer changes.
 It fails when any of these rules are violated:
 
 - Formation roots lock only after deep formation overlap, not first-rank contact.
-- Every living soldier is observed striking, guarding, or - while the formation
-  has no blow for him (a rank waiting out of reach, a man stepping out between
-  blows) - standing in the combat-ready stance. The trace marks that stance as
-  `combat_ready`; it counts only for `melee_ready` and `melee_reposition`
-  soldiers whose rendered selection really is the combat-ready clip. An ordinary
-  idle pose does not count, and a `melee_engaged` soldier must strike - except
-  for up to 0.6 s after a hit reaction, while he waits in the ready stance for
-  his next beat (`late_join_after_hit` in `animation/combat_manifest.cpp`).
+- Every living soldier is observed striking, guarding, or waiting in the
+  combat-ready stance. The trace marks this stance as `combat_ready`. It counts
+  for `melee_ready` and `melee_reposition` soldiers, and for up to 0.6 s after
+  a hit reaction on a `melee_engaged` soldier waiting for the next beat.
+- When a soldier steps, the gait controls the legs. A guard or ready stance
+  counts if the matching `upper_body_clip` drives at least half the arm pose
+  after smoothing (`upper_body_weight` ≥ 0.5). An ordinary idle or walk alone
+  never counts.
 - The fight-mode indicator must be drawn for every melee-locked unit whose owner
   the renderer shows order markers for. Where the capture hides them (clean
   capture, enemy units), the unit's presented activity must still be the

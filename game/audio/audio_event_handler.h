@@ -18,7 +18,7 @@ namespace Game::Audio {
 
 class AudioEventHandler {
 public:
-  static constexpr float UNIT_SELECTION_VOLUME = 1.0F;
+  static constexpr float UNIT_SELECTION_VOLUME = 0.85F;
   static constexpr int UNIT_SELECTION_PRIORITY = 5;
   static constexpr float COMBAT_HIT_VOLUME = 0.6F;
   static constexpr std::chrono::milliseconds k_clash_gap_min{140};
@@ -103,10 +103,10 @@ private:
       m_music_state_left_at;
   static constexpr std::chrono::seconds k_music_return_window{90};
   static constexpr int STATE_STINGER_COOLDOWN_MS = 60000;
-  static constexpr int SELECTION_SOUND_COOLDOWN_MS = 300;
+  static constexpr int SELECTION_SOUND_COOLDOWN_MS = 750;
 
-  static constexpr int SELECTION_VOICE_FLOOR_MS = 120;
-  static constexpr int SPAWN_VOICE_COOLDOWN_MS = 1500;
+  static constexpr int SELECTION_VOICE_FLOOR_MS = 380;
+  static constexpr int SPAWN_VOICE_COOLDOWN_MS = 4000;
 
   Engine::Core::ScopedEventSubscription<Engine::Core::UnitSelectedEvent>
       m_unit_selected_sub;

@@ -120,6 +120,8 @@ struct SoldierAnimationDebugSample {
   Render::Creature::AnimationStateId animation_state{
       Render::Creature::AnimationStateId::Idle};
   std::optional<std::uint16_t> animation_clip;
+  std::optional<std::uint16_t> upper_body_clip;
+  float upper_body_weight{0.0F};
   std::uint8_t lod{0U};
   SoldierCullReason cull_reason{SoldierCullReason::None};
   SoldierVisualState visual_state{SoldierVisualState::Idle};

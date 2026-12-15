@@ -20,6 +20,7 @@ uniform int u_material_id;
 uniform vec3 u_role_colors[32];
 uniform int u_role_color_count;
 uniform float u_team_emphasis;
+uniform float u_eyelid_closure;
 
 out vec4 frag_color;
 
@@ -38,8 +39,10 @@ void main() {
   }
   base = soi_vary_skin(base, u_material_id, color_role, v_wear_params.w);
   base = apply_hair_tone(base, u_material_id, color_role, v_tex);
+  base = apply_cloak_trim(base, v_tex);
+  base = apply_garment_detail(base, v_tex);
   base = apply_pelt_pattern(base, v_tex);
-  base = apply_face_features(base, u_material_id, color_role, v_tex);
+  base = apply_face_features(base, u_material_id, color_role, v_tex, u_eyelid_closure);
   float zoom = readable_zoom(v_pos_ws);
 
   vec4 readable_wear = v_wear_params;

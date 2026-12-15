@@ -1,4 +1,5 @@
 #version 330 core
+#include "environment_lighting.glsl"
 
 layout(location = 0) in vec3 a_pos;
 layout(location = 1) in vec3 a_tex_coord;
@@ -49,8 +50,11 @@ void main() {
 #ifndef SOI_CYPRESS
   aspect_w *= mix(0.76, 1.12, silhouette_seed);
 #endif
-  model_pos.xz *= mix(1.0, aspect_w, foliage_mask);
-  model_pos.y *= mix(1.0, aspect_h, foliage_mask);
+  // Stretch the stem and crown together so shorter trees never expose
+  // the top of the trunk. Only the branches spread outward.
+  float spread = mix(1.0, aspect_w, foliage_mask);
+  model_pos.xz *= spread;
+  model_pos.y *= aspect_h;
   if (corruption > 0.02) {
     model_pos.xz *= mix(1.0, mix(1.0, 0.36, foliage_mask), corruption);
     model_pos.y -= corruption * foliage_mask * 0.055;
@@ -59,6 +63,12 @@ void main() {
   // Change the azimuth gradually up the crown. Branch whorls keep their
   // individual shapes while neighbouring instances expose different gaps.
   float twist = (silhouette_seed - 0.5) * a_pos.y * 0.85;
+#ifndef SOI_CYPRESS
+  // Even a planted row with a shared yaw has different branch directions.
+  // Longer outer branches dip more on older, broader trees.
+  twist += bark_seed * TWO_PI;
+  model_pos.y -= foliage_mask * source_radius * (needle_seed - 0.4) * 0.14;
+#endif
   mat2 crown_turn = mat2(cos(twist), -sin(twist), sin(twist), cos(twist));
   model_pos.xz = crown_turn * model_pos.xz;
 
@@ -73,26 +83,28 @@ void main() {
 
   float wind_time = u_time * u_wind_speed;
   float bend = height_factor * height_factor;
-  float gust = 0.62 + 0.38 * sin(wind_time * 0.19 + sway_phase * 0.37);
-  float sway = sin(wind_time * 0.48 + sway_phase) * u_wind_strength * gust * bend;
+  // The canopy follows the leading edge of the gust with a small lag.
+  float gust = wind_gust(world_pos.xz, u_time * u_wind_speed - 0.45);
+  float sway = (gust + 0.32 * sin(wind_time * 0.48 + sway_phase)) * u_wind_strength * bend;
   float secondary =
       sin(wind_time * 0.73 + sway_phase * 1.71 + 1.4) * u_wind_strength * 0.34 * bend;
 
-  float sway_influence = mix(0.06, 0.20, foliage_mask) * scale;
-  vec2 wind_dir = normalize(vec2(0.78, 0.62));
-  vec2 cross_dir = vec2(-wind_dir.y, wind_dir.x);
-  vec2 wind_offset = (wind_dir * sway + cross_dir * secondary) * sway_influence;
+  float reach = foliage_mask * smoothstep(0.04, 0.39, source_radius);
+  float sway_influence = mix(0.105, 0.20, reach) * scale;
+  vec2 wind_offset =
+      (surface_wind_direction() * sway + surface_wind_cross() * secondary) *
+      sway_influence;
   float branch_flex =
       foliage_mask * smoothstep(0.16, 0.48, source_radius) * mix(0.45, 1.0, tip_mask);
   float branch_flutter =
       sin(wind_time * 2.45 + angle * 3.0 + sway_phase * 1.37 + needle_seed * TWO_PI) *
       sin(wind_time * 0.91 + angle * 1.7 + silhouette_seed * TWO_PI);
   wind_offset +=
-      cross_dir * branch_flutter * branch_flex * gust * u_wind_strength * 0.018 * scale;
-  local_pos.y -= abs(sway) * 0.012 * foliage_mask * scale;
+      surface_wind_cross() * branch_flutter * branch_flex * gust * u_wind_strength *
+      (0.018 * scale);
+  local_pos.y -= abs(sway) * 0.012 * reach * scale;
 
-  vec3 local_normal =
-      a_normal / mix(vec3(1.0), vec3(aspect_w, aspect_h, aspect_w), foliage_mask);
+  vec3 local_normal = a_normal / vec3(spread, aspect_h, spread);
   local_normal.xz = crown_turn * local_normal.xz;
   local_normal = normalize(local_normal);
 

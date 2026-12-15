@@ -1638,6 +1638,14 @@ void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_i
         (soldier.visual_state == Render::Profiling::SoldierVisualState::Walk ||
          soldier.visual_state == Render::Profiling::SoldierVisualState::Run) &&
         !culled;
+    // On a measured step the gait owns the base clip. Only count a stance
+    // that actually dominates the arms after transition smoothing.
+    bool const layered_step = observed_movement && soldier.upper_body_weight >= 0.5F;
+    bool const stepping_ready =
+        layered_step &&
+        soldier.upper_body_clip == Animation::k_humanoid_combat_ready_clip;
+    bool const stepping_guard =
+        layered_step && soldier.upper_body_clip == Animation::k_humanoid_hold_clip;
     if (observed_movement) {
       visible_movement[group] = true;
     }
@@ -1701,7 +1709,9 @@ void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_i
          soldier.pelvis_yaw_degrees,
          soldier.torso_yaw_degrees,
          soldier.attack_is_melee,
-         soldier.combat_ready_stance});
+         soldier.combat_ready_stance || stepping_ready,
+         soldier.upper_body_clip ? static_cast<int>(*soldier.upper_body_clip) : -1,
+         soldier.upper_body_weight});
     // A formation's soldiers strike from their own places in it, which the
     // trace resolves per target; a single body has one hand to compare.
     auto const traced_hand =
@@ -1768,7 +1778,8 @@ void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_i
         formation_fight_active && directive != nullptr && directive->alive && !culled;
     bool const observed_guard =
         living_formation_fighter &&
-        soldier.visual_state == Render::Profiling::SoldierVisualState::Hold;
+        (soldier.visual_state == Render::Profiling::SoldierVisualState::Hold ||
+         stepping_guard);
     if (observed_guard) {
       guarding_soldiers_by_group[group].insert(key);
     }
@@ -1784,8 +1795,9 @@ void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_i
         elapsed - previous.fight_hit_reaction_at <= k_fight_hit_recovery_seconds;
     bool const observed_ready =
         living_formation_fighter && (waits_without_a_blow || recovering_from_hit) &&
-        soldier.combat_ready_stance &&
-        soldier.visual_state == Render::Profiling::SoldierVisualState::Idle;
+        ((soldier.combat_ready_stance &&
+          soldier.visual_state == Render::Profiling::SoldierVisualState::Idle) ||
+         stepping_ready);
     if (observed_ready) {
       ready_soldiers_by_group[group].insert(key);
     }

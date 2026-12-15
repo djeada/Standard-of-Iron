@@ -805,8 +805,7 @@ void GameEngine::update_presentation(float dt) {
     m_minimap_events->publish_overlays(dt);
     m_mission->flush_announcements(dt);
     sync_render_camera();
-    if (!m_runtime.loading && !m_runtime.paused && m_world != nullptr &&
-        m_audio != nullptr) {
+    if (!m_runtime.loading && m_world != nullptr && m_audio != nullptr) {
       float darkness = 0.0F;
       if (m_environment != nullptr && m_environment->clock() != nullptr) {
         Game::Map::WeatherLightingInput weather;
@@ -822,7 +821,8 @@ void GameEngine::update_presentation(float dt) {
         }
         darkness = m_environment->clock()->lighting(weather).darkness_amount();
       }
-      m_audio->coordinator().update_mission_ambience(dt, m_world, darkness);
+      m_audio->coordinator().update_mission_ambience(
+          dt, m_world, darkness, m_runtime.paused);
     }
     capture_render_selection();
     sync_scatter_world_props();
