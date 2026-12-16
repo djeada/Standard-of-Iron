@@ -170,7 +170,7 @@ TEST(CommanderCameraRig, TheNeutralCameraIsCompletelyStill) {
   EXPECT_LT(idle.roll_span, 1.0e-4F);
 
   inputs.move_speed = 5.375F;
-  inputs.move_running = true;
+  inputs.run_held = true;
   inputs.move_right_axis = 1;
   settle(rig, camera, inputs, 120);
   auto const running = measure(rig, camera, inputs, 240);
@@ -199,9 +199,10 @@ TEST(CommanderCameraRig, TurningOffHeadBobAlsoStopsTheIdleBreathing) {
   EXPECT_LT(idle.vertical_span, 1.0e-4F)
       << "head bob off still breathed the lens by " << idle.vertical_span << " m";
 
+  // The lens draws back for the run slowly; measure once it has.
   inputs.move_speed = 5.375F;
-  inputs.move_running = true;
-  settle(rig, camera, inputs, 120);
+  inputs.run_held = true;
+  settle(rig, camera, inputs, 360);
   auto const running = measure(rig, camera, inputs, 400);
   EXPECT_LT(running.vertical_span, 1.0e-4F)
       << "head bob off still breathed the lens while running by "
@@ -218,7 +219,7 @@ TEST(CommanderCameraRig, TheAnchorTrailsTheSameDistanceInEveryDirection) {
     Render::GL::Camera camera;
     auto inputs = default_inputs();
     inputs.move_speed = 5.375F;
-    inputs.move_running = true;
+    inputs.run_held = true;
     QVector3D position;
     QVector3D const step =
         QVector3D(dir_x, 0.0F, dir_z).normalized() * (5.375F / 60.0F);
@@ -622,7 +623,7 @@ TEST(CommanderCameraRig, TravelFramesTheOpenSideAndSettlesAtAWall) {
   auto const rest = camera.get_position();
   inputs.move_right_axis = 1;
   inputs.move_speed = 4.0F;
-  inputs.move_running = true;
+  inputs.run_held = true;
   settle(rig, camera, inputs);
   auto const right = camera.get_position();
   EXPECT_LT(right.x(), rest.x() - 0.12F);
@@ -649,9 +650,69 @@ TEST(CommanderCameraRig, ChangingGaitWithoutAdvancingTimeKeepsTheEyeStill) {
   settle(rig, camera, inputs, 100);
   auto const before = camera.get_position();
   inputs.dt = 0.0F;
-  inputs.move_running = true;
+  inputs.move_speed = 5.4F;
+  inputs.run_held = true;
   rig.update(camera, inputs);
   EXPECT_LT((camera.get_position() - before).length(), 1.0e-5F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+// Out of breath he drops to a walk and later runs again. The player holds the
+// run all the while, and the lens keeps its frame.
+TEST(CommanderCameraRig, LosingHisBreathForAMomentDoesNotPumpTheLens) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  Game::Accessibility::MotionSettings::set_camera_motion_scale(1.0F);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = default_inputs();
+  inputs.move_speed = 5.2F;
+  inputs.run_held = true;
+  settle(rig, camera, inputs);
+  float const boom = rig.trace().boom_unconstrained;
+  float const fov = rig.trace().fov;
+  for (int frame = 0; frame < 240; ++frame) {
+    inputs.move_speed = (frame / 40) % 2 == 0 ? 2.7F : 5.2F;
+    rig.update(camera, inputs);
+    EXPECT_NEAR(rig.trace().boom_unconstrained, boom, 0.01F) << "frame " << frame;
+    EXPECT_NEAR(rig.trace().fov, fov, 0.05F) << "frame " << frame;
+  }
+
+  inputs.run_held = false;
+  inputs.move_speed = 2.7F;
+  settle(rig, camera, inputs);
+  EXPECT_LT(rig.trace().boom_unconstrained, boom - 0.2F)
+      << "letting go of the run must bring the lens back in";
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST(CommanderCameraRig, TheLensRidesAJumpAndADropWithoutASnap) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = default_inputs();
+  inputs.commander_position = QVector3D(0.0F, 2.0F, 0.0F);
+  settle(rig, camera, inputs);
+  float previous = camera.get_position().y();
+  float const top = previous;
+
+  // He walks off a two metre ledge and lands on the ground below.
+  float velocity = 0.0F;
+  float largest_step = 0.0F;
+  for (int frame = 0; frame < 180; ++frame) {
+    velocity -= 6.25F * inputs.dt;
+    inputs.commander_position.setY(
+        std::max(0.0F, inputs.commander_position.y() + velocity * inputs.dt));
+    inputs.airborne = inputs.commander_position.y() > 0.0F;
+    rig.update(camera, inputs);
+    float const now = camera.get_position().y();
+    largest_step = std::max(largest_step, std::abs(now - previous));
+    EXPECT_LE(now, previous + 0.002F) << "the lens bounced at frame " << frame;
+    previous = now;
+  }
+  EXPECT_LT(largest_step, 0.10F);
+  EXPECT_NEAR(top - previous, 2.0F, 0.05F);
   Game::Accessibility::CommanderInput::reset_to_defaults();
 }
 

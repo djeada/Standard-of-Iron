@@ -235,8 +235,6 @@ void emit_centre_block(const DoctrineLineRule& rule,
           QVector3D(centred_col * plan.lateral_step + echelon + stagger + noise.x(),
                     0.0F,
                     row_z + noise.z());
-      slot.rank = static_cast<int>(row);
-      slot.file = col;
       slot.occupant = member->entity_id;
       sink.out.push_back(slot);
       sink.all_bounds.expand(slot.local_offset);
@@ -352,8 +350,6 @@ void emit_flank_side(const DoctrineLineRule& rule,
           0.0F,
           row_z + centred_col * plan.depth_step * rule.flank_forward_step_scale +
               noise.z());
-      slot.rank = static_cast<int>(row);
-      slot.file = col;
       slot.occupant = member->entity_id;
       sink.out.push_back(slot);
       sink.all_bounds.expand(slot.local_offset);

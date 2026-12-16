@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -14,6 +15,7 @@
 #include "game/core/component_economy.h"
 #include "game/core/component_structures.h"
 #include "game/core/world.h"
+#include "game/formation/army_formation_service.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/systems/combat_system/target_rules.h"
 #include "game/systems/economy/civilian_delivery_system.h"
@@ -309,6 +311,47 @@ auto wall_walk_hover(Engine::Core::World& world,
   return hover;
 }
 
+namespace {
+
+// Several troops sent across the ground go as an army: in the shape they
+// already keep, or their nation's own if they keep none.
+auto army_order(Engine::Core::World& world,
+                const std::vector<Engine::Core::EntityID>& units,
+                const QVector3D& destination,
+                int owner_id,
+                Game::Systems::MoveOrderKind kind,
+                bool queue) -> std::optional<Game::Command::DeployFormation> {
+  bool const marches_on_the_ground =
+      std::ranges::all_of(units, [&](Engine::Core::EntityID id) {
+        const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+        return unit != nullptr && Game::Units::is_troop_spawn(unit->spawn_type) &&
+               !world.has<Engine::Core::WallWalkerComponent>(id);
+      });
+  if (units.size() < 2U || !marches_on_the_ground ||
+      Game::Systems::WallWalk::wall_walk_order_at(
+          world, owner_id, destination.x(), destination.z())) {
+    return std::nullopt;
+  }
+  auto const order = Game::Formation::ArmyFormationService::standing_order(
+      world, units, destination, queue);
+  auto const plan = Game::Formation::ArmyFormationService::preview(world, order);
+  if (!plan.valid || plan.blocked_count >= static_cast<int>(units.size())) {
+    return std::nullopt;
+  }
+  return Game::Command::DeployFormation{.units = order.members,
+                                        .anchor = order.anchor,
+                                        .facing = order.facing,
+                                        .frontage = order.frontage,
+                                        .spacing = order.spacing,
+                                        .intent = order.intent,
+                                        .doctrine = order.doctrine,
+                                        .options = order.options,
+                                        .kind = kind,
+                                        .queue = queue};
+}
+
+} // namespace
+
 auto submit_ground_move(Engine::Core::World& world,
                         const std::vector<Engine::Core::EntityID>& units,
                         const QVector3D& destination,
@@ -370,6 +413,19 @@ auto submit_ground_move(Engine::Core::World& world,
       return App::Core::rejected_order_at(
           OrderKind::Move, App::Core::unreachable_reason(), destination);
     }
+  }
+
+  if (auto order = army_order(world, orderable, destination, owner_id, kind, queue)) {
+    App::Core::OrderRequest request;
+    request.kind = OrderKind::Move;
+    request.payload = std::move(*order);
+    request.has_destination = true;
+    request.destination = destination;
+    auto outcome = App::Core::submit_player_order(world, owner_id, std::move(request));
+    if (outcome.accepted()) {
+      outcome.reason = forest_entry_hint(world, orderable, destination);
+    }
+    return outcome;
   }
 
   const auto plan =

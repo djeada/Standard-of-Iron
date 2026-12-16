@@ -110,7 +110,6 @@ void MountedHumanoidRendererBase::rebuild_mounted_visual_spec() {
     m_mounted_visual_spec.rider.archetype_id =
         Render::Creature::ArchetypeRegistry::k_rider_base;
   }
-  m_mounted_visual_spec.mount = m_horse_renderer.visual_spec();
   m_mounted_visual_spec.mount.kind = Render::Creature::Pipeline::CreatureKind::Horse;
   m_mounted_visual_spec.mount.archetype_id = m_mount_archetype_id;
   m_mounted_visual_spec.mount.debug_name = m_mount_debug_name;
@@ -288,7 +287,7 @@ void MountedHumanoidRendererBase::append_companion_preparation(
   QMatrix4x4 const grounded_horse_world =
       Render::Horse::grounded_horse_world(ctx, motion);
 
-  Render::Horse::prepare_horse_render(m_horse_renderer,
+  Render::Horse::prepare_horse_render(mounted_visual_spec().mount,
                                       ctx,
                                       anim_ctx.inputs,
                                       anim_ctx,

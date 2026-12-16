@@ -171,26 +171,16 @@ private:
     return parts;
   }
 
-  void put(std::size_t index,
-           float x,
-           float z,
-           BattleBand band,
-           int rank,
-           int file,
-           float local_facing = 0.0F) {
+  void
+  put(std::size_t index, float x, float z, BattleBand band, float local_facing = 0.0F) {
     auto& slot = m_slots[index];
     slot.local_offset = QVector3D(x, 0.0F, z);
     slot.local_facing = local_facing;
     slot.band = band;
-    slot.rank = rank;
-    slot.file = file;
     slot.yield_depth = 0.0F;
-    slot.manoeuvre_offset = QVector3D();
-    slot.manoeuvre_facing = 0.0F;
   }
 
-  void
-  place_row(const Indices& row, float z_centre, float span, BattleBand band, int rank) {
+  void place_row(const Indices& row, float z_centre, float span, BattleBand band) {
     if (row.empty()) {
       return;
     }
@@ -203,18 +193,13 @@ private:
                                       row.size() % 2U == 0U ? 0.5F : 0.0F,
                                       std::max(pitch, 0.01F));
     for (std::size_t k = 0; k < row.size(); ++k) {
-      put(row[k], xs[k], z_centre, band, rank, static_cast<int>(k));
+      put(row[k], xs[k], z_centre, band);
     }
   }
 
-  void place_wing(const Indices& wing,
-                  float side,
-                  float inner_x,
-                  float front_z,
-                  BattleBand band,
-                  int rank) {
+  void place_wing(
+      const Indices& wing, float side, float inner_x, float front_z, BattleBand band) {
     float x = inner_x;
-    int column = 0;
     for (std::size_t k = 0; k < wing.size(); k += 2U) {
       std::size_t const front = wing[k];
       bool const has_back = k + 1U < wing.size();
@@ -223,18 +208,12 @@ private:
         column_half = std::max(column_half, hw(wing[k + 1U]));
       }
       float const centre_x = side * (x + column_half);
-      put(front, centre_x, front_z - hd(front), band, rank, column);
+      put(front, centre_x, front_z - hd(front), band);
       if (has_back) {
         std::size_t const back = wing[k + 1U];
-        put(back,
-            centre_x,
-            front_z - 2.0F * hd(front) - m_gaps.rank - hd(back),
-            band,
-            rank + 1,
-            column);
+        put(back, centre_x, front_z - 2.0F * hd(front) - m_gaps.rank - hd(back), band);
       }
       x += 2.0F * column_half + m_gaps.lateral;
-      ++column;
     }
   }
 
@@ -281,16 +260,13 @@ private:
     return rear;
   }
 
-  void place_rear_row(const Indices& rest, float behind_z, int rank) {
+  void place_rear_row(const Indices& rest, float behind_z) {
     if (rest.empty()) {
       return;
     }
     float const depth = deepest(rest);
-    place_row(rest,
-              behind_z - 2.0F * m_gaps.rank - depth * 0.5F,
-              0.0F,
-              BattleBand::None,
-              rank);
+    place_row(
+        rest, behind_z - 2.0F * m_gaps.rank - depth * 0.5F, 0.0F, BattleBand::None);
   }
 
   void place_triplex_acies();
@@ -363,11 +339,8 @@ void BattleOrderLayout::place_triplex_acies() {
   float const front_phase = hastati % 2 == 0 ? 0.5F : 0.0F;
   float const middle_phase = front_phase > 0.0F ? 0.0F : 0.5F;
 
-  int const screen_rank = 0;
-  int const first_line_rank = 1;
   float z = 0.0F;
   float previous_depth = 0.0F;
-  int rank = first_line_rank;
   struct Line {
     const Indices* members;
     float phase;
@@ -380,16 +353,15 @@ void BattleOrderLayout::place_triplex_acies() {
       continue;
     }
     float const depth = deepest(*line.members);
-    if (rank > first_line_rank) {
+    if (previous_depth > 0.0F) {
       z -= previous_depth * 0.5F + line_gap + depth * 0.5F;
     }
     auto const xs =
         lattice_positions(static_cast<int>(line.members->size()), line.phase, pitch);
     for (std::size_t k = 0; k < line.members->size(); ++k) {
-      put((*line.members)[k], xs[k], z, line.band, rank, static_cast<int>(k));
+      put((*line.members)[k], xs[k], z, line.band);
     }
     previous_depth = depth;
-    ++rank;
   }
   float const army_rear = z - previous_depth * 0.5F;
   float const front_depth = deepest(front_line);
@@ -404,8 +376,7 @@ void BattleOrderLayout::place_triplex_acies() {
     place_row(screen,
               screen_z,
               std::max(0.0F, 2.0F * front_half_span - maniple_width),
-              BattleBand::Screen,
-              screen_rank);
+              BattleBand::Screen);
     for (auto const i : parts.elephants) {
       m_slots[i].band = BattleBand::Elephants;
     }
@@ -417,10 +388,10 @@ void BattleOrderLayout::place_triplex_acies() {
   float const lines_half_span =
       std::max({front_half_span, span_of(middle_line), span_of(rear_line)});
   float const wing_inner = lines_half_span + lane * 0.5F;
-  place_wing(left, -1.0F, wing_inner, front_depth * 0.5F, BattleBand::None, 1);
-  place_wing(right, 1.0F, wing_inner, front_depth * 0.5F, BattleBand::None, 1);
+  place_wing(left, -1.0F, wing_inner, front_depth * 0.5F, BattleBand::None);
+  place_wing(right, 1.0F, wing_inner, front_depth * 0.5F, BattleBand::None);
 
-  place_rear_row(parts.other, army_rear, rank);
+  place_rear_row(parts.other, army_rear);
 }
 
 void BattleOrderLayout::place_convex_crescent() {
@@ -478,13 +449,7 @@ void BattleOrderLayout::place_convex_crescent() {
       float const slope = -2.0F * bulge * xs[k] / (half_centre * half_centre);
       float const facing =
           std::atan2(-slope, 1.0F) * k_rad_to_deg * k_crescent_turn_share;
-      put(index,
-          xs[k],
-          row_z + bulge * weight,
-          BattleBand::CrescentCentre,
-          r,
-          static_cast<int>(k),
-          facing);
+      put(index, xs[k], row_z + bulge * weight, BattleBand::CrescentCentre, facing);
       m_slots[index].yield_depth = k_crescent_yield_reach * bulge * weight;
     }
     cursor += in_rank;
@@ -495,8 +460,8 @@ void BattleOrderLayout::place_convex_crescent() {
   split_sides(wings, left, right);
   float const wing_inner = half_centre + 2.0F * m_gaps.lateral;
   float const front_z = centre_depth * 0.5F;
-  place_wing(left, -1.0F, wing_inner, front_z, BattleBand::CrescentWing, 0);
-  place_wing(right, 1.0F, wing_inner, front_z, BattleBand::CrescentWing, 0);
+  place_wing(left, -1.0F, wing_inner, front_z, BattleBand::CrescentWing);
+  place_wing(right, 1.0F, wing_inner, front_z, BattleBand::CrescentWing);
 
   Indices cav_left;
   Indices cav_right;
@@ -504,8 +469,8 @@ void BattleOrderLayout::place_convex_crescent() {
   float const wings_reach =
       std::max({span_of(left), span_of(right), half_centre + m_gaps.lateral});
   float const cavalry_inner = wings_reach + 2.0F * m_gaps.lateral;
-  place_wing(cav_left, -1.0F, cavalry_inner, front_z, BattleBand::None, 0);
-  place_wing(cav_right, 1.0F, cavalry_inner, front_z, BattleBand::None, 0);
+  place_wing(cav_left, -1.0F, cavalry_inner, front_z, BattleBand::None);
+  place_wing(cav_right, 1.0F, cavalry_inner, front_z, BattleBand::None);
 
   float const tip = bulge + centre_depth * 0.5F;
   float screen_z = tip;
@@ -515,8 +480,7 @@ void BattleOrderLayout::place_convex_crescent() {
     place_row(parts.elephants,
               screen_z,
               2.0F * half_centre * k_elephant_screen_span_share,
-              BattleBand::Elephants,
-              0);
+              BattleBand::Elephants);
     screen_z += deepest(parts.elephants) * 0.5F;
   }
   if (!parts.screen.empty()) {
@@ -524,14 +488,13 @@ void BattleOrderLayout::place_convex_crescent() {
               screen_z + k_screen_rank_gaps * m_gaps.rank +
                   deepest(parts.screen) * 0.5F,
               2.0F * half_centre,
-              BattleBand::Screen,
-              0);
+              BattleBand::Screen);
   }
 
   Indices placed = centre;
   placed.insert(placed.end(), wings.begin(), wings.end());
   placed.insert(placed.end(), parts.cavalry.begin(), parts.cavalry.end());
-  place_rear_row(parts.other, placed.empty() ? 0.0F : rear_of(placed), ranks + 1);
+  place_rear_row(parts.other, placed.empty() ? 0.0F : rear_of(placed));
 }
 
 void BattleOrderLayout::place_elephant_screen() {
@@ -565,12 +528,8 @@ void BattleOrderLayout::place_elephant_screen() {
       auto& slot = m_slots[body[k]];
       slot.local_offset = sub_slots[k].local_offset;
       slot.local_facing = sub_slots[k].local_facing;
-      slot.rank = sub_slots[k].rank + 1;
-      slot.file = sub_slots[k].file;
       slot.band = BattleBand::None;
       slot.yield_depth = 0.0F;
-      slot.manoeuvre_offset = QVector3D();
-      slot.manoeuvre_facing = 0.0F;
     }
     main_front = front_of(body);
     main_half_span = span_of(body);
@@ -594,7 +553,7 @@ void BattleOrderLayout::place_elephant_screen() {
   float const z = main_front + k_elephant_screen_rank_gaps * m_gaps.rank +
                   deepest(elephants) * 0.5F;
   for (std::size_t k = 0; k < elephants.size(); ++k) {
-    put(elephants[k], xs[k], z, BattleBand::Elephants, 0, static_cast<int>(k));
+    put(elephants[k], xs[k], z, BattleBand::Elephants);
   }
 }
 

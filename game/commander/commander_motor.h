@@ -21,6 +21,9 @@ namespace Game::Commander {
 struct CommanderMotorRequest {
   QVector3D from{};
   QVector3D to{};
+  // The step he would take at the pace and heading he asks for. What he runs
+  // into takes his momentum away; this is what carries him along it.
+  QVector3D wish{};
   CommanderDisplacementSource source{CommanderDisplacementSource::None};
   bool airborne{false};
   float dt{0.0F};

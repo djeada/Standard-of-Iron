@@ -172,14 +172,12 @@ public:
   void leave_commander_mode();
   [[nodiscard]] auto follows_replay() const -> bool;
   [[nodiscard]] auto
-  overlay_frame() const -> std::optional<App::Core::CommanderOverlayFrame>;
-  [[nodiscard]] auto
   presented_pose() const -> std::optional<App::Core::PresentedCommanderPose>;
   [[nodiscard]] auto time_effect_scale(float scaled_dt, bool paused) -> float;
 
   enum class HitRouting : std::uint8_t {
     Rts,
-    CommanderBurst,
+    Commander,
     Suppressed,
   };
   static constexpr float k_hit_tick_radius = 30.0F;
@@ -233,7 +231,6 @@ private:
   void release_input_for_rally();
   void enter_rts_runtime_mode();
   void enter_commander_runtime_mode();
-  void exit_commander_runtime_mode();
   void cancel_active_placement();
   void seed_flag_rally_preview_from_view_center();
   [[nodiscard]] auto ignores_player_input() const -> bool;
@@ -249,7 +246,6 @@ private:
 
   CommanderControlController m_control;
   std::unique_ptr<App::Core::CommanderModeCoordinator> m_mode;
-  std::uint64_t m_overlay_session{1};
 
   PlayerControlMode m_control_mode = PlayerControlMode::Rts;
   GameMode m_game_mode = GameMode::Rts;

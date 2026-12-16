@@ -68,10 +68,12 @@ void apply_melee_reaction_feedback(Engine::Core::World* world,
                                    Engine::Core::EntityID attacker_id,
                                    Engine::Core::HitReactionKind kind);
 
+// Where the wound was given, or somewhere under the target when nobody knows.
 void spawn_blood_stain(Engine::Core::World* world,
                        const Engine::Core::Entity* target,
                        float spread = 0.0F,
-                       std::uint32_t variation = 0U);
+                       std::uint32_t variation = 0U,
+                       const std::optional<QVector3D>& wound = std::nullopt);
 
 // Takes `amount` from a body's poise, giving it a pool sized to what it is the
 // first time. Returns true when that empties the pool: the body is staggered,

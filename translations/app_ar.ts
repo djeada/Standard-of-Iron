@@ -4449,16 +4449,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>يعيد تشكيل الصف</translation>
     </message>
     <message>
-        <source>Opening</source>
-        <translation>يفتح</translation>
-    </message>
-    <message>
         <source>Traversing</source>
         <translation>يعبر</translation>
-    </message>
-    <message>
-        <source>Arrived</source>
-        <translation>وصل</translation>
     </message>
     <message>
         <source>Triplex Acies</source>
@@ -4708,22 +4700,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>المذهب يقرّر</translation>
     </message>
     <message>
-        <source>Reform is faster and copes with chokepoints. Maintain keeps the shape on the march but moves slower.</source>
-        <translation>إعادة التشكيل أسرع وتتعامل مع المضائق. أما الحفاظ فيُبقي الشكل أثناء الزحف لكنه أبطأ.</translation>
-    </message>
-    <message>
-        <source>On the march</source>
-        <translation>أثناء الزحف</translation>
-    </message>
-    <message>
-        <source>Reform on arrival</source>
-        <translation>أعد التشكيل عند الوصول</translation>
-    </message>
-    <message>
-        <source>Hold the shape</source>
-        <translation>حافظ على الشكل</translation>
-    </message>
-    <message>
         <source>How a selection drawn from several factions is arranged.</source>
         <translation>كيف يُرتَّب تحديد مأخوذ من عدة فصائل.</translation>
     </message>
@@ -4831,10 +4807,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>الخط يحافظ على شكله ويتلقى ضرراً أقل.</translation>
     </message>
     <message>
-        <source>The line has come apart and is taking extra damage. Re-issue the formation order to reform.</source>
-        <translation>تفكك الخط وصار يتلقى ضرراً إضافياً. أعد إصدار أمر التشكيل لإعادة تنظيمه.</translation>
-    </message>
-    <message>
         <source>Units are still moving into their slots.</source>
         <translation>الوحدات ما زالت تتجه إلى مواضعها.</translation>
     </message>
@@ -4855,36 +4827,24 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>%1 من المواضع تحجبها التضاريس.</translation>
     </message>
     <message>
-        <source>In position</source>
-        <translation>في الموضع</translation>
-    </message>
-    <message>
-        <source>Opening ranks</source>
-        <translation>تُفتح الصفوف</translation>
-    </message>
-    <message>
-        <source>Filing through</source>
-        <translation>يعبرون في رتل</translation>
-    </message>
-    <message>
-        <source>The line has reached its ground and is holding it.</source>
-        <translation>بلغ الصف موضعه وهو يثبت فيه.</translation>
-    </message>
-    <message>
-        <source>The ranks are opening to let the line through.</source>
-        <translation>تنفتح الصفوف لتمرير الصف.</translation>
-    </message>
-    <message>
-        <source>The line is filing through a narrow crossing.</source>
-        <translation>يعبر الصف في رتل ممرًا ضيقًا.</translation>
-    </message>
-    <message>
         <source>Formation</source>
         <translation>التشكيل</translation>
     </message>
     <message>
         <source>Hide this readout</source>
         <translation>إخفاء هذه اللوحة</translation>
+    </message>
+    <message>
+        <source>Marching</source>
+        <translation>في مسير</translation>
+    </message>
+    <message>
+        <source>The line has come apart and is taking extra damage until it closes up again.</source>
+        <translation>تفكك الخط وصار يتلقى ضرراً إضافياً إلى أن يتراصّ من جديد.</translation>
+    </message>
+    <message>
+        <source>The line is marching as one body.</source>
+        <translation>الخط يسير كجسد واحد.</translation>
     </message>
 </context>
 <context>

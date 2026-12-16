@@ -2,7 +2,7 @@
 
 #include <QString>
 
-#include "game/formation/army_formation_types.h"
+#include "game/formation/army_formation_planner.h"
 
 namespace App::Controllers {
 
@@ -30,10 +30,12 @@ public:
     return m_doctrine_override;
   }
 
+  // Starts editing from the shape the troops are ordered to keep.
+  void load(const Game::Formation::ArmyFormationRequest& order);
+
   [[nodiscard]] auto set_intent(const QString& intent_id) -> bool;
   [[nodiscard]] auto set_flank_preference(const QString& preference) -> bool;
   [[nodiscard]] auto set_ranged_placement(const QString& placement) -> bool;
-  [[nodiscard]] auto set_movement_policy(const QString& policy) -> bool;
   [[nodiscard]] auto set_mixed_policy(const QString& policy) -> bool;
 
   void adjust_depth(float wheel_delta);
@@ -46,9 +48,6 @@ public:
   void reset();
 
   [[nodiscard]] auto preset_indices() const -> FormationPresetIndices;
-  [[nodiscard]] auto movement_from_doctrine() const -> bool;
-  [[nodiscard]] auto
-  movement_index(Game::Formation::MovementPolicy effective) const -> int;
 
 private:
   Game::Formation::ArmyFormationIntent m_intent =

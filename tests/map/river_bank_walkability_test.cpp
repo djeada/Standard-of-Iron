@@ -132,19 +132,41 @@ TEST(RiverBankWalkabilityTest, DeckWalkableWidthIsInsetFromTheParapet) {
 TEST(RiverBankWalkabilityTest, AParapetStopsAPersonBeforeItCutsThroughHim) {
   const Game::Map::Bridge bridge{{0.0F, 0.0F, -3.0F}, {0.0F, 0.0F, 3.0F}, 8.0F, 0.5F};
   constexpr float k_radius = 0.34F;
-  const float parapet = Game::Map::bridge_parapet_centre_offset(4.0F, 8.0F);
-  const float inner_face = parapet - Game::Map::bridge_parapet_half_thickness(8.0F);
+  auto rail_depth = [&](float x, float z) {
+    auto const spot = Game::Map::bridge_coordinates(bridge, x, z);
+    return Game::Map::bridge_rail_penetration(
+        Game::Map::bridge_profile_at(bridge, 1.0F, spot.along), spot.across, k_radius);
+  };
+  auto const middle = Game::Map::bridge_profile_at(bridge, 1.0F, 3.0F);
+  const float inner_face = middle.rail_centre - middle.rail_half_thickness;
+  ASSERT_GT(middle.rail_height, 0.3F);
 
-  EXPECT_EQ(Game::Map::bridge_parapet_penetration(bridge, 0.0F, 0.0F, k_radius), 0.0F);
-  EXPECT_EQ(Game::Map::bridge_parapet_penetration(
-                bridge, inner_face - k_radius - 0.01F, 0.0F, k_radius),
-            0.0F);
-  EXPECT_GT(Game::Map::bridge_parapet_penetration(bridge, 3.2F, 0.0F, k_radius), 0.0F)
-      << "the commander walked 3.2 m off the centre of an 8 m bridge with the stone "
-         "rail through his body";
-  EXPECT_GT(Game::Map::bridge_parapet_penetration(bridge, -3.2F, 1.0F, k_radius), 0.0F);
-  EXPECT_EQ(Game::Map::bridge_parapet_penetration(bridge, 3.2F, -4.0F, k_radius), 0.0F)
-      << "past the span the rail has ramped away and the bank is open";
+  EXPECT_LE(rail_depth(0.0F, 0.0F), 0.0F);
+  EXPECT_LE(rail_depth(inner_face - k_radius - 0.01F, 0.0F), 0.0F);
+  EXPECT_GT(rail_depth(middle.rail_centre, 0.0F), 0.0F)
+      << "the commander stands with the stone rail through his body";
+  EXPECT_GT(rail_depth(-middle.rail_centre, 0.5F), 0.0F);
+}
+
+// The rail swings out where the bridge opens onto the bank. Collided with as a
+// straight line it stopped people where nothing was drawn.
+TEST(RiverBankWalkabilityTest, TheRailThatStopsHimIsTheRailThatIsDrawn) {
+  const Game::Map::Bridge bridge{{0.0F, 0.0F, -6.0F}, {0.0F, 0.0F, 6.0F}, 8.0F, 0.5F};
+  for (float along = 0.0F; along <= 12.0F; along += 0.5F) {
+    auto const profile = Game::Map::bridge_profile_at(bridge, 1.0F, along);
+    EXPECT_GE(profile.rail_centre + 1.0e-4F, profile.deck_half_width * 0.8F)
+        << "the rail runs across the deck at " << along;
+    EXPECT_GT(Game::Map::bridge_rail_penetration(profile, profile.rail_centre, 0.24F),
+              0.0F);
+    EXPECT_LE(
+        Game::Map::bridge_rail_penetration(
+            profile, profile.rail_centre + profile.rail_half_thickness + 0.25F, 0.24F),
+        0.0F)
+        << "he is held outside the rail at " << along;
+  }
+  auto const end = Game::Map::bridge_profile_at(bridge, 1.0F, 0.0F);
+  auto const middle = Game::Map::bridge_profile_at(bridge, 1.0F, 6.0F);
+  EXPECT_GT(end.rail_centre, middle.rail_centre) << "the mouth opens outwards";
 }
 
 namespace {

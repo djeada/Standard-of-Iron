@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace Render::GL {
 
@@ -46,6 +47,10 @@ struct StaticAttachmentSpec {
   std::uint32_t material_id{0};
 
   AttachmentDrapeBlend drape{};
+
+  // Optional second socket for a strap. Mesh V runs from the primary
+  // socket (0) to this socket (1), including the inside surface and edges.
+  std::optional<std::uint16_t> span_end_bone{};
 };
 
 [[nodiscard]] auto

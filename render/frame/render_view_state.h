@@ -30,9 +30,15 @@ public:
     m_order_marker_all_owners = enabled;
   }
 
+  // Flags, rings, zones and auras are drawn for someone looking down on the
+  // army. From the commander's own eyes they would lie about on the grass.
+  [[nodiscard]] auto command_marks_visible() const noexcept -> bool {
+    return !m_cinematic_mode && m_world_render_mode != WorldRenderMode::Rpg;
+  }
+
   [[nodiscard]] auto
   order_markers_visible_for_owner(int owner_id) const noexcept -> bool {
-    if (m_cinematic_mode || m_order_marker_spectator_mode) {
+    if (!command_marks_visible() || m_order_marker_spectator_mode) {
       return false;
     }
     return m_order_marker_all_owners || owner_id == m_local_owner_id;

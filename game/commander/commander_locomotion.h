@@ -21,6 +21,20 @@ inline constexpr float k_commander_ground_deceleration_mps2 = 36.0F;
 
 inline constexpr float k_commander_air_acceleration_mps2 = 4.0F;
 
+// Out of breath mid-run, or letting go of the run, he eases back to a walk.
+inline constexpr float k_commander_ease_to_walk_mps2 = 7.0F;
+
+// A standing jump: how high it takes his feet and how long he is off the ground.
+inline constexpr float k_commander_jump_height = 0.72F;
+inline constexpr float k_commander_jump_seconds = 0.96F;
+inline constexpr float k_commander_gravity_mps2 =
+    8.0F * k_commander_jump_height /
+    (k_commander_jump_seconds * k_commander_jump_seconds);
+// Past the height he jumped from he drops harder, so a long fall has weight.
+inline constexpr float k_commander_fall_gravity_mps2 = 12.0F;
+inline constexpr float k_commander_jump_speed_mps =
+    4.0F * k_commander_jump_height / k_commander_jump_seconds;
+
 inline constexpr float k_commander_movement_buffer_seconds = 0.20F;
 
 inline constexpr float k_commander_slope_easy_grade = 0.35F;
@@ -57,6 +71,16 @@ struct JumpTickInput {
   bool ability_requested{false};
 
   bool staggered{false};
+  bool slipping{false};
+};
+
+// Where a tick of movement left the ground under him, in world heights.
+struct FeetTickInput {
+  float feet_before{0.0F};
+  float ground{0.0F};
+  float support{0.0F};
+  float grade{0.0F};
+  float travelled{0.0F};
   float dt{0.0F};
 };
 
@@ -88,6 +112,7 @@ struct MotionTickInput {
 
   float slope_grade{0.0F};
   QVector3D slope_downhill{0.0F, 0.0F, 0.0F};
+  bool slope_too_steep{false};
   bool holds_footing{false};
   float dt{0.0F};
 };
@@ -122,13 +147,14 @@ public:
   [[nodiscard]] auto move_right_axis() const -> int { return m_move_right_axis; }
   [[nodiscard]] auto move_forward_axis() const -> int { return m_move_forward_axis; }
   [[nodiscard]] auto move_running() const -> bool { return m_move_running; }
-  [[nodiscard]] auto jump_airborne() const -> bool { return m_jump_timer > 0.0F; }
+  [[nodiscard]] static auto airborne(const CommanderHandles& body) -> bool;
   [[nodiscard]] auto jump_followup_pending() const -> bool {
     return m_jump_followup_pending;
   }
   void clear_jump_followup() { m_jump_followup_pending = false; }
 
-  [[nodiscard]] auto frees_within(float seconds) const -> bool;
+  [[nodiscard]] auto frees_within(const CommanderHandles& body,
+                                  float seconds) const -> bool;
 
   void decay_dodge_kick(float dt);
 
@@ -142,6 +168,10 @@ public:
   [[nodiscard]] auto advance_motion(const CommanderHandles& body,
                                     CommanderMotor& motor,
                                     const MotionTickInput& input) -> MotorReport;
+
+  // Settles his feet after the tick's horizontal movement: on the ground they
+  // follow it, in the air they fall, and past an edge they leave it.
+  static void settle_feet(const CommanderHandles& body, const FeetTickInput& input);
 
   void
   commit_motion(const MotorReport& report, int forward_axis, int right_axis, float dt);
@@ -158,12 +188,7 @@ public:
 private:
   friend class CommanderRuntime;
 
-  void resume_authored_jump(
-      const CommanderHandles& body,
-      const Engine::Core::RpgCommanderActionComponent* running_action,
-      const Game::Systems::CombatActions::CombatActionDefinition* current_definition);
   void begin_jump(const CommanderHandles& body, bool followup);
-  void tick_jump_timer(const CommanderHandles& body, float dt);
   void steer_airborne(const QVector3D& desired_velocity, float target_speed, float dt);
 
   void roll(const CommanderHandles& body,
@@ -195,7 +220,6 @@ private:
   QVector3D m_dodge_direction{0.0F, 0.0F, 1.0F};
   float m_dodge_fov_kick = 0.0F;
 
-  float m_jump_timer = 0.0F;
   bool m_jump_followup_pending = false;
 };
 

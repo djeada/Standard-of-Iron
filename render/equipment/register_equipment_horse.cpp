@@ -17,52 +17,37 @@ namespace Render::GL::EquipmentRegistration {
 auto build_roman_horse_saddle_attachment(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
   return {Render::GL::roman_saddle_make_static_attachment(
-      horse_back_bone(),
-      base_role_byte,
-      horse_baseline_back_center_frame(),
-      horse_back_bind_matrix())};
+      horse_back_bone(), base_role_byte, horse_baseline_back_center_frame())};
 }
 
 auto build_carthage_horse_saddle_attachment(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
   return {Render::GL::carthage_saddle_make_static_attachment(
-      horse_back_bone(),
-      base_role_byte,
-      horse_baseline_back_center_frame(),
-      horse_back_bind_matrix())};
+      horse_back_bone(), base_role_byte, horse_baseline_back_center_frame())};
 }
 
 auto build_light_cavalry_saddle_attachment(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
   return {Render::GL::light_cavalry_saddle_make_static_attachment(
-      horse_back_bone(),
-      base_role_byte,
-      horse_baseline_back_center_frame(),
-      horse_back_bind_matrix())};
+      horse_back_bone(), base_role_byte, horse_baseline_back_center_frame())};
 }
 
 auto build_horse_bridle_attachment(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return {Render::GL::bridle_make_static_attachment(horse_head_bone(),
-                                                    base_role_byte,
-                                                    horse_baseline_head_frame(),
-                                                    horse_head_bind_matrix())};
+  return {Render::GL::bridle_make_static_attachment(
+      horse_head_bone(), base_role_byte, horse_baseline_head_frame())};
 }
 
 auto build_horse_reins_attachment(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return {Render::GL::reins_make_static_attachment(horse_back_bone(),
-                                                   base_role_byte,
-                                                   horse_baseline_back_center_frame(),
-                                                   horse_back_bind_matrix())};
+  return {Render::GL::reins_make_static_attachment(
+      horse_back_bone(), base_role_byte, horse_baseline_back_center_frame())};
 }
 
 auto build_horse_blanket_attachment(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return {Render::GL::blanket_make_static_attachment(horse_back_bone(),
-                                                     base_role_byte,
-                                                     horse_baseline_back_center_frame(),
-                                                     horse_back_bind_matrix())};
+  return {Render::GL::blanket_make_static_attachment(
+      horse_back_bone(), base_role_byte, horse_baseline_back_center_frame())};
 }
 
 auto build_leather_barding_attachments(std::uint8_t base_role_byte)
@@ -70,16 +55,14 @@ auto build_leather_barding_attachments(std::uint8_t base_role_byte)
   return {
       Render::GL::leather_barding_make_static_attachment(
           Render::GL::leather_barding_chest_archetype(),
-          horse_root_bone(),
+          horse_body_bone(),
           base_role_byte,
-          horse_baseline_chest_frame(),
-          horse_root_bind_matrix()),
+          horse_baseline_chest_frame()),
       Render::GL::leather_barding_make_static_attachment(
           Render::GL::leather_barding_barrel_archetype(),
-          horse_root_bone(),
+          horse_body_bone(),
           base_role_byte,
-          horse_baseline_barrel_frame(),
-          horse_root_bind_matrix()),
+          horse_baseline_barrel_frame()),
   };
 }
 
@@ -88,48 +71,38 @@ auto build_scale_barding_attachments(std::uint8_t base_role_byte)
   return {
       Render::GL::scale_barding_make_static_attachment(
           Render::GL::scale_barding_chest_archetype(),
-          horse_root_bone(),
+          horse_body_bone(),
           base_role_byte,
-          horse_baseline_chest_frame(),
-          horse_root_bind_matrix()),
+          horse_baseline_chest_frame()),
       Render::GL::scale_barding_make_static_attachment(
           Render::GL::scale_barding_barrel_archetype(),
-          horse_root_bone(),
+          horse_body_bone(),
           base_role_byte,
-          horse_baseline_barrel_frame(),
-          horse_root_bind_matrix()),
+          horse_baseline_barrel_frame()),
       Render::GL::scale_barding_make_static_attachment(
           Render::GL::scale_barding_neck_archetype(),
-          horse_neck_top_bone(),
+          horse_body_bone(),
           base_role_byte,
-          horse_baseline_neck_base_frame(),
-          horse_neck_top_bind_matrix()),
+          horse_baseline_neck_base_frame()),
   };
 }
 
 auto build_champion_barding_attachment(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return {Render::GL::champion_make_static_attachment(horse_root_bone(),
-                                                      base_role_byte,
-                                                      horse_baseline_chest_frame(),
-                                                      horse_root_bind_matrix())};
+  return {Render::GL::champion_make_static_attachment(
+      horse_body_bone(), base_role_byte, horse_baseline_chest_frame())};
 }
 
 auto build_crupper_attachment(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return {Render::GL::crupper_make_static_attachment(horse_root_bone(),
-                                                     base_role_byte,
-                                                     horse_baseline_rump_frame(),
-                                                     horse_root_bind_matrix())};
+  return {Render::GL::crupper_make_static_attachment(
+      horse_back_bone(), base_role_byte, horse_baseline_rump_frame())};
 }
 
 auto build_saddle_bag_attachment(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return {
-      Render::GL::saddle_bag_make_static_attachment(horse_back_bone(),
-                                                    base_role_byte,
-                                                    horse_baseline_back_center_frame(),
-                                                    horse_back_bind_matrix())};
+  return {Render::GL::saddle_bag_make_static_attachment(
+      horse_back_bone(), base_role_byte, horse_baseline_back_center_frame())};
 }
 auto roman_horse_saddle_role_colors(const void* variant_void,
                                     QVector3D* out,

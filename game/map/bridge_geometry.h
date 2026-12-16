@@ -106,33 +106,6 @@ bridge_parapet_centre_offset(float deck_half_width, float bridge_width) -> float
                   deck_half_width * 0.72F);
 }
 
-[[nodiscard]] inline auto bridge_parapet_penetration(const Bridge& bridge,
-                                                     float world_x,
-                                                     float world_z,
-                                                     float radius) -> float {
-  QVector3D dir = bridge.end - bridge.start;
-  dir.setY(0.0F);
-  float const length = dir.length();
-  if (length < 0.01F) {
-    return 0.0F;
-  }
-  dir /= length;
-  float const offset_x = world_x - bridge.start.x();
-  float const offset_z = world_z - bridge.start.z();
-  float const along = (offset_x * dir.x()) + (offset_z * dir.z());
-  if (along < 0.0F || along > length) {
-    return 0.0F;
-  }
-  float const across = std::abs((offset_x * -dir.z()) + (offset_z * dir.x()));
-  float const bridge_width = std::max(bridge.width, k_min_bridge_width);
-  float const thickness = bridge_parapet_half_thickness(bridge_width);
-  float const centre = bridge_parapet_centre_offset(bridge_width * 0.5F, bridge_width);
-  if (across <= centre) {
-    return std::max(0.0F, across + radius - (centre - thickness));
-  }
-  return std::max(0.0F, (centre + thickness + radius) - across);
-}
-
 inline constexpr float k_bridge_min_bank_landing = 1.0F;
 
 inline constexpr float k_bridge_max_bank_landing = 1.5F;
@@ -147,6 +120,83 @@ inline constexpr float k_bridge_max_bank_landing = 1.5F;
 [[nodiscard]] inline constexpr auto
 bridge_visual_landing_run(float bridge_width) -> float {
   return bridge_abutment_reach(bridge_width);
+}
+
+[[nodiscard]] inline auto bridge_ease(float t) -> float {
+  float const x = std::clamp(t, 0.0F, 1.0F);
+  return x * x * (3.0F - 2.0F * x);
+}
+
+// A bridge's cross-section as it is drawn, `along` metres from its start. Past
+// either end the deck flares out and its rails sink into the bank, so a rail
+// stands where this says and nowhere else. The mesh is built from it, and the
+// commander walks against it.
+struct BridgeProfile {
+  float blend{0.0F};
+  float landing{0.0F};
+  float deck_half_width{0.0F};
+  float rail_centre{0.0F};
+  float rail_half_thickness{0.0F};
+  float rail_height{0.0F};
+};
+
+[[nodiscard]] inline auto
+bridge_profile_at(const Bridge& bridge, float tile_size, float along) -> BridgeProfile {
+  float const width = std::max(bridge.width, k_min_bridge_width);
+  float const run = bridge_visual_landing_run(width);
+  float const drawn_length =
+      std::hypot(bridge.end.x() - bridge.start.x(), bridge.end.z() - bridge.start.z()) +
+      (run * 2.0F);
+  float const from_start = along + run;
+  float const from_end = drawn_length - from_start;
+  float const fade =
+      std::max(std::min(std::clamp(width * 0.70F, tile_size * 1.60F, tile_size * 4.00F),
+                        drawn_length * 0.45F),
+               0.001F);
+
+  BridgeProfile profile;
+  profile.blend = bridge_ease(from_start / fade) * bridge_ease(from_end / fade);
+  profile.landing = bridge_ease(std::min(from_start, from_end) / run);
+  profile.deck_half_width = width * 0.5F * (1.0F + (0.22F * (1.0F - profile.blend)));
+  profile.rail_centre = bridge_parapet_centre_offset(profile.deck_half_width, width);
+  profile.rail_half_thickness = bridge_parapet_half_thickness(width);
+  profile.rail_height = std::clamp(width * 0.13F, 0.55F, 0.92F) *
+                        (0.46F + (0.54F * profile.blend)) * profile.landing;
+  return profile;
+}
+
+// Where a point lies on a bridge: along it from its start, and off its axis.
+struct BridgeCoordinates {
+  float along{0.0F};
+  float across{0.0F};
+  float length{0.0F};
+};
+
+[[nodiscard]] inline auto bridge_coordinates(const Bridge& bridge,
+                                             float world_x,
+                                             float world_z) -> BridgeCoordinates {
+  float const axis_x = bridge.end.x() - bridge.start.x();
+  float const axis_z = bridge.end.z() - bridge.start.z();
+  float const length = std::hypot(axis_x, axis_z);
+  if (length < 0.01F) {
+    return {};
+  }
+  float const offset_x = world_x - bridge.start.x();
+  float const offset_z = world_z - bridge.start.z();
+  return {.along = ((offset_x * axis_x) + (offset_z * axis_z)) / length,
+          .across = std::abs((offset_z * axis_x) - (offset_x * axis_z)) / length,
+          .length = length};
+}
+
+// How far a body of `radius` reaches into the nearer rail: 0 when clear of it.
+[[nodiscard]] inline auto bridge_rail_penetration(const BridgeProfile& profile,
+                                                  float across,
+                                                  float radius) -> float {
+  if (profile.rail_height <= 0.0F) {
+    return 0.0F;
+  }
+  float const reach = profile.rail_half_thickness + radius;
+  return std::max(0.0F, reach - std::abs(across - profile.rail_centre));
 }
 
 [[nodiscard]] inline auto river_drawn_cross_section(const RiverSegment& river,

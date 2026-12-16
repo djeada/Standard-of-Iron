@@ -101,7 +101,6 @@ public:
   Q_INVOKABLE void set_formation_flank_preference(const QString& preference);
   Q_INVOKABLE void set_formation_ranged_placement(const QString& placement);
   Q_INVOKABLE void set_formation_reserve_rows(int rows);
-  Q_INVOKABLE void set_formation_movement_policy(const QString& policy);
   Q_INVOKABLE void set_formation_mixed_policy(const QString& policy);
   Q_INVOKABLE void set_formation_doctrine_override(const QString& doctrine);
   Q_INVOKABLE [[nodiscard]] QVariantMap formation_options() const;

@@ -433,16 +433,11 @@ auto build_bridge_mesh(const Game::Map::Bridge& bridge,
   dir.normalize();
   QVector3D const perpendicular(-dir.z(), 0.0F, dir.x());
   float const bridge_width = std::max(bridge.width, Game::Map::k_min_bridge_width);
-  float const half_width = bridge_width * 0.5F;
 
   float const landing_run = Game::Map::bridge_visual_landing_run(bridge_width);
   const float visual_length = length + landing_run * 2.0F;
   QVector3D const visual_start = bridge.start - dir * landing_run;
   float const segment_step = std::max(tile_size * 0.28F, 0.16F);
-
-  float const end_fade_length =
-      std::min(std::clamp(bridge_width * 0.70F, tile_size * 1.60F, tile_size * 4.00F),
-               visual_length * 0.45F);
 
   int length_segments = static_cast<int>(std::ceil(visual_length / segment_step));
   length_segments =
@@ -454,7 +449,6 @@ auto build_bridge_mesh(const Game::Map::Bridge& bridge,
   constexpr int k_vertices_per_bridge_segment = 20;
   float const deck_thickness = std::clamp(bridge_width * 0.26F, 0.55F, 1.05F);
 
-  float const parapet_height = std::clamp(bridge_width * 0.13F, 0.55F, 0.92F);
   float const parapet_half_width =
       Game::Map::bridge_parapet_half_thickness(bridge_width);
   float const side_bevel = std::clamp(bridge_width * 0.12F, 0.10F, 0.30F);
@@ -521,20 +515,13 @@ auto build_bridge_mesh(const Game::Map::Bridge& bridge,
     const float authored_t = std::clamp(authored_distance / length, 0.0F, 1.0F);
     QVector3D const center_pos = visual_start + dir * span_distance;
 
-    float const start_blend =
-        smoothstep01(span_distance / std::max(end_fade_length, 0.001F));
-    float const end_blend = smoothstep01((visual_length - span_distance) /
-                                         std::max(end_fade_length, 0.001F));
-    float const profile_blend = start_blend * end_blend;
+    Game::Map::BridgeProfile const profile =
+        Game::Map::bridge_profile_at(bridge, tile_size, authored_distance);
+    float const profile_blend = profile.blend;
+    float const landing = profile.landing;
 
     float const arch_curve = Game::Map::bridge_arch_curve(authored_t);
 
-    float landing = 1.0F;
-    if (span_distance < landing_run) {
-      landing = smoothstep01(span_distance / landing_run);
-    } else if (span_distance > visual_length - landing_run) {
-      landing = smoothstep01((visual_length - span_distance) / landing_run);
-    }
     float ground_y = height_map.get_base_height_at(center_pos.x(), center_pos.z());
     const std::optional<float>& landing_floor_y =
         span_distance < visual_length * 0.5F ? start_landing_floor : end_landing_floor;
@@ -548,7 +535,7 @@ auto build_bridge_mesh(const Game::Map::Bridge& bridge,
     float const stone_noise =
         std::sin(center_pos.x() * 3.0F) * std::cos(center_pos.z() * 2.5F) * 0.02F;
 
-    float const ring_half_width = half_width * (1.0F + 0.22F * (1.0F - profile_blend));
+    float const ring_half_width = profile.deck_half_width;
     float const bottom_half_width =
         std::max(ring_half_width - side_bevel * (0.55F + 0.45F * profile_blend),
                  ring_half_width * 0.68F);
@@ -558,10 +545,8 @@ auto build_bridge_mesh(const Game::Map::Bridge& bridge,
              mixf(deck_thickness * 1.35F, deck_thickness * 0.55F, arch_curve),
              landing);
 
-    float const ring_parapet_height =
-        parapet_height * (0.46F + 0.54F * profile_blend) * landing;
-    float const ring_parapet_offset =
-        Game::Map::bridge_parapet_centre_offset(ring_half_width, bridge_width);
+    float const ring_parapet_height = profile.rail_height;
+    float const ring_parapet_offset = profile.rail_centre;
 
     float const deck_y = deck_height + stone_noise * (0.55F + 0.45F * profile_blend);
     float const underside_y = deck_y - ring_thickness;

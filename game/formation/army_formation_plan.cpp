@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <ranges>
 
 #include "army_formation_planner.h"
 
@@ -27,31 +28,34 @@ auto ArmyFormationPlan::placed_count() const -> int {
       }));
 }
 
-auto ArmyFormationPlan::depth_bands() const -> std::vector<int> {
-  std::vector<int> bands;
-  if (slot_list.empty()) {
-    return bands;
+void number_ranks(std::vector<FormationSlot>& slot_list, float slot_spacing) {
+  std::vector<FormationSlot*> front_to_back;
+  for (auto& slot : slot_list) {
+    front_to_back.push_back(&slot);
   }
-
-  std::vector<float> depths;
-  depths.reserve(slot_list.size());
-  for (const auto& slot : slot_list) {
-    depths.push_back(slot.local_offset.z());
-  }
-  std::sort(depths.begin(), depths.end(), std::greater<>());
+  auto const depth = [](const FormationSlot* slot) {
+    return slot->local_offset.z();
+  };
+  std::ranges::stable_sort(front_to_back, std::greater<>(), depth);
 
   float const band_gap = std::max(slot_spacing, 0.2F) * 0.5F;
-  float band_start = depths.front();
-  int in_band = 0;
-  for (float const depth : depths) {
-    if (std::abs(depth - band_start) > band_gap) {
-      bands.push_back(in_band);
-      band_start = depth;
-      in_band = 0;
+  int rank = 0;
+  float band_start = front_to_back.empty() ? 0.0F : depth(front_to_back.front());
+  for (auto* slot : front_to_back) {
+    if (band_start - depth(slot) > band_gap) {
+      ++rank;
+      band_start = depth(slot);
     }
-    ++in_band;
+    slot->rank = rank;
   }
-  bands.push_back(in_band);
+}
+
+auto ArmyFormationPlan::depth_bands() const -> std::vector<int> {
+  std::vector<int> bands;
+  for (const auto& slot : slot_list) {
+    bands.resize(std::max(bands.size(), static_cast<std::size_t>(slot.rank) + 1U));
+    ++bands[static_cast<std::size_t>(slot.rank)];
+  }
   return bands;
 }
 

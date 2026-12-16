@@ -23,8 +23,7 @@ auto light_cavalry_saddle_fill_role_colors(const HorseVariant& variant,
 auto light_cavalry_saddle_make_static_attachment(
     std::uint16_t socket_bone_index,
     std::uint8_t base_role_byte,
-    const HorseAttachmentFrame& bind_pose_frame,
-    const QMatrix4x4& bind_palette_socket_bone)
+    const HorseAttachmentFrame& bind_pose_frame)
     -> Render::Creature::StaticAttachmentSpec;
 
 } // namespace Render::GL

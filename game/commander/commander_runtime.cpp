@@ -12,12 +12,14 @@
 #include "game/core/world.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/combat_actions/melee_intent_solver.h"
-#include "game/systems/navigation/walkability.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/rpg_combat_system/rpg_bow_aim.h"
 #include "game/systems/rpg_combat_system/rpg_commander_damage.h"
 #include "game/util/checkpoint_values.h"
 
 namespace Game::Commander {
+namespace LedGround = Game::Systems::LedGround;
+
 namespace {
 constexpr float k_turn_speed_degrees = 105.0F;
 } // namespace
@@ -73,7 +75,6 @@ auto CommanderRuntime::checkpoint_fields(Runtime& runtime) {
                   move.m_dodge_state,
                   move.m_dodge_timer,
                   move.m_dodge_fov_kick,
-                  move.m_jump_timer,
                   move.m_jump_followup_pending,
                   facing.m_body_yaw,
                   facing.m_body_yaw_valid,
@@ -314,12 +315,12 @@ void CommanderRuntime::steer_view(Engine::Core::World& world,
 
 auto CommanderRuntime::advance_jump_stage(const CommanderHandles& body,
                                           const TickFacts& facts,
-                                          float dt) -> bool {
+                                          bool slipping) -> bool {
   auto const& tick = m_input_port.tick();
   bool const hold_press =
       tick.jump_pressed &&
       (facts.recovering_soon() ||
-       m_locomotion.frees_within(k_commander_movement_buffer_seconds));
+       m_locomotion.frees_within(body, k_commander_movement_buffer_seconds));
   auto const jump = m_locomotion.advance_jump(
       body,
       {.jump_pressed = tick.jump_pressed && !hold_press,
@@ -328,7 +329,7 @@ auto CommanderRuntime::advance_jump_stage(const CommanderHandles& body,
        .ability_requested = tick.shield_bash_pressed || tick.vanguard_rush_pressed ||
                             tick.second_wind_pressed,
        .staggered = facts.staggered(),
-       .dt = dt});
+       .slipping = slipping});
   m_input_port.record_jump(jump.edge);
   if (hold_press) {
     m_input_port.carry_jump_edge();
@@ -352,7 +353,7 @@ auto CommanderRuntime::start_dodge_stage(Engine::Core::World& world,
   bool const hold_press =
       tick.dodge_pressed &&
       (facts.recovering_soon() ||
-       m_locomotion.frees_within(k_commander_movement_buffer_seconds));
+       m_locomotion.frees_within(body, k_commander_movement_buffer_seconds));
   m_input_port.record_dodge(
       m_locomotion.try_start_dodge(body,
                                    {.pressed = tick.dodge_pressed && !hold_press,
@@ -381,15 +382,23 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   out.previous_position = QVector3D(
       body.transform.position.x, body.transform.position.y, body.transform.position.z);
 
+  // On a wall the walker component carries his height; everywhere else it is
+  // the ground's.
+  bool const on_wall = CommanderMotor::is_on_wall(body.entity);
+  auto const slope =
+      on_wall || CommanderLocomotion::airborne(body)
+          ? LedGround::Slope{}
+          : LedGround::slope_at(out.previous_position.x(), out.previous_position.z());
+  float const ground_before =
+      on_wall ? 0.0F
+              : LedGround::surface_height(out.previous_position.x(),
+                                          out.previous_position.z());
+
   m_locomotion.decay_dodge_kick(dt);
-  out.jump_active = advance_jump_stage(body, facts, dt);
+  out.jump_active = advance_jump_stage(body, facts, slope.too_steep);
   CommanderDefence::advance_upkeep(body.entity, tick.guard_held, dt);
   auto const basis = start_dodge_stage(world, body, facts, out);
 
-  auto const footing =
-      CommanderMotor::is_on_wall(body.entity)
-          ? Game::Systems::Walkability::SlopeFooting{}
-          : Game::Systems::Walkability::slope_footing(out.previous_position);
   out.report = m_locomotion.advance_motion(
       body,
       m_motor,
@@ -401,8 +410,9 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
        .jump_active = out.jump_active,
        .squared_up = squared_up(facts),
        .wading = world.try_get<Engine::Core::WadingComponent>(body.entity.get_id()),
-       .slope_grade = footing.on_slope ? footing.grade : 0.0F,
-       .slope_downhill = footing.on_slope ? footing.downhill : QVector3D(),
+       .slope_grade = slope.grade,
+       .slope_downhill = slope.downhill,
+       .slope_too_steep = slope.too_steep,
        .holds_footing = facts.attack_animation_active || tick.guard_held,
        .dt = dt});
 
@@ -418,8 +428,31 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   if (out.report.lunge_distance > 1.0e-5F) {
     out.report.source = CommanderDisplacementSource::StrikeLunge;
   }
+  settle_feet(body, out.previous_position, ground_before, dt);
   m_locomotion.commit_motion(out.report, out.forward_axis, out.right_axis, dt);
   return out;
+}
+
+void CommanderRuntime::settle_feet(const CommanderHandles& body,
+                                   const QVector3D& from,
+                                   float ground_before,
+                                   float dt) {
+  if (body.commander_data == nullptr) {
+    return;
+  }
+  float const x = body.transform.position.x;
+  float const z = body.transform.position.z;
+  float const feet = ground_before + body.commander_data->jump_height_offset;
+  FeetTickInput tick{.feet_before = feet,
+                     .travelled = std::hypot(x - from.x(), z - from.z()),
+                     .dt = dt};
+  if (!CommanderMotor::is_on_wall(body.entity)) {
+    tick.ground = LedGround::surface_height(x, z);
+    tick.support = LedGround::contact(x, z, LedGround::k_body_radius, feet).support;
+    tick.grade = LedGround::grade_at(x, z);
+    body.transform.position.y = tick.ground;
+  }
+  CommanderLocomotion::settle_feet(body, tick);
 }
 
 void CommanderRuntime::face_body(const CommanderHandles& body,
@@ -504,7 +537,7 @@ void CommanderRuntime::activate_abilities(Engine::Core::World& world,
   context.local_owner_id = owner;
   context.view_yaw = m_view_yaw;
   context.dodging = m_locomotion.dodge_state() != DodgeState::None;
-  context.airborne = m_locomotion.jump_airborne();
+  context.airborne = CommanderLocomotion::airborne(body);
   context.targeting = &m_targeting;
   context.motor = &m_motor;
   static_cast<void>(m_abilities.activate(request, context));

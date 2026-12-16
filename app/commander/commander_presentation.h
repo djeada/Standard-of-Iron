@@ -46,8 +46,8 @@ struct CameraFeed {
   float view_yaw{0.0F};
   float view_pitch{0.0F};
   float move_speed{0.0F};
+  bool run_held{false};
   int move_right_axis{0};
-  bool move_running{false};
   float dodge_fov_kick{0.0F};
   bool dodge_rolling{false};
   float dodge_timer{0.0F};

@@ -340,7 +340,7 @@ TEST(HorsePrepare, MinimalPreparationSnapsHorseHoofContactToTerrainHeight) {
   Render::GL::AnimationInputs const anim{};
   Render::GL::HumanoidAnimationContext const rider_ctx{};
   Render::Horse::HorsePreparation prep;
-  Render::Horse::prepare_horse_render(owner,
+  Render::Horse::prepare_horse_render(owner.visual_spec(),
                                       ctx,
                                       anim,
                                       rider_ctx,
@@ -696,7 +696,7 @@ TEST(HorsePrepare, ShadowBatchEmptyWithoutResources) {
       42U, QVector3D(0.5F, 0.3F, 0.2F), QVector3D(0.6F, 0.1F, 0.1F));
 
   Render::Horse::HorsePreparation prep;
-  Render::Horse::prepare_horse_render(owner,
+  Render::Horse::prepare_horse_render(owner.visual_spec(),
                                       ctx,
                                       anim,
                                       rider_ctx,

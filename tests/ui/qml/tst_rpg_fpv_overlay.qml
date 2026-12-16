@@ -31,6 +31,7 @@ TestCase {
             "attack_direction": 2,
             "aim_candidate_in_range": true,
             "focus_marker_valid": true,
+            "focus_marker_height": 1.0,
             "focus_marker_locked": true,
             "locked_target_name": "Hasdrubal Barca",
             "focus_target_name": "Hasdrubal Barca",
@@ -373,6 +374,22 @@ TestCase {
         overlay.status = refused;
         wait(30);
         compare(label.text, qsTr("Winded"), "a fresh stamina refusal gave no feedback");
+        host.destroy();
+    }
+
+    function test_a_winded_commander_is_called_winded_until_his_breath_is_back() {
+        var status = quietStatus();
+        status["winded"] = true;
+        status["stamina_ratio"] = 0.2;
+        var host = makeOverlay(1280, 720, status);
+        var label = findChild(host.overlay, "rpgStaminaDenied");
+        verify(label !== null, "stamina label is missing");
+        compare(label.text, qsTr("Winded"), "nothing tells the player why the commander will not run");
+        var rested = quietStatus();
+        rested["winded"] = false;
+        host.overlay.status = rested;
+        wait(30);
+        compare(label.text, qsTr("Stamina"), "he has his breath back and is still called winded");
         host.destroy();
     }
 

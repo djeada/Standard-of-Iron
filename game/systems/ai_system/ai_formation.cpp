@@ -79,8 +79,6 @@ auto to_plan_request(const AIFormationRequest& request,
   plan_request.doctrine = doctrine;
   plan_request.spacing = request.spacing;
   plan_request.resolve_terrain = request.resolve_terrain;
-  plan_request.preserve_previous_slots = false;
-  plan_request.options.movement_policy = request.movement;
   plan_request.options.preserve_member_order = request.preserve_member_order;
   plan_request.members.reserve(members.size());
   for (const auto& member : members) {

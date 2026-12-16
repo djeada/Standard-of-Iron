@@ -346,7 +346,7 @@ void present_formation_hit(const HitContext& hit,
                                                               preferred_hit_slot,
                                                               previous_layout);
   if (result.queued_soldier_casualties > 0 && !hit.killing_blow && !hit.structure) {
-    spawn_blood_stain(hit.world, hit.target);
+    spawn_blood_stain(hit.world, hit.target, 0.0F, 0U, hit.contact_point);
   }
 }
 
@@ -363,7 +363,8 @@ void publish_hit_event(const HitContext& hit) {
                                    hit.unit->owner_id,
                                    hit.structure,
                                    hit.men_felled,
-                                   hit.manner.on_shield));
+                                   hit.manner.on_shield,
+                                   hit.contact_point));
 }
 
 void react_to_survived_hit(const HitContext& hit,
@@ -381,7 +382,6 @@ void react_to_survived_hit(const HitContext& hit,
 void resolve_death(const HitContext& hit) {
   auto* target = hit.target;
   auto* world = hit.world;
-  fill_formation_front_vacancy(world, target);
   Engine::Core::EventManager::instance().publish(
       Engine::Core::UnitDiedEvent(target->get_id(),
                                   hit.unit->owner_id,
@@ -416,7 +416,7 @@ void resolve_death(const HitContext& hit) {
     target_selector->should_chase = false;
   }
   if (!hit.structure && hit.killing_blow) {
-    spawn_blood_stain(world, target);
+    spawn_blood_stain(world, target, 0.0F, 0U, hit.contact_point);
   }
   begin_death_sequence(target, hit.attacker.entity);
 }

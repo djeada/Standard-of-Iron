@@ -135,6 +135,10 @@ auto evaluate_elephant_motion(
   bool const stomp_running = anim.is_attacking && anim.authored_action_phase > 0.0F &&
                              anim.authored_action_phase < 1.0F;
   sample.is_fighting = stomp_running;
+  // Spread the herd across a full cycle, just as for ridden horses.
+  // Seed the clock once so a stop or a turn preserves the planted foot.
+  float const phase_offset = Quadruped::wrap_phase(individuality.gait_phase_offset +
+                                                   individuality.idle_phase_offset);
   float motion_time = anim.time;
   if (sample.is_moving) {
     float const cycle_time = std::max(g.cycle_time, 0.001F);
@@ -143,8 +147,8 @@ auto evaluate_elephant_motion(
       state.locomotion_phase =
           Quadruped::wrap_phase(state.locomotion_phase + elapsed / cycle_time);
     } else {
-      state.locomotion_phase = Quadruped::wrap_phase((anim.time / cycle_time) +
-                                                     individuality.gait_phase_offset);
+      state.locomotion_phase =
+          Quadruped::wrap_phase(anim.time / cycle_time + phase_offset);
     }
     state.locomotion_phase_time = anim.time;
     state.locomotion_phase_valid = true;
@@ -166,23 +170,25 @@ auto evaluate_elephant_motion(
   if (sample.is_fighting) {
     sample.phase = std::clamp(anim.authored_action_phase, 0.0F, 1.0F);
   } else if (!sample.is_moving) {
-    sample.phase = Quadruped::wrap_phase(anim.time * k_elephant_idle_cycle_rate +
-                                         individuality.gait_phase_offset);
+    sample.phase =
+        Quadruped::wrap_phase(anim.time * k_elephant_idle_cycle_rate + phase_offset);
   }
   sample.bob = quadruped_motion.bob;
 
+  float const idle_offset =
+      sample.is_fighting ? 0.0F : individuality.idle_phase_offset * k_two_pi;
   float const trunk_primary = sample.is_moving
                                   ? std::sin((sample.phase + 0.11F) * k_two_pi) *
                                         (0.10F + locomotion_intensity * 0.05F)
-                                  : std::sin(anim.time * 0.8F) * 0.09F;
+                                  : std::sin(anim.time * 0.8F + idle_offset) * 0.09F;
   float const trunk_secondary =
       sample.is_moving ? std::sin((sample.phase + 0.39F) * 2.0F * k_two_pi) * 0.03F
-                       : std::sin(anim.time * 1.3F + 0.5F) * 0.05F;
+                       : std::sin(anim.time * 1.3F + idle_offset + 0.5F) * 0.05F;
   sample.trunk_swing = trunk_primary + trunk_secondary;
 
   float const ear_base = sample.is_moving
                              ? std::sin((sample.phase + 0.33F) * 2.0F * k_two_pi)
-                             : std::sin(anim.time * 0.6F);
+                             : std::sin(anim.time * 0.6F + idle_offset);
   sample.ear_flap = sample.is_moving ? ear_base * (0.16F + locomotion_intensity * 0.08F)
                                      : ear_base * 0.10F;
 

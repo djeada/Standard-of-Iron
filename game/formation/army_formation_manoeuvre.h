@@ -2,7 +2,7 @@
 
 #include <QVector3D>
 
-#include <utility>
+#include <vector>
 
 #include "army_formation_types.h"
 
@@ -33,9 +33,11 @@ struct SlotManoeuvre {
 [[nodiscard]] auto slot_manoeuvre(const ArmyFormation& formation,
                                   const FormationSlot& slot) -> SlotManoeuvre;
 
-void update(Engine::Core::World& world, ArmyFormation& formation, float elapsed);
+// The same for every slot of the formation, in the order of its slot list.
+[[nodiscard]] auto
+slot_manoeuvres(const ArmyFormation& formation) -> std::vector<SlotManoeuvre>;
 
-void reapply(ArmyFormation& formation);
+void update(Engine::Core::World& world, ArmyFormation& formation, float elapsed);
 
 [[nodiscard]] auto
 give_ground_velocity(const ArmyFormation& formation,

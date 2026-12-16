@@ -5,7 +5,6 @@
 #include "command_service.h"
 #include "core/component_gameplay.h"
 #include "core/world.h"
-#include "formation/army_formation_registry.h"
 #include "movement_orders_assignment.h"
 #include "movement_orders_group.h"
 #include "movement_orders_prepared.h"
@@ -21,6 +20,13 @@
 namespace Game::Systems {
 
 using namespace MovementTargeting;
+
+namespace {
+
+constexpr float k_repath_metres = 3.0F;
+constexpr float k_reached_metres = 0.1F;
+
+} // namespace
 
 auto issuer_retargets(MoveOrderKind kind) -> bool {
   return kind == MoveOrderKind::AttackChase || kind == MoveOrderKind::ScriptedMove ||
@@ -169,27 +175,15 @@ void MovementSystem::follow_formation_slot(Engine::Core::World& world,
   movement->following_formation_slot = true;
   movement->issuer_retargets = true;
   movement->precise_arrival = true;
-  Assignment::adopt_formation_group(world, intent.unit_id, *transform, *movement);
-
-  float const change_x = intent.target.x() - movement->goal_x;
-  float const change_z = intent.target.z() - movement->goal_y;
-  if (continuing && change_x * change_x + change_z * change_z < 1.0e-6F &&
-      (movement->has_target ||
-       std::hypot(transform->position.x - intent.target.x(),
-                  transform->position.z - intent.target.z()) <= 0.1F)) {
-    return;
-  }
+  movement->declared_group_pace = intent.pace;
 
   const QVector3D current(transform->position.x, 0.0F, transform->position.z);
   auto* pathfinder = NavGrid::get_pathfinder();
-
-  bool const direct = pathfinder == nullptr ||
-                      is_direct_path_walkable(current,
-                                              intent.target,
-                                              passability_for(*movement),
-                                              movement->get_navigation_clearance());
-  if (direct) {
-
+  if (pathfinder == nullptr ||
+      is_direct_path_walkable(current,
+                              intent.target,
+                              passability_for(*movement),
+                              movement->get_navigation_clearance())) {
     Assignment::stamp_route_revision(*movement);
     movement->path = {{intent.target.x(), intent.target.z()}};
     movement->path_index = 0;
@@ -197,7 +191,15 @@ void MovementSystem::follow_formation_slot(Engine::Core::World& world,
     movement->target_y = movement->goal_y = intent.target.z();
     movement->has_target = true;
     movement->has_requested_goal = false;
-  } else {
+    return;
+  }
+
+  // The place creeps on while the troop walks around something: its path holds
+  // until the place has moved far enough to matter, or the path is walked.
+  float const creep = std::hypot(intent.target.x() - movement->requested_goal_x,
+                                 intent.target.z() - movement->requested_goal_z);
+  float const tolerance = movement->has_target ? k_repath_metres : k_reached_metres;
+  if (!movement->has_requested_goal || creep > tolerance) {
     Assignment::assign_navigation_target(
         pathfinder, *transform, *movement, intent.target);
   }

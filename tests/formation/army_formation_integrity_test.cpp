@@ -31,7 +31,6 @@ using Game::Formation::ArmyFormationRuntime;
 using Game::Formation::ArmyFormationService;
 using Game::Formation::EntityID;
 using Game::Formation::FormationSlot;
-using Game::Formation::MovementPolicy;
 using Game::Formation::SlotStatus;
 using Game::Systems::NationID;
 using Game::Systems::NavGrid;
@@ -170,45 +169,6 @@ protected:
 
 } // namespace
 
-TEST_F(ArmyFormationIntegrityTest, ChoosingColumnAppliesTheDoctrineMarchPolicy) {
-  Engine::Core::World world;
-  auto const units = infantry(world, 6);
-
-  ArmyFormationRequest request;
-  request.members = units;
-  request.anchor = QVector3D(0.0F, 0.0F, 20.0F);
-  request.intent = ArmyFormationIntent::Column;
-  request.spacing = 1.5F;
-  ASSERT_EQ(request.options.movement_policy, MovementPolicy::DoctrineDefault);
-
-  auto const result = ArmyFormationService::commit(world, request);
-  ASSERT_TRUE(result.valid) << result.rejection_reason;
-  EXPECT_EQ(result.movement_policy, MovementPolicy::MaintainFormation)
-      << "the column template declares maintain_formation";
-  const auto* formation = ArmyFormationRegistry::instance().find(result.group_id);
-  ASSERT_NE(formation, nullptr);
-  EXPECT_TRUE(formation->maintains_formation());
-}
-
-TEST_F(ArmyFormationIntegrityTest, APlayerMarchChoiceOverridesTheDoctrine) {
-  Engine::Core::World world;
-  auto const units = infantry(world, 6);
-
-  ArmyFormationRequest request;
-  request.members = units;
-  request.anchor = QVector3D(0.0F, 0.0F, 20.0F);
-  request.intent = ArmyFormationIntent::Column;
-  request.spacing = 1.5F;
-  request.options.movement_policy = MovementPolicy::ReformAtDestination;
-
-  auto const result = ArmyFormationService::commit(world, request);
-  ASSERT_TRUE(result.valid) << result.rejection_reason;
-  EXPECT_EQ(result.movement_policy, MovementPolicy::ReformAtDestination);
-  const auto* formation = ArmyFormationRegistry::instance().find(result.group_id);
-  ASSERT_NE(formation, nullptr);
-  EXPECT_FALSE(formation->maintains_formation());
-}
-
 TEST_F(ArmyFormationIntegrityTest, OpenGroundColumnHoldsOneSilhouetteAtEveryHeading) {
   for (int const count : {4, 9, 16}) {
     auto const members = mixed_members(count);
@@ -275,38 +235,6 @@ TEST_F(ArmyFormationIntegrityTest, AnInfantryColumnIsDeeperThanItIsWide) {
   expect_disjoint(plan.slot_list, plan.footprint_gap, "column of 12");
 }
 
-TEST_F(ArmyFormationIntegrityTest, KeepingPreviousSlotsNeverReopensAnOverlap) {
-  auto const members = mixed_members(12);
-  auto request = column_request(members, 0.0F);
-  auto const first = ArmyFormationPlanner::plan(members, request);
-  ASSERT_TRUE(first.valid);
-
-  Game::Formation::ArmyFormation previous;
-  previous.id = 7;
-  previous.slot_list = first.slot_list;
-  for (std::size_t i = 0; i < previous.slot_list.size(); ++i) {
-    previous.slot_list[i].occupant =
-        first.slot_list[(i + 1) % first.slot_list.size()].occupant;
-  }
-  request.group_id = previous.id;
-  request.preserve_previous_slots = true;
-
-  auto const replanned = ArmyFormationPlanner::plan(members, request, &previous);
-  ASSERT_TRUE(replanned.valid);
-  expect_disjoint(replanned.slot_list, replanned.footprint_gap, "after reassignment");
-
-  std::map<EntityID, const ArmyFormationMember*> by_id;
-  for (const auto& member : members) {
-    by_id[member.entity_id] = &member;
-  }
-  for (const auto& slot : replanned.slot_list) {
-    ASSERT_NE(by_id.count(slot.occupant), 0U);
-    EXPECT_FLOAT_EQ(slot.half_width, by_id[slot.occupant]->half_width)
-        << "a slot must be sized for the troop standing in it";
-    EXPECT_FLOAT_EQ(slot.half_depth, by_id[slot.occupant]->half_depth);
-  }
-}
-
 TEST_F(ArmyFormationIntegrityTest, AnUnfieldableFormationIsRejectedNotScattered) {
   Engine::Core::World world;
   auto const units = infantry(world, 5);
@@ -344,54 +272,44 @@ TEST_F(ArmyFormationIntegrityTest, AnUnfieldableFormationIsRejectedNotScattered)
   }
 }
 
-TEST_F(ArmyFormationIntegrityTest, AMarchingGroupKeepsItsSlotsThroughATurn) {
+TEST_F(ArmyFormationIntegrityTest, AMarchingArmyKeepsItsPlacesThroughATurn) {
   Engine::Core::World world;
   auto const units = infantry(world, 8, 0.0F);
 
   ArmyFormationRequest request;
   request.members = units;
-  request.anchor = QVector3D(0.0F, 0.0F, 40.0F);
+  request.anchor = QVector3D(30.0F, 0.0F, 30.0F);
+  request.facing = 60.0F;
   request.intent = ArmyFormationIntent::Column;
   request.spacing = 1.5F;
   auto const result = ArmyFormationService::commit(world, request);
   ASSERT_TRUE(result.valid) << result.rejection_reason;
 
   auto& registry = ArmyFormationRegistry::instance();
-  auto* formation = registry.find(result.group_id);
-  ASSERT_NE(formation, nullptr);
-  ASSERT_TRUE(formation->maintains_formation());
-  ASSERT_FALSE(formation->reference_slots.empty());
-
-  std::map<EntityID, int> slot_of;
-  std::map<EntityID, QVector3D> local_of;
-  for (const auto& slot : formation->slot_list) {
-    slot_of[slot.occupant] = slot.id;
-    local_of[slot.occupant] = slot.local_offset;
+  std::map<EntityID, QVector3D> place_of;
+  for (const auto& slot : registry.find(result.group_id)->slot_list) {
+    place_of[slot.occupant] = slot.local_offset;
   }
 
-  for (float const facing : {0.0F, 0.0F, 30.0F, 60.0F, 90.0F, 90.0F}) {
-    formation = registry.find(result.group_id);
+  ArmyFormationRuntime runtime;
+  for (int tick = 0; tick < 50; ++tick) {
+    for (const auto& slot : registry.find(result.group_id)->slot_list) {
+      auto* transform = world.try_get<Engine::Core::TransformComponent>(slot.occupant);
+      transform->position = {slot.world_position.x(), 0.0F, slot.world_position.z()};
+    }
+    runtime.update(&world, 0.2F);
+    const auto* formation = registry.find(result.group_id);
     ASSERT_NE(formation, nullptr);
-    formation->facing = facing;
-    formation->anchor += QVector3D(0.0F, 0.0F, 2.0F);
-    auto const revision = formation->plan_revision;
-    ASSERT_TRUE(ArmyFormationRuntime::replan(world, result.group_id));
-    formation = registry.find(result.group_id);
-    ASSERT_NE(formation, nullptr);
-    EXPECT_GT(formation->plan_revision, revision);
-    EXPECT_FALSE(formation->compressed);
     for (const auto& slot : formation->slot_list) {
-      EXPECT_EQ(slot.id, slot_of[slot.occupant])
-          << "rank or file swapped at " << facing;
-      EXPECT_EQ(slot.local_offset, local_of[slot.occupant])
-          << "the shape drifted at " << facing;
-      EXPECT_FLOAT_EQ(slot.facing, facing);
+      EXPECT_EQ(slot.local_offset, place_of[slot.occupant])
+          << "rank or file swapped at " << formation->facing;
+      EXPECT_FLOAT_EQ(slot.facing, formation->facing);
     }
     expect_disjoint(formation->slot_list, 0.0F, "while wheeling");
   }
 }
 
-TEST_F(ArmyFormationIntegrityTest, LosingATroopReplansWithoutOverlap) {
+TEST_F(ArmyFormationIntegrityTest, LosingATroopClosesTheRanksWithoutOverlap) {
   Engine::Core::World world;
   auto const units = infantry(world, 9, 0.0F);
   ArmyFormationRequest request;
@@ -404,67 +322,40 @@ TEST_F(ArmyFormationIntegrityTest, LosingATroopReplansWithoutOverlap) {
 
   auto& registry = ArmyFormationRegistry::instance();
   ASSERT_TRUE(registry.remove_member(units[4]));
-  ASSERT_TRUE(ArmyFormationRuntime::replan(world, result.group_id));
+  ASSERT_TRUE(ArmyFormationRuntime::reform(world, result.group_id));
   const auto* formation = registry.find(result.group_id);
   ASSERT_NE(formation, nullptr);
   EXPECT_EQ(formation->members.size(), units.size() - 1U);
-  EXPECT_TRUE(ArmyFormationRuntime::reference_matches_members(*formation))
-      << "the survivors form a new reference shape";
-  for (const auto& slot : formation->slot_list) {
-    EXPECT_NE(slot.occupant, units[4]);
-  }
+  EXPECT_EQ(formation->slot_list.size(), units.size() - 1U);
+  EXPECT_FALSE(formation->has_vacancy());
+  EXPECT_NEAR(formation->goal().z(), 30.0F, 2.0F) << "the army forgot its order";
   expect_disjoint(formation->slot_list, 0.0F, "after a loss");
 }
 
-TEST_F(ArmyFormationIntegrityTest,
-       ABridgeCompressesTheFormationAndOpenGroundReformsIt) {
+TEST_F(ArmyFormationIntegrityTest, AnArmyIsLedOverTheBridgeNotThroughTheRiver) {
   river_with_bridge();
 
   Engine::Core::World world;
   auto const units = infantry(world, 6, -24.0F);
   ArmyFormationRequest request;
   request.members = units;
-  request.anchor = QVector3D(0.0F, 0.0F, -24.0F);
+  request.anchor = QVector3D(20.0F, 0.0F, 24.0F);
   request.intent = ArmyFormationIntent::Line;
   request.spacing = 1.5F;
-  request.options.movement_policy = MovementPolicy::MaintainFormation;
   auto const result = ArmyFormationService::commit(world, request);
   ASSERT_TRUE(result.valid) << result.rejection_reason;
 
-  auto& registry = ArmyFormationRegistry::instance();
-  auto* formation = registry.find(result.group_id);
+  const auto* formation = ArmyFormationRegistry::instance().find(result.group_id);
   ASSERT_NE(formation, nullptr);
-  ASSERT_FALSE(formation->compressed);
-  auto const reference = formation->reference_slots;
-  ASSERT_FALSE(reference.empty());
-
-  auto* pathfinder = NavGrid::get_pathfinder();
-  formation->anchor = QVector3D(0.0F, 0.0F, 0.0F);
-  formation->facing = 0.0F;
-  ASSERT_TRUE(ArmyFormationRuntime::replan(world, result.group_id));
-  formation = registry.find(result.group_id);
-  ASSERT_NE(formation, nullptr);
-  EXPECT_TRUE(formation->compressed) << "a line cannot cross a 6 m bridge abreast";
-  expect_disjoint(formation->slot_list, 0.0F, "on the bridge");
-  for (const auto& slot : formation->slot_list) {
-    if (slot.status == SlotStatus::Blocked) {
-      continue;
+  ASSERT_GT(formation->route.size(), 1U);
+  QVector3D from = formation->anchor;
+  for (const auto& waypoint : formation->route) {
+    for (int step = 0; step <= 20; ++step) {
+      QVector3D const at =
+          from + (waypoint - from) * (static_cast<float>(step) / 20.0F);
+      EXPECT_TRUE(NavGrid::is_world_position_walkable(at))
+          << "the anchor is in the river at " << at.x() << ", " << at.z();
     }
-    auto const cell =
-        pathfinder->world_to_grid(slot.world_position.x(), slot.world_position.z());
-    EXPECT_TRUE(pathfinder->is_walkable(cell.x, cell.y))
-        << "slot in the river at " << slot.world_position.x() << ", "
-        << slot.world_position.z();
-  }
-
-  formation->anchor = QVector3D(0.0F, 0.0F, 24.0F);
-  ASSERT_TRUE(ArmyFormationRuntime::replan(world, result.group_id));
-  formation = registry.find(result.group_id);
-  ASSERT_NE(formation, nullptr);
-  EXPECT_FALSE(formation->compressed) << "open ground restores the chosen shape";
-  ASSERT_EQ(formation->slot_list.size(), reference.size());
-  for (std::size_t i = 0; i < reference.size(); ++i) {
-    EXPECT_EQ(formation->slot_list[i].occupant, reference[i].occupant);
-    EXPECT_EQ(formation->slot_list[i].local_offset, reference[i].local_offset);
+    from = waypoint;
   }
 }

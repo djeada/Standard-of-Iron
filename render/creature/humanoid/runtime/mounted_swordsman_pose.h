@@ -10,7 +10,7 @@ namespace Render::GL {
 
 struct MountedSwordsmanPoseTuning {
   float stirrup_inset_factor = 0.82F;
-  float stirrup_drop_scale = 0.74F;
+  float stirrup_leg_fraction = 0.74F;
   float stirrup_forward_bias = 0.12F;
   float stirrup_back_offset = -0.02F;
   float stirrup_height_bias = 0.18F;
@@ -37,18 +37,24 @@ struct MountedSwordsmanPoseTuning {
 inline void tune_mounted_swordsman_frame(const HorseDimensions& dims,
                                          MountedAttachmentFrame& mount,
                                          const MountedSwordsmanPoseTuning& cfg = {}) {
+  // The attachment points follow the authored horse mesh. The procedural
+  // body width is narrower and would pull the boots inside its flanks.
+  float const half_span =
+      0.5F * (mount.stirrup_attach_right - mount.stirrup_attach_left).length();
+  constexpr float leg_length =
+      HumanProportions::UPPER_LEG_LEN + HumanProportions::LOWER_LEG_LEN;
   auto reposition_stirrup = [&](Side side) {
     float const sign = (side == Side::Left) ? -1.0F : 1.0F;
     QVector3D attach =
         mount.seat_position +
-        mount.seat_right * (sign * dims.body_width * cfg.stirrup_inset_factor) +
+        mount.seat_right * (sign * half_span * cfg.stirrup_inset_factor) +
         mount.seat_forward * (dims.body_length * cfg.stirrup_forward_bias +
                               dims.seat_forward_offset * 0.20F) -
         mount.seat_up * (dims.stirrup_drop * cfg.stirrup_height_bias);
     QVector3D bottom =
-        attach - mount.seat_up * (dims.stirrup_drop * cfg.stirrup_drop_scale) +
+        attach - mount.seat_up * (leg_length * cfg.stirrup_leg_fraction) +
         mount.seat_forward * (dims.body_length * cfg.stirrup_back_offset) +
-        mount.seat_right * (sign * dims.body_width * cfg.stirrup_outward_bias);
+        mount.seat_right * (sign * half_span * cfg.stirrup_outward_bias);
 
     if (side == Side::Left) {
       mount.stirrup_attach_left = attach;

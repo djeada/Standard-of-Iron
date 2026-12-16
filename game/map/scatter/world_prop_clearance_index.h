@@ -34,6 +34,12 @@ public:
   [[nodiscard]] auto
   walker_overlap_depth(float world_x, float world_z, float radius) const -> float;
 
+  // What a body led by hand finds here; see world_prop_footing.
+  [[nodiscard]] auto footing(float world_x,
+                             float world_z,
+                             float radius,
+                             float reach) const -> WorldPropFooting;
+
   auto push_out(float& world_x, float& world_z, float radius) const -> bool;
 
   struct Point {

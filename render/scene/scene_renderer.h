@@ -181,10 +181,12 @@ public:
   }
   void set_presented_commander_pose(Engine::Core::EntityID entity_id,
                                     const QVector3D& position,
-                                    float yaw) {
+                                    float yaw,
+                                    float lift) {
     m_presented_commander_id = entity_id;
     m_presented_commander_position = position;
     m_presented_commander_yaw = yaw;
+    m_presented_commander_lift = lift;
   }
   void clear_presented_commander_pose() { m_presented_commander_id = 0; }
   void set_local_owner_id(int owner_id) { m_view.set_local_owner_id(owner_id); }
@@ -195,9 +197,8 @@ public:
   order_markers_visible_for_owner(int owner_id) const noexcept -> bool override {
     return m_view.order_markers_visible_for_owner(owner_id);
   }
-  [[nodiscard]] auto selection_markers_visible() const noexcept -> bool {
-    return !m_view.cinematic_mode() &&
-           m_view.world_render_mode() != WorldRenderMode::Rpg;
+  [[nodiscard]] auto command_marks_visible() const noexcept -> bool {
+    return m_view.command_marks_visible();
   }
   void set_force_full_creature_lod(bool enabled) {
     m_view.set_force_full_creature_lod(enabled);
@@ -680,6 +681,7 @@ private:
   Engine::Core::EntityID m_presented_commander_id{0};
   QVector3D m_presented_commander_position{0.0F, 0.0F, 0.0F};
   float m_presented_commander_yaw{0.0F};
+  float m_presented_commander_lift{0.0F};
 
   AsyncTemplatePrewarm m_async_prewarm;
   bool m_loading_overlay_active = false;

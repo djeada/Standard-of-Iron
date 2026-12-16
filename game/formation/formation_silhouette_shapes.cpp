@@ -64,8 +64,6 @@ void place_perimeter(std::vector<FormationSlot>& slot_list,
     const Post& post = posts[k];
     slot.local_offset = QVector3D(post.x, 0.0F, post.z);
     slot.local_facing = post.facing;
-    slot.rank = post.z > 0.0F ? 0 : 1;
-    slot.file = static_cast<int>(k);
   }
 }
 
@@ -91,8 +89,6 @@ void place_inner_block(std::vector<FormationSlot>& slot_list,
         (static_cast<float>(inner_rows - 1) * 0.5F - static_cast<float>(row)) *
             inner_pitch);
     slot.local_facing = 0.0F;
-    slot.rank = 2 + row;
-    slot.file = file;
   }
 }
 
@@ -137,8 +133,6 @@ void place_ring(std::vector<FormationSlot>& slot_list,
     auto& slot = slot_list[ring.front()];
     slot.local_offset = QVector3D();
     slot.local_facing = 0.0F;
-    slot.rank = 0;
-    slot.file = 0;
     return;
   }
   constexpr float k_pi = 3.14159265F;
@@ -173,8 +167,6 @@ void place_ring(std::vector<FormationSlot>& slot_list,
       degrees -= 360.0F;
     }
     slot.local_facing = degrees;
-    slot.rank = std::cos(angle) > 0.1F ? 0 : 1;
-    slot.file = static_cast<int>(k);
   }
 }
 

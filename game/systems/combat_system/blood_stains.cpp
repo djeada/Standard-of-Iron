@@ -55,7 +55,8 @@ auto blood_stain_scale(const Engine::Core::UnitComponent* unit) -> float {
 void spawn_blood_stain(Engine::Core::World* world,
                        const Engine::Core::Entity* target,
                        float spread,
-                       std::uint32_t variation) {
+                       std::uint32_t variation,
+                       const std::optional<QVector3D>& wound) {
   if (world == nullptr || target == nullptr) {
     return;
   }
@@ -93,10 +94,12 @@ void spawn_blood_stain(Engine::Core::World* world,
   float const offset_reach =
       spread * std::sqrt(hash_to_unit_open(id_seed * 419U + position_seed * 13U));
 
+  float const x = wound.has_value() ? wound->x() : transform->position.x;
+  float const z = wound.has_value() ? wound->z() : transform->position.z;
   blood_stain->add_component<Engine::Core::TransformComponent>(
-      transform->position.x + (std::cos(offset_angle) * offset_reach),
+      x + (std::cos(offset_angle) * offset_reach),
       transform->position.y,
-      transform->position.z + (std::sin(offset_angle) * offset_reach));
+      z + (std::sin(offset_angle) * offset_reach));
   blood_stain->add_component<Engine::Core::BloodStainComponent>(
       radius,
       Engine::Core::Defaults::k_blood_stain_default_lifetime,

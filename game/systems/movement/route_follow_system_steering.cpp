@@ -4,7 +4,6 @@
 #include <cmath>
 
 #include "command_service.h"
-#include "formation/army_formation_registry.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "util/planar_math.h"
@@ -131,8 +130,6 @@ void RouteFollowSystem::Steering::publish_direct_control_intent(
 void RouteFollowSystem::Steering::publish_route_facts(FollowFrame& frame) {
   auto* facts = &frame.facts;
   auto* movement = &frame.movement;
-  auto& world = frame.world;
-  auto const id = frame.entity.get_id();
   facts->route.has_goal = movement->get_has_target();
   facts->route.command_sequence = movement->get_order_sequence();
   facts->route.route_id = movement->get_route_id();
@@ -140,20 +137,7 @@ void RouteFollowSystem::Steering::publish_route_facts(FollowFrame& frame) {
   facts->route.topology_revision = movement->get_topology_revision();
   facts->route.lane_offset = movement->get_route_lane_offset();
   facts->route.lane_scale = movement->get_route_lane_scale();
-  facts->route.cohesion_pace = 0.0F;
-  const auto* membership =
-      world.try_get<Engine::Core::ArmyFormationMembershipComponent>(id);
-  if (membership != nullptr && membership->is_valid()) {
-    const auto* formation =
-        Game::Formation::ArmyFormationRegistry::for_world(world).find(
-            membership->group_id);
-    if (formation != nullptr) {
-      facts->route.cohesion_pace = formation->cohesion_pace;
-    }
-  }
-  if (facts->route.cohesion_pace <= 0.0F) {
-    facts->route.cohesion_pace = movement->get_declared_group_pace();
-  }
+  facts->route.cohesion_pace = movement->get_declared_group_pace();
   facts->route.requested_goal_x = movement->get_requested_goal_x();
   facts->route.requested_goal_z = movement->get_requested_goal_z();
   facts->route.resolved_goal_x = movement->get_goal_x();

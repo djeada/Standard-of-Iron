@@ -7,7 +7,6 @@
 #include "../core/ambient_session.h"
 #include "army_formation_ambient.h"
 #include "army_formation_codec.h"
-#include "army_formation_manoeuvre.h"
 #include "army_formation_planner.h"
 
 namespace Game::Formation {
@@ -62,10 +61,6 @@ void ArmyFormationRegistry::take_from_other_group(EntityID member,
   old.members.erase(std::remove(old.members.begin(), old.members.end(), member),
                     old.members.end());
   vacate_slots(old, member);
-  old.stragglers.erase(
-      std::remove(old.stragglers.begin(), old.stragglers.end(), member),
-      old.stragglers.end());
-  old.needs_replan = true;
   if (old.members.empty()) {
     m_groups.erase(group);
   }
@@ -80,7 +75,6 @@ auto ArmyFormationRegistry::create_group(FormationDoctrineId doctrine,
   formation.doctrine = std::move(doctrine);
   formation.intent = intent;
   formation.members = std::move(members);
-  formation.needs_replan = true;
 
   for (auto const member : formation.members) {
     take_from_other_group(member, formation.id);
@@ -113,54 +107,26 @@ void ArmyFormationRegistry::remove_group(FormationGroupID id) {
   m_groups.erase(it);
 }
 
-auto ArmyFormationRegistry::replace_members(
-    FormationGroupID id, std::vector<EntityID> members) -> std::vector<EntityID> {
+void ArmyFormationRegistry::replace_members(FormationGroupID id,
+                                            std::vector<EntityID> members) {
   auto* formation = find(id);
   if (formation == nullptr) {
-    return {};
+    return;
   }
-
-  std::vector<EntityID> dropped;
   for (auto const previous : formation->members) {
-    if (std::find(members.begin(), members.end(), previous) == members.end()) {
-      dropped.push_back(previous);
-    }
+    unlink_member(previous, id);
   }
-
-  for (auto const member : dropped) {
-    unlink_member(member, id);
-    vacate_slots(*formation, member);
-  }
-
   for (auto const member : members) {
     take_from_other_group(member, id);
     link_member(member, id);
   }
-
   formation->members = std::move(members);
-  formation->needs_replan = true;
-  return dropped;
 }
 
 auto ArmyFormationRegistry::members_of(FormationGroupID id) const
     -> std::vector<EntityID> {
   const auto* formation = find(id);
   return formation == nullptr ? std::vector<EntityID>{} : formation->members;
-}
-
-auto ArmyFormationRegistry::add_member(FormationGroupID id, EntityID entity) -> bool {
-  auto* formation = find(id);
-  if (formation == nullptr) {
-    return false;
-  }
-  if (formation->has_member(entity)) {
-    return false;
-  }
-  remove_member(entity);
-  formation->members.push_back(entity);
-  formation->needs_replan = true;
-  link_member(entity, id);
-  return true;
 }
 
 auto ArmyFormationRegistry::remove_member(EntityID entity) -> bool {
@@ -178,7 +144,6 @@ auto ArmyFormationRegistry::remove_member(EntityID entity) -> bool {
   auto& list = formation->members;
   list.erase(std::remove(list.begin(), list.end(), entity), list.end());
   vacate_slots(*formation, entity);
-  formation->needs_replan = true;
   if (list.empty()) {
     m_groups.erase(group_id);
   }
@@ -197,7 +162,7 @@ void ArmyFormationRegistry::apply_plan(FormationGroupID id,
     return;
   }
   if (formation->intent != plan.intent) {
-    formation->manoeuvre.clear();
+    formation->manoeuvre = {};
   }
   formation->doctrine = plan.doctrine;
   formation->intent = plan.intent;
@@ -209,12 +174,9 @@ void ArmyFormationRegistry::apply_plan(FormationGroupID id,
   formation->slot_spacing = plan.slot_spacing;
   formation->slot_list = plan.slot_list;
   formation->compressed = plan.narrowed;
-  if (!plan.narrowed) {
-    formation->reference_slots = plan.slot_list;
-  }
-  formation->needs_replan = false;
-  ++formation->plan_revision;
-  Manoeuvre::reapply(*formation);
+  formation->route.clear();
+  formation->goal_facing = plan.facing;
+  formation->seat();
   reindex_membership(*formation);
 }
 

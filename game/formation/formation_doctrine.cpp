@@ -160,7 +160,6 @@ auto column_template(ArmyFormationIntent intent,
   tmpl.max_frontage = 32.0F;
   tmpl.depth_scale = 1.0F;
   tmpl.spacing_scale = spacing_scale;
-  tmpl.default_movement = MovementPolicy::MaintainFormation;
 
   DoctrineLineRule vanguard = infantry_line(
       ArmyRole::Vanguard, k_any_cavalry, 0U, 2, 1.0F, 1.0F, 1.0F, 0.0F, 0.0F, jitter);
@@ -206,7 +205,6 @@ auto battle_order_template(const DoctrineIntentTemplate& base,
   tmpl.max_depth = 0.0F;
   tmpl.reserve_rows = 0;
   tmpl.default_flank = FlankPreference::Balanced;
-  tmpl.default_movement = MovementPolicy::MaintainFormation;
   switch (intent) {
   case ArmyFormationIntent::TriplexAcies:
     tmpl.unit_files_aspect = 1.6F;
@@ -647,7 +645,6 @@ auto make_iron_sepulcher_doctrine() -> FormationDoctrine {
   burial_guard.reserve_rows = 1;
   burial_guard.default_flank = FlankPreference::Balanced;
   burial_guard.default_ranged = RangedPlacement::Rear;
-  burial_guard.default_movement = MovementPolicy::MaintainFormation;
 
   burial_guard.lines.push_back(
       infantry_line(ArmyRole::Vanguard,

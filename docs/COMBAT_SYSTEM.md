@@ -198,12 +198,24 @@ The camera dives from where you were looking onto the commander's shoulder
 rather than cutting, and when the battle ends while you are on the ground, the
 camera holds on the final blow for a few seconds before the verdict.
 
-**Movement.** The commander is a body like every other in the simulation and
-obeys the same ground rules, with person-sized clearances, so you can slip
-between trees a formation would route round and slide along a wall instead of
-stopping. Unlike the army, you can scramble up a hillside instead of using the
-ramps, and walk the low skirts of mountains. Only what stands in your way stops
-you: you can pass between a ruin's columns and step onto a shrine's plinth. A dodge is a 2.5 m leap with invulnerability for its first 0.2 seconds,
+**Movement.** Only what you can see stops you, and only if it is too high to
+step on. You slip between trees a formation would route round, walk over a low
+stone, jump a higher one, go round a boulder you walk straight into and slide
+along a wall. You can pass between a ruin's columns and step onto a shrine's
+plinth. Unlike the army, you can scramble up a hillside instead of using the
+ramps, walk the low skirts of mountains, and go down any slope on foot or in a
+jump. Water lets you in to the shins.
+[PATHFINDING_ARCHITECTURE.md](PATHFINDING_ARCHITECTURE.md) has the rules.
+
+**The view.** The camera hangs on one spring that follows the height of his
+feet, so steps, jumps and falls reach it smoothed. It stands back and widens
+while you hold the run key, not while he is actually running, so losing his
+breath changes his pace and not the picture. Nothing made for commanding from
+above is drawn down here: no order flags, aura zones, selection or range rings.
+New markers of that kind ask `command_marks_visible()` first. A hit shows as a
+bare number and sparks where the weapon met the body.
+
+A dodge is a 2.5 m leap with invulnerability for its first 0.2 seconds,
 in whichever direction you roll. The model flips forward, sideways or backward
 to match.
 
@@ -273,7 +285,8 @@ Enemy commanders carry wounds by the same rules.
 
 **Stamina.** A light attack costs 12, a heavy 22, a dodge 18, and guarding 8 a
 second, out of at least 180. Regeneration is at least 30 a second after a short
-pause, so a breath of six seconds refills the bar. These were tuned in play:
+pause, so a breath of six seconds refills the bar. Run it dry and he is winded: he
+walks, whatever you hold, until 35% of it is back. These were tuned in play:
 with the old generic costs, a commander got six swings and then stood winded for
 most of every fight.
 

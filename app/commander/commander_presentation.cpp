@@ -7,11 +7,13 @@
 
 #include "app/audio/city_soundscape.h"
 #include "game/audio/audio_cues.h"
+#include "game/commander/commander_motor.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
 #include "game/systems/combat_actions/commander_defense_timeline.h"
 #include "game/systems/navigation/gate_service.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 
 namespace App::Core {
@@ -138,6 +140,13 @@ void CommanderPresentation::publish_sample(
     return;
   }
 
+  auto const* registry = commander.registry();
+  auto const* data =
+      registry != nullptr
+          ? registry->try_get<Engine::Core::CommanderComponent>(commander.get_id())
+          : nullptr;
+  float const feet =
+      transform.position.y + (data != nullptr ? data->jump_height_offset : 0.0F);
   auto const previous = sample->position;
   float const step_x = transform.position.x - previous.x;
   float const step_z = transform.position.z - previous.z;
@@ -148,8 +157,10 @@ void CommanderPresentation::publish_sample(
 
   sample->previous_position = sample->valid ? previous : transform.position;
   sample->previous_yaw = sample->valid ? sample->yaw : transform.rotation.y;
+  sample->previous_feet = sample->valid ? sample->feet : feet;
   sample->position = transform.position;
   sample->yaw = transform.rotation.y;
+  sample->feet = feet;
   sample->tick_seconds = dt;
   sample->snap = teleported || m_snap_requested;
   sample->valid = true;
@@ -167,6 +178,8 @@ auto CommanderPresentation::advance_pose(
   if (sample == nullptr || !sample->valid) {
     m_pose.position = transform.position;
     m_pose.yaw = transform.rotation.y;
+    m_pose.feet = transform.position.y;
+    m_pose.lift = 0.0F;
     m_pose.alpha = 1.0F;
     m_pose.extrapolated = false;
     m_pose_valid = true;
@@ -175,6 +188,12 @@ auto CommanderPresentation::advance_pose(
 
   float const age = m_clock.advance(*sample, dt);
   m_pose = Engine::Core::resolve_presentation_pose(*sample, age);
+  // The body is drawn on the ground it stands over. Between two ticks that
+  // ground is not halfway between theirs, so the lift is measured from it here.
+  m_pose.lift = m_pose.feet - (Game::Commander::CommanderMotor::is_on_wall(commander)
+                                   ? m_pose.position.y
+                                   : Game::Systems::LedGround::surface_height(
+                                         m_pose.position.x, m_pose.position.z));
   m_pose_valid = true;
   sample->presented_position = m_pose.position;
   sample->presented_yaw = m_pose.yaw;
@@ -200,11 +219,11 @@ auto build_camera_inputs(Engine::Core::World& world,
   inputs.view_yaw_degrees = feed.view_yaw;
   inputs.view_pitch_degrees = feed.view_pitch;
   inputs.move_speed = feed.move_speed;
+  inputs.run_held = feed.run_held;
   inputs.move_right_axis = feed.move_right_axis;
-  inputs.move_running = feed.move_running;
   inputs.aiming_bow = is_aiming_bow(commander);
   if (auto const* cmd = commander.get_component<Engine::Core::CommanderComponent>()) {
-    inputs.jump_height_offset = cmd->jump_height_offset;
+    inputs.airborne = cmd->jump_active;
     inputs.close_camera_mode = cmd->close_camera_mode;
   }
   inputs.lock_target_active = feed.lock_target_position.has_value();
@@ -214,8 +233,7 @@ auto build_camera_inputs(Engine::Core::World& world,
       1.0F -
       std::clamp(feed.dodge_timer / std::max(feed.dodge_span, 0.05F), 0.0F, 1.0F);
   inputs.dodge_direction = feed.dodge_direction;
-  inputs.commander_position =
-      QVector3D(pose.position.x, pose.position.y, pose.position.z);
+  inputs.commander_position = QVector3D(pose.position.x, pose.feet, pose.position.z);
   inputs.lock_target_position = feed.lock_target_position;
   if (!feed.lock_target_position.has_value()) {
     inputs.soft_focus_position =

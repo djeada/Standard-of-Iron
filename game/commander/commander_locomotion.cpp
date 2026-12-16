@@ -16,9 +16,27 @@ namespace Game::Commander {
 
 namespace {
 
-constexpr float k_jump_duration = 0.96F;
-constexpr float k_jump_peak_height = 0.72F;
 constexpr float k_dive_fall_velocity = -11.0F;
+
+// His feet keep to the slope under him, and take a step or a kerb at this speed
+// and a little more the faster he goes. A drop deeper than the ledge is a fall.
+constexpr float k_slope_give = 1.2F;
+constexpr float k_step_grade = 0.35F;
+constexpr float k_settle_speed = 1.6F;
+constexpr float k_ledge_height = 0.12F;
+constexpr float k_contact_skin = 1.0e-4F;
+constexpr float k_audible_landing_speed = 1.5F;
+
+// The jump pose runs 0 to 1 over a flight with the top of the leap at the
+// middle. Going down it follows the height still to fall, so a long drop holds
+// the top of the leap until the ground comes up.
+auto flight_phase(float velocity, float height) -> float {
+  if (velocity >= 0.0F) {
+    return 0.5F * (1.0F - std::min(velocity / k_commander_jump_speed_mps, 1.0F));
+  }
+  float const left = std::clamp(height / k_commander_jump_height, 0.0F, 1.0F);
+  return 0.5F * (1.0F + std::sqrt(1.0F - left));
+}
 
 constexpr float k_fov_kick_decay = 22.0F;
 constexpr float k_dodge_fov_kick = 14.0F;
@@ -91,15 +109,24 @@ auto slope_speed_scale(const MotionTickInput& input,
                        const QVector3D& direction) -> float {
   float const climb = -QVector3D::dotProduct(direction, input.slope_downhill);
   if (climb <= 0.0F) {
-    return 1.0F;
+    // Downhill he covers the same ground; seen from above it is less.
+    float const fall = climb * input.slope_grade;
+    return 1.0F / std::sqrt(1.0F + (fall * fall));
   }
   return 1.0F -
          (k_commander_slope_uphill_cost * climb * slope_steepness(input.slope_grade));
 }
 
-auto slides_down(const MotionTickInput& input, float requested_speed) -> bool {
-  return requested_speed <= 0.0F && !input.jump_active && !input.holds_footing &&
-         input.slope_grade >= k_commander_slope_slide_grade;
+// Nobody rests on a steep face, and one too steep to climb carries him down
+// even while he pushes against it.
+auto slides_down(const MotionTickInput& input, const WalkPlan& plan) -> bool {
+  if (input.jump_active || input.holds_footing ||
+      input.slope_grade < k_commander_slope_slide_grade) {
+    return false;
+  }
+  return plan.speed <= 0.0F ||
+         (input.slope_too_steep &&
+          QVector3D::dotProduct(plan.direction, input.slope_downhill) < -0.35F);
 }
 
 auto plan_walk(const CommanderHandles& body,
@@ -159,8 +186,20 @@ auto CommanderLocomotion::move_basis(
                   right * static_cast<float>(right_axis)};
 }
 
-auto CommanderLocomotion::frees_within(float seconds) const -> bool {
-  float remaining = std::max(0.0F, m_jump_timer);
+auto CommanderLocomotion::airborne(const CommanderHandles& body) -> bool {
+  return body.commander_data != nullptr && body.commander_data->jump_active;
+}
+
+auto CommanderLocomotion::frees_within(const CommanderHandles& body,
+                                       float seconds) const -> bool {
+  float remaining = 0.0F;
+  if (airborne(body)) {
+    float const velocity = body.commander_data->airborne_velocity;
+    float const height = std::max(0.0F, body.commander_data->jump_height_offset);
+    remaining = (velocity + std::sqrt((velocity * velocity) +
+                                      (2.0F * k_commander_gravity_mps2 * height))) /
+                k_commander_gravity_mps2;
+  }
   if (m_dodge_state == DodgeState::Rolling) {
     remaining = std::max(
         remaining,
@@ -176,27 +215,12 @@ void CommanderLocomotion::decay_dodge_kick(float dt) {
   m_dodge_fov_kick = std::max(0.0F, m_dodge_fov_kick - k_fov_kick_decay * dt);
 }
 
-void CommanderLocomotion::resume_authored_jump(
-    const CommanderHandles& body,
-    const Engine::Core::RpgCommanderActionComponent* running_action,
-    const Game::Systems::CombatActions::CombatActionDefinition* current_definition) {
-  bool const authored_airborne_action =
-      running_action != nullptr && running_action->action_running &&
-      current_definition != nullptr &&
-      current_definition->locomotion ==
-          Game::Systems::CombatActions::ActionLocomotionRequirement::Airborne;
-  if (m_jump_timer > 0.0F || body.commander_data == nullptr ||
-      !body.commander_data->jump_active || !authored_airborne_action) {
-    return;
-  }
-
-  float const authored_phase =
-      std::clamp(running_action->normalized_action_time, 0.0F, 0.96F);
-  m_jump_timer = std::max(0.04F, k_jump_duration * (1.0F - authored_phase));
-}
-
 void CommanderLocomotion::begin_jump(const CommanderHandles& body, bool followup) {
-  m_jump_timer = k_jump_duration;
+  auto& data = *body.commander_data;
+  data.jump_active = true;
+  // Running uphill carries into the leap; running downhill does not cut it short.
+  data.airborne_velocity =
+      k_commander_jump_speed_mps + std::max(0.0F, data.airborne_velocity);
   m_jump_followup_pending = followup;
   publish_cue(body.entity, Game::Audio::Cue::k_combat_jump);
 
@@ -205,42 +229,54 @@ void CommanderLocomotion::begin_jump(const CommanderHandles& body, bool followup
   }
 }
 
-void CommanderLocomotion::tick_jump_timer(const CommanderHandles& body, float dt) {
-  auto* cmd_comp = body.commander_data;
-  float jump_phase = 0.0F;
-  float jump_height_offset = 0.0F;
-  if (m_jump_timer > 0.0F) {
-    if (cmd_comp != nullptr && cmd_comp->dive_attack_active) {
-      m_jump_timer = std::min(m_jump_timer, k_jump_duration * 0.42F);
-      m_jump_timer = std::max(0.0F, m_jump_timer - dt * 2.8F);
-    }
-    m_jump_timer = std::max(0.0F, m_jump_timer - dt);
-    if (m_jump_timer <= 0.0F) {
-      publish_cue(body.entity, Game::Audio::Cue::k_combat_land);
-      if (cmd_comp != nullptr) {
-        cmd_comp->dive_attack_active = false;
-        cmd_comp->airborne_velocity = 0.0F;
-      }
-    }
-    jump_phase = 1.0F - (m_jump_timer / k_jump_duration);
-    const float normalized_phase = std::clamp(jump_phase, 0.0F, 1.0F);
-    jump_height_offset =
-        k_jump_peak_height * 4.0F * normalized_phase * (1.0F - normalized_phase);
-  }
-  bool const jump_active = m_jump_timer > 0.0F;
-  if (cmd_comp == nullptr) {
+void CommanderLocomotion::settle_feet(const CommanderHandles& body,
+                                      const FeetTickInput& input) {
+  auto* data = body.commander_data;
+  if (data == nullptr || input.dt <= 0.0F) {
     return;
   }
-  cmd_comp->jump_active = jump_active;
-  cmd_comp->jump_phase = jump_phase;
-  cmd_comp->jump_height_offset = jump_height_offset;
-  if (jump_active) {
-    cmd_comp->airborne_velocity =
-        cmd_comp->dive_attack_active
-            ? k_dive_fall_velocity
-            : (4.0F * k_jump_peak_height / k_jump_duration) *
-                  (1.0F - 2.0F * std::clamp(jump_phase, 0.0F, 1.0F));
+  float const pace = input.travelled / input.dt;
+  float const reach =
+      (k_settle_speed + ((k_step_grade + (k_slope_give * input.grade)) * pace)) *
+      input.dt;
+  float const drop = input.feet_before - input.support;
+  if (!data->jump_active && drop > reach + k_ledge_height) {
+    data->jump_active = true;
+    data->airborne_velocity = std::min(data->airborne_velocity, 0.0F);
   }
+
+  float feet = input.feet_before;
+  if (data->jump_active) {
+    if (data->dive_attack_active) {
+      data->airborne_velocity = std::min(data->airborne_velocity, k_dive_fall_velocity);
+    }
+    float const gravity = data->airborne_velocity < -k_commander_jump_speed_mps
+                              ? k_commander_fall_gravity_mps2
+                              : k_commander_gravity_mps2;
+    feet +=
+        (data->airborne_velocity * input.dt) - (0.5F * gravity * input.dt * input.dt);
+    data->airborne_velocity -= gravity * input.dt;
+    if (feet <= input.support + k_contact_skin) {
+      if (data->airborne_velocity < -k_audible_landing_speed) {
+        publish_cue(body.entity, Game::Audio::Cue::k_combat_land);
+      }
+      data->jump_active = false;
+      data->dive_attack_active = false;
+      data->airborne_velocity = 0.0F;
+      feet = std::max(feet, input.ground);
+    }
+  } else {
+    feet += std::clamp(-drop, -reach, reach);
+    data->airborne_velocity = (feet - input.feet_before) / input.dt;
+  }
+
+  data->jump_height_offset = feet - input.ground;
+  if (std::abs(data->jump_height_offset) < k_contact_skin) {
+    data->jump_height_offset = 0.0F;
+  }
+  data->jump_phase = data->jump_active
+                         ? flight_phase(data->airborne_velocity, feet - input.support)
+                         : 0.0F;
 }
 
 auto CommanderLocomotion::advance_jump(const CommanderHandles& body,
@@ -253,7 +289,6 @@ auto CommanderLocomotion::advance_jump(const CommanderHandles& body,
                 static_cast<Game::Systems::CombatActions::CombatActionId>(
                     running_action->combat_action_id))
           : nullptr;
-  resume_authored_jump(body, running_action, current_definition);
 
   auto const* combat_state =
       body.entity.get_component<Engine::Core::CombatStateComponent>();
@@ -262,12 +297,13 @@ auto CommanderLocomotion::advance_jump(const CommanderHandles& body,
                                    Game::Systems::CombatActions::CombatActionId::None;
   const bool jump_blocked_by_action =
       m_dodge_state != DodgeState::None || input.primary_held || input.guard_held ||
-      input.ability_requested || input.staggered ||
+      input.ability_requested || input.staggered || input.slipping ||
       (combat_state != nullptr &&
        combat_state->animation_state != Engine::Core::CombatAnimationState::Idle &&
        !can_jump_branch);
   const bool should_jump =
-      input.jump_pressed && m_jump_timer <= 0.0F && !jump_blocked_by_action &&
+      input.jump_pressed && body.commander_data != nullptr && !airborne(body) &&
+      !jump_blocked_by_action &&
       can_pay_movement_action(body.entity,
                               Engine::Core::CombatStateComponent::k_stamina_cost_jump);
   const bool jump_refused = input.jump_pressed && !should_jump;
@@ -283,8 +319,7 @@ auto CommanderLocomotion::advance_jump(const CommanderHandles& body,
     begin_jump(body, can_jump_branch);
   }
 
-  tick_jump_timer(body, input.dt);
-  result.active = m_jump_timer > 0.0F;
+  result.active = airborne(body);
   return result;
 }
 
@@ -297,7 +332,7 @@ auto CommanderLocomotion::try_start_dodge(const CommanderHandles& body,
                           can_pay_movement_action(body.entity, k_running_leap.stamina);
   const DodgeLeap& leap = from_a_run ? k_running_leap : k_standing_leap;
   const bool should_dodge = input.pressed && !input.staggered &&
-                            m_dodge_state == DodgeState::None && m_jump_timer <= 0.0F &&
+                            m_dodge_state == DodgeState::None && !airborne(body) &&
                             body_allows_now(body.entity).accepts_dodge &&
                             can_pay_movement_action(body.entity, leap.stamina);
   const bool dodge_refused = input.pressed && !should_dodge;
@@ -444,9 +479,15 @@ void CommanderLocomotion::accelerate_toward(const QVector3D& desired_velocity,
                                             float dt) {
   QVector3D const velocity_delta = desired_velocity - m_planar_velocity;
   float const velocity_delta_length = velocity_delta.length();
+  // Keeping his heading and only slowing is a change of gait, not a stop.
+  float const heading = QVector3D::dotProduct(desired_velocity, m_planar_velocity);
+  bool const easing_down = target_speed > 0.0F &&
+                           m_planar_velocity.length() > target_speed &&
+                           heading > 0.95F * target_speed * m_planar_velocity.length();
   float const acceleration_limit =
-      (target_speed > 0.0F ? k_commander_ground_acceleration_mps2
-                           : k_commander_ground_deceleration_mps2) *
+      (easing_down           ? k_commander_ease_to_walk_mps2
+       : target_speed > 0.0F ? k_commander_ground_acceleration_mps2
+                             : k_commander_ground_deceleration_mps2) *
       std::max(dt, 0.0F);
   if (velocity_delta_length <= acceleration_limit || velocity_delta_length <= 1.0e-5F) {
     m_planar_velocity = desired_velocity;
@@ -482,7 +523,7 @@ void CommanderLocomotion::walk(const CommanderHandles& body,
                                MotorReport& report) {
   auto& transform = body.transform;
   auto plan = plan_walk(body, input, report.move);
-  if (slides_down(input, plan.speed)) {
+  if (slides_down(input, plan)) {
     plan.direction = input.slope_downhill;
     plan.speed = k_commander_slope_slide_speed;
     report.move = input.slope_downhill;
@@ -506,15 +547,17 @@ void CommanderLocomotion::walk(const CommanderHandles& body,
 
   const float nx = transform.position.x + m_planar_velocity.x() * input.dt;
   const float nz = transform.position.z + m_planar_velocity.z() * input.dt;
-  auto const step =
-      motor.advance(body.entity,
-                    transform,
-                    {.from = position_of(transform),
-                     .to = QVector3D(nx, transform.position.y, nz),
-                     .source = input.jump_active ? CommanderDisplacementSource::Airborne
-                                                 : CommanderDisplacementSource::Walk,
-                     .airborne = input.jump_active,
-                     .dt = input.dt});
+  auto const step = motor.advance(
+      body.entity,
+      transform,
+      {.from = position_of(transform),
+       .to = QVector3D(nx, transform.position.y, nz),
+       .wish =
+           input.jump_active ? QVector3D() : plan.direction * (plan.speed * input.dt),
+       .source = input.jump_active ? CommanderDisplacementSource::Airborne
+                                   : CommanderDisplacementSource::Walk,
+       .airborne = input.jump_active,
+       .dt = input.dt});
   report.source = step.source;
   report.blocked = step.blocked;
   report.slid = step.slid;
@@ -636,7 +679,6 @@ void CommanderLocomotion::reset() {
   m_dodge_timer = 0.0F;
   m_dodge_direction = QVector3D(0.0F, 0.0F, 1.0F);
   m_dodge_fov_kick = 0.0F;
-  m_jump_timer = 0.0F;
   m_jump_followup_pending = false;
 }
 

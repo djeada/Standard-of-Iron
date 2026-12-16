@@ -28,21 +28,13 @@ namespace {
            movement->get_vz() * movement->get_vz()) > 1.0e-5F ||
           movement->get_has_target() || movement->has_waypoints());
 }
-void deplete_stamina(Engine::Core::StaminaComponent& stamina,
-                     float delta_time) noexcept {
-  stamina.stamina =
-      std::max(0.0F, stamina.stamina - stamina.depletion_rate * delta_time);
-}
-
 // A torso wound starves the breath a fighter gets back.
 void regenerate_stamina(const Engine::Core::Entity& fighter,
                         Engine::Core::StaminaComponent& stamina,
                         float delta_time) {
-  stamina.stamina =
-      std::min(stamina.max_stamina,
-               stamina.stamina + stamina.regen_rate * delta_time *
-                                     Game::Systems::RpgCombat::wound_penalty(
-                                         fighter, Engine::Core::BodyRegion::Torso));
+  stamina.refund(stamina.regen_rate * delta_time *
+                 Game::Systems::RpgCombat::wound_penalty(
+                     fighter, Engine::Core::BodyRegion::Torso));
 }
 
 } // namespace
@@ -82,7 +74,7 @@ void StaminaSystem::run(Engine::Core::SystemContext& context) {
         stamina->is_running = true;
       }
       if (stamina->is_running) {
-        deplete_stamina(*stamina, delta_time);
+        stamina->drain(stamina->depletion_rate * delta_time);
         if (!stamina->has_stamina()) {
           stamina->is_running = false;
         }

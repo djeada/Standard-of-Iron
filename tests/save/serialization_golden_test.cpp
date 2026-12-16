@@ -69,7 +69,6 @@ void add_every_serialized_component(Entity* entity) {
   entity->add_component<DismantleSiteComponent>();
   entity->add_component<GateComponent>();
   entity->add_component<FormationModeComponent>();
-  entity->add_component<ArmyFormationMembershipComponent>();
   entity->add_component<UnitLayoutStateComponent>();
   entity->add_component<StaminaComponent>();
   entity->add_component<TerrainContextComponent>();

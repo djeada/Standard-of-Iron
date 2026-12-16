@@ -1,3 +1,4 @@
+#include <cmath>
 #include <gtest/gtest.h>
 
 #include "app/economy/placement_session.h"
@@ -178,10 +179,24 @@ TEST(FormationPlacement, DraggingAcrossAnArmyMakesFrontageAndCentersTheBlock) {
   EXPECT_NEAR(placement.frontage(), 8.0F, 0.001F);
   EXPECT_NEAR(placement.position().x(), 4.0F, 0.001F);
   EXPECT_TRUE(placement.facing_explicit());
+  EXPECT_NEAR(std::abs(placement.facing_degrees()), 180.0F, 0.001F)
+      << "a line drawn from left to right faces away from whoever draws it";
 
   const auto short_drag = placement.drag_to(QVector3D(0.2F, 0.0F, 0.0F));
   EXPECT_TRUE(short_drag.follow_auto_facing);
   EXPECT_FALSE(short_drag.frontage_changed);
+}
+
+TEST(FormationPlacement, ASlipOfTheHandLeavesTheArmyAsWideAsItWas) {
+  FormationPlacement placement;
+  placement.begin({1, 2, 3}, QVector3D(), false);
+  placement.set_frontage(24.0F);
+  placement.begin_drag(QVector3D(5.0F, 0.0F, 5.0F));
+  const auto step = placement.drag_to(QVector3D(6.0F, 0.0F, 5.0F));
+  EXPECT_FALSE(step.frontage_changed);
+  EXPECT_FLOAT_EQ(placement.frontage(), 24.0F);
+  EXPECT_FLOAT_EQ(placement.position().x(), 5.0F);
+  EXPECT_FALSE(placement.facing_explicit());
 }
 
 TEST(FormationPlacement, DraggingASingleUnitAimsItInsteadOfWideningIt) {

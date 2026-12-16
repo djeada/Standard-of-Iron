@@ -1127,6 +1127,59 @@ TEST(BpatRegistry, SwordHumanoidRidingChargeKeepsShieldHandMountedRelative) {
   EXPECT_NEAR(hand_l.z(), expected.z(), 0.12F);
 }
 
+TEST(BpatRegistry, RidingClipsKeepTheBootsOutsideTheHorseAndBendBothLegs) {
+  using Render::GL::HumanProportions;
+  using Render::Humanoid::HumanoidBone;
+  const auto root = TestAssets::find_creature_assets_dir("humanoid_sword.bpat");
+  if (root.empty()) {
+    GTEST_SKIP() << "baked .bpat assets not found in CWD";
+  }
+  auto& reg = BpatRegistry::instance();
+  ASSERT_TRUE(
+      reg.load_species(k_species_humanoid_sword, root + "/humanoid_sword.bpat"));
+  const auto* rig = reg.blob(k_species_humanoid_sword);
+  ASSERT_NE(rig, nullptr);
+  const auto mount =
+      Render::GL::compute_mount_frame(Render::GL::make_horse_profile(0U, {}, {}));
+  const float half_span =
+      (mount.stirrup_attach_right - mount.stirrup_attach_left).length() * 0.5F;
+  int checked = 0;
+  for (std::uint32_t i = 0; i < rig->clip_count(); ++i) {
+    const auto clip = rig->clip(i);
+    if (!clip.name.starts_with("riding_")) {
+      continue;
+    }
+    ++checked;
+    for (std::uint32_t frame = 0; frame < clip.frame_count; ++frame) {
+      SCOPED_TRACE(::testing::Message() << clip.name << " frame " << frame);
+      const auto index = clip.frame_offset + frame;
+      const auto local =
+          rig->bone_global_matrix(index, static_cast<std::uint32_t>(HumanoidBone::Root))
+              .inverted();
+      const auto point = [&](HumanoidBone bone) {
+        return local.map(
+            rig->bone_global_matrix(index, static_cast<std::uint32_t>(bone))
+                .column(3)
+                .toVector3D());
+      };
+      for (const bool left : {true, false}) {
+        const auto hip = point(left ? HumanoidBone::HipL : HumanoidBone::HipR);
+        const auto knee = point(left ? HumanoidBone::KneeL : HumanoidBone::KneeR);
+        const auto foot = point(left ? HumanoidBone::FootL : HumanoidBone::FootR);
+        const float side = left ? -1.0F : 1.0F;
+        EXPECT_GT(side * foot.x(), half_span);
+        EXPECT_GT(side * knee.x(), half_span);
+        EXPECT_GT(knee.z(), foot.z());
+        EXPECT_GT(hip.y() - knee.y(), 0.24F);
+        EXPECT_GT(knee.y() - foot.y(), 0.35F);
+        EXPECT_NEAR((knee - hip).length(), HumanProportions::UPPER_LEG_LEN, 0.001F);
+        EXPECT_NEAR((foot - knee).length(), HumanProportions::LOWER_LEG_LEN, 0.001F);
+      }
+    }
+  }
+  EXPECT_GE(checked, 9);
+}
+
 TEST(BpatRegistry, SwordHumanoidRidingSwordStrikeDropsHandBelowChamber) {
   using Render::Humanoid::HumanoidBone;
 

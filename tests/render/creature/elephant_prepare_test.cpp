@@ -398,6 +398,29 @@ TEST(ElephantPrepare, MotionSampleCarriesResolvedRenderState) {
   EXPECT_TRUE(motion.is_fighting);
 }
 
+TEST(ElephantPrepare, HerdOffsetsStaggerWalkingAndRestButPreserveActionTiming) {
+  auto const profile = make_test_elephant_profile();
+  Render::GL::AnimationInputs anim{};
+  Animation::SoldierIndividuality const offset{.idle_phase_offset = 0.25F};
+  auto sample = [&](Animation::SoldierIndividuality const& style) {
+    return Render::GL::evaluate_elephant_motion(profile, anim, nullptr, 1.0F, style);
+  };
+
+  auto const idle = sample({});
+  auto const other = sample(offset);
+  EXPECT_NEAR(other.phase - idle.phase, 0.25F, 1.0e-5F);
+  EXPECT_NE(idle.trunk_swing, other.trunk_swing);
+  EXPECT_NE(idle.ear_flap, other.ear_flap);
+
+  anim.movement_state = Render::Creature::MovementAnimationState::Walk;
+  EXPECT_NEAR(sample(offset).phase - sample({}).phase, 0.25F, 1.0e-5F);
+
+  anim.is_attacking = true;
+  anim.authored_action_phase = 0.36F;
+  EXPECT_FLOAT_EQ(sample(offset).phase, anim.authored_action_phase);
+  EXPECT_FLOAT_EQ(sample({}).phase, anim.authored_action_phase);
+}
+
 TEST(ElephantPrepare, LocomotionClockSurvivesARenderClockRebaseWithoutLegJump) {
   Render::GL::ElephantProfile const profile = make_test_elephant_profile();
   Render::Creature::ElephantAnimationStateComponent state{};

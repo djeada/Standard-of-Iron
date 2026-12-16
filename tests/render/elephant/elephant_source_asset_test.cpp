@@ -151,6 +151,8 @@ TEST(ElephantSourceAssetTest, FullLodRefinesTheSkinAndMinimalKeepsTheCage) {
     EXPECT_EQ(minimal_triangles, source_triangles);
     if (source[index].debug_name == "elephant.production.skin") {
       EXPECT_GE(full_triangles, source_triangles * 15U);
+    } else if (source[index].debug_name == "elephant.production.tusks") {
+      EXPECT_EQ(full_triangles, source_triangles * 4U);
     } else {
       EXPECT_EQ(full_triangles, source_triangles);
     }

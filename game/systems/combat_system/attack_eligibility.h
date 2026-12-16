@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <unordered_map>
-#include <vector>
 
 #include "../../core/entity.h"
 
@@ -11,24 +10,24 @@ class World;
 class Entity;
 } // namespace Engine::Core
 
+namespace Game::Formation {
+class ArmyFormationRegistry;
+}
+
 namespace Game::Systems::Combat {
 
 struct CombatQueryContext;
 
+// Troops told to fight in formation wait behind their front rank.
 class FormationRanks {
 public:
-  explicit FormationRanks(Engine::Core::World& world);
+  explicit FormationRanks(const Engine::Core::World& world);
 
-  [[nodiscard]] auto is_reserve(Engine::Core::Entity* entity) const -> bool;
+  [[nodiscard]] auto is_reserve(const Engine::Core::Entity* entity) const -> bool;
 
 private:
-  struct Member {
-    int rank = 0;
-    Engine::Core::EntityID id = 0;
-  };
-
-  Engine::Core::World& m_world;
-  std::unordered_map<std::uint64_t, std::vector<Member>> m_members;
+  const Game::Formation::ArmyFormationRegistry& m_armies;
+  std::unordered_map<std::uint64_t, int> m_front_rank;
 };
 
 [[nodiscard]] auto

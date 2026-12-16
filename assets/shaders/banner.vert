@@ -24,8 +24,11 @@ void main() {
   float v = clamp(a_tex_coord.y, 0.0, 1.0);
 
   vec2 world_anchor = vec2(u_model[3].x, u_model[3].z);
-  float banner_seed = soi_hash12_9f6e8e(floor(world_anchor * 3.7) + vec2(7.1, 3.9));
-  float spatial_phase = banner_seed * 6.2831853;
+  // Keep textile detail attached to a moving standard. The breeze, not
+  // a hash of the current terrain tile, supplies the spatial variation.
+  vec2 size = vec2(length(u_model[0].xyz), length(u_model[2].xyz));
+  float banner_seed = soi_hash12_9f6e8e(floor(size * 100.0 + 0.5));
+  float spatial_phase = banner_seed * 6.2831853 + dot(world_anchor, vec2(0.31, 0.23));
   float wind = clamp(u_wind_strength, 0.0, 1.35);
 
   float attached = smoothstep(0.015, 0.16, u);

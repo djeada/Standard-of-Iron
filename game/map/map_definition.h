@@ -779,6 +779,86 @@ world_prop_walker_boxes(WorldProp::Type type) -> std::span<const WorldPropSolidB
   return deepest;
 }
 
+// How a body led by hand meets a prop: how deep it stands in the parts it can
+// neither step over nor stand on, and the height it can stand at there.
+struct WorldPropFooting {
+  float depth{0.0F};
+  float top{0.0F};
+};
+
+// Low, rounded things he can step over, vault or land on, in model units. A
+// stone is sunk into the ground it lies in, so its top is below the model's. Of
+// a campfire only the flames stop him: its ring of stones is ankle high.
+struct WorldPropMound {
+  float half_x{0.0F};
+  float half_z{0.0F};
+  float top{0.0F};
+};
+
+[[nodiscard]] constexpr auto
+world_prop_mound(WorldProp::Type type) -> std::optional<WorldPropMound> {
+  switch (type) {
+  case WorldProp::Type::Boulder:
+    return WorldPropMound{0.60F, 0.55F, 0.52F};
+  case WorldProp::Type::IronOre:
+    return WorldPropMound{0.62F, 0.42F, 0.45F};
+  case WorldProp::Type::DeadTree:
+    return WorldPropMound{1.12F, 0.22F, 0.36F};
+  case WorldProp::Type::FireCamp:
+    return WorldPropMound{0.40F, 0.40F, 0.55F};
+  default:
+    return std::nullopt;
+  }
+}
+
+// The navigation stem is a broad one. At the height of his shoulders the bole
+// the tree mesh draws is about three quarters of it.
+inline constexpr float k_world_prop_drawn_stem = 0.75F;
+
+// `reach` is how high above the ground he can set his foot from where his feet
+// are now; a mound lower than that is ground to him, not an obstacle.
+[[nodiscard]] inline auto world_prop_footing(const WorldProp& prop,
+                                             float x,
+                                             float z,
+                                             float radius,
+                                             float reach) -> WorldPropFooting {
+  float const scale = world_prop_render_scale(prop.type) * prop.scale;
+  float const dx = x - prop.x;
+  float const dz = z - prop.z;
+  if (world_prop_blocks_only_its_stem(prop.type)) {
+    float const bole =
+        world_prop_stem_fraction(prop.type) * k_world_prop_drawn_stem * scale;
+    return {.depth = radius + bole - std::hypot(dx, dz)};
+  }
+  auto const mound = world_prop_mound(prop.type);
+  if (!mound.has_value()) {
+    return {.depth = world_prop_walker_overlap_depth(
+                prop.type, prop.scale, prop.x, prop.z, prop.rotation, x, z, radius)};
+  }
+  auto const [cosine, sine] = world_prop_frame(prop.rotation);
+  float const local_x = (cosine * dx) + (sine * dz);
+  float const local_z = (-sine * dx) + (cosine * dz);
+  // How far out from the middle, where 1 is the edge of the stone grown by `margin`.
+  const auto spread = [&](float margin) {
+    return std::hypot(local_x / ((mound->half_x * scale) + margin),
+                      local_z / ((mound->half_z * scale) + margin));
+  };
+  float const top = mound->top * scale;
+  if (top > reach) {
+    float const out = spread(0.0F);
+    return {.depth = radius + (out > 1.0e-3F
+                                   ? std::hypot(dx, dz) * ((1.0F / out) - 1.0F)
+                                   : std::min(mound->half_x, mound->half_z) * scale)};
+  }
+  // His toes meet the stone before he is over it, so it rises under him from a
+  // little outside its edge.
+  constexpr float k_toe = 0.2F;
+  float const out = spread(k_toe);
+  WorldPropFooting footing;
+  footing.top = top * std::max(0.0F, 1.0F - (out * out));
+  return footing;
+}
+
 [[nodiscard]] inline auto
 world_prop_navigation_bounding_radius(WorldProp::Type type,
                                       float authored_scale) -> float {

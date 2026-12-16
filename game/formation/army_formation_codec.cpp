@@ -34,7 +34,6 @@ auto slot_to_json(const FormationSlot& slot) -> QJsonObject {
   obj["facing"] = static_cast<double>(slot.facing);
   obj["local_facing"] = static_cast<double>(slot.local_facing);
   obj["rank"] = slot.rank;
-  obj["file"] = slot.file;
   obj["status"] = static_cast<int>(slot.status);
   obj["occupant"] = static_cast<qint64>(slot.occupant);
   obj["half_width"] = static_cast<double>(slot.half_width);
@@ -45,10 +44,6 @@ auto slot_to_json(const FormationSlot& slot) -> QJsonObject {
   }
   if (slot.yield_depth != 0.0F) {
     obj["yield_depth"] = static_cast<double>(slot.yield_depth);
-  }
-  if (!slot.manoeuvre_offset.isNull() || slot.manoeuvre_facing != 0.0F) {
-    obj["manoeuvre_offset"] = vector_to_json(slot.manoeuvre_offset);
-    obj["manoeuvre_facing"] = static_cast<double>(slot.manoeuvre_facing);
   }
   return obj;
 }
@@ -62,7 +57,6 @@ auto slot_from_json(const QJsonObject& obj) -> FormationSlot {
   slot.facing = static_cast<float>(obj["facing"].toDouble(0.0));
   slot.local_facing = static_cast<float>(obj["local_facing"].toDouble(0.0));
   slot.rank = obj["rank"].toInt(0);
-  slot.file = obj["file"].toInt(0);
   slot.status = static_cast<SlotStatus>(obj["status"].toInt(0));
   slot.occupant = static_cast<EntityID>(obj["occupant"].toVariant().toULongLong());
   slot.half_width = static_cast<float>(obj["half_width"].toDouble(0.5));
@@ -72,10 +66,6 @@ auto slot_from_json(const QJsonObject& obj) -> FormationSlot {
     slot.band = *band;
   }
   slot.yield_depth = static_cast<float>(obj["yield_depth"].toDouble(0.0));
-  if (obj.contains("manoeuvre_offset")) {
-    slot.manoeuvre_offset = vector_from_json(obj["manoeuvre_offset"].toArray());
-    slot.manoeuvre_facing = static_cast<float>(obj["manoeuvre_facing"].toDouble(0.0));
-  }
   return slot;
 }
 
@@ -97,8 +87,6 @@ auto options_to_json(const ArmyFormationOptions& options) -> QJsonObject {
   QJsonObject obj;
   obj["flank"] =
       QString::fromLatin1(flank_preference_to_string(options.flank_preference));
-  obj["movement"] =
-      QString::fromLatin1(movement_policy_to_string(options.movement_policy));
   obj["ranged"] =
       QString::fromLatin1(ranged_placement_to_string(options.ranged_placement));
   obj["mixed"] = QString::fromLatin1(mixed_policy_to_string(options.mixed_policy));
@@ -116,9 +104,6 @@ auto options_from_json(const QJsonObject& obj) -> ArmyFormationOptions {
   if (auto parsed = try_parse_flank_preference(obj["flank"].toString())) {
     options.flank_preference = *parsed;
   }
-  if (auto parsed = try_parse_movement_policy(obj["movement"].toString())) {
-    options.movement_policy = *parsed;
-  }
   if (auto parsed = try_parse_ranged_placement(obj["ranged"].toString())) {
     options.ranged_placement = *parsed;
   }
@@ -134,31 +119,24 @@ auto options_from_json(const QJsonObject& obj) -> ArmyFormationOptions {
   return options;
 }
 
-auto move_plan_to_json(const FormationMovePlan& plan) -> QJsonObject {
-  QJsonObject move_plan;
-  move_plan["active"] = plan.active;
-  move_plan["corridor_index"] = static_cast<qint64>(plan.corridor_index);
-  move_plan["center"] = vector_to_json(plan.formation_center);
-  move_plan["facing_direction"] = vector_to_json(plan.facing_direction);
-  QJsonArray corridor;
-  for (const auto& waypoint : plan.corridor) {
-    corridor.append(vector_to_json(waypoint));
+auto route_to_json(const std::vector<QVector3D>& route) -> QJsonArray {
+  QJsonArray array;
+  for (const auto& waypoint : route) {
+    array.append(vector_to_json(waypoint));
   }
-  move_plan["corridor"] = corridor;
-  return move_plan;
+  return array;
 }
 
-void move_plan_from_json(const QJsonObject& move_plan, FormationMovePlan& plan) {
-  plan.active = move_plan["active"].toBool(false);
-  plan.corridor_index =
-      static_cast<std::size_t>(move_plan["corridor_index"].toVariant().toULongLong());
-  plan.formation_center = vector_from_json(move_plan["center"].toArray());
-  if (move_plan.contains("facing_direction")) {
-    plan.facing_direction = vector_from_json(move_plan["facing_direction"].toArray());
+// Saves from before the route was kept name only where the army was bound.
+auto route_from_json(const QJsonObject& obj) -> std::vector<QVector3D> {
+  std::vector<QVector3D> route;
+  for (const auto waypoint : obj["route"].toArray()) {
+    route.push_back(vector_from_json(waypoint.toArray()));
   }
-  for (const auto waypoint : move_plan["corridor"].toArray()) {
-    plan.corridor.push_back(vector_from_json(waypoint.toArray()));
+  if (obj["has_destination"].toBool(false)) {
+    route.push_back(vector_from_json(obj["destination"].toArray()));
   }
+  return route;
 }
 
 void write_shape_fields(const ArmyFormation& formation, QJsonObject& obj) {
@@ -173,21 +151,15 @@ void write_shape_fields(const ArmyFormation& formation, QJsonObject& obj) {
   obj["slot_spacing"] = static_cast<double>(formation.slot_spacing);
   obj["options"] = options_to_json(formation.options);
   obj["requested_frontage"] = static_cast<double>(formation.requested_frontage);
+  obj["requested_spacing"] = static_cast<double>(formation.requested_spacing);
   obj["compressed"] = formation.compressed;
 }
 
 void write_state_fields(const ArmyFormation& formation, QJsonObject& obj) {
   obj["phase"] = static_cast<int>(formation.phase);
   obj["cohesion"] = static_cast<double>(formation.cohesion);
-  obj["cohesion_pace"] = static_cast<double>(formation.cohesion_pace);
-  obj["plan_revision"] = static_cast<qint64>(formation.plan_revision);
-  obj["needs_replan"] = formation.needs_replan;
-  obj["moves_pending"] = formation.moves_pending;
-  obj["destination_facing"] = static_cast<double>(formation.destination_facing);
-  obj["has_destination"] = formation.has_destination;
-  obj["destination"] = vector_to_json(formation.destination);
-  obj["advance_progress"] = static_cast<double>(formation.advance_progress);
-  obj["move_plan"] = move_plan_to_json(formation.move_plan);
+  obj["route"] = route_to_json(formation.route);
+  obj["goal_facing"] = static_cast<double>(formation.goal_facing);
   if (is_battle_order_intent(formation.intent)) {
     QJsonObject manoeuvre;
     manoeuvre["centre_yield"] = static_cast<double>(formation.manoeuvre.centre_yield);
@@ -216,24 +188,21 @@ void read_shape_fields(const QJsonObject& obj, ArmyFormation& formation) {
   formation.options = options_from_json(obj["options"].toObject());
   formation.requested_frontage =
       static_cast<float>(obj["requested_frontage"].toDouble(0.0));
+  formation.requested_spacing =
+      static_cast<float>(obj["requested_spacing"].toDouble(1.0));
   formation.compressed = obj["compressed"].toBool(false);
 }
 
 void read_state_fields(const QJsonObject& obj, ArmyFormation& formation) {
-  formation.phase = static_cast<FormationPhase>(obj["phase"].toInt(0));
+  int const phase = obj["phase"].toInt(0);
+  formation.phase = phase <= static_cast<int>(FormationPhase::Traversing)
+                        ? static_cast<FormationPhase>(phase)
+                        : FormationPhase::Reforming;
   formation.cohesion = static_cast<float>(obj["cohesion"].toDouble(1.0));
-  formation.cohesion_pace = static_cast<float>(obj["cohesion_pace"].toDouble(0.0));
-  formation.plan_revision =
-      static_cast<std::uint32_t>(obj["plan_revision"].toVariant().toUInt());
-  formation.needs_replan = obj["needs_replan"].toBool(false);
-  formation.moves_pending = obj["moves_pending"].toBool(false);
-  formation.destination_facing = static_cast<float>(
-      obj["destination_facing"].toDouble(static_cast<double>(formation.facing)));
-  formation.has_destination = obj["has_destination"].toBool(false);
-  formation.destination = vector_from_json(obj["destination"].toArray());
-  formation.advance_progress =
-      static_cast<float>(obj["advance_progress"].toDouble(0.0));
-  move_plan_from_json(obj["move_plan"].toObject(), formation.move_plan);
+  formation.route = route_from_json(obj);
+  formation.goal_facing = static_cast<float>(
+      obj[obj.contains("goal_facing") ? "goal_facing" : "destination_facing"].toDouble(
+          static_cast<double>(formation.facing)));
   auto const manoeuvre = obj["manoeuvre"].toObject();
   formation.manoeuvre.centre_yield =
       static_cast<float>(manoeuvre["centre_yield"].toDouble(0.0));
@@ -253,17 +222,6 @@ void read_member_ids(const QJsonObject& obj, ArmyFormation& formation) {
   }
 }
 
-void drop_transient_state(ArmyFormation& formation) {
-  formation.morph.clear();
-  if (!formation.has_destination) {
-    formation.moves_pending = false;
-    formation.move_plan.clear();
-    formation.advance_progress = 0.0F;
-  } else {
-    formation.needs_replan = true;
-  }
-}
-
 } // namespace
 
 auto formation_to_json(const ArmyFormation& formation) -> QJsonObject {
@@ -277,7 +235,6 @@ auto formation_to_json(const ArmyFormation& formation) -> QJsonObject {
   }
   obj["members"] = members;
   obj["slot_list"] = slots_to_json(formation.slot_list);
-  obj["reference_slots"] = slots_to_json(formation.reference_slots);
   return obj;
 }
 
@@ -287,8 +244,6 @@ auto formation_from_json(const QJsonObject& obj) -> ArmyFormation {
   read_state_fields(obj, formation);
   read_member_ids(obj, formation);
   slots_from_json(obj["slot_list"].toArray(), formation.slot_list);
-  slots_from_json(obj["reference_slots"].toArray(), formation.reference_slots);
-  drop_transient_state(formation);
   return formation;
 }
 

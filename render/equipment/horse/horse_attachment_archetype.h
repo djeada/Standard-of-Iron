@@ -2,7 +2,6 @@
 
 #include <QMatrix4x4>
 #include <QVector3D>
-#include <QVector4D>
 
 #include "animation/rig/horse_attachment_frames.h"
 #include "render/cache/static_attachment_spec.h"
@@ -47,21 +46,16 @@ append_horse_attachment_archetype(EquipmentBatch& batch,
 inline auto make_static_attachment_spec_from_horse_renderer(
     const RenderArchetype& archetype,
     std::uint16_t socket_bone_index,
-    const HorseAttachmentFrame& bind_pose_frame,
-    const QMatrix4x4& bind_palette_socket_bone)
+    const HorseAttachmentFrame& bind_pose_frame)
     -> Render::Creature::StaticAttachmentSpec {
   Render::Creature::StaticAttachmentSpec spec;
   spec.archetype = &archetype;
   spec.socket_bone_index = socket_bone_index;
   spec.uniform_scale = 1.0F;
 
-  QMatrix4x4 legacy_local;
-  legacy_local.setColumn(0, QVector4D(bind_pose_frame.right, 0.0F));
-  legacy_local.setColumn(1, QVector4D(bind_pose_frame.up, 0.0F));
-  legacy_local.setColumn(2, QVector4D(bind_pose_frame.forward, 0.0F));
-  legacy_local.setColumn(3, QVector4D(bind_pose_frame.origin, 1.0F));
-
-  spec.local_offset = bind_palette_socket_bone.inverted() * legacy_local;
+  // The skinning palette already contains the inverse bind transform.
+  // Bake each attachment into the same model space as the horse mesh.
+  spec.local_offset = bind_pose_frame.make_local_transform({}, {}, 1.0F);
   return spec;
 }
 

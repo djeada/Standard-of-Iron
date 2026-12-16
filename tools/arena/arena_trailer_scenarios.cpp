@@ -160,8 +160,6 @@ auto march_step(float time,
                 float frontage) -> ArenaScenarioStep {
   auto result = form_step(
       time, std::move(groups), Intent::Column, anchor, facing_degrees, frontage);
-  result.formation.options.movement_policy =
-      Game::Formation::MovementPolicy::MaintainFormation;
   return result;
 }
 
@@ -3002,8 +3000,6 @@ auto trailer_gate_march() -> ArenaScenarioDefinition {
                            {0.0F, 0.0F, exit_z},
                            180.0F,
                            k_gate_half * 1.4F);
-    step.formation.options.movement_policy =
-        Game::Formation::MovementPolicy::ReformAtDestination;
     return step;
   };
   s.steps = {

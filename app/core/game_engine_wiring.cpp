@@ -508,8 +508,8 @@ void GameEngine::route_combat_hit(const Engine::Core::CombatHitEvent& event) {
   case HitRouting::Rts:
     m_activity_view_model->record_hit(event, App::Core::FeedbackStyle::Tick);
     break;
-  case HitRouting::CommanderBurst:
-    m_activity_view_model->record_hit(event, App::Core::FeedbackStyle::Burst);
+  case HitRouting::Commander:
+    m_activity_view_model->record_hit(event, App::Core::FeedbackStyle::Struck);
     break;
   case HitRouting::Suppressed:
     break;

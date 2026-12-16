@@ -47,11 +47,6 @@ public:
 
   static void stamp_route_revision(Engine::Core::MovementComponent& movement);
 
-  static void adopt_formation_group(Engine::Core::World& world,
-                                    Engine::Core::EntityID unit_id,
-                                    const Engine::Core::TransformComponent& transform,
-                                    Engine::Core::MovementComponent& movement);
-
 private:
   static auto keep_route_toward(Pathfinding* pathfinder,
                                 const Engine::Core::TransformComponent& transform,

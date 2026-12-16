@@ -378,15 +378,6 @@ void PlacementViewModel::set_formation_reserve_rows(int rows) {
   }
 }
 
-void PlacementViewModel::set_formation_movement_policy(const QString& policy) {
-  const auto frame_lock = m_host.lock_frame();
-  auto* commands = m_context.commands;
-  if (commands != nullptr) {
-    commands->formation().set_formation_movement_policy(policy);
-    emit formation_options_changed();
-  }
-}
-
 void PlacementViewModel::set_formation_mixed_policy(const QString& policy) {
   const auto frame_lock = m_host.lock_frame();
   auto* commands = m_context.commands;

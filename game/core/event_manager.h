@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <QVector3D>
 
 #include <algorithm>
 #include <cstdint>
@@ -8,6 +9,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <source_location>
 #include <type_traits>
 #include <typeindex>
@@ -579,7 +581,8 @@ public:
                  int target_owner_id = 0,
                  bool target_is_structure = false,
                  int men_felled = 0,
-                 bool on_shield = false)
+                 bool on_shield = false,
+                 std::optional<QVector3D> contact_point = std::nullopt)
       : attacker_id(attacker_id)
       , target_id(target_id)
       , damage(damage)
@@ -589,7 +592,8 @@ public:
       , target_owner_id(target_owner_id)
       , target_is_structure(target_is_structure)
       , men_felled(men_felled)
-      , on_shield(on_shield) {}
+      , on_shield(on_shield)
+      , contact_point(contact_point) {}
   EntityID attacker_id;
   EntityID target_id;
   int damage;
@@ -602,6 +606,8 @@ public:
   int men_felled;
   // A shield took the blow and only part of it got through.
   bool on_shield;
+  // Where the weapon met the body, when the blow was traced to one.
+  std::optional<QVector3D> contact_point;
   [[nodiscard]] auto get_type_name() const -> const char* override {
     return "COMBAT_HIT";
   }

@@ -344,7 +344,6 @@ void CommanderViewModel::leave_commander_mode() {
   const ScopeExit emit_once(
       [this, signals_before]() { emit_mode_signal_changes(signals_before); });
   static_cast<void>(m_mode->begin_exit());
-  exit_commander_runtime_mode();
   reset_input();
   m_pointer_wanted = false;
   m_control.release_pointer();
@@ -396,10 +395,6 @@ void CommanderViewModel::cancel_active_placement() {
   if (m_placement.is_placing_construction()) {
     m_placement.on_construction_cancel();
   }
-}
-
-void CommanderViewModel::exit_commander_runtime_mode() {
-  ++m_overlay_session;
 }
 
 void CommanderViewModel::store_rts_selection() {
@@ -1446,17 +1441,6 @@ auto CommanderViewModel::should_render_selected_entity(Engine::Core::EntityID id
   return !active() || id != m_controlled_commander_id;
 }
 
-auto CommanderViewModel::overlay_frame() const
-    -> std::optional<App::Core::CommanderOverlayFrame> {
-  if (!active() || m_controlled_commander_id == 0) {
-    return std::nullopt;
-  }
-  return App::Core::CommanderOverlayFrame{.commander_id = m_controlled_commander_id,
-                                          .locked_target_id =
-                                              m_control.locked_target_id(),
-                                          .session = m_overlay_session};
-}
-
 auto CommanderViewModel::presented_pose() const
     -> std::optional<App::Core::PresentedCommanderPose> {
   if (!active() || m_controlled_commander_id == 0 || m_finale.active() ||
@@ -1467,7 +1451,8 @@ auto CommanderViewModel::presented_pose() const
   return App::Core::PresentedCommanderPose{
       .entity_id = m_controlled_commander_id,
       .position = QVector3D(pose.position.x, pose.position.y, pose.position.z),
-      .yaw = pose.yaw};
+      .yaw = pose.yaw,
+      .lift = pose.lift};
 }
 
 void CommanderViewModel::reset_for_new_match() {
@@ -1480,7 +1465,6 @@ void CommanderViewModel::reset_for_new_match() {
   clear_finale();
   m_mode->force_inactive();
   enter_rts_runtime_mode();
-  ++m_overlay_session;
   m_saved_rts_selection_ids.clear();
   m_rts_follow_selection_snapshot.reset();
   m_rally_preview.reset();
@@ -1531,7 +1515,7 @@ auto CommanderViewModel::classify_hit(const Engine::Core::CombatHitEvent& event)
     return HitRouting::Rts;
   }
   if (event.attacker_id == m_controlled_commander_id) {
-    return HitRouting::CommanderBurst;
+    return HitRouting::Commander;
   }
   const auto* commander = m_context.world->try_get<Engine::Core::TransformComponent>(
       m_controlled_commander_id);
@@ -1543,7 +1527,7 @@ auto CommanderViewModel::classify_hit(const Engine::Core::CombatHitEvent& event)
   const float dx = target->position.x - commander->position.x;
   const float dz = target->position.z - commander->position.z;
   return dx * dx + dz * dz <= k_hit_tick_radius * k_hit_tick_radius
-             ? HitRouting::Rts
+             ? HitRouting::Commander
              : HitRouting::Suppressed;
 }
 

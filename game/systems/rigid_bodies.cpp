@@ -6,6 +6,7 @@
 
 #include "game/core/component.h"
 #include "game/core/world.h"
+#include "game/systems/render_effects_frame.h"
 #include "game/units/rigid_body.h"
 #include "game/util/planar_math.h"
 
@@ -81,6 +82,23 @@ auto entry_fraction(const RigidBodyBox& box,
   return std::clamp(t_enter, 0.0F, 1.0F);
 }
 
+// The boulders stacked over a ramp, as they are drawn: up to three abreast and
+// the rest on top of them. Gone once they have been sent down.
+auto boulder_stack_box(const RockfallCacheView& stack) -> RigidBodyBox {
+  constexpr int k_abreast = 3;
+  constexpr float k_spacing = 1.9F;
+  int const bottom = std::min(stack.boulders_left, k_abreast);
+  float const r = stack.boulder_radius;
+  return {.x = stack.position.x(),
+          .z = stack.position.z(),
+          .cosine = stack.downhill.z(),
+          .sine = -stack.downhill.x(),
+          .half_x = r * ((k_spacing * 0.5F * static_cast<float>(bottom - 1)) + 1.0F),
+          .half_z = r * 1.1F,
+          .top_y = stack.position.y() +
+                   (r * (stack.boulders_left > k_abreast ? 3.2F : 1.8F))};
+}
+
 } // namespace
 
 auto rigid_bodies_near(const Engine::Core::World* world,
@@ -128,6 +146,27 @@ auto rigid_bodies_near(const Engine::Core::World* world,
   return boxes;
 }
 
+auto solid_bodies_near(const Engine::Core::World* world,
+                       const QVector3D& start,
+                       const QVector3D& end,
+                       float radius,
+                       Engine::Core::EntityID ignore) -> std::vector<RigidBodyBox> {
+  auto boxes = rigid_bodies_near(world, start, end, radius, ignore);
+  if (world == nullptr) {
+    return boxes;
+  }
+  QVector3D const center = (start + end) * 0.5F;
+  float const reach = std::hypot(end.x() - start.x(), end.z() - start.z()) * 0.5F +
+                      k_query_padding + radius;
+  for (auto const& stack : world->render_effects_frame().rockfall_caches) {
+    if (std::hypot(stack.position.x() - center.x(), stack.position.z() - center.z()) <=
+        reach) {
+      boxes.push_back(boulder_stack_box(stack));
+    }
+  }
+  return boxes;
+}
+
 auto any_rigid_bodies(const Engine::Core::World& world) -> bool {
   for (auto [id, unit] : world.view<const Engine::Core::UnitComponent>()) {
     if (Game::Units::rigid_body_shape(unit.spawn_type).has_value() &&
@@ -144,7 +183,7 @@ auto first_rigid_body_intersection_fraction(const Engine::Core::World* world,
                                             float radius,
                                             Engine::Core::EntityID ignore) -> float {
   float clear = 1.0F;
-  for (auto const& box : rigid_bodies_near(world, start, end, radius, ignore)) {
+  for (auto const& box : solid_bodies_near(world, start, end, radius, ignore)) {
     clear = std::min(clear, entry_fraction(box, start, end, radius));
   }
   return clear;
@@ -182,7 +221,7 @@ auto depenetrate_rigid_bodies(const Engine::Core::World* world,
   for (int pass = 0; pass < k_depenetration_passes; ++pass) {
     QVector3D const before = resolved;
     push_out_of_boxes(
-        rigid_bodies_near(world, resolved, resolved, radius), radius, resolved);
+        solid_bodies_near(world, resolved, resolved, radius), radius, resolved);
     if ((resolved - before).lengthSquared() <= 1.0e-8F) {
       break;
     }
@@ -215,33 +254,30 @@ auto rigid_body_clear_fraction(const std::vector<RigidBodyBox>& boxes,
   return clear;
 }
 
-auto slide_along_rigid_bodies(const Engine::Core::World* world,
+auto slide_along_rigid_bodies(const std::vector<RigidBodyBox>& boxes,
                               const QVector3D& from,
                               const QVector3D& to,
                               float radius) -> QVector3D {
-  if (world == nullptr) {
-    return to;
-  }
-  QVector3D const clear_from = depenetrate_rigid_bodies(world, from, radius + k_skin);
-  if (clear_from != from) {
-    return clear_from;
-  }
+  // Touching a body costs him no motion along it: he is set clear of it first
+  // and takes his step from there.
+  QVector3D const start = depenetrate_rigid_bodies(boxes, from, radius + k_skin);
   QVector3D const motion = to - from;
   float const distance = std::hypot(motion.x(), motion.z());
   if (distance <= 1.0e-5F) {
-    return to;
+    return start;
   }
+  QVector3D const goal = start + motion;
 
   float hit = 1.0F;
   QVector3D normal;
   QVector3D face;
-  for (auto const& box : rigid_bodies_near(world, from, to, radius)) {
-    float const entry = entry_fraction(box, from, to, radius);
+  for (auto const& box : boxes) {
+    float const entry = entry_fraction(box, start, goal, radius);
     if (entry >= hit) {
       continue;
     }
     hit = entry;
-    LocalPoint const contact = to_local(box, from + motion * hit);
+    LocalPoint const contact = to_local(box, start + motion * hit);
     float const side_gap = std::abs(std::abs(contact.x) - box.half_x - radius);
     float const end_gap = std::abs(std::abs(contact.z) - box.half_z - radius);
     QVector3D const across(box.cosine, 0.0F, box.sine);
@@ -253,19 +289,27 @@ auto slide_along_rigid_bodies(const Engine::Core::World* world,
     face = (on_side ? lengthwise : across) * (offset < 0.0F ? -1.0F : 1.0F);
   }
   if (hit >= 1.0F) {
-    return to;
+    return goal;
   }
 
-  QVector3D const near = from + motion * std::max(0.0F, hit - k_skin / distance);
+  QVector3D const near = start + motion * std::max(0.0F, hit - k_skin / distance);
   QVector3D tangent = motion - normal * QVector3D::dotProduct(motion, normal);
   if (tangent.length() < distance * k_head_on_tangent_share) {
     tangent = face * (distance * k_head_on_slip_share);
   }
   QVector3D const along = near + tangent * (1.0F - hit);
-  if (first_rigid_body_intersection_fraction(world, near, along, radius) >= 1.0F) {
+  if (rigid_body_clear_fraction(boxes, near, along, radius) >= 1.0F) {
     return along;
   }
   return near;
+}
+
+auto slide_along_rigid_bodies(const Engine::Core::World* world,
+                              const QVector3D& from,
+                              const QVector3D& to,
+                              float radius) -> QVector3D {
+  return slide_along_rigid_bodies(
+      solid_bodies_near(world, from, to, radius), from, to, radius);
 }
 
 auto rigid_body_top_under(const Engine::Core::World* world,
@@ -273,7 +317,7 @@ auto rigid_body_top_under(const Engine::Core::World* world,
                           const QVector3D& end,
                           float radius) -> std::optional<float> {
   std::optional<float> top;
-  for (auto const& box : rigid_bodies_near(world, start, end, radius)) {
+  for (auto const& box : solid_bodies_near(world, start, end, radius)) {
     if (entry_fraction(box, start, end, radius, true) < 1.0F) {
       top = std::max(top.value_or(box.top_y), box.top_y);
     }

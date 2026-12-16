@@ -1288,8 +1288,12 @@ void land_step(const SlotWalk& walk,
   if (walk.rigid_body_world != nullptr) {
     const QVector3D from(soldier.world_x, walk.actor.position.y, soldier.world_z);
     const auto wanted = from + QVector3D(plan.x, 0.0F, plan.z);
+    float const clearance = prop_clearance_of(walk);
     const auto safe = slide_along_rigid_bodies(
-        walk.rigid_body_world, from, wanted, prop_clearance_of(walk));
+        rigid_bodies_near(walk.rigid_body_world, from, wanted, clearance),
+        from,
+        wanted,
+        clearance);
     if (safe != wanted) {
       const bool standable =
           pathfinder == nullptr ||
@@ -1393,8 +1397,11 @@ void walk_formation_slot(const SlotWalk& walk,
   WalkTiming const timing = measure_timing(walk, previous, soldier);
   if (timing.reset || (walk.external_reform && !walk.worker)) {
     if (walk.rigid_body_world != nullptr) {
+      float const clearance = prop_clearance_of(walk);
       const auto clear = depenetrate_rigid_bodies(
-          walk.rigid_body_world, destination, prop_clearance_of(walk));
+          rigid_bodies_near(walk.rigid_body_world, destination, destination, clearance),
+          destination,
+          clearance);
       if (pathfinder == nullptr ||
           pathfinder->is_world_position_walkable(clear, walk.passability)) {
         destination = clear;

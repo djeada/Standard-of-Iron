@@ -35,6 +35,17 @@ rigid_bodies_near(const Engine::Core::World* world,
                   float radius,
                   Engine::Core::EntityID ignore = 0) -> std::vector<RigidBodyBox>;
 
+// The same, and the boulders stacked over a ramp: everything solid that a body
+// led by hand, its camera and its arrows meet. The questions below that take a
+// world ask about these. Men in ranks pass a stack as they pass a stone and ask
+// about the units alone.
+[[nodiscard]] auto
+solid_bodies_near(const Engine::Core::World* world,
+                  const QVector3D& start,
+                  const QVector3D& end,
+                  float radius,
+                  Engine::Core::EntityID ignore = 0) -> std::vector<RigidBodyBox>;
+
 // True while any live unit in the world has a rigid body.
 [[nodiscard]] auto any_rigid_bodies(const Engine::Core::World& world) -> bool;
 
@@ -52,8 +63,8 @@ first_rigid_body_intersection_fraction(const Engine::Core::World* world,
                                             const QVector3D& point,
                                             float radius) -> QVector3D;
 
-// The same two questions asked of boxes gathered once, for callers that test
-// many points around one place.
+// The same questions asked of boxes gathered once, for callers that test many
+// points around one place.
 [[nodiscard]] auto rigid_body_clear_fraction(const std::vector<RigidBodyBox>& boxes,
                                              const QVector3D& start,
                                              const QVector3D& end,
@@ -64,6 +75,11 @@ first_rigid_body_intersection_fraction(const Engine::Core::World* world,
 
 // from->to, stopped at the first rigid box and slid along its face.
 [[nodiscard]] auto slide_along_rigid_bodies(const Engine::Core::World* world,
+                                            const QVector3D& from,
+                                            const QVector3D& to,
+                                            float radius) -> QVector3D;
+
+[[nodiscard]] auto slide_along_rigid_bodies(const std::vector<RigidBodyBox>& boxes,
                                             const QVector3D& from,
                                             const QVector3D& to,
                                             float radius) -> QVector3D;

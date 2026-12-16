@@ -24,7 +24,7 @@ public:
   }
 
   [[nodiscard]] auto refresh(Engine::Core::World* world,
-                             Game::Formation::ArmyFormationRequest request,
+                             const Game::Formation::ArmyFormationRequest& request,
                              bool placing) -> Refresh;
 
   void invalidate_layout();

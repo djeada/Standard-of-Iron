@@ -1,111 +1,45 @@
 #include "render/equipment/horse/horse_attachment_archetype.h"
 
-#include <QVector3D>
-
-#include "render/creature/horse/dimensions.h"
-#include "render/creature/horse/horse_layout.h"
-#include "render/creature/horse/horse_motion.h"
+#include "render/creature/horse/horse_anatomy.h"
 
 namespace Render::GL {
 
 namespace {
 
-auto make_baseline_dims() noexcept -> HorseDimensions {
-  HorseProfile const profile = make_horse_profile(0U, QVector3D(), QVector3D());
-  return profile.dims;
-}
-
-auto make_identity_frame(const QVector3D& origin) noexcept -> HorseAttachmentFrame {
-  HorseAttachmentFrame f;
-  f.origin = origin;
-  f.right = QVector3D(1.0F, 0.0F, 0.0F);
-  f.up = QVector3D(0.0F, 1.0F, 0.0F);
-  f.forward = QVector3D(0.0F, 0.0F, 1.0F);
-  return f;
+auto anatomy() -> const Render::Horse::HorseAnatomy& {
+  static const auto baseline = Render::Horse::make_horse_anatomy({});
+  return baseline;
 }
 
 } // namespace
 
 auto horse_baseline_back_center_frame() noexcept -> HorseAttachmentFrame {
-
-  HorseProfile const profile = make_horse_profile(0U, QVector3D(), QVector3D());
-  MountedAttachmentFrame const mount = compute_mount_frame(profile);
-
-  HorseAttachmentFrame frame;
-  frame.origin = mount.saddle_center;
-  frame.right = QVector3D(1.0F, 0.0F, 0.0F);
-  frame.up = QVector3D(0.0F, 1.0F, 0.0F);
-  frame.forward = QVector3D(0.0F, 0.0F, 1.0F);
-  return frame;
+  return {.origin = anatomy().saddle_center};
 }
 
 auto horse_baseline_barrel_frame() noexcept -> HorseAttachmentFrame {
-  const auto d = make_baseline_dims();
-
-  return make_identity_frame(QVector3D(0.0F, d.barrel_center_y, 0.0F));
+  return {.origin = anatomy().barrel_center};
 }
 
 auto horse_baseline_chest_frame() noexcept -> HorseAttachmentFrame {
-  const auto d = make_baseline_dims();
-  float const torso_drop = Render::Horse::horse_torso_chain_drop(d);
-
-  const QVector3D barrel(0.0F, d.barrel_center_y, 0.0F);
-  const QVector3D chest =
-      barrel +
-      QVector3D(0.0F, d.body_height * 0.12F - torso_drop, d.body_length * 0.34F);
-  return make_identity_frame(chest);
+  return {.origin = anatomy().chest};
 }
 
 auto horse_baseline_rump_frame() noexcept -> HorseAttachmentFrame {
-  const auto d = make_baseline_dims();
-  float const torso_drop = Render::Horse::horse_torso_chain_drop(d);
-
-  const QVector3D barrel(0.0F, d.barrel_center_y, 0.0F);
-  const QVector3D rump =
-      barrel +
-      QVector3D(0.0F, d.body_height * 0.08F - torso_drop, -d.body_length * 0.36F);
-  return make_identity_frame(rump);
+  auto const& a = anatomy();
+  return {.origin = {0.0F, a.rear_leg_root.y(), a.croup.z()}};
 }
 
 auto horse_baseline_neck_base_frame() noexcept -> HorseAttachmentFrame {
-  const auto d = make_baseline_dims();
-
-  const QVector3D barrel(0.0F, d.barrel_center_y, 0.0F);
-  const QVector3D neck_base = barrel + Render::Horse::horse_neck_base_local(d);
-  return make_identity_frame(neck_base);
+  return {.origin = anatomy().neck_base};
 }
 
 auto horse_baseline_head_frame() noexcept -> HorseAttachmentFrame {
-  const auto d = make_baseline_dims();
-
-  const QVector3D barrel(0.0F, d.barrel_center_y, 0.0F);
-  const QVector3D neck_top = barrel + Render::Horse::horse_neck_top_local(d);
-  const QVector3D head_center =
-      neck_top +
-      QVector3D(
-          0.0F,
-          d.head_height * Render::GL::MountFrameConstants::k_head_center_height_scale,
-          d.head_length * Render::GL::MountFrameConstants::k_head_center_length_scale);
-  return make_identity_frame(head_center);
+  return {.origin = anatomy().poll};
 }
 
 auto horse_baseline_muzzle_frame() noexcept -> HorseAttachmentFrame {
-  const auto d = make_baseline_dims();
-
-  const QVector3D barrel(0.0F, d.barrel_center_y, 0.0F);
-  const QVector3D neck_top = barrel + Render::Horse::horse_neck_top_local(d);
-  const QVector3D head_center =
-      neck_top +
-      QVector3D(
-          0.0F,
-          d.head_height * Render::GL::MountFrameConstants::k_head_center_height_scale,
-          d.head_length * Render::GL::MountFrameConstants::k_head_center_length_scale);
-  const QVector3D muzzle =
-      head_center +
-      QVector3D(0.0F,
-                -d.head_height * 0.18F,
-                d.head_length * 0.58F * Render::Horse::k_horse_muzzle_length_scale);
-  return make_identity_frame(muzzle);
+  return {.origin = anatomy().face_tip};
 }
 
 } // namespace Render::GL

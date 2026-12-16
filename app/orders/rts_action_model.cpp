@@ -358,6 +358,7 @@ auto unit_is_active_for_action(const Engine::Core::Entity& entity,
   case ActionId::Rally:
   case ActionId::Divide:
   case ActionId::Join:
+  case ActionId::LeadCommander:
   case ActionId::RollStones:
   case ActionId::CrossRaft:
   case ActionId::Unknown:

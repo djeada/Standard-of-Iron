@@ -28,9 +28,6 @@ struct FormationOptionsReadout {
   bool preserve_member_order = false;
   QString flank;
   QString ranged;
-  QString movement;
-  bool movement_from_doctrine = true;
-  int effective_movement_index = 0;
   QString mixed;
   float frontage = 0.0F;
   int blocked_slots = 0;
@@ -42,7 +39,6 @@ struct FormationOptionsReadout {
   int flank_index = 0;
   int ranged_index = 0;
   int reserve_index = 0;
-  int movement_index = 0;
   int mixed_index = 0;
   int preserve_index = 0;
   QString intent_display_name;
@@ -73,7 +69,6 @@ struct SelectedFormationStatus {
   int selected_in_group = 0;
   bool mixed_groups = false;
   int blocked_slots = 0;
-  QString movement;
   bool compressed = false;
 };
 

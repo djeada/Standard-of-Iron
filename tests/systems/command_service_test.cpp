@@ -1157,12 +1157,10 @@ TEST_F(CommandServiceTest, GroupMovePreservesExistingArmyFormationSlotIdentity) 
   ASSERT_EQ(edited_plan.member_slots.size(), units.size());
 
   for (std::size_t index = 0; index < units.size(); ++index) {
-    auto const* membership =
-        world.get_entity(units[index])
-            ->get_component<Engine::Core::ArmyFormationMembershipComponent>();
-    ASSERT_NE(membership, nullptr);
-    EXPECT_EQ(first_plan.member_slots[index].stable_slot_id, membership->slot_id);
-    EXPECT_EQ(edited_plan.member_slots[index].stable_slot_id, membership->slot_id);
+    EXPECT_EQ(first_plan.member_slots[index].stable_slot_id,
+              committed.stable_slot_ids[index]);
+    EXPECT_EQ(edited_plan.member_slots[index].stable_slot_id,
+              committed.stable_slot_ids[index]);
   }
 }
 

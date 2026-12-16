@@ -336,6 +336,10 @@ void Renderer::render_world(Engine::Core::World* world) {
         sample->valid = true;
       }
     }
+    if (auto* pose = world->try_get<Engine::Core::CreaturePresentationComponent>(
+            m_presented_commander_id)) {
+      pose->jump_height_offset = m_presented_commander_lift;
+    }
   }
 
   m_farm_activity.begin_frame(world, m_accumulated_time, simulation_world);

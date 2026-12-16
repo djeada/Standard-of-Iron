@@ -4410,16 +4410,8 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Rozbity</translation>
     </message>
     <message>
-        <source>Opening</source>
-        <translation>Rozwijanie</translation>
-    </message>
-    <message>
         <source>Traversing</source>
         <translation>Przemarsz</translation>
-    </message>
-    <message>
-        <source>Arrived</source>
-        <translation>Na miejscu</translation>
     </message>
     <message>
         <source>Neutral</source>
@@ -4729,22 +4721,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Dwa szeregi</translation>
     </message>
     <message>
-        <source>Reform is faster and copes with chokepoints. Maintain keeps the shape on the march but moves slower.</source>
-        <translation>Przeformowanie jest szybsze i radzi sobie z wąskimi gardłami. Utrzymanie zachowuje kształt w marszu, ale idzie wolniej.</translation>
-    </message>
-    <message>
-        <source>On the march</source>
-        <translation>W marszu</translation>
-    </message>
-    <message>
-        <source>Reform on arrival</source>
-        <translation>Przeformuj po dojściu</translation>
-    </message>
-    <message>
-        <source>Hold the shape</source>
-        <translation>Zachowaj kształt</translation>
-    </message>
-    <message>
         <source>How a selection drawn from several factions is arranged.</source>
         <translation>Jak układa się zaznaczenie złożone z kilku frakcji.</translation>
     </message>
@@ -4816,20 +4792,8 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Uformowany</translation>
     </message>
     <message>
-        <source>In position</source>
-        <translation>Na pozycji</translation>
-    </message>
-    <message>
         <source>Disrupted</source>
         <translation>Rozbity</translation>
-    </message>
-    <message>
-        <source>Opening ranks</source>
-        <translation>Rozwiera szeregi</translation>
-    </message>
-    <message>
-        <source>Filing through</source>
-        <translation>Przechodzi gęsiego</translation>
     </message>
     <message>
         <source>Forming up</source>
@@ -4838,22 +4802,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>The line is holding its shape and takes reduced damage.</source>
         <translation>Linia trzyma kształt i przyjmuje mniej obrażeń.</translation>
-    </message>
-    <message>
-        <source>The line has reached its ground and is holding it.</source>
-        <translation>Linia doszła na swój teren i go trzyma.</translation>
-    </message>
-    <message>
-        <source>The line has come apart and is taking extra damage. Re-issue the formation order to reform.</source>
-        <translation>Linia się rozpadła i przyjmuje dodatkowe obrażenia. Wydaj rozkaz szyku ponownie, by ją przeformować.</translation>
-    </message>
-    <message>
-        <source>The ranks are opening to let the line through.</source>
-        <translation>Szeregi rozwierają się, by przepuścić linię.</translation>
-    </message>
-    <message>
-        <source>The line is filing through a narrow crossing.</source>
-        <translation>Linia przechodzi przez wąską przeprawę.</translation>
     </message>
     <message>
         <source>Units are still moving into their slots.</source>
@@ -4882,6 +4830,18 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>%1 slot(s) blocked by terrain.</source>
         <translation>Miejsca zablokowane przez teren: %1.</translation>
+    </message>
+    <message>
+        <source>Marching</source>
+        <translation>W marszu</translation>
+    </message>
+    <message>
+        <source>The line has come apart and is taking extra damage until it closes up again.</source>
+        <translation>Linia się rozpadła i przyjmuje dodatkowe obrażenia, dopóki znów się nie zewrze.</translation>
+    </message>
+    <message>
+        <source>The line is marching as one body.</source>
+        <translation>Linia maszeruje jak jeden organizm.</translation>
     </message>
 </context>
 <context>

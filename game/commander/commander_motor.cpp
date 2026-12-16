@@ -15,6 +15,7 @@
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/building_line_of_sight.h"
 #include "game/systems/movement/body_profile.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/walkability.h"
@@ -36,6 +37,131 @@ struct GroundMove {
   bool moved{false};
 };
 
+// What stops a body at a point: how deep it stands in it, how fast that grows,
+// and the way out.
+struct Face {
+  float depth{0.0F};
+  float grade{0.0F};
+  float out_x{0.0F};
+  float out_z{0.0F};
+};
+
+constexpr float k_face_skin = 0.004F;
+
+auto face_at(const Game::Systems::BodyProfile& profile, float x, float z) -> Face {
+  constexpr float k_probe = 0.04F;
+  const auto depth_at = [&profile](float at_x, float at_z) {
+    return Game::Systems::Walkability::penetration({at_x, 0.0F, at_z}, profile);
+  };
+  Face face{.depth = depth_at(x, z)};
+  if (face.depth <= 0.0F) {
+    return face;
+  }
+  float const rise_x = depth_at(x + k_probe, z) - depth_at(x - k_probe, z);
+  float const rise_z = depth_at(x, z + k_probe) - depth_at(x, z - k_probe);
+  float const rise = std::hypot(rise_x, rise_z);
+  if (rise > 1.0e-5F) {
+    face.grade = rise / (2.0F * k_probe);
+    face.out_x = -rise_x / rise;
+    face.out_z = -rise_z / rise;
+  }
+  return face;
+}
+
+// The point beside the face he would walk into, pushed straight out of it.
+auto pushed_out(const Game::Systems::BodyProfile& profile,
+                float x,
+                float z) -> std::optional<GroundMove> {
+  constexpr int k_passes = 3;
+  for (int pass = 0; pass < k_passes; ++pass) {
+    Face const face = face_at(profile, x, z);
+    if (face.depth <= 0.0F) {
+      break;
+    }
+    if (face.grade <= 0.0F) {
+      return std::nullopt;
+    }
+    // Depth need not grow a metre a metre: a lake's does not near its ends.
+    float const travel = (face.depth / std::max(face.grade, 0.5F)) + k_face_skin;
+    x += face.out_x * travel;
+    z += face.out_z * travel;
+  }
+  return GroundMove{.x = x, .z = z, .moved = true};
+}
+
+// Already standing in something, he may always walk out of it. Left to himself
+// he is moved out along the face he stands in, at the pace of his own step.
+auto step_out(const Game::Systems::BodyProfile& profile,
+              const QVector3D& from,
+              const QVector3D& to) -> std::optional<GroundMove> {
+  Face const face = face_at(profile, from.x(), from.z());
+  if (face.depth <= 0.0F) {
+    return std::nullopt;
+  }
+  if (Game::Systems::Walkability::penetration({to.x(), 0.0F, to.z()}, profile) <
+      face.depth - 1.0e-4F) {
+    return GroundMove{.x = to.x(), .z = to.z(), .moved = true};
+  }
+  if (face.grade <= 0.0F) {
+    return std::nullopt;
+  }
+  float const budget =
+      std::max(std::hypot(to.x() - from.x(), to.z() - from.z()), 0.02F);
+  float const travel = std::min(budget, face.depth + k_face_skin);
+  return GroundMove{.x = from.x() + (face.out_x * travel),
+                    .z = from.z() + (face.out_z * travel),
+                    .moved = true};
+}
+
+// Nobody walks into the middle of a boulder and stays there. Met nearly head
+// on, anything he could pass a pace to one side he goes around, on the side he
+// is already leaning to.
+auto step_past(const Game::Systems::BodyProfile& profile,
+               const QVector3D& from,
+               const QVector3D& to) -> std::optional<GroundMove> {
+  constexpr std::array<float, 4> k_paces_aside{0.3F, 0.6F, 0.9F, 1.2F};
+  constexpr float k_look_ahead = 1.2F;
+  constexpr float k_decided_lean = 0.15F;
+  constexpr float k_pace_share = 0.85F;
+  QVector3D const step(to.x() - from.x(), 0.0F, to.z() - from.z());
+  float const length = step.length();
+  if (length < 1.0e-4F) {
+    return std::nullopt;
+  }
+  QVector3D const ahead = step / length;
+  QVector3D const aside(-ahead.z(), 0.0F, ahead.x());
+  Face const face = face_at(profile, to.x(), to.z());
+  float const lean = (face.out_x * aside.x()) + (face.out_z * aside.z());
+  float const first = lean < 0.0F ? -1.0F : 1.0F;
+  QVector3D const start(from.x(), 0.0F, from.z());
+  for (float const pace : k_paces_aside) {
+    for (float const side : {first, -first}) {
+      if (side != first && std::abs(lean) > k_decided_lean) {
+        continue;
+      }
+      QVector3D const lane = start + (aside * (pace * side));
+      if (!Game::Systems::Walkability::can_traverse(
+              lane, lane + (ahead * k_look_ahead), profile)) {
+        continue;
+      }
+      QVector3D const around = start + (((aside * side) + (ahead * 0.5F)).normalized() *
+                                        (length * k_pace_share));
+      return pushed_out(profile, around.x(), around.z());
+    }
+  }
+  return std::nullopt;
+}
+
+auto step_is_free(const Game::Systems::BodyProfile& profile,
+                  const Engine::Core::World* world,
+                  const QVector3D& from,
+                  const QVector3D& to) -> bool {
+  return Game::Systems::Walkability::can_traverse(
+             {from.x(), 0.0F, from.z()}, {to.x(), 0.0F, to.z()}, profile) &&
+         Game::Systems::first_rigid_body_intersection_fraction(
+             world, from, to, CommanderMotor::body_radius()) >= 1.0F;
+}
+
 auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
                          const Engine::Core::World* world,
                          const QVector3D& from,
@@ -45,11 +171,7 @@ auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
   const float to_x = to.x();
   const float to_z = to.z();
   const auto traversable = [&](float x, float z) {
-    const QVector3D candidate(x, to.y(), z);
-    return Game::Systems::Walkability::can_traverse(
-               {from_x, 0.0F, from_z}, {x, 0.0F, z}, profile) &&
-           Game::Systems::first_rigid_body_intersection_fraction(
-               world, from, candidate, CommanderMotor::body_radius()) >= 1.0F;
+    return step_is_free(profile, world, from, {x, to.y(), z});
   };
   const auto body_step = Game::Systems::slide_along_rigid_bodies(
       world, from, to, CommanderMotor::body_radius());
@@ -67,44 +189,29 @@ auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
   // he ran into push him back out along its own face: a wall at any angle is
   // then walked along. The axis slides below only know walls that run north
   // or east, and a town built on a curve has almost none of those.
-  {
-    constexpr float k_probe = 0.04F;
-    constexpr float k_skin = 0.004F;
-    constexpr int k_passes = 3;
-    const auto depth_at = [&profile](float x, float z) {
-      return Game::Systems::Walkability::penetration(QVector3D(x, 0.0F, z), profile);
-    };
-    float slid_x = to_x;
-    float slid_z = to_z;
-    bool resolved = true;
-    for (int pass = 0; pass < k_passes; ++pass) {
-      float const depth = depth_at(slid_x, slid_z);
-      if (depth <= 0.0F) {
-        break;
-      }
-      float const rise_x =
-          depth_at(slid_x + k_probe, slid_z) - depth_at(slid_x - k_probe, slid_z);
-      float const rise_z =
-          depth_at(slid_x, slid_z + k_probe) - depth_at(slid_x, slid_z - k_probe);
-      float const rise = std::hypot(rise_x, rise_z);
-      if (rise <= 1.0e-5F) {
-        resolved = false;
-        break;
-      }
-      slid_x -= rise_x / rise * (depth + k_skin);
-      slid_z -= rise_z / rise * (depth + k_skin);
+  //
+  // A slide is the step with its blocked part taken away, so it is never
+  // longer than the step. Ground that answers in whole cells can push much
+  // further than that, and following it would throw the body sideways.
+  float const length = std::hypot(delta_x, delta_z);
+  const auto accepted = [&](const std::optional<GroundMove>& move) {
+    return move.has_value() &&
+           std::hypot(move->x - from_x, move->z - from_z) <=
+               length + (2.0F * k_face_skin) &&
+           traversable(move->x, move->z);
+  };
+  auto const slide = pushed_out(profile, to_x, to_z);
+  float const progress = slide.has_value() ? ((slide->x - from_x) * delta_x) +
+                                                 ((slide->z - from_z) * delta_z)
+                                           : 0.0F;
+  constexpr float k_head_on = 0.5F;
+  if (progress < k_head_on * length * length) {
+    if (auto const past = step_past(profile, from, to); accepted(past)) {
+      return *past;
     }
-    float const slid_dx = slid_x - from_x;
-    float const slid_dz = slid_z - from_z;
-    float const progress = (slid_dx * delta_x) + (slid_dz * delta_z);
-    // A slide is the step with its blocked part taken away, so it is never
-    // longer than the step. Ground that answers in whole cells can push much
-    // further than that, and following it would throw the body sideways.
-    float const reach = std::hypot(delta_x, delta_z) + (2.0F * k_skin);
-    bool const within_step = std::hypot(slid_dx, slid_dz) <= reach;
-    if (resolved && within_step && progress > 1.0e-6F && traversable(slid_x, slid_z)) {
-      return {.x = slid_x, .z = slid_z, .moved = true};
-    }
+  }
+  if (progress > 1.0e-6F && accepted(slide)) {
+    return *slide;
   }
 
   bool const slide_x_free = std::abs(delta_x) > 1.0e-5F && traversable(to_x, from_z);
@@ -117,20 +224,12 @@ auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
     return {.x = from_x, .z = to_z, .moved = true};
   }
 
-  constexpr std::array<float, 4> k_deflections{0.52F, -0.52F, 1.05F, -1.05F};
-  for (float const angle : k_deflections) {
-    float const cosine = std::cos(angle);
-    float const sine = std::sin(angle);
-    float const deflected_x = ((delta_x * cosine) - (delta_z * sine)) * cosine;
-    float const deflected_z = ((delta_x * sine) + (delta_z * cosine)) * cosine;
-    if (traversable(from_x + deflected_x, from_z + deflected_z)) {
-      return {.x = from_x + deflected_x, .z = from_z + deflected_z, .moved = true};
-    }
-  }
-
   QVector3D const here(from_x, 0.0F, from_z);
   if (Game::Systems::Walkability::penetration(here, profile) <= 0.0F) {
     return {.x = from_x, .z = from_z, .moved = false};
+  }
+  if (auto const out = step_out(profile, from, to); out.has_value()) {
+    return *out;
   }
   constexpr float k_escape_search_radius = 6.0F;
   auto const escape = Game::Systems::Walkability::nearest_standable(
@@ -327,15 +426,29 @@ auto CommanderMotor::advance(const Engine::Core::Entity& commander,
   }
 
   auto const profile = Game::Systems::motor_profile_for(commander);
-  constexpr float k_body_clearance_slack = 0.04F;
-  const auto separated = Game::Systems::depenetrate_rigid_bodies(
-      m_world, request.from, body_radius() + k_body_clearance_slack);
   GroundMove step;
-  if (separated != request.from &&
-      walkable_point(profile, separated.x(), separated.z())) {
-    step = {.x = separated.x(), .z = separated.z(), .moved = true};
-  } else if (moving) {
-    step = resolve_ground_step(profile, m_world, request.from, request.to);
+  if (moving) {
+    auto const on_this_ground = [&](const QVector3D& to) {
+      return profile.feet.has_value() ? Game::Systems::LedGround::along_the_slope(
+                                            request.from, to, *profile.feet)
+                                      : to;
+    };
+    QVector3D const to = on_this_ground(request.to);
+    bool const held_up =
+        request.wish.lengthSquared() > (request.to - request.from).lengthSquared() &&
+        !step_is_free(profile, m_world, request.from, to);
+    step =
+        resolve_ground_step(profile,
+                            m_world,
+                            request.from,
+                            held_up ? on_this_ground(request.from + request.wish) : to);
+  } else {
+    const auto separated =
+        Game::Systems::depenetrate_rigid_bodies(m_world, request.from, body_radius());
+    if (separated != request.from &&
+        walkable_point(profile, separated.x(), separated.z())) {
+      step = {.x = separated.x(), .z = separated.z(), .moved = true};
+    }
   }
 
   CommanderMotorResult result;

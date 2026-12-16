@@ -538,7 +538,7 @@ TEST(CommanderControlRegressionTest, FpvCommanderHitOverlayUsesRichDamageBurstDa
   ASSERT_FALSE(hud_source.empty());
   ASSERT_FALSE(numbers_source.empty());
 
-  EXPECT_TRUE(contains(view_model_source, "return HitRouting::CommanderBurst;"))
+  EXPECT_TRUE(contains(view_model_source, "return HitRouting::Commander;"))
       << "the commander view model classifies a hit; it no longer owns a second "
          "damage-number buffer of its own";
   EXPECT_FALSE(contains(view_model_source, "pop_damage_events"));
@@ -554,8 +554,9 @@ TEST(CommanderControlRegressionTest, FpvCommanderHitOverlayUsesRichDamageBurstDa
 
   EXPECT_TRUE(contains(hud_source, "game.commander.mode_state === \"active\""));
 
-  EXPECT_TRUE(contains(numbers_source, "readonly property real ringSize"));
-  EXPECT_TRUE(contains(numbers_source, "severityRatio"));
+  EXPECT_TRUE(contains(numbers_source, "ev.style === \"struck\""));
+  EXPECT_FALSE(contains(numbers_source, "ringSize"))
+      << "a blow in the commander's fight shows a number and no target ring";
   EXPECT_TRUE(contains(numbers_source, "killingBlow"));
 }
 
@@ -660,8 +661,8 @@ TEST(CommanderControlRegressionTest,
   EXPECT_TRUE(
       contains(fpv_overlay_source, "text: root.key_for(abilityTile.modelData.action)"))
       << "ability keycaps follow the player's bindings rather than the defaults";
-  EXPECT_TRUE(contains(damage_numbers_source, "id: burstCore"));
-  EXPECT_TRUE(contains(damage_numbers_source, "id: burstLayer"));
+  EXPECT_FALSE(contains(damage_numbers_source, "burst"))
+      << "the blow is drawn in the world, not as a flash around its number";
   EXPECT_TRUE(contains(damage_numbers_source, "id: tickLayer"));
   EXPECT_FALSE(contains(damage_numbers_source, "impactFlashOpacity"));
   EXPECT_FALSE(contains(damage_numbers_source, "impactFlashDecay"));
@@ -959,10 +960,10 @@ TEST(CommanderControlRegressionTest, CommanderJumpAddsVisualLiftToRenderAndCamer
   EXPECT_TRUE(contains(component_source, "float jump_phase{0.0F};"));
   EXPECT_TRUE(contains(component_source, "float jump_height_offset{0.0F};"));
 
-  EXPECT_TRUE(contains(controller_source, "constexpr float k_jump_duration ="));
-  EXPECT_TRUE(contains(controller_source,
-                       "cmd_comp->jump_height_offset = jump_height_offset;"));
-  EXPECT_TRUE(contains(controller_source, "m_jump_timer <= 0.0F"));
+  EXPECT_TRUE(
+      contains(controller_source, "data->jump_height_offset = feet - input.ground;"));
+  EXPECT_FALSE(contains(controller_source, "m_jump_timer"))
+      << "whether he is in the air is the commander component's to say";
 
   EXPECT_TRUE(
       contains(commander_mode_source, "settle_body_on_handoff(*commander_data);"));

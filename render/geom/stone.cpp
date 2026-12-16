@@ -25,10 +25,11 @@ auto stone_surface_point(float theta, float phi) -> QVector3D {
   float const sin_phi = std::sin(phi);
   float const cos_phi = std::cos(phi);
 
-  float const facet = 0.155F * std::sin(phi * 3.0F + theta * 2.0F) +
-                      0.105F * std::cos(phi * 5.0F - theta * 3.0F) +
-                      0.062F * std::sin(phi * 8.0F + theta * 6.0F) +
-                      0.048F * std::cos(phi * 2.0F - theta * 7.0F);
+  // Chipped, not spiked: the swings fade towards the poles, where every
+  // meridian meets in one point.
+  float const facet = sin_theta * (0.085F * std::sin(phi * 2.0F + theta * 1.5F) +
+                                   0.060F * std::cos(phi * 3.0F - theta * 2.0F) +
+                                   0.030F * std::sin(phi * 5.0F + theta * 4.0F));
   float const flattening = 0.088F * std::cos(theta * 2.0F);
   float const radius = Stone::k_mean_radius * (1.0F + facet - flattening);
 
@@ -90,8 +91,8 @@ static auto create_stone_mesh() -> std::unique_ptr<GL::Mesh> {
       float const u = static_cast<float>(lon) / k_longitude_segments;
       float const v = static_cast<float>(lat) / k_latitude_segments;
 
-      push_facet(p00, p10, p01, u, v);
-      push_facet(p10, p11, p01, u, v);
+      push_facet(p00, p01, p10, u, v);
+      push_facet(p10, p01, p11, u, v);
     }
   }
 

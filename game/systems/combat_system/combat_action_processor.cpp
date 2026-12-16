@@ -90,7 +90,7 @@ auto update_commander_bow_draw(
       constexpr float k_full_draw_stamina_drain = 6.0F;
       float const drain =
           k_full_draw_stamina_drain * (bow != nullptr ? bow->stamina : 1.0F);
-      stamina->stamina = std::max(0.0F, stamina->stamina - (drain * delta_time));
+      stamina->drain(drain * delta_time);
     }
   }
   return tick;

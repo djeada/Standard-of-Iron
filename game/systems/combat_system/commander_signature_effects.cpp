@@ -87,7 +87,7 @@ void record_contact_for_action(
       Game::Systems::CombatActions::find_combat_action_definition(action_id);
   record_signature_contact(attacker,
                            attacker_transform,
-                           *target_transform,
+                           near_side_of(attacker_transform, *target_transform),
                            definition != nullptr
                                ? commander_strike_form(*definition, &commander)
                                : signature_form_for_action(action_id),
@@ -208,21 +208,33 @@ auto commander_strike_intensity(
   return 0.70F;
 }
 
+auto near_side_of(const Engine::Core::TransformComponent& attacker_transform,
+                  const Engine::Core::TransformComponent& target_transform)
+    -> QVector3D {
+  constexpr float k_share = 0.72F;
+  constexpr float k_height = 0.58F;
+  auto const& from = attacker_transform.position;
+  auto const& to = target_transform.position;
+  return {from.x + ((to.x - from.x) * k_share),
+          from.y + k_height,
+          from.z + ((to.z - from.z) * k_share)};
+}
+
 void record_signature_contact(
     Engine::Core::Entity& attacker,
     const Engine::Core::TransformComponent& attacker_transform,
-    const Engine::Core::TransformComponent& target_transform,
+    const QVector3D& contact,
     Engine::Core::CommanderSignatureForm form,
     float intensity,
     float reach) {
-  float const dx = target_transform.position.x - attacker_transform.position.x;
-  float const dz = target_transform.position.z - attacker_transform.position.z;
+  float const dx = contact.x() - attacker_transform.position.x;
+  float const dz = contact.z() - attacker_transform.position.z;
   float const length = std::max(0.0001F, std::hypot(dx, dz));
 
   Engine::Core::CommanderSignaturePresentationComponent::Entry entry;
-  entry.x = attacker_transform.position.x + dx * 0.72F;
-  entry.y = attacker_transform.position.y + 0.58F;
-  entry.z = attacker_transform.position.z + dz * 0.72F;
+  entry.x = contact.x();
+  entry.y = contact.y();
+  entry.z = contact.z();
   entry.dir_x = dx / length;
   entry.dir_z = dz / length;
   entry.form = form;
@@ -340,7 +352,7 @@ void apply_signature_shot_effects(Engine::Core::World& world,
   if (shooter_transform != nullptr && shot_transform != nullptr) {
     record_signature_contact(shooter,
                              *shooter_transform,
-                             *shot_transform,
+                             near_side_of(*shooter_transform, *shot_transform),
                              Engine::Core::CommanderSignatureForm::Shot);
   }
   commander->signature_strike_active = false;

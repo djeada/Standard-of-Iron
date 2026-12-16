@@ -138,7 +138,9 @@ TEST_F(CommanderSharedTraversalTest, AnOpenGatePassageIsOpenToTheCommanderBody) 
       << "the gate towers are still solid";
 }
 
-TEST_F(CommanderSharedTraversalTest, SwitchingControlModeDoesNotChangeTraversal) {
+// Led by hand he goes by what is drawn and may stand closer to it than an order
+// would send him. He must never be let in where an order finds solid ground shut.
+TEST_F(CommanderSharedTraversalTest, LedByHandHeStandsWhereverAnOrderCouldSendHim) {
   Engine::Core::World world;
   auto* commander = spawn_commander(world, 0.0F, -6.0F);
   auto* commander_data = commander->get_component<Engine::Core::CommanderComponent>();
@@ -152,7 +154,7 @@ TEST_F(CommanderSharedTraversalTest, SwitchingControlModeDoesNotChangeTraversal)
   commander_data->fpv_controlled = true;
   auto const rpg_profile = Game::Systems::body_profile_for(*commander);
 
-  EXPECT_FLOAT_EQ(rts_profile.radius, rpg_profile.radius);
+  EXPECT_LT(rpg_profile.radius, rts_profile.radius);
   EXPECT_EQ(rts_profile.passability, rpg_profile.passability);
   EXPECT_EQ(rts_profile.stops_at_building_facade, rpg_profile.stops_at_building_facade);
 
@@ -164,8 +166,12 @@ TEST_F(CommanderSharedTraversalTest, SwitchingControlModeDoesNotChangeTraversal)
       commander_data->fpv_controlled = true;
       bool const as_rpg =
           Game::Commander::CommanderMotor::is_walkable_at(*commander, x, z);
-      ASSERT_EQ(as_rts, as_rpg)
-          << "control mode changed traversability at (" << x << ", " << z << ")";
+      ASSERT_TRUE(as_rpg || !as_rts)
+          << "leading him closed ground at (" << x << ", " << z << ")";
+      if (std::hypot(x, z) < 1.0F) {
+        ASSERT_FALSE(as_rpg) << "he was let into the house at (" << x << ", " << z
+                             << ")";
+      }
     }
   }
 }
@@ -305,7 +311,7 @@ TEST_F(CommanderSharedTraversalTest, ACommanderStandingAmongFriendliesIsNotEject
                          << " m out of his own ranks";
 }
 
-TEST_F(CommanderSharedTraversalTest, AStaticBlockerIsRespectedIdenticallyInBothModes) {
+TEST_F(CommanderSharedTraversalTest, AStaticBlockerStopsHimInBothModes) {
 
   auto approach = [](bool direct_control) {
     Engine::Core::World world;
@@ -327,18 +333,23 @@ TEST_F(CommanderSharedTraversalTest, AStaticBlockerIsRespectedIdenticallyInBothM
     }
     struct Outcome {
       float z{0.0F};
-      bool legal_as_rts{false};
+      float z_once_ordered_away{0.0F};
       bool legal_as_rpg{false};
     };
     auto* commander_data = commander->get_component<Engine::Core::CommanderComponent>();
     Outcome outcome;
     outcome.z = transform->position.z;
-    commander_data->fpv_controlled = false;
-    outcome.legal_as_rts = Game::Commander::CommanderMotor::is_walkable_at(
-        *commander, transform->position.x, transform->position.z);
     commander_data->fpv_controlled = true;
     outcome.legal_as_rpg = Game::Commander::CommanderMotor::is_walkable_at(
         *commander, transform->position.x, transform->position.z);
+
+    commander_data->fpv_controlled = false;
+    Game::Systems::CommandService::move_units(
+        world, {commander->get_id()}, {QVector3D(0.0F, 0.0F, -8.0F)});
+    for (int frame = 0; frame < 480; ++frame) {
+      world.update(k_dt);
+    }
+    outcome.z_once_ordered_away = transform->position.z;
     registry.clear();
     return outcome;
   };
@@ -346,10 +357,10 @@ TEST_F(CommanderSharedTraversalTest, AStaticBlockerIsRespectedIdenticallyInBothM
   auto const rpg = approach(true);
   auto const rts = approach(false);
 
-  EXPECT_TRUE(rpg.legal_as_rts)
-      << "direct control stopped at z=" << rpg.z << ", which RTS movement would refuse";
   EXPECT_TRUE(rpg.legal_as_rpg);
-  EXPECT_TRUE(rts.legal_as_rts);
+  EXPECT_LT(rpg.z_once_ordered_away, rpg.z - 3.0F)
+      << "let go of against the house at z=" << rpg.z
+      << " he could not be ordered away";
   EXPECT_TRUE(rts.legal_as_rpg) << "an RTS move order stopped at z=" << rts.z
                                 << ", which direct control would refuse";
   EXPECT_GE(rpg.z, rts.z - 0.05F)

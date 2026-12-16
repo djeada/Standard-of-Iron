@@ -7,7 +7,6 @@
 #include <optional>
 #include <ostream>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -38,7 +37,6 @@ struct ScenarioMatch {
   std::vector<std::unique_ptr<Game::Units::Unit>> unit_handles;
   std::vector<std::uint64_t> player_units;
   std::vector<std::uint64_t> enemy_units;
-  std::unordered_map<std::uint64_t, std::pair<std::uint64_t, int>> slot_assignments;
 };
 
 auto build_scenario(ScenarioId id,

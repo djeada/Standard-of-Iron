@@ -8,6 +8,7 @@
 #include "game/core/component_gameplay.h"
 #include "game/visuals/team_colors.h"
 #include "render/equipment/renderer_constants.h"
+#include "render/frame/banner_shader_scope.h"
 #include "render/frame/draw_context.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/frame_submitter.h"
@@ -32,47 +33,6 @@ struct FlagColors {
 struct ClothBannerResources {
   Mesh* cloth_mesh = nullptr;
   Shader* banner_shader = nullptr;
-};
-
-struct BannerShaderScope {
-  explicit BannerShaderScope(ISubmitter& submitter, Shader* shader) {
-    if (shader == nullptr) {
-      return;
-    }
-
-    ISubmitter* sink = submitter.unwrap_submitter();
-    if (sink == nullptr) {
-      sink = &submitter;
-    }
-
-    if (auto* queue = dynamic_cast<QueueSubmitter*>(sink)) {
-      m_queue = queue;
-      m_previous_queue_shader = queue->shader();
-      queue->set_shader(shader);
-      return;
-    }
-
-    m_renderer = dynamic_cast<FrameSubmitter*>(sink);
-    if (m_renderer != nullptr) {
-      m_previous_renderer_shader = m_renderer->get_current_shader();
-      m_renderer->set_current_shader(shader);
-    }
-  }
-
-  ~BannerShaderScope() {
-    if (m_queue != nullptr) {
-      m_queue->set_shader(m_previous_queue_shader);
-    }
-    if (m_renderer != nullptr) {
-      m_renderer->set_current_shader(m_previous_renderer_shader);
-    }
-  }
-
-private:
-  QueueSubmitter* m_queue = nullptr;
-  Shader* m_previous_queue_shader = nullptr;
-  FrameSubmitter* m_renderer = nullptr;
-  Shader* m_previous_renderer_shader = nullptr;
 };
 
 inline void draw_rally_flag_if_any(const DrawContext& p,

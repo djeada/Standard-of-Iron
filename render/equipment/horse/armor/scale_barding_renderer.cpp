@@ -4,6 +4,7 @@
 
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/horse/horse_attachment_archetype.h"
+#include "render/equipment/horse/tack/tack_mesh.h"
 #include "render/frame/render_archetype.h"
 #include "render/geom/primitives.h"
 
@@ -20,13 +21,8 @@ enum ScaleBardingPaletteSlot : std::uint8_t {
 auto scale_barding_chest_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = [] {
     RenderArchetypeBuilder builder("horse_scale_barding_chest");
-    builder.add_palette_mesh(
-        get_unit_sphere(),
-        box_local_model(QVector3D(0.0F, -0.05F, 0.0F), QVector3D(0.40F, 0.32F, 0.35F)),
-        k_barding_slot,
-        nullptr,
-        1.0F,
-        1);
+    static const auto collar = make_breastcollar(0.121F);
+    builder.add_palette_mesh(collar.get(), {}, k_barding_slot, nullptr, 1.0F, 4);
     return std::move(builder).build();
   }();
   return archetype;
@@ -35,20 +31,11 @@ auto scale_barding_chest_archetype() -> const RenderArchetype& {
 auto scale_barding_barrel_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = [] {
     RenderArchetypeBuilder builder("horse_scale_barding_barrel");
-    builder.add_palette_mesh(
-        get_unit_sphere(),
-        box_local_model(QVector3D(0.35F, -0.10F, 0.0F), QVector3D(0.12F, 0.28F, 0.48F)),
-        k_barding_slot,
-        nullptr,
-        1.0F,
-        1);
-    builder.add_palette_mesh(get_unit_sphere(),
-                             box_local_model(QVector3D(-0.35F, -0.10F, 0.0F),
-                                             QVector3D(0.12F, 0.28F, 0.48F)),
-                             k_barding_slot,
-                             nullptr,
-                             1.0F,
-                             1);
+    static const auto left = make_girth(-1.0F);
+    static const auto right = make_girth(1.0F);
+    for (auto* strap : {left.get(), right.get()}) {
+      builder.add_palette_mesh(strap, {}, k_barding_slot, nullptr, 1.0F, 4);
+    }
     return std::move(builder).build();
   }();
   return archetype;
@@ -57,13 +44,14 @@ auto scale_barding_barrel_archetype() -> const RenderArchetype& {
 auto scale_barding_neck_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = [] {
     RenderArchetypeBuilder builder("horse_scale_barding_neck");
-    builder.add_palette_mesh(
-        get_unit_sphere(),
-        box_local_model(QVector3D(0.0F, 0.0F, 0.15F), QVector3D(0.36F, 0.30F, 0.38F)),
-        k_barding_slot,
-        nullptr,
-        1.0F,
-        1);
+    const QVector3D centre =
+        QVector3D(0.0F, 1.189F, 0.741F) - horse_baseline_neck_base_frame().origin;
+    builder.add_palette_mesh(get_unit_sphere(6, 12),
+                             box_local_model(centre, {0.081F, 0.081F, 0.030F}),
+                             k_barding_slot,
+                             nullptr,
+                             1.0F,
+                             1);
     return std::move(builder).build();
   }();
   return archetype;
@@ -82,11 +70,10 @@ auto scale_barding_fill_role_colors(const HorseVariant& variant,
 auto scale_barding_make_static_attachment(const RenderArchetype& archetype,
                                           std::uint16_t socket_bone_index,
                                           std::uint8_t base_role_byte,
-                                          const HorseAttachmentFrame& bind_pose_frame,
-                                          const QMatrix4x4& bind_palette_socket_bone)
+                                          const HorseAttachmentFrame& bind_pose_frame)
     -> Render::Creature::StaticAttachmentSpec {
   auto spec = make_static_attachment_spec_from_horse_renderer(
-      archetype, socket_bone_index, bind_pose_frame, bind_palette_socket_bone);
+      archetype, socket_bone_index, bind_pose_frame);
   spec.palette_role_remap[k_barding_slot] = base_role_byte;
   return spec;
 }

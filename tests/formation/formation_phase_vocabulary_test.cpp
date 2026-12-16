@@ -11,15 +11,13 @@ namespace {
 
 using Game::Formation::FormationPhase;
 
-constexpr std::array<const char*, 6> k_phases_the_hud_knows = {
-    "reforming", "formed", "disrupted", "opening", "traversing", "arrived"};
+constexpr std::array<const char*, 4> k_phases_the_hud_knows = {
+    "reforming", "formed", "disrupted", "traversing"};
 
-constexpr std::array<FormationPhase, 6> k_all_phases = {FormationPhase::Reforming,
+constexpr std::array<FormationPhase, 4> k_all_phases = {FormationPhase::Reforming,
                                                         FormationPhase::Formed,
                                                         FormationPhase::Disrupted,
-                                                        FormationPhase::Opening,
-                                                        FormationPhase::Traversing,
-                                                        FormationPhase::Arrived};
+                                                        FormationPhase::Traversing};
 
 } // namespace
 

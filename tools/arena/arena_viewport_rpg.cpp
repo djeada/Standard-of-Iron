@@ -11,7 +11,6 @@
 #include "game/core/world.h"
 #include "game/systems/combat_rules.h"
 #include "game/systems/run_stamina.h"
-#include "render/entity/rpg_telegraph_renderer.h"
 #include "render/scene/scene_renderer.h"
 
 using namespace arena_viewport_internal;
@@ -57,9 +56,6 @@ auto ArenaViewport::activate_rpg_commander(Engine::Core::EntityID entity_id) -> 
     m_renderer->set_world_render_mode(Render::GL::Renderer::WorldRenderMode::Rpg);
     m_renderer->set_rpg_camera_focus(entity_id);
   }
-  if (m_rpg_telegraphs != nullptr) {
-    m_rpg_telegraphs->clear();
-  }
   return true;
 }
 
@@ -77,6 +73,7 @@ void ArenaViewport::configure_rpg_scenario_commander(Engine::Core::EntityID enti
     stamina->max_stamina = std::max(stamina->max_stamina, 180.0F);
     stamina->regen_rate = std::max(stamina->regen_rate, 24.0F);
     stamina->stamina = stamina->max_stamina;
+    stamina->winded = false;
     stamina->regen_delay_remaining = 0.0F;
     stamina->is_running = false;
     stamina->run_requested = false;
@@ -228,9 +225,6 @@ void ArenaViewport::clear_rpg_scenario_state() {
   m_rpg_commander_id = 0;
   if (m_rpg_commander_controller != nullptr) {
     m_rpg_commander_controller->reset();
-  }
-  if (m_rpg_telegraphs != nullptr) {
-    m_rpg_telegraphs->clear();
   }
   if (m_renderer != nullptr) {
     m_renderer->set_world_render_mode(Render::GL::Renderer::WorldRenderMode::Rts);

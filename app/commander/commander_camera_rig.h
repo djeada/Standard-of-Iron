@@ -45,16 +45,18 @@ struct CommanderCameraInputs {
   float view_yaw_degrees{0.0F};
   float view_pitch_degrees{0.0F};
   float move_speed{0.0F};
+  // He is told to run, whether or not he has the breath for it.
+  bool run_held{false};
   int move_right_axis{0};
-  bool move_running{false};
   bool aiming_bow{false};
   bool close_camera_mode{false};
   bool lock_target_active{false};
-  float jump_height_offset{0.0F};
+  bool airborne{false};
   float dodge_fov_kick{0.0F};
   bool dodge_rolling{false};
   float dodge_tilt_progress{0.0F};
   QVector3D dodge_direction{};
+  // Where his feet are, in the air or on the ground.
   QVector3D commander_position{};
   std::optional<QVector3D> lock_target_position;
   std::optional<QVector3D> soft_focus_position;
@@ -120,6 +122,10 @@ private:
   float m_breath_phase{0.0F};
   float m_idle_presence{1.0F};
   float m_eye_lift{0.0F};
+  float m_eye_lift_velocity{0.0F};
+  // 0 at a walk, 1 at a run. Out of breath with the run still held it stays.
+  float m_run_share{0.0F};
+  float m_run_share_velocity{0.0F};
   float m_fov_current{75.0F};
   float m_aim_blend{0.0F};
   float m_hit_impact_kick{0.0F};
@@ -145,8 +151,7 @@ private:
   QVector3D m_forward{0.0F, 0.0F, 1.0F};
   bool m_forward_valid{false};
 
-  float m_ground_y{0.0F};
-  bool m_ground_valid{false};
+  float m_anchor_height_velocity{0.0F};
 
   CommanderCameraTrace m_trace{};
 };

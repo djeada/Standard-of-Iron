@@ -13,6 +13,7 @@
 #include "core/entity.h"
 #include "core/ownership_constants.h"
 #include "core/world.h"
+#include "formation/army_formation_registry.h"
 #include "systems/arrow_projectile.h"
 #include "systems/building_collision_registry.h"
 #include "systems/cleanup_system.h"
@@ -61,7 +62,10 @@ protected:
     NavGrid::initialize(64, 64);
   }
 
-  void TearDown() override { world.reset(); }
+  void TearDown() override {
+    Game::Formation::ArmyFormationRegistry::for_world(*world).clear();
+    world.reset();
+  }
 
   std::unique_ptr<World> world;
 };
@@ -1807,6 +1811,7 @@ TEST_F(CombatModeTest, RtsSpearMeleeUsesAuthoredContactAction) {
 }
 
 TEST_F(CombatModeTest, FormationRearRankDoesNotJoinContactBeforeVacancy) {
+  std::vector<Game::Formation::FormationSlot> places;
   auto make_member = [&](float z, int rank) {
     auto* entity = world->create_entity();
     entity->add_component<TransformComponent>(0.0F, 0.0F, z);
@@ -1819,13 +1824,17 @@ TEST_F(CombatModeTest, FormationRearRankDoesNotJoinContactBeforeVacancy) {
     attack->time_since_last = 2.0F;
     auto* mode = entity->add_component<FormationModeComponent>();
     mode->active = true;
-    mode->formation_id = 77;
-    mode->stable_rank = rank;
-    mode->stable_file = 0;
+    places.push_back({.rank = rank, .occupant = entity->get_id()});
     return entity;
   };
   auto* front = make_member(0.0F, 0);
   auto* rear = make_member(-1.0F, 1);
+  auto& armies = Game::Formation::ArmyFormationRegistry::for_world(*world);
+  armies.clear();
+  auto const army = armies.create_group("rome",
+                                        Game::Formation::ArmyFormationIntent::Line,
+                                        {front->get_id(), rear->get_id()});
+  armies.find(army)->slot_list = places;
   auto* enemy = world->create_entity();
   enemy->add_component<TransformComponent>(0.0F, 0.0F, 1.0F);
   auto* enemy_unit = enemy->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
@@ -1847,41 +1856,57 @@ TEST_F(CombatModeTest, FormationRearRankDoesNotJoinContactBeforeVacancy) {
   EXPECT_EQ(rear->get_component<AttackTargetComponent>(), nullptr);
 }
 
-TEST_F(CombatModeTest, FrontFormationVacancyRefillsFromSameFile) {
-  auto* front = world->create_entity();
-  front->add_component<TransformComponent>(4.0F, 0.0F, 6.0F);
-  auto* front_unit = front->add_component<UnitComponent>(20, 20, 1.0F, 12.0F);
-  front_unit->owner_id = 1;
-  auto* front_mode = front->add_component<FormationModeComponent>();
-  front_mode->active = true;
-  front_mode->formation_id = 91;
-  front_mode->stable_slot_id = 0;
-  front_mode->stable_rank = 0;
-  front_mode->stable_file = 2;
-  front_mode->stable_slot_x = 4.0F;
-  front_mode->stable_slot_z = 6.0F;
+TEST_F(CombatModeTest, TheNearestManBehindStepsUpWhenTheFrontRankFalls) {
+  using Game::Formation::ArmyFormationRegistry;
+  auto make_troop = [&](float x, float z) {
+    auto* entity = world->create_entity();
+    entity->add_component<TransformComponent>(x, 0.0F, z);
+    auto* unit = entity->add_component<UnitComponent>(20, 20, 1.0F, 12.0F);
+    unit->owner_id = 1;
+    entity->add_component<MovementComponent>();
+    return entity;
+  };
+  auto* falls = make_troop(0.0F, 0.0F);
+  auto* fights = make_troop(4.0F, 0.0F);
+  auto* behind = make_troop(0.0F, -3.0F);
+  auto* further = make_troop(4.0F, -3.0F);
+  auto* lock = fights->add_component<AttackComponent>();
+  lock->in_melee_lock = true;
 
-  auto* reserve = world->create_entity();
-  reserve->add_component<TransformComponent>(4.0F, 0.0F, 3.0F);
-  auto* reserve_unit = reserve->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
-  reserve_unit->owner_id = 1;
-  reserve->add_component<MovementComponent>();
-  auto* reserve_mode = reserve->add_component<FormationModeComponent>();
-  reserve_mode->active = true;
-  reserve_mode->formation_id = 91;
-  reserve_mode->stable_slot_id = 4;
-  reserve_mode->stable_rank = 1;
-  reserve_mode->stable_file = 2;
+  auto& armies = ArmyFormationRegistry::for_world(*world);
+  armies.clear();
+  auto const id = armies.create_group(
+      "rome",
+      Game::Formation::ArmyFormationIntent::Line,
+      {falls->get_id(), fights->get_id(), behind->get_id(), further->get_id()});
+  armies.find(id)->slot_list = {{.id = 0,
+                                 .local_offset = {0.0F, 0.0F, 0.0F},
+                                 .rank = 0,
+                                 .occupant = falls->get_id()},
+                                {.id = 1,
+                                 .local_offset = {4.0F, 0.0F, 0.0F},
+                                 .rank = 0,
+                                 .occupant = fights->get_id()},
+                                {.id = 2,
+                                 .local_offset = {0.0F, 0.0F, -3.0F},
+                                 .rank = 1,
+                                 .occupant = behind->get_id()},
+                                {.id = 3,
+                                 .local_offset = {4.0F, 0.0F, -3.0F},
+                                 .rank = 1,
+                                 .occupant = further->get_id()}};
 
-  Game::Systems::Combat::deal_damage(world.get(), front, 20, 0);
+  Game::Systems::Combat::deal_damage(world.get(), falls, 20, 0);
+  Game::Formation::ArmyFormationRuntime runtime;
+  runtime.update(world.get(), 0.1F);
 
-  EXPECT_EQ(reserve_mode->stable_rank, 0);
-  EXPECT_EQ(reserve_mode->stable_slot_id, 0);
-  auto* movement = reserve->get_component<MovementComponent>();
-  ASSERT_NE(movement, nullptr);
-  EXPECT_TRUE(movement->get_has_target());
-  EXPECT_NEAR(movement->get_goal_x(), 4.0F, 0.01F);
-  EXPECT_NEAR(movement->get_goal_y(), 6.0F, 0.01F);
+  const auto* army = armies.find(id);
+  ASSERT_NE(army, nullptr);
+  ASSERT_NE(army->find_slot_for(behind->get_id()), nullptr);
+  EXPECT_EQ(army->find_slot_for(behind->get_id())->id, 0);
+  EXPECT_EQ(army->find_slot_for(further->get_id())->id, 3)
+      << "only one man is needed to fill one gap";
+  EXPECT_FALSE(army->has_member(falls->get_id()));
 }
 
 TEST_F(CombatModeTest, RepeatedMeleeLockRestartsAttackCycleWithoutResettingSeed) {

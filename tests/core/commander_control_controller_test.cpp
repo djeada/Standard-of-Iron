@@ -1391,6 +1391,7 @@ TEST_F(CommanderControlControllerTest,
   commander_data->jump_active = true;
   commander_data->jump_phase = 0.32F;
   commander_data->jump_height_offset = 0.62F;
+  commander_data->airborne_velocity = 1.1F;
 
   auto* action = commander->add_component<Engine::Core::RpgCommanderActionComponent>();
   ASSERT_NE(action, nullptr);
@@ -1521,6 +1522,23 @@ TEST_F(CommanderControlControllerTest, ChaseLensStaysLevelWhileWalkingOverTerrai
 }
 
 TEST_F(CommanderControlControllerTest, ChaseLensFiltersGroundReliefButNotJumps) {
+  auto const lay_level_ground = [](float height) {
+    constexpr int k_side = 32;
+    Game::Map::TerrainService::instance().restore_from_serialized(
+        k_side,
+        k_side,
+        1.0F,
+        std::vector<float>(static_cast<std::size_t>(k_side) * k_side, height),
+        std::vector<Game::Map::TerrainType>(static_cast<std::size_t>(k_side) * k_side,
+                                            Game::Map::TerrainType::Flat),
+        {},
+        {},
+        {},
+        {});
+  };
+  lay_level_ground(0.0F);
+  Game::Systems::NavGrid::initialize(32, 32);
+
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);
   ASSERT_NE(commander, nullptr);
@@ -1537,6 +1555,7 @@ TEST_F(CommanderControlControllerTest, ChaseLensFiltersGroundReliefButNotJumps) 
   ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, k_dt));
   const float resting_eye_y = camera.get_position().y();
 
+  lay_level_ground(k_rise);
   transform->position.y += k_rise;
   ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, k_dt));
   const float ground_first_frame = camera.get_position().y() - resting_eye_y;

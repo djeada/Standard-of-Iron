@@ -23,9 +23,9 @@ using namespace projectile_renderer_detail;
 
 namespace {
 
-const QVector3D k_granite(0.88F, 0.85F, 0.79F);
-const QVector3D k_dark_granite(0.68F, 0.65F, 0.60F);
-const QVector3D k_lichen(0.56F, 0.60F, 0.44F);
+const QVector3D k_granite(0.50F, 0.48F, 0.44F);
+const QVector3D k_dark_granite(0.36F, 0.34F, 0.31F);
+const QVector3D k_lichen(0.34F, 0.37F, 0.24F);
 const QVector3D k_timber(0.38F, 0.27F, 0.16F);
 const QVector3D k_timber_light(0.52F, 0.39F, 0.24F);
 const QVector3D k_unclaimed_cloth(0.62F, 0.58F, 0.50F);
@@ -216,6 +216,9 @@ void draw_cache(FrameSubmitter* renderer,
            0.09F,
            k_timber_light);
 
+  if (view != nullptr && !view->command_marks) {
+    return;
+  }
   bool const claimed = cache.owner_id >= 0;
   QVector3D const cloth =
       claimed ? Render::team_color(cache.owner_id) : k_unclaimed_cloth;

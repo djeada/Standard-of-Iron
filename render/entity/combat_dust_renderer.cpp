@@ -579,18 +579,6 @@ void render_combat_dust(FrameSubmitter* renderer,
       };
       QVector3D const spark_tint = accent * 0.35F + QVector3D(0.65F, 0.62F, 0.55F);
 
-      if (entry.form != Engine::Core::CommanderSignatureForm::Shot) {
-        const bool thrust = entry.form == Engine::Core::CommanderSignatureForm::Thrust;
-        renderer->weapon_arc(contact + forward * 0.035F,
-                             thrust ? QVector3D(0.52F, 0.78F, 1.0F) : accent,
-                             thrust ? 0.48F : 0.62F,
-                             entry.intensity * 0.65F,
-                             progress,
-                             across,
-                             1.0F,
-                             std::numbers::pi_v<float> * 0.5F);
-      }
-
       switch (entry.form) {
       case Engine::Core::CommanderSignatureForm::Thrust: {
 

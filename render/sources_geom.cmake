@@ -7,6 +7,7 @@ set(RENDER_GEOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/icon_glyph.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/instance_block.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sheet_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/mode_indicator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/primitives.cpp

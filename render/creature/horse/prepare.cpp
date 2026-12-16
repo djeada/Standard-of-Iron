@@ -153,8 +153,14 @@ void HorseRendererBase::render(const DrawContext& ctx,
   }
 
   Render::Horse::HorsePreparation prep;
-  Render::Horse::prepare_horse_render(
-      *this, render_ctx, anim, rider_ctx, profile, shared_motion, effective_lod, prep);
+  Render::Horse::prepare_horse_render(visual_spec(),
+                                      render_ctx,
+                                      anim,
+                                      rider_ctx,
+                                      profile,
+                                      shared_motion,
+                                      effective_lod,
+                                      prep);
   Render::Creature::Pipeline::submit_preparation(prep, out);
 }
 
@@ -177,16 +183,19 @@ void HorseRendererBase::render(const DrawContext& ctx,
 
 namespace Render::Horse {
 
-void prepare_horse_impl(const Render::GL::HorseRendererBase& owner,
-                        const Render::GL::DrawContext& ctx,
-                        const Render::GL::AnimationInputs& anim,
-                        const Render::GL::HumanoidAnimationContext& rider_ctx,
-                        Render::GL::HorseProfile& profile,
-                        const Render::GL::HorseMotionSample* shared_motion,
-                        HorsePreparation& out,
-                        Render::Creature::CreatureLOD lod,
-                        std::uint32_t request_seed,
-                        const QMatrix4x4* shared_grounded_world) {
+void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec,
+                          const Render::GL::DrawContext& ctx,
+                          const Render::GL::AnimationInputs& anim,
+                          const Render::GL::HumanoidAnimationContext& rider_ctx,
+                          Render::GL::HorseProfile& profile,
+                          const Render::GL::HorseMotionSample* shared_motion,
+                          Render::Creature::CreatureLOD lod,
+                          HorsePreparation& out,
+                          std::optional<std::uint32_t> request_seed,
+                          const QMatrix4x4* shared_grounded_world) {
+  if (lod == Render::Creature::CreatureLOD::Culled) {
+    return;
+  }
   using Render::GL::HorseMotionSample;
   using Render::GL::HorseVariant;
   const HorseVariant& v = profile.variant;
@@ -228,13 +237,13 @@ void prepare_horse_impl(const Render::GL::HorseRendererBase& owner,
   RCQ::QuadrupedRuntimeInput input{};
   input.ctx = &horse_ctx;
   input.anim = &anim;
-  input.spec = &owner.visual_spec();
+  input.spec = &spec;
   input.kind = RCP::CreatureKind::Horse;
   input.lod = lod;
   input.animation = horse_state_for_motion(motion, anim);
   input.phase = (anim.is_dying || anim.is_dead) ? anim.death_progress : motion.phase;
   input.world = horse_ctx.model;
-  input.seed = request_seed;
+  input.seed = request_seed.value_or(default_full_horse_request_seed(ctx));
   input.surface_world_y = horse_world_pos.y() - k_ground_clearance_epsilon +
                           horse_contact_y * horse_y_scale;
   input.surface_height_valid = true;
@@ -251,31 +260,6 @@ void prepare_horse_impl(const Render::GL::HorseRendererBase& owner,
   add_quadruped(out.bodies, body_state);
 
   RCQ::add_quadruped_shadow(input, body, out);
-}
-
-void prepare_horse_render(const Render::GL::HorseRendererBase& owner,
-                          const Render::GL::DrawContext& ctx,
-                          const Render::GL::AnimationInputs& anim,
-                          const Render::GL::HumanoidAnimationContext& rider_ctx,
-                          Render::GL::HorseProfile& profile,
-                          const Render::GL::HorseMotionSample* shared_motion,
-                          Render::Creature::CreatureLOD lod,
-                          HorsePreparation& out,
-                          std::optional<std::uint32_t> request_seed,
-                          const QMatrix4x4* shared_grounded_world) {
-  if (lod == Render::Creature::CreatureLOD::Culled) {
-    return;
-  }
-  prepare_horse_impl(owner,
-                     ctx,
-                     anim,
-                     rider_ctx,
-                     profile,
-                     shared_motion,
-                     out,
-                     lod,
-                     request_seed.value_or(default_full_horse_request_seed(ctx)),
-                     shared_grounded_world);
 }
 
 } // namespace Render::Horse

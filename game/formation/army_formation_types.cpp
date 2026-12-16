@@ -62,11 +62,6 @@ constexpr NameTable<FlankPreference, 4> k_flanks{
       {FlankPreference::StrongRight, "right"},
       {FlankPreference::Split, "split"}}}};
 
-constexpr NameTable<MovementPolicy, 3> k_movement{
-    {{{MovementPolicy::ReformAtDestination, "reform_at_destination"},
-      {MovementPolicy::MaintainFormation, "maintain_formation"},
-      {MovementPolicy::DoctrineDefault, "doctrine_default"}}}};
-
 constexpr NameTable<RangedPlacement, 4> k_ranged{
     {{{RangedPlacement::Rear, "rear"},
       {RangedPlacement::Front, "front"},
@@ -151,14 +146,6 @@ auto try_parse_flank_preference(const QString& value)
   return k_flanks.parse(value);
 }
 
-auto movement_policy_to_string(MovementPolicy policy) -> const char* {
-  return k_movement.to_string(policy);
-}
-
-auto try_parse_movement_policy(const QString& value) -> std::optional<MovementPolicy> {
-  return k_movement.parse(value);
-}
-
 auto ranged_placement_to_string(RangedPlacement placement) -> const char* {
   return k_ranged.to_string(placement);
 }
@@ -185,12 +172,8 @@ auto phase_to_string(FormationPhase phase) -> const char* {
     return "formed";
   case FormationPhase::Disrupted:
     return "disrupted";
-  case FormationPhase::Opening:
-    return "opening";
   case FormationPhase::Traversing:
     return "traversing";
-  case FormationPhase::Arrived:
-    return "arrived";
   }
   return "reforming";
 }
@@ -203,12 +186,8 @@ auto phase_display_name(FormationPhase phase) -> QString {
     return QCoreApplication::translate("Formation", "Formed");
   case FormationPhase::Disrupted:
     return QCoreApplication::translate("Formation", "Disrupted");
-  case FormationPhase::Opening:
-    return QCoreApplication::translate("Formation", "Opening");
   case FormationPhase::Traversing:
     return QCoreApplication::translate("Formation", "Traversing");
-  case FormationPhase::Arrived:
-    return QCoreApplication::translate("Formation", "Arrived");
   }
   return QCoreApplication::translate("Formation", "Reforming");
 }
@@ -237,18 +216,6 @@ auto ArmyFormation::blocked_slot_count() const -> int {
       std::count_if(slot_list.begin(), slot_list.end(), [](const auto& s) {
         return s.status == SlotStatus::Blocked;
       }));
-}
-
-auto ArmyFormation::slot_error(const QVector3D& position,
-                               EntityID entity) const -> float {
-  const auto* slot = find_slot_for(entity);
-  if (slot == nullptr) {
-    return -1.0F;
-  }
-  const QVector3D delta(slot->world_position.x() - position.x(),
-                        0.0F,
-                        slot->world_position.z() - position.z());
-  return delta.length();
 }
 
 } // namespace Game::Formation

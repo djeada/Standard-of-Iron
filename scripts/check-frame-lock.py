@@ -287,7 +287,6 @@ RENDER_THREAD_MEMBERS = {
     "m_renderer": "owned by the render thread",
     "m_render_camera": "render-thread copy of the published camera",
     "m_drawn_selected_ids": "owned by the render thread",
-    "m_commander_overlay_pass": "owned by the render thread",
     "m_presentation_frame": "atomic shared_ptr to an immutable frame",
     "m_world": "checked separately: only hands over the render snapshot",
     "m_session": "binds the WorldView; add no new service to it without synchronising it",

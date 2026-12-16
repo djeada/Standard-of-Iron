@@ -181,8 +181,6 @@ three steps:
    does, and if too many are blocked the frontage narrows. A Line on a narrow
    ridge becomes two ranks rather than spilling off the edge.
 
-Troops are assigned to slots by the minimum total walking distance (a Hungarian
-assignment among troops of the same kind), so their straight paths never cross.
 A plan that cannot be fielded (the doctrine lacks the intent, the selection
 lacks the roles, nothing fits) is rejected with a reason, never silently replaced
 by another shape.
@@ -190,57 +188,58 @@ by another shape.
 The preview you see while placing _is_ the plan: the same planner, the same
 fitting. The panel reports how many slots had to be nudged and why.
 
-## Keeping the shape
+## On the march
 
-Getting the plan right is half the job. Most of the hard bugs were in keeping it
-true once the troops started walking. Two movement policies decide how a group
-gets to its slots:
+An army moves as one body. The shape is a frame, an _anchor_ and a _facing_, with
+every place fixed around it. Moving the army means moving that frame; nothing
+else has to be remembered. What a formation stores is short: who is in it, the
+places, where the frame stands now, the route still ahead of it and the facing
+it should arrive with. Everything else (whether it is marching, how well it
+holds together, where each troop should be walking this second) is worked out
+from that and from where the troops stand.
 
-- **Reform at destination** (fastest). Each troop takes its own route straight to
-  its final slot, all at the pace of the slowest member, and the formation
-  assembles on arrival.
-- **Hold the shape.** On open ground the group moves as one body, a _frame
-  morph_. The formation's anchor and facing slide from where the troops stand to
-  where they were ordered, and every slot moves with them. Slots start exactly
-  under their troops, so nobody is dragged, and no slot moves faster than 85% of
-  its troop's speed. A formed group given a new order keeps every troop in the
-  same place within the shape, so a march or a wheel never reshuffles the ranks.
-  A turn of more than 135° makes the troops about-face in place instead of
-  swinging the whole line round. If any troop's path would cross ground it cannot
-  stand on (a river, a wall), the group falls back to reforming at the
-  destination.
+**Forming up** happens under way. An order lays the new shape over the troops
+where they stand and gives every place to the nearest troop of the right kind
+(a Hungarian assignment over squared distances, so that two troops each step
+over rather than one walking past the other). Because a battle line is much the same seen from
+behind, the army also asks which of its own flanks would make the best front:
+told to turn about, the ranks face round instead of the whole line swinging
+through half a circle. It picks whatever costs the least walking.
 
-Shaped orders prefer each troop's own route as long as it stays close to direct
-(at most 1.35 times the straight line plus 2 m), so a few trees do not funnel the
-whole army through one corridor.
+**The frame waits for its troops.** It goes at nine tenths of the pace of the
+slowest, so that whoever falls behind can close up, and slows to a crawl while
+somebody is far from his place. That one rule covers forming up, wheeling and
+catching up after a detour. A wheel turns the frame as it marches, so the army
+comes round as a block.
 
-Several rules keep a formation honest after it arrives:
+**Troops steer for where their place will be** a second from now. A troop ahead
+of its place waits for the line instead of walking back to it, and one with a
+long way to go turns to face it. Troops of one army do not dodge each other
+while they hold their places: the shape already keeps them apart, and two
+companies each waiting for the other to pass never would.
 
-- **Cohesion is measured, not assumed.** Every 0.35 s the runtime checks which
-  troops are actually on their slots (within 1.35 × spacing, facing within 4°).
-  At cohesion 0.45 or below the formation is _disrupted_, and disrupted troops
-  take more damage. A formed army fights better than a mob.
-- **Idle troops walk back.** A troop shoved off its slot, or left out of place
-  after casualties made the group replan, is sent back after standing idle for
-  two seconds. It gets two tries; a slot that stays blocked is given up rather
-  than retried forever.
-- **A formation never pulls a fighter out of a fight.** Troops with an attack
-  target or a melee lock are left alone.
-- **Any other order releases a troop.** A plain move, an attack, stop or patrol
-  takes the troop out of its formation. Before this rule, a troop sent to attack
-  was later walked back to its old slot, and an army split in two.
-- **A troop belongs to one group.** Joining a new formation clears its slot in
-  the old one; otherwise two groups shuttled it back and forth.
-- **A new shape drops the old shape's manoeuvre.** Switching from crescent to
-  Line no longer keeps the crescent's yielding offsets.
+**Around obstacles** the anchor follows a route that the pathfinder says is
+open. A place that falls into a river or a house for a moment is taken up on the
+nearest ground instead, so a broad line narrows onto a bridge and opens out again
+beyond it.
 
-Three movement faults used to break shapes after a correct plan. A new order
-inherited the last order's requested goal, so a troop arriving at its new slot
-walked back to its old one. Group lanes were offset across the corridor's last
-leg, so a broad line filed through in single file. And the old manoeuvre
-survived a change of intent. All three are fixed and covered by tests, which is
-a reminder that a formation that looks wrong in play is as often a movement bug
-as a planner bug.
+Some rules keep it honest in battle:
+
+- **A formation never pulls a fighter out of a fight.** Troops that are fighting,
+  holding, guarding, building or led by hand are left alone. Once a third of the
+  army is in the fight, the march halts and the frame goes where the troops go.
+- **Gaps are closed.** While there is fighting, the nearest man behind a gap
+  steps up into it. Afterwards the survivors form the shape anew.
+- **Cohesion is measured every tick** from the troops themselves. At 0.45 or below
+  a standing formation is _disrupted_ and takes more damage; formed, it takes
+  less.
+- **The shape belongs to the army.** Every later order (a click on the ground or
+  the minimap, a run, an attack-move, a queued waypoint) asks the army for its
+  standing order: the same intent, options and width as before. A short shift of
+  ground keeps the front where it is, so an army does not turn its back to the
+  enemy to move ten metres.
+- **An order meant for the troops themselves ends the formation.** Attacking a
+  chosen target, patrolling or stopping takes a troop out of it.
 
 ## The player's controls
 
@@ -251,8 +250,14 @@ skirmishers, and decide how mixed-nation armies are handled. The panel keeps the
 same size while you hover over options or a warning appears, because it is
 anchored to the bottom of the screen and every resize made it jump. After
 placement, a badge on the group shows its intent, phase (reforming, formed,
-disrupted, traversing, arrived) and cohesion, so you can see whether the army
+disrupted, traversing) and cohesion, so you can see whether the army
 actually formed.
+
+Draw a line with the left button and the army stands along it, facing away from
+you when you draw from left to right. The preview shows the ground each company
+will stand on, with a heavy edge at its front: missile troops in green, horsemen
+in blue, the command party in white, yellow where a company had to step aside and
+red where it has no room.
 
 A single troop can be placed and faced with the same drag without becoming a
 one-troop army formation.
@@ -278,9 +283,9 @@ lines are real formation plans (`plan_ai_formation`).
 
 When something looks wrong, find the layer first:
 
-| Symptom                                     | Look at                                                                                   |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Soldiers wrong inside one troop             | its layout profile, the doctrine variant, traversal or Defence Mode state                 |
-| Troops wrong within the army                | role tags, intent, options, the local layout, the ground fit                              |
-| Right in the preview, wrong after the march | movement policy, the morph, blocked slots, the troops' movement goals against their slots |
-| Combat and rendering disagree on a soldier  | the shared soldier anchors and living slots                                               |
+| Symptom                                     | Look at                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Soldiers wrong inside one troop             | its layout profile, the doctrine variant, traversal or Defence Mode state                   |
+| Troops wrong within the army                | role tags, intent, options, the local layout, the ground fit                                |
+| Right in the preview, wrong after the march | the frame (`march_geometry`), blocked slots, the troops' movement goals against their slots |
+| Combat and rendering disagree on a soldier  | the shared soldier anchors and living slots                                                 |

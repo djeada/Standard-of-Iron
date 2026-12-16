@@ -4408,16 +4408,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Bozuldu</translation>
     </message>
     <message>
-        <source>Opening</source>
-        <translation>Açılıyor</translation>
-    </message>
-    <message>
         <source>Traversing</source>
         <translation>Geçiyor</translation>
-    </message>
-    <message>
-        <source>Arrived</source>
-        <translation>Vardı</translation>
     </message>
     <message>
         <source>Neutral</source>
@@ -4727,22 +4719,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>İki saf</translation>
     </message>
     <message>
-        <source>Reform is faster and copes with chokepoints. Maintain keeps the shape on the march but moves slower.</source>
-        <translation>Yeniden dizilme daha hızlıdır ve dar geçitlerle baş eder. Koruma yürüyüşte biçimi korur ama daha yavaş ilerler.</translation>
-    </message>
-    <message>
-        <source>On the march</source>
-        <translation>Yürüyüşte</translation>
-    </message>
-    <message>
-        <source>Reform on arrival</source>
-        <translation>Varışta yeniden diz</translation>
-    </message>
-    <message>
-        <source>Hold the shape</source>
-        <translation>Biçimi koru</translation>
-    </message>
-    <message>
         <source>How a selection drawn from several factions is arranged.</source>
         <translation>Birkaç taraftan derlenen bir seçimin nasıl dizileceği.</translation>
     </message>
@@ -4814,20 +4790,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Dizildi</translation>
     </message>
     <message>
-        <source>In position</source>
-        <translation>Mevzide</translation>
-    </message>
-    <message>
         <source>Disrupted</source>
         <translation>Bozuldu</translation>
-    </message>
-    <message>
-        <source>Opening ranks</source>
-        <translation>Saflar açılıyor</translation>
-    </message>
-    <message>
-        <source>Filing through</source>
-        <translation>Sırayla geçiyor</translation>
     </message>
     <message>
         <source>Forming up</source>
@@ -4836,22 +4800,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>The line is holding its shape and takes reduced damage.</source>
         <translation>Hat biçimini koruyor ve daha az hasar alıyor.</translation>
-    </message>
-    <message>
-        <source>The line has reached its ground and is holding it.</source>
-        <translation>Hat zeminine ulaştı ve orayı tutuyor.</translation>
-    </message>
-    <message>
-        <source>The line has come apart and is taking extra damage. Re-issue the formation order to reform.</source>
-        <translation>Hat dağıldı ve fazladan hasar alıyor. Yeniden dizmek için düzen emrini tekrar ver.</translation>
-    </message>
-    <message>
-        <source>The ranks are opening to let the line through.</source>
-        <translation>Saflar, hattın geçmesi için açılıyor.</translation>
-    </message>
-    <message>
-        <source>The line is filing through a narrow crossing.</source>
-        <translation>Hat dar bir geçitten sırayla geçiyor.</translation>
     </message>
     <message>
         <source>Units are still moving into their slots.</source>
@@ -4880,6 +4828,18 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>%1 slot(s) blocked by terrain.</source>
         <translation>%1 yuva arazi yüzünden kapalı.</translation>
+    </message>
+    <message>
+        <source>Marching</source>
+        <translation>Yürüyüşte</translation>
+    </message>
+    <message>
+        <source>The line has come apart and is taking extra damage until it closes up again.</source>
+        <translation>Hat dağıldı ve yeniden sıklaşana kadar fazladan hasar alıyor.</translation>
+    </message>
+    <message>
+        <source>The line is marching as one body.</source>
+        <translation>Hat tek vücut halinde yürüyor.</translation>
     </message>
 </context>
 <context>

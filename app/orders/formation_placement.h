@@ -36,9 +36,8 @@ public:
   }
 
   void move_to(const QVector3D& position);
-  void clear_frontage() { m_frontage = 0.0F; }
+  void set_frontage(float metres) { m_frontage = metres; }
   void clear_facing_choice() { m_facing_explicit = false; }
-  void clear_aim() { m_aim_distance = 0.0F; }
   void set_facing(float degrees, bool explicit_choice);
   void follow_auto_facing(float auto_facing_degrees);
   [[nodiscard]] auto aim_at(const QVector3D& aim_point) -> bool;

@@ -295,6 +295,22 @@ TEST(MountedPrepare, HorseMountArchetypeUsesHandleBackedEquipmentLoadout) {
                 Render::GL::k_blanket_role_count +
                 Render::GL::k_scale_barding_role_count +
                 Render::GL::k_crupper_role_count);
+
+  // The actual horse request must use that loadout as well as the
+  // descriptor. Falling back to the base archetype drops all the tack.
+  Render::GL::DrawContext ctx{};
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  ctx.force_single_soldier = true;
+  Render::Humanoid::HumanoidPreparation prep;
+  Render::Humanoid::prepare_humanoid_instances(
+      renderer, ctx, {}, test_runtime(0U), prep);
+  const auto requests = prep.bodies.requests();
+  const auto horse = std::find_if(requests.begin(), requests.end(), [&](auto& req) {
+    return req.archetype == mount_archetype_id;
+  });
+  ASSERT_NE(horse, requests.end());
+  EXPECT_NE(horse->role_colors, nullptr);
+  EXPECT_EQ(horse->role_color_count + k_one_based_role_offset, desc->role_count);
 }
 
 TEST(MountedPrepare, RomanAndCarthageHorseMountArchetypesStayDistinct) {

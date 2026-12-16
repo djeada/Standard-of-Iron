@@ -456,6 +456,17 @@ vec3 apply_face_features(
   float height = (tex.x - k_face_feature_uv) * 4.0;
   float aa = clamp(0.55 * fwidth(height), 0.02, 0.34);
 
+#if SOI_CHARACTER_WANTS(SOI_CHARACTER_ELEPHANT)
+  if (material_id == k_elephant_material && color_role == 7 && tex.x < -6.5) {
+    vec2 eye = vec2(tex.x + 8.0, tex.y);
+    float radius = length(eye);
+    vec3 iris = mix(vec3(0.014, 0.009, 0.006),
+                    vec3(0.14, 0.063, 0.024),
+                    smoothstep(0.40, 0.72, radius));
+    float light = 1.0 - smoothstep(0.10, 0.26, length(eye - vec2(-0.25, 0.28)));
+    return mix(iris, vec3(0.95, 0.85, 0.67), light);
+  }
+#endif
   if (material_id == 0 && color_role == k_humanoid_role_skin &&
       abs(tex.x + 5.0) < 0.01) {
     return base * clamp(tex.y, 0.06, 1.0);
@@ -482,6 +493,7 @@ vec3 apply_face_features(
 }
 
 const float k_cloth_uv_offset = 16.0;
+const float k_saddlecloth_uv_offset = 28.0;
 
 // The trim is woven into the sheet, so it travels with the pleats. Filter
 // each stripe by its width in pixels and let fine stitches disappear first.
@@ -491,7 +503,8 @@ float woven_stripe(float position, float center, float half_width, float aa) {
 
 vec3 apply_cloak_trim(vec3 base, vec2 tex) {
   vec2 texel = max(fwidth(tex), vec2(0.0001));
-  float u = tex.x - k_cloth_uv_offset;
+  bool saddlecloth = tex.x >= k_saddlecloth_uv_offset;
+  float u = tex.x - (saddlecloth ? k_saddlecloth_uv_offset : k_cloth_uv_offset);
   if (u < 0.0 || u > 1.0) {
     return base;
   }
@@ -511,6 +524,16 @@ vec3 apply_cloak_trim(vec3 base, vec2 tex) {
   stripe += woven_stripe(diamond, 0.012, 0.0035, aa + texel.x * 0.4) *
             (1.0 - smoothstep(0.008, 0.026, max(texel.x, texel.y)));
 #endif
+  if (saddlecloth) {
+    // A woven lozenge on the rear quarter, clear of the rider's calf.
+    float motif = abs(u - 0.196) * 1.46 + abs(hem - 0.302);
+    float filter_width = 0.70 * (texel.x * 1.46 + texel.y);
+    float motif_fade = 1.0 - smoothstep(0.025, 0.08, filter_width);
+    stripe += (woven_stripe(motif, 0.162, 0.015, filter_width) +
+               woven_stripe(motif, 0.062, 0.014, filter_width)) *
+              motif_fade;
+    base *= 0.84 + 0.16 * smoothstep(0.0, 0.68, tex.y);
+  }
   vec3 thread = mix(vec3(0.86, 0.62, 0.27), base, 0.24);
   vec3 dyed = base * (1.0 - 0.35 * border * visible);
   return mix(dyed, thread, clamp(stripe + piping, 0.0, 1.0) * visible);

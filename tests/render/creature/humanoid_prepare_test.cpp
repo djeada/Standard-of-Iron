@@ -2433,7 +2433,8 @@ TEST(AnimationCoreActionManifest, RangedProjectileAttackCanBecomeCast) {
   EXPECT_FALSE(melee.is_casting);
 }
 
-TEST(AnimationCoreActionManifest, CommanderJumpPoseClampsPhaseAndHeight) {
+TEST(AnimationCoreActionManifest,
+     CommanderJumpPoseClampsPhaseAndFollowsHeightBelowTakeOff) {
   auto const missing = Animation::resolve_humanoid_commander_jump_pose({
       .has_commander = false,
       .active = true,
@@ -2452,7 +2453,8 @@ TEST(AnimationCoreActionManifest, CommanderJumpPoseClampsPhaseAndHeight) {
   });
   EXPECT_TRUE(active.active);
   EXPECT_FLOAT_EQ(active.phase, 1.0F);
-  EXPECT_FLOAT_EQ(active.height_offset, 0.0F);
+  EXPECT_FLOAT_EQ(active.height_offset, -0.25F)
+      << "a jump off a ledge lands below where it started";
 }
 
 TEST(AnimationCoreActionManifest, CommanderFlagRallyPoseOwnsPlantPhase) {

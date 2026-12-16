@@ -3,7 +3,6 @@
 #include <cmath>
 
 #include "game/core/world.h"
-#include "game/formation/army_formation_registry.h"
 
 namespace App::Controllers {
 
@@ -23,20 +22,16 @@ void FormationPreviewCache::clear() {
   invalidate_layout();
 }
 
-auto FormationPreviewCache::refresh(Engine::Core::World* world,
-                                    Game::Formation::ArmyFormationRequest request,
-                                    bool placing) -> Refresh {
+auto FormationPreviewCache::refresh(
+    Engine::Core::World* world,
+    const Game::Formation::ArmyFormationRequest& request,
+    bool placing) -> Refresh {
   using Game::Formation::ArmyFormationPlanner;
-  using Game::Formation::ArmyFormationRegistry;
 
   if (world == nullptr || request.members.empty() || !placing) {
     clear();
     return Refresh::Changed;
   }
-
-  auto& registry = ArmyFormationRegistry::for_world(*world);
-  request.group_id = registry.group_of(request.members.front());
-  request.assign_nearest = true;
 
   if (!m_dirty && m_plan.valid &&
       (request.anchor - m_previewed_anchor).lengthSquared() <
@@ -49,18 +44,13 @@ auto FormationPreviewCache::refresh(Engine::Core::World* world,
     m_members = ArmyFormationPlanner::collect_members(*world, request.members);
   }
 
-  const auto* previous_group = request.group_id != Game::Formation::k_invalid_group
-                                   ? registry.find(request.group_id)
-                                   : nullptr;
-  auto const signature =
-      ArmyFormationPlanner::layout_signature(m_members, request, previous_group);
+  auto const signature = ArmyFormationPlanner::layout_signature(m_members, request);
   if (!m_layout_valid || m_layout.signature != signature) {
-    m_layout = ArmyFormationPlanner::build_layout(m_members, request, previous_group);
+    m_layout = ArmyFormationPlanner::build_layout(m_members, request);
     m_layout_valid = true;
   }
 
-  m_plan =
-      ArmyFormationPlanner::fit_to_ground(m_layout, m_members, request, previous_group);
+  m_plan = ArmyFormationPlanner::fit_to_ground(m_layout, m_members, request);
   m_previewed_anchor = request.anchor;
   m_previewed_facing = request.facing;
   m_dirty = false;

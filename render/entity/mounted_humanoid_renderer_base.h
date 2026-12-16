@@ -3,9 +3,10 @@
 #include <string>
 #include <string_view>
 
+#include "animation/rig/horse_attachment_frames.h"
+#include "render/creature/horse/dimensions.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
-#include "render/entity/horse_renderer.h"
 
 namespace Render::GL {
 
@@ -47,8 +48,6 @@ protected:
       Engine::Core::TransformComponent* transform_comp) const -> float override;
 
   auto get_scaled_horse_dimensions(uint32_t seed) const -> HorseDimensions;
-
-  HorseRenderer m_horse_renderer;
 
   void append_companion_preparation(
       const DrawContext& ctx,
