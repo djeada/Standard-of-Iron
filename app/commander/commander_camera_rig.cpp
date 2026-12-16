@@ -33,8 +33,27 @@ constexpr float k_bob_vert_amp = 0.012F;
 constexpr float k_bob_lat_amp = 0.007F;
 constexpr float k_bob_decay = 5.5F;
 
-constexpr float k_ground_follow_rate = 4.0F;
-constexpr float k_ground_follow_max_lag = 0.55F;
+// The lens rides one spring over the height of his feet, whatever moves them: a
+// slope, a step, a jump or a fall.
+constexpr float k_height_follow_omega = 9.0F;
+constexpr float k_height_follow_max_lag = 0.60F;
+
+// The run pulls the lens back and opens it for as long as he is told to run.
+// Following his gait instead would pump it in and out on every breath he loses.
+constexpr float k_run_share_omega = 3.0F;
+
+// The stride does follow his gait.
+constexpr float k_walk_pace = 3.0F;
+constexpr float k_run_pace = 4.8F;
+
+// Raised over the ground behind him the lens also looks down, so that he never
+// sinks further than this below the middle of the picture.
+constexpr float k_lowest_in_frame_degrees = 22.0F;
+constexpr float k_steepest_look_degrees = 80.0F;
+
+constexpr float k_eye_lift_omega = 10.0F;
+// Within the clearance kept over the ground, so the eye may take its time.
+constexpr float k_eye_lift_slack = 0.35F;
 
 constexpr float k_breath_freq = 0.2F;
 constexpr float k_breath_vert_amp = 0.005F;
@@ -110,6 +129,44 @@ auto smooth_alpha(float rate, float dt) -> float {
   return 1.0F - std::exp(-rate * std::max(dt, 0.0F));
 }
 
+// Visits the ground under the boom from `pivot` to `eye`. `rise` is how much
+// higher the eye would have to be for its line to clear the ground there.
+template <typename Visit>
+void for_each_ground_rise(const CommanderCameraInputs& inputs,
+                          const QVector3D& pivot,
+                          const QVector3D& eye,
+                          Visit&& visit) {
+  if (inputs.terrain == nullptr || !inputs.terrain->is_initialized()) {
+    return;
+  }
+  QVector3D const boom = eye - pivot;
+  for (int sample = 1; sample <= k_camera_terrain_samples; ++sample) {
+    float const along =
+        static_cast<float>(sample) / static_cast<float>(k_camera_terrain_samples);
+    QVector3D const point = pivot + (boom * along);
+    float const ground =
+        inputs.terrain->resolve_surface_world_y(point.x(), point.z(), 0.0F, point.y());
+    visit(along, ((ground + k_camera_terrain_clearance) - point.y()) / along);
+  }
+}
+
+// How much of the boom can stay when the ground behind him rises further than
+// the eye may be lifted. It shrinks from the whole boom as the ground rises and
+// never jumps to where the ground first gets in the way.
+auto terrain_clear_share(const CommanderCameraInputs& inputs,
+                         const QVector3D& pivot,
+                         const QVector3D& eye) -> float {
+  constexpr float k_sample_share = 1.0F / static_cast<float>(k_camera_terrain_samples);
+  float share = 1.0F;
+  for_each_ground_rise(inputs, pivot, eye, [&share](float along, float rise) {
+    if (rise > k_camera_terrain_max_lift) {
+      share = std::min(
+          share, std::max(k_camera_terrain_max_lift / rise, along - k_sample_share));
+    }
+  });
+  return share;
+}
+
 struct EyeLift {
   float metres{0.0F};
   bool terrain_sight_clear{true};
@@ -124,23 +181,12 @@ auto required_eye_lift(const CommanderCameraInputs& inputs,
                        const QVector3D& pivot,
                        const QVector3D& eye) -> EyeLift {
   EyeLift lift;
-  if (inputs.terrain != nullptr && inputs.terrain->is_initialized()) {
-    QVector3D const boom = eye - pivot;
-    float required = 0.0F;
-    for (int sample = 1; sample <= k_camera_terrain_samples; ++sample) {
-      float const along =
-          static_cast<float>(sample) / static_cast<float>(k_camera_terrain_samples);
-      QVector3D const point = pivot + (boom * along);
-      float const ground = inputs.terrain->resolve_surface_world_y(
-          point.x(), point.z(), 0.0F, point.y());
-      float const deficit = (ground + k_camera_terrain_clearance) - point.y();
-      if (deficit > 0.0F) {
-        required = std::max(required, deficit / along);
-      }
-    }
-    lift.metres = std::min(required, k_camera_terrain_max_lift);
-    lift.terrain_sight_clear = required <= k_camera_terrain_max_lift;
-  }
+  float required = 0.0F;
+  for_each_ground_rise(inputs, pivot, eye, [&required](float, float rise) {
+    required = std::max(required, rise);
+  });
+  lift.metres = std::min(required, k_camera_terrain_max_lift);
+  lift.terrain_sight_clear = required <= k_camera_terrain_max_lift;
   std::optional<float> top = Game::Systems::rigid_body_top_under(
       inputs.world, pivot, eye, k_camera_body_radius);
   if (auto const prop =
@@ -154,6 +200,34 @@ auto required_eye_lift(const CommanderCameraInputs& inputs,
                                       k_camera_see_over_max_lift));
   }
   return lift;
+}
+
+// The look target after tilting the view down for the part of the drop to him
+// that the eye's lift has added. Where the player looks is left alone.
+auto kept_in_frame(const QVector3D& pivot,
+                   const QVector3D& eye,
+                   float eye_lift,
+                   const QVector3D& target) -> QVector3D {
+  constexpr float k_degrees = 57.29577951308232F;
+  const auto elevation = [](const QVector3D& line) {
+    return std::atan2(line.y(), std::hypot(line.x(), line.z())) * k_degrees;
+  };
+  QVector3D const view = target - eye;
+  float const looking = elevation(view);
+  float const below = looking - elevation(pivot - eye);
+  float const unlifted =
+      looking - elevation(pivot - (eye - QVector3D(0.0F, eye_lift, 0.0F)));
+  float const tilt = below - std::max(k_lowest_in_frame_degrees, unlifted);
+  float const planar = std::hypot(view.x(), view.z());
+  if (tilt <= 0.0F || planar < 1.0e-4F) {
+    return target;
+  }
+  float const tilted = std::max(looking - tilt, -k_steepest_look_degrees) / k_degrees;
+  float const length = view.length();
+  float const planar_scale = length * std::cos(tilted) / planar;
+  return eye + QVector3D(view.x() * planar_scale,
+                         length * std::sin(tilted),
+                         view.z() * planar_scale);
 }
 
 void critically_damped_step(
@@ -224,6 +298,10 @@ void CommanderCameraRig::reset() {
   m_breath_phase = 0.0F;
   m_idle_presence = 1.0F;
   m_eye_lift = 0.0F;
+  m_eye_lift_velocity = 0.0F;
+  m_run_share = 0.0F;
+  m_run_share_velocity = 0.0F;
+  m_anchor_height_velocity = 0.0F;
   m_fov_current = 75.0F;
   m_aim_blend = 0.0F;
   m_hit_impact_kick = 0.0F;
@@ -235,7 +313,6 @@ void CommanderCameraRig::reset() {
   m_shoulder_swap_cooldown = 0.0F;
   m_smooth_valid = false;
   m_forward_valid = false;
-  m_ground_valid = false;
   m_state = {};
   m_focus_point_valid = false;
   m_focus_weight_smooth = 0.0F;
@@ -255,7 +332,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   Engine::Core::Timing::ScopedAccumulator const scope(
       Engine::Core::Timing::commander_camera());
   float const dt = inputs.dt;
-  bool const moving = inputs.move_speed > 0.05F;
+  bool const moving = inputs.move_speed > 0.05F && !inputs.airborne;
   float const motion_scale = Game::Accessibility::MotionSettings::camera_motion_scale();
   float const bob_scale =
       Game::Accessibility::CommanderInput::head_bob_enabled() ? motion_scale : 0.0F;
@@ -271,6 +348,13 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   m_state.yaw = inputs.view_yaw_degrees;
   m_state.pitch = inputs.view_pitch_degrees;
 
+  critically_damped_step(m_run_share,
+                         m_run_share_velocity,
+                         inputs.run_held && inputs.move_speed > 0.05F ? 1.0F : 0.0F,
+                         k_run_share_omega,
+                         dt);
+  float const run_share = std::clamp(m_run_share, 0.0F, 1.0F);
+
   CommanderFramingState const previous_framing_state = m_framing_state;
   m_framing_state = select_framing(
       inputs.aiming_bow, inputs.lock_target_active, inputs.fight_context);
@@ -279,9 +363,8 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
 
     float const zoom = Game::Accessibility::CommanderInput::camera_distance_scale();
     framing_target.back *= zoom;
-    if (inputs.move_running && moving) {
-      framing_target.back += (inputs.close_camera_mode ? 0.18F : 0.44F) * motion_scale;
-    }
+    framing_target.back +=
+        (inputs.close_camera_mode ? 0.18F : 0.44F) * motion_scale * run_share;
     framing_target.up *= 1.0F + ((zoom - 1.0F) * k_zoom_rise_share);
     framing_target.look_drop += (zoom - 1.0F) * k_zoom_look_drop;
   }
@@ -334,8 +417,10 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   m_bob_amplitude += ((moving ? bob_scale : 0.0F) - m_bob_amplitude) * bob_alpha;
   float const previous_bob_phase = m_bob_phase;
   if (moving) {
-    m_bob_phase += inputs.move_speed *
-                   (inputs.move_running ? k_run_bob_freq : k_walk_bob_freq) * dt;
+    float const pace = std::clamp(
+        (inputs.move_speed - k_walk_pace) / (k_run_pace - k_walk_pace), 0.0F, 1.0F);
+    m_bob_phase +=
+        inputs.move_speed * std::lerp(k_walk_bob_freq, k_run_bob_freq, pace) * dt;
   } else if (m_bob_amplitude < 0.01F) {
     m_bob_phase = 0.0F;
   }
@@ -365,10 +450,9 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   m_hit_kick_dolly_envelope +=
       (hit_kick - m_hit_kick_dolly_envelope) * smooth_alpha(k_hit_kick_rise, dt);
 
-  float const framing_fov =
-      (m_framing_current.fov * fov_scale) +
-      ((inputs.move_running && moving) ? k_fov_run_boost * motion_scale : 0.0F) +
-      (inputs.dodge_fov_kick * motion_scale);
+  float const framing_fov = (m_framing_current.fov * fov_scale) +
+                            (k_fov_run_boost * motion_scale * run_share) +
+                            (inputs.dodge_fov_kick * motion_scale);
 
   float const yaw_rad = inputs.view_yaw_degrees * k_deg2rad;
   float const pitch_rad = inputs.view_pitch_degrees * k_deg2rad;
@@ -391,10 +475,8 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
     m_state.anchor_valid = true;
   } else {
     float const planar_alpha = smooth_alpha(k_anchor_follow_rate, dt);
-    float const vertical_alpha = smooth_alpha(k_ground_follow_rate, dt);
     QVector3D anchor = m_state.visual_anchor;
     anchor.setX(anchor.x() + (commander_position.x() - anchor.x()) * planar_alpha);
-    anchor.setY(anchor.y() + (commander_position.y() - anchor.y()) * vertical_alpha);
     anchor.setZ(anchor.z() + (commander_position.z() - anchor.z()) * planar_alpha);
 
     float const lag_x = anchor.x() - commander_position.x();
@@ -405,17 +487,19 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
       anchor.setX(commander_position.x() + (lag_x * shrink));
       anchor.setZ(commander_position.z() + (lag_z * shrink));
     }
-    anchor.setY(std::clamp(anchor.y(),
-                           commander_position.y() - k_ground_follow_max_lag,
-                           commander_position.y() + k_ground_follow_max_lag));
+    float height = anchor.y();
+    critically_damped_step(height,
+                           m_anchor_height_velocity,
+                           commander_position.y(),
+                           k_height_follow_omega,
+                           dt);
+    anchor.setY(std::clamp(height,
+                           commander_position.y() - k_height_follow_max_lag,
+                           commander_position.y() + k_height_follow_max_lag));
     m_state.visual_anchor = anchor;
   }
-  m_ground_y = m_state.visual_anchor.y();
-  m_ground_valid = true;
 
-  QVector3D const pivot(m_state.visual_anchor.x(),
-                        m_ground_y + inputs.jump_height_offset + k_focus_height,
-                        m_state.visual_anchor.z());
+  QVector3D const pivot = m_state.visual_anchor + QVector3D(0.0F, k_focus_height, 0.0F);
 
   Game::Systems::CameraObstructionField const obstruction{
       .buildings = inputs.buildings,
@@ -560,39 +644,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   float const boom_floor =
       boom_length > k_camera_min_boom ? k_camera_min_boom / boom_length : 1.0F;
 
-  float terrain_clear = 1.0F;
-  if (inputs.terrain != nullptr && inputs.terrain->is_initialized()) {
-    QVector3D const boom = eye_unconstrained - pivot;
-    float const reach = boom.y() + k_camera_terrain_max_lift;
-
-    float previous_along = 0.0F;
-    float previous_gap = (inputs.terrain->resolve_surface_world_y(
-                              pivot.x(), pivot.z(), 0.0F, pivot.y()) +
-                          k_camera_terrain_clearance) -
-                         pivot.y();
-
-    for (int sample = 1; sample <= k_camera_terrain_samples; ++sample) {
-      float const along =
-          static_cast<float>(sample) / static_cast<float>(k_camera_terrain_samples);
-      QVector3D const point = pivot + (boom * along);
-      float const ground = inputs.terrain->resolve_surface_world_y(
-          point.x(), point.z(), 0.0F, point.y());
-      float const gap =
-          (ground + k_camera_terrain_clearance) - (pivot.y() + (reach * along));
-      if (gap > 0.0F) {
-        float const span = gap - previous_gap;
-        float const crossing =
-            span > 1.0e-5F
-                ? previous_along + ((along - previous_along) * (-previous_gap / span))
-                : previous_along;
-        terrain_clear = std::clamp(crossing, 0.0F, 1.0F);
-        break;
-      }
-      previous_along = along;
-      previous_gap = gap;
-    }
-  }
-
+  float const terrain_clear = terrain_clear_share(inputs, pivot, eye_unconstrained);
   float const body_clear_fraction =
       Game::Systems::camera_boom_clear_fraction(obstruction, pivot, eye_desired);
   float const clear_fraction = std::min(body_clear_fraction, terrain_clear);
@@ -664,11 +716,14 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   }
 
   auto const lift = required_eye_lift(inputs, obstruction, pivot, eye_desired);
-  m_eye_lift = std::max(lift.metres, m_eye_lift * std::exp(-6.0F * std::max(dt, 0.0F)));
+  critically_damped_step(
+      m_eye_lift, m_eye_lift_velocity, lift.metres, k_eye_lift_omega, dt);
+  m_eye_lift = std::max({m_eye_lift, lift.metres - k_eye_lift_slack, 0.0F});
   eye_desired.setY(eye_desired.y() + m_eye_lift);
   bool const terrain_sight_clear = lift.terrain_sight_clear;
 
   target_desired += eye_desired - eye_unconstrained;
+  target_desired = kept_in_frame(pivot, eye_desired, m_eye_lift, target_desired);
 
   m_trace.valid = true;
   m_trace.commander_position = commander_position;
@@ -696,7 +751,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   m_trace.pitch = m_state.pitch;
   m_trace.yaw_velocity = m_state.yaw_velocity;
   m_trace.pitch_velocity = m_state.pitch_velocity;
-  m_trace.ground_y = m_ground_y;
+  m_trace.ground_y = m_state.visual_anchor.y();
   m_trace.framing_state = m_framing_state;
   m_trace.framing_changed = m_framing_state != previous_framing_state;
   m_trace.dt = dt;

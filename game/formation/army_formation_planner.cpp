@@ -11,8 +11,6 @@
 
 #include "../core/world.h"
 #include "../systems/navigation/nav_grid.h"
-#include "army_formation_registry.h"
-#include "formation_assignment.h"
 #include "formation_frame.h"
 #include "formation_line_layout.h"
 #include "formation_silhouette.h"
@@ -63,18 +61,6 @@ auto index_members(const std::vector<ArmyFormationMember>& members) -> MemberInd
   return by_id;
 }
 
-auto troop_kind_key(const ArmyFormationMember& member) -> std::uint64_t {
-  Hasher hasher;
-  hasher.mix(static_cast<std::uint64_t>(member.troop_type));
-  hasher.mix(static_cast<std::uint64_t>(member.individuals));
-  hasher.mix(static_cast<std::uint64_t>(member.heavy));
-
-  if (member.allied) {
-    hasher.mix(0xa111edULL);
-  }
-  return hasher.value();
-}
-
 void hash_members(Hasher& hasher, const std::vector<ArmyFormationMember>& members) {
   for (const auto& member : members) {
     hasher.mix(member.entity_id);
@@ -93,7 +79,6 @@ void hash_options(Hasher& hasher, const ArmyFormationOptions& options) {
   hasher.mix(static_cast<std::uint64_t>(options.flank_preference));
   hasher.mix(static_cast<std::uint64_t>(options.ranged_placement));
   hasher.mix(static_cast<std::uint64_t>(options.mixed_policy));
-  hasher.mix(static_cast<std::uint64_t>(options.movement_policy));
   hasher.mix_float(options.frontage_scale);
   hasher.mix_float(options.depth_scale);
   hasher.mix_float(options.spacing_scale);
@@ -204,18 +189,6 @@ auto slot_extents_of(const std::vector<FormationSlot>& slot_list,
   return extents;
 }
 
-auto slot_kind_keys(const std::vector<FormationSlot>& slot_list,
-                    const MemberIndex& by_id) -> std::vector<std::uint64_t> {
-  std::vector<std::uint64_t> keys(slot_list.size(), 0U);
-  for (std::size_t i = 0; i < slot_list.size(); ++i) {
-    auto const found = by_id.find(slot_list[i].occupant);
-    if (found != by_id.end()) {
-      keys[i] = troop_kind_key(*found->second);
-    }
-  }
-  return keys;
-}
-
 void record_member_footprints(ArmyFormationLayout& layout,
                               const MemberIndex& by_id,
                               const DoctrineIntentTemplate& tmpl) {
@@ -243,42 +216,14 @@ void record_member_footprints(ArmyFormationLayout& layout,
   }
 }
 
-void record_assignment_inputs(ArmyFormationLayout& layout,
-                              const MemberIndex& by_id,
-                              const ArmyFormationRequest& request,
-                              const ArmyFormation* previous_group) {
-  layout.assign_by_distance =
-      request.assign_nearest &&
-      !(request.preserve_previous_slots && request.group_id != k_invalid_group &&
-        previous_group != nullptr);
-  layout.slot_start.assign(layout.slot_list.size(), QVector3D());
-  layout.slot_kind.assign(layout.slot_list.size(), 0U);
-  for (std::size_t i = 0; i < layout.slot_list.size(); ++i) {
-    auto const found = by_id.find(layout.slot_list[i].occupant);
-    if (found == by_id.end()) {
-      continue;
-    }
-    layout.slot_start[i] = found->second->current_position;
-    layout.slot_kind[i] = troop_kind_key(*found->second);
-  }
-}
-
 void arrange_members(ArmyFormationLayout& layout,
                      const MemberIndex& members_by_id,
                      const ArmyFormationRequest& request,
-                     const DoctrineIntentTemplate& tmpl,
-                     const ArmyFormation* previous_group) {
+                     const DoctrineIntentTemplate& tmpl) {
   planning::regularize_silhouette(
       layout.slot_list,
       slot_extents_of(layout.slot_list, members_by_id),
       {request.intent, request.frontage, layout.spacing, request.options, tmpl});
-
-  if (request.preserve_previous_slots && request.group_id != k_invalid_group &&
-      previous_group != nullptr) {
-    planning::keep_previous_occupants(layout.slot_list,
-                                      slot_kind_keys(layout.slot_list, members_by_id),
-                                      previous_group->slot_list);
-  }
 
   record_member_footprints(layout, members_by_id, tmpl);
   planning::separate_footprints(layout.slot_list,
@@ -286,7 +231,6 @@ void arrange_members(ArmyFormationLayout& layout,
                                 layout.slot_half_depth,
                                 layout.footprint_gap);
   planning::recentre_on_centroid(layout.slot_list);
-  record_assignment_inputs(layout, members_by_id, request, previous_group);
 
   Bounds bounds;
   for (const auto& slot : layout.slot_list) {
@@ -307,8 +251,7 @@ auto reject(ArmyFormationLayout& layout, std::string reason) -> ArmyFormationLay
 auto ArmyFormationPlanner::fit_to_ground(
     const ArmyFormationLayout& first_layout,
     const std::vector<ArmyFormationMember>& members,
-    const ArmyFormationRequest& request,
-    const ArmyFormation* previous_group) -> ArmyFormationPlan {
+    const ArmyFormationRequest& request) -> ArmyFormationPlan {
   constexpr int k_attempts = 4;
   constexpr float k_narrowing = 0.62F;
 
@@ -324,18 +267,16 @@ auto ArmyFormationPlanner::fit_to_ground(
     }
   };
 
-  if (request.allow_anchor_shift) {
-    for (const auto& shift : anchor_shifts(best, request.facing)) {
-      ArmyFormationRequest shifted = request;
-      shifted.anchor = request.anchor + shift;
-      auto plan = place(first_layout, shifted);
-      if (!plan.valid) {
-        continue;
-      }
-      adopt_if_better(std::move(plan));
-      if (best.keeps_shape()) {
-        return best;
-      }
+  for (const auto& shift : anchor_shifts(best, request.facing)) {
+    ArmyFormationRequest shifted = request;
+    shifted.anchor = request.anchor + shift;
+    auto plan = place(first_layout, shifted);
+    if (!plan.valid) {
+      continue;
+    }
+    adopt_if_better(std::move(plan));
+    if (best.keeps_shape()) {
+      return best;
     }
   }
 
@@ -347,7 +288,7 @@ auto ArmyFormationPlanner::fit_to_ground(
       break;
     }
     current = attempt.frontage;
-    auto plan = place(build_layout(members, attempt, previous_group), attempt);
+    auto plan = place(build_layout(members, attempt), attempt);
     if (!plan.valid) {
       break;
     }
@@ -361,75 +302,27 @@ auto ArmyFormationPlanner::fit_to_ground(
 }
 
 auto ArmyFormationPlanner::plan(const std::vector<ArmyFormationMember>& members,
-                                const ArmyFormationRequest& request,
-                                const ArmyFormation* previous_group)
+                                const ArmyFormationRequest& request)
     -> ArmyFormationPlan {
-  return fit_to_ground(
-      build_layout(members, request, previous_group), members, request, previous_group);
+  return fit_to_ground(build_layout(members, request), members, request);
 }
 
 auto ArmyFormationPlanner::plan(Engine::Core::World& world,
                                 const ArmyFormationRequest& request)
     -> ArmyFormationPlan {
-  const ArmyFormation* previous =
-      request.group_id != k_invalid_group
-          ? ArmyFormationRegistry::for_world(world).find(request.group_id)
-          : nullptr;
-  const auto members = collect_members(world, request.members);
-  return plan(members, request, previous);
+  return plan(collect_members(world, request.members), request);
 }
 
-auto ArmyFormationPlanner::plan(const std::vector<ArmyFormationMember>& members,
-                                const ArmyFormationRequest& request)
-    -> ArmyFormationPlan {
-  return plan(members, request, nullptr);
-}
+auto ArmyFormationPlanner::kind_of(const ArmyFormationMember& member) -> std::uint64_t {
+  Hasher hasher;
+  hasher.mix(static_cast<std::uint64_t>(member.troop_type));
+  hasher.mix(static_cast<std::uint64_t>(member.individuals));
+  hasher.mix(static_cast<std::uint64_t>(member.heavy));
 
-auto ArmyFormationPlanner::resolve_movement_policy(
-    MovementPolicy requested, const DoctrineIntentTemplate& tmpl) -> MovementPolicy {
-  if (requested != MovementPolicy::DoctrineDefault) {
-    return requested;
+  if (member.allied) {
+    hasher.mix(0xa111edULL);
   }
-  return tmpl.default_movement == MovementPolicy::DoctrineDefault
-             ? MovementPolicy::ReformAtDestination
-             : tmpl.default_movement;
-}
-
-auto ArmyFormationPlanner::layout_from_reference(const ArmyFormation& formation)
-    -> ArmyFormationLayout {
-  ArmyFormationLayout layout;
-  layout.doctrine = formation.doctrine;
-  layout.intent = formation.intent;
-  layout.spacing = formation.spacing;
-  layout.slot_spacing = formation.slot_spacing;
-  layout.footprint_gap = lane_for(formation.spacing) * 0.5F;
-  layout.movement_policy = formation.options.movement_policy;
-  layout.slot_list = formation.reference_slots;
-  Bounds bounds;
-  for (const auto& slot : layout.slot_list) {
-    bounds.expand(slot.local_offset);
-    layout.slot_clearance.push_back(std::min(slot.half_width, slot.half_depth));
-    layout.slot_half_width.push_back(slot.half_width);
-    layout.slot_half_depth.push_back(slot.half_depth);
-    layout.slot_files.push_back(0);
-  }
-  layout.frontage = bounds.width();
-  layout.depth = bounds.depth();
-  layout.valid = !layout.slot_list.empty();
-  if (!layout.valid) {
-    layout.rejection_reason = "The formation has no reference shape.";
-  }
-  return layout;
-}
-
-void ArmyFormationPlanner::fold_onto_reference(
-    ArmyFormationPlan& plan, const std::vector<FormationSlot>& reference) {
-  planning::fold_onto_reference(plan.slot_list, reference);
-}
-
-auto ArmyFormationPlanner::min_cost_assignment(
-    const std::vector<std::vector<float>>& cost) -> std::vector<int> {
-  return planning::min_cost_assignment(cost);
+  return hasher.value();
 }
 
 auto ArmyFormationPlanner::plan_local_slots(
@@ -490,8 +383,7 @@ auto ArmyFormationPlanner::first_overlap(const std::vector<FormationSlot>& slot_
 
 auto ArmyFormationPlanner::layout_signature(
     const std::vector<ArmyFormationMember>& members,
-    const ArmyFormationRequest& request,
-    const ArmyFormation* previous_group) -> std::uint64_t {
+    const ArmyFormationRequest& request) -> std::uint64_t {
   Hasher hasher;
   hash_members(hasher, members);
 
@@ -503,28 +395,17 @@ auto ArmyFormationPlanner::layout_signature(
   hasher.mix(request.doctrine);
   hasher.mix_float(request.spacing);
   hasher.mix_float(request.frontage);
-  hasher.mix(request.group_id);
-  hasher.mix(static_cast<std::uint64_t>(request.preserve_previous_slots));
-  hasher.mix(static_cast<std::uint64_t>(request.assign_nearest));
   hash_options(hasher, request.options);
 
-  if (request.preserve_previous_slots && request.group_id != k_invalid_group &&
-      previous_group != nullptr) {
-    for (const auto& slot : previous_group->slot_list) {
-      hasher.mix(slot.occupant);
-      hasher.mix(static_cast<std::uint64_t>(slot.id));
-    }
-  }
   return hasher.value();
 }
 
 auto ArmyFormationPlanner::build_layout(const std::vector<ArmyFormationMember>& members,
-                                        const ArmyFormationRequest& request,
-                                        const ArmyFormation* previous_group)
+                                        const ArmyFormationRequest& request)
     -> ArmyFormationLayout {
   ArmyFormationLayout layout;
   layout.intent = request.intent;
-  layout.signature = layout_signature(members, request, previous_group);
+  layout.signature = layout_signature(members, request);
 
   if (members.empty()) {
     return reject(layout,
@@ -558,8 +439,6 @@ auto ArmyFormationPlanner::build_layout(const std::vector<ArmyFormationMember>& 
                    std::clamp(request.options.spacing_scale, 0.4F, 2.5F));
   layout.spacing = spacing;
   layout.footprint_gap = lane_for(spacing) * 0.5F;
-  layout.movement_policy =
-      resolve_movement_policy(request.options.movement_policy, *tmpl);
 
   float files_aspect = tmpl->unit_files_aspect;
   if (is_battle_order_intent(request.intent) && files_aspect > 0.0F) {
@@ -577,7 +456,8 @@ auto ArmyFormationPlanner::build_layout(const std::vector<ArmyFormationMember>& 
     return reject(layout, "The formation template produced no slot_list.");
   }
 
-  arrange_members(layout, index_members(shaped), request, *tmpl, previous_group);
+  arrange_members(layout, index_members(shaped), request, *tmpl);
+  number_ranks(layout.slot_list, layout.slot_spacing);
   return layout;
 }
 
@@ -595,7 +475,6 @@ void begin_plan_from_layout(ArmyFormationPlan& plan,
   plan.frontage = layout.frontage;
   plan.depth = layout.depth;
   plan.footprint_gap = layout.footprint_gap;
-  plan.movement_policy = layout.movement_policy;
 }
 
 void copy_layout_slots(ArmyFormationPlan& plan, const ArmyFormationLayout& layout) {
@@ -681,14 +560,6 @@ auto ArmyFormationPlanner::place(const ArmyFormationLayout& layout,
                                      anchor,
                                      request.resolve_terrain,
                                      plan.slot_list.size());
-
-  if (layout.assign_by_distance && layout.slot_start.size() == plan.slot_list.size() &&
-      layout.slot_kind.size() == plan.slot_list.size()) {
-    planning::assign_nearest_troops(
-        plan.slot_list,
-        plan.slot_files,
-        {layout.slot_start, layout.slot_kind, anchor, request.facing});
-  }
 
   for (auto const index : front_to_back_slot_order(plan.slot_list)) {
     fit_slot_to_ground(plan, index, request, anchor, fitter);

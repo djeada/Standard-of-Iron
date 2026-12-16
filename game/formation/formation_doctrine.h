@@ -62,7 +62,6 @@ struct DoctrineIntentTemplate {
 
   FlankPreference default_flank{FlankPreference::Balanced};
   RangedPlacement default_ranged{RangedPlacement::Rear};
-  MovementPolicy default_movement{MovementPolicy::ReformAtDestination};
 
   RoleTagSet required_roles{0U};
   std::string requirement_hint;

@@ -4445,16 +4445,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Reformando</translation>
     </message>
     <message>
-        <source>Opening</source>
-        <translation>Abrindo</translation>
-    </message>
-    <message>
         <source>Traversing</source>
         <translation>Atravessando</translation>
-    </message>
-    <message>
-        <source>Arrived</source>
-        <translation>Chegou</translation>
     </message>
     <message>
         <source>Triplex Acies</source>
@@ -4704,22 +4696,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>A doutrina decide</translation>
     </message>
     <message>
-        <source>Reform is faster and copes with chokepoints. Maintain keeps the shape on the march but moves slower.</source>
-        <translation>Reformar é mais rápido e lida com passagens estreitas. Manter preserva a forma em marcha, mas anda mais devagar.</translation>
-    </message>
-    <message>
-        <source>On the march</source>
-        <translation>Em marcha</translation>
-    </message>
-    <message>
-        <source>Reform on arrival</source>
-        <translation>Reformar ao chegar</translation>
-    </message>
-    <message>
-        <source>Hold the shape</source>
-        <translation>Manter a forma</translation>
-    </message>
-    <message>
         <source>How a selection drawn from several factions is arranged.</source>
         <translation>Como se organiza uma seleção formada por várias facções.</translation>
     </message>
@@ -4827,10 +4803,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>A linha mantém sua forma e sofre dano reduzido.</translation>
     </message>
     <message>
-        <source>The line has come apart and is taking extra damage. Re-issue the formation order to reform.</source>
-        <translation>A linha se desfez e está sofrendo dano extra. Repita a ordem de formação para reformá-la.</translation>
-    </message>
-    <message>
         <source>Units are still moving into their slots.</source>
         <translation>As unidades ainda estão indo para suas posições.</translation>
     </message>
@@ -4851,36 +4823,24 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>%1 posição(ões) bloqueada(s) pelo terreno.</translation>
     </message>
     <message>
-        <source>In position</source>
-        <translation>Em posição</translation>
-    </message>
-    <message>
-        <source>Opening ranks</source>
-        <translation>Abrindo fileiras</translation>
-    </message>
-    <message>
-        <source>Filing through</source>
-        <translation>Passando em fila</translation>
-    </message>
-    <message>
-        <source>The line has reached its ground and is holding it.</source>
-        <translation>A linha alcançou seu terreno e o mantém.</translation>
-    </message>
-    <message>
-        <source>The ranks are opening to let the line through.</source>
-        <translation>As fileiras se abrem para deixar a linha passar.</translation>
-    </message>
-    <message>
-        <source>The line is filing through a narrow crossing.</source>
-        <translation>A linha passa em fila por uma travessia estreita.</translation>
-    </message>
-    <message>
         <source>Formation</source>
         <translation>Formação</translation>
     </message>
     <message>
         <source>Hide this readout</source>
         <translation>Ocultar este painel</translation>
+    </message>
+    <message>
+        <source>Marching</source>
+        <translation>Em marcha</translation>
+    </message>
+    <message>
+        <source>The line has come apart and is taking extra damage until it closes up again.</source>
+        <translation>A linha se desfez e sofre dano extra até voltar a se fechar.</translation>
+    </message>
+    <message>
+        <source>The line is marching as one body.</source>
+        <translation>A linha marcha como um só corpo.</translation>
     </message>
 </context>
 <context>

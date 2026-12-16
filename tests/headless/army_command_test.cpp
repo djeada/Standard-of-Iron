@@ -258,31 +258,30 @@ TEST_F(ArmyCommandTest, EveryTroopInAFormationOrderMarchesAtTheGroupPace) {
   }
   std::vector<float> slowest(army.size(), 1.0e9F);
   std::vector<float> fastest(army.size(), 0.0F);
-  std::vector<bool> under_way(army.size(), false);
+  int closed_up = 0;
   int tick = 0;
   constexpr int k_window = 30;
+  constexpr int k_windows_to_fall_into_step = 4;
   run(30.0, [&] {
     if (++tick % k_window != 0) {
       return;
     }
     float const window_seconds =
         static_cast<float>(k_window * m_session->clock().tick_seconds());
+    // Troops hurry to their places at their own speed; the pace is for the army
+    // that has closed up and fallen into step.
+    auto const* formation = group_of(army.front());
+    bool const holds_shape =
+        formation != nullptr &&
+        formation->phase == Game::Formation::FormationPhase::Traversing &&
+        (formation->goal() - formation->anchor).length() > 3.0F;
+    closed_up += static_cast<int>(holds_shape);
+    bool const counts = holds_shape && closed_up > k_windows_to_fall_into_step;
     for (std::size_t i = 0; i < army.size(); ++i) {
-      auto const* movement =
-          m_session->world().try_get<Engine::Core::MovementComponent>(army[i]);
       auto const now = position(army[i]);
       float const walked = (now - last[i]).length() / window_seconds;
       last[i] = now;
-      bool const marching = movement != nullptr && movement->get_has_target() &&
-                            QVector3D(movement->get_goal_x() - now.x(),
-                                      0.0F,
-                                      movement->get_goal_y() - now.z())
-                                    .length() > 3.0F;
-      if (!marching) {
-        continue;
-      }
-      if (!under_way[i]) {
-        under_way[i] = true;
+      if (!counts) {
         continue;
       }
       slowest[i] = std::min(slowest[i], walked);
@@ -290,10 +289,8 @@ TEST_F(ArmyCommandTest, EveryTroopInAFormationOrderMarchesAtTheGroupPace) {
     }
   });
 
+  ASSERT_GT(closed_up, 24) << "the army hardly ever marched closed up";
   for (std::size_t i = 0; i < army.size(); ++i) {
-    if (fastest[i] <= 0.0F) {
-      continue;
-    }
     SCOPED_TRACE(static_cast<int>(i));
     EXPECT_GT(slowest[i], group_pace * 0.8F)
         << "a troop crawled at " << slowest[i] << " m/s against a group pace of "

@@ -40,6 +40,7 @@ set(RENDER_EQUIPMENT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse/tack/blanket_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse/tack/bridle_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse/tack/reins_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse/tack/tack_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/horse_equipment_archetype.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/humanoid_equipment_archetype.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment.cpp

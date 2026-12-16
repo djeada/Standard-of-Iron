@@ -14,6 +14,7 @@
 #include "core/entity.h"
 #include "core/system_context.h"
 #include "core/world.h"
+#include "formation/army_formation_registry.h"
 #include "map/terrain_service.h"
 #include "systems/building_collision_registry.h"
 #include "systems/navigation/nav_grid.h"
@@ -28,7 +29,8 @@ struct Body {
   float core_radius{0.5F};
   float navigation_clearance{0.0F};
   Engine::Core::EntityID engaged_target{0};
-  std::uint32_t formation_id{0};
+  // The army this troop keeps its place in, as long as nothing leads it astray.
+  Game::Formation::FormationGroupID army{Game::Formation::k_invalid_group};
   bool soft{false};
   bool under_way{false};
   bool stopped_by_terrain{false};
@@ -57,6 +59,7 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
     return;
   }
 
+  const auto& armies = Game::Formation::ArmyFormationRegistry::for_world(world);
   const auto& services = Game::Session::services_for(world);
   const auto& terrain = *services.terrain;
   const auto& buildings = *services.building_collision;
@@ -84,6 +87,10 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
             context.try_get<Engine::Core::MovementComponent>(entry.id)) {
       body.navigation_clearance = movement->get_navigation_clearance();
       body.can_enter_forest = movement->get_can_enter_forest();
+      if (movement->get_following_formation_slot() &&
+          movement->remaining_waypoints() <= 1U) {
+        body.army = armies.group_of(entry.id);
+      }
     }
     if (const auto* facts =
             context.try_get<Engine::Core::MovementFactsComponent>(entry.id)) {
@@ -97,10 +104,6 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
         body.travel_x = facts->desired.velocity_x / speed;
         body.travel_z = facts->desired.velocity_z / speed;
       }
-    }
-    if (const auto* formation =
-            context.try_get<Engine::Core::FormationModeComponent>(entry.id)) {
-      body.formation_id = formation->formation_id;
     }
     if (const auto* attack = context.try_get<Engine::Core::AttackComponent>(entry.id);
         attack != nullptr && attack->in_melee_lock) {
@@ -165,7 +168,6 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
     float lean_x = 0.0F;
     float lean_z = 0.0F;
     std::uint32_t neighbor_count = 0;
-    bool rank_ahead = false;
 
     index.for_each_in_radius(entry.x, entry.z, query_radius, [&](const auto& other) {
       ++neighbors_examined;
@@ -186,6 +188,11 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
       const auto neighbor_slot = static_cast<std::size_t>(&other - first);
       const Body& them = bodies[neighbor_slot];
       if (entry.id == them.engaged_target) {
+        return;
+      }
+      // The formation keeps its own troops apart; dodging on top of that only
+      // has them stand in each other's way.
+      if (me.army != Game::Formation::k_invalid_group && me.army == them.army) {
         return;
       }
 
@@ -235,10 +242,6 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
         speed_cap = std::min(speed_cap, cap);
       }
 
-      if (me.formation_id != 0U && them.formation_id == me.formation_id) {
-        rank_ahead = true;
-      }
-
       const float closeness =
           std::clamp((reach - along) / std::max(1.0e-4F, reach - lane), 0.0F, 1.0F);
       const float lateral_falloff =
@@ -270,7 +273,7 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
     }
 
     Point const own_cell = NavGrid::world_to_grid(entry.x, entry.z);
-    bool has_room = !rank_ahead && !terrain.is_on_bridge(entry.x, entry.z) &&
+    bool has_room = !terrain.is_on_bridge(entry.x, entry.z) &&
                     !terrain.is_hill_entrance(own_cell.x, own_cell.y) &&
                     !buildings.point_in_navigation_passage(entry.x, entry.z);
 
@@ -337,7 +340,6 @@ auto LocalAvoidanceSystem::access() const -> Engine::Core::SystemAccess {
                                      AttackTargetComponent,
                                      WildlifeComponent,
                                      MovementComponent,
-                                     FormationModeComponent,
                                      BuildingComponent,
                                      PendingRemovalComponent>{},
                                Writes<MovementFactsComponent>{});

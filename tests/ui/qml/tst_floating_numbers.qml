@@ -211,24 +211,29 @@ TestCase {
         tryVerify(function () {
                 return numbers.activeTicks === 4;
             }, 3000, "every kind reaches the layer");
-        compare(numbers.activeBursts, 0);
     }
 
-    function test_a_burst_goes_to_its_own_layer() {
+    function test_a_blow_in_the_commanders_fight_is_a_bare_number() {
+        tryVerify(function () {
+                return numbers.activeTicks === 0;
+            }, 4000, "numbers from the previous case are still rising");
         testCase.pendingBatches = [[tick({
-                        "style": "burst",
+                        "style": "struck",
                         "amount": 55,
                         "severity": 0.8,
                         "killingBlow": true
                     })]];
         tryVerify(function () {
-                return numbers.activeBursts === 1;
-            }, 3000, "the commander burst is not drawn as an RTS pill");
+                return numbers.activeTicks === 1;
+            }, 3000, "the blow has no number");
+        var plate = findChild(numbers, "floatingNumberPlate");
+        verify(plate !== null);
+        verify(!plate.visible, "a badge hangs over the man he just struck");
     }
 
     function test_a_loss_near_the_top_bar_stays_below_it() {
         tryVerify(function () {
-                return numbers.activeTicks === 0 && numbers.activeBursts === 0;
+                return numbers.activeTicks === 0;
             }, 4000, "numbers from the previous case are still rising");
         projector.topInset = 120;
         projector.bottomInset = 150;
@@ -239,14 +244,14 @@ TestCase {
                         "x": -398,
                         "y": 295
                     }), tick({
-                        "style": "burst",
+                        "style": "struck",
                         "amount": 8,
                         "severity": 0.8,
                         "x": 60,
                         "y": 290
                     })]];
         tryVerify(function () {
-                return numbers.activeTicks === 1 && numbers.activeBursts === 1;
+                return numbers.activeTicks === 2;
             }, 3000);
         var playfield = findChild(numbers, "floatingNumbersPlayfield");
         verify(playfield !== null);
@@ -254,11 +259,11 @@ TestCase {
         compare(playfield.y, 120);
         compare(playfield.height, testCase.height - 120 - 150);
         var tickItem = playfield.children[0].children[0];
-        var burstItem = playfield.children[1].children[0];
+        var struckItem = playfield.children[0].children[1];
         for (var frame = 0; frame < 4; ++frame) {
             verify(tickItem.y >= 120, "the loss pill rose into the top bar at y=" + tickItem.y);
             verify(tickItem.x >= 0, "the loss pill left the screen at x=" + tickItem.x);
-            verify(burstItem.y + 30 >= 120, "the burst label rose into the top bar at y=" + (burstItem.y + 30));
+            verify(struckItem.y >= 120, "the bare number rose into the top bar at y=" + struckItem.y);
             wait(40);
         }
         projector.topInset = 0;

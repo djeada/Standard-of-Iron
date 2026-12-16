@@ -185,11 +185,6 @@ auto parse_intent_template(ArmyFormationIntent intent,
           obj.value(QStringLiteral("default_ranged")).toString())) {
     tmpl.default_ranged = *parsed;
   }
-  if (auto parsed = try_parse_movement_policy(
-          obj.value(QStringLiteral("default_movement")).toString());
-      parsed && *parsed != MovementPolicy::DoctrineDefault) {
-    tmpl.default_movement = *parsed;
-  }
 
   tmpl.required_roles = read_role_mask(obj, "requires_roles", report, source);
   tmpl.requirement_hint =

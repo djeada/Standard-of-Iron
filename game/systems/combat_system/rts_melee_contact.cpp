@@ -106,7 +106,7 @@ void apply_advanced_commander_hit(
   if (!signature_strike) {
     record_signature_contact(attacker,
                              attacker_transform,
-                             target_transform,
+                             near_side_of(attacker_transform, target_transform),
                              commander_strike_form(definition, commander),
                              commander_strike_intensity(definition, false),
                              reach);

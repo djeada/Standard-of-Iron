@@ -222,8 +222,6 @@ auto cannae_battle_orders() -> ArenaScenarioDefinition {
 
   auto advance = form(16.0F, legion, Intent::TriplexAcies, {0.0F, 0.0F, 16.0F}, 180.0F);
   advance.formation.options.depth_scale = 1.8F;
-  advance.formation.options.movement_policy =
-      Game::Formation::MovementPolicy::MaintainFormation;
   s.steps.push_back(std::move(advance));
 
   s.steps.push_back(

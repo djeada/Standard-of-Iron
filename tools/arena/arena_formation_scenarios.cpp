@@ -1484,8 +1484,6 @@ void add_formation_promo_scenarios(std::vector<ArenaScenarioDefinition>& out) {
     };
     auto advance =
         form_step(36.0F, legion, Intent::Assault, {0.0F, 0.0F, 18.0F}, 0.0F, 54.0F);
-    advance.formation.options.movement_policy =
-        Game::Formation::MovementPolicy::MaintainFormation;
     s.steps.push_back(std::move(advance));
     s.expectations = {
         expect(Expect::GroupIsRendered, QStringLiteral("first_line")),

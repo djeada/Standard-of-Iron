@@ -192,7 +192,6 @@ struct ArenaScenarioRunner::Impl {
     bool has_formation_slot{false};
     float formation_slot_x{0.0F};
     float formation_slot_z{0.0F};
-    int formation_revision{-1};
   };
   struct TraceSoldier {
     Engine::Core::EntityID entity_id{0};

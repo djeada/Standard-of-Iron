@@ -52,17 +52,8 @@ auto is_line_band(BattleBand band) -> bool {
 
 auto formation_of(Engine::Core::World& world,
                   const Engine::Core::Entity& member) -> const ArmyFormation* {
-  const auto* membership =
-      world.try_get<Engine::Core::ArmyFormationMembershipComponent>(member.get_id());
-  if (membership == nullptr || !membership->is_valid()) {
-    return nullptr;
-  }
-  const auto* formation = Game::Formation::ArmyFormationRegistry::for_world(world).find(
-      membership->group_id);
-  if (formation == nullptr || !formation->has_member(member.get_id())) {
-    return nullptr;
-  }
-  return formation;
+  const auto& registry = Game::Formation::ArmyFormationRegistry::for_world(world);
+  return registry.find(registry.group_of(member.get_id()));
 }
 
 auto elephant_radius(const Engine::Core::World& world,

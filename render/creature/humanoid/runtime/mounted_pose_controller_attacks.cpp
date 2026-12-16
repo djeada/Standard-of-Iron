@@ -392,9 +392,10 @@ void MountedPoseController::calculate_riding_knees(
   float const stirrup_half_spread =
       0.5F * std::abs(QVector3D::dotProduct(
                  mount.stirrup_bottom_right - mount.stirrup_bottom_left, seat_right));
-  float const desired_hip_spread = std::clamp(stirrup_half_spread * 0.80F,
+  // Let the thighs open around the saddle while the pelvis stays on it.
+  float const desired_hip_spread = std::clamp(stirrup_half_spread * 0.50F,
                                               HP::HIP_LATERAL_OFFSET * height_scale,
-                                              0.34F * height_scale);
+                                              0.17F * height_scale);
 
   QVector3D const base_hip_l =
       Render::Humanoid::PosePrimitives::hip_position(m_pose.pelvis_pos, Side::Left);
@@ -412,7 +413,7 @@ void MountedPoseController::calculate_riding_knees(
       [&](Side side, const QVector3D& hip, const QVector3D& foot) {
         QVector3D const outward = (side == Side::Left) ? -seat_right : seat_right;
         QVector3D const bend_pref =
-            outward * 0.14F + seat_forward * 0.95F + seat_up * 0.24F;
+            outward * 0.34F + seat_forward * 0.95F + seat_up * 0.24F;
         return Render::Humanoid::PosePrimitives::solve_knee_ik(
             hip,
             foot,

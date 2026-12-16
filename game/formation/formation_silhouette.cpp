@@ -529,8 +529,7 @@ auto SilhouetteLayout::place_rows(const RowList& rows) -> FrontRow {
                                       grid_pitch
                                 : x + hw;
       m_slots[index].local_offset = QVector3D(centre, 0.0F, z);
-      m_slots[index].rank = rank;
-      m_slots[index].file = file++;
+      ++file;
       x += 2.0F * hw + gap;
     }
     if (first) {
@@ -558,7 +557,6 @@ void SilhouetteLayout::place_wing(Indices& wing, float side, const FrontRow& fro
   float const base_z = beside_widest ? front.widest_z : front.front_z;
   float x = (beside_widest ? front.widest_half_width : front.front_half_width) +
             m_lateral_gap;
-  int column = 0;
   float column_width = 0.0F;
   float wing_z = base_z;
   for (std::size_t k = 0; k < wing.size(); ++k) {
@@ -567,13 +565,11 @@ void SilhouetteLayout::place_wing(Indices& wing, float side, const FrontRow& fro
     float const hd = half_depth(wing[k]);
     column_width = std::max(column_width, hw);
     slot.local_offset = QVector3D(side * (x + hw), 0.0F, wing_z);
-    slot.rank = column;
     wing_z -= 2.0F * hd + m_rank_gap;
     if ((k + 1U) % 2U == 0U) {
       x += 2.0F * column_width + m_lateral_gap;
       column_width = 0.0F;
       wing_z = base_z;
-      ++column;
     }
   }
 }

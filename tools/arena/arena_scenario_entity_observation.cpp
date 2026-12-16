@@ -947,7 +947,6 @@ void ArenaScenarioRunner::Impl::observe_entity(Engine::Core::EntityID entity_id,
         traced.has_formation_slot = true;
         traced.formation_slot_x = slot->world_position.x();
         traced.formation_slot_z = slot->world_position.z();
-        traced.formation_revision = static_cast<int>(formation->plan_revision);
       }
     }
   }

@@ -24,6 +24,50 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Fixed
 
+- **An army marches and fights as one body.**
+    - Every ground order keeps the army's shape, width and options: plain
+      clicks, the minimap, run, attack-move and queued waypoints.
+    - Troops take the nearest place of their kind and any flank can become the
+      front, so turning about does not tangle them. A formed army wheels as one
+      body, company beside company.
+    - The army waits for its slowest troop, narrows to cross a bridge and
+      follows the fight once a third of it is engaged.
+    - The nearest man behind a gap steps up into it. After the fight the
+      survivors form up anew.
+    - The placement preview draws the ground each company will stand on, with
+      its front edge and role. Cancelling a placement changes nothing.
+    - The "On the march" option is gone; an army on the march keeps its shape.
+- **Horses and war elephants are dressed and move like it.**
+    - Cavalry horses wear their saddle, bridle, breast strap, cloth and
+      barding. They were drawn bare. The reins run from the bit through
+      the rider's hand, and the rider's legs hang outside the horse.
+    - War elephants walk out of step with each other and curl the tip of the
+      trunk. Their eyes and tusks have shape, the cloth follows the back, and
+      the flag on the tower is cloth that waves.
+    - A flag carried by something that moves no longer changes its wave as it
+      goes.
+- **Leading the commander feels like being there.**
+    - Trees, stones and walls stop him only where they are drawn. He slips
+      between two trees that leave room for a man, walks over a small stone,
+      jumps one up to his waist and steps round a boulder he walks straight
+      into, instead of standing still in front of it.
+    - He can walk, run or jump down any side of a hill. Falls speed up like
+      real ones, and the camera follows his feet without snapping.
+    - Beside a bridge he wades to his shins and stops where the water gets
+      deep, not a pace short of the bank. He can jump next to the parapet and
+      stand on top of it.
+    - Running until he is out of breath no longer pumps the camera in and out.
+      Out of breath, he walks until a third of his stamina is back, the bar
+      says so, and the view stays where it was.
+    - Order flags, the gold aura zone, selection rings, range rings and roll
+      arrows are drawn in the army view only. The arrow over his own head is
+      gone.
+    - Damage numbers appear where the blow lands, without plates or badges, and
+      so do sparks and blood. The bright ring around every hit is gone.
+    - The target brackets fit the man they mark. They used to hang over his
+      head.
+    - The boulders stacked over a ramp look like stones and cannot be walked
+      through.
 - **Playtest fixes, December 2026.**
     - The commander's dodge is a leap. He springs off the ground, turns over
       once in the air head first the way he is moving, and lands: a front flip
@@ -204,8 +248,6 @@ may change in any release — see [Save compatibility](#save-compatibility).
   on.
 - **Taking control of the commander drops the camera down to him** instead of
   cutting from the army view to his shoulder.
-- **A marker over your own commander in a fight**, so he can be found in a
-  press of several hundred soldiers.
 - **A bearing strip across the top of the commander's view** points to the
   enemy commander, the nearest enemy in sight, your own army and your rally
   flag, with the distance to whichever you are facing.

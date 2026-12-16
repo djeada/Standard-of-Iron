@@ -192,6 +192,10 @@ struct DeployFormation {
       Game::Formation::ArmyFormationIntent::FactionDefault;
   Game::Formation::FormationDoctrineId doctrine;
   Game::Formation::ArmyFormationOptions options;
+  Game::Systems::MoveOrderKind kind = Game::Systems::MoveOrderKind::FormationMove;
+
+  // Shift: an army on the march goes on to this place from where it is bound.
+  bool queue = false;
 };
 
 struct ReleaseFormation {

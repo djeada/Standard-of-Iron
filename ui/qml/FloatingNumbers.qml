@@ -13,21 +13,17 @@ Item {
 
     readonly property bool reducedMotion: Design.A11y.reducedMotion
     readonly property int maxTicks: reducedMotion ? 12 : 18
-    readonly property int maxBursts: 24
     readonly property int maxTicksPerAnchor: 2
-    readonly property int maxBurstsPerAnchor: 1
+    readonly property int maxStruckPerAnchor: 4
     readonly property int activeTicks: tickLayer.children.length
-    readonly property int activeBursts: burstLayer.children.length
     readonly property var resourceKeys: ["gold", "food", "wood", "stone", "iron"]
     property var activeByAnchor: new Map()
 
     Accessible.ignored: true
 
-    function anchor_key(ev, burst) {
+    function anchor_key(ev) {
         var anchor = Number(ev.anchor || 0);
-        if (anchor <= 0)
-            return "";
-        return (burst ? "b" : "t") + anchor;
+        return anchor > 0 ? "t" + anchor : "";
     }
 
     function anchor_count(key) {
@@ -84,25 +80,21 @@ Item {
         return (amount > 0 ? "+" : "") + amount.toString();
     }
 
-    function is_important_tick(ev) {
+    function is_important(ev) {
         return !!ev.killingBlow || !!ev.focused || Number(ev.severity || 0.0) >= 0.25;
     }
 
-    function is_important_burst(ev) {
-        return !!ev.killingBlow || Number(ev.severity || 0.0) >= 0.66;
-    }
-
-    function shows_damage(ev, burst) {
+    function shows_damage(ev) {
         if (Design.A11y.damageNumberMode === "off")
             return false;
         if (Design.A11y.damageNumberMode === "important")
-            return burst ? root.is_important_burst(ev) : root.is_important_tick(ev);
+            return root.is_important(ev);
         return true;
     }
 
-    function accepts(ev, burst) {
+    function accepts(ev) {
         if (ev.kind === "damage" || ev.kind === "heal")
-            return root.combatEnabled && root.shows_damage(ev, burst);
+            return root.combatEnabled && root.shows_damage(ev);
         return root.economyEnabled;
     }
 
@@ -133,6 +125,14 @@ Item {
         if (loud)
             return Qt.rgba(0.10 + accent.r * 0.46, 0.04 + accent.g * 0.30, 0.04 + accent.b * 0.30, 0.94);
         return Qt.rgba(0.085 + accent.r * 0.10, 0.065 + accent.g * 0.08, 0.05 + accent.b * 0.08, 0.90);
+    }
+
+    function bare_ink_for(ev) {
+        if (ev.kind === "heal")
+            return "#9fe3b4";
+        if (ev.incoming)
+            return "#ff7a66";
+        return ev.killingBlow ? "#ffcf70" : "#f6ead2";
     }
 
     function ink_for(accent) {
@@ -179,6 +179,9 @@ Item {
             required property bool incoming
             required property bool focused
             required property string kind
+            // Beside the blow in the commander's own fight: a bare number, close
+            // to the body and soon gone.
+            required property bool struck
             required property int resource
             required property int pairedResource
             required property int pairedAmount
@@ -202,13 +205,14 @@ Item {
 
             property real progress: 0.0
             readonly property real weight: Math.max(0.0, Math.min(1.0, severity * 1.4))
-            readonly property real rise: root.reducedMotion ? 6 : (46 + weight * 28 + (killingBlow ? 16 : 0))
-            readonly property real drift: root.reducedMotion ? 0 : lane * 12
+            readonly property real rise: root.reducedMotion ? 6 : (struck ? 26 : 46 + weight * 28 + (killingBlow ? 16 : 0))
+            readonly property real drift: root.reducedMotion ? 0 : lane * (struck ? 7 : 12)
+            readonly property int life: root.reducedMotion ? 800 : (struck ? 720 : 1150) + (killingBlow ? 200 : 0)
             readonly property color accent: root.accent_for(tick.event)
             readonly property real fontSize: Design.Typography.display((focused ? 21 : 18) + (killingBlow ? 4 : 0) + weight * 4)
             readonly property bool loud: tick.incoming && tick.kind === "damage"
             readonly property color plate: root.plate_for(tick.accent, tick.loud)
-            readonly property color ink: tick.loud ? "#fff4ec" : root.ink_for(tick.accent)
+            readonly property color ink: tick.struck ? root.bare_ink_for(tick.event) : (tick.loud ? "#fff4ec" : root.ink_for(tick.accent))
             property real stackOffset: 0
             readonly property real pop: root.reducedMotion ? 1.0 : (progress < 0.08 ? 0.55 + progress * 8.0 : (progress < 0.2 ? 1.18 - (progress - 0.08) * 1.5 : 1.0))
 
@@ -228,7 +232,7 @@ Item {
                     property: "progress"
                     from: 0.0
                     to: 1.0
-                    duration: root.reducedMotion ? 800 : (tick.killingBlow ? 1350 : 1150)
+                    duration: tick.life
                     easing.type: Easing.OutCubic
                 }
 
@@ -241,6 +245,7 @@ Item {
             }
 
             Rectangle {
+                visible: !tick.struck
                 anchors.fill: parent
                 anchors.topMargin: 2
                 anchors.bottomMargin: -2
@@ -251,6 +256,8 @@ Item {
             Rectangle {
                 id: pill
 
+                objectName: "floatingNumberPlate"
+                visible: !tick.struck
                 anchors.fill: parent
                 radius: 5
                 color: tick.plate
@@ -259,6 +266,7 @@ Item {
             }
 
             Rectangle {
+                visible: !tick.struck
                 x: 1
                 y: 1
                 width: 3
@@ -274,7 +282,7 @@ Item {
                 spacing: 3
 
                 Text {
-                    visible: tick.killingBlow
+                    visible: tick.killingBlow && !tick.struck
                     anchors.verticalCenter: parent.verticalCenter
                     text: "☠"
                     color: tick.ink
@@ -342,212 +350,6 @@ Item {
         }
     }
 
-    Component {
-        id: damageBurst
-
-        Item {
-            id: burst
-
-            required property int amount
-            required property real worldX
-            required property real worldY
-            required property real worldZ
-            required property real severityRatio
-            required property int lane
-            required property bool killingBlow
-            required property string anchorKey
-
-            readonly property var projection: {
-                if (root.projector === null)
-                    return null;
-                root.projector.tick;
-                return root.projector.project(worldX, worldY, worldZ);
-            }
-
-            property real progress: 0.0
-            property real textScale: 0.74
-
-            readonly property real severity: {
-                var base = severityRatio > 0.0 ? Math.max(0.0, Math.min(1.0, severityRatio * 0.95)) : (amount >= 60 ? 0.90 : (amount >= 35 ? 0.66 : (amount >= 20 ? 0.48 : 0.30)));
-                return killingBlow ? Math.max(0.85, base) : base;
-            }
-            readonly property real driftX: (lane * 16) + (lane === 0 ? 0 : (lane > 0 ? 10 : -10)) * (0.45 + severity)
-            readonly property real riseDistance: 98 + severity * 34 + Math.abs(lane) * 10
-            readonly property real ringSize: 60 + severity * 36
-            readonly property color accentColor: killingBlow ? "#ffd36b" : (severity >= 0.72 ? "#ff784e" : (severity >= 0.46 ? "#ffae42" : "#ffffff"))
-            readonly property color sparkColor: killingBlow ? "#fff6c2" : (severity >= 0.72 ? "#ffd0b0" : "#ffe4ad")
-            readonly property color pillColor: killingBlow ? "#f0a000" : (severity >= 0.72 ? "#e0401f" : (severity >= 0.46 ? "#ee7a10" : "#d98a1c"))
-
-            width: 260
-            height: 220
-            visible: projection !== null
-            x: root.view_x((projection !== null ? projection.x : 0) - width / 2 + driftX * Math.pow(progress, 0.8), width)
-            y: root.view_y((projection !== null ? root.projector.clamped_y(projection.y, 60) : 0) - 140 - Math.abs(lane) * 8 - riseDistance * progress + labelContainer.y, labelContainer.height) - labelContainer.y
-            opacity: progress < 0.68 ? 1.0 : Math.max(0.0, 1.0 - ((progress - 0.68) / 0.32))
-
-            SequentialAnimation {
-                running: true
-
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: burst
-                        property: "progress"
-                        from: 0.0
-                        to: 1.0
-                        duration: burst.killingBlow ? 1250 : 1050
-                        easing.type: Easing.OutCubic
-                    }
-
-                    SequentialAnimation {
-                        NumberAnimation {
-                            target: burst
-                            property: "textScale"
-                            from: 0.74
-                            to: burst.killingBlow ? 1.28 : 1.18
-                            duration: 110
-                            easing.type: Easing.OutBack
-                        }
-
-                        NumberAnimation {
-                            target: burst
-                            property: "textScale"
-                            to: 1.0
-                            duration: 180
-                            easing.type: Easing.OutQuad
-                        }
-                    }
-                }
-
-                ScriptAction {
-                    script: {
-                        root.release_anchor(burst.anchorKey);
-                        burst.destroy();
-                    }
-                }
-            }
-
-            Item {
-                id: burstCore
-
-                anchors.centerIn: parent
-                width: burst.ringSize * 1.8
-                height: burst.ringSize * 1.8
-                scale: 0.82 + burst.progress * 0.42
-
-                Rectangle {
-                    width: burst.ringSize * 0.90
-                    height: width
-                    radius: width / 2
-                    anchors.centerIn: parent
-                    color: burst.accentColor
-                    opacity: (burst.killingBlow ? 0.26 : 0.18) * (1.0 - burst.progress)
-                    scale: 0.85 + burst.progress * 0.65
-                }
-
-                Rectangle {
-                    width: burst.ringSize
-                    height: width
-                    radius: width / 2
-                    anchors.centerIn: parent
-                    color: "transparent"
-                    border.width: burst.killingBlow ? 4 : 3
-                    border.color: burst.accentColor
-                    opacity: 0.95 * (1.0 - burst.progress)
-                    scale: 0.74 + burst.progress * 1.18
-                }
-
-                Rectangle {
-                    width: burst.ringSize * 0.72
-                    height: width
-                    radius: width / 2
-                    anchors.centerIn: parent
-                    color: "transparent"
-                    border.width: 2
-                    border.color: burst.sparkColor
-                    opacity: 0.72 * Math.max(0.0, 1.0 - burst.progress * 1.25)
-                    scale: 0.92 + burst.progress * 0.58
-                }
-
-                Repeater {
-                    model: burst.killingBlow ? 8 : 6
-
-                    delegate: Item {
-                        required property int index
-
-                        width: burstCore.width
-                        height: burstCore.height
-                        anchors.centerIn: parent
-                        rotation: (360 / (burst.killingBlow ? 8 : 6)) * index + burst.lane * 9
-
-                        Rectangle {
-                            width: 18 + burst.severity * 24
-                            height: burst.killingBlow ? 5 : 4
-                            radius: height / 2
-                            x: burstCore.width / 2 + 14 + burst.severity * 12 + burst.progress * 16
-                            y: burstCore.height / 2 - height / 2
-                            color: parent.index % 2 === 0 ? burst.accentColor : burst.sparkColor
-                            opacity: 0.92 * Math.max(0.0, 1.0 - burst.progress * 1.18)
-                        }
-                    }
-                }
-            }
-
-            Item {
-                id: labelContainer
-
-                x: burst.width / 2 - width / 2
-                y: 30
-                width: Math.max(84, damageText.implicitWidth + 30)
-                height: Math.max(44, damageText.implicitHeight + 12)
-                scale: burst.textScale
-
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.topMargin: 3
-                    anchors.bottomMargin: -3
-                    radius: 7
-                    color: "#70000000"
-                }
-
-                Rectangle {
-                    id: burstPill
-
-                    anchors.fill: parent
-                    radius: 7
-                    color: root.plate_for(burst.pillColor, false)
-                    border.width: burst.killingBlow ? 3 : 2
-                    border.color: burst.accentColor
-                }
-
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 4
-                    width: parent.width - 22
-                    height: 2
-                    radius: 1
-                    color: burst.accentColor
-                    opacity: 0.7
-                }
-
-                Text {
-                    id: damageText
-
-                    anchors.centerIn: parent
-                    anchors.verticalCenterOffset: -1
-                    text: burst.amount.toString()
-                    color: root.ink_for(burst.accentColor)
-                    font.family: Design.Typography.displayFamily
-                    font.pixelSize: Design.Typography.display(burst.killingBlow ? 36 : (burst.severity >= 0.72 ? 31 : 27))
-                    font.bold: true
-                    font.letterSpacing: burst.severity >= 0.72 ? 0.6 : 0.2
-                    style: Text.Outline
-                    styleColor: "#cc000000"
-                }
-            }
-        }
-    }
-
     Item {
         id: playfield
 
@@ -565,14 +367,6 @@ Item {
             width: root.width
             height: root.height
         }
-
-        Item {
-            id: burstLayer
-
-            y: -playfield.y
-            width: root.width
-            height: root.height
-        }
     }
 
     Timer {
@@ -585,31 +379,13 @@ Item {
             var events = root.source.pop_feedback_ticks();
             for (var i = 0; i < events.length; ++i) {
                 var ev = events[i];
-                var burst = ev.style === "burst";
-                if (!root.accepts(ev, burst))
+                if (!root.accepts(ev))
                     continue;
-                var key = root.anchor_key(ev, burst);
-                if (burst) {
-                    if (burstLayer.children.length >= root.maxBursts)
-                        continue;
-                    if (!ev.killingBlow && root.anchor_busy(key, root.maxBurstsPerAnchor))
-                        continue;
-                    root.acquire_anchor(key);
-                    damageBurst.createObject(burstLayer, {
-                            "amount": Math.abs(Number(ev.amount || 0)),
-                            "worldX": Number(ev.x || 0.0),
-                            "worldY": Number(ev.y || 0.0),
-                            "worldZ": Number(ev.z || 0.0),
-                            "severityRatio": Number(ev.severity || 0.0),
-                            "lane": Number(ev.lane || 0),
-                            "killingBlow": !!ev.killingBlow,
-                            "anchorKey": key
-                        });
-                    continue;
-                }
+                var struck = ev.style === "struck";
+                var key = root.anchor_key(ev);
                 if (tickLayer.children.length >= root.maxTicks)
                     continue;
-                if (!ev.killingBlow && root.anchor_busy(key, root.maxTicksPerAnchor))
+                if (!ev.killingBlow && root.anchor_busy(key, struck ? root.maxStruckPerAnchor : root.maxTicksPerAnchor))
                     continue;
                 root.acquire_anchor(key);
                 var spawned = damageTick.createObject(tickLayer, {
@@ -624,6 +400,7 @@ Item {
                         "incoming": !!ev.incoming,
                         "focused": !!ev.focused,
                         "kind": String(ev.kind || "damage"),
+                        "struck": struck,
                         "resource": Number(ev.resource === undefined ? -1 : ev.resource),
                         "pairedResource": Number(ev.pairedResource === undefined ? -1 : ev.pairedResource),
                         "pairedAmount": Number(ev.pairedAmount || 0),

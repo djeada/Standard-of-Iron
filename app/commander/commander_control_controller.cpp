@@ -261,8 +261,8 @@ void CommanderControlController::update_camera(Engine::Core::World& world,
   feed.view_yaw = m_look.yaw();
   feed.view_pitch = m_look.pitch();
   feed.move_speed = m_runtime->locomotion().move_speed();
+  feed.run_held = m_input_port.held().run;
   feed.move_right_axis = m_runtime->locomotion().move_right_axis();
-  feed.move_running = m_runtime->locomotion().move_running();
   feed.dodge_fov_kick = m_runtime->locomotion().dodge_fov_kick();
   feed.dodge_rolling = m_runtime->locomotion().dodge_state() == DodgeState::Rolling;
   feed.dodge_timer = m_runtime->locomotion().dodge_timer();
@@ -285,8 +285,11 @@ void CommanderControlController::update_camera(Engine::Core::World& world,
   if (m_latency_probe != nullptr) {
     m_latency_probe->note_camera_response();
   }
-  App::Core::play_footstep_if_stride_landed(
-      m_camera_rig, world, commander.get_id(), feed.move_running, previous_bob_phase);
+  App::Core::play_footstep_if_stride_landed(m_camera_rig,
+                                            world,
+                                            commander.get_id(),
+                                            m_runtime->locomotion().move_running(),
+                                            previous_bob_phase);
 }
 
 void CommanderControlController::set_feedback_bus(Game::Core::PlayerFeedbackBus* bus) {

@@ -236,7 +236,7 @@ void ActivityViewModel::record_hit(const Engine::Core::CombatHitEvent& event,
   }
 
   const int owner = m_context.local_owner_id;
-  const bool fog_exempt = style == App::Core::FeedbackStyle::Burst;
+  const bool fog_exempt = style == App::Core::FeedbackStyle::Struck;
   const bool target_visible = [&]() {
     if (fog_exempt || target_unit->owner_id == owner ||
         m_context.visibility == nullptr) {

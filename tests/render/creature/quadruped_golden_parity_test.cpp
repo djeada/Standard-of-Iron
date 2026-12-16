@@ -309,8 +309,15 @@ void capture_horse(const HorseCase& horse_case,
   auto motion = Render::GL::evaluate_horse_motion(profile, anim, rider_ctx, state);
   motion.is_fighting = horse_case.fighting;
 
-  Render::Horse::prepare_horse_render(
-      owner, ctx, anim, rider_ctx, profile, &motion, horse_case.lod, prep, 0x51eedU);
+  Render::Horse::prepare_horse_render(owner.visual_spec(),
+                                      ctx,
+                                      anim,
+                                      rider_ctx,
+                                      profile,
+                                      &motion,
+                                      horse_case.lod,
+                                      prep,
+                                      0x51eedU);
   Render::Creature::Pipeline::submit_preparation(prep, sink);
   out_motion = motion;
 }

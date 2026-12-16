@@ -130,6 +130,7 @@ auto ArenaScenarioRunner::start() -> bool {
             commander_group->stamina_override > 0.0F
                 ? std::min(commander_group->stamina_override, stamina->max_stamina)
                 : stamina->max_stamina;
+        stamina->winded = false;
         stamina->regen_delay_remaining = 0.0F;
       }
     }

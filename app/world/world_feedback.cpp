@@ -28,7 +28,7 @@ auto feedback_kind_key(FeedbackKind kind) -> const char* {
 }
 
 auto feedback_style_key(FeedbackStyle style) -> const char* {
-  return style == FeedbackStyle::Burst ? "burst" : "tick";
+  return style == FeedbackStyle::Struck ? "struck" : "tick";
 }
 
 auto WorldFeedbackStore::priority(const WorldFeedbackTick& tick) -> float {
@@ -67,7 +67,7 @@ auto WorldFeedbackStore::priority(const WorldFeedbackTick& tick) -> float {
   case FeedbackKind::Count:
     break;
   }
-  if (tick.style == FeedbackStyle::Burst) {
+  if (tick.style == FeedbackStyle::Struck) {
     score += 4.0F;
   }
   return score;

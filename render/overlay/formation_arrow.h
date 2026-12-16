@@ -2,6 +2,7 @@
 
 #include <QVector3D>
 
+#include <array>
 #include <optional>
 #include <vector>
 
@@ -12,13 +13,11 @@ class DrawResources;
 
 namespace Render::GL {
 
+// The ground one company will stand on: its corners run from the front left
+// around to the rear left, each at the height of the ground there.
 struct FormationSlotMarker {
-  QVector3D position;
-  float radius = 1.0F;
-
-  float half_width = 1.0F;
-  float half_depth = 1.0F;
-  float facing_degrees = 0.0F;
+  std::array<QVector3D, 4> corners;
+  std::optional<QVector3D> tint;
   bool blocked = false;
   bool adjusted = false;
 };

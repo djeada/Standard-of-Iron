@@ -81,7 +81,6 @@ class FogRenderer;
 class MapBoundaryFogRenderer;
 class AmbientFogRenderer;
 class RainRenderer;
-class RpgTelegraphRenderer;
 } // namespace Render::GL
 
 class QMouseEvent;
@@ -573,7 +572,6 @@ private:
   std::unique_ptr<Game::Systems::CameraService> m_camera_service;
   std::unique_ptr<Game::Systems::PickingService> m_picking_service;
   std::unique_ptr<CommanderControlController> m_rpg_commander_controller;
-  std::unique_ptr<Render::GL::RpgTelegraphRenderer> m_rpg_telegraphs;
   Engine::Core::EntityID m_rpg_commander_id{0};
   bool m_rpg_interactive{false};
   float m_rpg_trace_accumulator{0.0F};

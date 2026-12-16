@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 #include <gtest/gtest.h>
 #include <memory>
 #include <vector>
@@ -14,7 +15,7 @@
 #include "render/equipment/horse/tack/blanket_renderer.h"
 #include "render/equipment/horse/tack/bridle_renderer.h"
 #include "render/equipment/horse/tack/reins_renderer.h"
-#include "render/geom/primitives.h"
+#include "render/geom/mesh.h"
 
 using namespace Render::GL;
 
@@ -31,9 +32,6 @@ inline int cylinder_count_of(const EquipmentBatch& b) {
 }
 inline int archetype_count_of(const EquipmentBatch& b) {
   return static_cast<int>(b.archetypes.size());
-}
-inline float axis_scale_of(const QMatrix4x4& m, int column) {
-  return m.column(column).toVector3D().length();
 }
 
 } // namespace
@@ -114,7 +112,7 @@ TEST_F(HorseEquipmentRenderersTest, BridleRendererUsesArchetypePath) {
   EXPECT_EQ(mesh_count_of(submitter), 5);
 }
 
-TEST_F(HorseEquipmentRenderersTest, BlanketRendererProducesMeshes) {
+TEST_F(HorseEquipmentRenderersTest, BlanketCurvesAcrossTheBackAndFallsBelowBothFlanks) {
   BlanketRenderer const renderer;
   EquipmentBatch batch;
 
@@ -127,10 +125,25 @@ TEST_F(HorseEquipmentRenderersTest, BlanketRendererProducesMeshes) {
   BatchSubmitterAdapter adapter(submitter);
   submit_equipment_batch(batch, adapter);
 
-  ASSERT_GE(mesh_count_of(submitter), 3);
-  EXPECT_EQ(submitter.meshes.front().mesh, get_unit_cube());
-  EXPECT_LT(axis_scale_of(submitter.meshes.front().model, 0), 0.20F);
-  EXPECT_LT(axis_scale_of(submitter.meshes.front().model, 2), 0.35F);
+  ASSERT_EQ(mesh_count_of(submitter), 1);
+  auto const& cloth = submitter.meshes.front();
+  ASSERT_NE(cloth.mesh, nullptr);
+  bool left_hem = false;
+  bool right_hem = false;
+  bool spine = false;
+  for (auto const& v : cloth.mesh->get_vertices()) {
+    auto const& p = v.position;
+    auto const local =
+        cloth.model.map(QVector3D(p[0], p[1], p[2])) - frames.back_center.origin;
+    EXPECT_LT(std::abs(local.x()), 0.36F);
+    EXPECT_LT(std::abs(local.z()), 0.43F);
+    left_hem |= local.x() < -0.25F && local.y() < -0.40F;
+    right_hem |= local.x() > 0.25F && local.y() < -0.40F;
+    spine |= std::abs(local.x()) < 0.02F && std::abs(local.y()) < 0.04F;
+  }
+  EXPECT_TRUE(left_hem);
+  EXPECT_TRUE(right_hem);
+  EXPECT_TRUE(spine);
 }
 
 TEST_F(HorseEquipmentRenderersTest, ReinsRendererUsesArchetypePath) {
@@ -148,7 +161,7 @@ TEST_F(HorseEquipmentRenderersTest, ReinsRendererUsesArchetypePath) {
   submit_equipment_batch(batch, adapter);
 
   EXPECT_EQ(cylinder_count_of(submitter), 0);
-  EXPECT_EQ(mesh_count_of(submitter), 1);
+  EXPECT_EQ(mesh_count_of(submitter), 2);
 }
 
 TEST_F(HorseEquipmentRenderersTest, ReinsRendererRespectsModelTransform) {
@@ -169,7 +182,7 @@ TEST_F(HorseEquipmentRenderersTest, ReinsRendererRespectsModelTransform) {
   EXPECT_NEAR(actual.z(), expected_world.z(), 1e-4F);
 }
 
-TEST_F(HorseEquipmentRenderersTest, ReinsRendererKeepsGeometryNearMuzzle) {
+TEST_F(HorseEquipmentRenderersTest, ReinsRunFromTheRiderToBothSidesOfTheMuzzle) {
   EquipmentBatch batch;
   ReinsRenderer const renderer;
 
@@ -180,9 +193,30 @@ TEST_F(HorseEquipmentRenderersTest, ReinsRendererKeepsGeometryNearMuzzle) {
       batch.archetypes.front()
           .archetype->lods[static_cast<std::size_t>(RenderArchetypeLod::Full)]
           .draws;
-  ASSERT_EQ(static_cast<int>(draws.size()), 1);
-  EXPECT_GT(draws.front().local_model.column(3).z(), 1.0F);
-  EXPECT_LT(axis_scale_of(draws.front().local_model, 1), 0.30F);
+  ASSERT_EQ(draws.size(), 2U);
+  bool left = false;
+  bool right = false;
+  for (auto const& draw : draws) {
+    ASSERT_NE(draw.mesh, nullptr);
+    bool reaches_hand = false;
+    bool reaches_muzzle = false;
+    for (auto const& vertex : draw.mesh->get_vertices()) {
+      auto const& p = vertex.position;
+      auto const local = draw.local_model.map(QVector3D(p[0], p[1], p[2]));
+      if (vertex.tex_coord[1] == 0.0F) {
+        reaches_hand |= local.y() > 0.15F && local.z() < 0.40F;
+      }
+      if (vertex.tex_coord[1] == 1.0F) {
+        reaches_muzzle |= local.z() > 1.25F;
+        left |= local.x() < -0.07F;
+        right |= local.x() > 0.07F;
+      }
+    }
+    EXPECT_TRUE(reaches_hand);
+    EXPECT_TRUE(reaches_muzzle);
+  }
+  EXPECT_TRUE(left);
+  EXPECT_TRUE(right);
 }
 
 TEST_F(HorseEquipmentRenderersTest, ScaleBardingRendererProducesMeshes) {

@@ -557,11 +557,11 @@ TEST_F(CommanderViewModelInputTest, TheFightAroundTheCommanderStillShowsItsNumbe
   };
 
   EXPECT_EQ(m_commander->classify_hit(hit(commander, near_enemy)),
-            HitRouting::CommanderBurst);
-  EXPECT_EQ(m_commander->classify_hit(hit(near_enemy, soldier)), HitRouting::Rts)
-      << "a soldier wounded beside the commander shows the red badge";
-  EXPECT_EQ(m_commander->classify_hit(hit(soldier, near_enemy)), HitRouting::Rts)
-      << "a blow his men land beside him shows the orange badge";
+            HitRouting::Commander);
+  EXPECT_EQ(m_commander->classify_hit(hit(near_enemy, soldier)), HitRouting::Commander)
+      << "a soldier wounded beside the commander shows his loss";
+  EXPECT_EQ(m_commander->classify_hit(hit(soldier, near_enemy)), HitRouting::Commander)
+      << "a blow his men land beside him shows its number";
   EXPECT_EQ(m_commander->classify_hit(hit(soldier, far_enemy)), HitRouting::Suppressed)
       << "a fight far off the commander's view stays quiet";
 }

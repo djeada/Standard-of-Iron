@@ -24,7 +24,9 @@ inline constexpr std::size_t k_feedback_kind_count =
 
 enum class FeedbackStyle : std::uint8_t {
   Tick = 0,
-  Burst,
+  // A blow in the fight around a commander the player leads himself: a bare
+  // number where it landed instead of a badge over the squad.
+  Struck,
 };
 
 [[nodiscard]] auto feedback_kind_key(FeedbackKind kind) -> const char*;

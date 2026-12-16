@@ -103,6 +103,9 @@ Item {
 
     readonly property real healthRatio: Math.max(0.0, Math.min(1.0, Number(status_value("health_ratio", 1.0))))
     readonly property real staminaRatio: Math.max(0.0, Math.min(1.0, Number(status_value("stamina_ratio", 1.0))))
+    // He has run himself out and cannot run again until some breath is back.
+    readonly property bool winded: status_value("winded", false) === true
+    readonly property bool breathless: winded || staminaDenied > 0.0
     readonly property real postureRatio: Math.max(0.0, Math.min(1.0, Number(status_value("posture_ratio", 0.0))))
     readonly property int comboStep: Number(status_value("combo_step", 0))
     readonly property bool finisherReady: status_value("finisher_ready", false) === true
@@ -182,25 +185,6 @@ Item {
     property real focusScreenY: 0
     property real focusScreenHeight: 0
 
-    property bool selfProjected: false
-    property real selfScreenX: 0
-    property real selfScreenY: 0
-
-    function refresh_self_projection() {
-        if (root.projector === null || !root.projector.ready || root.status_value("self_valid", false) !== true || String(root.status_value("fight_context", "none")) === "none") {
-            root.selfProjected = false;
-            return;
-        }
-        var head = root.projector.project(Number(root.status_value("self_x", 0)), Number(root.status_value("self_y", 0)) + 2.25, Number(root.status_value("self_z", 0)));
-        if (head === null) {
-            root.selfProjected = false;
-            return;
-        }
-        root.selfProjected = true;
-        root.selfScreenX = head.x;
-        root.selfScreenY = head.y;
-    }
-
     function refresh_focus_projection() {
         if (root.projector === null || !root.projector.ready || root.status_value("focus_marker_valid", false) !== true) {
             root.focusProjected = false;
@@ -209,16 +193,17 @@ Item {
         var wx = Number(root.status_value("focus_marker_x", 0));
         var wy = Number(root.status_value("focus_marker_y", 0));
         var wz = Number(root.status_value("focus_marker_z", 0));
-        var chest = root.projector.project(wx, wy + 1.15, wz);
+        var height = Number(root.status_value("focus_marker_height", 0));
+        var head = root.projector.project(wx, wy + height, wz);
         var feet = root.projector.project(wx, wy, wz);
-        if (chest === null || feet === null) {
+        if (head === null || feet === null) {
             root.focusProjected = false;
             return;
         }
         root.focusProjected = true;
-        root.focusScreenX = chest.x;
-        root.focusScreenY = chest.y;
-        root.focusScreenHeight = Math.abs(feet.y - chest.y) * (1.8 / 1.15);
+        root.focusScreenX = (head.x + feet.x) / 2;
+        root.focusScreenY = (head.y + feet.y) / 2;
+        root.focusScreenHeight = Math.abs(feet.y - head.y);
     }
 
     Connections {
@@ -226,7 +211,6 @@ Item {
 
         function onTickChanged() {
             root.refresh_focus_projection();
-            root.refresh_self_projection();
         }
     }
 
@@ -592,42 +576,6 @@ Item {
         }
     }
 
-    Canvas {
-        id: selfMarker
-        objectName: "rpgSelfMarker"
-
-        readonly property color fill: root.bronzeBright
-
-        width: root.scaled(22)
-        height: root.scaled(15)
-        x: root.selfScreenX - width / 2
-        y: root.selfScreenY - height
-        visible: opacity > 0.0
-        opacity: root.selfProjected ? 0.92 : 0.0
-
-        onFillChanged: requestPaint()
-        onPaint: {
-            var ctx = getContext("2d");
-            ctx.clearRect(0, 0, width, height);
-            ctx.beginPath();
-            ctx.moveTo(1, 1);
-            ctx.lineTo(width - 1, 1);
-            ctx.lineTo(width / 2, height - 1);
-            ctx.closePath();
-            ctx.fillStyle = fill;
-            ctx.fill();
-            ctx.lineWidth = Math.max(1.5, width * 0.09);
-            ctx.strokeStyle = Qt.rgba(0, 0, 0, 0.8);
-            ctx.stroke();
-        }
-
-        Behavior on opacity  {
-            NumberAnimation {
-                duration: Design.Motion.normal
-            }
-        }
-    }
-
     Item {
         id: lockBrackets
 
@@ -635,7 +583,7 @@ Item {
         readonly property int armThickness: Math.max(2, root.scaled(3))
         readonly property color armColor: root.lockedOn ? root.bronzeBright : root.shade(root.bone, 0.8)
 
-        width: Math.max(root.scaled(38), Math.min(root.scaled(220), root.focusScreenHeight * (root.lockedOn ? 0.78 : 0.66)))
+        width: Math.max(root.scaled(38), Math.min(root.scaled(220), root.focusScreenHeight * (root.lockedOn ? 1.18 : 1.05)))
         height: width
         x: root.focusProjected ? root.focusScreenX - width / 2 : (parent.width - width) / 2
         y: root.focusProjected ? root.focusScreenY - height / 2 : (parent.height - height) / 2
@@ -1562,17 +1510,17 @@ Item {
                         Layout.preferredHeight: root.scaled(10)
                         value: root.staminaRatio
                         fillColor: Qt.darker(Design.Theme.success, 1.35)
-                        frameColor: root.staminaDenied > 0.0 ? root.ember : root.bronze
-                        frameOpacity: 0.4 + 0.6 * root.staminaDenied
+                        frameColor: root.breathless ? root.ember : root.bronze
+                        frameOpacity: 0.4 + 0.6 * Math.max(root.staminaDenied, root.winded ? 0.7 : 0.0)
                         crest: false
-                        starved: root.staminaRatio < 0.2
+                        starved: root.winded || root.staminaRatio < 0.2
                     }
 
                     Text {
                         objectName: "rpgStaminaDenied"
 
-                        text: root.staminaDenied > 0.0 ? qsTr("Winded") : qsTr("Stamina")
-                        color: root.staminaDenied > 0.0 ? root.ember : root.shade(root.bone, 0.7)
+                        text: root.breathless ? qsTr("Winded") : qsTr("Stamina")
+                        color: root.breathless ? root.ember : root.shade(root.bone, 0.7)
                         elide: Text.ElideRight
                         font.family: Design.Typography.family
                         font.pixelSize: root.fontSize(Design.Typography.caption)

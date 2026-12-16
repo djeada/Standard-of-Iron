@@ -10,7 +10,6 @@
       "reserve_rows": 1,
       "default_flank": "right",
       "default_ranged": "skirmish",
-      "default_movement": "reform_at_destination",
       "lines": [
         {
           "role": "vanguard",
@@ -147,7 +146,6 @@
       "reserve_rows": 1,
       "default_flank": "right",
       "default_ranged": "skirmish",
-      "default_movement": "reform_at_destination",
       "lines": [
         {
           "role": "vanguard",
@@ -282,7 +280,6 @@
       "depth_scale": 1.0,
       "spacing_scale": 1.05,
       "reserve_rows": 0,
-      "default_movement": "maintain_formation",
       "lines": [
         {
           "role": "vanguard",
@@ -367,7 +364,6 @@
       "reserve_rows": 2,
       "default_flank": "right",
       "default_ranged": "rear",
-      "default_movement": "reform_at_destination",
       "lines": [
         {
           "role": "vanguard",
@@ -504,7 +500,6 @@
       "reserve_rows": 1,
       "default_flank": "right",
       "default_ranged": "skirmish",
-      "default_movement": "reform_at_destination",
       "lines": [
         {
           "role": "vanguard",
@@ -641,7 +636,6 @@
       "reserve_rows": 1,
       "default_flank": "split",
       "default_ranged": "skirmish",
-      "default_movement": "reform_at_destination",
       "lines": [
         {
           "role": "vanguard",
@@ -783,7 +777,6 @@
       "reserve_rows": 1,
       "default_flank": "right",
       "default_ranged": "skirmish",
-      "default_movement": "reform_at_destination",
       "lines": [
         {
           "role": "vanguard",

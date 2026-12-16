@@ -39,7 +39,4 @@ auto begin_soldier_casualties(Engine::Core::Entity* target,
                               const FormationCombat::FormationLayout& previous_layout)
     -> int;
 
-void fill_formation_front_vacancy(Engine::Core::World* world,
-                                  Engine::Core::Entity* casualty);
-
 } // namespace Game::Systems::Combat

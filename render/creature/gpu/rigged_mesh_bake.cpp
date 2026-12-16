@@ -605,7 +605,7 @@ void append_static_attachment(const StaticAttachmentSpec& spec,
     auto const base_vertex = static_cast<std::uint32_t>(out.vertices.size());
     auto const bone = static_cast<std::uint8_t>(spec.socket_bone_index & 0xFFU);
     auto const normal_matrix = attach_model.normalMatrix();
-    if (!spec.drape.enabled && draw.alpha >= 1.0F) {
+    if (!spec.drape.enabled && !spec.span_end_bone && draw.alpha >= 1.0F) {
       add_enclosing_solid(*src, attach_model, bone, solids);
     }
 
@@ -625,6 +625,10 @@ void append_static_attachment(const StaticAttachmentSpec& spec,
       rv.bone_weights = {1.0F, 0.0F, 0.0F, 0.0F};
       if (spec.drape.enabled) {
         apply_drape_blend(spec.drape, bone, baked_pos, rv);
+      } else if (spec.span_end_bone) {
+        float const t = std::clamp(v.tex_coord[1], 0.0F, 1.0F);
+        rv.bone_indices[1] = static_cast<std::uint8_t>(*spec.span_end_bone);
+        rv.bone_weights = {1.0F - t, t, 0.0F, 0.0F};
       }
       out.vertices.push_back(rv);
     }
@@ -679,7 +683,9 @@ auto bake_rigged_mesh_cpu(const BakeInput& in) -> BakedRiggedMeshCpu {
   }
 
   for (StaticAttachmentSpec const& spec : in.attachments) {
-    if (!in.bind_pose.empty() && spec.socket_bone_index >= in.bind_pose.size()) {
+    if (!in.bind_pose.empty() &&
+        (spec.socket_bone_index >= in.bind_pose.size() ||
+         (spec.span_end_bone && *spec.span_end_bone >= in.bind_pose.size()))) {
       continue;
     }
     append_static_attachment(spec, in.lod, out, solids);

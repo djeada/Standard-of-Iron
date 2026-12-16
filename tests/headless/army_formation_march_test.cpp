@@ -40,7 +40,6 @@ using Game::Formation::ArmyFormation;
 using Game::Formation::ArmyFormationIntent;
 using Game::Formation::ArmyFormationRegistry;
 using Game::Formation::FormationPhase;
-using Game::Formation::MovementPolicy;
 using Game::Session::SessionContext;
 using Game::Systems::NavGrid;
 
@@ -58,7 +57,6 @@ struct MarchRecord {
   int off_ground_samples{0};
   float worst_penetration{0.0F};
   float worst_formed_penetration{0.0F};
-  bool saw_compressed{false};
   int ticks{0};
   std::map<EntityID, float> last_yaw;
   std::map<EntityID, float> yaw_travel;
@@ -237,20 +235,19 @@ protected:
     return worst;
   }
 
+  auto slot_error(const ArmyFormation& formation, EntityID id) -> float {
+    const auto* slot = formation.find_slot_for(id);
+    QVector3D const offset =
+        slot == nullptr ? QVector3D() : position_of(id) - slot->world_position;
+    return std::hypot(offset.x(), offset.z());
+  }
+
   auto settled_on_slots(const std::vector<EntityID>& units) -> bool {
     const auto* formation = formation_of(units.front());
-    if (formation == nullptr || !formation->is_formed() ||
-        (formation->anchor - formation->destination).length() > k_settled) {
-      return false;
-    }
-    return std::ranges::all_of(units, [&](EntityID id) {
-      const auto* slot = formation->find_slot_for(id);
-      if (slot == nullptr) {
-        return false;
-      }
-      QVector3D const offset = position_of(id) - slot->world_position;
-      return std::hypot(offset.x(), offset.z()) <= k_settled;
-    });
+    return formation != nullptr && formation->is_formed() &&
+           std::ranges::all_of(units, [&](EntityID id) {
+             return slot_error(*formation, id) <= k_settled;
+           });
   }
 
   enum class Stop : std::uint8_t {
@@ -292,31 +289,15 @@ protected:
             record.first_order.try_emplace(id, movement->get_order_sequence());
             record.last_order[id] = movement->get_order_sequence();
           }
-          if (const auto* formation = formation_of(id)) {
-            record.worst_slot_error = std::max(
-                record.worst_slot_error, formation->slot_error(position_of(id), id));
-          }
-          const auto* membership =
-              m_session->world()
-                  .try_get<Engine::Core::ArmyFormationMembershipComponent>(id);
-          if (membership != nullptr && membership->is_valid()) {
-            auto const found = record.slot_of.find(id);
-            if (found == record.slot_of.end()) {
-              record.slot_of.emplace(id, membership->slot_id);
-            } else if (found->second != membership->slot_id) {
-              if (std::getenv("SOI_MARCH_TRACE") != nullptr) {
-                const auto* f = formation_of(id);
-                std::printf("[slotchange] tick=%d unit=%llu %d->%d comp=%d rev=%u\n",
-                            record.ticks,
-                            static_cast<unsigned long long>(id),
-                            found->second,
-                            membership->slot_id,
-                            f ? static_cast<int>(f->compressed) : -1,
-                            f ? f->plan_revision : 0U);
-              }
-              ++record.slot_changes;
-              found->second = membership->slot_id;
-            }
+          if (const auto* formation = formation_of(id);
+              formation != nullptr && formation->find_slot_for(id) != nullptr) {
+            record.worst_slot_error =
+                std::max(record.worst_slot_error, slot_error(*formation, id));
+            int const slot = formation->find_slot_for(id)->id;
+            auto const [known, first_seen] = record.slot_of.try_emplace(id, slot);
+            record.slot_changes +=
+                static_cast<int>(!first_seen && known->second != slot);
+            known->second = slot;
           }
           auto const position = position_of(id);
           if (record.last_position.contains(id)) {
@@ -330,83 +311,12 @@ protected:
           }
         }
         float const penetration = worst_penetration(units);
-        if (std::getenv("SOI_MARCH_PEN") != nullptr && record.ticks % 30 == 0) {
-          const auto* f = formation_of(units.front());
-          std::printf("[pen] t=%.1f pen=%.2f phase=%s facing=%.0f morph=%d yaws:",
-                      record.ticks / 60.0F,
-                      penetration,
-                      f ? Game::Formation::phase_to_string(f->phase) : "-",
-                      f ? f->facing : 0.0F,
-                      f ? static_cast<int>(f->morph.active) : -1);
-          for (auto const id : units) {
-            const auto* tr =
-                m_session->world().try_get<Engine::Core::TransformComponent>(id);
-            const auto* sl = f ? f->find_slot_for(id) : nullptr;
-            QVector3D const p = position_of(id);
-            std::printf(" %.0f/%.1f",
-                        tr ? tr->rotation.y : 0.0F,
-                        sl ? std::hypot(p.x() - sl->world_position.x(),
-                                        p.z() - sl->world_position.z())
-                           : -1.0F);
-          }
-          std::printf("\n");
-        }
         record.worst_penetration = std::max(record.worst_penetration, penetration);
         if (const auto* formation = formation_of(units.front());
             formation != nullptr && (formation->phase == FormationPhase::Traversing ||
                                      formation->is_formed())) {
           record.worst_formed_penetration =
               std::max(record.worst_formed_penetration, penetration);
-        }
-        if (const auto* formation = formation_of(units.front())) {
-          record.saw_compressed = record.saw_compressed || formation->compressed;
-          static bool const trace = std::getenv("SOI_MARCH_TRACE") != nullptr;
-          if (trace && record.ticks % 60 == 0) {
-            std::printf("[trace] t=%d anchor=(%.1f,%.1f) facing=%.0f phase=%s comp=%d "
-                        "corridor=%zu/%zu dest=%d rev=%u cohesion=%.2f\n",
-                        record.ticks / 60,
-                        formation->anchor.x(),
-                        formation->anchor.z(),
-                        formation->facing,
-                        Game::Formation::phase_to_string(formation->phase),
-                        static_cast<int>(formation->compressed),
-                        formation->move_plan.corridor_index,
-                        formation->move_plan.corridor.size(),
-                        static_cast<int>(formation->has_destination),
-                        formation->plan_revision,
-                        formation->cohesion);
-            for (auto const id : units) {
-              const auto* slot = formation->find_slot_for(id);
-              auto const p = position_of(id);
-              const auto* mv =
-                  m_session->world().try_get<Engine::Core::MovementComponent>(id);
-              const auto* facts =
-                  m_session->world().try_get<Engine::Core::MovementFactsComponent>(id);
-              const auto* trav =
-                  m_session->world()
-                      .try_get<Engine::Core::UnitTraversalLayoutStateComponent>(id);
-              std::printf("[trace]   %llu pos=(%.1f,%.1f) slot=(%.1f,%.1f) st=%d "
-                          "tgt=%d goal=(%.1f,%.1f) path=%zu state=%s v=%.2f trav=%d "
-                          "files=%u blocked=%u\n",
-                          static_cast<unsigned long long>(id),
-                          p.x(),
-                          p.z(),
-                          slot ? slot->world_position.x() : 0.0F,
-                          slot ? slot->world_position.z() : 0.0F,
-                          slot ? static_cast<int>(slot->status) : -1,
-                          mv ? static_cast<int>(mv->get_has_target()) : -1,
-                          mv ? mv->get_goal_x() : 0.0F,
-                          mv ? mv->get_goal_y() : 0.0F,
-                          mv ? mv->get_path().size() : 0U,
-                          facts
-                              ? Engine::Core::movement_state_name(facts->progress.state)
-                              : "-",
-                          facts ? facts->last_accepted_speed : 0.0F,
-                          trav ? static_cast<int>(trav->active) : -1,
-                          trav ? trav->current_files : 0U,
-                          trav ? trav->blocked_slot_count : 0U);
-            }
-          }
         }
       }
     }
@@ -416,10 +326,8 @@ protected:
     const auto* formation = formation_of(units.front());
     ASSERT_NE(formation, nullptr);
     for (auto const id : units) {
-      const auto* slot = formation->find_slot_for(id);
-      ASSERT_NE(slot, nullptr);
-      QVector3D const offset = position_of(id) - slot->world_position;
-      EXPECT_LT(std::hypot(offset.x(), offset.z()), tolerance)
+      ASSERT_NE(formation->find_slot_for(id), nullptr);
+      EXPECT_LT(slot_error(*formation, id), tolerance)
           << "troop " << id << " did not reach its slot";
     }
   }
@@ -441,8 +349,6 @@ TEST_F(ArmyFormationMarchTest, AColumnMarchesAndWheelsWithoutSwappingOrStacking)
 
   const auto* formation = formation_of(units.front());
   ASSERT_NE(formation, nullptr);
-  EXPECT_EQ(formation->options.movement_policy, MovementPolicy::MaintainFormation)
-      << "Column alone selects the doctrine's march policy";
   EXPECT_EQ(north.slot_changes, 0) << "ranks or files swapped on the march";
   EXPECT_EQ(north.off_ground_samples, 0);
   std::printf(
@@ -454,12 +360,10 @@ TEST_F(ArmyFormationMarchTest, AColumnMarchesAndWheelsWithoutSwappingOrStacking)
       << "troops overlapped while the column marched formed";
   expect_formed_on_slots(units, 2.0F);
   EXPECT_TRUE(formation->is_formed());
-  EXPECT_LT((formation->anchor - formation->destination).length(), 1.3F);
+  EXPECT_FALSE(formation->is_marching());
 
   deploy(units, QVector3D(30.0F, 0.0F, 0.0F), 90.0F, ArmyFormationIntent::Column);
-  MarchRecord east = north;
-  east.worst_penetration = 0.0F;
-  east.worst_formed_penetration = 0.0F;
+  MarchRecord east;
   run_for(100.0, units, east, Stop::OnceSettled);
 
   EXPECT_EQ(east.slot_changes, 0) << "the wheel reshuffled the column";
@@ -468,7 +372,7 @@ TEST_F(ArmyFormationMarchTest, AColumnMarchesAndWheelsWithoutSwappingOrStacking)
       "[march] east: worst penetration %.2f m (%.2f m once formed) over %d ticks\n",
       east.worst_penetration,
       east.worst_formed_penetration,
-      east.ticks - north.ticks);
+      east.ticks);
   EXPECT_LE(east.worst_formed_penetration, k_touching);
   expect_formed_on_slots(units, 2.0F);
   formation = formation_of(units.front());
@@ -543,7 +447,6 @@ TEST_F(ArmyFormationMarchTest, ALineCrossesABridgeInOrderAndReformsBeyondIt) {
   order.facing = 0.0F;
   order.intent = ArmyFormationIntent::Line;
   order.spacing = 1.5F;
-  order.options.movement_policy = MovementPolicy::MaintainFormation;
   Game::Command::submit(m_session->world(),
                         Game::Command::Source::LocalPlayer,
                         k_owner,

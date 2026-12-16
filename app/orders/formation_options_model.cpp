@@ -42,6 +42,12 @@ auto preset_index_for_scale(float scale, const PresetScale& scales) -> int {
 
 } // namespace
 
+void FormationOptionsModel::load(const Game::Formation::ArmyFormationRequest& order) {
+  m_intent = order.intent;
+  m_options = order.options;
+  m_doctrine_override = order.doctrine;
+}
+
 auto FormationOptionsModel::set_intent(const QString& intent_id) -> bool {
   auto parsed = Game::Formation::try_parse_intent(intent_id);
   if (!parsed || m_intent == *parsed) {
@@ -63,14 +69,6 @@ auto FormationOptionsModel::set_ranged_placement(const QString& placement) -> bo
   auto parsed = Game::Formation::try_parse_ranged_placement(placement);
   if (parsed) {
     m_options.ranged_placement = *parsed;
-  }
-  return parsed.has_value();
-}
-
-auto FormationOptionsModel::set_movement_policy(const QString& policy) -> bool {
-  auto parsed = Game::Formation::try_parse_movement_policy(policy);
-  if (parsed) {
-    m_options.movement_policy = *parsed;
   }
   return parsed.has_value();
 }
@@ -123,15 +121,6 @@ void FormationOptionsModel::reset() {
   m_options = Game::Formation::ArmyFormationOptions{};
   m_doctrine_override.clear();
   m_intent = Game::Formation::ArmyFormationIntent::FactionDefault;
-}
-
-auto FormationOptionsModel::movement_from_doctrine() const -> bool {
-  return m_options.movement_policy == Game::Formation::MovementPolicy::DoctrineDefault;
-}
-
-auto FormationOptionsModel::movement_index(
-    Game::Formation::MovementPolicy effective) const -> int {
-  return movement_from_doctrine() ? 0 : static_cast<int>(effective) + 1;
 }
 
 auto FormationOptionsModel::preset_indices() const -> FormationPresetIndices {

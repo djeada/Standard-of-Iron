@@ -127,7 +127,11 @@ private:
   [[nodiscard]] auto squared_up(const TickFacts& facts) const -> bool;
   [[nodiscard]] auto advance_jump_stage(const CommanderHandles& body,
                                         const TickFacts& facts,
-                                        float dt) -> bool;
+                                        bool slipping) -> bool;
+  static void settle_feet(const CommanderHandles& body,
+                          const QVector3D& from,
+                          float ground_before,
+                          float dt);
   [[nodiscard]] auto start_dodge_stage(Engine::Core::World& world,
                                        const CommanderHandles& body,
                                        const TickFacts& facts,

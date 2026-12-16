@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -130,6 +131,22 @@ void settle_death_pose(float phase, Render::Elephant::BonePalette& palette) {
   }
 }
 
+// Add a delayed curl at the free end of the trunk. Rotating around
+// the posed joint keeps its length and the root of the trunk intact.
+void curl_trunk_tip(float phase, bool moving, BonePalette& palette) {
+  auto& tip = palette[static_cast<std::size_t>(ElephantBone::TrunkTip)];
+  const auto pivot = tip.column(3).toVector3D();
+  const float angle = 2.0F * std::numbers::pi_v<float> * phase;
+  const float curl = moving ? 13.0F + 6.0F * std::sin(angle - 0.85F)
+                            : 24.0F + 10.0F * std::sin(angle - 0.85F);
+  QMatrix4x4 rotation;
+  rotation.translate(pivot);
+  rotation.rotate(curl, 1.0F, 0.0F, 0.0F);
+  rotation.rotate(5.0F * std::sin(angle - 1.6F), 0.0F, 0.0F, 1.0F);
+  rotation.translate(-pivot);
+  tip = rotation * tip;
+}
+
 void bake_elephant_manifest_clip_frame(std::size_t clip_index,
                                        std::uint32_t frame_index,
                                        std::vector<QMatrix4x4>& out_palettes,
@@ -162,6 +179,8 @@ void bake_elephant_manifest_clip_frame(std::size_t clip_index,
   }
   if (clip.is_death) {
     settle_death_pose(death_phase, palette);
+  } else if (!clip.is_fighting) {
+    curl_trunk_tip(phase, clip.is_moving, palette);
   }
   out_palettes.insert(out_palettes.end(), palette.begin(), palette.end());
 }

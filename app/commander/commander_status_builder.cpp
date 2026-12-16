@@ -35,6 +35,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["health_ratio"] = 0.0;
   result["stamina_ratio"] = 1.0;
   result["is_running"] = false;
+  result["winded"] = false;
   result["can_run"] = false;
   result["rally_cooldown"] = 0.0;
   result["rally_cooldown_remaining"] = 0.0;
@@ -186,6 +187,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
                      : 0.0;
   result["stamina_ratio"] = stamina_ratio;
   result["is_running"] = is_running;
+  result["winded"] = stamina.winded;
   result["can_run"] = can_run;
   result["rally_cooldown"] = commander->rally_cooldown;
   result["rally_cooldown_remaining"] = commander->rally_cooldown_remaining;
@@ -387,6 +389,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["focus_marker_x"] = 0.0;
   result["focus_marker_y"] = 0.0;
   result["focus_marker_z"] = 0.0;
+  result["focus_marker_height"] = 0.0;
 
   Engine::Core::EntityID locked_id = input.locked_target_id;
   std::uint16_t locked_slot =
@@ -423,6 +426,8 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
         result["focus_marker_x"] = static_cast<double>(sample->position.x());
         result["focus_marker_y"] = static_cast<double>(sample->position.y());
         result["focus_marker_z"] = static_cast<double>(sample->position.z());
+        result["focus_marker_height"] = static_cast<double>(
+            sample->scale * Game::Systems::RpgCombat::k_aim_body_height);
       }
 
       App::World::UnitDescription focus;

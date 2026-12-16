@@ -95,17 +95,21 @@ TEST(RendererVisibilityPolicyTest, OrderMarkersBelongOnlyToTheLocalHumanViewer) 
   EXPECT_TRUE(renderer.order_markers_visible_for_owner(4));
 }
 
-TEST(RendererVisibilityPolicyTest, TheChaseViewDrawsNoSelectionOrHoverRings) {
+TEST(RendererVisibilityPolicyTest, TheChaseViewDrawsNoMarkOfTheCommandingView) {
   Render::GL::Renderer renderer;
-  EXPECT_TRUE(renderer.selection_markers_visible());
+  renderer.set_local_owner_id(3);
+  EXPECT_TRUE(renderer.command_marks_visible());
 
   renderer.set_world_render_mode(Render::GL::Renderer::WorldRenderMode::Rpg);
-  EXPECT_FALSE(renderer.selection_markers_visible())
+  EXPECT_FALSE(renderer.command_marks_visible())
       << "the commander stays selected in direct control, so his gold selection "
          "ring sat under his feet and the hover ring followed the crosshair";
+  EXPECT_FALSE(renderer.order_markers_visible_for_owner(3))
+      << "rally and patrol flags stood beside him as tall as a house";
 
   renderer.set_world_render_mode(Render::GL::Renderer::WorldRenderMode::Rts);
-  EXPECT_TRUE(renderer.selection_markers_visible());
+  EXPECT_TRUE(renderer.command_marks_visible());
+  EXPECT_TRUE(renderer.order_markers_visible_for_owner(3));
 }
 
 TEST(RendererVisibilityPolicyTest, SpectatorModeHidesEveryOrderMarker) {

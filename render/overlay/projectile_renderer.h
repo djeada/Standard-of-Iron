@@ -38,6 +38,8 @@ classify_projectile_relation(int local_owner_id,
 struct ProjectileViewContext {
   int local_owner_id = 0;
   bool reduced_effects = false;
+  // Claim flags and roll arrows belong to the view he commands from above.
+  bool command_marks = true;
 
   [[nodiscard]] auto relation_for_owners(int attacker_owner,
                                          int target_owner) const -> ProjectileRelation;

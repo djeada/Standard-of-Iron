@@ -313,16 +313,6 @@ void write_formation_mode(const Entity* entity, QJsonObject& entity_obj) {
   if (const auto* formation = entity->get_component<FormationModeComponent>()) {
     QJsonObject formation_obj;
     formation_obj["active"] = formation->active;
-    formation_obj["formation_center_x"] =
-        static_cast<double>(formation->formation_center_x);
-    formation_obj["formation_center_z"] =
-        static_cast<double>(formation->formation_center_z);
-    formation_obj["formation_id"] = static_cast<qint64>(formation->formation_id);
-    formation_obj["stable_slot_id"] = formation->stable_slot_id;
-    formation_obj["stable_rank"] = formation->stable_rank;
-    formation_obj["stable_file"] = formation->stable_file;
-    formation_obj["stable_slot_x"] = formation->stable_slot_x;
-    formation_obj["stable_slot_z"] = formation->stable_slot_z;
     entity_obj["formation_mode"] = formation_obj;
   }
 }
@@ -332,39 +322,6 @@ void read_formation_mode(Entity* entity, const QJsonObject& json) {
     const auto formation_obj = json["formation_mode"].toObject();
     auto* formation = entity->add_component<FormationModeComponent>();
     formation->active = formation_obj["active"].toBool(false);
-    formation->formation_center_x =
-        static_cast<float>(formation_obj["formation_center_x"].toDouble(0.0));
-    formation->formation_center_z =
-        static_cast<float>(formation_obj["formation_center_z"].toDouble(0.0));
-    formation->formation_id = static_cast<std::uint64_t>(
-        formation_obj["formation_id"].toVariant().toULongLong());
-    formation->stable_slot_id = formation_obj["stable_slot_id"].toInt(-1);
-    formation->stable_rank = formation_obj["stable_rank"].toInt(-1);
-    formation->stable_file = formation_obj["stable_file"].toInt(-1);
-    formation->stable_slot_x =
-        static_cast<float>(formation_obj["stable_slot_x"].toDouble(0.0));
-    formation->stable_slot_z =
-        static_cast<float>(formation_obj["stable_slot_z"].toDouble(0.0));
-  }
-}
-
-void write_army_formation_membership(const Entity* entity, QJsonObject& entity_obj) {
-  if (const auto* membership =
-          entity->get_component<ArmyFormationMembershipComponent>()) {
-    QJsonObject membership_obj;
-    membership_obj["group_id"] = static_cast<qint64>(membership->group_id);
-    membership_obj["slot_id"] = membership->slot_id;
-    entity_obj["army_formation_membership"] = membership_obj;
-  }
-}
-
-void read_army_formation_membership(Entity* entity, const QJsonObject& json) {
-  if (json.contains("army_formation_membership")) {
-    const auto membership_obj = json["army_formation_membership"].toObject();
-    auto* membership = entity->add_component<ArmyFormationMembershipComponent>();
-    membership->group_id = static_cast<std::uint64_t>(
-        membership_obj["group_id"].toVariant().toULongLong());
-    membership->slot_id = membership_obj["slot_id"].toInt(-1);
   }
 }
 
@@ -411,6 +368,7 @@ void write_stamina(const Entity* entity, QJsonObject& entity_obj) {
     stamina_obj["depletion_rate"] = static_cast<double>(stamina->depletion_rate);
     stamina_obj["is_running"] = stamina->is_running;
     stamina_obj["run_requested"] = stamina->run_requested;
+    stamina_obj["winded"] = stamina->winded;
     entity_obj["stamina"] = stamina_obj;
   }
 }
@@ -429,6 +387,7 @@ void read_stamina(Entity* entity, const QJsonObject& json) {
         static_cast<double>(StaminaComponent::k_default_depletion_rate)));
     stamina->is_running = stamina_obj["is_running"].toBool(false);
     stamina->run_requested = stamina_obj["run_requested"].toBool(false);
+    stamina->winded = stamina_obj["winded"].toBool(false);
   }
 }
 
@@ -573,7 +532,6 @@ void write_core(const Entity* entity, QJsonObject& entity_obj, bool replay_check
   write_queued_moves(entity, entity_obj);
   write_ai_controlled(entity, entity_obj, replay_checkpoint);
   write_formation_mode(entity, entity_obj);
-  write_army_formation_membership(entity, entity_obj);
   write_unit_layout_state(entity, entity_obj);
   write_stamina(entity, entity_obj);
   write_wading(entity, entity_obj);
@@ -592,7 +550,6 @@ void read_core(Entity* entity, const QJsonObject& json) {
   read_queued_moves(entity, json);
   read_ai_controlled(entity, json);
   read_formation_mode(entity, json);
-  read_army_formation_membership(entity, json);
   read_unit_layout_state(entity, json);
   read_stamina(entity, json);
   read_wading(entity, json);

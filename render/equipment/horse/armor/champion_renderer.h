@@ -22,8 +22,7 @@ auto champion_fill_role_colors(const HorseVariant& variant,
 
 auto champion_make_static_attachment(std::uint16_t socket_bone_index,
                                      std::uint8_t base_role_byte,
-                                     const HorseAttachmentFrame& bind_pose_frame,
-                                     const QMatrix4x4& bind_palette_socket_bone)
+                                     const HorseAttachmentFrame& bind_pose_frame)
     -> Render::Creature::StaticAttachmentSpec;
 
 class ChampionRenderer : public IHorseEquipmentRenderer {

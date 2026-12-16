@@ -81,7 +81,7 @@ TEST_F(ArenaRpgHudTest, NoCommanderStatusLeavesTheFrameAlone) {
   EXPECT_EQ(frame, untouched);
 }
 
-TEST_F(ArenaRpgHudTest, ACommanderHitRisesAsTheGamesDamageBurst) {
+TEST_F(ArenaRpgHudTest, ACommanderHitShowsItsNumberAtTheBlow) {
   Arena::Promo::RpgHud hud;
   ASSERT_TRUE(hud.ready()) << hud.error().toStdString();
 
@@ -93,13 +93,13 @@ TEST_F(ArenaRpgHudTest, ACommanderHitRisesAsTheGamesDamageBurst) {
   App::Core::WorldFeedbackTick tick;
   tick.anchor = 7U;
   tick.kind = App::Core::FeedbackKind::Damage;
-  tick.style = App::Core::FeedbackStyle::Burst;
+  tick.style = App::Core::FeedbackStyle::Struck;
   tick.amount = 66;
   tick.outgoing = true;
   tick.severity = 0.6F;
   hud.push_feedback(tick);
 
-  const QRect above_anchor(120, 240, 400, 320);
+  const QRect above_anchor(120, 440, 400, 160);
   int most_changed = 0;
   for (int frame_index = 0; frame_index < 60; ++frame_index) {
 
@@ -111,7 +111,7 @@ TEST_F(ArenaRpgHudTest, ACommanderHitRisesAsTheGamesDamageBurst) {
     most_changed =
         std::max(most_changed, changed_pixels(untouched, frame, above_anchor));
   }
-  EXPECT_GT(most_changed, 400);
+  EXPECT_GT(most_changed, 150);
 }
 
 } // namespace

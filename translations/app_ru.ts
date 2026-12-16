@@ -4410,16 +4410,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Расстроен</translation>
     </message>
     <message>
-        <source>Opening</source>
-        <translation>Размыкание</translation>
-    </message>
-    <message>
         <source>Traversing</source>
         <translation>Переход</translation>
-    </message>
-    <message>
-        <source>Arrived</source>
-        <translation>Прибыл</translation>
     </message>
     <message>
         <source>Neutral</source>
@@ -4729,22 +4721,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Две шеренги</translation>
     </message>
     <message>
-        <source>Reform is faster and copes with chokepoints. Maintain keeps the shape on the march but moves slower.</source>
-        <translation>Перестроение быстрее и справляется с теснинами. Удержание сохраняет форму на марше, но идёт медленнее.</translation>
-    </message>
-    <message>
-        <source>On the march</source>
-        <translation>На марше</translation>
-    </message>
-    <message>
-        <source>Reform on arrival</source>
-        <translation>Перестроиться по прибытии</translation>
-    </message>
-    <message>
-        <source>Hold the shape</source>
-        <translation>Сохранять форму</translation>
-    </message>
-    <message>
         <source>How a selection drawn from several factions is arranged.</source>
         <translation>Как выстраивается выделение из нескольких фракций.</translation>
     </message>
@@ -4816,20 +4792,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>В строю</translation>
     </message>
     <message>
-        <source>In position</source>
-        <translation>На позиции</translation>
-    </message>
-    <message>
         <source>Disrupted</source>
         <translation>Расстроен</translation>
-    </message>
-    <message>
-        <source>Opening ranks</source>
-        <translation>Размыкает шеренги</translation>
-    </message>
-    <message>
-        <source>Filing through</source>
-        <translation>Проходит вереницей</translation>
     </message>
     <message>
         <source>Forming up</source>
@@ -4838,22 +4802,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>The line is holding its shape and takes reduced damage.</source>
         <translation>Линия держит форму и получает меньше урона.</translation>
-    </message>
-    <message>
-        <source>The line has reached its ground and is holding it.</source>
-        <translation>Линия вышла на свою землю и держит её.</translation>
-    </message>
-    <message>
-        <source>The line has come apart and is taking extra damage. Re-issue the formation order to reform.</source>
-        <translation>Линия рассыпалась и получает лишний урон. Отдайте приказ строя заново, чтобы её собрать.</translation>
-    </message>
-    <message>
-        <source>The ranks are opening to let the line through.</source>
-        <translation>Шеренги размыкаются, пропуская линию.</translation>
-    </message>
-    <message>
-        <source>The line is filing through a narrow crossing.</source>
-        <translation>Линия проходит через узкую переправу.</translation>
     </message>
     <message>
         <source>Units are still moving into their slots.</source>
@@ -4882,6 +4830,18 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>%1 slot(s) blocked by terrain.</source>
         <translation>Мест перекрыто местностью: %1.</translation>
+    </message>
+    <message>
+        <source>Marching</source>
+        <translation>На марше</translation>
+    </message>
+    <message>
+        <source>The line has come apart and is taking extra damage until it closes up again.</source>
+        <translation>Линия рассыпалась и получает лишний урон, пока снова не сомкнётся.</translation>
+    </message>
+    <message>
+        <source>The line is marching as one body.</source>
+        <translation>Линия идёт как единое целое.</translation>
     </message>
 </context>
 <context>

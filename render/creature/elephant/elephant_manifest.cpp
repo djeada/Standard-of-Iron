@@ -2,7 +2,9 @@
 
 #include <QMatrix4x4>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <span>
 #include <string_view>
@@ -18,6 +20,60 @@ namespace Render::Elephant {
 
 namespace {
 
+// The source shares its dark material between the tail tuft and two
+// nearly edge-on eye discs. Turn the discs slightly toward the front and
+// give them a rounded surface and a local coordinate for the catchlight.
+void shape_eyes(Render::Creature::Quadruped::CustomMeshNode& mesh,
+                const QMatrix4x4& frame) {
+  const auto inverse = frame.inverted();
+  for (auto& vertex : mesh.vertices) {
+    auto const& p = vertex.position;
+    auto const point = frame.map(QVector3D(p[0], p[1], p[2]));
+    if (point.z() <= 0.0F) {
+      continue;
+    }
+    float const side = point.x() < 0.0F ? -1.0F : 1.0F;
+    // The exported head is centred 9.5 mm to the right of the origin.
+    const QVector3D centre{0.0095F + side * 0.2513F, 1.2131F, 0.6314F};
+    auto const delta = point - centre;
+    float const u = (side * delta.x() * 0.676F - delta.z() * 0.737F) / 0.0251F;
+    float const v = delta.y() / 0.0302F;
+    const QVector3D outward{side * 0.51F, 0.0F, 0.86F};
+    const QVector3D tangent{side * 0.86F, 0.0F, -0.51F};
+    auto const bulge = 0.010F * std::max(0.0F, 1.0F - u * u - v * v);
+    auto const eye = centre + QVector3D(-side * 0.011F, 0.004F + 0.035F * v, 0.009F) +
+                     tangent * (0.041F * u) + bulge * outward;
+    auto const local = inverse.map(eye);
+    auto const normal =
+        inverse
+            .mapVector(outward + 0.52F * u * tangent + QVector3D(0.0F, 0.55F * v, 0.0F))
+            .normalized();
+    vertex.position = {local.x(), local.y(), local.z()};
+    vertex.normal = {normal.x(), normal.y(), normal.z()};
+    vertex.tex_coord = {-8.0F + u, v};
+  }
+}
+
+void shape_tusks(Render::Creature::Quadruped::CustomMeshNode& mesh,
+                 const QMatrix4x4& frame,
+                 int levels) {
+  const auto inverse = frame.inverted();
+  for (auto& vertex : mesh.vertices) {
+    auto const& p = vertex.position;
+    auto point = frame.map(QVector3D(p[0], p[1], p[2]));
+    float const tip = std::clamp((point.z() - 0.91F) / 0.27F, 0.0F, 1.0F);
+    point.setY(point.y() + 0.094F * tip * tip);
+    auto const local = inverse.map(point);
+    vertex.position = {local.x(), local.y(), local.z()};
+  }
+  Render::CreatureMesh::loop_refine_skinned_mesh(
+      mesh.vertices,
+      mesh.indices,
+      {.levels = std::min(levels, 1),
+       .volume_keep = 0.90F,
+       .bone_count = static_cast<int>(k_elephant_source_bone_count)});
+}
+
 auto refine_mesh_nodes(int levels)
     -> std::vector<Render::Creature::Quadruped::MeshNode> {
   auto const source = elephant_source_mesh_nodes();
@@ -25,7 +81,18 @@ auto refine_mesh_nodes(int levels)
   std::vector<Render::Creature::Quadruped::MeshNode> out(source.begin(), source.end());
   for (auto& node : out) {
     auto* mesh = std::get_if<Render::Creature::Quadruped::CustomMeshNode>(&node.data);
-    if (mesh == nullptr || node.debug_name != "elephant.production.skin") {
+    if (mesh == nullptr) {
+      continue;
+    }
+    if (node.debug_name == "elephant.production.eyes") {
+      shape_eyes(*mesh, bind[node.anchor_bone]);
+      continue;
+    }
+    if (node.debug_name == "elephant.production.tusks") {
+      shape_tusks(*mesh, bind[node.anchor_bone], levels);
+      continue;
+    }
+    if (node.debug_name != "elephant.production.skin") {
       continue;
     }
     Render::CreatureMesh::loop_refine_skinned_mesh(

@@ -362,7 +362,8 @@ void apply_deploy_formation(World& world, const DeployFormation& order) {
   request.options = order.options;
   request.spacing = order.spacing;
 
-  auto const result = Game::Formation::ArmyFormationService::commit(world, request);
+  auto const result =
+      Game::Formation::ArmyFormationService::commit(world, request, order.queue);
   if (!result.valid) {
     return;
   }
@@ -373,7 +374,8 @@ void apply_deploy_formation(World& world, const DeployFormation& order) {
       Game::Systems::OrderService::clear_patrol(entity);
     }
   }
-  Game::Systems::CommandService::march_into_formation(world, order.units, result);
+  Game::Systems::CommandService::march_into_formation(
+      world, order.units, result, order.kind);
 }
 void apply_release_formation(World& world, const ReleaseFormation& order) {
   for_each_subject(world, order.units, [](Entity& entity) {

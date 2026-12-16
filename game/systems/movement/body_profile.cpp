@@ -5,6 +5,7 @@
 #include "core/component_commander.h"
 #include "core/component_core.h"
 #include "core/entity.h"
+#include "systems/navigation/led_ground.h"
 
 namespace Game::Systems {
 
@@ -30,7 +31,14 @@ auto body_profile_for(const Engine::Core::Entity& entity) -> BodyProfile {
       commander != nullptr) {
     profile.radius = k_person_body_radius;
     profile.stops_at_building_facade = true;
-    profile.scrambles_hill_slopes = commander->fpv_controlled;
+    if (auto const* transform =
+            entity.get_component<Engine::Core::TransformComponent>();
+        commander->fpv_controlled && transform != nullptr) {
+      profile.radius = LedGround::k_body_radius;
+      profile.feet =
+          LedGround::surface_height(transform->position.x, transform->position.z) +
+          commander->jump_height_offset;
+    }
   }
   return profile;
 }

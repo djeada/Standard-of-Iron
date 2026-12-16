@@ -119,14 +119,6 @@ void draw_commander_swing(
       float const shock =
           std::clamp((progress - k_shock_start) / (1.0F - k_shock_start), 0.0F, 1.0F);
       QVector3D const ground(contact.x(), contact.y() - 0.90F, contact.z());
-      renderer->weapon_arc(ground + forward * (reach * 0.40F),
-                           accent,
-                           arc - reach * 0.40F,
-                           0.55F * arc_alpha,
-                           shock,
-                           forward,
-                           1.0F,
-                           0.0F);
       renderer->combat_dust(ground + forward * (reach * 0.40F),
                             QVector3D(0.55F, 0.47F, 0.36F),
                             0.7F + 0.8F * shock,
@@ -153,17 +145,6 @@ void draw_commander_swing(
                             flash * (1.65F - lag * 0.28F),
                             std::max(0.0F, entry.age - delay),
                             forward);
-    }
-
-    if (progress > 0.12F) {
-      renderer->weapon_arc(tip - forward * 0.12F,
-                           accent,
-                           0.25F + reach * 0.12F,
-                           flash * 0.55F,
-                           (progress - 0.12F) / 0.88F,
-                           across,
-                           1.0F,
-                           std::numbers::pi_v<float> * 0.5F);
     }
     break;
   }

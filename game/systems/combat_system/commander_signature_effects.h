@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QVector3D>
+
 #include "../../core/component_gameplay.h"
 #include "../../core/entity.h"
 #include "../combat_actions/combat_action_definition.h"
@@ -19,10 +21,15 @@ namespace Game::Systems::Combat {
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
     bool signature_strike) -> float;
 
+// The near side of a body, for a blow that was not traced to a point on it.
+[[nodiscard]] auto
+near_side_of(const Engine::Core::TransformComponent& attacker_transform,
+             const Engine::Core::TransformComponent& target_transform) -> QVector3D;
+
 void record_signature_contact(
     Engine::Core::Entity& attacker,
     const Engine::Core::TransformComponent& attacker_transform,
-    const Engine::Core::TransformComponent& target_transform,
+    const QVector3D& contact,
     Engine::Core::CommanderSignatureForm form,
     float intensity = 1.0F,
     float reach = 1.8F);

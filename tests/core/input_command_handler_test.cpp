@@ -38,6 +38,7 @@ protected:
   void SetUp() override {
     Game::Systems::BuildingCollisionRegistry::instance().clear();
     Game::Map::TerrainService::instance().clear();
+    Game::Formation::ArmyFormationRegistry::instance().clear();
     Game::Session::SessionContext::active().selection().clear_selection();
     Game::Systems::NavGrid::initialize(32, 32);
 
@@ -524,8 +525,10 @@ TEST_F(InputCommandHandlerTest, PositioningOneTroopDoesNotRegisterAnArmyFormatio
   input_handler->on_formation_confirm();
 
   ASSERT_NE(registry.find(group), nullptr);
-  EXPECT_EQ(registry.find(group)->members.size(), 3U)
-      << "moving one member out must not shrink its group to itself";
+  EXPECT_EQ(registry.find(group)->members.size(), 2U)
+      << "moving one member out must leave the others in their group";
+  EXPECT_EQ(registry.group_of(first->get_id()), Game::Formation::k_invalid_group)
+      << "a troop sent somewhere on its own stays there";
   EXPECT_EQ(registry.group_ids().size(), 1U);
 
   auto* lone = create_unit(5.0F, 5.0F, 1, Game::Units::SpawnType::Swordsman);

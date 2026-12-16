@@ -22,16 +22,11 @@ class World;
 
 namespace App::Core {
 
-struct CommanderOverlayFrame {
-  Engine::Core::EntityID commander_id{0};
-  Engine::Core::EntityID locked_target_id{0};
-  std::uint64_t session{0};
-};
-
 struct PresentedCommanderPose {
   Engine::Core::EntityID entity_id{0};
   QVector3D position{0.0F, 0.0F, 0.0F};
   float yaw{0.0F};
+  float lift{0.0F};
 };
 
 struct PresentationFrame {
@@ -45,7 +40,6 @@ struct PresentationFrame {
   std::vector<Game::Systems::TargetFocusMarker> target_focus;
   std::optional<QVector3D> objective_marker;
   std::optional<QVector3D> commander_rally_preview_pos;
-  std::optional<CommanderOverlayFrame> commander_overlay;
   std::optional<PresentedCommanderPose> commander_pose;
   std::optional<Render::GL::FormationPlacementInfo> formation_placement;
   std::optional<QVector3D> patrol_preview_waypoint;

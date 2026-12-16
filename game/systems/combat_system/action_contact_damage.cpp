@@ -159,7 +159,7 @@ resolve_trace_hit(Engine::Core::World& world,
 
 void record_player_swing_contact(Engine::Core::World& world,
                                  Engine::Core::Entity& attacker,
-                                 const Engine::Core::Entity& struck,
+                                 const QVector3D& contact_point,
                                  const CA::CombatActionDefinition& definition,
                                  const CombatHitResult& result) {
   auto const* commander =
@@ -170,15 +170,13 @@ void record_player_swing_contact(Engine::Core::World& world,
   }
   auto const* attacker_transform =
       world.try_get<Engine::Core::TransformComponent>(attacker.get_id());
-  auto const* target_transform =
-      world.try_get<Engine::Core::TransformComponent>(struck.get_id());
-  if (attacker_transform == nullptr || target_transform == nullptr) {
+  if (attacker_transform == nullptr) {
     return;
   }
   bool const signature_strike = commander->signature_strike_active;
   record_signature_contact(attacker,
                            *attacker_transform,
-                           *target_transform,
+                           contact_point,
                            commander_strike_form(definition, commander),
                            commander_strike_intensity(definition, signature_strike),
                            std::max(definition.hit_shape.reach, 1.2F));
@@ -443,7 +441,8 @@ void deal_weapon_trace_damage(
                                    result,
                                    contact.contact_point,
                                    contact.contact_speed);
-    record_player_swing_contact(world, attacker, *struck, definition, result);
+    record_player_swing_contact(
+        world, attacker, contact.contact_point, definition, result);
   }
   // A blow turned on a shield or a guard stops short: it lands with half the
   // weight in the hand and earns no stamina back.

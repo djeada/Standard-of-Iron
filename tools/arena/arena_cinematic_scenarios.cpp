@@ -102,8 +102,6 @@ auto form(float time,
   result.formation.facing_degrees = facing;
   result.formation.frontage = frontage;
   if (keep_order) {
-    result.formation.options.movement_policy =
-        Game::Formation::MovementPolicy::MaintainFormation;
   }
   return result;
 }

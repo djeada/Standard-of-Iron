@@ -9,6 +9,9 @@ namespace {
 constexpr float k_min_aim_distance = 0.1F;
 constexpr float k_min_drag_length = 0.5F;
 
+// Shorter than this, the hand only slipped: nobody wants an army that narrow.
+constexpr float k_min_drawn_frontage = 3.0F;
+
 auto heading_degrees(float x, float z) -> float {
   return std::atan2(x, z) * 180.0F / std::numbers::pi_v<float>;
 }
@@ -86,7 +89,6 @@ void FormationPlacement::begin_drag(const QVector3D& start) {
   m_drag_active = true;
   m_drag_start = start;
   m_position = start;
-  m_frontage = 0.0F;
   m_aim_distance = 0.0F;
 }
 
@@ -105,12 +107,14 @@ auto FormationPlacement::drag_to(const QVector3D& current) -> FormationDragStep 
     return {.follow_auto_facing = true};
   }
 
-  m_position = m_drag_start + (along * 0.5F);
-  if (length > k_min_drag_length) {
+  if (length > k_min_drawn_frontage) {
+    m_position = m_drag_start + (along * 0.5F);
     m_frontage = length;
-    set_facing(heading_degrees(-along.z(), along.x()), true);
+    // Drawn from its left end to its right, the line faces away from the hand.
+    set_facing(heading_degrees(along.z(), -along.x()), true);
     return {.frontage_changed = true};
   }
+  m_position = m_drag_start;
   return {.follow_auto_facing = true};
 }
 

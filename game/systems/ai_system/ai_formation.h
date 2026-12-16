@@ -21,8 +21,6 @@ struct AIFormationRequest {
   float spacing{2.0F};
   Game::Formation::ArmyFormationIntent intent{
       Game::Formation::ArmyFormationIntent::FactionDefault};
-  Game::Formation::MovementPolicy movement{
-      Game::Formation::MovementPolicy::ReformAtDestination};
   std::optional<float> facing;
   bool preserve_member_order{false};
   bool resolve_terrain{true};

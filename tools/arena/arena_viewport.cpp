@@ -113,7 +113,6 @@ ArenaViewport::ArenaViewport(Game::Session::SessionContext& session, QWidget* pa
       m_session.visibility(), m_session.terrain());
   m_picking_service = std::make_unique<Game::Systems::PickingService>();
   m_rpg_commander_controller = std::make_unique<CommanderControlController>();
-  m_rpg_telegraphs = std::make_unique<Render::GL::RpgTelegraphRenderer>();
   set_force_full_creature_lod(true);
 
   RendererBootstrap::initialize_world_systems(*m_world);
@@ -483,36 +482,29 @@ void ArenaViewport::submit_world_effects(const Render::GL::DrawResources* res) {
     Render::GL::render_healing_beams(m_renderer.get(), res, beams);
     Render::GL::render_healing_waves(m_renderer.get(), res, beams);
   }
-  Render::GL::render_production_completions(
-      m_renderer.get(),
-      m_world.get(),
-      k_local_owner_id,
-      Game::Accessibility::MotionSettings::reduced_motion());
-  Render::GL::render_healer_auras(m_renderer.get(), res, m_world.get());
-  Render::GL::render_commander_auras(m_renderer.get(), res, m_world.get());
-
   if (m_scenario_runner == nullptr ||
       !m_scenario_runner->definition().suppress_combat_dust) {
     Render::GL::render_combat_dust(m_renderer.get(), res, m_world.get());
   }
   Render::GL::render_blood_stains(m_renderer.get(), res, m_world.get());
   Render::GL::render_wading_effects(m_renderer.get(), res, m_world.get());
-  render_attack_range_rings(res);
-  render_target_focus_rings(res);
-  if (m_rpg_commander_id != 0 && m_rpg_telegraphs != nullptr &&
-      !hide_gameplay_overlays()) {
-    Engine::Core::EntityID locked_target_id = 0;
-    if (auto* commander = m_world->get_entity(m_rpg_commander_id)) {
-      if (auto const* targets =
-              commander->get_component<Engine::Core::RpgCommanderTargetComponent>()) {
-        locked_target_id = targets->explicit_lock_target_id;
-      }
-    }
-    m_rpg_telegraphs->render(m_renderer.get(),
-                             m_world.get(),
-                             m_rpg_commander_id,
-                             locked_target_id,
-                             m_renderer->get_animation_time());
+
+  // The game's own rule: marks belong to the view from above.
+  if (m_renderer->world_render_mode() != Render::GL::WorldRenderMode::Rpg) {
+    Render::GL::render_production_completions(
+        m_renderer.get(),
+        m_world.get(),
+        k_local_owner_id,
+        Game::Accessibility::MotionSettings::reduced_motion());
+    Render::GL::render_healer_auras(m_renderer.get(), res, m_world.get());
+    Render::GL::render_commander_auras(m_renderer.get(), res, m_world.get());
+    render_attack_range_rings(res);
+    render_target_focus_rings(res);
+    return;
+  }
+  if (!hide_gameplay_overlays()) {
+    Render::GL::render_rpg_telegraphs(
+        m_renderer.get(), m_world.get(), m_renderer->rpg_camera_focus());
   }
 }
 

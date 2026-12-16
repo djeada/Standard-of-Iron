@@ -13,13 +13,13 @@
 #include "../core/world.h"
 #include "../systems/owner_registry.h"
 #include "formation_frame.h"
+#include "march_geometry.h"
 
 namespace Game::Formation::Manoeuvre {
 
 namespace {
 
 constexpr float k_wheel_degrees = 90.0F;
-constexpr float k_redispatch_metres = 0.75F;
 constexpr float k_give_ground_dead_band = 0.4F;
 constexpr float k_min_lane_pitch = 0.5F;
 
@@ -235,27 +235,6 @@ void advance_triplex(Engine::Core::World& world,
   }
 }
 
-auto apply_offsets(ArmyFormation& formation) -> float {
-  auto const frame = frame_of(formation);
-  float moved = 0.0F;
-  for (auto& slot : formation.slot_list) {
-    auto const next = manoeuvre_with(formation, slot, frame);
-    QVector3D const delta_local = next.offset - slot.manoeuvre_offset;
-    float const delta_facing = next.facing - slot.manoeuvre_facing;
-    if (delta_local.lengthSquared() < 1.0e-8F && std::abs(delta_facing) < 1.0e-4F) {
-      continue;
-    }
-    QVector3D const delta_world =
-        planning::rotate_offset(delta_local, formation.facing);
-    slot.world_position += QVector3D(delta_world.x(), 0.0F, delta_world.z());
-    slot.facing += delta_facing;
-    slot.manoeuvre_offset = next.offset;
-    slot.manoeuvre_facing = next.facing;
-    moved = std::max(moved, delta_local.length());
-  }
-  return moved;
-}
-
 } // namespace
 
 auto lane_pitch(const ArmyFormation& formation) -> float {
@@ -284,38 +263,25 @@ auto slot_manoeuvre(const ArmyFormation& formation,
   return manoeuvre_with(formation, slot, frame_of(formation));
 }
 
-void update(Engine::Core::World& world, ArmyFormation& formation, float elapsed) {
-  if (!is_battle_order_intent(formation.intent) || formation.morph.active ||
-      elapsed <= 0.0F) {
-    return;
+auto slot_manoeuvres(const ArmyFormation& formation) -> std::vector<SlotManoeuvre> {
+  auto const frame = frame_of(formation);
+  std::vector<SlotManoeuvre> manoeuvres;
+  manoeuvres.reserve(formation.slot_list.size());
+  for (const auto& slot : formation.slot_list) {
+    manoeuvres.push_back(manoeuvre_with(formation, slot, frame));
   }
-  switch (formation.intent) {
-  case ArmyFormationIntent::ConvexCrescent:
-    advance_crescent(world, formation, elapsed);
-    break;
-  case ArmyFormationIntent::TriplexAcies:
-    advance_triplex(world, formation, elapsed);
-    break;
-  default:
-    return;
-  }
-  auto& state = formation.manoeuvre;
-  state.drift_since_dispatch += apply_offsets(formation);
-  if (state.drift_since_dispatch >= k_redispatch_metres) {
-    state.drift_since_dispatch = 0.0F;
-    formation.moves_pending = true;
-  }
+  return manoeuvres;
 }
 
-void reapply(ArmyFormation& formation) {
-  if (!is_battle_order_intent(formation.intent)) {
+void update(Engine::Core::World& world, ArmyFormation& formation, float elapsed) {
+  if (formation.is_marching()) {
     return;
   }
-  for (auto& slot : formation.slot_list) {
-    slot.manoeuvre_offset = QVector3D();
-    slot.manoeuvre_facing = 0.0F;
+  if (formation.intent == ArmyFormationIntent::ConvexCrescent) {
+    advance_crescent(world, formation, elapsed);
+  } else if (formation.intent == ArmyFormationIntent::TriplexAcies) {
+    advance_triplex(world, formation, elapsed);
   }
-  static_cast<void>(apply_offsets(formation));
 }
 
 auto holds_for_manoeuvre(const ArmyFormation& formation, EntityID entity) -> bool {
@@ -330,7 +296,7 @@ auto holds_for_manoeuvre(const ArmyFormation& formation, EntityID entity) -> boo
 auto give_ground_velocity(const ArmyFormation& formation,
                           const Engine::Core::Entity& entity) -> QVector3D {
   if (formation.intent != ArmyFormationIntent::ConvexCrescent ||
-      !formation.manoeuvre.yielding || formation.morph.active) {
+      !formation.manoeuvre.yielding || formation.is_marching()) {
     return {};
   }
   const auto* slot = formation.find_slot_for(entity.get_id());
@@ -358,3 +324,17 @@ auto give_ground_velocity(const ArmyFormation& formation,
 }
 
 } // namespace Game::Formation::Manoeuvre
+
+namespace Game::Formation {
+
+void ArmyFormation::seat() {
+  March::Frame const frame{anchor, facing};
+  auto const manoeuvres = Manoeuvre::slot_manoeuvres(*this);
+  for (std::size_t i = 0; i < slot_list.size(); ++i) {
+    auto& slot = slot_list[i];
+    slot.world_position = frame.place(slot.local_offset + manoeuvres[i].offset);
+    slot.facing = facing + slot.local_facing + manoeuvres[i].facing;
+  }
+}
+
+} // namespace Game::Formation

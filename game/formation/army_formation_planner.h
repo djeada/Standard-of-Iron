@@ -53,10 +53,6 @@ struct ArmyFormationRequest {
 
   float spacing{1.0F};
   bool resolve_terrain{true};
-  bool allow_anchor_shift{true};
-  bool assign_nearest{false};
-  bool preserve_previous_slots{false};
-  FormationGroupID group_id{k_invalid_group};
 };
 
 struct ArmyFormationPlan {
@@ -74,7 +70,6 @@ struct ArmyFormationPlan {
 
   float slot_spacing{1.0F};
   float footprint_gap{0.0F};
-  MovementPolicy movement_policy{MovementPolicy::ReformAtDestination};
 
   std::vector<FormationSlot> slot_list;
   std::vector<float> slot_clearance;
@@ -96,6 +91,9 @@ struct ArmyFormationPlan {
   [[nodiscard]] auto file_count() const -> int;
 };
 
+// Ranks count from the front; troops standing about level with each other share one.
+void number_ranks(std::vector<FormationSlot>& slot_list, float slot_spacing);
+
 struct ArmyFormationLayout {
   bool valid{false};
   std::string rejection_reason;
@@ -108,7 +106,6 @@ struct ArmyFormationLayout {
   float frontage{0.0F};
   float depth{0.0F};
   float footprint_gap{0.0F};
-  MovementPolicy movement_policy{MovementPolicy::ReformAtDestination};
 
   std::vector<FormationSlot> slot_list;
 
@@ -116,10 +113,6 @@ struct ArmyFormationLayout {
   std::vector<float> slot_half_width;
   std::vector<float> slot_half_depth;
   std::vector<int> slot_files;
-
-  std::vector<QVector3D> slot_start;
-  std::vector<std::uint64_t> slot_kind;
-  bool assign_by_distance{false};
 
   std::uint64_t signature{0U};
 };
@@ -135,28 +128,12 @@ public:
        const ArmyFormationRequest& request) -> ArmyFormationPlan;
 
   [[nodiscard]] static auto
-  plan(const std::vector<ArmyFormationMember>& members,
-       const ArmyFormationRequest& request,
-       const ArmyFormation* previous_group) -> ArmyFormationPlan;
-
-  [[nodiscard]] static auto
   fit_to_ground(const ArmyFormationLayout& first_layout,
                 const std::vector<ArmyFormationMember>& members,
-                const ArmyFormationRequest& request,
-                const ArmyFormation* previous_group) -> ArmyFormationPlan;
+                const ArmyFormationRequest& request) -> ArmyFormationPlan;
 
-  [[nodiscard]] static auto
-  layout_from_reference(const ArmyFormation& formation) -> ArmyFormationLayout;
-
-  [[nodiscard]] static auto
-  min_cost_assignment(const std::vector<std::vector<float>>& cost) -> std::vector<int>;
-
-  static void fold_onto_reference(ArmyFormationPlan& plan,
-                                  const std::vector<FormationSlot>& reference);
-
-  [[nodiscard]] static auto
-  resolve_movement_policy(MovementPolicy requested,
-                          const DoctrineIntentTemplate& tmpl) -> MovementPolicy;
+  // Troops of one kind can stand in for each other.
+  [[nodiscard]] static auto kind_of(const ArmyFormationMember& member) -> std::uint64_t;
 
   [[nodiscard]] static auto
   footprints_overlap(const FormationSlot& a, const FormationSlot& b, float gap) -> bool;
@@ -166,8 +143,7 @@ public:
 
   [[nodiscard]] static auto
   build_layout(const std::vector<ArmyFormationMember>& members,
-               const ArmyFormationRequest& request,
-               const ArmyFormation* previous_group = nullptr) -> ArmyFormationLayout;
+               const ArmyFormationRequest& request) -> ArmyFormationLayout;
 
   [[nodiscard]] static auto
   place(const ArmyFormationLayout& layout,
@@ -182,8 +158,7 @@ public:
 
   [[nodiscard]] static auto
   layout_signature(const std::vector<ArmyFormationMember>& members,
-                   const ArmyFormationRequest& request,
-                   const ArmyFormation* previous_group = nullptr) -> std::uint64_t;
+                   const ArmyFormationRequest& request) -> std::uint64_t;
 
   [[nodiscard]] static auto
   make_member(EntityID entity_id,

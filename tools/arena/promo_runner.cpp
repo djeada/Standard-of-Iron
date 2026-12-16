@@ -573,7 +573,7 @@ public:
                   return;
                 }
                 if (auto tick = App::Core::combat_feedback_tick(
-                        *m_viewport.world(), event, App::Core::FeedbackStyle::Burst)) {
+                        *m_viewport.world(), event, App::Core::FeedbackStyle::Struck)) {
                   m_rpg_hud->push_feedback(*tick);
                 }
               });

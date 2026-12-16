@@ -18,6 +18,11 @@
 
 #include "../core/component_gameplay.h"
 #include "../core/world.h"
+#include "../formation/army_formation_march.h"
+#include "../formation/army_formation_planner.h"
+#include "../formation/army_formation_registry.h"
+#include "../formation/army_formation_tuning.h"
+#include "../formation/formation_frame.h"
 #include "../session/session_context.h"
 #include "../session/world_digest.h"
 #include "../units/factory.h"
@@ -107,6 +112,10 @@ auto wrap_degrees(float value) -> double {
   return wrapped > 180.0 ? 360.0 - wrapped : wrapped;
 }
 
+auto armies_of(Engine::Core::World& world) -> Game::Formation::ArmyFormationRegistry& {
+  return Game::Formation::ArmyFormationRegistry::for_world(world);
+}
+
 void configure_registries(Game::Session::SessionContext& session,
                           bool use_ai,
                           bool ai_vs_ai) {
@@ -164,67 +173,58 @@ void spawn_line(ScenarioWorld& scenario,
                 int count,
                 float anchor_x,
                 float anchor_z,
-                std::uint64_t formation_id,
                 bool ai_controlled) {
   int const files = std::min(count, 10);
+  float const facing = owner == k_player_owner ? 90.0F : -90.0F;
+  Game::Formation::March::Frame const ground{{anchor_x, 0.0F, anchor_z}, facing};
+
+  Game::Formation::ArmyFormationPlan line{
+      .valid = true,
+      .intent = Game::Formation::ArmyFormationIntent::Line,
+      .anchor = ground.anchor,
+      .facing = facing,
+      .frontage = static_cast<float>(files) * 1.35F,
+      .spacing = 1.35F,
+      .slot_spacing = 1.35F};
+  std::vector<Engine::Core::EntityID> members;
   for (int index = 0; index < count; ++index) {
-    int const rank = index / files;
-    int const file = index % files;
-    float const rank_direction = owner == k_player_owner ? -1.0F : 1.0F;
-    float const x = anchor_x + rank_direction * static_cast<float>(rank) * 1.5F;
-    float const z =
-        anchor_z +
-        (static_cast<float>(file) - static_cast<float>(files - 1) * 0.5F) * 1.35F;
-    auto const id = spawn_unit(scenario, type, owner, x, z, ai_controlled);
-    auto* entity = (*scenario.world).get_entity(id);
-    auto* mode = entity->add_component<Engine::Core::FormationModeComponent>();
-    mode->active = true;
-    mode->formation_id = formation_id;
-    mode->stable_slot_id = index;
-    mode->stable_rank = rank;
-    mode->stable_file = file;
-    mode->stable_slot_x = x;
-    mode->stable_slot_z = z;
-    scenario.slot_assignments[id] = {formation_id, index};
+    Game::Formation::FormationSlot slot{.id = index, .rank = index / files};
+    slot.local_offset = QVector3D(
+        (static_cast<float>(index % files) - static_cast<float>(files - 1) * 0.5F) *
+            1.35F,
+        0.0F,
+        static_cast<float>(-slot.rank) * 1.5F);
+    slot.world_position = ground.place(slot.local_offset);
+    slot.occupant = spawn_unit(scenario,
+                               type,
+                               owner,
+                               slot.world_position.x(),
+                               slot.world_position.z(),
+                               ai_controlled);
+    (*scenario.world)
+        .emplace<Engine::Core::FormationModeComponent>(slot.occupant)
+        ->active = true;
+    members.push_back(slot.occupant);
+    line.slot_list.push_back(slot);
   }
+
+  auto& armies = armies_of(*scenario.world);
+  auto const army = armies.create_group(line.doctrine, line.intent, members);
+  armies.apply_plan(army, line);
 }
 
+// Both lines march on the middle of the field.
 void issue_opposed_orders(ScenarioWorld& scenario, bool command_enemy) {
-  auto move_toward_front = [&](const std::vector<Engine::Core::EntityID>& units,
-                               float front_x) {
-    std::vector<Game::Systems::CommandService::MoveIntent> intents;
-    intents.reserve(units.size());
-    for (auto const id : units) {
-      auto* entity = (*scenario.world).get_entity(id);
-      auto* transform = entity != nullptr
-                            ? entity->get_component<Engine::Core::TransformComponent>()
-                            : nullptr;
-      auto* mode = entity != nullptr
-                       ? entity->get_component<Engine::Core::FormationModeComponent>()
-                       : nullptr;
-      if (transform == nullptr) {
-        continue;
-      }
-      float const rank_offset =
-          mode != nullptr ? static_cast<float>(mode->stable_rank) * 1.5F : 0.0F;
-      float const destination_x =
-          front_x + (front_x < 0.0F ? -rank_offset : rank_offset);
-      QVector3D const destination(destination_x, 0.0F, transform->position.z);
-      intents.push_back({id, destination});
-      if (mode != nullptr) {
-        mode->stable_slot_x = destination.x();
-        mode->stable_slot_z = destination.z();
-      }
+  auto& world = *scenario.world;
+  auto& armies = armies_of(world);
+  for (auto const id : armies.group_ids()) {
+    auto& army = *armies.find(id);
+    float const side = army.anchor.x() < 0.0F ? -1.0F : 1.0F;
+    if (side < 0.0F || command_enemy) {
+      Game::Formation::March::Frame const start{army.anchor, army.facing};
+      army.anchor.setX(side);
+      Game::Formation::March::set_out(world, army, start);
     }
-    Game::Systems::CommandService::move_units(
-        (*scenario.world),
-        intents,
-        {.kind = Game::Systems::MoveOrderKind::FormationMove,
-         .preserve_formation_mode = true});
-  };
-  move_toward_front(scenario.player_units, -1.0F);
-  if (command_enemy) {
-    move_toward_front(scenario.enemy_units, 1.0F);
   }
 }
 
@@ -240,44 +240,44 @@ auto build_world(ScenarioId id,
     scenario->world = scenario->owned_world.get();
   }
   configure_registries(Game::Session::session_for(*scenario->world), use_ai, ai_vs_ai);
+  armies_of(*scenario->world).clear();
   Game::Units::register_built_in_units(scenario->factories);
 
   switch (id) {
   case ScenarioId::InfantryApproach20v20:
-    spawn_line(*scenario, 1, Game::Units::SpawnType::Swordsman, 20, -14, 0, 1, false);
-    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 14, 0, 2, false);
+    spawn_line(*scenario, 1, Game::Units::SpawnType::Swordsman, 20, -14, 0, false);
+    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 14, 0, false);
     break;
   case ScenarioId::ArchersVsInfantry:
-    spawn_line(*scenario, 1, Game::Units::SpawnType::Archer, 20, -16, 0, 1, false);
-    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 16, 0, 2, false);
+    spawn_line(*scenario, 1, Game::Units::SpawnType::Archer, 20, -16, 0, false);
+    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 16, 0, false);
     break;
   case ScenarioId::MixedFormation:
-    spawn_line(*scenario, 1, Game::Units::SpawnType::Swordsman, 12, -15, -5, 1, false);
-    spawn_line(*scenario, 1, Game::Units::SpawnType::Archer, 8, -17, 6, 3, false);
-    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 15, 0, 2, false);
+    spawn_line(*scenario, 1, Game::Units::SpawnType::Swordsman, 12, -15, -5, false);
+    spawn_line(*scenario, 1, Game::Units::SpawnType::Archer, 8, -17, 6, false);
+    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 15, 0, false);
     break;
   case ScenarioId::CasualtyReflow:
 
-    spawn_line(*scenario, 1, Game::Units::SpawnType::Swordsman, 20, -8, 0, 1, false);
-    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 8, 0, 2, false);
+    spawn_line(*scenario, 1, Game::Units::SpawnType::Swordsman, 20, -8, 0, false);
+    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 8, 0, false);
     break;
   case ScenarioId::CavalryCharge:
     spawn_line(
-        *scenario, 1, Game::Units::SpawnType::MountedSwordsman, 15, -24, 0, 1, false);
-    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 8, 0, 2, false);
+        *scenario, 1, Game::Units::SpawnType::MountedSwordsman, 15, -24, 0, false);
+    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 8, 0, false);
     break;
   case ScenarioId::NarrowPassage:
-    spawn_line(*scenario, 1, Game::Units::SpawnType::Swordsman, 8, -18, 0, 1, false);
-    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 8, 18, 0, 2, false);
+    spawn_line(*scenario, 1, Game::Units::SpawnType::Swordsman, 8, -18, 0, false);
+    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 8, 18, 0, false);
     break;
   case ScenarioId::CommanderInLine:
-    spawn_line(*scenario, 1, Game::Units::SpawnType::Swordsman, 20, -14, 0, 1, false);
-    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 14, 0, 2, false);
+    spawn_line(*scenario, 1, Game::Units::SpawnType::Swordsman, 20, -14, 0, false);
+    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 20, 14, 0, false);
     break;
   case ScenarioId::BotSkirmish:
-    spawn_line(
-        *scenario, 1, Game::Units::SpawnType::Swordsman, 12, -12, 0, 1, ai_vs_ai);
-    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 12, 12, 0, 2, true);
+    spawn_line(*scenario, 1, Game::Units::SpawnType::Swordsman, 12, -12, 0, ai_vs_ai);
+    spawn_line(*scenario, 2, Game::Units::SpawnType::Swordsman, 12, 12, 0, true);
     break;
   }
 
@@ -316,18 +316,71 @@ void add_overlays(CaptureResult& out, std::uint64_t tick, Engine::Core::World& w
                               "live centroid"});
     }
   }
-  for (auto* entity :
-       world.collect_entities_with<Engine::Core::FormationModeComponent>()) {
-    auto const* mode =
-        world.try_get<Engine::Core::FormationModeComponent>(entity->get_id());
-    if (mode == nullptr || !mode->active) {
+  auto& armies = armies_of(world);
+  for (auto const id : armies.group_ids()) {
+    for (const auto& slot : armies.find(id)->slot_list) {
+      out.overlays.push_back({tick,
+                              "formation_slot",
+                              slot.occupant,
+                              {slot.world_position.x(), slot.world_position.z()},
+                              std::to_string(slot.id)});
+    }
+  }
+}
+
+// Nobody should stand in front of the rank ahead of him, nor on the wrong side of the
+// man beside him. One at blows goes where his enemy is, but only a step past the front.
+// An army that is only forming up has no ranks to keep yet.
+void measure_ranks(Engine::Core::World& world, QualityMetrics& quality) {
+  struct Man {
+    int rank{0};
+    float file{0.0F};
+    bool fighting{false};
+    QVector3D at;
+  };
+  auto& armies = armies_of(world);
+  for (auto const id : armies.group_ids()) {
+    auto const& army = *armies.find(id);
+    if (army.cohesion < Game::Formation::Tuning::k_formed_cohesion) {
       continue;
     }
-    out.overlays.push_back({tick,
-                            "formation_slot",
-                            entity->get_id(),
-                            {mode->stable_slot_x, mode->stable_slot_z},
-                            std::to_string(mode->stable_slot_id)});
+    std::vector<Man> men;
+    for (const auto& slot : army.slot_list) {
+      const auto* unit = world.try_get<Engine::Core::UnitComponent>(slot.occupant);
+      const auto* transform =
+          world.try_get<Engine::Core::TransformComponent>(slot.occupant);
+      if (unit == nullptr || transform == nullptr || unit->health <= 0) {
+        continue;
+      }
+      // As seen by the army: x along its front, z towards the enemy.
+      men.push_back(
+          {.rank = slot.rank,
+           .file = slot.local_offset.x(),
+           .fighting = world.try_get<Engine::Core::AttackTargetComponent>(
+                           slot.occupant) != nullptr,
+           .at = Game::Formation::planning::rotate_offset(
+               {transform->position.x, 0.0F, transform->position.z}, -army.facing)});
+    }
+    if (men.empty()) {
+      continue;
+    }
+    std::ranges::sort(
+        men, {}, [](const Man& man) { return std::pair(man.rank, man.file); });
+    int const front_rank = men.front().rank;
+    float front = std::numeric_limits<float>::lowest();
+    for (const auto& man : men) {
+      front = man.rank == front_rank ? std::max(front, man.at.z()) : front;
+    }
+    for (std::size_t i = 0; i < men.size(); ++i) {
+      float const leeway = men[i].fighting ? army.spacing : 0.25F;
+      if (men[i].rank > front_rank && men[i].at.z() > front + leeway) {
+        ++quality.rear_rank_bypasses;
+      }
+      if (i > 0 && men[i].rank == men[i - 1].rank && !men[i].fighting &&
+          !men[i - 1].fighting && men[i].at.x() + 0.20F < men[i - 1].at.x()) {
+        ++quality.friendly_order_inversions;
+      }
+    }
   }
 }
 
@@ -445,7 +498,10 @@ auto run(const RunnerConfig& config, const TickObserver& observer) -> CaptureRes
       auto const* action =
           entity->get_component<Engine::Core::RpgCommanderActionComponent>();
       auto const* combat = entity->get_component<Engine::Core::CombatStateComponent>();
-      auto const slot_it = scenario->slot_assignments.find(id);
+      auto const& armies = armies_of(*scenario->world);
+      auto const group = armies.group_of(id);
+      auto const* army = armies.find(group);
+      auto const* place = army != nullptr ? army->find_slot_for(id) : nullptr;
 
       double const actual_vx = motion != nullptr ? motion->velocity_x : 0.0;
       double const actual_vz = motion != nullptr ? motion->velocity_z : 0.0;
@@ -486,8 +542,9 @@ auto run(const RunnerConfig& config, const TickObserver& observer) -> CaptureRes
         if (auto it = prior_motion_state.find(id);
             it != prior_motion_state.end() && it->second != state) {
           auto const now = static_cast<float>(tick * config.fixed_step_seconds);
-          float const last_change = prior_state_change_time[id];
-          if (now - last_change < 0.10F) {
+          auto const last_change = prior_state_change_time.find(id);
+          if (last_change != prior_state_change_time.end() &&
+              now - last_change->second < 0.10F) {
             ++out.quality.locomotion_flickers;
           }
           prior_state_change_time[id] = now;
@@ -525,10 +582,8 @@ auto run(const RunnerConfig& config, const TickObserver& observer) -> CaptureRes
       TickRecord const record{
           tick,
           id,
-          slot_it != scenario->slot_assignments.end()
-              ? slot_it->second.first
-              : static_cast<std::uint64_t>(unit->owner_id),
-          slot_it != scenario->slot_assignments.end() ? slot_it->second.second : -1,
+          group,
+          place != nullptr ? place->id : -1,
           target != nullptr ? target->target_id : 0U,
           action != nullptr ? action->combat_action_id : 0U,
           transform->position.x,
@@ -557,87 +612,7 @@ auto run(const RunnerConfig& config, const TickObserver& observer) -> CaptureRes
       ++out.performance.entity_updates;
     }
 
-    std::unordered_map<std::uint64_t, std::vector<Engine::Core::Entity*>> formations;
-    for (auto* entity : entities) {
-      auto const* mode = entity->get_component<Engine::Core::FormationModeComponent>();
-      auto const* unit = entity->get_component<Engine::Core::UnitComponent>();
-      if (mode != nullptr && mode->active && mode->formation_id != 0 &&
-          unit != nullptr && unit->health > 0) {
-        formations[mode->formation_id].push_back(entity);
-      }
-    }
-    for (auto& [formation_id, members] : formations) {
-      (void)formation_id;
-      int front_rank = std::numeric_limits<int>::max();
-      int owner = 0;
-      for (auto* member : members) {
-        auto const* mode =
-            member->get_component<Engine::Core::FormationModeComponent>();
-        auto const* unit = member->get_component<Engine::Core::UnitComponent>();
-        front_rank = std::min(front_rank, mode->stable_rank);
-        owner = unit->owner_id;
-      }
-      double front_progress = owner == k_player_owner
-                                  ? -std::numeric_limits<double>::infinity()
-                                  : std::numeric_limits<double>::infinity();
-      for (auto* member : members) {
-        auto const* mode =
-            member->get_component<Engine::Core::FormationModeComponent>();
-        auto const* transform =
-            member->get_component<Engine::Core::TransformComponent>();
-        if (mode->stable_rank != front_rank) {
-          continue;
-        }
-        if (owner == k_player_owner) {
-          front_progress =
-              std::max(front_progress, static_cast<double>(transform->position.x));
-        } else {
-          front_progress =
-              std::min(front_progress, static_cast<double>(transform->position.x));
-        }
-      }
-      for (auto* member : members) {
-        auto const* mode =
-            member->get_component<Engine::Core::FormationModeComponent>();
-        auto const* transform =
-            member->get_component<Engine::Core::TransformComponent>();
-        if (mode->stable_rank <= front_rank) {
-          continue;
-        }
-        bool const bypassed = owner == k_player_owner
-                                  ? transform->position.x > front_progress + 0.25
-                                  : transform->position.x < front_progress - 0.25;
-        if (bypassed) {
-          ++out.quality.rear_rank_bypasses;
-        }
-      }
-      std::sort(members.begin(),
-                members.end(),
-                [](Engine::Core::Entity* lhs, Engine::Core::Entity* rhs) {
-                  auto const* lhs_mode =
-                      lhs->get_component<Engine::Core::FormationModeComponent>();
-                  auto const* rhs_mode =
-                      rhs->get_component<Engine::Core::FormationModeComponent>();
-                  return std::pair{lhs_mode->stable_rank, lhs_mode->stable_file} <
-                         std::pair{rhs_mode->stable_rank, rhs_mode->stable_file};
-                });
-      for (std::size_t i = 1; i < members.size(); ++i) {
-        auto const* previous_mode =
-            members[i - 1]->get_component<Engine::Core::FormationModeComponent>();
-        auto const* mode =
-            members[i]->get_component<Engine::Core::FormationModeComponent>();
-        if (mode->stable_rank != previous_mode->stable_rank) {
-          continue;
-        }
-        auto const* previous_transform =
-            members[i - 1]->get_component<Engine::Core::TransformComponent>();
-        auto const* transform =
-            members[i]->get_component<Engine::Core::TransformComponent>();
-        if (transform->position.z + 0.20F < previous_transform->position.z) {
-          ++out.quality.friendly_order_inversions;
-        }
-      }
-    }
+    measure_ranks(*scenario->world, out.quality);
     out.performance.max_live_entities =
         std::max(out.performance.max_live_entities, live_count);
     ++out.performance.ticks;

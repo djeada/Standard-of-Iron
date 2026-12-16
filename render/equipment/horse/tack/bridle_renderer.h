@@ -14,7 +14,7 @@ namespace Render::GL {
 
 auto bridle_archetype() -> const RenderArchetype&;
 
-inline constexpr std::uint32_t k_bridle_role_count = 1;
+inline constexpr std::uint32_t k_bridle_role_count = 2;
 
 auto bridle_fill_role_colors(const HorseVariant& variant,
                              QVector3D* out,
@@ -22,8 +22,7 @@ auto bridle_fill_role_colors(const HorseVariant& variant,
 
 auto bridle_make_static_attachment(std::uint16_t socket_bone_index,
                                    std::uint8_t base_role_byte,
-                                   const HorseAttachmentFrame& bind_pose_frame,
-                                   const QMatrix4x4& bind_palette_socket_bone)
+                                   const HorseAttachmentFrame& bind_pose_frame)
     -> Render::Creature::StaticAttachmentSpec;
 
 class BridleRenderer : public IHorseEquipmentRenderer {

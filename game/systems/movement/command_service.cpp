@@ -186,17 +186,6 @@ auto CommandService::resolve_group_slots(
     request.facing = formation_facing;
     request.spacing = Game::GameConfig::instance().gameplay().formation_spacing_default;
 
-    auto& registry = Game::Formation::ArmyFormationRegistry::for_world(world);
-    auto const group_id = registry.group_of(units.front());
-    bool one_existing_group = group_id != Game::Formation::k_invalid_group;
-    for (auto const member : units) {
-      one_existing_group = one_existing_group && registry.group_of(member) == group_id;
-    }
-    if (one_existing_group) {
-      request.group_id = group_id;
-      request.preserve_previous_slots = false;
-    }
-
     auto const result = Game::Formation::ArmyFormationService::preview(world, request);
     if (!result.valid) {
       return resolve_group_slots(world, units, center, true);
@@ -458,7 +447,8 @@ auto CommandService::plan_ground_move(Engine::Core::World& world,
 void CommandService::march_into_formation(
     Engine::Core::World& world,
     const std::vector<Engine::Core::EntityID>& units,
-    const Game::Formation::ArmyFormationResult& result) {
+    const Game::Formation::ArmyFormationResult& result,
+    MoveOrderKind kind) {
   for (std::size_t i = 0; i < units.size(); ++i) {
     auto* entity = world.get_entity(units[i]);
     if (entity == nullptr) {
@@ -473,44 +463,28 @@ void CommandService::march_into_formation(
         unit != nullptr && i < result.unit_files.size()) {
       unit->formation_files_override = result.unit_files[i];
     }
-    auto* formation_mode =
-        entity->get_component<Engine::Core::FormationModeComponent>();
-    if (formation_mode != nullptr && i < result.stable_slot_ids.size()) {
-      formation_mode->formation_id = result.group_id;
-      formation_mode->stable_slot_id = result.stable_slot_ids[i];
-      formation_mode->stable_rank = result.stable_ranks[i];
-      formation_mode->stable_file = result.stable_files[i];
-      formation_mode->stable_slot_x = result.positions[i].x();
-      formation_mode->stable_slot_z = result.positions[i].z();
-    }
   }
   if (result.positions.size() != units.size()) {
     return;
   }
-  const auto* group =
-      Game::Formation::ArmyFormationRegistry::for_world(world).find(result.group_id);
-  if (group != nullptr && group->morph.active) {
-    for (auto const id : units) {
-      if (auto* movement = world.try_get<Engine::Core::MovementComponent>(id)) {
-        movement->begin_order();
-      }
-    }
-    return;
-  }
+  // A formation steers its own troops from here on; this only takes them off
+  // whatever they were at. A lone troop walks to its place by itself.
+  bool const in_formation = result.group_id != Game::Formation::k_invalid_group;
   std::vector<MoveIntent> intents;
   intents.reserve(units.size());
   for (std::size_t i = 0; i < units.size(); ++i) {
-    intents.push_back(
-        {.unit_id = units[i],
-         .target = result.positions[i],
-         .facing_angle = i < result.facing_angles.size()
-                             ? std::optional<float>(result.facing_angles[i])
-                             : std::nullopt});
+    if (auto* movement = world.try_get<Engine::Core::MovementComponent>(units[i])) {
+      movement->begin_order();
+    }
+    intents.push_back({.unit_id = units[i],
+                       .target = result.positions[i],
+                       .facing_angle = result.facing_angles[i]});
   }
   move_units(world,
              intents,
-             {.kind = MoveOrderKind::FormationMove,
+             {.kind = kind,
               .preserve_formation_mode = result.used_army_formation,
+              .follow_formation_slots = in_formation,
               .prefer_own_routes = true});
 }
 

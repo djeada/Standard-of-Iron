@@ -23,7 +23,6 @@ HintCard {
     readonly property color phase_tone: {
         switch (phase) {
         case "formed":
-        case "arrived":
             return Design.Theme.success;
         case "disrupted":
             return Design.Theme.danger;
@@ -35,14 +34,10 @@ HintCard {
         switch (phase) {
         case "formed":
             return qsTr("Formed");
-        case "arrived":
-            return qsTr("In position");
         case "disrupted":
             return qsTr("Disrupted");
-        case "opening":
-            return qsTr("Opening ranks");
         case "traversing":
-            return qsTr("Filing through");
+            return qsTr("Marching");
         }
         return qsTr("Forming up");
     }
@@ -51,14 +46,10 @@ HintCard {
         switch (phase) {
         case "formed":
             return qsTr("The line is holding its shape and takes reduced damage.");
-        case "arrived":
-            return qsTr("The line has reached its ground and is holding it.");
         case "disrupted":
-            return qsTr("The line has come apart and is taking extra damage. Re-issue the formation order to reform.");
-        case "opening":
-            return qsTr("The ranks are opening to let the line through.");
+            return qsTr("The line has come apart and is taking extra damage until it closes up again.");
         case "traversing":
-            return qsTr("The line is filing through a narrow crossing.");
+            return qsTr("The line is marching as one body.");
         }
         return qsTr("Units are still moving into their slots.");
     }

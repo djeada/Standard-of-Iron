@@ -1,12 +1,12 @@
 #include "app/orders/movement_commands.h"
 
-#include <QGuiApplication>
 #include <QPointF>
 
 #include <vector>
 
 #include "app/orders/mode_toggle_commands.h"
 #include "app/orders/movement_utils.h"
+#include "app/orders/queue_modifier.h"
 #include "app/orders/rts_action_model.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
@@ -17,16 +17,6 @@
 #include "scene/camera.h"
 
 namespace App::Controllers {
-
-namespace {
-
-// Shift on a ground order joins it to the end of the troops' march instead of
-// replacing it.
-auto queue_modifier_held() -> bool {
-  return (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) != 0;
-}
-
-} // namespace
 
 MovementCommands::MovementCommands(Engine::Core::World* world,
                                    Game::Session::SelectionService* selection,
@@ -118,7 +108,7 @@ auto MovementCommands::attack_ground(
                                      hit,
                                      local_owner_id,
                                      Game::Systems::MoveOrderKind::AttackMove,
-                                     queue_modifier_held()));
+                                     App::Orders::queue_modifier_held()));
   result.input_consumed = result.order.accepted();
   return result;
 }
@@ -201,17 +191,17 @@ auto MovementCommands::on_move_or_attack_click(const PointerTarget& target,
     return result;
   }
 
-  result.order =
-      m_orders.publish(App::Utils::issue_move_or_attack_command(m_world,
-                                                                selected,
-                                                                m_picking,
-                                                                target.camera,
-                                                                target.sx,
-                                                                target.sy,
-                                                                target.viewport_width,
-                                                                target.viewport_height,
-                                                                local_owner_id,
-                                                                queue_modifier_held()));
+  result.order = m_orders.publish(
+      App::Utils::issue_move_or_attack_command(m_world,
+                                               selected,
+                                               m_picking,
+                                               target.camera,
+                                               target.sx,
+                                               target.sy,
+                                               target.viewport_width,
+                                               target.viewport_height,
+                                               local_owner_id,
+                                               App::Orders::queue_modifier_held()));
   result.input_consumed = result.order.issued();
   return result;
 }

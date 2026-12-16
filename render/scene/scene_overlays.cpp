@@ -139,7 +139,7 @@ void Renderer::enqueue_commander_marker(Engine::Core::Entity* entity,
                                         int owner_id) {
   if (entity == nullptr || entity->registry() == nullptr || transform == nullptr ||
       m_view.world_render_mode() == WorldRenderMode::Rpg ||
-      owner_id != m_view.local_owner_id() || !selection_markers_visible()) {
+      owner_id != m_view.local_owner_id() || !command_marks_visible()) {
     return;
   }
   auto const& registry = *entity->registry();
@@ -171,7 +171,7 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
                                       bool hovered,
                                       bool sheltered) {
   if ((!selected && !hovered && !sheltered) || (transform == nullptr) ||
-      !selection_markers_visible()) {
+      !command_marks_visible()) {
     return;
   }
 
@@ -318,11 +318,7 @@ void Renderer::enqueue_activity_indicator(Engine::Core::EntityID entity_id,
     return;
   }
 
-  float distance_fade = Render::Geom::indicator_distance_fade(distance_sq);
-  if (m_view.world_render_mode() == WorldRenderMode::Rpg) {
-
-    distance_fade *= Render::Geom::indicator_lens_fade(distance_sq);
-  }
+  float const distance_fade = Render::Geom::indicator_distance_fade(distance_sq);
   if (distance_fade <= 0.02F) {
     return;
   }

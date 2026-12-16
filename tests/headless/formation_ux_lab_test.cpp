@@ -420,11 +420,10 @@ protected:
           auto& registry =
               Game::Formation::ArmyFormationRegistry::for_world(m_session->world());
           if (const auto* group = registry.find(registry.group_of(units.front()))) {
-            std::printf("[ux-debug] %s group maintain=%d morph=%d has_dest=%d\n",
+            std::printf("[ux-debug] %s group phase=%s waypoints=%zu\n",
                         label.c_str(),
-                        static_cast<int>(group->maintains_formation()),
-                        static_cast<int>(group->morph.active),
-                        static_cast<int>(group->has_destination));
+                        Game::Formation::phase_to_string(group->phase),
+                        group->route.size());
           }
         }
         if (m_dump != nullptr) {
@@ -930,7 +929,7 @@ TEST_F(FormationUxLab, ReformTrace) {
         auto const p = position_of(id);
         std::printf("[trace] t=%5.1f id=%u pos=(%6.1f,%6.1f) goal=(%6.1f,%6.1f) "
                     "slot=(%6.1f,%6.1f) "
-                    "target=%d rev=%d replan=%d\n",
+                    "target=%d waypoints=%zu\n",
                     t0 + static_cast<float>(elapsed),
                     static_cast<unsigned>(id),
                     p.x(),
@@ -940,8 +939,7 @@ TEST_F(FormationUxLab, ReformTrace) {
                     slot != nullptr ? slot->world_position.x() : 0.0F,
                     slot != nullptr ? slot->world_position.z() : 0.0F,
                     movement != nullptr && movement->get_has_target() ? 1 : 0,
-                    group != nullptr ? static_cast<int>(group->plan_revision) : -1,
-                    group != nullptr && group->needs_replan ? 1 : 0);
+                    group != nullptr ? group->route.size() : 0U);
       }
     }
   };

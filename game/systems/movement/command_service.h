@@ -79,6 +79,7 @@ public:
     Engine::Core::EntityID unit_id{};
     QVector3D target;
     std::optional<float> facing_angle;
+    float pace = 0.0F;
   };
 
   static constexpr int DIRECT_PATH_THRESHOLD = 8;
@@ -89,7 +90,8 @@ public:
 
   static void march_into_formation(Engine::Core::World& world,
                                    const std::vector<Engine::Core::EntityID>& units,
-                                   const Game::Formation::ArmyFormationResult& result);
+                                   const Game::Formation::ArmyFormationResult& result,
+                                   MoveOrderKind kind = MoveOrderKind::FormationMove);
 
   static auto plan_ground_move(Engine::Core::World& world,
                                const std::vector<Engine::Core::EntityID>& units,

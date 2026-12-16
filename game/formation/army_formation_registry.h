@@ -2,7 +2,6 @@
 
 #include <QJsonObject>
 
-#include <optional>
 #include <unordered_map>
 #include <vector>
 
@@ -34,12 +33,10 @@ public:
 
   void remove_group(FormationGroupID id);
 
-  auto replace_members(FormationGroupID id,
-                       std::vector<EntityID> members) -> std::vector<EntityID>;
+  void replace_members(FormationGroupID id, std::vector<EntityID> members);
 
   [[nodiscard]] auto members_of(FormationGroupID id) const -> std::vector<EntityID>;
 
-  auto add_member(FormationGroupID id, EntityID entity) -> bool;
   auto remove_member(EntityID entity) -> bool;
 
   [[nodiscard]] auto group_of(EntityID entity) const -> FormationGroupID;
@@ -71,20 +68,9 @@ public:
 
   [[nodiscard]] auto access() const -> Engine::Core::SystemAccess override;
 
-  static void sync_membership_components(Engine::Core::World& world,
-                                         const ArmyFormation& formation);
-
-  static void detach(Engine::Core::World& world, EntityID entity);
-
-  static void clear_membership_component(Engine::Core::World& world, EntityID entity);
-
-  static void disband(Engine::Core::World& world, FormationGroupID id);
-
-  [[nodiscard]] static auto replan(Engine::Core::World& world,
-                                   FormationGroupID id) -> bool;
-
-  [[nodiscard]] static auto
-  move_speed_multiplier(const Engine::Core::Entity& entity) -> float;
+  // Plans the shape anew for the troops that are left, at the place and facing
+  // the formation is bound for, and lets them close the gaps on the way there.
+  static auto reform(Engine::Core::World& world, FormationGroupID id) -> bool;
 
   [[nodiscard]] static auto
   give_ground_velocity(const Engine::Core::Entity& entity) -> QVector3D;
@@ -92,36 +78,8 @@ public:
   [[nodiscard]] static auto
   holds_for_manoeuvre(const Engine::Core::Entity& entity) -> bool;
 
-  static void begin_move(Engine::Core::World& world,
-                         FormationGroupID id,
-                         const QVector3D& destination,
-                         float facing,
-                         std::optional<float> marching_facing = std::nullopt,
-                         bool allow_morph = false);
-
-  static void refresh_shape_state(Engine::Core::World& world, ArmyFormation& formation);
-
-  [[nodiscard]] static auto
-  reference_matches_members(const ArmyFormation& formation) -> bool;
-
-  [[nodiscard]] static auto morph_target(const ArmyFormation& formation,
-                                         EntityID entity) -> std::optional<QVector3D>;
-
-  [[nodiscard]] static auto morph_pace(const ArmyFormation& formation,
-                                       EntityID entity,
-                                       const QVector3D& position,
-                                       float full_speed) -> float;
-
   [[nodiscard]] static auto
   damage_taken_multiplier(const Engine::Core::Entity& entity) -> float;
-
-private:
-  void advance_maintained_groups(Engine::Core::World& world, float delta_time);
-  static void advance_morphs(Engine::Core::World& world, float delta_time);
-
-  float m_replan_accumulator{0.0F};
-  float m_advance_accumulator{0.0F};
-  float m_cohesion_accumulator{0.0F};
 };
 
 } // namespace Game::Formation

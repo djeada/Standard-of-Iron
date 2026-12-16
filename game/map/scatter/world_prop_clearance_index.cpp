@@ -263,6 +263,26 @@ auto WorldPropClearanceIndex::walker_overlap_depth(float world_x,
   return deepest;
 }
 
+auto WorldPropClearanceIndex::footing(float world_x,
+                                      float world_z,
+                                      float radius,
+                                      float reach) const -> WorldPropFooting {
+  WorldPropFooting found;
+  for_each_candidate(world_x, world_z, std::max(radius, 0.0F), [&](const Body& body) {
+    WorldProp prop;
+    prop.type = body.type;
+    prop.x = body.x;
+    prop.z = body.z;
+    prop.scale = body.scale;
+    prop.rotation = body.rotation;
+    auto const here = world_prop_footing(prop, world_x, world_z, radius, reach);
+    found.depth = std::max(found.depth, here.depth);
+    found.top = std::max(found.top, here.top);
+    return false;
+  });
+  return found;
+}
+
 auto WorldPropClearanceIndex::push_out(float& world_x,
                                        float& world_z,
                                        float radius) const -> bool {

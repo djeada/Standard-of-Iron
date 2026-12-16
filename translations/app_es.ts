@@ -4445,16 +4445,8 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Reformándose</translation>
     </message>
     <message>
-        <source>Opening</source>
-        <translation>Abriendo</translation>
-    </message>
-    <message>
         <source>Traversing</source>
         <translation>Atravesando</translation>
-    </message>
-    <message>
-        <source>Arrived</source>
-        <translation>Ha llegado</translation>
     </message>
     <message>
         <source>Triplex Acies</source>
@@ -4704,22 +4696,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Lo decide la doctrina</translation>
     </message>
     <message>
-        <source>Reform is faster and copes with chokepoints. Maintain keeps the shape on the march but moves slower.</source>
-        <translation>Reformar es más rápido y sortea los pasos estrechos. Mantener conserva la forma en marcha pero avanza más despacio.</translation>
-    </message>
-    <message>
-        <source>On the march</source>
-        <translation>En marcha</translation>
-    </message>
-    <message>
-        <source>Reform on arrival</source>
-        <translation>Reformar al llegar</translation>
-    </message>
-    <message>
-        <source>Hold the shape</source>
-        <translation>Mantener la forma</translation>
-    </message>
-    <message>
         <source>How a selection drawn from several factions is arranged.</source>
         <translation>Cómo se ordena una selección tomada de varias facciones.</translation>
     </message>
@@ -4827,10 +4803,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>La línea mantiene su forma y recibe menos daño.</translation>
     </message>
     <message>
-        <source>The line has come apart and is taking extra damage. Re-issue the formation order to reform.</source>
-        <translation>La línea se ha deshecho y recibe daño adicional. Repite la orden de formación para reformarla.</translation>
-    </message>
-    <message>
         <source>Units are still moving into their slots.</source>
         <translation>Las unidades aún se dirigen a sus puestos.</translation>
     </message>
@@ -4851,36 +4823,24 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>%1 puesto(s) bloqueado(s) por el terreno.</translation>
     </message>
     <message>
-        <source>In position</source>
-        <translation>En posición</translation>
-    </message>
-    <message>
-        <source>Opening ranks</source>
-        <translation>Abriendo filas</translation>
-    </message>
-    <message>
-        <source>Filing through</source>
-        <translation>Pasando en fila</translation>
-    </message>
-    <message>
-        <source>The line has reached its ground and is holding it.</source>
-        <translation>La línea ha alcanzado su terreno y lo mantiene.</translation>
-    </message>
-    <message>
-        <source>The ranks are opening to let the line through.</source>
-        <translation>Las filas se abren para dejar pasar a la línea.</translation>
-    </message>
-    <message>
-        <source>The line is filing through a narrow crossing.</source>
-        <translation>La línea pasa en fila por un paso estrecho.</translation>
-    </message>
-    <message>
         <source>Formation</source>
         <translation>Formación</translation>
     </message>
     <message>
         <source>Hide this readout</source>
         <translation>Ocultar este panel</translation>
+    </message>
+    <message>
+        <source>Marching</source>
+        <translation>En marcha</translation>
+    </message>
+    <message>
+        <source>The line has come apart and is taking extra damage until it closes up again.</source>
+        <translation>La línea se ha deshecho y recibe daño adicional hasta que vuelva a cerrarse.</translation>
+    </message>
+    <message>
+        <source>The line is marching as one body.</source>
+        <translation>La línea marcha como un solo cuerpo.</translation>
     </message>
 </context>
 <context>

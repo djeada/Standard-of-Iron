@@ -311,6 +311,10 @@ public:
   Vec3 position{0.0F, 0.0F, 0.0F};
   float yaw{0.0F};
 
+  // The height of his feet: the ground's, and more in a jump or on a stone.
+  float previous_feet{0.0F};
+  float feet{0.0F};
+
   bool presented_valid{false};
   Vec3 presented_position{0.0F, 0.0F, 0.0F};
   float presented_yaw{0.0F};
@@ -319,6 +323,9 @@ public:
 struct PresentationPose {
   TransformComponent::Vec3 position{0.0F, 0.0F, 0.0F};
   float yaw{0.0F};
+  float feet{0.0F};
+  // How far the feet are off the ground under the presented position.
+  float lift{0.0F};
   float alpha{1.0F};
   bool extrapolated{false};
 };
@@ -329,6 +336,7 @@ resolve_presentation_pose(const CommanderPresentationSampleComponent& sample,
   PresentationPose pose;
   pose.position = sample.position;
   pose.yaw = sample.yaw;
+  pose.feet = sample.feet;
   if (!sample.valid || sample.snap || sample.tick_seconds <= 0.0F) {
     return pose;
   }
@@ -343,6 +351,8 @@ resolve_presentation_pose(const CommanderPresentationSampleComponent& sample,
                        ((sample.position.y - sample.previous_position.y) * alpha),
                    sample.previous_position.z +
                        ((sample.position.z - sample.previous_position.z) * alpha)};
+
+  pose.feet = sample.previous_feet + ((sample.feet - sample.previous_feet) * alpha);
 
   float delta = sample.yaw - sample.previous_yaw;
   while (delta > 180.0F) {

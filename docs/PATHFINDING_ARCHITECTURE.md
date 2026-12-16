@@ -202,8 +202,9 @@ Neither stage keeps its own spatial structure; both query the one
 The **motor** integrates velocity towards the steered target. Because every
 body uses the same motor, a body's radius, passability and facade rules come
 from one place, `body_profile_for()`. The commander you steer by hand is a body
-like any other. Only the route follower is replaced by your keys, and anything
-else that differs between the two modes is a bug.
+like any other. Your keys replace the route follower, and what is drawn replaces
+the cells (see [The commander on foot](#the-commander-on-foot)); anything else
+that differs between the two modes is a bug.
 
 ### Melee holds its ground
 
@@ -259,12 +260,22 @@ on and around a hill each tick.
 The grid is sized for formations: whole cells are blocked around buildings,
 trees and boulders so a marching block keeps clear of them. A commander you
 control directly is one person, so `CommanderControlController` moves a body
-instead of following a path. Terrain rules still come from the grid, but
-buildings are tested against their real footprint and trees as a small circle,
-so a person can slip between trees a formation routes around. A blocked step
-drops the blocked axis and keeps the free one, so the commander slides along a
-wall instead of stopping dead with the stick still pushed. `rpg_obstacle_slide`
-and `rpg_close_quarters` in the Arena hold this behaviour in place.
+instead of following a path, and that body does not ask the grid. Its
+`BodyProfile` carries the height of his feet, and `Walkability` then answers from
+`LedGround`: the shapes that are drawn and how high they stand.
+
+- Anything up to 0.45 m above his feet is a step, so a jump clears what a walk
+  cannot. Low stones and bridge rails hold him up once he is on them.
+- Going down is never refused. Going up stops at a grade of 2 on hills and 1 on
+  mountains.
+- Water stops him where it is deep, measured from the bank that is drawn.
+
+A step into something is pushed back out along its face, so he slides along a
+wall at any angle. Met nearly head on, anything he could pass within 1.2 m to
+either side he goes around. Units with solid bodies (elephants, engines, wagons)
+and the boulders stacked over a ramp come from `rigid_bodies.h`, which the camera
+and the bow ask too. `rpg_obstacle_slide` and `rpg_close_quarters` in the Arena
+hold this behaviour in place.
 
 ## Changing movement safely
 

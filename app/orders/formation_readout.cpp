@@ -23,9 +23,6 @@ auto to_variant_map(const FormationOptionsReadout& readout) -> QVariantMap {
   map["preserve_member_order"] = readout.preserve_member_order;
   map["flank"] = readout.flank;
   map["ranged"] = readout.ranged;
-  map["movement"] = readout.movement;
-  map["movement_from_doctrine"] = readout.movement_from_doctrine;
-  map["effective_movement_index"] = readout.effective_movement_index;
   map["mixed"] = readout.mixed;
   map["frontage"] = readout.frontage;
   map["blocked_slots"] = readout.blocked_slots;
@@ -37,7 +34,6 @@ auto to_variant_map(const FormationOptionsReadout& readout) -> QVariantMap {
   map["flank_index"] = readout.flank_index;
   map["ranged_index"] = readout.ranged_index;
   map["reserve_index"] = readout.reserve_index;
-  map["movement_index"] = readout.movement_index;
   map["mixed_index"] = readout.mixed_index;
   map["preserve_index"] = readout.preserve_index;
   map["intent_display_name"] = readout.intent_display_name;
@@ -73,7 +69,6 @@ auto to_variant_map(const SelectedFormationStatus& status) -> QVariantMap {
   map["selected_in_group"] = status.selected_in_group;
   map["mixed_groups"] = status.mixed_groups;
   map["blocked_slots"] = status.blocked_slots;
-  map["movement"] = status.movement;
   map["compressed"] = status.compressed;
   return map;
 }
@@ -121,8 +116,6 @@ auto read_selected_formation(Engine::Core::World& world,
   status.selected_in_group = in_group;
   status.mixed_groups = group_count > 0;
   status.blocked_slots = formation->blocked_slot_count();
-  status.movement = QString::fromLatin1(
-      Game::Formation::movement_policy_to_string(formation->options.movement_policy));
   status.compressed = formation->compressed;
   return status;
 }

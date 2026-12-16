@@ -3,7 +3,6 @@
 #include <QVariant>
 #include <QVector3D>
 
-#include <functional>
 #include <optional>
 #include <vector>
 
@@ -63,8 +62,7 @@ struct RenderEffectsContext {
     Game::Session::SessionContext* session,
     int local_owner_id) -> std::optional<Render::GL::FormationPlacementInfo>;
 
-void render_effects(const RenderEffectsContext& context,
-                    const std::function<void()>& render_runtime_mode_effects);
+void render_effects(const RenderEffectsContext& context);
 
 enum class CursorResolution {
   None,

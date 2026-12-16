@@ -5,6 +5,7 @@
 
 #include "core/component_core.h"
 #include "core/world.h"
+#include "formation/army_formation_cohesion.h"
 #include "formation/army_formation_planner.h"
 #include "formation/army_formation_registry.h"
 #include "formation/army_formation_service.h"
@@ -76,6 +77,18 @@ protected:
     return ArmyFormationRegistry::instance().find(result.group_id);
   }
 
+  void measure(Game::Formation::ArmyFormation& formation) {
+    Game::Formation::Cohesion::measure(m_world, formation);
+  }
+
+  // The army has got where it was bound.
+  static void arrive(Game::Formation::ArmyFormation& formation) {
+    formation.anchor = formation.goal();
+    formation.facing = formation.goal_facing;
+    formation.route.clear();
+    formation.seat();
+  }
+
   void stand_in_slots(const Game::Formation::ArmyFormation& formation) {
     for (const auto& slot : formation.slot_list) {
       if (slot.occupant == 0U) {
@@ -87,6 +100,7 @@ protected:
       ASSERT_NE(transform, nullptr);
       transform->position.x = slot.world_position.x();
       transform->position.z = slot.world_position.z();
+      transform->rotation.y = slot.facing;
     }
   }
 
@@ -98,9 +112,9 @@ TEST_F(FormationCohesionTest, UnitsStandingInTheirSlotsReadAsFormed) {
   auto* formation = commit_group(ids);
   ASSERT_NE(formation, nullptr);
 
+  arrive(*formation);
   stand_in_slots(*formation);
-  formation->has_destination = false;
-  ArmyFormationRuntime::refresh_shape_state(m_world, *formation);
+  measure(*formation);
 
   EXPECT_FLOAT_EQ(formation->cohesion, 1.0F);
   EXPECT_EQ(formation->phase, FormationPhase::Formed);
@@ -119,8 +133,8 @@ TEST_F(FormationCohesionTest, AScatteredGroupReadsAsDisrupted) {
     transform->position.x = 20.0F;
     transform->position.z = 20.0F;
   }
-  formation->has_destination = false;
-  ArmyFormationRuntime::refresh_shape_state(m_world, *formation);
+  arrive(*formation);
+  measure(*formation);
 
   EXPECT_FLOAT_EQ(formation->cohesion, 0.0F);
   EXPECT_EQ(formation->phase, FormationPhase::Disrupted);
@@ -138,8 +152,8 @@ TEST_F(FormationCohesionTest, AGroupStillMarchingToItsGroundIsFormingNotDisrupte
     transform->position.x = 20.0F;
     transform->position.z = 20.0F;
   }
-  formation->has_destination = true;
-  ArmyFormationRuntime::refresh_shape_state(m_world, *formation);
+  ASSERT_TRUE(formation->is_marching());
+  measure(*formation);
 
   EXPECT_FLOAT_EQ(formation->cohesion, 0.0F);
   EXPECT_EQ(formation->phase, FormationPhase::Reforming);
@@ -153,6 +167,7 @@ TEST_F(FormationCohesionTest, APartlyArrivedGroupIsStillReforming) {
   auto* formation = commit_group(ids);
   ASSERT_NE(formation, nullptr);
 
+  arrive(*formation);
   stand_in_slots(*formation);
   int moved_away = 0;
   for (const auto& slot : formation->slot_list) {
@@ -165,54 +180,44 @@ TEST_F(FormationCohesionTest, APartlyArrivedGroupIsStillReforming) {
     transform->position.z = 20.0F;
     ++moved_away;
   }
-  ArmyFormationRuntime::refresh_shape_state(m_world, *formation);
+  measure(*formation);
 
   EXPECT_GT(formation->cohesion, 0.45F);
   EXPECT_LT(formation->cohesion, 0.8F);
   EXPECT_EQ(formation->phase, FormationPhase::Reforming);
 }
 
-TEST_F(FormationCohesionTest, LifecycleComesFromCorridorProgressAndMemberSlots) {
+TEST_F(FormationCohesionTest, ThePhaseFollowsFromTheRouteAndTheRanks) {
   auto const ids = build_army(16);
   auto* formation = commit_group(ids);
   ASSERT_NE(formation, nullptr);
+  ASSERT_TRUE(formation->is_marching());
+
   stand_in_slots(*formation);
-
-  formation->has_destination = true;
-  formation->move_plan.corridor = {QVector3D(140.0F, 0.0F, 140.0F)};
-  formation->move_plan.corridor_index = 0;
-  formation->move_plan.active = true;
-  formation->advance_progress = 0.0F;
-  ArmyFormationRuntime::refresh_shape_state(m_world, *formation);
-  EXPECT_EQ(formation->phase, FormationPhase::Opening);
-
-  formation->advance_progress = formation->spacing * 2.0F;
-  ArmyFormationRuntime::refresh_shape_state(m_world, *formation);
+  measure(*formation);
   EXPECT_EQ(formation->phase, FormationPhase::Traversing);
 
-  formation->move_plan.clear();
-  auto* lagging = m_world.get_entity(ids.front());
-  ASSERT_NE(lagging, nullptr);
-  auto* lagging_transform = lagging->get_component<Engine::Core::TransformComponent>();
-  ASSERT_NE(lagging_transform, nullptr);
-  lagging_transform->position.x += formation->spacing * 3.0F;
-  ArmyFormationRuntime::refresh_shape_state(m_world, *formation);
-  EXPECT_EQ(formation->phase, FormationPhase::Reforming);
-  EXPECT_TRUE(formation->has_destination);
-
+  arrive(*formation);
   stand_in_slots(*formation);
-  ArmyFormationRuntime::refresh_shape_state(m_world, *formation);
-  EXPECT_EQ(formation->phase, FormationPhase::Arrived);
-  EXPECT_FALSE(formation->has_destination);
-  EXPECT_TRUE(formation->is_formed());
+  auto* turned = m_world.try_get<Engine::Core::TransformComponent>(ids.front());
+  ASSERT_NE(turned, nullptr);
+  turned->rotation.y += 45.0F;
+  measure(*formation);
+  EXPECT_EQ(formation->phase, FormationPhase::Reforming)
+      << "a line is only dressed once everybody faces the front";
+
+  turned->rotation.y -= 45.0F;
+  measure(*formation);
+  EXPECT_EQ(formation->phase, FormationPhase::Formed);
 }
 
 TEST_F(FormationCohesionTest, PhaseDrivesTheDamageTakenMultiplier) {
   auto const ids = build_army(16);
   auto* formation = commit_group(ids);
   ASSERT_NE(formation, nullptr);
+  arrive(*formation);
   stand_in_slots(*formation);
-  ArmyFormationRuntime::refresh_shape_state(m_world, *formation);
+  measure(*formation);
 
   auto* member = m_world.get_entity(ids.front());
   ASSERT_NE(member, nullptr);
@@ -235,34 +240,14 @@ TEST_F(FormationCohesionTest, UnitsOutsideAnyFormationAreUnaffected) {
   EXPECT_FLOAT_EQ(ArmyFormationRuntime::damage_taken_multiplier(*loner), 1.0F);
 }
 
-TEST_F(FormationCohesionTest, TheBonusScalesWithHowTightTheLineIs) {
-  auto const ids = build_army(16);
-  auto* formation = commit_group(ids);
-  ASSERT_NE(formation, nullptr);
-  stand_in_slots(*formation);
-
-  auto* member = m_world.get_entity(ids.front());
-  ASSERT_NE(member, nullptr);
-
-  formation->phase = FormationPhase::Formed;
-  formation->cohesion = 1.0F;
-  float const tight = ArmyFormationRuntime::damage_taken_multiplier(*member);
-
-  formation->cohesion = 0.8F;
-  float const loose = ArmyFormationRuntime::damage_taken_multiplier(*member);
-
-  EXPECT_LT(tight, loose) << "a fully closed line should beat a barely formed one";
-  EXPECT_FLOAT_EQ(loose, 1.0F);
-}
-
 TEST_F(FormationCohesionTest, TheRuntimeTickMeasuresCohesionWithoutBeingAsked) {
   auto const ids = build_army(16);
   auto* formation = commit_group(ids);
   ASSERT_NE(formation, nullptr);
+  arrive(*formation);
   stand_in_slots(*formation);
 
   auto const group_id = formation->id;
-  formation->has_destination = false;
   ArmyFormationRegistry::instance().find(group_id)->cohesion = 0.0F;
   ArmyFormationRegistry::instance().find(group_id)->phase = FormationPhase::Disrupted;
 
@@ -279,9 +264,9 @@ TEST_F(FormationCohesionTest, FormingUpActuallyChangesDamageTakenInCombat) {
   auto const ids = build_army(16);
   auto* formation = commit_group(ids);
   ASSERT_NE(formation, nullptr);
+  arrive(*formation);
   stand_in_slots(*formation);
-  formation->has_destination = false;
-  ArmyFormationRuntime::refresh_shape_state(m_world, *formation);
+  measure(*formation);
   ASSERT_EQ(formation->phase, FormationPhase::Formed);
 
   constexpr int k_raw_damage = 40;
@@ -315,8 +300,9 @@ TEST_F(FormationCohesionTest, CohesionSurvivesASaveAndLoad) {
   auto const ids = build_army(16);
   auto* formation = commit_group(ids);
   ASSERT_NE(formation, nullptr);
+  arrive(*formation);
   stand_in_slots(*formation);
-  ArmyFormationRuntime::refresh_shape_state(m_world, *formation);
+  measure(*formation);
 
   auto const group_id = formation->id;
   auto const saved_cohesion = formation->cohesion;

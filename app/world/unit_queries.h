@@ -25,6 +25,7 @@ struct UnitDescription {
 struct UnitStamina {
   float ratio = 1.0F;
   bool is_running = false;
+  bool winded = false;
   bool can_run = false;
 };
 

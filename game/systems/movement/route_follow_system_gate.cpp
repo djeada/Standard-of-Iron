@@ -5,7 +5,6 @@
 #include <numbers>
 
 #include "body_profile.h"
-#include "formation/army_formation_registry.h"
 #include "game/core/ford_rules.h"
 #include "systems/builder_product_types.h"
 #include "systems/building_collision_registry.h"
@@ -158,8 +157,7 @@ auto formation_navigation_speed(const Engine::Core::Entity& entity,
     -> float {
 
   float speed = max_navigation_speed(unit, nullptr) *
-                DefensiveUnitLayoutService::move_speed_multiplier(entity) *
-                Game::Formation::ArmyFormationRuntime::move_speed_multiplier(entity);
+                DefensiveUnitLayoutService::move_speed_multiplier(entity);
   const auto* movement = entity.get_component<Engine::Core::MovementComponent>();
   if (movement != nullptr && movement->get_declared_group_pace() > 0.0F) {
     speed = std::min(speed, movement->get_declared_group_pace());

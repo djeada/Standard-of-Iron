@@ -12,6 +12,7 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/elephant_render_batch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/elephant_spec.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/elephant_species.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/howdah_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/prepare.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/attachment_mesh_library.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/rigged_mesh_bake.cpp

@@ -1,11 +1,12 @@
 #include "render/overlay/formation_arrow.h"
 
 #include <QMatrix4x4>
+#include <QQuaternion>
 #include <qvectornd.h>
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
+#include <utility>
 
 #include "render/frame/draw_resources.h"
 #include "render/frame/frame_submitter.h"
@@ -86,57 +87,61 @@ void render_formation_arrow(FrameSubmitter* renderer,
   renderer->mesh(arrow_mesh, arrow_xform, body_color, nullptr, 0.88F * fa);
 }
 
+namespace {
+
+// A bar lying on the ground from one point to the other.
+void ground_bar(FrameSubmitter& renderer,
+                Mesh* cube,
+                const QVector3D& from,
+                const QVector3D& to,
+                float half_thickness,
+                const QVector3D& color,
+                float alpha) {
+  QVector3D const along = to - from;
+  QMatrix4x4 xform;
+  xform.translate((from + to) * 0.5F + QVector3D(0.0F, 0.08F, 0.0F));
+  xform.rotate(
+      QQuaternion::rotationTo(QVector3D(0.0F, 0.0F, 1.0F), along.normalized()));
+  xform.scale(half_thickness, 0.02F, along.length() * 0.5F + half_thickness);
+  renderer.mesh(cube, xform, color, nullptr, alpha);
+}
+
+} // namespace
+
 void render_formation_slot_preview(FrameSubmitter* renderer,
                                    const DrawResources* resources,
                                    const FormationPlacementInfo& placement) {
-  if ((renderer == nullptr) || (resources == nullptr) || !placement.active) {
-    return;
-  }
-  if (placement.fade_alpha <= 0.0F || placement.slot_markers.empty()) {
-    return;
-  }
-
-  Mesh* const disc = Render::Geom::SelectionDisc::get();
-  if (disc == nullptr) {
+  Mesh* const cube = get_unit_cube();
+  if (renderer == nullptr || resources == nullptr || cube == nullptr ||
+      !placement.active || placement.fade_alpha <= 0.0F) {
     return;
   }
 
-  float const fa = std::clamp(placement.fade_alpha, 0.0F, 1.0F);
-  QVector3D const valid_color =
+  float const fade = std::clamp(placement.fade_alpha, 0.0F, 1.0F);
+  QVector3D const accent =
       placement.accent_color.value_or(QVector3D(0.72F, 1.00F, 1.00F));
   QVector3D const adjusted_color(1.00F, 0.78F, 0.24F);
-
-  QVector3D const blocked_color(0.10F, 0.07F, 0.07F);
-  constexpr float k_blocked_radius_scale = 0.55F;
-
-  Mesh* const arrow_mesh = get_orientation_arrow();
+  QVector3D const blocked_color(0.85F, 0.16F, 0.12F);
+  constexpr float k_front_half_thickness = 0.16F;
+  constexpr float k_side_half_thickness = 0.05F;
 
   for (const auto& marker : placement.slot_markers) {
+    auto const& [front_left, front_right, rear_right, rear_left] = marker.corners;
     QVector3D const color = marker.blocked    ? blocked_color
                             : marker.adjusted ? adjusted_color
-                                              : valid_color;
-    float const alpha = (marker.blocked ? 0.78F : 0.34F) * fa;
-    float const shape = marker.blocked ? k_blocked_radius_scale : 1.0F;
-    float const half_width = std::max(0.3F, marker.half_width) * shape;
-    float const half_depth = std::max(0.3F, marker.half_depth) * shape;
-
-    QMatrix4x4 xform;
-    xform.translate(
-        marker.position.x(), marker.position.y() + 0.03F, marker.position.z());
-    xform.rotate(marker.facing_degrees + 180.0F, 0.0F, 1.0F, 0.0F);
-    xform.scale(half_width, 1.0F, half_depth);
-    renderer->mesh(disc, xform, color, nullptr, alpha);
-
-    if (arrow_mesh == nullptr || marker.blocked) {
-      continue;
+                                              : marker.tint.value_or(accent);
+    ground_bar(*renderer,
+               cube,
+               front_left,
+               front_right,
+               k_front_half_thickness,
+               color,
+               0.95F * fade);
+    for (auto const& [from, to] : {std::pair{front_right, rear_right},
+                                   std::pair{rear_right, rear_left},
+                                   std::pair{rear_left, front_left}}) {
+      ground_bar(*renderer, cube, from, to, k_side_half_thickness, color, 0.6F * fade);
     }
-    QMatrix4x4 facing_xform;
-    facing_xform.translate(
-        marker.position.x(), marker.position.y() + 0.06F, marker.position.z());
-    facing_xform.rotate(marker.facing_degrees + 180.0F, 0.0F, 1.0F, 0.0F);
-    float const arrow = std::min(half_width, half_depth) * 0.55F;
-    facing_xform.scale(arrow, 0.18F, arrow);
-    renderer->mesh(arrow_mesh, facing_xform, color, nullptr, 0.5F * fa);
   }
 }
 

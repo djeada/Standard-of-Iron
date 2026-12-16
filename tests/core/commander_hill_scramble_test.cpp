@@ -1,5 +1,6 @@
 #include <QVector3D>
 
+#include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
 #include <optional>
@@ -15,6 +16,7 @@
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/movement/body_profile.h"
 #include "game/systems/movement/movement_system_collision.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/walkability.h"
@@ -24,6 +26,7 @@ namespace {
 
 using Game::Systems::NavGrid;
 using Game::Systems::Pathfinding;
+namespace LedGround = Game::Systems::LedGround;
 
 constexpr float k_dt = 1.0F / 60.0F;
 constexpr int k_grid = 96;
@@ -102,11 +105,6 @@ protected:
     return entity;
   }
 
-  [[nodiscard]] static auto slope_cell_at(float x, float z) -> bool {
-    auto const cell = NavGrid::world_to_grid(x, z);
-    return NavGrid::get_pathfinder()->is_scramble_slope(cell.x, cell.y);
-  }
-
   [[nodiscard]] static auto wall_cell_at(float x, float z) -> bool {
     auto const& terrain = Game::Map::TerrainService::instance();
     auto const cell = NavGrid::world_to_grid(x, z);
@@ -134,9 +132,7 @@ protected:
     float steepest = 0.0F;
     for (float z = -(k_hill_radius + 12.0F); z < 0.0F; z += 0.5F) {
       if (wall_cell_at(0.0F, z)) {
-        auto const cell = NavGrid::world_to_grid(0.0F, z);
-        steepest = std::max(steepest,
-                            NavGrid::get_pathfinder()->terrain_grade(cell.x, cell.y));
+        steepest = std::max(steepest, LedGround::slope_at(0.0F, z).grade);
       }
     }
     return steepest;
@@ -160,7 +156,7 @@ TEST_F(CommanderHillScrambleTest, ALedCommanderWalksStraightUpAHillside) {
   raise_hill(2.4F);
   auto const wall_z = first_wall_z();
   ASSERT_TRUE(wall_z.has_value()) << "the hill has no wall on the approach";
-  ASSERT_LE(steepest_wall_on_approach(), Pathfinding::k_max_scramble_grade)
+  ASSERT_LE(steepest_wall_on_approach(), LedGround::k_hill_climb_grade)
       << "this hillside is meant to be a bank, not a cliff";
 
   Engine::Core::World world;
@@ -191,7 +187,7 @@ TEST_F(CommanderHillScrambleTest, TheHillsideStaysAWallForEveryoneElse) {
   auto const wall_z = first_wall_z();
   ASSERT_TRUE(wall_z.has_value());
   QVector3D const on_wall(0.0F, 0.0F, *wall_z + 0.5F);
-  ASSERT_TRUE(slope_cell_at(on_wall.x(), on_wall.z()));
+  ASSERT_TRUE(wall_cell_at(on_wall.x(), on_wall.z()));
 
   Engine::Core::World world;
   auto* led = spawn_commander(world, 0.0F, *wall_z - 3.0F, true);
@@ -212,31 +208,33 @@ TEST_F(CommanderHillScrambleTest, TheHillsideStaysAWallForEveryoneElse) {
       << "the navigation grid itself must not open";
 }
 
-TEST_F(CommanderHillScrambleTest, ACliffIsStillACliff) {
+TEST_F(CommanderHillScrambleTest, ACliffCannotBeClimbedButCanBeComeDown) {
   raise_spur();
-  Engine::Core::World world;
-  auto* commander = spawn_commander(world, -40.0F, -40.0F, true);
-  auto const profile = Game::Systems::motor_profile_for(*commander);
-  auto const* pathfinder = NavGrid::get_pathfinder();
-  auto const& terrain = Game::Map::TerrainService::instance();
-
-  int cliffs = 0;
-  for (int z = 1; z < k_grid - 1; ++z) {
-    for (int x = 1; x < k_grid - 1; ++x) {
-      if (terrain.get_terrain_type(x, z) != Game::Map::TerrainType::Hill ||
-          terrain.is_walkable(x, z) ||
-          pathfinder->terrain_grade(x, z) <= Pathfinding::k_max_scramble_grade) {
+  constexpr float k_step = 0.05F;
+  constexpr float k_look = 0.5F;
+  int faces = 0;
+  for (float z = -30.0F; z <= 30.0F; z += 0.5F) {
+    for (float x = -30.0F; x <= 30.0F; x += 0.5F) {
+      auto const slope = LedGround::slope_at(x, z);
+      if (!slope.too_steep) {
         continue;
       }
-      ++cliffs;
-      ASSERT_FALSE(pathfinder->is_scramble_slope(x, z));
-      ASSERT_FALSE(Game::Systems::Walkability::can_stand(
-          pathfinder->grid_to_world({x, z}), profile))
-          << "the commander may stand on a cliff face at cell (" << x << ", " << z
-          << ") with grade " << pathfinder->terrain_grade(x, z);
+      QVector3D const from(x, 0.0F, z);
+      QVector3D const up = from - (slope.downhill * k_step);
+      QVector3D const ahead = from - (slope.downhill * k_look);
+      float const feet = LedGround::surface_height(x, z);
+      EXPECT_FALSE(
+          LedGround::refuses_step(from, from + (slope.downhill * k_step), feet))
+          << "he cannot come down the face at " << x << ", " << z;
+      if (LedGround::slope_at(up.x(), up.z()).too_steep &&
+          LedGround::surface_height(ahead.x(), ahead.z()) - feet > k_look) {
+        ++faces;
+        EXPECT_TRUE(LedGround::refuses_step(from, up, feet))
+            << "he climbs a face of grade " << slope.grade << " at " << x << ", " << z;
+      }
     }
   }
-  EXPECT_GT(cliffs, 20) << "this spur is meant to have cliff faces";
+  EXPECT_GT(faces, 0) << "this spur is meant to have cliff faces";
 }
 
 TEST_F(CommanderHillScrambleTest, ClimbingCostsSpeedAndComingDownDoesNot) {
@@ -277,8 +275,7 @@ TEST_F(CommanderHillScrambleTest, NobodyRestsOnASteepFace) {
   std::optional<QVector3D> steep;
   for (float z = -(k_hill_radius + 12.0F); z < 0.0F && !steep.has_value(); z += 0.25F) {
     QVector3D const point(0.0F, 0.0F, z);
-    auto const footing = Game::Systems::Walkability::slope_footing(point);
-    if (footing.on_slope && footing.grade >= k_commander_slope_slide_grade) {
+    if (LedGround::slope_at(0.0F, z).grade >= k_commander_slope_slide_grade) {
       steep = point;
     }
   }
@@ -295,9 +292,8 @@ TEST_F(CommanderHillScrambleTest, NobodyRestsOnASteepFace) {
   controller.set_view_yaw(0.0F);
   walk(world, *commander, controller, false, 4.0F);
 
-  auto const footing = Game::Systems::Walkability::slope_footing(
-      QVector3D(transform->position.x, 0.0F, transform->position.z));
-  EXPECT_FALSE(footing.on_slope && footing.grade >= k_commander_slope_slide_grade)
+  EXPECT_LT(LedGround::slope_at(transform->position.x, transform->position.z).grade,
+            k_commander_slope_slide_grade)
       << "the commander stood still on a face too steep to stand on";
   EXPECT_LT(terrain.get_terrain_height(transform->position.x, transform->position.z),
             start_height)
@@ -309,7 +305,7 @@ TEST_F(CommanderHillScrambleTest, HandingControlBackWalksHimOffTheHillside) {
   auto const wall_z = first_wall_z();
   ASSERT_TRUE(wall_z.has_value());
   float const on_wall_z = *wall_z + 0.5F;
-  ASSERT_TRUE(slope_cell_at(0.0F, on_wall_z));
+  ASSERT_TRUE(wall_cell_at(0.0F, on_wall_z));
 
   Engine::Core::World world;
   auto* commander = spawn_commander(world, 0.0F, on_wall_z, false);
@@ -343,13 +339,10 @@ TEST_F(CommanderHillScrambleTest, AMountainsGentleSkirtIsOpenToALedCommanderOnly
         continue;
       }
       EXPECT_FALSE(pathfinder->is_walkable(x, z, Pathfinding::Passability::Light));
-      if (pathfinder->is_scramble_slope(x, z)) {
-        EXPECT_LE(pathfinder->terrain_grade(x, z),
-                  Pathfinding::k_max_mountain_scramble_grade);
-        ++open_skirt;
-      } else {
-        ++shut_face;
-      }
+      QVector3D const spot = pathfinder->grid_to_world({x, z});
+      auto const slope = LedGround::slope_at(spot.x(), spot.z());
+      EXPECT_EQ(slope.too_steep, slope.grade > LedGround::k_mountain_climb_grade);
+      (slope.too_steep ? shut_face : open_skirt) += 1;
     }
   }
   EXPECT_GT(open_skirt, 0);

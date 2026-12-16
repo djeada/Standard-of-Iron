@@ -16,6 +16,7 @@
 #include "../core/component_gameplay.h"
 #include "../core/component_structures.h"
 #include "../core/world.h"
+#include "../formation/army_formation_registry.h"
 #include "../map/visibility_service.h"
 #include "../systems/alliance_board.h"
 #include "../systems/economy/marketplace_system.h"
@@ -123,9 +124,10 @@ struct EntityLine {
 };
 
 auto collect(const Engine::Core::World& world) -> std::vector<EntityLine> {
+  const auto& armies = Game::Formation::ArmyFormationRegistry::for_world(world);
   std::vector<EntityLine> lines;
   lines.reserve(world.entity_count());
-  world.for_each_entity([&lines, &world](const Engine::Core::Entity& entity) {
+  world.for_each_entity([&lines, &world, &armies](const Engine::Core::Entity& entity) {
     EntityLine line;
     line.id = entity.get_id();
     if (const auto* transform =
@@ -160,10 +162,11 @@ auto collect(const Engine::Core::World& world) -> std::vector<EntityLine> {
       line.guard_active = static_cast<int>(guard->active);
       line.guarded_entity = guard->guarded_entity_id;
     }
-    if (const auto* formation =
-            world.try_get<Engine::Core::FormationModeComponent>(line.id)) {
-      line.formation_id = static_cast<std::int64_t>(formation->formation_id);
-      line.formation_slot = formation->stable_slot_id;
+    if (const auto* formation = armies.find(armies.group_of(line.id))) {
+      const auto* slot = formation->find_slot_for(line.id);
+      line.formation_id = static_cast<std::int64_t>(formation->id);
+      line.formation_slot =
+          slot == nullptr ? Game::Formation::k_invalid_slot : slot->id;
     }
     if (const auto* target =
             world.try_get<Engine::Core::AttackTargetComponent>(line.id)) {

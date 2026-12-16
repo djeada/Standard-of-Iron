@@ -116,6 +116,7 @@ auto describe_unit_stamina(const Engine::Core::World* world,
   if (const auto* stamina = entity->get_component<Engine::Core::StaminaComponent>()) {
     out.ratio = stamina->get_stamina_ratio();
     out.is_running = stamina->is_running;
+    out.winded = stamina->winded;
   }
   return true;
 }

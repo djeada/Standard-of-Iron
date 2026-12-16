@@ -2,15 +2,14 @@
 #include <cstddef>
 #include <gtest/gtest.h>
 #include <memory>
-#include <optional>
 #include <thread>
 
-#include "app/core/commander_overlay_pass.h"
 #include "game/core/component.h"
 #include "game/core/render_phase.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
 #include "game/units/spawn_type.h"
+#include "render/entity/rpg_telegraph_renderer.h"
 #include "render/scene/scene_renderer.h"
 
 namespace {
@@ -51,10 +50,12 @@ void resize_formation(World& world, EntityID id, std::size_t soldiers) {
   ++traversal->slot_states_revision;
 }
 
-auto locked_overlay(EntityID commander, EntityID target)
-    -> std::optional<App::Core::CommanderOverlayFrame> {
-  return App::Core::CommanderOverlayFrame{
-      .commander_id = commander, .locked_target_id = target, .session = 1};
+// Draws back a weapon on the commander, so there is a warning to draw.
+void wind_up_at(World& world, EntityID attacker, EntityID victim) {
+  auto* state = world.try_get<Engine::Core::CombatStateComponent>(attacker);
+  state->telegraph_cue = Engine::Core::TelegraphCue::Warning;
+  state->telegraph_intensity = 0.8F;
+  world.emplace<Engine::Core::AttackTargetComponent>(attacker)->target_id = victim;
 }
 
 TEST(RenderThreadIsolation, RenderPhaseReportsAccessToTheLiveWorld) {
@@ -87,37 +88,34 @@ TEST(RenderThreadIsolation, RenderPhaseMayTakeAndReadTheSnapshot) {
   EXPECT_EQ(RenderPhase::violation_count(), before);
 }
 
-TEST(RenderThreadIsolation, CommanderOverlayDrawsOnlyFromTheSnapshot) {
+TEST(RenderThreadIsolation, CommanderWarningsAreDrawnOnlyFromTheSnapshot) {
   SessionContext session;
   const ScopedSession scope(session);
   World world;
   EntityID const commander = spawn_formation(world, 0.0F);
   EntityID const target = spawn_formation(world, 2.0F);
   resize_formation(world, target, 24U);
+  wind_up_at(world, target, commander);
   world.ensure_render_snapshot();
   auto const snapshot = world.acquire_render_snapshot();
   ASSERT_NE(snapshot, nullptr);
 
   Render::GL::Renderer renderer{Render::ShaderQuality::None};
-  App::Core::CommanderOverlayPass pass;
   auto const before = RenderPhase::violation_count();
 
   const RenderPhase::Scope render_phase;
-  pass.render(locked_overlay(commander, target), *snapshot, renderer, 0.0F);
+  Render::GL::render_rpg_telegraphs(&renderer, snapshot.get(), commander);
   EXPECT_EQ(RenderPhase::violation_count(), before);
-
-  pass.render(locked_overlay(commander, target), world, renderer, 0.0F);
-  EXPECT_EQ(RenderPhase::violation_count(), before)
-      << "the pass must refuse a live world without touching it";
 }
 
-TEST(RenderThreadIsolation, OverlaySurvivesFormationsResizingUnderneathIt) {
+TEST(RenderThreadIsolation, WarningsSurviveFormationsResizingUnderneathThem) {
   SessionContext session;
   const ScopedSession scope(session);
   World world;
   EntityID const commander = spawn_formation(world, 0.0F);
   EntityID const target = spawn_formation(world, 2.0F);
   resize_formation(world, target, 24U);
+  wind_up_at(world, target, commander);
   world.ensure_render_snapshot();
 
   auto const before = RenderPhase::violation_count();
@@ -132,13 +130,12 @@ TEST(RenderThreadIsolation, OverlaySurvivesFormationsResizingUnderneathIt) {
   });
 
   Render::GL::Renderer renderer{Render::ShaderQuality::None};
-  App::Core::CommanderOverlayPass pass;
   std::size_t frames = 0;
   while (!done.load() || frames == 0U) {
     const RenderPhase::Scope render_phase;
     auto const snapshot = world.acquire_render_snapshot();
     ASSERT_NE(snapshot, nullptr);
-    pass.render(locked_overlay(commander, target), *snapshot, renderer, 0.0F);
+    Render::GL::render_rpg_telegraphs(&renderer, snapshot.get(), commander);
     ++frames;
   }
   simulation.join();

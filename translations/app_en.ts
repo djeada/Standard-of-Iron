@@ -4445,16 +4445,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Reforming</translation>
     </message>
     <message>
-        <source>Opening</source>
-        <translation>Opening</translation>
-    </message>
-    <message>
         <source>Traversing</source>
         <translation>Traversing</translation>
-    </message>
-    <message>
-        <source>Arrived</source>
-        <translation>Arrived</translation>
     </message>
     <message>
         <source>Triplex Acies</source>
@@ -4704,22 +4696,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Doctrine decides</translation>
     </message>
     <message>
-        <source>Reform is faster and copes with chokepoints. Maintain keeps the shape on the march but moves slower.</source>
-        <translation>Reform is faster and copes with chokepoints. Maintain keeps the shape on the march but moves slower.</translation>
-    </message>
-    <message>
-        <source>On the march</source>
-        <translation>On the march</translation>
-    </message>
-    <message>
-        <source>Reform on arrival</source>
-        <translation>Reform on arrival</translation>
-    </message>
-    <message>
-        <source>Hold the shape</source>
-        <translation>Hold the shape</translation>
-    </message>
-    <message>
         <source>How a selection drawn from several factions is arranged.</source>
         <translation>How a selection drawn from several factions is arranged.</translation>
     </message>
@@ -4827,10 +4803,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>The line is holding its shape and takes reduced damage.</translation>
     </message>
     <message>
-        <source>The line has come apart and is taking extra damage. Re-issue the formation order to reform.</source>
-        <translation>The line has come apart and is taking extra damage. Re-issue the formation order to reform.</translation>
-    </message>
-    <message>
         <source>Units are still moving into their slots.</source>
         <translation>Units are still moving into their slots.</translation>
     </message>
@@ -4851,36 +4823,24 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>%1 slot(s) blocked by terrain.</translation>
     </message>
     <message>
-        <source>In position</source>
-        <translation>In position</translation>
-    </message>
-    <message>
-        <source>Opening ranks</source>
-        <translation>Opening ranks</translation>
-    </message>
-    <message>
-        <source>Filing through</source>
-        <translation>Filing through</translation>
-    </message>
-    <message>
-        <source>The line has reached its ground and is holding it.</source>
-        <translation>The line has reached its ground and is holding it.</translation>
-    </message>
-    <message>
-        <source>The ranks are opening to let the line through.</source>
-        <translation>The ranks are opening to let the line through.</translation>
-    </message>
-    <message>
-        <source>The line is filing through a narrow crossing.</source>
-        <translation>The line is filing through a narrow crossing.</translation>
-    </message>
-    <message>
         <source>Formation</source>
         <translation>Formation</translation>
     </message>
     <message>
         <source>Hide this readout</source>
         <translation>Hide this readout</translation>
+    </message>
+    <message>
+        <source>Marching</source>
+        <translation>Marching</translation>
+    </message>
+    <message>
+        <source>The line has come apart and is taking extra damage until it closes up again.</source>
+        <translation>The line has come apart and is taking extra damage until it closes up again.</translation>
+    </message>
+    <message>
+        <source>The line is marching as one body.</source>
+        <translation>The line is marching as one body.</translation>
     </message>
 </context>
 <context>

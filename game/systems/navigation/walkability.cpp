@@ -11,6 +11,7 @@
 #include "game/map/terrain_service.h"
 #include "game/util/planar_math.h"
 #include "gate_service.h"
+#include "led_ground.h"
 #include "nav_grid.h"
 #include "systems/building_collision_registry.h"
 
@@ -75,8 +76,15 @@ auto bridge_parapet_penetration(const Pathfinding* pathfinder,
   }
   float deepest = 0.0F;
   for (auto const& bridge : height_map->get_bridges()) {
-    deepest =
-        std::max(deepest, Game::Map::bridge_parapet_penetration(bridge, x, z, radius));
+    auto const at = Game::Map::bridge_coordinates(bridge, x, z);
+    if (at.length > 0.0F) {
+      deepest = std::max(deepest,
+                         Game::Map::bridge_rail_penetration(
+                             Game::Map::bridge_profile_at(
+                                 bridge, height_map->get_tile_size(), at.along),
+                             at.across,
+                             radius));
+    }
   }
   return deepest;
 }
@@ -93,10 +101,13 @@ auto prop_body_penetration(float x, float z, float radius) -> float {
 auto facade_penetration(const Pathfinding* pathfinder,
                         float x,
                         float z,
-                        float radius) -> float {
-  return std::max({building_body_penetration(x, z, radius),
-                   bridge_parapet_penetration(pathfinder, x, z, radius),
-                   prop_body_penetration(x, z, radius)});
+                        const BodyProfile& profile) -> float {
+  if (profile.feet.has_value()) {
+    return LedGround::contact(x, z, profile.radius, *profile.feet).depth;
+  }
+  return std::max({building_body_penetration(x, z, profile.radius),
+                   bridge_parapet_penetration(pathfinder, x, z, profile.radius),
+                   prop_body_penetration(x, z, profile.radius)});
 }
 
 auto cell_is_open(const Pathfinding& pathfinder,
@@ -106,21 +117,20 @@ auto cell_is_open(const Pathfinding& pathfinder,
   if (pathfinder.is_walkable(grid_x, grid_z, profile.passability)) {
     return true;
   }
-  if (profile.scrambles_hill_slopes && pathfinder.is_scramble_slope(grid_x, grid_z)) {
-    return true;
-  }
   if (!profile.stops_at_building_facade) {
     return false;
   }
 
   if (!pathfinder.is_terrain_walkable(grid_x, grid_z)) {
-    return false;
+    // Slopes and water are met by their shape, not by the cell they close.
+    return profile.feet.has_value() && grid_x >= 0 && grid_z >= 0 &&
+           grid_x < pathfinder.grid_width() && grid_z < pathfinder.grid_height();
   }
   // Prop and building-padding cells are open to a facade body: the drawn
   // shapes in facade_penetration stop him instead.
   auto const value = pathfinder.cell_value(grid_x, grid_z);
   if (value == CellValue::Forest) {
-    return false;
+    return profile.feet.has_value();
   }
   if (value == CellValue::Tree || value == CellValue::Boulder ||
       value == CellValue::IronOre || pathfinder.is_world_prop_cell(grid_x, grid_z)) {
@@ -196,8 +206,7 @@ auto can_stand_on(Pathfinding* pathfinder,
     return false;
   }
   if (profile.stops_at_building_facade) {
-    return facade_penetration(pathfinder, position.x(), position.z(), profile.radius) <=
-           0.0F;
+    return facade_penetration(pathfinder, position.x(), position.z(), profile) <= 0.0F;
   }
   return true;
 }
@@ -218,7 +227,7 @@ auto penetration(const QVector3D& position, const BodyProfile& profile) -> float
   auto* pathfinder = current_pathfinder();
   float deepest =
       profile.stops_at_building_facade
-          ? facade_penetration(pathfinder, position.x(), position.z(), profile.radius)
+          ? facade_penetration(pathfinder, position.x(), position.z(), profile)
           : 0.0F;
   if (pathfinder == nullptr) {
     return deepest;
@@ -232,34 +241,6 @@ auto penetration(const QVector3D& position, const BodyProfile& profile) -> float
   return deepest;
 }
 
-auto slope_footing(const QVector3D& position) -> SlopeFooting {
-  SlopeFooting footing;
-  auto* pathfinder = current_pathfinder();
-  auto const* terrain = pathfinder != nullptr ? pathfinder->terrain_service() : nullptr;
-  if (terrain == nullptr || !terrain->is_initialized()) {
-    return footing;
-  }
-  Point const cell = pathfinder->world_to_grid(position.x(), position.z());
-  footing.on_slope = pathfinder->is_scramble_slope(cell.x, cell.y);
-  if (!footing.on_slope) {
-    return footing;
-  }
-  constexpr float k_probe = 0.5F;
-  float const rise_x =
-      terrain->get_terrain_height(position.x() + k_probe, position.z()) -
-      terrain->get_terrain_height(position.x() - k_probe, position.z());
-  float const rise_z =
-      terrain->get_terrain_height(position.x(), position.z() + k_probe) -
-      terrain->get_terrain_height(position.x(), position.z() - k_probe);
-  QVector3D const uphill(rise_x, 0.0F, rise_z);
-  float const rise = uphill.length();
-  footing.grade = rise / (2.0F * k_probe);
-  if (rise > 1.0e-4F) {
-    footing.downhill = -uphill / rise;
-  }
-  return footing;
-}
-
 auto can_traverse(const QVector3D& from,
                   const QVector3D& to,
                   const BodyProfile& profile) -> bool {
@@ -270,6 +251,9 @@ auto can_traverse(const QVector3D& from,
   auto* pathfinder = current_pathfinder();
   if (pathfinder == nullptr) {
     return can_stand_on(nullptr, to, profile);
+  }
+  if (profile.feet.has_value() && LedGround::refuses_step(from, to, *profile.feet)) {
+    return false;
   }
 
   QVector3D const delta = to - from;

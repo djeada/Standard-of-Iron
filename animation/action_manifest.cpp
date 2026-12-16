@@ -107,7 +107,7 @@ auto resolve_humanoid_commander_jump_pose(
   return {
       .active = inputs.active,
       .phase = std::clamp(inputs.phase, 0.0F, 1.0F),
-      .height_offset = std::max(0.0F, inputs.height_offset),
+      .height_offset = inputs.height_offset,
   };
 }
 

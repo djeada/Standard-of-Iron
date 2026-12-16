@@ -4445,16 +4445,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Formiert sich neu</translation>
     </message>
     <message>
-        <source>Opening</source>
-        <translation>Öffnet</translation>
-    </message>
-    <message>
         <source>Traversing</source>
         <translation>Durchquert</translation>
-    </message>
-    <message>
-        <source>Arrived</source>
-        <translation>Angekommen</translation>
     </message>
     <message>
         <source>Triplex Acies</source>
@@ -4704,22 +4696,6 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Die Doktrin entscheidet</translation>
     </message>
     <message>
-        <source>Reform is faster and copes with chokepoints. Maintain keeps the shape on the march but moves slower.</source>
-        <translation>Neu formieren ist schneller und kommt mit Engstellen zurecht. Beibehalten wahrt die Form im Marsch, ist aber langsamer.</translation>
-    </message>
-    <message>
-        <source>On the march</source>
-        <translation>Im Marsch</translation>
-    </message>
-    <message>
-        <source>Reform on arrival</source>
-        <translation>Bei Ankunft neu formieren</translation>
-    </message>
-    <message>
-        <source>Hold the shape</source>
-        <translation>Die Form wahren</translation>
-    </message>
-    <message>
         <source>How a selection drawn from several factions is arranged.</source>
         <translation>Wie eine Auswahl aus mehreren Fraktionen geordnet wird.</translation>
     </message>
@@ -4827,10 +4803,6 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Die Linie hält ihre Form und erleidet verringerten Schaden.</translation>
     </message>
     <message>
-        <source>The line has come apart and is taking extra damage. Re-issue the formation order to reform.</source>
-        <translation>Die Linie ist auseinandergefallen und erleidet zusätzlichen Schaden. Erteile den Formationsbefehl erneut, um sie neu zu formieren.</translation>
-    </message>
-    <message>
         <source>Units are still moving into their slots.</source>
         <translation>Die Einheiten rücken noch auf ihre Plätze.</translation>
     </message>
@@ -4851,36 +4823,24 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>%1 Platz/Plätze durch Gelände versperrt.</translation>
     </message>
     <message>
-        <source>In position</source>
-        <translation>In Stellung</translation>
-    </message>
-    <message>
-        <source>Opening ranks</source>
-        <translation>Reihen öffnen sich</translation>
-    </message>
-    <message>
-        <source>Filing through</source>
-        <translation>Zieht hindurch</translation>
-    </message>
-    <message>
-        <source>The line has reached its ground and is holding it.</source>
-        <translation>Die Linie hat ihren Platz erreicht und hält ihn.</translation>
-    </message>
-    <message>
-        <source>The ranks are opening to let the line through.</source>
-        <translation>Die Reihen öffnen sich, um die Linie durchzulassen.</translation>
-    </message>
-    <message>
-        <source>The line is filing through a narrow crossing.</source>
-        <translation>Die Linie zieht durch einen engen Übergang.</translation>
-    </message>
-    <message>
         <source>Formation</source>
         <translation>Formation</translation>
     </message>
     <message>
         <source>Hide this readout</source>
         <translation>Diese Anzeige ausblenden</translation>
+    </message>
+    <message>
+        <source>Marching</source>
+        <translation>Im Marsch</translation>
+    </message>
+    <message>
+        <source>The line has come apart and is taking extra damage until it closes up again.</source>
+        <translation>Die Linie ist auseinandergefallen und erleidet zusätzlichen Schaden, bis sie sich wieder schließt.</translation>
+    </message>
+    <message>
+        <source>The line is marching as one body.</source>
+        <translation>Die Linie marschiert als geschlossener Verband.</translation>
     </message>
 </context>
 <context>

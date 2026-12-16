@@ -182,6 +182,7 @@
         "game/systems/navigation/pathfinding_dirty",
         "game/systems/navigation/pathfinding_grid_build",
         "game/systems/navigation/pathfinding_regions",
+        "game/systems/navigation/led_ground",
         "game/systems/navigation/walkability",
         "game/systems/navigation/route_corridor_planner",
         "game/systems/navigation/nav_grid",

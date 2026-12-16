@@ -34,6 +34,9 @@ auto static_attachment_hash(const StaticAttachmentSpec& spec) noexcept
   h = mix_bytes(h, &spec.override_color_role, sizeof(spec.override_color_role));
   h = mix_bytes(h, &spec.uniform_scale, sizeof(spec.uniform_scale));
   h = mix_bytes(h, &spec.material_id, sizeof(spec.material_id));
+  if (spec.span_end_bone) {
+    h = mix_bytes(h, &*spec.span_end_bone, sizeof(*spec.span_end_bone));
+  }
   if (spec.drape.enabled) {
     const auto& d = spec.drape;
     h = mix_bytes(h, &d.pelvis_bone, sizeof(d.pelvis_bone));
@@ -61,7 +64,7 @@ auto static_attachment_equal(const StaticAttachmentSpec& a,
   if (a.archetype != b.archetype || a.socket_bone_index != b.socket_bone_index ||
       a.override_color_role != b.override_color_role ||
       a.uniform_scale != b.uniform_scale || a.material_id != b.material_id ||
-      a.drape.enabled != b.drape.enabled) {
+      a.drape.enabled != b.drape.enabled || a.span_end_bone != b.span_end_bone) {
     return false;
   }
   if (std::memcmp(a.palette_role_remap.data(),

@@ -5,7 +5,6 @@
 #include <numbers>
 
 #include "core/component_economy.h"
-#include "formation/army_formation_registry.h"
 #include "map/terrain_service.h"
 #include "systems/defensive_unit_layout_service.h"
 #include "systems/formation_combat_geometry.h"
@@ -66,24 +65,11 @@ auto heading_reference(const Engine::Core::Entity& entity,
                        const Engine::Core::UnitComponent* unit) -> HeadingReference {
   bool const formation =
       unit != nullptr && FormationCombat::has_formation_slots(entity);
-  if (movement.get_following_formation_slot()) {
-    const auto* membership =
-        entity.get_component<Engine::Core::ArmyFormationMembershipComponent>();
-    const auto* group = membership != nullptr
-                            ? Game::Formation::ArmyFormationRegistry::instance().find(
-                                  membership->group_id)
-                            : nullptr;
-    if (group != nullptr && group->maintains_formation() &&
-        (group->has_destination || movement.get_has_target())) {
-      const auto* slot = group->find_slot_for(entity.get_id());
-      if (slot != nullptr &&
-          std::hypot(transform.position.x - slot->world_position.x(),
-                     transform.position.z - slot->world_position.z()) <= 3.0F &&
-          movement.remaining_waypoints() <= 1U) {
-
-        return {true, slot->facing};
-      }
-    }
+  // A troop marching in formation faces the way its formation tells it to; only
+  // on a detour around something does it look where it walks.
+  if (movement.get_following_formation_slot() && transform.has_desired_yaw &&
+      movement.remaining_waypoints() <= 1U) {
+    return {true, transform.desired_yaw};
   }
   bool const steers_by_heading =
       formation ||

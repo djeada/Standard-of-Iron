@@ -124,18 +124,18 @@ TEST(WorldFeedbackStoreTest, VariantCarriesTheFieldsTheOverlayReads) {
   EXPECT_FALSE(map.value("killingBlow").toBool());
 }
 
-TEST(WorldFeedbackStoreTest, CommanderBurstsOutrankRtsChatterOfTheSameDamage) {
+TEST(WorldFeedbackStoreTest, BlowsAroundTheCommanderOutrankRtsChatterOfTheSameDamage) {
   WorldFeedbackStore store(WorldFeedbackStore::Limits{.max_pending_per_kind = 1,
                                                       .damage_coalesce_window = 0.1F,
                                                       .economy_coalesce_window = 0.4F});
   store.push(hit_on(1, 40, false));
 
-  auto burst = hit_on(2, 5, false);
-  burst.style = FeedbackStyle::Burst;
-  store.push(burst);
+  auto struck = hit_on(2, 5, false);
+  struck.style = FeedbackStyle::Struck;
+  store.push(struck);
 
   ASSERT_EQ(store.pending().size(), 1U);
-  EXPECT_EQ(store.pending().front().style, FeedbackStyle::Burst);
+  EXPECT_EQ(store.pending().front().style, FeedbackStyle::Struck);
 }
 
 TEST(WorldFeedbackStoreTest, EconomyTicksNeverEvictCombatTicks) {

@@ -70,7 +70,6 @@ auto make_request(const std::vector<Engine::Core::EntityID>& ids)
   request.intent = ArmyFormationIntent::Line;
   request.spacing = 1.0F;
   request.resolve_terrain = true;
-  request.preserve_previous_slots = false;
   return request;
 }
 
@@ -82,7 +81,7 @@ TEST_F(FormationPlannerCacheTest, BuildLayoutThenPlaceMatchesASinglePlanCall) {
 
   auto const direct = ArmyFormationPlanner::plan(members, request);
   auto const split = ArmyFormationPlanner::fit_to_ground(
-      ArmyFormationPlanner::build_layout(members, request), members, request, nullptr);
+      ArmyFormationPlanner::build_layout(members, request), members, request);
 
   ASSERT_TRUE(direct.valid);
   ASSERT_TRUE(split.valid);
@@ -292,7 +291,6 @@ TEST_F(FormationPlannerCacheTest, ReportsPlanCostAcrossArmySizes) {
     request.intent = ArmyFormationIntent::Line;
     request.spacing = 1.0F;
     request.resolve_terrain = true;
-    request.preserve_previous_slots = false;
 
     auto const members = ArmyFormationPlanner::collect_members(world, ids);
 

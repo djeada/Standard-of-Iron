@@ -87,7 +87,6 @@ protected:
     request.intent = intent;
     request.spacing = 1.0F;
     request.resolve_terrain = false;
-    request.preserve_previous_slots = false;
     return ArmyFormationPlanner::plan(world, request);
   }
 
@@ -163,7 +162,6 @@ TEST_F(FormationDragShapeTest, MissileTroopsGoWhereThePlacementSaysTheyDo) {
     request.intent = ArmyFormationIntent::Line;
     request.spacing = 1.0F;
     request.resolve_terrain = false;
-    request.preserve_previous_slots = false;
     request.options.ranged_placement = placement;
     auto const plan = ArmyFormationPlanner::plan(world, request);
     EXPECT_TRUE(plan.valid) << plan.rejection_reason;

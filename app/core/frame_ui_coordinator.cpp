@@ -1,6 +1,8 @@
 #include "app/core/frame_ui_coordinator.h"
 
 #include <algorithm>
+#include <array>
+#include <optional>
 #include <vector>
 
 #include "app/economy/production_manager.h"
@@ -11,6 +13,7 @@
 #include "game/accessibility/motion_settings.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
+#include "game/formation/formation_frame.h"
 #include "game/map/terrain_service.h"
 #include "game/session/selection_service.h"
 #include "game/session/session_context.h"
@@ -25,6 +28,7 @@
 #include "render/entity/healing_beam_renderer.h"
 #include "render/entity/healing_waves_renderer.h"
 #include "render/entity/production_completion_renderer.h"
+#include "render/entity/rpg_telegraph_renderer.h"
 #include "render/entity/wading_effects_renderer.h"
 #include "render/entity/weapon_magic_status_renderer.h"
 #include "render/geom/arrow.h"
@@ -269,48 +273,11 @@ void render_order_markers(Render::GL::Renderer* renderer,
   }
 }
 
-} // namespace
-
-namespace App::Core::FrameUiCoordinator {
-
-void render_effects(const RenderEffectsContext& context,
-                    const std::function<void()>& render_runtime_mode_effects) {
-  if (context.renderer == nullptr || context.snapshot == nullptr) {
-    return;
-  }
-
-  auto* res = context.renderer->resources();
-  if (res == nullptr) {
-    return;
-  }
-
-  Render::GL::render_lanterns(
-      context.renderer, *context.snapshot, context.local_owner_id);
-
-  if (context.effects != nullptr) {
-    Render::GL::render_arrows(context.renderer, res, context.effects->arrows);
-  }
-
-  if (context.effects != nullptr) {
-    Render::GL::ProjectileViewContext view;
-    view.local_owner_id = context.local_owner_id;
-    view.reduced_effects = Game::Accessibility::MotionSettings::reduced_motion();
-    Render::GL::render_projectiles(context.renderer, res, *context.effects, &view);
-    Render::GL::render_rockfall(context.renderer, *context.effects, &view);
-    Render::GL::render_rafts(context.renderer, *context.effects);
-    Render::GL::render_weapon_drops(context.renderer, *context.effects);
-    Render::GL::render_shrine_pulses(context.renderer, view.reduced_effects);
-  }
-
-  if (context.effects != nullptr) {
-    if (auto* resources = context.renderer->resources()) {
-      Render::GL::render_healing_beams(
-          context.renderer, resources, context.effects->healing_beams);
-      Render::GL::render_healing_waves(
-          context.renderer, resources, context.effects->healing_beams);
-    }
-  }
-
+// Everything a general reads off the field from above it. None of it exists for
+// the man standing on the grass, so commander mode draws none of it.
+void render_command_marks(
+    const App::Core::FrameUiCoordinator::RenderEffectsContext& context,
+    const Render::GL::DrawResources* res) {
   Render::GL::render_production_completions(
       context.renderer,
       context.snapshot,
@@ -322,14 +289,6 @@ void render_effects(const RenderEffectsContext& context,
                                  Game::Accessibility::MotionSettings::reduced_motion());
   Render::GL::render_healer_auras(context.renderer, res, context.snapshot);
   Render::GL::render_commander_auras(context.renderer, res, context.snapshot);
-  Render::GL::render_combat_dust(context.renderer, res, context.snapshot);
-  Render::GL::render_weapon_magic_statuses(context.renderer, context.snapshot);
-  Render::GL::render_wading_effects(context.renderer, res, context.snapshot);
-  Render::GL::render_blood_stains(context.renderer, res, context.snapshot);
-
-  if (render_runtime_mode_effects) {
-    render_runtime_mode_effects();
-  }
 
   if (context.attack_targeting != nullptr) {
     render_attack_targeting(context.renderer, res, *context.attack_targeting);
@@ -378,6 +337,82 @@ void render_effects(const RenderEffectsContext& context,
   }
 }
 
+} // namespace
+
+namespace App::Core::FrameUiCoordinator {
+
+void render_effects(const RenderEffectsContext& context) {
+  if (context.renderer == nullptr || context.snapshot == nullptr) {
+    return;
+  }
+
+  auto* res = context.renderer->resources();
+  if (res == nullptr) {
+    return;
+  }
+
+  Render::GL::render_lanterns(
+      context.renderer, *context.snapshot, context.local_owner_id);
+
+  if (context.effects != nullptr) {
+    Render::GL::render_arrows(context.renderer, res, context.effects->arrows);
+  }
+
+  if (context.effects != nullptr) {
+    Render::GL::ProjectileViewContext view;
+    view.local_owner_id = context.local_owner_id;
+    view.reduced_effects = Game::Accessibility::MotionSettings::reduced_motion();
+    view.command_marks = context.renderer->command_marks_visible();
+    Render::GL::render_projectiles(context.renderer, res, *context.effects, &view);
+    Render::GL::render_rockfall(context.renderer, *context.effects, &view);
+    Render::GL::render_rafts(context.renderer, *context.effects);
+    Render::GL::render_weapon_drops(context.renderer, *context.effects);
+    Render::GL::render_shrine_pulses(context.renderer, view.reduced_effects);
+  }
+
+  if (context.effects != nullptr) {
+    if (auto* resources = context.renderer->resources()) {
+      Render::GL::render_healing_beams(
+          context.renderer, resources, context.effects->healing_beams);
+      Render::GL::render_healing_waves(
+          context.renderer, resources, context.effects->healing_beams);
+    }
+  }
+
+  Render::GL::render_combat_dust(context.renderer, res, context.snapshot);
+  Render::GL::render_weapon_magic_statuses(context.renderer, context.snapshot);
+  Render::GL::render_wading_effects(context.renderer, res, context.snapshot);
+  Render::GL::render_blood_stains(context.renderer, res, context.snapshot);
+
+  if (!context.renderer->command_marks_visible()) {
+    Render::GL::render_rpg_telegraphs(
+        context.renderer, context.snapshot, context.renderer->rpg_camera_focus());
+    return;
+  }
+  render_command_marks(context, res);
+}
+
+namespace {
+
+// Missile troops, horsemen and the command party stand out from the line.
+auto role_tint(Game::Formation::ArmyRole role) -> std::optional<QVector3D> {
+  using Game::Formation::ArmyRole;
+  switch (role) {
+  case ArmyRole::Ranged:
+  case ArmyRole::Screen:
+    return QVector3D(0.45F, 0.95F, 0.45F);
+  case ArmyRole::LeftFlank:
+  case ArmyRole::RightFlank:
+    return QVector3D(0.40F, 0.75F, 1.00F);
+  case ArmyRole::Command:
+    return QVector3D(1.00F, 1.00F, 1.00F);
+  default:
+    return std::nullopt;
+  }
+}
+
+} // namespace
+
 auto capture_formation_placement(
     App::Controllers::CommandController* command_controller,
     Game::Session::SessionContext* session,
@@ -415,23 +450,21 @@ auto capture_formation_placement(
 
   const auto& preview = formation.formation_preview();
   placement.slot_markers.reserve(preview.slot_list.size());
-  for (std::size_t index = 0; index < preview.slot_list.size(); ++index) {
-    const auto& slot = preview.slot_list[index];
+  for (const auto& slot : preview.slot_list) {
     Render::GL::FormationSlotMarker marker;
-    marker.position = slot.world_position;
-    marker.position.setY(session->terrain().get_terrain_height(
-        slot.world_position.x(), slot.world_position.z()));
-
-    float const half_width = index < preview.slot_half_width.size()
-                                 ? preview.slot_half_width[index]
-                                 : preview.slot_spacing * 0.45F;
-    float const half_depth = index < preview.slot_half_depth.size()
-                                 ? preview.slot_half_depth[index]
-                                 : preview.slot_spacing * 0.45F;
-    marker.radius = std::max(0.6F, half_width);
-    marker.half_width = std::max(0.6F, half_width);
-    marker.half_depth = std::max(0.5F, half_depth);
-    marker.facing_degrees = slot.facing;
+    float const x = std::max(0.6F, slot.half_width);
+    float const z = std::max(0.5F, slot.half_depth);
+    std::array const corners{QVector3D(x, 0.0F, z),
+                             QVector3D(-x, 0.0F, z),
+                             QVector3D(-x, 0.0F, -z),
+                             QVector3D(x, 0.0F, -z)};
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+      QVector3D corner = slot.world_position + Game::Formation::planning::rotate_offset(
+                                                   corners[i], slot.facing);
+      corner.setY(session->terrain().get_terrain_height(corner.x(), corner.z()));
+      marker.corners[i] = corner;
+    }
+    marker.tint = role_tint(slot.role);
     marker.blocked = slot.status == Game::Formation::SlotStatus::Blocked;
     marker.adjusted = slot.status == Game::Formation::SlotStatus::Adjusted;
     placement.slot_markers.push_back(marker);

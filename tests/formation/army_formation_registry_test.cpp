@@ -1,3 +1,4 @@
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QVector3D>
 
@@ -98,29 +99,7 @@ TEST_F(ArmyFormationRegistryTest, CommitCreatesOneGroupOwningEveryMember) {
   }
 }
 
-TEST_F(ArmyFormationRegistryTest, MembershipComponentsMirrorTheGroupRecord) {
-  Engine::Core::World world;
-  std::vector<Engine::Core::EntityID> units;
-  for (int i = 0; i < 4; ++i) {
-    units.push_back(
-        add_unit(world, Game::Units::SpawnType::Swordsman, static_cast<float>(i)));
-  }
-
-  auto const result = commit(world, units);
-  ASSERT_TRUE(result.valid);
-
-  for (auto const id : units) {
-    auto* entity = world.get_entity(id);
-    ASSERT_NE(entity, nullptr);
-    const auto* membership =
-        entity->get_component<Engine::Core::ArmyFormationMembershipComponent>();
-    ASSERT_NE(membership, nullptr) << "entity " << id;
-    EXPECT_EQ(membership->group_id, result.group_id);
-    EXPECT_GE(membership->slot_id, 0);
-  }
-}
-
-TEST_F(ArmyFormationRegistryTest, RemovingAMemberFreesItsSlotAndSchedulesAReplan) {
+TEST_F(ArmyFormationRegistryTest, RemovingAMemberLeavesAGapUntilTheRanksClose) {
   Engine::Core::World world;
   std::vector<Engine::Core::EntityID> units;
   for (int i = 0; i < 5; ++i) {
@@ -136,9 +115,16 @@ TEST_F(ArmyFormationRegistryTest, RemovingAMemberFreesItsSlotAndSchedulesAReplan
   const auto* formation = registry.find(result.group_id);
   ASSERT_NE(formation, nullptr);
   EXPECT_EQ(formation->members.size(), units.size() - 1U);
-  EXPECT_TRUE(formation->needs_replan);
+  EXPECT_TRUE(formation->has_vacancy());
   EXPECT_EQ(registry.group_of(units[2]), k_invalid_group);
   EXPECT_EQ(formation->find_slot_for(units[2]), nullptr);
+
+  ArmyFormationRuntime runtime;
+  runtime.update(&world, 0.1F);
+  formation = registry.find(result.group_id);
+  ASSERT_NE(formation, nullptr);
+  EXPECT_FALSE(formation->has_vacancy()) << "the survivors never closed the gap";
+  EXPECT_EQ(formation->slot_list.size(), units.size() - 1U);
 }
 
 TEST_F(ArmyFormationRegistryTest, EmptyingAGroupRemovesIt) {
@@ -194,24 +180,21 @@ TEST_F(ArmyFormationRegistryTest, RuntimePrunesDestroyedMembers) {
   EXPECT_FALSE(formation->has_member(units.back()));
 }
 
-TEST_F(ArmyFormationRegistryTest, DetachClearsBothRegistryAndComponent) {
+TEST_F(ArmyFormationRegistryTest, ASingleTroopOrderedAwayLeavesItsArmy) {
   Engine::Core::World world;
   std::vector<Engine::Core::EntityID> units;
   for (int i = 0; i < 3; ++i) {
     units.push_back(
         add_unit(world, Game::Units::SpawnType::Swordsman, static_cast<float>(i)));
   }
-  auto const result = commit(world, units);
-  ASSERT_TRUE(result.valid);
+  auto const army = commit(world, units);
+  ASSERT_TRUE(army.valid);
 
-  ArmyFormationRuntime::detach(world, units.front());
+  ASSERT_TRUE(commit(world, {units.front()}).valid);
 
-  EXPECT_EQ(ArmyFormationRegistry::instance().group_of(units.front()), k_invalid_group);
-  const auto* membership =
-      world.get_entity(units.front())
-          ->get_component<Engine::Core::ArmyFormationMembershipComponent>();
-  ASSERT_NE(membership, nullptr);
-  EXPECT_FALSE(membership->is_valid());
+  auto& registry = ArmyFormationRegistry::instance();
+  EXPECT_EQ(registry.group_of(units.front()), k_invalid_group);
+  EXPECT_EQ(registry.group_of(units.back()), army.group_id);
 }
 
 TEST_F(ArmyFormationRegistryTest, GroupStateSurvivesASaveLoadRoundTrip) {
@@ -264,17 +247,9 @@ TEST_F(ArmyFormationRegistryTest, AMarchingGroupKeepsItsOrderAcrossASaveLoad) {
   auto& registry = ArmyFormationRegistry::instance();
   auto* marching = registry.find(result.group_id);
   ASSERT_NE(marching, nullptr);
-  marching->has_destination = true;
-  marching->destination = QVector3D(40.0F, 0.0F, 25.0F);
-  marching->destination_facing = 1.25F;
-  marching->advance_progress = 0.4F;
-  marching->moves_pending = true;
-  marching->move_plan.active = true;
-  marching->move_plan.corridor = {QVector3D(10.0F, 0.0F, 5.0F),
-                                  QVector3D(25.0F, 0.0F, 15.0F),
-                                  QVector3D(40.0F, 0.0F, 25.0F)};
-  marching->move_plan.corridor_index = 1U;
-  marching->move_plan.formation_center = QVector3D(9.0F, 0.0F, 4.0F);
+  marching->route = {QVector3D(10.0F, 0.0F, 5.0F), QVector3D(40.0F, 0.0F, 25.0F)};
+  marching->goal_facing = 125.0F;
+  marching->requested_spacing = 1.25F;
 
   auto const json = registry.to_json();
   registry.clear();
@@ -282,21 +257,14 @@ TEST_F(ArmyFormationRegistryTest, AMarchingGroupKeepsItsOrderAcrossASaveLoad) {
 
   const auto* after = registry.find(result.group_id);
   ASSERT_NE(after, nullptr);
-  EXPECT_TRUE(after->has_destination) << "the group forgot where it was going";
-  EXPECT_FLOAT_EQ(after->destination.x(), 40.0F);
-  EXPECT_FLOAT_EQ(after->destination.z(), 25.0F);
-  EXPECT_FLOAT_EQ(after->destination_facing, 1.25F);
-  EXPECT_FLOAT_EQ(after->advance_progress, 0.4F);
-  EXPECT_TRUE(after->move_plan.active);
-  ASSERT_EQ(after->move_plan.corridor.size(), 3U);
-  EXPECT_FLOAT_EQ(after->move_plan.corridor[2].x(), 40.0F);
-  EXPECT_EQ(after->move_plan.corridor_index, 1U);
-  EXPECT_TRUE(after->needs_replan)
-      << "the derived movement has to be rebuilt from the restored order";
-  EXPECT_FALSE(after->morph.active) << "an in-flight morph is rebuilt, not restored";
+  ASSERT_EQ(after->route.size(), 2U) << "the group forgot where it was going";
+  EXPECT_FLOAT_EQ(after->route.front().x(), 10.0F);
+  EXPECT_FLOAT_EQ(after->goal().z(), 25.0F);
+  EXPECT_FLOAT_EQ(after->goal_facing, 125.0F);
+  EXPECT_FLOAT_EQ(after->requested_spacing, 1.25F);
 }
 
-TEST_F(ArmyFormationRegistryTest, AGroupWithNoOrderDoesNotComeBackWaitingOnOne) {
+TEST_F(ArmyFormationRegistryTest, ASaveFromBeforeRoutesStillMarchesToItsGoal) {
   Engine::Core::World world;
   std::vector<Engine::Core::EntityID> units;
   for (int i = 0; i < 4; ++i) {
@@ -307,45 +275,49 @@ TEST_F(ArmyFormationRegistryTest, AGroupWithNoOrderDoesNotComeBackWaitingOnOne) 
   ASSERT_TRUE(result.valid);
 
   auto& registry = ArmyFormationRegistry::instance();
-  auto* idle = registry.find(result.group_id);
-  ASSERT_NE(idle, nullptr);
-  idle->has_destination = false;
-  idle->moves_pending = true;
-  idle->advance_progress = 0.8F;
-  idle->move_plan.active = true;
-  idle->move_plan.corridor = {QVector3D(3.0F, 0.0F, 3.0F)};
-
-  auto const json = registry.to_json();
+  auto json = registry.to_json();
+  auto groups = json["groups"].toArray();
+  ASSERT_EQ(groups.size(), 1);
+  auto group = groups[0].toObject();
+  group.remove("route");
+  group.remove("goal_facing");
+  group.remove("requested_spacing");
+  group["has_destination"] = true;
+  group["destination"] = QJsonArray{30.0, 0.0, 15.0};
+  group["destination_facing"] = 90.0;
+  groups[0] = group;
+  json["groups"] = groups;
   registry.clear();
   registry.from_json(json);
 
   const auto* after = registry.find(result.group_id);
   ASSERT_NE(after, nullptr);
-  EXPECT_FALSE(after->moves_pending)
-      << "the group waits for an arrival that nothing will ever report";
-  EXPECT_FALSE(after->move_plan.active);
-  EXPECT_FLOAT_EQ(after->advance_progress, 0.0F);
+  ASSERT_TRUE(after->is_marching());
+  EXPECT_FLOAT_EQ(after->goal().x(), 30.0F);
+  EXPECT_FLOAT_EQ(after->goal().z(), 15.0F);
+  EXPECT_FLOAT_EQ(after->goal_facing, 90.0F);
 }
 
-TEST_F(ArmyFormationRegistryTest, ReplanningKeepsUnitsInTheirExistingSlots) {
+TEST_F(ArmyFormationRegistryTest, OrderingAStandingArmyOnKeepsEveryoneInPlace) {
   Engine::Core::World world;
   std::vector<Engine::Core::EntityID> units;
   for (int i = 0; i < 8; ++i) {
     units.push_back(add_unit(
         world, Game::Units::SpawnType::Swordsman, static_cast<float>(i) - 4.0F));
   }
-
   auto const first = commit(world, units);
   ASSERT_TRUE(first.valid);
+  auto& registry = ArmyFormationRegistry::instance();
+  for (const auto& slot : registry.find(first.group_id)->slot_list) {
+    auto* transform = world.try_get<Engine::Core::TransformComponent>(slot.occupant);
+    transform->position = {slot.world_position.x(), 0.0F, slot.world_position.z()};
+  }
 
-  ArmyFormationRequest request;
-  request.members = units;
-  request.anchor = QVector3D(0.0F, 0.0F, 12.0F);
-  request.intent = ArmyFormationIntent::Line;
-  request.spacing = 1.5F;
-  request.group_id = first.group_id;
-  request.preserve_previous_slots = true;
-  auto const second = ArmyFormationService::commit(world, request);
+  auto const order =
+      ArmyFormationService::standing_order(world, units, QVector3D(0.0F, 0.0F, 40.0F));
+  EXPECT_EQ(order.intent, ArmyFormationIntent::Line);
+  EXPECT_FLOAT_EQ(order.spacing, 1.5F);
+  auto const second = ArmyFormationService::commit(world, order);
   ASSERT_TRUE(second.valid);
 
   ASSERT_EQ(first.stable_slot_ids.size(), second.stable_slot_ids.size());
@@ -353,6 +325,44 @@ TEST_F(ArmyFormationRegistryTest, ReplanningKeepsUnitsInTheirExistingSlots) {
     EXPECT_EQ(first.stable_slot_ids[i], second.stable_slot_ids[i])
         << "unit index " << i;
   }
+}
+
+TEST_F(ArmyFormationRegistryTest, AnArmyKeepsTheWidthItWasGiven) {
+  Engine::Core::World world;
+  std::vector<Engine::Core::EntityID> units;
+  for (int i = 0; i < 8; ++i) {
+    units.push_back(add_unit(
+        world, Game::Units::SpawnType::Swordsman, static_cast<float>(i) - 4.0F));
+  }
+  ArmyFormationRequest request;
+  request.members = units;
+  request.anchor = QVector3D(0.0F, 0.0F, 12.0F);
+  request.intent = ArmyFormationIntent::Line;
+  request.spacing = 1.5F;
+  request.frontage = 9.0F;
+  ASSERT_TRUE(ArmyFormationService::commit(world, request).valid);
+
+  auto const order =
+      ArmyFormationService::standing_order(world, units, QVector3D(0.0F, 0.0F, 40.0F));
+  EXPECT_FLOAT_EQ(order.frontage, 9.0F)
+      << "the next click forgot the width drawn for the army";
+}
+
+TEST_F(ArmyFormationRegistryTest, ClosingTheRanksTwiceDoesNotSpreadThem) {
+  Engine::Core::World world;
+  std::vector<Engine::Core::EntityID> units;
+  for (int i = 0; i < 9; ++i) {
+    units.push_back(add_unit(
+        world, Game::Units::SpawnType::Swordsman, static_cast<float>(i) - 4.0F));
+  }
+  auto const result = commit(world, units);
+  ASSERT_TRUE(result.valid);
+  auto& registry = ArmyFormationRegistry::instance();
+  float const spacing = registry.find(result.group_id)->spacing;
+
+  ASSERT_TRUE(ArmyFormationRuntime::reform(world, result.group_id));
+  ASSERT_TRUE(ArmyFormationRuntime::reform(world, result.group_id));
+  EXPECT_FLOAT_EQ(registry.find(result.group_id)->spacing, spacing);
 }
 
 TEST_F(ArmyFormationRegistryTest, CommittingASecondSelectionMovesUnitsBetweenGroups) {
@@ -376,8 +386,6 @@ TEST_F(ArmyFormationRegistryTest, CommittingASecondSelectionMovesUnitsBetweenGro
   request.anchor = QVector3D(20.0F, 0.0F, 20.0F);
   request.intent = ArmyFormationIntent::Line;
   request.spacing = 1.5F;
-  request.group_id = k_invalid_group;
-  request.preserve_previous_slots = false;
   auto const second = ArmyFormationService::commit(world, request);
   ASSERT_TRUE(second.valid);
 

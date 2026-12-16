@@ -20,7 +20,6 @@ struct HorseProfile;
 struct MountedAttachmentFrame;
 struct ReinState;
 struct HorseMotionSample;
-class HorseRendererBase;
 } // namespace Render::GL
 
 namespace Render::Horse {
@@ -31,7 +30,7 @@ using HorsePreparation = Render::Creature::Pipeline::CreaturePreparationResult;
     const Render::GL::DrawContext& ctx,
     const Render::GL::HorseMotionSample& motion) noexcept -> QMatrix4x4;
 
-void prepare_horse_render(const Render::GL::HorseRendererBase& owner,
+void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec,
                           const Render::GL::DrawContext& ctx,
                           const Render::GL::AnimationInputs& anim,
                           const Render::GL::HumanoidAnimationContext& rider_ctx,

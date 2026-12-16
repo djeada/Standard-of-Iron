@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "command_service.h"
-#include "formation/army_formation_registry.h"
 #include "movement_orders_targets.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/route_corridor_planner.h"
@@ -401,40 +400,6 @@ auto MovementSystem::Assignment::assign_local_recovery_move(
 
   movement->begin_route(pathfinder->navigation_revision());
   return true;
-}
-
-void MovementSystem::Assignment::adopt_formation_group(
-    Engine::Core::World& world,
-    Engine::Core::EntityID unit_id,
-    const Engine::Core::TransformComponent& transform,
-    Engine::Core::MovementComponent& movement) {
-  const auto* membership =
-      world.try_get<Engine::Core::ArmyFormationMembershipComponent>(unit_id);
-  const auto* group =
-      membership != nullptr
-          ? Game::Formation::ArmyFormationRegistry::for_world(world).find(
-                membership->group_id)
-          : nullptr;
-  if (group != nullptr) {
-    if (group->morph.active) {
-      const auto* unit = world.try_get<Engine::Core::UnitComponent>(unit_id);
-      movement.declared_group_pace = Game::Formation::ArmyFormationRuntime::morph_pace(
-          *group,
-          unit_id,
-          QVector3D(transform.position.x, 0.0F, transform.position.z),
-          unit != nullptr ? unit->speed : 1.0F);
-    } else {
-      movement.declared_group_pace = group->cohesion_pace;
-    }
-    movement.route_id = RouteCorridorPlanner::identity(
-        group->move_plan.corridor,
-        NavGrid::get_pathfinder() != nullptr
-            ? NavGrid::get_pathfinder()->navigation_revision()
-            : 0U);
-    if (const auto* slot = group->find_slot_for(unit_id)) {
-      movement.route_lane_offset = slot->local_offset.x();
-    }
-  }
 }
 
 auto MovementSystem::Assignment::retarget_unit(Engine::Core::World& world,

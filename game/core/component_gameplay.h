@@ -726,29 +726,13 @@ public:
   [[nodiscard]] auto is_firing() const -> bool { return state == LoadingState::Firing; }
 };
 
+// The stance of a troop told to fight in formation. Where it stands in its army
+// is the formation registry's to say.
 class FormationModeComponent {
 public:
   FormationModeComponent() = default;
 
   bool active{false};
-  float formation_center_x{0.0F};
-  float formation_center_z{0.0F};
-  std::uint64_t formation_id{0};
-  int stable_slot_id{-1};
-  int stable_rank{-1};
-  int stable_file{-1};
-  float stable_slot_x{0.0F};
-  float stable_slot_z{0.0F};
-};
-
-class ArmyFormationMembershipComponent {
-public:
-  ArmyFormationMembershipComponent() = default;
-
-  std::uint64_t group_id{0};
-  int slot_id{-1};
-
-  [[nodiscard]] auto is_valid() const noexcept -> bool { return group_id != 0U; }
 };
 
 class UnitLayoutStateComponent {
@@ -858,6 +842,9 @@ class StaminaComponent {
 public:
   static constexpr float k_run_speed_multiplier = 2.0F;
   static constexpr float k_min_stamina_to_start_run = 10.0F;
+  // Run dry and he walks until this much of his breath is back. Without it he
+  // would break into a run and out of it again on every few drops he regains.
+  static constexpr float k_second_breath_share = 0.35F;
   static constexpr float k_default_max_stamina = 200.0F;
   static constexpr float k_default_regen_rate = 10.0F;
   static constexpr float k_default_depletion_rate = 20.0F;
@@ -872,14 +859,20 @@ public:
   float depletion_rate{k_default_depletion_rate};
   bool is_running{false};
   bool run_requested{false};
+  bool winded{false};
 
   float regen_delay_remaining{0.0F};
+
+  void drain(float amount) noexcept {
+    stamina = stamina - amount > 0.0F ? stamina - amount : 0.0F;
+    winded = winded || stamina <= 0.0F;
+  }
 
   void spend(float cost, float regen_delay = k_regen_delay_seconds) noexcept {
     if (cost <= 0.0F) {
       return;
     }
-    stamina = stamina - cost > 0.0F ? stamina - cost : 0.0F;
+    drain(cost);
     regen_delay_remaining =
         regen_delay > regen_delay_remaining ? regen_delay : regen_delay_remaining;
   }
@@ -889,6 +882,7 @@ public:
       return;
     }
     stamina = stamina + amount < max_stamina ? stamina + amount : max_stamina;
+    winded = winded && stamina < max_stamina * k_second_breath_share;
   }
 
   [[nodiscard]] auto get_stamina_ratio() const noexcept -> float {
@@ -896,7 +890,7 @@ public:
   }
 
   [[nodiscard]] auto can_start_running() const noexcept -> bool {
-    return stamina >= k_min_stamina_to_start_run;
+    return !winded && stamina >= k_min_stamina_to_start_run;
   }
 
   [[nodiscard]] auto has_stamina() const noexcept -> bool { return stamina > 0.0F; }
@@ -906,6 +900,7 @@ public:
                              float new_depletion_rate) noexcept {
     max_stamina = new_max_stamina;
     stamina = new_max_stamina;
+    winded = false;
     regen_rate = new_regen_rate;
     depletion_rate = new_depletion_rate;
   }

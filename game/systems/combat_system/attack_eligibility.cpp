@@ -1,10 +1,12 @@
 #include "attack_eligibility.h"
 
 #include <algorithm>
+#include <limits>
 
 #include "../../core/ambient_session.h"
 #include "../../core/component.h"
 #include "../../core/world.h"
+#include "../../formation/army_formation_registry.h"
 #include "../healing_rules.h"
 #include "combat_types.h"
 #include "combat_utils.h"
@@ -45,49 +47,37 @@ auto should_prioritize_healing(Engine::Core::Entity* healer,
   return found;
 }
 
-FormationRanks::FormationRanks(Engine::Core::World& world)
-    : m_world(world) {
-  for (auto [member_id, member_mode, member_unit] :
-       world
-           .view<Engine::Core::FormationModeComponent, Engine::Core::UnitComponent>()) {
-    (void)member_unit;
-    if (member_mode.formation_id == 0 || member_mode.stable_rank < 0) {
-      continue;
+namespace {
+
+auto fights_in_formation(const Engine::Core::World& world,
+                         Engine::Core::EntityID troop) -> bool {
+  const auto* stance = world.try_get<Engine::Core::FormationModeComponent>(troop);
+  const auto* unit = world.try_get<Engine::Core::UnitComponent>(troop);
+  return stance != nullptr && stance->active && unit != nullptr && unit->health > 0;
+}
+
+} // namespace
+
+FormationRanks::FormationRanks(const Engine::Core::World& world)
+    : m_armies(Game::Formation::ArmyFormationRegistry::for_world(world)) {
+  for (auto const id : m_armies.group_ids()) {
+    int front = std::numeric_limits<int>::max();
+    for (const auto& slot : m_armies.find(id)->slot_list) {
+      if (fights_in_formation(world, slot.occupant)) {
+        front = std::min(front, slot.rank);
+      }
     }
-    m_members[member_mode.formation_id].push_back(
-        Member{.rank = member_mode.stable_rank, .id = member_id});
-  }
-  for (auto& [formation_id, members] : m_members) {
-    (void)formation_id;
-    std::sort(members.begin(), members.end(), [](const Member& a, const Member& b) {
-      return a.rank != b.rank ? a.rank < b.rank : a.id < b.id;
-    });
+    m_front_rank.emplace(id, front);
   }
 }
 
-auto FormationRanks::is_reserve(Engine::Core::Entity* entity) const -> bool {
-  auto const* mode = entity->get_component<Engine::Core::FormationModeComponent>();
-  if (mode == nullptr || !mode->active || mode->formation_id == 0 ||
-      mode->stable_rank < 0) {
-    return false;
-  }
-  auto const found = m_members.find(mode->formation_id);
-  if (found == m_members.end()) {
-    return false;
-  }
-  for (const Member& member : found->second) {
-    if (member.rank >= mode->stable_rank) {
-      return false;
-    }
-    auto const* member_mode =
-        m_world.try_get<Engine::Core::FormationModeComponent>(member.id);
-    auto const* member_unit = m_world.try_get<Engine::Core::UnitComponent>(member.id);
-    if (member_mode != nullptr && member_unit != nullptr && member_unit->health > 0 &&
-        member_mode->active && member_mode->formation_id == mode->formation_id &&
-        member_mode->stable_rank >= 0 && member_mode->stable_rank < mode->stable_rank) {
-      return true;
-    }
-  }
-  return false;
+auto FormationRanks::is_reserve(const Engine::Core::Entity* entity) const -> bool {
+  const auto* stance = entity->get_component<Engine::Core::FormationModeComponent>();
+  const auto* formation = m_armies.find(m_armies.group_of(entity->get_id()));
+  const auto* slot =
+      formation == nullptr ? nullptr : formation->find_slot_for(entity->get_id());
+  return stance != nullptr && stance->active && slot != nullptr &&
+         slot->rank > m_front_rank.at(formation->id);
 }
+
 } // namespace Game::Systems::Combat

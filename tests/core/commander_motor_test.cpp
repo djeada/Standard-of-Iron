@@ -1,5 +1,7 @@
+#include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <utility>
 #include <vector>
 
 #include "app/commander/commander_control_controller.h"
@@ -11,9 +13,11 @@
 #include "game/map/terrain_service.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/ford_system.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/terrain_alignment_system.h"
+#include "game/systems/render_effects_frame.h"
 #include "game/systems/rigid_bodies.h"
 #include "scene/camera.h"
 
@@ -61,6 +65,38 @@ protected:
     unit->spawn_type = Game::Units::SpawnType::Swordsman;
     commander->fpv_controlled = true;
     return entity;
+  }
+
+  static void lay_out(std::vector<Game::Map::WorldProp> props) {
+    Game::Map::MapDefinition map;
+    map.coordSystem = Game::Map::CoordSystem::World;
+    map.grid.width = 96;
+    map.grid.height = 96;
+    map.grid.tile_size = 1.0F;
+    map.biome.procedural_trees_enabled = false;
+    map.biome.procedural_boulders_enabled = false;
+    map.biome.procedural_iron_ore_enabled = false;
+    map.world_props = std::move(props);
+    Game::Map::TerrainService::instance().initialize(map);
+    auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();
+    pathfinder->mark_navigation_grid_dirty();
+    pathfinder->update_navigation_grid();
+  }
+
+  static auto walk_forward_from(float x, float z, float seconds) -> QVector3D {
+    Engine::Core::World world;
+    auto* commander = create_commander(world, x, z);
+    CommanderControlController controller;
+    Render::GL::Camera camera;
+    controller.input().forward = true;
+    int const ticks = static_cast<int>(std::lround(seconds * 60.0F));
+    for (int tick = 0; tick < ticks; ++tick) {
+      EXPECT_TRUE(
+          controller.update(world, commander->get_id(), 1, camera, 1.0F / 60.0F));
+    }
+    auto const& at =
+        commander->get_component<Engine::Core::TransformComponent>()->position;
+    return {at.x, at.y, at.z};
   }
 
   static auto drive(float tick_seconds,
@@ -246,19 +282,26 @@ TEST_F(CommanderMotorTest, AWallDoesNotResetTheWholeMotor) {
   controller.input().forward = true;
   controller.input().right = true;
 
-  int sliding_frames = 0;
+  bool at_the_wall = false;
+  int frames_at_the_wall = 0;
+  int frames_moving_along_it = 0;
   float travelled_x = 0.0F;
-  for (int frame = 0; frame < 240; ++frame) {
+  for (int frame = 0; frame < 240 && std::abs(transform->position.x) < 7.0F; ++frame) {
     float const before_x = transform->position.x;
     ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, k_dt));
+    ASSERT_LT(transform->position.z, 3.0F) << "he walked through the wall";
     auto const& motor = controller.presentation_trace().motor;
-    if (motor.blocked || motor.slid) {
-      sliding_frames += motor.slid ? 1 : 0;
-      travelled_x += std::abs(transform->position.x - before_x);
+    at_the_wall = at_the_wall || motor.blocked || motor.slid;
+    if (at_the_wall) {
+      float const along = std::abs(transform->position.x - before_x);
+      ++frames_at_the_wall;
+      frames_moving_along_it += static_cast<int>(along > 1.5F * k_dt);
+      travelled_x += along;
     }
   }
 
-  EXPECT_GT(sliding_frames, 30)
+  EXPECT_GT(frames_at_the_wall, 30) << "he never met the wall";
+  EXPECT_GE(frames_moving_along_it, frames_at_the_wall - 2)
       << "with forward blocked and strafe free the commander must keep sliding "
          "along the wall, not stop dead";
   EXPECT_GT(travelled_x, 1.0F) << "the commander covered only " << travelled_x
@@ -266,27 +309,64 @@ TEST_F(CommanderMotorTest, AWallDoesNotResetTheWholeMotor) {
 }
 
 TEST_F(CommanderMotorTest, WalkingStraightIntoABoulderGlancesAroundIt) {
-  Engine::Core::World world;
-  auto* commander = create_commander(world, 0.0F, 0.0F);
-  ASSERT_NE(commander, nullptr);
-  auto* transform = commander->get_component<Engine::Core::TransformComponent>();
-  ASSERT_NE(transform, nullptr);
+  lay_out({{.type = Game::Map::WorldProp::Type::Boulder,
+            .x = 0.0F,
+            .z = 3.0F,
+            .scale = 1.1F}});
+  EXPECT_GT(walk_forward_from(0.0F, 0.0F, 3.0F).z(), 6.0F)
+      << "walking straight at a boulder stopped the commander dead";
+}
 
-  auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();
-  ASSERT_NE(pathfinder, nullptr);
-  auto const boulder = Game::Systems::NavGrid::world_to_grid(0.0F, 2.0F);
-  pathfinder->set_obstacle(boulder.x, boulder.y, true);
+TEST_F(CommanderMotorTest, TwoTreesWithAGapBetweenThemLetHimThrough) {
+  auto const pine = [](float x) {
+    return Game::Map::WorldProp{
+        .type = Game::Map::WorldProp::Type::PineTree, .x = x, .z = 3.0F, .scale = 1.0F};
+  };
+  lay_out({pine(-0.7F), pine(0.7F)});
+  for (float const lane : {0.0F, 0.2F}) {
+    QVector3D const end = walk_forward_from(lane, 0.0F, 3.0F);
+    EXPECT_GT(end.z(), 6.5F) << "he caught between two trees " << lane
+                             << " m off the middle of the gap";
+    EXPECT_LT(std::abs(end.x()), 0.5F) << "he went round them instead";
+  }
+}
+
+TEST_F(CommanderMotorTest, ASmallStoneIsWalkedOver) {
+  lay_out({{.type = Game::Map::WorldProp::Type::Boulder,
+            .x = 0.0F,
+            .z = 3.0F,
+            .scale = 0.4F}});
+  QVector3D const end = walk_forward_from(0.0F, 0.0F, 3.0F);
+  EXPECT_GT(end.z(), 7.5F) << "a stone below his knee slowed him down";
+  EXPECT_NEAR(end.x(), 0.0F, 1.0e-3F);
+}
+
+TEST_F(CommanderMotorTest, AStackOfBouldersIsWalkedRoundAtHisOwnPace) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.1F, 0.0F);
+  ASSERT_NE(commander, nullptr);
+  auto const& at =
+      commander->get_component<Engine::Core::TransformComponent>()->position;
+  QVector3D const stack(0.0F, 0.0F, 3.0F);
+  world.render_effects_frame().rockfall_caches.push_back(
+      {.position = stack,
+       .downhill = QVector3D(0.0F, 0.0F, 1.0F),
+       .boulder_radius = 0.6F,
+       .boulders_left = 5});
+  EXPECT_FALSE(Game::Systems::any_rigid_bodies(world))
+      << "a stack on a hill must not cost every resting troop its rest";
+  EXPECT_TRUE(Game::Systems::rigid_bodies_near(&world, stack, stack, 1.0F).empty());
+  EXPECT_EQ(Game::Systems::solid_bodies_near(&world, stack, stack, 1.0F).size(), 1U);
 
   CommanderControlController controller;
   Render::GL::Camera camera;
   controller.input().forward = true;
-  for (int frame = 0; frame < 180; ++frame) {
+  for (int frame = 0; frame < 300; ++frame) {
     ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 1.0F / 60.0F));
+    EXPECT_FALSE(std::abs(at.x - stack.x()) < 1.5F && std::abs(at.z - stack.z()) < 0.6F)
+        << "he walked through the stones";
   }
-
-  EXPECT_GT(transform->position.z, 3.0F)
-      << "walking straight at a one-cell boulder stopped the commander dead at z = "
-      << transform->position.z << "; he must glance off it";
+  EXPECT_GT(at.z, 5.0F) << "he stood pushing at the stack";
 }
 
 // A town laid out on a curve turns nearly every house. Collided with as the
@@ -349,7 +429,9 @@ TEST_F(CommanderMotorTest, AWallAtAnAngleIsWalkedAlongNotBouncedOff) {
     ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 1.0F / 60.0F));
     float const step_x = transform->position.x - before.x();
     float const step_z = transform->position.z - before.z();
-    ASSERT_LE(body.overlap_depth(transform->position.x, transform->position.z, 0.30F),
+    ASSERT_LE(body.overlap_depth(transform->position.x,
+                                 transform->position.z,
+                                 Game::Systems::LedGround::k_body_radius),
               0.0F)
         << "frame " << frame << " put him inside the house";
     auto const& motor = controller.presentation_trace().motor;
@@ -748,8 +830,7 @@ TEST_F(CommanderMotorTest, JumpRequiresItsFullStaminaCostAndConsumesOnlyOnce) {
     Game::Commander::CommanderLocomotion locomotion;
     stamina->stamina = available;
     stamina->regen_delay_remaining = 0.0F;
-    auto const result =
-        locomotion.advance_jump(body, {.jump_pressed = true, .dt = 1.0F / 60.0F});
+    auto const result = locomotion.advance_jump(body, {.jump_pressed = true});
     bool const accepted = available >= cost;
     EXPECT_EQ(result.active, accepted);
     EXPECT_EQ(result.edge,
@@ -760,8 +841,7 @@ TEST_F(CommanderMotorTest, JumpRequiresItsFullStaminaCostAndConsumesOnlyOnce) {
       EXPECT_FLOAT_EQ(stamina->regen_delay_remaining, 0.0F);
       EXPECT_FALSE(body.commander_data->jump_active);
     } else {
-      auto const again =
-          locomotion.advance_jump(body, {.jump_pressed = true, .dt = 1.0F / 60.0F});
+      auto const again = locomotion.advance_jump(body, {.jump_pressed = true});
       EXPECT_EQ(again.edge, Game::Commander::EdgeOutcome::Refused);
       EXPECT_FLOAT_EQ(stamina->stamina, available - cost);
     }
@@ -821,11 +901,94 @@ TEST_F(CommanderMotorTest, AStaggeredBodyCannotRollOrJumpOutOfTheHit) {
   EXPECT_FLOAT_EQ(health->dodge_grace_remaining, 0.0F)
       << "a stagger must not be escaped into invulnerability";
 
-  auto const jump = locomotion.advance_jump(
-      body, {.jump_pressed = true, .staggered = true, .dt = 1.0F / 60.0F});
+  auto const jump =
+      locomotion.advance_jump(body, {.jump_pressed = true, .staggered = true});
   EXPECT_EQ(jump.edge, Game::Commander::EdgeOutcome::Refused);
   EXPECT_FALSE(jump.active);
   EXPECT_FLOAT_EQ(stamina->stamina, before) << "a refused action costs nothing";
+}
+
+namespace {
+
+// Ticks his feet over ground at `ground` with something to stand on at
+// `support`, and returns the height of his feet after each tick.
+auto settle_for(Game::Commander::CommanderHandles& body,
+                float feet,
+                float ground,
+                float support,
+                int ticks,
+                float travelled = 0.0F) -> std::vector<float> {
+  std::vector<float> heights;
+  for (int tick = 0; tick < ticks; ++tick) {
+    Game::Commander::CommanderLocomotion::settle_feet(body,
+                                                      {.feet_before = feet,
+                                                       .ground = ground,
+                                                       .support = support,
+                                                       .travelled = travelled,
+                                                       .dt = 1.0F / 60.0F});
+    feet = ground + body.commander_data->jump_height_offset;
+    heights.push_back(feet);
+  }
+  return heights;
+}
+
+} // namespace
+
+TEST_F(CommanderMotorTest, AJumpRisesAndLandsWhereTheGroundIs) {
+  Engine::Core::World world;
+  auto* entity = create_commander(world, 0.0F, 0.0F);
+  ASSERT_NE(entity, nullptr);
+  auto body = locomotion_handles(*entity);
+  entity->add_component<Engine::Core::StaminaComponent>();
+  Game::Commander::CommanderLocomotion locomotion;
+  ASSERT_TRUE(locomotion.advance_jump(body, {.jump_pressed = true}).active);
+
+  auto const heights = settle_for(body, 0.0F, 0.0F, 0.0F, 90);
+  float const peak = *std::max_element(heights.begin(), heights.end());
+  EXPECT_NEAR(peak, k_commander_jump_height, 0.02F);
+  auto const landed = std::find_if(
+      heights.begin(), heights.end(), [](float height) { return height <= 0.0F; });
+  ASSERT_NE(landed, heights.end());
+  EXPECT_NEAR(static_cast<float>(landed - heights.begin()) / 60.0F,
+              k_commander_jump_seconds,
+              0.04F);
+  EXPECT_FALSE(body.commander_data->jump_active);
+  EXPECT_FLOAT_EQ(body.commander_data->jump_phase, 0.0F);
+}
+
+TEST_F(CommanderMotorTest, AJumpFromALedgeFallsToTheGroundBelowAndDoesNotSnap) {
+  Engine::Core::World world;
+  auto* entity = create_commander(world, 0.0F, 0.0F);
+  ASSERT_NE(entity, nullptr);
+  auto body = locomotion_handles(*entity);
+  auto const heights = settle_for(body, 3.0F, 0.0F, 0.0F, 180, 0.04F);
+  EXPECT_GT(heights[5], 2.8F) << "walking off the ledge snapped him to the ground";
+  constexpr float k_ledge = 3.0F;
+  float const landing_speed = std::sqrt(2.0F * k_commander_fall_gravity_mps2 * k_ledge);
+  float previous = k_ledge;
+  for (float const height : heights) {
+    EXPECT_LE(height, previous + 1.0e-4F);
+    EXPECT_LT(previous - height, landing_speed / 60.0F)
+        << "he fell faster than gravity takes him";
+    previous = height;
+  }
+  EXPECT_FLOAT_EQ(previous, 0.0F);
+  EXPECT_FALSE(body.commander_data->jump_active);
+}
+
+TEST_F(CommanderMotorTest, AStoneUnderfootLiftsHimAndDoesNotThrowHim) {
+  Engine::Core::World world;
+  auto* entity = create_commander(world, 0.0F, 0.0F);
+  ASSERT_NE(entity, nullptr);
+  auto body = locomotion_handles(*entity);
+  auto const up = settle_for(body, 0.0F, 0.0F, 0.3F, 30, 0.05F);
+  EXPECT_LT(up.front(), 0.15F) << "he was put on top of the stone in one tick";
+  EXPECT_NEAR(up.back(), 0.3F, 1.0e-3F);
+  EXPECT_FALSE(body.commander_data->jump_active);
+  auto const down = settle_for(body, up.back(), 0.0F, 0.2F, 30, 0.05F);
+  EXPECT_FALSE(body.commander_data->jump_active)
+      << "coming down the far side of a stone is walking, not falling";
+  EXPECT_NEAR(down.back(), 0.2F, 1.0e-3F);
 }
 
 TEST_F(CommanderMotorTest, DodgePublishesAcceptedVelocityWhenItHitsAWall) {

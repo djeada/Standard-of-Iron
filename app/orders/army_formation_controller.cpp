@@ -10,6 +10,7 @@
 #include "app/orders/command_result.h"
 #include "app/orders/formation_readout.h"
 #include "app/orders/local_command.h"
+#include "app/orders/queue_modifier.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "game/formation/army_formation_service.h"
@@ -73,18 +74,6 @@ ArmyFormationController::ArmyFormationController(
 void ArmyFormationController::end_formation_placement(FormationTeardown teardown) {
   const bool was_right_drag = m_placement.right_drag();
 
-  if (m_world != nullptr && !m_placement.units().empty()) {
-    if (teardown == FormationTeardown::Cancel) {
-      App::Orders::submit_local_command(
-          m_world, Game::Command::ReleaseFormation{.units = m_placement.units()});
-    } else {
-      App::Orders::submit_local_command(
-          m_world,
-          Game::Command::SetFormationMode{.units = m_placement.units(),
-                                          .active = false});
-    }
-  }
-
   m_placement.end();
   m_preview.clear();
 
@@ -107,7 +96,11 @@ void ArmyFormationController::announce_placement_update() {
 void ArmyFormationController::start_placement(std::vector<Engine::Core::EntityID> units,
                                               const QVector3D& position,
                                               bool right_drag) {
+  auto const order = Game::Formation::ArmyFormationService::standing_order(
+      *m_world, units, position, App::Orders::queue_modifier_held());
+  m_options.load(order);
   m_placement.begin(std::move(units), position, right_drag);
+  m_placement.set_frontage(order.frontage);
   reset_formation_facing();
   m_preview.clear();
   refresh_formation_preview();
@@ -137,11 +130,6 @@ auto ArmyFormationController::on_formation_command() -> CommandResult {
   if (troops.empty()) {
     return result;
   }
-
-  App::Orders::submit_local_command(
-      m_world,
-      Game::Command::SetFormationMode{.units = {selected.begin(), selected.end()},
-                                      .active = true});
 
   if (const auto center = centroid_of(*m_world, troops); center.has_value()) {
     start_placement(std::move(troops), *center, false);
@@ -173,7 +161,10 @@ auto ArmyFormationController::auto_formation_facing() const -> float {
     return 0.0F;
   }
   return Game::Formation::ArmyFormationService::auto_facing(
-      *m_world, m_placement.units(), m_placement.position());
+      *m_world,
+      m_placement.units(),
+      m_placement.position(),
+      App::Orders::queue_modifier_held());
 }
 
 void ArmyFormationController::follow_auto_formation_facing() {
@@ -299,16 +290,22 @@ void ArmyFormationController::confirm_formation_placement() {
   deploy.doctrine = request.doctrine;
   deploy.options = request.options;
   deploy.spacing = request.spacing;
+  deploy.queue = App::Orders::queue_modifier_held();
 
   if (deployment_blocked(deploy)) {
     return;
   }
 
+  const bool right_drag = m_placement.right_drag();
+  if (!right_drag) {
+    App::Orders::submit_local_command(
+        m_world,
+        Game::Command::SetFormationMode{.units = deploy.units, .active = true});
+  }
   const QVector3D anchor = deploy.anchor;
   (void)m_orders.issue(App::Core::OrderKind::Formation, std::move(deploy), 0, &anchor);
 
   const int deployed_count = static_cast<int>(m_placement.units().size());
-  const bool right_drag = m_placement.right_drag();
   m_placement.finish_deployment();
   m_preview.clear();
   emit formation_preview_changed();
@@ -502,12 +499,6 @@ void ArmyFormationController::set_formation_reserve_rows(int rows) {
   apply_formation_option_change();
 }
 
-void ArmyFormationController::set_formation_movement_policy(const QString& policy) {
-  if (m_options.set_movement_policy(policy)) {
-    apply_formation_option_change();
-  }
-}
-
 void ArmyFormationController::set_formation_mixed_policy(const QString& policy) {
   if (m_options.set_mixed_policy(policy)) {
     apply_formation_option_change();
@@ -521,7 +512,7 @@ void ArmyFormationController::set_formation_doctrine_override(const QString& doc
 
 void ArmyFormationController::reset_formation_options() {
   m_options.reset();
-  m_placement.clear_frontage();
+  m_placement.set_frontage(0.0F);
   apply_formation_option_change();
 }
 
@@ -529,9 +520,6 @@ auto ArmyFormationController::formation_options() const -> QVariantMap {
   const auto& plan = m_preview.plan();
   const auto& options = m_options.options();
   const auto indices = m_options.preset_indices();
-  const bool from_doctrine = m_options.movement_from_doctrine();
-  const auto effective_movement =
-      from_doctrine ? plan.movement_policy : options.movement_policy;
 
   FormationOptionsReadout readout;
   readout.intent = formation_intent();
@@ -547,10 +535,6 @@ auto ArmyFormationController::formation_options() const -> QVariantMap {
       Game::Formation::flank_preference_to_string(options.flank_preference));
   readout.ranged = QString::fromLatin1(
       Game::Formation::ranged_placement_to_string(options.ranged_placement));
-  readout.movement = QString::fromLatin1(
-      Game::Formation::movement_policy_to_string(effective_movement));
-  readout.movement_from_doctrine = from_doctrine;
-  readout.effective_movement_index = static_cast<int>(effective_movement);
   readout.mixed = QString::fromLatin1(
       Game::Formation::mixed_policy_to_string(options.mixed_policy));
   readout.frontage = m_placement.frontage();
@@ -563,7 +547,6 @@ auto ArmyFormationController::formation_options() const -> QVariantMap {
   readout.flank_index = indices.flank;
   readout.ranged_index = indices.ranged;
   readout.reserve_index = indices.reserve;
-  readout.movement_index = m_options.movement_index(effective_movement);
   readout.mixed_index = indices.mixed;
   readout.preserve_index = indices.preserve;
   readout.intent_display_name =

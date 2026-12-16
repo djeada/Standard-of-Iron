@@ -10,7 +10,6 @@
       "reserve_rows": 1,
       "default_flank": "balanced",
       "default_ranged": "rear",
-      "default_movement": "maintain_formation",
       "lines": [
         {
           "role": "vanguard",
@@ -127,7 +126,6 @@
       "reserve_rows": 1,
       "default_flank": "balanced",
       "default_ranged": "rear",
-      "default_movement": "maintain_formation",
       "lines": [
         {
           "role": "vanguard",
@@ -242,7 +240,6 @@
       "depth_scale": 1.0,
       "spacing_scale": 0.75,
       "reserve_rows": 0,
-      "default_movement": "maintain_formation",
       "lines": [
         {
           "role": "vanguard",
@@ -327,7 +324,6 @@
       "reserve_rows": 2,
       "default_flank": "balanced",
       "default_ranged": "rear",
-      "default_movement": "maintain_formation",
       "lines": [
         {
           "role": "vanguard",
@@ -444,7 +440,6 @@
       "reserve_rows": 1,
       "default_flank": "balanced",
       "default_ranged": "rear",
-      "default_movement": "maintain_formation",
       "lines": [
         {
           "role": "vanguard",
@@ -561,7 +556,6 @@
       "reserve_rows": 1,
       "default_flank": "balanced",
       "default_ranged": "rear",
-      "default_movement": "maintain_formation",
       "lines": [
         {
           "role": "vanguard",

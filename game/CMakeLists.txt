@@ -144,6 +144,7 @@ add_library(
     map/scatter/spawn_validator.cpp
     map/scatter/tree_scatter_walk.cpp
     map/scatter/world_prop_clearance_index.cpp
+    map/shoreline.cpp
     map/terrain.cpp
     map/terrain_biome.cpp
     map/terrain_build.cpp
@@ -191,6 +192,7 @@ add_library(
     systems/navigation/pathfinding_dirty.cpp
     systems/navigation/pathfinding_grid_build.cpp
     systems/navigation/pathfinding_regions.cpp
+    systems/navigation/led_ground.cpp
     systems/navigation/walkability.cpp
     systems/navigation/route_corridor_planner.cpp
     systems/navigation/gate_service.cpp
@@ -290,7 +292,7 @@ add_library(
     formation/formation_assignment.cpp
     formation/army_formation_registry.cpp
     formation/army_formation_codec.cpp
-    formation/army_formation_morph.cpp
+    formation/march_geometry.cpp
     formation/army_formation_march.cpp
     formation/army_formation_cohesion.cpp
     formation/army_formation_runtime.cpp

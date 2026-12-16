@@ -1,12 +1,8 @@
 #include "formation_assignment.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <limits>
-#include <unordered_map>
-
-#include "formation_frame.h"
 
 namespace Game::Formation::planning {
 
@@ -129,176 +125,33 @@ auto min_cost_assignment(const std::vector<std::vector<float>>& cost)
   return row_to_column;
 }
 
-void assign_nearest_troops(std::vector<FormationSlot>& slot_list,
-                           std::vector<int>& slot_files,
-                           const NearestAssignmentInput& input) {
-  auto const count = slot_list.size();
-  std::vector<bool> done(count, false);
-  std::vector<EntityID> occupants(count, 0U);
-  std::vector<int> files(count, 0);
-  for (std::size_t first = 0; first < count; ++first) {
+auto nearest_places(const std::vector<QVector3D>& troops,
+                    const std::vector<QVector3D>& places,
+                    const std::vector<std::uint64_t>& kinds)
+    -> std::vector<std::size_t> {
+  std::vector<std::size_t> place_of(troops.size());
+  std::vector<bool> done(troops.size(), false);
+  for (std::size_t first = 0; first < troops.size(); ++first) {
     if (done[first]) {
       continue;
     }
-    auto const bucket = bucket_of_kind(input.slot_kind, first, done);
-    std::vector<std::vector<float>> cost(bucket.size(),
-                                         std::vector<float>(bucket.size(), 0.0F));
-    for (std::size_t r = 0; r < bucket.size(); ++r) {
-      QVector3D const start = input.slot_start[bucket[r]];
-      for (std::size_t c = 0; c < bucket.size(); ++c) {
-        QVector3D const rotated =
-            rotate_offset(slot_list[bucket[c]].local_offset, input.facing);
-        QVector3D const target(
-            input.anchor.x() + rotated.x(), 0.0F, input.anchor.z() + rotated.z());
-        cost[r][c] =
-            QVector3D(target.x() - start.x(), 0.0F, target.z() - start.z()).length();
+    auto const kind = bucket_of_kind(kinds, first, done);
+    // Squared, so that two troops each take one step over rather than one of them
+    // walking past the other.
+    std::vector<std::vector<float>> walk(kind.size());
+    for (std::size_t row = 0; row < kind.size(); ++row) {
+      for (auto const place : kind) {
+        float const dx = places[place].x() - troops[kind[row]].x();
+        float const dz = places[place].z() - troops[kind[row]].z();
+        walk[row].push_back(dx * dx + dz * dz);
       }
     }
-    auto const chosen = min_cost_assignment(cost);
-    for (std::size_t r = 0; r < bucket.size(); ++r) {
-      auto const column = chosen[r] >= 0 ? static_cast<std::size_t>(chosen[r]) : r;
-      occupants[bucket[column]] = slot_list[bucket[r]].occupant;
-      files[bucket[column]] = slot_files[bucket[r]];
+    auto const chosen = min_cost_assignment(walk);
+    for (std::size_t row = 0; row < kind.size(); ++row) {
+      place_of[kind[row]] = kind[static_cast<std::size_t>(chosen[row])];
     }
   }
-  for (std::size_t i = 0; i < count; ++i) {
-    slot_list[i].occupant = occupants[i];
-    slot_files[i] = files[i];
-  }
-}
-
-namespace {
-
-using ReferenceMap = std::unordered_map<EntityID, const FormationSlot*>;
-
-auto funnel_before(const QVector3D& a, const QVector3D& b) -> bool {
-  if (std::abs(a.z() - b.z()) > 0.01F) {
-    return a.z() > b.z();
-  }
-  if (std::abs(std::abs(a.x()) - std::abs(b.x())) > 0.01F) {
-    return std::abs(a.x()) < std::abs(b.x());
-  }
-  return a.x() < b.x();
-}
-
-auto size_key(const FormationSlot& slot) -> std::uint64_t {
-  return (static_cast<std::uint64_t>(slot.role) << 1U) |
-         static_cast<std::uint64_t>(slot.heavy);
-}
-
-auto references_every_occupant(const std::vector<FormationSlot>& slot_list,
-                               const ReferenceMap& reference_of) -> bool {
-  return std::all_of(
-      slot_list.begin(), slot_list.end(), [&](const FormationSlot& slot) {
-        return reference_of.count(slot.occupant) != 0U;
-      });
-}
-
-void seat_bucket_in_funnel_order(const std::vector<FormationSlot>& slot_list,
-                                 std::size_t first,
-                                 std::vector<bool>& done,
-                                 ReferenceMap& reference_of,
-                                 std::vector<EntityID>& occupants) {
-  auto const key = size_key(slot_list[first]);
-  std::vector<std::size_t> positions;
-  std::vector<EntityID> troops;
-  for (std::size_t i = first; i < slot_list.size(); ++i) {
-    if (!done[i] && size_key(slot_list[i]) == key) {
-      done[i] = true;
-      positions.push_back(i);
-      troops.push_back(slot_list[i].occupant);
-    }
-  }
-  std::stable_sort(
-      positions.begin(), positions.end(), [&](std::size_t a, std::size_t b) {
-        return funnel_before(slot_list[a].local_offset, slot_list[b].local_offset);
-      });
-  std::stable_sort(troops.begin(), troops.end(), [&](EntityID a, EntityID b) {
-    return funnel_before(reference_of[a]->local_offset, reference_of[b]->local_offset);
-  });
-  for (std::size_t k = 0; k < positions.size(); ++k) {
-    occupants[positions[k]] = troops[k];
-  }
-}
-
-auto previous_slot_of_each_occupant(const std::vector<FormationSlot>& previous_slots,
-                                    std::size_t slot_count)
-    -> std::unordered_map<EntityID, std::size_t> {
-  std::unordered_map<EntityID, std::size_t> desired;
-  for (const auto& old_slot : previous_slots) {
-    if (old_slot.occupant == 0U || old_slot.id < 0) {
-      continue;
-    }
-    auto const index = static_cast<std::size_t>(old_slot.id);
-    if (index < slot_count) {
-      desired.emplace(old_slot.occupant, index);
-    }
-  }
-  return desired;
-}
-
-} // namespace
-
-void fold_onto_reference(std::vector<FormationSlot>& slot_list,
-                         const std::vector<FormationSlot>& reference) {
-  ReferenceMap reference_of;
-  for (const auto& slot : reference) {
-    if (slot.occupant != 0U) {
-      reference_of.emplace(slot.occupant, &slot);
-    }
-  }
-  if (!references_every_occupant(slot_list, reference_of)) {
-    return;
-  }
-
-  auto const count = slot_list.size();
-  std::vector<bool> done(count, false);
-  std::vector<EntityID> occupants(count, 0U);
-  for (std::size_t first = 0; first < count; ++first) {
-    if (!done[first]) {
-      seat_bucket_in_funnel_order(slot_list, first, done, reference_of, occupants);
-    }
-  }
-  for (std::size_t i = 0; i < count; ++i) {
-    slot_list[i].occupant = occupants[i];
-    slot_list[i].id = reference_of[occupants[i]]->id;
-  }
-}
-
-void keep_previous_occupants(std::vector<FormationSlot>& slot_list,
-                             const std::vector<std::uint64_t>& slot_keys,
-                             const std::vector<FormationSlot>& previous_slots) {
-  auto const slot_count = slot_list.size();
-  auto const desired = previous_slot_of_each_occupant(previous_slots, slot_count);
-  std::vector<EntityID> occupants(slot_count, 0U);
-  std::vector<bool> bucket_done(slot_count, false);
-  for (std::size_t first = 0; first < slot_count; ++first) {
-    if (bucket_done[first]) {
-      continue;
-    }
-    auto const bucket = bucket_of_kind(slot_keys, first, bucket_done);
-    std::vector<EntityID> pending;
-    for (auto const i : bucket) {
-      auto const entity = slot_list[i].occupant;
-      auto const wanted = desired.find(entity);
-      bool const in_bucket = wanted != desired.end() && wanted->second < slot_count &&
-                             slot_keys[wanted->second] == slot_keys[first];
-      if (in_bucket && occupants[wanted->second] == 0U) {
-        occupants[wanted->second] = entity;
-      } else {
-        pending.push_back(entity);
-      }
-    }
-    std::size_t next = 0;
-    for (auto const i : bucket) {
-      if (occupants[i] == 0U && next < pending.size()) {
-        occupants[i] = pending[next++];
-      }
-    }
-  }
-  for (std::size_t i = 0; i < slot_count; ++i) {
-    slot_list[i].occupant = occupants[i];
-  }
+  return place_of;
 }
 
 } // namespace Game::Formation::planning

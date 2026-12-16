@@ -367,7 +367,6 @@ void encode(QJsonObject& o, const DeployFormation& p) {
   o["doctrine"] = QString::fromStdString(p.doctrine);
   QJsonObject options;
   options["flank_preference"] = enum_value(p.options.flank_preference);
-  options["movement_policy"] = enum_value(p.options.movement_policy);
   options["ranged_placement"] = enum_value(p.options.ranged_placement);
   options["mixed_policy"] = enum_value(p.options.mixed_policy);
   options["frontage_scale"] = static_cast<double>(p.options.frontage_scale);
@@ -377,6 +376,10 @@ void encode(QJsonObject& o, const DeployFormation& p) {
   options["preserve_member_order"] = p.options.preserve_member_order;
   options["doctrine_locked"] = p.options.doctrine_locked;
   o["options"] = options;
+  o["kind"] = enum_value(p.kind);
+  if (p.queue) {
+    o["queue"] = true;
+  }
 }
 void encode(QJsonObject& o, const ReleaseFormation& p) {
   o["units"] = ids_to_json(p.units);
@@ -649,7 +652,12 @@ auto decode<DeployFormation>(Reader& r) -> DeployFormation {
   p.intent =
       r.enumeration("intent", Game::Formation::ArmyFormationIntent::ElephantScreen);
   p.doctrine = r.text("doctrine");
-
+  if (r.has("kind")) {
+    p.kind = r.enumeration("kind", Game::Systems::MoveOrderKind::PlannerMove);
+  }
+  if (r.has("queue")) {
+    p.queue = r.boolean("queue");
+  }
   return p;
 }
 template <>
@@ -727,8 +735,6 @@ auto decode_formation_options(const QJsonObject& object,
   Game::Formation::ArmyFormationOptions options;
   options.flank_preference =
       r.enumeration("flank_preference", Game::Formation::FlankPreference::Split);
-  options.movement_policy = r.enumeration(
-      "movement_policy", Game::Formation::MovementPolicy::DoctrineDefault);
   options.ranged_placement =
       r.enumeration("ranged_placement", Game::Formation::RangedPlacement::Automatic);
   options.mixed_policy = r.enumeration(

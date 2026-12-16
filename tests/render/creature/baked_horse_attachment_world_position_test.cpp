@@ -1,5 +1,3 @@
-
-
 #include <QMatrix4x4>
 #include <QVector3D>
 #include <QVector4D>
@@ -22,6 +20,7 @@
 #include "render/equipment/horse/horse_attachment_archetype.h"
 #include "render/equipment/horse/saddles/roman_saddle_renderer.h"
 #include "render/equipment/horse/tack/blanket_renderer.h"
+#include "render/equipment/horse/tack/reins_renderer.h"
 #include "render/frame/render_archetype.h"
 
 namespace {
@@ -107,7 +106,9 @@ auto bake_and_compare_single(const Render::GL::EquipmentBatch& legacy_batch,
   for (const auto& v : baked.vertices) {
     const QVector3D local{
         v.position_bone_local[0], v.position_bone_local[1], v.position_bone_local[2]};
-    bake.include(bone_world.map(local));
+    // At rest the GPU palette is pose * inverse(bind), i.e. identity.
+    // The vertex position already includes the bind-space placement.
+    bake.include(local);
   }
 
   expect_aabb_close(legacy, bake, 1e-3F);
@@ -161,9 +162,8 @@ TEST(BakedHorseAttachmentWorldPosition, RomanSaddleRootBoneBakeIsValid) {
   frame.up = QVector3D(0.0F, 1.0F, 0.0F);
   frame.forward = QVector3D(0.0F, 0.0F, 1.0F);
 
-  const auto root_bind = bind[static_cast<std::size_t>(HorseBone::Root)];
   const auto spec = Render::GL::roman_saddle_make_static_attachment(
-      static_cast<std::uint16_t>(HorseBone::Root), 9U, frame, root_bind);
+      static_cast<std::uint16_t>(HorseBone::Root), 9U, frame);
 
   std::vector<Render::Creature::BoneWorldMatrix> bind_vec(bind.begin(), bind.end());
   std::array<Render::Creature::StaticAttachmentSpec, 1> attachments{spec};
@@ -178,6 +178,53 @@ TEST(BakedHorseAttachmentWorldPosition, RomanSaddleRootBoneBakeIsValid) {
     EXPECT_TRUE(std::isfinite(v.position_bone_local[1]));
     EXPECT_TRUE(std::isfinite(v.position_bone_local[2]));
   }
+}
+
+TEST(BakedHorseAttachmentWorldPosition, ReinsBlendFromBackToHeadAlongEachStrap) {
+  using Render::Horse::HorseBone;
+  using namespace Render::Creature;
+  constexpr auto back = static_cast<std::uint16_t>(HorseBone::SourceBack);
+  constexpr auto head = static_cast<std::uint16_t>(HorseBone::Head);
+  const auto spec = Render::GL::reins_make_static_attachment(
+      back, 9U, Render::GL::horse_baseline_back_center_frame());
+  ASSERT_EQ(spec.span_end_bone, head);
+
+  auto rigid = spec;
+  rigid.span_end_bone.reset();
+  EXPECT_FALSE(static_attachment_equal(spec, rigid));
+  EXPECT_NE(static_attachment_hash(spec), static_attachment_hash(rigid));
+
+  std::array<StaticAttachmentSpec, 1> attachments{spec};
+  BakeInput input{};
+  input.bind_pose = Render::Horse::horse_bind_palette();
+  input.attachments = attachments;
+  const auto mesh = bake_rigged_mesh_cpu(input);
+  ASSERT_FALSE(mesh.vertices.empty());
+  bool saddle = false;
+  bool hand = false;
+  bool bit = false;
+  bool middle = false;
+  for (const auto& v : mesh.vertices) {
+    EXPECT_EQ(v.bone_indices[0], back);
+    EXPECT_EQ(v.bone_indices[1], head);
+    const auto t = v.bone_weights[1];
+    EXPECT_FLOAT_EQ(v.bone_weights[0] + t, 1.0F);
+    if (t == 0.0F) {
+      saddle |= v.position_bone_local[2] < 0.05F;
+      hand |= v.position_bone_local[1] > 1.70F;
+      EXPECT_GT(v.position_bone_local[1], 1.59F);
+      EXPECT_LT(v.position_bone_local[2], 0.25F);
+    } else if (t == 1.0F) {
+      bit = true;
+      EXPECT_GT(v.position_bone_local[2], 1.12F);
+    } else {
+      middle = true;
+    }
+  }
+  EXPECT_TRUE(saddle);
+  EXPECT_TRUE(hand);
+  EXPECT_TRUE(bit);
+  EXPECT_TRUE(middle);
 }
 
 TEST(BakedHorseAttachmentWorldPosition, BlanketMatchesLegacySubmit) {
@@ -197,8 +244,7 @@ TEST(BakedHorseAttachmentWorldPosition, BlanketMatchesLegacySubmit) {
   Render::GL::BlanketRenderer::submit(ctx, frames, variant, anim, legacy_batch);
   ASSERT_FALSE(legacy_batch.archetypes.empty());
 
-  const auto spec =
-      Render::GL::blanket_make_static_attachment(0, 9U, frame, bone_world);
+  const auto spec = Render::GL::blanket_make_static_attachment(0, 9U, frame);
   bake_and_compare_single(legacy_batch, spec, bone_world);
 }
 
@@ -219,8 +265,7 @@ TEST(BakedHorseAttachmentWorldPosition, CrupperMatchesLegacySubmit) {
   Render::GL::CrupperRenderer::submit(ctx, frames, variant, anim, legacy_batch);
   ASSERT_FALSE(legacy_batch.archetypes.empty());
 
-  const auto spec =
-      Render::GL::crupper_make_static_attachment(0, 9U, frame, bone_world);
+  const auto spec = Render::GL::crupper_make_static_attachment(0, 9U, frame);
   bake_and_compare_single(legacy_batch, spec, bone_world);
 }
 
@@ -241,8 +286,7 @@ TEST(BakedHorseAttachmentWorldPosition, ChampionMatchesLegacySubmit) {
   Render::GL::ChampionRenderer::submit(ctx, frames, variant, anim, legacy_batch);
   ASSERT_FALSE(legacy_batch.archetypes.empty());
 
-  const auto spec =
-      Render::GL::champion_make_static_attachment(0, 9U, frame, bone_world);
+  const auto spec = Render::GL::champion_make_static_attachment(0, 9U, frame);
   bake_and_compare_single(legacy_batch, spec, bone_world);
 }
 
@@ -264,8 +308,7 @@ TEST(BakedHorseAttachmentWorldPosition, SaddleBagMatchesLegacySubmit) {
   Render::GL::SaddleBagRenderer::submit(ctx, frames, variant, anim, legacy_batch);
   ASSERT_FALSE(legacy_batch.archetypes.empty());
 
-  const auto spec =
-      Render::GL::saddle_bag_make_static_attachment(0, 9U, frame, bone_world);
+  const auto spec = Render::GL::saddle_bag_make_static_attachment(0, 9U, frame);
   bake_and_compare_single(legacy_batch, spec, bone_world);
 }
 
@@ -292,7 +335,7 @@ TEST(BakedHorseAttachmentWorldPosition, ScaleBardingChestMatchesLegacySubmit) {
   ASSERT_FALSE(legacy_batch.archetypes.empty());
 
   const auto spec = Render::GL::scale_barding_make_static_attachment(
-      Render::GL::scale_barding_chest_archetype(), 0, 9U, chest_frame, bone_world);
+      Render::GL::scale_barding_chest_archetype(), 0, 9U, chest_frame);
   bake_and_compare_single(legacy_batch, spec, bone_world);
 }
 
@@ -315,7 +358,7 @@ TEST(BakedHorseAttachmentWorldPosition, ScaleBardingBarrelMatchesLegacySubmit) {
   ASSERT_FALSE(legacy_batch.archetypes.empty());
 
   const auto spec = Render::GL::scale_barding_make_static_attachment(
-      Render::GL::scale_barding_barrel_archetype(), 0, 9U, barrel_frame, bone_world);
+      Render::GL::scale_barding_barrel_archetype(), 0, 9U, barrel_frame);
   bake_and_compare_single(legacy_batch, spec, bone_world);
 }
 
@@ -338,7 +381,7 @@ TEST(BakedHorseAttachmentWorldPosition, LeatherBardingChestMatchesLegacySubmit) 
   ASSERT_FALSE(legacy_batch.archetypes.empty());
 
   const auto spec = Render::GL::leather_barding_make_static_attachment(
-      Render::GL::leather_barding_chest_archetype(), 0, 9U, chest_frame, bone_world);
+      Render::GL::leather_barding_chest_archetype(), 0, 9U, chest_frame);
   bake_and_compare_single(legacy_batch, spec, bone_world);
 }
 

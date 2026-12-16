@@ -585,7 +585,7 @@ auto apply_commander_airborne_pose(const SoldierScope& sc,
   const auto& commander_jump = sc.animation.commander_jump;
   const auto* creature_presentation = sc.unit.creature_presentation;
 
-  if (commander_jump.height_offset > 0.0F) {
+  if (commander_jump.height_offset != 0.0F) {
     RCP::set_model_world_y(inst_ctx.model,
                            RCP::model_world_origin(inst_ctx.model).y() +
                                commander_jump.height_offset);

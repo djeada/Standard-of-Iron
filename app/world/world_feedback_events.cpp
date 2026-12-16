@@ -51,6 +51,13 @@ auto combat_feedback_tick(Engine::Core::World& world,
   hit.x = transform->position.x;
   hit.y = label_height_of(*target, *transform);
   hit.z = transform->position.z;
+  // A number beside the blow, not over the middle of the squad it fell on.
+  if (style == FeedbackStyle::Struck && event.contact_point.has_value()) {
+    constexpr float k_above_the_blow = 0.45F;
+    hit.x = event.contact_point->x();
+    hit.y = event.contact_point->y() + k_above_the_blow;
+    hit.z = event.contact_point->z();
+  }
   hit.amount = event.damage;
   hit.severity = unit->max_health > 0
                      ? std::clamp(static_cast<float>(event.damage) /

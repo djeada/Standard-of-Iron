@@ -938,7 +938,6 @@ void GameEngine::publish_presentation_frame() {
   frame->target_focus = m_focus->markers();
   frame->objective_marker = m_mission->stages().active_target();
   frame->commander_rally_preview_pos = m_commander_view_model->rally_preview_position();
-  frame->commander_overlay = m_commander_view_model->overlay_frame();
   frame->commander_pose = m_commander_view_model->presented_pose();
   frame->formation_placement =
       App::Core::FrameUiCoordinator::capture_formation_placement(
@@ -1031,7 +1030,8 @@ auto GameEngine::render(int pixel_width, int pixel_height) -> quint64 {
   if (presentation->commander_pose.has_value()) {
     m_renderer->set_presented_commander_pose(presentation->commander_pose->entity_id,
                                              presentation->commander_pose->position,
-                                             presentation->commander_pose->yaw);
+                                             presentation->commander_pose->yaw,
+                                             presentation->commander_pose->lift);
   } else {
     m_renderer->clear_presented_commander_pose();
   }
@@ -1164,13 +1164,7 @@ void GameEngine::render_effects_pass(const App::Core::PresentationFrame& present
        .interaction_targeting = &presentation.interaction_targeting,
        .objective_marker = presentation.objective_marker,
        .effects = &effects_snapshot->render_effects_frame(),
-       .snapshot = effects_snapshot.get()},
-      [this, &presentation, &effects_snapshot]() {
-        m_commander_overlay_pass.render(presentation.commander_overlay,
-                                        *effects_snapshot,
-                                        *m_renderer,
-                                        m_renderer->get_animation_time());
-      });
+       .snapshot = effects_snapshot.get()});
 }
 
 void GameEngine::set_input_viewport_size(qreal width, qreal height) {

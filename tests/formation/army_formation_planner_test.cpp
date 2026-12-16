@@ -82,7 +82,6 @@ auto plan_for(Engine::Core::World& world,
   request.facing = facing;
   request.intent = intent;
   request.spacing = 1.5F;
-  request.preserve_previous_slots = false;
   return ArmyFormationPlanner::plan(world, request);
 }
 
@@ -297,7 +296,6 @@ TEST_F(ArmyFormationPlannerTest, ExplicitFrontageOverridesTheTemplateWidth) {
   request.spacing = 1.5F;
   request.frontage = 30.0F;
   request.resolve_terrain = false;
-  request.preserve_previous_slots = false;
 
   auto const plan = ArmyFormationPlanner::plan(world, request);
   ASSERT_TRUE(plan.valid) << plan.rejection_reason;
@@ -330,7 +328,6 @@ TEST_F(ArmyFormationPlannerTest, FlankPreferenceMovesTheCavalryWeight) {
     request.intent = ArmyFormationIntent::FactionDefault;
     request.spacing = 1.5F;
     request.resolve_terrain = false;
-    request.preserve_previous_slots = false;
     request.options.flank_preference = preference;
     auto const plan = ArmyFormationPlanner::plan(world, request);
     int count = 0;
@@ -415,7 +412,6 @@ TEST_F(ArmyFormationPlannerTest, CompositeByRoleIgnoresFactionBlocks) {
   request.intent = ArmyFormationIntent::FactionDefault;
   request.spacing = 1.5F;
   request.resolve_terrain = false;
-  request.preserve_previous_slots = false;
   request.options.mixed_policy = Game::Formation::MixedDoctrinePolicy::CompositeByRole;
 
   auto const plan = ArmyFormationPlanner::plan(world, request);
@@ -443,7 +439,6 @@ TEST_F(ArmyFormationPlannerTest, CommanderDoctrinePolicyFollowsTheCommander) {
   request.intent = ArmyFormationIntent::FactionDefault;
   request.spacing = 1.5F;
   request.resolve_terrain = false;
-  request.preserve_previous_slots = false;
   request.options.mixed_policy =
       Game::Formation::MixedDoctrinePolicy::CommanderDoctrine;
 
@@ -595,7 +590,6 @@ TEST_F(ArmyFormationPlannerTest, ColumnWithNoCoreMembersDoesNotDivideByZero) {
     request.intent = ArmyFormationIntent::Column;
     request.spacing = 1.5F;
     request.options.frontage_scale = scale;
-    request.preserve_previous_slots = false;
     auto const plan = ArmyFormationPlanner::plan(world, request);
     EXPECT_TRUE(plan.valid) << plan.rejection_reason;
     EXPECT_EQ(plan.slot_list.size(), units.size());

@@ -19,6 +19,7 @@ add_executable(
     formation/army_formation_registry_test.cpp
     formation/formation_data_loader_test.cpp
     formation/formation_movement_test.cpp
+    formation/march_geometry_test.cpp
     formation/formation_terrain_navigation_test.cpp
     formation/battle_order_layout_test.cpp
     map/map_crossing_traversal_test.cpp

@@ -95,7 +95,8 @@ auto every_payload() -> std::vector<Payload> {
   deploy.intent = Game::Formation::ArmyFormationIntent::Encirclement;
   deploy.doctrine = "roman_manipular";
   deploy.options.flank_preference = Game::Formation::FlankPreference::StrongLeft;
-  deploy.options.movement_policy = Game::Formation::MovementPolicy::MaintainFormation;
+  deploy.kind = Game::Systems::MoveOrderKind::AttackMove;
+  deploy.queue = true;
   deploy.options.ranged_placement = Game::Formation::RangedPlacement::Front;
   deploy.options.mixed_policy =
       Game::Formation::MixedDoctrinePolicy::SeparateContingents;
@@ -176,7 +177,6 @@ TEST(CommandCodecTest, ADeployWithTheLastValueOfEveryOptionSurvivesTheRoundTrip)
   deploy.units = {1};
   deploy.intent = Game::Formation::ArmyFormationIntent::ElephantScreen;
   deploy.options.flank_preference = Game::Formation::FlankPreference::Split;
-  deploy.options.movement_policy = Game::Formation::MovementPolicy::DoctrineDefault;
   deploy.options.ranged_placement = Game::Formation::RangedPlacement::Automatic;
   deploy.options.mixed_policy = Game::Formation::MixedDoctrinePolicy::MajorityDoctrine;
   const Command original{.owner_id = 1, .payload = deploy};

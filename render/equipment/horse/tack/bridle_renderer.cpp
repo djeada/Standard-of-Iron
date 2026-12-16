@@ -4,70 +4,95 @@
 
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/horse/horse_attachment_archetype.h"
+#include "render/equipment/horse/tack/tack_mesh.h"
+#include "render/geom/primitives.h"
 
 namespace Render::GL {
 
 namespace {
 
 constexpr std::uint8_t k_bridle_slot = 0U;
-constexpr float k_headband_radius = 0.012F;
-constexpr float k_noseband_radius = 0.010F;
-constexpr float k_cheek_radius = 0.011F;
-constexpr float k_throatlatch_radius = 0.010F;
+constexpr std::uint8_t k_ring_slot = 1U;
 
-auto local_from_frame(const HorseAttachmentFrame& base,
-                      const QVector3D& world_point) -> QVector3D {
-  return QVector3D(QVector3D::dotProduct(world_point - base.origin, base.right),
-                   QVector3D::dotProduct(world_point - base.origin, base.up),
-                   QVector3D::dotProduct(world_point - base.origin, base.forward));
+auto make_browband() -> std::unique_ptr<Mesh> {
+  std::array<QVector3D, 9> const path{{
+      {-0.126F, 1.828F, 0.955F},
+      {-0.143F, 1.857F, 0.994F},
+      {-0.127F, 1.886F, 1.025F},
+      {-0.086F, 1.904F, 1.058F},
+      {0.0F, 1.915F, 1.080F},
+      {0.086F, 1.904F, 1.058F},
+      {0.127F, 1.886F, 1.025F},
+      {0.143F, 1.857F, 0.994F},
+      {0.126F, 1.828F, 0.955F},
+  }};
+  return make_tack_strap(
+      path, horse_baseline_head_frame().origin, {0.0F, 0.8F, -0.6F}, 0.032F, 0.011F);
 }
 
-void add_bridle_segment(RenderArchetypeBuilder& builder,
-                        const HorseAttachmentFrame& base,
-                        const QVector3D& start_world,
-                        const QVector3D& end_world,
-                        float radius) {
-  builder.add_palette_cylinder(local_from_frame(base, start_world),
-                               local_from_frame(base, end_world),
-                               radius,
-                               k_bridle_slot,
-                               nullptr,
-                               1.0F,
-                               4);
+auto make_noseband() -> std::unique_ptr<Mesh> {
+  std::array<QVector3D, 13> const path{{
+      {0.0F, 1.563F, 1.096F},
+      {-0.058F, 1.575F, 1.114F},
+      {-0.077F, 1.595F, 1.137F},
+      bridle_ring(-1.0F),
+      {-0.076F, 1.642F, 1.196F},
+      {-0.048F, 1.665F, 1.223F},
+      {0.0F, 1.672F, 1.238F},
+      {0.048F, 1.665F, 1.223F},
+      {0.076F, 1.642F, 1.196F},
+      bridle_ring(1.0F),
+      {0.077F, 1.595F, 1.137F},
+      {0.058F, 1.575F, 1.114F},
+      {0.0F, 1.563F, 1.096F},
+  }};
+  return make_tack_strap(
+      path, horse_baseline_head_frame().origin, {0.0F, 0.8F, -0.6F}, 0.034F, 0.012F);
+}
+
+auto make_headstall() -> std::unique_ptr<Mesh> {
+  // Leave the eyes exposed. Both cheek pieces meet just behind the ears.
+  std::array<QVector3D, 15> const path{{
+      bridle_ring(-1.0F),
+      {-0.115F, 1.669F, 1.104F},
+      {-0.147F, 1.724F, 1.048F},
+      {-0.158F, 1.781F, 0.993F},
+      {-0.138F, 1.842F, 0.958F},
+      {-0.122F, 1.894F, 0.943F},
+      {-0.088F, 1.925F, 0.932F},
+      {0.0F, 1.944F, 0.923F},
+      {0.088F, 1.925F, 0.932F},
+      {0.122F, 1.894F, 0.943F},
+      {0.138F, 1.842F, 0.958F},
+      {0.158F, 1.781F, 0.993F},
+      {0.147F, 1.724F, 1.048F},
+      {0.115F, 1.669F, 1.104F},
+      bridle_ring(1.0F),
+  }};
+  return make_tack_strap(
+      path, horse_baseline_head_frame().origin, {0.0F, 0.6F, 0.8F}, 0.024F, 0.011F);
 }
 
 } // namespace
 
 auto bridle_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = [] {
-    const auto head = horse_baseline_head_frame();
-    const auto muzzle = horse_baseline_muzzle_frame();
-
+    static const auto brow = make_browband();
+    static const auto nose = make_noseband();
+    static const auto cheeks = make_headstall();
     RenderArchetypeBuilder builder("horse_bridle");
-
-    QVector3D const headband_start = head.origin + head.right * 0.22F + head.up * 0.15F;
-    QVector3D const headband_end = head.origin - head.right * 0.22F + head.up * 0.15F;
-    add_bridle_segment(builder, head, headband_start, headband_end, k_headband_radius);
-
-    QVector3D const noseband_start =
-        muzzle.origin + muzzle.right * 0.20F + muzzle.forward * 0.10F;
-    QVector3D const noseband_end =
-        muzzle.origin - muzzle.right * 0.20F + muzzle.forward * 0.10F;
-    add_bridle_segment(builder, head, noseband_start, noseband_end, k_noseband_radius);
-
-    for (int i = 0; i < 2; ++i) {
-      float const side = (i == 0) ? 1.0F : -1.0F;
-      QVector3D const cheek_top =
-          head.origin + head.right * side * 0.22F + head.up * 0.15F;
-      QVector3D const cheek_bottom =
-          muzzle.origin + muzzle.right * side * 0.20F + muzzle.forward * 0.10F;
-      add_bridle_segment(builder, head, cheek_top, cheek_bottom, k_cheek_radius);
+    for (auto* strap : {brow.get(), nose.get(), cheeks.get()}) {
+      builder.add_palette_mesh(strap, {}, k_bridle_slot, nullptr, 1.0F, 4);
     }
-
-    QVector3D const throatlatch_start = head.origin - head.up * 0.10F;
-    QVector3D const throatlatch_end = head.origin - head.up * 0.25F;
-    add_bridle_segment(
-        builder, head, throatlatch_start, throatlatch_end, k_throatlatch_radius);
+    for (float side : {-1.0F, 1.0F}) {
+      const auto centre = bridle_ring(side) - horse_baseline_head_frame().origin;
+      builder.add_palette_mesh(get_unit_sphere(5, 10),
+                               box_local_model(centre, {0.014F, 0.032F, 0.032F}),
+                               k_ring_slot,
+                               nullptr,
+                               1.0F,
+                               1);
+    }
     return std::move(builder).build();
   }();
   return archetype;
@@ -79,18 +104,20 @@ auto bridle_fill_role_colors(const HorseVariant& variant,
   if (max < k_bridle_role_count) {
     return 0;
   }
-  out[0] = variant.tack_color;
+  out[k_bridle_slot] = variant.tack_color * 0.48F;
+  out[k_ring_slot] = {0.78F, 0.52F, 0.205F};
   return k_bridle_role_count;
 }
 
 auto bridle_make_static_attachment(std::uint16_t socket_bone_index,
                                    std::uint8_t base_role_byte,
-                                   const HorseAttachmentFrame& bind_pose_frame,
-                                   const QMatrix4x4& bind_palette_socket_bone)
+                                   const HorseAttachmentFrame& bind_pose_frame)
     -> Render::Creature::StaticAttachmentSpec {
   auto spec = make_static_attachment_spec_from_horse_renderer(
-      bridle_archetype(), socket_bone_index, bind_pose_frame, bind_palette_socket_bone);
+      bridle_archetype(), socket_bone_index, bind_pose_frame);
   spec.palette_role_remap[k_bridle_slot] = base_role_byte;
+  spec.palette_role_remap[k_ring_slot] =
+      static_cast<std::uint8_t>(base_role_byte + k_ring_slot);
   return spec;
 }
 
@@ -99,7 +126,8 @@ void BridleRenderer::submit(const DrawContext& ctx,
                             const HorseVariant& variant,
                             const HorseAnimationContext&,
                             EquipmentBatch& batch) {
-  std::array<QVector3D, 1> const palette{variant.tack_color};
+  std::array<QVector3D, k_bridle_role_count> palette{};
+  bridle_fill_role_colors(variant, palette.data(), palette.size());
   append_horse_attachment_archetype(
       batch, ctx, frames.head, bridle_archetype(), palette);
 }
