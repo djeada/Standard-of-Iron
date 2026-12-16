@@ -73,10 +73,13 @@ struct FormationDoctrine {
   [[nodiscard]] auto supports(ArmyFormationIntent intent) const -> bool;
 };
 
+// Every doctrine is data: assets/data/formations/army/*.json, loaded on first
+// use. "neutral" stands in for a doctrine that is not there.
 class DoctrineRegistry {
 public:
   static auto instance() -> DoctrineRegistry&;
 
+  // Forgets every doctrine and loads the shipped files again.
   void reset_to_defaults();
   void clear();
 
@@ -96,15 +99,10 @@ public:
                                          int member_count) const -> std::string;
 
 private:
-  DoctrineRegistry();
+  DoctrineRegistry() = default;
 
   std::unordered_map<FormationDoctrineId, FormationDoctrine> m_doctrines;
-  FormationDoctrine m_neutral;
+  bool m_loaded{false};
 };
-
-[[nodiscard]] auto make_neutral_doctrine() -> FormationDoctrine;
-[[nodiscard]] auto make_rome_doctrine() -> FormationDoctrine;
-[[nodiscard]] auto make_carthage_doctrine() -> FormationDoctrine;
-[[nodiscard]] auto make_iron_sepulcher_doctrine() -> FormationDoctrine;
 
 } // namespace Game::Formation

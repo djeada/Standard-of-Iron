@@ -605,6 +605,7 @@
         <!-- Formation doctrines and unit layouts -->
         <file>assets/data/formations/army/carthage.json</file>
         <file>assets/data/formations/army/iron_sepulcher.json</file>
+        <file>assets/data/formations/army/neutral.json</file>
         <file>assets/data/formations/army/rome.json</file>
         <file>assets/data/formations/unit_layouts/carthage_beast_spread.json</file>
         <file>assets/data/formations/unit_layouts/carthage_cavalry_line.json</file>

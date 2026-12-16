@@ -179,7 +179,98 @@ auto parse_intent_template(ArmyFormationIntent intent,
   return tmpl;
 }
 
+void load_directory(const QString& root,
+                    const QString& sub_dir,
+                    FormationContentReport& report,
+                    bool is_doctrine) {
+  QDir const dir(QDir(root).filePath(sub_dir));
+  if (!dir.exists()) {
+    return;
+  }
+  QDirIterator it(dir.absolutePath(),
+                  QStringList{QStringLiteral("*.json")},
+                  QDir::Files | QDir::Readable);
+  while (it.hasNext()) {
+    const QString path = it.next();
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+      report.issues.push_back({path, QStringLiteral("Could not open file"), true});
+      continue;
+    }
+    QJsonParseError error{};
+    auto const document = QJsonDocument::fromJson(file.readAll(), &error);
+    if (error.error != QJsonParseError::NoError) {
+      report.issues.push_back(
+          {path,
+           QStringLiteral("JSON parse error: %1").arg(error.errorString()),
+           true});
+      continue;
+    }
+    if (!document.isObject()) {
+      report.issues.push_back(
+          {path, QStringLiteral("Root value must be an object"), true});
+      continue;
+    }
+    if (is_doctrine) {
+      FormationDataLoader::load_doctrine(document.object(), report, path);
+    } else {
+      FormationDataLoader::load_layout(document.object(), report, path);
+    }
+  }
+}
+
+auto data_root(const QString& root_path) -> QString {
+  return root_path.isEmpty()
+             ? resolve_data_path(QStringLiteral("assets/data/formations"))
+             : root_path;
+}
+
+void log_report(const FormationContentReport& report) {
+  for (const auto& issue : report.issues) {
+    if (issue.fatal) {
+      qCWarning(formation_data_logger()) << issue.file << issue.message;
+    } else {
+      qCInfo(formation_data_logger()) << issue.file << issue.message;
+    }
+  }
+}
+
 } // namespace
+
+auto FormationDataLoader::load_doctrines(const QString& root_path)
+    -> FormationContentReport {
+  FormationContentReport report;
+  QString const root = data_root(root_path);
+  if (root.isEmpty()) {
+    qCWarning(formation_data_logger()) << "No formation data directory found";
+    return report;
+  }
+  load_directory(root, QStringLiteral("army"), report, true);
+  log_report(report);
+  return report;
+}
+
+auto FormationDataLoader::load_all(const QString& root_path) -> FormationContentReport {
+  FormationContentReport report;
+
+  merge_troop_profiles_from_catalog();
+
+  QString const root = data_root(root_path);
+  if (root.isEmpty()) {
+    qCWarning(formation_data_logger()) << "No formation data directory found";
+    validate(report);
+    return report;
+  }
+
+  load_directory(root, QStringLiteral("unit_layouts"), report, false);
+  load_directory(root, QStringLiteral("army"), report, true);
+
+  validate(report);
+  log_report(report);
+  qCInfo(formation_data_logger()) << "Formation content:" << report.summary();
+
+  return report;
+}
 
 auto FormationContentReport::has_errors() const -> bool {
   return std::any_of(
@@ -209,8 +300,9 @@ auto FormationDataLoader::load_doctrine(const QJsonObject& root,
     return false;
   }
 
-  FormationDoctrine doctrine =
-      DoctrineRegistry::instance().get_or_neutral(id.toStdString());
+  // A file overlays a doctrine already loaded under its id, or starts one.
+  const auto* existing = DoctrineRegistry::instance().find(id.toStdString());
+  FormationDoctrine doctrine = existing != nullptr ? *existing : FormationDoctrine{};
   doctrine.id = id.toStdString();
 
   auto const display = root.value(QStringLiteral("display_name")).toString();
@@ -239,13 +331,10 @@ auto FormationDataLoader::load_doctrine(const QJsonObject& root,
       continue;
     }
 
-    auto const* built_in = DoctrineRegistry::instance().find(doctrine.id);
     DoctrineIntentTemplate base;
-    if (built_in != nullptr) {
-      if (auto found = built_in->intents.find(static_cast<int>(*parsed_intent));
-          found != built_in->intents.end()) {
-        base = found->second;
-      }
+    if (auto found = doctrine.intents.find(static_cast<int>(*parsed_intent));
+        found != doctrine.intents.end()) {
+      base = found->second;
     }
     doctrine.intents[static_cast<int>(*parsed_intent)] = parse_intent_template(
         *parsed_intent, it.value().toObject(), report, source, std::move(base));
@@ -423,76 +512,6 @@ void FormationDataLoader::merge_troop_profiles_from_catalog() {
       roles.merge_profile(troop, *troop_class.formation_profile);
     }
   }
-}
-
-auto FormationDataLoader::load_all(const QString& root_path) -> FormationContentReport {
-  FormationContentReport report;
-
-  merge_troop_profiles_from_catalog();
-
-  QString root = root_path;
-  if (root.isEmpty()) {
-    root = resolve_data_path(QStringLiteral("assets/data/formations"));
-  }
-  if (root.isEmpty()) {
-    qCInfo(formation_data_logger())
-        << "No formation data directory found; using built-in defaults";
-    validate(report);
-    return report;
-  }
-
-  auto load_directory = [&](const QString& sub_dir, bool is_doctrine) {
-    QDir const dir(QDir(root).filePath(sub_dir));
-    if (!dir.exists()) {
-      return;
-    }
-    QDirIterator it(dir.absolutePath(),
-                    QStringList{QStringLiteral("*.json")},
-                    QDir::Files | QDir::Readable);
-    while (it.hasNext()) {
-      const QString path = it.next();
-      QFile file(path);
-      if (!file.open(QIODevice::ReadOnly)) {
-        report.issues.push_back({path, QStringLiteral("Could not open file"), true});
-        continue;
-      }
-      QJsonParseError error{};
-      auto const document = QJsonDocument::fromJson(file.readAll(), &error);
-      if (error.error != QJsonParseError::NoError) {
-        report.issues.push_back(
-            {path,
-             QStringLiteral("JSON parse error: %1").arg(error.errorString()),
-             true});
-        continue;
-      }
-      if (!document.isObject()) {
-        report.issues.push_back(
-            {path, QStringLiteral("Root value must be an object"), true});
-        continue;
-      }
-      if (is_doctrine) {
-        load_doctrine(document.object(), report, path);
-      } else {
-        load_layout(document.object(), report, path);
-      }
-    }
-  };
-
-  load_directory(QStringLiteral("unit_layouts"), false);
-  load_directory(QStringLiteral("army"), true);
-
-  validate(report);
-
-  for (const auto& issue : report.issues) {
-    if (issue.fatal) {
-      qCWarning(formation_data_logger()) << issue.file << issue.message;
-    } else {
-      qCInfo(formation_data_logger()) << issue.file << issue.message;
-    }
-  }
-  qCInfo(formation_data_logger()) << "Formation content:" << report.summary();
-
-  return report;
 }
 
 } // namespace Game::Formation

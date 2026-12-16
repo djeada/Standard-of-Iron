@@ -104,7 +104,8 @@ but they fill it differently: different roles in different places, different
 frontage, depth and reserve. Templates match troops by **role tags** (line
 infantry, spear infantry, cavalry, skirmisher, reserve, command, siege) rather
 than troop types, so a new troop type slots into existing doctrines by declaring
-its roles.
+its roles. Doctrines are data only, one file per nation in
+`assets/data/formations/army/`; a new nation's way of fighting is a new file.
 
 ### The shapes
 
