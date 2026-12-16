@@ -41,7 +41,7 @@ CheckBox {
     }
 
     indicator: Rectangle {
-        x: 0
+        x: control.mirrored ? control.width - width - control.rightPadding : control.leftPadding
         y: (control.height - height) / 2
         implicitWidth: Design.Metrics.iconSmall
         implicitHeight: Design.Metrics.iconSmall
@@ -88,7 +88,9 @@ CheckBox {
     }
 
     contentItem: Text {
-        leftPadding: control.indicator.width + control.spacing
+        leftPadding: control.indicator && !control.mirrored ? control.indicator.width + control.spacing : 0
+        rightPadding: control.indicator && control.mirrored ? control.indicator.width + control.spacing : 0
+        horizontalAlignment: control.mirrored ? Text.AlignRight : Text.AlignLeft
         text: control.text
         color: control.interactive ? Design.Theme.textPrimary : Design.Theme.textDisabled
         font.family: Design.Typography.family

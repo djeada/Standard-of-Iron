@@ -12,6 +12,8 @@
 #include <string_view>
 #include <utility>
 
+#include "animation/locomotion_manifest.h"
+#include "animation/rig/humanoid_proportions.h"
 #include "render/creature/gpu/rigged_mesh_bake.h"
 #include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
@@ -20,6 +22,7 @@
 #include "render/creature/primitive_geometry.h"
 #include "render/creature/spec.h"
 #include "render/frame/submitter.h"
+#include "render/geom/garment_shell.h"
 
 namespace {
 
@@ -427,7 +430,7 @@ TEST(HumanoidSpecTest, FullSpecKeepsArmsAndLegsTaperedTowardExtremities) {
                                            : prim->params.radius;
   };
 
-  EXPECT_EQ(foot->shape, Render::Creature::PrimitiveShape::OrientedSphere);
+  EXPECT_EQ(foot->shape, Render::Creature::PrimitiveShape::Mesh);
 
   for (auto const* segment : {upper_arm_top,
                               upper_arm_bot,
@@ -454,7 +457,91 @@ TEST(HumanoidSpecTest, FullSpecKeepsArmsAndLegsTaperedTowardExtremities) {
   EXPECT_GT(distal_radius(upper_arm_bot), distal_radius(forearm_bot));
   EXPECT_GT(distal_radius(thigh_bot), distal_radius(calf_bot));
   EXPECT_GT(knee->params.radius, ankle->params.radius);
-  EXPECT_GT(foot->params.half_extents.z(), foot->params.half_extents.x());
+}
+
+TEST(HumanoidSpecTest, ShoeSoleMatchesGaitContactsAtBothDetailLevels) {
+  auto const& spec = humanoid_creature_spec();
+  for (auto const* lod : {&spec.lod_full, &spec.lod_minimal}) {
+    auto const* foot = find_primitive(lod->primitives, "humanoid_full_foot_l");
+    ASSERT_NE(foot, nullptr);
+    ASSERT_NE(foot->custom_mesh, nullptr);
+    for (float const pitch : {-0.66F, -0.44F, 0.0F, 0.28F}) {
+      float const height = Render::GL::HumanProportions::FOOT_Y_OFFSET_DEFAULT +
+                           Animation::humanoid_foot_contact_lift(pitch);
+      float lowest = std::numeric_limits<float>::max();
+      for (auto const& v : foot->custom_mesh->get_vertices()) {
+        lowest = std::min(lowest,
+                          height + v.position[1] * std::cos(pitch) +
+                              v.position[2] * std::sin(pitch));
+      }
+      EXPECT_NEAR(lowest, 0.0F, 0.005F);
+    }
+  }
+}
+
+TEST(HumanoidSpecTest, ShoeSoleAndCuffFollowTheCorrectBonesAtBothDetailLevels) {
+  auto const& spec = humanoid_creature_spec();
+  auto const bind = Render::Humanoid::humanoid_bind_palette();
+  constexpr float u = static_cast<float>(Render::GL::GarmentDetail::Shoe);
+  constexpr float sole = -Render::GL::HumanProportions::FOOT_Y_OFFSET_DEFAULT;
+  for (auto const* lod : {&spec.lod_full, &spec.lod_minimal}) {
+    for (bool left : {true, false}) {
+      auto const* foot = find_primitive(
+          lod->primitives, left ? "humanoid_full_foot_l" : "humanoid_full_foot_r");
+      ASSERT_NE(foot, nullptr);
+      ASSERT_NE(foot->custom_mesh, nullptr);
+      EXPECT_EQ(foot->mesh_skinning, Render::Creature::MeshSkinning::Authored);
+      auto const ankle = foot->params.anchor_bone;
+      auto const shin =
+          static_cast<std::size_t>(left ? HumanoidBone::KneeL : HumanoidBone::KneeR);
+      auto const up = (bind[ankle].inverted() * bind[shin]).mapVector({0, -1, 0});
+      int flexible = 0;
+      int rim = 0;
+      for (auto const& v : foot->custom_mesh->get_vertices()) {
+        EXPECT_GE(v.tex_coord[0], u);
+        EXPECT_LE(v.tex_coord[0], u + 1.0F);
+        EXPECT_EQ(v.bone_indices[0], ankle);
+        EXPECT_EQ(v.bone_indices[1], shin);
+        EXPECT_NEAR(v.bone_weights[0] + v.bone_weights[1], 1.0F, 1e-5F);
+        if (v.tex_coord[1] < 0.4F) {
+          EXPECT_FLOAT_EQ(v.bone_weights[0], 1.0F);
+          EXPECT_NEAR(v.tex_coord[1], (v.position[1] - sole) / (0.077F - sole), 1e-5F);
+        } else if (v.tex_coord[1] > 0.99F) {
+          ++rim;
+          EXPECT_FLOAT_EQ(v.bone_weights[1], 1.0F);
+          QVector3D const point{v.position[0], v.position[1], v.position[2]};
+          EXPECT_NEAR(QVector3D::dotProduct(up, point), 0.077F, 1e-5F);
+        } else if (v.bone_weights[0] > 0.0F && v.bone_weights[1] > 0.0F) {
+          ++flexible;
+        }
+      }
+      EXPECT_GT(flexible, 0);
+      EXPECT_GT(rim, 0);
+    }
+  }
+}
+
+TEST(HumanoidSpecTest, TunicBorderClearsBothThighsInTheBindPose) {
+  auto const& parts = humanoid_creature_spec().lod_full.primitives;
+  auto const* hem = find_primitive(parts, "humanoid_full_pelvis_block");
+  ASSERT_NE(hem, nullptr);
+  ASSERT_NE(hem->custom_mesh, nullptr);
+  auto const bind = Render::Humanoid::humanoid_bind_palette();
+  for (auto hip : {HumanoidBone::HipL, HumanoidBone::HipR}) {
+    auto const to_thigh =
+        bind[static_cast<std::size_t>(hip)].inverted() * bind[hem->params.anchor_bone];
+    int checked = 0;
+    for (auto const& v : hem->custom_mesh->get_vertices()) {
+      if (v.tex_coord[1] > 0.20F) {
+        continue;
+      }
+      QVector3D const p =
+          to_thigh.map(QVector3D(v.position[0], v.position[1], v.position[2]));
+      EXPECT_GT(std::hypot(p.x(), p.z()), HP::UPPER_LEG_R * 1.12F);
+      ++checked;
+    }
+    EXPECT_GT(checked, 0);
+  }
 }
 
 TEST(HumanoidSpecTest, CurvedLimbSectionsMeetWithContinuousSurfaceNormals) {

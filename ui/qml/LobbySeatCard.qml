@@ -126,7 +126,7 @@ Rectangle {
                     source: root.faction_info.emblem || ""
                     fillMode: Image.PreserveAspectFit
                     smooth: true
-                    mipmap: true
+                    mipmap: false
                     visible: source.toString() !== "" && status === Image.Ready
                 }
 

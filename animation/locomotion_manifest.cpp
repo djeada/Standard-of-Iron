@@ -372,6 +372,7 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
   float z_pos = 0.0F;
   float lateral_unit = 0.0F;
   float pitch = 0.0F;
+  float toe_drop = 0.0F;
   float foot_y = inputs.ground_y + inputs.foot_y_offset;
   float const foot_turn_scale = 1.0F - turn_amount * lateral_sign * 0.45F;
   float const acceleration_stride_scale =
@@ -395,7 +396,8 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
 
     float const heel_roll = 1.0F - smoothstep(std::clamp(t / 0.22F, 0.0F, 1.0F));
 
-    float const toe_roll = smoothstep(std::clamp((t - 0.52F) / 0.48F, 0.0F, 1.0F));
+    float const push_start = lerp(0.52F, 0.31F, run_blend);
+    float const toe_roll = smoothstep((t - push_start) / (1.0F - push_start));
     pitch =
         (profile.heel_strike_pitch * heel_roll) + (profile.toe_off_pitch * toe_roll);
   } else {
@@ -412,7 +414,6 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
             (foot_stride_length * 1.00F) * travel_curve;
     lateral_unit = -0.5F + travel_curve;
     foot_y +=
-
         smooth_pulse(t, 0.0F, 0.30F, 0.80F) * profile.heel_recovery * step_scale +
         lift_curve * foot_step_height +
         std::sin(t * std::numbers::pi_v<float>) * profile.knee_drive * step_scale +
@@ -422,10 +423,21 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
     float const reach = smoothstep(std::clamp((t - 0.45F) / 0.55F, 0.0F, 1.0F));
     pitch = std::lerp(profile.toe_off_pitch, profile.swing_clearance_pitch, recover);
     pitch = std::lerp(pitch, profile.heel_strike_pitch, reach);
+    // Let the toes trail the folding shin, then unfold before landing.
+    // Only the forward part of the stride draws the heel up behind the knee.
+    float const fold = smooth_pulse(t, 0.0F, 0.36F, 0.80F);
+    toe_drop = fold * lerp(0.47F, 1.57F, run_blend) * std::max(0.0F, travel.forward);
   }
 
-  out_pitch = pitch * locomotion_blend;
+  // The foot rotates about the airborne ankle. Keep the existing heel
+  // trajectory unless the rotated toe would touch the ground.
+  out_pitch = (pitch - toe_drop) * locomotion_blend;
   foot_y += ankle_lift_for_pitch(pitch);
+  float const rest_height = inputs.ground_y + inputs.foot_y_offset;
+  float lift = (foot_y - rest_height) * locomotion_blend;
+  if (toe_drop > 0.0F) {
+    lift = std::max(lift, ankle_lift_for_pitch(out_pitch));
+  }
 
   float const stance_turn_bias =
       turn_amount * lateral_sign * (0.014F + 0.006F * locomotion_blend);
@@ -447,8 +459,7 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
 
   return {
       base_foot.x + (target_x - base_foot.x) * locomotion_blend,
-      inputs.ground_y + inputs.foot_y_offset +
-          (foot_y - (inputs.ground_y + inputs.foot_y_offset)) * locomotion_blend,
+      rest_height + lift,
       target_z,
   };
 }
@@ -890,12 +901,12 @@ auto resolve_humanoid_locomotion_pose(
   float const turn_step_bias = turn_amount * 0.018F * stride_scale;
 
   auto support_amount = [planted_fraction](float phase) {
-    if (phase < planted_fraction) {
-      float const t = phase / planted_fraction;
-      return 1.0F - smooth_pulse(t, 0.70F, 0.88F, 1.0F);
-    }
-    float const t = (phase - planted_fraction) / (1.0F - planted_fraction);
-    return smooth_pulse(t, 0.82F, 0.94F, 1.0F) * 0.18F;
+    // Load through heel strike and release through toe-off. A pulse
+    // subtracted from full support would reload the departing foot.
+    float const stance = phase / planted_fraction;
+    float const load = smoothstep(stance / 0.18F);
+    float const release = smoothstep((stance - 0.72F) / 0.28F);
+    return load * (1.0F - release);
   };
   auto loading_yield = [planted_fraction](float phase) {
     if (phase >= planted_fraction || planted_fraction <= 1.0e-4F) {
@@ -910,7 +921,10 @@ auto resolve_humanoid_locomotion_pose(
       return 0.0F;
     }
     float const t = (half - planted_fraction) / (0.5F - planted_fraction);
-    return std::sin(std::clamp(t, 0.0F, 1.0F) * std::numbers::pi_v<float>);
+    // Bound the lift velocity as the flight interval opens up in a jog.
+    float const duration = (0.5F - planted_fraction) / (0.5F - k_run_planted_fraction);
+    float const arc = std::sin(t * std::numbers::pi_v<float>);
+    return duration * arc * arc;
   };
   float const flight_lift =
       flight_amount(walk_phase) * k_run_flight_lift * step_scale * run_blend;
@@ -1032,6 +1046,10 @@ auto resolve_humanoid_locomotion_pose(
   }
 
   sample.pelvis_delta.y += authored_pelvis_y + hip_adjust;
+  // The rib cage counters the tilt of the hips over the supporting leg.
+  float const shoulder_roll = support_shift * hip_list * 0.32F;
+  sample.shoulder_l_delta.y += shoulder_roll;
+  sample.shoulder_r_delta.y -= shoulder_roll;
   sample.shoulder_l_delta.y += shoulder_bob * 0.45F + flight_lift -
                                braking_sink * 0.20F - torso_support_drop + hip_adjust;
   sample.shoulder_r_delta.y += shoulder_bob * 0.45F + flight_lift -

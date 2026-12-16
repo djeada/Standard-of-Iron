@@ -959,20 +959,22 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: Design.Metrics.radiusSmall
-            color: root.shade(root.iron, 0.62)
+            color: root.shade(root.iron, 0.88)
             border.width: Design.Metrics.borderThin
-            border.color: root.shade(root.bronze, 0.55)
+            border.color: root.shade(root.bronzeBright, 0.85)
         }
 
         Text {
             id: toastLabel
             anchors.centerIn: parent
             text: modeToast.text
-            color: root.shade(root.bone, 0.95)
+            color: root.bone
             font.family: Design.Typography.family
-            font.pixelSize: root.fontSize(Design.Typography.caption)
+            font.pixelSize: root.fontSize(Design.Typography.label)
             font.weight: Design.Typography.bold
             font.letterSpacing: Design.Typography.trackingWide
+            style: Text.Outline
+            styleColor: root.shade(root.iron, 0.92)
         }
 
         SequentialAnimation {

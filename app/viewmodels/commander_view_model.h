@@ -111,6 +111,9 @@ public:
   Q_INVOKABLE void special_action();
   Q_INVOKABLE void vanguard_rush();
   Q_INVOKABLE void second_wind();
+  // Shouted order to the squads around the commander: "follow", "charge",
+  // "hold" or "advance". Returns how many squads heard it.
+  Q_INVOKABLE int battle_order(const QString& order);
   Q_INVOKABLE void toggle_camera_mode();
   Q_INVOKABLE void toggle_weapon_stance();
   // The equipment bag: opened and closed by the player, it lists the weapon he

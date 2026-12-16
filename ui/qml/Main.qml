@@ -117,7 +117,9 @@ ApplicationWindow {
             return true;
         if (mainWindow.item_accepts_text(item))
             return false;
-        return target === gameViewItem && mainWindow.item_within(item, hud);
+        if (target === gameViewItem)
+            return mainWindow.item_within(item, hud) || mainWindow.item_within(item, tutorial_overlay) || !mainWindow.item_within(item, gameViewItem);
+        return !mainWindow.item_within(item, target);
     }
 
     onActiveFocusItemChanged: {
@@ -720,8 +722,8 @@ ApplicationWindow {
         }
         onCancelled: {
             Design.UiSound.back();
-            multiplayer_screen.visible = false;
             mainWindow.return_to_main_menu();
+            multiplayer_screen.visible = false;
         }
     }
 
@@ -791,8 +793,8 @@ ApplicationWindow {
         }
         onCancelled: function () {
             Design.UiSound.back();
-            mapSelect.visible = false;
             mainWindow.return_to_main_menu();
+            mapSelect.visible = false;
         }
     }
 
@@ -824,8 +826,8 @@ ApplicationWindow {
         }
         onCancelled: function () {
             Design.UiSound.back();
-            campaign_screen.visible = false;
             mainWindow.return_to_main_menu();
+            campaign_screen.visible = false;
         }
     }
 
@@ -856,8 +858,8 @@ ApplicationWindow {
         }
         onCancelled: function () {
             Design.UiSound.back();
-            missions_screen.visible = false;
             mainWindow.return_to_main_menu();
+            missions_screen.visible = false;
         }
     }
 
@@ -878,13 +880,13 @@ ApplicationWindow {
         onSave_requested: function (slot_name) {
             if (typeof game !== 'undefined' && game.saves.save_to_slot)
                 game.saves.save_to_slot(slot_name);
-            save_game_panel.visible = false;
             mainWindow.return_to_main_menu();
+            save_game_panel.visible = false;
         }
         onCancelled: function () {
             Design.UiSound.back();
-            save_game_panel.visible = false;
             mainWindow.return_to_main_menu();
+            save_game_panel.visible = false;
         }
     }
 
@@ -909,8 +911,8 @@ ApplicationWindow {
         }
         onCancelled: function () {
             Design.UiSound.back();
-            load_game_panel.visible = false;
             mainWindow.return_to_main_menu();
+            load_game_panel.visible = false;
         }
     }
 
@@ -933,8 +935,8 @@ ApplicationWindow {
             gameViewItem.forceActiveFocus();
         }
         onCancelled: {
-            replay_library.visible = false;
             mainWindow.return_to_main_menu();
+            replay_library.visible = false;
         }
     }
 
@@ -975,12 +977,13 @@ ApplicationWindow {
         }
         onClose_requested: function () {
             Design.UiSound.back();
-            objectivesPanel.visible = false;
             if (typeof game !== 'undefined' && typeof game.setup.is_mission_match !== 'undefined' && game.setup.is_mission_match && mainWindow.game_started) {
                 mainWindow.game_paused = false;
+                objectivesPanel.visible = false;
                 gameViewItem.forceActiveFocus();
             } else {
                 mainWindow.return_to_main_menu();
+                objectivesPanel.visible = false;
             }
         }
     }
@@ -1002,11 +1005,12 @@ ApplicationWindow {
         onStart_tutorial_requested: mainWindow.start_tutorial()
         onClose_requested: {
             Design.UiSound.back();
-            help_panel.visible = false;
             if (help_panel.from_menu || !mainWindow.game_started) {
                 mainWindow.return_to_main_menu();
+                help_panel.visible = false;
                 return;
             }
+            help_panel.visible = false;
             gameViewItem.forceActiveFocus();
         }
     }

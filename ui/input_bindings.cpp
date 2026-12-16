@@ -137,7 +137,7 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
   const QString combat = QObject::tr("Commander combat");
 
   QVector<Spec> catalog;
-  catalog.reserve(64);
+  catalog.reserve(80);
 
   catalog.append({QStringLiteral("global.menu"),
                   global,
@@ -324,6 +324,15 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                               "the view on them."),
                   QStringLiteral("."),
                   false});
+  catalog.append({QStringLiteral("rts.cycle_production_building"),
+                  rts,
+                  selection,
+                  QObject::tr("Cycle production buildings"),
+                  QObject::tr("Selects your next Barracks, Home, Temple, Marketplace, "
+                              "or Mercenary Camp so you can queue troops or trade from "
+                              "anywhere. Hold Shift to centre the camera on it."),
+                  QStringLiteral("F2"),
+                  false});
   for (int group = 1; group <= InputBindings::kControlGroupCount; ++group) {
     catalog.append({QStringLiteral("%1%2")
                         .arg(QLatin1String(InputBindings::kControlGroupPrefix))
@@ -418,6 +427,62 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                               "clockwise. The mouse wheel does the same."),
                   QStringLiteral("]"),
                   true});
+  catalog.append({QStringLiteral("rts.order_build"),
+                  rts,
+                  orders,
+                  QObject::tr("Open builder structure list"),
+                  QObject::tr("Enters construction mode for selected builders; press "
+                              "1-9 or Alt+1-9 to pick a structure."),
+                  QStringLiteral("B"),
+                  false});
+  catalog.append({QStringLiteral("rts.order_collect"),
+                  rts,
+                  orders,
+                  QObject::tr("Collect resource"),
+                  QObject::tr("Orders selected builders to gather from a clicked "
+                              "resource node or farm."),
+                  QStringLiteral("Y"),
+                  false});
+  catalog.append({QStringLiteral("rts.order_auto_gather"),
+                  rts,
+                  orders,
+                  QObject::tr("Cycle auto gather"),
+                  QObject::tr("Cycles automatic gathering priority for selected "
+                              "builders across any resource, wood, stone, iron, food, "
+                              "and off."),
+                  QStringLiteral("N"),
+                  false});
+  catalog.append({QStringLiteral("rts.order_repair"),
+                  rts,
+                  orders,
+                  QObject::tr("Repair building"),
+                  QObject::tr("Orders selected builders to repair a damaged friendly "
+                              "building."),
+                  QStringLiteral("U"),
+                  false});
+  catalog.append({QStringLiteral("rts.order_dismantle"),
+                  rts,
+                  orders,
+                  QObject::tr("Dismantle building"),
+                  QObject::tr("Orders selected builders to dismantle one of your own "
+                              "buildings and recover part of its cost."),
+                  QStringLiteral("L"),
+                  false});
+  catalog.append({QStringLiteral("rts.order_join"),
+                  rts,
+                  orders,
+                  QObject::tr("Join depleted squads"),
+                  QObject::tr("Merges nearby depleted squads of the same unit type "
+                              "into full-strength squads."),
+                  QStringLiteral("J"),
+                  false});
+  catalog.append({QStringLiteral("rts.order_divide"),
+                  rts,
+                  orders,
+                  QObject::tr("Split squad"),
+                  QObject::tr("Splits the selected squad into two smaller squads."),
+                  QStringLiteral("Ctrl+J"),
+                  false});
 
   catalog.append({QStringLiteral("commander.move_forward"),
                   commander,
@@ -565,6 +630,39 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                   QObject::tr("Rally nearby troops"),
                   {},
                   QStringLiteral("R"),
+                  false});
+  catalog.append({QStringLiteral("commander.order_follow"),
+                  commander,
+                  combat,
+                  QObject::tr("Order nearby troops: form on me"),
+                  QObject::tr("Gathers friendly fighting squads within command reach "
+                              "to form up around the commander."),
+                  QStringLiteral("Z"),
+                  false});
+  catalog.append({QStringLiteral("commander.order_charge"),
+                  commander,
+                  combat,
+                  QObject::tr("Order nearby troops: charge"),
+                  QObject::tr("Sends nearby friendly squads against your locked or "
+                              "focused enemy target, or forward along your line of "
+                              "sight."),
+                  QStringLiteral("N"),
+                  false});
+  catalog.append({QStringLiteral("commander.order_hold"),
+                  commander,
+                  combat,
+                  QObject::tr("Order nearby troops: hold ground"),
+                  QObject::tr("Orders nearby friendly archers and spearmen to dig in "
+                              "and other nearby squads to guard their ground."),
+                  QStringLiteral("H"),
+                  false});
+  catalog.append({QStringLiteral("commander.order_advance"),
+                  commander,
+                  combat,
+                  QObject::tr("Order nearby troops: free engage"),
+                  QObject::tr("Releases hold or guard stances on nearby friendly "
+                              "squads and advances them forward to engage."),
+                  QStringLiteral("B"),
                   false});
   catalog.append({QStringLiteral("commander.toggle_weapon"),
                   commander,

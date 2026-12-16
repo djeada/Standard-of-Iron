@@ -124,7 +124,7 @@ void main() {
   float bough_edge = smoothstep(0.30, 0.95, v_bough) * (1.0 - underside);
   float canopy_height = clamp(v_tex_coord.y, 0.0, 1.12);
 
-  float shelf = mix(1.0, 0.60, clamp(shelf_ao, 0.0, 1.0));
+  float shelf = mix(1.0, 0.68, clamp(shelf_ao, 0.0, 1.0));
   float core = mix(1.0, 0.80, canopy_core * 0.85);
   float tier = mix(0.84, 1.12, smoothstep(0.34, 1.06, canopy_height));
   float bough_lift = mix(1.0, 1.12, bough_edge);
@@ -156,11 +156,17 @@ void main() {
     vec3 dead_wood = mix(vec3(0.15, 0.14, 0.14), vec3(0.25, 0.23, 0.22), bark_noise);
     base_color = mix(base_color, dead_wood, smoothstep(0.05, 0.78, v_corruption));
   }
+  // Sparse needle tips admit more indirect skylight than the deep wood
+  // around the trunk. Keep the outer boughs readable against a low sun.
+  float tips = smoothstep(0.22, 0.86, v_bough) * v_foliage_mask * (1.0 - v_corruption);
+  base_color = mix(base_color, needle_light, tips * (0.12 + needle_clump * 0.16));
   float snow_dust =
       clamp(u_snow_coverage, 0.0, 1.0) * v_foliage_mask * (1.0 - 0.75 * v_corruption) *
       smoothstep(0.10, 0.70, geometric_normal.y + (needle_clump - 0.5) * 0.45);
   base_color =
       mix(base_color, vec3(0.86, 0.89, 0.94), clamp(snow_dust * 0.85, 0.0, 0.80));
+  vec3 dome = environment_ambient_light(vec3(0.0, 1.0, 0.0));
+  illumination += dome * (0.18 * v_foliage_mask + 0.56 * tips);
   vec3 color = base_color * illumination * ao * environment_exposure();
 
   float translucency =

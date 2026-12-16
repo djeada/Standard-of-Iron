@@ -93,6 +93,21 @@ auto resolve_visual_attack_request(
     // The soldier-level exchange decides when this man swings.
     requested = directive->strike_phase >= 0.0F;
   }
+  if (fight.in_formation_fight && directive->damage_carrier &&
+      !a.has_authored_action_phase) {
+    // The shared timeline can change hands during recovery. Let an ongoing
+    // gesture finish, but never start a second one from its last frames.
+    bool const recovering = a.combat_phase == Render::GL::CombatAnimPhase::Recover ||
+                            a.combat_phase == Render::GL::CombatAnimPhase::Reposition;
+    bool const finished = a.combat_phase == Render::GL::CombatAnimPhase::Reposition &&
+                          a.combat_phase_progress >= 1.0F && !a.is_attacking;
+    bool const continuing =
+        previous.active && previous.exit_policy == Animation::CombatExitPolicy::None;
+    if (finished || (recovering && !continuing)) {
+      requested = false;
+      a.has_authored_action_clip = false;
+    }
+  }
   if (fight.in_formation_fight && !requested && !a.is_hit_reacting && previous.active &&
       !previous.strike_committed && !previous.aborting &&
       previous.exit_policy == Animation::CombatExitPolicy::None &&
@@ -195,8 +210,22 @@ auto resolve_soldier_combat(const SoldierScope& sc,
                                 directive == nullptr && !fight.in_formation_fight;
   bool const attack_requested = resolve_visual_attack_request(
       sc, previous_combat_visual, fight, lone_lock_attack, a);
-  auto const raw_combat = build_raw_combat_inputs(
+  auto raw_combat = build_raw_combat_inputs(
       sc, a, reaction, fight, attack_requested, base_attack_variant);
+
+  // The shared and individual animation clocks can exchange ownership
+  // mid-gesture. Keep the anticipation already shown until the new clock
+  // catches up. A completed gesture and an explicit time seek can restart.
+  using Phase = Animation::CombatTransactionPhase;
+  if (fight.in_formation_fight && a.has_authored_action_phase &&
+      previous_combat_visual.active && previous_combat_visual.is_melee &&
+      (previous_combat_visual.phase == Phase::Enter ||
+       previous_combat_visual.phase == Phase::Anticipation) &&
+      raw_combat.sample_time >= previous_combat_visual.last_sample_time) {
+    a.authored_action_phase =
+        std::max(a.authored_action_phase, previous_combat_visual.attack_phase);
+    raw_combat.authored_action_phase = a.authored_action_phase;
+  }
 
   auto combat_resolution = Render::Creature::resolve_combat_visual_state(
       previous_combat_visual, raw_combat, lane_profile);
@@ -217,7 +246,10 @@ auto resolve_soldier_combat(const SoldierScope& sc,
   sync_combat_visual_inputs(a, combat_resolution.resolved);
   if (fight.in_formation_fight && !a.is_attacking && !a.is_hit_reacting) {
 
-    if (directive->combat_role == Engine::Core::FormationSoldierCombatRole::Guard) {
+    // An engaged soldier can wait for the next individual beat. Cover that
+    // interval with the guard pose while retaining the simulation's timing.
+    if (directive->combat_role == Engine::Core::FormationSoldierCombatRole::Guard ||
+        directive->action == Engine::Core::FormationSoldierAction::MeleeEngaged) {
       a.is_guarding = true;
       a.guard_pose_progress =
           std::clamp(directive->target_held_seconds / 0.18F, 0.0F, 1.0F);
@@ -878,7 +910,8 @@ void advance_soldier_overlay(const SoldierScope& sc,
       {.time = sc.anim.time,
        .persist = sc.formation.allow_animation_persistence,
        .combat_pose = combat_pose,
-       .full_body_takeover = owns_full_body && !target.active()});
+       .full_body_takeover = owns_full_body && !target.active(),
+       .formation_fight = sc.animation.formation_fight_active});
   overlay = {};
   if (shown.active()) {
     overlay.archetype = shown.archetype;

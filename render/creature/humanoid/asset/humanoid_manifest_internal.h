@@ -210,13 +210,23 @@ auto slerp_dir(const QVector3D& from, const QVector3D& to, float t) -> QVector3D
 auto sample_authored_sword_pose_key(const AuthoredSwordPoseKeys& keys,
                                     float phase) -> AuthoredSwordPoseKey;
 
+[[nodiscard]] inline auto smooth01(float v) noexcept -> float {
+  v = std::clamp(v, 0.0F, 1.0F);
+  return v * v * (3.0F - 2.0F * v);
+}
+
+void apply_bow_pose(Render::GL::HumanoidPoseController& ctrl,
+                    bool power,
+                    float phase,
+                    Render::GL::HumanoidPose& pose);
+
 void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
-                                   std::uint8_t variant,
+                                   const HumanoidClipSpec& clip,
                                    float phase,
                                    Render::GL::HumanoidPose& pose);
 
 void apply_authored_rpg_spear_pose(Render::GL::HumanoidPoseController& ctrl,
-                                   std::uint8_t variant,
+                                   const HumanoidClipSpec& clip,
                                    float phase,
                                    Render::GL::HumanoidPose& pose);
 

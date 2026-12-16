@@ -977,7 +977,7 @@ auto GLView::GLRenderer::scaled_framebuffer_size(const QSize& item_pixels) const
     -> QSize {
 
   if (m_benchmark_seconds > 0.0 || m_film_fps > 0) {
-    return item_pixels;
+    return {std::max(1, item_pixels.width()), std::max(1, item_pixels.height())};
   }
   const auto extent =
       Render::scaled_render_extent(Render::GraphicsSettings::instance().render_scale(),
@@ -1021,6 +1021,8 @@ void GLView::GLRenderer::synchronize(QQuickFramebufferObject* item) {
   const bool cadence_exempt = m_benchmark_seconds > 0.0 || m_film_fps > 0;
   m_cadence.set_window_active(
       cadence_exempt || (view->window() != nullptr && view->window()->isActive()));
+  m_cadence.set_frame_rate_limit(
+      cadence_exempt ? 0 : Render::GraphicsSettings::instance().frame_rate_limit());
   if (m_engine != nullptr) {
     m_engine->set_input_viewport_size(view->width(), view->height());
   }

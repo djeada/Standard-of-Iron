@@ -38,7 +38,7 @@ Item {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true
-        mipmap: true
+        mipmap: false
         opacity: root.artOpacity
     }
 

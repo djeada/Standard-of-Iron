@@ -14,7 +14,7 @@ Item {
 
     property real max_height: 0
 
-    readonly property int content_width: Design.A11y.scaled(432)
+    readonly property int content_width: Design.A11y.scaled(468)
 
     readonly property string doctrine_name: options.doctrine_display_name !== undefined ? options.doctrine_display_name : ""
     readonly property string warning: options.warning !== undefined ? options.warning : ""
@@ -305,6 +305,9 @@ Item {
                                 elide: Text.ElideRight
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.caption
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: Design.Typography.minimumSize
+                                maximumLineCount: 1
                                 font.weight: choice.selected ? Design.Typography.medium : Design.Typography.regular
                                 horizontalAlignment: Text.AlignHCenter
                                 text: formationPanel.intent_label(modelData)
@@ -397,9 +400,10 @@ Item {
                     Row {
                         id: readout
 
-                        readonly property int cellWidth: Math.floor((parent.width - Design.Metrics.space8 * 2) / (formationPanel.single_unit ? 4 : 5))
+                        readonly property int visibleColumns: formationPanel.single_unit ? 2 : 5
+                        readonly property int cellWidth: Math.floor((parent.width - Design.Metrics.space8 * 2 - spacing * (visibleColumns - 1)) / visibleColumns)
 
-                        spacing: 0
+                        spacing: Design.Metrics.space4
                         x: Design.Metrics.space8
                         y: Design.Metrics.space8
 
@@ -433,14 +437,14 @@ Item {
                             label: formationPanel.facing_explicit ? qsTr("Facing") : qsTr("Facing (auto)")
                             tone: formationPanel.facing_explicit ? Design.Theme.textPrimary : Design.Theme.textSecondary
                             value: formationPanel.heading_text()
-                            width: formationPanel.single_unit ? readout.cellWidth * 2 : readout.cellWidth
+                            width: readout.cellWidth
                         }
 
                         FormationReadoutCell {
                             label: qsTr("In place")
                             tone: formationPanel.blocked_slots > 0 ? Design.Theme.danger : Design.Theme.success
                             value: formationPanel.placed_count + "/" + formationPanel.slot_count
-                            width: formationPanel.single_unit ? readout.cellWidth * 2 : readout.cellWidth
+                            width: readout.cellWidth
                         }
                     }
                 }

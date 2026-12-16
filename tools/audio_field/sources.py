@@ -353,14 +353,16 @@ OWN_WORK = "Own recording (project-owned, no third-party obligation)"
 BEDS: dict[str, Bed] = {
     "alpine_mountain_pass": Bed(
         seconds=22.0,
-        notes="Tramontane over loose stone at 2784 m -- the gusts are the source's own.",
+        notes="Tramontane over loose stone at 2784 m -- lowpassed so gusts stay warm.",
         layers=[
             Source(
                 url=CANIGOU,
                 origin=CANIGOU_ORIGIN,
                 licence=PD_MARK,
                 start=123.0,
-                highpass=80.0,
+                highpass=70.0,
+                lowpass=1900.0,
+                shelf_db=-7.0,
             )
         ],
     ),
@@ -510,25 +512,26 @@ BEDS: dict[str, Bed] = {
     ),
     "battlefield_dry_wind_distant_march_01": Bed(
         seconds=22.0,
-        notes="Dry wind over open ground with a column somewhere off to one "
-        "side. This is the bed a mission falls back to, so it is the one the "
-        "player hears most: it has to stay out of the way.",
+        notes="Dry wind over open ground with a distant column far off. Lowpassed "
+        "so wind never whistles in the vocal band and footsteps stay subtle.",
         layers=[
             Source(
                 url=DRY_HILLSIDE,
                 origin=DRY_HILLSIDE_ORIGIN,
                 licence=PD_MARK,
                 start=222.0,
-                highpass=70.0,
+                highpass=65.0,
+                lowpass=1450.0,
+                shelf_db=-7.0,
             ),
             Source(
                 url=MARCH_FEET,
                 origin=MARCH_FEET_ORIGIN,
                 licence=CC0,
                 start=1.0,
-                gain=0.5,
+                gain=0.18,
                 highpass=90.0,
-                lowpass=2200.0,
+                lowpass=1200.0,
                 ranks=COLUMN_OFFSETS,
                 loop_source=True,
             ),
@@ -536,23 +539,25 @@ BEDS: dict[str, Bed] = {
     ),
     "battlefield_dry_wind_distant_march_02": Bed(
         seconds=22.0,
-        notes="The same place, a different hour: a slower column further off.",
+        notes="The same place, a different hour: warm dry wind, footsteps far off.",
         layers=[
             Source(
                 url=DRY_HILLSIDE,
                 origin=DRY_HILLSIDE_ORIGIN,
                 licence=PD_MARK,
                 start=300.0,
-                highpass=70.0,
+                highpass=65.0,
+                lowpass=1350.0,
+                shelf_db=-7.0,
             ),
             Source(
                 url=WALK_FEET,
                 origin=WALK_FEET_ORIGIN,
                 licence=CC0,
                 start=0.5,
-                gain=0.42,
+                gain=0.16,
                 highpass=90.0,
-                lowpass=1800.0,
+                lowpass=1100.0,
                 ranks=COLUMN_OFFSETS,
                 loop_source=True,
             ),
@@ -560,25 +565,25 @@ BEDS: dict[str, Bed] = {
     ),
     "desert_army_march": Bed(
         seconds=22.0,
-        notes="Carthage on the move. The wind is a real Moroccan sandstorm, "
-        "which carries far more low end than the Pyrenean wind the other beds "
-        "use -- that difference is the whole point of a separate desert bed.",
+        notes="Carthage on the move: low Moroccan desert wind with distant column.",
         layers=[
             Source(
                 url=DESERT_WIND,
                 origin=DESERT_WIND_ORIGIN,
                 licence=PD_MARK,
                 start=191.0,
-                highpass=70.0,
+                highpass=65.0,
+                lowpass=1300.0,
+                shelf_db=-8.0,
             ),
             Source(
                 url=MARCH_FEET,
                 origin=MARCH_FEET_ORIGIN,
                 licence=CC0,
                 start=2.0,
-                gain=0.42,
+                gain=0.16,
                 highpass=100.0,
-                lowpass=2000.0,
+                lowpass=1100.0,
                 ranks=COLUMN_OFFSETS,
                 loop_source=True,
             ),
@@ -631,9 +636,18 @@ BEDS: dict[str, Bed] = {
     ),
     "weather_snow": Bed(
         seconds=22.0,
-        notes="Blizzard rather than falling snow. Snow itself is silent; the "
-        "wind carrying it is the sound the player is owed.",
+        notes="Soft winter wind without vocal-band blizzard howling.",
         layers=[
+            Source(
+                url=CANIGOU,
+                origin=CANIGOU_ORIGIN,
+                licence=PD_MARK,
+                start=92.0,
+                gain=0.95,
+                highpass=60.0,
+                lowpass=780.0,
+                shelf_db=-12.0,
+            ),
             Source(
                 url=f"{ARCHIVE}/Designers-Choice-Collection-Wind/"
                 "WIND%2FTURBULENT%2FWINDTurb-CU_Blizzard%2C%20"
@@ -642,10 +656,11 @@ BEDS: dict[str, Bed] = {
                 "'WINDTurb-CU_Blizzard, Old Recording', by Nicholas A. Judy",
                 licence=CC0,
                 start=23.0,
-                highpass=80.0,
-                lowpass=5000.0,
-                shelf_db=-15.0,
-            )
+                gain=0.25,
+                highpass=65.0,
+                lowpass=900.0,
+                shelf_db=-16.0,
+            ),
         ],
     ),
     "roman_army_camp_01": Bed(
@@ -1295,39 +1310,39 @@ BEDS: dict[str, Bed] = {
     "drill_field": Bed(
         seconds=62.0,
         fade=2.0,
-        notes="Distant shouted drill orders, a column marching in step, and light "
-        "mail rattle with no battle.",
+        notes="Calm garrison courtyard: warm air, hearth fire, distant forge and "
+        "light kit movement with no screaming crowd.",
         layers=[
             Source(
-                url=WALK_FEET,
-                origin=WALK_FEET_ORIGIN,
-                licence=CC0,
-                start=0.5,
-                gain=0.78,
-                highpass=80.0,
-                lowpass=2200.0,
-                ranks=COLUMN_OFFSETS,
-                loop_source=True,
-            ),
-            Source(
-                url=DRY_HILLSIDE,
-                origin=DRY_HILLSIDE_ORIGIN,
+                url=CANIGOU,
+                origin=CANIGOU_ORIGIN,
                 licence=PD_MARK,
-                start=180.0,
-                gain=0.68,
-                highpass=70.0,
-                lowpass=1250.0,
+                start=123.0,
+                gain=0.55,
+                highpass=65.0,
+                lowpass=920.0,
                 loop_source=True,
             ),
             Source(
-                url=TDC_CROWD,
-                origin=TDC_CROWD_ORIGIN,
-                licence=CC0,
-                start=18.0,
-                gain=0.25,
-                highpass=180.0,
-                lowpass=1100.0,
-                shelf_db=-9.0,
+                url=CAMPFIRE_BURYANEK,
+                origin=CAMPFIRE_BURYANEK_ORIGIN,
+                licence=PD_MARK,
+                start=181.0,
+                gain=0.55,
+                highpass=75.0,
+                lowpass=1800.0,
+                shelf_db=-6.0,
+                loop_source=True,
+            ),
+            Source(
+                url=SIEGBURG_SMITH,
+                origin=SIEGBURG_SMITH_ORIGIN,
+                licence=PD_MARK,
+                start=21.0,
+                gain=0.32,
+                highpass=90.0,
+                lowpass=1250.0,
+                shelf_db=-8.0,
                 loop_source=True,
             ),
             Source(
@@ -1335,10 +1350,10 @@ BEDS: dict[str, Bed] = {
                 origin=TDC_CHAINS_ORIGIN,
                 licence=CC0,
                 start=1.0,
-                gain=0.12,
+                gain=0.06,
                 highpass=240.0,
-                lowpass=2200.0,
-                shelf_db=-11.0,
+                lowpass=1800.0,
+                shelf_db=-12.0,
                 loop_source=True,
             ),
         ],

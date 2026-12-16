@@ -10,7 +10,7 @@
 namespace Render {
 
 struct EnvironmentLightingState {
-  static constexpr std::size_t k_packed_float_count = 28;
+  static constexpr std::size_t k_packed_float_count = 32;
 
   QVector3D primary_direction{0.35F, 0.85F, 0.42F};
   QVector3D primary_color{1.0F, 0.95F, 0.86F};
@@ -34,6 +34,9 @@ struct EnvironmentLightingState {
   // How far the night swallows whatever no lantern or fire reaches. Zero on
   // every map that does not ask for it.
   float gloom = 0.0F;
+  // Horizontal velocity from the active weather. Calm conditions leave
+  // ground cover and cloth moving in the biome's prevailing breeze.
+  QVector3D surface_wind{};
 
   [[nodiscard]] auto darkness_amount() const noexcept -> float {
     auto smooth = [](float edge0, float edge1, float value) {
@@ -65,6 +68,9 @@ struct EnvironmentLightingState {
   [[nodiscard]] auto
   packed_std140() const noexcept -> std::array<float, k_packed_float_count> {
     const EnvironmentLightingState value = sanitized();
+    const QVector3D wind(value.surface_wind.x(), 0.0F, value.surface_wind.z());
+    const float speed = wind.length();
+    const QVector3D direction = speed > 1.0e-5F ? wind / speed : QVector3D{};
     return {
         value.primary_direction.x(),
         value.primary_direction.y(),
@@ -94,6 +100,10 @@ struct EnvironmentLightingState {
         value.wetness,
         value.cloud_time,
         value.gloom,
+        direction.x(),
+        direction.z(),
+        std::min(speed, 1.0F),
+        0.0F,
     };
   }
 };
@@ -135,6 +145,7 @@ interpolate_environment_lighting(const EnvironmentLightingState& from,
   result.cloud_cover = mix_float(from.cloud_cover, to.cloud_cover);
   result.wetness = mix_float(from.wetness, to.wetness);
   result.gloom = mix_float(from.gloom, to.gloom);
+  result.surface_wind = mix_vec(from.surface_wind, to.surface_wind);
   return result.sanitized();
 }
 

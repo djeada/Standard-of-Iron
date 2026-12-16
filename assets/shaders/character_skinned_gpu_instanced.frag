@@ -17,6 +17,7 @@ flat in int v_instance_id;
 flat in int v_role_color_count;
 flat in vec4 v_wear_params;
 flat in float v_team_emphasis;
+flat in float v_eyelid_closure;
 
 uniform samplerBuffer u_role_color_tbo;
 uniform int u_role_color_base;
@@ -37,8 +38,10 @@ void main() {
   }
   base = soi_vary_skin(base, v_material_id, color_role, v_wear_params.w);
   base = apply_hair_tone(base, v_material_id, color_role, v_tex);
+  base = apply_cloak_trim(base, v_tex);
+  base = apply_garment_detail(base, v_tex);
   base = apply_pelt_pattern(base, v_tex);
-  base = apply_face_features(base, v_material_id, color_role, v_tex);
+  base = apply_face_features(base, v_material_id, color_role, v_tex, v_eyelid_closure);
   float zoom = readable_zoom(v_pos_ws);
 
   vec4 readable_wear = v_wear_params;

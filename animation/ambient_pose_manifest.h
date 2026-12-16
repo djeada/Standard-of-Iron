@@ -6,6 +6,8 @@
 
 namespace Animation {
 
+[[nodiscard]] auto humanoid_blink(float seconds, std::uint32_t seed) noexcept -> float;
+
 struct HumanoidAmbientScheduleSample {
   bool active{false};
   HumanoidAmbientIdle type{HumanoidAmbientIdle::None};

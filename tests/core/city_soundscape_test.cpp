@@ -650,4 +650,112 @@ TEST_F(CitySoundscapeTest, FootstepSurfacesAndFpvMeleeSwingPlayDistinctCues) {
   handler.shutdown();
 }
 
+TEST_F(CitySoundscapeTest,
+       SkirmishBattlefieldsPlayDryBiomeAwayFromWaterAndRiverOnlyNearWater) {
+  auto& nations = Game::Systems::NationRegistry::instance();
+  nations.clear();
+  Game::Systems::initialize_default_content(nations);
+  nations.set_player_nation(1, Game::Systems::NationID::RomanRepublic);
+
+  Engine::Core::World world;
+  Game::Audio::AudioEventHandler handler(&world);
+  ASSERT_TRUE(handler.initialize());
+  AudioCoordinator coordinator(&handler, nations);
+
+  // First skirmish map: Amber Delta (fertile plain with a central river)
+  Game::Map::MapDefinition amber;
+  QString error;
+  ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+      QStringLiteral("assets/maps/map_amber_delta.json"), amber, &error))
+      << error.toStdString();
+  ASSERT_FALSE(amber.rivers.empty());
+
+  float base_x = -120.0F;
+  float base_z = -120.0F;
+  for (const auto& s : amber.structures) {
+    if (s.player_id == 1 && s.type == Game::Units::SpawnType::Barracks) {
+      if (const auto* pt =
+              std::get_if<Game::Map::PointStructureGeometry>(&s.geometry)) {
+        base_x = pt->position.x();
+        base_z = pt->position.z();
+        break;
+      }
+    }
+  }
+
+  coordinator.apply_mission_ambience(
+      nullptr, QStringLiteral("assets/maps/map_amber_delta.json"), 1);
+
+  auto& scape = CitySoundscape::instance();
+  // At Player 1's starting base (~125 m from the river) -- no water and no urban
+  // drill-crowd bed may play.
+  set_listener_xz(base_x, base_z);
+  for (int i = 0; i < 12; ++i) {
+    coordinator.update_mission_ambience(0.30F, &world, 0.0F);
+  }
+  EXPECT_TRUE(contains_bed(scape.active_bed_ids(), "ambient.mediterranean_plains"));
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.river_crossing"));
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.drill_field"));
+
+  // Panning right over The Amber river brings in river water, even while paused.
+  const auto& river_seg = amber.rivers[amber.rivers.size() / 2U];
+  const float river_x = 0.5F * (river_seg.start.x() + river_seg.end.x());
+  const float river_z = 0.5F * (river_seg.start.z() + river_seg.end.z());
+  set_listener_xz(river_x, river_z);
+  for (int i = 0; i < 12; ++i) {
+    coordinator.update_mission_ambience(0.30F, &world, 0.0F, /*paused=*/true);
+  }
+  EXPECT_TRUE(contains_bed(scape.active_bed_ids(), "ambient.river_crossing"));
+
+  // Panning back onto dry ground fades river water out completely.
+  set_listener_xz(base_x, base_z);
+  for (int i = 0; i < 14; ++i) {
+    coordinator.update_mission_ambience(0.30F, &world, 0.0F, /*paused=*/true);
+  }
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.river_crossing"));
+
+  // Wilderness forest map with tarns: forest bed inland, water only at tarn shore,
+  // never a Mediterranean sea harbour with gulls.
+  Game::Map::MapDefinition forest;
+  ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+      QStringLiteral("assets/maps/map_forest.json"), forest, &error))
+      << error.toStdString();
+  ASSERT_FALSE(forest.lakes.empty());
+
+  float forest_base_x = -60.0F;
+  float forest_base_z = 60.0F;
+  for (const auto& s : forest.structures) {
+    if (s.player_id == 1 && s.type == Game::Units::SpawnType::Barracks) {
+      if (const auto* pt =
+              std::get_if<Game::Map::PointStructureGeometry>(&s.geometry)) {
+        forest_base_x = pt->position.x();
+        forest_base_z = pt->position.z();
+        break;
+      }
+    }
+  }
+
+  coordinator.apply_mission_ambience(
+      nullptr, QStringLiteral("assets/maps/map_forest.json"), 1);
+  set_listener_xz(forest_base_x, forest_base_z);
+  for (int i = 0; i < 12; ++i) {
+    coordinator.update_mission_ambience(0.30F, &world, 0.0F);
+  }
+  EXPECT_TRUE(contains_bed(scape.active_bed_ids(), "ambient.forest_ambush"));
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.river_crossing"));
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.mediterranean_harbor"));
+
+  const auto& tarn = forest.lakes.front();
+  set_listener_xz(tarn.center.x(), tarn.center.z());
+  for (int i = 0; i < 12; ++i) {
+    coordinator.update_mission_ambience(0.30F, &world, 0.0F);
+  }
+  EXPECT_TRUE(contains_bed(scape.active_bed_ids(), "ambient.river_crossing"));
+  EXPECT_FALSE(contains_bed(scape.active_bed_ids(), "ambient.mediterranean_harbor"));
+
+  coordinator.stop_mission_ambience();
+  handler.shutdown();
+  nations.clear();
+}
+
 } // namespace

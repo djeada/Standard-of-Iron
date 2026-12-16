@@ -298,7 +298,7 @@ TEST_F(ArmorRendererTest, CloakFacesHaveSeparateDepthToPreventZFight) {
   }
 }
 
-TEST_F(ArmorRendererTest, PeltCloaksOffsetTheirUvsAndPlainCloaksDoNot) {
+TEST_F(ArmorRendererTest, CloakFabricsHaveDistinctMotionUvBands) {
   CloakConfig pelt{};
   pelt.leopard_pelt = true;
   CloakMeshes const pelt_meshes = shared_cloak_meshes(pelt);
@@ -311,7 +311,8 @@ TEST_F(ArmorRendererTest, PeltCloaksOffsetTheirUvsAndPlainCloaksDoNot) {
     EXPECT_GE(vertex.tex_coord[0], k_cloak_pelt_uv_offset - 1e-4F);
   }
   for (const auto& vertex : plain_meshes.cloak->get_vertices()) {
-    EXPECT_GE(vertex.tex_coord[0], -1e-4F);
+    EXPECT_GE(vertex.tex_coord[0], k_cloak_cloth_uv_offset - 1e-4F);
+    EXPECT_LE(vertex.tex_coord[0], k_cloak_cloth_uv_offset + 1.0F + 1e-4F);
   }
 }
 
@@ -626,7 +627,8 @@ TEST_F(ArmorRendererTest, RomanGreavesRenderThroughArchetypePath) {
   EXPECT_TRUE(batch.meshes.empty());
   EXPECT_EQ(batch.archetypes.size(), 2U);
 
-  EXPECT_EQ(draw_count_of(batch), 2);
+  // Each greave is its shell plus an upper and a lower strap.
+  EXPECT_EQ(draw_count_of(batch), 6);
 }
 
 TEST_F(ArmorRendererTest, ArmGuardsRenderThroughArchetypePath) {

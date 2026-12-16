@@ -353,7 +353,7 @@ Item {
 
         ListElement {
             idStr: "save"
-            title: QT_TR_NOOP("Save game")
+            title: QT_TR_NOOP("Save Game")
             subtitle: QT_TR_NOOP("Record the current campaign state")
             detail: QT_TR_NOOP("Archive")
             requiresSave: false
@@ -362,7 +362,7 @@ Item {
 
         ListElement {
             idStr: "load"
-            title: QT_TR_NOOP("Load game")
+            title: QT_TR_NOOP("Load Game")
             subtitle: QT_TR_NOOP("Return to a saved command")
             detail: QT_TR_NOOP("Return")
             requiresSave: false
@@ -371,7 +371,7 @@ Item {
 
         ListElement {
             idStr: "restart"
-            title: QT_TR_NOOP("Restart battle")
+            title: QT_TR_NOOP("Restart Battle")
             subtitle: QT_TR_NOOP("Fight this battle again from the start")
             detail: QT_TR_NOOP("Again")
             requiresSave: false
@@ -398,7 +398,7 @@ Item {
 
         ListElement {
             idStr: "abandon"
-            title: QT_TR_NOOP("Quit to main menu")
+            title: QT_TR_NOOP("Quit to Main Menu")
             subtitle: QT_TR_NOOP("Abandon this battle and return to the war table")
             detail: QT_TR_NOOP("Abandon")
             requiresSave: false
@@ -469,7 +469,7 @@ Item {
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     smooth: true
-                    mipmap: true
+                    mipmap: false
                     opacity: index === backdrop.shown ? 1 : 0
 
                     Behavior on opacity  {
@@ -705,7 +705,7 @@ Item {
                             source: "qrc:/StandardOfIron/assets/visuals/emblems/rome.png"
                             fillMode: Image.PreserveAspectFit
                             smooth: true
-                            mipmap: true
+                            mipmap: false
                         }
 
                         Text {
@@ -743,7 +743,7 @@ Item {
                             source: "qrc:/StandardOfIron/assets/visuals/emblems/cartaghe.png"
                             fillMode: Image.PreserveAspectFit
                             smooth: true
-                            mipmap: true
+                            mipmap: false
                         }
                     }
 
@@ -908,7 +908,7 @@ Item {
                     readonly property bool tight_description: show_description && height < 52
 
                     width: commandList.width - commandList.gutter
-                    height: is_primary_tier ? root.command_row_height : (commandItem.selected ? Math.max(root.utility_row_height, 50) : root.utility_row_height)
+                    height: is_primary_tier ? root.command_row_height : root.utility_row_height
                     opacity: item_enabled ? 1 : 0.36
 
                     Behavior on height  {
@@ -1356,7 +1356,7 @@ Item {
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         smooth: true
-                        mipmap: true
+                        mipmap: false
 
                         transform: Translate {
                             id: crestBob
@@ -1552,7 +1552,7 @@ Item {
                                         source: "qrc:/StandardOfIron/assets/visuals/" + plaque.modelData + ".png"
                                         fillMode: Image.PreserveAspectCrop
                                         smooth: true
-                                        mipmap: true
+                                        mipmap: false
                                     }
 
                                     Rectangle {
@@ -1601,10 +1601,10 @@ Item {
 
                                     Text {
                                         width: parent.width
-                                        text: plaque.hovered ? (plaque.carthaginian ? qsTr("Campaign  ›") : qsTr("Skirmish  ›")) : (plaque.carthaginian ? qsTr("CARTHAGE") : qsTr("ROME"))
+                                        text: plaque.carthaginian ? (plaque.hovered ? qsTr("March Campaign  ›") : qsTr("CARTHAGE · Campaign  ›")) : (plaque.hovered ? qsTr("Play Skirmish  ›") : qsTr("ROME · Skirmish  ›"))
                                         color: plaque.hovered ? Design.Theme.focus : Design.Theme.textSecondary
                                         font.pixelSize: Design.Typography.caption
-                                        font.letterSpacing: 1.6
+                                        font.letterSpacing: 0.9
                                         elide: Text.ElideRight
                                         maximumLineCount: 1
                                     }
@@ -1617,7 +1617,7 @@ Item {
                                     source: plaque.carthaginian ? "qrc:/StandardOfIron/assets/visuals/emblems/cartaghe.png" : "qrc:/StandardOfIron/assets/visuals/emblems/rome.png"
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
-                                    mipmap: true
+                                    mipmap: false
                                     opacity: 0.9
                                 }
                             }

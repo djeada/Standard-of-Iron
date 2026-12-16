@@ -113,35 +113,45 @@ auto choose_seeded_track(const QStringList& track_ids, const QString& seed) -> Q
 
 auto mission_terrain_to_ambience_biome(const QString& terrain_type) -> QString {
   const QString lowered = terrain_type.trimmed().toLower();
-  if (lowered == QStringLiteral("mountain")) {
+  if (lowered.isEmpty()) {
+    return {};
+  }
+  if (lowered == QStringLiteral("city")) {
+    return QStringLiteral("city");
+  }
+  if (lowered.contains(QStringLiteral("mountain")) ||
+      lowered.contains(QStringLiteral("alpine")) ||
+      lowered.contains(QStringLiteral("hill_fortress")) ||
+      lowered.contains(QStringLiteral("winter"))) {
     return QStringLiteral("mountain");
   }
-  if (lowered == QStringLiteral("plains")) {
-    return QStringLiteral("plains");
-  }
-  if (lowered == QStringLiteral("forest")) {
+  if (lowered.contains(QStringLiteral("forest")) ||
+      lowered.contains(QStringLiteral("wood")) ||
+      lowered.contains(QStringLiteral("timber"))) {
     return QStringLiteral("forest");
   }
-  if (lowered == QStringLiteral("river")) {
-    return QStringLiteral("river");
+  if (lowered.contains(QStringLiteral("plain")) ||
+      lowered.contains(QStringLiteral("meadow")) ||
+      lowered.contains(QStringLiteral("hill")) ||
+      lowered.contains(QStringLiteral("valley")) ||
+      lowered == QStringLiteral("river")) {
+    return QStringLiteral("plains");
   }
   return {};
 }
 
 auto biome_to_ambience_biome(const Game::Map::MapDefinition& map_def) -> QString {
-  if (!map_def.rivers.empty() || !map_def.lakes.empty()) {
-    return QStringLiteral("river");
-  }
-
+  // Rivers and lakes are localized spatial features handled by CitySoundscape
+  // only when the listener approaches actual water; never play rushing river
+  // water across an entire dry map.
   switch (map_def.biome.ground_type) {
   case Game::Map::GroundType::AlpineMix:
     return QStringLiteral("mountain");
   case Game::Map::GroundType::GrassDry:
+  case Game::Map::GroundType::SoilFertile:
     return QStringLiteral("plains");
   case Game::Map::GroundType::SoilRocky:
     return QStringLiteral("battlefield");
-  case Game::Map::GroundType::SoilFertile:
-    return QStringLiteral("camp");
   case Game::Map::GroundType::ForestMud:
   default:
     return QStringLiteral("forest");
@@ -258,7 +268,7 @@ auto build_mission_ambience_queries(const Game::Mission::MissionDefinition* miss
   }
 
   if (!biome_tag.isEmpty() && !faction_tag.isEmpty() &&
-      (biome_tag == QStringLiteral("camp") || biome_tag == QStringLiteral("plains"))) {
+      biome_tag == QStringLiteral("camp")) {
     queries.push_back({{QStringLiteral("biome"), biome_tag},
                        {QStringLiteral("faction"), faction_tag}});
   }
@@ -498,8 +508,9 @@ void AudioCoordinator::stop_mission_ambience() {
 
 void AudioCoordinator::update_mission_ambience(float dt,
                                                const Engine::Core::World* world,
-                                               float darkness_amount) {
-  Game::Audio::CitySoundscape::instance().update(dt, world, darkness_amount);
+                                               float darkness_amount,
+                                               bool paused) {
+  Game::Audio::CitySoundscape::instance().update(dt, world, darkness_amount, paused);
 }
 
 void AudioCoordinator::apply_mission_ambience(

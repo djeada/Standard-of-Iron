@@ -5,6 +5,7 @@
 #include <cmath>
 #include <deque>
 #include <memory>
+#include <numbers>
 #include <string>
 
 #include "animation/rig/humanoid_proportions.h"
@@ -93,6 +94,47 @@ auto make_greave_shell_mesh() -> std::unique_ptr<Mesh> {
   return make_thick_sheet_mesh(grid, true, k_greave_thickness);
 }
 
+auto make_greave_strap_mesh(float v_start, float v_end) -> std::unique_ptr<Mesh> {
+  using HP = HumanProportions;
+  constexpr int k_strap_rows = 3;
+  constexpr int k_strap_cols = 9;
+  constexpr float k_pi = std::numbers::pi_v<float>;
+  const float arc_start = k_greave_half_arc - 0.14F;
+  const float arc_span = 2.0F * (k_pi - arc_start);
+  SheetGrid grid;
+  grid.columns = k_strap_cols;
+  grid.rows = k_strap_rows;
+  grid.positions.reserve(static_cast<std::size_t>(grid.columns * grid.rows));
+  grid.uvs.reserve(grid.positions.capacity());
+  for (int row = 0; row < grid.rows; ++row) {
+    float const rv = static_cast<float>(row) / static_cast<float>(grid.rows - 1);
+    float const v = v_start + (v_end - v_start) * rv;
+    float const along =
+        HP::LOWER_LEG_LEN * (k_greave_top + (k_greave_bottom - k_greave_top) * v);
+    float const height = HP::LOWER_LEG_LEN - along;
+    float const r = calf_radius_at(along) * 1.025F + 0.0025F;
+    for (int col = 0; col < grid.columns; ++col) {
+      float const u = static_cast<float>(col) / static_cast<float>(grid.columns - 1);
+      float const angle = arc_start + arc_span * u;
+      grid.positions.emplace_back(r * std::sin(angle), height, r * std::cos(angle));
+      grid.uvs.emplace_back(u, rv);
+    }
+  }
+  return make_thick_sheet_mesh(grid, true, 0.0028F);
+}
+
+auto greave_upper_strap_mesh() -> Mesh* {
+  return SharedGeometryCache::instance().get_or_build(
+      geometry_key("equipment/greaves/upper_strap"),
+      [] { return make_greave_strap_mesh(0.20F, 0.28F); });
+}
+
+auto greave_lower_strap_mesh() -> Mesh* {
+  return SharedGeometryCache::instance().get_or_build(
+      geometry_key("equipment/greaves/lower_strap"),
+      [] { return make_greave_strap_mesh(0.72F, 0.80F); });
+}
+
 auto greave_shell_mesh() -> Mesh* {
   return SharedGeometryCache::instance().get_or_build(
       geometry_key("equipment/greaves/anatomical_shell"),
@@ -121,6 +163,10 @@ auto roman_greaves_archetype(float shin_radius) -> const RenderArchetype& {
   RenderArchetypeBuilder builder{"roman_greaves_" + std::to_string(key)};
   builder.add_palette_mesh(
       greave_shell_mesh(), local, k_greaves_slot, nullptr, 1.0F, 5);
+  builder.add_palette_mesh(
+      greave_upper_strap_mesh(), local, k_greaves_slot, nullptr, 1.0F, 5);
+  builder.add_palette_mesh(
+      greave_lower_strap_mesh(), local, k_greaves_slot, nullptr, 1.0F, 5);
 
   cache.push_back({key, std::move(builder).build()});
   return cache.back().archetype;

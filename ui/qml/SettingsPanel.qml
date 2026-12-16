@@ -17,6 +17,7 @@ Item {
     // instead of standing on the menu's camp.
     property bool over_battle: false
     property int current_page: 0
+    property int controls_subpage: 0
     readonly property int rail_width: Math.round(Math.max(Design.A11y.scaled(150), Math.min(Design.A11y.scaled(236), container.width * 0.24)))
     readonly property int value_column: Design.A11y.scaled(72)
     readonly property int label_column: Math.round(Math.max(Design.A11y.scaled(150), Math.min(Design.A11y.scaled(220), container.width * 0.2)))
@@ -33,8 +34,8 @@ Item {
             "label": qsTr("Accessibility"),
             "caption": qsTr("Scale, colour vision, prompts and motion")
         }, {
-            "label": qsTr("Language & About"),
-            "caption": qsTr("Language, autosaves, diagnostics and credits")
+            "label": qsTr("System & Saves"),
+            "caption": qsTr("Autosaves, language, diagnostics and credits")
         }]
 
     function color_vision_label(mode) {
@@ -109,6 +110,13 @@ Item {
         default:
             return qsTr("Fullscreen");
         }
+    }
+
+    function frame_rate_label(fps) {
+        var n = Number(fps);
+        if (!n || n <= 0)
+            return qsTr("Unlimited");
+        return qsTr("%1 FPS").arg(n);
     }
 
     readonly property var host_window: Window.window
@@ -578,6 +586,33 @@ Item {
                                     }
                                 }
 
+                                Label {
+                                    text: qsTr("Frame Rate Limit:")
+                                    color: Design.Theme.textPrimary
+                                    font.pixelSize: Design.Typography.body
+                                    Layout.preferredWidth: root.label_column
+                                    wrapMode: Text.WordWrap
+                                }
+
+                                StyledComboBox {
+                                    id: frame_rate_limit_combo_box
+
+                                    readonly property var fpsOptions: typeof graphics_settings !== 'undefined' ? graphics_settings.frame_rate_options : [0, 30, 60, 120, 144]
+
+                                    Layout.fillWidth: true
+                                    objectName: "frameRateLimitComboBox"
+                                    model: fpsOptions
+                                    currentIndex: Math.max(0, fpsOptions.indexOf(typeof graphics_settings !== 'undefined' ? graphics_settings.frame_rate_limit : 0))
+                                    displayText: root.frame_rate_label(fpsOptions[Math.max(0, currentIndex)])
+                                    onActivated: function (index) {
+                                        if (typeof graphics_settings !== 'undefined' && index >= 0 && index < fpsOptions.length)
+                                            graphics_settings.frame_rate_limit = Number(fpsOptions[index]);
+                                    }
+                                    delegate_text: function (data) {
+                                        return root.frame_rate_label(data);
+                                    }
+                                }
+
                                 Design.IronCheckBox {
                                     Layout.columnSpan: 2
                                     text: qsTr("VSync")
@@ -641,6 +676,138 @@ Item {
                                     Layout.columnSpan: 2
                                     Layout.fillWidth: true
                                 }
+
+                                Label {
+                                    text: qsTr("Render Scale:")
+                                    color: Design.Theme.textPrimary
+                                    font.pixelSize: Design.Typography.body
+                                    Layout.preferredWidth: root.label_column
+                                    wrapMode: Text.WordWrap
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Theme.spacingMedium
+
+                                    Design.IronSlider {
+                                        id: render_scale_slider
+
+                                        objectName: "renderScaleSlider"
+                                        Layout.fillWidth: true
+                                        from: 0.50
+                                        to: 1.00
+                                        stepSize: 0.05
+                                        snapMode: Slider.SnapAlways
+                                        value: typeof graphics_settings !== 'undefined' ? graphics_settings.render_scale : 1.0
+                                        onMoved: {
+                                            if (typeof graphics_settings !== 'undefined')
+                                                graphics_settings.render_scale = value;
+                                        }
+                                    }
+
+                                    Label {
+                                        text: root.percent_text(render_scale_slider.value * 100)
+                                        color: Design.Theme.textPrimary
+                                        font.family: Design.Typography.family
+                                        font.pixelSize: Design.Typography.body
+                                        horizontalAlignment: Text.AlignRight
+                                        Layout.preferredWidth: root.value_column
+                                    }
+                                }
+
+                                Label {
+                                    text: qsTr("Shadows:")
+                                    color: Design.Theme.textPrimary
+                                    font.pixelSize: Design.Typography.body
+                                    Layout.preferredWidth: root.label_column
+                                    wrapMode: Text.WordWrap
+                                }
+
+                                StyledComboBox {
+                                    id: shadows_tier_combo_box
+
+                                    objectName: "shadowsTierComboBox"
+                                    Layout.fillWidth: true
+                                    model: typeof graphics_settings !== 'undefined' ? graphics_settings.shadow_options : [qsTr("Off"), qsTr("Medium"), qsTr("High")]
+                                    currentIndex: typeof graphics_settings !== 'undefined' ? graphics_settings.shadows_tier : 2
+                                    onActivated: function (index) {
+                                        if (typeof graphics_settings !== 'undefined')
+                                            graphics_settings.shadows_tier = index;
+                                    }
+                                }
+
+                                Label {
+                                    text: qsTr("Grass & Foliage Density:")
+                                    color: Design.Theme.textPrimary
+                                    font.pixelSize: Design.Typography.body
+                                    Layout.preferredWidth: root.label_column
+                                    wrapMode: Text.WordWrap
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Theme.spacingMedium
+
+                                    Design.IronSlider {
+                                        id: grass_density_slider
+
+                                        objectName: "grassDensitySlider"
+                                        Layout.fillWidth: true
+                                        from: 0.25
+                                        to: 1.00
+                                        stepSize: 0.05
+                                        snapMode: Slider.SnapAlways
+                                        value: typeof graphics_settings !== 'undefined' ? graphics_settings.grass_density : 1.0
+                                        onMoved: {
+                                            if (typeof graphics_settings !== 'undefined')
+                                                graphics_settings.grass_density = value;
+                                        }
+                                    }
+
+                                    Label {
+                                        text: root.percent_text(grass_density_slider.value * 100)
+                                        color: Design.Theme.textPrimary
+                                        font.family: Design.Typography.family
+                                        font.pixelSize: Design.Typography.body
+                                        horizontalAlignment: Text.AlignRight
+                                        Layout.preferredWidth: root.value_column
+                                    }
+                                }
+
+                                Design.IronCheckBox {
+                                    objectName: "postProcessCheckBox"
+                                    Layout.columnSpan: 2
+                                    text: qsTr("Post-processing")
+                                    description: qsTr("Enables bloom, ambient occlusion, sun shafts, and anti-aliasing")
+                                    checked: typeof graphics_settings !== 'undefined' ? graphics_settings.post_process_enabled : true
+                                    onToggled: {
+                                        if (typeof graphics_settings !== 'undefined')
+                                            graphics_settings.post_process_enabled = checked;
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.columnSpan: 2
+                                    Layout.fillWidth: true
+                                    visible: typeof graphics_settings !== 'undefined' && graphics_settings.has_custom_overrides
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: qsTr("Custom graphics overrides active")
+                                        color: Design.Theme.accent
+                                        font.pixelSize: Design.Typography.caption
+                                    }
+
+                                    Design.IronButton {
+                                        text: qsTr("Reset to Preset")
+                                        tone: "secondary"
+                                        implicitHeight: Design.Metrics.toolControlHeight
+                                        onClicked: {
+                                            if (typeof graphics_settings !== 'undefined')
+                                                graphics_settings.reset_overrides_to_preset();
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -656,8 +823,40 @@ Item {
                                 text: qsTr("Controls")
                             }
 
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: Theme.spacingSmall
+
+                                Repeater {
+                                    model: [{
+                                            "id": 0,
+                                            "label": qsTr("All Controls")
+                                        }, {
+                                            "id": 1,
+                                            "label": qsTr("Camera & Mouse")
+                                        }, {
+                                            "id": 2,
+                                            "label": qsTr("Key Bindings")
+                                        }]
+
+                                    delegate: Design.IronButton {
+                                        required property var modelData
+
+                                        text: modelData.label
+                                        tone: root.controls_subpage === modelData.id ? "primary" : "secondary"
+                                        implicitHeight: Design.Metrics.toolControlHeight
+                                        onClicked: root.controls_subpage = modelData.id
+                                    }
+                                }
+
+                                Item {
+                                    Layout.fillWidth: true
+                                }
+                            }
+
                             GridLayout {
                                 Layout.fillWidth: true
+                                visible: root.controls_subpage !== 2
                                 columns: 2
                                 rowSpacing: Theme.spacingMedium
                                 columnSpacing: Theme.spacingMedium
@@ -964,12 +1163,12 @@ Item {
                                     }
 
                                     Label {
-                                        text: root.percent_text(commander_fov_slider.value * 100)
+                                        text: qsTr("%1° (%2)").arg(Math.round(68 * commander_fov_slider.value)).arg(root.percent_text(commander_fov_slider.value * 100))
                                         color: Design.Theme.textPrimary
                                         font.family: Design.Typography.family
                                         font.pixelSize: Design.Typography.body
                                         horizontalAlignment: Text.AlignRight
-                                        Layout.preferredWidth: root.value_column
+                                        Layout.preferredWidth: Math.round(root.value_column * 1.45)
                                     }
                                 }
 
@@ -1029,6 +1228,7 @@ Item {
 
                             ControlsBindingList {
                                 Layout.fillWidth: true
+                                visible: root.controls_subpage !== 1
                             }
                         }
 

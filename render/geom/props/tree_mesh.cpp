@@ -263,8 +263,8 @@ public:
              const QVector3D& bend,
              float width,
              float thickness,
-             unsigned seed) {
-    constexpr unsigned sides = 5;
+             unsigned seed,
+             unsigned sides = 5U) {
     const QVector3D axis = (tip - base).normalized();
     const QVector3D side =
         QVector3D::crossProduct(axis, {0.0F, 1.0F, 0.0F}).normalized();
@@ -367,20 +367,33 @@ auto build_pine_tree_mesh() -> TreeMesh {
       const float yaw = k_tau * arm / arms + tier * 2.40F + 0.28F * noise(seed);
       const QVector3D dir(std::cos(yaw), 0.0F, std::sin(yaw));
       const QVector3D side(-dir.z(), 0.0F, dir.x());
-      const float span = (0.49F - 0.40F * level) * (0.84F + 0.27F * noise(seed + 1U));
-      const float y = 0.37F + 0.139F * tier + noise(seed + 2U) * 0.065F;
+      const float span = (0.49F - 0.33F * level) * (0.84F + 0.27F * noise(seed + 1U));
+      const float y = 0.38F + 0.133F * tier + noise(seed + 2U) * 0.092F;
       const QVector3D base(0.01F, y, 0.0F);
-      const float lift = -0.12F + 0.19F * level + noise(seed + 4U) * 0.06F;
+      const float lift = -0.13F + 0.17F * level + noise(seed + 4U) * 0.084F;
       const QVector3D tip = base + dir * span + QVector3D(0.0F, lift, 0.0F);
-      const QVector3D bend(0.0F, 0.057F * (1.0F - level), 0.0F);
-      tree.spray(base, tip, bend, span * 0.32F, span * 0.18F, seed);
+      const QVector3D bend(0.0F, 0.038F * (1.0F - level), 0.0F);
+      tree.spray(base, tip, bend, span * 0.28F, span * 0.20F, seed);
+      // Short sprays rise out of the branch shoulders, overlapping the
+      // next whorl. The lower tips droop while new growth turns upward.
+      if ((tier + arm) % 2U == 0U || tier >= 4U) {
+        const auto fork = base + (tip - base) * 0.19F;
+        const auto shoot =
+            fork + dir * (span * 0.33F) +
+            side * (span * (noise(seed + 6U) - 0.5F) * 0.46F) +
+            QVector3D(0.0F, 0.125F - 0.045F * level + 0.065F * noise(seed + 7U), 0.0F);
+        tree.spray(
+            fork, shoot, bend * 0.5F, span * 0.245F, span * 0.17F, seed + 8U, 4U);
+      }
       for (int hand : {-1, 1}) {
         if (hand > 0 && (tier >= 4U || arm % 2U == 0U)) {
           continue;
         }
-        const QVector3D fork = base + dir * (span * 0.25F);
-        const QVector3D end = tip - dir * (span * 0.16F) + side * (span * hand * 0.35F);
-        tree.spray(fork, end, bend, span * 0.20F, span * 0.115F, seed + 5U);
+        const auto fork = base + (tip - base) * 0.26F + bend * 0.7F;
+        float const spread = span * (0.25F + 0.17F * noise(seed + 10U));
+        const auto end = tip - dir * (span * 0.14F) + side * (spread * hand) +
+                         QVector3D(0.0F, (noise(seed + 3U) - 0.5F) * 0.11F, 0.0F);
+        tree.spray(fork, end, bend * 0.5F, span * 0.16F, span * 0.105F, seed + 5U, 4U);
       }
     }
   }

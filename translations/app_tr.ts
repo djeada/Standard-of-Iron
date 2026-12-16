@@ -312,6 +312,10 @@
         <source>Levy in %1s</source>
         <translation>Asker toplama %1 sn sonra</translation>
     </message>
+    <message>
+        <source>%1 · %2% (%3s)</source>
+        <translation>%1 · %2% (%3s)</translation>
+    </message>
 </context>
 <context>
     <name>BattleReportLayout</name>
@@ -442,6 +446,18 @@
     <message>
         <source>YOUR COMMANDER, IN PERSON</source>
         <translation>KOMUTANIN, BİZZAT</translation>
+    </message>
+    <message>
+        <source>%1 felled, none lost</source>
+        <translation>%1 düşman, kayıp yok</translation>
+    </message>
+    <message>
+        <source>%1 felled · %2 lost · %3 : 1</source>
+        <translation>%1 düşman · %2 kayıp · %3 : 1</translation>
+    </message>
+    <message>
+        <source>YOUR MOST EFFECTIVE ARMS</source>
+        <translation>EN ETKİLİ BİRLİKLERİN</translation>
     </message>
 </context>
 <context>
@@ -1103,6 +1119,34 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>No secondary weapon carried</source>
         <translation>İkincil silah taşınmıyor</translation>
+    </message>
+    <message>
+        <source>Form on me!</source>
+        <translation>Yanımda saf tutun!</translation>
+    </message>
+    <message>
+        <source>Charge!</source>
+        <translation>Hücum!</translation>
+    </message>
+    <message>
+        <source>Hold the line!</source>
+        <translation>Hattı tutun!</translation>
+    </message>
+    <message>
+        <source>Advance and engage!</source>
+        <translation>İlerleyin ve saldırın!</translation>
+    </message>
+    <message>
+        <source>%1 One squad answers.</source>
+        <translation>%1 Bir bölük karşılık veriyor.</translation>
+    </message>
+    <message>
+        <source>%1 %2 squads answer.</source>
+        <translation>%1 %2 bölük karşılık veriyor.</translation>
+    </message>
+    <message>
+        <source>No squads within earshot</source>
+        <translation>Sesini duyacak bölük yok</translation>
     </message>
 </context>
 <context>
@@ -3706,36 +3750,36 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Kolay</translation>
     </message>
     <message>
-        <source>The legions forgot their alarm clock.</source>
-        <translation>Lejyonlar çalar saatlerini kurmayı unutmuş.</translation>
-    </message>
-    <message>
         <source>Normal</source>
         <translation>Normal</translation>
-    </message>
-    <message>
-        <source>A perfectly respectable amount of chaos.</source>
-        <translation>Gayet saygıdeğer miktarda kaos.</translation>
     </message>
     <message>
         <source>Hard</source>
         <translation>Zor</translation>
     </message>
     <message>
-        <source>The treasury has discovered your location.</source>
-        <translation>Hazine yerini öğrendi.</translation>
-    </message>
-    <message>
         <source>Brutal</source>
         <translation>Acımasız</translation>
     </message>
     <message>
-        <source>HONK. The empire has doubled its budget.</source>
-        <translation>HONK. İmparatorluk bütçesini ikiye katladı.</translation>
-    </message>
-    <message>
         <source>Enemy resources %1 · starting troops %2 · reinforcements %3</source>
         <translation>Düşman kaynakları %1 · başlangıç birlikleri %2 · takviyeler %3</translation>
+    </message>
+    <message>
+        <source>Thin garrisons and slow relief columns leave room to learn the field.</source>
+        <translation>Zayıf garnizonlar ve yavaş takviye kolları sahayı öğrenmeye fırsat bırakır.</translation>
+    </message>
+    <message>
+        <source>Balanced war chests, full cohorts, and steady reinforcements.</source>
+        <translation>Dengeli savaş hazineleri, tam kohortlar ve düzenli takviyeler.</translation>
+    </message>
+    <message>
+        <source>Deep enemy coffers, reinforced ranks, and relentless relief waves.</source>
+        <translation>Derin düşman hazineleri, güçlendirilmiş saflar ve amansız takviye dalgaları.</translation>
+    </message>
+    <message>
+        <source>The Senate and Council empty their treasuries to crush your host.</source>
+        <translation>Senato ve Meclis ordunu ezmek için hazinelerini boşaltıyor.</translation>
     </message>
 </context>
 <context>
@@ -4238,8 +4282,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
 <context>
     <name>FloatingNumbers</name>
     <message>
-        <source>POP</source>
-        <translation>NÜF</translation>
+        <source>RESERVE</source>
+        <translation>YEDEK</translation>
     </message>
 </context>
 <context>
@@ -5266,6 +5310,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>No idle builders</source>
         <translation>Boşta inşaatçı yok</translation>
     </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>Üretim binası yok</translation>
+    </message>
 </context>
 <context>
     <name>GraphicsSettingsProxy</name>
@@ -5300,6 +5348,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>High plus contact-hardening shadows, foliage translucency, extra terrain detail and 8x anti-aliasing. Needs a strong GPU.</source>
         <translation>Yüksek ayarların üstüne temas sertleşmeli gölgeler, yaprak saydamlığı, ek arazi ayrıntısı ve 8x kenar yumuşatma. Güçlü bir ekran kartı ister.</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Kapalı</translation>
     </message>
 </context>
 <context>
@@ -6069,6 +6121,70 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
         <translation>Şifacılar yakındaki diğer müttefikleri otomatik olarak iyileştirir. Bir şifacı başka bir şifacı tarafından iyileştirildiğinde daha az can kazanır.</translation>
     </message>
+    <message>
+        <source>Sub-group: %1 (Shift+Tab)</source>
+        <translation>Alt grup: %1 (Shift+Tab)</translation>
+    </message>
+    <message>
+        <source>Lead Commander</source>
+        <translation>Komutanı yönet</translation>
+    </message>
+    <message>
+        <source>Lead</source>
+        <translation>Yönet</translation>
+    </message>
+    <message>
+        <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
+        <translation>Komutanının yerine geçip savaş alanında doğrudan savaş ve birlikleri yönet.</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
+        <translation>Taktik strateji görünümü ile üçüncü şahıs doğrudan komutan savaşı arasında geçiş yapar.</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Dönüş</translation>
+    </message>
+    <message>
+        <source>Press %1 again at any time to return to the tactical battle view.</source>
+        <translation>Taktik savaş görünümüne dönmek için istediğin an tekrar %1 tuşuna bas.</translation>
+    </message>
+    <message>
+        <source>Select your commander to take direct control</source>
+        <translation>Doğrudan kontrol için komutanını seç</translation>
+    </message>
+    <message>
+        <source>Formation</source>
+        <translation>Düzen</translation>
+    </message>
+    <message>
+        <source>Form</source>
+        <translation>Düzen</translation>
+    </message>
+    <message>
+        <source>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</source>
+        <translation>Seçili savaşan birlikleri hat, kol, kama, kare veya ulusa özgü düzenlere sokar.</translation>
+    </message>
+    <message>
+        <source>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</source>
+        <translation>Biçim, genişlik ve yön seçmek için Düzen&apos;e bas (veya zeminde sağ tıkla sürükle).</translation>
+    </message>
+    <message>
+        <source>Mixed groups</source>
+        <translation>Karma gruplar</translation>
+    </message>
+    <message>
+        <source>Works even when builders or commanders are selected alongside your troops.</source>
+        <translation>Birliklerinle birlikte inşaatçı veya komutan seçili olsa da çalışır.</translation>
+    </message>
+    <message>
+        <source>Select at least two fighting units to form up</source>
+        <translation>Düzene sokmak için en az iki savaşan birlik seç</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomCommander</name>
@@ -6529,6 +6645,30 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Speed up %1, slow down %2</source>
         <translation>Hızlandır %1, yavaşlat %2</translation>
+    </message>
+    <message>
+        <source>No idle builders</source>
+        <translation>Boşta inşaatçı yok</translation>
+    </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>Üretim binası yok</translation>
+    </message>
+    <message>
+        <source>Idle builders</source>
+        <translation>Boştaki inşaatçılar</translation>
+    </message>
+    <message>
+        <source>%1 idle builders. Click to select them; click again to look at them (%2).</source>
+        <translation>%1 boşta inşaatçı. Seçmek için tıkla; onlara bakmak için tekrar tıkla (%2).</translation>
+    </message>
+    <message>
+        <source>Every builder is at work.</source>
+        <translation>Tüm inşaatçılar çalışıyor.</translation>
+    </message>
+    <message>
+        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
+        <translation>Sonraki üretim binası (%1). Kamerayı oynatmadan asker topla veya ticaret yap; ona bakmak için tuşla birlikte Shift&apos;e bas.</translation>
     </message>
 </context>
 <context>
@@ -7241,24 +7381,24 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
 <context>
     <name>LevelOrchestrator</name>
     <message>
-        <source>Prewarming templates: scanning unit profiles...</source>
-        <translation>Şablonlar ön ısıtılıyor: birim profilleri taranıyor...</translation>
+        <source>Mustering battle standards...</source>
+        <translation>Savaş sancakları toplanıyor...</translation>
     </message>
     <message>
-        <source>Prewarming templates: %1 / %2</source>
-        <translation>Şablonlar ön ısıtılıyor: %1 / %2</translation>
+        <source>Preparing troop formations (%1 / %2)...</source>
+        <translation>Birlik düzenleri hazırlanıyor (%1 / %2)...</translation>
     </message>
     <message>
-        <source>Queued deferred template warmup (%1 additional)</source>
-        <translation>Ertelenmiş şablon ısıtması sıraya alındı (%1 ek)</translation>
+        <source>Staging reserve cohorts (%1)...</source>
+        <translation>Yedek kohortlar hazırlanıyor (%1)...</translation>
     </message>
     <message>
-        <source>Template warmup complete (%1 core, %2 total)</source>
-        <translation>Şablon ısıtması tamamlandı (%1 çekirdek, %2 toplam)</translation>
+        <source>Army mustered and ready</source>
+        <translation>Ordu toplandı ve hazır</translation>
     </message>
     <message>
-        <source>Template warmup cancelled</source>
-        <translation>Şablon ısıtması iptal edildi</translation>
+        <source>Muster cancelled</source>
+        <translation>Toplanma iptal edildi</translation>
     </message>
 </context>
 <context>
@@ -8238,20 +8378,12 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Emirler</translation>
     </message>
     <message>
-        <source>Save game</source>
-        <translation>Oyunu kaydet</translation>
-    </message>
-    <message>
         <source>Record the current campaign state</source>
         <translation>Şimdiki sefer durumunu kaydet</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Arşiv</translation>
-    </message>
-    <message>
-        <source>Load game</source>
-        <translation>Oyun yükle</translation>
     </message>
     <message>
         <source>Return to a saved command</source>
@@ -8350,14 +8482,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Scipio Africanus</translation>
     </message>
     <message>
-        <source>CARTHAGE</source>
-        <translation>KARTACA</translation>
-    </message>
-    <message>
-        <source>ROME</source>
-        <translation>ROMA</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Sürdür</translation>
     </message>
@@ -8382,20 +8506,12 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Bu menüyü kapat ve savaşmaya devam et</translation>
     </message>
     <message>
-        <source>Restart battle</source>
-        <translation>Savaşı yeniden başlat</translation>
-    </message>
-    <message>
         <source>Fight this battle again from the start</source>
         <translation>Bu savaşı baştan yeniden ver</translation>
     </message>
     <message>
         <source>Again</source>
         <translation>Yeniden</translation>
-    </message>
-    <message>
-        <source>Quit to main menu</source>
-        <translation>Ana menüye dön</translation>
     </message>
     <message>
         <source>Abandon this battle and return to the war table</source>
@@ -8416,14 +8532,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Command Scipio&apos;s legions in a skirmish</source>
         <translation>Bir çatışmada Scipio’nun lejyonlarını yönet</translation>
-    </message>
-    <message>
-        <source>Campaign  ›</source>
-        <translation>Sefer  ›</translation>
-    </message>
-    <message>
-        <source>Skirmish  ›</source>
-        <translation>Çatışma  ›</translation>
     </message>
     <message>
         <source>Replays</source>
@@ -8460,6 +8568,38 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>ARCHIVE &amp; OPTIONS</source>
         <translation>ARŞİV VE SEÇENEKLER</translation>
+    </message>
+    <message>
+        <source>Save Game</source>
+        <translation>Oyunu kaydet</translation>
+    </message>
+    <message>
+        <source>Load Game</source>
+        <translation>Oyun yükle</translation>
+    </message>
+    <message>
+        <source>Restart Battle</source>
+        <translation>Savaşı yeniden başlat</translation>
+    </message>
+    <message>
+        <source>Quit to Main Menu</source>
+        <translation>Ana menüye dön</translation>
+    </message>
+    <message>
+        <source>March Campaign  ›</source>
+        <translation>Sefere çık  ›</translation>
+    </message>
+    <message>
+        <source>CARTHAGE · Campaign  ›</source>
+        <translation>KARTACA · Sefer  ›</translation>
+    </message>
+    <message>
+        <source>Play Skirmish  ›</source>
+        <translation>Çatışma oyna  ›</translation>
+    </message>
+    <message>
+        <source>ROME · Skirmish  ›</source>
+        <translation>ROMA · Çatışma  ›</translation>
     </message>
 </context>
 <context>
@@ -8826,10 +8966,6 @@ bir harita seç</translation>
         <translation>Bir Kartaca kampı ile bir Roma karakolu arasında, eğitim için düzenlenmiş sakin bir çayır: kışladan kısa yürüme mesafesinde kereste, taş ve cevher, üzerinde alıştırma yapılacak bir keşif kolu ve ordu hazır olunca alınacak küçük bir düşman kampı.</translation>
     </message>
     <message>
-        <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes -- the cart gate in the west, the goat path in the east -- and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
-        <translation>Tek kişilik, kuru bir geçidin üstünde bir tabya. Yaklaşım boyunca bir kaya mahmuzu uzanır ve iki omuz kanatları kapatır, böylece kuzeyden inen her şey iki koridordan birine bağlanır -- batıdaki araba kapısı ya da doğudaki keçi yolu -- ve bunlar kampın önündeki zemine kadar bir daha kesişmez. Tek bir hat iki ağzı birden tutamaz, bu yüzden burayı tutmak hangi koridorda durduğun ve oradan ne zaman ayrıldığın meselesidir.</translation>
-    </message>
-    <message>
         <source>A timber detail&apos;s cut above the Pinewater, for one. The near stand beside the camp is already half felled, so the levy is only filled out of the deep pines a long haul north-east, past the spine of rock the haul road has to swing around. The scree that gives up the stone lies the other way entirely, and the crew is not big enough to work both without splitting it.</source>
         <translation>Tek kişilik, Çampınar&apos;ın üstünde bir kereste ekibinin kesim alanı. Kampın yanındaki yakın koru zaten yarı yarıya devrilmiş, bu yüzden vergi ancak kuzeydoğuda, taşıma yolunun dolanmak zorunda kaldığı kaya omurgasının ötesindeki derin çamlıklardan tamamlanır. Taşı veren moloz yamaç ise tam ters yönde ve ekip, bölünmeden ikisini birden işleyecek kadar büyük değil.</translation>
     </message>
@@ -8976,6 +9112,10 @@ bir harita seç</translation>
     <message>
         <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
         <translation>Kırık kapının ötesindeki çoban yurdu, gece vakti. Güneybatı köşesinde bir nöbet kampı var; terk edilmiş dört karakol, dört eski mezarlık ve Demir Kabir&apos;in kendisi karanlıkta bekliyor. Yaşayanların tutmadığı her karakolu ölüler alacak.</translation>
+    </message>
+    <message>
+        <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes — the cart gate in the west, the goat path in the east — and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
+        <translation>Kuru bir geçidin üstünde, tek kişilik bir tabya. Bir kaya sırtı tüm yaklaşım boyunca uzanır ve iki omuz kanatları kapatır; kuzeyden inen her şey iki yoldan birine girmek zorundadır — batıda araba kapısı, doğuda keçi yolu — ve bu yollar ancak kampın önündeki düzlükte birleşir. Tek hat iki ağzı birden tutamaz; burada direnmek hangi yolda durduğunu ve oradan ne zaman ayrılacağını bilmektir.</translation>
     </message>
 </context>
 <context>
@@ -10201,20 +10341,12 @@ bir harita seç</translation>
         <translation>Mera kapısında atlılar var. Sur için gelmediler; sürüler için geldiler. Ne gönderirsen gönder, sürülerden önce oraya varmalı.</translation>
     </message>
     <message>
-        <source>Six assaults and the granaries full. The city will say the walls held. The walls did nothing -- the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</source>
-        <translation>Altı taarruz ve ambarlar dolu. Şehir, surlar dayandı diyecek. Surlar hiçbir şey yapmadı; nehre giden yol dayandı ve o yolu yürüyen ekipler yürümeyi bırakmadı. Bunu yaz, öteki sürümü onlar kazısın.</translation>
-    </message>
-    <message>
         <source>Six assaults, and the last one comes at three gates with elephants behind it.</source>
         <translation>Altı taarruz; sonuncusu üç kapıdan, arkasında fillerle geliyor.</translation>
     </message>
     <message>
         <source>Stone is the scarce one: the only boulders are at the two quarries outside the walls.</source>
         <translation>Kıt olan taş: tek kayalar surların dışındaki iki taş ocağında.</translation>
-    </message>
-    <message>
-        <source>That gate holds. Do not stand there admiring it -- the crews go out now, and they come back before the next horn.</source>
-        <translation>O kapı dayanıyor. Orada durup hayranlıkla bakma; ekipler şimdi çıkıyor ve bir sonraki boru sesinden önce dönüyorlar.</translation>
     </message>
     <message>
         <source>The Siege of Aurelia Magna</source>
@@ -10243,10 +10375,6 @@ bir harita seç</translation>
     <message>
         <source>Three walls, seventeen gates, and not one field inside them. The capital cannot be held by standing on its ramparts and it cannot be fed without leaving them. Break six assaults and still bring the harvest in.</source>
         <translation>Üç sur, on yedi kapı ve içlerinde tek bir tarla yok. Başkent siperlerinde durarak tutulamaz, siperlerden inmeden de beslenemez. Altı taarruzu kır ve yine de hasadı içeri al.</translation>
-    </message>
-    <message>
-        <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way -- I want the citadel standing when they come to see what is left of it.</source>
-        <translation>Üç sur. Bize hep yalnızca tarlalar gerekmişti. Ambarları açın ve kutsal yoldaki yangınları söndürün; ondan geriye ne kaldığını görmeye geldiklerinde iç kalenin ayakta olmasını istiyorum.</translation>
     </message>
     <message>
         <source>We are spending the garrison faster than the city makes it. Pull back inside the Republican wall. It is shorter, it is older, and it has four gates instead of nine.</source>
@@ -11916,6 +12044,18 @@ bir harita seç</translation>
         <source>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</source>
         <translation>Yukarıda duman var mı diye gözle. Hanno Volcae&apos;nin arkasından inince köprüden geç. Scipio üç gün geride ve onu orada tutmak niyetindeyim.</translation>
     </message>
+    <message>
+        <source>Six assaults and the granaries full. The city will say the walls held. The walls did nothing — the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</source>
+        <translation>Altı saldırı ve ambarlar dolu. Şehir surların dayandığını söyleyecek. Surlar hiçbir şey yapmadı — nehre giden yol dayandı ve o yolu yürüyen ekipler yürümeyi bırakmadı. Bunu yazın, öbür hikâyeyi taşa onlar kazısın.</translation>
+    </message>
+    <message>
+        <source>That gate holds. Do not stand there admiring it — the crews go out now, and they come back before the next horn.</source>
+        <translation>O kapı dayanıyor. Durup hayran hayran bakmayın — ekipler şimdi çıkıyor ve bir sonraki borudan önce dönüyor.</translation>
+    </message>
+    <message>
+        <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way — I want the citadel standing when they come to see what is left of it.</source>
+        <translation>Üç sur. Bize hep yalnızca tarlalar gerekti. Ambarları açın, kutsal yoldaki ateşleri söndürün — geriye ne kaldığını görmeye geldiklerinde kalenin ayakta olmasını istiyorum.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11958,10 +12098,6 @@ bir harita seç</translation>
     <message>
         <source>You bring</source>
         <translation>Getirdiklerin</translation>
-    </message>
-    <message>
-        <source>It ends badly if</source>
-        <translation>Şu durumda kötü biter</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -12010,6 +12146,14 @@ bir harita seç</translation>
     <message>
         <source>Start</source>
         <translation>Başlat</translation>
+    </message>
+    <message>
+        <source>Garrison &amp; works</source>
+        <translation>Garnizon ve yapılar</translation>
+    </message>
+    <message>
+        <source>Defeat conditions</source>
+        <translation>Yenilgi koşulları</translation>
     </message>
 </context>
 <context>
@@ -12786,6 +12930,10 @@ bir harita seç</translation>
     <message>
         <source>%1 cannot enter the woods and halt at the tree line.</source>
         <translation>%1 ormana giremez ve orman kenarında durur.</translation>
+    </message>
+    <message>
+        <source>Face direction</source>
+        <translation>Yöne dön</translation>
     </message>
 </context>
 <context>
@@ -14353,6 +14501,102 @@ Right-click to cancel.</source>
     <message>
         <source>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</source>
         <translation>Erişimdeki en yakın silahı komutanın çantasına alır.</translation>
+    </message>
+    <message>
+        <source>Cycle production buildings</source>
+        <translation>Üretim binaları arasında geç</translation>
+    </message>
+    <message>
+        <source>Selects your next Barracks, Home, Temple, Marketplace, or Mercenary Camp so you can queue troops or trade from anywhere. Hold Shift to centre the camera on it.</source>
+        <translation>Her yerden asker toplayabilmen veya ticaret yapabilmen için sıradaki kışlanı, evini, tapınağını, pazarını veya paralı asker kampını seçer. Kamerayı ona ortalamak için Shift&apos;e bas.</translation>
+    </message>
+    <message>
+        <source>Open builder structure list</source>
+        <translation>Yapı listesini aç</translation>
+    </message>
+    <message>
+        <source>Enters construction mode for selected builders; press 1-9 or Alt+1-9 to pick a structure.</source>
+        <translation>Seçili inşaatçılarla inşa moduna geçer; yapı seçmek için 1-9 veya Alt+1-9&apos;a bas.</translation>
+    </message>
+    <message>
+        <source>Collect resource</source>
+        <translation>Kaynak topla</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to gather from a clicked resource node or farm.</source>
+        <translation>Seçili inşaatçılara tıklanan kaynaktan veya tarladan toplamalarını emreder.</translation>
+    </message>
+    <message>
+        <source>Cycle auto gather</source>
+        <translation>Otomatik toplamayı değiştir</translation>
+    </message>
+    <message>
+        <source>Cycles automatic gathering priority for selected builders across any resource, wood, stone, iron, food, and off.</source>
+        <translation>Seçili inşaatçıların otomatik toplama önceliğini değiştirir: herhangi kaynak, odun, taş, demir, yiyecek ve kapalı.</translation>
+    </message>
+    <message>
+        <source>Repair building</source>
+        <translation>Bina onar</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to repair a damaged friendly building.</source>
+        <translation>Seçili inşaatçılara hasarlı dost bir binayı onarmalarını emreder.</translation>
+    </message>
+    <message>
+        <source>Dismantle building</source>
+        <translation>Bina sök</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to dismantle one of your own buildings and recover part of its cost.</source>
+        <translation>Seçili inşaatçılara binalarından birini söküp maliyetinin bir kısmını geri almalarını emreder.</translation>
+    </message>
+    <message>
+        <source>Join depleted squads</source>
+        <translation>Eksik bölükleri birleştir</translation>
+    </message>
+    <message>
+        <source>Merges nearby depleted squads of the same unit type into full-strength squads.</source>
+        <translation>Yakındaki aynı türden eksik bölükleri tam güçte bölüklerde birleştirir.</translation>
+    </message>
+    <message>
+        <source>Split squad</source>
+        <translation>Bölüğü ayır</translation>
+    </message>
+    <message>
+        <source>Splits the selected squad into two smaller squads.</source>
+        <translation>Seçili bölüğü iki küçük bölüğe ayırır.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: form on me</source>
+        <translation>Yakın birlikler: yanımda saf tut</translation>
+    </message>
+    <message>
+        <source>Gathers friendly fighting squads within command reach to form up around the commander.</source>
+        <translation>Komuta menzilindeki dost savaşan bölükleri komutanın etrafında saf tutmaya çağırır.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: charge</source>
+        <translation>Yakın birlikler: hücum</translation>
+    </message>
+    <message>
+        <source>Sends nearby friendly squads against your locked or focused enemy target, or forward along your line of sight.</source>
+        <translation>Yakındaki dost bölükleri kilitli veya odaklanmış hedefine ya da baktığın yönde ileri gönderir.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: hold ground</source>
+        <translation>Yakın birlikler: mevzini koru</translation>
+    </message>
+    <message>
+        <source>Orders nearby friendly archers and spearmen to dig in and other nearby squads to guard their ground.</source>
+        <translation>Yakındaki okçu ve mızrakçılara siper almalarını, diğer bölüklere mevzilerini korumalarını emreder.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: free engage</source>
+        <translation>Yakın birlikler: serbest saldırı</translation>
+    </message>
+    <message>
+        <source>Releases hold or guard stances on nearby friendly squads and advances them forward to engage.</source>
+        <translation>Yakın dost bölüklerin mevzi tutma veya koruma duruşlarını kaldırıp onları saldırmak üzere ilerletir.</translation>
     </message>
 </context>
 <context>
@@ -16004,10 +16248,6 @@ Right-click to cancel.</source>
         <translation>Ekran</translation>
     </message>
     <message>
-        <source>Language &amp; About</source>
-        <translation>Dil ve Hakkında</translation>
-    </message>
-    <message>
         <source>Volumes and listening preset</source>
         <translation>Ses düzeyleri ve dinleme ön ayarı</translation>
     </message>
@@ -16024,12 +16264,80 @@ Right-click to cancel.</source>
         <translation>Ölçek, renk görüşü, ipuçları ve hareket</translation>
     </message>
     <message>
-        <source>Language, autosaves, diagnostics and credits</source>
-        <translation>Dil, otomatik kayıtlar, tanılama ve emeği geçenler</translation>
-    </message>
-    <message>
         <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
         <translation>KOMUTA TERCİHLERİ · GÖRÜNTÜ, SES VE KONTROLLER</translation>
+    </message>
+    <message>
+        <source>System &amp; Saves</source>
+        <translation>Sistem ve kayıtlar</translation>
+    </message>
+    <message>
+        <source>Autosaves, language, diagnostics and credits</source>
+        <translation>Otomatik kayıt, dil, tanılama ve emeği geçenler</translation>
+    </message>
+    <message>
+        <source>Unlimited</source>
+        <translation>Sınırsız</translation>
+    </message>
+    <message>
+        <source>%1 FPS</source>
+        <translation>%1 FPS</translation>
+    </message>
+    <message>
+        <source>Frame Rate Limit:</source>
+        <translation>Kare hızı sınırı:</translation>
+    </message>
+    <message>
+        <source>Render Scale:</source>
+        <translation>Görüntü ölçeği:</translation>
+    </message>
+    <message>
+        <source>Shadows:</source>
+        <translation>Gölgeler:</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Orta</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>Yüksek</translation>
+    </message>
+    <message>
+        <source>Grass &amp; Foliage Density:</source>
+        <translation>Çimen ve bitki yoğunluğu:</translation>
+    </message>
+    <message>
+        <source>Post-processing</source>
+        <translation>Son işleme</translation>
+    </message>
+    <message>
+        <source>Enables bloom, ambient occlusion, sun shafts, and anti-aliasing</source>
+        <translation>Parlama, ortam kapatma, güneş huzmeleri ve kenar yumuşatmayı açar</translation>
+    </message>
+    <message>
+        <source>Custom graphics overrides active</source>
+        <translation>Özel grafik ayarları etkin</translation>
+    </message>
+    <message>
+        <source>Reset to Preset</source>
+        <translation>Ön ayara sıfırla</translation>
+    </message>
+    <message>
+        <source>All Controls</source>
+        <translation>Tüm kontroller</translation>
+    </message>
+    <message>
+        <source>Camera &amp; Mouse</source>
+        <translation>Kamera ve fare</translation>
+    </message>
+    <message>
+        <source>Key Bindings</source>
+        <translation>Tuş atamaları</translation>
+    </message>
+    <message>
+        <source>%1° (%2)</source>
+        <translation>%1° (%2)</translation>
     </message>
 </context>
 <context>
@@ -16441,6 +16749,14 @@ Right-click to cancel.</source>
     <message>
         <source>End tutorial</source>
         <translation>Eğitimi bitir</translation>
+    </message>
+    <message>
+        <source>Keep tutorial</source>
+        <translation>Eğitimi sürdür</translation>
+    </message>
+    <message>
+        <source>Confirm end</source>
+        <translation>Bitirmeyi onayla</translation>
     </message>
 </context>
 <context>

@@ -597,9 +597,9 @@
       "description": "A troop belonging to the local player dies.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.7,
+      "volume": 0.48,
       "priority": 6,
-      "cooldown_ms": 6000,
+      "cooldown_ms": 8000,
       "resources": [
         "sfx.alert.unit_lost"
       ],
@@ -776,9 +776,9 @@
       "description": "Fighting the player cannot hear individually, because it is too far away, carried as one distant mass instead.",
       "category": "sfx",
       "importance": "ambient",
-      "volume": 0.85,
+      "volume": 0.38,
       "priority": 2,
-      "cooldown_ms": 9000,
+      "cooldown_ms": 14000,
       "resources": [
         "sfx.combat.battlefield_distant_mass_01"
       ]
@@ -788,9 +788,9 @@
       "description": "A troop dies.",
       "category": "sfx",
       "importance": "required",
-      "volume": 0.45,
-      "priority": 6,
-      "cooldown_ms": 160,
+      "volume": 0.36,
+      "priority": 5,
+      "cooldown_ms": 320,
       "resources": [
         "sfx.combat.human_death_cry",
         "sfx.combat.human_death_cry_v2",

@@ -38,7 +38,8 @@ public:
                               int local_owner_id);
   void update_mission_ambience(float dt,
                                const Engine::Core::World* world,
-                               float darkness_amount);
+                               float darkness_amount,
+                               bool paused = false);
   void stop_mission_ambience();
 
 private:

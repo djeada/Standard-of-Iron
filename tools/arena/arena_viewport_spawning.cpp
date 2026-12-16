@@ -1074,6 +1074,9 @@ void ArenaViewport::reset_arena() {
   clear_units();
   if (m_world != nullptr) {
     Arena::destroy_remaining_gameplay_entities(*m_world);
+    // Review scenes can put all owners on one team. Restore the defaults
+    // before applying the next scene's nation and team overrides.
+    setup_default_players();
   }
   const bool had_custom_terrain =
       !m_arena_rivers.empty() || !m_arena_lakes.empty() || !m_arena_bridges.empty() ||

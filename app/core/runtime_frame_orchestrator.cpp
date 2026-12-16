@@ -210,8 +210,11 @@ void RuntimeFrameOrchestrator::update(const AppSceneContext& scene,
         weather.storm = std::clamp((intensity - 0.65F) / 0.35F, 0.0F, 1.0F);
       }
     }
-    scene.renderer->set_environment_lighting(
-        scene.environment_clock->lighting(weather));
+    auto lighting = scene.environment_clock->lighting(weather);
+    if (scene.rain != nullptr) {
+      lighting.surface_wind = scene.rain->surface_wind();
+    }
+    scene.renderer->set_environment_lighting(lighting);
   }
 
   if (!state.selection_refresh_enabled || scene.world == nullptr) {

@@ -30,7 +30,6 @@ constexpr float k_walk_bob_freq =
 constexpr float k_run_bob_freq = 2.0F * k_pi / Animation::k_humanoid_run_cycle_distance;
 
 constexpr float k_bob_vert_amp = 0.012F;
-constexpr float k_bob_run_mult = 1.35F;
 constexpr float k_bob_lat_amp = 0.007F;
 constexpr float k_bob_decay = 5.5F;
 
@@ -256,6 +255,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   Engine::Core::Timing::ScopedAccumulator const scope(
       Engine::Core::Timing::commander_camera());
   float const dt = inputs.dt;
+  bool const moving = inputs.move_speed > 0.05F;
   float const motion_scale = Game::Accessibility::MotionSettings::camera_motion_scale();
   float const bob_scale =
       Game::Accessibility::CommanderInput::head_bob_enabled() ? motion_scale : 0.0F;
@@ -279,6 +279,9 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
 
     float const zoom = Game::Accessibility::CommanderInput::camera_distance_scale();
     framing_target.back *= zoom;
+    if (inputs.move_running && moving) {
+      framing_target.back += (inputs.close_camera_mode ? 0.18F : 0.44F) * motion_scale;
+    }
     framing_target.up *= 1.0F + ((zoom - 1.0F) * k_zoom_rise_share);
     framing_target.look_drop += (zoom - 1.0F) * k_zoom_look_drop;
   }
@@ -326,25 +329,24 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   float const aim_blend = std::clamp(m_aim_blend, 0.0F, 1.0F);
   float const sway_scale = 1.0F - (k_aim_sway_damping * aim_blend);
 
-  float const bob_amp_target = (inputs.move_speed > 0.05F) ? bob_scale : 0.0F;
-  m_bob_amplitude += (bob_amp_target - m_bob_amplitude) * smooth_alpha(k_bob_decay, dt);
+  // Cadence follows distance. A gait switch alone must not move the lens.
+  float const bob_alpha = smooth_alpha(k_bob_decay, dt);
+  m_bob_amplitude += ((moving ? bob_scale : 0.0F) - m_bob_amplitude) * bob_alpha;
   float const previous_bob_phase = m_bob_phase;
-  if (inputs.move_speed > 0.05F) {
+  if (moving) {
     m_bob_phase += inputs.move_speed *
                    (inputs.move_running ? k_run_bob_freq : k_walk_bob_freq) * dt;
   } else if (m_bob_amplitude < 0.01F) {
     m_bob_phase = 0.0F;
   }
-  float const bob_run_factor = inputs.move_running ? k_bob_run_mult : 1.0F;
-  float const bob_v = std::sin(m_bob_phase) * k_bob_vert_amp * bob_run_factor *
-                      m_bob_amplitude * sway_scale;
-  float const bob_l = std::sin(m_bob_phase * 0.5F) * k_bob_lat_amp * bob_run_factor *
-                      m_bob_amplitude * sway_scale;
+  float const bob = m_bob_amplitude * sway_scale;
+  float const bob_v = std::sin(m_bob_phase) * k_bob_vert_amp * bob;
+  float const bob_l = std::sin(m_bob_phase * 0.5F) * k_bob_lat_amp * bob;
 
   m_breath_phase += k_breath_freq * 2.0F * k_pi * std::max(dt, 0.0F);
 
-  float const idle_target = (inputs.move_speed > 0.05F) ? 0.0F : 1.0F;
-  m_idle_presence += (idle_target - m_idle_presence) * smooth_alpha(k_bob_decay, dt);
+  float const idle_target = moving ? 0.0F : 1.0F;
+  m_idle_presence += (idle_target - m_idle_presence) * bob_alpha;
   float const breath_v = std::sin(m_breath_phase) * k_breath_vert_amp * bob_scale *
                          m_idle_presence * sway_scale;
 
@@ -363,11 +365,10 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   m_hit_kick_dolly_envelope +=
       (hit_kick - m_hit_kick_dolly_envelope) * smooth_alpha(k_hit_kick_rise, dt);
 
-  float const framing_fov = (m_framing_current.fov * fov_scale) +
-                            ((inputs.move_running && inputs.move_speed > 0.05F)
-                                 ? k_fov_run_boost * motion_scale
-                                 : 0.0F) +
-                            (inputs.dodge_fov_kick * motion_scale);
+  float const framing_fov =
+      (m_framing_current.fov * fov_scale) +
+      ((inputs.move_running && moving) ? k_fov_run_boost * motion_scale : 0.0F) +
+      (inputs.dodge_fov_kick * motion_scale);
 
   float const yaw_rad = inputs.view_yaw_degrees * k_deg2rad;
   float const pitch_rad = inputs.view_pitch_degrees * k_deg2rad;
@@ -480,7 +481,13 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   };
   std::optional<QVector3D> focus_world;
   float focus_weight_target = 0.0F;
-  float focus_side_nudge_target = 0.0F;
+  // Share the framing spring with lock-on. Accepted speed removes the
+  // lead when the player holds a direction against a wall.
+  float const travel =
+      inputs.dodge_rolling ? 0.0F : std::clamp(inputs.move_speed / 3.0F, 0.0F, 1.0F);
+  float focus_side_nudge_target = static_cast<float>(inputs.move_right_axis) *
+                                  (inputs.close_camera_mode ? 0.16F : 0.32F) * travel *
+                                  motion_scale * (1.0F - aim_blend);
   if (inputs.lock_target_position.has_value()) {
     focus_world = reach_out(*inputs.lock_target_position + QVector3D(0.0F, 1.1F, 0.0F));
 

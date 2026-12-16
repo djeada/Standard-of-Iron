@@ -27,6 +27,11 @@ inline constexpr const char* kLegacyApplication =
 inline constexpr char kGraphicsQualityKey[] = "graphics/quality_level";
 
 inline constexpr char kAutoGraphicsQualityKey[] = "graphics/auto_quality_level";
+inline constexpr char kGraphicsRenderScaleKey[] = "graphics/render_scale";
+inline constexpr char kGraphicsShadowsTierKey[] = "graphics/shadows_tier";
+inline constexpr char kGraphicsGrassDensityKey[] = "graphics/grass_density";
+inline constexpr char kGraphicsPostProcessKey[] = "graphics/post_process";
+inline constexpr char kDisplayFrameRateLimitKey[] = "display/frame_rate_limit";
 inline constexpr char kLanguageKey[] = "ui/language";
 inline constexpr char kMasterVolumeKey[] = "audio/master_volume";
 inline constexpr char kSoundVolumeKey[] = "audio/sound_volume";
@@ -183,6 +188,139 @@ inline auto load_auto_graphics_quality_level() -> std::optional<int> {
   return level;
 }
 
+inline auto load_display_frame_rate_limit() -> int {
+  auto settings = open();
+  const QVariant value = settings.value(QString::fromLatin1(kDisplayFrameRateLimitKey));
+  if (!value.isValid()) {
+    return 0;
+  }
+  bool ok = false;
+  const int fps = value.toInt(&ok);
+  if (!ok || fps <= 0) {
+    return 0;
+  }
+  return std::clamp(fps, 15, 360);
+}
+
+inline void save_display_frame_rate_limit(int fps) {
+  auto settings = open();
+  const int normalized = fps > 0 ? std::clamp(fps, 15, 360) : 0;
+  settings.setValue(QString::fromLatin1(kDisplayFrameRateLimitKey), normalized);
+  settings.sync();
+}
+
+inline auto load_graphics_render_scale_override() -> std::optional<float> {
+  auto settings = open();
+  const QVariant value = settings.value(QString::fromLatin1(kGraphicsRenderScaleKey));
+  if (!value.isValid()) {
+    return std::nullopt;
+  }
+  bool ok = false;
+  const double v = value.toDouble(&ok);
+  if (!ok || !std::isfinite(v)) {
+    return std::nullopt;
+  }
+  return static_cast<float>(std::clamp(v, 0.50, 1.00));
+}
+
+inline void save_graphics_render_scale_override(std::optional<float> scale) {
+  auto settings = open();
+  if (scale.has_value()) {
+    settings.setValue(QString::fromLatin1(kGraphicsRenderScaleKey),
+                      static_cast<double>(std::clamp(*scale, 0.50F, 1.00F)));
+  } else {
+    settings.remove(QString::fromLatin1(kGraphicsRenderScaleKey));
+  }
+  settings.sync();
+}
+
+inline auto load_graphics_shadows_override() -> std::optional<int> {
+  auto settings = open();
+  const QVariant value = settings.value(QString::fromLatin1(kGraphicsShadowsTierKey));
+  if (!value.isValid()) {
+    return std::nullopt;
+  }
+  bool ok = false;
+  const int tier = value.toInt(&ok);
+  if (!ok || tier < 0 || tier > 2) {
+    return std::nullopt;
+  }
+  return tier;
+}
+
+inline void save_graphics_shadows_override(std::optional<int> tier) {
+  auto settings = open();
+  if (tier.has_value()) {
+    settings.setValue(QString::fromLatin1(kGraphicsShadowsTierKey),
+                      std::clamp(*tier, 0, 2));
+  } else {
+    settings.remove(QString::fromLatin1(kGraphicsShadowsTierKey));
+  }
+  settings.sync();
+}
+
+inline auto load_graphics_grass_density_override() -> std::optional<float> {
+  auto settings = open();
+  const QVariant value = settings.value(QString::fromLatin1(kGraphicsGrassDensityKey));
+  if (!value.isValid()) {
+    return std::nullopt;
+  }
+  bool ok = false;
+  const double v = value.toDouble(&ok);
+  if (!ok || !std::isfinite(v)) {
+    return std::nullopt;
+  }
+  return static_cast<float>(std::clamp(v, 0.25, 1.00));
+}
+
+inline void save_graphics_grass_density_override(std::optional<float> density) {
+  auto settings = open();
+  if (density.has_value()) {
+    settings.setValue(QString::fromLatin1(kGraphicsGrassDensityKey),
+                      static_cast<double>(std::clamp(*density, 0.25F, 1.00F)));
+  } else {
+    settings.remove(QString::fromLatin1(kGraphicsGrassDensityKey));
+  }
+  settings.sync();
+}
+
+inline auto load_graphics_post_process_override() -> std::optional<bool> {
+  auto settings = open();
+  const QVariant value = settings.value(QString::fromLatin1(kGraphicsPostProcessKey));
+  if (!value.isValid()) {
+    return std::nullopt;
+  }
+  return value.toBool();
+}
+
+inline void save_graphics_post_process_override(std::optional<bool> enabled) {
+  auto settings = open();
+  if (enabled.has_value()) {
+    settings.setValue(QString::fromLatin1(kGraphicsPostProcessKey), *enabled);
+  } else {
+    settings.remove(QString::fromLatin1(kGraphicsPostProcessKey));
+  }
+  settings.sync();
+}
+
+inline void clear_saved_graphics_overrides() {
+  auto settings = open();
+  settings.remove(QString::fromLatin1(kGraphicsRenderScaleKey));
+  settings.remove(QString::fromLatin1(kGraphicsShadowsTierKey));
+  settings.remove(QString::fromLatin1(kGraphicsGrassDensityKey));
+  settings.remove(QString::fromLatin1(kGraphicsPostProcessKey));
+  settings.sync();
+}
+
+inline void apply_saved_graphics_overrides() {
+  auto& graphics = Render::GraphicsSettings::instance();
+  graphics.set_render_scale_override(load_graphics_render_scale_override());
+  graphics.set_shadows_override(load_graphics_shadows_override());
+  graphics.set_grass_density_override(load_graphics_grass_density_override());
+  graphics.set_post_process_override(load_graphics_post_process_override());
+  graphics.set_frame_rate_limit(load_display_frame_rate_limit());
+}
+
 inline void apply_saved_graphics_quality() {
   const auto level = load_graphics_quality_level();
   auto& graphics = Render::GraphicsSettings::instance();
@@ -193,10 +331,12 @@ inline void apply_saved_graphics_quality() {
     const auto fallback = static_cast<int>(Render::k_default_graphics_quality);
     graphics.set_quality(static_cast<Render::GraphicsQuality>(
         settled.has_value() ? std::min(*settled, fallback) : fallback));
+    apply_saved_graphics_overrides();
     return;
   }
 
   graphics.set_quality(static_cast<Render::GraphicsQuality>(*level));
+  apply_saved_graphics_overrides();
 }
 
 inline void save_graphics_quality_level(int level) {

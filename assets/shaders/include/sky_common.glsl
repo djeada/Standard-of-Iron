@@ -3,12 +3,12 @@
 
 const float k_sky_zenith_gain = 1.06;
 const float k_sky_horizon_lift = 1.22;
-const vec3 k_sky_zenith_deepen = vec3(0.70, 0.83, 1.00);
-const float k_sky_horizon_blend = 2.20;
-const float k_sky_band_scale = 0.55;
+const vec3 k_sky_zenith_deepen = vec3(0.47, 0.73, 1.00);
+const float k_sky_horizon_blend = 2.35;
+const float k_sky_band_scale = 0.91;
 const float k_sky_cloud_plane_lift = 0.12;
-const float k_sky_band_softness = 0.34;
-const float k_sky_cloud_floor = 0.18;
+const float k_sky_band_softness = 0.19;
+const float k_sky_cloud_floor = 0.425;
 const float k_sky_sun_tightness = 220.0;
 const float k_sky_sun_halo = 10.0;
 const vec3 k_sky_cloud_color = vec3(1.02, 1.00, 0.97);
@@ -47,6 +47,7 @@ vec3 sky_gradient(vec3 ray) {
   float gradient = pow(upward, 1.0 / k_sky_horizon_blend);
 
   vec3 horizon = sky_horizon_color();
+  horizon *= mix(vec3(1.0), vec3(1.13, 1.04, 0.97), environment_clear_daylight());
   vec3 zenith = environment_sky_color() * k_sky_zenith_gain * k_sky_zenith_deepen;
   vec3 sky = mix(horizon, zenith, gradient);
   if (ray.y < 0.0) {

@@ -1448,7 +1448,7 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Cut by `tools/audio_field/build_beds.py` from The Designer's Choice UCS Collection - FOOTSTEPS, 'FEETHmn-…CU_Footsteps, Rocky Surface', by Nicholas A. Judy; radio aporee ::: maps, 'dry hillside, parched wind'; The Designer's Choice UCS Collection - CROWDS, 'CRWDApls-CU_Crowd Applause, Cheering, Yelling, Whooping', by Nicholas A. Judy; The Designer's Choice UCS Collection - CHAINS, 'CHAINMvmt-…MCU_Chains, Rattling, Rustling', by Nicholas A. Judy",
+        "origin": "Cut from radio aporee Pic du Canigou wind, Buryanek camp fire, Siegburg smithy & TDC chains (Public Domain / CC0 1.0)",
         "licence": "CC0 1.0 / CC Public Domain Mark 1.0"
       }
     },
@@ -1561,8 +1561,8 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC FOOTSTEPS, 'MCU_Running, Rocky Road'",
-        "licence": "CC0 1.0"
+        "origin": "Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis",
+        "licence": "CC0 1.0 / Own work (MIT)"
       }
     },
     {
@@ -1580,8 +1580,8 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC WIND, 'CU_Thru Trees, Rustling, Faint Crickets'",
-        "licence": "CC0 1.0"
+        "origin": "Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis",
+        "licence": "CC0 1.0 / Own work (MIT)"
       }
     },
     {
@@ -1660,11 +1660,11 @@
       "load_policy": "mission",
       "tags": {
         "attack_family": "death",
-        "source": "field"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "Internet Archive, `male_scream`",
-        "licence": "Public Domain Mark 1.0"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -1679,11 +1679,11 @@
       "tags": {
         "attack_family": "death",
         "variant": "gentle",
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render imported in #1363; its name was not kept (`UNNAMED_IMPORTS`)",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -1698,11 +1698,11 @@
       "tags": {
         "attack_family": "death",
         "variant": "stronger",
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render imported in #1363; its name was not kept (`UNNAMED_IMPORTS`)",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -1720,8 +1720,8 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC WIND, 'CU_Thru Trees, Rustling, Faint Crickets'",
-        "licence": "CC0 1.0"
+        "origin": "Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis",
+        "licence": "CC0 1.0 / Own work (MIT)"
       }
     },
     {
@@ -1776,8 +1776,8 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'",
-        "licence": "CC0 1.0"
+        "origin": "Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis",
+        "licence": "CC0 1.0 / Own work (MIT)"
       }
     },
     {
@@ -1816,8 +1816,8 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; Wikimedia Commons, 'File:Hunting horn tone.ogg', by Alon-De-Lon",
-        "licence": "CC0 1.0"
+        "origin": "Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis",
+        "licence": "CC0 1.0 / Own work (MIT)"
       }
     },
     {
@@ -1834,8 +1834,8 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC FOOTSTEPS, 'MCU_Running, Rocky Road'",
-        "licence": "CC0 1.0"
+        "origin": "Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis",
+        "licence": "CC0 1.0 / Own work (MIT)"
       }
     },
     {
@@ -1908,11 +1908,11 @@
       "load_policy": "startup",
       "tags": {
         "alert": "population_limit",
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render `No_Peasants_Remain`, imported by `tools/audio_import/import_cues.py`",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -1948,11 +1948,11 @@
       "load_policy": "startup",
       "tags": {
         "alert": "low_resources",
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render `The_Demand_of_the_Builders`, imported by `tools/audio_import/import_cues.py`",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -2217,11 +2217,11 @@
       "cooldown_ms": 200,
       "load_policy": "startup",
       "tags": {
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render `The_Patrol_Horn`, imported by `tools/audio_import/import_cues.py`",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -2262,11 +2262,11 @@
       "cooldown_ms": 200,
       "load_policy": "startup",
       "tags": {
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render `Guard_Spear_Taps`, imported by `tools/audio_import/import_cues.py`",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -2383,11 +2383,11 @@
       "cooldown_ms": 250,
       "load_policy": "startup",
       "tags": {
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render `Hammers_and_Nails`, imported by `tools/audio_import/import_cues.py`",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -2398,11 +2398,11 @@
       "cooldown_ms": 400,
       "load_policy": "startup",
       "tags": {
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render imported in #1366; its name was not kept (`UNNAMED_IMPORTS`)",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -2458,11 +2458,11 @@
       "cooldown_ms": 400,
       "load_policy": "startup",
       "tags": {
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render `Resonance_in_the_Courtyard`, imported by `tools/audio_import/import_cues.py`",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -2581,8 +2581,8 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC FOOTSTEPS, 'MCU_Running, Rocky Road'",
-        "licence": "CC0 1.0"
+        "origin": "Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis",
+        "licence": "CC0 1.0 / Own work (MIT)"
       }
     },
     {
@@ -2794,8 +2794,8 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC FOOTSTEPS, 'MCU_Running, Rocky Road'",
-        "licence": "CC0 1.0"
+        "origin": "Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis",
+        "licence": "CC0 1.0 / Own work (MIT)"
       }
     },
     {
@@ -3787,11 +3787,11 @@
       "cooldown_ms": 600,
       "load_policy": "startup",
       "tags": {
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render `The_Commanders_Folly`, imported by `tools/audio_import/import_cues.py`",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -3832,11 +3832,11 @@
       "cooldown_ms": 300,
       "load_policy": "startup",
       "tags": {
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render `Command_Refuse`, imported by `tools/audio_import/import_cues.py`",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {
@@ -3847,11 +3847,11 @@
       "cooldown_ms": 300,
       "load_policy": "startup",
       "tags": {
-        "source": "generated"
+        "source": "synth"
       },
       "provenance": {
-        "origin": "ElevenLabs render `No_No_No`, imported by `tools/audio_import/import_cues.py`",
-        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+        "origin": "Synthesised with `tools/audio_synth` modal/physical primitives",
+        "licence": "Own work (MIT)"
       }
     },
     {

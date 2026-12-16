@@ -46,6 +46,27 @@ auto leg_offset(const std::vector<QMatrix4x4>& palette, bool left) -> LegOffset 
           .sideways = std::abs(QVector3D::dotProduct(off, right))};
 }
 
+// Undo a clip's baked whole-body turn so a check reads in the body's own frame:
+// rpg_sword_spin pirouettes the whole palette, which would otherwise make a knee
+// bent over the toes or a shield raised at the threat look turned away.
+void unturn_body(const Render::Creature::BakeClipDescriptor& clip,
+                 std::uint32_t frame,
+                 std::vector<QMatrix4x4>& palette) {
+  float const phase =
+      (!clip.loops && clip.frame_count > 1U)
+          ? static_cast<float>(frame) / static_cast<float>(clip.frame_count - 1U)
+          : static_cast<float>(frame) / static_cast<float>(clip.frame_count);
+  float const degrees = Render::Humanoid::baked_body_turn_degrees(clip.name, phase);
+  if (degrees == 0.0F) {
+    return;
+  }
+  QMatrix4x4 undo;
+  undo.rotate(-degrees, 0.0F, 1.0F, 0.0F);
+  for (auto& bone : palette) {
+    bone = undo * bone;
+  }
+}
+
 } // namespace
 
 TEST(HumanoidLegPose, HeldPosesKeepBothSegmentsConnectedToTheRigHips) {
@@ -101,6 +122,7 @@ TEST(CommanderLegPose, LungesBendTheKneesForwardOverTheToes) {
         std::vector<QMatrix4x4> palette;
         recipe.bake_clip_frame(c, f, palette, nullptr);
         ASSERT_GE(palette.size(), Render::Humanoid::k_bone_count);
+        unturn_body(clip, f, palette);
         for (bool const left : {true, false}) {
           auto const leg = leg_offset(palette, left);
           worst_behind = std::max(worst_behind, leg.behind);

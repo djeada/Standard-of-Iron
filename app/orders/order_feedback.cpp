@@ -174,6 +174,13 @@ auto rejection_reason_text(Game::Command::Rejection rejection,
 }
 
 auto accepted_order_message(const OrderOutcome& outcome) -> QString {
+  if (outcome.kind == OrderKind::Formation && outcome.unit_count == 1) {
+    QString message = QCoreApplication::translate("OrderFeedback", "Face direction");
+    if (!outcome.reason.isEmpty()) {
+      message += QStringLiteral(". ") + outcome.reason;
+    }
+    return message;
+  }
   const QString name = order_kind_display_name(outcome.kind);
   if (name.isEmpty()) {
     return {};

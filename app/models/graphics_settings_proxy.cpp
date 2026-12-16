@@ -2,6 +2,9 @@
 
 #include <QDebug>
 
+#include <algorithm>
+#include <cmath>
+
 #include "app/core/user_settings.h"
 #include "render/frame/graphics_settings.h"
 
@@ -38,14 +41,125 @@ void GraphicsSettingsProxy::set_quality_level(int level) {
   }
 
   auto newQuality = static_cast<Render::GraphicsQuality>(level);
+  auto& graphics = Render::GraphicsSettings::instance();
 
-  if (newQuality != Render::GraphicsSettings::instance().quality() ||
-      !Render::GraphicsSettings::instance().quality_chosen_by_user()) {
-    Render::GraphicsSettings::instance().set_quality(newQuality);
+  if (newQuality != graphics.quality() || !graphics.quality_chosen_by_user() ||
+      graphics.has_custom_overrides()) {
+    graphics.set_quality(newQuality);
+    App::Core::UserSettings::clear_saved_graphics_overrides();
     App::Core::UserSettings::save_graphics_quality_level(level);
-    m_seen_generation = Render::GraphicsSettings::instance().generation();
+    m_seen_generation = graphics.generation();
     emit quality_level_changed();
   }
+}
+
+double GraphicsSettingsProxy::render_scale() const {
+  return static_cast<double>(Render::GraphicsSettings::instance().render_scale().scale);
+}
+
+void GraphicsSettingsProxy::set_render_scale(double scale) {
+  if (!std::isfinite(scale)) {
+    return;
+  }
+  const float clamped = static_cast<float>(std::clamp(scale, 0.50, 1.00));
+  auto& graphics = Render::GraphicsSettings::instance();
+  if (std::abs(graphics.render_scale().scale - clamped) < 1e-4F) {
+    return;
+  }
+  graphics.set_render_scale_override(clamped);
+  App::Core::UserSettings::save_graphics_render_scale_override(clamped);
+  m_seen_generation = graphics.generation();
+  emit quality_level_changed();
+}
+
+int GraphicsSettingsProxy::shadows_tier() const {
+  return Render::GraphicsSettings::instance().effective_shadows_tier();
+}
+
+void GraphicsSettingsProxy::set_shadows_tier(int tier) {
+  const int clamped = std::clamp(tier, 0, 2);
+  auto& graphics = Render::GraphicsSettings::instance();
+  if (graphics.effective_shadows_tier() == clamped) {
+    return;
+  }
+  graphics.set_shadows_override(clamped);
+  App::Core::UserSettings::save_graphics_shadows_override(clamped);
+  m_seen_generation = graphics.generation();
+  emit quality_level_changed();
+}
+
+QStringList GraphicsSettingsProxy::shadow_options() const {
+  return {tr("Off"), tr("Medium"), tr("High")};
+}
+
+double GraphicsSettingsProxy::grass_density() const {
+  return static_cast<double>(
+      Render::GraphicsSettings::instance().profile().grass_density);
+}
+
+void GraphicsSettingsProxy::set_grass_density(double density) {
+  if (!std::isfinite(density)) {
+    return;
+  }
+  const float clamped = static_cast<float>(std::clamp(density, 0.25, 1.00));
+  auto& graphics = Render::GraphicsSettings::instance();
+  if (std::abs(graphics.profile().grass_density - clamped) < 1e-4F) {
+    return;
+  }
+  graphics.set_grass_density_override(clamped);
+  App::Core::UserSettings::save_graphics_grass_density_override(clamped);
+  m_seen_generation = graphics.generation();
+  emit quality_level_changed();
+}
+
+bool GraphicsSettingsProxy::post_process_enabled() const {
+  return Render::GraphicsSettings::instance().effective_post_process_enabled();
+}
+
+void GraphicsSettingsProxy::set_post_process_enabled(bool enabled) {
+  auto& graphics = Render::GraphicsSettings::instance();
+  if (graphics.effective_post_process_enabled() == enabled) {
+    return;
+  }
+  graphics.set_post_process_override(enabled);
+  App::Core::UserSettings::save_graphics_post_process_override(enabled);
+  m_seen_generation = graphics.generation();
+  emit quality_level_changed();
+}
+
+bool GraphicsSettingsProxy::has_custom_overrides() const {
+  return Render::GraphicsSettings::instance().has_custom_overrides();
+}
+
+int GraphicsSettingsProxy::frame_rate_limit() const {
+  return Render::GraphicsSettings::instance().frame_rate_limit();
+}
+
+void GraphicsSettingsProxy::set_frame_rate_limit(int fps) {
+  const int normalized = fps > 0 ? std::clamp(fps, 15, 360) : 0;
+  auto& graphics = Render::GraphicsSettings::instance();
+  if (graphics.frame_rate_limit() == normalized) {
+    return;
+  }
+  graphics.set_frame_rate_limit(normalized);
+  App::Core::UserSettings::save_display_frame_rate_limit(normalized);
+  m_seen_generation = graphics.generation();
+  emit quality_level_changed();
+}
+
+QVariantList GraphicsSettingsProxy::frame_rate_options() const {
+  return {0, 30, 60, 120, 144};
+}
+
+void GraphicsSettingsProxy::reset_overrides_to_preset() {
+  auto& graphics = Render::GraphicsSettings::instance();
+  if (!graphics.has_custom_overrides()) {
+    return;
+  }
+  graphics.clear_overrides();
+  App::Core::UserSettings::clear_saved_graphics_overrides();
+  m_seen_generation = graphics.generation();
+  emit quality_level_changed();
 }
 
 QString GraphicsSettingsProxy::quality_name() const {

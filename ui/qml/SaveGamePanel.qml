@@ -58,7 +58,8 @@ Item {
         }
     }
     Component.onCompleted: {
-        forceActiveFocus();
+        if (visible)
+            forceActiveFocus();
         refresh_name_state();
     }
 

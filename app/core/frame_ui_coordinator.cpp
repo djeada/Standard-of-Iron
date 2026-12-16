@@ -400,10 +400,10 @@ auto capture_formation_placement(
   if (nation != nullptr) {
     switch (nation->id) {
     case Game::Systems::NationID::RomanRepublic:
-      placement.accent_color = QVector3D(0.85F, 0.12F, 0.10F);
+      placement.accent_color = QVector3D(0.86F, 0.68F, 0.22F);
       break;
     case Game::Systems::NationID::Carthage:
-      placement.accent_color = QVector3D(0.62F, 0.08F, 0.78F);
+      placement.accent_color = QVector3D(0.74F, 0.48F, 0.88F);
       break;
     case Game::Systems::NationID::IronSepulcher:
       placement.accent_color = QVector3D(0.58F, 0.60F, 0.66F);

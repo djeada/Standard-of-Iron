@@ -1,6 +1,7 @@
 #version 330 core
 #include "environment_lighting.glsl"
 #include "noise.glsl"
+#include "sky_common.glsl"
 #include "visibility_mask.glsl"
 
 out vec4 frag_color;
@@ -27,12 +28,12 @@ uniform int u_water_neighbor_count;
 
 const float PI = 3.14159265359;
 const float k_shallow_bed_reach = 0.20;
-const float k_shallow_bed_amount = 0.58;
+const float k_shallow_bed_amount = 0.78;
 const float k_shallow_tint_reach = 0.16;
 const float k_shallow_tint_amount = 0.42;
 const vec3 k_shallow_tint = vec3(0.150, 0.320, 0.290);
 const float k_exposed_edge_base = 0.006;
-const float k_exposed_edge_noise = 0.075;
+const float k_exposed_edge_noise = 0.057;
 const float k_flow_streak_gain = 0.085;
 
 float saturate(float value) {
@@ -122,16 +123,6 @@ float ggx_specular(
   return distribution * geometry_v * geometry_l * fresnel / max(4.0 * ndv * ndl, 0.001);
 }
 
-vec3 procedural_sky(vec3 direction, vec3 sun_dir) {
-  float elevation = saturate(direction.y * 0.5 + 0.5);
-  vec3 horizon = mix(environment_fog_color(), environment_sky_color(), 0.45);
-  vec3 zenith = environment_sky_color() * 0.72;
-  vec3 sky = mix(horizon, zenith, elevation);
-  float halo = pow(max(dot(direction, sun_dir), 0.0), 12.0);
-  return sky +
-         environment_primary_color() * environment_primary_intensity() * halo * 0.12;
-}
-
 vec3 ford_amount(vec2 point) {
   vec3 result = vec3(0.0, 1.0, 0.0);
   for (int index = 0; index < 2; ++index) {
@@ -196,7 +187,7 @@ void main() {
   float lake = float(u_water_surface_kind == 1);
   vec2 water_uv = rotate2d(0.31) * world_pos.xz * 0.115;
   vec2 ribbon_flow = river_flow_direction();
-  vec2 world_flow = u_water_surface_kind == 0 ? ribbon_flow : vec2(0.78, 0.62);
+  vec2 world_flow = u_water_surface_kind == 0 ? ribbon_flow : k_wind_direction;
   vec2 uv_flow = rotate2d(0.31) * world_flow;
 
   float height;
@@ -208,7 +199,20 @@ void main() {
   float footprint = max(length(dFdx(water_uv)), length(dFdy(water_uv)));
   float unresolved = smoothstep(0.035, 0.20, footprint);
   float normal_strength =
-      0.58 * mix(1.0, 0.23, u_water_calm) * mix(1.0, 0.42, unresolved);
+      mix(0.42, 0.27, lake) * mix(1.0, 0.23, u_water_calm) * mix(1.0, 0.42, unresolved);
+  // Sampled slopes live in the water grid. Bring them back to the same
+  // world axes as the reflected sky and the channel's flow direction.
+  gradient = rotate2d(-0.31) * gradient;
+  // Small crosswind ripples ride on top of the current. A turn in the
+  // weather leaves the long waves and the stream's direction intact.
+#if SOI_QUALITY_TIER >= SOI_TIER_HIGH
+  if (u_env_surface_wind.z > 0.0) {
+    vec2 wind = surface_wind_direction();
+    float phase = dot(world_pos.xz, wind) * 13.0 - time * 6.5 + height * 8.0;
+    float ripple = cos(phase) * (1.0 - smoothstep(0.7, 3.0, fwidth(phase)));
+    gradient += wind * (0.32 * u_env_surface_wind.z * ripple);
+  }
+#endif
   vec3 normal = normalize(
       vec3(-gradient.x * normal_strength, 1.0, -gradient.y * normal_strength));
 
@@ -247,9 +251,15 @@ void main() {
                    shallow_tint * k_shallow_tint_amount * (1.0 - snow * 0.5));
   vec3 shallow_bed = mix(
       max(u_soil_color, vec3(0.025)) * vec3(0.66, 0.70, 0.62), suspended_silt, 0.30);
-  float bed_reach = k_shallow_bed_reach * (0.55 + 0.80 * shore_noise);
+  float bed_reach = k_shallow_bed_reach * (0.52 + 1.05 * shore_noise);
   float bed_visibility = 1.0 - smoothstep(0.0, bed_reach, shore_distance);
-  bed_visibility *= bed_visibility;
+  // Scattered light catches the shelf under the shallows. It drifts
+  // with the waves and fades before the fine ripples become subpixel.
+  float caustic = 1.0 - smoothstep(0.0, 0.045, abs(height + 0.03));
+  float shelf = bed_visibility * (1.0 - bed_visibility) * 4.0;
+  body_color += vec3(0.082, 0.116, 0.078) * caustic * shelf * (1.0 - unresolved) *
+                (1.0 - sediment);
+  bed_visibility *= mix(0.7, 1.0, bed_visibility);
   body_color = mix(body_color, shallow_bed, bed_visibility * k_shallow_bed_amount);
 
   vec3 ford = ford_amount(world_pos.xz);
@@ -272,9 +282,9 @@ void main() {
       environment_exposure();
 
   vec3 reflected_dir = reflect(-view_dir, normal);
-  vec3 reflection = procedural_sky(reflected_dir, light_dir) * environment_exposure();
+  vec3 reflection = sky_gradient(reflected_dir) * environment_exposure();
   float fresnel = fresnel_schlick(ndv, 0.020);
-  float reflection_weight = 0.050 + fresnel * mix(0.34, 0.51, u_water_calm);
+  float reflection_weight = 0.035 + fresnel * mix(0.46, 0.61, u_water_calm);
   vec3 color = mix(body_color * water_lighting, reflection, reflection_weight);
 
   float roughness = mix(0.34, 0.46, saturate(length(gradient) * 1.5));
@@ -318,7 +328,13 @@ void main() {
   float exposed_reach =
       k_exposed_edge_base + k_exposed_edge_noise * smoothstep(0.36, 0.80, edge_field);
   exposed_reach *= mix(1.0, 0.50, lake) * (1.0 - ford_mix);
-  float edge_aa = shore_aa;
+  // Move the wet edge in short, staggered washes. The distance is
+  // measured across the ribbon, so keep broad lake margins quieter.
+  float wash =
+      sin(dot(world_pos.xz, world_flow) * 0.72 - time * 1.65 + shore_noise * 5.0);
+  float surge = (0.5 + 0.5 * wash) * (1.0 - 0.8 * u_water_calm);
+  exposed_reach *= 1.0 - 0.46 * surge;
+  float edge_aa = max(shore_aa, 0.005);
   float exposed =
       1.0 -
       smoothstep(exposed_reach - edge_aa, exposed_reach + edge_aa, shore_distance);
@@ -337,14 +353,21 @@ void main() {
   float sediment_gloss =
       ggx_specular(vec3(0.0, 1.0, 0.0), view_dir, light_dir, 0.30, 0.03);
   sediment_lit += sun_light * environment_exposure() * min(sediment_gloss, 0.5) * 0.10;
-  color = mix(color, vec3(0.70, 0.80, 0.78) * water_lighting, lap_line * 0.14);
-  color = mix(color, sediment_lit, exposed);
+  float froth = lap_line * (0.025 + broken_edge * (0.27 + 0.41 * surge)) *
+                (1.0 - ford_mix) * (1.0 - 0.6 * u_water_calm);
+  color = mix(color, vec3(0.70, 0.80, 0.78) * water_lighting, froth);
+  float tide = (1.0 - smoothstep(0.0, exposed_reach + edge_aa, shore_distance));
+  // Grade wet silt into the submerged gravel instead of a solid ribbon.
+  vec3 wet_shingle =
+      mix(shallow_bed * water_lighting, sediment_lit, 0.28 + tide * 0.72);
+  color = mix(color, wet_shingle, exposed);
 
   color = apply_visibility_world_shading(color, world_pos.xz);
   color *= u_segment_visibility;
 
   // Opaque water marks itself in alpha so the composite pass can mirror the
   // scene in it. A fading segment is blended and has to stay at one.
-  float mirror = step(0.999, u_segment_visibility) * (1.0 - exposed) * (1.0 - foam);
+  float mirror = step(0.999, u_segment_visibility) * (1.0 - exposed) * (1.0 - foam) *
+                 (1.0 - froth);
   frag_color = vec4(color, 1.0 + mirror);
 }

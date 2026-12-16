@@ -312,6 +312,10 @@
         <source>Levy in %1s</source>
         <translation>Aushebung in %1 s</translation>
     </message>
+    <message>
+        <source>%1 · %2% (%3s)</source>
+        <translation>%1 · %2% (%3s)</translation>
+    </message>
 </context>
 <context>
     <name>BattleReportLayout</name>
@@ -442,6 +446,18 @@
     <message>
         <source>YOUR COMMANDER, IN PERSON</source>
         <translation>DEIN BEFEHLSHABER PERSÖNLICH</translation>
+    </message>
+    <message>
+        <source>%1 felled, none lost</source>
+        <translation>%1 gefällt, keine Verluste</translation>
+    </message>
+    <message>
+        <source>%1 felled · %2 lost · %3 : 1</source>
+        <translation>%1 gefällt · %2 verloren · %3 : 1</translation>
+    </message>
+    <message>
+        <source>YOUR MOST EFFECTIVE ARMS</source>
+        <translation>IHRE WIRKSAMSTEN TRUPPENGATTUNGEN</translation>
     </message>
 </context>
 <context>
@@ -1103,6 +1119,34 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>No secondary weapon carried</source>
         <translation>Keine Zweitwaffe dabei</translation>
+    </message>
+    <message>
+        <source>Form on me!</source>
+        <translation>Formiert euch bei mir!</translation>
+    </message>
+    <message>
+        <source>Charge!</source>
+        <translation>Angriff!</translation>
+    </message>
+    <message>
+        <source>Hold the line!</source>
+        <translation>Haltet die Linie!</translation>
+    </message>
+    <message>
+        <source>Advance and engage!</source>
+        <translation>Vorrücken und angreifen!</translation>
+    </message>
+    <message>
+        <source>%1 One squad answers.</source>
+        <translation>%1 Ein Trupp folgt.</translation>
+    </message>
+    <message>
+        <source>%1 %2 squads answer.</source>
+        <translation>%1 %2 Trupps folgen.</translation>
+    </message>
+    <message>
+        <source>No squads within earshot</source>
+        <translation>Keine Trupps in Rufweite</translation>
     </message>
 </context>
 <context>
@@ -3707,36 +3751,36 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Leicht</translation>
     </message>
     <message>
-        <source>The legions forgot their alarm clock.</source>
-        <translation>Die Legionen haben den Wecker vergessen.</translation>
-    </message>
-    <message>
         <source>Normal</source>
         <translation>Normal</translation>
-    </message>
-    <message>
-        <source>A perfectly respectable amount of chaos.</source>
-        <translation>Ein durchaus achtbares Maß an Chaos.</translation>
     </message>
     <message>
         <source>Hard</source>
         <translation>Schwer</translation>
     </message>
     <message>
-        <source>The treasury has discovered your location.</source>
-        <translation>Die Staatskasse hat deinen Aufenthaltsort entdeckt.</translation>
-    </message>
-    <message>
         <source>Brutal</source>
         <translation>Brutal</translation>
     </message>
     <message>
-        <source>HONK. The empire has doubled its budget.</source>
-        <translation>HONK. Das Reich hat sein Budget verdoppelt.</translation>
-    </message>
-    <message>
         <source>Enemy resources %1 · starting troops %2 · reinforcements %3</source>
         <translation>Feindliche Rohstoffe %1 · Starttruppen %2 · Verstärkungen %3</translation>
+    </message>
+    <message>
+        <source>Thin garrisons and slow relief columns leave room to learn the field.</source>
+        <translation>Dünne Besatzungen und langsame Entsatzkolonnen lassen Raum, das Schlachtfeld kennenzulernen.</translation>
+    </message>
+    <message>
+        <source>Balanced war chests, full cohorts, and steady reinforcements.</source>
+        <translation>Ausgewogene Kriegskassen, volle Kohorten und stetiger Nachschub.</translation>
+    </message>
+    <message>
+        <source>Deep enemy coffers, reinforced ranks, and relentless relief waves.</source>
+        <translation>Tiefe feindliche Kassen, verstärkte Reihen und unerbittliche Entsatzwellen.</translation>
+    </message>
+    <message>
+        <source>The Senate and Council empty their treasuries to crush your host.</source>
+        <translation>Senat und Rat leeren ihre Schatzkammern, um Ihr Heer zu zerschmettern.</translation>
     </message>
 </context>
 <context>
@@ -4239,8 +4283,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
 <context>
     <name>FloatingNumbers</name>
     <message>
-        <source>POP</source>
-        <translation>BEV</translation>
+        <source>RESERVE</source>
+        <translation>RESERVE</translation>
     </message>
 </context>
 <context>
@@ -5268,6 +5312,10 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <source>No idle builders</source>
         <translation>Keine untätigen Baumeister</translation>
     </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>Keine Produktionsgebäude verfügbar</translation>
+    </message>
 </context>
 <context>
     <name>GraphicsSettingsProxy</name>
@@ -5302,6 +5350,10 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>High plus contact-hardening shadows, foliage translucency, extra terrain detail and 8x anti-aliasing. Needs a strong GPU.</source>
         <translation>Hoch plus kontaktverhärtende Schatten, durchscheinendes Laub, zusätzliche Geländedetails und 8x Kantenglättung. Benötigt eine starke GPU.</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
     </message>
 </context>
 <context>
@@ -6072,6 +6124,70 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
         <translation>Heiler versorgen automatisch andere Verbündete in der Nähe. Heiler erhalten von anderen Heilern weniger Heilung.</translation>
     </message>
+    <message>
+        <source>Sub-group: %1 (Shift+Tab)</source>
+        <translation>Untergruppe: %1 (Umschalt+Tab)</translation>
+    </message>
+    <message>
+        <source>Lead Commander</source>
+        <translation>Feldherr führen</translation>
+    </message>
+    <message>
+        <source>Lead</source>
+        <translation>Führen</translation>
+    </message>
+    <message>
+        <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
+        <translation>Schlüpfen Sie in die Rolle Ihres Feldherrn, um direkt auf dem Schlachtfeld zu kämpfen und Truppen zu führen.</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Modus</translation>
+    </message>
+    <message>
+        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
+        <translation>Wechselt zwischen taktischer Echtzeitansicht und direktem Feldherrnkampf in der dritten Person.</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Zurück</translation>
+    </message>
+    <message>
+        <source>Press %1 again at any time to return to the tactical battle view.</source>
+        <translation>Drücken Sie jederzeit erneut %1, um zur taktischen Schlachtansicht zurückzukehren.</translation>
+    </message>
+    <message>
+        <source>Select your commander to take direct control</source>
+        <translation>Wählen Sie Ihren Feldherrn, um ihn direkt zu steuern</translation>
+    </message>
+    <message>
+        <source>Formation</source>
+        <translation>Formation</translation>
+    </message>
+    <message>
+        <source>Form</source>
+        <translation>Form.</translation>
+    </message>
+    <message>
+        <source>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</source>
+        <translation>Ordnet die gewählten Kampftruppen in Linie, Kolonne, Keil, Karree oder volkstypische Formationen.</translation>
+    </message>
+    <message>
+        <source>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</source>
+        <translation>Drücken Sie Formation (oder ziehen Sie mit der rechten Maustaste über den Boden), um Form, Breite und Ausrichtung zu wählen.</translation>
+    </message>
+    <message>
+        <source>Mixed groups</source>
+        <translation>Gemischte Gruppen</translation>
+    </message>
+    <message>
+        <source>Works even when builders or commanders are selected alongside your troops.</source>
+        <translation>Funktioniert auch, wenn Bauarbeiter oder Feldherren zusammen mit Ihren Truppen gewählt sind.</translation>
+    </message>
+    <message>
+        <source>Select at least two fighting units to form up</source>
+        <translation>Wählen Sie mindestens zwei Kampfeinheiten, um eine Formation zu bilden</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomCommander</name>
@@ -6532,6 +6648,30 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
     <message>
         <source>Speed up %1, slow down %2</source>
         <translation>Schneller %1, langsamer %2</translation>
+    </message>
+    <message>
+        <source>No idle builders</source>
+        <translation>Keine untätigen Bauarbeiter</translation>
+    </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>Keine Produktionsgebäude verfügbar</translation>
+    </message>
+    <message>
+        <source>Idle builders</source>
+        <translation>Untätige Bauarbeiter</translation>
+    </message>
+    <message>
+        <source>%1 idle builders. Click to select them; click again to look at them (%2).</source>
+        <translation>%1 untätige Bauarbeiter. Klicken, um sie zu wählen; erneut klicken, um zu ihnen zu blicken (%2).</translation>
+    </message>
+    <message>
+        <source>Every builder is at work.</source>
+        <translation>Alle Bauarbeiter sind beschäftigt.</translation>
+    </message>
+    <message>
+        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
+        <translation>Nächstes Produktionsgebäude (%1). Truppen ausheben oder handeln, ohne die Kamera zu bewegen; mit gedrückter Umschalttaste blicken Sie dorthin.</translation>
     </message>
 </context>
 <context>
@@ -7247,24 +7387,24 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
 <context>
     <name>LevelOrchestrator</name>
     <message>
-        <source>Prewarming templates: scanning unit profiles...</source>
-        <translation>Vorlagen werden vorbereitet: Einheitenprofile werden geprüft …</translation>
+        <source>Mustering battle standards...</source>
+        <translation>Kampfstandarten werden gesammelt...</translation>
     </message>
     <message>
-        <source>Prewarming templates: %1 / %2</source>
-        <translation>Vorlagen werden vorbereitet: %1 / %2</translation>
+        <source>Preparing troop formations (%1 / %2)...</source>
+        <translation>Truppenformationen werden vorbereitet (%1 / %2)...</translation>
     </message>
     <message>
-        <source>Queued deferred template warmup (%1 additional)</source>
-        <translation>Verzögerte Vorlagenvorbereitung eingereiht (%1 zusätzlich)</translation>
+        <source>Staging reserve cohorts (%1)...</source>
+        <translation>Reservekohorten werden aufgestellt (%1)...</translation>
     </message>
     <message>
-        <source>Template warmup complete (%1 core, %2 total)</source>
-        <translation>Vorlagenvorbereitung abgeschlossen (%1 Kern, %2 gesamt)</translation>
+        <source>Army mustered and ready</source>
+        <translation>Heer gesammelt und bereit</translation>
     </message>
     <message>
-        <source>Template warmup cancelled</source>
-        <translation>Vorlagenvorbereitung abgebrochen</translation>
+        <source>Muster cancelled</source>
+        <translation>Sammlung abgebrochen</translation>
     </message>
 </context>
 <context>
@@ -8312,14 +8452,6 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
         <translation>Scipio Africanus</translation>
     </message>
     <message>
-        <source>CARTHAGE</source>
-        <translation>KARTHAGO</translation>
-    </message>
-    <message>
-        <source>ROME</source>
-        <translation>ROM</translation>
-    </message>
-    <message>
         <source>Tutorial</source>
         <translation>Tutorial</translation>
     </message>
@@ -8356,14 +8488,6 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
         <translation>Details</translation>
     </message>
     <message>
-        <source>Save game</source>
-        <translation>Spiel speichern</translation>
-    </message>
-    <message>
-        <source>Load game</source>
-        <translation>Spiel laden</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Weiter</translation>
     </message>
@@ -8388,20 +8512,12 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
         <translation>Dieses Menü schließen und weiterkämpfen</translation>
     </message>
     <message>
-        <source>Restart battle</source>
-        <translation>Schlacht neu starten</translation>
-    </message>
-    <message>
         <source>Fight this battle again from the start</source>
         <translation>Diese Schlacht von vorn schlagen</translation>
     </message>
     <message>
         <source>Again</source>
         <translation>Neu</translation>
-    </message>
-    <message>
-        <source>Quit to main menu</source>
-        <translation>Zum Hauptmenü</translation>
     </message>
     <message>
         <source>Abandon this battle and return to the war table</source>
@@ -8422,14 +8538,6 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
     <message>
         <source>Command Scipio&apos;s legions in a skirmish</source>
         <translation>Führe Scipios Legionen in ein Scharmützel</translation>
-    </message>
-    <message>
-        <source>Campaign  ›</source>
-        <translation>Feldzug  ›</translation>
-    </message>
-    <message>
-        <source>Skirmish  ›</source>
-        <translation>Scharmützel  ›</translation>
     </message>
     <message>
         <source>Replays</source>
@@ -8466,6 +8574,38 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
     <message>
         <source>ARCHIVE &amp; OPTIONS</source>
         <translation>ARCHIV &amp; OPTIONEN</translation>
+    </message>
+    <message>
+        <source>Save Game</source>
+        <translation>Spiel speichern</translation>
+    </message>
+    <message>
+        <source>Load Game</source>
+        <translation>Spiel laden</translation>
+    </message>
+    <message>
+        <source>Restart Battle</source>
+        <translation>Schlacht neu starten</translation>
+    </message>
+    <message>
+        <source>Quit to Main Menu</source>
+        <translation>Zum Hauptmenü</translation>
+    </message>
+    <message>
+        <source>March Campaign  ›</source>
+        <translation>Feldzug beginnen  ›</translation>
+    </message>
+    <message>
+        <source>CARTHAGE · Campaign  ›</source>
+        <translation>KARTHAGO · Feldzug  ›</translation>
+    </message>
+    <message>
+        <source>Play Skirmish  ›</source>
+        <translation>Gefecht spielen  ›</translation>
+    </message>
+    <message>
+        <source>ROME · Skirmish  ›</source>
+        <translation>ROM · Gefecht  ›</translation>
     </message>
 </context>
 <context>
@@ -8916,10 +9056,6 @@ um die Vorschau zu sehen</translation>
         <translation>Weidenfurt</translation>
     </message>
     <message>
-        <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes -- the cart gate in the west, the goat path in the east -- and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
-        <translation>Eine Schanze über einer trockenen Furt, für einen Spieler. Ein Felssporn zieht sich über die ganze Anmarschlinie, und die beiden Schultern schließen die Flanken, sodass alles, was von Norden herunterkommt, auf eine von zwei Gassen festgelegt ist -- das Karrentor im Westen, der Ziegenpfad im Osten -- und sie treffen erst vor dem Lager wieder aufeinander. Eine Linie kann nicht beide Mündungen halten; hier zu halten ist also die Frage, in welcher Gasse du stehst und wann du sie verlässt.</translation>
-    </message>
-    <message>
         <source>Pinewater Cut</source>
         <translation>Kiefernwasser-Schlag</translation>
     </message>
@@ -8982,6 +9118,10 @@ um die Vorschau zu sehen</translation>
     <message>
         <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
         <translation>Das Hirtenland jenseits des zerbrochenen Tores, bei Nacht. Ein Wachlager hält die Südwestecke; vier verlassene Posten, vier Felder alter Gräber und das Eiserne Grabmal selbst liegen draußen im Dunkeln. Welchen Posten die Lebenden nicht halten, den nehmen sich die Toten.</translation>
+    </message>
+    <message>
+        <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes — the cart gate in the west, the goat path in the east — and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
+        <translation>Eine Schanze über einer trockenen Furt, für einen allein. Ein Felssporn läuft die ganze Anmarschstrecke entlang und die beiden Schultern schließen die Flanken, also muss alles, was von Norden herabkommt, eine von zwei Gassen nehmen — das Karrentor im Westen, den Ziegenpfad im Osten — und sie treffen erst auf dem Boden vor dem Lager wieder zusammen. Eine Linie kann nicht beide Mündungen halten; wer hier standhalten will, muss wissen, in welcher Gasse er steht und wann er sie verlässt.</translation>
     </message>
 </context>
 <context>
@@ -10207,20 +10347,12 @@ um die Vorschau zu sehen</translation>
         <translation>Reiter am Weidetor. Sie sind nicht wegen der Mauer hier, sondern wegen der Herden. Was Ihr auch schickt, es muss vor den Herden dort sein.</translation>
     </message>
     <message>
-        <source>Six assaults and the granaries full. The city will say the walls held. The walls did nothing -- the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</source>
-        <translation>Sechs Angriffe, und die Kornspeicher voll. Die Stadt wird sagen, die Mauern hätten gehalten. Die Mauern taten nichts - die Straße zum Fluss hielt, und die Trupps, die sie gingen, hörten nicht auf, sie zu gehen. Schreibt das nieder und lasst sie die andere Fassung in Stein hauen.</translation>
-    </message>
-    <message>
         <source>Six assaults, and the last one comes at three gates with elephants behind it.</source>
         <translation>Sechs Angriffe, und der letzte kommt an drei Toren, mit Elefanten dahinter.</translation>
     </message>
     <message>
         <source>Stone is the scarce one: the only boulders are at the two quarries outside the walls.</source>
         <translation>Stein ist das Knappe: Die einzigen Felsen liegen an den beiden Steinbrüchen außerhalb der Mauern.</translation>
-    </message>
-    <message>
-        <source>That gate holds. Do not stand there admiring it -- the crews go out now, and they come back before the next horn.</source>
-        <translation>Das Tor hält. Steht nicht da und bewundert es - die Trupps rücken jetzt aus, und sie sind vor dem nächsten Hornsignal zurück.</translation>
     </message>
     <message>
         <source>The Siege of Aurelia Magna</source>
@@ -10249,10 +10381,6 @@ um die Vorschau zu sehen</translation>
     <message>
         <source>Three walls, seventeen gates, and not one field inside them. The capital cannot be held by standing on its ramparts and it cannot be fed without leaving them. Break six assaults and still bring the harvest in.</source>
         <translation>Drei Mauern, siebzehn Tore und kein einziges Feld dahinter. Die Hauptstadt lässt sich nicht halten, indem man auf ihren Wällen steht, und nicht ernähren, ohne sie zu verlassen. Brich sechs Angriffe und bring dennoch die Ernte ein.</translation>
-    </message>
-    <message>
-        <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way -- I want the citadel standing when they come to see what is left of it.</source>
-        <translation>Drei Mauern. Wir brauchten immer nur die Felder. Öffnet die Kornspeicher und löscht die Brände auf der heiligen Straße - ich will die Zitadelle stehen sehen, wenn sie kommen und schauen, was von ihr übrig ist.</translation>
     </message>
     <message>
         <source>We are spending the garrison faster than the city makes it. Pull back inside the Republican wall. It is shorter, it is older, and it has four gates instead of nine.</source>
@@ -11922,6 +12050,18 @@ um die Vorschau zu sehen</translation>
         <source>Watch for smoke upstream. When Hanno comes down behind the Volcae, push across the bridge. Scipio is three days behind and I intend to keep him there.</source>
         <translation>Halte Ausschau nach Rauch flussaufwärts. Wenn Hanno hinter den Volcae herabkommt, stoß über die Brücke vor. Scipio liegt drei Tage zurück, und ich will ihn dort halten.</translation>
     </message>
+    <message>
+        <source>Six assaults and the granaries full. The city will say the walls held. The walls did nothing — the road to the river held, and the crews who walked it did not stop walking it. Write that down and let them carve the other version.</source>
+        <translation>Sechs Angriffe, und die Kornspeicher sind voll. Die Stadt wird sagen, die Mauern hätten gehalten. Die Mauern haben nichts getan — die Straße zum Fluss hat gehalten, und die Trupps, die sie gingen, hörten nicht auf, sie zu gehen. Schreibt das auf und lasst sie die andere Fassung in Stein meißeln.</translation>
+    </message>
+    <message>
+        <source>That gate holds. Do not stand there admiring it — the crews go out now, and they come back before the next horn.</source>
+        <translation>Dieses Tor hält. Steht nicht herum und bewundert es — die Trupps gehen jetzt hinaus und sind vor dem nächsten Horn zurück.</translation>
+    </message>
+    <message>
+        <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way — I want the citadel standing when they come to see what is left of it.</source>
+        <translation>Drei Mauern. Wir brauchten immer nur die Felder. Öffnet die Kornspeicher und löscht die Feuer auf der Heiligen Straße — die Zitadelle soll stehen, wenn sie kommen, um zu sehen, was davon übrig ist.</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11964,10 +12104,6 @@ um die Vorschau zu sehen</translation>
     <message>
         <source>You bring</source>
         <translation>Du bringst mit</translation>
-    </message>
-    <message>
-        <source>It ends badly if</source>
-        <translation>Es endet übel, wenn</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -12016,6 +12152,14 @@ um die Vorschau zu sehen</translation>
     <message>
         <source>Start</source>
         <translation>Starten</translation>
+    </message>
+    <message>
+        <source>Garrison &amp; works</source>
+        <translation>Besatzung &amp; Bauten</translation>
+    </message>
+    <message>
+        <source>Defeat conditions</source>
+        <translation>Niederlagebedingungen</translation>
     </message>
 </context>
 <context>
@@ -12792,6 +12936,10 @@ um die Vorschau zu sehen</translation>
     <message>
         <source>%1 cannot enter the woods and halt at the tree line.</source>
         <translation>%1 können nicht in den Wald und halten am Waldrand.</translation>
+    </message>
+    <message>
+        <source>Face direction</source>
+        <translation>Ausrichtung</translation>
     </message>
 </context>
 <context>
@@ -14360,6 +14508,102 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Takes the weapon lying nearest, within reach, into the commander&apos;s pack.</source>
         <translation>Nimmt die nächstliegende Waffe in Reichweite ins Gepäck des Feldherrn.</translation>
+    </message>
+    <message>
+        <source>Cycle production buildings</source>
+        <translation>Produktionsgebäude durchschalten</translation>
+    </message>
+    <message>
+        <source>Selects your next Barracks, Home, Temple, Marketplace, or Mercenary Camp so you can queue troops or trade from anywhere. Hold Shift to centre the camera on it.</source>
+        <translation>Wählt Ihre nächste Kaserne, Ihr Haus, Ihren Tempel, Marktplatz oder Söldnerlager, damit Sie von überall Truppen ausheben oder handeln können. Halten Sie Umschalt, um die Kamera darauf zu zentrieren.</translation>
+    </message>
+    <message>
+        <source>Open builder structure list</source>
+        <translation>Bauliste öffnen</translation>
+    </message>
+    <message>
+        <source>Enters construction mode for selected builders; press 1-9 or Alt+1-9 to pick a structure.</source>
+        <translation>Versetzt gewählte Bauarbeiter in den Baumodus; drücken Sie 1-9 oder Alt+1-9, um ein Gebäude zu wählen.</translation>
+    </message>
+    <message>
+        <source>Collect resource</source>
+        <translation>Rohstoff sammeln</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to gather from a clicked resource node or farm.</source>
+        <translation>Befiehlt gewählten Bauarbeitern, an einem angeklickten Rohstoffvorkommen oder Feld zu arbeiten.</translation>
+    </message>
+    <message>
+        <source>Cycle auto gather</source>
+        <translation>Automatisches Sammeln durchschalten</translation>
+    </message>
+    <message>
+        <source>Cycles automatic gathering priority for selected builders across any resource, wood, stone, iron, food, and off.</source>
+        <translation>Schaltet die Sammelpriorität gewählter Bauarbeiter durch: beliebiger Rohstoff, Holz, Stein, Eisen, Nahrung und aus.</translation>
+    </message>
+    <message>
+        <source>Repair building</source>
+        <translation>Gebäude reparieren</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to repair a damaged friendly building.</source>
+        <translation>Befiehlt gewählten Bauarbeitern, ein beschädigtes eigenes Gebäude zu reparieren.</translation>
+    </message>
+    <message>
+        <source>Dismantle building</source>
+        <translation>Gebäude abreißen</translation>
+    </message>
+    <message>
+        <source>Orders selected builders to dismantle one of your own buildings and recover part of its cost.</source>
+        <translation>Befiehlt gewählten Bauarbeitern, eines Ihrer Gebäude abzureißen und einen Teil der Kosten zurückzugewinnen.</translation>
+    </message>
+    <message>
+        <source>Join depleted squads</source>
+        <translation>Geschwächte Trupps zusammenlegen</translation>
+    </message>
+    <message>
+        <source>Merges nearby depleted squads of the same unit type into full-strength squads.</source>
+        <translation>Legt nahe, geschwächte Trupps desselben Typs zu vollzähligen Trupps zusammen.</translation>
+    </message>
+    <message>
+        <source>Split squad</source>
+        <translation>Trupp teilen</translation>
+    </message>
+    <message>
+        <source>Splits the selected squad into two smaller squads.</source>
+        <translation>Teilt den gewählten Trupp in zwei kleinere Trupps.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: form on me</source>
+        <translation>Nahe Truppen: bei mir formieren</translation>
+    </message>
+    <message>
+        <source>Gathers friendly fighting squads within command reach to form up around the commander.</source>
+        <translation>Sammelt befreundete Kampftrupps in Befehlsreichweite, damit sie sich beim Feldherrn formieren.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: charge</source>
+        <translation>Nahe Truppen: Angriff</translation>
+    </message>
+    <message>
+        <source>Sends nearby friendly squads against your locked or focused enemy target, or forward along your line of sight.</source>
+        <translation>Schickt nahe befreundete Trupps gegen Ihr erfasstes oder anvisiertes Ziel oder geradeaus in Blickrichtung.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: hold ground</source>
+        <translation>Nahe Truppen: Stellung halten</translation>
+    </message>
+    <message>
+        <source>Orders nearby friendly archers and spearmen to dig in and other nearby squads to guard their ground.</source>
+        <translation>Befiehlt nahen Bogenschützen und Speerträgern, sich einzugraben, und anderen nahen Trupps, ihren Boden zu bewachen.</translation>
+    </message>
+    <message>
+        <source>Order nearby troops: free engage</source>
+        <translation>Nahe Truppen: freier Angriff</translation>
+    </message>
+    <message>
+        <source>Releases hold or guard stances on nearby friendly squads and advances them forward to engage.</source>
+        <translation>Hebt Halte- und Wachstellungen naher befreundeter Trupps auf und lässt sie zum Angriff vorrücken.</translation>
     </message>
 </context>
 <context>
@@ -16012,10 +16256,6 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>Anzeige</translation>
     </message>
     <message>
-        <source>Language &amp; About</source>
-        <translation>Sprache &amp; Info</translation>
-    </message>
-    <message>
         <source>Volumes and listening preset</source>
         <translation>Lautstärken und Hörprofil</translation>
     </message>
@@ -16032,12 +16272,80 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>Skalierung, Farbsehen, Hinweise und Bewegung</translation>
     </message>
     <message>
-        <source>Language, autosaves, diagnostics and credits</source>
-        <translation>Sprache, automatisches Speichern, Diagnose und Mitwirkende</translation>
-    </message>
-    <message>
         <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
         <translation>KOMMANDO-EINSTELLUNGEN · ANZEIGE, AUDIO &amp; STEUERUNG</translation>
+    </message>
+    <message>
+        <source>System &amp; Saves</source>
+        <translation>System &amp; Spielstände</translation>
+    </message>
+    <message>
+        <source>Autosaves, language, diagnostics and credits</source>
+        <translation>Autospeicherung, Sprache, Diagnose und Mitwirkende</translation>
+    </message>
+    <message>
+        <source>Unlimited</source>
+        <translation>Unbegrenzt</translation>
+    </message>
+    <message>
+        <source>%1 FPS</source>
+        <translation>%1 FPS</translation>
+    </message>
+    <message>
+        <source>Frame Rate Limit:</source>
+        <translation>Bildratenbegrenzung:</translation>
+    </message>
+    <message>
+        <source>Render Scale:</source>
+        <translation>Renderskalierung:</translation>
+    </message>
+    <message>
+        <source>Shadows:</source>
+        <translation>Schatten:</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Mittel</translation>
+    </message>
+    <message>
+        <source>High</source>
+        <translation>Hoch</translation>
+    </message>
+    <message>
+        <source>Grass &amp; Foliage Density:</source>
+        <translation>Gras- &amp; Pflanzendichte:</translation>
+    </message>
+    <message>
+        <source>Post-processing</source>
+        <translation>Nachbearbeitung</translation>
+    </message>
+    <message>
+        <source>Enables bloom, ambient occlusion, sun shafts, and anti-aliasing</source>
+        <translation>Aktiviert Bloom, Umgebungsverdeckung, Sonnenstrahlen und Kantenglättung</translation>
+    </message>
+    <message>
+        <source>Custom graphics overrides active</source>
+        <translation>Eigene Grafikeinstellungen aktiv</translation>
+    </message>
+    <message>
+        <source>Reset to Preset</source>
+        <translation>Auf Voreinstellung zurücksetzen</translation>
+    </message>
+    <message>
+        <source>All Controls</source>
+        <translation>Alle Steuerungen</translation>
+    </message>
+    <message>
+        <source>Camera &amp; Mouse</source>
+        <translation>Kamera &amp; Maus</translation>
+    </message>
+    <message>
+        <source>Key Bindings</source>
+        <translation>Tastenbelegung</translation>
+    </message>
+    <message>
+        <source>%1° (%2)</source>
+        <translation>%1° (%2)</translation>
     </message>
 </context>
 <context>
@@ -16449,6 +16757,14 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>End tutorial</source>
         <translation>Tutorial beenden</translation>
+    </message>
+    <message>
+        <source>Keep tutorial</source>
+        <translation>Tutorial behalten</translation>
+    </message>
+    <message>
+        <source>Confirm end</source>
+        <translation>Beenden bestätigen</translation>
     </message>
 </context>
 <context>

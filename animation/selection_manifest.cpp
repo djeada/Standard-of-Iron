@@ -161,21 +161,21 @@ auto resolve_combat_playback_layer_policy(
     return policy;
   }
 
-  if (inputs.rooted_action && inputs.action_state_differs_from_base &&
-      policy.combat_weight > 0.01F) {
+  // Keep the gait underneath the action until its last frame. Switching to
+  // a full-body clip at recovery would plant both feet mid-stride.
+  bool const travelling =
+      !inputs.mounted && inputs.moving && !inputs.forced_displacement;
+  if ((inputs.rooted_action || travelling) && inputs.action_state_differs_from_base &&
+      inputs.phase != CombatTransactionPhase::None) {
     policy.use_base_selection = true;
-    policy.upper_body_source = PlaybackLayerSource::Action;
-    policy.upper_body_weight = policy.combat_weight;
-    return policy;
-  }
-
-  if (!inputs.mounted && inputs.moving && !inputs.forced_displacement &&
-      inputs.phase != CombatTransactionPhase::Recover &&
-      inputs.phase != CombatTransactionPhase::ExitBlend &&
-      inputs.action_state_differs_from_base && policy.combat_weight > 0.01F) {
-    policy.use_base_selection = true;
-    policy.upper_body_source = PlaybackLayerSource::Action;
-    policy.upper_body_weight = policy.combat_weight;
+    if (policy.combat_weight > 0.01F) {
+      policy.upper_body_source = PlaybackLayerSource::Action;
+      policy.upper_body_weight = policy.combat_weight;
+      // Stationary infantry step inside the attack while keeping the ready
+      // stance at the pelvis. Moving infantry keep their feet on the gait.
+      policy.overlay_includes_legs =
+          !inputs.moving && !inputs.forced_displacement && !inputs.mounted;
+    }
     return policy;
   }
 

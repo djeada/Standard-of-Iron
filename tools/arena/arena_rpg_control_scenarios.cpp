@@ -452,6 +452,27 @@ auto build_rpg_control_definitions() -> std::vector<ArenaScenarioDefinition> {
                                          QStringLiteral("rpg_commander")));
     s.expectations.push_back(expectation(Expect::NoFullscreenFlash));
 
+    auto fighting = s;
+    fighting.id = QString::fromLatin1(k_rpg_moving_strike_id);
+    fighting.label = QStringLiteral("RPG Moving Strikes");
+    fighting.description = QStringLiteral(
+        "Attack while advancing, running, retreating and strafing. The submitted "
+        "feet must keep separating and closing while the attack plays.");
+    fighting.steps.clear();
+    for (auto const& step : s.steps) {
+      fighting.steps.push_back(step);
+      if (step.destination.lengthSquared() > 0.0F) {
+        fighting.steps.push_back(at(step.trigger.time_seconds + 0.65F,
+                                    Command::RpgPrimaryAttack,
+                                    QStringLiteral("rpg_commander")));
+      }
+    }
+    fighting.expectations.push_back(expectation(Expect::RpgStrikeAnimationMatched,
+                                                QStringLiteral("rpg_commander")));
+    fighting.expectations.push_back(
+        expectation(Expect::RpgMovingStrikeFootwork, QStringLiteral("rpg_commander")));
+    result.push_back(std::move(fighting));
+
     auto hitched = s;
     hitched.id = QString::fromLatin1(k_rpg_locomotion_hitch_id);
     hitched.label = QStringLiteral("RPG Locomotion Under Hitches");

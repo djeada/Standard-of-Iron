@@ -170,6 +170,7 @@ void RiggedCharacterPipeline::cache_uniforms() {
     uniforms.color = shader->uniform_handle("u_color");
     uniforms.wear_params = shader->optional_uniform_handle("u_wear_params");
     uniforms.team_emphasis = shader->optional_uniform_handle("u_team_emphasis");
+    uniforms.eyelid_closure = shader->optional_uniform_handle("u_eyelid_closure");
     uniforms.alpha = shader->uniform_handle("u_alpha");
     uniforms.use_texture = shader->optional_uniform_handle("u_use_texture");
     uniforms.texture = shader->optional_uniform_handle("u_texture");
@@ -223,6 +224,9 @@ auto RiggedCharacterPipeline::draw(const RiggedCreatureCmd& cmd,
   shader->set_uniform(uniforms.color, cmd.color);
   if (uniforms.team_emphasis != GL::Shader::InvalidUniform) {
     shader->set_uniform(uniforms.team_emphasis, cmd.team_emphasis);
+  }
+  if (uniforms.eyelid_closure != GL::Shader::InvalidUniform) {
+    shader->set_uniform(uniforms.eyelid_closure, cmd.eyelid_closure);
   }
   if (uniforms.wear_params != GL::Shader::InvalidUniform) {
     shader->set_uniform(uniforms.wear_params, cmd.wear_params);

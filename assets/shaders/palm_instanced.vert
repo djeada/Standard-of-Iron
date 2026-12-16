@@ -1,4 +1,5 @@
 #version 330 core
+#include "environment_lighting.glsl"
 
 layout(location = 0) in vec3 a_pos;
 layout(location = 1) in vec3 a_tex_coord;
@@ -57,19 +58,19 @@ void main() {
 
   float wind_time = u_time * u_wind_speed * 0.4;
   float bend = height_norm * height_norm;
-  float gust = 0.60 + 0.40 * sin(wind_time * 0.23 + sway_phase * 0.41);
-  float sway = sin(wind_time + sway_phase) * u_wind_strength * gust * bend;
+  // The canopy follows the leading edge of the gust with a small lag.
+  float gust = wind_gust(world_pos.xz, u_time * u_wind_speed - 0.45);
+  float sway = (gust + 0.32 * sin(wind_time + sway_phase)) * u_wind_strength * bend;
   float sway2 = sin(wind_time * 1.7 + sway_phase * 2.3) * u_wind_strength * 0.38 * bend;
-  vec2 wind_dir = normalize(vec2(0.78, 0.62));
-  vec2 cross_dir = vec2(-wind_dir.y, wind_dir.x);
-  vec2 wind_offset = (wind_dir * sway + cross_dir * sway2) * 0.10 * scale;
+  vec2 wind_offset =
+      (surface_wind_direction() * sway + surface_wind_cross() * sway2) * (0.10 * scale);
 
   float frond_flutter =
       sin(wind_time * 3.4 + a_tex_coord.x * TWO_PI * 3.0 + leaf_seed * TWO_PI) *
       sin(wind_time * 1.3 + sway_phase * 0.83 + a_tex_coord.x * 7.0);
   float flutter_flex = reach * reach;
-  wind_offset +=
-      cross_dir * frond_flutter * flutter_flex * gust * u_wind_strength * 0.030 * scale;
+  wind_offset += surface_wind_cross() * frond_flutter * flutter_flex * gust *
+                 u_wind_strength * (0.030 * scale);
   local_pos.y += frond_flutter * flutter_flex * u_wind_strength * 0.022 * scale;
 
   float cos_r = cos(rotation);

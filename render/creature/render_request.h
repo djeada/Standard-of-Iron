@@ -40,6 +40,10 @@ enum class PlaybackLayerMode : std::uint8_t {
   // Shoulders to hands only: the weapon held ready over a walk, whose spine and
   // chest keep the gait's counter-rotation of the pelvis.
   ArmsOverlay,
+  // Both leg chains below the pelvis. The action retains the entire hand path.
+  LegsOverlay,
+  // The torso and leg chains follow the attack with the pelvis held by the stance.
+  UpperBodyAndLegsOverlay,
 };
 
 struct PlaybackLayerRequest {
@@ -111,6 +115,7 @@ struct CreatureRenderRequest {
   QVector4D wear_params{0.0F, 0.0F, 0.0F, 0.0F};
   float alpha{1.0F};
   float team_emphasis{0.0F};
+  float eyelid_closure{0.0F};
   PlaybackLayerRequest full_body_blend{};
   PlaybackLayerRequest upper_body_overlay{};
   TransitionLayerRequest transition{};

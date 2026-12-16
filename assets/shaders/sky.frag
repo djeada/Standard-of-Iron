@@ -25,6 +25,8 @@ void main() {
 
   vec2 cloud_plane = ray.xz / (upward + k_sky_cloud_plane_lift) +
                      k_cloud_wind * environment_cloud_time() * 0.006;
+  cloud_plane = mat2(0.80, -0.60, 0.60, 0.80) * cloud_plane;
+  cloud_plane.x *= 0.50;
   float band_field = soi_fbm_23e5ab(cloud_plane * k_sky_band_scale);
   band_field =
       mix(band_field, soi_fbm_23e5ab(cloud_plane * k_sky_band_scale * 3.1 + 7.3), 0.30);
@@ -32,8 +34,8 @@ void main() {
   float bands = smoothstep(1.0 - coverage - k_sky_band_softness,
                            1.0 - coverage + k_sky_band_softness,
                            band_field);
-  bands *= smoothstep(0.02, 0.30, upward);
-  sky = mix(sky, sky_cloud_tint(ray), bands * 0.72);
+  bands *= smoothstep(0.015, 0.16, upward);
+  sky = mix(sky, sky_cloud_tint(ray), bands * 0.70);
 #else
   float bands = clamp(environment_cloud_cover() + k_sky_cloud_floor, 0.0, 1.0) *
                 smoothstep(0.02, 0.30, upward);

@@ -1,4 +1,5 @@
 #version 330 core
+#include "environment_lighting.glsl"
 
 layout(location = 0) in vec3 a_pos;
 layout(location = 1) in vec2 a_tex_coord;
@@ -62,17 +63,6 @@ void main() {
 
   local_pos.xz += lean_dir * (h * h) * tan(lean_angle) * final_scale;
 
-  float gust = sin(u_time * 0.35 + seed * 6.0) * 0.5 + 0.5;
-
-  float sway = sin(u_time * sway_speed * u_wind_speed + sway_phase + seed * 4.0);
-
-  sway *= (0.22 + 0.55 * gust) * sway_strength * u_wind_strength * pow(h, 1.25);
-
-  float wind_yaw = seed * 9.0;
-  vec2 wind_dir = normalize(vec2(cos(wind_yaw), sin(wind_yaw)) + vec2(0.6, 0.8));
-
-  local_pos.xz += wind_dir * (0.075 * sway);
-
   float twist = (h11(seed * 5.5) - 0.5) * 0.30;
   float twist_angle = twist * h;
 
@@ -88,6 +78,13 @@ void main() {
 
   local_pos.xz = rot * local_pos.xz;
 
+  float time = u_time * u_wind_speed;
+  float gust = wind_gust(world_origin.xz, time);
+  float flutter = sin(time * sway_speed + sway_phase + seed * 4.0);
+  float flex = sway_strength * u_wind_strength * pow(h, 1.25);
+  vec2 drift = surface_wind_direction() * (gust + 0.22 * flutter) +
+               surface_wind_cross() * (0.25 * gust * flutter);
+  local_pos.xz += drift * (0.11 * flex);
   v_world_pos = local_pos + world_origin;
 
   vec3 n = a_normal;

@@ -9,6 +9,7 @@ Flow {
     readonly property bool record_view: record_check.checked && view_check.checked
 
     spacing: Design.Metrics.space12
+    layoutDirection: LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
     onVisibleChanged: {
         if (visible) {
             record_check.checked = false;

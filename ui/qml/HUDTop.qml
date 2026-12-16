@@ -13,6 +13,7 @@ Item {
     property real current_speed: 1
     // A match shared with others runs at one speed for everybody.
     property bool speed_locked: false
+    property bool commander_rpg_mode: false
 
     readonly property bool compact: width < 1000
     readonly property bool ultraCompact: width < 620
@@ -124,6 +125,44 @@ Item {
     }
 
     signal economy_help_requested
+
+    property bool idle_selection_pending_focus: false
+
+    function select_idle_builders() {
+        if (!game_ready() || !game.orders || !game.orders.select_idle_builders)
+            return;
+        // First click selects them; a second click while they are still the
+        // selection brings the camera to them.
+        if (topRoot.idle_selection_pending_focus && game.has_units_selected && game.camera && game.camera.center_on_selection) {
+            game.camera.center_on_selection();
+            topRoot.idle_selection_pending_focus = false;
+            return;
+        }
+        if (game.orders.select_idle_builders() > 0) {
+            topRoot.idle_selection_pending_focus = true;
+            idleFocusReset.restart();
+        } else {
+            Design.Notifications.ambient(qsTr("No idle builders"));
+        }
+    }
+
+    function cycle_production_building(focus_camera) {
+        if (!game_ready() || !game.orders || !game.orders.cycle_production_building)
+            return;
+        if (game.orders.cycle_production_building("") > 0) {
+            if (focus_camera && game.camera && game.camera.center_on_selection)
+                game.camera.center_on_selection();
+        } else {
+            Design.Notifications.ambient(qsTr("No production buildings available"));
+        }
+    }
+
+    Timer {
+        id: idleFocusReset
+
+        interval: 4000
+        onTriggered: topRoot.idle_selection_pending_focus = false
+    }
 
     function manpower() {
         return game_ready() && game.selected_player_state ? (game.selected_player_state.manpower || 0) : 0;
@@ -279,12 +318,13 @@ Item {
                 Design.IronDivider {
                     vertical: true
                     Layout.fillHeight: true
-                    visible: !topRoot.ultraCompact
+                    visible: !topRoot.ultraCompact && !topRoot.commander_rpg_mode
                 }
 
                 Item {
                     id: cameraZone
 
+                    visible: !topRoot.commander_rpg_mode
                     Layout.fillHeight: true
                     implicitWidth: cameraGroup.implicitWidth
                     implicitHeight: cameraGroup.implicitHeight
@@ -611,6 +651,32 @@ Item {
                     HoverHandler {
                         id: ownersHover
                     }
+                }
+
+                Design.IronResourceCounter {
+                    id: idleBuilderBadge
+
+                    readonly property int idleCount: topRoot.economy && topRoot.economy.help && topRoot.economy.help.idle_builder_count !== undefined ? topRoot.economy.help.idle_builder_count : 0
+
+                    objectName: "hudIdleBuilderBadge"
+                    visible: !topRoot.convoyEscort && !(topRoot.game_ready() && game.is_spectator_mode)
+                    iconSource: Design.Icons.unit("builder")
+                    iconText: Design.Icons.build
+                    label: qsTr("Idle builders")
+                    amount: idleCount
+                    status: idleCount > 0 ? "warning" : "default"
+                    compact: topRoot.compact
+                    clickable: true
+                    tooltipText: idleCount > 0 ? qsTr("%1 idle builders. Click to select them; click again to look at them (%2).").arg(idleCount).arg(InputBindings.display_shortcut_for("rts.select_idle_builders")) : qsTr("Every builder is at work.")
+                    onClicked: topRoot.select_idle_builders()
+                }
+
+                Design.IronIconButton {
+                    objectName: "hudCycleProductionButton"
+                    iconText: Design.Icons.rally
+                    visible: !topRoot.convoyEscort && !(topRoot.game_ready() && game.is_spectator_mode)
+                    tooltip: qsTr("Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.").arg(InputBindings.display_shortcut_for("rts.cycle_production_building"))
+                    onClicked: topRoot.cycle_production_building(false)
                 }
 
                 Design.IronResourceCounter {
@@ -983,7 +1049,7 @@ Item {
         readonly property color exploredSwatch: "#ff524f4c"
         readonly property color unseenSwatch: "#ff2d261e"
 
-        visible: minimap.visible && !(topRoot.game_ready() && game.is_spectator_mode)
+        visible: minimap.visible && !(topRoot.game_ready() && game.is_spectator_mode) && !topRoot.commander_rpg_mode && (minimapMouse.containsMouse || topRoot.camera_legend_visible)
         anchors.right: minimap.right
         anchors.top: minimap.bottom
         anchors.topMargin: Design.Metrics.space4

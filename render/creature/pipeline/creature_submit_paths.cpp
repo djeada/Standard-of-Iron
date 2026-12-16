@@ -29,6 +29,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                             std::uint16_t instance_index,
                             float alpha,
                             float team_emphasis,
+                            float eyelid_closure,
                             Render::GL::ISubmitter& out,
                             const CreatureSubmissionContext* submission) {
   const CreatureAsset* asset = handle.asset;
@@ -93,7 +94,8 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                       wear_params,
                       material_id_for_species(handle.archetype->species),
                       alpha,
-                      team_emphasis);
+                      team_emphasis,
+                      eyelid_closure);
   if (reduce_body) {
     cmd.shadow_mesh = entry->mesh.get();
   }
@@ -143,7 +145,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
     }
     if (overlay_active) {
       key.frames[4] = upper_body_overlay->global_frame;
-      key.arms_overlay = upper_body_overlay->arms_only;
+      key.overlay_mode = upper_body_overlay->overlay_mode;
       key.frames[5] = upper_body_overlay->next_global_frame;
       key.buckets[3] = blend_weight_bucket(upper_body_overlay->frame_lerp);
       key.buckets[4] =
@@ -173,12 +175,34 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
     const auto* blend_profile = asset->blend_profile;
     LocalPose pose{};
     // The overlay replaces only its own bones; with no profile it plays nowhere.
-    static constexpr BoneMask k_no_bones{};
-    const BoneMask* const overlay_mask =
-        blend_profile == nullptr ? &k_no_bones
-        : (upper_body_overlay != nullptr && upper_body_overlay->arms_only)
-            ? &blend_profile->arms
-            : &blend_profile->upper_body;
+    BoneMask overlay_mask{};
+    if (blend_profile != nullptr) {
+      switch (key.overlay_mode) {
+      case PlaybackLayerMode::ArmsOverlay:
+        overlay_mask = blend_profile->arms;
+        break;
+      case PlaybackLayerMode::LegsOverlay:
+        overlay_mask = blend_profile->legs;
+        break;
+      case PlaybackLayerMode::UpperBodyAndLegsOverlay:
+        overlay_mask =
+            BoneMask{blend_profile->upper_body.bits() | blend_profile->legs.bits()};
+        break;
+      default:
+        overlay_mask = blend_profile->upper_body;
+        break;
+      }
+    }
+    auto track_layer =
+        [&](std::size_t slot, std::uint16_t layer_clip, const LocalPose& layer) {
+          std::uint64_t const layer_key =
+              (static_cast<std::uint64_t>(entity_id) << 18U) |
+              (static_cast<std::uint64_t>(instance_index) << 2U) | slot;
+          key.flipped_bones[slot] =
+              entity_id != 0U ? blend_hemispheres().flipped_bones(
+                                    layer_key, layer_clip, pose, layer, bone_count)
+                              : shortest_path_flips(pose, layer, bone_count);
+        };
     auto blend_layer = [&](const ResolvedRequestPlayback& playback,
                            std::size_t slot,
                            float weight,
@@ -187,13 +211,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
       if (!sample_local_pose(blob, playback, bone_count, layer)) {
         return;
       }
-      std::uint64_t const layer_key =
-          (static_cast<std::uint64_t>(entity_id) << 18U) |
-          (static_cast<std::uint64_t>(instance_index) << 2U) | slot;
-      key.flipped_bones[slot] =
-          entity_id != 0U ? blend_hemispheres().flipped_bones(
-                                layer_key, playback.clip_id, pose, layer, bone_count)
-                          : shortest_path_flips(pose, layer, bone_count);
+      track_layer(slot, playback.clip_id, layer);
       lerp_local_pose(pose, layer, bone_count, weight, mask, key.flipped_bones[slot]);
     };
     auto compose_pose = [&]() -> bool {
@@ -207,20 +225,27 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                     nullptr);
       }
       if (transition_active) {
-        blend_transition_into(
-            pose,
-            blob,
-            *transition,
-            blend_bucket_weight(key.buckets[14], k_layer_weight_buckets),
-            blend_bucket_weight(key.buckets[15], k_layer_weight_buckets),
-            bone_count,
-            blend_profile);
+        LocalPose outgoing{};
+        if (sample_transition_pose(
+                outgoing, blob, *transition, bone_count, blend_profile)) {
+          // A whole-body turn can pass 180 degrees during the crossfade.
+          // Keep the same rotation path across frames, as for the other layers.
+          track_layer(2U, primary_playback.clip_id, outgoing);
+          lerp_local_pose_by_region(
+              pose,
+              outgoing,
+              bone_count,
+              blend_bucket_weight(key.buckets[14], k_layer_weight_buckets),
+              blend_bucket_weight(key.buckets[15], k_layer_weight_buckets),
+              blend_profile,
+              key.flipped_bones[2]);
+        }
       }
       if (overlay_active) {
         blend_layer(*upper_body_overlay,
                     1U,
                     blend_bucket_weight(key.buckets[4], k_layer_weight_buckets),
-                    overlay_mask);
+                    &overlay_mask);
       }
       return true;
     };
@@ -296,6 +321,7 @@ auto submit_snapshot_creature(
     std::uint16_t instance_index,
     float alpha,
     float team_emphasis,
+    float eyelid_closure,
     Render::GL::ISubmitter& out,
     const CreatureSubmissionContext* submission,
     bool allow_bake_fallback) -> bool {
@@ -358,7 +384,8 @@ auto submit_snapshot_creature(
                                      wear_params,
                                      material_id_for_species(handle.archetype->species),
                                      alpha,
-                                     team_emphasis);
+                                     team_emphasis,
+                                     eyelid_closure);
           cmd.palette_block = nullptr;
           cmd.palette_offset = 0U;
 
@@ -435,7 +462,8 @@ auto submit_snapshot_creature(
                              wear_params,
                              material_id_for_species(handle.archetype->species),
                              alpha,
-                             team_emphasis);
+                             team_emphasis,
+                             eyelid_closure);
   cmd.palette_block = nullptr;
   cmd.palette_offset = 0U;
 

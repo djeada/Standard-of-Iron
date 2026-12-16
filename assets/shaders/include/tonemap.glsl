@@ -1,18 +1,18 @@
-const float k_soi_grade_exposure = 2.38;
+const float k_soi_grade_exposure = 2.22;
 const float k_soi_grade_white_point = 3.70;
-const float k_soi_grade_contrast = 1.14;
-const float k_soi_grade_pivot = 0.38;
-const float k_soi_grade_saturation = 1.29;
-const float k_soi_grade_ground_saturation = 1.42;
+const float k_soi_grade_contrast = 1.19;
+const float k_soi_grade_pivot = 0.34;
+const float k_soi_grade_saturation = 1.16;
+const float k_soi_grade_ground_saturation = 1.27;
 const float k_soi_grade_chroma_low = 0.10;
 const float k_soi_grade_chroma_high = 0.30;
 const float k_soi_grade_ground_luma_low = 0.18;
 const float k_soi_grade_ground_luma_high = 0.30;
 const vec3 k_soi_grade_shadow_lift = vec3(0.0092, 0.0100, 0.0156);
-const vec3 k_soi_grade_highlight_tint = vec3(1.012, 1.000, 0.980);
-const vec3 k_soi_grade_shadow_tone = vec3(0.93, 0.96, 1.07);
-const vec3 k_soi_grade_highlight_tone = vec3(1.035, 1.005, 0.955);
-const float k_soi_grade_split_strength = 0.38;
+const vec3 k_soi_grade_highlight_tint = vec3(1.0, 1.0, 0.995);
+const vec3 k_soi_grade_shadow_tone = vec3(0.83, 0.98, 1.16);
+const vec3 k_soi_grade_highlight_tone = vec3(1.035, 1.005, 0.975);
+const float k_soi_grade_split_strength = 0.52;
 const float k_soi_grade_split_balance = 0.36;
 const vec3 k_soi_grade_luma = vec3(0.2126, 0.7152, 0.0722);
 
@@ -92,7 +92,7 @@ const float k_soi_night_desaturation = 0.18;
 const float k_soi_night_black_crush = 0.0025;
 const vec3 k_soi_dusk_shadow_tone = vec3(0.94, 0.82, 0.86);
 const vec3 k_soi_dusk_highlight_tone = vec3(1.08, 0.94, 0.78);
-const float k_soi_dusk_saturation = 0.14;
+const float k_soi_dusk_saturation = 0.07;
 
 vec3 soi_time_of_day_grade(vec3 color, float night, float dusk) {
   float luma = clamp(dot(color, k_soi_grade_luma), 0.0, 1.0);

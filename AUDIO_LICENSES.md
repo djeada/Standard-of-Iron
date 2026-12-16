@@ -51,12 +51,13 @@ The ElevenLabs renders were generated under a licence held by the project author
 
 | Licence | Files |
 | --- | ---: |
-| CC0 1.0 | 130 |
-| ElevenLabs licence held by the project author; commercial use permitted | 78 |
-| Own work (MIT) | 45 |
+| CC0 1.0 | 122 |
+| ElevenLabs licence held by the project author; commercial use permitted | 66 |
+| Own work (MIT) | 58 |
 | CC Public Domain Mark 1.0 | 22 |
-| Public Domain Mark 1.0 | 12 |
+| Public Domain Mark 1.0 | 11 |
 | Public domain | 9 |
+| CC0 1.0 / Own work (MIT) | 8 |
 | Proprietary -- supplied by the project owner | 4 |
 | Public Domain Mark 1.0 + CC0 1.0 | 4 |
 | CC BY 2.5 (attribution required) | 2 |
@@ -84,7 +85,7 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `city_street_day.ogg` | Cut by `tools/audio_field/build_beds.py` from radio aporee ::: maps, Fès, Morocco, 'Médina de Fes Déambulation - Ambiance'; radio aporee ::: maps, Strada Bucur, Bucharest, Romania, 'Parada Foundation Courtyard'; The Designer's Choice UCS Collection - FOOTSTEPS, 'FEETHmn-…CU_Footsteps, Rocky Surface', by Nicholas A. Judy | CC Public Domain Mark 1.0 / CC0 1.0 |
 | `city_street_night.ogg` | Cut by `tools/audio_field/build_beds.py` from The Designer's Choice UCS Collection - AMBIENCES, 'AMBAir-Samsung Galaxy Smartphone, MCU_Quiet, Nighttime', by Nicholas A. Judy; radio aporee ::: maps, 'dry hillside, parched wind'; radio aporee ::: maps, Pod Lipą, Borsuki, Poland, '(835a AB) midnight crickets' | CC0 1.0 / CC Public Domain Mark 1.0 |
 | `desert_army_march.ogg` | Cut by `tools/audio_field/build_beds.py` from radio aporee ::: maps, Cafe Tissardmine, Morocco, 'Desert Wind'; TDC FOOTSTEPS, '…MCU_Running, Rocky Road' | Public Domain Mark 1.0 + CC0 1.0 |
-| `drill_field.ogg` | Cut by `tools/audio_field/build_beds.py` from The Designer's Choice UCS Collection - FOOTSTEPS, 'FEETHmn-…CU_Footsteps, Rocky Surface', by Nicholas A. Judy; radio aporee ::: maps, 'dry hillside, parched wind'; The Designer's Choice UCS Collection - CROWDS, 'CRWDApls-CU_Crowd Applause, Cheering, Yelling, Whooping', by Nicholas A. Judy; The Designer's Choice UCS Collection - CHAINS, 'CHAINMvmt-…MCU_Chains, Rattling, Rustling', by Nicholas A. Judy | CC0 1.0 / CC Public Domain Mark 1.0 |
+| `drill_field.ogg` | Cut from radio aporee Pic du Canigou wind, Buryanek camp fire, Siegburg smithy & TDC chains (Public Domain / CC0 1.0) | CC0 1.0 / CC Public Domain Mark 1.0 |
 | `forest_ambush.ogg` | Cut by `tools/audio_field/build_beds.py` from radio aporee ::: maps, Planina Razor, Tolmin, Slovenia, 'Birds in forest'; TDC WIND, 'CU_Thru Trees, Rustling, Faint Crickets' | Public Domain Mark 1.0 + CC0 1.0 |
 | `livestock_market.ogg` | Cut by `tools/audio_field/build_beds.py` from radio aporee ::: maps, Artashat, Armenia, 'Cattle Market near Artashat, Armenia'; radio aporee ::: maps, Samaria Gorge, Crete, Greece, 'sheep afternoon' | CC Public Domain Mark 1.0 |
 | `mediterranean_city_market.ogg` | Cut by `tools/audio_field/build_beds.py` from radio aporee ::: maps, Dalyan, Muğla Province, Turkey, 'Dalyan market chatter'; radio aporee ::: maps, Fès, Morocco, 'Médina de Fes Déambulation - Ambiance'; radio aporee ::: maps, Fès, Morocco, 'les tailleurs sur marbre' | Public Domain Mark 1.0 |
@@ -167,13 +168,13 @@ The ElevenLabs renders were generated under a licence held by the project author
 
 | File | Origin | Licence |
 | --- | --- | --- |
-| `commander_message.ogg` | ElevenLabs render `The_Commanders_Folly`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
+| `commander_message.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
 | `enemy_reinforcements_warning.ogg` | ElevenLabs render `Horn_of_the_Enemy`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `enemy_spotted_horn.ogg` | Composed by `tools/audio_field/build_battle.py` from Wikimedia Commons, 'File:Hunting horn tone.ogg', by Alon-De-Lon | CC0 1.0 |
-| `low_resources_click.ogg` | ElevenLabs render `The_Demand_of_the_Builders`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
+| `low_resources_click.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
 | `objective_complete.ogg` | ElevenLabs render imported in #1366; its name was not kept (`UNNAMED_IMPORTS`) | ElevenLabs licence held by the project author; commercial use permitted |
 | `objective_failed.ogg` | ElevenLabs render `Objective_Failed`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
-| `population_limit_horn.ogg` | ElevenLabs render `No_Peasants_Remain`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
+| `population_limit_horn.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
 | `reinforcements_arrived.ogg` | Composed by `tools/audio_field/build_battle.py` from Wikimedia Commons, 'File:Hunting horn tone.ogg', by Alon-De-Lon | CC0 1.0 |
 | `unit_lost.ogg` | ElevenLabs render `Unit_Lost_Signal`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 
@@ -188,11 +189,11 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `gate_close.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC DOORS, 'CU_Two, Long'; TDC DOORS, 'CU_Shed, Open, Close'; TDC DOORS, 'CU_Door Lock, Locking, Unlocking' | CC0 1.0 |
 | `gate_open.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC DOORS, 'CU_Two, Long'; TDC DOORS, 'CU_Shed, Open, Close' | CC0 1.0 |
 | `placement_begin.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CLOTH, 'CU_Flag, Large, Flapping'; TDC WOOD, 'CU_Board Drop 03' | CC0 1.0 |
-| `placement_confirmed.ogg` | ElevenLabs render `Hammers_and_Nails`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
-| `placement_rejected.ogg` | ElevenLabs render imported in #1366; its name was not kept (`UNNAMED_IMPORTS`) | ElevenLabs licence held by the project author; commercial use permitted |
+| `placement_confirmed.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
+| `placement_rejected.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
 | `unit_queued.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC PAPER, 'CU_Paper, Punch, Rip' | CC0 1.0 |
 | `unit_queued_v2.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC PAPER, 'CU_Card' | CC0 1.0 |
-| `unit_ready_bell.ogg` | ElevenLabs render `Resonance_in_the_Courtyard`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
+| `unit_ready_bell.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
 
 ### `sfx/city/`
 
@@ -230,18 +231,18 @@ The ElevenLabs renders were generated under a licence held by the project author
 | File | Origin | Licence |
 | --- | --- | --- |
 | `ability_refused.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang, Dull, Quiet' | CC0 1.0 |
-| `aftermath_battlefield.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC WIND, 'CU_Thru Trees, Rustling, Faint Crickets' | CC0 1.0 |
+| `aftermath_battlefield.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
 | `armour_hit_01.ogg` | Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here. | Proprietary -- supplied by the project owner |
 | `armour_hit_02.ogg` | Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here. | Proprietary -- supplied by the project owner |
 | `army_march_dirt_mass.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FOOTSTEPS, 'MCU_Running, Rocky Road'; TDC FOOTSTEPS, 'MCU_Footsteps, On Grass' | CC0 1.0 |
-| `army_retreat_panic.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC FOOTSTEPS, 'MCU_Running, Rocky Road' | CC0 1.0 |
+| `army_retreat_panic.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
 | `arrow_impact_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WOOD, 'CU_Board Drop 03'; TDC WOOD, 'CU_Board Drop 04'; TDC WOOD, 'CU_Board Drop 05' | CC0 1.0 |
 | `arrow_impact_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WOOD, 'CU_Board Drop 03'; TDC WOOD, 'CU_Board Drop 04'; TDC WOOD, 'CU_Board Drop 05' | CC0 1.0 |
 | `arrow_impact_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WOOD, 'CU_Board Drop 03'; TDC WOOD, 'CU_Board Drop 04'; TDC WOOD, 'CU_Board Drop 05' | CC0 1.0 |
 | `arrows_many_overhead.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC SWOOSHES, 'MCU_Swishes, Medium Low'; TDC SWOOSHES, 'CU_Fly By, Short' | CC0 1.0 |
 | `arrows_overhead_dark.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC SWOOSHES, 'CU_Swishes, Big, Low' | CC0 1.0 |
-| `battlefield_crowd_chaos.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC FOOTSTEPS, 'MCU_Running, Rocky Road' | CC0 1.0 |
-| `battlefield_distant_mass_01.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC WIND, 'CU_Thru Trees, Rustling, Faint Crickets' | CC0 1.0 |
+| `battlefield_crowd_chaos.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
+| `battlefield_distant_mass_01.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
 | `blade_clash_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings' | CC0 1.0 |
 | `blade_clash_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings' | CC0 1.0 |
 | `blade_clash_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings' | CC0 1.0 |
@@ -250,8 +251,8 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `bow_full_draw_seat.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'CU_Bolt, Drop'; TDC WOOD, 'CU_Floorboard, Creak' | CC0 1.0 |
 | `bow_hold_strain.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC WOOD, 'CU_Ship, Creaking, Sound Design' | CC0 1.0 |
 | `bow_release_single.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC SWOOSHES, 'CU_Stick, Small, Swishes, X4'; TDC METAL, 'CU_Bolt, Drop' | CC0 1.0 |
-| `carthage_prepare_battle.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; Wikimedia Commons, 'File:Hunting horn tone.ogg', by Alon-De-Lon | CC0 1.0 |
-| `charge_roar.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC FOOTSTEPS, 'MCU_Running, Rocky Road' | CC0 1.0 |
+| `carthage_prepare_battle.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
+| `charge_roar.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
 | `dodge_roll.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC FIGHT, 'CU_Bodyfall, On Grass' | CC0 1.0 |
 | `elephant_charge_carthage.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC ANIMALS, 'CU_Elephant Trumpet'; TDC FOOTSTEPS, 'MCU_Running, Rocky Road' | CC0 1.0 |
 | `elephant_panic.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC ANIMALS, 'CU_Elephant Trumpet' | CC0 1.0 |
@@ -264,9 +265,9 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `heal_bind_wound.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CLOTH, 'CU_Baseball Mitt, Velcro, Slow' | CC0 1.0 |
 | `heal_magic_shimmer.ogg` | ElevenLabs render `Magical_Healing_Sounds`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `horse_gallop_close_pass.ogg` | Composed by `tools/audio_field/build_battle.py` from Wikimedia Commons, 'Six Horses Galloping By', Freesound Community via Pixabay | CC0 1.0 |
-| `human_death_cry.ogg` | Internet Archive, `male_scream` | Public Domain Mark 1.0 |
-| `human_death_cry_v2.ogg` | ElevenLabs render imported in #1363; its name was not kept (`UNNAMED_IMPORTS`) | ElevenLabs licence held by the project author; commercial use permitted |
-| `human_death_cry_v3.ogg` | ElevenLabs render imported in #1363; its name was not kept (`UNNAMED_IMPORTS`) | ElevenLabs licence held by the project author; commercial use permitted |
+| `human_death_cry.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
+| `human_death_cry_v2.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
+| `human_death_cry_v3.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
 | `javelin_throw_whoosh.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC SWOOSHES, 'CU_Swishes, Big, Low'; TDC SWOOSHES, 'MCU_Cloth, Swoosh' | CC0 1.0 |
 | `jump_effort.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC FOOTSTEPS, 'MCU_Running, Rocky Road' | CC0 1.0 |
 | `land_thud.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Bodyfall, On Grass' | CC0 1.0 |
@@ -284,7 +285,7 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `shield_bash_v2.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang 01'; TDC CLOTH, 'CU_Glove Slap' | CC0 1.0 |
 | `shield_block.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang, Thin 01'; TDC FIGHT, 'CU_Boxing Glove Hits' | CC0 1.0 |
 | `siege_launch.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC WOOD, 'CU_Ship, Creaking, Sound Design'; TDC SWOOSHES, 'CU_Rope, Twirling Swishes'; TDC WOOD, 'CU_Stick, Small, Breaks, X3' | CC0 1.0 |
-| `soldiers_victory_cheer.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping' | CC0 1.0 |
+| `soldiers_victory_cheer.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
 | `spear_impact_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WOOD, 'CU_Board Drop 01'; TDC WOOD, 'CU_Board Drop 02' | CC0 1.0 |
 | `spear_impact_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WOOD, 'CU_Board Drop 01'; TDC WOOD, 'CU_Board Drop 02' | CC0 1.0 |
 | `spearmen_formation_advance.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FOOTSTEPS, 'MCU_Footsteps, On Grass'; TDC MUSICAL, 'CU_Drum, Snare, Military Marching Band' | CC0 1.0 |
@@ -296,7 +297,7 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `sword_hit_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits' | CC0 1.0 |
 | `sword_hit_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits' | CC0 1.0 |
 | `sword_hit_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits' | CC0 1.0 |
-| `vanguard_rush.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CROWDS, 'CU_Crowd Applause, Cheering, Yelling, Whooping'; TDC FOOTSTEPS, 'MCU_Running, Rocky Road' | CC0 1.0 |
+| `vanguard_rush.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
 
 ### `sfx/economy/`
 
@@ -342,12 +343,12 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `formation_pole_shift_v2.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC WOOD, 'CU_Floorboard, Creak'; TDC CLOTH, 'CU_Flag, Large, Flapping' | CC0 1.0 |
 | `formation_standard_planted.ogg` | ElevenLabs render `Standard_Pole_Placement`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `gate_bolt_slide.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC DOORS, 'CU_Door Lock, Locking, Unlocking' | CC0 1.0 |
-| `guard_spear_taps.ogg` | ElevenLabs render `Guard_Spear_Taps`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
+| `guard_spear_taps.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
 | `hold_shields_plant.ogg` | ElevenLabs render `Shields_Planted`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `move_kit_shuffle.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CHAINS, 'MCU_Chains, Rattling, Rustling'; TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface'; TDC CLOTH, 'CU_Swish, Impact, Fight' | CC0 1.0 |
 | `move_kit_shuffle_v2.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CHAINS, 'MCU_Chains, Rattling, Rustling'; TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface'; TDC CLOTH, 'CU_Swish, Impact, Fight' | CC0 1.0 |
 | `move_kit_shuffle_v3.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CHAINS, 'MCU_Chains, Rattling, Rustling'; TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface'; TDC CLOTH, 'CU_Swish, Impact, Fight' | CC0 1.0 |
-| `patrol_horn_two_note.ogg` | ElevenLabs render `The_Patrol_Horn`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
+| `patrol_horn_two_note.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
 | `rally_banner_peg.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CLOTH, 'CU_Flag, Large, Flapping'; TDC METAL, 'MCU_Stake, Hammer, Hit, Tent, Vampire' | CC0 1.0 |
 | `run_kit_rattle.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CHAINS, 'MCU_Chains, Rattling, Rustling'; TDC HUMAN, 'Panting, Fast' | CC0 1.0 |
 | `run_kit_rattle_v2.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CHAINS, 'MCU_Chains, Rattling, Rustling'; TDC HUMAN, 'Panting, Fast' | CC0 1.0 |
@@ -370,8 +371,8 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `back_cancel.ogg` | ElevenLabs render `Wooden_Box_Closure`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `click_confirm.ogg` | ElevenLabs render `Stiff_Leather_Tap`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `command_accept.ogg` | ElevenLabs render `Spear_and_Shield_Impact`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
-| `command_refuse.ogg` | ElevenLabs render `Command_Refuse`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
-| `command_refuse_v2.ogg` | ElevenLabs render `No_No_No`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
+| `command_refuse.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
+| `command_refuse_v2.ogg` | Synthesised with `tools/audio_synth` modal/physical primitives | Own work (MIT) |
 | `confirm_seal.ogg` | ElevenLabs render `Bronze_Seal_Press`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `deselect.ogg` | ElevenLabs render `Leather_Lift_Brush`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `error_thud.ogg` | ElevenLabs render `Shield_Thud_Error`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |

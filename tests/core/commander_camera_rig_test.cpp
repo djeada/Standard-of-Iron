@@ -611,6 +611,50 @@ TEST(CommanderCameraRig, TheBowKeepsItsAimingViewWhateverTheWheelSays) {
   EXPECT_NEAR(rest, far, 1.0e-3F);
 }
 
+TEST(CommanderCameraRig, TravelFramesTheOpenSideAndSettlesAtAWall) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  Game::Accessibility::MotionSettings::set_camera_motion_scale(1.0F);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = default_inputs();
+  settle(rig, camera, inputs);
+  auto const rest = camera.get_position();
+  inputs.move_right_axis = 1;
+  inputs.move_speed = 4.0F;
+  inputs.move_running = true;
+  settle(rig, camera, inputs);
+  auto const right = camera.get_position();
+  EXPECT_LT(right.x(), rest.x() - 0.12F);
+  EXPECT_LT(right.z(), rest.z() - 0.12F);
+  inputs.move_right_axis = -1;
+  rig.update(camera, inputs);
+  EXPECT_LT((camera.get_position() - right).length(), 0.03F);
+  settle(rig, camera, inputs);
+  EXPECT_GT(camera.get_position().x(), rest.x() + 0.12F);
+  inputs.move_speed = 0.0F;
+  settle(rig, camera, inputs);
+  EXPECT_LT((camera.get_position() - rest).length(), 0.001F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST(CommanderCameraRig, ChangingGaitWithoutAdvancingTimeKeepsTheEyeStill) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(true);
+  Game::Accessibility::MotionSettings::set_camera_motion_scale(1.0F);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = default_inputs();
+  inputs.move_speed = 2.0F;
+  settle(rig, camera, inputs, 100);
+  auto const before = camera.get_position();
+  inputs.dt = 0.0F;
+  inputs.move_running = true;
+  rig.update(camera, inputs);
+  EXPECT_LT((camera.get_position() - before).length(), 1.0e-5F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
 TEST(CommanderCameraRig, ResetClearsSmoothedState) {
   CommanderCameraRig rig;
   Render::GL::Camera camera;

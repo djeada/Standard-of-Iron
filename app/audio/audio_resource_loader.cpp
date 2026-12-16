@@ -271,19 +271,26 @@ auto find_cached_entry_locked(const QString& resource_id) -> const CachedAudioEn
   return &registry.entries[it->second];
 }
 
-auto load_cached_entry(AudioSystem& audio_sys, const CachedAudioEntry& entry) -> bool {
-  if (entry.resolved_path.isEmpty() || !QFile::exists(entry.resolved_path)) {
-    qWarning() << "Audio asset missing for manifest entry" << entry.id << "->"
-               << entry.resolved_path;
-    return false;
-  }
+enum class CachedLoadOutcome {
+  Failed,
+  AlreadyLoaded,
+  NewlyLoaded
+};
 
+auto load_cached_entry(AudioSystem& audio_sys,
+                       const CachedAudioEntry& entry) -> CachedLoadOutcome {
   if (!audio_sys.is_initialized()) {
-    return false;
+    return CachedLoadOutcome::Failed;
   }
 
   if (audio_sys.has_resource(entry.id.toStdString())) {
-    return true;
+    return CachedLoadOutcome::AlreadyLoaded;
+  }
+
+  if (entry.resolved_path.isEmpty() || !QFile::exists(entry.resolved_path)) {
+    qWarning() << "Audio asset missing for manifest entry" << entry.id << "->"
+               << entry.resolved_path;
+    return CachedLoadOutcome::Failed;
   }
 
   bool ok = false;
@@ -297,13 +304,13 @@ auto load_cached_entry(AudioSystem& audio_sys, const CachedAudioEntry& entry) ->
   if (!ok) {
     qWarning() << "Failed to load audio asset" << entry.id << "from"
                << entry.resolved_path;
-    return false;
+    return CachedLoadOutcome::Failed;
   }
 
   for (const QString& alias : entry.aliases) {
     audio_sys.register_alias(alias.toStdString(), entry.id.toStdString());
   }
-  return true;
+  return CachedLoadOutcome::NewlyLoaded;
 }
 
 auto tags_match(const CachedAudioEntry& entry,
@@ -329,18 +336,18 @@ void AudioResourceLoader::load_audio_resources(AudioLoadPolicy load_policy) {
   }
 
   auto& registry = manifest_registry();
-  int loaded_count = 0;
+  int newly_loaded_count = 0;
   for (const auto& entry : registry.entries) {
     if (!policy_matches(load_policy, entry.load_policy)) {
       continue;
     }
-    if (load_cached_entry(audio_sys, entry)) {
-      ++loaded_count;
+    if (load_cached_entry(audio_sys, entry) == CachedLoadOutcome::NewlyLoaded) {
+      ++newly_loaded_count;
     }
   }
 
-  if (!registry.manifest_path.isEmpty()) {
-    qInfo() << "Loaded" << loaded_count << "audio manifest entries from"
+  if (!registry.manifest_path.isEmpty() && newly_loaded_count > 0) {
+    qInfo() << "Loaded" << newly_loaded_count << "audio manifest entries from"
             << registry.manifest_path;
   }
 }
@@ -381,7 +388,8 @@ auto AudioResourceLoader::ensure_audio_resource_loaded(const QString& resource_i
   if (entry == nullptr) {
     return false;
   }
-  return load_cached_entry(AudioSystem::get_instance(), *entry);
+  return load_cached_entry(AudioSystem::get_instance(), *entry) !=
+         CachedLoadOutcome::Failed;
 }
 
 auto AudioResourceLoader::has_manifest_entry(const QString& resource_id) -> bool {

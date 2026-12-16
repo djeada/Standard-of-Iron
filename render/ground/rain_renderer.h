@@ -35,6 +35,9 @@ public:
   void clear();
 
   [[nodiscard]] auto intensity() const noexcept -> float { return m_intensity; }
+  [[nodiscard]] auto surface_wind() const noexcept -> QVector3D {
+    return m_enabled ? m_params.wind_direction * m_params.wind_strength : QVector3D{};
+  }
   [[nodiscard]] auto params() const noexcept -> const RainBatchParams& {
     return m_params;
   }

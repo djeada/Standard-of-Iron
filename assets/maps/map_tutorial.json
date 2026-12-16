@@ -71,7 +71,13 @@
     "irregularity_amplitude": 0.05,
     "procedural_trees_enabled": false,
     "procedural_boulders_enabled": false,
-    "procedural_iron_ore_enabled": false
+    "procedural_iron_ore_enabled": false,
+    "tree_mix": {
+      "pine": 0.0,
+      "olive": 1.0,
+      "cypress": 0.75,
+      "palm": 0.25
+    }
   },
   "camera": {
     "center": [
@@ -158,8 +164,8 @@
     {
       "id": "p1_commander",
       "type": "carthage_sword_commander",
-      "x": 27.68,
-      "z": 64.79,
+      "x": 28.42,
+      "z": 75.12,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage",
@@ -168,8 +174,8 @@
     {
       "id": "p1_builder_01",
       "type": "builder",
-      "x": 31.25,
-      "z": 66,
+      "x": 20.78,
+      "z": 66.69,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage"
@@ -177,8 +183,8 @@
     {
       "id": "p1_builder_02",
       "type": "builder",
-      "x": 31.25,
-      "z": 67.23,
+      "x": 20.78,
+      "z": 70.19,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage"
@@ -186,8 +192,8 @@
     {
       "id": "p1_spearman_01",
       "type": "spearman",
-      "x": 35,
-      "z": 68,
+      "x": 36.0,
+      "z": 66.5,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage"
@@ -195,8 +201,8 @@
     {
       "id": "p1_spearman_02",
       "type": "spearman",
-      "x": 35,
-      "z": 72,
+      "x": 36.0,
+      "z": 72.5,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage"
@@ -204,8 +210,8 @@
     {
       "id": "p1_archer_01",
       "type": "archer",
-      "x": 32,
-      "z": 72.77,
+      "x": 33.45,
+      "z": 68.5,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage"
@@ -213,8 +219,8 @@
     {
       "id": "p1_archer_02",
       "type": "archer",
-      "x": 32.3,
-      "z": 74.66,
+      "x": 32.83,
+      "z": 76.42,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage"
@@ -222,8 +228,8 @@
     {
       "id": "p1_swordsman_01",
       "type": "swordsman",
-      "x": 36,
-      "z": 75,
+      "x": 37.5,
+      "z": 78.0,
       "player_id": 1,
       "team_id": 1,
       "nation": "carthage"
@@ -371,98 +377,98 @@
       "rotation": 5.2
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 13.14,
       "z": 66.67,
       "scale": 1.13,
       "rotation": 0.45
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 12.95,
       "z": 60.89,
       "scale": 0.92,
       "rotation": 3.15
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 18.92,
       "z": 61.81,
       "scale": 0.92,
       "rotation": 0.56
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 10.27,
       "z": 64.2,
       "scale": 0.94,
       "rotation": 1.38
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 12.35,
       "z": 58.29,
       "scale": 1.1,
       "rotation": 2.46
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 16.01,
       "z": 57.38,
       "scale": 1.2,
       "rotation": 1.8
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 15.29,
       "z": 67.71,
       "scale": 1.01,
       "rotation": 5.06
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 21.21,
       "z": 60.06,
       "scale": 1.12,
       "rotation": 2.31
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 20.08,
       "z": 57.66,
       "scale": 0.92,
       "rotation": 1.28
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 13.63,
       "z": 56.03,
       "scale": 1.01,
       "rotation": 3.63
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 10.08,
       "z": 60.38,
       "scale": 1.18,
       "rotation": 4.33
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 16.09,
       "z": 65.13,
       "scale": 1.08,
       "rotation": 5.43
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 15.79,
       "z": 60.43,
       "scale": 1.24,
       "rotation": 0.73
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 12.38,
       "z": 64.05,
       "scale": 0.95,
@@ -539,126 +545,126 @@
       "rotation": 2.57
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 45.07,
       "z": 78.32,
       "scale": 1.19,
       "rotation": 0.94
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 50.04,
       "z": 77.06,
       "scale": 0.97,
       "rotation": 3.01
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 48.84,
       "z": 72.64,
       "scale": 0.9,
       "rotation": 2.6
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 47.85,
       "z": 79.83,
       "scale": 1.19,
       "rotation": 4.28
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 46.36,
       "z": 73.69,
       "scale": 1.1,
       "rotation": 0.33
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 53.54,
       "z": 70.78,
       "scale": 1.16,
       "rotation": 4.95
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 48.27,
       "z": 75.38,
       "scale": 0.93,
       "rotation": 3.93
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 53.31,
       "z": 73.77,
       "scale": 0.96,
       "rotation": 1.01
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 50.49,
       "z": 71.48,
       "scale": 0.9,
       "rotation": 0.94
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 51.46,
       "z": 75.08,
       "scale": 0.91,
       "rotation": 5.42
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 78.01,
       "z": 41.88,
       "scale": 0.98,
       "rotation": 2.15
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 77.07,
       "z": 47.82,
       "scale": 1.15,
       "rotation": 6.16
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 77.49,
       "z": 44.54,
       "scale": 0.93,
       "rotation": 0.63
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 79.67,
       "z": 49.51,
       "scale": 1.15,
       "rotation": 1.0
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 84.23,
       "z": 44.62,
       "scale": 1.06,
       "rotation": 0.91
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 79.94,
       "z": 43.96,
       "scale": 1.06,
       "rotation": 6.07
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 82.04,
       "z": 41.62,
       "scale": 0.98,
       "rotation": 2.27
     },
     {
-      "type": "pine_tree",
+      "type": "olive_tree",
       "x": 81.73,
       "z": 47.01,
       "scale": 1.06,

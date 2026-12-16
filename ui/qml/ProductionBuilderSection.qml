@@ -123,6 +123,26 @@ Rectangle {
         }]
     property bool has_builder: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("builder")))
 
+    function visible_specs(nationBuildings) {
+        var allowed = nationBuildings || [];
+        var out = [];
+        for (var i = 0; i < builderSection.card_specs.length; ++i) {
+            var spec = builderSection.card_specs[i];
+            if (spec.nation_building !== true || allowed.indexOf(spec.item_type) >= 0)
+                out.push(spec);
+        }
+        return out;
+    }
+
+    function hotkey_for_item(itemType, nationBuildings, buildModeActive) {
+        var list = builderSection.visible_specs(nationBuildings);
+        for (var i = 0; i < list.length && i < 9; ++i) {
+            if (list[i].item_type === itemType)
+                return buildModeActive ? String(i + 1) : ("Alt+" + (i + 1));
+        }
+        return "";
+    }
+
     width: parent.width
     height: builderProductionContent.height + 8
     color: Design.Theme.backgroundRaised
@@ -300,6 +320,7 @@ Rectangle {
                     visible: modelData.nation_building !== true || (builderProductionContent.builder_prod.nation_buildings || []).indexOf(modelData.item_type) >= 0
                     cardWidth: builderCardGrid.cardWidth
                     height: builderCardGrid.cardHeight
+                    hotkey_text: builderSection.hotkey_for_item(modelData.item_type, builderProductionContent.builder_prod.nation_buildings, builderSection.panel ? builderSection.panel.build_mode_active === true : false)
                 }
             }
         }

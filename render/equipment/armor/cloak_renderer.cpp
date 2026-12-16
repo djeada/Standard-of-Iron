@@ -167,7 +167,8 @@ auto make_cloak_grid(const CloakConfig& config) -> SheetGrid {
   grid.uvs.reserve(grid.positions.capacity());
 
   float accumulated_v = 0.0F;
-  float const uv_offset = config.leopard_pelt ? k_cloak_pelt_uv_offset : 0.0F;
+  float const uv_offset =
+      config.leopard_pelt ? k_cloak_pelt_uv_offset : k_cloak_cloth_uv_offset;
   float const total_drop = std::max(1e-4F, sections.front().back_y - hem);
   for (int row = 0; row < grid.rows; ++row) {
     const CloakSection& sec = sections[static_cast<std::size_t>(row)];

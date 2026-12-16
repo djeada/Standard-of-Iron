@@ -234,6 +234,49 @@ auto water_overlay(float phase = 0.5F) -> Render::Creature::PlaybackLayerRequest
           .mode = Render::Creature::PlaybackLayerMode::UpperBodyOverlay};
 }
 
+TEST(HumanoidOverlayContinuity, StrideTracksDirectionAndPhaseThroughAHitch) {
+  using namespace Render::Creature::Pipeline;
+  HumanoidOverlayMemory memory{};
+  Render::Creature::PlaybackLayerRequest stride{
+      .archetype = k_archetype,
+      .state = AnimationStateId::Walk,
+      .phase = 0.8F,
+      .weight = 0.75F,
+      .clip_id = Animation::k_humanoid_walk_clip,
+      .mode = Render::Creature::PlaybackLayerMode::LegsOverlay};
+  (void)advance_humanoid_overlay(stride, memory, {.time = 1.0F});
+  stride.state = AnimationStateId::RunStrafeLeft;
+  stride.clip_id = Animation::k_humanoid_run_strafe_left_clip;
+  stride.phase = 0.15F;
+  auto const next = advance_humanoid_overlay(stride, memory, {.time = 1.1F});
+  EXPECT_EQ(next.clip_id, stride.clip_id);
+  EXPECT_FLOAT_EQ(next.phase, stride.phase);
+  EXPECT_FLOAT_EQ(next.weight, stride.weight);
+  EXPECT_FALSE(advance_humanoid_overlay({}, memory, {.time = 1.1F + k_frame}).active());
+}
+
+TEST(HumanoidOverlayContinuity, AttackContinuesWhenItsFootworkChanges) {
+  using Render::Creature::PlaybackLayerMode;
+  using namespace Render::Creature::Pipeline;
+  HumanoidOverlayMemory memory{};
+  Render::Creature::PlaybackLayerRequest attack{
+      .archetype = k_archetype,
+      .state = AnimationStateId::AttackSword,
+      .phase = 0.30F,
+      .weight = 0.75F,
+      .clip_id = Animation::k_humanoid_attack_sword_a_clip,
+      .mode = PlaybackLayerMode::UpperBodyAndLegsOverlay};
+  (void)advance_humanoid_overlay(attack, memory, {.time = 1.0F, .combat_pose = true});
+
+  attack.mode = PlaybackLayerMode::UpperBodyOverlay;
+  attack.phase = 0.32F;
+  auto const moving = advance_humanoid_overlay(
+      attack, memory, {.time = 1.0F + k_frame, .combat_pose = true});
+  EXPECT_EQ(moving.mode, attack.mode);
+  EXPECT_FLOAT_EQ(moving.phase, attack.phase);
+  EXPECT_FLOAT_EQ(moving.weight, attack.weight);
+}
+
 TEST(HumanoidOverlayContinuity, WaterCycleWrapDoesNotDropTheArms) {
   using namespace Render::Creature::Pipeline;
   HumanoidOverlayMemory memory{};
@@ -243,6 +286,39 @@ TEST(HumanoidOverlayContinuity, WaterCycleWrapDoesNotDropTheArms) {
   EXPECT_FLOAT_EQ(next.weight, 1.0F);
   EXPECT_FLOAT_EQ(next.phase, 0.01F);
   EXPECT_EQ(next.clip_id, Animation::k_humanoid_wade_clip);
+}
+
+TEST(HumanoidOverlayContinuity, FormationGesturesBecomeVisibleWithinTheirBeat) {
+  using Render::Creature::PlaybackLayerMode;
+  using namespace Render::Creature::Pipeline;
+  for (int const hz : {30, 60, 120}) {
+    SCOPED_TRACE(hz);
+    HumanoidOverlayMemory memory{};
+    auto ready = water_overlay();
+    ready.mode = PlaybackLayerMode::ArmsOverlay;
+    ready.clip_id = Animation::k_humanoid_combat_ready_clip;
+    (void)advance_humanoid_overlay(
+        ready, memory, {.time = 0.0F, .formation_fight = true});
+    auto gesture = ready;
+    gesture.state = AnimationStateId::Hold;
+    gesture.clip_id = Animation::k_humanoid_hold_clip;
+    for (int frame = 1; frame <= hz * 3 / 10; ++frame) {
+      auto const previous = memory.shown;
+      auto const shown = advance_humanoid_overlay(
+          gesture,
+          memory,
+          {.time = static_cast<float>(frame) / static_cast<float>(hz),
+           .combat_pose = true,
+           .formation_fight = true});
+      EXPECT_LE(std::abs(shown.weight - previous.weight),
+                8.0F / static_cast<float>(hz));
+      if (shown.clip_id != previous.clip_id) {
+        EXPECT_TRUE(!previous.active() || !shown.active());
+      }
+    }
+    EXPECT_EQ(memory.shown.clip_id, gesture.clip_id);
+    EXPECT_GT(memory.shown.weight, 0.7F);
+  }
 }
 
 TEST(HumanoidOverlayContinuity, BlendWeightDoesNotDependOnFrameRate) {
@@ -260,6 +336,29 @@ TEST(HumanoidOverlayContinuity, BlendWeightDoesNotDependOnFrameRate) {
     }
 
     EXPECT_NEAR(shown.weight, 0.2F * k_overlay_weight_rate_per_second, 1.0e-4F);
+  }
+}
+
+TEST(HumanoidOverlayContinuity, LongFramesStillSettleMonotonically) {
+  using namespace Render::Creature::Pipeline;
+  for (int const hz : {10, 15, 24, 30, 60, 120}) {
+    SCOPED_TRACE(hz);
+    auto target = water_overlay();
+    target.weight = 0.6F;
+    HumanoidOverlayMemory memory{};
+    (void)advance_humanoid_overlay(target, memory, {.time = 0.0F});
+    target.weight = 1.0F;
+    for (int frame = 1; frame <= hz; ++frame) {
+      float const previous = memory.shown.weight;
+      auto const shown = advance_humanoid_overlay(
+          target,
+          memory,
+          {.time = static_cast<float>(frame) / static_cast<float>(hz),
+           .formation_fight = true});
+      EXPECT_GE(shown.weight, previous - 1.0e-6F);
+      EXPECT_LE(shown.weight, target.weight);
+    }
+    EXPECT_NEAR(memory.shown.weight, target.weight, 1.0e-5F);
   }
 }
 

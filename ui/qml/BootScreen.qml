@@ -6,6 +6,8 @@ import StandardOfIron.Core 1.0
 Rectangle {
     objectName: "boot_screen"
 
+    anchors.fill: parent
+    clip: true
     color: "#0B0806"
 
     Image {
@@ -13,6 +15,8 @@ Rectangle {
         source: StyleGuide.backdrops[0]
         asynchronous: false
         fillMode: Image.PreserveAspectCrop
+        horizontalAlignment: Image.AlignHCenter
+        verticalAlignment: Image.AlignVCenter
     }
 
     Rectangle {

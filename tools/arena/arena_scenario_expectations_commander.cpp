@@ -697,6 +697,58 @@ void ArenaScenarioRunner::Impl::check_rpg_expectation(
                 QStringLiteral("%1 %2").arg(expectation.group, mismatch.value()));
     }
     break;
+  case ArenaExpectationKind::RpgMovingStrikeFootwork: {
+    // Relative foot motion removes root translation, and the distance
+    // between feet is invariant under the body's turn during a strike.
+    bool forward = false;
+    bool retreat = false;
+    bool strafe = false;
+    float previous_span = 0.0F;
+    float previous_phase = 0.0F;
+    float previous_time = -1.0F;
+    for (auto const* frame : commander_frames()) {
+      for (auto const& unit : frame->units) {
+        if (unit.group != expectation.group ||
+            unit.rpg_action_phase !=
+                static_cast<int>(Engine::Core::RpgCommanderActionPhase::Strike)) {
+          continue;
+        }
+        for (auto const& soldier : frame->soldiers) {
+          if (soldier.entity_id != unit.entity_id || soldier.culled ||
+              !soldier.submitted_body_pose_valid ||
+              soldier.locomotion_presence < 0.25F ||
+              soldier.visual != QStringLiteral("Attack")) {
+            continue;
+          }
+          float const span = (soldier.foot_l_world - soldier.foot_r_world).length();
+          float const elapsed = frame->time_seconds - previous_time;
+          if (elapsed > 0.0F && elapsed < 0.08F &&
+              std::abs(span - previous_span) > 0.001F &&
+              std::abs(soldier.cycle_phase - previous_phase) > 0.001F) {
+            if (std::abs(soldier.travel_lateral_share) > 0.5F) {
+              strafe = true;
+            } else if (soldier.travel_alignment < -0.5F) {
+              retreat = true;
+            } else if (soldier.travel_alignment > 0.5F) {
+              forward = true;
+            }
+          }
+          previous_span = span;
+          previous_phase = soldier.cycle_phase;
+          previous_time = frame->time_seconds;
+        }
+      }
+    }
+    if (!forward || !retreat || !strafe) {
+      add_issue(QStringLiteral("rpg_moving_strike_footwork_missing"),
+                QStringLiteral(
+                    "Moving attack footwork observed: forward=%1 retreat=%2 strafe=%3")
+                    .arg(forward)
+                    .arg(retreat)
+                    .arg(strafe));
+    }
+    break;
+  }
   case ArenaExpectationKind::RpgStrikeAnimationMatched:
     if (auto const mismatch = rpg_strike_mismatch.constFind(expectation.group);
         mismatch != rpg_strike_mismatch.cend()) {

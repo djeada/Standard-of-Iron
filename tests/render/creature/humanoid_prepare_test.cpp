@@ -35,6 +35,7 @@
 #include "animation/posture_pose_manifest.h"
 #include "animation/selection_manifest.h"
 #include "animation/state_manifest.h"
+#include "animation/transition_manifest.h"
 #include "game/core/component.h"
 #include "game/core/entity.h"
 #include "game/core/world.h"
@@ -1921,6 +1922,7 @@ TEST(HumanoidPrepare, FormationGuardDoesNotInheritTheStrikeCarriersAuthoredClip)
     soldier.alive = true;
     soldier.opponent_id = 99;
     soldier.damage_carrier = index == 1;
+    soldier.target_held_seconds = 0.3F;
     soldier.combat_role = index == 0
                               ? Engine::Core::FormationSoldierCombatRole::Guard
                               : Engine::Core::FormationSoldierCombatRole::LeadStrike;
@@ -1948,6 +1950,33 @@ TEST(HumanoidPrepare, FormationGuardDoesNotInheritTheStrikeCarriersAuthoredClip)
   EXPECT_EQ(requests[1].clip_id, anim.authored_action_clip);
   EXPECT_NEAR(requests[1].phase, anim.authored_action_phase, 1.0e-4F);
   EXPECT_EQ(requests[1].upper_body_overlay.clip_id, Animation::k_unmapped_clip);
+
+  // The snapshot keeps the previous gesture during recovery and until the
+  // next beat. A soldier taking over the slot should wait in guard.
+  shared = entity.get_component<Engine::Core::FormationPresentationComponent>();
+  ASSERT_NE(shared, nullptr);
+  auto& next = shared->soldiers[0];
+  auto& prior = shared->soldiers[1];
+  std::swap(next.damage_carrier, prior.damage_carrier);
+  std::swap(next.action, prior.action);
+  std::swap(next.combat_role, prior.combat_role);
+  anim.has_authored_action_clip = false;
+  anim.has_authored_action_phase = false;
+  auto expect_guard = [&](Render::GL::CombatAnimPhase phase, float progress) {
+    anim.time += 0.05F;
+    anim.combat_phase = phase;
+    anim.combat_phase_progress = progress;
+    Render::Humanoid::HumanoidPreparation waiting;
+    Render::Humanoid::prepare_humanoid_instances(
+        owner, ctx, anim, test_runtime(0U), waiting);
+    auto const after = waiting.bodies.requests();
+    ASSERT_EQ(after.size(), 2U);
+    EXPECT_EQ(after[0].clip_id, Animation::k_humanoid_hold_clip);
+  };
+  expect_guard(Render::GL::CombatAnimPhase::Recover, 0.88F);
+  expect_guard(Render::GL::CombatAnimPhase::Reposition, 0.25F);
+  anim.is_attacking = false;
+  expect_guard(Render::GL::CombatAnimPhase::Reposition, 1.0F);
 }
 
 TEST(HumanoidPrepare, BuilderConstructionPlaybackUsesWorkClip) {
@@ -2888,6 +2917,27 @@ TEST(AnimationCoreAttackPoseManifest, CombatSwordVariantOwnsReachAndBodyDrive) {
   EXPECT_EQ(sample.foot_l_z_delta, 0.0F);
 }
 
+TEST(AnimationCoreAttackPoseManifest, FrontFootLandsBeforeContactAndStaysPlanted) {
+  using Kind = Animation::HumanoidWeaponAttackKind;
+  for (auto kind : {Kind::CombatSwordSlash, Kind::SpearThrust}) {
+    auto sample = [kind](float phase) {
+      return Animation::resolve_humanoid_weapon_attack_pose(
+          {.kind = kind, .attack_phase = phase, .shoulder_y = 1.20F, .waist_y = 0.75F});
+    };
+    EXPECT_GT(sample(0.30F).foot_r_y_delta, 0.05F);
+    auto const plant = sample(0.44F);
+    EXPECT_GT(plant.foot_r_z_delta, 0.10F);
+    for (float phase : {0.44F, 0.52F, 0.60F, 0.65F}) {
+      auto const hit = sample(phase);
+      EXPECT_FLOAT_EQ(hit.foot_r_y_delta, 0.0F);
+      EXPECT_FLOAT_EQ(hit.foot_r_z_delta, plant.foot_r_z_delta);
+      EXPECT_FLOAT_EQ(hit.foot_r_x_delta, plant.foot_r_x_delta);
+    }
+    EXPECT_GT(sample(0.82F).foot_r_y_delta, 0.05F);
+    EXPECT_FLOAT_EQ(sample(1.0F).foot_r_z_delta, 0.0F);
+  }
+}
+
 TEST(AnimationCoreAttackPoseManifest, CombatSwordSpendsLateCycleInFollowThrough) {
   auto const early_followthrough = Animation::resolve_humanoid_weapon_attack_pose({
       .kind = Animation::HumanoidWeaponAttackKind::CombatSwordSlash,
@@ -3805,6 +3855,29 @@ TEST(AnimationCorePosturePoseManifest, MountedTorsoSculptOwnsCompressionAndTwist
   EXPECT_FLOAT_EQ(sample.neck_delta.up, 0.0048F);
   EXPECT_FLOAT_EQ(sample.head_delta.forward, -0.020625F);
   EXPECT_FLOAT_EQ(sample.head_delta.up, 0.0048F);
+}
+
+TEST(AnimationCoreAmbientPoseManifest, BlinksAreStaggeredAndIndependentOfPlaybackRate) {
+  for (std::uint32_t seed : {0U, 17U, 48U, 12345U}) {
+    std::array<float, 1200> sampled{};
+    int closed_frames = 0;
+    for (std::size_t i = 0; i < sampled.size(); ++i) {
+      float const t = static_cast<float>(i) / 60.0F;
+      float const lid = Animation::humanoid_blink(t, seed);
+      EXPECT_GE(lid, 0.0F);
+      EXPECT_LE(lid, 1.0F);
+      if (lid > 0.95F) {
+        ++closed_frames;
+      }
+      sampled[i] = lid;
+    }
+    EXPECT_GT(closed_frames, 3);
+    EXPECT_LT(closed_frames, 30);
+    for (int i = 299; i >= 0; --i) {
+      EXPECT_FLOAT_EQ(Animation::humanoid_blink(static_cast<float>(i) / 15.0F, seed),
+                      sampled[i * 4]);
+    }
+  }
 }
 
 TEST(AnimationCoreAmbientPoseManifest, SelectionPrioritizesCommanderOverrides) {
@@ -4844,6 +4917,27 @@ TEST(AnimationCoreLocomotionManifest, WalkCycleClosesOnItself) {
   EXPECT_NEAR(start.foot_pitch_l, wrap.foot_pitch_l, 0.05F);
 }
 
+TEST(AnimationCoreLocomotionManifest, WeightTransferIsContinuousAcrossTheStride) {
+  // Include a jog just as the two stance intervals stop overlapping. Even
+  // a very short flight must not produce a full-height hop in one frame.
+  for (float const run : {0.0F, 0.36F, 1.0F}) {
+    auto inputs = walk_pose_inputs();
+    inputs.run_blend = run;
+    inputs.stride_distance =
+        std::lerp(inputs.stride_distance, run_pose_inputs().stride_distance, run);
+    constexpr int k_samples = 2000;
+    auto previous = Animation::resolve_humanoid_locomotion_pose(inputs);
+    for (int i = 1; i <= k_samples; ++i) {
+      inputs.cycle_phase = static_cast<float>(i) / k_samples;
+      auto const pose = Animation::resolve_humanoid_locomotion_pose(inputs);
+      ASSERT_NEAR(pose.pelvis_delta.x, previous.pelvis_delta.x, 0.001F);
+      ASSERT_NEAR(pose.pelvis_delta.y, previous.pelvis_delta.y, 0.001F);
+      ASSERT_NEAR(pose.head_delta.y, previous.head_delta.y, 0.001F);
+      previous = pose;
+    }
+  }
+}
+
 TEST(AnimationCoreLocomotionManifest, WalkAndRunUseDistinctSupportRhythms) {
   auto walk = walk_pose_inputs();
   auto run = run_pose_inputs();
@@ -4897,6 +4991,25 @@ TEST(AnimationCoreLocomotionManifest, RunFoldsTheTrailingLegBeforeBringingItForw
   EXPECT_LT(recovery.foot_l.z, 0.0F);
   EXPECT_GT(landing.foot_l.z, recovery.foot_l.z);
   EXPECT_LT(landing.foot_l.y, recovery.foot_l.y - 0.15F);
+  EXPECT_LT(recovery.foot_pitch_l, -0.95F);
+  EXPECT_LT(std::abs(landing.foot_pitch_l), 0.20F);
+}
+
+TEST(AnimationCoreLocomotionManifest, AirborneToeClearsTheFloorThroughoutTheStride) {
+  for (auto inputs : {walk_pose_inputs(), run_pose_inputs()}) {
+    for (int step = 0; step < 240; ++step) {
+      inputs.cycle_phase = static_cast<float>(step) / 240.0F;
+      auto const sample = Animation::resolve_humanoid_locomotion_pose(inputs);
+      float const rest_height = inputs.ground_y + inputs.foot_y_offset;
+      auto check = [rest_height](float height, float pitch) {
+        float const contact =
+            rest_height + Animation::humanoid_foot_contact_lift(pitch);
+        EXPECT_GE(height, contact - 0.002F);
+      };
+      check(sample.foot_l.y, sample.foot_pitch_l);
+      check(sample.foot_r.y, sample.foot_pitch_r);
+    }
+  }
 }
 
 TEST(AnimationCoreHoldPoseManifest, RunningCarriesFollowTheStrideAndLoopCleanly) {
@@ -5885,6 +5998,7 @@ TEST(AnimationCoreSelectionManifest, CombatLayerPolicyOwnsBlendAndOverlayRules) 
   EXPECT_TRUE(moving_overlay.use_base_selection);
   EXPECT_EQ(moving_overlay.upper_body_source, Animation::PlaybackLayerSource::Action);
   EXPECT_EQ(moving_overlay.full_body_source, Animation::PlaybackLayerSource::None);
+  EXPECT_FALSE(moving_overlay.overlay_includes_legs);
   EXPECT_GT(moving_overlay.upper_body_weight, 0.7F);
 
   auto const rooted_overlay = Animation::resolve_combat_playback_layer_policy({
@@ -5898,6 +6012,7 @@ TEST(AnimationCoreSelectionManifest, CombatLayerPolicyOwnsBlendAndOverlayRules) 
   EXPECT_TRUE(rooted_overlay.use_base_selection);
   EXPECT_EQ(rooted_overlay.upper_body_source, Animation::PlaybackLayerSource::Action);
   EXPECT_EQ(rooted_overlay.full_body_source, Animation::PlaybackLayerSource::None);
+  EXPECT_TRUE(rooted_overlay.overlay_includes_legs);
 
   auto const held_overlay = Animation::resolve_combat_playback_layer_policy({
       .has_authoritative_combat = true,
@@ -6215,7 +6330,7 @@ TEST(HumanoidPrepare, MovingCombatSelectionProducesUpperBodyOverlay) {
   EXPECT_GT(selection.upper_body_overlay.weight, 0.7F);
 }
 
-TEST(HumanoidPrepare, ABlowTracedFromItsClipHasTheWholeBodyWhateverTheFeetDo) {
+TEST(HumanoidPrepare, TracedBlowKeepsItsHandPathWhileTheFeetStep) {
   using Render::Creature::CombatVisualTransactionPhase;
   using Render::Creature::MovementAnimationState;
   using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
@@ -6229,16 +6344,22 @@ TEST(HumanoidPrepare, ABlowTracedFromItsClipHasTheWholeBodyWhateverTheFeetDo) {
   // The simulation traces this blow from the right-slash clip on the action's
   // own clock. A hand drawn from anything else lands the blow somewhere the
   // player did not see it go.
-  auto drawn_while = [&](MovementAnimationState feet) {
+  auto drawn_while = [&](MovementAnimationState feet,
+                         CombatVisualTransactionPhase phase,
+                         bool direct = false) {
     Render::GL::HumanoidAnimationContext anim{};
     anim.inputs.movement_state = feet;
+    anim.inputs.visual_movement.facing_independent_of_travel = direct;
+    anim.gait.locomotion_presence = direct ? 1.0F : 0.0F;
+    anim.gait.turn_amount = direct ? -0.85F : 0.0F;
     anim.inputs.is_attacking = true;
     anim.inputs.is_melee = true;
     anim.inputs.attack_family = Engine::Core::CombatAttackFamily::Sword;
     anim.inputs.has_sword_attack_animation = true;
     anim.inputs.sword_attack_animation = Animation::SwordAttackAnimation::RpgSlashRight;
     anim.inputs.has_authored_action_phase = true;
-    anim.inputs.authored_action_phase = 0.45F;
+    anim.inputs.authored_action_phase =
+        phase == CombatVisualTransactionPhase::Strike ? 0.45F : 0.87F;
     anim.inputs.has_authored_action_clip = true;
     anim.inputs.authored_action_clip = Animation::k_humanoid_rpg_sword_slash_right_clip;
     anim.gait.cycle_phase = 0.21F;
@@ -6246,15 +6367,26 @@ TEST(HumanoidPrepare, ABlowTracedFromItsClipHasTheWholeBodyWhateverTheFeetDo) {
     anim.inputs.combat_visual.active = true;
     anim.inputs.combat_visual.prioritize_action_over_locomotion = true;
     anim.inputs.combat_visual.is_melee = true;
-    anim.inputs.combat_visual.phase = CombatVisualTransactionPhase::Strike;
+    anim.inputs.combat_visual.phase = phase;
     anim.inputs.combat_visual.phase_progress = 0.5F;
     anim.inputs.combat_visual.attack_family = Animation::CombatAttackFamily::Sword;
     EXPECT_TRUE(anim.inputs.action_owns_the_body());
     return resolve_humanoid_animation_selection(spec, anim, 29U);
   };
 
-  auto const standing = drawn_while(MovementAnimationState::Idle);
-  auto const walking = drawn_while(MovementAnimationState::Walk);
+  auto const strike = CombatVisualTransactionPhase::Strike;
+  auto const standing = drawn_while(MovementAnimationState::Idle, strike);
+  auto const walking = drawn_while(MovementAnimationState::Walk, strike);
+
+  auto const strafing = drawn_while(MovementAnimationState::Walk, strike, true);
+  EXPECT_EQ(strafing.clip_id, standing.clip_id);
+  EXPECT_FLOAT_EQ(strafing.phase, standing.phase);
+  ASSERT_TRUE(strafing.upper_body_overlay.active());
+  EXPECT_EQ(strafing.upper_body_overlay.mode,
+            Render::Creature::PlaybackLayerMode::LegsOverlay);
+  EXPECT_EQ(strafing.upper_body_overlay.state,
+            Render::Creature::AnimationStateId::WalkStrafeLeft);
+  EXPECT_FLOAT_EQ(strafing.upper_body_overlay.phase, 0.21F);
 
   ASSERT_TRUE(walking.clip_id.has_value());
   EXPECT_EQ(*walking.clip_id, Animation::k_humanoid_rpg_sword_slash_right_clip);
@@ -6265,6 +6397,19 @@ TEST(HumanoidPrepare, ABlowTracedFromItsClipHasTheWholeBodyWhateverTheFeetDo) {
   EXPECT_EQ(standing.state, walking.state)
       << "feet that stop mid-swing must not start a new picture to ease into";
   EXPECT_EQ(standing.full_body_blend.active(), walking.full_body_blend.active());
+
+  for (auto const phase : {CombatVisualTransactionPhase::Recover,
+                           CombatVisualTransactionPhase::ExitBlend}) {
+    auto const recovery = drawn_while(MovementAnimationState::Run, phase, true);
+    EXPECT_EQ(recovery.clip_id, standing.clip_id);
+    ASSERT_TRUE(recovery.upper_body_overlay.active());
+    EXPECT_EQ(recovery.upper_body_overlay.state,
+              Render::Creature::AnimationStateId::RunStrafeLeft);
+    EXPECT_FLOAT_EQ(recovery.phase, 0.87F);
+    EXPECT_FLOAT_EQ(recovery.upper_body_overlay.phase, 0.21F);
+    EXPECT_FALSE(
+        drawn_while(MovementAnimationState::Idle, phase).upper_body_overlay.active());
+  }
 }
 
 TEST(HumanoidPrepare, BothDefensiveDoctrinesUseBakedUpperBodyPosesWhileWalking) {
@@ -6372,7 +6517,7 @@ TEST(HumanoidPrepare, HeldBowCombatPlaysTheKneelingDrawClip) {
   EXPECT_FALSE(selection.upper_body_overlay.active());
 }
 
-TEST(HumanoidPrepare, FormationMeleeKeepsLowerBodyOnRootedBaseLayer) {
+TEST(HumanoidPrepare, StationaryFormationMeleeStepsInsideTheAttackPose) {
   using Render::Creature::AnimationStateId;
   using Render::Creature::ArchetypeRegistry;
   using Render::Creature::CombatVisualTransactionPhase;
@@ -6402,10 +6547,12 @@ TEST(HumanoidPrepare, FormationMeleeKeepsLowerBodyOnRootedBaseLayer) {
   auto const selection = resolve_humanoid_animation_selection(spec, anim, 41U);
 
   EXPECT_EQ(selection.state, AnimationStateId::Idle);
-  ASSERT_TRUE(selection.upper_body_overlay.active());
-  EXPECT_EQ(selection.upper_body_overlay.mode, PlaybackLayerMode::UpperBodyOverlay);
-  EXPECT_EQ(selection.upper_body_overlay.state, AnimationStateId::AttackSpear);
   EXPECT_FALSE(selection.full_body_blend.active());
+  ASSERT_TRUE(selection.upper_body_overlay.active());
+  EXPECT_EQ(selection.upper_body_overlay.mode,
+            PlaybackLayerMode::UpperBodyAndLegsOverlay);
+  EXPECT_EQ(selection.upper_body_overlay.state, AnimationStateId::AttackSpear);
+  EXPECT_GT(selection.upper_body_overlay.weight, 0.7F);
 }
 
 TEST(HumanoidPrepare, AStrikingSoldierWhoIsShovedWalksUnderHisSwing) {
@@ -6480,6 +6627,17 @@ TEST(HumanoidPrepare, AReadySoldierWhoIsShovedStepsWithHisWeaponUp) {
   EXPECT_EQ(selection.upper_body_overlay.mode, PlaybackLayerMode::ArmsOverlay);
   EXPECT_EQ(selection.upper_body_overlay.clip_id,
             Animation::k_humanoid_combat_ready_clip);
+
+  anim.inputs.is_guarding = true;
+  anim.inputs.guard_pose_progress = 1.0F;
+  auto const guard = resolve_humanoid_animation_selection(spec, anim, 41U);
+  EXPECT_EQ(guard.state, AnimationStateId::Walk);
+  ASSERT_TRUE(guard.upper_body_overlay.active());
+  EXPECT_EQ(guard.upper_body_overlay.mode, PlaybackLayerMode::ArmsOverlay);
+  EXPECT_EQ(guard.upper_body_overlay.state, AnimationStateId::Hold);
+  EXPECT_EQ(guard.upper_body_overlay.clip_id, Animation::k_humanoid_hold_clip);
+  anim.inputs.is_guarding = false;
+  anim.inputs.guard_pose_progress = 0.0F;
 
   anim.inputs.visual_movement.measured_from_ground = false;
   auto const unmeasured = resolve_humanoid_animation_selection(spec, anim, 41U);
@@ -6592,6 +6750,63 @@ TEST(HumanoidMotionQuality, DetectorDistinguishesSmoothMotionFromShakeAndSnap) {
   EXPECT_GT(measure_motion(spinning, 1.0F / 60.0F).max_angular_speed, 360.0F);
   smooth[30].translate(0.3F, 0, 0);
   EXPECT_GT(measure_motion(smooth, 1.0F / 60.0F).max_speed, 4.0F);
+}
+
+TEST(HumanoidMotionQuality, WholeBodyTurnKeepsItsDirectionAcrossTheCrossfade) {
+  ScopedFlatTerrain const terrain(0.0F);
+  Engine::Core::StandaloneEntity scratch(7347U);
+  auto& entity = scratch.entity();
+  auto* unit = entity.add_component<Engine::Core::UnitComponent>(100, 100, 1, 12);
+  unit->spawn_type = Game::Units::SpawnType::Swordsman;
+  unit->render_individuals_per_unit_override = 1;
+  entity.add_component<Engine::Core::TransformComponent>();
+  Render::GL::DrawContext ctx{};
+  ctx.entity = &entity;
+  ctx.allow_template_cache = false;
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  Render::GL::HumanoidRendererBase const owner;
+  Render::Humanoid::HumanoidPreparation prep;
+  Render::Humanoid::prepare_humanoid_instances(owner, ctx, {}, test_runtime(0U), prep);
+  ASSERT_FALSE(prep.bodies.requests().empty());
+  auto request = prep.bodies.requests().front();
+  request.state = Render::Creature::AnimationStateId::AttackSword;
+  request.clip_id = Animation::k_humanoid_rpg_sword_spin_clip;
+  request.transition.archetype = request.archetype;
+  request.transition.sources[0] = {
+      .state = Render::Creature::AnimationStateId::RpgSwordSlashRight,
+      .clip_id = Animation::k_humanoid_rpg_sword_slash_right_clip,
+      .phase = 0.83F,
+      .upper_body_share = 1.0F,
+      .lower_body_share = 1.0F,
+  };
+  Render::Creature::Pipeline::CreaturePipeline const pipeline;
+  QVector3D previous;
+  float turned = 0.0F;
+  for (int frame = 0; frame <= 11; ++frame) {
+    float const t = static_cast<float>(frame) / 30.0F;
+    request.phase = 0.156F + t / 0.92F;
+    float const weight = Animation::humanoid_transition_link_weight(t, 0.26F);
+    request.transition.upper_body_weight = weight;
+    request.transition.lower_body_weight = weight;
+    MotionProbeSubmitter sink;
+    pipeline.submit_requests(std::span(&request, 1), sink);
+    ASSERT_EQ(sink.bones.size(), Render::Humanoid::k_bone_count);
+    constexpr auto pelvis =
+        static_cast<std::size_t>(Render::Humanoid::HumanoidBone::Pelvis);
+    auto axis = sink.bones[pelvis].column(0).toVector3D();
+    axis.setY(0.0F);
+    axis.normalize();
+    if (frame > 0) {
+      float const delta =
+          qRadiansToDegrees(std::atan2(QVector3D::crossProduct(previous, axis).y(),
+                                       QVector3D::dotProduct(previous, axis)));
+      EXPECT_GE(delta, -3.0F) << frame;
+      EXPECT_LT(delta, 80.0F) << frame;
+      turned += delta;
+    }
+    previous = axis;
+  }
+  EXPECT_NEAR(turned, 360.0F, 12.0F);
 }
 
 TEST(HumanoidMotionQuality, MeleeHitsRecoveryAndRetargetingStayVisuallyContinuous) {
@@ -6806,6 +7021,28 @@ TEST(HumanoidPrepare, CreaturePipelineUpperBodyOverlayKeepsLegsOnBaseClip) {
   auto const forearm_index = static_cast<std::size_t>(Bone::ForearmR);
   auto const pelvis_index = static_cast<std::size_t>(Bone::Pelvis);
   auto const neck_index = static_cast<std::size_t>(Bone::Neck);
+  CreatureRenderRequest stepping = attack;
+  stepping.upper_body_overlay.archetype = walk.archetype;
+  stepping.upper_body_overlay.state = walk.state;
+  stepping.upper_body_overlay.phase = walk.phase;
+  stepping.upper_body_overlay.weight = 1.0F;
+  stepping.upper_body_overlay.mode = PlaybackLayerMode::LegsOverlay;
+  auto const stepping_palette = request_bone_palette_copy(stepping);
+  ASSERT_GT(stepping_palette.size(), foot_index);
+  ASSERT_GT(attack_palette.size(), foot_index);
+  for (auto bone : {Bone::Pelvis, Bone::Chest, Bone::HandL, Bone::HandR}) {
+    auto const index = static_cast<std::size_t>(bone);
+    EXPECT_LT(max_matrix_delta(stepping_palette[index], attack_palette[index]),
+              1.0e-5F);
+  }
+  EXPECT_GT(max_matrix_delta(stepping_palette[foot_index], attack_palette[foot_index]),
+            1.0e-3F);
+  stepping.upper_body_overlay.phase = 0.73F;
+  auto const later = request_bone_palette_copy(stepping);
+  ASSERT_GT(later.size(), foot_index);
+  EXPECT_GT(max_matrix_delta(stepping_palette[foot_index], later[foot_index]), 1.0e-3F);
+  EXPECT_LT(max_matrix_delta(stepping_palette[hand_index], later[hand_index]), 1.0e-5F);
+
   ASSERT_GT(overlay_palette.size(), hand_index);
   ASSERT_GT(attack_palette.size(), hand_index);
   ASSERT_GT(walk_palette.size(), hand_index);
@@ -6816,6 +7053,18 @@ TEST(HumanoidPrepare, CreaturePipelineUpperBodyOverlayKeepsLegsOnBaseClip) {
             1.0e-3F);
   EXPECT_GT(max_matrix_delta(overlay_palette[hand_index], walk_palette[hand_index]),
             1.0e-3F);
+
+  overlay.upper_body_overlay.mode = PlaybackLayerMode::UpperBodyAndLegsOverlay;
+  auto const planted_palette = request_bone_palette_copy(overlay);
+  auto const lead_foot_index = static_cast<std::size_t>(Bone::FootR);
+  ASSERT_GT(planted_palette.size(), lead_foot_index);
+  ASSERT_GT(walk_palette.size(), lead_foot_index);
+  EXPECT_LT(max_matrix_delta(planted_palette[pelvis_index], walk_palette[pelvis_index]),
+            1.0e-5F);
+  EXPECT_LT(max_matrix_delta(planted_palette[hand_index], overlay_palette[hand_index]),
+            1.0e-5F);
+  auto const& planted_foot = planted_palette[lead_foot_index];
+  EXPECT_GT(max_matrix_delta(planted_foot, walk_palette[lead_foot_index]), 1.0e-3F);
 
   auto const bind = Render::Humanoid::humanoid_bind_palette();
   auto posed_global = [&](const auto& palette, std::size_t bone) {
@@ -7483,6 +7732,7 @@ auto weapon_a_clip_swings(std::uint16_t clip) -> HeldWeapon {
   case Animation::k_humanoid_attack_sword_a_clip:
   case Animation::k_humanoid_attack_sword_b_clip:
   case Animation::k_humanoid_attack_sword_c_clip:
+  case Animation::k_humanoid_rpg_sword_spin_clip:
   case Animation::k_humanoid_rpg_sword_slash_left_clip:
   case Animation::k_humanoid_rpg_sword_slash_right_clip:
   case Animation::k_humanoid_rpg_sword_overhead_clip:
@@ -7493,11 +7743,13 @@ auto weapon_a_clip_swings(std::uint16_t clip) -> HeldWeapon {
   case Animation::k_humanoid_attack_spear_b_clip:
   case Animation::k_humanoid_attack_spear_c_clip:
   case Animation::k_humanoid_hold_spear_attack_clip:
+  case Animation::k_humanoid_rpg_spear_step_clip:
   case Animation::k_humanoid_rpg_spear_thrust_clip:
   case Animation::k_humanoid_rpg_spear_sweep_clip:
   case Animation::k_humanoid_rpg_spear_launcher_clip:
   case Animation::k_humanoid_rpg_spear_finisher_clip:
     return HeldWeapon::Spear;
+  case Animation::k_humanoid_rpg_bow_power_clip:
   case Animation::k_humanoid_attack_bow_clip:
   case Animation::k_humanoid_hold_bow_attack_clip:
   case Animation::k_humanoid_archer_melee_clip:
@@ -12317,6 +12569,27 @@ auto measure_shield_facing(const std::vector<QMatrix4x4>& palettes,
   return facing;
 }
 
+// Undo a clip's baked whole-body turn so a check reads in the body's own frame:
+// rpg_sword_spin pirouettes the whole palette, which would otherwise make a knee
+// bent over the toes or a shield raised at the threat look turned away.
+void unturn_body(const Render::Creature::BakeClipDescriptor& clip,
+                 std::uint32_t frame,
+                 std::vector<QMatrix4x4>& palette) {
+  float const phase =
+      (!clip.loops && clip.frame_count > 1U)
+          ? static_cast<float>(frame) / static_cast<float>(clip.frame_count - 1U)
+          : static_cast<float>(frame) / static_cast<float>(clip.frame_count);
+  float const degrees = Render::Humanoid::baked_body_turn_degrees(clip.name, phase);
+  if (degrees == 0.0F) {
+    return;
+  }
+  QMatrix4x4 undo;
+  undo.rotate(-degrees, 0.0F, 1.0F, 0.0F);
+  for (auto& bone : palette) {
+    bone = undo * bone;
+  }
+}
+
 auto sword_bearer_clip_frames()
     -> std::vector<std::pair<std::string_view, std::vector<QMatrix4x4>>> {
   auto const& recipe =
@@ -12361,6 +12634,7 @@ auto sword_bearer_clip_frames()
          frame += std::max<std::uint32_t>(1U, frames / 8U)) {
       std::vector<QMatrix4x4> palettes;
       recipe.bake_clip_frame(clip, frame, palettes, nullptr);
+      unturn_body(recipe.clips[clip], frame, palettes);
       if (palettes.size() > k_guard_shield_hand_bone) {
         out.emplace_back(name, std::move(palettes));
       }

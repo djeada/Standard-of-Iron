@@ -47,8 +47,10 @@ Item {
     readonly property real focus_cluster_radius: 30
     readonly property int skip_arm_delay_ms: 1200
     property double skip_armed_at: 0
+    property bool confirming_end: false
     readonly property string skip_arm_key: tutorial ? (tutorial.step_index + ":" + tutorial.step_complete) : ""
     onSkip_arm_keyChanged: {
+        root.confirming_end = false;
         root.skip_armed_at = Date.now() + root.skip_arm_delay_ms;
         Qt.callLater(function () {
                 if (!root.tutorial)
@@ -282,6 +284,7 @@ Item {
             Design.IronButton {
                 text: root.game_is_paused ? qsTr("Resume") : qsTr("Pause")
                 tone: root.game_is_paused ? "primary" : "secondary"
+                visible: !root.confirming_end
                 implicitWidth: Math.max(88, contentItem.implicitWidth + Design.Metrics.space16)
                 onClicked: root.pause_requested()
             }
@@ -290,6 +293,7 @@ Item {
                 objectName: "tutorialShowMeButton"
                 text: qsTr("Show me")
                 tone: "secondary"
+                visible: !root.confirming_end
                 implicitWidth: Math.max(88, contentItem.implicitWidth + Design.Metrics.space16)
                 enabled: root.can_show_target && !root.tutorial.step_complete
                 onClicked: root.look_at_focus()
@@ -297,6 +301,7 @@ Item {
 
             Design.IronButton {
                 text: qsTr("Replay step")
+                visible: !root.confirming_end
                 implicitWidth: Math.max(88, contentItem.implicitWidth + Design.Metrics.space16)
                 onClicked: root.tutorial.replay_step()
             }
@@ -305,7 +310,7 @@ Item {
                 objectName: "tutorialSkipButton"
                 text: qsTr("Skip step")
                 implicitWidth: Math.max(88, contentItem.implicitWidth + Design.Metrics.space16)
-                visible: root.tutorial && !root.tutorial.step_complete
+                visible: !root.confirming_end && root.tutorial && !root.tutorial.step_complete
                 onClicked: root.request_skip()
             }
 
@@ -314,16 +319,31 @@ Item {
                 text: qsTr("Continue")
                 tone: "primary"
                 implicitWidth: Math.max(88, contentItem.implicitWidth + Design.Metrics.space16)
-                visible: root.tutorial && root.tutorial.step_complete
+                visible: !root.confirming_end && root.tutorial && root.tutorial.step_complete
                 onClicked: root.tutorial.continue_step()
             }
 
             Design.IronButton {
+                text: qsTr("Keep tutorial")
+                tone: "secondary"
+                visible: root.confirming_end
+                implicitWidth: Math.max(104, contentItem.implicitWidth + Design.Metrics.space16)
+                onClicked: root.confirming_end = false
+            }
+
+            Design.IronButton {
                 objectName: "tutorialEndButton"
-                text: qsTr("End tutorial")
+                text: root.confirming_end ? qsTr("Confirm end") : qsTr("End tutorial")
                 tone: "destructive"
                 implicitWidth: Math.max(88, contentItem.implicitWidth + Design.Metrics.space16)
-                onClicked: root.tutorial.stop()
+                onClicked: {
+                    if (!root.confirming_end) {
+                        root.confirming_end = true;
+                        return;
+                    }
+                    root.confirming_end = false;
+                    root.tutorial.stop();
+                }
             }
         }
     }

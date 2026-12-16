@@ -2,9 +2,11 @@
 
 #include <QVector4D>
 
+#include <algorithm>
 #include <cstdint>
 #include <utility>
 
+#include "animation/ambient_pose_manifest.h"
 #include "animation/clip_manifest.h"
 #include "render/creature/humanoid/humanoid_body_state.h"
 #include "render/creature/humanoid/humanoid_types.h"
@@ -159,6 +161,15 @@ void add_humanoid(CreatureRenderBatch& batch,
                               variant.pattern_seed + soldier_skin_variant(output));
   req.team_emphasis =
       anim.inputs.is_in_melee_lock || anim.inputs.is_attacking ? 1.0F : 0.0F;
+  // Scripted portraits already have an expression track. Only field
+  // characters with a full-detail face need procedural eyelids.
+  if (output.lod == CreatureLOD::Full && !anim.inputs.has_showcase_clip) {
+    auto const seed = output.seed ^ (output.instance_index * 0x85EBCA6BU);
+    req.eyelid_closure = anim.inputs.is_dead ? 1.0F
+                         : anim.inputs.is_dying
+                             ? std::clamp(anim.inputs.death_progress * 3.0F, 0.0F, 1.0F)
+                             : Animation::humanoid_blink(anim.inputs.time, seed);
+  }
   req.full_body_blend.archetype = selection.full_body_blend.archetype;
   req.full_body_blend.state = selection.full_body_blend.state;
   req.full_body_blend.phase = selection.full_body_blend.phase;

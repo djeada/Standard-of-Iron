@@ -34,6 +34,15 @@ inline constexpr Render::Creature::BoneMask k_arm_bones =
     });
 
 inline constexpr Render::Creature::SkeletonBlendProfile k_humanoid_blend_profile{
-    .upper_body = k_upper_body_bones, .arms = k_arm_bones};
+    .upper_body = k_upper_body_bones,
+    .arms = k_arm_bones,
+    .legs = Render::Creature::BoneMask::of({
+        static_cast<std::size_t>(HumanoidBone::HipL),
+        static_cast<std::size_t>(HumanoidBone::KneeL),
+        static_cast<std::size_t>(HumanoidBone::FootL),
+        static_cast<std::size_t>(HumanoidBone::HipR),
+        static_cast<std::size_t>(HumanoidBone::KneeR),
+        static_cast<std::size_t>(HumanoidBone::FootR),
+    })};
 
 } // namespace Render::Humanoid

@@ -12,7 +12,8 @@ class TerrainHeightMap;
     const TerrainHeightMap& height_map,
     const BiomeSettings& biome_settings,
     CoordSystem coord_system,
-    const std::vector<WorldProp>& authored_world_props) -> std::vector<WorldProp>;
+    const std::vector<WorldProp>& authored_world_props,
+    const std::vector<UnitSpawn>& unit_spawns = {}) -> std::vector<WorldProp>;
 
 [[nodiscard]] auto world_props_match(const std::vector<WorldProp>& lhs,
                                      const std::vector<WorldProp>& rhs) -> bool;

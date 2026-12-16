@@ -193,9 +193,10 @@ struct SurfaceContext {
       if (blended.lengthSquared() > k_epsilon) {
         blended.normalize();
         normal = blended;
-        mitre =
-            1.0F /
-            std::max(QVector2D::dotProduct(normal, perpendicular_of(incoming)), 0.55F);
+        mitre = std::min(
+            1.35F,
+            1.0F / std::max(QVector2D::dotProduct(normal, perpendicular_of(incoming)),
+                            0.55F));
       }
     }
 
@@ -390,21 +391,33 @@ build_junction_boundary(const std::vector<JunctionArm>& arms,
     }
 
     const auto& next_arm = arms[(index + 1U) % arms.size()];
+    const QVector2D next_normal = perpendicular_of(next_arm.direction);
     const QVector2D from = chord_center + normal * arm.half_width;
-    const QVector2D to = center + next_arm.direction * next_arm.trim -
-                         perpendicular_of(next_arm.direction) * next_arm.half_width;
-    if ((to - from).length() <= fade_width * 0.35F) {
+    const QVector2D to =
+        center + next_arm.direction * next_arm.trim - next_normal * next_arm.half_width;
+    const QVector2D from_rel = from - center;
+    const QVector2D to_rel = to - center;
+    if ((to - from).length() <= fade_width * 0.35F ||
+        cross_2d(from_rel, to_rel) <= 0.0F) {
       continue;
     }
 
     QVector2D control = (from + to) * 0.5F;
     const float determinant = cross_2d(arm.direction, next_arm.direction);
-    if (std::abs(determinant) > 1.0e-3F) {
+    if (determinant > 1.0e-3F) {
       const float along = cross_2d(to - from, next_arm.direction) / determinant;
       const QVector2D candidate = from + arm.direction * along;
-      if ((candidate - center).length() <
-          std::max(arm.half_width, next_arm.half_width) * 3.0F) {
+      const QVector2D cand_rel = candidate - center;
+      if (along <= 0.05F * arm.half_width && cross_2d(from_rel, cand_rel) >= -1.0e-4F &&
+          cross_2d(cand_rel, to_rel) >= -1.0e-4F &&
+          cand_rel.length() < std::max(arm.half_width, next_arm.half_width) * 2.5F) {
         control = candidate;
+      }
+    } else if (determinant < -1.0e-3F) {
+      QVector2D outer = normal - next_normal;
+      if (outer.lengthSquared() > k_epsilon) {
+        outer.normalize();
+        control = center + outer * ((arm.half_width + next_arm.half_width) * 0.5F);
       }
     }
     constexpr int k_fillet_samples = 4;
@@ -424,13 +437,40 @@ build_junction_boundary(const std::vector<JunctionArm>& arms,
   std::vector<JunctionBoundaryPoint> compacted;
   compacted.reserve(boundary.size());
   for (const auto& point : boundary) {
-    if (!compacted.empty() &&
-        (compacted.back().position - point.position).lengthSquared() < 1.0e-6F) {
-      compacted.back().on_road_boundary =
-          compacted.back().on_road_boundary || point.on_road_boundary;
-      continue;
+    if (!compacted.empty()) {
+      const QVector2D prev_rel = compacted.back().position - center;
+      const QVector2D curr_rel = point.position - center;
+      if ((compacted.back().position - point.position).lengthSquared() < 1.0e-6F) {
+        compacted.back().on_road_boundary =
+            compacted.back().on_road_boundary || point.on_road_boundary;
+        continue;
+      }
+      if (prev_rel.lengthSquared() > k_epsilon &&
+          curr_rel.lengthSquared() > k_epsilon &&
+          cross_2d(prev_rel, curr_rel) < -1.0e-5F) {
+        compacted.back().position = (compacted.back().position + point.position) * 0.5F;
+        compacted.back().fade = std::min(compacted.back().fade, point.fade);
+        compacted.back().on_road_boundary =
+            compacted.back().on_road_boundary || point.on_road_boundary;
+        continue;
+      }
     }
     compacted.push_back(point);
+  }
+  while (compacted.size() > 3U) {
+    const QVector2D last_rel = compacted.back().position - center;
+    const QVector2D first_rel = compacted.front().position - center;
+    if (last_rel.lengthSquared() > k_epsilon && first_rel.lengthSquared() > k_epsilon &&
+        cross_2d(last_rel, first_rel) < -1.0e-5F) {
+      compacted.front().position =
+          (compacted.back().position + compacted.front().position) * 0.5F;
+      compacted.front().fade = std::min(compacted.back().fade, compacted.front().fade);
+      compacted.front().on_road_boundary =
+          compacted.back().on_road_boundary || compacted.front().on_road_boundary;
+      compacted.pop_back();
+    } else {
+      break;
+    }
   }
   return compacted;
 }

@@ -309,7 +309,7 @@ Item {
                 Text {
                     visible: tick.kind === "reserve"
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("POP")
+                    text: qsTr("RESERVE")
                     color: tick.ink
                     font.pixelSize: Math.max(Design.Typography.minimumSize, tick.fontSize - 6)
                     font.bold: true

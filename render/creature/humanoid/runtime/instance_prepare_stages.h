@@ -223,6 +223,8 @@ struct SoldierDebugRecord {
   SoldierDebugRoot root{};
   SoldierDebugGait gait{};
   std::optional<std::uint16_t> animation_clip{};
+  std::optional<std::uint16_t> upper_body_clip{};
+  float upper_body_weight{0.0F};
 };
 
 struct SoldierReaction {

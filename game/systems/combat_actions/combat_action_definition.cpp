@@ -288,6 +288,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
                    .guard_pressure = 22.0F},
         .hit_shape = {.reach = 2.35F, .radius = 0.72F},
         .duration_seconds = 0.92F,
+        .authored_clip_id = Animation::k_humanoid_rpg_sword_spin_clip,
         .events = k_rpg_spear_sweep_events,
         .light_stamina_cost = k_commander_light_cost,
         .heavy_stamina_cost = k_commander_heavy_cost,
@@ -497,7 +498,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
                    .guard_pressure = 20.0F},
         .hit_shape = {.reach = 3.0F, .radius = 0.18F},
         .duration_seconds = 0.7F,
-        .authored_clip_id = Animation::k_humanoid_rpg_spear_thrust_clip,
+        .authored_clip_id = Animation::k_humanoid_rpg_spear_step_clip,
         .events = k_rpg_spear_thrust_events,
         .light_stamina_cost = k_commander_light_cost,
         .heavy_stamina_cost = k_commander_heavy_cost,
@@ -728,6 +729,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
                    .guard_pressure = 38.0F},
         .hit_shape = {.reach = 18.0F, .radius = 0.12F},
         .duration_seconds = 1.3F,
+        .authored_clip_id = Animation::k_humanoid_rpg_bow_power_clip,
         .events = k_rpg_bow_shot_events,
         .light_stamina_cost = k_commander_light_cost,
         .heavy_stamina_cost = 22.0F,
@@ -920,13 +922,8 @@ auto resolve_commander_action(CombatActionId current_action,
     case Engine::Core::CommanderCombatIntentType::Dodge:
     case Engine::Core::CommanderCombatIntentType::Guard:
     case Engine::Core::CommanderCombatIntentType::Special:
-      break;
     case Engine::Core::CommanderCombatIntentType::WeaponSwitch:
-      return weapon == WeaponFamily::Spear
-                 ? CombatActionId::RpgSpearSweep
-                 : (weapon == WeaponFamily::Bow
-                        ? CombatActionId::CommanderBowEvasiveShot
-                        : CombatActionId::CommanderSwordSpin);
+      break;
     }
     if (branch != CombatActionId::None) {
       return branch;
@@ -947,7 +944,8 @@ auto resolve_commander_action(CombatActionId current_action,
     }
   }
 
-  if (intent == Engine::Core::CommanderCombatIntentType::Special) {
+  if (intent == Engine::Core::CommanderCombatIntentType::Special ||
+      intent == Engine::Core::CommanderCombatIntentType::WeaponSwitch) {
     switch (weapon) {
     case WeaponFamily::Sword:
       return CombatActionId::CommanderSwordSpin;
@@ -958,13 +956,6 @@ auto resolve_commander_action(CombatActionId current_action,
     default:
       return CombatActionId::None;
     }
-  }
-
-  if (intent == Engine::Core::CommanderCombatIntentType::WeaponSwitch) {
-    return weapon == WeaponFamily::Spear
-               ? CombatActionId::RpgSpearSweep
-               : (weapon == WeaponFamily::Bow ? CombatActionId::CommanderBowEvasiveShot
-                                              : CombatActionId::CommanderSwordSpin);
   }
 
   if (intent == Engine::Core::CommanderCombatIntentType::Heavy) {

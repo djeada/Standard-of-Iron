@@ -377,6 +377,13 @@ void UnitLayer::draw_minor_structures(QPainter& painter,
 void UnitLayer::draw_troops(QPainter& painter, const PlayerColorFn& player_color_fn) {
   std::sort(m_troops.begin(), m_troops.end(), by_owner);
 
+  const float crowd_factor =
+      std::clamp((static_cast<float>(m_troops.size()) - 180.0F) / 1400.0F, 0.0F, 1.0F);
+  const float effective_radius =
+      std::max(1.15F, m_unit_radius * (1.0F - 0.42F * crowd_factor));
+  const float effective_pen = std::max(
+      0.55F, static_cast<float>(k_troop_pen_width) * (1.0F - 0.35F * crowd_factor));
+
   QImage sprite;
   QImage cover_sprite;
   int current_owner = 0;
@@ -385,10 +392,10 @@ void UnitLayer::draw_troops(QPainter& painter, const PlayerColorFn& player_color
       current_owner = placed.owner_id;
       const auto colors = get_color_for_owner(current_owner, player_color_fn);
       render_dot_sprite(sprite,
-                        m_unit_radius,
+                        effective_radius,
                         QColor(colors.r, colors.g, colors.b),
                         QPen(QColor(colors.border_r, colors.border_g, colors.border_b),
-                             k_troop_pen_width));
+                             effective_pen));
     }
     blit_dot_sprite(painter, sprite, placed.px, placed.py);
     if (placed.marker->sheltered) {
@@ -396,7 +403,7 @@ void UnitLayer::draw_troops(QPainter& painter, const PlayerColorFn& player_color
         QPen leaf_pen(QColor(118, 219, 97, 230));
         leaf_pen.setWidthF(1.2);
         leaf_pen.setStyle(Qt::DotLine);
-        render_ring_sprite(cover_sprite, m_unit_radius + 1.4F, leaf_pen);
+        render_ring_sprite(cover_sprite, effective_radius + 1.4F, leaf_pen);
       }
       blit_dot_sprite(painter, cover_sprite, placed.px, placed.py);
     }

@@ -146,6 +146,26 @@ ambient_catalog(bool mounted) noexcept -> std::span<const HumanoidAmbientIdle> {
 
 } // namespace
 
+auto humanoid_blink(float seconds, std::uint32_t seed) noexcept -> float {
+  // Sample an absolute timeline so culling, replay seeks and frame rate
+  // never change the blink pattern. Vary the onset within each interval.
+  constexpr float interval = 4.25F;
+  constexpr float duration = 0.22F;
+  if (!(seconds > 0.0F) || !std::isfinite(seconds)) {
+    return 0.0F;
+  }
+  float const cycle = std::floor(seconds / interval);
+  float const local = seconds - cycle * interval;
+  auto const beat = static_cast<std::uint32_t>(std::fmod(cycle, 65536.0F));
+  float const onset = 0.65F + 2.65F * hash_to_unit(seed ^ (beat * 0x9E3779B9U));
+  float const t = (local - onset) / duration;
+  if (t <= 0.0F || t >= 1.0F) {
+    return 0.0F;
+  }
+  // Close quickly, pause briefly, then open more slowly.
+  return plateau01(t, 0.32F, 0.46F);
+}
+
 auto resolve_humanoid_ambient_tick(const HumanoidAmbientTickInputs& inputs) noexcept
     -> HumanoidAmbientTickSample {
   HumanoidAmbientTickSample result{};

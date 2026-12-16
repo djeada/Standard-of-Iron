@@ -521,12 +521,36 @@ auto sample_authored_sword_pose_key(const AuthoredSwordPoseKeys& keys,
   };
 }
 
+void apply_bow_pose(Render::GL::HumanoidPoseController& ctrl,
+                    bool power,
+                    float phase,
+                    Render::GL::HumanoidPose& pose) {
+  float const tension = power ? 1.8F : 1.0F;
+  float const brace = smooth01(phase / 0.26F) - smooth01((phase - 0.72F) / 0.28F);
+  float const recoil =
+      smooth01((phase - 0.50F) / 0.09F) - smooth01((phase - 0.59F) / 0.36F);
+  pose.foot_l +=
+      QVector3D(-0.045F * brace, 0.20F * brace * (1.0F - brace), 0.11F * brace);
+  ctrl.crouch(tension * (0.045F * brace - 0.020F * recoil));
+  ctrl.tilt_torso(tension * (0.045F * brace - 0.13F * recoil),
+                  -0.12F * tension * brace);
+  ctrl.aim_bow(phase);
+}
+
 void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
-                                   std::uint8_t variant,
+                                   const HumanoidClipSpec& clip,
                                    float phase,
                                    Render::GL::HumanoidPose& pose) {
+  if (std::string_view{clip.name} == "rpg_sword_spin") {
+    float const pivot = smooth01(phase / 0.52F);
+    float const lift = 4.0F * pivot * (1.0F - pivot);
+    ctrl.crouch(0.085F * lift);
+    pose.foot_r += QVector3D(-0.09F, 0.16F, -0.13F) * lift;
+    pose.knee_r += QVector3D(-0.06F, 0.15F, 0.10F) * lift;
+  }
+
   auto const sample =
-      sample_authored_sword_pose_key(rpg_sword_pose_keys(variant), phase);
+      sample_authored_sword_pose_key(rpg_sword_pose_keys(clip.attack_variant), phase);
 
   pose.pelvis_pos += sample.pelvis_delta;
   pose.shoulder_r += sample.shoulder_r_delta;
@@ -556,14 +580,24 @@ void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
 }
 
 void apply_authored_rpg_spear_pose(Render::GL::HumanoidPoseController& ctrl,
-                                   std::uint8_t variant,
+                                   const HumanoidClipSpec& clip,
                                    float phase,
                                    Render::GL::HumanoidPose& pose) {
+  if (std::string_view{clip.name} == "rpg_spear_step") {
+    float const load = smooth01(phase / 0.22F) - smooth01((phase - 0.22F) / 0.24F);
+    float const drive =
+        smooth01((phase - 0.15F) / 0.26F) - smooth01((phase - 0.66F) / 0.34F);
+    ctrl.crouch(0.11F * load + 0.065F * drive);
+    pose.foot_r += QVector3D(0.09F * drive, 0.11F * load, 0.0F);
+    pose.knee_r += QVector3D(0.07F * drive, 0.10F * load, 0.11F * load);
+    ctrl.tilt_torso(0.15F * drive, -0.22F * load);
+  }
+
   auto const q = [](Animation::PoseVec3 v) {
     return QVector3D(v.x, v.y, v.z);
   };
   auto const sample = Animation::resolve_commander_spear_pose(
-      commander_spear_move_for_variant(variant), phase);
+      commander_spear_move_for_variant(clip.attack_variant), phase);
 
   pose.pelvis_pos += q(sample.pelvis_delta);
   pose.shoulder_r += q(sample.shoulder_r_delta);

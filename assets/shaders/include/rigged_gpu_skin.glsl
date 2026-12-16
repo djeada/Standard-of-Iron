@@ -1,5 +1,6 @@
 #ifndef RIGGED_GPU_SKIN_GLSL
 #define RIGGED_GPU_SKIN_GLSL
+#include "cloak_motion.glsl"
 
 struct RiggedInstanceData {
   mat4 world;
@@ -125,7 +126,9 @@ vec4 rg_clip_position(uint v, uint instance) {
   mat4 skin = rg_skin_matrix(v, instance);
   uint stream_instance = u_instance_base + instance;
   vec3 variation_scale = rg_instance[stream_instance].variation_material.xyz;
-  vec4 pos_local = vec4(rg_position(v) * variation_scale, 1.0);
+  vec3 position = cloak_position(
+      rg_position(v), rg_texcoord(v), rg_instance[stream_instance].world[3].xz);
+  vec4 pos_local = vec4(position * variation_scale, 1.0);
   vec4 skinned_local = skin * pos_local;
   vec4 pos_world = rg_instance[stream_instance].world * skinned_local;
   return u_view_proj * pos_world;
@@ -135,7 +138,9 @@ vec4 rg_clip_position_rigid(uint v, uint instance) {
   mat4 skin = rg_bone_matrix(instance, rg_primary_bone_index(v));
   uint stream_instance = u_instance_base + instance;
   vec3 variation_scale = rg_instance[stream_instance].variation_material.xyz;
-  vec4 pos_local = vec4(rg_position(v) * variation_scale, 1.0);
+  vec3 position = cloak_position(
+      rg_position(v), rg_texcoord(v), rg_instance[stream_instance].world[3].xz);
+  vec4 pos_local = vec4(position * variation_scale, 1.0);
   vec4 pos_world = rg_instance[stream_instance].world * (skin * pos_local);
   return u_view_proj * pos_world;
 }

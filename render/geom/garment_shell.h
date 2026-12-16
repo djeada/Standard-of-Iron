@@ -21,11 +21,24 @@ struct GarmentSection {
   float fold_depth = 0.0F;
 };
 
+// The skinned material uses separate UV ranges for each sewn or embossed
+// detail. Keep the usual cylindrical UVs on undecorated and textured parts.
+enum class GarmentDetail {
+  Plain = 0,
+  Tunic = 18,
+  Hem = 20,
+  Shoe = 22,
+  Yoke = 24,
+  Belt = 26,
+};
+
 inline auto make_garment_shell(std::initializer_list<GarmentSection> sections,
                                unsigned int radial = 32,
                                unsigned int subdivisions = 6,
                                bool capped = false,
-                               unsigned int folds = 0) -> std::unique_ptr<Mesh> {
+                               unsigned int folds = 0,
+                               GarmentDetail detail = GarmentDetail::Plain)
+    -> std::unique_ptr<Mesh> {
   std::vector<GarmentSection> const profile(sections);
   if (profile.size() < 2U || radial < 3 || subdivisions == 0) {
     return nullptr;
@@ -126,6 +139,24 @@ inline auto make_garment_shell(std::initializer_list<GarmentSection> sections,
     };
     cap(0, -1.0F);
     cap(rings - 1, 1.0F);
+  }
+  if (detail != GarmentDetail::Plain) {
+    // Project on the rest shape before skinning. The pattern is symmetric
+    // front to back, with no texture seam at the side of a ring.
+    // The torso attachments use align_torso_mesh_forward, a quarter turn.
+    bool const rotated = detail == GarmentDetail::Yoke || detail == GarmentDetail::Belt;
+    float width = 0.0F;
+    for (auto const& section : profile) {
+      width = std::max(width, rotated ? section.depth : section.width);
+    }
+    float const height = profile.back().y - profile.front().y;
+    if (width > 0.0F && height > 0.0F) {
+      for (auto& vertex : vertices) {
+        float const across = vertex.position[rotated ? 2 : 0];
+        vertex.tex_coord = {static_cast<float>(detail) + 0.5F + across / (2.0F * width),
+                            (vertex.position[1] - profile.front().y) / height};
+      }
+    }
   }
   return std::make_unique<Mesh>(vertices, indices);
 }

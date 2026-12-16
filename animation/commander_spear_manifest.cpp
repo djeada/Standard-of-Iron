@@ -328,6 +328,7 @@ auto resolve_commander_spear_pose(CommanderSpearMove move,
 auto commander_spear_move_for_clip(std::uint16_t clip_id) noexcept
     -> CommanderSpearMove {
   switch (clip_id) {
+  case k_humanoid_rpg_spear_step_clip:
   case k_humanoid_rpg_spear_thrust_clip:
     return CommanderSpearMove::Thrust;
   case k_humanoid_rpg_spear_sweep_clip:

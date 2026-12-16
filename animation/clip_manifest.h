@@ -285,7 +285,10 @@ inline constexpr std::uint16_t k_humanoid_riding_idle_bow_clip = 109U;
 inline constexpr std::uint16_t k_humanoid_riding_charge_bow_clip = 110U;
 inline constexpr std::uint16_t k_humanoid_riding_reining_bow_clip = 111U;
 
-inline constexpr std::uint16_t k_humanoid_clip_count = 112U;
+inline constexpr std::uint16_t k_humanoid_rpg_sword_spin_clip = 112U;
+inline constexpr std::uint16_t k_humanoid_rpg_spear_step_clip = 113U;
+inline constexpr std::uint16_t k_humanoid_rpg_bow_power_clip = 114U;
+inline constexpr std::uint16_t k_humanoid_clip_count = 115U;
 
 [[nodiscard]] constexpr auto
 humanoid_archer_melee_clip(std::uint8_t variant) noexcept -> std::uint16_t {

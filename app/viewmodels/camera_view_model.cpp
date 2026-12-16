@@ -115,29 +115,43 @@ void CameraViewModel::zoom_at_screen(float delta, float sx, float sy) {
 void CameraViewModel::drag_pan_begin(float sx, float sy) {
   m_host.ensure_initialized();
   const auto frame_lock = m_host.lock_frame();
-  m_drag_pan_active = ground_under_screen(sx, sy, m_drag_pan_anchor);
-  if (m_drag_pan_active) {
-    set_following_selection(false);
-  }
+  m_drag_pan_last_x = sx;
+  m_drag_pan_last_y = sy;
+  m_drag_pan_ground_valid = ground_under_screen(sx, sy, m_drag_pan_anchor);
+  m_drag_pan_active = true;
+  set_following_selection(false);
 }
 
 void CameraViewModel::drag_pan_update(float sx, float sy) {
   if (!m_drag_pan_active) {
     return;
   }
+  const float dx = sx - m_drag_pan_last_x;
+  const float dy = sy - m_drag_pan_last_y;
+  m_drag_pan_last_x = sx;
+  m_drag_pan_last_y = sy;
   m_host.ensure_initialized();
   const auto frame_lock = m_host.lock_frame();
   auto* camera = m_context.active_camera;
   QVector3D current;
-  if (camera == nullptr || !ground_under_screen(sx, sy, current)) {
+  if (m_drag_pan_ground_valid && camera != nullptr &&
+      ground_under_screen(sx, sy, current)) {
+    camera->translate(m_drag_pan_anchor - current);
+    emit moved();
     return;
   }
-  camera->translate(m_drag_pan_anchor - current);
-  emit moved();
+  if (auto* controller = m_context.camera_controller) {
+    if (std::isfinite(dx) && std::isfinite(dy) &&
+        (std::abs(dx) > 0.01F || std::abs(dy) > 0.01F)) {
+      controller->move(-dx * 0.06F, dy * 0.06F);
+      emit moved();
+    }
+  }
 }
 
 void CameraViewModel::drag_pan_end() {
   m_drag_pan_active = false;
+  m_drag_pan_ground_valid = false;
 }
 
 void CameraViewModel::orbit_drag_begin(float sx, float sy) {

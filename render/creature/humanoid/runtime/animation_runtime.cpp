@@ -102,7 +102,16 @@ namespace {
 auto build_humanoid_locomotion_state(const HumanoidLocomotionInputs& inputs)
     -> HumanoidLocomotionState {
   HumanoidLocomotionState state{};
-  auto const gait_state = Render::Creature::resolve_pose(inputs.anim).motion_state;
+  auto gait_state = Render::Creature::resolve_pose(inputs.anim).motion_state;
+  // A direct-control action can own the torso while the motor still runs.
+  // Keep cadence and stride distance on the motor's clock in that case.
+  if (inputs.anim.action_owns_the_body() &&
+      inputs.anim.visual_movement.facing_independent_of_travel &&
+      Render::Creature::is_moving_animation(inputs.anim.movement_state)) {
+    gait_state = Render::Creature::is_running_animation(inputs.anim.movement_state)
+                     ? Animation::HumanoidMotionState::Run
+                     : Animation::HumanoidMotionState::Walk;
+  }
   auto const persistent = inputs.persistent_state != nullptr
                               ? inputs.persistent_state->locomotion
                               : Animation::HumanoidLocomotionPersistentState{};

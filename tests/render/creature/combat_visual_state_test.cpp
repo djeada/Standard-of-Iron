@@ -871,6 +871,26 @@ TEST(CombatVisualState, ActiveTransactionsRetainPersonalCadenceBias) {
   EXPECT_GT(late.resolved.attack_phase - early.resolved.attack_phase, 0.02F);
 }
 
+TEST(CombatVisualState, AuthoredTimingReplacesTheFallbackClock) {
+  Render::Creature::CombatLaneProfile lane{};
+  lane.lane = SoldierCombatLane::LeadStrike;
+  Render::Creature::CombatVisualRawInputs raw{};
+  raw.attack_requested = true;
+  raw.is_melee = true;
+  raw.attack_family = Engine::Core::CombatAttackFamily::Sword;
+  raw.attack_target_id = 9U;
+  raw.attack_target_alive = true;
+  auto state = Render::Creature::resolve_combat_visual_state({}, raw, lane).persistent;
+  state.presentation_driven_followup = true;
+  raw.sample_time = 0.30F;
+  raw.has_authored_action_phase = true;
+  raw.authored_action_phase = 0.18F;
+  auto const result = Render::Creature::resolve_combat_visual_state(state, raw, lane);
+  EXPECT_FALSE(result.persistent.presentation_driven_followup);
+  EXPECT_FLOAT_EQ(result.persistent.attack_phase, raw.authored_action_phase);
+  EXPECT_FLOAT_EQ(result.resolved.attack_phase, raw.authored_action_phase);
+}
+
 TEST(CombatVisualState, ContinuousFightDoesNotParkAtTerminalRecoveryPose) {
   Render::Creature::CombatLaneProfile lane{};
   lane.lane = SoldierCombatLane::StepIn;

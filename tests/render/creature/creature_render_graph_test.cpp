@@ -578,6 +578,35 @@ TEST(CreatureRenderBatch, HumanoidWearParamsPropagateToRequests) {
   EXPECT_FLOAT_EQ(req.wear_params.w(), variant.pattern_seed);
 }
 
+TEST(CreatureRenderBatch, BlinksAreIndividualAndRespectScriptedExpressions) {
+  CreatureRenderBatch batch;
+  CreatureGraphOutput output;
+  output.culled = false;
+  output.lod = CreatureLOD::Full;
+  output.seed = 0U;
+  Render::GL::HumanoidPose const pose{};
+  Render::GL::HumanoidVariant const variant{};
+  Render::GL::HumanoidAnimationContext anim{};
+  anim.inputs.time = 0.73F;
+  add_humanoid(batch, output, pose, variant, anim);
+  output.instance_index = 1U;
+  add_humanoid(batch, output, pose, variant, anim);
+  output.instance_index = 0U;
+  anim.inputs.has_showcase_clip = true;
+  add_humanoid(batch, output, pose, variant, anim);
+  anim.inputs.has_showcase_clip = false;
+  anim.inputs.is_dead = true;
+  anim.inputs.time += 1.0F;
+  add_humanoid(batch, output, pose, variant, anim);
+
+  auto const requests = batch.requests();
+  ASSERT_EQ(requests.size(), 4U);
+  EXPECT_FLOAT_EQ(requests[0].eyelid_closure, 1.0F);
+  EXPECT_FLOAT_EQ(requests[1].eyelid_closure, 0.0F);
+  EXPECT_FLOAT_EQ(requests[2].eyelid_closure, 0.0F);
+  EXPECT_FLOAT_EQ(requests[3].eyelid_closure, 1.0F);
+}
+
 TEST(CreatureRenderBatch, SquadMatesVarySkinToneButTheFirstSoldierKeepsThePalette) {
   Render::GL::HumanoidPose const pose{};
   Render::GL::HumanoidVariant variant{};

@@ -256,6 +256,13 @@ private:
                   : shade > 0.0F      ? std::array<float, 2>{k_skin_shade_uv, shade}
                                       : std::array<float, 2>{k_face_feature_uv,
                                                              static_cast<float>(tone)};
+    if (role == k_skin_role && shade == 0.0F && tone != FaceFeatureTone::Mouth) {
+      // The eye, reflection and lash all use the same curved lid coordinate.
+      // Keep it inside the face feature band read by character_shading.glsl.
+      float const across = (std::abs(xy.x()) - k_eye_x) / k_white_extent.x();
+      float const height = (xy.y() - k_eye_y) / k_white_extent.y();
+      v.tex_coord[0] += 0.25F * (height - 0.16F * across * across);
+    }
     v.color_role = role;
     v.bone_indices = {k_head_bone, 0U, 0U, 0U};
     v.bone_weights = {1.0F, 0.0F, 0.0F, 0.0F};

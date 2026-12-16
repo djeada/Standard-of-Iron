@@ -43,8 +43,8 @@ const float k_flower_petal_mid = 0.74;
 const vec3 k_flower_stem_color = vec3(0.21, 0.34, 0.13);
 const vec3 k_flower_dark_eye = vec3(0.09, 0.06, 0.08);
 const vec3 k_flower_gold_eye = vec3(0.96, 0.74, 0.16);
-const vec3 k_blade_tip_gain = vec3(1.20, 1.19, 0.96);
-const vec3 k_blade_body_gain = vec3(1.16, 1.18, 1.06);
+const vec3 k_blade_tip_gain = vec3(1.11, 1.14, 0.98);
+const vec3 k_blade_body_gain = vec3(0.94, 1.07, 1.03);
 const float k_blade_root_shade = 0.66;
 
 void main() {
@@ -188,6 +188,10 @@ void main() {
     }
   }
 
+  if (!is_flower && crop < 0.5) {
+    blade_height *= 1.55;
+    blade_width *= 0.83;
+  }
   float ring = clamp(a_uv.y, 0.0, 1.0);
   float tip = is_flower ? smoothstep(0.0, k_flower_stem_top, ring) : ring;
   float sin_o = sin(orientation);
@@ -197,9 +201,11 @@ void main() {
   vec3 lean_axis = vec3(-sin_o, 0.0, cos_o);
 
   float lean = mix(-0.10, 0.16, hash11(sway_phase * 1.7 + 3.1));
-  float sway = sin(u_time * sway_speed + sway_phase) * sway_strength;
-  float bend = tip * tip;
-  float arc = lean * bend + sway * bend;
+  float gust = wind_gust(base_pos.xz, u_time * u_wind_speed);
+  float flutter = sin(u_time * sway_speed * 2.1 + sway_phase - tip * 0.65);
+  vec2 drift = surface_wind_direction() * (1.2 * gust + 0.22 * flutter) +
+               surface_wind_cross() * (0.28 * gust * flutter);
+  vec2 bend = (lean_axis.xz * lean + drift * sway_strength) * tip * tip;
 
   vec4 base_clip = u_view_proj * vec4(base_pos, 1.0);
   vec4 side_clip =
@@ -282,12 +288,12 @@ void main() {
     }
     surface_color = mix(root_color, varied_color, smoothstep(0.0, 0.50, tip));
     surface_color = mix(surface_color, tip_color, smoothstep(0.45, 1.0, tip));
-    root_occlusion = mix(0.74, 1.0, smoothstep(0.0, 0.55, tip));
+    root_occlusion = mix(0.58, 1.0, smoothstep(0.0, 0.72, tip));
   }
 
   vec3 world_pos = base_pos + width_axis * plane.x + lean_axis * plane.y +
                    vec3(0.0, lift, 0.0) +
-                   (width_axis * sin_o + lean_axis * cos_o) * arc * blade_height;
+                   vec3(bend.x, -0.40 * dot(bend, bend), bend.y) * blade_height;
 
   vec2 out_dir = plane / max(length(plane), 1e-4);
   vec3 splay_normal = width_axis * out_dir.x + lean_axis * out_dir.y;

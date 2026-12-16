@@ -7,8 +7,26 @@
 #include "game/commander/commander_body_facing.h"
 #include "game/commander/commander_heading.h"
 #include "game/commander/commander_input_port.h"
+#include "game/commander/commander_strike.h"
+#include "game/core/component_combat.h"
+#include "game/core/entity.h"
 
 namespace {
+TEST(CommanderStrikeTest, DeliberateFollowUpTakesPriorityOverHeldLight) {
+  using Intent = Engine::Core::CommanderCombatIntentType;
+  Engine::Core::StandaloneEntity commander(1);
+  for (auto type : {Intent::Heavy, Intent::Special}) {
+    Game::Commander::CommanderStrike strike;
+    Engine::Core::CombatIntentQueueComponent queue;
+    CommanderInputSnapshot input{};
+    input.primary_held = true;
+    input.heavy_pressed = type == Intent::Heavy;
+    input.special_pressed = type == Intent::Special;
+    ASSERT_TRUE(strike.queue_intents(commander.entity(), queue, input, {}));
+    ASSERT_EQ(queue.count, 1U);
+    EXPECT_EQ(queue.entries[0].type, type);
+  }
+}
 
 using App::Core::CommanderLook;
 using Game::Commander::BodyFacingInput;
@@ -131,7 +149,7 @@ TEST(CommanderBodyFacingTest, FacingTheViewTurnsQuicklyButNeverTeleports) {
   EXPECT_FLOAT_EQ(yaw, 200.0F) << "the turn still lines up within a tenth of a second";
 }
 
-TEST(CommanderBodyFacingTest, ASwingThePlayerAsksForSnapsToTheView) {
+TEST(CommanderBodyFacingTest, APlantedSwingSnapsToTheView) {
   CommanderBodyFacing facing;
   BodyFacingInput input;
   input.view_yaw = 120.0F;
@@ -142,6 +160,24 @@ TEST(CommanderBodyFacingTest, ASwingThePlayerAsksForSnapsToTheView) {
   input.must_face_view = true;
   input.snap_to_view = true;
   EXPECT_FLOAT_EQ(facing.advance(input), 200.0F);
+}
+
+TEST(CommanderBodyFacingTest, MovingStrikeTurnsThroughTheWindup) {
+  CommanderBodyFacing facing;
+  BodyFacingInput input;
+  input.view_yaw = 180.0F;
+  input.dt = 1.0F / 60.0F;
+  float yaw = facing.advance(input);
+  input.travel_yaw = 180.0F;
+  input.must_face_view = true;
+  input.snap_to_view = true;
+  input.view_yaw = 0.0F;
+  for (int tick = 0; tick < 12; ++tick) {
+    float const next = facing.advance(input);
+    EXPECT_LE(std::abs(std::remainder(next - yaw, 360.0F)), 18.01F);
+    yaw = next;
+  }
+  EXPECT_NEAR(std::remainder(yaw, 360.0F), 0.0F, 0.01F);
 }
 
 TEST(CommanderBodyFacingTest, SmallViewOffsetsDoNotTurnAStandingBody) {

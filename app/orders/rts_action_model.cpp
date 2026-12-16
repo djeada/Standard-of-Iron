@@ -43,6 +43,7 @@ enum class ActionId {
   Aura,
   RollStones,
   CrossRaft,
+  LeadCommander,
   Unknown
 };
 
@@ -60,12 +61,14 @@ struct ActionStatus {
 };
 
 constexpr ActionId k_all_actions[] = {
-    ActionId::Attack,     ActionId::Guard,  ActionId::Hold,    ActionId::Patrol,
-    ActionId::Heal,       ActionId::Stop,   ActionId::Deliver, ActionId::Collect,
-    ActionId::AutoGather, ActionId::Build,  ActionId::Repair,  ActionId::Dismantle,
-    ActionId::Formation,  ActionId::Divide, ActionId::Join,    ActionId::Run,
-    ActionId::Rally,      ActionId::Gate,   ActionId::Aura,    ActionId::RollStones,
-    ActionId::CrossRaft};
+    ActionId::Attack,       ActionId::Guard,      ActionId::Hold,
+    ActionId::Patrol,       ActionId::Heal,       ActionId::Stop,
+    ActionId::Deliver,      ActionId::Collect,    ActionId::AutoGather,
+    ActionId::Build,        ActionId::Repair,     ActionId::Dismantle,
+    ActionId::Formation,    ActionId::Divide,     ActionId::Join,
+    ActionId::Run,          ActionId::Rally,      ActionId::Gate,
+    ActionId::Aura,         ActionId::RollStones, ActionId::CrossRaft,
+    ActionId::LeadCommander};
 
 auto action_to_string(ActionId action) -> QString {
   switch (action) {
@@ -111,6 +114,8 @@ auto action_to_string(ActionId action) -> QString {
     return QStringLiteral("roll_stones");
   case ActionId::CrossRaft:
     return QStringLiteral("cross_raft");
+  case ActionId::LeadCommander:
+    return QStringLiteral("lead_commander");
   case ActionId::Unknown:
     break;
   }
@@ -180,6 +185,9 @@ auto action_from_string(const QString& action_id) -> ActionId {
   }
   if (action_id == QStringLiteral("cross_raft")) {
     return ActionId::CrossRaft;
+  }
+  if (action_id == QStringLiteral("lead_commander")) {
+    return ActionId::LeadCommander;
   }
   return ActionId::Unknown;
 }
@@ -278,6 +286,10 @@ auto unit_is_eligible_for_action(Engine::Core::World* world,
     return can_roll_stones(world, entity, unit, owners);
   case ActionId::CrossRaft:
     return can_cross_by_raft(world, entity, unit, owners);
+  case ActionId::LeadCommander:
+    return world != nullptr &&
+           world->has<Engine::Core::CommanderComponent>(entity.get_id()) &&
+           unit != nullptr && unit->owner_id == owners.get_local_player_id();
   case ActionId::Unknown:
     break;
   }

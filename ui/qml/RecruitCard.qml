@@ -13,6 +13,7 @@ Rectangle {
     property int fallback_build_time: 5
     property string tooltip_text: ""
     property int cost_pitch: 0
+    property string hotkey_text: ""
 
     readonly property int pad: Design.Metrics.space4
     readonly property int infoSize: Math.max(Design.A11y.scaled(18), detailsLabel.implicitHeight + Design.Metrics.space2)
@@ -79,7 +80,7 @@ Rectangle {
             anchors.margins: Design.Metrics.space2
             fillMode: Image.PreserveAspectFit
             smooth: true
-            mipmap: true
+            mipmap: false
             source: card.panel ? card.panel.unit_icon_source(card.unit_type, card.prod.nation_id) : ""
             visible: status === Image.Ready
             opacity: card.is_enabled ? 1 : 0.5
@@ -92,6 +93,33 @@ Rectangle {
             color: card.is_enabled ? Design.Theme.textPrimary : Design.Theme.textDisabled
             font.pixelSize: Design.Typography.glyphSmall
             opacity: card.is_enabled ? 0.9 : 0.4
+        }
+
+        Rectangle {
+            id: hotkeyBadge
+
+            objectName: "recruitHotkeyBadge"
+            visible: card.hotkey_text !== ""
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.margins: 1
+            width: Math.min(parent.width - 2, Math.max(height, hotkeyBadgeLabel.implicitWidth + 4))
+            height: Math.max(Design.A11y.scaled(12), hotkeyBadgeLabel.implicitHeight + 2)
+            radius: Design.Metrics.radiusSmall
+            color: Qt.rgba(0, 0, 0, 0.72)
+            border.width: 1
+            border.color: Qt.alpha(Design.Theme.borderStrong, 0.75)
+
+            Text {
+                id: hotkeyBadgeLabel
+
+                anchors.centerIn: parent
+                text: card.hotkey_text
+                color: card.is_enabled ? Design.Theme.accent : Design.Theme.textDisabled
+                font.family: Design.Typography.family
+                font.weight: Design.Typography.bold
+                font.pixelSize: Math.max(8, Math.round(Design.Typography.caption * 0.78))
+            }
         }
     }
 
@@ -184,7 +212,7 @@ Rectangle {
                         height: card.costIconSize
                         fillMode: Image.PreserveAspectFit
                         smooth: true
-                        mipmap: true
+                        mipmap: false
                         source: card.panel ? card.panel.cost_icon_source(costCell.modelData.key) : ""
                         opacity: card.is_enabled ? 0.95 : 0.5
                     }

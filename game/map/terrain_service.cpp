@@ -155,8 +155,11 @@ void TerrainService::initialize(const MapDefinition& map_def) {
 
   m_world_props = m_authored_world_props;
   bump_world_props_revision();
-  m_world_props = build_runtime_world_props(
-      *m_height_map, m_biome_settings, m_coord_system, m_authored_world_props);
+  m_world_props = build_runtime_world_props(*m_height_map,
+                                            m_biome_settings,
+                                            m_coord_system,
+                                            m_authored_world_props,
+                                            map_def.spawns);
   normalize_world_props(m_world_props);
   sync_world_prop_identity_state();
   rebuild_terrain_field();

@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "app/commander/commander_battle_orders.h"
 #include "app/commander/commander_equipment_status.h"
 #include "app/commander/commander_mode_coordinator.h"
 #include "app/commander/commander_status_builder.h"
@@ -798,6 +799,32 @@ void CommanderViewModel::second_wind() {
   if (active()) {
     m_control.request_second_wind();
   }
+}
+
+auto CommanderViewModel::battle_order(const QString& order) -> int {
+  if (ignores_player_input()) {
+    return 0;
+  }
+  const auto kind = App::Commander::parse_battle_order(order);
+  if (!kind.has_value()) {
+    return 0;
+  }
+  const auto frame_lock = m_host.lock_frame();
+  auto* world = m_context.world;
+  auto* commander = active() ? controlled_commander_entity() : nullptr;
+  if (world == nullptr || commander == nullptr) {
+    return 0;
+  }
+  const auto result = App::Commander::issue_battle_order(*world,
+                                                         *commander,
+                                                         m_context.local_owner_id,
+                                                         *kind,
+                                                         m_control.view_yaw(),
+                                                         m_control.locked_target_id());
+  if (result.squads == 0) {
+    m_control.note_refusal("commander.battle_order");
+  }
+  return result.squads;
 }
 
 void CommanderViewModel::toggle_camera_mode() {
