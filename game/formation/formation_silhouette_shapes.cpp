@@ -17,12 +17,12 @@ struct Post {
   float facing;
 };
 
-auto widest_body(const std::vector<std::size_t>& indices,
-                 const std::vector<float>& half_width,
-                 const std::vector<float>& half_depth) -> float {
+auto widest_body(const std::vector<FormationSlot>& slot_list,
+                 const std::vector<std::size_t>& indices) -> float {
   float body = 0.0F;
   for (auto const index : indices) {
-    body = std::max(body, std::max(half_width[index], half_depth[index]));
+    body = std::max(body,
+                    std::max(slot_list[index].half_width, slot_list[index].half_depth));
   }
   return body;
 }
@@ -53,10 +53,8 @@ auto perimeter_posts(int count, float pitch) -> std::vector<Post> {
 
 void place_perimeter(std::vector<FormationSlot>& slot_list,
                      const std::vector<std::size_t>& perimeter,
-                     const std::vector<float>& half_width,
-                     const std::vector<float>& half_depth,
                      float lateral_gap) {
-  float const body = widest_body(perimeter, half_width, half_depth);
+  float const body = widest_body(slot_list, perimeter);
   float const pitch = 2.0F * body + lateral_gap;
   auto const posts = perimeter_posts(static_cast<int>(perimeter.size()), pitch);
   for (std::size_t k = 0; k < perimeter.size(); ++k) {
@@ -69,12 +67,10 @@ void place_perimeter(std::vector<FormationSlot>& slot_list,
 
 void place_inner_block(std::vector<FormationSlot>& slot_list,
                        const std::vector<std::size_t>& inner,
-                       const std::vector<float>& half_width,
-                       const std::vector<float>& half_depth,
                        float pitch_gap) {
   int const inner_files = std::max(
       1, static_cast<int>(std::ceil(std::sqrt(static_cast<float>(inner.size())))));
-  float const inner_body = widest_body(inner, half_width, half_depth);
+  float const inner_body = widest_body(slot_list, inner);
   float const inner_pitch = 2.0F * inner_body + pitch_gap;
   int const inner_rows =
       (static_cast<int>(inner.size()) + inner_files - 1) / std::max(1, inner_files);
@@ -96,34 +92,23 @@ void place_inner_block(std::vector<FormationSlot>& slot_list,
 
 void place_hollow_square(std::vector<FormationSlot>& slot_list,
                          const HollowSquareMembers& members,
-                         const std::vector<float>& half_width,
-                         const std::vector<float>& half_depth,
                          float lateral_gap,
                          float rank_gap) {
-  place_perimeter(slot_list, members.perimeter, half_width, half_depth, lateral_gap);
-  place_inner_block(slot_list,
-                    members.inner,
-                    half_width,
-                    half_depth,
-                    std::min(lateral_gap, rank_gap));
+  place_perimeter(slot_list, members.perimeter, lateral_gap);
+  place_inner_block(slot_list, members.inner, std::min(lateral_gap, rank_gap));
 }
 
 void place_ring(std::vector<FormationSlot>& slot_list,
                 const HollowSquareMembers& members,
-                const std::vector<float>& half_width,
-                const std::vector<float>& half_depth,
                 float lateral_gap,
                 float rank_gap) {
-  place_inner_block(slot_list,
-                    members.inner,
-                    half_width,
-                    half_depth,
-                    std::min(lateral_gap, rank_gap));
+  place_inner_block(slot_list, members.inner, std::min(lateral_gap, rank_gap));
   float inner_reach = 0.0F;
   for (auto const index : members.inner) {
-    inner_reach = std::max(inner_reach,
-                           slot_list[index].local_offset.length() +
-                               std::max(half_width[index], half_depth[index]));
+    inner_reach = std::max(
+        inner_reach,
+        slot_list[index].local_offset.length() +
+            std::max(slot_list[index].half_width, slot_list[index].half_depth));
   }
   auto const& ring = members.perimeter;
   if (ring.empty()) {
@@ -140,8 +125,8 @@ void place_ring(std::vector<FormationSlot>& slot_list,
   float widest = 0.0F;
   float deepest = 0.0F;
   for (auto const index : ring) {
-    widest = std::max(widest, half_width[index]);
-    deepest = std::max(deepest, half_depth[index]);
+    widest = std::max(widest, slot_list[index].half_width);
+    deepest = std::max(deepest, slot_list[index].half_depth);
   }
   // Far enough out that neighbours' flanks clear each other on the ring, the
   // backs clear each other across it, and the bodies clear whoever stands in

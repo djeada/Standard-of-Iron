@@ -243,8 +243,7 @@ auto ArmyFormationService::build(Engine::Core::World& world,
   auto const start =
       March::assemble(plan, troops, facing_now, request.options.preserve_member_order);
 
-  for (std::size_t slot_index = 0; slot_index < plan.slot_list.size(); ++slot_index) {
-    const auto& slot = plan.slot_list[slot_index];
+  for (const auto& slot : plan.slot_list) {
     auto it = index_of.find(slot.occupant);
     if (it == index_of.end()) {
       continue;
@@ -253,9 +252,7 @@ auto ArmyFormationService::build(Engine::Core::World& world,
     result.positions[target] = slot.world_position;
     result.facing_angles[target] = slot.facing;
     result.stable_slot_ids[target] = slot.id;
-    if (slot_index < plan.slot_files.size()) {
-      result.unit_files[target] = plan.slot_files[slot_index];
-    }
+    result.unit_files[target] = slot.files;
     result.slot_status[target] = slot.status;
   }
 

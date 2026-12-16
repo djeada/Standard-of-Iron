@@ -126,9 +126,11 @@ struct FormationSlot {
   SlotStatus status{SlotStatus::Valid};
   EntityID occupant{0};
 
+  // The ground its troop covers, and the files its men stand in to cover it.
   float half_width{0.5F};
   float half_depth{0.5F};
   bool heavy{false};
+  int files{0};
 
   BattleBand band{BattleBand::None};
   float yield_depth{0.0F};
@@ -184,7 +186,6 @@ struct ArmyFormation {
   float frontage{0.0F};
   float depth{0.0F};
   float spacing{1.0F};
-  float slot_spacing{1.0F};
   bool compressed{false};
 
   QVector3D anchor;

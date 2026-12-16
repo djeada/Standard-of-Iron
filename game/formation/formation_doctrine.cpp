@@ -32,126 +32,74 @@ const RoleTagSet k_any_line =
     mask({RoleTag::LineInfantry, RoleTag::HeavyInfantry, RoleTag::Shielded});
 const RoleTagSet k_any_expendable = mask({RoleTag::Expendable});
 
-auto elephant_line(ArmyRole role,
-                   float lateral,
-                   float depth,
-                   float gap) -> DoctrineLineRule {
+auto elephant_line(ArmyRole role) -> DoctrineLineRule {
   DoctrineLineRule rule;
   rule.role = role;
   rule.match_any = k_any_elephant;
   rule.max_per_row = 3;
-  rule.min_per_row = 1;
-  rule.lateral_spacing_scale = lateral;
-  rule.depth_spacing_scale = depth;
-  rule.line_gap_scale = gap;
   return rule;
 }
 
-auto cavalry_flank_line(float lateral,
-                        float flank_gap,
-                        float right_weight,
-                        float echelon,
-                        float forward_step) -> DoctrineLineRule {
+auto cavalry_flank_line(float right_weight) -> DoctrineLineRule {
   DoctrineLineRule rule;
   rule.role = ArmyRole::LeftFlank;
   rule.match_any = k_any_cavalry;
   rule.placement = LinePlacement::SplitFlanks;
   rule.max_per_row = 3;
-  rule.min_per_row = 1;
-  rule.lateral_spacing_scale = lateral;
-  rule.flank_gap_scale = flank_gap;
   rule.right_side_weight = right_weight;
-  rule.row_echelon_scale = echelon;
-  rule.flank_forward_step_scale = forward_step;
-  rule.consumes_depth = false;
   return rule;
 }
 
-auto ranged_line(int max_per_row,
-                 float lateral,
-                 float depth,
-                 float gap,
-                 float stagger,
-                 float jitter) -> DoctrineLineRule {
+auto ranged_line(int max_per_row) -> DoctrineLineRule {
   DoctrineLineRule rule;
   rule.role = ArmyRole::Ranged;
   rule.match_any = k_any_ranged;
   rule.exclude = k_any_cavalry | k_any_siege;
   rule.max_per_row = max_per_row;
   rule.min_per_row = 2;
-  rule.lateral_spacing_scale = lateral;
-  rule.depth_spacing_scale = depth;
-  rule.line_gap_scale = gap;
-  rule.row_stagger_scale = stagger;
-  rule.lateral_jitter_scale = jitter;
-  rule.depth_jitter_scale = jitter * 0.75F;
   return rule;
 }
 
-auto siege_line(float lateral, float depth, float gap) -> DoctrineLineRule {
+auto siege_line() -> DoctrineLineRule {
   DoctrineLineRule rule;
   rule.role = ArmyRole::Siege;
   rule.match_any = k_any_siege;
   rule.max_per_row = 4;
-  rule.min_per_row = 1;
-  rule.lateral_spacing_scale = lateral;
-  rule.depth_spacing_scale = depth;
-  rule.line_gap_scale = gap;
   return rule;
 }
 
-auto command_line(float gap) -> DoctrineLineRule {
+auto command_line() -> DoctrineLineRule {
   DoctrineLineRule rule;
   rule.role = ArmyRole::Command;
   rule.match_any = k_any_command;
   rule.max_per_row = 4;
-  rule.min_per_row = 1;
-  rule.line_gap_scale = gap;
   return rule;
 }
 
-auto support_line(float gap, float jitter) -> DoctrineLineRule {
+auto support_line() -> DoctrineLineRule {
   DoctrineLineRule rule;
   rule.role = ArmyRole::Reserve;
   rule.match_any = k_any_support;
   rule.exclude = k_any_command;
   rule.max_per_row = 6;
-  rule.min_per_row = 1;
-  rule.line_gap_scale = gap;
-  rule.lateral_jitter_scale = jitter;
-  rule.depth_jitter_scale = jitter;
   return rule;
 }
 
 auto infantry_line(ArmyRole role,
                    RoleTagSet match_any,
                    RoleTagSet exclude,
-                   int max_per_row,
-                   float lateral,
-                   float depth,
-                   float gap,
-                   float echelon,
-                   float stagger,
-                   float jitter) -> DoctrineLineRule {
+                   int max_per_row) -> DoctrineLineRule {
   DoctrineLineRule rule;
   rule.role = role;
   rule.match_any = match_any;
   rule.exclude = exclude;
   rule.max_per_row = max_per_row;
   rule.min_per_row = 2;
-  rule.lateral_spacing_scale = lateral;
-  rule.depth_spacing_scale = depth;
-  rule.line_gap_scale = gap;
-  rule.row_echelon_scale = echelon;
-  rule.row_stagger_scale = stagger;
-  rule.lateral_jitter_scale = jitter;
-  rule.depth_jitter_scale = jitter * 0.7F;
   return rule;
 }
 
 auto column_template(ArmyFormationIntent intent,
-                     float spacing_scale,
-                     float jitter) -> DoctrineIntentTemplate {
+                     float spacing_scale) -> DoctrineIntentTemplate {
   DoctrineIntentTemplate tmpl;
   tmpl.intent = intent;
   tmpl.frontage_scale = 0.35F;
@@ -161,29 +109,17 @@ auto column_template(ArmyFormationIntent intent,
   tmpl.depth_scale = 1.0F;
   tmpl.spacing_scale = spacing_scale;
 
-  DoctrineLineRule vanguard = infantry_line(
-      ArmyRole::Vanguard, k_any_cavalry, 0U, 2, 1.0F, 1.0F, 1.0F, 0.0F, 0.0F, jitter);
-  vanguard.min_per_row = 1;
-  tmpl.lines.push_back(vanguard);
-  tmpl.lines.push_back(infantry_line(ArmyRole::Centre,
-                                     k_any_line | k_any_spear,
-                                     0U,
-                                     2,
-                                     1.0F,
-                                     1.05F,
-                                     1.0F,
-                                     0.0F,
-                                     0.0F,
-                                     jitter));
-  tmpl.lines.push_back(ranged_line(2, 1.0F, 1.05F, 1.0F, 0.0F, jitter));
-  tmpl.lines.push_back(siege_line(1.2F, 1.2F, 1.0F));
-  tmpl.lines.push_back(command_line(1.0F));
-  tmpl.lines.push_back(support_line(1.0F, jitter));
+  tmpl.lines.push_back(infantry_line(ArmyRole::Vanguard, k_any_cavalry, 0U, 2));
+  tmpl.lines.push_back(
+      infantry_line(ArmyRole::Centre, k_any_line | k_any_spear, 0U, 2));
+  tmpl.lines.push_back(ranged_line(2));
+  tmpl.lines.push_back(siege_line());
+  tmpl.lines.push_back(command_line());
+  tmpl.lines.push_back(support_line());
 
   DoctrineLineRule catch_all;
   catch_all.role = ArmyRole::Reserve;
   catch_all.max_per_row = 2;
-  catch_all.min_per_row = 1;
   tmpl.lines.push_back(catch_all);
   return tmpl;
 }
@@ -192,8 +128,6 @@ void add_catch_all(DoctrineIntentTemplate& tmpl, ArmyRole role, int max_per_row)
   DoctrineLineRule rule;
   rule.role = role;
   rule.max_per_row = max_per_row;
-  rule.min_per_row = 1;
-  rule.line_gap_scale = 0.9F;
   tmpl.lines.push_back(rule);
 }
 
@@ -291,21 +225,13 @@ auto make_neutral_doctrine() -> FormationDoctrine {
 
   DoctrineIntentTemplate line;
   line.intent = ArmyFormationIntent::Line;
-  line.lines.push_back(infantry_line(ArmyRole::Centre,
-                                     k_any_line | k_any_spear,
-                                     0U,
-                                     6,
-                                     1.05F,
-                                     1.0F,
-                                     0.95F,
-                                     0.0F,
-                                     0.0F,
-                                     0.03F));
-  line.lines.push_back(ranged_line(6, 1.0F, 1.0F, 1.0F, 0.15F, 0.05F));
-  line.lines.push_back(siege_line(1.4F, 1.15F, 1.1F));
-  line.lines.push_back(command_line(0.85F));
-  line.lines.push_back(support_line(0.85F, 0.05F));
-  line.lines.push_back(cavalry_flank_line(1.1F, 1.8F, 0.5F, 0.0F, 0.0F));
+  line.lines.push_back(
+      infantry_line(ArmyRole::Centre, k_any_line | k_any_spear, 0U, 6));
+  line.lines.push_back(ranged_line(6));
+  line.lines.push_back(siege_line());
+  line.lines.push_back(command_line());
+  line.lines.push_back(support_line());
+  line.lines.push_back(cavalry_flank_line(0.5F));
   add_catch_all(line, ArmyRole::Reserve, 6);
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Line)] = line;
 
@@ -334,7 +260,7 @@ auto make_neutral_doctrine() -> FormationDoctrine {
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Assault)] = assault;
 
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Column)] =
-      column_template(ArmyFormationIntent::Column, 0.95F, 0.02F);
+      column_template(ArmyFormationIntent::Column, 0.95F);
 
   add_battle_order(doctrine, line, ArmyFormationIntent::TriplexAcies);
   add_battle_order(doctrine, line, ArmyFormationIntent::ConvexCrescent);
@@ -360,32 +286,16 @@ auto make_rome_doctrine() -> FormationDoctrine {
   battle_line.default_flank = FlankPreference::Balanced;
   battle_line.default_ranged = RangedPlacement::Rear;
 
-  battle_line.lines.push_back(elephant_line(ArmyRole::Vanguard, 1.60F, 1.20F, 0.80F));
-  battle_line.lines.push_back(infantry_line(ArmyRole::Screen,
-                                            k_any_spear,
-                                            k_any_cavalry,
-                                            8,
-                                            1.18F,
-                                            1.02F,
-                                            0.85F,
-                                            0.0F,
-                                            0.0F,
-                                            0.0F));
-  battle_line.lines.push_back(infantry_line(ArmyRole::Centre,
-                                            k_any_line,
-                                            k_any_cavalry | k_any_spear,
-                                            8,
-                                            1.08F,
-                                            1.00F,
-                                            0.95F,
-                                            0.0F,
-                                            0.0F,
-                                            0.0F));
-  battle_line.lines.push_back(ranged_line(10, 1.02F, 1.05F, 1.05F, 0.20F, 0.0F));
-  battle_line.lines.push_back(siege_line(1.45F, 1.15F, 1.15F));
-  battle_line.lines.push_back(command_line(0.75F));
-  battle_line.lines.push_back(support_line(0.75F, 0.0F));
-  battle_line.lines.push_back(cavalry_flank_line(1.08F, 1.90F, 0.50F, 0.0F, 0.0F));
+  battle_line.lines.push_back(elephant_line(ArmyRole::Vanguard));
+  battle_line.lines.push_back(
+      infantry_line(ArmyRole::Screen, k_any_spear, k_any_cavalry, 8));
+  battle_line.lines.push_back(
+      infantry_line(ArmyRole::Centre, k_any_line, k_any_cavalry | k_any_spear, 8));
+  battle_line.lines.push_back(ranged_line(10));
+  battle_line.lines.push_back(siege_line());
+  battle_line.lines.push_back(command_line());
+  battle_line.lines.push_back(support_line());
+  battle_line.lines.push_back(cavalry_flank_line(0.50F));
   add_catch_all(battle_line, ArmyRole::Reserve, 6);
   doctrine.intents[static_cast<int>(ArmyFormationIntent::FactionDefault)] = battle_line;
 
@@ -411,15 +321,6 @@ auto make_rome_doctrine() -> FormationDoctrine {
   defensive.spacing_scale = 0.88F;
   defensive.reserve_rows = 2;
   defensive.default_ranged = RangedPlacement::Rear;
-  for (auto& rule : defensive.lines) {
-    if (rule.role == ArmyRole::Screen) {
-      rule.front_offset_scale = 0.35F;
-    }
-    if (rule.placement == LinePlacement::SplitFlanks) {
-      rule.flank_gap_scale = 1.35F;
-      rule.front_offset_scale = -0.8F;
-    }
-  }
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Defensive)] = defensive;
 
   DoctrineIntentTemplate assault = battle_line;
@@ -431,19 +332,10 @@ auto make_rome_doctrine() -> FormationDoctrine {
   assault.spacing_scale = 0.95F;
   assault.reserve_rows = 1;
   assault.default_ranged = RangedPlacement::Skirmish;
-  for (auto& rule : assault.lines) {
-    if (rule.role == ArmyRole::Centre) {
-      rule.front_offset_scale = 0.5F;
-    }
-    if (rule.placement == LinePlacement::SplitFlanks) {
-      rule.flank_forward_step_scale = 0.25F;
-      rule.front_offset_scale = 0.6F;
-    }
-  }
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Assault)] = assault;
 
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Column)] =
-      column_template(ArmyFormationIntent::Column, 0.92F, 0.0F);
+      column_template(ArmyFormationIntent::Column, 0.92F);
 
   DoctrineIntentTemplate siege_escort = battle_line;
   siege_escort.intent = ArmyFormationIntent::SiegeEscort;
@@ -454,15 +346,6 @@ auto make_rome_doctrine() -> FormationDoctrine {
   siege_escort.required_roles = k_any_siege;
   siege_escort.requirement_hint = QT_TRANSLATE_NOOP(
       "Formation", "Requires at least one siege engine in the selection.");
-  for (auto& rule : siege_escort.lines) {
-    if (rule.role == ArmyRole::Siege) {
-      rule.front_offset_scale = -0.2F;
-      rule.line_gap_scale = 1.5F;
-    }
-    if (rule.role == ArmyRole::Centre || rule.role == ArmyRole::Screen) {
-      rule.front_offset_scale = 0.8F;
-    }
-  }
   doctrine.intents[static_cast<int>(ArmyFormationIntent::SiegeEscort)] = siege_escort;
 
   DoctrineIntentTemplate encirclement = battle_line;
@@ -475,12 +358,6 @@ auto make_rome_doctrine() -> FormationDoctrine {
   encirclement.required_roles = k_any_cavalry;
   encirclement.requirement_hint = QT_TRANSLATE_NOOP(
       "Formation", "Requires cavalry or mounted troops to close the encirclement.");
-  for (auto& rule : encirclement.lines) {
-    if (rule.placement == LinePlacement::SplitFlanks) {
-      rule.flank_gap_scale = 3.4F;
-      rule.flank_forward_step_scale = 0.55F;
-    }
-  }
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Encirclement)] = encirclement;
 
   add_battle_order(doctrine, battle_line, ArmyFormationIntent::TriplexAcies);
@@ -505,32 +382,16 @@ auto make_carthage_doctrine() -> FormationDoctrine {
   battle_line.default_flank = FlankPreference::StrongRight;
   battle_line.default_ranged = RangedPlacement::Skirmish;
 
-  battle_line.lines.push_back(elephant_line(ArmyRole::Vanguard, 1.70F, 1.15F, 0.60F));
-  battle_line.lines.push_back(infantry_line(ArmyRole::Screen,
-                                            k_any_spear,
-                                            k_any_cavalry,
-                                            7,
-                                            1.16F,
-                                            1.00F,
-                                            0.80F,
-                                            0.30F,
-                                            0.18F,
-                                            0.05F));
-  battle_line.lines.push_back(infantry_line(ArmyRole::Centre,
-                                            k_any_line,
-                                            k_any_cavalry | k_any_spear,
-                                            7,
-                                            1.08F,
-                                            1.00F,
-                                            0.90F,
-                                            -0.18F,
-                                            0.12F,
-                                            0.04F));
-  battle_line.lines.push_back(ranged_line(9, 1.05F, 1.00F, 1.00F, 0.32F, 0.08F));
-  battle_line.lines.push_back(siege_line(1.55F, 1.20F, 1.15F));
-  battle_line.lines.push_back(command_line(0.75F));
-  battle_line.lines.push_back(support_line(0.75F, 0.04F));
-  battle_line.lines.push_back(cavalry_flank_line(1.12F, 2.10F, 0.60F, 0.25F, 0.35F));
+  battle_line.lines.push_back(elephant_line(ArmyRole::Vanguard));
+  battle_line.lines.push_back(
+      infantry_line(ArmyRole::Screen, k_any_spear, k_any_cavalry, 7));
+  battle_line.lines.push_back(
+      infantry_line(ArmyRole::Centre, k_any_line, k_any_cavalry | k_any_spear, 7));
+  battle_line.lines.push_back(ranged_line(9));
+  battle_line.lines.push_back(siege_line());
+  battle_line.lines.push_back(command_line());
+  battle_line.lines.push_back(support_line());
+  battle_line.lines.push_back(cavalry_flank_line(0.60F));
   add_catch_all(battle_line, ArmyRole::Reserve, 6);
   doctrine.intents[static_cast<int>(ArmyFormationIntent::FactionDefault)] = battle_line;
 
@@ -551,16 +412,6 @@ auto make_carthage_doctrine() -> FormationDoctrine {
   defensive.spacing_scale = 0.95F;
   defensive.reserve_rows = 2;
   defensive.default_ranged = RangedPlacement::Rear;
-  for (auto& rule : defensive.lines) {
-    if (rule.role == ArmyRole::Screen || rule.role == ArmyRole::Centre) {
-      rule.row_echelon_scale *= 0.5F;
-      rule.front_offset_scale = 0.25F;
-    }
-    if (rule.placement == LinePlacement::SplitFlanks) {
-      rule.flank_gap_scale = 1.60F;
-      rule.flank_forward_step_scale = 0.0F;
-    }
-  }
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Defensive)] = defensive;
 
   DoctrineIntentTemplate assault = battle_line;
@@ -570,20 +421,10 @@ auto make_carthage_doctrine() -> FormationDoctrine {
   assault.max_frontage = 85.0F;
   assault.depth_scale = 1.05F;
   assault.default_flank = FlankPreference::StrongRight;
-  for (auto& rule : assault.lines) {
-    if (rule.role == ArmyRole::Vanguard) {
-      rule.front_offset_scale = 0.9F;
-      rule.lateral_spacing_scale *= 1.15F;
-    }
-    if (rule.placement == LinePlacement::SplitFlanks) {
-      rule.flank_forward_step_scale = 0.60F;
-      rule.front_offset_scale = 0.9F;
-    }
-  }
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Assault)] = assault;
 
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Column)] =
-      column_template(ArmyFormationIntent::Column, 1.05F, 0.05F);
+      column_template(ArmyFormationIntent::Column, 1.05F);
 
   DoctrineIntentTemplate encirclement = battle_line;
   encirclement.intent = ArmyFormationIntent::Encirclement;
@@ -597,8 +438,6 @@ auto make_carthage_doctrine() -> FormationDoctrine {
       "Formation", "Requires cavalry or mounted troops to close the encirclement.");
   for (auto& rule : encirclement.lines) {
     if (rule.placement == LinePlacement::SplitFlanks) {
-      rule.flank_gap_scale = 3.8F;
-      rule.flank_forward_step_scale = 0.75F;
       rule.right_side_weight = 0.5F;
     }
   }
@@ -613,14 +452,6 @@ auto make_carthage_doctrine() -> FormationDoctrine {
   siege_escort.required_roles = k_any_siege;
   siege_escort.requirement_hint = QT_TRANSLATE_NOOP(
       "Formation", "Requires at least one siege engine in the selection.");
-  for (auto& rule : siege_escort.lines) {
-    if (rule.role == ArmyRole::Siege) {
-      rule.line_gap_scale = 1.5F;
-    }
-    if (rule.placement == LinePlacement::SplitFlanks) {
-      rule.flank_gap_scale = 1.4F;
-    }
-  }
   doctrine.intents[static_cast<int>(ArmyFormationIntent::SiegeEscort)] = siege_escort;
 
   add_battle_order(doctrine, battle_line, ArmyFormationIntent::ConvexCrescent);
@@ -650,28 +481,14 @@ auto make_iron_sepulcher_doctrine() -> FormationDoctrine {
       infantry_line(ArmyRole::Vanguard,
                     k_any_expendable,
                     k_any_ranged | k_any_cavalry | k_any_command | k_any_support,
-                    6,
-                    0.92F,
-                    0.94F,
-                    0.55F,
-                    0.0F,
-                    0.0F,
-                    0.0F));
-  burial_guard.lines.push_back(infantry_line(ArmyRole::Centre,
-                                             k_any_line | k_any_spear,
-                                             k_any_cavalry | k_any_ranged,
-                                             6,
-                                             0.95F,
-                                             0.96F,
-                                             0.60F,
-                                             0.0F,
-                                             0.0F,
-                                             0.0F));
-  burial_guard.lines.push_back(ranged_line(6, 0.98F, 0.95F, 0.70F, 0.0F, 0.0F));
-  burial_guard.lines.push_back(siege_line(1.30F, 1.10F, 0.90F));
-  burial_guard.lines.push_back(command_line(0.60F));
-  burial_guard.lines.push_back(support_line(0.60F, 0.0F));
-  burial_guard.lines.push_back(cavalry_flank_line(0.98F, 1.20F, 0.50F, 0.0F, 0.0F));
+                    6));
+  burial_guard.lines.push_back(infantry_line(
+      ArmyRole::Centre, k_any_line | k_any_spear, k_any_cavalry | k_any_ranged, 6));
+  burial_guard.lines.push_back(ranged_line(6));
+  burial_guard.lines.push_back(siege_line());
+  burial_guard.lines.push_back(command_line());
+  burial_guard.lines.push_back(support_line());
+  burial_guard.lines.push_back(cavalry_flank_line(0.50F));
   add_catch_all(burial_guard, ArmyRole::Reserve, 6);
   doctrine.intents[static_cast<int>(ArmyFormationIntent::FactionDefault)] =
       burial_guard;
@@ -701,15 +518,10 @@ auto make_iron_sepulcher_doctrine() -> FormationDoctrine {
   dense_advance.max_frontage = 80.0F;
   dense_advance.depth_scale = 1.55F;
   dense_advance.spacing_scale = 0.72F;
-  for (auto& rule : dense_advance.lines) {
-    if (rule.role == ArmyRole::Vanguard) {
-      rule.front_offset_scale = 0.7F;
-    }
-  }
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Assault)] = dense_advance;
 
   doctrine.intents[static_cast<int>(ArmyFormationIntent::Column)] =
-      column_template(ArmyFormationIntent::Column, 0.75F, 0.0F);
+      column_template(ArmyFormationIntent::Column, 0.75F);
 
   DoctrineIntentTemplate siege_escort = burial_guard;
   siege_escort.intent = ArmyFormationIntent::SiegeEscort;

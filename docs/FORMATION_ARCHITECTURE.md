@@ -168,11 +168,15 @@ out with real armies.
 When you drag out a formation, the planner (`ArmyFormationPlanner`) works in
 three steps:
 
-1. **Lay out.** Sort the troops into roles and tiers (front line, wings, reserve,
-   support, command), size the rows for the intent, and place every troop in
-   local coordinates. This step does not know where on the map the formation
-   will stand. Its result is keyed by a _layout signature_, so while you move the
-   mouse only the next two steps rerun.
+1. **Lay out.** Each troop takes the first line of the doctrine whose role tags
+   it matches, and that line gives its role (front line, wings, reserve,
+   support, command). The doctrine lists its lines front to back. The intent
+   then draws its shape for the whole army, and roles only decide who stands
+   where in it: fighters in front, missile troops ahead or behind as the
+   placement says, engines, commander and crews at the back. This step does not
+   know where on the map the formation will stand. Its result is keyed by a
+   _layout signature_, so while you move the mouse only the next two steps
+   rerun.
 2. **Separate.** Each slot is sized for the whole troop in it, and slots are
    pushed apart until no two troops overlap.
 3. **Fit to the ground.** Each slot is placed in the world and checked: the

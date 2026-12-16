@@ -102,13 +102,16 @@ auto front_to_back_order(const std::vector<FormationSlot>& slot_list)
 
 } // namespace
 
-void separate_footprints(std::vector<FormationSlot>& slot_list,
-                         const std::vector<float>& half_width,
-                         const std::vector<float>& half_depth,
-                         float gap) {
+void separate_footprints(std::vector<FormationSlot>& slot_list, float gap) {
   auto const count = slot_list.size();
-  if (count < 2U || half_width.size() != count || half_depth.size() != count) {
+  if (count < 2U) {
     return;
+  }
+  std::vector<float> half_width;
+  std::vector<float> half_depth;
+  for (const auto& slot : slot_list) {
+    half_width.push_back(slot.half_width);
+    half_depth.push_back(slot.half_depth);
   }
   resolve_overlaps(slot_list, half_width, half_depth, gap);
 
@@ -134,26 +137,6 @@ void recentre_on_centroid(std::vector<FormationSlot>& slot_list) {
   }
   cx /= static_cast<float>(slot_list.size());
   cz /= static_cast<float>(slot_list.size());
-  for (auto& slot : slot_list) {
-    slot.local_offset.setX(slot.local_offset.x() - cx);
-    slot.local_offset.setY(0.0F);
-    slot.local_offset.setZ(slot.local_offset.z() - cz);
-  }
-}
-
-void recentre(std::vector<FormationSlot>& slot_list) {
-  if (slot_list.empty()) {
-    return;
-  }
-  Bounds bounds;
-  for (const auto& slot : slot_list) {
-    bounds.expand(slot.local_offset);
-  }
-  if (!bounds.valid) {
-    return;
-  }
-  float const cx = (bounds.min_x + bounds.max_x) * 0.5F;
-  float const cz = (bounds.min_z + bounds.max_z) * 0.5F;
   for (auto& slot : slot_list) {
     slot.local_offset.setX(slot.local_offset.x() - cx);
     slot.local_offset.setY(0.0F);
@@ -202,87 +185,6 @@ void apply_reserve_rows(std::vector<FormationSlot>& slot_list,
         slot->role == ArmyRole::Screen) {
       slot->role = ArmyRole::Reserve;
     }
-  }
-}
-
-void apply_ranged_placement(std::vector<FormationSlot>& slot_list,
-                            RangedPlacement placement,
-                            float spacing) {
-  Bounds body;
-  Bounds ranged;
-  for (const auto& slot : slot_list) {
-    if (slot.role == ArmyRole::Ranged) {
-      ranged.expand(slot.local_offset);
-    } else if (slot.role == ArmyRole::Centre || slot.role == ArmyRole::Screen ||
-               slot.role == ArmyRole::Vanguard) {
-      body.expand(slot.local_offset);
-    }
-  }
-  if (!ranged.valid || !body.valid) {
-    return;
-  }
-
-  float shift = 0.0F;
-  float lateral_spread = 1.0F;
-  switch (placement) {
-  case RangedPlacement::Front:
-
-    shift = (body.max_z + spacing * 0.9F) - ranged.min_z;
-    break;
-  case RangedPlacement::Skirmish:
-
-    shift = (body.max_z + spacing * 2.2F) - ranged.min_z;
-    lateral_spread = 1.45F;
-    break;
-  case RangedPlacement::Rear:
-  case RangedPlacement::Automatic:
-
-    shift = (body.min_z - spacing * 0.9F) - ranged.max_z;
-    break;
-  }
-
-  for (auto& slot : slot_list) {
-    if (slot.role != ArmyRole::Ranged) {
-      continue;
-    }
-    slot.local_offset.setZ(slot.local_offset.z() + shift);
-    slot.local_offset.setX(slot.local_offset.x() * lateral_spread);
-  }
-}
-
-void scale_to_frontage(std::vector<FormationSlot>& slot_list,
-                       float requested_frontage,
-                       float frontage_scale,
-                       float depth_scale,
-                       float lateral_floor,
-                       float max_frontage,
-                       float max_depth) {
-  if (slot_list.empty()) {
-    return;
-  }
-  Bounds bounds;
-  for (const auto& slot : slot_list) {
-    bounds.expand(slot.local_offset);
-  }
-  float lateral_scale = frontage_scale;
-  if (requested_frontage > 0.01F && bounds.width() > 0.01F) {
-
-    lateral_scale = std::max(1.0F, requested_frontage / bounds.width());
-  }
-
-  if (max_frontage > 0.1F && bounds.width() > 0.01F) {
-    lateral_scale = std::min(lateral_scale, max_frontage / bounds.width());
-  }
-  lateral_scale = std::clamp(std::max(lateral_scale, lateral_floor), 0.25F, 6.0F);
-
-  float depth_multiplier = depth_scale;
-  if (max_depth > 0.1F && bounds.depth() > 0.01F) {
-    depth_multiplier = std::min(depth_multiplier, max_depth / bounds.depth());
-  }
-  depth_multiplier = std::clamp(depth_multiplier, 1.0F, 6.0F);
-  for (auto& slot : slot_list) {
-    slot.local_offset.setX(slot.local_offset.x() * lateral_scale);
-    slot.local_offset.setZ(slot.local_offset.z() * depth_multiplier);
   }
 }
 

@@ -284,7 +284,7 @@ add_library(
     formation/formation_footprint_claims.cpp
     formation/formation_slot_fitter.cpp
     formation/formation_slot_adjust.cpp
-    formation/formation_line_layout.cpp
+    formation/formation_seed.cpp
     formation/formation_silhouette_shapes.cpp
     formation/formation_battle_orders.cpp
     formation/army_formation_manoeuvre.cpp

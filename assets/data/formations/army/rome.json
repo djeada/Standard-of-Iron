@@ -17,10 +17,7 @@
             "elephant"
           ],
           "max_per_row": 3,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.6,
-          "depth_spacing_scale": 1.2,
-          "line_gap_scale": 0.8
+          "min_per_row": 1
         },
         {
           "role": "screen",
@@ -32,10 +29,7 @@
             "mounted"
           ],
           "max_per_row": 8,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.18,
-          "depth_spacing_scale": 1.02,
-          "line_gap_scale": 0.85
+          "min_per_row": 2
         },
         {
           "role": "centre",
@@ -50,9 +44,7 @@
             "spear_infantry"
           ],
           "max_per_row": 8,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.08,
-          "line_gap_scale": 0.95
+          "min_per_row": 2
         },
         {
           "role": "ranged",
@@ -65,11 +57,7 @@
             "siege"
           ],
           "max_per_row": 10,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.02,
-          "depth_spacing_scale": 1.05,
-          "line_gap_scale": 1.05,
-          "row_stagger_scale": 0.2
+          "min_per_row": 2
         },
         {
           "role": "siege",
@@ -77,10 +65,7 @@
             "siege"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.45,
-          "depth_spacing_scale": 1.15,
-          "line_gap_scale": 1.15
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -88,8 +73,7 @@
             "command"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "reserve",
@@ -103,8 +87,7 @@
             "command"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "left_flank",
@@ -115,16 +98,12 @@
           "placement": "split_flanks",
           "max_per_row": 3,
           "min_per_row": 1,
-          "lateral_spacing_scale": 1.08,
-          "flank_gap_scale": 1.9,
-          "right_side_weight": 0.5,
-          "consumes_depth": false
+          "right_side_weight": 0.5
         },
         {
           "role": "reserve",
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         }
       ]
     },
@@ -142,10 +121,7 @@
             "elephant"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.6,
-          "depth_spacing_scale": 1.2,
-          "line_gap_scale": 0.8
+          "min_per_row": 1
         },
         {
           "role": "screen",
@@ -157,10 +133,7 @@
             "mounted"
           ],
           "max_per_row": 12,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.18,
-          "depth_spacing_scale": 1.02,
-          "line_gap_scale": 0.85
+          "min_per_row": 2
         },
         {
           "role": "centre",
@@ -175,9 +148,7 @@
             "spear_infantry"
           ],
           "max_per_row": 12,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.08,
-          "line_gap_scale": 0.95
+          "min_per_row": 2
         },
         {
           "role": "ranged",
@@ -190,11 +161,7 @@
             "siege"
           ],
           "max_per_row": 15,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.02,
-          "depth_spacing_scale": 1.05,
-          "line_gap_scale": 1.05,
-          "row_stagger_scale": 0.2
+          "min_per_row": 2
         },
         {
           "role": "siege",
@@ -202,10 +169,7 @@
             "siege"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.45,
-          "depth_spacing_scale": 1.15,
-          "line_gap_scale": 1.15
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -213,8 +177,7 @@
             "command"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "reserve",
@@ -228,8 +191,7 @@
             "command"
           ],
           "max_per_row": 9,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "left_flank",
@@ -240,16 +202,12 @@
           "placement": "split_flanks",
           "max_per_row": 3,
           "min_per_row": 1,
-          "lateral_spacing_scale": 1.08,
-          "flank_gap_scale": 1.9,
-          "right_side_weight": 0.5,
-          "consumes_depth": false
+          "right_side_weight": 0.5
         },
         {
           "role": "reserve",
           "max_per_row": 9,
-          "min_per_row": 1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         }
       ]
     },
@@ -277,9 +235,7 @@
             "spear_infantry"
           ],
           "max_per_row": 2,
-          "min_per_row": 1,
-          "depth_spacing_scale": 1.05,
-          "lateral_jitter_scale": 0.0
+          "min_per_row": 1
         },
         {
           "role": "ranged",
@@ -292,9 +248,7 @@
             "siege"
           ],
           "max_per_row": 2,
-          "min_per_row": 1,
-          "depth_spacing_scale": 1.05,
-          "lateral_jitter_scale": 0.0
+          "min_per_row": 1
         },
         {
           "role": "siege",
@@ -302,9 +256,7 @@
             "siege"
           ],
           "max_per_row": 1,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.2,
-          "depth_spacing_scale": 1.2
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -349,10 +301,7 @@
             "elephant"
           ],
           "max_per_row": 3,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.6,
-          "depth_spacing_scale": 1.2,
-          "line_gap_scale": 0.8
+          "min_per_row": 1
         },
         {
           "role": "screen",
@@ -364,10 +313,7 @@
             "mounted"
           ],
           "max_per_row": 8,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.18,
-          "depth_spacing_scale": 1.02,
-          "line_gap_scale": 0.85
+          "min_per_row": 2
         },
         {
           "role": "centre",
@@ -382,9 +328,7 @@
             "spear_infantry"
           ],
           "max_per_row": 8,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.08,
-          "line_gap_scale": 0.95
+          "min_per_row": 2
         },
         {
           "role": "ranged",
@@ -397,11 +341,7 @@
             "siege"
           ],
           "max_per_row": 10,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.02,
-          "depth_spacing_scale": 1.05,
-          "line_gap_scale": 1.05,
-          "row_stagger_scale": 0.2
+          "min_per_row": 2
         },
         {
           "role": "siege",
@@ -409,10 +349,7 @@
             "siege"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.45,
-          "depth_spacing_scale": 1.15,
-          "line_gap_scale": 1.15
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -420,8 +357,7 @@
             "command"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "reserve",
@@ -435,8 +371,7 @@
             "command"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "left_flank",
@@ -447,16 +382,12 @@
           "placement": "split_flanks",
           "max_per_row": 3,
           "min_per_row": 1,
-          "lateral_spacing_scale": 1.08,
-          "flank_gap_scale": 1.9,
-          "right_side_weight": 0.5,
-          "consumes_depth": false
+          "right_side_weight": 0.5
         },
         {
           "role": "reserve",
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         }
       ]
     },
@@ -474,10 +405,7 @@
             "elephant"
           ],
           "max_per_row": 3,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.6,
-          "depth_spacing_scale": 1.2,
-          "line_gap_scale": 0.8
+          "min_per_row": 1
         },
         {
           "role": "screen",
@@ -489,10 +417,7 @@
             "mounted"
           ],
           "max_per_row": 8,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.18,
-          "depth_spacing_scale": 1.02,
-          "line_gap_scale": 0.85
+          "min_per_row": 2
         },
         {
           "role": "centre",
@@ -507,9 +432,7 @@
             "spear_infantry"
           ],
           "max_per_row": 8,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.08,
-          "line_gap_scale": 0.95
+          "min_per_row": 2
         },
         {
           "role": "ranged",
@@ -522,11 +445,7 @@
             "siege"
           ],
           "max_per_row": 10,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.02,
-          "depth_spacing_scale": 1.05,
-          "line_gap_scale": 1.05,
-          "row_stagger_scale": 0.2
+          "min_per_row": 2
         },
         {
           "role": "siege",
@@ -534,10 +453,7 @@
             "siege"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.45,
-          "depth_spacing_scale": 1.15,
-          "line_gap_scale": 1.15
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -545,8 +461,7 @@
             "command"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "reserve",
@@ -560,8 +475,7 @@
             "command"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "left_flank",
@@ -572,16 +486,12 @@
           "placement": "split_flanks",
           "max_per_row": 3,
           "min_per_row": 1,
-          "lateral_spacing_scale": 1.08,
-          "flank_gap_scale": 1.9,
-          "right_side_weight": 0.5,
-          "consumes_depth": false
+          "right_side_weight": 0.5
         },
         {
           "role": "reserve",
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         }
       ]
     },
@@ -599,10 +509,7 @@
             "elephant"
           ],
           "max_per_row": 3,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.6,
-          "depth_spacing_scale": 1.2,
-          "line_gap_scale": 0.8
+          "min_per_row": 1
         },
         {
           "role": "screen",
@@ -614,10 +521,7 @@
             "mounted"
           ],
           "max_per_row": 8,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.18,
-          "depth_spacing_scale": 1.02,
-          "line_gap_scale": 0.85
+          "min_per_row": 2
         },
         {
           "role": "centre",
@@ -632,9 +536,7 @@
             "spear_infantry"
           ],
           "max_per_row": 8,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.08,
-          "line_gap_scale": 0.95
+          "min_per_row": 2
         },
         {
           "role": "ranged",
@@ -647,11 +549,7 @@
             "siege"
           ],
           "max_per_row": 10,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.02,
-          "depth_spacing_scale": 1.05,
-          "line_gap_scale": 1.05,
-          "row_stagger_scale": 0.2
+          "min_per_row": 2
         },
         {
           "role": "siege",
@@ -659,10 +557,7 @@
             "siege"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.45,
-          "depth_spacing_scale": 1.15,
-          "line_gap_scale": 1.15
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -670,8 +565,7 @@
             "command"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "reserve",
@@ -685,8 +579,7 @@
             "command"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "left_flank",
@@ -697,16 +590,12 @@
           "placement": "split_flanks",
           "max_per_row": 3,
           "min_per_row": 1,
-          "lateral_spacing_scale": 1.08,
-          "flank_gap_scale": 1.9,
-          "right_side_weight": 0.5,
-          "consumes_depth": false
+          "right_side_weight": 0.5
         },
         {
           "role": "reserve",
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         }
       ],
       "requires_roles": [
@@ -729,10 +618,7 @@
             "elephant"
           ],
           "max_per_row": 3,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.6,
-          "depth_spacing_scale": 1.2,
-          "line_gap_scale": 0.8
+          "min_per_row": 1
         },
         {
           "role": "screen",
@@ -744,10 +630,7 @@
             "mounted"
           ],
           "max_per_row": 8,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.18,
-          "depth_spacing_scale": 1.02,
-          "line_gap_scale": 0.85
+          "min_per_row": 2
         },
         {
           "role": "centre",
@@ -762,9 +645,7 @@
             "spear_infantry"
           ],
           "max_per_row": 8,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.08,
-          "line_gap_scale": 0.95
+          "min_per_row": 2
         },
         {
           "role": "ranged",
@@ -777,11 +658,7 @@
             "siege"
           ],
           "max_per_row": 10,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 1.02,
-          "depth_spacing_scale": 1.05,
-          "line_gap_scale": 1.05,
-          "row_stagger_scale": 0.2
+          "min_per_row": 2
         },
         {
           "role": "siege",
@@ -789,10 +666,7 @@
             "siege"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.45,
-          "depth_spacing_scale": 1.15,
-          "line_gap_scale": 1.15
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -800,8 +674,7 @@
             "command"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "reserve",
@@ -815,8 +688,7 @@
             "command"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.75
+          "min_per_row": 1
         },
         {
           "role": "left_flank",
@@ -827,16 +699,12 @@
           "placement": "split_flanks",
           "max_per_row": 3,
           "min_per_row": 1,
-          "lateral_spacing_scale": 1.08,
-          "flank_gap_scale": 1.9,
-          "right_side_weight": 0.5,
-          "consumes_depth": false
+          "right_side_weight": 0.5
         },
         {
           "role": "reserve",
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         }
       ],
       "requires_roles": [

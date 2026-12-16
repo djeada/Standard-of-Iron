@@ -133,12 +133,14 @@ auto silhouette_rows(ArmyFormationIntent intent,
   case ArmyFormationIntent::ElephantScreen:
     return even_rows(total, total <= 3 ? 1 : scaled(2));
   case ArmyFormationIntent::Column: {
-    int const files = std::clamp(static_cast<int>(std::lround((total <= 2   ? 1.0F
-                                                               : total <= 6 ? 2.0F
-                                                                            : 3.0F) /
-                                                              depth_bias)),
-                                 1,
-                                 std::max(1, total));
+    // Never as wide as it is long: one file up to three troops, two up to
+    // ten, three after.
+    float const natural_files =
+        1.0F + static_cast<float>(total > 3) + static_cast<float>(total > 10);
+    int const files =
+        std::clamp(static_cast<int>(std::lround(natural_files / depth_bias)),
+                   1,
+                   std::max(1, total));
     return full_rows(total, files);
   }
   case ArmyFormationIntent::Assault:

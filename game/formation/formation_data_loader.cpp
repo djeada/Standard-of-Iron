@@ -56,11 +56,6 @@ auto read_int(const QJsonObject& obj, const char* key, int fallback) -> int {
   return value.isDouble() ? value.toInt() : fallback;
 }
 
-auto read_bool(const QJsonObject& obj, const char* key, bool fallback) -> bool {
-  auto const value = obj.value(QLatin1String(key));
-  return value.isBool() ? value.toBool() : fallback;
-}
-
 auto read_role_mask(const QJsonObject& obj,
                     const char* key,
                     FormationContentReport& report,
@@ -89,12 +84,6 @@ auto parse_placement(const QString& value) -> std::optional<LinePlacement> {
   }
   if (lowered == QStringLiteral("split_flanks")) {
     return LinePlacement::SplitFlanks;
-  }
-  if (lowered == QStringLiteral("screen")) {
-    return LinePlacement::Screen;
-  }
-  if (lowered == QStringLiteral("trailing")) {
-    return LinePlacement::Trailing;
   }
   return std::nullopt;
 }
@@ -132,25 +121,7 @@ auto parse_line_rule(const QJsonObject& obj,
 
   rule.max_per_row = read_int(obj, "max_per_row", rule.max_per_row);
   rule.min_per_row = read_int(obj, "min_per_row", rule.min_per_row);
-  rule.lateral_spacing_scale =
-      read_float(obj, "lateral_spacing_scale", rule.lateral_spacing_scale);
-  rule.depth_spacing_scale =
-      read_float(obj, "depth_spacing_scale", rule.depth_spacing_scale);
-  rule.line_gap_scale = read_float(obj, "line_gap_scale", rule.line_gap_scale);
-  rule.row_echelon_scale = read_float(obj, "row_echelon_scale", rule.row_echelon_scale);
-  rule.row_stagger_scale = read_float(obj, "row_stagger_scale", rule.row_stagger_scale);
-  rule.lateral_jitter_scale =
-      read_float(obj, "lateral_jitter_scale", rule.lateral_jitter_scale);
-  rule.depth_jitter_scale =
-      read_float(obj, "depth_jitter_scale", rule.depth_jitter_scale);
-  rule.front_offset_scale =
-      read_float(obj, "front_offset_scale", rule.front_offset_scale);
-  rule.flank_gap_scale = read_float(obj, "flank_gap_scale", rule.flank_gap_scale);
   rule.right_side_weight = read_float(obj, "right_side_weight", rule.right_side_weight);
-  rule.flank_forward_step_scale =
-      read_float(obj, "flank_forward_step_scale", rule.flank_forward_step_scale);
-  rule.consumes_depth = read_bool(obj, "consumes_depth", rule.consumes_depth);
-  rule.optional = read_bool(obj, "optional", rule.optional);
 
   if (rule.max_per_row < 1) {
     report.issues.push_back(

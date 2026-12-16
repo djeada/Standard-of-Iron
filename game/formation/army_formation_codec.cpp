@@ -39,6 +39,9 @@ auto slot_to_json(const FormationSlot& slot) -> QJsonObject {
   obj["half_width"] = static_cast<double>(slot.half_width);
   obj["half_depth"] = static_cast<double>(slot.half_depth);
   obj["heavy"] = slot.heavy;
+  if (slot.files != 0) {
+    obj["files"] = slot.files;
+  }
   if (slot.band != BattleBand::None) {
     obj["band"] = QString::fromLatin1(battle_band_to_string(slot.band));
   }
@@ -62,6 +65,7 @@ auto slot_from_json(const QJsonObject& obj) -> FormationSlot {
   slot.half_width = static_cast<float>(obj["half_width"].toDouble(0.5));
   slot.half_depth = static_cast<float>(obj["half_depth"].toDouble(0.5));
   slot.heavy = obj["heavy"].toBool(false);
+  slot.files = obj["files"].toInt(0);
   if (auto band = try_parse_battle_band(obj["band"].toString())) {
     slot.band = *band;
   }
@@ -148,7 +152,6 @@ void write_shape_fields(const ArmyFormation& formation, QJsonObject& obj) {
   obj["frontage"] = static_cast<double>(formation.frontage);
   obj["depth"] = static_cast<double>(formation.depth);
   obj["spacing"] = static_cast<double>(formation.spacing);
-  obj["slot_spacing"] = static_cast<double>(formation.slot_spacing);
   obj["options"] = options_to_json(formation.options);
   obj["requested_frontage"] = static_cast<double>(formation.requested_frontage);
   obj["requested_spacing"] = static_cast<double>(formation.requested_spacing);
@@ -183,8 +186,6 @@ void read_shape_fields(const QJsonObject& obj, ArmyFormation& formation) {
   formation.frontage = static_cast<float>(obj["frontage"].toDouble(0.0));
   formation.depth = static_cast<float>(obj["depth"].toDouble(0.0));
   formation.spacing = static_cast<float>(obj["spacing"].toDouble(1.0));
-  formation.slot_spacing = static_cast<float>(
-      obj["slot_spacing"].toDouble(static_cast<double>(formation.spacing)));
   formation.options = options_from_json(obj["options"].toObject());
   formation.requested_frontage =
       static_cast<float>(obj["requested_frontage"].toDouble(0.0));

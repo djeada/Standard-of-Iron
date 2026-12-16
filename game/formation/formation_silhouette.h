@@ -7,10 +7,8 @@
 
 namespace Game::Formation::planning {
 
+// What each slot's troop is; the ground it covers is on the slot itself.
 struct SlotExtents {
-  std::vector<float> half_width;
-  std::vector<float> half_depth;
-
   std::vector<RoleTagSet> roles;
   std::vector<int> troop;
   std::vector<unsigned char> allied;

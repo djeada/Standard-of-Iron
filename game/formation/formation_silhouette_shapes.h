@@ -17,8 +17,6 @@ struct HollowSquareMembers {
 
 void place_hollow_square(std::vector<FormationSlot>& slot_list,
                          const HollowSquareMembers& members,
-                         const std::vector<float>& half_width,
-                         const std::vector<float>& half_depth,
                          float lateral_gap,
                          float rank_gap);
 
@@ -29,8 +27,6 @@ inline constexpr int k_ring_maximum = 7;
 
 void place_ring(std::vector<FormationSlot>& slot_list,
                 const HollowSquareMembers& members,
-                const std::vector<float>& half_width,
-                const std::vector<float>& half_depth,
                 float lateral_gap,
                 float rank_gap);
 

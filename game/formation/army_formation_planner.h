@@ -55,28 +55,28 @@ struct ArmyFormationRequest {
   bool resolve_terrain{true};
 };
 
-struct ArmyFormationPlan {
+struct ArmyFormationLayout {
   bool valid{false};
   std::string rejection_reason;
 
   FormationDoctrineId doctrine{k_neutral_doctrine};
   ArmyFormationIntent intent{ArmyFormationIntent::FactionDefault};
 
-  QVector3D anchor;
-  float facing{0.0F};
+  float spacing{1.0F};
+  float slot_spacing{1.0F};
   float frontage{0.0F};
   float depth{0.0F};
-  float spacing{1.0F};
-
-  float slot_spacing{1.0F};
   float footprint_gap{0.0F};
 
   std::vector<FormationSlot> slot_list;
-  std::vector<float> slot_clearance;
-  std::vector<float> slot_half_width;
-  std::vector<float> slot_half_depth;
 
-  std::vector<int> slot_files;
+  std::uint64_t signature{0U};
+};
+
+// A layout stood on the ground at `anchor`, turned to `facing`.
+struct ArmyFormationPlan : ArmyFormationLayout {
+  QVector3D anchor;
+  float facing{0.0F};
 
   int blocked_count{0};
   int adjusted_count{0};
@@ -93,29 +93,6 @@ struct ArmyFormationPlan {
 
 // Ranks count from the front; troops standing about level with each other share one.
 void number_ranks(std::vector<FormationSlot>& slot_list, float slot_spacing);
-
-struct ArmyFormationLayout {
-  bool valid{false};
-  std::string rejection_reason;
-
-  FormationDoctrineId doctrine{k_neutral_doctrine};
-  ArmyFormationIntent intent{ArmyFormationIntent::FactionDefault};
-
-  float spacing{1.0F};
-  float slot_spacing{1.0F};
-  float frontage{0.0F};
-  float depth{0.0F};
-  float footprint_gap{0.0F};
-
-  std::vector<FormationSlot> slot_list;
-
-  std::vector<float> slot_clearance;
-  std::vector<float> slot_half_width;
-  std::vector<float> slot_half_depth;
-  std::vector<int> slot_files;
-
-  std::uint64_t signature{0U};
-};
 
 class ArmyFormationPlanner {
 public:
@@ -176,17 +153,6 @@ public:
 
   [[nodiscard]] static auto
   combined_roles(const std::vector<ArmyFormationMember>& members) -> RoleTagSet;
-
-  [[nodiscard]] static auto
-  plan_local_slots(const std::vector<ArmyFormationMember>& members,
-                   const DoctrineIntentTemplate& tmpl,
-                   const ArmyFormationOptions& options,
-                   float spacing,
-                   float requested_frontage,
-                   float facing,
-                   float* slot_spacing_out = nullptr,
-                   int row_cap_override = 0,
-                   int* row_cap_used = nullptr) -> std::vector<FormationSlot>;
 
   static void measure_footprint(const Engine::Core::Entity& entity,
                                 float fallback_radius,
