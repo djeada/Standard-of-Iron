@@ -790,6 +790,53 @@ TEST_F(ArmyFormationPlannerTest, ThreeFightersMakeTheShapeTheyAreGiven) {
   EXPECT_GT(lateral_span(wedge), 1.0F);
 }
 
+TEST_F(ArmyFormationPlannerTest, TheStartingArmyKeepsEveryShapesOutline) {
+  // A skirmish start hands out one squad of swords, one of missiles, the
+  // commander, a healer and three building crews. Each role used to draw
+  // ranks of its own behind the lone sword squad, so every shape the panel
+  // offered came out as the same single file.
+  auto const starting_army = [](Engine::Core::World& world) {
+    std::vector<Engine::Core::EntityID> units;
+    float x = -12.0F;
+    for (auto const type : {SpawnType::Builder,
+                            SpawnType::Swordsman,
+                            SpawnType::Builder,
+                            SpawnType::Slinger,
+                            SpawnType::CarthageSwordCommander,
+                            SpawnType::Healer,
+                            SpawnType::Builder}) {
+      units.push_back(add_unit(world, type, NationID::Carthage, x, -6.0F));
+      x += 4.0F;
+    }
+    return units;
+  };
+
+  Engine::Core::World line_world;
+  auto const line =
+      plan_for(line_world, starting_army(line_world), ArmyFormationIntent::Line);
+  Engine::Core::World column_world;
+  auto const column =
+      plan_for(column_world, starting_army(column_world), ArmyFormationIntent::Column);
+  Engine::Core::World wedge_world;
+  auto const wedge =
+      plan_for(wedge_world, starting_army(wedge_world), ArmyFormationIntent::Assault);
+  ASSERT_TRUE(line.valid && column.valid && wedge.valid);
+
+  EXPECT_GT(lateral_span(line), depth_span(line) * 2.0F) << "the line is not broad";
+  EXPECT_GT(depth_span(column), lateral_span(column) * 2.0F)
+      << "the column is not long";
+  EXPECT_GT(lateral_span(line), lateral_span(column) * 3.0F);
+
+  auto const depths = distinct_rounded(wedge, false, 0.5F);
+  ASSERT_GE(depths.size(), 3U) << "the wedge has no taper";
+  int at_point = 0;
+  for (const auto& slot : wedge.slot_list) {
+    at_point += std::abs(slot.local_offset.z() - depths.back()) < 0.5F ? 1 : 0;
+  }
+  EXPECT_EQ(at_point, 1);
+  EXPECT_GT(lateral_span(wedge), depth_span(wedge) * 0.5F) << "the wedge is a file";
+}
+
 TEST_F(ArmyFormationPlannerTest, ChangingFormationDropsTheOldShapesManoeuvre) {
   Engine::Core::World world;
   auto const units = infantry(world, 6);

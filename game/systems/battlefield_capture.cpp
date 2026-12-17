@@ -178,14 +178,14 @@ void spawn_line(ScenarioWorld& scenario,
   float const facing = owner == k_player_owner ? 90.0F : -90.0F;
   Game::Formation::March::Frame const ground{{anchor_x, 0.0F, anchor_z}, facing};
 
-  Game::Formation::ArmyFormationPlan line{
-      .valid = true,
-      .intent = Game::Formation::ArmyFormationIntent::Line,
-      .anchor = ground.anchor,
-      .facing = facing,
-      .frontage = static_cast<float>(files) * 1.35F,
-      .spacing = 1.35F,
-      .slot_spacing = 1.35F};
+  Game::Formation::ArmyFormationPlan line;
+  line.valid = true;
+  line.intent = Game::Formation::ArmyFormationIntent::Line;
+  line.anchor = ground.anchor;
+  line.facing = facing;
+  line.frontage = static_cast<float>(files) * 1.35F;
+  line.spacing = 1.35F;
+  line.slot_spacing = 1.35F;
   std::vector<Engine::Core::EntityID> members;
   for (int index = 0; index < count; ++index) {
     Game::Formation::FormationSlot slot{.id = index, .rank = index / files};

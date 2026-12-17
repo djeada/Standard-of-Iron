@@ -171,7 +171,6 @@ void ArmyFormationRegistry::apply_plan(FormationGroupID id,
   formation->frontage = plan.frontage;
   formation->depth = plan.depth;
   formation->spacing = plan.spacing;
-  formation->slot_spacing = plan.slot_spacing;
   formation->slot_list = plan.slot_list;
   formation->compressed = plan.narrowed;
   formation->route.clear();

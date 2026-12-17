@@ -8,6 +8,9 @@
       "depth_scale": 1.3,
       "spacing_scale": 0.78,
       "reserve_rows": 1,
+      "unit_files_aspect": 2.2,
+      "max_frontage": 85,
+      "max_depth": 0,
       "default_flank": "balanced",
       "default_ranged": "rear",
       "lines": [
@@ -23,29 +26,23 @@
             "support"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.92,
-          "depth_spacing_scale": 0.94,
-          "line_gap_scale": 0.55
+          "min_per_row": 2
         },
         {
           "role": "centre",
           "match_any": [
             "line_infantry",
             "heavy_infantry",
-            "shielded",
-            "spear_infantry"
+            "spear_infantry",
+            "shielded"
           ],
           "exclude": [
+            "ranged",
             "cavalry",
-            "mounted",
-            "ranged"
+            "mounted"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.95,
-          "depth_spacing_scale": 0.96,
-          "line_gap_scale": 0.6
+          "min_per_row": 2
         },
         {
           "role": "ranged",
@@ -54,14 +51,11 @@
           ],
           "exclude": [
             "cavalry",
-            "mounted",
-            "siege"
+            "siege",
+            "mounted"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.98,
-          "depth_spacing_scale": 0.95,
-          "line_gap_scale": 0.7
+          "min_per_row": 2
         },
         {
           "role": "siege",
@@ -69,10 +63,7 @@
             "siege"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.3,
-          "depth_spacing_scale": 1.1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -80,8 +71,7 @@
             "command"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "line_gap_scale": 0.6
+          "min_per_row": 1
         },
         {
           "role": "reserve",
@@ -95,8 +85,7 @@
             "command"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.6
+          "min_per_row": 1
         },
         {
           "role": "left_flank",
@@ -105,25 +94,25 @@
             "mounted"
           ],
           "placement": "split_flanks",
+          "right_side_weight": 0.5,
           "max_per_row": 3,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 0.98,
-          "flank_gap_scale": 1.2,
-          "consumes_depth": false
+          "min_per_row": 1
         },
         {
           "role": "reserve",
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         }
       ]
     },
     "line": {
-      "frontage_scale": 1.0,
+      "frontage_scale": 1,
       "depth_scale": 1.1,
       "spacing_scale": 0.78,
       "reserve_rows": 1,
+      "unit_files_aspect": 3,
+      "max_frontage": 125,
+      "max_depth": 0,
       "default_flank": "balanced",
       "default_ranged": "rear",
       "lines": [
@@ -139,29 +128,23 @@
             "support"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.92,
-          "depth_spacing_scale": 0.94,
-          "line_gap_scale": 0.55
+          "min_per_row": 2
         },
         {
           "role": "centre",
           "match_any": [
             "line_infantry",
             "heavy_infantry",
-            "shielded",
-            "spear_infantry"
+            "spear_infantry",
+            "shielded"
           ],
           "exclude": [
+            "ranged",
             "cavalry",
-            "mounted",
-            "ranged"
+            "mounted"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.95,
-          "depth_spacing_scale": 0.96,
-          "line_gap_scale": 0.6
+          "min_per_row": 2
         },
         {
           "role": "ranged",
@@ -170,14 +153,11 @@
           ],
           "exclude": [
             "cavalry",
-            "mounted",
-            "siege"
+            "siege",
+            "mounted"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.98,
-          "depth_spacing_scale": 0.95,
-          "line_gap_scale": 0.7
+          "min_per_row": 2
         },
         {
           "role": "siege",
@@ -185,10 +165,7 @@
             "siege"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.3,
-          "depth_spacing_scale": 1.1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -196,8 +173,7 @@
             "command"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "line_gap_scale": 0.6
+          "min_per_row": 1
         },
         {
           "role": "reserve",
@@ -211,8 +187,7 @@
             "command"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.6
+          "min_per_row": 1
         },
         {
           "role": "left_flank",
@@ -221,25 +196,27 @@
             "mounted"
           ],
           "placement": "split_flanks",
+          "right_side_weight": 0.5,
           "max_per_row": 3,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 0.98,
-          "flank_gap_scale": 1.2,
-          "consumes_depth": false
+          "min_per_row": 1
         },
         {
           "role": "reserve",
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         }
       ]
     },
     "column": {
       "frontage_scale": 0.35,
-      "depth_scale": 1.0,
+      "depth_scale": 1,
       "spacing_scale": 0.75,
       "reserve_rows": 0,
+      "unit_files_aspect": 0.6,
+      "max_frontage": 32,
+      "max_depth": 70,
+      "default_flank": "balanced",
+      "default_ranged": "rear",
       "lines": [
         {
           "role": "vanguard",
@@ -255,13 +232,11 @@
           "match_any": [
             "line_infantry",
             "heavy_infantry",
-            "shielded",
-            "spear_infantry"
+            "spear_infantry",
+            "shielded"
           ],
           "max_per_row": 2,
-          "min_per_row": 1,
-          "depth_spacing_scale": 1.05,
-          "lateral_jitter_scale": 0.0
+          "min_per_row": 1
         },
         {
           "role": "ranged",
@@ -270,13 +245,11 @@
           ],
           "exclude": [
             "cavalry",
-            "mounted",
-            "siege"
+            "siege",
+            "mounted"
           ],
           "max_per_row": 2,
-          "min_per_row": 1,
-          "depth_spacing_scale": 1.05,
-          "lateral_jitter_scale": 0.0
+          "min_per_row": 1
         },
         {
           "role": "siege",
@@ -284,9 +257,7 @@
             "siege"
           ],
           "max_per_row": 1,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.2,
-          "depth_spacing_scale": 1.2
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -322,6 +293,9 @@
       "depth_scale": 1.45,
       "spacing_scale": 0.7,
       "reserve_rows": 2,
+      "unit_files_aspect": 2,
+      "max_frontage": 80,
+      "max_depth": 0,
       "default_flank": "balanced",
       "default_ranged": "rear",
       "lines": [
@@ -337,29 +311,23 @@
             "support"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.92,
-          "depth_spacing_scale": 0.94,
-          "line_gap_scale": 0.55
+          "min_per_row": 2
         },
         {
           "role": "centre",
           "match_any": [
             "line_infantry",
             "heavy_infantry",
-            "shielded",
-            "spear_infantry"
+            "spear_infantry",
+            "shielded"
           ],
           "exclude": [
+            "ranged",
             "cavalry",
-            "mounted",
-            "ranged"
+            "mounted"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.95,
-          "depth_spacing_scale": 0.96,
-          "line_gap_scale": 0.6
+          "min_per_row": 2
         },
         {
           "role": "ranged",
@@ -368,14 +336,11 @@
           ],
           "exclude": [
             "cavalry",
-            "mounted",
-            "siege"
+            "siege",
+            "mounted"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.98,
-          "depth_spacing_scale": 0.95,
-          "line_gap_scale": 0.7
+          "min_per_row": 2
         },
         {
           "role": "siege",
@@ -383,10 +348,7 @@
             "siege"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.3,
-          "depth_spacing_scale": 1.1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -394,8 +356,7 @@
             "command"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "line_gap_scale": 0.6
+          "min_per_row": 1
         },
         {
           "role": "reserve",
@@ -409,8 +370,7 @@
             "command"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.6
+          "min_per_row": 1
         },
         {
           "role": "left_flank",
@@ -419,17 +379,14 @@
             "mounted"
           ],
           "placement": "split_flanks",
+          "right_side_weight": 0.5,
           "max_per_row": 3,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 0.98,
-          "flank_gap_scale": 1.2,
-          "consumes_depth": false
+          "min_per_row": 1
         },
         {
           "role": "reserve",
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         }
       ]
     },
@@ -438,6 +395,9 @@
       "depth_scale": 1.55,
       "spacing_scale": 0.72,
       "reserve_rows": 1,
+      "unit_files_aspect": 2,
+      "max_frontage": 80,
+      "max_depth": 0,
       "default_flank": "balanced",
       "default_ranged": "rear",
       "lines": [
@@ -453,29 +413,23 @@
             "support"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.92,
-          "depth_spacing_scale": 0.94,
-          "line_gap_scale": 0.55
+          "min_per_row": 2
         },
         {
           "role": "centre",
           "match_any": [
             "line_infantry",
             "heavy_infantry",
-            "shielded",
-            "spear_infantry"
+            "spear_infantry",
+            "shielded"
           ],
           "exclude": [
+            "ranged",
             "cavalry",
-            "mounted",
-            "ranged"
+            "mounted"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.95,
-          "depth_spacing_scale": 0.96,
-          "line_gap_scale": 0.6
+          "min_per_row": 2
         },
         {
           "role": "ranged",
@@ -484,14 +438,11 @@
           ],
           "exclude": [
             "cavalry",
-            "mounted",
-            "siege"
+            "siege",
+            "mounted"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.98,
-          "depth_spacing_scale": 0.95,
-          "line_gap_scale": 0.7
+          "min_per_row": 2
         },
         {
           "role": "siege",
@@ -499,10 +450,7 @@
             "siege"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.3,
-          "depth_spacing_scale": 1.1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -510,8 +458,7 @@
             "command"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "line_gap_scale": 0.6
+          "min_per_row": 1
         },
         {
           "role": "reserve",
@@ -525,8 +472,7 @@
             "command"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.6
+          "min_per_row": 1
         },
         {
           "role": "left_flank",
@@ -535,17 +481,14 @@
             "mounted"
           ],
           "placement": "split_flanks",
+          "right_side_weight": 0.5,
           "max_per_row": 3,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 0.98,
-          "flank_gap_scale": 1.2,
-          "consumes_depth": false
+          "min_per_row": 1
         },
         {
           "role": "reserve",
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         }
       ]
     },
@@ -554,8 +497,15 @@
       "depth_scale": 1.5,
       "spacing_scale": 0.78,
       "reserve_rows": 1,
+      "unit_files_aspect": 2.2,
+      "max_frontage": 85,
+      "max_depth": 0,
       "default_flank": "balanced",
       "default_ranged": "rear",
+      "requires_roles": [
+        "siege"
+      ],
+      "requirement_hint": "Requires at least one siege engine in the selection.",
       "lines": [
         {
           "role": "vanguard",
@@ -569,29 +519,23 @@
             "support"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.92,
-          "depth_spacing_scale": 0.94,
-          "line_gap_scale": 0.55
+          "min_per_row": 2
         },
         {
           "role": "centre",
           "match_any": [
             "line_infantry",
             "heavy_infantry",
-            "shielded",
-            "spear_infantry"
+            "spear_infantry",
+            "shielded"
           ],
           "exclude": [
+            "ranged",
             "cavalry",
-            "mounted",
-            "ranged"
+            "mounted"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.95,
-          "depth_spacing_scale": 0.96,
-          "line_gap_scale": 0.6
+          "min_per_row": 2
         },
         {
           "role": "ranged",
@@ -600,14 +544,11 @@
           ],
           "exclude": [
             "cavalry",
-            "mounted",
-            "siege"
+            "siege",
+            "mounted"
           ],
           "max_per_row": 6,
-          "min_per_row": 2,
-          "lateral_spacing_scale": 0.98,
-          "depth_spacing_scale": 0.95,
-          "line_gap_scale": 0.7
+          "min_per_row": 2
         },
         {
           "role": "siege",
@@ -615,10 +556,7 @@
             "siege"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 1.3,
-          "depth_spacing_scale": 1.1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         },
         {
           "role": "command",
@@ -626,8 +564,7 @@
             "command"
           ],
           "max_per_row": 4,
-          "min_per_row": 1,
-          "line_gap_scale": 0.6
+          "min_per_row": 1
         },
         {
           "role": "reserve",
@@ -641,8 +578,7 @@
             "command"
           ],
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.6
+          "min_per_row": 1
         },
         {
           "role": "left_flank",
@@ -651,23 +587,16 @@
             "mounted"
           ],
           "placement": "split_flanks",
+          "right_side_weight": 0.5,
           "max_per_row": 3,
-          "min_per_row": 1,
-          "lateral_spacing_scale": 0.98,
-          "flank_gap_scale": 1.2,
-          "consumes_depth": false
+          "min_per_row": 1
         },
         {
           "role": "reserve",
           "max_per_row": 6,
-          "min_per_row": 1,
-          "line_gap_scale": 0.9
+          "min_per_row": 1
         }
-      ],
-      "requires_roles": [
-        "siege"
-      ],
-      "requirement_hint": "Requires at least one siege engine in the selection."
+      ]
     }
   }
 }

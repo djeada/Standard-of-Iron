@@ -142,11 +142,9 @@ TEST_F(FormationDragShapeTest, TheReportedSlotSpacingIsWhatTheSlotsActuallyUse) 
 
   EXPECT_GT(plan.slot_spacing, plan.spacing);
 
-  ASSERT_EQ(plan.slot_half_width.size(), plan.slot_list.size());
-  ASSERT_EQ(plan.slot_half_depth.size(), plan.slot_list.size());
   float widest = 0.0F;
-  for (auto const half : plan.slot_half_width) {
-    widest = std::max(widest, half);
+  for (const auto& slot : plan.slot_list) {
+    widest = std::max(widest, slot.half_width);
   }
   EXPECT_GT(widest, 2.0F) << "a squad of men is metres wide, not a token";
 }

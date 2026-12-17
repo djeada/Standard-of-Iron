@@ -7,9 +7,11 @@ Two independent layers live here. They are never mixed.
 | Unit layout | `unit_layouts/` | soldiers inside **one** troop entity | `Game::Formation::UnitLayoutSystem`, renderer |
 | Army formation | `army/` | placement of **many** troop entities | `Game::Formation::ArmyFormationPlanner`, player commands, AI |
 
-Both are optional: every id shipped here also exists as a built-in default in
-`game/formation/`. A file in this directory **overlays** the built-in of the same
-`id`, so a partial file only has to list the fields it changes.
+Unit layouts also exist as built-in defaults in `game/formation/`, and a file
+in `unit_layouts/` **overlays** the built-in of the same `id`, so a partial file
+only has to list the fields it changes. Army doctrines exist only here: each
+file is the whole doctrine, and `neutral.json` is the one used for troops whose
+nation names no doctrine.
 
 `content_validator` fails the build on unknown role tags, unknown layout ids
 referenced by troops, doctrines without a `faction_default` template, and
@@ -51,16 +53,31 @@ closer than `min_separation_scale` of the nominal spacing.
   "intents": {
     "faction_default": {
       "frontage_scale": 1.0,
+      "depth_scale": 1.0,
+      "spacing_scale": 1.0,
       "reserve_rows": 1,
+      "unit_files_aspect": 2.6,
+      "max_frontage": 95,
+      "max_depth": 0,
+      "default_flank": "balanced",
+      "default_ranged": "rear",
       "lines": [
         {
           "role": "screen",
           "match_any": ["spear_infantry"],
           "exclude": ["cavalry"],
-          "placement": "centre_block",
-          "max_per_row": 8
+          "max_per_row": 8,
+          "min_per_row": 2
         },
-        { "role": "reserve", "max_per_row": 6 }
+        {
+          "role": "left_flank",
+          "match_any": ["cavalry", "mounted"],
+          "placement": "split_flanks",
+          "right_side_weight": 0.5,
+          "max_per_row": 3,
+          "min_per_row": 1
+        },
+        { "role": "reserve", "max_per_row": 6, "min_per_row": 1 }
       ]
     }
   }
@@ -68,9 +85,15 @@ closer than `min_separation_scale` of the nominal spacing.
 ```
 
 Lines are matched in order; the first rule whose `match_any` / `match_all` /
-`exclude` masks accept a troop's role tags claims it. A rule with no masks is a
-catch-all and must come last — without one, troops with unusual roles would be
-appended to whatever the final rule is.
+`exclude` masks accept a troop's role tags claims it, and gives it the line's
+`role`. A rule with no masks is a catch-all and must come last — without one,
+troops with unusual roles would be appended to whatever the final rule is.
+
+A line only decides who stands where: lines stand front to back in the order
+listed, and the intent draws the shape. `split_flanks` sends a line's riders
+out to both wings, `right_side_weight` of them to the right. `max_per_row` and
+`min_per_row` size the line's ranks, which decides how many troops make up the
+rear rank that `reserve_rows` holds back.
 
 Templates never name concrete troop ids. They select on the role tags a troop
 declares in its own `formation` block:

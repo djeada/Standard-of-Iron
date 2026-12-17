@@ -37,6 +37,15 @@ may change in any release — see [Save compatibility](#save-compatibility).
     - The placement preview draws the ground each company will stand on, with
       its front edge and role. Cancelling a placement changes nothing.
     - The "On the march" option is gone; an army on the march keeps its shape.
+    - Each formation keeps its own outline whatever the army is made of. A
+      small mixed army, such as the starting one, came out as one long file
+      in every formation but Defensive. Fighters stand in front, missile
+      troops screen ahead or stand behind, and engines, the commander and
+      workers stand at the back. An army of horsemen alone takes every shape
+      too; it used to stand in one block whatever was asked.
+    - Troops walk face first to their places and turn to the front when
+      they arrive. They used to shuffle sideways or backwards over many
+      metres.
 - **Horses and war elephants are dressed and move like it.**
     - Cavalry horses wear their saddle, bridle, breast strap, cloth and
       barding. They were drawn bare. The reins run from the bit through

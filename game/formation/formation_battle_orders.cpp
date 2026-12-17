@@ -100,12 +100,8 @@ public:
   }
 
 private:
-  [[nodiscard]] auto hw(std::size_t i) const -> float {
-    return i < m_extents.half_width.size() ? m_extents.half_width[i] : 0.5F;
-  }
-  [[nodiscard]] auto hd(std::size_t i) const -> float {
-    return i < m_extents.half_depth.size() ? m_extents.half_depth[i] : 0.5F;
-  }
+  [[nodiscard]] auto hw(std::size_t i) const -> float { return m_slots[i].half_width; }
+  [[nodiscard]] auto hd(std::size_t i) const -> float { return m_slots[i].half_depth; }
   [[nodiscard]] auto roles(std::size_t i) const -> RoleTagSet {
     return i < m_extents.roles.size() ? m_extents.roles[i] : 0U;
   }
@@ -512,8 +508,6 @@ void BattleOrderLayout::place_elephant_screen() {
     SlotExtents sub_extents;
     for (auto const i : body) {
       sub_slots.push_back(m_slots[i]);
-      sub_extents.half_width.push_back(hw(i));
-      sub_extents.half_depth.push_back(hd(i));
       sub_extents.roles.push_back(roles(i));
       sub_extents.troop.push_back(troop(i));
       sub_extents.allied.push_back(allied(i) ? 1U : 0U);

@@ -32,12 +32,17 @@ constexpr float k_engaged_share = 0.34F;
 // Troops steer for where their place will be this much later.
 constexpr float k_lead_seconds = 1.0F;
 
-// A troop with this far to go over its next few seconds turns to where it is
-// walking, unless that is close enough to its front anyway. The sweep of a wheel does
-// not count: a troop in its place keeps the front of the army.
+// A troop with more than a shuffle to go over its next few seconds turns and
+// walks there face first, unless that is close to its front anyway; it faces
+// the front again once it is nearly in its place. Its own body facing says
+// which of the two it is doing, so a troop at either edge does not twitch
+// between them. The sweep of a wheel does not count: a troop in its place
+// keeps the front of the army.
 constexpr float k_horizon_seconds = 3.0F;
-constexpr float k_turn_to_walk_metres = 4.0F;
+constexpr float k_turn_to_walk_metres = 2.5F;
+constexpr float k_face_front_metres = 1.0F;
 constexpr float k_turn_to_walk_degrees = 30.0F;
+constexpr float k_keep_walking_degrees = 15.0F;
 
 constexpr float k_least_pace = 0.05F;
 
@@ -45,6 +50,7 @@ struct Marcher {
   const FormationSlot* slot{nullptr};
   QVector3D offset;
   QVector3D position;
+  float yaw{0.0F};
   float walking_speed{0.0F};
   float speed{0.0F};
   bool fighting{false};
@@ -97,6 +103,7 @@ auto marchers_of(Engine::Core::World& world,
         {.slot = &slot,
          .offset = slot.local_offset + manoeuvres[i].offset,
          .position = {transform->position.x, 0.0F, transform->position.z},
+         .yaw = transform->rotation.y,
          .walking_speed = unit->speed,
          .speed =
              unit->speed *
@@ -157,12 +164,19 @@ auto motion_of(const Course& course, const std::vector<Marcher>& marchers) -> Mo
   return anyone && !is_engaged(marchers) ? with_pace(motion, readiness) : Motion{};
 }
 
-auto facing_on_the_way(const QVector3D& way, float own) -> float {
+auto facing_on_the_way(const QVector3D& way, float front, float body) -> float {
+  using Game::Systems::signed_yaw_delta;
   float const walking = Game::Systems::yaw_degrees_from_direction(way.x(), way.z());
-  bool const turns =
-      flat_length(way) > k_turn_to_walk_metres &&
-      std::abs(Game::Systems::signed_yaw_delta(own, walking)) > k_turn_to_walk_degrees;
-  return turns ? walking : own;
+  bool const walks_face_first =
+      std::abs(signed_yaw_delta(body, walking)) < k_turn_to_walk_degrees &&
+      std::abs(signed_yaw_delta(body, front)) > k_turn_to_walk_degrees * 0.5F;
+  float const far_enough =
+      walks_face_first ? k_face_front_metres : k_turn_to_walk_metres;
+  float const off_front =
+      walks_face_first ? k_keep_walking_degrees : k_turn_to_walk_degrees;
+  bool const turns = flat_length(way) > far_enough &&
+                     std::abs(signed_yaw_delta(front, walking)) > off_front;
+  return turns ? walking : front;
 }
 
 auto plan_route(Engine::Core::World& world,
@@ -273,17 +287,21 @@ auto steps(Engine::Core::World& world,
     }
     auto const target = target_in(ahead.frame, marcher, motion.heading, room);
     QVector3D const way = target - marcher.position;
-    QVector3D const coming = further.place(marcher.offset) - marcher.position;
+    // Where it will really walk, waiting for the army to come up included:
+    // a troop ahead of its place only steps aside into its file.
+    QVector3D const coming =
+        target_in(further, marcher, motion.heading, room) - marcher.position;
     float const wanted = flat_length(way) / k_lead_seconds;
-    result.push_back(
-        {.troop = marcher.slot->occupant,
-         .target = target,
-         .facing = facing_on_the_way(
-             coming, marcher.slot->facing + ahead.frame.facing - formation.facing),
-         .pace =
-             std::max(k_least_pace,
-                      marcher.walking_speed * std::min(1.0F, wanted / marcher.speed)),
-         .distance = flat_length(way)});
+    result.push_back({.troop = marcher.slot->occupant,
+                      .target = target,
+                      .facing = facing_on_the_way(
+                          coming,
+                          marcher.slot->facing + ahead.frame.facing - formation.facing,
+                          marcher.yaw),
+                      .pace = std::max(k_least_pace,
+                                       marcher.walking_speed *
+                                           std::min(1.0F, wanted / marcher.speed)),
+                      .distance = flat_length(way)});
   }
   return result;
 }

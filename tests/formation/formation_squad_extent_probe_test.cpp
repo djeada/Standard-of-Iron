@@ -112,10 +112,10 @@ protected:
         auto const delta =
             plan.slot_list[i].local_offset - plan.slot_list[j].local_offset;
 
-        float const gap_x =
-            std::abs(delta.x()) - (plan.slot_half_width[i] + plan.slot_half_width[j]);
-        float const gap_z =
-            std::abs(delta.z()) - (plan.slot_half_depth[i] + plan.slot_half_depth[j]);
+        auto const& a = plan.slot_list[i];
+        auto const& b = plan.slot_list[j];
+        float const gap_x = std::abs(delta.x()) - (a.half_width + b.half_width);
+        float const gap_z = std::abs(delta.z()) - (a.half_depth + b.half_depth);
         worst = std::max(worst, -std::max(gap_x, gap_z));
       }
     }
@@ -328,8 +328,8 @@ TEST_F(FormationFootprintTest, ReportsTheShapeOfEachIntent) {
     auto const plan = plan_for(world, ids, intent);
     ASSERT_TRUE(plan.valid) << plan.rejection_reason;
     int files = 0;
-    for (auto const f : plan.slot_files) {
-      files = std::max(files, f);
+    for (const auto& slot : plan.slot_list) {
+      files = std::max(files, slot.files);
     }
     std::printf("%-16s %6.1f x %6.1f m  ranks=%2d files=%2d  unit_files=%2d  "
                 "worst_overlap=%+.2f\n",

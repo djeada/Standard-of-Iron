@@ -34,6 +34,10 @@ public:
 
   static auto load_all(const QString& root_path = QString()) -> FormationContentReport;
 
+  // Only the army doctrines (army/*.json), which are data alone.
+  static auto
+  load_doctrines(const QString& root_path = QString()) -> FormationContentReport;
+
   static auto load_doctrine(const QJsonObject& root,
                             FormationContentReport& report,
                             const QString& source) -> bool;

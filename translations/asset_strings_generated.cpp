@@ -13,7 +13,7 @@ namespace {
 
 // clang-format off
 [[maybe_unused]] const char* const k_asset_strings[] = {
-    // 1411 strings across 10 contexts.
+    // 1415 strings across 10 contexts.
     // ---- Missions (613) ----
     QT_TRANSLATE_NOOP("Missions", "202 BC, near Zama in Africa: Publius Cornelius Scipio - son of the consul of 218, soon to be called Africanus - drew up his maniples one behind another instead of in the usual chequer, leaving straight lanes held by velites through which Hannibal's eighty elephants could be driven or let pass. Masinissa's Numidian horse on the right and Laelius's Italian cavalry on the left drove Hannibal's cavalry off the field. Hannibal's three lines - Ligurian, Gallic, Balearic and Moorish mercenaries; Carthaginian and African levies; his veterans of Italy held back in the third - fought the legions to a standstill until the Roman and Numidian cavalry returned and struck the third line from behind. The Iron Sepulcher's intervention is the campaign's deliberate dark-fantasy break from history."),
     QT_TRANSLATE_NOOP("Missions", "203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold."),
@@ -850,10 +850,14 @@ namespace {
     QT_TRANSLATE_NOOP("Units", "War elephants terrified armies that had never met them, and were nearly useless against those that had."),
     QT_TRANSLATE_NOOP("Units", "Wins the straight infantry fight against spears, and overruns unescorted siege in seconds."),
 
-    // ---- Formation (5) ----
+    // ---- Formation (9) ----
     QT_TRANSLATE_NOOP("Formation", "Carthage"),
+    QT_TRANSLATE_NOOP("Formation", "Neutral"),
     QT_TRANSLATE_NOOP("Formation", "Requires at least one siege engine in the selection."),
     QT_TRANSLATE_NOOP("Formation", "Requires cavalry or mounted troops to close the encirclement."),
+    QT_TRANSLATE_NOOP("Formation", "Requires infantry to form the crescent."),
+    QT_TRANSLATE_NOOP("Formation", "Requires infantry to form the maniples."),
+    QT_TRANSLATE_NOOP("Formation", "Requires war elephants in the selection."),
     QT_TRANSLATE_NOOP("Formation", "Roman Republic"),
     QT_TRANSLATE_NOOP("Formation", "The Iron Sepulcher"),
 
