@@ -1,0 +1,107 @@
+name: Record README gameplay
+on:
+  push:
+    branches: [capture/readme-footage]
+    paths: [.github/workflows/readme-footage.yml]
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+      BUILD_TYPE: Debug
+      QT_VERSION: "6.8.2"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730 # v4.3.1
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          cache: true
+          modules: qt5compat qtmultimedia
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build libgl1-mesa-dev libegl1 ffmpeg mold \
+            xvfb xauth libgl1-mesa-dri libxcb-cursor0 libxkbcommon-x11-0
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
+        with:
+          key: pr-fast-ubuntu-24.04-${{ env.BUILD_TYPE }}
+          max-size: 3G
+          save: false
+          verbose: 1
+      - name: Cache CMake FetchContent dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps
+          key: deps-ubuntu-24.04-${{ hashFiles('CMakeLists.txt', '**/CMakeLists.txt') }}
+          restore-keys: deps-ubuntu-24.04-
+      - name: Restore baked assets
+        id: baked-assets
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            build/baked-asset-metadata
+            build/bin/assets/creatures/*.bpat
+            build/bin/assets/creatures/*.bpsm
+            build/bin/assets/creatures/*.bprm
+            build/bin/assets/meshes/*.smpk
+            build/bin/assets/meshes/*.rmpk
+          key: baked-assets-v1-ubuntu-24.04-${{ github.sha }}
+          restore-keys: baked-assets-v1-ubuntu-24.04-
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
+            -DDEFAULT_LANG=en \
+            -DSOI_DEBUG_INFO=lines \
+            -DSOI_LINKER=mold \
+            -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
+      - name: Build Arena and bake assets
+        run: cmake --build build --parallel 4 --target arena_app
+      - name: Select short takes from the game’s camera tracks
+        run: |
+          mkdir -p takes
+          python3 - <<'PY'
+          import json, pathlib
+          for name, keep in [('massed_battle', ['lines_collide','the_field','into_the_archers']), ('village_day_life',['market','lane','woodline']), ('commander_duel',['trade','first_clash'])]:
+              spec = json.loads(pathlib.Path(f'tools/arena/promos/{name}.json').read_text())
+              for key in keep:
+                  shot = next(s for s in spec['shots'] if s['name'] == key)
+                  for field in ('caption','transition','shake'):
+                      shot.pop(field,None)
+                  take = dict(id=key, title=key, width=1280, height=720, fps=24, supersample=1, audio=False, record_music=False, gameplay_ui=False, shots=[shot], motion_limits={'minimum_clip_seconds':1,'mean_clip_seconds':1})
+                  pathlib.Path(f'takes/{key}.json').write_text(json.dumps(take))
+          PY
+      - name: Record armies, villagers and commanders under Mesa
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          QT_QPA_PLATFORM: xcb
+          LP_NUM_THREADS: "4"
+        run: |
+          for name in lines_collide market the_field trade lane into_the_archers woodline first_clash; do
+            echo "Recording $name"
+            timeout 360 xvfb-run -a -s "-screen 0 1600x900x24" build/bin/arena_app \
+              --promo-spec "takes/$name.json" --promo-out "$PWD/footage" || echo "::warning::Could not finish $name"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: gameplay
+          path: |
+            footage/**/*.mp4
+            footage/**/shots.json
+            footage/**/*.png
+          retention-days: 2
+          if-no-files-found: error
