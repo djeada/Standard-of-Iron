@@ -21,6 +21,12 @@ using Nation = Game::Systems::NationID;
 using Trigger = ScenarioTriggerKind;
 using Troop = Game::Units::TroopType;
 
+auto guard(float time, bool enabled) {
+  auto step = at(time, Command::RpgGuard, QStringLiteral("rpg_commander"));
+  step.enabled = enabled;
+  return step;
+}
+
 auto commander_action_expectation(QString group_name,
                                   Game::Systems::CombatActions::CombatActionId action,
                                   float start,
@@ -526,11 +532,6 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
     right.health_override = right.max_health_override = 4000;
     s.groups = {commander, front, left, right};
 
-    auto guard = [](float time, bool enabled) {
-      auto step = at(time, Command::RpgGuard, QStringLiteral("rpg_commander"));
-      step.enabled = enabled;
-      return step;
-    };
     s.steps = {
         guard(0.20F, true),
         at(0.40F,
@@ -867,15 +868,13 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
           step.destination = {1.0F, 0.0F, 0.0F};
           return step;
         }(),
-        at(6.10F, Command::RpgGuard, QStringLiteral("rpg_commander")),
-        at(6.18F, Command::RpgSpecial, QStringLiteral("rpg_commander")),
-        [] {
-          auto step = at(6.55F, Command::RpgGuard, QStringLiteral("rpg_commander"));
-          step.enabled = false;
-          return step;
-        }(),
+        // Open the shields just before cutting. The bash lasts half a
+        // second, and a turned blade cannot start a light chain.
+        guard(6.65F, true),
+        at(6.97F, Command::RpgSpecial, QStringLiteral("rpg_commander")),
+        guard(7.02F, false),
         at(7.05F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
-        at(8.23F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
+        at(7.88F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
         at(8.95F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
         at(9.55F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
         at(10.18F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
@@ -969,6 +968,11 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
 
         at(1.00F, Command::RpgHeavyAttack, QStringLiteral("rpg_commander")),
         at(1.85F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
+        // Survive the counterattack and earn the opening. Trying to cut
+        // through a live commander finisher gets the opener interrupted.
+        guard(3.70F, true),
+        at(5.85F, Command::RpgSpecial, QStringLiteral("rpg_commander")),
+        guard(5.94F, false),
         at(6.00F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
         at(6.75F, Command::RpgHeavyAttack, QStringLiteral("rpg_commander")),
         at(7.35F, Command::RpgJump, QStringLiteral("rpg_commander")),
@@ -1060,8 +1064,16 @@ auto build_rpg_combat_definitions() -> std::vector<ArenaScenarioDefinition> {
           step.destination = {-1.0F, 0.0F, 0.0F};
           return step;
         }(),
+        // Close after the roll, then let the thrust carry the last step.
+        // Holding forward through contact walks past the front rank.
+        [] {
+          auto step = at(6.28F, Command::RpgMove, QStringLiteral("rpg_commander"));
+          step.destination = {0.0F, 0.0F, 1.0F};
+          return step;
+        }(),
         at(6.35F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
-        at(6.88F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
+        at(6.65F, Command::RpgMove, QStringLiteral("rpg_commander")),
+        at(6.78F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
         at(7.48F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
         at(8.18F, Command::RpgPrimaryAttack, QStringLiteral("rpg_commander")),
     };

@@ -2,6 +2,8 @@
 
 #include <QVector3D>
 
+#include <span>
+
 #include "game/core/component_economy.h"
 #include "render/entity/building_archetype_desc.h"
 
@@ -14,19 +16,24 @@ struct FarmFieldPalette {
   QVector3D soil{0.34F, 0.27F, 0.19F};
   QVector3D soil_dark{0.24F, 0.19F, 0.14F};
   QVector3D soil_light{0.43F, 0.35F, 0.25F};
-  QVector3D sprout{0.39F, 0.56F, 0.27F};
-  QVector3D leaf{0.35F, 0.49F, 0.24F};
-  QVector3D leaf_dark{0.26F, 0.37F, 0.19F};
-  QVector3D stalk_green{0.51F, 0.58F, 0.32F};
-  QVector3D stalk_gold{0.78F, 0.71F, 0.48F};
-  QVector3D stalk_gold_dark{0.59F, 0.52F, 0.34F};
-  QVector3D head_green{0.55F, 0.60F, 0.34F};
-  QVector3D head_gold{0.82F, 0.72F, 0.45F};
-  QVector3D head_gold_light{0.91F, 0.83F, 0.59F};
-  QVector3D head_gold_dark{0.65F, 0.55F, 0.34F};
-  QVector3D awn{0.88F, 0.81F, 0.59F};
-  QVector3D stubble{0.70F, 0.61F, 0.41F};
+  QVector3D sprout{0.44F, 0.68F, 0.25F};
+  QVector3D leaf{0.29F, 0.50F, 0.17F};
+  QVector3D leaf_dark{0.15F, 0.29F, 0.11F};
+  QVector3D stalk_green{0.49F, 0.60F, 0.23F};
+  QVector3D stalk_gold{0.72F, 0.57F, 0.27F};
+  QVector3D stalk_gold_dark{0.40F, 0.33F, 0.15F};
+  QVector3D head_green{0.70F, 0.75F, 0.33F};
+  QVector3D head_gold{0.88F, 0.66F, 0.27F};
+  QVector3D head_gold_light{0.99F, 0.84F, 0.49F};
+  QVector3D head_gold_dark{0.70F, 0.44F, 0.15F};
+  QVector3D awn{1.0F, 0.87F, 0.51F};
+  QVector3D stubble{0.76F, 0.57F, 0.28F};
   QVector3D ash{0.16F, 0.14F, 0.12F};
+};
+
+struct FarmFieldClearing {
+  QVector3D center;
+  float radius;
 };
 
 struct FarmFieldSpec {
@@ -39,12 +46,18 @@ struct FarmFieldSpec {
   int seed{7};
   bool rows_along_x{true};
   bool worker_clearings{false};
+  std::span<const FarmFieldClearing> clearings{};
 };
 
 void add_farm_field(BuildingArchetypeDesc& desc,
                     const FarmFieldSpec& spec,
                     const FarmFieldPalette& palette,
                     int stage);
+
+void add_granary_front(BuildingArchetypeDesc& desc,
+                       const QVector3D& doorstep,
+                       const QVector3D& boards,
+                       const QVector3D& timber);
 
 void add_farm_scarecrow(BuildingArchetypeDesc& desc,
                         const QVector3D& base,

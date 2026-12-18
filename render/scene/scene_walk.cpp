@@ -432,21 +432,22 @@ void Renderer::render_world(Engine::Core::World* world) {
 
   const DrawResources* res = resources();
 
-  const UnitSubmitContext submit_ctx{.world = world,
-                                     .resources = res,
-                                     .batch_submitter = &batch_submitter,
-                                     .optimizer = &optimizer_frame_snapshot,
-                                     .optimizer_stats = &optimizer_stats,
-                                     .screen_metrics = frame_screen_metrics(),
-                                     .batching_ratio = batching_ratio,
-                                     .full_shader_max_distance_sq =
-                                         full_shader_max_distance_sq,
-                                     .optimizer_frame = optimizer_frame,
-                                     .visible_unit_count = visible_unit_count,
-                                     .force_batching = batch_config.force_batching,
-                                     .never_batch = batch_config.never_batch,
-                                     .full_creature_detail = full_creature_detail,
-                                     .visibility_enabled = visibility_enabled};
+  const UnitSubmitContext submit_ctx{
+      .world = world,
+      .resources = res,
+      .batch_submitter = &batch_submitter,
+      .optimizer = &optimizer_frame_snapshot,
+      .optimizer_stats = &optimizer_stats,
+      .screen_metrics = frame_screen_metrics(),
+      .batching_ratio = batching_ratio,
+      .full_shader_max_distance_sq = full_shader_max_distance_sq,
+      .optimizer_frame = optimizer_frame,
+      .visible_unit_count = visible_unit_count,
+      .force_batching = batch_config.force_batching,
+      .never_batch = batch_config.never_batch,
+      .full_creature_detail = full_creature_detail,
+      .low_detail = gfx_settings.quality() == Render::GraphicsQuality::Low,
+      .visibility_enabled = visibility_enabled};
 
   m_creature_submission.set_reduced_geometry(
       m_camera != nullptr

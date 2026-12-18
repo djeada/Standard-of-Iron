@@ -68,8 +68,11 @@ corruption_border_wobble(float wx, float wz, std::uint32_t seed) noexcept -> flo
         1.0F -
         corruption_smoothstep(pulse.radius - 3.4F, pulse.radius + 0.9F, d + wobble);
     const float wave_r = pulse.progress * (pulse.radius + 3.4F);
+    // The altar goes dark on capture. The wave then cleanses the ground
+    // around it, even if the victory camera holds on the first frame.
+    const float outside_altar = corruption_smoothstep(2.6F, 4.0F, d);
     const float unhealed_outside_wave =
-        corruption_smoothstep(wave_r - 2.2F, wave_r + 1.4F, d);
+        outside_altar * corruption_smoothstep(wave_r - 2.2F, wave_r + 1.4F, d);
     live_value = std::max(live_value, prior * unhealed_outside_wave);
   }
 

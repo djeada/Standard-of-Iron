@@ -6,6 +6,7 @@
 
 #include "game/core/component.h"
 #include "game/core/world.h"
+#include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/nation_id.h"
 #include "render/entity/selection_ring_layout.h"
 #include "render/frame/draw_commands.h"
@@ -81,17 +82,16 @@ void render_commander_auras(FrameSubmitter* renderer,
                          1.0F)
             : 1.0F;
     float const gathering = std::clamp((readiness - 0.72F) / 0.28F, 0.0F, 1.0F);
-    if (gathering > 0.01F || commander->signature_strike_active) {
+    bool const striking = Game::Systems::CombatActions::running_signature(
+        entity->get_component<Engine::Core::RpgCommanderActionComponent>());
+    if (gathering > 0.01F || striking) {
       float const footprint = std::max(transform->scale.x, transform->scale.z);
       float const base_radius = std::clamp(0.80F + footprint * 0.35F, 0.92F, 1.20F);
       float const pulse = 0.5F + 0.5F * std::sin(animation_time * 4.2F +
                                                  static_cast<float>(entity->get_id()));
       float const glow_intensity =
-          commander->signature_strike_active
-              ? 0.11F
-              : gathering * gathering * (0.030F + 0.026F * pulse);
-      float const glow_radius =
-          commander->signature_strike_active ? base_radius * 1.35F : base_radius;
+          striking ? 0.11F : gathering * gathering * (0.030F + 0.026F * pulse);
+      float const glow_radius = striking ? base_radius * 1.35F : base_radius;
       renderer->healer_aura(QVector3D(transform->position.x,
                                       transform->position.y + 0.04F,
                                       transform->position.z),

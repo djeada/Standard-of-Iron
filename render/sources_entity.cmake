@@ -36,6 +36,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_activity.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_activity_submit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_field.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_meshes.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_worker_props.cpp

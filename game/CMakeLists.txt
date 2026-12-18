@@ -447,9 +447,11 @@ add_library(
     systems/combat_actions/body_impact.cpp
     systems/combat_actions/combat_action_events.cpp
     systems/combat_actions/combat_action_service.cpp
+    systems/combat_actions/commander_combo.cpp
     systems/combat_actions/melee_intent_solver.cpp
     systems/combat_actions/projectile_release.cpp
     systems/combat_actions/weapon_trace.cpp
+    systems/rpg_combat_system/commander_sight.cpp
     systems/rpg_combat_system/rpg_bow_aim.cpp
     systems/rpg_combat_system/rpg_bow_draw.cpp
     systems/rpg_combat_system/rpg_bow_shot.cpp
@@ -532,7 +534,6 @@ add_library(
     commander/commander_primary_scan.cpp
     commander/commander_runtime.cpp
     commander/commander_strike.cpp
-    commander/commander_sight.cpp
     commander/commander_targeting.cpp
     commander/commander_tick_trace.cpp
     commander/commander_wall_deck.cpp

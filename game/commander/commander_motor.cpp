@@ -11,9 +11,6 @@
 #include "game/core/simulation_timing.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
-#include "game/session/session_context.h"
-#include "game/systems/building_collision_registry.h"
-#include "game/systems/building_line_of_sight.h"
 #include "game/systems/movement/body_profile.h"
 #include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
@@ -165,7 +162,8 @@ auto step_is_free(const Game::Systems::BodyProfile& profile,
 auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
                          const Engine::Core::World* world,
                          const QVector3D& from,
-                         const QVector3D& to) -> GroundMove {
+                         const QVector3D& to,
+                         bool airborne) -> GroundMove {
   const float from_x = from.x();
   const float from_z = from.z();
   const float to_x = to.x();
@@ -184,6 +182,24 @@ auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
 
   float const delta_x = to_x - from_x;
   float const delta_z = to_z - from_z;
+
+  // The walker can sidestep a rock. A jump has already committed to a
+  // trajectory, so keep its clear portion without steering around a corner.
+  if (airborne && walkable_point(profile, from_x, from_z)) {
+    float clear = 0.0F;
+    float blocked = 1.0F;
+    for (int i = 0; i < 10; ++i) {
+      float const t = (clear + blocked) * 0.5F;
+      if (traversable(from_x + delta_x * t, from_z + delta_z * t)) {
+        clear = t;
+      } else {
+        blocked = t;
+      }
+    }
+    return {.x = from_x + delta_x * clear,
+            .z = from_z + delta_z * clear,
+            .moved = clear > 0.0F};
+  }
 
   // Stopped by something drawn. Step to where he was going and let whatever
   // he ran into push him back out along its own face: a wall at any angle is
@@ -252,38 +268,6 @@ auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
 }
 
 } // namespace
-
-auto CommanderMotor::reachable_ground_position(Game::Session::SessionContext& session,
-                                               const Engine::Core::Entity& commander,
-                                               const QVector3D& start,
-                                               const QVector3D& desired,
-                                               unsigned int ignore_entity_id)
-    -> QVector3D {
-  auto const profile = Game::Systems::motor_profile_for(commander);
-  QVector3D candidate = desired;
-  const float blocked_fraction =
-      std::min(Game::Systems::first_building_intersection_fraction(
-                   session.building_collision(), start, desired, ignore_entity_id),
-               Game::Systems::first_rigid_body_intersection_fraction(
-                   &session.world(), start, desired, body_radius()));
-  if (blocked_fraction < 1.0F) {
-    const float safe_fraction = std::clamp(blocked_fraction - 0.08F, 0.0F, 1.0F);
-    candidate = start + (desired - start) * safe_fraction;
-  }
-
-  QVector3D best = start;
-  constexpr int k_samples = 8;
-  for (int sample_index = 1; sample_index <= k_samples; ++sample_index) {
-    const float sample_t =
-        static_cast<float>(sample_index) / static_cast<float>(k_samples);
-    const QVector3D sample = start + (candidate - start) * sample_t;
-    if (!walkable_point(profile, sample.x(), sample.z())) {
-      break;
-    }
-    best = sample;
-  }
-  return best;
-}
 
 auto CommanderMotor::body_radius() -> float {
   return Game::Systems::k_person_body_radius;
@@ -441,7 +425,8 @@ auto CommanderMotor::advance(const Engine::Core::Entity& commander,
         resolve_ground_step(profile,
                             m_world,
                             request.from,
-                            held_up ? on_this_ground(request.from + request.wish) : to);
+                            held_up ? on_this_ground(request.from + request.wish) : to,
+                            request.airborne);
   } else {
     const auto separated =
         Game::Systems::depenetrate_rigid_bodies(m_world, request.from, body_radius());
@@ -470,20 +455,6 @@ auto CommanderMotor::advance(const Engine::Core::Entity& commander,
     result.position = request.from;
   }
 
-  m_last = result;
-  return result;
-}
-
-auto CommanderMotor::teleport(Engine::Core::TransformComponent& transform,
-                              const QVector3D& position,
-                              CommanderDisplacementSource source)
-    -> CommanderMotorResult {
-  CommanderMotorResult result;
-  result.source = source;
-  result.moved = true;
-  transform.position.x = position.x();
-  transform.position.z = position.z();
-  result.position = QVector3D(position.x(), transform.position.y, position.z());
   m_last = result;
   return result;
 }

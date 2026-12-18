@@ -1,22 +1,16 @@
 import QtQuick 2.15
 import ".." as Design
 
-// The engraved brass frame every front-end screen and dialog sits in: one
-// raised panel, one inlay, one margin. A screen sizes and places the frame and
-// fills it; it does not draw its own.
+// Screen content shares a baseline and gutters. The backdrop handles contrast
+// across the full window, including the space between the columns.
 Design.IronPanel {
     id: root
 
-    property int framePadding: Design.Metrics.space24
+    property int framePadding: Design.Metrics.space24 + Design.Metrics.space8
     default property alias frameContent: body.data
 
-    raised: true
+    plated: false
     contentPadding: 0
-
-    Design.IronInlay {
-        anchors.fill: parent
-        z: 2
-    }
 
     Item {
         id: body

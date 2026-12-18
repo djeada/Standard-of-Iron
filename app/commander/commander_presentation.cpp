@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <optional>
 
 #include "app/audio/city_soundscape.h"
@@ -19,9 +18,6 @@
 namespace App::Core {
 
 namespace {
-
-constexpr float k_footstep_min_bob_amplitude = 0.25F;
-constexpr float k_footstep_bob_offset = 1.5F * std::numbers::pi_v<float>;
 
 struct EngagementFraming {
   Engine::Core::FightContext fight_context{Engine::Core::FightContext::None};
@@ -238,6 +234,12 @@ auto build_camera_inputs(Engine::Core::World& world,
   if (!feed.lock_target_position.has_value()) {
     inputs.soft_focus_position =
         soft_focus_position(world, framing.nearest_pressing_id);
+  } else if (auto const* targets =
+                 commander.get_component<Engine::Core::RpgCommanderTargetComponent>()) {
+    if (auto const* target = world.try_get<Engine::Core::TransformComponent>(
+            targets->explicit_lock_target_id)) {
+      inputs.lock_target_scale = std::max(0.05F, target->scale.y);
+    }
   }
   inputs.fight_context = framing.fight_context;
   inputs.threat_side_bias = framing.threat_side_bias;
@@ -251,23 +253,9 @@ auto build_camera_inputs(Engine::Core::World& world,
   return inputs;
 }
 
-void play_footstep_if_stride_landed(const CommanderCameraRig& rig,
-                                    const Engine::Core::World& world,
-                                    Engine::Core::EntityID commander_id,
-                                    bool running,
-                                    float previous_bob_phase) {
-  if (rig.bob_amplitude() < k_footstep_min_bob_amplitude) {
-    return;
-  }
-
-  const auto stride_index = [](float phase) {
-    return static_cast<long long>(std::floor((phase - k_footstep_bob_offset) /
-                                             (2.0F * std::numbers::pi_v<float>)));
-  };
-  if (stride_index(rig.bob_phase()) == stride_index(previous_bob_phase)) {
-    return;
-  }
-
+void play_footstep(const Engine::Core::World& world,
+                   Engine::Core::EntityID commander_id,
+                   bool running) {
   if (running) {
     Game::Audio::play_cue(Game::Audio::Cue::k_move_footstep_run);
     return;

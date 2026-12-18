@@ -31,6 +31,13 @@ constexpr float k_half_track = 0.74F;
 constexpr float k_axle_z = -0.48F;
 constexpr float k_draught_horse_z = 1.86F;
 
+enum class Cargo {
+  Supplies,
+  Grain,
+  Medicine,
+  Tools
+};
+
 struct WagonAnimationState {
   SiegeTravelState travel;
   Render::Creature::HorseAnimationStateComponent horse;
@@ -61,7 +68,10 @@ auto grounded_wagon_model(const DrawContext& ctx) -> QMatrix4x4 {
   return model;
 }
 
-void draw_wagon(const DrawContext& ctx, ISubmitter& out, WagonAnimationState& state) {
+void draw_wagon(const DrawContext& ctx,
+                ISubmitter& out,
+                WagonAnimationState& state,
+                Cargo cargo) {
   auto* cube = get_unit_cube();
   auto* white = ctx.resources != nullptr ? ctx.resources->white() : nullptr;
   if (cube == nullptr) {
@@ -105,6 +115,13 @@ void draw_wagon(const DrawContext& ctx, ISubmitter& out, WagonAnimationState& st
              white,
              1.0F);
   };
+  const auto rounded =
+      [&](const QVector3D& center, const QVector3D& radii, const QVector3D& color) {
+        auto part = model;
+        part.translate(center);
+        part.scale(radii);
+        out.mesh(get_unit_sphere(8, 12), part, color, white, 1.0F);
+      };
   const QVector3D oak{0.48F, 0.32F, 0.18F};
   const QVector3D dark_oak{0.29F, 0.19F, 0.10F};
   const QVector3D leather{0.27F, 0.13F, 0.07F};
@@ -155,12 +172,24 @@ void draw_wagon(const DrawContext& ctx, ISubmitter& out, WagonAnimationState& st
     return;
   }
 
-  // The canvas covers the middle load, leaving the crates and rear board visible.
+  // The colours help at a distance. Up close the loads have different
+  // silhouettes, so players can also identify them without relying on colour.
+  const QVector3D cover = cargo == Cargo::Medicine ? QVector3D{0.20F, 0.53F, 0.51F}
+                          : cargo == Cargo::Tools  ? QVector3D{0.36F, 0.40F, 0.52F}
+                          : cargo == Cargo::Grain  ? QVector3D{0.85F, 0.60F, 0.24F}
+                                                   : linen;
+  box({0.0F, 1.00F, -0.43F}, {1.03F, 0.35F, 0.98F}, cover * 0.8F);
+  box({0.0F, 1.20F, -0.43F}, {0.72F, 0.16F, 0.98F}, cover * 0.88F);
+  box({0.0F, 0.94F, -1.392F}, {0.70F, 0.23F, 0.02F}, cover);
+  for (const float side : {-1.0F, 1.0F}) {
+    box({side * 0.57F, 1.02F, -0.43F}, {0.04F, 0.31F, 1.0F}, cover);
+    box({side * 0.596F, 0.92F, -0.43F}, {0.02F, 0.035F, 1.0F}, linen);
+  }
   for (int strip = -3; strip <= 3; ++strip) {
     const float x = static_cast<float>(strip) * 0.156F;
     box({x, 1.32F - 0.71F * x * x, -0.43F},
         {0.183F, 0.034F, 0.99F},
-        linen * (strip % 2 == 0 ? 1.0F : 0.94F),
+        cover * (strip % 2 == 0 ? 1.0F : 0.94F),
         -67.0F * x);
   }
   for (const float rope_z : {-0.92F, 0.05F}) {
@@ -172,9 +201,45 @@ void draw_wagon(const DrawContext& ctx, ISubmitter& out, WagonAnimationState& st
       beam({side * 0.47F, 1.16F, rope_z}, {0.0F, 1.345F, rope_z}, 0.018F, leather);
     }
   }
-  box({-0.22F, 0.87F, -1.06F}, {0.42F, 0.40F, 0.40F}, oak * 1.18F);
-  box({0.24F, 0.84F, -1.08F}, {0.40F, 0.32F, 0.37F}, linen * 0.86F);
-  box({-0.23F, 0.91F, -1.269F}, {0.05F, 0.30F, 0.018F}, dark_oak);
+  if (cargo == Cargo::Grain) {
+    for (const float side : {-1.0F, 1.0F}) {
+      const float x = side * 0.24F;
+      rounded({x, 1.08F, -1.10F}, {0.25F, 0.36F, 0.19F}, linen);
+      beam({x, 1.39F, -1.10F}, {x, 1.45F, -1.10F}, 0.074F, leather);
+      rounded({x, 1.47F, -1.10F}, {0.10F, 0.055F, 0.085F}, linen);
+      rounded({x, 1.37F, -0.43F}, {0.26F, 0.18F, 0.38F}, linen * 1.12F);
+    }
+  } else if (cargo == Cargo::Medicine) {
+    const QVector3D clay{0.78F, 0.38F, 0.20F};
+    for (const float x : {-0.30F, 0.0F, 0.30F}) {
+      rounded({x, 1.14F, -1.11F}, {0.145F, 0.32F, 0.145F}, clay);
+      beam({x, 1.39F, -1.11F}, {x, 1.54F, -1.11F}, 0.075F, clay);
+      beam({x, 1.52F, -1.11F}, {x, 1.56F, -1.11F}, 0.098F, linen);
+      beam({x, 1.56F, -1.11F}, {x, 1.60F, -1.11F}, 0.06F, dark_oak);
+      beam({x, 1.50F, -1.11F}, {x, 1.36F, -1.25F}, 0.023F, clay);
+      beam({x, 1.36F, -1.25F}, {x, 1.27F, -1.21F}, 0.023F, clay);
+    }
+    for (const float z : {-0.64F, -0.25F}) {
+      beam({-0.39F, 1.42F, z}, {0.39F, 1.42F, z}, 0.13F, linen * 1.26F);
+      beam({-0.04F, 1.42F, z}, {0.04F, 1.42F, z}, 0.137F, cover);
+    }
+  } else {
+    box({-0.22F, 0.87F, -1.06F}, {0.42F, 0.40F, 0.40F}, oak * 1.18F);
+    box({0.24F, 0.84F, -1.08F}, {0.40F, 0.32F, 0.37F}, linen * 0.86F);
+    box({-0.23F, 0.91F, -1.269F}, {0.05F, 0.30F, 0.018F}, dark_oak);
+    if (cargo == Cargo::Tools) {
+      for (const float x : {-0.26F, 0.0F, 0.26F}) {
+        box({x, 1.35F, -0.48F}, {0.245F, 0.12F, 1.63F}, oak * 1.18F);
+      }
+      for (const float side : {-1.0F, 1.0F}) {
+        const float x = 0.21F * side;
+        const float head = -0.48F + side * 0.56F;
+        beam({x, 1.48F, -1.16F}, {x, 1.48F, 0.20F}, 0.048F, dark_oak);
+        box({x, 1.49F, head}, {0.35F, 0.16F, 0.15F}, iron * 1.45F);
+        box({0.0F, 1.54F, -0.48F + side * 0.29F}, {0.81F, 0.035F, 0.064F}, leather);
+      }
+    }
+  }
 
   using Render::Creature::Pipeline::CreatureKind;
   using Render::Creature::Pipeline::UnitVisualSpec;
@@ -202,29 +267,35 @@ void draw_wagon(const DrawContext& ctx, ISubmitter& out, WagonAnimationState& st
 } // namespace
 
 void register_supply_wagon_renderer(EntityRendererRegistry& registry) {
-  registry.register_renderer(
-      "supply_wagon",
-      [history = std::make_shared<WagonHistory>()](const DrawContext& ctx,
-                                                   ISubmitter& out) {
-        if (ctx.entity == nullptr) {
-          return;
-        }
-        if (ctx.animation_time < history->last_sweep) {
-          history->wagons.clear();
-          history->last_sweep = ctx.animation_time;
-        }
-        if (ctx.animation_time - history->last_sweep > 10.0F) {
-          std::erase_if(history->wagons, [&ctx](const auto& item) {
-            return ctx.animation_time - item.second.travel.time > 30.0F;
-          });
-          history->last_sweep = ctx.animation_time;
-        }
-        WagonAnimationState transient;
-        auto& state = should_persist_animation_state(ctx)
-                          ? history->wagons[ctx.entity->get_id()]
-                          : transient;
-        draw_wagon(ctx, out, state);
-      });
+  const auto add = [&registry](const char* name, Cargo cargo) {
+    registry.register_renderer(
+        name,
+        [history = std::make_shared<WagonHistory>(), cargo](const DrawContext& ctx,
+                                                            ISubmitter& out) {
+          if (ctx.entity == nullptr) {
+            return;
+          }
+          if (ctx.animation_time < history->last_sweep) {
+            history->wagons.clear();
+            history->last_sweep = ctx.animation_time;
+          }
+          if (ctx.animation_time - history->last_sweep > 10.0F) {
+            std::erase_if(history->wagons, [&ctx](const auto& item) {
+              return ctx.animation_time - item.second.travel.time > 30.0F;
+            });
+            history->last_sweep = ctx.animation_time;
+          }
+          WagonAnimationState transient;
+          auto& state = should_persist_animation_state(ctx)
+                            ? history->wagons[ctx.entity->get_id()]
+                            : transient;
+          draw_wagon(ctx, out, state, cargo);
+        });
+  };
+  add("supply_wagon", Cargo::Supplies);
+  add("supply_wagon/grain", Cargo::Grain);
+  add("supply_wagon/medicine", Cargo::Medicine);
+  add("supply_wagon/tools", Cargo::Tools);
 }
 
 } // namespace Render::GL

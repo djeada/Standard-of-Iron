@@ -7,6 +7,7 @@
 #include "app/commander/commander_mode_coordinator.h"
 #include "game/audio/audio_cues.h"
 #include "game/commander/commander_motor.h"
+#include "game/commander/commander_runtime.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
@@ -15,6 +16,7 @@
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/combat_actions/combat_action_events.h"
+#include "game/systems/combat_actions/commander_combo.h"
 #include "game/systems/movement/movement_pipeline.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
@@ -96,6 +98,15 @@ protected:
     unit->spawn_type = Game::Units::SpawnType::Swordsman;
     return entity;
   }
+
+  static auto create_solo_enemy(Engine::Core::World& world,
+                                float x,
+                                float z) -> Engine::Core::Entity* {
+    auto* enemy = create_enemy(world, x, z);
+    enemy->get_component<Engine::Core::UnitComponent>()
+        ->render_individuals_per_unit_override = 1;
+    return enemy;
+  }
 };
 
 TEST_F(CommanderControlControllerTest,
@@ -153,6 +164,9 @@ TEST_F(CommanderControlControllerTest, JumpForwardStopsAtBlockedGroundCells) {
   auto* commander_data = commander->get_component<Engine::Core::CommanderComponent>();
   ASSERT_NE(commander_data, nullptr);
   EXPECT_TRUE(commander_data->jump_active);
+  EXPECT_NEAR(transform->position.x, 0.0F, 1.0e-4F)
+      << "a jump must not steer itself around the obstruction";
+  EXPECT_GT(transform->position.z, 0.5F) << "the clear part of the jump was lost";
   EXPECT_LT(transform->position.z, 1.0F)
       << "an airborne commander passed into a blocked cell";
   EXPECT_TRUE(Game::Commander::CommanderMotor::is_walkable_at(
@@ -612,7 +626,7 @@ TEST_F(CommanderControlControllerTest,
 
   EXPECT_EQ(enemy_unit->health, 100);
   EXPECT_FALSE(commander->has_component<Engine::Core::AttackTargetComponent>());
-  EXPECT_FALSE(commander_data->just_struck_enemy);
+  EXPECT_FALSE(commander_data->has_combo_contact());
   auto* action = commander->get_component<Engine::Core::RpgCommanderActionComponent>();
   ASSERT_NE(action, nullptr);
   EXPECT_EQ(action->phase, Engine::Core::RpgCommanderActionPhase::Strike);
@@ -690,11 +704,12 @@ TEST_F(CommanderControlControllerTest, ASwingAfterAPauseOpensFromTheGuardAgain) 
   combat_state->state_duration = 0.0F;
   action->action_running = false;
   action->action_completed = true;
+  auto* data = commander->get_component<Engine::Core::CommanderComponent>();
   for (int tick = 0; tick < 120; ++tick) {
+    Game::Systems::CombatActions::advance_combo(*data, action, 0.016F);
     ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 0.016F));
   }
-  commander->get_component<Engine::Core::CommanderComponent>()->combo_window_remaining =
-      0.0F;
+  EXPECT_FLOAT_EQ(data->combo_window_remaining, 0.0F);
 
   ASSERT_TRUE(press_primary(controller, world, commander->get_id()));
   EXPECT_EQ(action->combat_action_id, opener)
@@ -1010,6 +1025,38 @@ TEST_F(CommanderControlControllerTest, PrimaryActionUsesBowActionForRangedComman
                 Game::Systems::CombatActions::CombatActionId::RpgBowShot));
 }
 
+TEST_F(CommanderControlControllerTest, BowIndicatorRequiresAClearLineFromTheBowHand) {
+  using namespace Engine::Core;
+  World world;
+  auto* archer = create_commander(world, 0.0F, 0.0F);
+  archer->add_component<AttackComponent>()->range = 15.0F;
+  auto* enemy = create_solo_enemy(world, 0.0F, 9.0F);
+  auto* aim = archer->add_component<RpgCommanderAimComponent>();
+  aim->stance = FpvWeaponStance::Bow;
+  aim->camera_origin_valid = true;
+  aim->camera_origin_x = 3.0F;
+  aim->camera_origin_y = 1.4F;
+  aim->camera_origin_z = 0.0F;
+  aim->camera_forward_valid = true;
+  aim->camera_forward_x = -3.0F;
+  aim->camera_forward_y = -0.3F;
+  aim->camera_forward_z = 9.0F;
+  Game::Commander::CommanderTargeting targeting;
+  auto preview = [&] {
+    return targeting.resolve_aim_candidate(
+        world, *archer, archer->get_id(), 1, aim, 0.0F);
+  };
+  EXPECT_EQ(preview(), enemy->get_id());
+  aim->camera_forward_x += 0.48F;
+  EXPECT_EQ(preview(), 0U);
+  aim->camera_forward_x -= 0.48F;
+  auto* wagon = create_commander(world, 0.0F, 2.0F);
+  wagon->get_component<UnitComponent>()->spawn_type =
+      Game::Units::SpawnType::SupplyWagon;
+  world.spatial_index().rebuild(world);
+  EXPECT_EQ(preview(), 0U);
+}
+
 TEST_F(CommanderControlControllerTest, GuardCancelsBowDrawBeforeCameraPresentation) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);
@@ -1039,6 +1086,134 @@ TEST_F(CommanderControlControllerTest, GuardCancelsBowDrawBeforeCameraPresentati
                    ->action_running);
 }
 
+TEST_F(CommanderControlControllerTest,
+       DodgeWaitsForContactThenUsesThePressedDirection) {
+  using namespace Game::Systems::CombatActions;
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  commander->add_component<Engine::Core::AttackComponent>();
+  auto* action = commander->add_component<Engine::Core::RpgCommanderActionComponent>();
+  auto const* slash = find_combat_action_definition(CombatActionId::RpgSwordSlashLeft);
+  ASSERT_NE(slash, nullptr);
+  float const end =
+      action_event_normalized_time(*slash, CombatActionEventType::WeaponTraceEnd, 0.0F);
+  action->combat_action_id = static_cast<std::uint8_t>(slash->id);
+  action->action_running = true;
+  action->action_duration = 1.0F;
+  action->normalized_action_time = end - 0.04F;
+  ASSERT_FALSE(
+      melee_interruption_at(*slash, action->normalized_action_time).accepts_dodge);
+
+  CommanderControlController controller;
+  controller.input().right = true;
+  controller.request_dodge();
+  ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  EXPECT_TRUE(action->action_running);
+  EXPECT_FALSE(controller.is_dodge_rolling());
+  EXPECT_EQ(controller.input_edges().dodge_refused_sequence, 0U);
+  controller.input().right = false;
+  controller.set_view_yaw(90.0F);
+  action->normalized_action_time = end;
+  for (int i = 0; i < 20; ++i) {
+    ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  }
+  EXPECT_FALSE(action->action_running);
+  EXPECT_EQ(controller.input_edges().dodge_consumed_sequence, 1U);
+  auto const* transform = commander->get_component<Engine::Core::TransformComponent>();
+  EXPECT_LT(transform->position.x, -1.0F);
+}
+
+TEST_F(CommanderControlControllerTest, AHeavyTapBeforeLandingFiresExactlyOnce) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  commander->add_component<Engine::Core::AttackComponent>();
+  auto* data = commander->get_component<Engine::Core::CommanderComponent>();
+  data->fpv_controlled = true;
+  CommanderControlController controller;
+  controller.request_dodge();
+  for (int tick = 0; tick < 22; ++tick) {
+    ASSERT_TRUE(
+        controller.update_simulation(world, commander->get_id(), 1, 1.0F / 60.0F));
+  }
+  ASSERT_TRUE(controller.is_dodge_rolling());
+  controller.request_heavy_action();
+  ASSERT_TRUE(
+      controller.update_simulation(world, commander->get_id(), 1, 1.0F / 60.0F));
+  auto* queue = commander->get_component<Engine::Core::CombatIntentQueueComponent>();
+  ASSERT_NE(queue, nullptr);
+  EXPECT_EQ(queue->count, 1U);
+  EXPECT_EQ(queue->accepted_intents, 0U);
+  for (int tick = 0; tick < 16; ++tick) {
+    ASSERT_TRUE(
+        controller.update_simulation(world, commander->get_id(), 1, 1.0F / 60.0F));
+  }
+  EXPECT_TRUE(queue->empty());
+  EXPECT_EQ(queue->accepted_intents, 1U);
+  EXPECT_TRUE(data->power_strike_active);
+}
+
+TEST_F(CommanderControlControllerTest,
+       RefusedTapPreservesChainAndDoesNotFireOnRegeneration) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  commander->add_component<Engine::Core::AttackComponent>();
+  auto* data = commander->get_component<Engine::Core::CommanderComponent>();
+  data->fpv_controlled = true;
+  data->combo_step = 2;
+  auto* previous =
+      commander->add_component<Engine::Core::RpgCommanderActionComponent>();
+  previous->combat_action_id = static_cast<std::uint8_t>(
+      Game::Systems::CombatActions::CombatActionId::CommanderSwordSpin);
+  data->combo_window_remaining = 0.30F;
+  auto* stamina = commander->add_component<Engine::Core::StaminaComponent>();
+  stamina->stamina = 0.0F;
+  CommanderControlController controller;
+  ASSERT_TRUE(press_primary(controller, world, commander->get_id()));
+  auto const* queue =
+      commander->get_component<Engine::Core::CombatIntentQueueComponent>();
+  ASSERT_NE(queue, nullptr);
+  EXPECT_EQ(queue->last_outcome,
+            Engine::Core::CombatIntentOutcome::InsufficientStamina);
+  EXPECT_TRUE(queue->empty());
+  EXPECT_TRUE(data->has_combo_contact());
+  EXPECT_EQ(data->combo_step, 2);
+  EXPECT_FLOAT_EQ(data->combo_window_remaining, 0.30F);
+  stamina->stamina = 100.0F;
+  ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  EXPECT_EQ(queue->accepted_intents, 0U);
+  ASSERT_TRUE(press_primary(controller, world, commander->get_id()));
+  EXPECT_EQ(queue->accepted_intents, 1U);
+  float const paid = stamina->stamina;
+  ASSERT_TRUE(press_primary(controller, world, commander->get_id()));
+  EXPECT_EQ(queue->accepted_intents, 1U);
+  EXPECT_FLOAT_EQ(stamina->stamina, paid);
+}
+
+TEST_F(CommanderControlControllerTest, CounterLowersGuardAndResumesWithoutAFreeParry) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  commander->add_component<Engine::Core::AttackComponent>();
+  commander->get_component<Engine::Core::CommanderComponent>()->fpv_controlled = true;
+  CommanderControlController controller;
+  controller.secondary_action_down();
+  ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  auto* guard = commander->get_component<Engine::Core::CommanderGuardComponent>();
+  ASSERT_NE(guard, nullptr);
+  ASSERT_TRUE(guard->active);
+  ASSERT_TRUE(press_primary(controller, world, commander->get_id()));
+  auto* action = commander->get_component<Engine::Core::RpgCommanderActionComponent>();
+  ASSERT_NE(action, nullptr);
+  EXPECT_FALSE(guard->active);
+  action->normalized_action_time = 0.15F;
+  ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  EXPECT_FALSE(guard->active);
+  EXPECT_TRUE(action->action_running);
+  action->normalized_action_time = 0.9F;
+  ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  EXPECT_TRUE(guard->active);
+  EXPECT_FLOAT_EQ(guard->perfect_guard_remaining, 0.0F);
+}
+
 TEST_F(CommanderControlControllerTest, PrimaryActionUsesDedicatedFinisherSwordSway) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);
@@ -1047,7 +1222,12 @@ TEST_F(CommanderControlControllerTest, PrimaryActionUsesDedicatedFinisherSwordSw
   auto* commander_data = commander->get_component<Engine::Core::CommanderComponent>();
   ASSERT_NE(commander_data, nullptr);
   commander_data->fpv_controlled = true;
-  commander_data->combo_step = 3;
+  commander_data->combo_step = 2;
+  commander_data->combo_window_remaining = 0.3F;
+  auto* previous =
+      commander->add_component<Engine::Core::RpgCommanderActionComponent>();
+  previous->combat_action_id = static_cast<std::uint8_t>(
+      Game::Systems::CombatActions::CombatActionId::CommanderSwordSpin);
 
   auto* attack = commander->add_component<Engine::Core::AttackComponent>();
   ASSERT_NE(attack, nullptr);
@@ -1080,35 +1260,20 @@ TEST_F(CommanderControlControllerTest,
   ASSERT_NE(commander_data, nullptr);
   commander_data->fpv_controlled = true;
   commander_data->combo_step = 1;
-
+  commander_data->combo_window_remaining = 0.6F;
   auto* action = commander->add_component<Engine::Core::RpgCommanderActionComponent>();
-  ASSERT_NE(action, nullptr);
   action->melee_attack_sequence = 1U;
   action->action_running = true;
-
-  auto* combat_state = commander->add_component<Engine::Core::CombatStateComponent>();
-  ASSERT_NE(combat_state, nullptr);
-  combat_state->animation_state = Engine::Core::CombatAnimationState::Recover;
-  combat_state->state_duration = 0.5F;
-  combat_state->state_time = 0.2F;
-
-  CommanderControlController controller;
-  Render::GL::Camera camera;
-  ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 1.2F));
-
+  Game::Systems::CombatActions::advance_combo(*commander_data, action, 1.2F);
   EXPECT_EQ(commander_data->combo_step, 1);
-  EXPECT_EQ(action->melee_attack_sequence, 1U);
+  EXPECT_FLOAT_EQ(commander_data->combo_window_remaining, 0.6F);
 
-  combat_state->animation_state = Engine::Core::CombatAnimationState::Idle;
-  combat_state->state_duration = 0.0F;
-  combat_state->state_time = 0.0F;
   action->action_running = false;
   action->action_completed = true;
-
-  ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 1.2F));
-
+  Game::Systems::CombatActions::advance_combo(*commander_data, action, 0.4F);
+  EXPECT_EQ(commander_data->combo_step, 1);
+  Game::Systems::CombatActions::advance_combo(*commander_data, action, 0.21F);
   EXPECT_EQ(commander_data->combo_step, 0);
-
   EXPECT_EQ(action->melee_attack_sequence, 1U);
 }
 
@@ -1159,11 +1324,12 @@ TEST_F(CommanderControlControllerTest,
 TEST_F(CommanderControlControllerTest, VanguardRushClosesDistanceAndStaggersTarget) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);
-  auto* enemy = create_enemy(world, 0.0F, 4.8F);
+  auto* enemy = create_solo_enemy(world, 0.0F, 4.8F);
   ASSERT_NE(commander, nullptr);
   ASSERT_NE(enemy, nullptr);
 
   CommanderControlController controller;
+  controller.set_presentation_trace_enabled(true);
   controller.cycle_lock_on_target(world, commander->get_id(), 1);
   controller.request_vanguard_rush();
 
@@ -1178,10 +1344,118 @@ TEST_F(CommanderControlControllerTest, VanguardRushClosesDistanceAndStaggersTarg
   ASSERT_NE(commander_data, nullptr);
   ASSERT_NE(enemy_unit, nullptr);
 
-  EXPECT_GT(commander_transform->position.z, 1.0F);
-  EXPECT_LT(enemy_unit->health, 100);
+  EXPECT_LT(commander_transform->position.z, 0.21F);
+  EXPECT_EQ(enemy_unit->health, 100);
   EXPECT_GT(commander_data->vanguard_rush_cooldown_remaining, 0.0F);
+  int hits = 0;
+  int steps = 0;
+  for (int tick = 0; tick < 40; ++tick) {
+    float const before = commander_transform->position.z;
+    int const health = enemy_unit->health;
+    ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 0.016F));
+    auto const& motor = controller.presentation_trace().motor;
+    if (motor.displacement_source ==
+        Game::Commander::CommanderDisplacementSource::VanguardRush) {
+      ++steps;
+      EXPECT_NEAR(motor.actual_velocity.z() * 0.016F,
+                  commander_transform->position.z - before,
+                  0.001F);
+    }
+    EXPECT_LE(commander_transform->position.z - before, 0.20F);
+    if (enemy_unit->health < health) {
+      EXPECT_NEAR(commander_transform->position.z, 4.8F - 1.35F, 0.01F);
+      ++hits;
+    }
+  }
+  EXPECT_GT(steps, 15);
+  EXPECT_EQ(hits, 1);
+  EXPECT_NEAR(commander_transform->position.z, 4.8F - 1.35F, 0.01F);
   EXPECT_TRUE(enemy->has_component<Engine::Core::StaggerComponent>());
+}
+
+TEST_F(CommanderControlControllerTest,
+       RushRestoresItsRemainingTravelAcrossSimulationRates) {
+  for (int const hz : {30, 60, 120}) {
+    Engine::Core::World world;
+    auto* commander = create_commander(world, 0.0F, 0.0F);
+    auto* enemy = create_solo_enemy(world, 0.0F, 5.0F);
+    Game::Commander::CommanderRuntime runtime;
+    auto const id = commander->get_id();
+    Game::Command::CommanderInputFrame frame{.commander = id};
+    frame.set(Game::Command::CommanderInputFrame::VanguardRushPressed, true);
+    float const dt = 1.0F / static_cast<float>(hz);
+    for (int step = 0; step < hz / 5; ++step) {
+      ASSERT_TRUE(runtime.advance(world, id, 1, frame, dt));
+      frame.buttons = 0;
+    }
+    auto const* pose = commander->get_component<Engine::Core::TransformComponent>();
+    ASSERT_GT(pose->position.z, 1.0F);
+    ASSERT_LT(pose->position.z, 3.0F);
+    auto const checkpoint = runtime.capture_checkpoint();
+    Game::Commander::CommanderRuntime resumed;
+    ASSERT_TRUE(resumed.restore_checkpoint(checkpoint));
+    for (int step = 0; step < hz; ++step) {
+      ASSERT_TRUE(resumed.advance(world, id, 1, frame, dt));
+    }
+    EXPECT_NEAR(pose->position.z, 5.0F - 1.35F, 0.005F);
+    EXPECT_LT(enemy->get_component<Engine::Core::UnitComponent>()->health, 100);
+  }
+}
+
+TEST_F(CommanderControlControllerTest, ATargetCanSidestepARushAndADodgeCanCancelIt) {
+  for (bool const dodge : {false, true}) {
+    Engine::Core::World world;
+    auto* commander = create_commander(world, 0.0F, 0.0F);
+    auto* enemy = create_solo_enemy(world, 0.0F, 4.8F);
+    CommanderControlController controller;
+    controller.cycle_lock_on_target(world, commander->get_id(), 1);
+    controller.request_vanguard_rush();
+    for (int i = 0; i < 50; ++i) {
+      if (i == 6) {
+        if (dodge) {
+          controller.request_dodge(QVector3D(1.0F, 0.0F, 0.0F));
+        } else {
+          enemy->get_component<Engine::Core::TransformComponent>()->position.x = 4.0F;
+        }
+      }
+      ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+    }
+    EXPECT_EQ(enemy->get_component<Engine::Core::UnitComponent>()->health, 100);
+    auto const* pose = commander->get_component<Engine::Core::TransformComponent>();
+    if (dodge) {
+      EXPECT_LT(pose->position.z, 1.5F);
+      EXPECT_GT(pose->position.x, 2.0F);
+    } else {
+      EXPECT_NEAR(pose->position.x, 0.0F, 0.01F);
+      EXPECT_NEAR(pose->position.z, 3.45F, 0.01F);
+    }
+  }
+}
+
+TEST_F(CommanderControlControllerTest, RushAndBashCannotReachThroughAWall) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  auto* enemy = create_solo_enemy(world, 0.0F, 4.0F);
+  CommanderControlController controller;
+  controller.cycle_lock_on_target(world, commander->get_id(), 1);
+  controller.request_vanguard_rush();
+  ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  Game::Systems::BuildingCollisionRegistry::instance().register_building(
+      9001U, "home", 0.0F, 2.6F, 2, 0.0F);
+  for (int i = 0; i < 30; ++i) {
+    ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  }
+  auto const* pose = commander->get_component<Engine::Core::TransformComponent>();
+  EXPECT_LT(pose->position.z, 2.0F);
+  EXPECT_EQ(enemy->get_component<Engine::Core::UnitComponent>()->health, 100);
+  enemy->get_component<Engine::Core::TransformComponent>()->position.z =
+      pose->position.z + 2.4F;
+  auto* behind = create_solo_enemy(world, 0.0F, pose->position.z - 1.25F);
+  controller.secondary_action_down();
+  controller.special_action();
+  ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  EXPECT_FALSE(enemy->has_component<Engine::Core::StaggerComponent>());
+  EXPECT_FALSE(behind->has_component<Engine::Core::StaggerComponent>());
 }
 
 TEST_F(CommanderControlControllerTest, VanguardRushHitsTheLockedSoldierOnTheFlank) {
@@ -1203,7 +1477,9 @@ TEST_F(CommanderControlControllerTest, VanguardRushHitsTheLockedSoldierOnTheFlan
   controller.request_vanguard_rush();
 
   Render::GL::Camera camera;
-  ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 0.016F));
+  for (int i = 0; i < 28; ++i) {
+    ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 0.016F));
+  }
   EXPECT_EQ(targets->recent_hit_target_id, enemy->get_id());
   EXPECT_EQ(targets->recent_hit_soldier_slot, 1);
   EXPECT_LT(enemy->get_component<Engine::Core::UnitComponent>()->health, 100);
@@ -1442,8 +1718,6 @@ TEST_F(CommanderControlControllerTest,
   ASSERT_NE(commander_data, nullptr);
   unit->spawn_type = Game::Units::SpawnType::Spearman;
   commander_data->fpv_controlled = true;
-  commander_data->combo_action_id = static_cast<std::uint8_t>(
-      Game::Systems::CombatActions::CombatActionId::RpgSpearSweep);
   commander_data->combo_window_remaining = 0.5F;
 
   auto* attack = commander->add_component<Engine::Core::AttackComponent>();
@@ -1710,6 +1984,7 @@ TEST_F(CommanderControlControllerTest,
       0.75F);
   (void)Game::Systems::CombatActions::advance_combat_action_events(
       *action, action->action_duration * (recovery + 0.01F), *first);
+  commander_data->combo_window_remaining = 0.60F;
   ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 0.016F));
 
   EXPECT_EQ(intents->accepted_intents, 2U);

@@ -22,19 +22,4 @@ Item {
             }
         }
     }
-
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: Design.Metrics.space8
-        color: "transparent"
-        border.width: Design.Metrics.borderThin
-        border.color: root.faction === "" ? Design.Theme.borderSubtle : Design.FactionTheme.accentDeep
-        opacity: 0.55
-
-        Behavior on border.color  {
-            ColorAnimation {
-                duration: Design.Motion.deliberate
-            }
-        }
-    }
 }

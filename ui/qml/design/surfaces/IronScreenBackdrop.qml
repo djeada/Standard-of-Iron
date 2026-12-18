@@ -1,20 +1,19 @@
 import QtQuick 2.15
 import ".." as Design
 
-// What a full-window screen stands on. Out of a battle that is the camp at
-// night, dimmed until the frame in front of it reads first; over a running
-// battle it is a scrim, so the field stays in view behind the panel. Either
-// way the screen keeps the clicks and the wheel from reaching what is below.
+// Keep the skyline at the head of the page and let it fade into the reading
+// area. Over a live game the same space is occupied by the paused battlefield.
 Item {
     id: root
 
     property url art: ""
     property bool overBattle: false
-    property real artOpacity: 0.34
+    property real artOpacity: 1
 
     readonly property bool showsArt: !root.overBattle && root.art.toString().length > 0 && !Design.Theme.highContrast
 
     anchors.fill: parent
+    clip: true
     Accessible.ignored: true
 
     MouseArea {
@@ -28,11 +27,13 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.overBattle ? Design.Theme.scrim : Design.Theme.backgroundDeep
+        color: root.overBattle && !Design.Theme.highContrast ? Qt.alpha(Design.Theme.backgroundDeep, 0.90) : Design.Theme.backgroundDeep
     }
 
     Image {
-        anchors.fill: parent
+        y: -Math.round(height * 0.14)
+        height: parent.height
+        width: parent.width
         visible: root.showsArt
         source: root.showsArt ? root.art : ""
         fillMode: Image.PreserveAspectCrop
@@ -49,17 +50,51 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: Qt.alpha(Design.Theme.backgroundDeep, 0.72)
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.13)
             }
-
             GradientStop {
-                position: 0.45
+                position: 0.09
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.47)
+            }
+            GradientStop {
+                position: 0.21
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.89)
+            }
+            GradientStop {
+                position: 0.55
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.95)
+            }
+            GradientStop {
+                position: 0.85
+                color: Design.Theme.backgroundDeep
+            }
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: root.showsArt
+        transform: Scale {
+            origin.x: root.width / 2
+            xScale: Design.Icons.mirrored ? -1 : 1
+        }
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop {
+                position: 0
                 color: Qt.alpha(Design.Theme.backgroundDeep, 0.84)
             }
-
+            GradientStop {
+                position: 0.30
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.61)
+            }
+            GradientStop {
+                position: 0.72
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.05)
+            }
             GradientStop {
                 position: 1
-                color: Qt.alpha(Design.Theme.backgroundDeep, 0.97)
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.47)
             }
         }
     }

@@ -2,7 +2,8 @@
   "id": "the_salt_road",
   "menu_order": 8,
   "title": "The Salt Road",
-  "summary": "Marcellus takes the road with three supply wagons and a thin escort. Break the ambushes between the old arch and Beacon Post. Two relief detachments will meet you on the march.",
+  "summary": "Beacon Post has lit both fires in broad daylight. Fever in the garrison. Marcellus has three wagons and one road through the olive terraces.",
+  "teaching_goal": "Save the tool wagon. Its crew repairs one wagon after each fight you win. To push through early, stand by the marked fire for six seconds.",
   "terrain_type": "hills",
   "map_path": ":/assets/maps/map_salt_road.json",
   "start_in_commander_mode": true,
@@ -11,14 +12,19 @@
     "color": "red",
     "team_id": 1,
     "starting_units": [
-      { "type": "swordsman", "position": { "x": 24, "z": 46 }, "facing": 110 },
-      { "type": "spearman", "position": { "x": 17, "z": 59 }, "facing": 110 },
-      { "type": "archer", "position": { "x": 11, "z": 47 }, "facing": 110 }
+      { "type": "swordsman", "position": { "x": 23, "z": 45 }, "facing": 110 },
+      { "type": "spearman", "position": { "x": 16, "z": 59 }, "facing": 110 },
+      { "type": "archer", "position": { "x": 13, "z": 49 }, "facing": 110 }
     ],
     "starting_resources": { "gold": 0, "food": 0, "wood": 0, "stone": 0, "iron": 0 }
   },
   "convoy": {
-    "wagons": ["Grain", "Medicine", "Tools"],
+    "delivery_report": "The fever ward has medicine. By dawn the watch is baking bread again.",
+    "wagons": [
+      { "name": "Grain", "cargo": "grain", "loss_report": "The sick have their medicine. The watch goes on half rations." },
+      { "name": "Medicine", "cargo": "medicine", "loss_report": "Food and tools made it through. A rider leaves tonight for medicine." },
+      { "name": "Tools", "cargo": "tools", "repair_fraction": 0.3, "loss_report": "The sick have food and medicine. Repairs to the wall will have to wait." }
+    ],
     "speed": 1.2,
     "wagon_spacing": 5.6,
     "wagon_health": 1300,
@@ -27,34 +33,43 @@
       { "x": 18, "z": 53 },
       { "x": 25, "z": 51 },
       { "x": 32, "z": 46 },
-      { "x": 37, "z": 43, "id": "arch", "name": "The Broken Arch" },
+      { "x": 37, "z": 43, "id": "arch", "name": "The Broken Arch", "signal": { "x": 44, "z": 47 } },
       { "x": 43, "z": 42 },
       { "x": 50, "z": 44 },
       { "x": 57, "z": 48 },
-      { "x": 62, "z": 48, "id": "terraces", "name": "Olive Terraces" },
+      { "x": 62, "z": 48, "id": "terraces", "name": "Olive Terraces", "signal": { "x": 70, "z": 49 } },
       { "x": 69, "z": 44 },
       { "x": 76, "z": 38 },
       { "x": 82, "z": 35 },
-      { "x": 86, "z": 35, "id": "approach", "name": "Beacon Rise" },
+      { "x": 86, "z": 35, "id": "approach", "name": "Beacon Rise", "signal": { "x": 96, "z": 41 } },
       { "x": 93, "z": 35 },
-      { "x": 101, "z": 35, "name": "Beacon Post" }
+      { "x": 101, "z": 35 },
+      { "x": 120, "z": 35, "name": "Beacon Post" }
     ],
     "reinforcements": [
       {
         "label": "Road patrol",
         "convoy_checkpoint": "arch",
         "timing": 14,
-        "entry_point": { "x": 4, "z": 53 },
+        "entry_point": { "x": 15, "z": 77 },
         "composition": [{ "type": "swordsman" }, { "type": "healer" }]
       },
       {
         "label": "Beacon Post reserve",
         "convoy_checkpoint": "terraces",
         "timing": 17,
-        "entry_point": { "x": 107, "z": 35 },
+        "entry_point": { "x": 123, "z": 35 },
         "composition": [{ "type": "spearman" }, { "type": "archer" }]
+      },
+      {
+        "label": "Gate watch",
+        "convoy_checkpoint": "approach",
+        "timing": 22,
+        "entry_point": { "x": 123, "z": 39 },
+        "composition": [{ "type": "archer" }]
       }
-    ]
+    ],
+    "signal_seconds": 6
   },
   "ai_setups": [
     {
@@ -69,56 +84,61 @@
         {
           "phase": 1,
           "label": "Arch raiders",
+          "strength": 0.72,
           "convoy_checkpoint": "arch",
           "timing": 4,
           "warning_seconds": 4,
-          "entry_points": [{ "x": 38, "z": 30 }, { "x": 48, "z": 38 }],
+          "entry_points": [{ "x": 36, "z": 20 }, { "x": 52, "z": 21 }],
           "composition": [{ "type": "swordsman" }, { "type": "slinger" }]
         },
         {
           "phase": 2,
           "label": "Terrace skirmishers",
+          "strength": 0.9,
           "convoy_checkpoint": "terraces",
           "timing": 4,
           "warning_seconds": 4,
-          "entry_point": { "x": 68, "z": 37 },
+          "entry_point": { "x": 71, "z": 28 },
           "composition": [{ "type": "slinger" }, { "type": "swordsman" }]
         },
         {
           "phase": 2,
           "label": "Iberian riders",
+          "strength": 0.72,
           "convoy_checkpoint": "terraces",
-          "timing": 7,
+          "timing": 10,
           "warning_seconds": 4,
-          "entry_point": { "x": 66, "z": 62 },
+          "entry_point": { "x": 53, "z": 66 },
           "composition": [{ "type": "horse_swordsman" }]
         },
         {
           "phase": 3,
-          "label": "The last raiding party",
+          "label": "Ridge raiders",
           "convoy_checkpoint": "approach",
           "timing": 4,
           "warning_seconds": 4,
-          "entry_points": [{ "x": 88, "z": 23 }, { "x": 82, "z": 48 }],
-          "composition": [
-            { "type": "swordsman", "count": 2 },
-            { "type": "horse_swordsman" },
-            { "type": "slinger" }
-          ]
+          "entry_points": [{ "x": 76, "z": 14 }, { "x": 91, "z": 61 }],
+          "composition": [{ "type": "swordsman", "count": 2 }, { "type": "slinger" }]
+        },
+        {
+          "phase": 3,
+          "label": "Pursuing riders",
+          "strength": 0.72,
+          "convoy_checkpoint": "approach",
+          "timing": 11,
+          "warning_seconds": 4,
+          "entry_point": { "x": 65, "z": 63 },
+          "composition": [{ "type": "horse_swordsman" }]
         }
       ]
     }
   ],
   "victory_mode": "all",
-  "victory_conditions": [
-    { "type": "escort_convoy", "min_count": 2, "description": "Deliver at least two supply wagons to Beacon Post." }
-  ],
-  "optional_objectives": [
-    { "type": "escort_convoy", "min_count": 3, "description": "Deliver all three wagons." }
-  ],
+  "victory_conditions": [{ "type": "escort_convoy", "min_count": 2, "description": "Bring two wagons to Beacon Post." }],
+  "optional_objectives": [{ "type": "escort_convoy", "min_count": 3, "description": "Bring all three wagons home." }],
   "defeat_conditions": [
     { "type": "lose_commander", "description": "Marcellus fell on the Salt Road." },
-    { "type": "lose_convoy", "min_count": 2, "description": "Two supply wagons were lost. Beacon Post cannot be resupplied." }
+    { "type": "lose_convoy", "min_count": 2, "description": "Two supply wagons lost. The garrison is on its own." }
   ],
   "commander_voices": { "generic": false },
   "commander_messages": [
@@ -127,29 +147,39 @@
       "speaker": "roman_field_commander",
       "pose": "neutral",
       "trigger": { "type": "mission_start", "delay": 1.5 },
-      "text": "Grain, medicine and tools. Beacon Post is short of all three. The escort will keep pace with the wagons. I'll take the road ahead.",
+      "text": "Two fires. They've got fever up there. Keep close to the wagons. The escort will follow.",
       "voice_cue": "alert.commander_message",
-      "duration": 8,
+      "duration": 7,
       "priority": 100
     },
     {
       "id": "salt_road_first_ambush",
       "speaker": "roman_field_commander",
       "pose": "neutral",
-      "trigger": { "type": "wave_incoming", "owner_id": 2, "final_wave": false },
-      "text": "Hold the teams. Raiders at the arch. The patrol is coming up behind us.",
+      "trigger": { "type": "wave_incoming", "owner_id": 2, "phase": 1 },
+      "text": "Shields up! Clear the arch for repairs, or give the drivers a signal at the fire.",
       "voice_cue": "alert.commander_message",
-      "duration": 5,
+      "duration": 7,
+      "priority": 105
+    },
+    {
+      "id": "salt_road_terraces",
+      "speaker": "roman_field_commander",
+      "pose": "neutral",
+      "trigger": { "type": "wave_incoming", "owner_id": 2, "phase": 2 },
+      "text": "See those slingers? They want us up the hill. Watch the tail of the column for riders.",
+      "voice_cue": "alert.commander_message",
+      "duration": 6,
       "priority": 105
     },
     {
       "id": "salt_road_final_ambush",
       "speaker": "roman_field_commander",
       "pose": "neutral",
-      "trigger": { "type": "wave_incoming", "owner_id": 2, "final_wave": true },
-      "text": "I can see the beacon. Break this last party and get the wagons over the rise.",
+      "trigger": { "type": "wave_incoming", "owner_id": 2, "phase": 3 },
+      "text": "I can see the gates. Keep a shield on each side of the road. They'll come from both.",
       "voice_cue": "alert.commander_message",
-      "duration": 5,
+      "duration": 6,
       "priority": 105
     },
     {
@@ -157,9 +187,9 @@
       "speaker": "roman_field_commander",
       "pose": "neutral",
       "trigger": { "type": "mission_victory" },
-      "text": "Open the storehouse. Get the medicine to the sick first.",
+      "text": "We're through! Anyone who can walk, come help us unload.",
       "voice_cue": "alert.commander_message",
-      "duration": 4,
+      "duration": 6,
       "priority": 120
     },
     {
@@ -167,9 +197,9 @@
       "speaker": "roman_field_commander",
       "pose": "neutral",
       "trigger": { "type": "mission_defeat" },
-      "text": "Get the survivors off the road. Send a runner to the post.",
+      "text": "Send a runner by the goat track. Tell them to keep the fires lit.",
       "voice_cue": "alert.commander_message",
-      "duration": 4,
+      "duration": 6,
       "priority": 120
     }
   ]

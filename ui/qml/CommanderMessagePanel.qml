@@ -113,7 +113,6 @@ Item {
         translucent: true
         implicitWidth: content.implicitWidth + (Design.Metrics.space12 * 2)
         implicitHeight: content.implicitHeight + (Design.Metrics.space12 * 2)
-        border.color: messageRoot.accent
 
         transform: Translate {
             x: messageRoot.showing ? 0 : Design.Metrics.space32
@@ -137,14 +136,14 @@ Item {
                 implicitWidth: Design.Metrics.space24 * (messageRoot.compact ? 2.5 : 5.5)
                 implicitHeight: Design.Metrics.space24 * (messageRoot.compact ? 3 : 6.5)
 
-                Rectangle {
+                Design.IronPlate {
                     id: portraitFrame
 
                     anchors.fill: parent
-                    color: Design.Theme.backgroundDeep
-                    radius: Design.Metrics.radiusSmall
-                    border.width: Design.Metrics.borderFocus
-                    border.color: messageRoot.accent
+                    fill: Design.Theme.backgroundDeep
+                    recessed: true
+                    grain: 0
+                    chamfer: 0
                     clip: true
 
                     // The commander himself: the unit the game fields for him,
@@ -253,7 +252,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: messageRoot.source ? messageRoot.source.speaker_name : ""
-                    color: messageRoot.accent
+                    color: Design.Theme.textPrimary
                     elide: Text.ElideRight
                     fontSizeMode: messageRoot.compact ? Text.HorizontalFit : Text.FixedSize
                     minimumPixelSize: Design.Typography.caption
@@ -277,7 +276,6 @@ Item {
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
 
                     Text {
@@ -288,16 +286,12 @@ Item {
                         elide: Text.ElideRight
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
                 }
 
-                Rectangle {
+                Design.IronDivider {
                     Layout.fillWidth: true
                     Layout.topMargin: Design.Metrics.space4
-                    Layout.preferredHeight: Design.Metrics.borderThin
-                    color: messageRoot.allySpeaker ? Design.Theme.success : messageRoot.accent
-                    opacity: 0.45
                 }
 
                 Text {

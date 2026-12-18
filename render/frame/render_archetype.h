@@ -82,6 +82,8 @@ struct RenderArchetype {
   std::array<RenderArchetypeSlice, static_cast<std::size_t>(RenderArchetypeLod::Count)>
       lods{};
   std::shared_ptr<const MergedBuildingMesh> merged_full;
+  std::shared_ptr<const MergedBuildingMesh> merged_minimal;
+  RenderArchetypeCover minimal_cover;
 };
 
 struct RenderInstance {

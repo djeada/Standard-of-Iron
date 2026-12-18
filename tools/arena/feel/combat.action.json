@@ -6,6 +6,7 @@
   "actions": [
     { "at": 0.1, "action": "select_id", "argument": "1" },
     { "at": 0.2, "action": "commander_enter", "argument": "" },
+    { "at": 0.32, "action": "commander_aim_enemy_commander", "argument": "" },
     { "at": 0.5, "action": "commander_key_down", "argument": "W" },
     { "at": 1.4, "action": "commander_key_up", "argument": "W" },
     { "at": 1.5, "action": "commander_lock_on", "argument": "" },

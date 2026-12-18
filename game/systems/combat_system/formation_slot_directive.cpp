@@ -50,7 +50,6 @@ struct SlotContext {
   const Soldier* previous{nullptr};
   const Engine::Core::UnitTraversalSlotState* traversal_slot{nullptr};
   const SurroundSpot* surround{nullptr};
-  std::vector<QVector3D>& reserved_destinations;
   SoldierAssignment assignment;
   float anchor_local_x{0.0F};
   float anchor_local_z{0.0F};
@@ -688,12 +687,59 @@ auto closed_with_target(const EntityFrame& frame) -> bool {
              k_contact_slot_range;
 }
 
+auto company_walk(const EntityFrame& frame,
+                  std::vector<QVector3D>& reserved) -> std::optional<SlotWalk> {
+  if (frame.actor == nullptr || frame.layout.all_slots.size() <= 1U) {
+    return std::nullopt;
+  }
+  float open_terrain = 0.0F;
+  if (auto* grid = NavGrid::get_pathfinder();
+      grid != nullptr && !frame.footing.active() && grid->grid_cell_size() == 1.0F &&
+      frame.layout.live_slots.size() >= 6U) {
+    // All half-cell probes on the line to a slot inside the square are
+    // inside it too. Leave room for rounding on the outermost boundary.
+    constexpr int k_radius = 4;
+    const auto center =
+        grid->world_to_grid(frame.actor->position.x, frame.actor->position.z);
+    if (grid->is_terrain_square_walkable(center, k_radius)) {
+      open_terrain = static_cast<float>(k_radius) - 0.01F;
+    }
+  }
+  return SlotWalk{.actor = *frame.actor,
+                  .formation = frame.presentation,
+                  .neighbors = frame.presentation.soldiers,
+                  .foreign_neighbors = frame.foreign.scratch,
+                  .squad_speed = frame.squad_speed,
+                  .march_speed = frame.unit.speed,
+                  // Ranks closed up to fit a hilltop must not be pushed apart again.
+                  .spacing = frame.footing.active() && frame.traversal != nullptr
+                                 ? frame.layout.spacing * frame.traversal->lateral_scale
+                                 : frame.layout.spacing,
+                  .body_radius = frame.layout.body_radius,
+                  .rows = frame.layout.rows,
+                  .seed = frame.layout.seed,
+                  .mounted = frame.mounted,
+                  .engaged = frame.melee_ordered,
+                  .closed_with_target = closed_with_target(frame),
+                  .external_reform = frame.reform != nullptr,
+                  .walking_to_work_posts = works_a_site(frame),
+                  .worker = frame.unit.spawn_type == Game::Units::SpawnType::Builder,
+                  .solid_bodies = frame.solid_bodies,
+                  .rigid_body_world = frame.has_rigid_bodies ? &frame.world : nullptr,
+                  .rigid_bodies = frame.rigid_bodies,
+                  .props = frame.props,
+                  .passability = frame.passability,
+                  .footing = frame.footing,
+                  .delta_time = frame.delta_time,
+                  .reserved_destinations = &reserved,
+                  .open_terrain_half_width = open_terrain};
+}
+
 void walk_slot(const EntityFrame& frame,
                const SlotContext& slot,
-               const std::vector<Soldier>& previous_soldiers,
+               std::optional<SlotWalk>& walk,
                Soldier& directive) {
-  if (!directive.alive || frame.actor == nullptr ||
-      frame.layout.all_slots.size() <= 1U) {
+  if (!directive.alive || !walk) {
     return;
   }
   auto const* previous = slot.previous;
@@ -716,41 +762,11 @@ void walk_slot(const EntityFrame& frame,
                                 directive.contact_offset_x - previous->contact_offset_x,
                                 directive.contact_offset_z - previous->contact_offset_z)
                           : 0.0F;
-  float const crowd_step_budget =
+  walk->crowd_step_budget =
       k_engage_close_speed * std::max(0.0F, frame.delta_time) - contact_step;
-  walk_formation_slot(
-      {.actor = *frame.actor,
-       .formation = frame.presentation,
-       .neighbors = previous_soldiers,
-       .foreign_neighbors = foreign.scratch,
-       .crowd_step_budget = crowd_step_budget,
-       .squad_speed = frame.squad_speed,
-       .march_speed = frame.unit.speed,
-       // Ranks closed up to fit a hilltop must not be pushed apart again.
-       .spacing = frame.footing.active() && frame.traversal != nullptr
-                      ? frame.layout.spacing * frame.traversal->lateral_scale
-                      : frame.layout.spacing,
-       .body_radius = frame.layout.body_radius,
-       .rows = frame.layout.rows,
-       .seed = frame.layout.seed,
-       .mounted = frame.mounted,
-       .engaged = frame.melee_ordered,
-       .closed_with_target = closed_with_target(frame),
-       .external_reform = frame.reform != nullptr,
-       .position_is_authored =
-           slot.traversal_slot != nullptr && !frame.mounted && slot.surround == nullptr,
-       .walking_to_work_posts = works_a_site(frame),
-       .worker = frame.unit.spawn_type == Game::Units::SpawnType::Builder,
-       .solid_bodies = frame.solid_bodies,
-       .rigid_body_world = frame.has_rigid_bodies ? &frame.world : nullptr,
-       .rigid_bodies = frame.rigid_bodies,
-       .props = frame.props,
-       .passability = frame.passability,
-       .footing = frame.footing,
-       .delta_time = frame.delta_time,
-       .reserved_destinations = &slot.reserved_destinations},
-      previous,
-      directive);
+  walk->position_is_authored =
+      slot.traversal_slot != nullptr && !frame.mounted && slot.surround == nullptr;
+  walk_formation_slot(*walk, previous, directive);
 }
 
 auto arc_along(const Engine::Core::WallWalkSegment* chain,
@@ -1362,7 +1378,7 @@ void wait_in_the_outer_rings(const EntityFrame& frame,
 
 auto build_slot_directive(const EntityFrame& frame,
                           SlotContext& slot,
-                          const std::vector<Soldier>& previous_soldiers) -> Soldier {
+                          std::optional<SlotWalk>& walk) -> Soldier {
   Soldier directive = seed_directive(frame, slot);
   take_surround_spot(slot, directive);
   slot.anchor_local_x = directive.local_x;
@@ -1387,9 +1403,9 @@ auto build_slot_directive(const EntityFrame& frame,
   }
   track_relocation(frame, slot, directive);
   keep_directive_off_facade(frame, directive);
-  walk_slot(frame, slot, previous_soldiers, directive);
+  walk_slot(frame, slot, walk, directive);
   keep_walk_off_facade(frame, directive);
-  pin_to_wall_walk(frame, slot, previous_soldiers, directive);
+  pin_to_wall_walk(frame, slot, frame.presentation.soldiers, directive);
   pin_to_raft(frame, slot, directive);
   return directive;
 }
@@ -1397,36 +1413,46 @@ auto build_slot_directive(const EntityFrame& frame,
 } // namespace
 
 auto publish_soldiers(const EntityFrame& frame) -> bool {
-  auto& directives = frame.presentation.soldiers;
+  auto& previous_soldiers = frame.presentation.soldiers;
   auto const& layout = frame.layout;
-
-  thread_local std::vector<Soldier> previous_soldiers;
-  previous_soldiers.assign(directives.begin(), directives.end());
-  std::size_t const previous_directive_count = directives.size();
+  std::size_t const previous_directive_count = previous_soldiers.size();
   bool soldiers_changed = previous_directive_count != layout.all_slots.size();
-  directives.resize(layout.all_slots.size());
+
+  // Every slot reads the same pre-tick neighbors. Keep that buffer in place
+  // until the last walk, then reuse the old allocation for the next company.
+  thread_local std::vector<Soldier> next;
   thread_local std::vector<QVector3D> reserved;
+  next.clear();
+  next.reserve(layout.all_slots.size());
   reserved.clear();
+  auto walk = company_walk(frame, reserved);
+  // The layout builder emits both lists in stable slot order, even when
+  // casualties cause the surviving soldiers to close ranks.
+  auto live = layout.live_slots.begin();
   for (auto const& original_slot : layout.all_slots) {
+    bool const alive =
+        live != layout.live_slots.end() && live->index == original_slot.index;
     SlotContext slot{
         .original = original_slot,
-        .live = find_live_slot(layout, original_slot.index),
+        .live = alive ? &*live++ : nullptr,
         .previous = original_slot.index < previous_directive_count
                         ? &previous_soldiers[original_slot.index]
                         : nullptr,
         .traversal_slot = frame.traversal != nullptr
                               ? frame.traversal->slot_for(original_slot.index)
                               : nullptr,
-        .reserved_destinations = reserved,
     };
     if (frame.surround != nullptr && original_slot.index < frame.surround->size() &&
         (*frame.surround)[original_slot.index].active) {
       slot.surround = &(*frame.surround)[original_slot.index];
     }
-    Soldier const directive = build_slot_directive(frame, slot, previous_soldiers);
+    Soldier const directive = build_slot_directive(frame, slot, walk);
     soldiers_changed =
         soldiers_changed || slot.previous == nullptr || *slot.previous != directive;
-    directives[original_slot.index] = directive;
+    next.push_back(directive);
+  }
+  if (soldiers_changed) {
+    previous_soldiers.swap(next);
   }
   return soldiers_changed;
 }

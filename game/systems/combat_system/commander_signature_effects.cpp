@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <vector>
 
 #include "../../core/world.h"
 #include "../combat_actions/weapon_trace_sampling.h"
+#include "../rpg_combat_system/rpg_commander_damage.h"
 #include "../rpg_combat_system/rpg_targeting.h"
 #include "combat_action_predicates.h"
 #include "combat_utils.h"
@@ -43,7 +45,7 @@ auto commander_strike_span(
 
 void push_commander_cue(
     Engine::Core::Entity& attacker,
-    const Engine::Core::CommanderSignaturePresentationComponent::Entry& entry) {
+    Engine::Core::CommanderSignaturePresentationComponent::Entry entry) {
   auto* presentation = Engine::Core::get_or_add_component<
       Engine::Core::CommanderSignaturePresentationComponent>(&attacker);
   if (presentation == nullptr) {
@@ -52,6 +54,14 @@ void push_commander_cue(
   if (presentation->entries.size() >=
       Engine::Core::CommanderSignaturePresentationComponent::k_max_entries) {
     presentation->entries.erase(presentation->entries.begin());
+  }
+  // The cue outlives the action. Snapshot the strength at the instant of
+  // the swing so a new move cannot recolor a trail already fading away.
+  auto const* commander = attacker.get_component<Engine::Core::CommanderComponent>();
+  if (commander != nullptr) {
+    entry.combo_step =
+        static_cast<std::uint8_t>(std::clamp(commander->combo_step, 0, 3));
+    entry.intensity *= 1.0F + entry.combo_step * 0.16F;
   }
   presentation->entries.push_back(entry);
 }
@@ -102,50 +112,40 @@ void sweep_secondary_targets(Engine::Core::World& world,
                              const Engine::Core::TransformComponent& attacker_transform,
                              float reach,
                              int damage) {
-  auto const* attacker_unit = attacker.get_component<Engine::Core::UnitComponent>();
-  if (attacker_unit == nullptr) {
-    return;
-  }
-  float const sweep_radius = reach + 0.4F;
+  auto const& pos = attacker_transform.position;
+  QVector3D const origin(pos.x, pos.y, pos.z);
   int const sweep_damage = std::max(1, damage / 2);
-  int remaining = commander.signature_max_targets - 1;
-
-  for (auto [candidate_ref, candidate_unit_ref, candidate_transform_ref] :
-       world.entity_view<Engine::Core::UnitComponent,
-                         Engine::Core::TransformComponent>()) {
-    if (remaining <= 0) {
+  // A signature has a fixed number of opposing units it can catch. Find
+  // their nearest exposed bodies in reach, then let each defend the blow.
+  std::vector<Engine::Core::EntityID> touched{primary_target.get_id()};
+  for (auto const& body :
+       RpgCombat::nearby_melee_foes(world, attacker, origin, reach + 0.4F)) {
+    if (static_cast<int>(touched.size()) >= commander.signature_max_targets) {
       break;
     }
-    Engine::Core::Entity* candidate = &candidate_ref;
-    auto const* candidate_unit = &candidate_unit_ref;
-    auto const* candidate_transform = &candidate_transform_ref;
-    if (candidate == &attacker || candidate == &primary_target ||
-        candidate->has_component<Engine::Core::PendingRemovalComponent>() ||
-        is_building(candidate)) {
+    if (std::ranges::find(touched, body.entity_id) != touched.end()) {
       continue;
     }
-    if (candidate_unit->health <= 0 ||
-        candidate_unit->owner_id == attacker_unit->owner_id) {
-      continue;
+    touched.push_back(body.entity_id);
+    auto from = origin;
+    from.setY(body.position.y() + body.scale * RpgCombat::k_hurt_body_chest_height);
+    auto const result = RpgCombat::deal_commander_attack_damage(
+        &world,
+        body.entity,
+        melee_damage_against(*body.entity, sweep_damage),
+        attacker.get_id(),
+        {.guard_pressure = 22.0F},
+        body.has_soldier_slot() ? std::optional(body.soldier_slot) : std::nullopt,
+        RpgCombat::hurt_body_contact_point(body, from));
+    if (result.perfect_guarded()) {
+      break;
     }
-    float const sweep_dx =
-        candidate_transform->position.x - attacker_transform.position.x;
-    float const sweep_dz =
-        candidate_transform->position.z - attacker_transform.position.z;
-    if (std::hypot(sweep_dx, sweep_dz) > sweep_radius) {
-      continue;
+    if (result.effective_damage > 0 && !result.blocked() &&
+        commander.signature_stagger_seconds > 0.0F) {
+      add_or_extend_stagger(body.entity,
+                            commander.signature_stagger_seconds * 0.6F,
+                            Engine::Core::StaggerTier::LightFlinch);
     }
-    deal_damage(&world,
-                candidate,
-                melee_damage_against(*candidate, sweep_damage),
-                attacker.get_id());
-    if (commander.signature_stagger_seconds > 0.0F) {
-      Game::Systems::Combat::add_or_extend_stagger(
-          candidate,
-          commander.signature_stagger_seconds * 0.6F,
-          Engine::Core::StaggerTier::LightFlinch);
-    }
-    --remaining;
   }
 }
 
@@ -161,8 +161,7 @@ auto commander_strike_form(
   if (definition.weapon_family == WeaponFamily::Bow) {
     return Engine::Core::CommanderSignatureForm::Shot;
   }
-  if (definition.id == CombatActionId::CommanderSwordSpin ||
-      definition.id == CombatActionId::RpgSpearSweep) {
+  if (definition.sweeps_around_wielder()) {
     return Engine::Core::CommanderSignatureForm::Sweep;
   }
   if (definition.id == CombatActionId::RtsCommanderThrust) {
@@ -184,13 +183,9 @@ auto commander_strike_form(
 }
 
 auto commander_strike_intensity(
-    const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    bool signature_strike) -> float {
+    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> float {
   using Game::Systems::CombatActions::CommanderActionRole;
-  if (signature_strike ||
-      definition.id == Game::Systems::CombatActions::CombatActionId::RtsCommanderCut ||
-      definition.id ==
-          Game::Systems::CombatActions::CombatActionId::RtsCommanderThrust) {
+  if (CombatActions::is_commander_signature(definition.id)) {
     return 1.0F;
   }
   switch (definition.role) {
@@ -250,8 +245,6 @@ void record_commander_swing(
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
     const Engine::Core::CommanderComponent* commander,
     float reach) {
-  bool const signature_strike =
-      commander != nullptr && commander->signature_strike_active;
   auto const form = commander_strike_form(definition, commander);
   float const yaw = attacker_transform.rotation.y * std::numbers::pi_v<float> / 180.0F;
   float const forward_x = std::sin(yaw);
@@ -270,7 +263,7 @@ void record_commander_swing(
   entry.cue = Engine::Core::CommanderStrikeCue::Swing;
   entry.lifetime =
       Engine::Core::CommanderSignaturePresentationComponent::k_swing_lifetime;
-  entry.intensity = commander_strike_intensity(definition, signature_strike);
+  entry.intensity = commander_strike_intensity(definition);
   entry.reach = reach;
   entry.span = commander_strike_span(definition, form);
   push_commander_cue(attacker, entry);
@@ -300,7 +293,7 @@ void record_swing_for_weapon_trace_start(
   float const reach =
       Game::Systems::CombatActions::drawn_reach(
           Game::Systems::CombatActions::attacker_frame(entity), definition) +
-      (commander->signature_strike_active
+      (CombatActions::is_commander_signature(action_id)
            ? std::max(0.0F, commander->signature_bonus_reach)
            : 0.0F);
   record_commander_swing(entity, *transform, definition, commander, reach);
@@ -333,7 +326,7 @@ void apply_signature_shot_effects(Engine::Core::World& world,
                                   Engine::Core::Entity& shooter,
                                   Engine::Core::EntityID target_id) {
   auto* commander = shooter.get_component<Engine::Core::CommanderComponent>();
-  if (commander == nullptr || !commander->signature_strike_active) {
+  if (commander == nullptr) {
     return;
   }
   auto* shot_target = world.get_entity(target_id);
@@ -355,7 +348,6 @@ void apply_signature_shot_effects(Engine::Core::World& world,
                              near_side_of(*shooter_transform, *shot_transform),
                              Engine::Core::CommanderSignatureForm::Shot);
   }
-  commander->signature_strike_active = false;
 }
 
 } // namespace Game::Systems::Combat

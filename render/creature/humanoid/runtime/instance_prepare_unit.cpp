@@ -177,25 +177,12 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
       !casualty_sequence_owns_last_body) {
     live_slot_indices.push_back(std::max(0, total_layout_count - 1));
   }
-  if (ctx.max_rendered_individuals > 0 &&
-      live_slot_indices.size() >
-          static_cast<std::size_t>(ctx.max_rendered_individuals)) {
-    std::vector<int> representative_slots;
-    auto const representative_count =
-        static_cast<std::size_t>(std::max(1, ctx.max_rendered_individuals));
-    representative_slots.reserve(representative_count);
-    if (representative_count == 1U) {
-      representative_slots.push_back(live_slot_indices[live_slot_indices.size() / 2U]);
-    } else {
-      for (std::size_t sample = 0; sample < representative_count; ++sample) {
-        std::size_t const source =
-            (sample * (live_slot_indices.size() - 1U)) / (representative_count - 1U);
-        representative_slots.push_back(live_slot_indices[source]);
-      }
-    }
-    live_slot_indices = std::move(representative_slots);
-  }
-  int const visible_count = static_cast<int>(live_slot_indices.size());
+  // Keep the entire living set for casualty exclusion. Sample it only when
+  // emitting bodies so a living soldier can never be re-emitted as a casualty.
+  const int living = static_cast<int>(live_slot_indices.size());
+  const int visible_count = ctx.max_rendered_individuals > 0
+                                ? std::min(living, ctx.max_rendered_individuals)
+                                : living;
   std::size_t active_casualty_count = 0U;
   if (!ctx.force_single_soldier && casualties_comp != nullptr) {
     active_casualty_count = static_cast<std::size_t>(

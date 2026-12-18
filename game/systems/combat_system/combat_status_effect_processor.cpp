@@ -7,7 +7,6 @@
 #include "../../core/component_gameplay.h"
 #include "../../core/world.h"
 #include "../combat_actions/combat_action_definition.h"
-#include "../combat_rules.h"
 #include "../projectile_kind.h"
 #include "combat_hit_resolver.h"
 #include "structure_fire.h"
@@ -44,7 +43,7 @@ auto apply_burning_tick_damage(Engine::Core::World* world,
                    .projectile_kind = Game::Systems::ProjectileKind::Arrow,
                    .unaimed = true},
        .explicit_raw_damage = damage});
-  return result.applied;
+  return result.applied();
 }
 
 auto process_cursed_statuses(Engine::Core::World* world,
@@ -227,9 +226,7 @@ auto process_fire_patches(Engine::Core::World* world,
 void process_stagger_recovery(Engine::Core::World* world, float delta_time) {
   std::vector<Engine::Core::EntityID> recovered;
   for (auto [entity, stagger] : world->entity_view<Engine::Core::StaggerComponent>()) {
-    if (Game::Systems::CombatRules::uses_rpg_combat_rules(&entity)) {
-      continue;
-    }
+    // One world clock, regardless of how many commanders see this fighter.
     stagger.remaining -= delta_time;
     if (stagger.remaining <= 0.0F) {
       recovered.push_back(entity.get_id());

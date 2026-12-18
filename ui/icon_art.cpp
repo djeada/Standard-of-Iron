@@ -57,10 +57,16 @@ auto build_catalog() -> std::vector<Art> {
        line(QStringLiteral("M6 12 L11 12"), Tone::Ink, 1.0F)});
 
   add("attack",
-      {line(QStringLiteral("M4.8 19.2 L19.2 4.8"), Tone::Metal, 3.0F),
-       line(QStringLiteral("M19.2 19.2 L4.8 4.8"), Tone::Metal, 3.0F),
-       line(QStringLiteral("M7.6 16.4 L16.4 7.6"), Tone::Ink, 1.1F),
-       fill(QStringLiteral("M12 9.4 L14.6 12 L12 14.6 L9.4 12 Z"), Tone::Ember)});
+      {fill(QStringLiteral("M2.4 2.4 L6.9 3.8 L18.6 15.5 L15.6 18.5 L3.8 6.9 Z"),
+            Tone::Edge),
+       line(QStringLiteral("M16.5 16.5 L20.8 20.8"), Tone::Ember, 2.4F),
+       line(QStringLiteral("M14.4 19.8 L19.8 14.4"), Tone::Ember, 1.8F),
+       line(QStringLiteral("M20.6 3.7 L6.2 18.1"), Tone::Ink, 5.1F),
+       fill(QStringLiteral("M21.6 2.4 L20.2 6.9 L8.4 18.5 L5.4 15.5 L17.1 3.8 Z"),
+            Tone::Metal),
+       line(QStringLiteral("M17.9 6.1 L8.6 15.4"), Tone::Ink, 0.9F),
+       line(QStringLiteral("M7.5 16.5 L3.2 20.8"), Tone::Ember, 2.4F),
+       line(QStringLiteral("M4.2 14.4 L9.6 19.8"), Tone::Ember, 1.8F)});
 
   add("patrol",
       {line(QStringLiteral("M5 8.4 L17.4 8.4"), Tone::Metal, 2.4F),
@@ -69,11 +75,15 @@ auto build_catalog() -> std::vector<Art> {
        fill(QStringLiteral("M7.8 12.4 L3 15.6 L7.8 18.8 Z"), Tone::Metal)});
 
   add("guard",
-      {fill(QStringLiteral("M12 2.8 L20 6 L20 12.4 Q20 18.4 12 21.6 Q4 18.4 4 12.4 "
-                           "L4 6 Z"),
+      {fill(QStringLiteral("M4.2 4 Q12 0.1 19.8 4 L19.8 20 Q12 23.9 4.2 20 Z"),
             Tone::Metal),
-       line(QStringLiteral("M12 6 L12 18.4"), Tone::Ink, 1.2F),
-       fill(QStringLiteral("M12 9.6 L14.4 12 L12 14.4 L9.6 12 Z"), Tone::Ember)});
+       fill(QStringLiteral("M5.9 5 Q12 2.5 18.1 5 L18.1 19 Q12 21.5 5.9 19 Z"),
+            Tone::Ink),
+       fill(QStringLiteral(
+                "M12 5 L13.5 10.1 L17.4 6.9 L15.8 11.5 L13.5 12 L17.4 16.2 L13 14.1 "
+                "L12 19 L11 14.1 L6.6 16.2 L10.5 12 L8.2 11.5 L6.6 6.9 L10.5 10.1 Z"),
+            Tone::Ember),
+       fill(QStringLiteral("M12 9.5 L14.5 12 L12 14.5 L9.5 12 Z"), Tone::Metal)});
 
   add("hold",
       {line(QStringLiteral("M12 3.6 L12 17"), Tone::Metal, 2.8F),
@@ -168,10 +178,19 @@ auto build_catalog() -> std::vector<Art> {
        fill(QStringLiteral("M15.4 3.2 L20.6 6.2 L15.4 9.2 Z"), Tone::Ember)});
 
   add("deliver",
-      {fill(QStringLiteral("M4.4 10.2 L12.4 10.2 L12.4 19.6 L4.4 19.6 Z"), Tone::Metal),
-       line(QStringLiteral("M4.4 13.6 L12.4 13.6"), Tone::Ink, 1.1F),
-       line(QStringLiteral("M13.8 14.9 L17.6 14.9"), Tone::Ember, 2.2F),
-       fill(QStringLiteral("M16.6 11.4 L21.2 14.9 L16.6 18.4 Z"), Tone::Ember)});
+      {fill(QStringLiteral("M3 9 L5 4.5 L10.1 4.5 L12 9 Z"), Tone::Ember),
+       fill(QStringLiteral("M12.6 9 L12.6 3.9 L18.1 3.9 L18.1 9 Z"), Tone::Metal),
+       fill(QStringLiteral("M2 9.6 L19.3 9.6 L17.4 15.2 L4 15.2 Z"), Tone::Metal),
+       line(QStringLiteral("M17 14.4 L21.5 12.5"), Tone::Ember, 1.6F),
+       fill(QStringLiteral("M6.8 14.5 Q9.9 14.5 9.9 17.6 Q9.9 20.7 6.8 20.7 Q3.7 20.7 "
+                           "3.7 17.6 Q3.7 14.5 6.8 14.5 Z"),
+            Tone::Edge),
+       fill(QStringLiteral("M15.4 14.5 Q18.5 14.5 18.5 17.6 Q18.5 20.7 15.4 20.7 Q12.3 "
+                           "20.7 12.3 17.6 Q12.3 14.5 15.4 14.5 Z"),
+            Tone::Edge),
+       line(QStringLiteral("M6.8 16.5 L6.8 18.7 M15.4 16.5 L15.4 18.7"),
+            Tone::Ink,
+            1.6F)});
 
   add("heal",
       {fill(QStringLiteral("M9.6 3.8 L14.4 3.8 L14.4 9.6 L20.2 9.6 L20.2 14.4 L14.4 "
@@ -210,9 +229,14 @@ auto build_catalog() -> std::vector<Art> {
        line(QStringLiteral("M14.6 5.4 L14.6 18.8"), Tone::Ink, 1.0F)});
 
   add("rally",
-      {line(QStringLiteral("M7 2.8 L7 21.4"), Tone::Metal, 2.4F),
-       fill(QStringLiteral("M7.6 4 L19.4 7.2 L7.6 11.2 Z"), Tone::Ember),
-       fill(QStringLiteral("M4 20 L10 20 L10 22.2 L4 22.2 Z"), Tone::Metal)});
+      {fill(QStringLiteral("M12 2 L14.4 6 L12.9 6 L12.9 22 L11.1 22 L11.1 6 L9.6 6 Z"),
+            Tone::Metal),
+       line(QStringLiteral("M3.3 6.8 L20.7 6.8"), Tone::Metal, 1.5F),
+       fill(QStringLiteral("M5.6 7 L18.4 7 L18.4 16.1 L12 19.5 L5.6 16.1 Z"),
+            Tone::Ember),
+       fill(QStringLiteral("M12 8.3 L13.1 12 L17.1 9.7 L15.5 13.1 L13 13.7 L12 17.1 "
+                           "L11 13.7 L8.5 13.1 L6.9 9.7 L10.9 12 Z"),
+            Tone::Ink)});
 
   add("repeat",
       {line(QStringLiteral("M18.4 8.2 Q16.4 4 12 4 Q4 4 4 12 Q4 20 12 20 Q20 20 20 13"),
@@ -226,22 +250,28 @@ auto build_catalog() -> std::vector<Art> {
        line(QStringLiteral("M15 9 L9 15"), Tone::Ink, 1.2F)});
 
   add("run",
-      {fill(QStringLiteral("M3.4 4.8 L10.4 12 L3.4 19.2 L7.4 19.2 L14.4 12 L7.4 4.8 Z"),
+      {fill(QStringLiteral(
+                "M2 4 L12.8 6.4 L16.5 11 L9.1 11 L5 9.2 L10.4 8.6 L4.6 7.5 Z"),
             Tone::Metal),
-       fill(QStringLiteral("M10.6 4.8 L17.6 12 L10.6 19.2 L14.6 19.2 L21.6 12 L14.6 "
-                           "4.8 Z"),
+       fill(QStringLiteral("M2 12 L16.5 12 L12.6 16 L7.2 16 L9.1 14.6 L4 14.3 Z"),
+            Tone::Metal),
+       fill(QStringLiteral("M6.3 17.1 L11.4 17.1 L6.7 20.2 L3.4 20.2 Z"), Tone::Edge),
+       fill(QStringLiteral(
+                "M12.2 3.2 L17 5.2 L22 11.8 L16.7 18.9 L11.7 20.8 L18.2 11.8 Z"),
             Tone::Ember)});
 
   add("aura",
-      {line(QStringLiteral("M12 2.6 L18.6 5.4 L21.4 12 L18.6 18.6 L12 21.4 L5.4 18.6 "
-                           "L2.6 12 L5.4 5.4 Z"),
-            Tone::Ember,
-            2.0F),
-       line(QStringLiteral("M12 7.4 L15.2 8.8 L16.6 12 L15.2 15.2 L12 16.6 L8.8 15.2 "
-                           "L7.4 12 L8.8 8.8 Z"),
-            Tone::Metal,
-            1.8F),
-       fill(QStringLiteral("M12 10.4 L13.6 12 L12 13.6 L10.4 12 Z"), Tone::Ember)});
+      {fill(QStringLiteral("M12 1.8 L13.2 6.5 L10.8 6.5 Z M4 4.3 L8.5 7 L7 8.5 Z M20 "
+                           "4.3 L17 8.5 L15.5 7 Z M1.8 11.2 L5.4 10.4 L5.4 12.5 Z "
+                           "M22.2 11.2 L18.6 12.5 L18.6 10.4 Z"),
+            Tone::Ember),
+       fill(QStringLiteral("M6.6 15 Q6.5 8 12 8 Q17.5 8 17.4 15 L14.3 14.5 L12.7 14.7 "
+                           "L12 18 L11.3 14.7 L9.7 14.5 Z"),
+            Tone::Metal),
+       fill(QStringLiteral("M6 16 L9.7 16.8 L10.1 21.3 L6.4 19.3 Z M18 16 L14.3 16.8 "
+                           "L13.9 21.3 L17.6 19.3 Z"),
+            Tone::Metal),
+       line(QStringLiteral("M12 9 L12 12.5"), Tone::Ink, 1.4F)});
 
   add("gate",
       {fill(QStringLiteral("M3.8 20.4 L3.8 9.2 Q12 2.2 20.2 9.2 L20.2 20.4 Z"),

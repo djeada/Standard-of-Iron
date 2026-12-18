@@ -10,7 +10,6 @@
 #include "../../core/simulation_timing.h"
 #include "../../core/world.h"
 #include "../combat_rules.h"
-#include "../combat_system/target_rules.h"
 #include "../rpg_combat_system/rpg_targeting.h"
 #include "weapon_trace_sampling.h"
 
@@ -193,34 +192,14 @@ inline constexpr float k_aimed_hint_score_bias = 0.04F;
              : k_directed_hint_score_bias;
 }
 
-[[nodiscard]] auto is_melee_weapon(const CombatActionDefinition& definition) -> bool {
-  return definition.weapon_family == WeaponFamily::Sword ||
-         definition.weapon_family == WeaponFamily::Spear;
-}
-
 struct ContactQuery {
   Engine::Core::Entity& attacker;
-  const Engine::Core::UnitComponent& attacker_unit;
+  const CombatActionDefinition& definition;
   const PresentedAttackerFrame& presented;
   Engine::Core::EntityID target_hint_id;
   std::span<const Engine::Core::EntityID> ignored_target_ids;
   std::span<const WeaponTraceIgnoredTarget> ignored_target_slots;
 };
-
-[[nodiscard]] auto candidate_is_eligible(const ContactQuery& query,
-                                         Engine::Core::Entity* candidate) -> bool {
-  if (candidate == nullptr || candidate == &query.attacker ||
-      !Game::Systems::Combat::may_attack(
-          &query.attacker_unit,
-          candidate,
-          {.intent = Game::Systems::Combat::EngagementIntent::Ordered,
-           .allow_buildings = false})) {
-    return false;
-  }
-  return std::find(query.ignored_target_ids.begin(),
-                   query.ignored_target_ids.end(),
-                   candidate->get_id()) == query.ignored_target_ids.end();
-}
 
 [[nodiscard]] auto slot_is_ignored(const ContactQuery& query,
                                    Engine::Core::EntityID id,
@@ -256,27 +235,26 @@ void scan_for_best_contact(Engine::Core::World& world,
                            WeaponTraceContact& contact,
                            Scorer&& score_soldier) {
   float best_score = std::numeric_limits<float>::infinity();
-  for (auto [candidate, candidate_unit] :
-       world.entity_view<Engine::Core::UnitComponent>()) {
-    (void)candidate_unit;
-    if (!candidate_is_eligible(query, &candidate)) {
+  auto const& frame = query.presented.frame;
+  // Broad phase only. Include large bodies just beyond the tip. The actual
+  // clip and body radii still decide contact below.
+  float const radius = drawn_reach(frame, query.definition) + 3.0F;
+  for (auto const& soldier :
+       RpgCombat::nearby_melee_foes(world, query.attacker, frame.origin, radius)) {
+    auto const id = soldier.entity_id;
+    if (std::find(query.ignored_target_ids.begin(),
+                  query.ignored_target_ids.end(),
+                  id) != query.ignored_target_ids.end() ||
+        slot_is_ignored(query, id, soldier.soldier_slot)) {
       continue;
     }
-    float const hint_bias = candidate.get_id() == query.target_hint_id
-                                ? hint_score_bias(query.attacker)
-                                : 0.0F;
-
-    for (auto const& soldier :
-         Game::Systems::RpgCombat::live_soldier_targets(candidate)) {
-      if (slot_is_ignored(query, candidate.get_id(), soldier.soldier_slot)) {
-        continue;
-      }
-      auto const sample = make_local_sample(query.presented.frame, soldier);
-      if (!sample_is_in_front(sample)) {
-        continue;
-      }
-      score_soldier(candidate, soldier, sample, hint_bias, best_score, contact);
+    auto const sample = make_local_sample(frame, soldier);
+    if (!sample_is_in_front(sample) && !query.definition.sweeps_around_wielder()) {
+      continue;
     }
+    float const hint_bias =
+        id == query.target_hint_id ? hint_score_bias(query.attacker) : 0.0F;
+    score_soldier(*soldier.entity, soldier, sample, hint_bias, best_score, contact);
   }
 }
 
@@ -441,7 +419,7 @@ auto find_weapon_trace_contact(
   }
 
   ContactQuery const query{attacker,
-                           *attacker_unit,
+                           definition,
                            presented_attacker,
                            target_hint_id,
                            ignored_target_ids,
@@ -465,7 +443,7 @@ auto find_weapon_trace_contact(
   contact.attacker_id = attacker.get_id();
 
   auto const* attacker_unit = attacker.get_component<Engine::Core::UnitComponent>();
-  if (attacker_unit == nullptr || !is_melee_weapon(definition)) {
+  if (attacker_unit == nullptr || !definition.melee_weapon()) {
     return contact;
   }
   auto const presented_attacker = presented_attacker_frame(attacker, target_hint_id);
@@ -473,7 +451,7 @@ auto find_weapon_trace_contact(
   auto const intent = live_intent_of(attacker, definition);
 
   ContactQuery const query{attacker,
-                           *attacker_unit,
+                           definition,
                            presented_attacker,
                            target_hint_id,
                            ignored_target_ids,

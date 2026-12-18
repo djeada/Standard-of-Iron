@@ -56,6 +56,51 @@ TestCase {
         screen.destroy();
     }
 
+    function test_team_controls_fit_the_roster_data() {
+        return [{
+                "tag": "720p",
+                "width": 1280,
+                "height": 720
+            }, {
+                "tag": "compact",
+                "width": 1024,
+                "height": 640
+            }, {
+                "tag": "stacked",
+                "width": 900,
+                "height": 600
+            }];
+    }
+
+    function test_team_controls_fit_the_roster(data) {
+        var frame = createTemporaryObject(frameComponent, testCase, {
+                "width": data.width,
+                "height": data.height
+            });
+        var screen = createTemporaryObject(screenComponent, frame, {
+                "maps_model": two_slot_map
+            });
+        waitForRendering(screen);
+        screen.select_map(0);
+        var roster = findChild(screen, "skirmishRoster");
+        verify(roster);
+        tryCompare(roster, "count", 2);
+        tryVerify(function () {
+                return roster.contentHeight > 0 && roster.height > 0;
+            });
+        if (data.width >= 1024)
+            verify(roster.contentHeight <= roster.height, "both starting seats must fit");
+        var seats = findCards(screen);
+        compare(seats.length, 2);
+        for (var i = 0; i < seats.length; ++i) {
+            var team = findChild(seats[i], "skirmishTeam");
+            verify(team && team.width > 0 && team.height > 0);
+            var edge = team.mapToItem(seats[i], team.width, team.height);
+            verify(edge.x <= seats[i].width, "the team's control was clipped on the right");
+            verify(edge.y <= seats[i].height, "the team's control was clipped below its seat");
+        }
+    }
+
     function test_team_numbers_start_at_one_and_stay_within_the_roster() {
         var screen = make_screen(two_slot_map);
         var seen = [];
@@ -227,14 +272,13 @@ TestCase {
         compare(cards.length, 2, "every seat needs a card to read");
         var humanCard = cards[0];
         var cpuCard = cards[1];
-        var humanBorder = humanCard.border.width;
-        verify(humanBorder > cpuCard.border.width, "the human seat should stand out while it is in the battle");
+        verify(findChild(humanCard, "rosterSeatFace").selected && !findChild(cpuCard, "rosterSeatFace").selected, "the human seat should stand out while it is in the battle");
         screen.toggle_player_enabled(0);
         screen.toggle_player_enabled(1);
         wait(50);
         cards = testCase.findCards(screen);
         compare(cards[0].opacity, cards[1].opacity, "a dropped human seat stayed brighter than a dropped CPU seat");
-        compare(cards[0].border.width, cards[1].border.width, "a dropped human seat kept its accent border");
+        compare(findChild(cards[0], "rosterSeatFace").selected, findChild(cards[1], "rosterSeatFace").selected, "a dropped human seat kept its chosen face");
         screen.destroy();
     }
 
@@ -536,6 +580,13 @@ TestCase {
         compare(screen.roster.get(1).player_id, 1, "the AI inherited the city slot");
         compare(screen.roster.get(1).nationId, "roman_republic", "whoever holds the city plays its nation");
         screen.destroy();
+    }
+
+    Component {
+        id: frameComponent
+
+        Item {
+        }
     }
 
     Component {

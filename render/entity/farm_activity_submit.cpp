@@ -4,10 +4,8 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
-#include <span>
 #include <string>
 #include <utility>
-#include <vector>
 
 #include "animation/clip_manifest.h"
 #include "game/core/component_economy.h"
@@ -20,9 +18,9 @@
 #include "render/creature/pipeline/creature_render_graph.h"
 #include "render/entity/ambient_visibility.h"
 #include "render/entity/building_state.h"
+#include "render/entity/farm_meshes.h"
 #include "render/entity/farm_worker_props.h"
 #include "render/entity/registry.h"
-#include "render/equipment/generated_equipment.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
 #include "render/frame/graphics_settings.h"
 #include "render/frame/render_archetype.h"
@@ -132,36 +130,22 @@ constexpr int k_stook_max_sheaves = 8;
 
 auto build_stook(int sheaves) -> RenderArchetype {
 
-  std::vector<GeneratedEquipmentPrimitive> primitives;
-  primitives.reserve(static_cast<std::size_t>(sheaves) * 3U);
+  RenderArchetypeBuilder builder("farm_stook_" + std::to_string(sheaves));
   const std::uint32_t seed = mix(0x5700CU + static_cast<std::uint32_t>(sheaves));
   for (int i = 0; i < sheaves; ++i) {
     const auto h = salt(seed, static_cast<std::uint32_t>(i) + 1U);
     const float angle =
         (static_cast<float>(i) / static_cast<float>(sheaves)) * 2.0F * k_pi +
         (unit(h) - 0.5F) * 0.5F;
-    const float lean = 0.052F + unit(salt(h, 2U)) * 0.012F;
-    const float height = 0.205F + unit(salt(h, 3U)) * 0.03F;
-    const QVector3D foot(std::cos(angle) * lean, 0.0F, std::sin(angle) * lean);
-    const QVector3D head(std::cos(angle) * 0.010F, height, std::sin(angle) * 0.010F);
-    const QVector3D band = foot + (head - foot) * 0.58F;
-
-    primitives.push_back(generated_cone(foot, band, 0.0135F, k_stook_straw));
-    primitives.push_back(generated_cone(head, band, 0.0125F, k_stook_straw));
-    primitives.push_back(generated_cylinder(band - (head - foot) * 0.03F,
-                                            band + (head - foot) * 0.03F,
-                                            0.0075F,
-                                            k_stook_shade));
+    const float lean = 0.048F + unit(salt(h, 2U)) * 0.010F;
+    const float height = 0.189F + unit(salt(h, 3U)) * 0.034F;
+    const QVector3D out(std::cos(angle), 0.0F, std::sin(angle));
+    const FarmMesh::Sheaf bundle{out * lean,
+                                 out * 0.024F + QVector3D(0, height, 0),
+                                 0.027F + unit(salt(h, 4U)) * 0.004F};
+    bundle.add_to(builder, k_stook_straw, k_stook_shade);
   }
-
-  primitives.push_back(generated_cylinder(QVector3D(0.0F, 0.000F, 0.0F),
-                                          QVector3D(0.0F, 0.006F, 0.0F),
-                                          0.085F,
-                                          k_stook_shade));
-  return build_generated_equipment_archetype(
-      "farm_stook_" + std::to_string(sheaves),
-      std::span<const GeneratedEquipmentPrimitive>(primitives.data(),
-                                                   primitives.size()));
+  return std::move(builder).build();
 }
 
 auto stook_archetype(int sheaves) -> const RenderArchetype& {
@@ -445,11 +429,13 @@ void submit_farm_activity(const DrawContext& ctx,
 
   if (ripe) {
     auto model = ctx.model;
-    model.translate(farm_activity_stook_anchor());
+    // The stook stands beside the raised soil bed.
+    const auto anchor = farm_activity_stook_anchor();
+    model.translate(anchor.x(), 0.0F, anchor.z());
     model.rotate(unit(salt(seed, 51U)) * 360.0F, 0.0F, 1.0F, 0.0F);
     const float bleach = 0.90F + 0.16F * unit(salt(seed, 52U));
-    const std::array<QVector3D, 2> palette{QVector3D(0.79F, 0.66F, 0.36F) * bleach,
-                                           QVector3D(0.61F, 0.48F, 0.24F) * bleach};
+    const std::array<QVector3D, 2> palette{QVector3D(0.88F, 0.66F, 0.28F) * bleach,
+                                           QVector3D(0.45F, 0.29F, 0.12F) * bleach};
     submit_render_instance(
         out,
         RenderInstance{.archetype = &stook_archetype(k_stook_min_sheaves +

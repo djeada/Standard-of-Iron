@@ -62,10 +62,8 @@ struct CameraFeed {
                                        const Engine::Core::PresentationPose& pose)
     -> CommanderCameraInputs;
 
-void play_footstep_if_stride_landed(const CommanderCameraRig& rig,
-                                    const Engine::Core::World& world,
-                                    Engine::Core::EntityID commander_id,
-                                    bool running,
-                                    float previous_bob_phase);
+void play_footstep(const Engine::Core::World& world,
+                   Engine::Core::EntityID commander_id,
+                   bool running);
 
 } // namespace App::Core

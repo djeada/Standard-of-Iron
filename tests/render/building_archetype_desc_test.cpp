@@ -80,6 +80,20 @@ TEST(BuildingArchetypeDesc, FiltersPartsByBuildingStateMask) {
   EXPECT_EQ(destroyed.lods[0].draws.size(), 1U);
 }
 
+TEST(BuildingArchetypeDesc, DistantMeshKeepsThinWallsAndTeamColors) {
+  using namespace Render::GL;
+  BuildingArchetypeDesc desc("distant");
+  desc.add_box({}, {1.0F, 1.0F, 0.01F}, {1, 1, 1});
+  desc.add_box({}, {0.01F, 0.01F, 0.01F}, {1, 1, 1});
+  desc.add_palette_box({}, {0.01F, 0.01F, 0.01F}, 0);
+  const auto full = build_building_archetype(desc, BuildingState::Normal);
+  const auto distant = build_building_archetype(
+      desc, BuildingState::Normal, RenderArchetypeLod::Minimal);
+  EXPECT_EQ(full.lods[0].draws.size(), 3U);
+  EXPECT_TRUE(full.lods[1].draws.empty());
+  EXPECT_EQ(distant.lods[1].draws.size(), 2U);
+}
+
 TEST(BuildingArchetypeDesc, PreservesPaletteDrivenParts) {
   using namespace Render::GL;
 
@@ -129,6 +143,9 @@ TEST(BuildingArchetypeDesc, LibrarySetServesTheBakedMeshPerState) {
     EXPECT_TRUE(archetype.lods[0].draws.empty())
         << "the game keeps the baked mesh, not the parts";
   }
+  const auto& home = set.for_state(BuildingState::Normal);
+  ASSERT_NE(home.merged_minimal, nullptr);
+  EXPECT_LT(home.merged_minimal->indices.size(), home.merged_full->indices.size());
   EXPECT_NE(set.for_state(BuildingState::Normal).merged_full->indices.size(),
             set.for_state(BuildingState::Destroyed).merged_full->indices.size());
   EXPECT_EQ(&set, &building_archetype_set("roman_home"));

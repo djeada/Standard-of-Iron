@@ -18,7 +18,6 @@ Rectangle {
 
     width: parent ? parent.width : 400
     height: 48
-    radius: 6
     color: colors.cardBaseB
     border.color: colors.thumbBr
     border.width: 1
@@ -44,7 +43,6 @@ Rectangle {
         Rectangle {
             width: 90
             height: parent.height
-            radius: 4
             color: player_data.colorHex || "#666666"
             border.color: Qt.lighter(player_data.colorHex || "#666666", 1.3)
             border.width: 1
@@ -86,7 +84,6 @@ Rectangle {
         Rectangle {
             width: 50
             height: parent.height
-            radius: 4
             color: colors.hoverBg
             border.color: colors.thumbBr
             border.width: 1
@@ -141,7 +138,6 @@ Rectangle {
         Rectangle {
             width: 140
             height: parent.height
-            radius: 4
             color: colors.cardBaseA
             border.color: colors.thumbBr
             border.width: 1
@@ -174,7 +170,6 @@ Rectangle {
         Rectangle {
             width: 32
             height: parent.height
-            radius: 4
             color: removeMouseArea.containsMouse ? colors.dangerColor : colors.cardBaseA
             border.color: colors.dangerColor
             border.width: 1

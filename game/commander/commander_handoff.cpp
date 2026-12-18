@@ -24,9 +24,7 @@ auto rpg_pool_for_commander(const Engine::Core::UnitComponent* unit) -> int {
 }
 
 void settle_body_on_handoff(Engine::Core::CommanderComponent& data) {
-  data.power_strike_active = false;
-  data.just_struck_enemy = false;
-  data.last_strike_combo_step = 0U;
+  data.break_combo();
   data.jump_active = false;
   data.jump_phase = 0.0F;
   data.jump_height_offset = 0.0F;
@@ -38,16 +36,7 @@ void settle_body_on_handoff(Engine::Core::CommanderComponent& data) {
 }
 
 void clear_target_state(Engine::Core::RpgCommanderTargetComponent& targets) {
-  constexpr auto k_no_slot =
-      Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot;
-  targets.explicit_lock_target_id = 0;
-  targets.explicit_lock_soldier_slot = k_no_slot;
-  targets.aim_candidate_id = 0;
-  targets.aim_candidate_soldier_slot = k_no_slot;
-  targets.aim_candidate_in_range = false;
-  targets.recent_hit_target_id = 0;
-  targets.recent_hit_soldier_slot = k_no_slot;
-  targets.recent_hit_timer = 0.0F;
+  targets = {};
 }
 
 void clear_idle_action(Engine::Core::RpgCommanderActionComponent& action) {
@@ -64,6 +53,7 @@ void clear_idle_action(Engine::Core::RpgCommanderActionComponent& action) {
   action.hit_target_soldier_slots.fill(k_no_slot);
   action.hit_target_count = 0U;
   action.last_damage = 0;
+  action.pending_impact_speed = 0.0F;
   action.normalized_action_time = 0.0F;
   action.next_event_index = 0U;
   action.last_event_type = 0U;
@@ -99,7 +89,6 @@ void begin_control(Engine::Core::Entity& commander) {
     commander_data->rally_requires_manual_trigger = true;
     commander_data->fpv_controlled = true;
     if (!preserve_advanced_action) {
-      commander_data->combo_step = 0;
       settle_body_on_handoff(*commander_data);
     }
   }

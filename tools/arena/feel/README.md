@@ -1,8 +1,7 @@
 # Commander feel playback routes
 
-`locomotion.action.json` is the first focused route for the RPG feel plan in
-`todo.md` (now in git: `git show 9c835e51a:todo.md`). It uses the production duel mission and live combat; it is not the
-complete terrain/water/bridge acceptance course.
+The movement and duel routes run the production duel mission with live
+opposition. Use the ford route below to check water and ramps.
 
 From the repository root, after building `standard_of_iron`:
 
@@ -41,6 +40,28 @@ Preserve matching baseline/candidate captures and their worktree diffs. Film tim
 is controlled and cannot measure real-time input latency or frame pacing. Do not
 run multiple renderers while measuring performance. Keep the broader outstanding
 checks in that plan open.
+
+## Close duel and camera orbit
+
+```sh
+build/bin/standard_of_iron \
+  --mission-file tools/arena/promos/film/steam/duel.mission.json \
+  --skip-briefing --action-fixture tools/arena/feel/orbit.action.json \
+  --film artifacts/rpg-feel/orbit --film-fps 60 --film-seconds 12 \
+  --film-size 1280x720 --film-audio
+```
+
+| Seconds   | What to watch                                                                                                  |
+| --------- | -------------------------------------------------------------------------------------------------------------- |
+| 0–3.1     | Lock on, rush toward the opposing commander, orbit right and strike. Watch the camera track across the target. |
+| 3.35–5.85 | Guard, bash, release and hold light. Check that the pips and available moves match the hits that land.         |
+| 6.05–8.75 | Dodge left, attack with a heavy, then roll back. Check the arc and the recovery into motion.                   |
+| 9.2–12    | Use Second Wind, rush, strike and return to army control. Check stamina and commander marks across the switch. |
+
+For a numerical check on a machine with a working graphics display, run
+`SOI_ARENA_BATCH_BACKGROUND=1 scripts/run-rpg-gates.sh`. This keeps the batch
+window out of the way. Let scenarios render one at a time for comparable
+frame times. Use `--enforce-performance` on reference hardware.
 
 ## Resource continuity during mode changes
 

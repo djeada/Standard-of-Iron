@@ -607,6 +607,88 @@ TEST(CreatureRenderBatch, BlinksAreIndividualAndRespectScriptedExpressions) {
   EXPECT_FLOAT_EQ(requests[3].eyelid_closure, 1.0F);
 }
 
+TEST(CreatureRenderBatch, MotionSurvivesAllTwentyFourBitsOfTheInstanceFloat) {
+  using Render::CharacterMotion;
+  using Render::FacialExpression;
+  EXPECT_FLOAT_EQ(CharacterMotion{}.packed(), 0.0F);
+  CharacterMotion const max(true, FacialExpression::Smile, 1.0F, 1.0F, 1.0F);
+  EXPECT_FLOAT_EQ(max.packed(), 16777215.0F);
+  CharacterMotion const walk(false, FacialExpression::Breath, 0.5F, 0.42F, 0.25F);
+  auto const bits = static_cast<std::uint32_t>(walk.packed());
+  EXPECT_EQ(bits & 1U, 0U);
+  EXPECT_EQ((bits >> 1U) & 63U, 32U);
+  EXPECT_EQ((bits >> 7U) & 7U, 6U);
+  EXPECT_EQ((bits >> 10U) & 63U, 26U);
+  EXPECT_EQ(bits >> 16U, 64U);
+}
+
+TEST(CreatureRenderBatch, ExpressionsFollowCombatAndYieldToTheShowcase) {
+  using Render::FacialExpression;
+  CreatureRenderBatch batch;
+  CreatureGraphOutput output;
+  output.culled = false;
+  output.lod = CreatureLOD::Full;
+  Render::GL::HumanoidPose const pose{};
+  Render::GL::HumanoidVariant const variant{};
+  Render::GL::HumanoidAnimationContext anim{};
+  auto submit = [&]() {
+    add_humanoid(batch, output, pose, variant, anim);
+  };
+  submit();
+  anim.inputs.is_in_hold_mode = true;
+  submit();
+  anim.inputs.is_attacking = true;
+  submit();
+  anim.inputs.is_routing = true;
+  submit();
+  anim.inputs.is_hit_reacting = true;
+  anim.inputs.hit_reaction_progress = 0.14F;
+  anim.inputs.hit_reaction_intensity = 1.0F;
+  submit();
+  anim.inputs.has_showcase_clip = true;
+  submit();
+  anim.inputs.has_showcase_clip = false;
+  output.lod = CreatureLOD::Minimal;
+  submit();
+  auto const rows = batch.requests();
+  ASSERT_EQ(rows.size(), 7U);
+  EXPECT_EQ(rows[0].character_motion.expression(), FacialExpression::Rest);
+  EXPECT_EQ(rows[1].character_motion.expression(), FacialExpression::Focus);
+  EXPECT_EQ(rows[2].character_motion.expression(), FacialExpression::Effort);
+  EXPECT_EQ(static_cast<unsigned>(rows[2].character_motion.packed()) & 1U, 1U);
+  EXPECT_EQ(rows[3].character_motion.expression(), FacialExpression::Alarm);
+  EXPECT_EQ(rows[4].character_motion.expression(), FacialExpression::Flinch);
+  EXPECT_FLOAT_EQ(rows[4].eyelid_closure, 1.0F);
+  EXPECT_EQ(rows[5].character_motion.expression(), FacialExpression::None);
+  EXPECT_FLOAT_EQ(rows[5].eyelid_closure, 0.0F);
+  EXPECT_EQ(rows[6].character_motion.expression(), FacialExpression::None);
+}
+
+TEST(CreatureRenderBatch, SkeletonEyesExtinguishOnlyDuringDeath) {
+  CreatureRenderBatch batch;
+  CreatureGraphOutput output;
+  output.culled = false;
+  output.lod = CreatureLOD::Full;
+  output.seed = 0U;
+  output.spec.creature_asset_id = k_skeleton_humanoid_asset;
+  Render::GL::HumanoidPose const pose{};
+  Render::GL::HumanoidVariant const variant{};
+  Render::GL::HumanoidAnimationContext anim{};
+  anim.inputs.time = 0.73F;
+  add_humanoid(batch, output, pose, variant, anim);
+  anim.inputs.is_dying = true;
+  anim.inputs.death_progress = 0.25F;
+  add_humanoid(batch, output, pose, variant, anim);
+  anim.inputs.is_dead = true;
+  add_humanoid(batch, output, pose, variant, anim);
+  auto const rows = batch.requests();
+  ASSERT_EQ(rows.size(), 3U);
+  EXPECT_EQ(rows[0].character_motion.expression(), Render::FacialExpression::None);
+  EXPECT_FLOAT_EQ(rows[0].eyelid_closure, 0.0F);
+  EXPECT_FLOAT_EQ(rows[1].eyelid_closure, 0.4F);
+  EXPECT_FLOAT_EQ(rows[2].eyelid_closure, 1.0F);
+}
+
 TEST(CreatureRenderBatch, SquadMatesVarySkinToneButTheFirstSoldierKeepsThePalette) {
   Render::GL::HumanoidPose const pose{};
   Render::GL::HumanoidVariant variant{};

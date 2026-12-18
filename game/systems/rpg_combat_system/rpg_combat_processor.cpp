@@ -178,7 +178,7 @@ void refresh_commander_engagement(Engine::Core::World* world,
             commander_unit->owner_id,
             candidate,
             {.intent = Game::Systems::Combat::EngagementIntent::AutoAcquired,
-             .allow_buildings = true}) != Game::Systems::Combat::TargetRefusal::None) {
+             .allow_buildings = false}) != Game::Systems::Combat::TargetRefusal::None) {
       continue;
     }
 
@@ -337,69 +337,15 @@ void tick_rpg_combat(Engine::Core::World* world,
     return;
   }
 
-  if (auto* commander = world->get_entity(commander_id); commander != nullptr) {
-    if (auto* engagement =
-            commander->get_component<Engine::Core::RpgEngagementComponent>()) {
-      engagement->pressure_clock += dt;
-    }
-  }
-
-  refresh_commander_engagement(world, commander_id);
-
-  std::vector<Engine::Core::EntityID> recovered;
-  for (auto [staggered_ref, stagger_ref] :
-       world->entity_view<Engine::Core::StaggerComponent>()) {
-    Engine::Core::Entity* staggered = &staggered_ref;
-    auto* stagger = &stagger_ref;
-    stagger->remaining -= dt;
-    if (stagger->remaining <= 0.0F) {
-      recovered.push_back(staggered->get_id());
-    } else {
-      auto* fb = Engine::Core::get_or_add_component<Engine::Core::HitFeedbackComponent>(
-          staggered);
-
-      bool const already_playing =
-          fb != nullptr && fb->is_reacting && fb->stagger_tier == stagger->tier;
-      if (fb != nullptr && !already_playing) {
-        fb->is_reacting = true;
-        fb->reaction_time = 0.0F;
-        fb->stagger_tier = stagger->tier;
-
-        switch (stagger->tier) {
-        case Engine::Core::StaggerTier::LightFlinch:
-          fb->reaction_intensity = 0.4F;
-          break;
-        case Engine::Core::StaggerTier::HeavyStagger:
-          fb->reaction_intensity = 0.75F;
-          break;
-        case Engine::Core::StaggerTier::Knockback:
-          fb->reaction_intensity = 1.0F;
-          fb->knockback_x = fb->hit_direction_x * 0.18F;
-          fb->knockback_z = fb->hit_direction_z * 0.18F;
-          break;
-        case Engine::Core::StaggerTier::Knockdown:
-          fb->reaction_intensity = 1.0F;
-          fb->knockback_x = fb->hit_direction_x * 0.12F;
-          fb->knockback_z = fb->hit_direction_z * 0.12F;
-          break;
-        case Engine::Core::StaggerTier::GuardBreak:
-          fb->reaction_intensity = 0.85F;
-          break;
-        }
-      }
-    }
-  }
-
   auto* entity = world->get_entity(commander_id);
   if (entity == nullptr) {
     return;
   }
-
-  for (const Engine::Core::EntityID entity_id : recovered) {
-    world->remove<Engine::Core::StaggerComponent>(entity_id);
-  }
-
+  refresh_commander_engagement(world, commander_id);
   auto* engagement = entity->get_component<Engine::Core::RpgEngagementComponent>();
+  if (engagement != nullptr) {
+    engagement->pressure_clock += dt;
+  }
   auto* cmd_transform = entity->get_component<Engine::Core::TransformComponent>();
   if (engagement == nullptr || cmd_transform == nullptr) {
     return;

@@ -178,3 +178,34 @@ TEST(LodSelector, RepresentativesThinOutAsTheFormationShrinks) {
   EXPECT_EQ(representative_individual_count(16.0F), 2);
   EXPECT_EQ(representative_individual_count(4.0F), 1);
 }
+
+TEST(LodSelector, LowKeepsCloseRanksAndUsesNestedSamplesAtDistance) {
+  using Render::Pipeline::low_individual_limit;
+  EXPECT_EQ(low_individual_limit(-1.0F, 6400.0F), 0);
+  EXPECT_EQ(low_individual_limit(10.0F, 24.0F * 24.0F), 0);
+  EXPECT_EQ(low_individual_limit(32.0F, 1600.0F), 0);
+  EXPECT_EQ(low_individual_limit(25.0F, 1600.0F), 9);
+  EXPECT_EQ(low_individual_limit(14.0F, 3600.0F), 5);
+  EXPECT_EQ(low_individual_limit(8.0F, 6400.0F), 3);
+}
+
+TEST(LodSelector, RepresentativeSlotsAreStableAcrossZoomLevelsAndCasualties) {
+  using Render::Pipeline::representative_slot;
+  EXPECT_EQ(representative_slot(0U, 1U, 7U), 3U);
+  for (std::size_t living = 2; living < 33; ++living) {
+    EXPECT_EQ(representative_slot(living - 1U, living, living), living - 1U);
+    for (std::size_t count : {3U, 5U, 9U}) {
+      if (count > living)
+        continue;
+      EXPECT_EQ(representative_slot(0U, count, living), 0U);
+      EXPECT_EQ(representative_slot(count - 1U, count, living), living - 1U);
+      for (std::size_t i = 1U; i < count; ++i) {
+        const auto slot = representative_slot(i, count, living);
+        EXPECT_GT(slot, representative_slot(i - 1U, count, living));
+        if (2U * count - 1U <= living) {
+          EXPECT_EQ(slot, representative_slot(2U * i, 2U * count - 1U, living));
+        }
+      }
+    }
+  }
+}

@@ -251,7 +251,14 @@ auto build_mesh_nodes(std::uint8_t wanted_lod) -> std::vector<MeshNode> {
                               k_wolf_role_iris,
                               bind.poll + (facing * 0.075F) + (head_up * 0.036F) +
                                   (side * (sign * 0.071F)),
-                              {0.012F, 0.012F, 0.012F},
+                              {0.013F, 0.013F, 0.013F},
+                              k_full));
+    nodes.push_back(ellipsoid("wolf.pupil",
+                              Bone::Head,
+                              k_wolf_role_eye,
+                              bind.poll + (facing * 0.082F) + (head_up * 0.036F) +
+                                  (side * (sign * 0.073F)),
+                              {0.0075F, 0.0085F, 0.0075F},
                               k_full));
   }
 

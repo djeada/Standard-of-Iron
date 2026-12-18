@@ -12,6 +12,7 @@
 #include "../combat_actions/body_impact.h"
 #include "../combat_actions/combat_action_events.h"
 #include "../defensive_unit_layout_service.h"
+#include "../formation_combat_geometry.h"
 
 namespace Game::Systems::Combat {
 
@@ -103,7 +104,7 @@ void clear_charge_action(Engine::Core::Entity& entity) {
     Engine::Core::Entity& entity,
     Engine::Core::MountedChargeComponent& charge,
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    Engine::Core::EntityID target_hint,
+    const Engine::Core::Entity& target,
     float impact_speed) -> bool {
   auto* combat =
       Engine::Core::get_or_add_component<Engine::Core::CombatStateComponent>(&entity);
@@ -126,18 +127,27 @@ void clear_charge_action(Engine::Core::Entity& entity) {
 
   action->phase = Engine::Core::RpgCommanderActionPhase::Strike;
   action->combat_action_id = static_cast<std::uint8_t>(definition.id);
-  action->active_target_id = target_hint;
+  action->active_target_id = target.get_id();
   action->active_target_soldier_slot =
       Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot;
   action->action_duration = definition.duration_seconds;
   Game::Systems::CombatActions::reset_combat_action_event_runtime(*action);
+
+  // The horse has already reached the points. Resolve the block on this
+  // tick, without galloping in place for the normal impact wind-up.
+  if (FormationCombat::holds_spears(target)) {
+    action->action_elapsed_time =
+        definition.duration_seconds *
+        Game::Systems::CombatActions::action_event_normalized_time(
+            definition, EventType::ActiveStart, 0.0F);
+  }
 
   charge.state = Engine::Core::MountedChargeState::Charging;
   charge.intent_requested = false;
   charge.below_cancel_speed_time = 0.0F;
   charge.cooldown_remaining = 0.0F;
   charge.impact_speed = impact_speed;
-  charge.active_target_id = target_hint;
+  charge.active_target_id = target.get_id();
   charge.last_cancel_reason = Engine::Core::MountedChargeCancelReason::None;
   return true;
 }
@@ -261,8 +271,19 @@ void process_mounted_charge_intents(Engine::Core::World* world, float delta_time
       continue;
     }
 
-    auto contact = Game::Systems::CombatActions::find_body_impact_contact(
+    auto const contact = Game::Systems::CombatActions::find_body_impact_contact(
         *world, *entity, *definition);
+    // Trying to close for melee can produce another burst of commanded
+    // speed. A second charge into the same wall needs a fresh run-up.
+    if (speed >= charge->min_start_speed && contact.target_id == 0U) {
+      charge->last_impact_target_id = 0U;
+    }
+    auto const* target =
+        contact.target_id != 0U ? world->get_entity(contact.target_id) : nullptr;
+    if (target != nullptr && charge->last_impact_target_id == target->get_id() &&
+        FormationCombat::holds_spears(*target)) {
+      continue;
+    }
     if (!charge->intent_requested && should_ai_request_charge(*world, *entity, speed)) {
       (void)request_mounted_charge(*entity,
                                    Engine::Core::MountedChargeIntentSource::AI);
@@ -286,13 +307,10 @@ void process_mounted_charge_intents(Engine::Core::World* world, float delta_time
     }
 
     if (!charge->intent_requested || speed < charge->min_start_speed ||
-        contact.target_id == 0U) {
+        target == nullptr || DefensiveUnitLayoutService::blocks_charge(*entity)) {
       continue;
     }
-    if (Game::Systems::DefensiveUnitLayoutService::blocks_charge(*entity)) {
-      continue;
-    }
-    (void)start_charge_action(*entity, *charge, *definition, contact.target_id, speed);
+    (void)start_charge_action(*entity, *charge, *definition, *target, speed);
   }
 }
 

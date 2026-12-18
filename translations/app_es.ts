@@ -858,10 +858,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
 <context>
     <name>CampaignScreen</name>
     <message>
-        <source>Campaign War Table • Mediterranean Theater</source>
-        <translation>Mesa de guerra de campaña • Teatro mediterráneo</translation>
-    </message>
-    <message>
         <source>Campaign</source>
         <translation>Campaña</translation>
     </message>
@@ -880,10 +876,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <source>WAR TABLE · CAMPAIGN CHRONICLE</source>
-        <translation>MESA DE GUERRA · CRÓNICA DE LA CAMPAÑA</translation>
     </message>
 </context>
 <context>
@@ -3536,10 +3528,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <source>Control groups</source>
         <translation>Grupos de control</translation>
     </message>
-    <message>
-        <source>%1  ·  %2</source>
-        <translation>%1  ·  %2</translation>
-    </message>
     <message numerus="yes">
         <source>Control group %1 holds %n unit(s). Click, or press %1, to select it.</source>
         <translation>
@@ -3656,6 +3644,26 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>Ambush %1 of %2</source>
         <translation>Emboscada %1 de %2</translation>
+    </message>
+    <message>
+        <source>Defend the wagons · Signal ready in %1 s</source>
+        <translation>Defiende los carros · Señal en %1 s</translation>
+    </message>
+    <message>
+        <source>Stay by the fire · %1 s</source>
+        <translation>Quédate junto al fuego · %1 s</translation>
+    </message>
+    <message>
+        <source>Win to repair, or hold the fire for %1 s to press on</source>
+        <translation>Gana para reparar o mantente junto al fuego %1 s para avanzar</translation>
+    </message>
+    <message>
+        <source>Defeat the raiders, or hold the fire for %1 s</source>
+        <translation>Vence a los asaltantes o quédate junto al fuego %1 s</translation>
+    </message>
+    <message>
+        <source>%1 left · %2 needed</source>
+        <translation>Quedan %1 · Hacen falta %2</translation>
     </message>
 </context>
 <context>
@@ -5296,8 +5304,8 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Ultra</translation>
     </message>
     <message>
-        <source>Playable on weak hardware: no cast shadows or post-processing, sparse grass, reduced detail beyond a few metres.</source>
-        <translation>Jugable en hardware débil: sin sombras proyectadas ni posprocesado, hierba escasa, menos detalle a partir de unos metros.</translation>
+        <source>For older laptops and integrated graphics. Lower battlefield resolution, simpler distant troops and sparse grass. The interface stays sharp.</source>
+        <translation>Para portátiles antiguos y gráficos integrados. Se reduce la resolución del campo de batalla, el detalle de las tropas lejanas y la densidad de la hierba. La interfaz se mantiene nítida.</translation>
     </message>
     <message>
         <source>Small cast shadows, lighter shaders, reduced detail at distance. For integrated graphics.</source>
@@ -5337,6 +5345,10 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>%1 of %2</source>
         <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <source>Signal fire</source>
+        <translation>Hoguera de señales</translation>
     </message>
 </context>
 <context>
@@ -5951,10 +5963,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>Pick a structure, move the outline onto flat clear ground, scroll or press [ and ] to rotate, left-click to confirm. Right-click cancels.</source>
         <translation>Elige una estructura, lleva el contorno a suelo llano y despejado, usa la rueda o pulsa [ y ] para girar y confirma con clic izquierdo. Clic derecho cancela.</translation>
-    </message>
-    <message>
-        <source>ORDERS</source>
-        <translation>ÓRDENES</translation>
     </message>
     <message>
         <source>Right-click to cancel</source>
@@ -6649,12 +6657,20 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <translation>Volver al menú</translation>
     </message>
     <message>
-        <source>Every wagon reached the outpost.</source>
-        <translation>Todos los carros llegaron al puesto avanzado.</translation>
-    </message>
-    <message>
         <source>%1 of %2 wagons reached the outpost.</source>
         <translation>%1 de %2 carros llegaron al puesto avanzado.</translation>
+    </message>
+    <message>
+        <source>Posts rescued · %1    Side shrines purified · %2</source>
+        <translation>Puestos salvados · %1    Santuarios secundarios purificados · %2</translation>
+    </message>
+    <message>
+        <source>The road is open</source>
+        <translation>El camino está libre</translation>
+    </message>
+    <message>
+        <source>The roll call ends</source>
+        <translation>Termina el pase de lista</translation>
     </message>
 </context>
 <context>
@@ -6955,10 +6971,6 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <source>Hide tutorial card</source>
         <translation>Ocultar la tarjeta del tutorial</translation>
     </message>
-    <message>
-        <source>CODEX · TACTICS, ECONOMY &amp; COMMAND</source>
-        <translation>CÓDICE · TÁCTICA, ECONOMÍA Y MANDO</translation>
-    </message>
 </context>
 <context>
     <name>HintCard</name>
@@ -7097,18 +7109,6 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <translation>Unidades seleccionadas</translation>
     </message>
     <message>
-        <source>SELECTION</source>
-        <translation>SELECCIÓN</translation>
-    </message>
-    <message>
-        <source>SELECTED UNIT</source>
-        <translation>UNIDAD SELECCIONADA</translation>
-    </message>
-    <message>
-        <source>SELECTED FORCE</source>
-        <translation>FUERZA SELECCIONADA</translation>
-    </message>
-    <message>
         <source>%1 soldiers ready</source>
         <translation>%1 soldados listos</translation>
     </message>
@@ -7119,10 +7119,6 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
     <message>
         <source>%1 units</source>
         <translation>%1 unidades</translation>
-    </message>
-    <message>
-        <source>%1 units  ·  %2 types</source>
-        <translation>%1 unidades  ·  %2 tipos</translation>
     </message>
     <message>
         <source>Drag a box over your troops, or click a unit</source>
@@ -7325,6 +7321,10 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <source>%1 civilians</source>
         <translation>%1 civiles</translation>
     </message>
+    <message>
+        <source>%1 units, %2 types</source>
+        <translation>%1 unidades, %2 tipos</translation>
+    </message>
 </context>
 <context>
     <name>IronSetupLayout</name>
@@ -7492,10 +7492,6 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
     <message>
         <source>Import failed: %1</source>
         <translation>Error al importar: %1</translation>
-    </message>
-    <message>
-        <source>WAR ARCHIVE · RESUME COMMAND</source>
-        <translation>ARCHIVO DE GUERRA · RETOMAR EL MANDO</translation>
     </message>
     <message>
         <source>Load Game</source>
@@ -8376,14 +8372,6 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <translation>SEGUNDA GUERRA PÚNICA</translation>
     </message>
     <message>
-        <source>SPQR</source>
-        <translation>SPQR</translation>
-    </message>
-    <message>
-        <source>QART-HADAST</source>
-        <translation>QART-HADAST</translation>
-    </message>
-    <message>
         <source>Enter</source>
         <translation>Intro</translation>
     </message>
@@ -8524,18 +8512,6 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <translation>Red</translation>
     </message>
     <message>
-        <source>COMMAND</source>
-        <translation>MANDO</translation>
-    </message>
-    <message>
-        <source>CAMPAIGN &amp; BATTLE</source>
-        <translation>CAMPAÑA Y BATALLA</translation>
-    </message>
-    <message>
-        <source>ARCHIVE &amp; OPTIONS</source>
-        <translation>ARCHIVO Y OPCIONES</translation>
-    </message>
-    <message>
         <source>Save Game</source>
         <translation>Guardar partida</translation>
     </message>
@@ -8552,20 +8528,12 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <translation>Salir al menú principal</translation>
     </message>
     <message>
-        <source>March Campaign  ›</source>
-        <translation>Iniciar campaña  ›</translation>
+        <source>March the campaign</source>
+        <translation>Iniciar la campaña</translation>
     </message>
     <message>
-        <source>CARTHAGE · Campaign  ›</source>
-        <translation>CARTAGO · Campaña  ›</translation>
-    </message>
-    <message>
-        <source>Play Skirmish  ›</source>
-        <translation>Jugar escaramuza  ›</translation>
-    </message>
-    <message>
-        <source>ROME · Skirmish  ›</source>
-        <translation>ROMA · Escaramuza  ›</translation>
+        <source>Fight a skirmish</source>
+        <translation>Librar una escaramuza</translation>
     </message>
 </context>
 <context>
@@ -8818,18 +8786,6 @@ para ver la vista previa</translation>
         <translation>Quitar a este rival</translation>
     </message>
     <message>
-        <source>↑ ↓ Choose</source>
-        <translation>↑ ↓ Elegir</translation>
-    </message>
-    <message>
-        <source>Enter Start</source>
-        <translation>Enter Empezar</translation>
-    </message>
-    <message>
-        <source>Esc Back</source>
-        <translation>Esc Atrás</translation>
-    </message>
-    <message>
         <source>Play ▶</source>
         <translation>Jugar ▶</translation>
     </message>
@@ -8902,8 +8858,24 @@ para ver la vista previa</translation>
         <translation>Este bando posee la ciudad del mapa, así que siempre juega como %1</translation>
     </message>
     <message>
-        <source>WAR TABLE · CUSTOM BATTLE</source>
-        <translation>MESA DE GUERRA · BATALLA PERSONALIZADA</translation>
+        <source>Choose</source>
+        <translation>Elegir</translation>
+    </message>
+    <message>
+        <source>Enter</source>
+        <translation>Intro</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Comenzar</translation>
+    </message>
+    <message>
+        <source>Esc</source>
+        <translation>Esc</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Atrás</translation>
     </message>
 </context>
 <context>
@@ -8950,10 +8922,6 @@ para ver la vista previa</translation>
     <message>
         <source>Crossing the Alps</source>
         <translation>El paso de los Alpes</translation>
-    </message>
-    <message>
-        <source>Iron Sepulcher Watch</source>
-        <translation>Vigilia del Sepulcro de Hierro</translation>
     </message>
     <message>
         <source>A quiet meadow between a Carthaginian camp and a Roman outpost, laid out for the tutorial: timber, stone and ore within a short walk of the barracks, a scouting party to practise on, and a small enemy camp to take once the army is ready.</source>
@@ -9072,16 +9040,36 @@ para ver la vista previa</translation>
         <translation>Un antiguo camino se abre paso entre crestas de cantera y terrazas de olivos antes de subir hacia las hogueras del Puesto de la Almenara.</translation>
     </message>
     <message>
-        <source>Salt Road</source>
-        <translation>Camino de la Sal</translation>
-    </message>
-    <message>
-        <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
-        <translation>La tierra de pastores más allá de la puerta rota, de noche. Un campamento de guardia ocupa la esquina suroeste; cuatro puestos abandonados, cuatro campos de tumbas antiguas y el propio Sepulcro de Hierro aguardan en la oscuridad. El puesto que no guarden los vivos, lo tomarán los muertos.</translation>
-    </message>
-    <message>
         <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes — the cart gate in the west, the goat path in the east — and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
         <translation>Un reducto sobre un vado seco, para uno. Un espolón de roca recorre toda la aproximación y los dos hombros cierran los flancos, así que todo lo que baja del norte queda comprometido a uno de dos carriles —la puerta de los carros al oeste, la senda de las cabras al este— y no vuelven a unirse hasta el terreno frente al campamento. Una sola línea no puede cubrir ambas bocas: resistir aquí es cuestión de en qué carril estás y cuándo lo dejas.</translation>
+    </message>
+    <message>
+        <source>Barrow Field</source>
+        <translation>Campo de los Túmulos</translation>
+    </message>
+    <message>
+        <source>Beacon Pass</source>
+        <translation>Paso de la Almenara</translation>
+    </message>
+    <message>
+        <source>Four outposts guard the valley below the Iron Sepulcher. The broken gate opens onto the waystation. Beyond it, the road forks between the old graves and Barrow Field.</source>
+        <translation>Cuatro puestos guardan el valle al pie del Sepulcro de Hierro. La puerta derruida da a la posta. Más allá, el camino se bifurca hacia las viejas tumbas y el Campo de los Túmulos.</translation>
+    </message>
+    <message>
+        <source>Iron Sepulcher</source>
+        <translation>Sepulcro de Hierro</translation>
+    </message>
+    <message>
+        <source>Old Graveyard</source>
+        <translation>Viejo Cementerio</translation>
+    </message>
+    <message>
+        <source>Shepherds&apos; Vale at Midnight</source>
+        <translation>Valle de los Pastores a medianoche</translation>
+    </message>
+    <message>
+        <source>Sunken Necropolis</source>
+        <translation>Necrópolis Hundida</translation>
     </message>
 </context>
 <context>
@@ -9246,6 +9234,25 @@ para ver la vista previa</translation>
     <message>
         <source>Your commander is under attack</source>
         <translation>Tu comandante está siendo atacado</translation>
+    </message>
+</context>
+<context>
+    <name>MissionConvoy</name>
+    <message>
+        <source>%1 wagon repaired. Moving out.</source>
+        <translation>Carro reparado (%1). En marcha.</translation>
+    </message>
+    <message>
+        <source>Signal given. Cover the rear wagon!</source>
+        <translation>¡Señal dada! ¡Cubrid el último carro!</translation>
+    </message>
+    <message>
+        <source>%1 wagon lost. No more repairs.</source>
+        <translation>Carro perdido (%1). Ya no podemos reparar.</translation>
+    </message>
+    <message>
+        <source>%1 wagon lost.</source>
+        <translation>Carro perdido (%1).</translation>
     </message>
 </context>
 <context>
@@ -9564,8 +9571,12 @@ para ver la vista previa</translation>
         <translation>El camino está despejado. Los carros avanzan.</translation>
     </message>
     <message>
-        <source>New to your company: %1.</source>
-        <translation>Se suma a tu compañía: %1.</translation>
+        <source>%1 secured. The survivors join you.</source>
+        <translation>%1 bajo control. Los supervivientes se unen a ti.</translation>
+    </message>
+    <message>
+        <source>%1 joined your company.</source>
+        <translation>%1 se ha unido a tu compañía.</translation>
     </message>
 </context>
 <context>
@@ -11367,32 +11378,8 @@ para ver la vista previa</translation>
         <translation>Cuesta de la Almenara</translation>
     </message>
     <message>
-        <source>Deliver all three wagons.</source>
-        <translation>Entrega los tres carros.</translation>
-    </message>
-    <message>
-        <source>Deliver at least two supply wagons to Beacon Post.</source>
-        <translation>Lleva al menos dos carros de suministros al Puesto de la Almenara.</translation>
-    </message>
-    <message>
-        <source>Get the survivors off the road. Send a runner to the post.</source>
-        <translation>Sacad a los supervivientes del camino. Enviad un mensajero al puesto.</translation>
-    </message>
-    <message>
         <source>Grain</source>
         <translation>Grano</translation>
-    </message>
-    <message>
-        <source>Grain, medicine and tools. Beacon Post is short of all three. The escort will keep pace with the wagons. I&apos;ll take the road ahead.</source>
-        <translation>Grano, medicinas y herramientas. Al Puesto de la Almenara le faltan las tres cosas. La escolta avanzará al ritmo de los carros. Yo iré delante.</translation>
-    </message>
-    <message>
-        <source>Hold the teams. Raiders at the arch. The patrol is coming up behind us.</source>
-        <translation>Detened las yuntas. Saqueadores en el arco. La patrulla viene detrás de nosotros.</translation>
-    </message>
-    <message>
-        <source>I can see the beacon. Break this last party and get the wagons over the rise.</source>
-        <translation>Ya veo la almenara. Deshaced esta última partida y pasad los carros por la cuesta.</translation>
     </message>
     <message>
         <source>Iberian riders</source>
@@ -11403,20 +11390,12 @@ para ver la vista previa</translation>
         <translation>Marcelo cayó en el Camino de la Sal.</translation>
     </message>
     <message>
-        <source>Marcellus takes the road with three supply wagons and a thin escort. Break the ambushes between the old arch and Beacon Post. Two relief detachments will meet you on the march.</source>
-        <translation>Marcelo emprende el camino con tres carros de suministros y una escolta escasa. Rompe las emboscadas entre el arco antiguo y el Puesto de la Almenara. Dos destacamentos de relevo se unirán a ti durante la marcha.</translation>
-    </message>
-    <message>
         <source>Medicine</source>
         <translation>Medicinas</translation>
     </message>
     <message>
         <source>Olive Terraces</source>
         <translation>Terrazas de olivos</translation>
-    </message>
-    <message>
-        <source>Open the storehouse. Get the medicine to the sick first.</source>
-        <translation>Abrid el almacén. Llevad primero las medicinas a los enfermos.</translation>
     </message>
     <message>
         <source>Road patrol</source>
@@ -11435,16 +11414,8 @@ para ver la vista previa</translation>
         <translation>El Camino de la Sal</translation>
     </message>
     <message>
-        <source>The last raiding party</source>
-        <translation>La última partida de saqueadores</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>Herramientas</translation>
-    </message>
-    <message>
-        <source>Two supply wagons were lost. Beacon Post cannot be resupplied.</source>
-        <translation>Se perdieron dos carros de suministros. No es posible abastecer el Puesto de la Almenara.</translation>
     </message>
     <message>
         <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
@@ -11719,108 +11690,8 @@ para ver la vista previa</translation>
         <translation>Pierdes si muere tu comandante. Mantenlo detrás de las lanzas: si cae, todo el ejército se quiebra y la batalla termina.</translation>
     </message>
     <message>
-        <source>A whole street of them. Someone paid a great deal for these tombs and nobody is getting any rest for the money.</source>
-        <translation>Una calle entera. Alguien pagó mucho por estas tumbas y nadie está descansando por ese dinero.</translation>
-    </message>
-    <message>
-        <source>Beyond the broken gate the shepherds&apos; country has gone dark. Walk it yourself with a handful of soldiers: find the old graves, take the abandoned posts before the dead do, and gather the survivors who are still hiding in them. Every shrine raises fresh dead and blights the earth around it. If they take three strongholds the road is lost, so find the Iron Sepulcher and purify it first.</source>
-        <translation>Más allá de la puerta rota, la tierra de pastores se ha quedado a oscuras. Recórrela tú mismo con un puñado de soldados: halla las tumbas antiguas, toma los puestos abandonados antes que los muertos y reúne a los supervivientes que aún se esconden en ellos. Cada santuario alza nuevos muertos y corrompe la tierra a su alrededor. Si toman tres plazas fuertes, el camino está perdido, así que encuentra el Sepulcro de Hierro y purifícalo antes.</translation>
-    </message>
-    <message>
-        <source>Break the dead of the barrow field.</source>
-        <translation>Aniquila a los muertos del campo de túmulos.</translation>
-    </message>
-    <message>
-        <source>Far off, something is counting the dead. Take the posts before it finishes.</source>
-        <translation>A lo lejos, algo está contando a los muertos. Tomad los puestos antes de que termine.</translation>
-    </message>
-    <message>
-        <source>Find the Iron Sepulcher, cut down its guardians and hold the shrine until it is clean.</source>
-        <translation>Encuentra el Sepulcro de Hierro, abate a sus guardianes y retén el santuario hasta que quede limpio.</translation>
-    </message>
-    <message>
-        <source>Four posts out there, all empty. Empty to us. The dead see a house with the door open. We plant a standard in each before they do.</source>
-        <translation>Cuatro puestos ahí fuera, todos vacíos. Vacíos para nosotros. Los muertos ven una casa con la puerta abierta. Plantaremos un estandarte en cada uno antes que ellos.</translation>
-    </message>
-    <message>
-        <source>It is calling up the last of them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
-        <translation>Está llamando a los últimos. Lo que salga ahora de esa tierra es todo lo que le queda. Y lo nuestro también.</translation>
-    </message>
-    <message>
-        <source>Now. Get onto that shrine and stay there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
-        <translation>Ahora. Subid a ese santuario y quedaos hasta que el estandarte esté en alto. Nadie se baja. Ni por botín, ni por los heridos, ni por mí.</translation>
-    </message>
-    <message>
-        <source>Past the gate there is no road any more, only the places where it used to go. Stay in the light, stay together, and do not answer anything that calls you by name.</source>
-        <translation>Pasada la puerta ya no hay camino, solo los lugares por donde pasaba. No salgáis de la luz, permaneced juntos y no respondáis a nada que os llame por vuestro nombre.</translation>
-    </message>
-    <message>
-        <source>Pull back to the fires. There are people still hiding in those posts, and they would rather die standing next to us.</source>
-        <translation>Replegaos a las hogueras. Aún hay gente escondida en esos puestos, y prefieren morir a nuestro lado.</translation>
-    </message>
-    <message>
-        <source>Purify the old graveyard. One shrine fewer raising the dead.</source>
-        <translation>Purifica el viejo cementerio. Un santuario menos alzando muertos.</translation>
-    </message>
-    <message>
-        <source>Purify the sunken necropolis before you face what lies beyond it.</source>
-        <translation>Purifica la necrópolis hundida antes de enfrentarte a lo que hay más allá.</translation>
-    </message>
-    <message>
-        <source>Quiet. Get a man onto that shrine and it stops breeding them. And check the tombs for anyone who is merely hiding.</source>
-        <translation>Silencio. Poned un hombre en ese santuario y dejará de criarlos. Y mirad en las tumbas por si alguien solo está escondido.</translation>
-    </message>
-    <message>
-        <source>Shepherds&apos; graves. The shepherds appear to have views on visitors. Shields forward.</source>
-        <translation>Tumbas de pastores. Los pastores parecen tener opiniones sobre las visitas. Escudos al frente.</translation>
-    </message>
-    <message>
-        <source>That was their barracks, if the dead keep such things. What is left stands between us and the Sepulcher.</source>
-        <translation>Ese era su cuartel, si es que los muertos tienen tal cosa. Lo que queda se interpone entre nosotros y el Sepulcro.</translation>
-    </message>
-    <message>
-        <source>The dead hold three strongholds. The country belongs to the Sepulcher now.</source>
-        <translation>Los muertos dominan tres plazas fuertes. La comarca pertenece ahora al Sepulcro.</translation>
-    </message>
-    <message>
-        <source>The ground is still moving, and one of them is coming up in robes. That one first. The rest are only bones.</source>
-        <translation>El suelo aún se mueve, y uno sale vestido con túnica. Ese primero. El resto solo son huesos.</translation>
-    </message>
-    <message>
-        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Tonight it simply has other business.</source>
-        <translation>Las luces se han apagado y el suelo está quieto. Contad dos veces y quemad lo que arda. Esta noche simplemente tiene otros asuntos.</translation>
-    </message>
-    <message>
-        <source>The old king can go back to sleep. Whatever woke him lives further north and east, where the sky is the wrong colour.</source>
-        <translation>El viejo rey puede volver a dormir. Lo que lo despertó vive más al noreste, donde el cielo tiene un color que no es.</translation>
-    </message>
-    <message>
-        <source>The shrines have mustered. The dead are marching on whatever the living do not hold.</source>
-        <translation>Los santuarios han reunido sus huestes. Los muertos marchan sobre todo lo que los vivos no guardan.</translation>
-    </message>
-    <message>
-        <source>There it is. Shields in front, every bow on the ones in robes, and nobody chases anything into that haze.</source>
-        <translation>Ahí está. Escudos delante, todos los arcos contra los de túnica y nadie persigue nada dentro de esa bruma.</translation>
-    </message>
-    <message>
-        <source>They are getting up again. Do not look at the faces; you will know some of them.</source>
-        <translation>Se levantan otra vez. No les miréis a la cara; a algunos los conoceréis.</translation>
-    </message>
-    <message>
-        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else.</source>
-        <translation>Eso son hombres. Eran hombres. Júpiter nos guarde. ...Firmes. Los huesos se rompen como cualquier cosa.</translation>
-    </message>
-    <message>
-        <source>Three of those posts in their hands and there is no marching home. I have marched further for worse reasons. Not by much.</source>
-        <translation>Tres de esos puestos en sus manos y no hay marcha de vuelta. He marchado más lejos por peores motivos. No mucho más.</translation>
-    </message>
-    <message>
         <source>The barrow diggers</source>
         <translation>Los excavadores de túmulos</translation>
-    </message>
-    <message>
-        <source>The chapel keepers</source>
-        <translation>Los guardianes de la capilla</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -11829,18 +11700,6 @@ para ver la vista previa</translation>
     <message>
         <source>The lost patrol</source>
         <translation>La patrulla perdida</translation>
-    </message>
-    <message>
-        <source>The north watch</source>
-        <translation>La guardia del norte</translation>
-    </message>
-    <message>
-        <source>The quarrymen</source>
-        <translation>Los canteros</translation>
-    </message>
-    <message>
-        <source>The waystation holdouts</source>
-        <translation>Los resistentes de la posta</translation>
     </message>
     <message>
         <source>203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
@@ -12022,6 +11881,186 @@ para ver la vista previa</translation>
         <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way — I want the citadel standing when they come to see what is left of it.</source>
         <translation>Tres murallas. Solo necesitábamos los campos. Abrid los graneros y apagad los fuegos de la vía sacra: quiero la ciudadela en pie cuando vengan a ver lo que queda de ella.</translation>
     </message>
+    <message>
+        <source>A fine street. A door for every family. Mind the ones opening behind us.</source>
+        <translation>Hermosa calle. Una puerta por familia. Ojo con las que se abran a nuestra espalda.</translation>
+    </message>
+    <message>
+        <source>At midnight the dead began calling the roll. From behind the barred doors of the waystation, a soldier answered. Fabius knows that voice. He buried the man last winter.</source>
+        <translation>A medianoche, los muertos empezaron a pasar lista. Tras las puertas atrancadas de la posta, respondió un soldado. Fabio conoce esa voz. Enterró a ese hombre el invierno pasado.</translation>
+    </message>
+    <message>
+        <source>Beacon Post has lit both fires in broad daylight. Fever in the garrison. Marcellus has three wagons and one road through the olive terraces.</source>
+        <translation>En el Puesto de la Almenara han encendido las dos hogueras en pleno día. Hay fiebre en la guarnición. Marcelo tiene tres carros y un solo camino entre los bancales de olivos.</translation>
+    </message>
+    <message>
+        <source>Bring all three wagons home.</source>
+        <translation>Lleva los tres carros a salvo.</translation>
+    </message>
+    <message>
+        <source>Bring two wagons to Beacon Post.</source>
+        <translation>Lleva dos carros al Puesto de la Almenara.</translation>
+    </message>
+    <message>
+        <source>Count the living. If there&apos;s a post left to take, we need the men inside.</source>
+        <translation>Contad a los vivos. Si queda un puesto por tomar, necesitamos a sus hombres.</translation>
+    </message>
+    <message>
+        <source>Defeat both risings at Barrow Field.</source>
+        <translation>Rechaza las dos oleadas en el Campo de los Túmulos.</translation>
+    </message>
+    <message>
+        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
+        <translation>Derrota a los guardianes y defiende el Sepulcro de Hierro.</translation>
+    </message>
+    <message>
+        <source>Drowned Chapel</source>
+        <translation>Capilla Anegada</translation>
+    </message>
+    <message>
+        <source>Food and tools made it through. A rider leaves tonight for medicine.</source>
+        <translation>Llegaron los víveres y las herramientas. Esta noche saldrá un jinete en busca de medicinas.</translation>
+    </message>
+    <message>
+        <source>Here comes the one reading the names. The priest in the robes. Take him first.</source>
+        <translation>Ahí viene el que lee los nombres. El sacerdote de la túnica. Acabad primero con él.</translation>
+    </message>
+    <message>
+        <source>His son. Same voice. Give the lad a shield. He stands with me.</source>
+        <translation>Su hijo. La misma voz. Dadle un escudo al muchacho. Luchará a mi lado.</translation>
+    </message>
+    <message>
+        <source>Hold a post to recruit its survivors. If the dead hold three at once, the road home is lost. Purifying either side shrine weakens the Sepulcher.</source>
+        <translation>Mantén un puesto para reclutar a los supervivientes. Si los muertos ocupan tres a la vez, perderás el camino a casa. Cada santuario secundario que purifiques debilita el Sepulcro.</translation>
+    </message>
+    <message>
+        <source>Hold the graveyard shrine. No more arrows for the Sepulcher.</source>
+        <translation>Mantened el santuario del cementerio. Ni una flecha más para el Sepulcro.</translation>
+    </message>
+    <message>
+        <source>I can see the gates. Keep a shield on each side of the road. They&apos;ll come from both.</source>
+        <translation>Ya veo las puertas. Escudos a ambos lados del camino. Vendrán de los dos.</translation>
+    </message>
+    <message>
+        <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
+        <translation>Conozco esa voz de la posta. Defended el patio. Si los muertos os llaman por vuestro nombre, callad.</translation>
+    </message>
+    <message>
+        <source>I&apos;ll call the roll myself. This time, you may answer.</source>
+        <translation>Pasaré lista yo mismo. Esta vez podéis responder.</translation>
+    </message>
+    <message>
+        <source>My name this time. Form up between the statues. Let them come to us.</source>
+        <translation>Ahora me llaman a mí. Formad entre las estatuas. Que vengan a nosotros.</translation>
+    </message>
+    <message>
+        <source>North Watch</source>
+        <translation>Vigía del Norte</translation>
+    </message>
+    <message>
+        <source>Now to the shrine. Hold it until our standard goes up.</source>
+        <translation>Ahora, al santuario. Mantened la posición hasta que ondee nuestro estandarte.</translation>
+    </message>
+    <message>
+        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
+        <translation>Se alza una última fila. Cerrad los huecos. Quiero a todos presentes cuando pase lista.</translation>
+    </message>
+    <message>
+        <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
+        <translation>Purifica el Viejo Cementerio para dejar al Sepulcro sin arqueros.</translation>
+    </message>
+    <message>
+        <source>Purify the Sunken Necropolis to cut off the Sepulcher’s priests.</source>
+        <translation>Purifica la Necrópolis Hundida para dejar al Sepulcro sin sacerdotes.</translation>
+    </message>
+    <message>
+        <source>Pursuing riders</source>
+        <translation>Jinetes en persecución</translation>
+    </message>
+    <message>
+        <source>Quarry Fort</source>
+        <translation>Fuerte de la Cantera</translation>
+    </message>
+    <message>
+        <source>Raise our standard by the tombs. That will keep the priests out of the Sepulcher.</source>
+        <translation>Izad nuestro estandarte junto a las tumbas. Así los sacerdotes no llegarán al Sepulcro.</translation>
+    </message>
+    <message>
+        <source>Ridge raiders</source>
+        <translation>Asaltantes de la cresta</translation>
+    </message>
+    <message>
+        <source>Save the tool wagon. Its crew repairs one wagon after each fight you win. To push through early, stand by the marked fire for six seconds.</source>
+        <translation>Protege el carro de herramientas. Su equipo repara un carro tras cada victoria. Para avanzar antes, quédate junto a la hoguera señalada durante seis segundos.</translation>
+    </message>
+    <message>
+        <source>See those slingers? They want us up the hill. Watch the tail of the column for riders.</source>
+        <translation>¿Veis a esos honderos? Quieren que subamos la cuesta. Vigilad la retaguardia por si vienen jinetes.</translation>
+    </message>
+    <message>
+        <source>Send a runner by the goat track. Tell them to keep the fires lit.</source>
+        <translation>Enviad a un mensajero por la senda de las cabras. Que mantengan las hogueras encendidas.</translation>
+    </message>
+    <message>
+        <source>Shields up! Clear the arch for repairs, or give the drivers a signal at the fire.</source>
+        <translation>¡Escudos en alto! Despejad el arco para reparar o dad la señal a los carreteros junto a la hoguera.</translation>
+    </message>
+    <message>
+        <source>The dead hold three posts. The last road home has fallen.</source>
+        <translation>Los muertos ocupan tres puestos. Hemos perdido la última vía de regreso.</translation>
+    </message>
+    <message>
+        <source>The fever ward has medicine. By dawn the watch is baking bread again.</source>
+        <translation>Ya hay medicinas para los enfermos. Al amanecer la guardia vuelve a hornear pan.</translation>
+    </message>
+    <message>
+        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
+        <translation>La lista acaba en el Sepulcro de Hierro. El camino alto va al norte y el de las tumbas al este.</translation>
+    </message>
+    <message>
+        <source>The roll goes on. Now they&apos;re reading our names.</source>
+        <translation>Siguen pasando lista. Ahora leen nuestros nombres.</translation>
+    </message>
+    <message>
+        <source>The sick have their medicine. The watch goes on half rations.</source>
+        <translation>Los enfermos tienen medicinas. La guardia recibe media ración.</translation>
+    </message>
+    <message>
+        <source>They&apos;re calling the roll again. First rank, answer with steel.</source>
+        <translation>Vuelven a pasar lista. Primera fila, responded con acero.</translation>
+    </message>
+    <message>
+        <source>They&apos;ve raised a black standard. Three posts under that flag and we&apos;re cut off.</source>
+        <translation>Han izado un estandarte negro. Tres puestos bajo esa bandera y estaremos aislados.</translation>
+    </message>
+    <message>
+        <source>Those bowmen are still taking orders. Find out who’s giving them.</source>
+        <translation>Esos arqueros aún obedecen órdenes. Averiguad quién las da.</translation>
+    </message>
+    <message>
+        <source>Two fires. They&apos;ve got fever up there. Keep close to the wagons. The escort will follow.</source>
+        <translation>Dos hogueras. Hay fiebre ahí arriba. No os alejéis de los carros. La escolta os seguirá.</translation>
+    </message>
+    <message>
+        <source>Two supply wagons lost. The garrison is on its own.</source>
+        <translation>Se han perdido dos carros de suministros. La guarnición queda a su suerte.</translation>
+    </message>
+    <message>
+        <source>Waystation</source>
+        <translation>Posta</translation>
+    </message>
+    <message>
+        <source>Gate watch</source>
+        <translation>Guardia de la puerta</translation>
+    </message>
+    <message>
+        <source>The sick have food and medicine. Repairs to the wall will have to wait.</source>
+        <translation>Los enfermos tienen comida y medicinas. La reparación de la muralla tendrá que esperar.</translation>
+    </message>
+    <message>
+        <source>We&apos;re through! Anyone who can walk, come help us unload.</source>
+        <translation>¡Hemos pasado! ¡Los que podáis andar, venid a ayudar a descargar!</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -12034,14 +12073,6 @@ para ver la vista previa</translation>
         <translation>Órdenes</translation>
     </message>
     <message>
-        <source>Orders — any one of these ends it</source>
-        <translation>Órdenes — cualquiera de ellas lo concluye</translation>
-    </message>
-    <message>
-        <source>Orders — all of them, or none</source>
-        <translation>Órdenes — todas o ninguna</translation>
-    </message>
-    <message>
         <source>You</source>
         <translation>Tú</translation>
     </message>
@@ -12050,20 +12081,8 @@ para ver la vista previa</translation>
         <translation>Misiones</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out. No campaign to lose, no second army to worry about.</source>
-        <translation>Un campo pequeño, una orden que cumplir. Ninguna campaña que perder, ningún segundo ejército del que preocuparse.</translation>
-    </message>
-    <message>
         <source>No missions are installed.</source>
         <translation>No hay misiones instaladas.</translation>
-    </message>
-    <message>
-        <source>Worth doing as well</source>
-        <translation>También vale la pena</translation>
-    </message>
-    <message>
-        <source>You bring</source>
-        <translation>Llevas contigo</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -12098,10 +12117,6 @@ para ver la vista previa</translation>
         <translation>Roma</translation>
     </message>
     <message>
-        <source>FIELD ORDERS · SECOND PUNIC WAR</source>
-        <translation>ÓRDENES DE CAMPAÑA · SEGUNDA GUERRA PÚNICA</translation>
-    </message>
-    <message>
         <source>Dispatches</source>
         <translation>Despachos</translation>
     </message>
@@ -12114,12 +12129,40 @@ para ver la vista previa</translation>
         <translation>Comenzar</translation>
     </message>
     <message>
-        <source>Garrison &amp; works</source>
-        <translation>Guarnición y obras</translation>
-    </message>
-    <message>
         <source>Defeat conditions</source>
         <translation>Condiciones de derrota</translation>
+    </message>
+    <message>
+        <source>Field notes</source>
+        <translation>Notas de campo</translation>
+    </message>
+    <message>
+        <source>Cargo</source>
+        <translation>Carga</translation>
+    </message>
+    <message>
+        <source>Complete any one order</source>
+        <translation>Cumple una de las órdenes</translation>
+    </message>
+    <message>
+        <source>Complete all orders</source>
+        <translation>Cumple todas las órdenes</translation>
+    </message>
+    <message>
+        <source>Choose a standalone battle. Win on a higher difficulty to earn more stars.</source>
+        <translation>Elige una batalla independiente. Si ganas en una dificultad mayor, conseguirás más estrellas.</translation>
+    </message>
+    <message>
+        <source>Optional objectives</source>
+        <translation>Objetivos opcionales</translation>
+    </message>
+    <message>
+        <source>Starting force</source>
+        <translation>Fuerzas iniciales</translation>
+    </message>
+    <message>
+        <source>Friendly buildings</source>
+        <translation>Edificios aliados</translation>
     </message>
 </context>
 <context>
@@ -12169,26 +12212,6 @@ para ver la vista previa</translation>
         <translation>Comandante de la IA</translation>
     </message>
     <message>
-        <source>WAR COUNCIL · HOSTING LOBBY</source>
-        <translation>CONSEJO DE GUERRA · SALA PROPIA</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · JOINED LOBBY</source>
-        <translation>CONSEJO DE GUERRA · EN LA SALA</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · CONNECTING</source>
-        <translation>CONSEJO DE GUERRA · CONECTANDO</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · DEPLOYING</source>
-        <translation>CONSEJO DE GUERRA · DESPLEGANDO</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · DIRECT MULTIPLAYER</source>
-        <translation>CONSEJO DE GUERRA · MULTIJUGADOR DIRECTO</translation>
-    </message>
-    <message>
         <source>Host a war room or join a commander over LAN or direct IP. All players must run the same version and OS.</source>
         <translation>Abre una sala de guerra o únete a un comandante por LAN o IP directa. Todos los jugadores deben usar la misma versión y el mismo sistema operativo.</translation>
     </message>
@@ -12203,10 +12226,6 @@ para ver la vista previa</translation>
     <message>
         <source>Leave Lobby</source>
         <translation>Salir de la sala</translation>
-    </message>
-    <message>
-        <source>STEP 1 · IDENTITY</source>
-        <translation>PASO 1 · IDENTIDAD</translation>
     </message>
     <message>
         <source>Your Commander Name</source>
@@ -12415,6 +12434,14 @@ para ver la vista previa</translation>
     <message>
         <source>Mark yourself Ready when the battle is set up as you want it.</source>
         <translation>Márcate como listo cuando la batalla esté preparada a tu gusto.</translation>
+    </message>
+    <message>
+        <source>You are hosting this battle.</source>
+        <translation>Eres el anfitrión de esta batalla.</translation>
+    </message>
+    <message>
+        <source>You have joined this battle.</source>
+        <translation>Te has unido a esta batalla.</translation>
     </message>
 </context>
 <context>
@@ -12641,10 +12668,6 @@ para ver la vista previa</translation>
     <message>
         <source>To Battle</source>
         <translation>A la batalla</translation>
-    </message>
-    <message>
-        <source>FIELD ORDERS · ACTIVE OBJECTIVES</source>
-        <translation>ÓRDENES DE CAMPAÑA · OBJETIVOS ACTIVOS</translation>
     </message>
 </context>
 <context>
@@ -14250,10 +14273,6 @@ Clic derecho para cancelar.</translation>
         <translation>Alternar entre arma cuerpo a cuerpo y arco</translation>
     </message>
     <message>
-        <source>Toggle first and third person</source>
-        <translation>Alternar entre primera y tercera persona</translation>
-    </message>
-    <message>
         <source>Speed up the battle</source>
         <translation>Acelerar la batalla</translation>
     </message>
@@ -14565,16 +14584,84 @@ Clic derecho para cancelar.</translation>
         <source>Releases hold or guard stances on nearby friendly squads and advances them forward to engage.</source>
         <translation>Libera las posturas de mantener o guardar de los escuadrones aliados cercanos y los hace avanzar para atacar.</translation>
     </message>
+    <message>
+        <source>Toggle close and chase camera</source>
+        <translation>Alternar entre cámara cercana y de seguimiento</translation>
+    </message>
+    <message>
+        <source>Cycle watch targets</source>
+        <translation>Cambiar objetivo de la vigilia</translation>
+    </message>
+    <message>
+        <source>Point the compass at another shrine or post on the night watch.</source>
+        <translation>Orienta la brújula hacia otro santuario o puesto durante la vigilia nocturna.</translation>
+    </message>
 </context>
 <context>
     <name>QuestLog</name>
     <message>
-        <source>Quests</source>
-        <translation>Misiones</translation>
+        <source>Optional</source>
+        <translation>Opcional</translation>
     </message>
     <message>
-        <source>Strongholds lost to the dead: %1 of %2</source>
-        <translation>Plazas perdidas ante los muertos: %1 de %2</translation>
+        <source>−%1 archers</source>
+        <translation>−%1 arqueros</translation>
+    </message>
+    <message>
+        <source>−%1 priests</source>
+        <translation>−%1 sacerdotes</translation>
+    </message>
+    <message>
+        <source>−%1 squads</source>
+        <translation>−%1 escuadras</translation>
+    </message>
+    <message>
+        <source>Hold your ground · %1%</source>
+        <translation>Mantén la posición · %1%</translation>
+    </message>
+    <message>
+        <source>Retake the post</source>
+        <translation>Recupera el puesto</translation>
+    </message>
+    <message>
+        <source>Hold the post to recruit %1 squads</source>
+        <translation>Mantén el puesto para reclutar %1 escuadras</translation>
+    </message>
+    <message>
+        <source>Stand by the shrine to purify it</source>
+        <translation>Quédate junto al santuario para purificarlo</translation>
+    </message>
+    <message>
+        <source>Next rising in %1 s</source>
+        <translation>Próxima oleada en %1 s</translation>
+    </message>
+    <message>
+        <source>Rising %1/%2 · Squads left %3</source>
+        <translation>Oleada %1/%2 · Quedan %3 escuadras</translation>
+    </message>
+    <message>
+        <source>Defeat the guardians and hold the shrine</source>
+        <translation>Vence a los guardianes y defiende el santuario</translation>
+    </message>
+    <message>
+        <source>Defeat the guardians</source>
+        <translation>Derrota a los guardianes</translation>
+    </message>
+    <message>
+        <source>Night watch</source>
+        <translation>Vigilia nocturna</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+    <message>
+        <source>Posts lost · %1/%2</source>
+        <translation>Puestos perdidos · %1/%2</translation>
+    </message>
+    <message>
+        <source>Next target</source>
+        <translation>Siguiente objetivo</translation>
     </message>
 </context>
 <context>
@@ -14806,10 +14893,6 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>Replay removed.</source>
         <translation>Repetición quitada.</translation>
-    </message>
-    <message>
-        <source>WAR ARCHIVE · RECORDED BATTLES</source>
-        <translation>ARCHIVO DE GUERRA · BATALLAS GRABADAS</translation>
     </message>
     <message>
         <source>← Back</source>
@@ -15096,24 +15179,12 @@ Clic derecho para cancelar.</translation>
         <translation>GUARDIA ROTA</translation>
     </message>
     <message>
-        <source>PUNISH</source>
-        <translation>CASTIGO</translation>
-    </message>
-    <message>
-        <source>FINISHER</source>
-        <translation>REMATE</translation>
-    </message>
-    <message>
         <source>HP %1/%2</source>
         <translation>PS %1/%2</translation>
     </message>
     <message>
         <source>TARGET</source>
         <translation>OBJETIVO</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%1 %</translation>
     </message>
     <message>
         <source>STAGGERED</source>
@@ -15126,10 +15197,6 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>WIND</source>
         <translation>ALIENTO</translation>
-    </message>
-    <message>
-        <source>READY</source>
-        <translation>LISTO</translation>
     </message>
     <message>
         <source>SPECIAL</source>
@@ -15174,10 +15241,6 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>RALLY</source>
         <translation>REUNIR</translation>
-    </message>
-    <message>
-        <source>ON %1</source>
-        <translation>ACTIVO %1</translation>
     </message>
     <message>
         <source>ON</source>
@@ -15262,6 +15325,70 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>%1 new weapons in the pack · [%2]</source>
         <translation>Armas nuevas en el macuto: %1 · [%2]</translation>
+    </message>
+    <message>
+        <source>LMB</source>
+        <translation>BIR</translation>
+    </message>
+    <message>
+        <source>RMB</source>
+        <translation>BDR</translation>
+    </message>
+    <message>
+        <source>MMB</source>
+        <translation>BCR</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>Corte</translation>
+    </message>
+    <message>
+        <source>Thrust</source>
+        <translation>Estocada</translation>
+    </message>
+    <message>
+        <source>Sweep</source>
+        <translation>Barrido</translation>
+    </message>
+    <message>
+        <source>Launch</source>
+        <translation>Elevar</translation>
+    </message>
+    <message>
+        <source>Air strike</source>
+        <translation>Golpe aéreo</translation>
+    </message>
+    <message>
+        <source>Dive</source>
+        <translation>Picado</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Remate</translation>
+    </message>
+    <message>
+        <source>%1  DODGE</source>
+        <translation>%1  ESQUIVAR</translation>
+    </message>
+    <message>
+        <source>%1  RIPOSTE</source>
+        <translation>%1  CONTRAATACAR</translation>
+    </message>
+    <message>
+        <source>Jump</source>
+        <translation>Saltar</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+    <message>
+        <source>BASH</source>
+        <translation>GOLPE</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Listo</translation>
     </message>
 </context>
 <context>
@@ -15427,10 +15554,6 @@ Clic derecho para cancelar.</translation>
             <numerusform>%n partida</numerusform>
             <numerusform>%n partidas</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>WAR ARCHIVE · RECORD COMMAND</source>
-        <translation>ARCHIVO DE GUERRA · REGISTRAR EL MANDO</translation>
     </message>
     <message>
         <source>Save Game</source>
@@ -16232,10 +16355,6 @@ Clic derecho para cancelar.</translation>
         <translation>Escala, visión del color, indicaciones y movimiento</translation>
     </message>
     <message>
-        <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
-        <translation>PREFERENCIAS DE MANDO · PANTALLA, AUDIO Y CONTROLES</translation>
-    </message>
-    <message>
         <source>System &amp; Saves</source>
         <translation>Sistema y partidas</translation>
     </message>
@@ -16663,20 +16782,12 @@ Clic derecho para cancelar.</translation>
         <translation>Tutorial</translation>
     </message>
     <message>
-        <source>Tutorial %1/%2 · %3</source>
-        <translation>Tutorial %1/%2 · %3</translation>
-    </message>
-    <message>
         <source>Show</source>
         <translation>Mostrar</translation>
     </message>
     <message>
         <source>Tutorial step</source>
         <translation>Paso del tutorial</translation>
-    </message>
-    <message>
-        <source>TUTORIAL · STEP %1 OF %2</source>
-        <translation>TUTORIAL · PASO %1 DE %2</translation>
     </message>
     <message>
         <source>Open the help screen</source>
@@ -16725,6 +16836,14 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>Confirm end</source>
         <translation>Confirmar salida</translation>
+    </message>
+    <message>
+        <source>Tutorial %1/%2: %3</source>
+        <translation>Tutorial %1/%2: %3</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Paso %1 de %2</translation>
     </message>
 </context>
 <context>

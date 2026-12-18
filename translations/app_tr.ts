@@ -858,10 +858,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
 <context>
     <name>CampaignScreen</name>
     <message>
-        <source>Campaign War Table • Mediterranean Theater</source>
-        <translation>Sefer Harp Masası • Akdeniz Cephesi</translation>
-    </message>
-    <message>
         <source>Campaign</source>
         <translation>Sefer</translation>
     </message>
@@ -880,10 +876,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <source>WAR TABLE · CAMPAIGN CHRONICLE</source>
-        <translation>SAVAŞ MASASI · SEFER VAKAYİNAMESİ</translation>
     </message>
 </context>
 <context>
@@ -3536,10 +3528,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Control groups</source>
         <translation>Kontrol grupları</translation>
     </message>
-    <message>
-        <source>%1  ·  %2</source>
-        <translation>%1  ·  %2</translation>
-    </message>
     <message numerus="yes">
         <source>Control group %1 holds %n unit(s). Click, or press %1, to select it.</source>
         <translation>
@@ -3655,6 +3643,26 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Ambush %1 of %2</source>
         <translation>Pusu %1/%2</translation>
+    </message>
+    <message>
+        <source>Defend the wagons · Signal ready in %1 s</source>
+        <translation>Arabaları koru · İşarete %1 sn</translation>
+    </message>
+    <message>
+        <source>Stay by the fire · %1 s</source>
+        <translation>Ateşin yanında kal · %1 sn</translation>
+    </message>
+    <message>
+        <source>Win to repair, or hold the fire for %1 s to press on</source>
+        <translation>Onarım için kazan veya ilerlemek için ateşin yanında %1 sn dur</translation>
+    </message>
+    <message>
+        <source>Defeat the raiders, or hold the fire for %1 s</source>
+        <translation>Akıncıları yen veya ateşin yanında %1 sn dur</translation>
+    </message>
+    <message>
+        <source>%1 left · %2 needed</source>
+        <translation>Kalan %1 · Gereken %2</translation>
     </message>
 </context>
 <context>
@@ -5294,8 +5302,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Ultra</translation>
     </message>
     <message>
-        <source>Playable on weak hardware: no cast shadows or post-processing, sparse grass, reduced detail beyond a few metres.</source>
-        <translation>Zayıf donanımda oynanır: gölge ve son işleme yok, seyrek çimen, birkaç metreden sonra düşük ayrıntı.</translation>
+        <source>For older laptops and integrated graphics. Lower battlefield resolution, simpler distant troops and sparse grass. The interface stays sharp.</source>
+        <translation>Eski dizüstü bilgisayarlar ve entegre grafik işlemcileri için. Savaş alanının çözünürlüğü düşer, uzaktaki birliklerin ayrıntıları azalır ve çimler seyrekleşir. Arayüz net kalır.</translation>
     </message>
     <message>
         <source>Small cast shadows, lighter shaders, reduced detail at distance. For integrated graphics.</source>
@@ -5335,6 +5343,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>%1 of %2</source>
         <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Signal fire</source>
+        <translation>İşaret ateşi</translation>
     </message>
 </context>
 <context>
@@ -5934,10 +5946,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Select a ready commander to activate the aura</source>
         <translation>Aurayı etkinleştirmek için hazır bir komutan seç</translation>
-    </message>
-    <message>
-        <source>ORDERS</source>
-        <translation>EMİRLER</translation>
     </message>
     <message>
         <source>Right-click to cancel</source>
@@ -6646,12 +6654,20 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Menüye dön</translation>
     </message>
     <message>
-        <source>Every wagon reached the outpost.</source>
-        <translation>Bütün arabalar ileri karakola ulaştı.</translation>
-    </message>
-    <message>
         <source>%1 of %2 wagons reached the outpost.</source>
         <translation>%2 arabadan %1 tanesi ileri karakola ulaştı.</translation>
+    </message>
+    <message>
+        <source>Posts rescued · %1    Side shrines purified · %2</source>
+        <translation>Kurtarılan karakol · %1    Arındırılan yan sunak · %2</translation>
+    </message>
+    <message>
+        <source>The road is open</source>
+        <translation>Yol açıldı</translation>
+    </message>
+    <message>
+        <source>The roll call ends</source>
+        <translation>Yoklama sona erdi</translation>
     </message>
 </context>
 <context>
@@ -6952,10 +6968,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <source>Hide tutorial card</source>
         <translation>Eğitim kartını gizle</translation>
     </message>
-    <message>
-        <source>CODEX · TACTICS, ECONOMY &amp; COMMAND</source>
-        <translation>KODEKS · TAKTİK, EKONOMİ VE KOMUTA</translation>
-    </message>
 </context>
 <context>
     <name>HintCard</name>
@@ -7146,18 +7158,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Saldırı altında değil</translation>
     </message>
     <message>
-        <source>SELECTION</source>
-        <translation>SEÇİM</translation>
-    </message>
-    <message>
-        <source>SELECTED UNIT</source>
-        <translation>SEÇİLİ BİRİM</translation>
-    </message>
-    <message>
-        <source>SELECTED FORCE</source>
-        <translation>SEÇİLİ KUVVET</translation>
-    </message>
-    <message>
         <source>%1 soldiers ready</source>
         <translation>%1 asker hazır</translation>
     </message>
@@ -7188,10 +7188,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>%1 units</source>
         <translation>%1 birim</translation>
-    </message>
-    <message>
-        <source>%1 units  ·  %2 types</source>
-        <translation>%1 birim  ·  %2 tür</translation>
     </message>
     <message>
         <source>ATK</source>
@@ -7318,6 +7314,10 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>%1 civilians</source>
         <translation>%1 sivil</translation>
+    </message>
+    <message>
+        <source>%1 units, %2 types</source>
+        <translation>%1 birlik, %2 tür</translation>
     </message>
 </context>
 <context>
@@ -7486,10 +7486,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Import failed: %1</source>
         <translation>İçe aktarma başarısız: %1</translation>
-    </message>
-    <message>
-        <source>WAR ARCHIVE · RESUME COMMAND</source>
-        <translation>SAVAŞ ARŞİVİ · KOMUTAYA DÖN</translation>
     </message>
     <message>
         <source>Load Game</source>
@@ -8390,14 +8386,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Çekil</translation>
     </message>
     <message>
-        <source>SPQR</source>
-        <translation>SPQR</translation>
-    </message>
-    <message>
-        <source>QART-HADAST</source>
-        <translation>QART-HADAŞT</translation>
-    </message>
-    <message>
         <source>STANDARD OF IRON</source>
         <translation>STANDARD OF IRON</translation>
     </message>
@@ -8518,18 +8506,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Ağ</translation>
     </message>
     <message>
-        <source>COMMAND</source>
-        <translation>KOMUTA</translation>
-    </message>
-    <message>
-        <source>CAMPAIGN &amp; BATTLE</source>
-        <translation>SEFER VE MUHAREBE</translation>
-    </message>
-    <message>
-        <source>ARCHIVE &amp; OPTIONS</source>
-        <translation>ARŞİV VE SEÇENEKLER</translation>
-    </message>
-    <message>
         <source>Save Game</source>
         <translation>Oyunu kaydet</translation>
     </message>
@@ -8546,20 +8522,12 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Ana menüye dön</translation>
     </message>
     <message>
-        <source>March Campaign  ›</source>
-        <translation>Sefere çık  ›</translation>
+        <source>March the campaign</source>
+        <translation>Sefere çık</translation>
     </message>
     <message>
-        <source>CARTHAGE · Campaign  ›</source>
-        <translation>KARTACA · Sefer  ›</translation>
-    </message>
-    <message>
-        <source>Play Skirmish  ›</source>
-        <translation>Çatışma oyna  ›</translation>
-    </message>
-    <message>
-        <source>ROME · Skirmish  ›</source>
-        <translation>ROMA · Çatışma  ›</translation>
+        <source>Fight a skirmish</source>
+        <translation>Çatışmaya gir</translation>
     </message>
 </context>
 <context>
@@ -8848,18 +8816,6 @@ bir harita seç</translation>
         <translation>Bu rakibi çıkar</translation>
     </message>
     <message>
-        <source>↑ ↓ Choose</source>
-        <translation>↑ ↓ Seç</translation>
-    </message>
-    <message>
-        <source>Enter Start</source>
-        <translation>Enter Başlat</translation>
-    </message>
-    <message>
-        <source>Esc Back</source>
-        <translation>Esc Geri</translation>
-    </message>
-    <message>
         <source>Observe</source>
         <translation>İzle</translation>
     </message>
@@ -8896,8 +8852,24 @@ bir harita seç</translation>
         <translation>Bu taraf haritanın şehrini elinde tutuyor, bu yüzden hep %1 olarak oynar</translation>
     </message>
     <message>
-        <source>WAR TABLE · CUSTOM BATTLE</source>
-        <translation>SAVAŞ MASASI · ÖZEL MUHAREBE</translation>
+        <source>Choose</source>
+        <translation>Seç</translation>
+    </message>
+    <message>
+        <source>Enter</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Başlat</translation>
+    </message>
+    <message>
+        <source>Esc</source>
+        <translation>Esc</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Geri</translation>
     </message>
 </context>
 <context>
@@ -8986,10 +8958,6 @@ bir harita seç</translation>
         <translation>Buzlugöl Çanağı</translation>
     </message>
     <message>
-        <source>Iron Sepulcher Watch</source>
-        <translation>Demir Kabir Nöbeti</translation>
-    </message>
-    <message>
         <source>Pinewater Cut</source>
         <translation>Çampınar Kesimi</translation>
     </message>
@@ -9066,16 +9034,36 @@ bir harita seç</translation>
         <translation>Eski bir yol, taş ocağı sırtları ile zeytin taraçaları arasından geçip İşaret Karakolu&apos;nun ateşlerine tırmanıyor.</translation>
     </message>
     <message>
-        <source>Salt Road</source>
-        <translation>Tuz Yolu</translation>
-    </message>
-    <message>
-        <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
-        <translation>Kırık kapının ötesindeki çoban yurdu, gece vakti. Güneybatı köşesinde bir nöbet kampı var; terk edilmiş dört karakol, dört eski mezarlık ve Demir Kabir&apos;in kendisi karanlıkta bekliyor. Yaşayanların tutmadığı her karakolu ölüler alacak.</translation>
-    </message>
-    <message>
         <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes — the cart gate in the west, the goat path in the east — and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
         <translation>Kuru bir geçidin üstünde, tek kişilik bir tabya. Bir kaya sırtı tüm yaklaşım boyunca uzanır ve iki omuz kanatları kapatır; kuzeyden inen her şey iki yoldan birine girmek zorundadır — batıda araba kapısı, doğuda keçi yolu — ve bu yollar ancak kampın önündeki düzlükte birleşir. Tek hat iki ağzı birden tutamaz; burada direnmek hangi yolda durduğunu ve oradan ne zaman ayrılacağını bilmektir.</translation>
+    </message>
+    <message>
+        <source>Barrow Field</source>
+        <translation>Höyükler Ovası</translation>
+    </message>
+    <message>
+        <source>Beacon Pass</source>
+        <translation>İşaret Geçidi</translation>
+    </message>
+    <message>
+        <source>Four outposts guard the valley below the Iron Sepulcher. The broken gate opens onto the waystation. Beyond it, the road forks between the old graves and Barrow Field.</source>
+        <translation>Demir Kabir’in aşağısındaki vadiyi dört karakol koruyor. Yıkık kapı menzile açılıyor. Ötesinde yol eski mezarlara ve Höyükler Ovası’na ayrılıyor.</translation>
+    </message>
+    <message>
+        <source>Iron Sepulcher</source>
+        <translation>Demir Kabir</translation>
+    </message>
+    <message>
+        <source>Old Graveyard</source>
+        <translation>Eski Mezarlık</translation>
+    </message>
+    <message>
+        <source>Shepherds&apos; Vale at Midnight</source>
+        <translation>Gece Yarısı Çobanlar Vadisi</translation>
+    </message>
+    <message>
+        <source>Sunken Necropolis</source>
+        <translation>Batık Nekropol</translation>
     </message>
 </context>
 <context>
@@ -9240,6 +9228,25 @@ bir harita seç</translation>
     <message>
         <source>Your commander is under attack</source>
         <translation>Komutanın saldırı altında</translation>
+    </message>
+</context>
+<context>
+    <name>MissionConvoy</name>
+    <message>
+        <source>%1 wagon repaired. Moving out.</source>
+        <translation>%1 arabası onarıldı. Yola çıkıyoruz.</translation>
+    </message>
+    <message>
+        <source>Signal given. Cover the rear wagon!</source>
+        <translation>İşaret verildi. En arkadaki arabayı koruyun!</translation>
+    </message>
+    <message>
+        <source>%1 wagon lost. No more repairs.</source>
+        <translation>%1 arabası kaybedildi. Artık onarım yapamayız.</translation>
+    </message>
+    <message>
+        <source>%1 wagon lost.</source>
+        <translation>%1 arabası kaybedildi.</translation>
     </message>
 </context>
 <context>
@@ -9558,8 +9565,12 @@ bir harita seç</translation>
         <translation>Yol açık. Arabalar ilerliyor.</translation>
     </message>
     <message>
-        <source>New to your company: %1.</source>
-        <translation>Birliğine katılan: %1.</translation>
+        <source>%1 secured. The survivors join you.</source>
+        <translation>%1 kontrol altında. Sağ kalanlar sana katıldı.</translation>
+    </message>
+    <message>
+        <source>%1 joined your company.</source>
+        <translation>%1 birliğine katıldı.</translation>
     </message>
 </context>
 <context>
@@ -11361,32 +11372,8 @@ bir harita seç</translation>
         <translation>İşaret Yokuşu</translation>
     </message>
     <message>
-        <source>Deliver all three wagons.</source>
-        <translation>Üç arabanın hepsini teslim et.</translation>
-    </message>
-    <message>
-        <source>Deliver at least two supply wagons to Beacon Post.</source>
-        <translation>En az iki ikmal arabasını İşaret Karakolu&apos;na ulaştır.</translation>
-    </message>
-    <message>
-        <source>Get the survivors off the road. Send a runner to the post.</source>
-        <translation>Sağ kalanları yoldan çıkarın. Karakola bir haberci gönderin.</translation>
-    </message>
-    <message>
         <source>Grain</source>
         <translation>Tahıl</translation>
-    </message>
-    <message>
-        <source>Grain, medicine and tools. Beacon Post is short of all three. The escort will keep pace with the wagons. I&apos;ll take the road ahead.</source>
-        <translation>Tahıl, ilaç ve alet. İşaret Karakolu&apos;nda üçü de azaldı. Muhafızlar arabalarla birlikte ilerleyecek. Yolun önünü ben tutacağım.</translation>
-    </message>
-    <message>
-        <source>Hold the teams. Raiders at the arch. The patrol is coming up behind us.</source>
-        <translation>Koşumları durdurun. Kemerde akıncılar var. Devriye arkamızdan geliyor.</translation>
-    </message>
-    <message>
-        <source>I can see the beacon. Break this last party and get the wagons over the rise.</source>
-        <translation>İşaret ateşini görüyorum. Bu son çeteyi dağıtın ve arabaları yokuştan aşırın.</translation>
     </message>
     <message>
         <source>Iberian riders</source>
@@ -11397,20 +11384,12 @@ bir harita seç</translation>
         <translation>Marcellus Tuz Yolu&apos;nda düştü.</translation>
     </message>
     <message>
-        <source>Marcellus takes the road with three supply wagons and a thin escort. Break the ambushes between the old arch and Beacon Post. Two relief detachments will meet you on the march.</source>
-        <translation>Marcellus üç ikmal arabası ve zayıf bir muhafız birliğiyle yola çıkıyor. Eski kemer ile İşaret Karakolu arasındaki pusuları kır. Yürüyüş sırasında iki destek müfrezesi sana katılacak.</translation>
-    </message>
-    <message>
         <source>Medicine</source>
         <translation>İlaç</translation>
     </message>
     <message>
         <source>Olive Terraces</source>
         <translation>Zeytin Taraçaları</translation>
-    </message>
-    <message>
-        <source>Open the storehouse. Get the medicine to the sick first.</source>
-        <translation>Ambarı açın. İlacı önce hastalara ulaştırın.</translation>
     </message>
     <message>
         <source>Road patrol</source>
@@ -11429,16 +11408,8 @@ bir harita seç</translation>
         <translation>Tuz Yolu</translation>
     </message>
     <message>
-        <source>The last raiding party</source>
-        <translation>Son akıncı çetesi</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>Alet</translation>
-    </message>
-    <message>
-        <source>Two supply wagons were lost. Beacon Post cannot be resupplied.</source>
-        <translation>İki ikmal arabası kaybedildi. İşaret Karakolu&apos;na ikmal yapılamıyor.</translation>
     </message>
     <message>
         <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
@@ -11713,108 +11684,8 @@ bir harita seç</translation>
         <translation>Komutanın ölürse kaybedersin. Onu mızrakların arkasında tut: düşerse bütün ordu dağılır ve savaş biter.</translation>
     </message>
     <message>
-        <source>A whole street of them. Someone paid a great deal for these tombs and nobody is getting any rest for the money.</source>
-        <translation>Koca bir sokak dolusu. Birileri bu mezarlara servet ödemiş ve parasının karşılığında kimse dinlenemiyor.</translation>
-    </message>
-    <message>
-        <source>Beyond the broken gate the shepherds&apos; country has gone dark. Walk it yourself with a handful of soldiers: find the old graves, take the abandoned posts before the dead do, and gather the survivors who are still hiding in them. Every shrine raises fresh dead and blights the earth around it. If they take three strongholds the road is lost, so find the Iron Sepulcher and purify it first.</source>
-        <translation>Kırık kapının ötesinde çoban yurdu karanlığa gömüldü. Bir avuç askerle bizzat yürü: eski mezarları bul, terk edilmiş karakolları ölülerden önce al ve içlerinde hâlâ saklanan sağ kalanları topla. Her tapınak yeni ölüler kaldırır ve çevresindeki toprağı kirletir. Üç kaleyi ele geçirirlerse yol kaybedilir; o yüzden önce Demir Kabir&apos;i bul ve arındır.</translation>
-    </message>
-    <message>
-        <source>Break the dead of the barrow field.</source>
-        <translation>Höyük tarlasının ölülerini kır.</translation>
-    </message>
-    <message>
-        <source>Far off, something is counting the dead. Take the posts before it finishes.</source>
-        <translation>Uzaklarda bir şey ölüleri sayıyor. O bitirmeden karakolları alın.</translation>
-    </message>
-    <message>
-        <source>Find the Iron Sepulcher, cut down its guardians and hold the shrine until it is clean.</source>
-        <translation>Demir Kabir&apos;i bul, muhafızlarını biç ve tapınağı arınana dek tut.</translation>
-    </message>
-    <message>
-        <source>Four posts out there, all empty. Empty to us. The dead see a house with the door open. We plant a standard in each before they do.</source>
-        <translation>Orada dört karakol var, hepsi boş. Bize göre boş. Ölüler ise kapısı açık bir ev görüyor. Onlardan önce her birine bir sancak dikeceğiz.</translation>
-    </message>
-    <message>
-        <source>It is calling up the last of them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
-        <translation>Sonuncularını çağırıyor. Şimdi o topraktan ne çıkarsa elinde kalan o. Bizimki de öyle.</translation>
-    </message>
-    <message>
-        <source>Now. Get onto that shrine and stay there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
-        <translation>Şimdi. O tapınağa çıkın ve sancak dikilene kadar orada kalın. Kimse inmeyecek. Ne ganimet için, ne yaralılar için, ne de benim için.</translation>
-    </message>
-    <message>
-        <source>Past the gate there is no road any more, only the places where it used to go. Stay in the light, stay together, and do not answer anything that calls you by name.</source>
-        <translation>Kapının ötesinde artık yol yok, yalnızca eskiden geçtiği yerler var. Işıkta kalın, birlikte kalın ve sizi adınızla çağıran hiçbir şeye cevap vermeyin.</translation>
-    </message>
-    <message>
-        <source>Pull back to the fires. There are people still hiding in those posts, and they would rather die standing next to us.</source>
-        <translation>Ateşlerin başına çekilin. O karakollarda hâlâ saklanan insanlar var ve yanımızda durarak ölmeyi yeğlerler.</translation>
-    </message>
-    <message>
-        <source>Purify the old graveyard. One shrine fewer raising the dead.</source>
-        <translation>Eski mezarlığı arındır. Ölü kaldıran bir tapınak eksilsin.</translation>
-    </message>
-    <message>
-        <source>Purify the sunken necropolis before you face what lies beyond it.</source>
-        <translation>Ötesindekiyle yüzleşmeden önce batık nekropolü arındır.</translation>
-    </message>
-    <message>
-        <source>Quiet. Get a man onto that shrine and it stops breeding them. And check the tombs for anyone who is merely hiding.</source>
-        <translation>Sessizlik. O tapınağa bir adam koyun, üremeleri durur. Mezarlara da bakın, belki yalnızca saklanan biri vardır.</translation>
-    </message>
-    <message>
-        <source>Shepherds&apos; graves. The shepherds appear to have views on visitors. Shields forward.</source>
-        <translation>Çoban mezarları. Çobanların ziyaretçiler hakkında bir fikri var gibi. Kalkanlar öne.</translation>
-    </message>
-    <message>
-        <source>That was their barracks, if the dead keep such things. What is left stands between us and the Sepulcher.</source>
-        <translation>Orası onların kışlasıydı, ölüler öyle şey tutuyorsa. Geriye kalanlar Kabir ile aramızda.</translation>
-    </message>
-    <message>
-        <source>The dead hold three strongholds. The country belongs to the Sepulcher now.</source>
-        <translation>Ölüler üç kaleyi tutuyor. Bu topraklar artık Kabir&apos;in.</translation>
-    </message>
-    <message>
-        <source>The ground is still moving, and one of them is coming up in robes. That one first. The rest are only bones.</source>
-        <translation>Toprak hâlâ kıpırdıyor ve biri cübbeyle çıkıyor. Önce o. Gerisi yalnızca kemik.</translation>
-    </message>
-    <message>
-        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Tonight it simply has other business.</source>
-        <translation>Işıklar söndü, toprak sakin. İki kez sayın ve yanacak ne varsa yakın. Bu gece yalnızca başka işi var.</translation>
-    </message>
-    <message>
-        <source>The old king can go back to sleep. Whatever woke him lives further north and east, where the sky is the wrong colour.</source>
-        <translation>Yaşlı kral uykusuna dönebilir. Onu uyandıran şey daha kuzeydoğuda, göğün renginin yanlış olduğu yerde yaşıyor.</translation>
-    </message>
-    <message>
-        <source>The shrines have mustered. The dead are marching on whatever the living do not hold.</source>
-        <translation>Tapınaklar toplandı. Ölüler, yaşayanların tutmadığı her yere yürüyor.</translation>
-    </message>
-    <message>
-        <source>There it is. Shields in front, every bow on the ones in robes, and nobody chases anything into that haze.</source>
-        <translation>İşte orada. Kalkanlar öne, her yay cübbelilere, kimse o pusun içine bir şey kovalamayacak.</translation>
-    </message>
-    <message>
-        <source>They are getting up again. Do not look at the faces; you will know some of them.</source>
-        <translation>Yine ayağa kalkıyorlar. Yüzlerine bakmayın; bazılarını tanıyacaksınız.</translation>
-    </message>
-    <message>
-        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else.</source>
-        <translation>Onlar adam. Adamdı. Jüpiter bizi korusun. ...Sağlam durun. Kemik de her şey gibi kırılır.</translation>
-    </message>
-    <message>
-        <source>Three of those posts in their hands and there is no marching home. I have marched further for worse reasons. Not by much.</source>
-        <translation>O karakolların üçü onların eline geçerse eve dönüş yok. Daha kötü sebeplerle daha uzağa yürüdüm. Pek de uzağa değil.</translation>
-    </message>
-    <message>
         <source>The barrow diggers</source>
         <translation>Höyük kazıcıları</translation>
-    </message>
-    <message>
-        <source>The chapel keepers</source>
-        <translation>Şapel bekçileri</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -11823,18 +11694,6 @@ bir harita seç</translation>
     <message>
         <source>The lost patrol</source>
         <translation>Kayıp devriye</translation>
-    </message>
-    <message>
-        <source>The north watch</source>
-        <translation>Kuzey nöbeti</translation>
-    </message>
-    <message>
-        <source>The quarrymen</source>
-        <translation>Taş ocağı işçileri</translation>
-    </message>
-    <message>
-        <source>The waystation holdouts</source>
-        <translation>Menzil hanının direnişçileri</translation>
     </message>
     <message>
         <source>203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
@@ -12016,6 +11875,186 @@ bir harita seç</translation>
         <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way — I want the citadel standing when they come to see what is left of it.</source>
         <translation>Üç sur. Bize hep yalnızca tarlalar gerekti. Ambarları açın, kutsal yoldaki ateşleri söndürün — geriye ne kaldığını görmeye geldiklerinde kalenin ayakta olmasını istiyorum.</translation>
     </message>
+    <message>
+        <source>A fine street. A door for every family. Mind the ones opening behind us.</source>
+        <translation>Ne güzel sokak. Her aileye bir kapı. Arkamızda açılanlara dikkat edin.</translation>
+    </message>
+    <message>
+        <source>At midnight the dead began calling the roll. From behind the barred doors of the waystation, a soldier answered. Fabius knows that voice. He buried the man last winter.</source>
+        <translation>Gece yarısı ölüler yoklama almaya başladı. Menzilin sürgülü kapıları ardından bir asker cevap verdi. Fabius bu sesi tanıyor. O adamı geçen kış kendi elleriyle gömdü.</translation>
+    </message>
+    <message>
+        <source>Beacon Post has lit both fires in broad daylight. Fever in the garrison. Marcellus has three wagons and one road through the olive terraces.</source>
+        <translation>İşaret Karakolu’nda güpegündüz iki ateş birden yakıldı. Garnizonda hummalı hastalar var. Marcellus’un üç arabası ve zeytinliklerin arasından geçen tek bir yolu var.</translation>
+    </message>
+    <message>
+        <source>Bring all three wagons home.</source>
+        <translation>Üç arabayı da sağ salim ulaştır.</translation>
+    </message>
+    <message>
+        <source>Bring two wagons to Beacon Post.</source>
+        <translation>İşaret Karakolu’na iki araba ulaştır.</translation>
+    </message>
+    <message>
+        <source>Count the living. If there&apos;s a post left to take, we need the men inside.</source>
+        <translation>Sağ kalanları sayın. Alınacak bir karakol kaldıysa içindeki adamlara ihtiyacımız var.</translation>
+    </message>
+    <message>
+        <source>Defeat both risings at Barrow Field.</source>
+        <translation>Höyükler Ovası’nda iki dalga hâlinde dirilen ölüleri yen.</translation>
+    </message>
+    <message>
+        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
+        <translation>Muhafızları yen ve Demir Kabir’i elinde tut.</translation>
+    </message>
+    <message>
+        <source>Drowned Chapel</source>
+        <translation>Sular Altındaki Şapel</translation>
+    </message>
+    <message>
+        <source>Food and tools made it through. A rider leaves tonight for medicine.</source>
+        <translation>Yiyecek ve aletler ulaştı. Bu gece bir atlı ilaç almaya gidecek.</translation>
+    </message>
+    <message>
+        <source>Here comes the one reading the names. The priest in the robes. Take him first.</source>
+        <translation>İşte isimleri okuyan adam geliyor. Şu cüppeli rahip. Önce onu indirin.</translation>
+    </message>
+    <message>
+        <source>His son. Same voice. Give the lad a shield. He stands with me.</source>
+        <translation>Oğluymuş. Sesi tıpatıp aynı. Delikanlıya bir kalkan verin. Yanımda duracak.</translation>
+    </message>
+    <message>
+        <source>Hold a post to recruit its survivors. If the dead hold three at once, the road home is lost. Purifying either side shrine weakens the Sepulcher.</source>
+        <translation>Sağ kalanları toplamak için karakolu tut. Ölüler aynı anda üç karakolu tutarsa dönüş yolun kesilir. Arındırdığın her yan sunak Kabir’i zayıflatır.</translation>
+    </message>
+    <message>
+        <source>Hold the graveyard shrine. No more arrows for the Sepulcher.</source>
+        <translation>Mezarlıktaki sunağı tutun. Kabir’e bir ok daha gitmeyecek.</translation>
+    </message>
+    <message>
+        <source>I can see the gates. Keep a shield on each side of the road. They&apos;ll come from both.</source>
+        <translation>Kapıları görüyorum. Yolun iki yanına da kalkan dikin. İki yandan birden gelecekler.</translation>
+    </message>
+    <message>
+        <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
+        <translation>Menzilden gelen bu sesi tanıyorum. Avluyu tutun. Ölüler adınızı söylerse sessiz kalın.</translation>
+    </message>
+    <message>
+        <source>I&apos;ll call the roll myself. This time, you may answer.</source>
+        <translation>Yoklamayı kendim alacağım. Bu kez cevap verebilirsiniz.</translation>
+    </message>
+    <message>
+        <source>My name this time. Form up between the statues. Let them come to us.</source>
+        <translation>Bu kez benim adım. Heykellerin arasında saf tutun. Bırakın bize gelsinler.</translation>
+    </message>
+    <message>
+        <source>North Watch</source>
+        <translation>Kuzey Nöbeti</translation>
+    </message>
+    <message>
+        <source>Now to the shrine. Hold it until our standard goes up.</source>
+        <translation>Şimdi sunağa. Sancağımız yükselene kadar orayı tutun.</translation>
+    </message>
+    <message>
+        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
+        <translation>Son bir sıra daha diriliyor. Safları sıklaştırın. Yoklamada herkesi burada istiyorum.</translation>
+    </message>
+    <message>
+        <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
+        <translation>Eski Mezarlık’ı arındırarak Kabir’i okçusuz bırak.</translation>
+    </message>
+    <message>
+        <source>Purify the Sunken Necropolis to cut off the Sepulcher’s priests.</source>
+        <translation>Batık Nekropol’ü arındırarak Kabir’i rahipsiz bırak.</translation>
+    </message>
+    <message>
+        <source>Pursuing riders</source>
+        <translation>Takipteki atlılar</translation>
+    </message>
+    <message>
+        <source>Quarry Fort</source>
+        <translation>Taş Ocağı Kalesi</translation>
+    </message>
+    <message>
+        <source>Raise our standard by the tombs. That will keep the priests out of the Sepulcher.</source>
+        <translation>Sancağımızı mezarların yanına dikin. Böylece rahipler Kabir’e ulaşamaz.</translation>
+    </message>
+    <message>
+        <source>Ridge raiders</source>
+        <translation>Sırttaki akıncılar</translation>
+    </message>
+    <message>
+        <source>Save the tool wagon. Its crew repairs one wagon after each fight you win. To push through early, stand by the marked fire for six seconds.</source>
+        <translation>Alet arabasını koru. Ekibi, kazandığın her çarpışmadan sonra bir araba onarır. Erkenden ilerlemek için işaretli ateşin yanında altı saniye dur.</translation>
+    </message>
+    <message>
+        <source>See those slingers? They want us up the hill. Watch the tail of the column for riders.</source>
+        <translation>Şu sapancıları görüyor musunuz? Bizi tepeye çekmek istiyorlar. Kola arkadan atlılar saldırabilir.</translation>
+    </message>
+    <message>
+        <source>Send a runner by the goat track. Tell them to keep the fires lit.</source>
+        <translation>Keçi yolundan bir haberci gönderin. Ateşleri söndürmesinler.</translation>
+    </message>
+    <message>
+        <source>Shields up! Clear the arch for repairs, or give the drivers a signal at the fire.</source>
+        <translation>Kalkanlar yukarı! Onarım için kemeri temizleyin ya da ateşin yanında arabacılara işaret verin.</translation>
+    </message>
+    <message>
+        <source>The dead hold three posts. The last road home has fallen.</source>
+        <translation>Ölüler üç karakolu tutuyor. Eve giden son yol da düştü.</translation>
+    </message>
+    <message>
+        <source>The fever ward has medicine. By dawn the watch is baking bread again.</source>
+        <translation>Hastalara ilaç ulaştı. Şafak sökerken nöbetçiler yeniden ekmek pişiriyor.</translation>
+    </message>
+    <message>
+        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
+        <translation>Liste Demir Kabir’de bitiyor. Yukarı yol kuzeye, mezar yolu doğuya gider.</translation>
+    </message>
+    <message>
+        <source>The roll goes on. Now they&apos;re reading our names.</source>
+        <translation>Yoklama sürüyor. Şimdi bizim adlarımızı okuyorlar.</translation>
+    </message>
+    <message>
+        <source>The sick have their medicine. The watch goes on half rations.</source>
+        <translation>Hastalar ilaçlarına kavuştu. Nöbetçilerin tayını yarıya indi.</translation>
+    </message>
+    <message>
+        <source>They&apos;re calling the roll again. First rank, answer with steel.</source>
+        <translation>Yine yoklama alıyorlar. İlk sıra, çelikle cevap verin.</translation>
+    </message>
+    <message>
+        <source>They&apos;ve raised a black standard. Three posts under that flag and we&apos;re cut off.</source>
+        <translation>Kara sancak çektiler. Üç karakolda o sancak dalgalanırsa yolumuz kesilir.</translation>
+    </message>
+    <message>
+        <source>Those bowmen are still taking orders. Find out who’s giving them.</source>
+        <translation>Şu okçular hâlâ emir alıyor. Emirleri kimin verdiğini bulun.</translation>
+    </message>
+    <message>
+        <source>Two fires. They&apos;ve got fever up there. Keep close to the wagons. The escort will follow.</source>
+        <translation>İki ateş. Yukarıda humma var. Arabalardan ayrılmayın. Muhafızlar sizi izleyecek.</translation>
+    </message>
+    <message>
+        <source>Two supply wagons lost. The garrison is on its own.</source>
+        <translation>İki erzak arabası kaybedildi. Garnizon kendi başına kaldı.</translation>
+    </message>
+    <message>
+        <source>Waystation</source>
+        <translation>Menzil</translation>
+    </message>
+    <message>
+        <source>Gate watch</source>
+        <translation>Kapı muhafızları</translation>
+    </message>
+    <message>
+        <source>The sick have food and medicine. Repairs to the wall will have to wait.</source>
+        <translation>Hastaların yiyeceği ve ilacı var. Surların onarımı bekleyecek.</translation>
+    </message>
+    <message>
+        <source>We&apos;re through! Anyone who can walk, come help us unload.</source>
+        <translation>Geçtik! Yürüyebilen herkes yükleri indirmeye yardım etsin!</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -12028,14 +12067,6 @@ bir harita seç</translation>
         <translation>Emirler</translation>
     </message>
     <message>
-        <source>Orders — any one of these ends it</source>
-        <translation>Emirler — bunlardan herhangi biri bitirir</translation>
-    </message>
-    <message>
-        <source>Orders — all of them, or none</source>
-        <translation>Emirler — hepsi ya da hiçbiri</translation>
-    </message>
-    <message>
         <source>You</source>
         <translation>Sen</translation>
     </message>
@@ -12044,20 +12075,8 @@ bir harita seç</translation>
         <translation>Görevler</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out. No campaign to lose, no second army to worry about.</source>
-        <translation>Küçük bir meydan, yerine getirilecek tek bir emir. Yitirilecek bir sefer yok, kaygılanılacak ikinci bir ordu yok.</translation>
-    </message>
-    <message>
         <source>No missions are installed.</source>
         <translation>Yüklü görev yok.</translation>
-    </message>
-    <message>
-        <source>Worth doing as well</source>
-        <translation>Yapılmaya değer</translation>
-    </message>
-    <message>
-        <source>You bring</source>
-        <translation>Getirdiklerin</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -12092,10 +12111,6 @@ bir harita seç</translation>
         <translation>Roma</translation>
     </message>
     <message>
-        <source>FIELD ORDERS · SECOND PUNIC WAR</source>
-        <translation>SAHRA EMİRLERİ · İKİNCİ PÖN SAVAŞI</translation>
-    </message>
-    <message>
         <source>Dispatches</source>
         <translation>Tebliğler</translation>
     </message>
@@ -12108,12 +12123,40 @@ bir harita seç</translation>
         <translation>Başlat</translation>
     </message>
     <message>
-        <source>Garrison &amp; works</source>
-        <translation>Garnizon ve yapılar</translation>
-    </message>
-    <message>
         <source>Defeat conditions</source>
         <translation>Yenilgi koşulları</translation>
+    </message>
+    <message>
+        <source>Field notes</source>
+        <translation>Saha notları</translation>
+    </message>
+    <message>
+        <source>Cargo</source>
+        <translation>Yük</translation>
+    </message>
+    <message>
+        <source>Complete any one order</source>
+        <translation>Emirlerden birini yerine getir</translation>
+    </message>
+    <message>
+        <source>Complete all orders</source>
+        <translation>Tüm emirleri yerine getir</translation>
+    </message>
+    <message>
+        <source>Choose a standalone battle. Win on a higher difficulty to earn more stars.</source>
+        <translation>Bağımsız bir savaş seç. Daha fazla yıldız kazanmak için daha yüksek zorlukta galip gel.</translation>
+    </message>
+    <message>
+        <source>Optional objectives</source>
+        <translation>İsteğe bağlı hedefler</translation>
+    </message>
+    <message>
+        <source>Starting force</source>
+        <translation>Başlangıç kuvvetleri</translation>
+    </message>
+    <message>
+        <source>Friendly buildings</source>
+        <translation>Dost yapılar</translation>
     </message>
 </context>
 <context>
@@ -12163,26 +12206,6 @@ bir harita seç</translation>
         <translation>Bilgisayar Komutanı</translation>
     </message>
     <message>
-        <source>WAR COUNCIL · HOSTING LOBBY</source>
-        <translation>SAVAŞ MECLİSİ · LOBİ SAHİBİ</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · JOINED LOBBY</source>
-        <translation>SAVAŞ MECLİSİ · LOBİYE KATILDIN</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · CONNECTING</source>
-        <translation>SAVAŞ MECLİSİ · BAĞLANILIYOR</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · DEPLOYING</source>
-        <translation>SAVAŞ MECLİSİ · MEVZİLENİLİYOR</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · DIRECT MULTIPLAYER</source>
-        <translation>SAVAŞ MECLİSİ · DOĞRUDAN ÇOK OYUNCULU</translation>
-    </message>
-    <message>
         <source>Host a war room or join a commander over LAN or direct IP. All players must run the same version and OS.</source>
         <translation>Bir savaş odası aç veya LAN ya da doğrudan IP üzerinden bir komutana katıl. Tüm oyuncular aynı sürümü ve aynı işletim sistemini kullanmalıdır.</translation>
     </message>
@@ -12197,10 +12220,6 @@ bir harita seç</translation>
     <message>
         <source>Leave Lobby</source>
         <translation>Lobiden Ayrıl</translation>
-    </message>
-    <message>
-        <source>STEP 1 · IDENTITY</source>
-        <translation>ADIM 1 · KİMLİK</translation>
     </message>
     <message>
         <source>Your Commander Name</source>
@@ -12409,6 +12428,14 @@ bir harita seç</translation>
     <message>
         <source>Mark yourself Ready when the battle is set up as you want it.</source>
         <translation>Savaş istediğin gibi kurulunca kendini Hazır olarak işaretle.</translation>
+    </message>
+    <message>
+        <source>You are hosting this battle.</source>
+        <translation>Bu savaşa sen ev sahipliği yapıyorsun.</translation>
+    </message>
+    <message>
+        <source>You have joined this battle.</source>
+        <translation>Bu savaşa katıldın.</translation>
     </message>
 </context>
 <context>
@@ -12635,10 +12662,6 @@ bir harita seç</translation>
     <message>
         <source>To Battle</source>
         <translation>Savaşa</translation>
-    </message>
-    <message>
-        <source>FIELD ORDERS · ACTIVE OBJECTIVES</source>
-        <translation>SAHRA EMİRLERİ · ETKİN HEDEFLER</translation>
     </message>
 </context>
 <context>
@@ -14355,10 +14378,6 @@ Right-click to cancel.</source>
         <translation>Yakın dövüş silahı ile yay arasında geç</translation>
     </message>
     <message>
-        <source>Toggle first and third person</source>
-        <translation>Birinci ve üçüncü şahıs arasında geç</translation>
-    </message>
-    <message>
         <source>No ground under the cursor</source>
         <translation>İmlecin altında zemin yok</translation>
     </message>
@@ -14558,16 +14577,84 @@ Right-click to cancel.</source>
         <source>Releases hold or guard stances on nearby friendly squads and advances them forward to engage.</source>
         <translation>Yakın dost bölüklerin mevzi tutma veya koruma duruşlarını kaldırıp onları saldırmak üzere ilerletir.</translation>
     </message>
+    <message>
+        <source>Toggle close and chase camera</source>
+        <translation>Yakın kamera ile takip kamerası arasında geçiş yap</translation>
+    </message>
+    <message>
+        <source>Cycle watch targets</source>
+        <translation>Nöbet hedefini değiştir</translation>
+    </message>
+    <message>
+        <source>Point the compass at another shrine or post on the night watch.</source>
+        <translation>Gece nöbetinde pusulayı başka bir sunağa veya karakola yönelt.</translation>
+    </message>
 </context>
 <context>
     <name>QuestLog</name>
     <message>
-        <source>Quests</source>
-        <translation>Görevler</translation>
+        <source>Optional</source>
+        <translation>İsteğe bağlı</translation>
     </message>
     <message>
-        <source>Strongholds lost to the dead: %1 of %2</source>
-        <translation>Ölülere kaybedilen kaleler: %1/%2</translation>
+        <source>−%1 archers</source>
+        <translation>−%1 okçu</translation>
+    </message>
+    <message>
+        <source>−%1 priests</source>
+        <translation>−%1 rahip</translation>
+    </message>
+    <message>
+        <source>−%1 squads</source>
+        <translation>−%1 manga</translation>
+    </message>
+    <message>
+        <source>Hold your ground · %1%</source>
+        <translation>Mevzini koru · %1%</translation>
+    </message>
+    <message>
+        <source>Retake the post</source>
+        <translation>Karakolu geri al</translation>
+    </message>
+    <message>
+        <source>Hold the post to recruit %1 squads</source>
+        <translation>%1 manga kazanmak için karakolu tut</translation>
+    </message>
+    <message>
+        <source>Stand by the shrine to purify it</source>
+        <translation>Arındırmak için sunağın yanında dur</translation>
+    </message>
+    <message>
+        <source>Next rising in %1 s</source>
+        <translation>Sonraki dirilişe %1 sn</translation>
+    </message>
+    <message>
+        <source>Rising %1/%2 · Squads left %3</source>
+        <translation>Diriliş %1/%2 · Kalan manga %3</translation>
+    </message>
+    <message>
+        <source>Defeat the guardians and hold the shrine</source>
+        <translation>Muhafızları yen ve sunağı elinde tut</translation>
+    </message>
+    <message>
+        <source>Defeat the guardians</source>
+        <translation>Muhafızları yen</translation>
+    </message>
+    <message>
+        <source>Night watch</source>
+        <translation>Gece nöbeti</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+    <message>
+        <source>Posts lost · %1/%2</source>
+        <translation>Kaybedilen karakol · %1/%2</translation>
+    </message>
+    <message>
+        <source>Next target</source>
+        <translation>Sonraki hedef</translation>
     </message>
 </context>
 <context>
@@ -14799,10 +14886,6 @@ Right-click to cancel.</source>
     <message>
         <source>Replay removed.</source>
         <translation>Tekrar kaldırıldı.</translation>
-    </message>
-    <message>
-        <source>WAR ARCHIVE · RECORDED BATTLES</source>
-        <translation>SAVAŞ ARŞİVİ · KAYDEDİLMİŞ MUHAREBELER</translation>
     </message>
     <message>
         <source>← Back</source>
@@ -15089,24 +15172,12 @@ Right-click to cancel.</source>
         <translation>SİPER KIRILDI</translation>
     </message>
     <message>
-        <source>PUNISH</source>
-        <translation>CEZA</translation>
-    </message>
-    <message>
-        <source>FINISHER</source>
-        <translation>BİTİRİCİ</translation>
-    </message>
-    <message>
         <source>HP %1/%2</source>
         <translation>CAN %1/%2</translation>
     </message>
     <message>
         <source>TARGET</source>
         <translation>HEDEF</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%%1</translation>
     </message>
     <message>
         <source>STAGGERED</source>
@@ -15123,10 +15194,6 @@ Right-click to cancel.</source>
     <message>
         <source>WIND</source>
         <translation>NEFES</translation>
-    </message>
-    <message>
-        <source>READY</source>
-        <translation>HAZIR</translation>
     </message>
     <message>
         <source>Strike</source>
@@ -15167,10 +15234,6 @@ Right-click to cancel.</source>
     <message>
         <source>RALLY</source>
         <translation>TOPLAN</translation>
-    </message>
-    <message>
-        <source>ON %1</source>
-        <translation>AÇIK %1</translation>
     </message>
     <message>
         <source>ON</source>
@@ -15255,6 +15318,70 @@ Right-click to cancel.</source>
     <message>
         <source>%1 new weapons in the pack · [%2]</source>
         <translation>Çantada yeni silah: %1 · [%2]</translation>
+    </message>
+    <message>
+        <source>LMB</source>
+        <translation>Sol tuş</translation>
+    </message>
+    <message>
+        <source>RMB</source>
+        <translation>Sağ tuş</translation>
+    </message>
+    <message>
+        <source>MMB</source>
+        <translation>Orta tuş</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>Kes</translation>
+    </message>
+    <message>
+        <source>Thrust</source>
+        <translation>Sapla</translation>
+    </message>
+    <message>
+        <source>Sweep</source>
+        <translation>Süpür</translation>
+    </message>
+    <message>
+        <source>Launch</source>
+        <translation>Havaya savur</translation>
+    </message>
+    <message>
+        <source>Air strike</source>
+        <translation>Hava vuruşu</translation>
+    </message>
+    <message>
+        <source>Dive</source>
+        <translation>Dalış</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Bitir</translation>
+    </message>
+    <message>
+        <source>%1  DODGE</source>
+        <translation>%1  SIYRIL</translation>
+    </message>
+    <message>
+        <source>%1  RIPOSTE</source>
+        <translation>%1  KARŞILIK VER</translation>
+    </message>
+    <message>
+        <source>Jump</source>
+        <translation>Sıçra</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+    <message>
+        <source>BASH</source>
+        <translation>İT</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Hazır</translation>
     </message>
 </context>
 <context>
@@ -15419,10 +15546,6 @@ Right-click to cancel.</source>
         <translation>
             <numerusform>%n kayıt</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>WAR ARCHIVE · RECORD COMMAND</source>
-        <translation>SAVAŞ ARŞİVİ · KOMUTAYI KAYDET</translation>
     </message>
     <message>
         <source>Save Game</source>
@@ -16224,10 +16347,6 @@ Right-click to cancel.</source>
         <translation>Ölçek, renk görüşü, ipuçları ve hareket</translation>
     </message>
     <message>
-        <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
-        <translation>KOMUTA TERCİHLERİ · GÖRÜNTÜ, SES VE KONTROLLER</translation>
-    </message>
-    <message>
         <source>System &amp; Saves</source>
         <translation>Sistem ve kayıtlar</translation>
     </message>
@@ -16651,20 +16770,12 @@ Right-click to cancel.</source>
         <translation>Eğitim</translation>
     </message>
     <message>
-        <source>Tutorial %1/%2 · %3</source>
-        <translation>Eğitim %1/%2 · %3</translation>
-    </message>
-    <message>
         <source>Show</source>
         <translation>Göster</translation>
     </message>
     <message>
         <source>Tutorial step</source>
         <translation>Eğitim adımı</translation>
-    </message>
-    <message>
-        <source>TUTORIAL · STEP %1 OF %2</source>
-        <translation>EĞİTİM · ADIM %1 / %2</translation>
     </message>
     <message>
         <source>Open the help screen</source>
@@ -16717,6 +16828,14 @@ Right-click to cancel.</source>
     <message>
         <source>Confirm end</source>
         <translation>Bitirmeyi onayla</translation>
+    </message>
+    <message>
+        <source>Tutorial %1/%2: %3</source>
+        <translation>Eğitim %1/%2: %3</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Adım %1 / %2</translation>
     </message>
 </context>
 <context>

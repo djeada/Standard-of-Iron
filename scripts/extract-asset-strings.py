@@ -48,6 +48,9 @@ ASSET_CONTEXTS: list[dict] = [
             "ai_setups[]/waves[]/label",
             "player_setup/reinforcements[]/label",
             "convoy/wagons[]",
+            "convoy/wagons[]/name",
+            "convoy/wagons[]/loss_report",
+            "convoy/delivery_report",
             "convoy/route[]/name",
             "convoy/reinforcements[]/label",
         ],
@@ -65,7 +68,7 @@ ASSET_CONTEXTS: list[dict] = [
     {
         "context": "Maps",
         "glob": "maps/*.json",
-        "paths": ["name", "description"],
+        "paths": ["name", "description", "undead_zones[]/name"],
     },
     {
         "context": "Nations",

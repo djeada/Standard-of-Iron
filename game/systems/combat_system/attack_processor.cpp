@@ -27,6 +27,7 @@
 #include "damage_processor.h"
 #include "elephant_lane_run.h"
 #include "melee_lock.h"
+#include "mounted_charge_processor.h"
 #include "rts_commander_attack.h"
 #include "structure_combat.h"
 #include "target_assignment.h"
@@ -98,13 +99,6 @@ struct TargetChoice {
   }
 };
 
-auto is_charge_resolving(const Engine::Core::Entity* attacker) -> bool {
-  auto const* charge = attacker->get_component<Engine::Core::MountedChargeComponent>();
-  return charge != nullptr &&
-         (charge->state == Engine::Core::MountedChargeState::Charging ||
-          charge->state == Engine::Core::MountedChargeState::ImpactActive);
-}
-
 // Men pressing a commander the player controls take their swings this far
 // apart, so a crowd's blows arrive one at a time and each can be guarded,
 // dodged or answered. A crowd then hits about as often as one and a half men,
@@ -165,7 +159,7 @@ auto load_eligible_attacker(Engine::Core::Entity* entity,
 
 void maintain_melee_lock(const Attacker& attacker, TickContext& ctx) {
   release_structure_lock_for_troop_target(attacker.entity, attacker.attack, ctx.world);
-  if (!is_charge_resolving(attacker.entity)) {
+  if (!mounted_charge_in_progress(*attacker.entity)) {
     process_melee_lock(
         attacker.entity, attacker.attack, ctx.world, ctx.delta_time, ctx.facing);
   }
@@ -533,7 +527,7 @@ void process_attacker(Engine::Core::Entity* entity, TickContext& ctx) {
   }
 
   engage_target(attacker, choice, in_melee_lock);
-  if (is_charge_resolving(entity)) {
+  if (mounted_charge_in_progress(*entity)) {
     return;
   }
   if (!attack_ready) {

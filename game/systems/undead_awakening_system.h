@@ -100,6 +100,13 @@ public:
     bool awakened = false;
     bool cleared = false;
     bool purified = false;
+    QString name;
+    int wave = 0;
+    int waves = 0;
+    int guardians = 0;
+    float next_rising_seconds = 0.0F;
+    // Groups still due to rise elsewhere that depend on this shrine.
+    std::vector<Game::Map::UndeadWaveUnitSpawn> supporting_groups;
   };
 
   [[nodiscard]] auto shrine_markers() const -> std::vector<ShrineMarker>;
@@ -159,6 +166,8 @@ private:
   void announce_wave(const UndeadRuntimeZone& zone) const;
   void begin_wave_interval(UndeadRuntimeZone& zone) const;
   void apply_wave_multiplier(UndeadRuntimeZone& zone) const;
+  [[nodiscard]] auto
+  available_squads(const Game::Map::UndeadWaveUnitSpawn& spawn) const -> int;
   [[nodiscard]] auto
   should_awaken_zone(Engine::Core::World& world,
                      const UndeadRuntimeZone& zone) const -> std::optional<int>;

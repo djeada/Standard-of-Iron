@@ -858,10 +858,6 @@ This may be a skirmish, or objectives have not been configured.</source>
 <context>
     <name>CampaignScreen</name>
     <message>
-        <source>Campaign War Table • Mediterranean Theater</source>
-        <translation>Военный стол кампании • Средиземноморский театр</translation>
-    </message>
-    <message>
         <source>Campaign</source>
         <translation>Кампания</translation>
     </message>
@@ -880,10 +876,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>%1 / %2</source>
         <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <source>WAR TABLE · CAMPAIGN CHRONICLE</source>
-        <translation>ШТАБНОЙ СТОЛ · ХРОНИКА КАМПАНИИ</translation>
     </message>
 </context>
 <context>
@@ -3536,10 +3528,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Control groups</source>
         <translation>Группы управления</translation>
     </message>
-    <message>
-        <source>%1  ·  %2</source>
-        <translation>%1  ·  %2</translation>
-    </message>
     <message numerus="yes">
         <source>Control group %1 holds %n unit(s). Click, or press %1, to select it.</source>
         <translation>
@@ -3657,6 +3645,26 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Ambush %1 of %2</source>
         <translation>Засада %1 из %2</translation>
+    </message>
+    <message>
+        <source>Defend the wagons · Signal ready in %1 s</source>
+        <translation>Защищайте повозки · Сигнал через %1 с</translation>
+    </message>
+    <message>
+        <source>Stay by the fire · %1 s</source>
+        <translation>Оставайтесь у костра · %1 с</translation>
+    </message>
+    <message>
+        <source>Win to repair, or hold the fire for %1 s to press on</source>
+        <translation>Победите для ремонта или стойте у костра %1 с, чтобы ехать дальше</translation>
+    </message>
+    <message>
+        <source>Defeat the raiders, or hold the fire for %1 s</source>
+        <translation>Разбейте налётчиков или стойте у костра %1 с</translation>
+    </message>
+    <message>
+        <source>%1 left · %2 needed</source>
+        <translation>Осталось %1 · Нужно %2</translation>
     </message>
 </context>
 <context>
@@ -5298,8 +5306,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Ультра</translation>
     </message>
     <message>
-        <source>Playable on weak hardware: no cast shadows or post-processing, sparse grass, reduced detail beyond a few metres.</source>
-        <translation>Играбельно на слабом железе: без отбрасываемых теней и постобработки, редкая трава, меньше подробностей дальше нескольких метров.</translation>
+        <source>For older laptops and integrated graphics. Lower battlefield resolution, simpler distant troops and sparse grass. The interface stays sharp.</source>
+        <translation>Для старых ноутбуков и встроенной графики. Снижается разрешение поля боя, у далёких отрядов меньше деталей, а трава растёт реже. Интерфейс остаётся чётким.</translation>
     </message>
     <message>
         <source>Small cast shadows, lighter shaders, reduced detail at distance. For integrated graphics.</source>
@@ -5339,6 +5347,10 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>%1 of %2</source>
         <translation>%1 из %2</translation>
+    </message>
+    <message>
+        <source>Signal fire</source>
+        <translation>Сигнальный костёр</translation>
     </message>
 </context>
 <context>
@@ -5938,10 +5950,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Select a ready commander to activate the aura</source>
         <translation>Выделите готового полководца, чтобы включить ауру</translation>
-    </message>
-    <message>
-        <source>ORDERS</source>
-        <translation>ПРИКАЗЫ</translation>
     </message>
     <message>
         <source>Right-click to cancel</source>
@@ -6652,12 +6660,20 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Вернуться в меню</translation>
     </message>
     <message>
-        <source>Every wagon reached the outpost.</source>
-        <translation>Все повозки добрались до заставы.</translation>
-    </message>
-    <message>
         <source>%1 of %2 wagons reached the outpost.</source>
         <translation>До заставы добралось повозок: %1 из %2.</translation>
+    </message>
+    <message>
+        <source>Posts rescued · %1    Side shrines purified · %2</source>
+        <translation>Спасено постов · %1    Очищено малых святилищ · %2</translation>
+    </message>
+    <message>
+        <source>The road is open</source>
+        <translation>Путь открыт</translation>
+    </message>
+    <message>
+        <source>The roll call ends</source>
+        <translation>Перекличка окончена</translation>
     </message>
 </context>
 <context>
@@ -6958,10 +6974,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Hide tutorial card</source>
         <translation>Скрыть карточку обучения</translation>
     </message>
-    <message>
-        <source>CODEX · TACTICS, ECONOMY &amp; COMMAND</source>
-        <translation>КОДЕКС · ТАКТИКА, ХОЗЯЙСТВО И КОМАНДОВАНИЕ</translation>
-    </message>
 </context>
 <context>
     <name>HintCard</name>
@@ -7156,18 +7168,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Под ударом не находится</translation>
     </message>
     <message>
-        <source>SELECTION</source>
-        <translation>ВЫДЕЛЕНИЕ</translation>
-    </message>
-    <message>
-        <source>SELECTED UNIT</source>
-        <translation>ВЫДЕЛЕННЫЙ ОТРЯД</translation>
-    </message>
-    <message>
-        <source>SELECTED FORCE</source>
-        <translation>ВЫДЕЛЕННЫЕ СИЛЫ</translation>
-    </message>
-    <message>
         <source>%1 soldiers ready</source>
         <translation>Воинов готово: %1</translation>
     </message>
@@ -7198,10 +7198,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>%1 units</source>
         <translation>отрядов: %1</translation>
-    </message>
-    <message>
-        <source>%1 units  ·  %2 types</source>
-        <translation>отрядов: %1  ·  типов: %2</translation>
     </message>
     <message>
         <source>ATK</source>
@@ -7330,6 +7326,10 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>%1 civilians</source>
         <translation>Гражданских: %1</translation>
+    </message>
+    <message>
+        <source>%1 units, %2 types</source>
+        <translation>Бойцов: %1, типов: %2</translation>
     </message>
 </context>
 <context>
@@ -7498,10 +7498,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Import failed: %1</source>
         <translation>Не удалось импортировать: %1</translation>
-    </message>
-    <message>
-        <source>WAR ARCHIVE · RESUME COMMAND</source>
-        <translation>ВОЕННЫЙ АРХИВ · ВЕРНУТЬСЯ К КОМАНДОВАНИЮ</translation>
     </message>
     <message>
         <source>Load Game</source>
@@ -8402,14 +8398,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Отставка</translation>
     </message>
     <message>
-        <source>SPQR</source>
-        <translation>SPQR</translation>
-    </message>
-    <message>
-        <source>QART-HADAST</source>
-        <translation>КАРТ-ХАДАШТ</translation>
-    </message>
-    <message>
         <source>STANDARD OF IRON</source>
         <translation>STANDARD OF IRON</translation>
     </message>
@@ -8530,18 +8518,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Сеть</translation>
     </message>
     <message>
-        <source>COMMAND</source>
-        <translation>КОМАНДОВАНИЕ</translation>
-    </message>
-    <message>
-        <source>CAMPAIGN &amp; BATTLE</source>
-        <translation>КАМПАНИЯ И БИТВА</translation>
-    </message>
-    <message>
-        <source>ARCHIVE &amp; OPTIONS</source>
-        <translation>АРХИВ И НАСТРОЙКИ</translation>
-    </message>
-    <message>
         <source>Save Game</source>
         <translation>Сохранить игру</translation>
     </message>
@@ -8558,20 +8534,12 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Выйти в главное меню</translation>
     </message>
     <message>
-        <source>March Campaign  ›</source>
-        <translation>Начать поход  ›</translation>
+        <source>March the campaign</source>
+        <translation>Начать кампанию</translation>
     </message>
     <message>
-        <source>CARTHAGE · Campaign  ›</source>
-        <translation>КАРФАГЕН · Поход  ›</translation>
-    </message>
-    <message>
-        <source>Play Skirmish  ›</source>
-        <translation>Играть в сражение  ›</translation>
-    </message>
-    <message>
-        <source>ROME · Skirmish  ›</source>
-        <translation>РИМ · Сражение  ›</translation>
+        <source>Fight a skirmish</source>
+        <translation>Вступить в стычку</translation>
     </message>
 </context>
 <context>
@@ -8860,18 +8828,6 @@ to see preview</source>
         <translation>Убрать этого противника</translation>
     </message>
     <message>
-        <source>↑ ↓ Choose</source>
-        <translation>↑ ↓ Выбор</translation>
-    </message>
-    <message>
-        <source>Enter Start</source>
-        <translation>Enter Начать</translation>
-    </message>
-    <message>
-        <source>Esc Back</source>
-        <translation>Esc Назад</translation>
-    </message>
-    <message>
         <source>Observe</source>
         <translation>Наблюдать</translation>
     </message>
@@ -8908,8 +8864,24 @@ to see preview</source>
         <translation>Эта сторона владеет городом карты, поэтому всегда играет за %1</translation>
     </message>
     <message>
-        <source>WAR TABLE · CUSTOM BATTLE</source>
-        <translation>ШТАБНОЙ СТОЛ · СВОЯ БИТВА</translation>
+        <source>Choose</source>
+        <translation>Выбрать</translation>
+    </message>
+    <message>
+        <source>Enter</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Начать</translation>
+    </message>
+    <message>
+        <source>Esc</source>
+        <translation>Esc</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
     </message>
 </context>
 <context>
@@ -8998,10 +8970,6 @@ to see preview</source>
         <translation>Мёрзлая Котловина</translation>
     </message>
     <message>
-        <source>Iron Sepulcher Watch</source>
-        <translation>Стража Железной Гробницы</translation>
-    </message>
-    <message>
         <source>Pinewater Cut</source>
         <translation>Делянка над Сосновой Водой</translation>
     </message>
@@ -9078,16 +9046,36 @@ to see preview</source>
         <translation>Старая дорога вьётся между гребнями каменоломен и оливковыми террасами, а затем поднимается к огням Сигнального поста.</translation>
     </message>
     <message>
-        <source>Salt Road</source>
-        <translation>Соляная дорога</translation>
-    </message>
-    <message>
-        <source>The shepherds&apos; country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.</source>
-        <translation>Пастуший край за разбитыми воротами, ночью. Дозорный лагерь держит юго-западный угол; четыре брошенных поста, четыре поля старых могил и сама Железная Гробница лежат во тьме. Пост, который не удержат живые, заберут мёртвые.</translation>
-    </message>
-    <message>
         <source>A redoubt above a dry ford, for one. A spur of rock runs the length of the approach and the two shoulders close the flanks, so everything coming down from the north is committed to one of two lanes — the cart gate in the west, the goat path in the east — and they do not meet again until the ground in front of the camp. One line cannot hold both mouths, so holding here is a question of which lane you stand in and when you leave it.</source>
         <translation>Редут над сухим бродом, для одного. Скальный отрог тянется вдоль всего подхода, а два плеча закрывают фланги, так что всё, что спускается с севера, вынуждено идти одним из двух проходов — воротами для повозок на западе или козьей тропой на востоке, — и сходятся они лишь на земле перед лагерем. Одна линия не удержит оба устья: оборона здесь — это вопрос, в каком проходе ты стоишь и когда его покидаешь.</translation>
+    </message>
+    <message>
+        <source>Barrow Field</source>
+        <translation>Поле курганов</translation>
+    </message>
+    <message>
+        <source>Beacon Pass</source>
+        <translation>Сигнальный перевал</translation>
+    </message>
+    <message>
+        <source>Four outposts guard the valley below the Iron Sepulcher. The broken gate opens onto the waystation. Beyond it, the road forks between the old graves and Barrow Field.</source>
+        <translation>Четыре поста охраняют долину у подножия Железной Гробницы. За разбитыми воротами видна путевая станция. Дальше дорога раздваивается и ведёт к старым могилам и на Поле курганов.</translation>
+    </message>
+    <message>
+        <source>Iron Sepulcher</source>
+        <translation>Железная Гробница</translation>
+    </message>
+    <message>
+        <source>Old Graveyard</source>
+        <translation>Старое кладбище</translation>
+    </message>
+    <message>
+        <source>Shepherds&apos; Vale at Midnight</source>
+        <translation>Долина пастухов в полночь</translation>
+    </message>
+    <message>
+        <source>Sunken Necropolis</source>
+        <translation>Затонувший некрополь</translation>
     </message>
 </context>
 <context>
@@ -9252,6 +9240,25 @@ to see preview</source>
     <message>
         <source>Your commander is under attack</source>
         <translation>Ваш полководец под ударом</translation>
+    </message>
+</context>
+<context>
+    <name>MissionConvoy</name>
+    <message>
+        <source>%1 wagon repaired. Moving out.</source>
+        <translation>Повозка починена (%1). В путь!</translation>
+    </message>
+    <message>
+        <source>Signal given. Cover the rear wagon!</source>
+        <translation>Сигнал подан. Прикройте последнюю повозку!</translation>
+    </message>
+    <message>
+        <source>%1 wagon lost. No more repairs.</source>
+        <translation>Повозка потеряна (%1). Чинить больше нечем.</translation>
+    </message>
+    <message>
+        <source>%1 wagon lost.</source>
+        <translation>Повозка потеряна (%1).</translation>
     </message>
 </context>
 <context>
@@ -9570,8 +9577,12 @@ to see preview</source>
         <translation>Дорога свободна. Повозки движутся.</translation>
     </message>
     <message>
-        <source>New to your company: %1.</source>
-        <translation>Пополнение вашего отряда: %1.</translation>
+        <source>%1 secured. The survivors join you.</source>
+        <translation>%1 под нашим контролем. Уцелевшие идут с вами.</translation>
+    </message>
+    <message>
+        <source>%1 joined your company.</source>
+        <translation>К вашему отряду присоединяется %1.</translation>
     </message>
 </context>
 <context>
@@ -11373,32 +11384,8 @@ to see preview</source>
         <translation>Сигнальный подъём</translation>
     </message>
     <message>
-        <source>Deliver all three wagons.</source>
-        <translation>Доставьте все три повозки.</translation>
-    </message>
-    <message>
-        <source>Deliver at least two supply wagons to Beacon Post.</source>
-        <translation>Доведите хотя бы две повозки с припасами до Сигнального поста.</translation>
-    </message>
-    <message>
-        <source>Get the survivors off the road. Send a runner to the post.</source>
-        <translation>Уведите выживших с дороги. Отправьте гонца на пост.</translation>
-    </message>
-    <message>
         <source>Grain</source>
         <translation>Зерно</translation>
-    </message>
-    <message>
-        <source>Grain, medicine and tools. Beacon Post is short of all three. The escort will keep pace with the wagons. I&apos;ll take the road ahead.</source>
-        <translation>Зерно, лекарства и инструменты. На Сигнальном посту не хватает всего этого. Эскорт пойдёт вровень с повозками. Я пойду по дороге впереди.</translation>
-    </message>
-    <message>
-        <source>Hold the teams. Raiders at the arch. The patrol is coming up behind us.</source>
-        <translation>Придержать упряжки. Налётчики у арки. Дозор подходит следом за нами.</translation>
-    </message>
-    <message>
-        <source>I can see the beacon. Break this last party and get the wagons over the rise.</source>
-        <translation>Я вижу сигнальный огонь. Разбейте этот последний отряд и переведите повозки через подъём.</translation>
     </message>
     <message>
         <source>Iberian riders</source>
@@ -11409,20 +11396,12 @@ to see preview</source>
         <translation>Марцелл пал на Соляной дороге.</translation>
     </message>
     <message>
-        <source>Marcellus takes the road with three supply wagons and a thin escort. Break the ambushes between the old arch and Beacon Post. Two relief detachments will meet you on the march.</source>
-        <translation>Марцелл выступает с тремя повозками припасов и небольшим эскортом. Прорвите засады между старой аркой и Сигнальным постом. На марше к вам присоединятся два отряда подкрепления.</translation>
-    </message>
-    <message>
         <source>Medicine</source>
         <translation>Лекарства</translation>
     </message>
     <message>
         <source>Olive Terraces</source>
         <translation>Оливковые террасы</translation>
-    </message>
-    <message>
-        <source>Open the storehouse. Get the medicine to the sick first.</source>
-        <translation>Откройте склад. Лекарства — сначала больным.</translation>
     </message>
     <message>
         <source>Road patrol</source>
@@ -11441,16 +11420,8 @@ to see preview</source>
         <translation>Соляная дорога</translation>
     </message>
     <message>
-        <source>The last raiding party</source>
-        <translation>Последний отряд налётчиков</translation>
-    </message>
-    <message>
         <source>Tools</source>
         <translation>Инструменты</translation>
-    </message>
-    <message>
-        <source>Two supply wagons were lost. Beacon Post cannot be resupplied.</source>
-        <translation>Потеряны две повозки с припасами. Снабдить Сигнальный пост невозможно.</translation>
     </message>
     <message>
         <source>211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.</source>
@@ -11725,108 +11696,8 @@ to see preview</source>
         <translation>Вы проигрываете, если гибнет ваш полководец. Держите его за копьями: если он падёт, всё войско дрогнет и битва окончена.</translation>
     </message>
     <message>
-        <source>A whole street of them. Someone paid a great deal for these tombs and nobody is getting any rest for the money.</source>
-        <translation>Целая улица. Кто-то дорого заплатил за эти гробницы, и никто за эти деньги не обрёл покоя.</translation>
-    </message>
-    <message>
-        <source>Beyond the broken gate the shepherds&apos; country has gone dark. Walk it yourself with a handful of soldiers: find the old graves, take the abandoned posts before the dead do, and gather the survivors who are still hiding in them. Every shrine raises fresh dead and blights the earth around it. If they take three strongholds the road is lost, so find the Iron Sepulcher and purify it first.</source>
-        <translation>За разбитыми воротами пастуший край погрузился во тьму. Пройдите его сами с горсткой солдат: найдите старые могилы, займите брошенные посты раньше мёртвых и соберите уцелевших, что всё ещё прячутся там. Каждое святилище поднимает новых мертвецов и оскверняет землю вокруг. Если они возьмут три твердыни, дорога потеряна, поэтому сначала найдите Железную Гробницу и очистите её.</translation>
-    </message>
-    <message>
-        <source>Break the dead of the barrow field.</source>
-        <translation>Сокрушите мертвецов курганного поля.</translation>
-    </message>
-    <message>
-        <source>Far off, something is counting the dead. Take the posts before it finishes.</source>
-        <translation>Где-то вдали что-то считает мёртвых. Займите посты, пока оно не закончило.</translation>
-    </message>
-    <message>
-        <source>Find the Iron Sepulcher, cut down its guardians and hold the shrine until it is clean.</source>
-        <translation>Найдите Железную Гробницу, сразите стражей и удерживайте святилище, пока оно не очистится.</translation>
-    </message>
-    <message>
-        <source>Four posts out there, all empty. Empty to us. The dead see a house with the door open. We plant a standard in each before they do.</source>
-        <translation>Четыре поста, все пусты. Пусты для нас. Мёртвые видят дом с открытой дверью. Мы водрузим на каждом штандарт раньше них.</translation>
-    </message>
-    <message>
-        <source>It is calling up the last of them. Whatever comes out of that ground now is all it has left. So is what we have.</source>
-        <translation>Оно поднимает последних. Что бы сейчас ни вышло из этой земли, это всё, что у него осталось. И у нас тоже.</translation>
-    </message>
-    <message>
-        <source>Now. Get onto that shrine and stay there until the standard is up. Nobody steps off it. Not for loot, not for the wounded, not for me.</source>
-        <translation>Сейчас. На святилище и стоять, пока не поднимется штандарт. Никто не сходит. Ни за добычей, ни за ранеными, ни за мной.</translation>
-    </message>
-    <message>
-        <source>Past the gate there is no road any more, only the places where it used to go. Stay in the light, stay together, and do not answer anything that calls you by name.</source>
-        <translation>За воротами дороги больше нет, только места, где она когда-то шла. Держитесь света, держитесь вместе и не отзывайтесь на то, что зовёт вас по имени.</translation>
-    </message>
-    <message>
-        <source>Pull back to the fires. There are people still hiding in those posts, and they would rather die standing next to us.</source>
-        <translation>Назад к кострам. На тех постах ещё прячутся люди, и они предпочтут умереть рядом с нами.</translation>
-    </message>
-    <message>
-        <source>Purify the old graveyard. One shrine fewer raising the dead.</source>
-        <translation>Очистите старое кладбище. Одним святилищем, поднимающим мертвецов, станет меньше.</translation>
-    </message>
-    <message>
-        <source>Purify the sunken necropolis before you face what lies beyond it.</source>
-        <translation>Очистите просевший некрополь, прежде чем встретить то, что лежит за ним.</translation>
-    </message>
-    <message>
-        <source>Quiet. Get a man onto that shrine and it stops breeding them. And check the tombs for anyone who is merely hiding.</source>
-        <translation>Тихо. Поставьте человека на святилище, и оно перестанет их плодить. И проверьте гробницы: вдруг кто-то просто прячется.</translation>
-    </message>
-    <message>
-        <source>Shepherds&apos; graves. The shepherds appear to have views on visitors. Shields forward.</source>
-        <translation>Пастушьи могилы. У пастухов, похоже, есть своё мнение о гостях. Щиты вперёд.</translation>
-    </message>
-    <message>
-        <source>That was their barracks, if the dead keep such things. What is left stands between us and the Sepulcher.</source>
-        <translation>Это была их казарма, если мёртвые держат такое. То, что осталось, стоит между нами и Гробницей.</translation>
-    </message>
-    <message>
-        <source>The dead hold three strongholds. The country belongs to the Sepulcher now.</source>
-        <translation>Мёртвые держат три твердыни. Теперь этот край принадлежит Гробнице.</translation>
-    </message>
-    <message>
-        <source>The ground is still moving, and one of them is coming up in robes. That one first. The rest are only bones.</source>
-        <translation>Земля всё ещё шевелится, и один вылезает в одеянии жреца. Сначала его. Остальные — просто кости.</translation>
-    </message>
-    <message>
-        <source>The lights are out and the ground is quiet. Count them twice and burn what will burn. Tonight it simply has other business.</source>
-        <translation>Огни погасли, земля затихла. Пересчитайте дважды и сожгите всё, что горит. Сегодня у неё просто другие дела.</translation>
-    </message>
-    <message>
-        <source>The old king can go back to sleep. Whatever woke him lives further north and east, where the sky is the wrong colour.</source>
-        <translation>Старый царь может спать дальше. То, что его разбудило, живёт дальше на северо-востоке, где небо не того цвета.</translation>
-    </message>
-    <message>
-        <source>The shrines have mustered. The dead are marching on whatever the living do not hold.</source>
-        <translation>Святилища собрали войско. Мёртвые идут на всё, что не удерживают живые.</translation>
-    </message>
-    <message>
-        <source>There it is. Shields in front, every bow on the ones in robes, and nobody chases anything into that haze.</source>
-        <translation>Вот она. Щиты вперёд, все луки по тем, кто в одеяниях, и никто не гонится ни за чем в эту мглу.</translation>
-    </message>
-    <message>
-        <source>They are getting up again. Do not look at the faces; you will know some of them.</source>
-        <translation>Они снова встают. Не смотрите в лица: некоторые вам знакомы.</translation>
-    </message>
-    <message>
-        <source>Those are men. Were men. Jupiter keep us. ...Steady. Bones break like anything else.</source>
-        <translation>Это люди. Были людьми. Храни нас Юпитер. ...Стоять. Кости ломаются, как всё прочее.</translation>
-    </message>
-    <message>
-        <source>Three of those posts in their hands and there is no marching home. I have marched further for worse reasons. Not by much.</source>
-        <translation>Три таких поста у них в руках, и домой уже не вернуться. Я хаживал и дальше по худшим причинам. Ненамного дальше.</translation>
-    </message>
-    <message>
         <source>The barrow diggers</source>
         <translation>Раскопщики курганов</translation>
-    </message>
-    <message>
-        <source>The chapel keepers</source>
-        <translation>Хранители часовни</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -11835,18 +11706,6 @@ to see preview</source>
     <message>
         <source>The lost patrol</source>
         <translation>Пропавший дозор</translation>
-    </message>
-    <message>
-        <source>The north watch</source>
-        <translation>Северный дозор</translation>
-    </message>
-    <message>
-        <source>The quarrymen</source>
-        <translation>Каменотёсы</translation>
-    </message>
-    <message>
-        <source>The waystation holdouts</source>
-        <translation>Засевшие на путевой станции</translation>
     </message>
     <message>
         <source>203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold.</source>
@@ -12028,6 +11887,186 @@ to see preview</source>
         <source>Three walls. We only ever needed the fields. Open the granaries and put out the fires on the sacred way — I want the citadel standing when they come to see what is left of it.</source>
         <translation>Три стены. Нам всегда были нужны только поля. Откройте амбары и потушите огни на священной дороге — я хочу, чтобы цитадель стояла, когда они придут посмотреть, что от неё осталось.</translation>
     </message>
+    <message>
+        <source>A fine street. A door for every family. Mind the ones opening behind us.</source>
+        <translation>Славная улица. У каждой семьи своя дверь. Смотрите, какие из них откроются у нас за спиной.</translation>
+    </message>
+    <message>
+        <source>At midnight the dead began calling the roll. From behind the barred doors of the waystation, a soldier answered. Fabius knows that voice. He buried the man last winter.</source>
+        <translation>В полночь мёртвые начали перекличку. Из-за запертых дверей путевой станции отозвался солдат. Фабий узнал этот голос. Он похоронил этого человека прошлой зимой.</translation>
+    </message>
+    <message>
+        <source>Beacon Post has lit both fires in broad daylight. Fever in the garrison. Marcellus has three wagons and one road through the olive terraces.</source>
+        <translation>На Сигнальном посту среди бела дня зажгли оба костра. В гарнизоне лихорадка. У Марцелла три повозки и одна дорога через оливковые террасы.</translation>
+    </message>
+    <message>
+        <source>Bring all three wagons home.</source>
+        <translation>Доставьте все три повозки.</translation>
+    </message>
+    <message>
+        <source>Bring two wagons to Beacon Post.</source>
+        <translation>Доставьте две повозки на Сигнальный пост.</translation>
+    </message>
+    <message>
+        <source>Count the living. If there&apos;s a post left to take, we need the men inside.</source>
+        <translation>Пересчитайте живых. Если остались незанятые посты, нам нужны их защитники.</translation>
+    </message>
+    <message>
+        <source>Defeat both risings at Barrow Field.</source>
+        <translation>Отразите обе волны мертвецов на Поле курганов.</translation>
+    </message>
+    <message>
+        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
+        <translation>Одолейте стражей и удержите Железную Гробницу.</translation>
+    </message>
+    <message>
+        <source>Drowned Chapel</source>
+        <translation>Затопленная часовня</translation>
+    </message>
+    <message>
+        <source>Food and tools made it through. A rider leaves tonight for medicine.</source>
+        <translation>Еду и инструменты доставили. Сегодня ночью за лекарствами отправится всадник.</translation>
+    </message>
+    <message>
+        <source>Here comes the one reading the names. The priest in the robes. Take him first.</source>
+        <translation>Вот и тот, кто читает имена. Жрец в одеяниях. Сперва разберитесь с ним.</translation>
+    </message>
+    <message>
+        <source>His son. Same voice. Give the lad a shield. He stands with me.</source>
+        <translation>Его сын. Тот же голос. Дайте парню щит. Он встанет рядом со мной.</translation>
+    </message>
+    <message>
+        <source>Hold a post to recruit its survivors. If the dead hold three at once, the road home is lost. Purifying either side shrine weakens the Sepulcher.</source>
+        <translation>Удержите пост, чтобы уцелевшие вступили в ваш отряд. Если мёртвые займут три поста сразу, путь домой будет отрезан. Очищение каждого малого святилища ослабляет Гробницу.</translation>
+    </message>
+    <message>
+        <source>Hold the graveyard shrine. No more arrows for the Sepulcher.</source>
+        <translation>Удержите святилище на кладбище. Больше ни одной стрелы для Гробницы.</translation>
+    </message>
+    <message>
+        <source>I can see the gates. Keep a shield on each side of the road. They&apos;ll come from both.</source>
+        <translation>Вижу ворота. Щиты по обе стороны дороги. Они ударят с двух сторон.</translation>
+    </message>
+    <message>
+        <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
+        <translation>Знаю я этот голос на станции. Держите двор. Если мёртвые назовут ваше имя, молчите.</translation>
+    </message>
+    <message>
+        <source>I&apos;ll call the roll myself. This time, you may answer.</source>
+        <translation>Я сам проведу перекличку. На этот раз можете отвечать.</translation>
+    </message>
+    <message>
+        <source>My name this time. Form up between the statues. Let them come to us.</source>
+        <translation>На этот раз моё имя. Стройтесь между статуями. Пусть идут к нам.</translation>
+    </message>
+    <message>
+        <source>North Watch</source>
+        <translation>Северный дозор</translation>
+    </message>
+    <message>
+        <source>Now to the shrine. Hold it until our standard goes up.</source>
+        <translation>Теперь к святилищу. Держитесь, пока не поднимется наше знамя.</translation>
+    </message>
+    <message>
+        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
+        <translation>Поднимается последняя шеренга. Сомкните ряды. Хочу видеть всех на перекличке.</translation>
+    </message>
+    <message>
+        <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
+        <translation>Очистите Старое кладбище, чтобы лишить Гробницу лучников.</translation>
+    </message>
+    <message>
+        <source>Purify the Sunken Necropolis to cut off the Sepulcher’s priests.</source>
+        <translation>Очистите Затонувший некрополь, чтобы лишить Гробницу жрецов.</translation>
+    </message>
+    <message>
+        <source>Pursuing riders</source>
+        <translation>Конная погоня</translation>
+    </message>
+    <message>
+        <source>Quarry Fort</source>
+        <translation>Форт у каменоломни</translation>
+    </message>
+    <message>
+        <source>Raise our standard by the tombs. That will keep the priests out of the Sepulcher.</source>
+        <translation>Поднимите наше знамя у склепов. Тогда жрецы не доберутся до Гробницы.</translation>
+    </message>
+    <message>
+        <source>Ridge raiders</source>
+        <translation>Налётчики с гребня</translation>
+    </message>
+    <message>
+        <source>Save the tool wagon. Its crew repairs one wagon after each fight you win. To push through early, stand by the marked fire for six seconds.</source>
+        <translation>Берегите повозку с инструментами. После каждой победы её команда чинит одну повозку. Чтобы двинуться дальше до конца боя, постойте шесть секунд у отмеченного костра.</translation>
+    </message>
+    <message>
+        <source>See those slingers? They want us up the hill. Watch the tail of the column for riders.</source>
+        <translation>Видите пращников? Они заманивают нас на холм. Следите за хвостом колонны, там могут быть всадники.</translation>
+    </message>
+    <message>
+        <source>Send a runner by the goat track. Tell them to keep the fires lit.</source>
+        <translation>Отправьте гонца по козьей тропе. Пусть не гасят костры.</translation>
+    </message>
+    <message>
+        <source>Shields up! Clear the arch for repairs, or give the drivers a signal at the fire.</source>
+        <translation>Щиты вверх! Расчистите путь у арки для ремонта или подайте возницам сигнал у костра.</translation>
+    </message>
+    <message>
+        <source>The dead hold three posts. The last road home has fallen.</source>
+        <translation>Мёртвые удерживают три поста. Последний путь домой отрезан.</translation>
+    </message>
+    <message>
+        <source>The fever ward has medicine. By dawn the watch is baking bread again.</source>
+        <translation>Лекарства уже в лазарете. На рассвете стража снова печёт хлеб.</translation>
+    </message>
+    <message>
+        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
+        <translation>Список заканчивается в Железной Гробнице. Верхняя дорога ведёт на север, путь через склепы — на восток.</translation>
+    </message>
+    <message>
+        <source>The roll goes on. Now they&apos;re reading our names.</source>
+        <translation>Перекличка продолжается. Теперь они читают наши имена.</translation>
+    </message>
+    <message>
+        <source>The sick have their medicine. The watch goes on half rations.</source>
+        <translation>Больные получили лекарства. Страже урезали паёк вдвое.</translation>
+    </message>
+    <message>
+        <source>They&apos;re calling the roll again. First rank, answer with steel.</source>
+        <translation>Опять перекличка. Первая шеренга, отвечайте сталью.</translation>
+    </message>
+    <message>
+        <source>They&apos;ve raised a black standard. Three posts under that flag and we&apos;re cut off.</source>
+        <translation>Они подняли чёрное знамя. Три поста под этим стягом — и мы отрезаны.</translation>
+    </message>
+    <message>
+        <source>Those bowmen are still taking orders. Find out who’s giving them.</source>
+        <translation>Эти лучники всё ещё выполняют приказы. Узнайте, кто их отдаёт.</translation>
+    </message>
+    <message>
+        <source>Two fires. They&apos;ve got fever up there. Keep close to the wagons. The escort will follow.</source>
+        <translation>Два костра. Там лихорадка. Держитесь рядом с повозками. Охрана пойдёт за вами.</translation>
+    </message>
+    <message>
+        <source>Two supply wagons lost. The garrison is on its own.</source>
+        <translation>Потеряны две повозки с припасами. Гарнизон остался без помощи.</translation>
+    </message>
+    <message>
+        <source>Waystation</source>
+        <translation>Путевая станция</translation>
+    </message>
+    <message>
+        <source>Gate watch</source>
+        <translation>Стража у ворот</translation>
+    </message>
+    <message>
+        <source>The sick have food and medicine. Repairs to the wall will have to wait.</source>
+        <translation>У больных есть еда и лекарства. Ремонт стены придётся отложить.</translation>
+    </message>
+    <message>
+        <source>We&apos;re through! Anyone who can walk, come help us unload.</source>
+        <translation>Прорвались! Кто на ногах, помогите разгрузить повозки!</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -12040,14 +12079,6 @@ to see preview</source>
         <translation>Приказы</translation>
     </message>
     <message>
-        <source>Orders — any one of these ends it</source>
-        <translation>Приказы — довольно любого из них</translation>
-    </message>
-    <message>
-        <source>Orders — all of them, or none</source>
-        <translation>Приказы — все или ни одного</translation>
-    </message>
-    <message>
         <source>You</source>
         <translation>Вы</translation>
     </message>
@@ -12056,20 +12087,8 @@ to see preview</source>
         <translation>Задания</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out. No campaign to lose, no second army to worry about.</source>
-        <translation>Одно небольшое поле, один приказ к исполнению. Ни кампании, которую можно проиграть, ни второй армии, о которой надо помнить.</translation>
-    </message>
-    <message>
         <source>No missions are installed.</source>
         <translation>Ни одного задания не установлено.</translation>
-    </message>
-    <message>
-        <source>Worth doing as well</source>
-        <translation>Стоит сделать и это</translation>
-    </message>
-    <message>
-        <source>You bring</source>
-        <translation>Вы приводите</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -12104,10 +12123,6 @@ to see preview</source>
         <translation>Рим</translation>
     </message>
     <message>
-        <source>FIELD ORDERS · SECOND PUNIC WAR</source>
-        <translation>ПОЛЕВЫЕ ПРИКАЗЫ · ВТОРАЯ ПУНИЧЕСКАЯ ВОЙНА</translation>
-    </message>
-    <message>
         <source>Dispatches</source>
         <translation>Депеши</translation>
     </message>
@@ -12120,12 +12135,40 @@ to see preview</source>
         <translation>Начать</translation>
     </message>
     <message>
-        <source>Garrison &amp; works</source>
-        <translation>Гарнизон и работы</translation>
-    </message>
-    <message>
         <source>Defeat conditions</source>
         <translation>Условия поражения</translation>
+    </message>
+    <message>
+        <source>Field notes</source>
+        <translation>Полевые заметки</translation>
+    </message>
+    <message>
+        <source>Cargo</source>
+        <translation>Груз</translation>
+    </message>
+    <message>
+        <source>Complete any one order</source>
+        <translation>Выполните один из приказов</translation>
+    </message>
+    <message>
+        <source>Complete all orders</source>
+        <translation>Выполните все приказы</translation>
+    </message>
+    <message>
+        <source>Choose a standalone battle. Win on a higher difficulty to earn more stars.</source>
+        <translation>Выберите отдельное сражение. Чем выше сложность, тем больше звёзд вы получите за победу.</translation>
+    </message>
+    <message>
+        <source>Optional objectives</source>
+        <translation>Дополнительные цели</translation>
+    </message>
+    <message>
+        <source>Starting force</source>
+        <translation>Начальные силы</translation>
+    </message>
+    <message>
+        <source>Friendly buildings</source>
+        <translation>Союзные постройки</translation>
     </message>
 </context>
 <context>
@@ -12175,26 +12218,6 @@ to see preview</source>
         <translation>Компьютерный полководец</translation>
     </message>
     <message>
-        <source>WAR COUNCIL · HOSTING LOBBY</source>
-        <translation>ВОЕННЫЙ СОВЕТ · ВЫ ХОЗЯИН ЛОББИ</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · JOINED LOBBY</source>
-        <translation>ВОЕННЫЙ СОВЕТ · ВЫ В ЛОББИ</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · CONNECTING</source>
-        <translation>ВОЕННЫЙ СОВЕТ · ПОДКЛЮЧЕНИЕ</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · DEPLOYING</source>
-        <translation>ВОЕННЫЙ СОВЕТ · РАЗВЁРТЫВАНИЕ</translation>
-    </message>
-    <message>
-        <source>WAR COUNCIL · DIRECT MULTIPLAYER</source>
-        <translation>ВОЕННЫЙ СОВЕТ · ПРЯМАЯ СЕТЕВАЯ ИГРА</translation>
-    </message>
-    <message>
         <source>Host a war room or join a commander over LAN or direct IP. All players must run the same version and OS.</source>
         <translation>Откройте военный зал или присоединитесь к полководцу по локальной сети или по прямому IP. У всех игроков должны быть одна версия и одна операционная система.</translation>
     </message>
@@ -12209,10 +12232,6 @@ to see preview</source>
     <message>
         <source>Leave Lobby</source>
         <translation>Покинуть лобби</translation>
-    </message>
-    <message>
-        <source>STEP 1 · IDENTITY</source>
-        <translation>ШАГ 1 · ИМЯ</translation>
     </message>
     <message>
         <source>Your Commander Name</source>
@@ -12421,6 +12440,14 @@ to see preview</source>
     <message>
         <source>Mark yourself Ready when the battle is set up as you want it.</source>
         <translation>Отметьте готовность, когда битва настроена так, как вы хотите.</translation>
+    </message>
+    <message>
+        <source>You are hosting this battle.</source>
+        <translation>Вы ведёте эту битву как хозяин.</translation>
+    </message>
+    <message>
+        <source>You have joined this battle.</source>
+        <translation>Вы присоединились к этой битве.</translation>
     </message>
 </context>
 <context>
@@ -12647,10 +12674,6 @@ to see preview</source>
     <message>
         <source>To Battle</source>
         <translation>В бой</translation>
-    </message>
-    <message>
-        <source>FIELD ORDERS · ACTIVE OBJECTIVES</source>
-        <translation>ПОЛЕВЫЕ ПРИКАЗЫ · ТЕКУЩИЕ ЦЕЛИ</translation>
     </message>
 </context>
 <context>
@@ -14369,10 +14392,6 @@ Right-click to cancel.</source>
         <translation>Переключить оружие ближнего боя и лук</translation>
     </message>
     <message>
-        <source>Toggle first and third person</source>
-        <translation>Переключить вид от первого и третьего лица</translation>
-    </message>
-    <message>
         <source>No ground under the cursor</source>
         <translation>Под курсором нет земли</translation>
     </message>
@@ -14572,16 +14591,84 @@ Right-click to cancel.</source>
         <source>Releases hold or guard stances on nearby friendly squads and advances them forward to engage.</source>
         <translation>Снимает с ближних отрядов приказы удерживать или охранять и ведёт их вперёд в бой.</translation>
     </message>
+    <message>
+        <source>Toggle close and chase camera</source>
+        <translation>Переключить ближнюю камеру и камеру преследования</translation>
+    </message>
+    <message>
+        <source>Cycle watch targets</source>
+        <translation>Сменить цель дозора</translation>
+    </message>
+    <message>
+        <source>Point the compass at another shrine or post on the night watch.</source>
+        <translation>Направить компас на другое святилище или пост во время ночного дозора.</translation>
+    </message>
 </context>
 <context>
     <name>QuestLog</name>
     <message>
-        <source>Quests</source>
-        <translation>Задания</translation>
+        <source>Optional</source>
+        <translation>Необязательно</translation>
     </message>
     <message>
-        <source>Strongholds lost to the dead: %1 of %2</source>
-        <translation>Твердыни, потерянные мёртвым: %1 из %2</translation>
+        <source>−%1 archers</source>
+        <translation>−%1 лучников</translation>
+    </message>
+    <message>
+        <source>−%1 priests</source>
+        <translation>−%1 жрецов</translation>
+    </message>
+    <message>
+        <source>−%1 squads</source>
+        <translation>−%1 отрядов</translation>
+    </message>
+    <message>
+        <source>Hold your ground · %1%</source>
+        <translation>Удерживайте позицию · %1%</translation>
+    </message>
+    <message>
+        <source>Retake the post</source>
+        <translation>Отбейте пост</translation>
+    </message>
+    <message>
+        <source>Hold the post to recruit %1 squads</source>
+        <translation>Удержите пост для набора отрядов (%1)</translation>
+    </message>
+    <message>
+        <source>Stand by the shrine to purify it</source>
+        <translation>Стойте у святилища, чтобы очистить его</translation>
+    </message>
+    <message>
+        <source>Next rising in %1 s</source>
+        <translation>Новая волна через %1 с</translation>
+    </message>
+    <message>
+        <source>Rising %1/%2 · Squads left %3</source>
+        <translation>Волна %1/%2 · Осталось отрядов %3</translation>
+    </message>
+    <message>
+        <source>Defeat the guardians and hold the shrine</source>
+        <translation>Победите стражей и удержите святилище</translation>
+    </message>
+    <message>
+        <source>Defeat the guardians</source>
+        <translation>Победите стражей</translation>
+    </message>
+    <message>
+        <source>Night watch</source>
+        <translation>Ночной дозор</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 м</translation>
+    </message>
+    <message>
+        <source>Posts lost · %1/%2</source>
+        <translation>Потеряно постов · %1/%2</translation>
+    </message>
+    <message>
+        <source>Next target</source>
+        <translation>Следующая цель</translation>
     </message>
 </context>
 <context>
@@ -14813,10 +14900,6 @@ Right-click to cancel.</source>
     <message>
         <source>Replay removed.</source>
         <translation>Повтор удалён.</translation>
-    </message>
-    <message>
-        <source>WAR ARCHIVE · RECORDED BATTLES</source>
-        <translation>ВОЕННЫЙ АРХИВ · ЗАПИСАННЫЕ БИТВЫ</translation>
     </message>
     <message>
         <source>← Back</source>
@@ -15103,24 +15186,12 @@ Right-click to cancel.</source>
         <translation>ЗАЩИТА СЛОМАНА</translation>
     </message>
     <message>
-        <source>PUNISH</source>
-        <translation>РАСПЛАТА</translation>
-    </message>
-    <message>
-        <source>FINISHER</source>
-        <translation>ДОБИВАНИЕ</translation>
-    </message>
-    <message>
         <source>HP %1/%2</source>
         <translation>ХП %1/%2</translation>
     </message>
     <message>
         <source>TARGET</source>
         <translation>ЦЕЛЬ</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
     </message>
     <message>
         <source>STAGGERED</source>
@@ -15137,10 +15208,6 @@ Right-click to cancel.</source>
     <message>
         <source>WIND</source>
         <translation>ДЫХАНИЕ</translation>
-    </message>
-    <message>
-        <source>READY</source>
-        <translation>ГОТОВО</translation>
     </message>
     <message>
         <source>Strike</source>
@@ -15181,10 +15248,6 @@ Right-click to cancel.</source>
     <message>
         <source>RALLY</source>
         <translation>СБОР</translation>
-    </message>
-    <message>
-        <source>ON %1</source>
-        <translation>АКТИВНО %1</translation>
     </message>
     <message>
         <source>ON</source>
@@ -15269,6 +15332,70 @@ Right-click to cancel.</source>
     <message>
         <source>%1 new weapons in the pack · [%2]</source>
         <translation>Новое оружие в сумке: %1 · [%2]</translation>
+    </message>
+    <message>
+        <source>LMB</source>
+        <translation>ЛКМ</translation>
+    </message>
+    <message>
+        <source>RMB</source>
+        <translation>ПКМ</translation>
+    </message>
+    <message>
+        <source>MMB</source>
+        <translation>СКМ</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>Удар</translation>
+    </message>
+    <message>
+        <source>Thrust</source>
+        <translation>Укол</translation>
+    </message>
+    <message>
+        <source>Sweep</source>
+        <translation>Взмах</translation>
+    </message>
+    <message>
+        <source>Launch</source>
+        <translation>Подброс</translation>
+    </message>
+    <message>
+        <source>Air strike</source>
+        <translation>Удар в воздухе</translation>
+    </message>
+    <message>
+        <source>Dive</source>
+        <translation>Пике</translation>
+    </message>
+    <message>
+        <source>Finish</source>
+        <translation>Добивание</translation>
+    </message>
+    <message>
+        <source>%1  DODGE</source>
+        <translation>%1  УКЛОН</translation>
+    </message>
+    <message>
+        <source>%1  RIPOSTE</source>
+        <translation>%1  КОНТРУДАР</translation>
+    </message>
+    <message>
+        <source>Jump</source>
+        <translation>Прыжок</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 м</translation>
+    </message>
+    <message>
+        <source>BASH</source>
+        <translation>ТОЛЧОК</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Готово</translation>
     </message>
 </context>
 <context>
@@ -15435,10 +15562,6 @@ Right-click to cancel.</source>
             <numerusform>%n сохранения</numerusform>
             <numerusform>%n сохранений</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>WAR ARCHIVE · RECORD COMMAND</source>
-        <translation>ВОЕННЫЙ АРХИВ · СОХРАНИТЬ КОМАНДОВАНИЕ</translation>
     </message>
     <message>
         <source>Save Game</source>
@@ -16240,10 +16363,6 @@ Right-click to cancel.</source>
         <translation>Масштаб, цветовое зрение, подсказки и движение</translation>
     </message>
     <message>
-        <source>COMMAND PREFERENCES · DISPLAY, AUDIO &amp; CONTROLS</source>
-        <translation>НАСТРОЙКИ КОМАНДОВАНИЯ · ЭКРАН, ЗВУК И УПРАВЛЕНИЕ</translation>
-    </message>
-    <message>
         <source>System &amp; Saves</source>
         <translation>Система и сохранения</translation>
     </message>
@@ -16667,20 +16786,12 @@ Right-click to cancel.</source>
         <translation>Обучение</translation>
     </message>
     <message>
-        <source>Tutorial %1/%2 · %3</source>
-        <translation>Обучение %1/%2 · %3</translation>
-    </message>
-    <message>
         <source>Show</source>
         <translation>Показать</translation>
     </message>
     <message>
         <source>Tutorial step</source>
         <translation>Шаг обучения</translation>
-    </message>
-    <message>
-        <source>TUTORIAL · STEP %1 OF %2</source>
-        <translation>ОБУЧЕНИЕ · ШАГ %1 ИЗ %2</translation>
     </message>
     <message>
         <source>Open the help screen</source>
@@ -16733,6 +16844,14 @@ Right-click to cancel.</source>
     <message>
         <source>Confirm end</source>
         <translation>Подтвердить выход</translation>
+    </message>
+    <message>
+        <source>Tutorial %1/%2: %3</source>
+        <translation>Обучение %1/%2: %3</translation>
+    </message>
+    <message>
+        <source>Step %1 of %2</source>
+        <translation>Шаг %1 из %2</translation>
     </message>
 </context>
 <context>

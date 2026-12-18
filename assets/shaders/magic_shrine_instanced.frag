@@ -294,6 +294,9 @@ void main() {
     vec3 sanctified_rim =
         vec3(0.42, 0.72, 0.58) * fresnel * (0.12 + 0.18 * night) * sanctified;
     color += sanctified_rim * (0.65 + 0.35 * top_face);
+    // Keep the inscription readable by moonlight after the fire dies.
+    color += vec3(0.36, 0.62, 0.60) * (tanit + 0.35 * glyphs) * (0.25 + 0.5 * night) *
+             sanctified;
   }
   color += albedo * ao * local_lighting(v_world_pos, normalize(v_normal));
   color = apply_visibility_world_shading(color, v_world_pos.xz);

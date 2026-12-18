@@ -22,8 +22,13 @@ enum class BuildingPartKind : std::uint8_t {
   PaletteBox,
   PaletteCylinder,
   RotatedBox,
-  PaletteRotatedBox
+  PaletteRotatedBox,
+  AxialMesh
 };
+
+// Like a unit cylinder, the mesh spans -0.5 to 0.5 on Y. Resolve it only when
+// baking or previewing parts. Loading the baked building needs no source mesh.
+using BuildingMeshSource = Mesh*();
 
 enum class BuildingStateMask : std::uint8_t {
   None = 0U,
@@ -54,6 +59,7 @@ struct BuildingPartDesc {
   float alpha{1.0F};
   int material_id{0};
   Material* material{nullptr};
+  BuildingMeshSource* mesh_source{nullptr};
   BuildingStateMask states{BuildingStateMask::All};
 };
 
@@ -103,6 +109,13 @@ public:
                 const QVector3D& color,
                 BuildingStateMask states = BuildingStateMask::All,
                 std::source_location origin = std::source_location::current());
+  void add_axial_mesh(BuildingMeshSource& source,
+                      const QVector3D& start,
+                      const QVector3D& end,
+                      float radius,
+                      const QVector3D& color,
+                      BuildingStateMask states = BuildingStateMask::All,
+                      std::source_location origin = std::source_location::current());
   void
   add_palette_cylinder(const QVector3D& start,
                        const QVector3D& end,
@@ -172,7 +185,12 @@ private:
 };
 
 auto build_building_archetype(const BuildingArchetypeDesc& desc,
-                              BuildingState state) -> RenderArchetype;
+                              BuildingState state,
+                              RenderArchetypeLod lod = RenderArchetypeLod::Full)
+    -> RenderArchetype;
+
+// The distant mesh and its solid occluders must agree about which walls exist.
+[[nodiscard]] auto keep_distant_building_part(const BuildingPartDesc& part) -> bool;
 
 struct BuildingArchetypeSet {
   std::array<RenderArchetype, 3> states;

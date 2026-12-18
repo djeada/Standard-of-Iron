@@ -28,7 +28,7 @@ void CommanderDefence::advance_upkeep(Engine::Core::Entity& commander,
 }
 
 void CommanderDefence::hold_for_rally(Engine::Core::Entity& commander, float dt) {
-  m_guard_was_active = false;
+  m_guard_press_consumed = false;
   if (auto* guard = commander.get_component<Engine::Core::CommanderGuardComponent>()) {
     guard->active = false;
     guard->perfect_guard_remaining =
@@ -43,43 +43,51 @@ void CommanderDefence::hold_for_rally(Engine::Core::Entity& commander, float dt)
 void CommanderDefence::apply_guard(Engine::Core::Entity& commander,
                                    const GuardTickInput& input,
                                    CommanderLatencyProbe* probe) {
-  auto* guard = commander.get_component<Engine::Core::CommanderGuardComponent>();
-  if (input.guard_held) {
-    if (guard == nullptr) {
-      guard = commander.add_component<Engine::Core::CommanderGuardComponent>();
-    }
-    if (guard != nullptr && guard->guard_break_remaining <= 0.0F &&
-        !guard->rearm_requires_release && !input.dodging && !input.airborne &&
-        !input.staggered && body_allows_now(commander).accepts_guard) {
-      guard->active = true;
-      if (!m_guard_was_active) {
-        cancel_current_attack(commander);
-        guard->perfect_guard_remaining =
-            Game::Systems::CombatActions::k_commander_guard_timeline
-                .perfect_window_seconds;
-        publish_cue(commander, Game::Audio::Cue::k_combat_guard_raise);
-        if (probe != nullptr) {
-          probe->note_guard_start();
-          probe->note_pose_response();
-        }
-      }
-    } else if (guard != nullptr) {
+  using Guard = Engine::Core::CommanderGuardComponent;
+  if (!input.guard_held) {
+    m_guard_press_consumed = false;
+    if (auto* guard = commander.get_component<Guard>()) {
       guard->active = false;
+      guard->perfect_guard_remaining = 0.0F;
     }
-  } else if (guard != nullptr) {
-    guard->active = false;
+    return;
   }
-  if (guard != nullptr && guard->guard_break_remaining > 0.0F) {
-    guard->active = false;
+  auto* guard = Engine::Core::get_or_add_component<Guard>(&commander);
+  if (guard == nullptr) {
+    return;
   }
-  m_guard_was_active = (guard != nullptr) && guard->active;
+  auto const timing = body_allows_now(commander);
+  // A counter gets its whole swing, even when guard stays held. Only a
+  // fresh press can cancel a windup or earn another parry window.
+  bool const counter =
+      m_guard_press_consumed && !guard->active && !timing.accepts_attack;
+  guard->active = !counter && timing.accepts_guard && !guard->rearm_requires_release &&
+                  guard->guard_break_remaining <= 0.0F && !input.dodging &&
+                  !input.airborne && !input.staggered;
+  if (!guard->active) {
+    guard->perfect_guard_remaining = 0.0F;
+    return;
+  }
 
-  if (guard != nullptr && guard->active) {
-    if (auto* stamina = commander.get_component<Engine::Core::StaminaComponent>()) {
-      stamina->spend(
-          Engine::Core::CombatStateComponent::k_stamina_cost_guard_per_second *
-          input.dt);
-    }
+  if (auto* stamina = commander.get_component<Engine::Core::StaminaComponent>()) {
+    stamina->spend(Engine::Core::CombatStateComponent::k_stamina_cost_guard_per_second *
+                   input.dt);
+  }
+  if (m_guard_press_consumed) {
+    return;
+  }
+  m_guard_press_consumed = true;
+  cancel_current_attack(commander);
+  if (auto* queue =
+          commander.get_component<Engine::Core::CombatIntentQueueComponent>()) {
+    queue->clear();
+  }
+  guard->perfect_guard_remaining =
+      Game::Systems::CombatActions::k_commander_guard_timeline.perfect_window_seconds;
+  publish_cue(commander, Game::Audio::Cue::k_combat_guard_raise);
+  if (probe != nullptr) {
+    probe->note_guard_start();
+    probe->note_pose_response();
   }
 }
 

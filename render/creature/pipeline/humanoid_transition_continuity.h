@@ -37,6 +37,7 @@ struct HumanoidTransitionFrame {
   bool hit_reaction{false};
   bool dying{false};
   bool working{false};
+  float melee_windup_progress{0.0F};
 };
 
 struct HumanoidTransitionResult {

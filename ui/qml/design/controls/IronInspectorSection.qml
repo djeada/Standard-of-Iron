@@ -48,7 +48,6 @@ Design.IronPanel {
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
                 font.weight: Design.Typography.bold
-                font.letterSpacing: Design.Typography.trackingWide
                 elide: Text.ElideRight
             }
 

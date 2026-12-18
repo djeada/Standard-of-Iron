@@ -78,6 +78,7 @@ struct UnitSubmitContext {
   bool force_batching{false};
   bool never_batch{false};
   bool full_creature_detail{false};
+  bool low_detail{false};
   bool visibility_enabled{false};
 };
 

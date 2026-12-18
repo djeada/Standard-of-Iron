@@ -246,6 +246,24 @@ void CameraViewModel::look_at_world(float x, float z) {
   emit moved();
 }
 
+void CameraViewModel::hold_film_pose(const QVector3D& eye,
+                                     const QVector3D& look,
+                                     float fov_degrees) {
+  const auto frame_lock = m_host.lock_frame();
+  auto* camera = m_context.active_camera;
+  if (camera == nullptr) {
+    return;
+  }
+  // Letting go of a followed troop restores the player's zoom limit, so it goes first.
+  set_following_selection(false);
+  camera->cancel_eased_motion();
+  camera->set_rts_constraints(false);
+  camera->clear_map_bounds();
+  camera->set_perspective(
+      fov_degrees, camera->get_aspect(), camera->get_near(), camera->get_far());
+  camera->look_at(eye, look, QVector3D(0.0F, 1.0F, 0.0F));
+}
+
 auto CameraViewModel::center_on_selection() -> bool {
   m_host.ensure_initialized();
   const auto frame_lock = m_host.lock_frame();

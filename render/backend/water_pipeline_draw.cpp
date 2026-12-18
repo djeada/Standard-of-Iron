@@ -11,6 +11,7 @@
 #include "render/frame/draw_commands.h"
 #include "render/frame/draw_queue.h"
 #include "render/geom/mesh.h"
+#include "render/gl/platform_gl.h"
 #include "render/gl/render_constants.h"
 #include "render/gl/shader.h"
 #include "render/gl/texture.h"
@@ -413,6 +414,26 @@ void WaterPipeline::draw_road(const PreparedBatch& prepared,
   }
   if (road_uniforms.snow_color != Shader::InvalidUniform) {
     road_shader->set_uniform(road_uniforms.snow_color, feature.biome_snow_color);
+  }
+  const auto& cover = context.frame.surface.ground_cover;
+  road_shader->set_uniform(road_uniforms.has_cover_texture,
+                           cover.texture != nullptr ? 1 : 0);
+  road_shader->set_uniform(road_uniforms.cover_texture, TextureUnit::terrain_cover);
+  if (cover.texture != nullptr) {
+    cover.texture->bind(TextureUnit::terrain_cover);
+    glActiveTexture(GL_TEXTURE0);
+    road_shader->set_uniform(road_uniforms.cover_uv_scale, cover.uv_scale);
+    road_shader->set_uniform(road_uniforms.cover_uv_offset, cover.uv_offset);
+  }
+  road_shader->set_uniform(road_uniforms.has_corruption_texture,
+                           cover.corruption_texture != nullptr ? 1 : 0);
+  road_shader->set_uniform(road_uniforms.corruption_texture,
+                           TextureUnit::terrain_corruption);
+  if (cover.corruption_texture != nullptr) {
+    cover.corruption_texture->bind(TextureUnit::terrain_corruption);
+    glActiveTexture(GL_TEXTURE0);
+    road_shader->set_uniform(road_uniforms.corruption_uv_scale, cover.uv_scale);
+    road_shader->set_uniform(road_uniforms.corruption_uv_offset, cover.uv_offset);
   }
   PolygonOffsetScope const poly(-1.0F, -1.0F);
   draw_feature_models(prepared,

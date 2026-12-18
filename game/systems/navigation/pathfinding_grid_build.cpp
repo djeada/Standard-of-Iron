@@ -250,6 +250,9 @@ auto range_contains(const CellRange& range, int x, int z) -> bool {
 
 void Pathfinding::open_padding_lanes(
     const std::vector<CellValue>& base, int min_x, int max_x, int min_z, int max_z) {
+  if (std::find(base.begin(), base.end(), CellValue::Blocked) == base.end()) {
+    return;
+  }
   struct Blocker {
     CellRange hard;
     CellRange padded;
@@ -287,30 +290,34 @@ void Pathfinding::open_padding_lanes(
   std::vector<Point> lanes;
   for (int z = min_z; z <= max_z; ++z) {
     for (int x = min_x; x <= max_x; ++x) {
-      if (m_navigation_grid.get(x, z) != CellValue::Blocked ||
-          !is_terrain_walkable(x, z)) {
+      if (m_navigation_grid.get(x, z) != CellValue::Blocked) {
         continue;
       }
-      int owners = 0;
-      bool hard = false;
-      for (const auto& blocker : blockers) {
-        if (range_contains(blocker.hard, x, z) || !blocker.soft_padding) {
-          hard = hard || range_contains(blocker.padded, x, z);
-        }
-        if (range_contains(blocker.padded, x, z)) {
-          ++owners;
-        }
-      }
-      if (hard || owners == 0) {
-        continue;
-      }
+      // Only padding beside an impassable slope can become a lane. Rule
+      // out other cells before consulting the region's building list.
       bool opens = false;
       for (int dz = -1; dz <= 1 && !opens; ++dz) {
         for (int dx = -1; dx <= 1 && !opens; ++dx) {
           opens = (dx != 0 || dz != 0) && base_blocked(x + dx, z + dz);
         }
       }
-      if (opens) {
+      if (!opens || !is_terrain_walkable(x, z)) {
+        continue;
+      }
+      bool soft_only = false;
+      for (const auto& blocker : blockers) {
+        if (!range_contains(blocker.padded, x, z)) {
+          continue;
+        }
+        // A wall or a solid footprint always wins, even if a different
+        // building contributes soft padding to the same cell.
+        if (!blocker.soft_padding || range_contains(blocker.hard, x, z)) {
+          soft_only = false;
+          break;
+        }
+        soft_only = true;
+      }
+      if (soft_only) {
         lanes.push_back({x, z});
       }
     }

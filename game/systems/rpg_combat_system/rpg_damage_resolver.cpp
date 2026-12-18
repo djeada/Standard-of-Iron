@@ -42,13 +42,18 @@ RpgDamageResult resolve_rpg_damage(Engine::Core::World* world,
   // weather several exchanges, but cannot absorb a formation's entire HP pool
   // worth of individual weapon contacts.
   constexpr float k_direct_combat_health = 600.0F;
+  // A rival already deals hero-scale damage and can link it into a dive.
+  // Leave enough health to read the route and answer a second exchange.
+  constexpr float k_duel_health = 1800.0F;
   auto const* commander =
       world != nullptr
           ? world->try_get<Engine::Core::CommanderComponent>(target->get_id())
           : nullptr;
   if (commander != nullptr && commander->fpv_controlled) {
-    effective = static_cast<int>(std::lround(
-        effective * std::max(1.0F, unit->max_health / k_direct_combat_health)));
+    bool const duel = world->has<Engine::Core::CommanderComponent>(attacker_id);
+    float const pool = duel ? k_duel_health : k_direct_combat_health;
+    effective = static_cast<int>(
+        std::lround(effective * std::max(1.0F, unit->max_health / pool)));
   }
 
   // Where the blow lands decides how much of it gets through, and the body

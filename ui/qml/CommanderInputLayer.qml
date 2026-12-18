@@ -11,8 +11,9 @@ Item {
     property var mainWindowRef
     property bool active: false
 
+    // Map physical keys and mouse buttons to the action they began. Either
+    // binding can keep a hold alive, even if the modifiers change mid-press.
     property var held_keys: ({})
-    property var held_buttons: ({})
     readonly property real zoom_step: 0.1
     readonly property bool pointer_owned: root.active && (!root.mainWindowRef || (root.mainWindowRef.active && !root.mainWindowRef.simulation_suspended))
     // While the equipment panel is open the cursor is the player's: clicks go
@@ -24,6 +25,7 @@ Item {
     readonly property bool bag_open: root.commander !== null && root.commander.equipment_open === true
 
     signal inputCaptured
+    signal cycleWatchTarget
     // The open equipment panel's keys: "navigate" with a step, "equip", "drop".
     signal equipmentKey(string command, int dx, int dy)
 
@@ -103,17 +105,31 @@ Item {
             root.commander.release_pointer();
     }
 
-    // Lets go of a held attack or guard, so opening the panel mid-swing does
-    // not leave the arm raised.
-    function release_held_buttons() {
-        for (var button in root.held_buttons) {
-            var held = root.held_buttons[button];
-            if (held === "commander.primary_action" && root.commander.primary_action_up)
-                root.commander.primary_action_up();
-            else if (held === "commander.secondary_action" && root.commander.secondary_action_up)
-                root.commander.secondary_action_up();
+    function is_held(actionId) {
+        for (var key in held_keys) {
+            if (held_keys[key] === actionId)
+                return true;
         }
-        root.held_buttons = ({});
+        return false;
+    }
+
+    function begin_hold(actionId, event) {
+        var alreadyDown = is_held(actionId);
+        held_keys[event.key] = actionId;
+        if (alreadyDown)
+            return true;
+        if (actionId === "commander.primary_action") {
+            if (commander.primary_action_down)
+                commander.primary_action_down();
+        } else if (actionId === "commander.secondary_action") {
+            if (commander.secondary_action_down)
+                commander.secondary_action_down();
+        } else {
+            var canonical = InputBindings.canonical_key_for(actionId);
+            if (canonical !== 0 && commander.key_down)
+                commander.key_down(canonical, event.modifiers);
+        }
+        return true;
     }
 
     function release_actions() {
@@ -122,7 +138,6 @@ Item {
         if (root.commander !== null && root.commander.release_input)
             root.commander.release_input();
         root.held_keys = ({});
-        root.held_buttons = ({});
     }
 
     function is_locomotion(actionId) {
@@ -145,7 +160,7 @@ Item {
         // A repeat of a movement key nobody is tracking is a key still held
         // from before the panel took the keyboard: it walks him again rather
         // than waiting for a release and a fresh press.
-        if (event.isAutoRepeat && (!is_locomotion(actionId) || root.held_keys[event.key] !== undefined))
+        if (root.held_keys[event.key] !== undefined || (event.isAutoRepeat && !is_locomotion(actionId)))
             return true;
         if (root.bag_open) {
             if (actionId === "commander.ability_vanguard_rush" || actionId === "commander.ability_second_wind") {
@@ -157,20 +172,20 @@ Item {
             if (actionId !== "commander.equipment_bag" && actionId !== "commander.take_weapon")
                 return true;
         }
-        if ((actionId === "commander.turn_left" || actionId === "commander.turn_right") && !event.isAutoRepeat && root.held_keys[event.key] === undefined && root.commander.lock_active && root.commander.lock_active()) {
-            root.commander.switch_lock_target(actionId === "commander.turn_left" ? -1 : 1);
+        if ((actionId === "commander.turn_left" || actionId === "commander.turn_right") && root.commander.lock_active && root.commander.lock_active()) {
+            // Consume repeats through key-up, even if the lock is lost.
+            root.held_keys[event.key] = "";
+            if (!event.isAutoRepeat)
+                root.commander.switch_lock_target(actionId === "commander.turn_left" ? -1 : 1);
             return true;
         }
-        if (is_locomotion(actionId)) {
-            var canonical = InputBindings.canonical_key_for(actionId);
-            if (canonical !== 0 && root.commander.key_down) {
-                root.held_keys[event.key] = actionId;
-                root.commander.key_down(canonical, event.modifiers);
-                return true;
-            }
-            return false;
-        }
+        if (is_locomotion(actionId) || actionId === "commander.primary_action" || actionId === "commander.secondary_action")
+            return begin_hold(actionId, event);
         switch (actionId) {
+        case "commander.heavy_action":
+            if (root.commander.heavy_action)
+                root.commander.heavy_action();
+            return true;
         case "commander.dodge":
             if (root.commander.dodge)
                 root.commander.dodge();
@@ -178,6 +193,9 @@ Item {
         case "commander.jump":
             if (root.commander.jump)
                 root.commander.jump();
+            return true;
+        case "commander.next_watch_target":
+            root.cycleWatchTarget();
             return true;
         case "commander.cycle_lock_on":
             if (root.commander.toggle_lock_on)
@@ -258,11 +276,21 @@ Item {
         var actionId = root.held_keys[event.key];
         if (actionId === undefined)
             return false;
-        if (!event.isAutoRepeat) {
-            delete root.held_keys[event.key];
+        if (event.isAutoRepeat)
+            return true;
+        delete root.held_keys[event.key];
+        if (!actionId || !commander || is_held(actionId))
+            return true;
+        if (actionId === "commander.primary_action") {
+            if (commander.primary_action_up)
+                commander.primary_action_up();
+        } else if (actionId === "commander.secondary_action") {
+            if (commander.secondary_action_up)
+                commander.secondary_action_up();
+        } else {
             var canonical = InputBindings.canonical_key_for(actionId);
-            if (canonical !== 0 && root.commander !== null && root.commander.key_up)
-                root.commander.key_up(canonical, event.modifiers);
+            if (canonical !== 0 && commander.key_up)
+                commander.key_up(canonical, event.modifiers);
         }
         return true;
     }
@@ -270,37 +298,20 @@ Item {
     function handle_mouse(button, modifiers, pressed) {
         if (!root.pointer_owned || root.commander === null)
             return;
+        var event = {
+            "key": "mouse." + button,
+            "modifiers": modifiers,
+            "isAutoRepeat": false
+        };
         if (!pressed) {
-            var held = root.held_buttons[button];
-            delete root.held_buttons[button];
-            if (held === "commander.primary_action" && root.commander.primary_action_up)
-                root.commander.primary_action_up();
-            else if (held === "commander.secondary_action" && root.commander.secondary_action_up)
-                root.commander.secondary_action_up();
+            root.handle_key_released(event);
             return;
         }
         var candidates = InputBindings.actions_for_mouse(button, modifiers, "commander");
-        if (candidates.length === 0 && button === Qt.LeftButton && (modifiers & Qt.ShiftModifier) !== 0)
-            candidates = ["commander.heavy_action"];
         for (var i = 0; i < candidates.length; ++i) {
-            switch (candidates[i]) {
-            case "commander.primary_action":
-                if (root.commander.primary_action_down) {
-                    root.held_buttons[button] = candidates[i];
-                    root.commander.primary_action_down();
-                }
+            var handled = root.gameView && root.gameView.dispatch_key_action ? root.gameView.dispatch_key_action(candidates[i], event) : root.perform_action(candidates[i], event);
+            if (handled)
                 return;
-            case "commander.heavy_action":
-                if (root.commander.heavy_action)
-                    root.commander.heavy_action();
-                return;
-            case "commander.secondary_action":
-                if (root.commander.secondary_action_down) {
-                    root.held_buttons[button] = candidates[i];
-                    root.commander.secondary_action_down();
-                }
-                return;
-            }
         }
     }
 
@@ -322,8 +333,13 @@ Item {
     // when it shuts.
     onBag_openChanged: {
         if (root.bag_open) {
-            root.release_held_buttons();
-            root.held_keys = ({});
+            var keys = Object.keys(root.held_keys);
+            for (var i = 0; i < keys.length; ++i)
+                root.handle_key_released({
+                        "key": keys[i],
+                        "modifiers": Qt.NoModifier,
+                        "isAutoRepeat": false
+                    });
         } else if (root.pointer_owned && root.gameView)
             root.gameView.forceActiveFocus();
     }
@@ -336,7 +352,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton | Qt.BackButton | Qt.ForwardButton
         cursorShape: root.bag_open ? Qt.ArrowCursor : Qt.BlankCursor
         hoverEnabled: true
         preventStealing: true

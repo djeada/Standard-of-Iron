@@ -33,6 +33,7 @@ class MissionViewModel : public QObject {
   Q_PROPERTY(int completed_count READ completed_count NOTIFY stages_changed)
   Q_PROPERTY(QVariantList markers READ markers NOTIFY stages_changed)
   Q_PROPERTY(QVariantMap convoy READ convoy NOTIFY convoy_changed)
+  Q_PROPERTY(QVariantMap watch READ watch NOTIFY watch_changed)
   Q_PROPERTY(bool stages_mirror_victory_conditions READ stages_mirror_victory_conditions
                  NOTIFY stages_changed)
   Q_PROPERTY(
@@ -52,6 +53,7 @@ public:
 
   void set_optional(const QVariantList& optional);
   void set_convoy(const QVariantMap& convoy);
+  void set_watch(const QVariantMap& watch);
   void clear();
 
   [[nodiscard]] auto staged() const -> bool { return !m_stages.isEmpty(); }
@@ -69,6 +71,7 @@ public:
   [[nodiscard]] auto completed_count() const -> int;
   [[nodiscard]] auto markers() const -> QVariantList { return m_markers; }
   [[nodiscard]] auto convoy() const -> QVariantMap { return m_convoy; }
+  [[nodiscard]] auto watch() const -> QVariantMap { return m_watch; }
   [[nodiscard]] auto stages_mirror_victory_conditions() const -> bool {
     return m_stages_mirror_victory_conditions;
   }
@@ -88,6 +91,7 @@ signals:
   void overrun_changed();
   void optional_changed();
   void convoy_changed();
+  void watch_changed();
 
 private:
   [[nodiscard]] auto active_stage() const -> QVariantMap;
@@ -100,6 +104,7 @@ private:
   QVariantList m_markers;
   QVariantList m_optional;
   QVariantMap m_convoy;
+  QVariantMap m_watch;
   int m_active_index = -1;
   bool m_stages_mirror_victory_conditions = false;
   qreal m_seconds_until_deadline = -1.0;

@@ -485,6 +485,13 @@ auto single_combat_strike_distance(const Engine::Core::Entity& attacker,
   return contact + std::max(0.0F, reach - contact) * k_single_body_strike_share;
 }
 
+auto holds_spears(const Engine::Core::Entity& unit) noexcept -> bool {
+  auto const* hold = unit.get_component<Engine::Core::HoldModeComponent>();
+  auto const* troop = unit.get_component<Engine::Core::UnitComponent>();
+  return hold != nullptr && hold->active && troop != nullptr &&
+         troop->spawn_type == Game::Units::SpawnType::Spearman;
+}
+
 auto contact_is_active(const Engine::Core::Entity& attacker,
                        const Engine::Core::Entity& target,
                        const ContactGeometry& geometry) -> bool {

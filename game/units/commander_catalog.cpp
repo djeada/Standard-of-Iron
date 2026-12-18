@@ -399,7 +399,6 @@ void configure_commander_component(Engine::Core::Entity& entity,
   commander->signature_bonus_reach = definition->signature.bonus_reach;
   commander->signature_stagger_seconds = definition->signature.stagger_seconds;
   commander->signature_max_targets = definition->signature.max_targets;
-  commander->signature_strike_active = false;
 }
 
 auto commander_definitions_for_nation(Game::Systems::NationID nation_id)

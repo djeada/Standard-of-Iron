@@ -288,7 +288,8 @@ auto objective_is_sealed(Game::Systems::Pathfinding& pathfinder,
                          float from_x,
                          float from_z,
                          float objective_x,
-                         float objective_z) -> bool {
+                         float objective_z,
+                         int origin_reach = 1) -> bool {
   using Game::Systems::Point;
   auto const origin = pathfinder.world_to_grid(from_x, from_z);
   auto const target = pathfinder.world_to_grid(objective_x, objective_z);
@@ -323,7 +324,8 @@ auto objective_is_sealed(Game::Systems::Pathfinding& pathfinder,
     }
     Point const cell = frontier.back();
     frontier.pop_back();
-    if (std::abs(cell.x - origin.x) <= 1 && std::abs(cell.y - origin.y) <= 1) {
+    if (std::abs(cell.x - origin.x) <= origin_reach &&
+        std::abs(cell.y - origin.y) <= origin_reach) {
       return false;
     }
     for (auto const& step : {Point{1, 0}, Point{-1, 0}, Point{0, 1}, Point{0, -1}}) {
@@ -923,12 +925,15 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
           gates = hostile_gates(world, snapshot);
           gates_collected = true;
         }
+        // Both endpoints are buildings. The expedition leaves the shrine's
+        // perimeter, since the shrine blocks its own centre and adjacent tiles.
         target.reachable = !objective_is_sealed(*pathfinder,
                                                 gates,
                                                 best_shrine_x,
                                                 best_shrine_z,
                                                 target.pos_x,
-                                                target.pos_z);
+                                                target.pos_z,
+                                                k_sealed_seed_reach);
       }
 
       snapshot.capturable_barracks.push_back(target);

@@ -35,6 +35,8 @@ struct PlaybackStats {
   double gpu_shadow_ms{0.0};
   double gpu_color_ms{0.0};
   double gpu_wait_ms{0.0};
+  double gpu_post_ms{0.0};
+  std::uint64_t gpu_submission_frame{0};
   std::uint64_t gpu_sample_frame{0};
   std::uint64_t gpu_sample_age_frames{0};
   std::uint64_t gpu_samples_deferred{0};

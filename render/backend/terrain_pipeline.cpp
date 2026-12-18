@@ -209,9 +209,9 @@ void TerrainPipeline::cache_terrain_uniforms(GL::Shader* shader,
   uniforms.rock_low = required("u_rock_low");
   uniforms.rock_high = required("u_rock_high");
   uniforms.tint = required("u_tint");
-  uniforms.noise_offset = required("u_noise_offset");
-  uniforms.tile_size = required("u_tile_size");
-  uniforms.macro_noise_scale = required("u_macro_noise_scale");
+  uniforms.noise_offset = shader->optional_uniform_handle("u_noise_offset");
+  uniforms.tile_size = shader->optional_uniform_handle("u_tile_size");
+  uniforms.macro_noise_scale = shader->optional_uniform_handle("u_macro_noise_scale");
   uniforms.detail_noise_scale = shader->optional_uniform_handle("u_detail_noise_scale");
   uniforms.slope_rock_threshold = required("u_slope_rock_threshold");
   uniforms.slope_rock_sharpness =
@@ -219,8 +219,10 @@ void TerrainPipeline::cache_terrain_uniforms(GL::Shader* shader,
   uniforms.soil_blend_height = shader->optional_uniform_handle("u_soil_blend_height");
   uniforms.soil_blend_sharpness =
       shader->optional_uniform_handle("u_soil_blend_sharpness");
-  uniforms.height_noise_strength = required("u_height_noise_strength");
-  uniforms.height_noise_frequency = required("u_height_noise_frequency");
+  uniforms.height_noise_strength =
+      shader->optional_uniform_handle("u_height_noise_strength");
+  uniforms.height_noise_frequency =
+      shader->optional_uniform_handle("u_height_noise_frequency");
   uniforms.ambient_boost = required("u_ambient_boost");
   uniforms.rock_detail_strength =
       shader->optional_uniform_handle("u_rock_detail_strength");
@@ -228,14 +230,14 @@ void TerrainPipeline::cache_terrain_uniforms(GL::Shader* shader,
   uniforms.light_dir = shader->optional_uniform_handle("u_light_dir");
 
   uniforms.snow_coverage = required("u_snow_coverage");
-  uniforms.moisture_level = required("u_moisture_level");
-  uniforms.crack_intensity = required("u_crack_intensity");
-  uniforms.rock_exposure = required("u_rock_exposure");
+  uniforms.moisture_level = shader->optional_uniform_handle("u_moisture_level");
+  uniforms.crack_intensity = shader->optional_uniform_handle("u_crack_intensity");
+  uniforms.rock_exposure = shader->optional_uniform_handle("u_rock_exposure");
   uniforms.grass_saturation = required("u_grass_saturation");
   uniforms.soil_roughness = shader->optional_uniform_handle("u_soil_roughness");
-  uniforms.curvature_response = required("u_curvature_response");
-  uniforms.ridge_response = required("u_ridge_response");
-  uniforms.gully_response = required("u_gully_response");
+  uniforms.curvature_response = shader->optional_uniform_handle("u_curvature_response");
+  uniforms.ridge_response = shader->optional_uniform_handle("u_ridge_response");
+  uniforms.gully_response = shader->optional_uniform_handle("u_gully_response");
   uniforms.snow_color = required("u_snow_color");
   uniforms.soil_foot_height = shader->optional_uniform_handle("u_soil_foot_height");
   uniforms.screen_toe_mul = shader->optional_uniform_handle("u_screen_toe_mul");

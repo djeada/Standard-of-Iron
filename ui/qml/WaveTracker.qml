@@ -59,7 +59,7 @@ Item {
         raised: true
         implicitWidth: Math.max(200, content.implicitWidth + Design.Metrics.space24)
         implicitHeight: content.implicitHeight + Design.Metrics.space16
-        border.color: waveRoot.wave_state === "incoming" ? Design.Theme.danger : Design.Theme.borderStrong
+        markColor: waveRoot.wave_state === "incoming" ? Design.Theme.danger : "transparent"
 
         SequentialAnimation on opacity  {
             running: waveRoot.visible && waveRoot.wave_state === "incoming" && !Design.A11y.reducedMotion

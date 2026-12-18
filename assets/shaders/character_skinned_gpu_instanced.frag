@@ -1,5 +1,6 @@
 #version 330 core
 #include "character_shading.glsl"
+#include "character_surfaces.glsl"
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
 #include "local_lighting.glsl"
@@ -28,6 +29,15 @@ void main() {
   if (character_fade_discards(v_alpha)) {
     discard;
   }
+#if SOI_CHARACTER_WANTS(SOI_CHARACTER_HUMANOID)
+  if (v_material_id == 0 && v_color_role >= k_skeleton_bone_role &&
+      v_color_role <= k_skeleton_ember_role) {
+    vec3 surface = shade_skeleton(
+        v_color_role, v_tex, v_pos_ws, normalize(v_normal_ws), v_eyelid_closure);
+    frag_color = vec4(surface, 1.0);
+    return;
+  }
+#endif
   bool blade_glow = v_color_role >= k_role_blade_glow_flag;
   int color_role = v_color_role & (k_role_blade_glow_flag - 1);
   vec3 base = v_color;
@@ -36,6 +46,15 @@ void main() {
                       u_role_color_base + v_instance_id * 32 + color_role - 1)
                .rgb;
   }
+#if SOI_QUALITY_TIER == SOI_TIER_LOW
+  float zoom = readable_zoom(v_pos_ws);
+  if (zoom < 0.5) {
+    base =
+        apply_face_features(base, v_material_id, color_role, v_tex, v_eyelid_closure);
+  }
+  vec3 surface_normal = normalize(v_normal_ws);
+  vec3 color = shade_low_character(base, surface_normal, v_pos_ws, blade_glow, zoom);
+#else
   base = soi_vary_skin(base, v_material_id, color_role, v_wear_params.w);
   base = apply_hair_tone(base, v_material_id, color_role, v_tex);
   base = apply_cloak_trim(base, v_tex);
@@ -81,6 +100,18 @@ void main() {
                                v_material_id,
                                color_role,
                                zoom);
+#if SOI_SURFACE_DETAIL
+  color = finish_close_surface(color,
+                               base,
+                               surface_normal,
+                               v_pos_ws,
+                               v_tex,
+                               v_material_id,
+                               color_role,
+                               v_role_color_count,
+                               v_eyelid_closure);
+#endif
+#endif
   if (v_material_id == 0 && v_role_color_count >= k_humanoid_role_cloth) {
     vec3 team =
         texelFetch(u_role_color_tbo,

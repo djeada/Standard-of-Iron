@@ -237,7 +237,9 @@ auto build_weapon_definitions() -> std::vector<ArenaScenarioDefinition> {
     s.expectations.push_back(
         expectation(Expect::DeathAnimationObserved, QStringLiteral("cavalry")));
     s.expectations.push_back(
-        expectation(Expect::LaunchedCasualtyObserved, QStringLiteral("cavalry")));
+        expectation(Expect::GroupHealthReduced, QStringLiteral("cavalry")));
+    s.expectations.push_back(
+        expectation(Expect::NoLaunchedCasualtyObserved, QStringLiteral("cavalry")));
     s.expectations.push_back(expectation(Expect::NoLaunchedCasualtyObserved,
                                          QStringLiteral("braced_spears")));
     s.expectations.push_back(

@@ -10,7 +10,9 @@
 #include <QJsonValue>
 #include <QSet>
 
+#include <algorithm>
 #include <cmath>
+#include <ranges>
 #include <utility>
 
 #include "../systems/resource_json.h"
@@ -418,10 +420,13 @@ auto MissionLoader::parse_convoy(const QJsonObject& authored,
                                  QString* error_msg)
     -> std::optional<ConvoyDefinition> {
   ConvoyDefinition convoy;
+  convoy.delivery_report = authored["delivery_report"].toString().trimmed();
   convoy.speed = static_cast<float>(authored["speed"].toDouble(convoy.speed));
   convoy.wagon_spacing =
       static_cast<float>(authored["wagon_spacing"].toDouble(convoy.wagon_spacing));
   convoy.wagon_health = authored["wagon_health"].toInt(convoy.wagon_health);
+  convoy.signal_seconds =
+      static_cast<float>(authored["signal_seconds"].toDouble(convoy.signal_seconds));
   const auto invalid =
       [error_msg](const QString& message) -> std::optional<ConvoyDefinition> {
     if (error_msg != nullptr) {
@@ -429,12 +434,31 @@ auto MissionLoader::parse_convoy(const QJsonObject& authored,
     }
     return std::nullopt;
   };
+  if (authored.contains("signal_seconds") && !authored["signal_seconds"].isDouble()) {
+    return invalid(QStringLiteral("signal_seconds must be a positive number"));
+  }
+  QSet<QString> wagon_names;
   for (const auto value : authored["wagons"].toArray()) {
-    const QString name = value.toString().trimmed();
-    if (name.isEmpty() || convoy.wagons.contains(name)) {
+    const auto entry = value.toObject();
+    const QString name =
+        (value.isString() ? value.toString() : entry["name"].toString()).trimmed();
+    if (name.isEmpty() || wagon_names.contains(name)) {
       return invalid(QStringLiteral("wagons need unique names"));
     }
-    convoy.wagons.append(name);
+    wagon_names.insert(name);
+    const QString cargo = entry["cargo"].toString().trimmed();
+    if ((entry.contains("cargo") && !entry["cargo"].isString()) ||
+        (!cargo.isEmpty() && cargo != "grain" && cargo != "medicine" &&
+         cargo != "tools")) {
+      return invalid(QStringLiteral("unknown wagon cargo"));
+    }
+    const auto repair = static_cast<float>(entry["repair_fraction"].toDouble());
+    if ((entry.contains("repair_fraction") && !entry["repair_fraction"].isDouble()) ||
+        !std::isfinite(repair) || repair < 0.0F || repair > 1.0F) {
+      return invalid(QStringLiteral("repair fraction must be between zero and one"));
+    }
+    convoy.wagons.push_back(
+        {name, cargo, repair, entry["loss_report"].toString().trimmed()});
   }
   QSet<QString> checkpoints;
   for (const auto value : authored["route"].toArray()) {
@@ -449,10 +473,24 @@ auto MissionLoader::parse_convoy(const QJsonObject& authored,
     if (!id.isEmpty()) {
       checkpoints.insert(id);
     }
-    convoy.route.push_back(
-        {.position = position, .id = id, .name = point["name"].toString().trimmed()});
+    std::optional<Position> signal;
+    if (point.contains("signal")) {
+      const auto site = point["signal"].toObject();
+      signal = parse_position(site);
+      if (id.isEmpty() || point["name"].toString().trimmed().isEmpty() ||
+          !site["x"].isDouble() || !site["z"].isDouble() || !std::isfinite(signal->x) ||
+          !std::isfinite(signal->z)) {
+        return invalid(
+            QStringLiteral("a signal needs a named checkpoint and coordinates"));
+      }
+    }
+    convoy.route.push_back({.position = position,
+                            .id = id,
+                            .name = point["name"].toString().trimmed(),
+                            .signal = signal});
   }
-  if (convoy.wagons.isEmpty() || convoy.route.size() < 2 ||
+  if (convoy.wagons.empty() || convoy.route.size() < 2 ||
+      !std::isfinite(convoy.signal_seconds) || !(convoy.signal_seconds > 0.0F) ||
       !std::isfinite(convoy.speed) || !(convoy.speed > 0.0F) ||
       !std::isfinite(convoy.wagon_spacing) || !(convoy.wagon_spacing > 0.0F) ||
       convoy.wagon_health < 1) {
@@ -475,6 +513,19 @@ auto MissionLoader::parse_convoy(const QJsonObject& authored,
         return invalid(QStringLiteral("an assault references an unknown checkpoint "
                                       "or combines checkpoint and clear triggers"));
       }
+    }
+  }
+  for (const auto& point : convoy.route) {
+    if (!point.signal) {
+      continue;
+    }
+    const auto attacks = [&point](const auto& ai) {
+      return std::ranges::any_of(ai.waves, [&point](const auto& wave) {
+        return wave.convoy_checkpoint == point.id;
+      });
+    };
+    if (!std::ranges::any_of(mission.ai_setups, attacks)) {
+      return invalid(QStringLiteral("a signal needs an ambush at its checkpoint"));
     }
   }
   for (const auto value : authored["reinforcements"].toArray()) {
@@ -500,7 +551,7 @@ auto MissionLoader::parse_convoy(const QJsonObject& authored,
     for (const auto& condition : *conditions) {
       if ((condition.type == "escort_convoy" || condition.type == "lose_convoy") &&
           (condition.min_count.value_or(0) < 1 ||
-           condition.min_count.value_or(0) > convoy.wagons.size())) {
+           condition.min_count.value_or(0) > static_cast<int>(convoy.wagons.size()))) {
         return invalid(QStringLiteral("objective counts must fit the wagon roster"));
       }
     }

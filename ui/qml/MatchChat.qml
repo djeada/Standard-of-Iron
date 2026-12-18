@@ -96,10 +96,7 @@ Item {
             Layout.fillWidth: true
             visible: !root.open && root.shown_lines.length > 0
             implicitHeight: recent_column.implicitHeight + Design.Metrics.space8 * 2
-            radius: Design.Metrics.radiusSmall
             color: Qt.rgba(Design.Theme.backgroundDeep.r, Design.Theme.backgroundDeep.g, Design.Theme.backgroundDeep.b, root.fresh ? 0.88 : 0.62)
-            border.width: Design.Metrics.borderThin
-            border.color: root.fresh ? Design.Theme.accent : Design.Theme.borderSubtle
 
             ColumnLayout {
                 id: recent_column

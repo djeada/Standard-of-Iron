@@ -2,17 +2,14 @@ import QtQuick 2.15
 import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 
-Rectangle {
+Design.IronPlate {
     required property var panel
-    readonly property var hs: StyleGuide.historical
     property bool has_barracks: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("barracks")))
 
     width: parent.width
     height: unitGridContent.height + 12
-    color: hs.parchmentLight
-    radius: Design.Metrics.radiusMedium
-    border.color: hs.bronzeDeep
-    border.width: 1
+    fill: Design.Theme.panelLeather
+    chamfer: Design.Metrics.chamferSmall
     visible: has_barracks
 
     Column {
@@ -29,7 +26,7 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("RECRUIT UNITS")
-            color: hs.bronze
+            color: Design.Theme.textSecondary
             font.pixelSize: Design.Typography.caption
             font.bold: true
         }

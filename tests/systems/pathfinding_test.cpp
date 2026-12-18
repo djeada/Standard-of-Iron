@@ -14,6 +14,7 @@
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
+#include "game/util/planar_math.h"
 
 namespace {
 
@@ -24,6 +25,63 @@ protected:
     Game::Map::TerrainService::instance().clear();
   }
 };
+
+auto sampled_clearance(const Game::Systems::Pathfinding& grid,
+                       const QVector3D& from,
+                       const QVector3D& to,
+                       Game::Systems::Pathfinding::Passability passability,
+                       float radius) -> bool {
+  if (!grid.is_world_segment_walkable(from, to, passability, 0.0F)) {
+    return false;
+  }
+  const auto delta = to - from;
+  const float distance = Game::Systems::planar_length(delta.x(), delta.z());
+  const float spacing = std::max(0.2F, grid.grid_cell_size() * 0.35F);
+  const int steps = std::max(1, static_cast<int>(std::ceil(distance / spacing)));
+  for (int i = 0; i <= steps; ++i) {
+    const auto at = from + delta * (static_cast<float>(i) / static_cast<float>(steps));
+    if (!grid.is_world_position_walkable(at, passability, radius)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+TEST_F(PathfindingTest, GroupedClearanceMatchesEverySampleAcrossEditsAndEdges) {
+  using Grid = Game::Systems::Pathfinding;
+  for (int width : {6, 8, 41, 64, 65, 193}) {
+    Grid grid(width, 31);
+    grid.set_grid_offset(-3.75F, -12.5F);
+    for (bool blocked : {false, true, false}) {
+      grid.set_obstacle(width / 2, 15, blocked);
+      grid.set_obstacle(width - 2, 7, blocked);
+      EXPECT_EQ(grid.is_world_segment_walkable({-3.75F + 1.0F, 0, 2.5F},
+                                               {-3.75F + width - 2.0F, 0, 2.5F},
+                                               Grid::Passability::Light,
+                                               0.51F),
+                !blocked);
+      // Include axes, diagonals in both directions, ties, grid edges and
+      // fractional offsets. Use the same grid after closing and reopening it.
+      for (int i = 0; i < 180; ++i) {
+        const auto point = [width](int a, int b) {
+          return QVector3D(-4.5F + static_cast<float>(a % ((width + 1) * 4)) * 0.25F,
+                           0.0F,
+                           -13.25F + static_cast<float>(b % 128) * 0.25F);
+        };
+        auto const from = point(i * 17, i * 43);
+        auto const to = point(i * 37 + 3, i % 4 == 0 ? i * 43 : i * 23 + 1);
+        for (auto passability : {Grid::Passability::Light, Grid::Passability::Heavy}) {
+          for (float radius :
+               {0.10F, 0.34F, 0.45F, 0.50F, 0.51F, 1.0F, 1.5F, 2.5F, 4.0F, 5.5F}) {
+            EXPECT_EQ(grid.is_world_segment_walkable(from, to, passability, radius),
+                      sampled_clearance(grid, from, to, passability, radius))
+                << width << " cells, segment " << i << " radius " << radius;
+          }
+        }
+      }
+    }
+  }
+}
 
 auto prop_grid_position(const Game::Map::MapDefinition& map_def,
                         const Game::Map::WorldProp& prop) -> Game::Systems::Point {
@@ -177,6 +235,20 @@ TEST_F(PathfindingTest, ClearanceEarlyOutAgreesWithTheFullCellScan) {
       EXPECT_EQ(pathfinding.is_world_position_walkable(
                     center, Game::Systems::Pathfinding::Passability::Light, 0.34F),
                 pathfinding.is_walkable(x, z));
+      // Exercise the exact ties missed by random floating-point samples,
+      // including corners, grid boundaries and a body one cell wide.
+      for (float dx : {-0.5F, -0.25F, 0.0F, 0.25F, 0.5F}) {
+        for (float dz : {-0.5F, -0.25F, 0.0F, 0.25F, 0.5F}) {
+          auto const position = center + QVector3D(dx, 0.0F, dz);
+          for (float radius : {0.25F, 0.34F, 0.5F, 0.5001F}) {
+            EXPECT_EQ(
+                pathfinding.is_world_position_walkable(
+                    position, Game::Systems::Pathfinding::Passability::Light, radius),
+                brute_force(position, radius))
+                << position.x() << "," << position.z() << " r=" << radius;
+          }
+        }
+      }
     }
   }
   EXPECT_EQ(checked, 20000);

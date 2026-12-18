@@ -68,6 +68,14 @@ public:
     int m_width{0};
     int m_height{0};
     std::vector<std::uint8_t> m_cells;
+
+    // A bit is set for every cell that needs a precise test, including
+    // forest cells. Updated with the grid under the same writer lock.
+    int m_words_per_row{0};
+    std::vector<std::uint64_t> m_occupied;
+    void rebuild_occupancy();
+    [[nodiscard]] auto
+    open_rectangle(int left, int top, int right, int bottom) const -> bool;
   };
 
   Pathfinding(int width, int height);
@@ -113,6 +121,7 @@ public:
   [[nodiscard]] auto is_world_prop_cell(int x, int y) const -> bool;
 
   [[nodiscard]] auto is_terrain_walkable(int x, int y) const -> bool;
+  [[nodiscard]] auto is_terrain_square_walkable(Point center, int radius) const -> bool;
 
   [[nodiscard]] auto is_terrain_segment_walkable(const QVector3D& from,
                                                  const QVector3D& to) const -> bool;

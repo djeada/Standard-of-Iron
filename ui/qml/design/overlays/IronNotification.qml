@@ -18,8 +18,7 @@ Design.IronPanel {
     implicitWidth: Design.Metrics.notificationWidth
     implicitHeight: Math.max(Design.Metrics.controlHeight, body.implicitHeight + Design.Metrics.space24)
     raised: true
-    border.color: priorityColor
-    border.width: priority === "critical" ? Design.Metrics.borderFocus : Design.Metrics.borderThin
+    markColor: priority === "critical" ? priorityColor : "transparent"
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: root.message

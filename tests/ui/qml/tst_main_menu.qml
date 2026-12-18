@@ -96,14 +96,28 @@ TestCase {
         return null;
     }
 
-    function test_every_command_fits_on_compact_and_laptop_screens() {
+    function test_every_command_fits_on_compact_and_laptop_screens_data() {
+        return [{
+                "tag": "battle",
+                "inBattle": true
+            }, {
+                "tag": "front",
+                "inBattle": false
+            }];
+    }
+
+    function test_every_command_fits_on_compact_and_laptop_screens(data) {
         var sizes = [[390, 740], [820, 720], [1280, 720], [1366, 768]];
         for (var k = 0; k < sizes.length; ++k) {
             var host = sizedMenuComponent.createObject(testCase, {
                     "width": sizes[k][0],
-                    "height": sizes[k][1]
+                    "height": sizes[k][1],
+                    "inBattle": data.inBattle
                 });
-            wait(50);
+            waitForRendering(host);
+            var heading = findChild(host, "mainMenuTitle");
+            verify(heading !== null && heading.label.contentWidth > 0);
+            verify(!heading.label.truncated, "the full title must fit on a " + host.width + "px screen");
             var list = command_list(host);
             verify(list !== null, "the command list was not found");
             var origin = list.mapToItem(host, 0, 0);

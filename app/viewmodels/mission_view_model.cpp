@@ -108,6 +108,7 @@ void MissionViewModel::clear() {
   set_overrun(0, 0);
   set_optional({});
   set_convoy({});
+  set_watch({});
   if (m_stages.isEmpty() && m_markers.isEmpty() && m_active_index < 0) {
     return;
   }
@@ -117,6 +118,13 @@ void MissionViewModel::clear() {
   m_stages_mirror_victory_conditions = false;
   emit stages_changed();
   set_seconds_until_deadline(-1.0);
+}
+
+void MissionViewModel::set_watch(const QVariantMap& watch) {
+  if (m_watch != watch) {
+    m_watch = watch;
+    emit watch_changed();
+  }
 }
 
 void MissionViewModel::set_convoy(const QVariantMap& convoy) {

@@ -80,33 +80,19 @@ Item {
             Layout.fillWidth: true
             spacing: Design.Metrics.space8
 
-            TextField {
+            Design.IronTextField {
                 id: input
 
                 objectName: "chatInput"
                 Layout.fillWidth: true
                 maximumLength: 200
-                color: Design.Theme.textPrimary
-                font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
-                selectByMouse: true
                 placeholderText: root.placeholder
-                placeholderTextColor: Design.Theme.textDisabled
-                leftPadding: Design.Metrics.space12
-                rightPadding: Design.Metrics.space12
-                implicitHeight: Design.Metrics.controlHeight
                 Accessible.name: qsTr("Message to the other players")
                 // Consumed here so that neither key reaches the screen behind.
                 Keys.onReturnPressed: root.send()
                 Keys.onEnterPressed: root.send()
                 Keys.onEscapePressed: root.dismissed()
-
-                background: Rectangle {
-                    color: Design.Theme.backgroundDeep
-                    border.width: input.activeFocus ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-                    border.color: input.activeFocus ? Design.Theme.focus : Design.Theme.borderSubtle
-                    radius: Design.Metrics.radiusSmall
-                }
             }
 
             Design.IronButton {

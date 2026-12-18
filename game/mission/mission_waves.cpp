@@ -288,10 +288,6 @@ auto wave_incoming_announcement(const PendingMissionWave& wave) -> QString {
 }
 
 auto wave_cleared_announcement(const PendingMissionWave& wave) -> QString {
-  if (!wave.convoy_checkpoint.isEmpty()) {
-    return QCoreApplication::translate("MissionSetupCoordinator",
-                                       "The road is clear. The wagons are moving.");
-  }
   return QCoreApplication::translate("MissionSetupCoordinator",
                                      "Wave %1/%2 broken. The line holds.")
       .arg(wave.phase_index)
@@ -353,6 +349,9 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
     }
   }
   const auto entry_count = static_cast<int>(entry_positions.size());
+  const auto footprints = wave.reinforcement && !wave.convoy_checkpoint.isEmpty()
+                              ? Game::Mission::BuildingFootprints::Garrison
+                              : Game::Mission::BuildingFootprints::Refuse;
   constexpr float k_group_radius_multiplier = 3.0F;
   constexpr float k_two_pi = 6.28318530718F;
   constexpr float k_elite_health_multiplier = 1.6F;
@@ -417,8 +416,7 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
       if (i >= baseline_count || !wave.convoy_checkpoint.isEmpty() ||
           wave.reinforcement) {
 
-        if (!Game::Mission::place_clear_of_units(
-                 ctx.world, unit->id(), pos, Game::Mission::BuildingFootprints::Refuse)
+        if (!Game::Mission::place_clear_of_units(ctx.world, unit->id(), pos, footprints)
                  .has_value()) {
           if (i >= baseline_count) {
             ctx.world.destroy_entity(unit->id());
@@ -463,13 +461,21 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
 
   if (spawned_units > 0) {
     if (wave.reinforcement) {
-      effects.mission_announcements.append(
-          (wave.joins_commander
-               ? QCoreApplication::translate("MissionSetupCoordinator",
-                                             "New to your company: %1.")
-               : QCoreApplication::translate("MissionSetupCoordinator",
-                                             "%1 joined the escort."))
-              .arg(wave_display_name(wave)));
+      const auto name = wave_display_name(wave);
+      if (wave.joins_commander && wave.capture_site) {
+        effects.mission_announcements.append(
+            QCoreApplication::translate("MissionSetupCoordinator",
+                                        "%1 secured. The survivors join you.")
+                .arg(name));
+      } else {
+        effects.mission_announcements.append(
+            (wave.joins_commander
+                 ? QCoreApplication::translate("MissionSetupCoordinator",
+                                               "%1 joined your company.")
+                 : QCoreApplication::translate("MissionSetupCoordinator",
+                                               "%1 joined the escort."))
+                .arg(name));
+      }
       return effects;
     }
 

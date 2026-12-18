@@ -11,16 +11,22 @@ Iron game screens and tools.
 - `controls/`, `surfaces/`, `overlays/`, and `layouts/` contain reusable
   components. New screens should compose these components instead of declaring
   literal colors, radii, margins, or transition durations.
-- A full-window screen or dialog is built from four pieces and draws none of
-  them itself: `IronScreenBackdrop` (the dimmed camp, or a scrim while a battle
-  runs underneath), `IronScreenFrame` (the engraved panel and its margin),
-  `IronScreenHeader` (eyebrow, title, subtitle, and the way out on the right)
-  and `IronSectionHeading` for each block inside. `IronEmptyState` says what an
-  empty list is waiting for; `IronNavRow` is an entry of a side rail.
-- Anything picked from a list takes its fill and edge from `Theme.rowColor()`
-  and `Theme.rowEdge()`: iron at rest, lifted on hover, leather with a brass
-  edge when chosen. Red is the primary action, green is a finished one; neither
-  marks a selection.
+- Use `IronScreenBackdrop` for a panorama or a shaded view of the live field.
+  `IronScreenFrame` sets the gutters. `IronScreenHeader` reserves room for
+  actions beside the title. `IronHeading` draws the same winged standard
+  (`IronStandard`) and fitted capitals on launch, menu and outcome screens.
+- Place related content in open columns with shared baselines. Use
+  `IronSectionHeading` and `IronRule` to separate groups. Keep the skyline
+  clear and important text on the dark portion of the background.
+- A primary `IronButton` uses a solid `IronStroke`. The same stroke fades
+  across a selected `IronRowFace`. The palette adapts to accessibility
+  preferences. Focus, completion and danger also have distinct markers.
+- Use `IronPlate` for floating panels, `IronWell` for insets, and
+  `IronParchment` with `Theme.ink` for historical notes and tooltips.
+  Keep controls square and reserve outlines for meaningful states.
+- `IronHotkeyLabel` displays a key. `IronKeyHint` pairs it with an action.
+  `IronTextField`, `IronSearchField`, `IronTabBar`, `IronProgressBar` and
+  `IronScrollBar` supply the common input and feedback controls.
 - `ComponentGallery.qml` displays representative normal, focused, destructive,
   disabled, progress, objective, resource, and notification states.
 

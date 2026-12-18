@@ -32,14 +32,37 @@ Design.IronOutcomeOverlay {
 
     held: victoryOverlay.game_ready() && ((game.commander_message && game.commander_message.holds_outcome) || (game.commander && game.commander.finale !== undefined && game.commander.finale !== ""))
     victoryState: victoryOverlay.victory_state()
+    victoryHeadline: {
+        if (!victoryOverlay.game_ready() || !game.mission)
+            return "";
+        var convoy = game.mission.convoy;
+        if (convoy && convoy.wagons && convoy.wagons.length)
+            return qsTr("The road is open");
+        var watch = game.mission.watch;
+        if (watch && watch.sites && watch.sites.length)
+            return qsTr("The roll call ends");
+        return "";
+    }
     outcomeReason: {
         if (!victoryOverlay.game_ready())
             return "";
         var convoy = game.mission ? game.mission.convoy : null;
         if (victoryOverlay.victory_state() === "victory" && convoy && convoy.wagons) {
-            if (convoy.delivered === convoy.wagons.length)
-                return qsTr("Every wagon reached the outpost.");
-            return qsTr("%1 of %2 wagons reached the outpost.").arg(convoy.delivered).arg(convoy.wagons.length);
+            var loads = [];
+            for (var i = 0; i < convoy.wagons.length; ++i) {
+                if (convoy.wagons[i].state === "safe")
+                    loads.push(convoy.wagons[i].name);
+            }
+            return qsTr("%1 of %2 wagons reached the outpost.").arg(convoy.delivered).arg(convoy.wagons.length) + " " + (convoy.report || loads.join("  ·  "));
+        }
+        var watch = game.mission ? game.mission.watch : null;
+        if (victoryOverlay.victory_state() === "victory" && watch && watch.sites) {
+            var silenced = 0;
+            for (var j = 0; j < watch.sites.length; ++j) {
+                if (watch.sites[j].optional && watch.sites[j].complete)
+                    silenced++;
+            }
+            return qsTr("Posts rescued · %1    Side shrines purified · %2").arg(watch.rescued).arg(silenced);
         }
         return game.defeat_reason;
     }

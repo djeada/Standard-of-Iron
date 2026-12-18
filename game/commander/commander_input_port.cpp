@@ -315,11 +315,11 @@ void CommanderInputPort::carry_jump_edge() {
   clear_jump_edge();
 }
 
-void CommanderInputPort::carry_dodge_edge() {
+void CommanderInputPort::carry_dodge_edge(const QVector3D& direction) {
   if (m_tick_input.dodge_pressed) {
     m_carried_dodge_press = true;
-    m_carried_dodge_has_direction = m_tick_input.has_dodge_direction;
-    m_carried_dodge_direction = m_tick_input.dodge_direction;
+    m_carried_dodge_has_direction = true;
+    m_carried_dodge_direction = direction;
   }
   clear_dodge_edge();
 }
@@ -368,7 +368,7 @@ void CommanderInputPort::release_all() {
 void CommanderInputPort::record_jump(EdgeOutcome outcome) {
   if (outcome == EdgeOutcome::Consumed) {
     ++m_edges.jump_consumed_sequence;
-  } else if (outcome == EdgeOutcome::Refused) {
+  } else if (outcome == EdgeOutcome::Refused || outcome == EdgeOutcome::Exhausted) {
     ++m_edges.jump_refused_sequence;
   }
 }
@@ -376,7 +376,7 @@ void CommanderInputPort::record_jump(EdgeOutcome outcome) {
 void CommanderInputPort::record_dodge(EdgeOutcome outcome) {
   if (outcome == EdgeOutcome::Consumed) {
     ++m_edges.dodge_consumed_sequence;
-  } else if (outcome == EdgeOutcome::Refused) {
+  } else if (outcome == EdgeOutcome::Refused || outcome == EdgeOutcome::Exhausted) {
     ++m_edges.dodge_refused_sequence;
   }
 }

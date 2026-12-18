@@ -23,27 +23,20 @@ auto is_rts_attack_action(Game::Systems::CombatActions::CombatActionId id) -> bo
          id == Game::Systems::CombatActions::CombatActionId::RtsCommanderShot;
 }
 
-auto action_swings_a_traced_weapon(
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> bool {
-  return definition.weapon_family ==
-             Game::Systems::CombatActions::WeaponFamily::Sword ||
-         definition.weapon_family == Game::Systems::CombatActions::WeaponFamily::Spear;
-}
-
 auto is_advanced_rts_commander_melee(
     const Engine::Core::Entity& attacker,
     const Game::Systems::CombatActions::CombatActionDefinition& definition) -> bool {
   auto const* commander = attacker.get_component<Engine::Core::CommanderComponent>();
   return commander != nullptr && !commander->fpv_controlled &&
          commander->advanced_combat_enabled && definition.commander_only &&
-         action_swings_a_traced_weapon(definition);
+         definition.melee_weapon();
 }
 
 auto commander_swings_under_player_control(
     const Engine::Core::CommanderComponent* commander,
     const Game::Systems::CombatActions::CombatActionDefinition& definition) -> bool {
   return commander != nullptr && commander->fpv_controlled &&
-         definition.commander_only && action_swings_a_traced_weapon(definition);
+         definition.commander_only && definition.melee_weapon();
 }
 
 auto target_uses_rpg_combat(Engine::Core::World& world,
@@ -63,7 +56,7 @@ auto rts_melee_reach(
                      definition.hit_shape.reach)
           : (attack != nullptr ? attack->melee_range : definition.hit_shape.reach);
   bool const signature_strike =
-      commander != nullptr && commander->signature_strike_active;
+      commander != nullptr && CombatActions::is_commander_signature(definition.id);
   return weapon_reach +
          (signature_strike ? std::max(0.0F, commander->signature_bonus_reach) : 0.0F);
 }
@@ -96,10 +89,9 @@ auto melee_contact_comes_from_the_sweep(
     const Engine::Core::Entity& attacker,
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
     const Engine::Core::RpgCommanderActionComponent& action) -> bool {
-  auto* target = world.get_entity(action.active_target_id);
-  return action_swings_a_traced_weapon(definition) &&
-         Game::Systems::CombatRules::blow_is_seen_from_the_ground(&attacker, target) &&
-         !is_building(target);
+  return definition.melee_weapon() &&
+         CombatRules::blow_is_seen_from_the_ground(
+             &attacker, world.get_entity(action.active_target_id));
 }
 
 } // namespace Game::Systems::Combat

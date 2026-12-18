@@ -71,12 +71,21 @@ auto first_building_body_intersection_fraction(
         auto const local_start =
             body.into_body(start.x() - body.center_x, start.z() - body.center_z);
 
+        auto const local_delta = body.into_body(delta.x(), delta.z());
         if (std::abs(local_start.x) <= half_x && std::abs(local_start.z) <= half_z) {
+          // A commander at a door can be closer to the facade than the lens
+          // radius. Allow the boom to extend out of the padding, provided it
+          // starts outside the solid wall and moves away from that face.
+          if ((std::abs(local_start.x) > body.half_x &&
+               local_start.x * local_delta.x > 0.0F) ||
+              (std::abs(local_start.z) > body.half_z &&
+               local_start.z * local_delta.z > 0.0F)) {
+            return;
+          }
           best_fraction = 0.0F;
           return;
         }
 
-        auto const local_delta = body.into_body(delta.x(), delta.z());
         if (auto const span = segment_box_span(local_start.x,
                                                local_start.z,
                                                local_delta.x,

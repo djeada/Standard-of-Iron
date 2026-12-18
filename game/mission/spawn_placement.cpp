@@ -58,8 +58,7 @@ auto find_free_ground_near(Engine::Core::World& world,
                            BuildingFootprints buildings) -> std::optional<QVector3D> {
   const float radius = Game::Systems::CommandService::get_unit_radius(world, placed);
   Game::Systems::BodyProfile ground;
-  if (buildings == BuildingFootprints::Refuse) {
-
+  if (buildings != BuildingFootprints::Trust) {
     ground.radius = radius;
     ground.stops_at_building_facade = true;
   }
@@ -69,6 +68,12 @@ auto find_free_ground_near(Engine::Core::World& world,
                              : Game::Systems::Pathfinding::Passability::Heavy;
   }
 
+  auto probe_body = ground;
+  if (buildings == BuildingFootprints::Garrison) {
+    // The centre already checks the full formation against the walls. Check
+    // the ground beneath its ranks without adding the whole radius again.
+    probe_body.radius = 0.0F;
+  }
   const std::vector<Occupied> occupied = collect_occupied(world, placed);
 
   const auto* undead = world.get_system<Game::Systems::UndeadAwakeningSystem>();
@@ -99,7 +104,7 @@ auto find_free_ground_near(Engine::Core::World& world,
       const QVector3D edge(centre.x() + (std::sin(angle) * radius * 0.6F),
                            0.0F,
                            centre.z() + (std::cos(angle) * radius * 0.6F));
-      if (!Game::Systems::Walkability::can_stand(edge, ground)) {
+      if (!Game::Systems::Walkability::can_stand(edge, probe_body)) {
         return false;
       }
     }

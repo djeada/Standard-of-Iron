@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "render/backend/rigged_palette_stream.h"
 #include "render/frame/role_color_palette.h"
 #include "render/gl/gl_handle.h"
 #include "render/gl/instance_buffer_table.h"
@@ -53,6 +54,7 @@ public:
   auto initialize() -> bool;
   void shutdown();
   void begin_frame();
+  void begin_queue() { m_palette_stream.reset(); }
   void end_frame();
 
   [[nodiscard]] auto is_available() const -> bool { return m_available; }
@@ -170,8 +172,8 @@ private:
 
   std::vector<float> m_palette_scratch;
   std::vector<float> m_instance_scratch;
-  std::unordered_map<const QMatrix4x4*, std::size_t> m_owned_palette_slots;
-  std::vector<std::size_t> m_owned_palette_by_cmd;
+  RiggedPaletteStream m_palette_stream;
+  std::vector<std::uint32_t> m_owned_palette_by_cmd;
 
   Stats m_stats{};
 };

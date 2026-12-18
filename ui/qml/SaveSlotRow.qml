@@ -83,11 +83,14 @@ Rectangle {
     }
 
     height: Math.max(112, layout.implicitHeight + Theme.spacingMedium * 2)
-    radius: Design.Metrics.radiusMedium
-    color: Design.Theme.rowColor(row.selected, hover_area.containsMouse)
-    border.color: Design.Theme.rowEdge(row.selected, hover_area.containsMouse)
-    border.width: Design.Metrics.borderThin
+    color: "transparent"
     opacity: row.loadable ? 1 : 0.72
+
+    Design.IronRowFace {
+        anchors.fill: parent
+        selected: row.selected
+        hovered: hover_area.containsMouse
+    }
 
     MouseArea {
         id: hover_area
@@ -112,13 +115,9 @@ Rectangle {
         anchors.margins: Theme.spacingMedium
         spacing: Theme.spacingMedium
 
-        Rectangle {
+        Design.IronPlate {
             Layout.preferredWidth: 128
             Layout.preferredHeight: 80
-            radius: Design.Metrics.radiusSmall
-            color: Design.Theme.panelIron
-            border.color: Design.Theme.borderStrong
-            border.width: 1
             clip: true
 
             Image {
@@ -164,12 +163,8 @@ Rectangle {
                     elide: Label.ElideRight
                 }
 
-                Rectangle {
+                Design.IronWell {
                     visible: row.kind_label() !== ""
-                    radius: Design.Metrics.radiusSmall
-                    color: Design.Theme.backgroundRaised
-                    border.color: Design.Theme.borderStrong
-                    border.width: 1
                     implicitWidth: kind_text.implicitWidth + Theme.spacingSmall * 2
 
                     implicitHeight: title_label.implicitHeight

@@ -18,6 +18,8 @@ inline constexpr int k_spawn_search_rings = 48;
 enum class BuildingFootprints : std::uint8_t {
   Trust = 0,
   Refuse = 1,
+  // Reserves can form up in a courtyard with just enough room for their ranks.
+  Garrison = 2,
 };
 
 [[nodiscard]] auto

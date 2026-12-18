@@ -127,6 +127,14 @@ private:
     GL::Shader::UniformHandle has_visibility{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle snow_coverage{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle snow_color{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle has_cover_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle cover_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle cover_uv_scale{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle cover_uv_offset{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle has_corruption_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_texture{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_uv_scale{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle corruption_uv_offset{GL::Shader::InvalidUniform};
   };
 
   void draw_water(const PreparedBatch& prepared,

@@ -12,6 +12,7 @@ Item {
     property real topSideInset: 0
     property var status: ({})
     property var projector: null
+    property var missionTarget: null
     // The commander view model, for the equipment panel's orders. Null in
     // tools that only show the overlay.
     property var commander: null
@@ -25,7 +26,7 @@ Item {
         var mission = (typeof game !== 'undefined' && game) ? game.mission : null;
         if (!mission || root.status_value("self_valid", false) !== true)
             return found;
-        var stages = mission.stages || [];
+        var stages = root.missionTarget ? [root.missionTarget] : (mission.stages || []);
         var selfX = Number(root.status_value("self_x", 0));
         var selfZ = Number(root.status_value("self_z", 0));
         var yaw = Number(root.status_value("view_yaw", 0));
@@ -34,9 +35,9 @@ Item {
             marked.push(found[i]);
         for (var s = 0; s < stages.length; ++s) {
             var stage = stages[s];
-            if (!stage || stage.complete || !stage.has_target)
+            if (!stage || stage.complete || (!root.missionTarget && !stage.has_target))
                 continue;
-            if (!mission.stages_mirror_victory_conditions && s !== mission.active_index)
+            if (!root.missionTarget && !mission.stages_mirror_victory_conditions && s !== mission.active_index)
                 continue;
             var dx = Number(stage.world_x) - selfX;
             var dz = Number(stage.world_z) - selfZ;
@@ -46,7 +47,7 @@ Item {
                     "kind": "objective",
                     "bearing": -turn,
                     "distance": Math.sqrt(dx * dx + dz * dz),
-                    "label": ""
+                    "label": root.missionTarget ? stage.name : ""
                 });
         }
         return marked;
@@ -73,7 +74,7 @@ Item {
     readonly property color ember: Design.Theme.danger
     readonly property color bronze: Design.Theme.accent
     readonly property color bronzeBright: Design.Theme.focus
-    readonly property color bone: Design.Theme.parchment
+    readonly property color bone: Design.Theme.textPrimary
     readonly property color iron: Design.Theme.backgroundDeep
     readonly property color steel: Qt.rgba(0.63, 0.69, 0.75, 1.0)
 
@@ -111,6 +112,12 @@ Item {
     readonly property bool finisherReady: status_value("finisher_ready", false) === true
     readonly property bool punishActive: status_value("punish_active", false) === true
     readonly property bool guardBroken: status_value("guard_broken", false) === true
+    readonly property bool guarding: status_value("guard_active", false) === true
+    readonly property bool canSwitchWeapon: status_value("can_switch_weapon", false) === true
+    readonly property bool auraAvailable: status_value("aura_available", false) === true || status_value("aura_active", false) === true
+    readonly property bool targetInReach: status_value("focus_in_reach", false) === true
+    readonly property real incomingStrength: Math.min(1, Number(status_value("incoming_tell_intensity", 0)))
+    readonly property bool unblockable: incomingStrength > 0 && status_value("incoming_unblockable", false) === true
     readonly property bool lockedOn: status_value("focus_marker_locked", false) === true
     readonly property bool skirmishContext: String(status_value("fight_context", "none")) === "skirmish"
 
@@ -141,8 +148,23 @@ Item {
 
     function key_for(actionId) {
         var revision = InputBindings.revision;
-        var label = InputBindings.display_shortcut_for(actionId);
+        var label = InputBindings.display_shortcut_for(actionId) || InputBindings.display_shortcut_for(actionId, 1);
         return label && label.length > 0 ? label : "?";
+    }
+
+    function combo_key(actionId) {
+        const revision = InputBindings.revision;
+        const key = InputBindings.shortcut_for(actionId) || InputBindings.shortcut_for(actionId, 1);
+        switch (key) {
+        case "Mouse Left":
+            return qsTr("LMB");
+        case "Mouse Right":
+            return qsTr("RMB");
+        case "Mouse Middle":
+            return qsTr("MMB");
+        default:
+            return key_for(actionId);
+        }
     }
 
     function cooldown_ratio(remainingKey, totalKey) {
@@ -151,23 +173,6 @@ Item {
             return 0.0;
         }
         return Math.max(0.0, Math.min(1.0, Number(status_value(remainingKey, 0.0)) / total));
-    }
-
-    function attack_sweep_rotation(direction) {
-        switch (Number(direction)) {
-        case 0:
-            return -28;
-        case 1:
-            return 28;
-        case 2:
-            return -90;
-        case 3:
-            return 0;
-        case 4:
-            return 90;
-        default:
-            return 0;
-        }
     }
 
     function vitality_color(ratio) {
@@ -237,6 +242,7 @@ Item {
             var level = Math.min(1.0, strength) * Design.A11y.screenEffectIntensity;
             if (level <= 0.0 || (!fromOneSide && level < opacity))
                 return;
+            damageDecay.stop();
             sided = fromOneSide;
             bearing = fromBearing;
             tint = colour;
@@ -294,11 +300,13 @@ Item {
             }
         }
 
-        Behavior on opacity  {
-            NumberAnimation {
-                duration: 100
-                easing.type: Easing.OutQuad
-            }
+        NumberAnimation {
+            id: damageDecay
+            target: damageVignette
+            property: "opacity"
+            to: 0.0
+            duration: 420
+            easing.type: Easing.OutQuad
         }
     }
 
@@ -306,7 +314,7 @@ Item {
         id: lowHealthPulse
         anchors.fill: parent
         color: "transparent"
-        opacity: 0.0
+        opacity: root.healthRatio > 0 && root.healthRatio < 0.3 ? (0.15 + 0.25 * root.slowPulse) * Design.A11y.screenEffectIntensity : 0
         visible: opacity > 0.0
 
         Rectangle {
@@ -330,39 +338,39 @@ Item {
                 }
             }
         }
-
-        SequentialAnimation on opacity  {
-            running: Design.A11y.screenEffectIntensity > 0.0 && root.healthRatio < 0.3 && root.healthRatio > 0.0
-            loops: Animation.Infinite
-            NumberAnimation {
-                from: 0.0
-                to: 0.55 * Design.A11y.screenEffectIntensity
-                duration: 600
-                easing.type: Easing.InOutSine
-            }
-            NumberAnimation {
-                from: 0.55 * Design.A11y.screenEffectIntensity
-                to: 0.0
-                duration: 600
-                easing.type: Easing.InOutSine
-            }
-        }
     }
 
     Rectangle {
         id: guardGlow
         anchors.fill: parent
         color: "transparent"
-        visible: root.status_value("guard_active", false) === true && Design.A11y.screenEffectIntensity > 0.0
+        visible: root.guarding && Design.A11y.screenEffectIntensity > 0.0
         opacity: visible ? 0.45 * Design.A11y.screenEffectIntensity : 0.0
 
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -2
-            radius: root.scaled(12)
-            color: "transparent"
-            border.width: Math.max(2, root.scaled(4))
-            border.color: root.shade(root.steel, 0.24)
+        Repeater {
+            model: [false, true]
+
+            delegate: Rectangle {
+                required property bool modelData
+
+                anchors.left: modelData ? undefined : guardGlow.left
+                anchors.right: modelData ? guardGlow.right : undefined
+                width: root.scaled(90)
+                height: guardGlow.height
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+
+                    GradientStop {
+                        position: modelData ? 1 : 0
+                        color: root.shade(root.steel, 0.34)
+                    }
+
+                    GradientStop {
+                        position: modelData ? 0 : 1
+                        color: root.shade(root.steel, 0)
+                    }
+                }
+            }
         }
 
         Behavior on opacity  {
@@ -372,60 +380,75 @@ Item {
         }
     }
 
-    Item {
-        id: perfectGuardFlash
-        anchors.centerIn: parent
-        width: root.scaled(190)
-        height: width
-        opacity: root.status_value("perfect_guard_active", false) === true ? 0.25 : 0.0
-        visible: opacity > 0.0
+    // Every word the fight throws up (a prompt, a warning, a change of stance)
+    // is stamped on the same slip of iron. Its edge is painted only when the
+    // slip has a tone to carry: danger, an opening, the grade of a weapon.
+    component Slip: Design.IronPlate {
+        property color tone: "transparent"
 
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: "transparent"
-            border.width: Math.max(2, root.scaled(5))
-            border.color: root.bone
-        }
-
-        Behavior on opacity  {
-            NumberAnimation {
-                duration: 60
-            }
-        }
-    }
-
-    Item {
-        id: combatEntryFlash
-        anchors.centerIn: parent
-        width: root.scaled(230)
-        height: width
-        property color accentColor: root.steel
-        opacity: 0.0
-        visible: opacity > 0.0
-
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: "transparent"
-            border.width: Math.max(2, root.scaled(4))
-            border.color: combatEntryFlash.accentColor
-        }
-    }
-
-    Item {
-        id: combatFrame
         anchors.fill: parent
-        visible: root.lockedOn
-        opacity: visible ? (0.55 + Math.min(0.3, root.comboStep * 0.08)) : 0.0
+        fill: Design.Theme.backgroundRaised
+        fillOpacity: 0.9
+        chamfer: Design.Metrics.chamferSmall
+        edge: tone
+        edgeWidth: tone.a > 0 ? Math.max(1, root.scaled(2)) : 0
+    }
 
-        readonly property color railColor: root.finisherReady ? root.bronzeBright : root.bronze
-
-        Behavior on opacity  {
-            NumberAnimation {
-                duration: Design.Motion.normal
-            }
+    component Plate: Item {
+        Design.IronShadow {
+            chamfer: Design.Metrics.chamferMedium
         }
+
+        Design.IronPlate {
+            anchors.fill: parent
+            fill: Design.Theme.backgroundRaised
+            fillOpacity: 0.94
+            chamfer: Design.Metrics.chamferMedium
+        }
+    }
+
+    component Keycap: Design.IronHotkeyLabel {
+        pixelSize: root.fontSize(Design.Typography.label)
+    }
+
+    // A single, interruptible fade per impact. Raising a guard or starting a
+    // swing alone never plays a contact effect.
+    component FeedbackPulse: Item {
+        id: pulse
+
+        property int duration: 320
+        opacity: 0
+        visible: opacity > 0
+
+        function clear() {
+            fade.stop();
+            opacity = 0;
+        }
+
+        function play() {
+            fade.stop();
+            opacity = Design.A11y.screenEffectIntensity;
+            if (opacity > 0)
+                fade.start();
+        }
+
+        NumberAnimation {
+            id: fade
+            target: pulse
+            property: "opacity"
+            to: 0
+            duration: pulse.duration
+            easing.type: Easing.InQuad
+        }
+    }
+
+    component GuardPulse: FeedbackPulse {
+        id: guardPulse
+
+        required property color ink
+        property int tilt: 0
+        duration: 360
+        height: width
 
         Repeater {
             model: [-1, 1]
@@ -433,93 +456,123 @@ Item {
             delegate: Rectangle {
                 required property int modelData
 
-                anchors.left: modelData < 0 ? combatFrame.left : undefined
-                anchors.right: modelData > 0 ? combatFrame.right : undefined
-                anchors.top: combatFrame.top
-                anchors.bottom: combatFrame.bottom
-                width: root.scaled(96)
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop {
-                        position: 0.0
-                        color: modelData < 0 ? root.shade(combatFrame.railColor, 0.3) : "transparent"
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: modelData < 0 ? "transparent" : root.shade(combatFrame.railColor, 0.3)
-                    }
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: modelData * guardPulse.width * 0.36
+                rotation: modelData * guardPulse.tilt
+                width: Math.max(4, guardPulse.width * 0.055)
+                height: guardPulse.height * 0.34
+                radius: 2
+                color: guardPulse.ink
+                border.color: "#aa100d09"
+                antialiasing: true
+            }
+        }
+    }
+
+    GuardPulse {
+        id: perfectGuardFlash
+        anchors.centerIn: parent
+        objectName: "rpgPerfectGuard"
+        width: root.scaled(76)
+        tilt: 26
+        ink: root.bronzeBright
+    }
+
+    GuardPulse {
+        id: guardBreakShock
+        anchors.centerIn: parent
+        objectName: "rpgGuardBreak"
+        width: root.scaled(100)
+        tilt: -30
+        ink: root.ember
+    }
+
+    GuardPulse {
+        id: dodgeTrail
+        anchors.centerIn: parent
+        objectName: "rpgEvade"
+        width: root.scaled(84)
+        rotation: 90
+        ink: root.steel
+    }
+
+    Item {
+        id: incomingStrike
+        objectName: "rpgIncomingStrike"
+        anchors.centerIn: parent
+        width: Math.min(root.height * 0.38, root.scaled(212))
+        height: width
+        rotation: Number(root.status_value("incoming_tell_bearing", 0))
+        visible: root.incomingStrength > 0 && !root.equipmentOpen
+        opacity: 0.58 + 0.42 * root.incomingStrength
+
+        readonly property bool flash: Number(root.status_value("incoming_tell", 0)) === 2
+        readonly property color ink: root.unblockable ? root.ember : (flash ? root.bone : root.bronzeBright)
+
+        // The point faces the weapon. A second chevron means it bypasses guard.
+        Repeater {
+            model: root.unblockable ? 4 : 2
+
+            delegate: Rectangle {
+                required property int index
+
+                readonly property int side: index % 2 === 0 ? -1 : 1
+                width: root.scaled(18)
+                height: Math.max(4, root.scaled(incomingStrike.flash ? 8 : 6))
+                x: (incomingStrike.width - width) / 2 + side * width * 0.39
+                y: index >= 2 ? root.scaled(10) : 0
+                rotation: 28 * side
+                radius: 1
+                color: incomingStrike.ink
+                antialiasing: true
+                border.color: root.iron
+            }
+        }
+    }
+
+    FeedbackPulse {
+        id: hitMarker
+        objectName: "rpgHitMarker"
+        anchors.centerIn: parent
+
+        property bool killed: false
+        property bool blocked: false
+        readonly property color ink: killed ? root.bronzeBright : (blocked ? root.steel : root.bone)
+        duration: killed ? 420 : 225
+        width: root.scaled(killed ? 48 : 36)
+        height: width
+
+        Repeater {
+            model: 4
+
+            delegate: Item {
+                required property int index
+
+                anchors.fill: parent
+                rotation: index * 90 + (hitMarker.blocked ? 0 : 45)
+                visible: !hitMarker.blocked || index % 2 === 1
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.max(4, root.scaled(hitMarker.killed ? 6 : 5))
+                    height: parent.height * (hitMarker.blocked ? 0.35 : 0.27)
+                    radius: 1
+                    color: hitMarker.ink
+                    border.color: root.iron
+                    antialiasing: true
                 }
             }
         }
-    }
-
-    Item {
-        id: attackSweep
-        anchors.centerIn: parent
-        width: root.scaled(240)
-        height: width
-        opacity: 0.0
-        visible: opacity > 0.0
 
         Rectangle {
+            visible: hitMarker.killed
             anchors.centerIn: parent
-            width: root.scaled(164)
-            height: Math.max(2, root.scaled(6))
-            radius: height / 2
-            rotation: root.attack_sweep_rotation(root.status_value("attack_direction", 0))
-            color: root.shade(root.bone, 0.82)
-        }
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: root.scaled(108)
-            height: Math.max(1, root.scaled(2))
-            radius: height / 2
-            rotation: root.attack_sweep_rotation(root.status_value("attack_direction", 0)) + 90
-            color: root.shade(root.bronzeBright, 0.6)
-        }
-    }
-
-    Item {
-        id: dodgeTrail
-        anchors.fill: parent
-        opacity: 0.0
-        visible: opacity > 0.0
-
-        Repeater {
-            model: [-1, 1]
-
-            delegate: Rectangle {
-                required property int modelData
-
-                anchors.left: modelData < 0 ? dodgeTrail.left : undefined
-                anchors.right: modelData > 0 ? dodgeTrail.right : undefined
-                anchors.leftMargin: root.scaled(72)
-                anchors.rightMargin: root.scaled(72)
-                anchors.verticalCenter: dodgeTrail.verticalCenter
-                width: root.scaled(180)
-                height: Math.max(2, root.scaled(6))
-                radius: height / 2
-                rotation: modelData * 20
-                color: root.shade(root.steel, 0.55)
-            }
-        }
-    }
-
-    Item {
-        id: guardBreakShock
-        anchors.centerIn: parent
-        width: root.scaled(260)
-        height: width
-        opacity: 0.0
-        visible: opacity > 0.0
-
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: "transparent"
-            border.width: Math.max(2, root.scaled(6))
-            border.color: root.ember
+            rotation: 45
+            width: root.scaled(10)
+            height: width
+            border.color: root.iron
+            color: root.bronzeBright
+            antialiasing: true
         }
     }
 
@@ -576,75 +629,52 @@ Item {
         }
     }
 
+    // Keep silhouettes and weapon tells clear. A filled diamond means the
+    // selected soldier is in reach of the current weapon.
     Item {
-        id: lockBrackets
+        id: focusMarker
+        objectName: "rpgFocusMarker"
 
-        readonly property int armLength: root.scaled(root.lockedOn ? 20 : 15)
-        readonly property int armThickness: Math.max(2, root.scaled(3))
-        readonly property color armColor: root.lockedOn ? root.bronzeBright : root.shade(root.bone, 0.8)
-
-        width: Math.max(root.scaled(38), Math.min(root.scaled(220), root.focusScreenHeight * (root.lockedOn ? 1.18 : 1.05)))
+        width: root.scaled(root.lockedOn ? 22 : 14)
         height: width
-        x: root.focusProjected ? root.focusScreenX - width / 2 : (parent.width - width) / 2
-        y: root.focusProjected ? root.focusScreenY - height / 2 : (parent.height - height) / 2
-        visible: root.focusProjected && root.status_value("focus_marker_valid", false) === true
-        opacity: visible ? (root.lockedOn ? 0.95 : 0.7) : 0.0
+        x: root.focusScreenX - width / 2
+        y: root.focusScreenY - root.focusScreenHeight * 0.64 - height - root.scaled(9)
+        visible: root.focusProjected && !root.equipmentOpen && root.status_value("focus_marker_valid", false) === true && x >= 0 && y >= 0 && x + width <= root.width && y + height <= root.height
+        opacity: root.lockedOn ? 1 : 0.76
 
-        Behavior on width  {
-            NumberAnimation {
-                duration: Design.Motion.fast
-                easing.type: Easing.OutQuad
+        Rectangle {
+            anchors.centerIn: parent
+            width: parent.width * 0.7
+            height: width
+            rotation: 45
+            antialiasing: true
+            color: root.shade(root.iron, 0.82)
+            border.color: root.iron
+            border.width: 1
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                color: root.targetInReach ? border.color : "transparent"
+                border.color: root.lockedOn ? root.bronzeBright : root.bone
+                border.width: root.lockedOn ? 2 : 1
+                antialiasing: true
             }
         }
 
-        Behavior on opacity  {
-            NumberAnimation {
-                duration: Design.Motion.fast
-            }
-        }
+        FeedbackPulse {
+            id: combatEntryFlash
+            anchors.centerIn: parent
+            width: parent.width * 1.15
+            height: width
+            duration: 220
+            rotation: 45
 
-        Repeater {
-            model: [{
-                    "hAnchor": "left",
-                    "vAnchor": "top"
-                }, {
-                    "hAnchor": "right",
-                    "vAnchor": "top"
-                }, {
-                    "hAnchor": "left",
-                    "vAnchor": "bottom"
-                }, {
-                    "hAnchor": "right",
-                    "vAnchor": "bottom"
-                }]
-
-            delegate: Item {
-                required property var modelData
-
-                width: lockBrackets.armLength
-                height: lockBrackets.armLength
-                anchors.left: modelData.hAnchor === "left" ? lockBrackets.left : undefined
-                anchors.right: modelData.hAnchor === "right" ? lockBrackets.right : undefined
-                anchors.top: modelData.vAnchor === "top" ? lockBrackets.top : undefined
-                anchors.bottom: modelData.vAnchor === "bottom" ? lockBrackets.bottom : undefined
-
-                Rectangle {
-                    width: parent.width
-                    height: lockBrackets.armThickness
-                    radius: height / 2
-                    color: lockBrackets.armColor
-                    anchors.top: modelData.vAnchor === "top" ? parent.top : undefined
-                    anchors.bottom: modelData.vAnchor === "bottom" ? parent.bottom : undefined
-                }
-
-                Rectangle {
-                    width: lockBrackets.armThickness
-                    height: parent.height
-                    radius: width / 2
-                    color: lockBrackets.armColor
-                    anchors.left: modelData.hAnchor === "left" ? parent.left : undefined
-                    anchors.right: modelData.hAnchor === "right" ? parent.right : undefined
-                }
+            Rectangle {
+                anchors.fill: parent
+                color: "transparent"
+                border.color: root.bronzeBright
+                antialiasing: true
             }
         }
     }
@@ -653,136 +683,165 @@ Item {
         id: crosshair
         objectName: "rpgCrosshair"
 
-        width: root.scaled(54)
+        width: root.scaled(44)
         height: width
         anchors.centerIn: parent
-        visible: !equipmentBag.open
-        opacity: root.status_value("guard_active", false) === true ? 0.4 : 0.96
+        visible: !root.equipmentOpen && (root.bowStance || !root.lockedOn)
+        opacity: root.guarding ? 0.44 : 0.96
 
-        readonly property bool targetInRange: root.status_value("aim_candidate_in_range", false) === true
-        readonly property color crossColor: (root.bowFullDraw || root.finisherReady) ? root.bronzeBright : (root.punishActive ? root.ember : (targetInRange || root.lockedOn ? root.bronze : root.shade(root.bone, 0.9)))
-        readonly property real crossSize: root.finisherReady ? 1.16 : (targetInRange ? 1.1 : (root.comboStep >= 2 ? 1.06 : 1.0))
-        readonly property int tickThickness: Math.max(2, root.scaled(3))
-        readonly property int tickLength: root.scaled(15)
-        property real tickGap: root.scaled(7) + root.bowSpreadPixels
-
-        scale: crossSize
-
-        Behavior on tickGap  {
-            NumberAnimation {
-                duration: 90
-                easing.type: Easing.OutQuad
-            }
-        }
-
-        Behavior on scale  {
-            NumberAnimation {
-                duration: Design.Motion.fast
-                easing.type: Easing.OutBack
-            }
-        }
+        readonly property color crossColor: root.bowStrained ? root.ember : (root.bowFullDraw || root.targetInReach ? root.bronzeBright : root.bone)
+        readonly property real tickGap: Math.max(root.scaled(6), root.bowSpreadPixels)
 
         Rectangle {
             anchors.centerIn: parent
-            width: root.scaled(32)
-            height: width
-            radius: width / 2
-            color: root.shade(root.iron, 0.18)
-            border.width: Design.Metrics.borderThin
-            border.color: root.shade(crosshair.crossColor, 0.28)
-        }
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: Math.max(3, root.scaled(6))
+            width: Math.max(5, root.scaled(root.bowStance ? 5 : 7))
             height: width
             radius: width / 2
             color: crosshair.crossColor
-        }
-
-        Rectangle {
-            width: crosshair.tickThickness
-            height: crosshair.tickLength
-            color: crosshair.crossColor
-            opacity: 0.9
-            anchors.horizontalCenter: crosshair.horizontalCenter
-            anchors.bottom: crosshair.verticalCenter
-            anchors.bottomMargin: crosshair.tickGap
-        }
-
-        Rectangle {
-            width: crosshair.tickThickness
-            height: crosshair.tickLength
-            color: crosshair.crossColor
-            opacity: 0.9
-            anchors.horizontalCenter: crosshair.horizontalCenter
-            anchors.top: crosshair.verticalCenter
-            anchors.topMargin: crosshair.tickGap
-        }
-
-        Rectangle {
-            width: crosshair.tickLength
-            height: crosshair.tickThickness
-            color: crosshair.crossColor
-            opacity: 0.9
-            anchors.verticalCenter: crosshair.verticalCenter
-            anchors.right: crosshair.horizontalCenter
-            anchors.rightMargin: crosshair.tickGap
-        }
-
-        Rectangle {
-            width: crosshair.tickLength
-            height: crosshair.tickThickness
-            color: crosshair.crossColor
-            opacity: 0.9
-            anchors.verticalCenter: crosshair.verticalCenter
-            anchors.left: crosshair.horizontalCenter
-            anchors.leftMargin: crosshair.tickGap
-        }
-    }
-
-    Row {
-        id: comboIndicator
-        objectName: "rpgComboIndicator"
-
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.verticalCenter
-        anchors.topMargin: root.scaled(44)
-        spacing: root.scaled(5)
-        opacity: root.comboStep > 0 ? 0.95 : 0.0
-        visible: opacity > 0.0
-
-        Behavior on opacity  {
-            NumberAnimation {
-                duration: Design.Motion.normal
-            }
+            border.color: root.iron
         }
 
         Repeater {
-            model: 4
+            model: root.bowStance ? 4 : 0
 
-            delegate: Rectangle {
+            delegate: Item {
                 required property int index
 
-                readonly property bool lit: index < root.comboStep
-                readonly property bool isFinisher: index === 3
+                anchors.fill: parent
+                rotation: index * 90
 
-                width: root.scaled(isFinisher ? 9 : 7)
-                height: width
+                Rectangle {
+                    width: Math.max(3, root.scaled(4))
+                    height: root.scaled(12)
+                    color: crosshair.crossColor
+                    border.color: root.iron
+                    radius: 1
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.verticalCenter
+                    anchors.bottomMargin: crosshair.tickGap
+                }
+            }
+        }
+    }
+
+    function combo_move(name) {
+        switch (name) {
+        case "cut":
+            return qsTr("Cut");
+        case "thrust":
+            return qsTr("Thrust");
+        case "sweep":
+            return qsTr("Sweep");
+        case "launch":
+            return qsTr("Launch");
+        case "air":
+            return qsTr("Air strike");
+        case "dive":
+            return qsTr("Dive");
+        case "finish":
+            return qsTr("Finish");
+        default:
+            return "";
+        }
+    }
+
+    Item {
+        id: comboIndicator
+        objectName: "rpgComboIndicator"
+
+        readonly property real remaining: Math.min(1, Math.max(0, Number(root.status_value("combo_remaining", 0))))
+        readonly property string light: root.status_value("combo_light", "")
+        readonly property string heavy: root.status_value("combo_heavy", "")
+        readonly property string jump: root.status_value("combo_jump", "")
+        readonly property string special: root.status_value("combo_special", "")
+        readonly property bool choices: remaining > 0 && !root.guardBroken && !root.unblockable && !root.punishActive
+        readonly property real inset: root.scaled(16)
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: hudBand.top
+        anchors.bottomMargin: root.scaled(18)
+        width: Math.min(root.width - inset * 2, options.implicitWidth + inset * 2)
+        height: Math.max(root.scaled(36), options.implicitHeight + root.scaled(10))
+        visible: root.comboStep > 0 && !root.bowStance && !root.equipmentOpen
+
+        Slip {
+            opacity: comboIndicator.choices ? 1 : 0.72
+            tone: root.finisherReady ? root.bronzeBright : "transparent"
+        }
+
+        Row {
+            id: options
+            anchors.centerIn: parent
+            spacing: root.scaled(15)
+            scale: Math.min(1, (comboIndicator.width - 2 * comboIndicator.inset) / Math.max(1, implicitWidth))
+
+            Row {
+                height: root.scaled(20)
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                rotation: 45
-                radius: 1
-                color: lit ? (isFinisher ? root.bronzeBright : root.bronze) : root.shade(root.bone, 0.22)
-                border.width: 1
-                border.color: root.shade(root.iron, 0.6)
-                opacity: lit && isFinisher ? (0.6 + 0.4 * root.slowPulse) : 1.0
+                spacing: root.scaled(7)
 
-                Behavior on color  {
-                    ColorAnimation {
-                        duration: Design.Motion.fast
+                Repeater {
+                    model: 4
+                    delegate: Rectangle {
+                        required property int index
+                        readonly property bool lit: index < root.comboStep
+                        width: root.scaled(index === 3 ? 10 : 8)
+                        height: width
+                        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                        rotation: 45
+                        radius: 1
+                        color: lit ? root.bronzeBright : root.shade(root.bone, 0.18)
+                        border.color: lit ? root.bone : root.shade(root.bone, 0.5)
+                        antialiasing: true
+
+                        Behavior on color  {
+                            ColorAnimation {
+                                duration: Design.Motion.fast
+                            }
+                        }
                     }
                 }
             }
+
+            Repeater {
+                model: 4
+                delegate: Row {
+                    required property int index
+                    readonly property string move: [comboIndicator.light, comboIndicator.heavy, comboIndicator.jump, comboIndicator.special][index]
+                    readonly property string action: ["commander.primary_action", "commander.heavy_action", "commander.jump", "commander.special_action"][index]
+                    readonly property bool both: index === 0 && move === comboIndicator.heavy
+                    readonly property bool repeatMove: (index === 1 && move === comboIndicator.light) || (index === 3 && (move === comboIndicator.light || move === comboIndicator.heavy))
+                    readonly property string shortcut: both ? root.combo_key(action) + " / " + root.combo_key("commander.heavy_action") : root.combo_key(action)
+                    objectName: "rpgComboChoice" + index
+                    visible: comboIndicator.choices && move !== "" && !repeatMove
+                    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                    spacing: root.scaled(6)
+
+                    Keycap {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: parent.shortcut
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.combo_move(parent.move)
+                        color: root.bone
+                        font.family: Design.Typography.family
+                        font.pixelSize: root.fontSize(Design.Typography.label)
+                        font.weight: Design.Typography.bold
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            objectName: "rpgComboWindow"
+            visible: comboIndicator.choices
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width * comboIndicator.remaining
+            height: Math.max(2, root.scaled(3))
+            color: root.bronzeBright
         }
     }
 
@@ -849,13 +908,13 @@ Item {
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.verticalCenter
-        anchors.bottomMargin: root.scaled(78)
+        anchors.bottomMargin: root.scaled(128)
         width: calloutLabel.implicitWidth + root.scaled(34)
         height: calloutLabel.implicitHeight + root.scaled(12)
-        visible: root.guardBroken || root.punishActive || root.finisherReady
-        opacity: visible ? 1.0 : 0.0
+        visible: !root.equipmentOpen && (root.guardBroken || root.unblockable || (!root.bowStance && root.punishActive))
 
-        readonly property color toneColor: root.guardBroken ? root.ember : (root.punishActive ? Design.Theme.warning : root.bronzeBright)
+        readonly property bool danger: root.guardBroken || root.unblockable
+        readonly property color toneColor: danger ? root.ember : root.bronzeBright
 
         Behavior on opacity  {
             NumberAnimation {
@@ -863,25 +922,38 @@ Item {
             }
         }
 
-        Rectangle {
-            anchors.fill: parent
-            radius: Design.Metrics.radiusSmall
-            color: root.shade(root.iron, 0.62)
-            border.width: Design.Metrics.borderThin
-            border.color: root.shade(combatCallout.toneColor, 0.55)
+        Slip {
+            tone: combatCallout.toneColor
         }
 
         Text {
             id: calloutLabel
             anchors.centerIn: parent
-            text: root.guardBroken ? qsTr("GUARD BROKEN") : (root.punishActive ? qsTr("PUNISH") : qsTr("FINISHER"))
+            objectName: "rpgCombatCalloutLabel"
+            text: {
+                if (root.guardBroken)
+                    return qsTr("GUARD BROKEN");
+                if (root.unblockable)
+                    return qsTr("%1  DODGE").arg(root.key_for("commander.dodge"));
+                var attack = root.key_for("commander.primary_action");
+                return qsTr("%1  RIPOSTE").arg(attack);
+            }
             color: combatCallout.toneColor
             font.family: Design.Typography.family
             font.pixelSize: root.fontSize(Design.Typography.label)
             font.weight: Design.Typography.bold
-            font.letterSpacing: Design.Typography.trackingWide
             style: Text.Outline
             styleColor: root.shade(root.iron, 0.8)
+        }
+
+        Rectangle {
+            objectName: "rpgRiposteWindow"
+            visible: root.punishActive && !combatCallout.danger
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width * root.cooldown_ratio("punish_window_remaining", "punish_window_duration")
+            height: Math.max(2, root.scaled(3))
+            color: combatCallout.toneColor
         }
     }
 
@@ -904,12 +976,7 @@ Item {
         opacity: 0.0
         visible: opacity > 0.0
 
-        Rectangle {
-            anchors.fill: parent
-            radius: Design.Metrics.radiusSmall
-            color: root.shade(root.iron, 0.88)
-            border.width: Design.Metrics.borderThin
-            border.color: root.shade(root.bronzeBright, 0.85)
+        Slip {
         }
 
         Text {
@@ -920,7 +987,6 @@ Item {
             font.family: Design.Typography.family
             font.pixelSize: root.fontSize(Design.Typography.label)
             font.weight: Design.Typography.bold
-            font.letterSpacing: Design.Typography.trackingWide
             style: Text.Outline
             styleColor: root.shade(root.iron, 0.92)
         }
@@ -1028,7 +1094,7 @@ Item {
         anchors.bottomMargin: root.scaled(18)
         width: takeRow.implicitWidth + root.scaled(28)
         height: takeRow.implicitHeight + root.scaled(14)
-        opacity: present && !equipmentBag.open ? (inReach ? 1.0 : 0.78) : 0.0
+        opacity: present && !equipmentBag.open && !comboIndicator.visible ? (inReach ? 1.0 : 0.78) : 0.0
         visible: opacity > 0.0
 
         Behavior on opacity  {
@@ -1037,12 +1103,8 @@ Item {
             }
         }
 
-        Rectangle {
-            anchors.fill: parent
-            radius: Design.Metrics.radiusSmall
-            color: root.shade(root.iron, 0.78)
-            border.width: takePrompt.inReach ? Math.max(1, root.scaled(2)) : Design.Metrics.borderThin
-            border.color: root.shade(takePrompt.tierColor, takePrompt.inReach ? 0.65 + 0.35 * root.slowPulse : 0.5)
+        Slip {
+            tone: takePrompt.inReach ? takePrompt.tierColor : "transparent"
         }
 
         Row {
@@ -1050,23 +1112,10 @@ Item {
             anchors.centerIn: parent
             spacing: root.scaled(10)
 
-            Rectangle {
+            Keycap {
                 visible: takePrompt.inReach
                 anchors.verticalCenter: parent.verticalCenter
-                width: takeKey.implicitWidth + root.scaled(12)
-                height: takeKey.implicitHeight + root.scaled(6)
-                radius: root.scaled(3)
-                color: root.shade(root.bronzeBright, 0.9)
-
-                Text {
-                    id: takeKey
-                    anchors.centerIn: parent
-                    text: root.key_for("commander.take_weapon")
-                    color: root.iron
-                    font.family: Design.Typography.family
-                    font.pixelSize: root.fontSize(Design.Typography.label)
-                    font.weight: Design.Typography.bold
-                }
+                text: root.key_for("commander.take_weapon")
             }
 
             WeaponIcon {
@@ -1108,7 +1157,7 @@ Item {
     }
 
     // Weapons taken since the pack was last opened.
-    Rectangle {
+    Item {
         id: newWeaponBadge
         objectName: "rpgNewWeaponBadge"
 
@@ -1116,20 +1165,19 @@ Item {
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.reservedBottom + root.scaled(8)
+        anchors.bottomMargin: root.reservedBottom + root.scaled(8) + (takePrompt.visible ? takePrompt.height + root.scaled(6) : 0)
         width: newWeaponLabel.implicitWidth + root.scaled(26)
         height: newWeaponLabel.implicitHeight + root.scaled(10)
-        radius: height / 2
-        color: root.shade(root.iron, 0.82)
-        border.width: Math.max(1, root.scaled(2))
-        border.color: root.shade(root.bronzeBright, 0.55 + 0.45 * root.slowPulse)
-        opacity: unseen > 0 && !equipmentBag.open ? 1.0 : 0.0
+        opacity: unseen > 0 && !equipmentBag.open && !comboIndicator.visible ? 1.0 : 0.0
         visible: opacity > 0.0
 
         Behavior on opacity  {
             NumberAnimation {
                 duration: Design.Motion.normal
             }
+        }
+
+        Slip {
         }
 
         Text {
@@ -1140,7 +1188,6 @@ Item {
             font.family: Design.Typography.family
             font.pixelSize: root.fontSize(Design.Typography.caption)
             font.weight: Design.Typography.bold
-            font.letterSpacing: Design.Typography.trackingWide
         }
     }
 
@@ -1156,6 +1203,7 @@ Item {
         unit: root.uiScale
         fontPixels: root.fontSize(Design.Typography.caption)
         bearings: root.compass_bearings()
+        focusName: targetPlate.visible ? String(root.status_value("focus_target_name", "")) : ""
         viewYaw: Number(root.status_value("view_yaw", 0))
         visible: width >= root.scaled(120) && root.status_value("has_commander", false) === true
     }
@@ -1170,30 +1218,50 @@ Item {
         width: Math.min(root.topWidth, controlsFlow.childrenRect.width + root.scaled(24))
         height: controlsFlow.childrenRect.height + root.scaled(12)
         opacity: 0.0
-        visible: opacity > 0.0 && root.topWidth >= root.scaled(144)
+        visible: opacity > 0.0 && !root.equipmentOpen && root.topWidth >= root.scaled(144)
 
         readonly property var entries: {
             var movement = [root.key_for("commander.move_forward"), root.key_for("commander.strafe_left"), root.key_for("commander.move_back"), root.key_for("commander.strafe_right")].join(" / ");
             var controls = [[movement, qsTr("Move")], [root.key_for("commander.primary_action"), root.bowStance ? qsTr("Draw, release to shoot") : qsTr("Strike")], [root.key_for("commander.secondary_action"), qsTr("Guard")]];
             if (!root.bowStance)
                 controls.push([root.key_for("commander.heavy_action"), qsTr("Heavy")]);
-            controls.push([root.key_for("commander.cycle_lock_on"), qsTr("Lock on")], [root.key_for("commander.dodge"), qsTr("Dodge")]);
-            if (root.status_value("can_switch_weapon", false) === true)
+            controls.push([root.key_for("commander.cycle_lock_on"), qsTr("Lock on")], [root.key_for("commander.dodge"), qsTr("Dodge")], [root.key_for("commander.jump"), qsTr("Jump")]);
+            if (root.canSwitchWeapon)
                 controls.push([root.key_for("commander.toggle_weapon"), qsTr("Swap weapon")]);
             controls.push([root.key_for("commander.equipment_bag"), qsTr("Equipment")], [root.key_for("global.toggle_control_mode"), qsTr("Army view")], [root.key_for("commander.pause"), qsTr("Pause")]);
             return controls;
         }
 
+        readonly property bool inCombat: root.lockedOn || root.guarding || root.bowDrawing || root.incomingStrength > 0 || root.status_value("is_attacking", false) === true
+
         function reveal() {
-            controlsStripFade.restart();
+            dismissControls.stop();
+            if (!inCombat)
+                controlsStripFade.restart();
         }
 
-        Rectangle {
-            anchors.fill: parent
-            radius: Design.Metrics.radiusMedium
-            color: root.shade(root.iron, 0.55)
-            border.width: Design.Metrics.borderThin
-            border.color: root.shade(root.bronze, 0.4)
+        function dismiss() {
+            if (controlsStripFade.running) {
+                controlsStripFade.stop();
+                dismissControls.restart();
+            }
+        }
+
+        onInCombatChanged: {
+            if (inCombat)
+                dismiss();
+        }
+
+        NumberAnimation {
+            id: dismissControls
+            target: controlsStrip
+            property: "opacity"
+            to: 0
+            duration: Design.Motion.fast
+        }
+
+        Slip {
+            fillOpacity: 0.82
         }
 
         Flow {
@@ -1210,36 +1278,15 @@ Item {
                 id: controlsRepeater
                 model: controlsStrip.entries
 
-                delegate: Row {
+                delegate: Design.IronKeyHint {
                     required property var modelData
 
-                    spacing: root.scaled(5)
-
-                    Rectangle {
-                        width: Math.max(root.scaled(18), keyLabel.implicitWidth + root.scaled(8))
-                        height: root.scaled(18)
-                        radius: Design.Metrics.radiusSmall
-                        color: root.shade(root.bronze, 0.9)
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        Text {
-                            id: keyLabel
-                            anchors.centerIn: parent
-                            text: modelData[0]
-                            color: root.iron
-                            font.family: Design.Typography.family
-                            font.pixelSize: root.fontSize(Design.Typography.caption)
-                            font.weight: Design.Typography.bold
-                        }
-                    }
-
-                    Text {
-                        text: modelData[1]
-                        color: root.shade(root.bone, 0.9)
-                        anchors.verticalCenter: parent.verticalCenter
-                        font.family: Design.Typography.family
-                        font.pixelSize: root.fontSize(Design.Typography.caption)
-                    }
+                    key: modelData[0]
+                    action: modelData[1]
+                    color: root.shade(root.bone, 0.9)
+                    columnSpacing: root.scaled(5)
+                    keySize: root.fontSize(Design.Typography.caption)
+                    actionSize: root.fontSize(Design.Typography.caption)
                 }
             }
         }
@@ -1254,7 +1301,7 @@ Item {
                 duration: Design.Motion.normal
             }
             PauseAnimation {
-                duration: 6500
+                duration: 5000
             }
             NumberAnimation {
                 target: controlsStrip
@@ -1266,8 +1313,15 @@ Item {
     }
 
     onVisibleChanged: {
-        if (root.visible)
+        if (root.visible) {
             controlsStrip.reveal();
+        } else {
+            controlsStripFade.stop();
+            dismissControls.stop();
+            controlsStrip.opacity = 0;
+            reset_feedback();
+            _prevCommanderId = -1;
+        }
     }
 
     Item {
@@ -1282,7 +1336,7 @@ Item {
 
         readonly property int edgeMargin: root.scaled(24)
 
-        Item {
+        Plate {
             id: vitalsPlate
             objectName: "rpgVitalsPlate"
 
@@ -1291,69 +1345,6 @@ Item {
             anchors.bottom: parent.bottom
             width: Math.min(root.scaled(372), root.width * 0.36)
             height: vitalsColumn.implicitHeight + 2 * root.scaled(11)
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -root.scaled(3)
-                radius: Design.Metrics.radiusLarge
-                color: root.shade(root.iron, 0.35)
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: Design.Metrics.radiusMedium
-                border.width: Design.Metrics.borderThin
-                border.color: root.shade(root.bronze, 0.75)
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0.0
-                        color: root.shade(Design.Theme.panelLeather, 0.94)
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: root.shade(root.iron, 0.96)
-                    }
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: Math.max(2, root.scaled(3))
-                radius: Design.Metrics.radiusSmall
-                color: "transparent"
-                border.width: Design.Metrics.borderThin
-                border.color: root.shade(root.bone, 0.1)
-            }
-
-            Repeater {
-                model: [{
-                        "h": "left",
-                        "v": "top"
-                    }, {
-                        "h": "right",
-                        "v": "top"
-                    }, {
-                        "h": "left",
-                        "v": "bottom"
-                    }, {
-                        "h": "right",
-                        "v": "bottom"
-                    }]
-
-                delegate: Rectangle {
-                    required property var modelData
-
-                    width: Math.max(2, root.scaled(3))
-                    height: width
-                    radius: width / 2
-                    color: root.shade(root.bronze, 0.8)
-                    anchors.left: modelData.h === "left" ? vitalsPlate.left : undefined
-                    anchors.right: modelData.h === "right" ? vitalsPlate.right : undefined
-                    anchors.top: modelData.v === "top" ? vitalsPlate.top : undefined
-                    anchors.bottom: modelData.v === "bottom" ? vitalsPlate.bottom : undefined
-                    anchors.margins: root.scaled(6)
-                }
-            }
 
             ColumnLayout {
                 id: vitalsColumn
@@ -1493,8 +1484,6 @@ Item {
                     ghostValue: root.healthRatio
                     ghostDuration: Design.Motion.reducedMotion ? 0 : 620
                     fillColor: Qt.darker(root.ember, 1.18)
-                    frameColor: root.bronze
-                    frameOpacity: 0.7
                     segments: 4
                 }
 
@@ -1510,8 +1499,7 @@ Item {
                         Layout.preferredHeight: root.scaled(10)
                         value: root.staminaRatio
                         fillColor: Qt.darker(Design.Theme.success, 1.35)
-                        frameColor: root.breathless ? root.ember : root.bronze
-                        frameOpacity: 0.4 + 0.6 * Math.max(root.staminaDenied, root.winded ? 0.7 : 0.0)
+                        alarm: Math.max(root.staminaDenied, root.winded ? 0.7 : 0.0)
                         crest: false
                         starved: root.winded || root.staminaRatio < 0.2
                     }
@@ -1520,12 +1508,11 @@ Item {
                         objectName: "rpgStaminaDenied"
 
                         text: root.breathless ? qsTr("Winded") : qsTr("Stamina")
-                        color: root.breathless ? root.ember : root.shade(root.bone, 0.7)
+                        color: root.breathless ? root.ember : Design.Theme.textSecondary
                         elide: Text.ElideRight
                         font.family: Design.Typography.family
                         font.pixelSize: root.fontSize(Design.Typography.caption)
                         font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
                 }
 
@@ -1535,7 +1522,7 @@ Item {
 
                     Layout.fillWidth: true
                     spacing: root.scaled(6)
-                    opacity: root.postureRatio > 0.05 || root.guardBroken ? 1.0 : 0.0
+                    opacity: root.postureRatio > 0.05 || root.guardBroken || root.guarding ? 1.0 : 0.56
 
                     Behavior on opacity  {
                         NumberAnimation {
@@ -1545,12 +1532,10 @@ Item {
 
                     RpgMeter {
                         Layout.fillWidth: true
-                        Layout.maximumWidth: vitalsColumn.width * 0.66
-                        Layout.preferredHeight: root.scaled(8)
+                        Layout.maximumWidth: vitalsColumn.width * 0.84
+                        Layout.preferredHeight: root.scaled(10)
                         value: root.postureRatio
                         fillColor: root.postureRatio > 0.75 ? root.ember : Design.Theme.warning
-                        frameColor: Design.Theme.warning
-                        frameOpacity: 0.35
                         crest: false
                         segments: 6
                     }
@@ -1558,18 +1543,17 @@ Item {
                     Text {
                         objectName: "rpgPostureLabel"
                         text: root.guardBroken ? qsTr("Guard broken") : qsTr("Posture")
-                        color: root.guardBroken || root.postureRatio > 0.75 ? root.ember : Design.Theme.warning
+                        color: root.guardBroken || root.postureRatio > 0.75 ? root.ember : Design.Theme.textSecondary
                         elide: Text.ElideRight
                         font.family: Design.Typography.family
                         font.pixelSize: root.fontSize(Design.Typography.caption)
                         font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
                 }
             }
         }
 
-        Item {
+        Plate {
             id: targetPlate
             objectName: "rpgTargetPlate"
 
@@ -1586,30 +1570,6 @@ Item {
             Behavior on opacity  {
                 NumberAnimation {
                     duration: Design.Motion.fast
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -root.scaled(3)
-                radius: Design.Metrics.radiusLarge
-                color: root.shade(root.iron, 0.35)
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: Design.Metrics.radiusMedium
-                border.width: Design.Metrics.borderThin
-                border.color: root.shade(root.lockedOn ? root.bronze : root.bone, root.lockedOn ? 0.7 : 0.24)
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0.0
-                        color: root.shade(Design.Theme.panelLeather, 0.9)
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: root.shade(root.iron, 0.94)
-                    }
                 }
             }
 
@@ -1636,12 +1596,12 @@ Item {
                     }
 
                     Text {
-                        text: qsTr("TARGET")
-                        color: root.shade(root.bone, 0.5)
+                        readonly property real distance: Number(root.status_value("focus_distance", 0))
+                        text: distance > 0 ? qsTr("%1 m").arg(distance.toFixed(1)) : qsTr("TARGET")
+                        color: root.targetInReach ? root.bronzeBright : root.shade(root.bone, 0.75)
                         font.family: Design.Typography.family
                         font.pixelSize: root.fontSize(Design.Typography.caption)
                         font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
 
                     Text {
@@ -1671,15 +1631,13 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.scaled(12)
                         value: root.targetRatio
+                        ghostValue: root.targetRatio
                         fillColor: root.targetPunishable ? root.bronzeBright : root.shade(root.bone, 0.78)
-                        frameColor: root.bone
-                        frameOpacity: 0.25
                         crest: false
                     }
 
                     Text {
-                        Layout.preferredWidth: root.scaled(38)
-                        text: qsTr("%1%").arg(Math.round(root.targetRatio * 100))
+                        text: String(root.status_value("focus_target_hp", 0))
                         color: root.shade(root.bone, 0.8)
                         horizontalAlignment: Text.AlignRight
                         font.family: Design.Typography.family
@@ -1697,7 +1655,6 @@ Item {
                     font.family: Design.Typography.family
                     font.pixelSize: root.fontSize(Design.Typography.caption)
                     font.weight: Design.Typography.bold
-                    font.letterSpacing: Design.Typography.trackingWide
                 }
             }
         }
@@ -1710,20 +1667,21 @@ Item {
             anchors.bottom: parent.bottom
             spacing: root.scaled(7)
 
-            readonly property int tileSize: root.scaled(70)
+            readonly property int tileCount: root.auraAvailable ? 5 : 4
+            readonly property real available: root.width - vitalsPlate.width - 2 * hudBand.edgeMargin - root.scaled(12) - (tileCount - 1) * abilityCooldowns.spacing
+            readonly property int tileSize: Math.min(root.scaled(86), Math.floor(available / tileCount))
 
-            Rectangle {
+            Item {
                 id: weaponStanceChip
                 objectName: "rpgWeaponStanceChip"
 
                 anchors.right: parent.right
                 width: stanceLabel.implicitWidth + root.scaled(18)
                 height: root.scaled(22)
-                radius: Design.Metrics.radiusSmall
-                color: root.shade(root.iron, 0.9)
-                border.width: Design.Metrics.borderThin
-                border.color: root.shade(root.bronze, 0.6)
-                visible: root.status_value("can_switch_weapon", false) === true
+                visible: root.canSwitchWeapon
+
+                Slip {
+                }
 
                 Text {
                     id: stanceLabel
@@ -1733,7 +1691,6 @@ Item {
                     font.family: Design.Typography.family
                     font.pixelSize: root.fontSize(Design.Typography.caption)
                     font.weight: Design.Typography.bold
-                    font.letterSpacing: Design.Typography.trackingWide
                 }
             }
 
@@ -1742,32 +1699,36 @@ Item {
                 objectName: "rpgAbilityCooldowns"
 
                 anchors.right: parent.right
-                spacing: root.scaled(9)
+                spacing: Math.max(1, root.scaled(2))
 
                 Repeater {
                     model: {
                         var tiles = [{
                                 "name": qsTr("SPECIAL"),
+                                "icon": "attack",
                                 "action": "commander.special_action",
                                 "cdKey": "shield_bash_cooldown_remaining",
                                 "totalKey": "shield_bash_cooldown",
                                 "readyKey": "shield_bash_ready"
                             }, {
                                 "name": qsTr("RUSH"),
+                                "icon": "run",
                                 "action": "commander.ability_vanguard_rush",
                                 "cdKey": "vanguard_rush_cooldown_remaining",
                                 "totalKey": "vanguard_rush_cooldown",
                                 "readyKey": "vanguard_rush_ready"
                             }, {
                                 "name": qsTr("WIND"),
+                                "icon": "heal",
                                 "action": "commander.ability_second_wind",
                                 "cdKey": "second_wind_cooldown_remaining",
                                 "totalKey": "second_wind_cooldown",
                                 "readyKey": "second_wind_ready"
                             }];
-                        if (root.status_value("aura_available", false) === true || root.status_value("aura_active", false) === true)
+                        if (root.auraAvailable)
                             tiles.push({
                                     "name": qsTr("AURA"),
+                                    "icon": "aura",
                                     "action": "commander.ability_aura",
                                     "cdKey": "aura_cooldown_remaining",
                                     "totalKey": "aura_cooldown",
@@ -1778,6 +1739,7 @@ Item {
                                 });
                         tiles.push({
                                 "name": qsTr("RALLY"),
+                                "icon": "rally",
                                 "action": "commander.rally",
                                 "cdKey": "rally_cooldown_remaining",
                                 "totalKey": "rally_cooldown",
@@ -1793,114 +1755,100 @@ Item {
 
                         readonly property real denied: root.deniedAction === abilityTile.modelData.action ? root.deniedPulse : 0.0
                         readonly property bool isActive: abilityTile.modelData.activeKey !== undefined && root.status_value(abilityTile.modelData.activeKey, false) === true
-                        readonly property bool isReady: !abilityTile.isActive && root.status_value(abilityTile.modelData.readyKey, true) === true
-                        readonly property real cdRatio: abilityTile.isActive ? (abilityTile.modelData.activeRemainingKey !== undefined ? 1.0 - root.cooldown_ratio(abilityTile.modelData.activeRemainingKey, abilityTile.modelData.activeTotalKey) : 0.0) : root.cooldown_ratio(abilityTile.modelData.cdKey, abilityTile.modelData.totalKey)
+                        readonly property bool special: abilityTile.modelData.action === "commander.special_action"
+                        readonly property bool bash: special && root.guarding
+                        readonly property string title: bash ? qsTr("BASH") : abilityTile.modelData.name
+                        readonly property bool isReady: !isActive && ((special && !bash) || root.status_value(modelData.readyKey, true) === true)
+                        readonly property real cdRatio: isReady ? 0 : isActive ? (abilityTile.modelData.activeRemainingKey !== undefined ? 1.0 - root.cooldown_ratio(abilityTile.modelData.activeRemainingKey, abilityTile.modelData.activeTotalKey) : 0.0) : root.cooldown_ratio(abilityTile.modelData.cdKey, abilityTile.modelData.totalKey)
 
                         objectName: "rpgAbilityTile_" + abilityTile.modelData.action
-                        width: Math.max(abilityColumn.tileSize, tileLabels.implicitWidth + root.scaled(22))
-                        height: Math.max(abilityColumn.tileSize, tileLabels.implicitHeight + keycap.height + root.scaled(20))
+                        width: abilityColumn.tileSize
+                        height: root.scaled(82)
+                        Accessible.name: keycapLabel.text + " " + title
+                        Accessible.description: isReady ? qsTr("Ready") : cooldownLabel.text
                         transform: Translate {
                             x: Design.Motion.reducedMotion ? 0 : Math.sin(abilityTile.denied * Math.PI * 6.0) * root.scaled(3) * abilityTile.denied
                         }
 
-                        Rectangle {
-                            id: tileFace
+                        Design.IronPlate {
                             anchors.fill: parent
-                            radius: Design.Metrics.radiusMedium
-                            border.color: abilityTile.denied > 0.0 ? root.ember : (abilityTile.isActive ? root.bronzeBright : (abilityTile.isReady ? root.shade(root.bronze, 0.95) : root.shade(root.bone, 0.24)))
-                            border.width: abilityTile.isActive || abilityTile.denied > 0.0 ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-                            clip: true
-                            gradient: Gradient {
-                                GradientStop {
-                                    position: 0.0
-                                    color: root.shade(Design.Theme.panelLeather, 0.94)
-                                }
-                                GradientStop {
-                                    position: 1.0
-                                    color: root.shade(root.iron, 0.96)
-                                }
-                            }
+                            fill: abilityTile.isActive ? Design.Theme.rowSelectedFill : Design.Theme.backgroundRaised
+                            fillOpacity: abilityTile.isReady ? 0.94 : 0.87
+                            recessed: !abilityTile.isReady
+                            bevel: 0
+                            edge: abilityTile.denied > 0.0 ? root.ember : "transparent"
+                            edgeWidth: abilityTile.denied > 0.0 ? Design.Metrics.borderFocus : 0
+                        }
+
+                        Rectangle {
+                            x: 2
+                            width: parent.width - 4
+                            height: (parent.height - 4) * (1.0 - abilityTile.cdRatio)
+                            y: parent.height - 2 - height
+                            visible: !abilityTile.isReady
+                            color: root.shade(abilityTile.isActive ? root.bronzeBright : root.bone, 0.11)
 
                             Rectangle {
-                                anchors.left: parent.left
-                                anchors.bottom: parent.bottom
-                                width: parent.width * (1.0 - abilityTile.cdRatio)
-                                height: Math.max(2, root.scaled(4))
-                                visible: !abilityTile.isReady && width > 0
-                                color: root.shade(root.bronze, 0.8)
-
-                                Behavior on width  {
-                                    NumberAnimation {
-                                        duration: Design.Motion.fast
-                                    }
-                                }
-                            }
-
-                            Behavior on border.color  {
-                                ColorAnimation {
-                                    duration: Design.Motion.normal
-                                }
+                                width: parent.width
+                                height: Math.max(1, root.scaled(2))
+                                color: root.shade(root.bone, 0.45)
                             }
                         }
 
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: Math.max(2, root.scaled(4))
-                            radius: Design.Metrics.radiusSmall
-                            color: "transparent"
-                            border.width: Design.Metrics.borderThin
-                            border.color: abilityTile.isReady ? root.shade(root.bone, 0.16) : "transparent"
+                        Design.IronVectorIcon {
+                            anchors.centerIn: parent
+                            anchors.verticalCenterOffset: -root.scaled(11)
+                            width: root.scaled(36)
+                            height: width
+                            iconId: abilityTile.bash ? "guard" : abilityTile.modelData.icon
+                            accent: abilityTile.modelData.icon === "heal" ? Design.Theme.success : Design.Theme.accent
+                            opacity: abilityTile.isReady ? 1 : 0.18
                         }
 
-                        Rectangle {
-                            id: keycap
+                        Text {
+                            id: cooldownLabel
+                            visible: !abilityTile.isReady
+                            anchors.centerIn: parent
+                            anchors.verticalCenterOffset: -root.scaled(10)
+                            text: {
+                                if (abilityTile.isActive && !abilityTile.modelData.activeRemainingKey)
+                                    return qsTr("ON");
+                                var key = abilityTile.isActive ? abilityTile.modelData.activeRemainingKey : abilityTile.modelData.cdKey;
+                                var seconds = Number(root.status_value(key, 0));
+                                return seconds > 0 && seconds < 1 ? seconds.toFixed(1) : String(Math.ceil(seconds));
+                            }
+                            color: abilityTile.isActive ? root.bronzeBright : root.bone
+                            font.family: Design.Typography.family
+                            font.pixelSize: root.fontSize(Design.Typography.heading)
+                            font.weight: Design.Typography.bold
+                        }
+
+                        Keycap {
+                            id: keycapLabel
+                            objectName: "rpgAbilityKey_" + abilityTile.modelData.action
                             anchors.top: parent.top
                             anchors.right: parent.right
-                            anchors.topMargin: root.scaled(6)
-                            anchors.rightMargin: root.scaled(6)
-                            width: Math.max(root.scaled(17), keycapLabel.implicitWidth + root.scaled(6))
-                            height: root.scaled(17)
-                            radius: Design.Metrics.radiusSmall
-                            color: abilityTile.isReady ? root.shade(root.bronze, 0.95) : root.shade(root.bone, 0.26)
-
-                            Text {
-                                id: keycapLabel
-                                objectName: "rpgAbilityKey_" + abilityTile.modelData.action
-                                anchors.centerIn: parent
-                                text: root.key_for(abilityTile.modelData.action)
-                                color: abilityTile.isReady ? root.iron : root.shade(root.bone, 0.6)
-                                font.family: Design.Typography.family
-                                font.pixelSize: root.fontSize(Design.Typography.caption)
-                                font.weight: Design.Typography.bold
-                            }
+                            anchors.margins: root.scaled(5)
+                            opacity: abilityTile.isReady ? 1 : 0.6
+                            text: root.key_for(abilityTile.modelData.action)
+                            pixelSize: root.fontSize(Design.Typography.caption)
                         }
 
-                        Column {
-                            id: tileLabels
+                        Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
-                            anchors.bottomMargin: root.scaled(9)
-                            spacing: root.scaled(2)
-
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: abilityTile.modelData.name
-                                color: abilityTile.isReady ? root.shade(root.bone, 0.96) : root.shade(root.bone, 0.62)
-                                font.family: Design.Typography.family
-                                font.pixelSize: root.fontSize(Design.Typography.label)
-                                font.weight: Design.Typography.bold
-                                font.letterSpacing: Design.Typography.trackingTitle
-                            }
-
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: abilityTile.isActive ? (abilityTile.modelData.activeRemainingKey !== undefined ? qsTr("ON %1").arg(Math.ceil(Number(root.status_value(abilityTile.modelData.activeRemainingKey, 0.0)))) : qsTr("ON")) : (abilityTile.isReady ? qsTr("READY") : Math.ceil(Number(root.status_value(abilityTile.modelData.cdKey, 0.0))).toString())
-                                color: abilityTile.isActive ? root.bronzeBright : (abilityTile.isReady ? root.shade(root.bronze, 0.95) : root.shade(root.bone, 0.72))
-                                font.family: Design.Typography.family
-                                font.pixelSize: root.fontSize(Design.Typography.caption)
-                                font.weight: Design.Typography.medium
-                                font.letterSpacing: Design.Typography.trackingTitle
-                            }
+                            anchors.bottomMargin: root.scaled(8)
+                            width: abilityTile.width - root.scaled(6)
+                            text: abilityTile.title
+                            horizontalAlignment: Text.AlignHCenter
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Math.round(root.fontSize(Design.Typography.label) * 0.8)
+                            elide: Text.ElideRight
+                            color: abilityTile.isReady ? root.bone : Design.Theme.textSecondary
+                            font.family: Design.Typography.family
+                            font.pixelSize: root.fontSize(Design.Typography.label)
+                            font.weight: Design.Typography.bold
+                            font.letterSpacing: Design.Typography.trackingNormal
                         }
                     }
                 }
@@ -1926,6 +1874,10 @@ Item {
             modeToast.show(qsTr("NO TARGET IN REACH"));
             return;
         }
+        if (action === "commander.jump" || action === "commander.dodge") {
+            staminaDeniedFade.restart();
+            return;
+        }
         root.deniedAction = action;
         deniedPulseFade.restart();
     }
@@ -1939,153 +1891,99 @@ Item {
         easing.type: Easing.InQuad
     }
 
-    property int _prevCommanderId: 0
+    property int _prevCommanderId: -1
     property string _prevCameraMode: ""
     property string _prevWeaponStance: ""
     property real _prevOutcomeAge: -1.0
     property int _prevRefusalSequence: -1
     property real _prevHealth: -1.0
     property int _prevBlowSequence: -1
-    property bool _prevAttacking: false
-    property bool _prevGuardBroken: false
-    property bool _prevPerfectGuard: false
-    property bool _prevDodge: false
+    property int _prevHitSequence: -1
     property bool _prevLockedTarget: false
 
-    onStatusChanged: {
-        var hp = root.healthRatio;
-        var attacking = root.status_value("is_attacking", false) === true;
-        var guardBroken = root.guardBroken;
-        var perfectGuard = root.status_value("perfect_guard_active", false) === true;
-        var dodgeActive = root.status_value("dodge_active", false) === true;
-        var hasLockedTarget = root.lockedOn;
-        var blowSequence = Number(root.status_value("blow_sequence", 0));
-        var struck = _prevBlowSequence >= 0 && blowSequence !== _prevBlowSequence;
-        var blowOutcome = Number(root.status_value("blow_outcome", 0));
-        // Outcomes: 0 hurt, 1 blocked, 2 perfect guard, 3 dodged, 4 guard broken.
-        // A parry and a dodge already have flashes of their own.
-        var hurt = blowOutcome === 0 || blowOutcome === 4;
-        if (struck && (hurt || blowOutcome === 1)) {
-            var weight = hurt ? Math.min(1.0, 0.35 + Number(root.status_value("blow_severity", 0.0)) * 8.0) : 0.4;
-            damageVignette.flash(true, Number(root.status_value("blow_screen_bearing", 0.0)), hurt ? root.ember : root.bronze, weight * 0.85);
+    function reset_feedback() {
+        focusProjected = false;
+        hitMarker.clear();
+        dodgeTrail.clear();
+        perfectGuardFlash.clear();
+        guardBreakShock.clear();
+        combatEntryFlash.clear();
+        damageDecay.stop();
+        damageVignette.opacity = 0;
+        woundFlashFade.stop();
+        woundFigure.struckRegion = -1;
+        modeToastFade.stop();
+        modeToast.opacity = 0;
+        deniedPulseFade.stop();
+        deniedPulse = 0;
+        staminaDeniedFade.stop();
+        staminaDenied = 0;
+    }
+
+    function show_blow() {
+        // RpgContactOutcome is recorded by the damage resolver after guard and
+        // evasion have been decided. A missed roll has no evasion signal.
+        var outcome = Number(status_value("blow_outcome", 0));
+        controlsStrip.dismiss();
+        if (outcome === 2) {
+            perfectGuardFlash.play();
+        } else if (outcome === 3) {
+            dodgeTrail.play();
+        } else {
+            var hurt = outcome !== 1;
+            var weight = hurt ? Math.min(1, 0.35 + Number(status_value("blow_severity", 0)) * 8) : 0.4;
+            damageVignette.flash(true, Number(status_value("blow_screen_bearing", 0)), hurt ? ember : bronze, weight * 0.85);
             if (hurt)
-                woundFigure.flash(Number(root.status_value("blow_region", 1)));
-        } else if (!struck && _prevHealth >= 0.0 && hp < _prevHealth) {
-            // Nobody struck this one, so its light follows what it cost and
-            // nothing else: the small ticks of a burn stay off the screen.
-            damageVignette.flash(false, 0.0, root.ember, (_prevHealth - hp) * 10.0 * 0.5);
+                woundFigure.flash(Number(status_value("blow_region", 1)));
+            if (outcome === 4)
+                guardBreakShock.play();
         }
-        _prevBlowSequence = blowSequence;
-        if (attacking && !_prevAttacking) {
-            attackSweep.opacity = 0.85;
-            attackSweepDecay.restart();
+    }
+
+    onStatusChanged: {
+        // Read a single snapshot. Derived properties may still refer to the
+        // previous poll when this signal runs.
+        var commanderId = Number(status_value("id", 0));
+        var hp = Number(status_value("health_ratio", 1));
+        var blow = Number(status_value("blow_sequence", 0));
+        var hit = Number(status_value("hit_confirm_sequence", 0));
+        var locked = status_value("focus_marker_locked", false) === true;
+        var cameraMode = String(status_value("camera_mode", ""));
+        var stance = String(status_value("weapon_stance", ""));
+        var outcomeAge = Number(status_value("last_input_outcome_age", 0));
+        var refusalSequence = Number(status_value("refusal_sequence", -1));
+        if (commanderId !== _prevCommanderId || !visible) {
+            if (_prevCommanderId >= 0)
+                reset_feedback();
+        } else {
+            if (blow !== _prevBlowSequence)
+                show_blow();
+            else if (hp < _prevHealth)
+                damageVignette.flash(false, 0, ember, (_prevHealth - hp) * 5);
+            if (hit !== _prevHitSequence) {
+                hitMarker.killed = status_value("recent_hit_killed", false) === true;
+                hitMarker.blocked = !hitMarker.killed && status_value("recent_hit_blocked", false) === true;
+                hitMarker.play();
+            }
+            if (locked && !_prevLockedTarget)
+                combatEntryFlash.play();
+            if (_prevCameraMode && cameraMode && cameraMode !== _prevCameraMode)
+                modeToast.show(cameraMode === "Close" ? qsTr("CAMERA  ·  CLOSE") : qsTr("CAMERA  ·  CHASE"));
+            if (_prevWeaponStance && stance && stance !== _prevWeaponStance)
+                modeToast.show(stance === "bow" ? qsTr("BOW DRAWN") : qsTr("BLADE DRAWN"));
+            if (Number(status_value("last_input_outcome", 0)) === 2 && outcomeAge < _prevOutcomeAge)
+                staminaDeniedFade.restart();
+            if (_prevRefusalSequence >= 0 && refusalSequence >= 0 && refusalSequence !== _prevRefusalSequence)
+                deny(String(status_value("refusal_action", "")));
         }
-        if (perfectGuard && !_prevPerfectGuard) {
-            combatEntryFlash.accentColor = root.bone;
-            combatEntryFlash.opacity = 0.24;
-            combatEntryDecay.restart();
-        }
-        if (guardBroken && !_prevGuardBroken) {
-            guardBreakShock.opacity = 0.26;
-            guardBreakDecay.restart();
-        }
-        if (dodgeActive && !_prevDodge) {
-            dodgeTrail.opacity = 0.42;
-            dodgeTrailDecay.restart();
-        }
-        var hasCommander = root.status_value("has_commander", false) === true;
-        var commanderId = hasCommander ? Number(root.status_value("id", 0)) : 0;
-        if (!hasCommander || commanderId !== _prevCommanderId) {
-            _prevCommanderId = commanderId;
-            _prevCameraMode = hasCommander ? String(root.status_value("camera_mode", "")) : "";
-            _prevWeaponStance = hasCommander ? String(root.status_value("weapon_stance", "")) : "";
-        }
-        var cameraMode = hasCommander ? String(root.status_value("camera_mode", "")) : "";
-        if (_prevCameraMode !== "" && cameraMode !== "" && cameraMode !== _prevCameraMode)
-            modeToast.show(cameraMode === "Close" ? qsTr("CAMERA  ·  CLOSE") : qsTr("CAMERA  ·  CHASE"));
-        _prevCameraMode = cameraMode;
-        var stance = hasCommander ? String(root.status_value("weapon_stance", "")) : "";
-        if (_prevWeaponStance !== "" && stance !== "" && stance !== _prevWeaponStance)
-            modeToast.show(stance === "bow" ? qsTr("BOW DRAWN") : qsTr("BLADE DRAWN"));
-        _prevWeaponStance = stance;
-        var outcomeAge = Number(root.status_value("last_input_outcome_age", 0.0));
-        if (Number(root.status_value("last_input_outcome", 0)) === 2 && _prevOutcomeAge >= 0.0 && outcomeAge < _prevOutcomeAge)
-            staminaDeniedFade.restart();
-        _prevOutcomeAge = outcomeAge;
-        var refusalSequence = Number(root.status_value("refusal_sequence", -1));
-        if (_prevRefusalSequence >= 0 && refusalSequence >= 0 && refusalSequence !== _prevRefusalSequence)
-            root.deny(String(root.status_value("refusal_action", "")));
-        _prevRefusalSequence = refusalSequence;
-        if (hasLockedTarget && !_prevLockedTarget) {
-            combatEntryFlash.accentColor = root.bronze;
-            combatEntryFlash.opacity = 0.14;
-            combatEntryDecay.restart();
-        }
+        _prevCommanderId = visible ? commanderId : -1;
         _prevHealth = hp;
-        _prevAttacking = attacking;
-        _prevGuardBroken = guardBroken;
-        _prevPerfectGuard = perfectGuard;
-        _prevDodge = dodgeActive;
-        _prevLockedTarget = hasLockedTarget;
-    }
-
-    Timer {
-        id: damageDecay
-        interval: 16
-        repeat: true
-        onTriggered: {
-            damageVignette.opacity = Math.max(0.0, damageVignette.opacity - 0.04);
-            if (damageVignette.opacity <= 0.0) {
-                damageDecay.stop();
-            }
-        }
-    }
-
-    Timer {
-        id: combatEntryDecay
-        interval: 16
-        repeat: true
-        onTriggered: {
-            combatEntryFlash.opacity = Math.max(0.0, combatEntryFlash.opacity - 0.025);
-            if (combatEntryFlash.opacity <= 0.0) {
-                combatEntryDecay.stop();
-            }
-        }
-    }
-
-    Timer {
-        id: attackSweepDecay
-        interval: 16
-        repeat: true
-        onTriggered: {
-            attackSweep.opacity = Math.max(0.0, attackSweep.opacity - 0.05);
-            if (attackSweep.opacity <= 0.0) {
-                attackSweepDecay.stop();
-            }
-        }
-    }
-
-    Timer {
-        id: dodgeTrailDecay
-        interval: 16
-        repeat: true
-        onTriggered: {
-            dodgeTrail.opacity = Math.max(0.0, dodgeTrail.opacity - 0.04);
-            if (dodgeTrail.opacity <= 0.0) {
-                dodgeTrailDecay.stop();
-            }
-        }
-    }
-
-    Timer {
-        id: guardBreakDecay
-        interval: 16
-        repeat: true
-        onTriggered: {
-            guardBreakShock.opacity = Math.max(0.0, guardBreakShock.opacity - 0.03);
-            if (guardBreakShock.opacity <= 0.0) {
-                guardBreakDecay.stop();
-            }
-        }
+        _prevBlowSequence = blow;
+        _prevHitSequence = hit;
+        _prevLockedTarget = locked;
+        _prevCameraMode = cameraMode;
+        _prevWeaponStance = stance;
+        _prevOutcomeAge = outcomeAge;
+        _prevRefusalSequence = refusalSequence;
     }
 }

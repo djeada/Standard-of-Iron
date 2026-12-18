@@ -8,6 +8,16 @@ const float k_lamp_reach = 5.0;
 const float k_lamp_height = 1.15;
 const float k_lamp_share = 0.72;
 const vec3 k_lamp_color = vec3(1.00, 0.61, 0.27);
+const float k_lamp_ground_gain = 2.6;
+
+// How much lamplight a patch of ground takes, 0..1, from the ground cover
+// mask: town paving, trodden yards and the foot of walls.
+float soi_lamp_ground(vec4 ground_cover) {
+  float yard = clamp(ground_cover.g - 1.0, 0.0, 1.0);
+  float town = clamp(ground_cover.g - 2.0, 0.0, 1.0);
+  float wall_foot = clamp(ground_cover.a - 1.0, 0.0, 1.0);
+  return clamp(wall_foot + town * 0.80 + yard * 0.55, 0.0, 1.0);
+}
 
 float soi_lamp_hash(vec2 p) {
   return fract(sin(dot(p, vec2(269.5, 183.3))) * 43758.5453);

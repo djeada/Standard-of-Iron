@@ -26,44 +26,44 @@ using Render::GL::Vertex;
 constexpr float k_two_pi = 2.0F * std::numbers::pi_v<float>;
 constexpr std::uint8_t k_head_bone = static_cast<std::uint8_t>(HumanoidBone::Head);
 constexpr std::uint8_t k_skin_role = 2;
-constexpr unsigned int k_eye_segments = 12;
-constexpr unsigned int k_detail_segments = 6;
-constexpr unsigned int k_stroke_segments = 8;
+constexpr unsigned int k_eye_segments = 16;
+constexpr unsigned int k_detail_segments = 8;
+constexpr unsigned int k_stroke_segments = 12;
 
 constexpr float k_head_radius = Render::GL::HumanProportions::HEAD_RADIUS;
 constexpr float k_eye_x = k_head_radius * 0.48F;
 constexpr float k_eye_y = -k_head_radius * 0.68F;
-constexpr QVector2D k_white_extent{0.0270F, 0.0190F};
-constexpr QVector2D k_iris_extent{0.0140F, 0.0160F};
-constexpr QVector2D k_pupil_extent{0.0072F, 0.0086F};
-constexpr QVector2D k_catchlight_offset{0.0056F, 0.0066F};
-constexpr float k_catchlight_radius = 0.0036F;
+constexpr QVector2D k_white_extent{0.0300F, 0.0210F};
+constexpr QVector2D k_iris_extent{0.0165F, 0.0180F};
+constexpr QVector2D k_pupil_extent{0.0105F, 0.0120F};
+constexpr QVector2D k_catchlight_offset{-0.0056F, 0.0066F};
+constexpr float k_catchlight_radius = 0.0044F;
 constexpr float k_eye_rim_lift = 0.0010F;
 constexpr float k_eye_bulge = 0.0016F;
 constexpr float k_catchlight_lift = 0.0008F;
 
-constexpr float k_lid_rise = 0.0172F;
-constexpr QVector2D k_lid_extent{0.0300F, 0.0046F};
+constexpr float k_lid_rise = 0.0188F;
+constexpr QVector2D k_lid_extent{0.0320F, 0.0046F};
 constexpr float k_lid_roll = 0.07F;
 constexpr float k_lid_rim_lift = 0.0018F;
 constexpr float k_lid_bulge = 0.0010F;
 
-constexpr float k_brow_rise = k_head_radius * 0.35F;
-constexpr QVector2D k_brow_extent{0.0270F, 0.0056F};
+constexpr float k_brow_rise = k_head_radius * 0.39F;
+constexpr QVector2D k_brow_extent{0.0320F, 0.0052F};
 constexpr float k_brow_roll = 0.035F;
 constexpr float k_brow_rim_lift = 0.0012F;
 constexpr float k_brow_bulge = 0.0022F;
 
 constexpr float k_skin_shade_uv = -5.0F;
-constexpr QVector2D k_socket_extent{0.0390F, 0.0285F};
-constexpr float k_socket_shade = 0.80F;
-constexpr float k_socket_edge_shade = 0.93F;
+constexpr QVector2D k_socket_extent{0.0420F, 0.0310F};
+constexpr float k_socket_shade = 0.74F;
+constexpr float k_socket_edge_shade = 1.0F;
 constexpr QVector2D k_under_lip_extent{0.0150F, 0.0034F};
 constexpr float k_under_lip_drop = 0.0098F;
-constexpr float k_under_lip_shade = 0.82F;
+constexpr float k_under_lip_shade = 0.88F;
 
 constexpr float k_mouth_y = -k_head_radius * 1.23F;
-constexpr QVector2D k_mouth_extent{0.0185F, 0.0040F};
+constexpr QVector2D k_mouth_extent{0.0220F, 0.0030F};
 constexpr float k_mouth_rim_lift = 0.0010F;
 constexpr float k_mouth_bulge = 0.0006F;
 
@@ -241,9 +241,14 @@ private:
            float shade = 0.0F) {
     float const c = std::cos(f.roll);
     float const s = std::sin(f.roll);
-    QVector2D const xy = f.centre + QVector2D((c * local.x()) - (s * local.y()),
-                                              (s * local.x()) + (c * local.y()));
+    QVector2D xy = f.centre + QVector2D((c * local.x()) - (s * local.y()),
+                                        (s * local.x()) + (c * local.y()));
     QVector2D const unit(local.x() / f.extent.x(), local.y() / f.extent.y());
+    if (role == k_humanoid_hair_role) {
+      xy.setY(xy.y() + 0.0038F * (1.0F - unit.x() * unit.x()));
+    } else if (tone == FaceFeatureTone::Mouth) {
+      xy.setY(xy.y() + 0.0014F * unit.x() * unit.x());
+    }
     float const t = std::clamp(1.0F - unit.lengthSquared(), 0.0F, 1.0F);
     QVector3D normal;
     QVector3D const skin = surface(xy, normal);
@@ -252,16 +257,21 @@ private:
     Vertex v{};
     v.position = {p.x(), p.y(), p.z()};
     v.normal = {normal.x(), normal.y(), normal.z()};
-    v.tex_coord = role != k_skin_role ? std::array<float, 2>{0.0F, 0.0F}
-                  : shade > 0.0F      ? std::array<float, 2>{k_skin_shade_uv, shade}
-                                      : std::array<float, 2>{k_face_feature_uv,
-                                                             static_cast<float>(tone)};
-    if (role == k_skin_role && shade == 0.0F && tone != FaceFeatureTone::Mouth) {
-      // The eye, reflection and lash all use the same curved lid coordinate.
-      // Keep it inside the face feature band read by character_shading.glsl.
-      float const across = (std::abs(xy.x()) - k_eye_x) / k_white_extent.x();
+    // Fractional coordinates leave the tone intact when rounded. All layers
+    // of an eye share one coordinate system so their seams move together.
+    if (role == k_humanoid_hair_role) {
+      v.tex_coord = {-6.0F + 0.25F * unit.x(), unit.y()};
+    } else if (shade > 0.0F) {
+      v.tex_coord = {k_skin_shade_uv, shade};
+    } else if (tone == FaceFeatureTone::Mouth) {
+      v.tex_coord = {k_face_feature_uv + 0.25F * unit.y(),
+                     static_cast<float>(tone) + 0.25F * unit.x()};
+    } else {
+      float const across =
+          (xy.x() - std::copysign(k_eye_x, xy.x())) / k_white_extent.x();
       float const height = (xy.y() - k_eye_y) / k_white_extent.y();
-      v.tex_coord[0] += 0.25F * (height - 0.16F * across * across);
+      v.tex_coord = {k_face_feature_uv + 0.25F * (height - 0.16F * across * across),
+                     static_cast<float>(tone) + 0.25F * across};
     }
     v.color_role = role;
     v.bone_indices = {k_head_bone, 0U, 0U, 0U};
@@ -327,6 +337,12 @@ auto build_humanoid_head_shell_mesh(HumanoidHeadShell shell)
     // head's normal is what comes out.
     QVector3D const n = (humanoid_head_normal(p) * shape.radii).normalized();
     v.normal = {n.x(), n.y(), n.z()};
+    // Store warmth in head space, so colour stays attached through a turn.
+    float const x = (std::abs(p.x()) - 0.077F) / 0.045F;
+    float const y = (p.y() + 0.092F) / 0.027F;
+    float const cheek = std::clamp(1.0F - x * x - y * y, 0.0F, 1.0F);
+    float const warmth = shell == HumanoidHeadShell::Nose ? 0.64F : cheek;
+    v.tex_coord = {-4.0F, p.z() > 0.05F ? warmth : 0.0F};
     for (std::size_t other = 0; other < shells.size(); ++other) {
       if (other != self && shell_level(shells[other].shape, p) < k_hidden_margin) {
         hidden[i] = true;

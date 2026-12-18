@@ -16,7 +16,6 @@ Rectangle {
     readonly property bool compact: cardWidth < Design.A11y.scaled(110)
     readonly property bool compactHeight: panel !== null && panel.height > 0 && panel.height < Design.A11y.scaled(205)
     readonly property string item_type: spec.item_type
-    readonly property var hs: StyleGuide.historical
 
     property var construction_info: panel ? panel.get_construction_info(item_type) : ({})
     property var card_state: panel ? panel.construction_card_state(builder_prod, construction_info, item_type) : ({
@@ -42,11 +41,13 @@ Rectangle {
     width: cardWidth
     implicitHeight: Math.max(Design.A11y.scaled(card.compactHeight ? 70 : 84), cardContent.implicitHeight + Design.Metrics.space4 * 2)
     height: implicitHeight
-    radius: Design.Metrics.radiusMedium
-    color: panel ? panel.recruit_card_color(is_enabled, is_hovered) : "transparent"
-    border.color: panel ? panel.recruit_card_border(is_enabled, is_hovered) : "transparent"
-    border.width: is_hovered && is_enabled ? 2 : 1
+    color: "transparent"
     opacity: is_enabled ? 1 : 0.65
+
+    Design.IronRowFace {
+        anchors.fill: parent
+        hovered: card.is_hovered && card.is_enabled
+    }
 
     Column {
         id: cardContent
@@ -102,13 +103,10 @@ Rectangle {
             Repeater {
                 model: panel ? panel.cost_entries(0, card.construction_info.resource_costs || {}, false) : []
 
-                delegate: Rectangle {
+                delegate: Design.IronWell {
                     width: costRow.implicitWidth + Design.Metrics.space4
                     height: costRow.implicitHeight + Design.Metrics.space2
-                    radius: Design.Metrics.radiusLarge
-                    color: card.is_enabled ? Qt.alpha(Design.Theme.panelLeather, 0.8) : Qt.alpha(Design.Theme.panelIron, 0.6)
-                    border.color: card.is_enabled ? hs.bronze : Design.Theme.borderSubtle
-                    border.width: Design.Metrics.borderThin
+                    fillOpacity: card.is_enabled ? 0.85 : 0.5
 
                     Row {
                         id: costRow

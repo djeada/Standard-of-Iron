@@ -230,6 +230,19 @@ TEST_F(InputBindingsTest, UnbindingIsRememberedSeparatelyFromNeverHavingChanged)
                   .isEmpty());
 }
 
+TEST_F(InputBindingsTest, WatchTargetsCanBeCycledAndReboundInCommanderMode) {
+  auto* bindings = InputBindings::instance();
+  const auto action = QStringLiteral("commander.next_watch_target");
+  const auto commander = QString::fromLatin1(InputBindings::kContextCommander);
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_O, Qt::NoModifier, commander),
+            QStringList{action});
+  ASSERT_TRUE(bindings->assign(action, QStringLiteral("Ctrl+O")));
+  EXPECT_FALSE(
+      bindings->actions_for_key(Qt::Key_O, Qt::NoModifier, commander).contains(action));
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_O, Qt::ControlModifier, commander),
+            QStringList{action});
+}
+
 TEST_F(InputBindingsTest, KeyResolutionHonoursTheActiveContext) {
   auto* bindings = InputBindings::instance();
 

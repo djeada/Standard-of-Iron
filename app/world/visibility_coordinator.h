@@ -71,6 +71,8 @@ public:
 
   void update(bool spectator_mode);
 
+  void reveal_to_spectator() { m_visibility.reveal_all(); }
+
   void publish_current_frame(bool force = false);
   void clear_presenters();
 

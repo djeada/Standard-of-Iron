@@ -93,14 +93,11 @@ auto CommanderRuntime::checkpoint_fields(Runtime& runtime) {
                   targets.m_lock_spring_yaw,
                   targets.m_lock_spring_yaw_valid,
                   targets.m_lock_manual_override_timer,
-                  guard.m_guard_was_active,
+                  guard.m_guard_press_consumed,
                   guard.m_blows_adopted,
                   guard.m_blow_sequence_seen,
-                  strike.m_combo_miss_timer,
                   strike.m_primary_held_duration,
                   strike.m_held_restart_delay,
-                  strike.m_hits_adopted,
-                  strike.m_observed_action_hit_count,
                   input.m_carried_primary_press,
                   input.m_carried_jump_press,
                   input.m_carried_dodge_press,
@@ -108,11 +105,22 @@ auto CommanderRuntime::checkpoint_fields(Runtime& runtime) {
 }
 
 auto CommanderRuntime::capture_checkpoint() const -> QJsonObject {
+  auto const& rush = m_abilities.m_rush;
   const auto vector = [](const QVector3D& value) {
     return Game::CheckpointValues::write(value.x(), value.y(), value.z());
   };
   return {{"state", Game::CheckpointValues::write_tuple(checkpoint_fields(*this))},
+          {"lock_bearing",
+           m_targeting.m_lock_bearing ? QJsonValue(*m_targeting.m_lock_bearing)
+                                      : QJsonValue(QJsonValue::Null)},
           {"velocity", vector(m_locomotion.m_planar_velocity)},
+          {"rush",
+           Game::CheckpointValues::write(rush.travel.x(),
+                                         rush.travel.z(),
+                                         rush.duration,
+                                         rush.elapsed,
+                                         rush.target_id,
+                                         rush.target_slot)},
           {"dodge", vector(m_locomotion.m_dodge_direction)},
           {"leap",
            Game::CheckpointValues::write(
@@ -138,8 +146,35 @@ auto CommanderRuntime::restore_checkpoint(const QJsonObject& state) -> bool {
     m_locomotion.m_dodge_span = leap.x();
     m_locomotion.m_dodge_reach = leap.y();
   }
-  return Game::CheckpointValues::read_tuple(state.value("state"),
-                                            checkpoint_fields(*this)) &&
+  auto const bearing = state.value("lock_bearing");
+  m_targeting.m_lock_bearing.reset();
+  if (bearing.isDouble()) {
+    m_targeting.m_lock_bearing = static_cast<float>(bearing.toDouble());
+  }
+  auto& rush = m_abilities.m_rush;
+  rush = {};
+  if (state.contains("rush")) {
+    float dx = 0.0F;
+    float dz = 0.0F;
+    if (!Game::CheckpointValues::read(state.value("rush"),
+                                      dx,
+                                      dz,
+                                      rush.duration,
+                                      rush.elapsed,
+                                      rush.target_id,
+                                      rush.target_slot) ||
+        rush.elapsed < 0.0F || rush.duration < rush.elapsed) {
+      return false;
+    }
+    rush.travel = {dx, 0.0F, dz};
+  }
+  auto row = state.value("state").toArray();
+  if (row.size() == 46) {
+    row.removeAt(41); // Contact speed is consumed directly now.
+    row.removeAt(40);
+    row.removeAt(37); // Older runtimes also measured time since the last press.
+  }
+  return Game::CheckpointValues::read_tuple(row, checkpoint_fields(*this)) &&
          vector(state.value("velocity"), m_locomotion.m_planar_velocity) &&
          vector(state.value("dodge"), m_locomotion.m_dodge_direction) &&
          vector(state.value("carried_dodge"), m_input_port.m_carried_dodge_direction);
@@ -149,6 +184,7 @@ void CommanderRuntime::release_all_input() {
   m_input_port.release_all();
   m_locomotion.release_input();
   m_strike.release_input();
+  m_abilities.reset();
   m_cancel_held_draw = true;
 }
 
@@ -164,7 +200,6 @@ void CommanderRuntime::reset() {
   m_targeting.reset();
   m_defence.reset();
   m_strike.reset();
-  m_abilities.reset();
 }
 
 void CommanderRuntime::release_for_rally() {
@@ -176,7 +211,6 @@ void CommanderRuntime::release_for_rally() {
   m_targeting.reset();
   m_defence.reset();
   m_strike.reset();
-  m_abilities.reset();
 }
 
 void CommanderRuntime::toggle_close_camera_mode(Engine::Core::World& world,
@@ -263,6 +297,7 @@ auto CommanderRuntime::hold_for_rally(const CommanderHandles& body, float dt) ->
   body.commander_data->fpv_motion_requested = false;
 
   m_input_port.release_for_rally();
+  m_abilities.reset();
   m_locomotion.hold_for_rally();
   follow_body_while_rallying(wrap_angle_degrees(body.transform.rotation.y), dt);
 
@@ -293,13 +328,10 @@ void CommanderRuntime::steer_view(Engine::Core::World& world,
                                   Engine::Core::Entity& commander,
                                   float dt) {
   auto const& tick = m_input_port.tick();
-  set_view_yaw(m_targeting.steer_view_toward_lock(world,
-                                                  commander,
-                                                  {.view_yaw = m_view_yaw,
-                                                   .run = tick.run,
-                                                   .backward = tick.backward,
-                                                   .dodge_pressed = tick.dodge_pressed,
-                                                   .dt = dt}));
+  set_view_yaw(m_targeting.steer_view_toward_lock(
+      world,
+      commander,
+      {.view_yaw = m_view_yaw, .run = tick.run, .backward = tick.backward, .dt = dt}));
 
   if (m_targeting.locked_id() == 0) {
 
@@ -331,6 +363,9 @@ auto CommanderRuntime::advance_jump_stage(const CommanderHandles& body,
        .staggered = facts.staggered(),
        .slipping = slipping});
   m_input_port.record_jump(jump.edge);
+  if (jump.edge == EdgeOutcome::Exhausted) {
+    m_abilities.refuse("commander.jump", body.unit.owner_id);
+  }
   if (hold_press) {
     m_input_port.carry_jump_edge();
   } else {
@@ -350,22 +385,33 @@ auto CommanderRuntime::start_dodge_stage(Engine::Core::World& world,
                                       motion.right_axis,
                                       body.transform,
                                       m_targeting.locked_position(world));
+  if (!tick.dodge_pressed) {
+    return basis;
+  }
+  float const strike_wait = facts.attack_animation_active
+                                ? body_allows_now(body.entity).dodge_wait_fraction *
+                                      facts.active_action->action_duration
+                                : 0.0F;
   bool const hold_press =
-      tick.dodge_pressed &&
-      (facts.recovering_soon() ||
-       m_locomotion.frees_within(body, k_commander_movement_buffer_seconds));
-  m_input_port.record_dodge(
-      m_locomotion.try_start_dodge(body,
-                                   {.pressed = tick.dodge_pressed && !hold_press,
-                                    .staggered = facts.staggered(),
-                                    .has_direction = tick.has_dodge_direction,
-                                    .direction = tick.dodge_direction,
-                                    .move = basis.move,
-                                    .forward = basis.forward},
-                                   m_latency_probe));
+      facts.recovering_soon() ||
+      m_locomotion.frees_within(body, k_commander_movement_buffer_seconds) ||
+      (strike_wait > 0.0F && strike_wait <= k_commander_movement_buffer_seconds);
+  DodgeStartInput const dodge{.pressed = true,
+                              .staggered = facts.staggered(),
+                              .has_direction = tick.has_dodge_direction,
+                              .direction = tick.dodge_direction,
+                              .move = basis.move,
+                              .forward = basis.forward};
   if (hold_press) {
-    m_input_port.carry_dodge_edge();
+    // Keep the intended escape vector even if the player releases the key
+    // or the lock swings around before the weapon clears.
+    m_input_port.carry_dodge_edge(dodge.resolved_direction());
   } else {
+    auto const edge = m_locomotion.try_start_dodge(body, dodge, m_latency_probe);
+    m_input_port.record_dodge(edge);
+    if (edge == EdgeOutcome::Exhausted) {
+      m_abilities.refuse("commander.dodge", body.unit.owner_id);
+    }
     m_input_port.clear_dodge_edge();
   }
   return basis;
@@ -395,19 +441,26 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
                                           out.previous_position.z());
 
   m_locomotion.decay_dodge_kick(dt);
+  bool const was_airborne = CommanderLocomotion::airborne(body);
   out.jump_active = advance_jump_stage(body, facts, slope.too_steep);
   CommanderDefence::advance_upkeep(body.entity, tick.guard_held, dt);
   auto const basis = start_dodge_stage(world, body, facts, out);
+  if (facts.staggered() || out.jump_active ||
+      m_locomotion.dodge_state() != DodgeState::None) {
+    m_abilities.reset();
+  }
 
   out.report = m_locomotion.advance_motion(
       body,
       m_motor,
       {.move = facts.staggered() ? QVector3D() : basis.move,
+       .rush_step = m_abilities.rush_step(world, body, dt),
        .forward_axis = out.forward_axis,
        .right_axis = out.right_axis,
        .run_held = tick.run,
        .drawing_bow = facts.drawing_bow,
        .jump_active = out.jump_active,
+       .jump_started = out.jump_active && !was_airborne,
        .squared_up = squared_up(facts),
        .wading = world.try_get<Engine::Core::WadingComponent>(body.entity.get_id()),
        .slope_grade = slope.grade,
@@ -429,6 +482,8 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
     out.report.source = CommanderDisplacementSource::StrikeLunge;
   }
   settle_feet(body, out.previous_position, ground_before, dt);
+  out.jump_active = CommanderLocomotion::airborne(body);
+  m_abilities.resolve_rush(world, body, out.report.blocked);
   m_locomotion.commit_motion(out.report, out.forward_axis, out.right_axis, dt);
   return out;
 }
@@ -539,8 +594,7 @@ void CommanderRuntime::activate_abilities(Engine::Core::World& world,
   context.dodging = m_locomotion.dodge_state() != DodgeState::None;
   context.airborne = CommanderLocomotion::airborne(body);
   context.targeting = &m_targeting;
-  context.motor = &m_motor;
-  static_cast<void>(m_abilities.activate(request, context));
+  m_abilities.activate(request, context);
 }
 
 void CommanderRuntime::queue_pressed_intents(
@@ -583,29 +637,23 @@ auto CommanderRuntime::dispatch_front_intent(
                                        body.transform.position.y,
                                        body.transform.position.z)},
       m_targeting,
-      body.entity,
       intents,
       {.feedback = m_feedback, .probe = m_latency_probe});
 }
 
-void CommanderRuntime::advance_swing(const CommanderHandles& body, float dt) {
+void CommanderRuntime::advance_swing(const CommanderHandles& body,
+                                     float look_delta_x,
+                                     float dt) {
   auto const& tick = m_input_port.tick();
-  m_strike.advance_melee(
-      body.entity,
-      {.aim_delta_x = rightward_look_delta(m_view_yaw, m_previous_yaw),
-       .aim_delta_y = m_view_pitch - m_previous_pitch,
-       .view_pitch = m_view_pitch,
-       .move_right_axis = m_locomotion.move_right_axis(),
-       .move_forward_axis = m_locomotion.move_forward_axis(),
-       .primary_held = tick.primary_held,
-       .guard_held = tick.guard_held,
-       .dt = dt});
-  m_previous_yaw = m_view_yaw;
-  m_previous_pitch = m_view_pitch;
-
-  if (auto const kick = m_strike.observe_hits(body.entity); kick.has_value()) {
-    m_impact_kick += *kick;
-  }
+  m_strike.advance_melee(body.entity,
+                         {.aim_delta_x = look_delta_x,
+                          .aim_delta_y = m_view_pitch - m_previous_pitch,
+                          .view_pitch = m_view_pitch,
+                          .move_right_axis = m_locomotion.move_right_axis(),
+                          .move_forward_axis = m_locomotion.move_forward_axis(),
+                          .primary_held = tick.primary_held,
+                          .guard_held = tick.guard_held,
+                          .dt = dt});
 }
 
 auto CommanderRuntime::advance_strike(Engine::Core::World& world,
@@ -615,20 +663,22 @@ auto CommanderRuntime::advance_strike(Engine::Core::World& world,
                                       Engine::Core::EntityID commander_id,
                                       int owner,
                                       float dt) -> std::optional<QueueOutcome> {
-  m_strike.advance_hold_timers(body.commander_data,
-                               m_input_port.tick().primary_held,
-                               facts.attack_animation_active,
-                               dt);
+  m_impact_kick += CommanderStrike::take_impact(body.entity);
+  m_strike.advance_hold_timers(m_input_port.tick().primary_held, dt);
 
   QueueOutcome queue;
   queue.intents = CommanderStrike::open_queue(body.entity, dt);
   queue.dodge_grace_remaining = CommanderDefence::advance_dodge_grace(body.entity, dt);
 
   bool const waiting_for_release = aim != nullptr && aim->relaxed_from_overhold;
+  bool const rolling = m_locomotion.dodge_state() == DodgeState::Rolling;
   bool const body_can_take_input =
-      m_locomotion.dodge_state() != DodgeState::Rolling && !waiting_for_release;
+      !rolling && !m_abilities.rushing() && !waiting_for_release;
+  float const time_to_attack =
+      rolling ? m_locomotion.dodge_timer() : m_abilities.rush_remaining();
 
-  if (queue.intents != nullptr && body_can_take_input) {
+  if (queue.intents != nullptr && !waiting_for_release &&
+      time_to_attack <= k_commander_movement_buffer_seconds) {
     queue_pressed_intents(body, *queue.intents, aim);
   }
   m_input_port.settle_primary_press();
@@ -638,7 +688,7 @@ auto CommanderRuntime::advance_strike(Engine::Core::World& world,
     return std::nullopt;
   }
 
-  advance_swing(body, dt);
+  advance_swing(body, facts.look_delta_x, dt);
   return queue;
 }
 
@@ -676,7 +726,7 @@ void CommanderRuntime::record_trace(const CommanderHandles& body,
                      .primary_held_duration = m_strike.primary_held_duration(),
                      .view_yaw = m_view_yaw,
                      .view_pitch = m_view_pitch,
-                     .previous_view_yaw = m_previous_yaw,
+                     .look_delta_yaw = -facts.look_delta_x,
                      .previous_view_pitch = m_previous_pitch},
                     {.transform = body.transform,
                      .direct_control = body.commander_data != nullptr &&
@@ -768,6 +818,8 @@ auto CommanderRuntime::advance_combat(Engine::Core::World& world,
   if (m_trace_enabled) {
     record_trace(body, facts, motion, *queue, sync.traced_stamina, dt);
   }
+  m_previous_yaw = m_view_yaw;
+  m_previous_pitch = m_view_pitch;
   return true;
 }
 
@@ -798,7 +850,7 @@ auto CommanderRuntime::advance(Engine::Core::World& world,
   }
   m_impact_kick = 0.0F;
   auto const body = resolve_handles(*commander, *transform, *unit);
-  auto const facts = read_tick_facts(world, *commander);
+  auto facts = read_tick_facts(world, *commander);
 
   if (body.commander_data != nullptr && body.commander_data->flag_rally_in_progress &&
       !body.commander_data->fpv_controlled) {
@@ -812,6 +864,10 @@ auto CommanderRuntime::advance(Engine::Core::World& world,
   }
 
   steer_view(world, *commander, dt);
+  // A tracking camera mustn't drag the sword or lean the shield. Unlocked
+  // keyboard turns are intentional, just like mouse movement.
+  facts.look_delta_x = rightward_look_delta(
+      m_targeting.locked_id() != 0 ? frame.view_yaw : m_view_yaw, m_previous_yaw);
   m_motor.bind_world(&world);
   auto const motion = advance_motion(world, body, facts, dt);
   face_body(body, facts, motion, dt);

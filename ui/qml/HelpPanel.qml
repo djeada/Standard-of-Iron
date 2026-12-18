@@ -194,7 +194,6 @@ Item {
 
             Design.IronScreenHeader {
                 Layout.fillWidth: true
-                eyebrow: qsTr("CODEX · TACTICS, ECONOMY & COMMAND")
                 title: qsTr("Field Manual")
                 ruled: false
 
@@ -206,7 +205,7 @@ Item {
                 }
             }
 
-            Rectangle {
+            Design.IronPlate {
                 id: tabBar
 
                 readonly property int tab_padding: Design.Metrics.space24
@@ -228,9 +227,9 @@ Item {
                 objectName: "fieldManualTabs"
                 Layout.fillWidth: true
                 implicitHeight: tab_grid.implicitHeight
-                color: Design.Theme.backgroundRaised
-                border.width: Design.Metrics.borderThin
-                border.color: Design.Theme.borderSubtle
+                fill: Design.Theme.backgroundRaised
+                recessed: true
+                chamfer: Design.Metrics.chamferSmall
 
                 Grid {
                     id: tab_grid
@@ -244,22 +243,20 @@ Item {
                         model: root.tabs
                         onItemAdded: Qt.callLater(tabBar.refresh_widest)
 
-                        delegate: TabButton {
+                        delegate: Design.IronTab {
                             id: tab
 
                             required property int index
                             required property var modelData
 
                             readonly property real needed_width: bold_metrics.implicitWidth
-                            readonly property bool showFocusRing: visualFocus || (Design.A11y.alwaysShowFocus && activeFocus)
 
                             objectName: "fieldManualTab" + index
                             width: Math.floor(tab_grid.width / tabBar.columns)
-                            implicitHeight: Design.Metrics.controlHeight
+                            fontSize: Design.Typography.body
                             text: modelData
                             checkable: true
                             checked: root.current_tab === index
-                            Accessible.name: modelData
                             onNeeded_widthChanged: Qt.callLater(tabBar.refresh_widest)
                             onClicked: {
                                 if (root.current_tab !== index)
@@ -275,32 +272,6 @@ Item {
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.body
                                 font.weight: Design.Typography.medium
-                            }
-
-                            contentItem: Text {
-                                text: tab.modelData
-                                color: tab.checked ? Design.Theme.textPrimary : Design.Theme.textSecondary
-                                font.family: Design.Typography.family
-                                font.pixelSize: Design.Typography.body
-                                font.weight: tab.checked ? Design.Typography.medium : Design.Typography.regular
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                                elide: Text.ElideRight
-                            }
-
-                            background: Rectangle {
-                                color: tab.checked ? Design.Theme.panelIron : "transparent"
-                                border.width: tab.showFocusRing ? Design.Metrics.borderFocus : 0
-                                border.color: Design.Theme.focus
-
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.bottom: parent.bottom
-                                    height: Design.Metrics.borderFocus
-                                    color: Design.Theme.accent
-                                    visible: tab.checked
-                                }
                             }
                         }
                     }

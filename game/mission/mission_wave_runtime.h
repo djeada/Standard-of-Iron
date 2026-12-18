@@ -57,6 +57,9 @@ public:
     return m_convoy.status(elapsed(), m_waves);
   }
   [[nodiscard]] auto has_convoy() const -> bool { return m_convoy.active(); }
+  [[nodiscard]] auto pending_waves() const -> const std::vector<PendingMissionWave>& {
+    return m_waves;
+  }
   [[nodiscard]] auto serialize() const -> QJsonObject;
   [[nodiscard]] auto has_waves() const -> bool { return !m_waves.empty(); }
   [[nodiscard]] auto owner_has_unspawned_waves(int owner_id) const -> bool;

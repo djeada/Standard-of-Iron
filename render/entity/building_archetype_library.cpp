@@ -22,12 +22,14 @@ namespace {
 
 // The authored boxes of a standing building that the bake draws whole and
 // opaque. Only these are trusted to block a line of sight.
-auto opaque_boxes(const BuildingArchetypeDesc& desc) -> std::vector<BoundingBox> {
+auto opaque_boxes(const BuildingArchetypeDesc& desc,
+                  bool distant = false) -> std::vector<BoundingBox> {
   std::vector<BoundingBox> boxes;
   for (const BuildingPartDesc& part : desc.parts()) {
     const bool box =
         part.kind == BuildingPartKind::Box || part.kind == BuildingPartKind::PaletteBox;
-    if (!box || part.alpha < k_opaque_threshold || part.material != nullptr ||
+    if (!box || (distant && !keep_distant_building_part(part)) ||
+        part.alpha < k_opaque_threshold || part.material != nullptr ||
         part.material_id < 0 ||
         (part.states & BuildingStateMask::Normal) == BuildingStateMask::None) {
       continue;
@@ -110,7 +112,16 @@ auto build_set(const BuildingArchetypeCatalogEntry& entry) -> BuildingArchetypeS
                                                : BuildingStateMask::Destroyed);
     const BuildingArchetypeDesc desc = entry.build(state);
     if (set.states[i].merged_full != nullptr) {
-      set.states[i].cover = building_cover(desc, state, *set.states[i].merged_full);
+      auto& model = set.states[i];
+      model.cover = building_cover(desc, state, *model.merged_full);
+      model.merged_minimal =
+          StaticMeshLibrary::instance().find(model.debug_name + "/minimal");
+      if (model.merged_minimal != nullptr) {
+        model.minimal_cover.bounds = mesh_bounds(*model.merged_minimal);
+        if (state == BuildingState::Normal) {
+          model.minimal_cover.solids = solids_within(opaque_boxes(desc, true));
+        }
+      }
     }
     for (const BuildingPartDesc& part : desc.parts()) {
       if ((part.states & visible) == BuildingStateMask::None ||
@@ -184,6 +195,9 @@ auto requested_building_meshes()
       if (archetype.merged_full != nullptr) {
         out.push_back(archetype.merged_full);
       }
+      if (archetype.merged_minimal != nullptr) {
+        out.push_back(archetype.merged_minimal);
+      }
     }
   }
   return out;
@@ -232,13 +246,23 @@ auto bake_building_meshes() -> std::vector<StaticMeshPackEntry> {
   std::vector<StaticMeshPackEntry> out;
   for (const auto& entry : building_archetype_catalog()) {
     for (const BuildingState state : k_states) {
-      const RenderArchetype archetype =
-          build_building_archetype(entry.build(state), state);
+      const auto desc = entry.build(state);
+      const RenderArchetype archetype = build_building_archetype(desc, state);
       out.push_back(StaticMeshPackEntry{
           .name = building_mesh_key(entry.name, state),
           .mesh = build_merged_building_mesh(
               archetype.lods[static_cast<std::size_t>(RenderArchetypeLod::Full)]),
       });
+      const auto distant =
+          build_building_archetype(desc, state, RenderArchetypeLod::Minimal);
+      auto mesh = build_merged_building_mesh(
+          distant.lods[static_cast<std::size_t>(RenderArchetypeLod::Minimal)]);
+      // Older asset packs and structures that cannot shrink use the full mesh.
+      if (!mesh.indices.empty() &&
+          mesh.indices.size() * 4U < out.back().mesh.indices.size() * 3U) {
+        out.push_back({.name = building_mesh_key(entry.name, state) + "/minimal",
+                       .mesh = std::move(mesh)});
+      }
     }
   }
   return out;

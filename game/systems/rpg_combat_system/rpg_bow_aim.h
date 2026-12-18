@@ -38,6 +38,7 @@ struct BowShot {
 };
 
 inline constexpr float k_aim_body_height = 1.80F;
+inline constexpr float k_bow_overshoot_range = 12.0F;
 
 inline constexpr float k_bow_hand_height = 1.34F;
 inline constexpr float k_bow_hand_forward = 0.34F;

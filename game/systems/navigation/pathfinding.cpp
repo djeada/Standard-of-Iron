@@ -23,15 +23,69 @@
 
 namespace Game::Systems {
 
+namespace {
+constexpr std::uint8_t k_blocked = 1U;
+constexpr std::uint8_t k_walkable = 2U;
+} // namespace
+
 Pathfinding::NavigationGrid::NavigationGrid(int width, int height)
     : m_width(std::max(width, 0))
     , m_height(std::max(height, 0))
     , m_cells(static_cast<std::size_t>(m_width) * static_cast<std::size_t>(m_height),
-              static_cast<std::uint8_t>(CellValue::Walkable)) {
+              static_cast<std::uint8_t>(CellValue::Walkable))
+    , m_words_per_row(m_width / 64 + (m_width % 64 != 0))
+    , m_occupied(static_cast<std::size_t>(m_words_per_row) * m_height) {
 }
 
 void Pathfinding::NavigationGrid::fill(CellValue value) {
   std::fill(m_cells.begin(), m_cells.end(), static_cast<std::uint8_t>(value));
+  std::fill(m_occupied.begin(),
+            m_occupied.end(),
+            value == CellValue::Walkable ? 0U : ~std::uint64_t{0});
+}
+
+void Pathfinding::NavigationGrid::rebuild_occupancy() {
+  std::fill(m_occupied.begin(), m_occupied.end(), 0U);
+  for (int y = 0; y < m_height; ++y) {
+    for (int x = 0; x < m_width; ++x) {
+      if (at_unchecked(x, y) != CellValue::Walkable) {
+        m_occupied[static_cast<std::size_t>(y) * m_words_per_row + x / 64] |=
+            std::uint64_t{1} << (x % 64);
+      }
+    }
+  }
+}
+
+auto Pathfinding::NavigationGrid::open_rectangle(int left,
+                                                 int top,
+                                                 int right,
+                                                 int bottom) const -> bool {
+  if (left < 0 || top < 0 || right >= m_width || bottom >= m_height) {
+    return false;
+  }
+  constexpr auto all = ~std::uint64_t{0};
+  const auto left_mask = all << (left % 64);
+  const auto right_mask = all >> (63 - right % 64);
+  const int first = left / 64;
+  const int last = right / 64;
+  const auto* row = m_occupied.data() + static_cast<std::size_t>(top) * m_words_per_row;
+  for (int y = top; y <= bottom; ++y, row += m_words_per_row) {
+    if (first == last) {
+      if ((row[first] & left_mask & right_mask) != 0U) {
+        return false;
+      }
+    } else {
+      if ((row[first] & left_mask) != 0U || (row[last] & right_mask) != 0U) {
+        return false;
+      }
+      for (int word = first + 1; word < last; ++word) {
+        if (row[word] != 0U) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
 }
 
 auto Pathfinding::NavigationGrid::in_bounds(int x, int y) const -> bool {
@@ -49,7 +103,17 @@ void Pathfinding::NavigationGrid::set(int x, int y, CellValue value) {
   if (!in_bounds(x, y)) {
     return;
   }
-  m_cells[static_cast<std::size_t>(y * m_width + x)] = static_cast<std::uint8_t>(value);
+  auto& previous = m_cells[static_cast<std::size_t>(y) * m_width + x];
+  if (previous != static_cast<std::uint8_t>(value)) {
+    previous = static_cast<std::uint8_t>(value);
+    auto& word = m_occupied[static_cast<std::size_t>(y) * m_words_per_row + x / 64];
+    const auto bit = std::uint64_t{1} << (x % 64);
+    if (value == CellValue::Walkable) {
+      word &= ~bit;
+    } else {
+      word |= bit;
+    }
+  }
 }
 
 Pathfinding::Pathfinding(int width, int height)
@@ -177,8 +241,6 @@ auto Pathfinding::is_terrain_walkable(int x, int y) const -> bool {
     return true;
   }
 
-  constexpr std::uint8_t k_blocked = 1U;
-  constexpr std::uint8_t k_walkable = 2U;
   std::uint64_t const revision = terrain_service.navigation_topology_revision();
   if (m_terrain_walkable_revision.load(std::memory_order_acquire) != revision) {
     const std::lock_guard<std::mutex> lock(m_terrain_walkable_mutex);
@@ -204,6 +266,31 @@ auto Pathfinding::is_terrain_walkable(int x, int y) const -> bool {
     known.store(answer, std::memory_order_relaxed);
   }
   return answer == k_walkable;
+}
+
+auto Pathfinding::is_terrain_square_walkable(Point center, int radius) const -> bool {
+  if (radius < 0 || center.x < radius || center.y < radius ||
+      center.x >= m_width - radius || center.y >= m_height - radius) {
+    return false;
+  }
+  if (!m_terrain->is_initialized()) {
+    return true;
+  }
+  // The first lookup also refreshes the terrain map after a topology edit.
+  // This query runs inside one simulation tick, like the point probes.
+  if (!is_terrain_walkable(center.x, center.y)) {
+    return false;
+  }
+  for (int z = center.y - radius; z <= center.y + radius; ++z) {
+    const auto* row = m_terrain_walkable.get() + static_cast<std::size_t>(z) * m_width;
+    for (int x = center.x - radius; x <= center.x + radius; ++x) {
+      const auto cached = row[x].load(std::memory_order_relaxed);
+      if (cached == k_blocked || (cached == 0U && !is_terrain_walkable(x, z))) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 auto Pathfinding::is_terrain_segment_walkable(const QVector3D& from,
@@ -250,8 +337,24 @@ auto Pathfinding::is_world_position_walkable(const QVector3D& world_position,
     return true;
   }
 
+  // A body no wider than a cell can overlap at most the neighbour on
+  // each near side and their shared corner. At a tie the opposite side
+  // only touches the body. Keep the same strict overlap test as below.
+  if (half_cell == 0.5F && radius <= half_cell) {
+    int const near_x = grid.x + (center_u > static_cast<float>(grid.x) ? 1 : -1);
+    int const near_z = grid.y + (center_v > static_cast<float>(grid.y) ? 1 : -1);
+    CellGap const gap = cell_gap(center_u, center_v, near_x, near_z, half_cell);
+    float const radius_sq = radius * radius;
+    return (gap.u * gap.u >= radius_sq || is_walkable(near_x, grid.y, passability)) &&
+           (gap.v * gap.v >= radius_sq || is_walkable(grid.x, near_z, passability)) &&
+           (gap.squared() >= radius_sq || is_walkable(near_x, near_z, passability));
+  }
+
   CellRange const box = body_cell_range(center_u, center_v, radius, half_cell);
 
+  if (m_navigation_grid.open_rectangle(box.min_x, box.min_z, box.max_x, box.max_z)) {
+    return true;
+  }
   for (int cell_z = box.min_z; cell_z <= box.max_z; ++cell_z) {
     for (int cell_x = box.min_x; cell_x <= box.max_x; ++cell_x) {
       if (cell_x == grid.x && cell_z == grid.y) {
@@ -282,11 +385,43 @@ auto Pathfinding::is_world_segment_walkable(const QVector3D& from,
     float const sample_spacing = std::max(0.2F, m_grid_cell_size * 0.35F);
     int const samples =
         std::max(1, static_cast<int>(std::ceil(length / sample_spacing)));
-    for (int sample = 0; sample <= samples; ++sample) {
-      float const t = static_cast<float>(sample) / static_cast<float>(samples);
-      if (!is_world_position_walkable(
-              from + delta * t, passability, clearance_radius)) {
-        return false;
+    const auto sample_at = [&](int sample) {
+      const float t = static_cast<float>(sample) / static_cast<float>(samples);
+      return from + delta * t;
+    };
+    // A linear segment is monotone on each axis. The first and last sample
+    // therefore bound all intermediate centres. On the unit grid a body can
+    // only overlap a cell whose centre is less than radius + 1 cells from the
+    // rounded centre. Round outwards and leave the exact corner walk below
+    // untouched. No cached answer survives an obstacle or gate change.
+    constexpr int k_samples_per_block = 12;
+    const bool group =
+        samples >= 6 && m_grid_cell_size == 1.0F && clearance_radius <= 4.0F;
+    const int pad = group ? static_cast<int>(std::ceil(clearance_radius + 0.5F)) : 0;
+    for (int sample = 0; sample <= samples;) {
+      const int last =
+          group ? std::min(samples, sample + k_samples_per_block - 1) : samples;
+      if (group) {
+        const auto start = sample_at(sample);
+        const auto finish = sample_at(last);
+        const auto first_cell = world_to_grid(start.x(), start.z());
+        const auto last_cell = world_to_grid(finish.x(), finish.z());
+        if (in_bounds(first_cell.x, first_cell.y) &&
+            in_bounds(last_cell.x, last_cell.y) &&
+            m_navigation_grid.open_rectangle(std::min(first_cell.x, last_cell.x) - pad,
+                                             std::min(first_cell.y, last_cell.y) - pad,
+                                             std::max(first_cell.x, last_cell.x) + pad,
+                                             std::max(first_cell.y, last_cell.y) +
+                                                 pad)) {
+          sample = last + 1;
+          continue;
+        }
+      }
+      for (; sample <= last; ++sample) {
+        if (!is_world_position_walkable(
+                sample_at(sample), passability, clearance_radius)) {
+          return false;
+        }
       }
     }
   }

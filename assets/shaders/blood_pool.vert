@@ -1,17 +1,23 @@
 #version 330 core
 layout(location = 0) in vec3 a_position;
 layout(location = 2) in vec2 a_tex_coord;
+layout(location = 3) in mat4 a_mvp;
+layout(location = 7) in vec4 a_shape;
+layout(location = 8) in float a_seed;
 
-uniform mat4 u_mvp;
-uniform float u_rotation;
-uniform float u_aspect_ratio;
 out vec2 v_uv;
+flat out float v_radius;
+flat out float v_alpha_scale;
+flat out float v_seed;
 
 void main() {
   v_uv = a_tex_coord;
-  float s = sin(u_rotation);
-  float c = cos(u_rotation);
-  vec2 local = vec2(a_position.x * u_aspect_ratio, a_position.z);
+  v_radius = a_shape.x;
+  v_alpha_scale = a_shape.y;
+  v_seed = a_seed;
+  float s = sin(a_shape.z);
+  float c = cos(a_shape.z);
+  vec2 local = vec2(a_position.x * a_shape.w, a_position.z);
   vec2 rotated = vec2(local.x * c - local.y * s, local.x * s + local.y * c);
-  gl_Position = u_mvp * vec4(rotated.x, a_position.y, rotated.y, 1.0);
+  gl_Position = a_mvp * vec4(rotated.x, a_position.y, rotated.y, 1.0);
 }

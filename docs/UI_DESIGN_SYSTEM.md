@@ -1,39 +1,51 @@
-# The Interface: Iron and Ember
+# Iron and Ember
 
-The interface of Standard of Iron is called _Iron and Ember_: dark iron panels,
-warm bronze and ember accents, Roman capitals for titles, and nation colours
-that change the skin of a control without changing how it works. This document
-covers how the interface is built, how text is set, how the camera is driven,
-and what the game does for players who need something different.
+Standard of Iron uses a red military standard and an inscription in ivory
+capitals to identify a screen. The same standard appears beside the title at
+the start of the game, on the march into battle and at the final reckoning.
+The landscape is part of the composition. Keep its skyline visible and let
+the darker foreground carry the text.
 
-## One module, four layers
+## How a screen is built
 
-Every screen, from the main menu to the battle HUD, is built from one QML
-module, `StandardOfIron.Design` (`ui/qml/design/`). It is organised in layers,
-and each leans only on the one below:
+The shared QML module lives in `ui/qml/design/`. Import it as
+`StandardOfIron.Design`. Four layers connect the player's settings to the
+screen.
 
-1. **Preferences.** `UiPreferences` is a C++ object holding everything the
-   player chose: interface scale, reduced motion, high contrast, colour-vision
-   mode, focus visibility, team patterns, damage numbers. It is saved with the
-   settings.
-2. **Tokens.** Singletons turn those preferences into concrete values: `Metrics`
-   for spacing, sizes and touch targets, `Typography` for the type scale and
-   faces, `Theme` for semantic colour (surface, emphasis, warning, danger,
-   success, disabled), `Motion` for durations and easing, `FactionTheme` for
-   each nation's accent, emblem and motto.
-3. **Components.** Controls, surfaces, overlays and layouts (`IronButton`,
-   `IronCommandTooltip`, cards, panels) read the tokens and define behaviour.
-4. **Screens.** The HUD, menus, mission screens, settings and save/load panels
-   put components around live view-model data.
+1. `UiPreferences` saves interface scale, motion, contrast, colour vision,
+   focus, team patterns and combat feedback preferences.
+2. `Metrics`, `Typography`, `Theme`, `Motion` and `FactionTheme` turn those
+   preferences into values shared across screens. The default palette and
+   reading face live in `ui/theme.h`. The editor stylesheet uses them too.
+3. Controls, surfaces, overlays and layouts implement appearance and behaviour.
+   Reuse these pieces so keyboard, mouse and accessibility support travel with
+   a control.
+4. Each screen supplies its data and binds actions to the game. The simulation
+   determines prices, progress, eligibility and results.
 
-A screen never restates a radius, a colour or a font size; it asks a token. When
-the player raises the interface scale to 150% or turns on high contrast, the
-whole game follows, because nothing has its own copy.
+## The standard and the field
 
-The interface shows game state and never owns it. A resource counter reads the
-stockpile; it does not compute harvesting. A recruit button shows the price and
-the reason it is refused; it does not decide affordability. That is why a
-tooltip can never disagree with what actually happens.
+- `IronScreenBackdrop` places the panorama behind a charcoal gradient. During
+  battle it shades the live field. High contrast gives the text an opaque
+  ground. `IronScreenFrame` sets margins, leaving the space between columns
+  open. Use alignment, spacing and a fine rule to group related information.
+- `IronHeading` pairs the title with `IronStandard`, a vexillum bearing a
+  winged spear. Lettering fits the space left by the exit button. A section
+  inside the screen needs only a heading.
+- `IronStroke` draws a solid stroke with a rough end for the primary action.
+  A selected `IronRowFace` uses a stroke that fades under the text. The
+  direction follows the reading order. Keyboard focus has its own outline.
+- Keep rectangular controls square. Use `IronPlate` for a solid control or
+  floating information over the field, `IronWell` for recessed content and
+  `IronParchment` for tooltips and historical notes. Reserve contrasting
+  edges for focus, team ownership and changes in state.
+- The mission picker uses `MapPreview` with the selected battlefield and
+  player colours. Preserve the map's proportions. Keep orders visible while
+  the rest of the dispatch scrolls. A warning in the briefing marks a
+  possible loss. The cross means the objective has already failed.
+- The battle HUD leaves space for the field. With nothing selected the lower
+  tray becomes a short selection hint. The convoy and watch displays show the
+  next decision, while `IronKeyHint` and `IronHotkeyLabel` show the keys.
 
 ## Controls explain themselves
 
@@ -52,7 +64,7 @@ The commander's equipment panel (Tab while riding a commander,
 `RpgEquipmentPanel`) is the RPG version of the same rule. It shows the weapons
 in hand, the pack as a grid of cards with empty cells up to its capacity, and
 the details of the selected weapon. Each card is drawn by `WeaponIcon` from the
-same shape numbers as the 3D model, and its border shows its tier. Every stat
+same shape numbers as the 3D model, and a band along its foot shows its tier. Every stat
 has a bar and a ▲ or ▼ against the weapon in hand. A weapon the commander
 cannot wield is marked ⊘, and pressing EQUIP on it says why instead of doing
 nothing. New finds carry a NEW badge until the panel has been opened. The
@@ -80,8 +92,8 @@ screenshot and in every promotional reel:
 
 | Token                      | Face                  | For                                          |
 | -------------------------- | --------------------- | -------------------------------------------- |
-| `Typography.family`        | Noto Sans             | body text, settings, anything read at length |
-| `Typography.displayFamily` | Noto Serif            | serif headings and symbols (⚔ ⚑ ⚒ ♛ ⛏)       |
+| `Typography.family`        | Alegreya Sans         | body text, settings, anything read at length |
+| `Typography.displayFamily` | Alegreya              | serif headings, buttons, chosen titles       |
 | `Typography.titleFamily`   | Standard Iron Display | titles, outcome headlines, large numbers     |
 
 **Standard Iron Display has no lowercase letters.** It is a face of Roman
@@ -95,8 +107,12 @@ font editor. Every letter is built from three repeated forms: a wedge for the
 flared Roman serifs, a cut at a consistent 35° chisel angle, and a point for
 blade-like terminals, combined with boolean geometry. It covers the capitals of
 every shipped language (German, Spanish, Portuguese, Turkish, Polish and
-Russian), and carries a generated kerning table. The bundled Noto faces are
-OFL-licensed.
+Russian), and carries a generated kerning table.
+
+Alegreya and Alegreya Sans were drawn from calligraphic and lapidary hands
+rather than for screens, which is why they suit this game. Their digits are
+remapped to the tabular lining figures, so counters do not jitter as they
+change. Both faces are OFL-licensed.
 
 The game is translated into eight languages, including Arabic, which lays the
 interface out right to left. Components must not assume that left comes first.

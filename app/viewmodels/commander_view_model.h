@@ -138,6 +138,7 @@ public:
   Q_INVOKABLE void cancel_barracks_rally();
 
   Q_INVOKABLE [[nodiscard]] QVariantMap status() const;
+  Q_INVOKABLE [[nodiscard]] QVariantList battle_marks() const;
 
   void publish_frame();
 
@@ -255,9 +256,11 @@ private:
   App::Core::RtsCameraBookmark m_rts_camera_bookmark;
   std::optional<QVector3D> m_rally_preview;
 
-  App::Core::Published<QVariantMap> m_status;
-
-  bool m_status_published_empty = false;
+  struct CommanderFrame {
+    QVariantMap status;
+    QVariantList battle_marks;
+  };
+  App::Core::Published<CommanderFrame> m_frame;
   bool m_applying_logged_action = false;
 
   App::Core::CommanderFinale m_finale;

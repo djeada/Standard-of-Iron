@@ -26,7 +26,9 @@
 #include "game/save/serialization.h"
 #include "game/session/session_context.h"
 #include "game/systems/ai_system.h"
+#include "game/systems/combat_system/hit_feedback_processor.h"
 #include "game/systems/default_content.h"
+#include "game/systems/gate_system.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/match_snapshot.h"
 #include "game/systems/movement/command_service.h"
@@ -86,6 +88,35 @@ protected:
       }
     }
     return ids;
+  }
+
+  void advance_convoy(const Game::Mission::MissionWaveBinding& binding, int ticks) {
+    for (int i = 0; i < ticks; ++i) {
+      (void)m_waves.advance(binding, 0.1F, false);
+    }
+  }
+
+  auto cargo_id(const QString& cargo) const -> Engine::Core::EntityID {
+    const auto saved =
+        m_waves.serialize().value("convoy").toObject().value("wagons").toArray();
+    const auto status = m_waves.convoy_status().value("wagons").toList();
+    for (qsizetype i = 0; i < status.size(); ++i) {
+      if (status[i].toMap().value("cargo").toString() == cargo) {
+        return static_cast<Engine::Core::EntityID>(
+            saved.at(i).toObject().value("id").toVariant().toULongLong());
+      }
+    }
+    return Engine::Core::NULL_ENTITY;
+  }
+
+  void clear_ambush() {
+    using namespace Engine::Core;
+    for (auto [id, unit, assault] :
+         m_world.view<UnitComponent, const AssaultWaveComponent>()) {
+      (void)id;
+      (void)assault;
+      unit.health = 0;
+    }
   }
 
   void TearDown() override {
@@ -306,6 +337,29 @@ TEST_F(MissionStartupTest, StartingUnitsCanFieldCarthagesAllies) {
   EXPECT_GT(carthaginians, 0) << "the rest of the army keeps the owner's nation";
 }
 
+TEST_F(MissionStartupTest, SaltRoadWagonsStayOnTheRoadUnderRepeatedHits) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = start_convoy(victory);
+  advance_convoy(binding, 240);
+  ASSERT_TRUE(m_waves.convoy_status().value("holding").toBool());
+  const auto wagons = wagon_ids();
+  ASSERT_EQ(wagons.size(), 3U);
+  const auto id = wagons.at(1);
+  const auto before = m_world.try_get<TransformComponent>(id)->position;
+  auto* hit = m_world.emplace<HitFeedbackComponent>(id);
+  for (int i = 0; i < 10; ++i) {
+    hit->is_reacting = true;
+    hit->knockback_x = -0.15F;
+    hit->knockback_z = 0.1F;
+    Game::Systems::Combat::process_hit_feedback(&m_world, 0.5F);
+  }
+  const auto after = m_world.try_get<TransformComponent>(id)->position;
+  EXPECT_FLOAT_EQ(after.x, before.x);
+  EXPECT_FLOAT_EQ(after.z, before.z);
+}
+
 TEST_F(MissionStartupTest, SaltRoadCheckpointsAndReliefSurviveASaveRoundTrip) {
   using namespace Engine::Core;
   ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
@@ -336,12 +390,7 @@ TEST_F(MissionStartupTest, SaltRoadCheckpointsAndReliefSurviveASaveRoundTrip) {
     }
   }
 
-  const auto advance = [&](float seconds) {
-    for (int i = 0; i < static_cast<int>(seconds * 10.0F); ++i) {
-      (void)m_waves.advance(binding, 0.1F, false);
-    }
-  };
-  advance(24.0F);
+  advance_convoy(binding, 240);
   const auto halted = m_waves.convoy_status();
   EXPECT_TRUE(halted.value("holding").toBool());
   EXPECT_EQ(halted.value("destination").toString(), "The Broken Arch");
@@ -361,7 +410,7 @@ TEST_F(MissionStartupTest, SaltRoadCheckpointsAndReliefSurviveASaveRoundTrip) {
   EXPECT_EQ(m_waves.convoy_status().value("fraction"), halted.value("fraction"));
   EXPECT_EQ(m_waves.convoy_status().value("relief_eta"), halted.value("relief_eta"));
 
-  advance(14.0F);
+  advance_convoy(binding, 140);
   EXPECT_EQ(m_waves.convoy_status().value("fraction"), halted.value("fraction"));
   EXPECT_FALSE(m_waves.convoy_status().contains("relief_eta"));
   EXPECT_EQ(m_waves.status().value("live_enemies").toInt(), 2);
@@ -379,24 +428,202 @@ TEST_F(MissionStartupTest, SaltRoadCheckpointsAndReliefSurviveASaveRoundTrip) {
   }
   EXPECT_EQ(escorts, 5);
 
-  // A clear leaves the column free to advance. Loss of its lead wagon still
-  // leaves enough cargo for victory and the escort must attach to survivors.
-  m_world.destroy_entity(original_wagons.front());
+  // Losing the medicine changes the outcome report while the two surviving
+  // loads still satisfy the primary escort objective.
+  const auto medicine = cargo_id("medicine");
+  ASSERT_NE(medicine, NULL_ENTITY);
+  m_world.destroy_entity(medicine);
+  Game::Systems::GateSystem gates;
+  const auto entries = m_world.collect_entities_with<GateComponent>();
+  ASSERT_EQ(entries.size(), 1U);
+  const auto gate_id = entries.front()->get_id();
+  const auto gate_x = m_world.try_get<TransformComponent>(gate_id)->position.x;
+  int crossings = 0;
   for (int i = 0; i < 1800 && !victory.is_game_over(); ++i) {
-    for (auto [id, unit, assault] :
-         m_world.view<UnitComponent, const AssaultWaveComponent>()) {
-      (void)id;
-      (void)assault;
-      unit.health = 0;
-    }
+    clear_ambush();
     (void)m_waves.advance(binding, 0.1F, false);
+    gates.update(&m_world, 0.1F);
+    for (const auto wagon : wagon_ids()) {
+      if (std::abs(m_world.try_get<TransformComponent>(wagon)->position.x - gate_x) <
+          2.0F) {
+        ASSERT_TRUE(m_world.try_get<GateComponent>(gate_id)->is_passable());
+        ++crossings;
+      }
+    }
     victory.update(m_world, 0.1F);
   }
+  EXPECT_GT(crossings, 0);
+  for (const auto wagon : wagon_ids()) {
+    EXPECT_GT(m_world.try_get<TransformComponent>(wagon)->position.x, gate_x + 2.0F);
+  }
+
+  // This fixture advances the convoy without marching the troops. Both relief
+  // groups must have formed up inside the post, even with its tower in sight.
+  const auto gate_z = m_world.try_get<TransformComponent>(gate_id)->position.z;
+  int relief_groups = 0;
+  for (const auto& wave : m_waves.pending_waves()) {
+    if (!wave.reinforcement || (wave.convoy_checkpoint != "terraces" &&
+                                wave.convoy_checkpoint != "approach")) {
+      continue;
+    }
+    ASSERT_FALSE(wave.spawned_entity_ids.empty());
+    for (const auto id : wave.spawned_entity_ids) {
+      const auto* position = m_world.try_get<TransformComponent>(id);
+      ASSERT_NE(position, nullptr);
+      EXPECT_GT(position->position.x, gate_x);
+      EXPECT_LT(std::abs(position->position.z - gate_z), 15.0F);
+    }
+    ++relief_groups;
+  }
+  EXPECT_EQ(relief_groups, 2);
   EXPECT_EQ(m_waves.director().cleared_wave_count(), 3);
   EXPECT_EQ(m_waves.convoy_status().value("delivered").toInt(), 2);
+  EXPECT_DOUBLE_EQ(m_waves.convoy_status().value("fraction").toDouble(), 1.0);
+  EXPECT_EQ(m_waves.convoy_status().value("report").toString(),
+            definition.convoy->wagons.at(1).loss_report);
   EXPECT_EQ(victory.get_victory_state(), "victory");
   ASSERT_EQ(victory.optional_objectives().size(), 1U);
   EXPECT_FALSE(victory.optional_objectives().front().complete);
+}
+
+TEST_F(MissionStartupTest, SaltRoadRepairsOnlyTheWorstDamageAfterAClear) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = start_convoy(victory);
+  advance_convoy(binding, 240);
+  ASSERT_TRUE(m_waves.convoy_status().value("can_repair").toBool());
+  const auto grain = cargo_id("grain");
+  const auto medicine = cargo_id("medicine");
+  ASSERT_NE(grain, NULL_ENTITY);
+  ASSERT_NE(medicine, NULL_ENTITY);
+  auto* food = m_world.try_get<UnitComponent>(grain);
+  auto* physic = m_world.try_get<UnitComponent>(medicine);
+  ASSERT_NE(food, nullptr);
+  ASSERT_NE(physic, nullptr);
+  food->health -= 120;
+  physic->health -= 600;
+  advance_convoy(binding, 1);
+  EXPECT_TRUE(m_waves.convoy_status()
+                  .value("wagons")
+                  .toList()
+                  .at(1)
+                  .toMap()
+                  .value("under_fire")
+                  .toBool());
+  clear_ambush();
+  advance_convoy(binding, 25);
+  EXPECT_FALSE(m_waves.convoy_status().value("holding").toBool());
+  EXPECT_EQ(food->health, food->max_health - 120);
+  EXPECT_EQ(physic->health, physic->max_health - 600 + 390);
+  advance_convoy(binding, 10);
+  EXPECT_EQ(physic->health, physic->max_health - 600 + 390);
+}
+
+TEST_F(MissionStartupTest, SaltRoadToolsCannotRepairAfterTheirWagonFalls) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = start_convoy(victory);
+  advance_convoy(binding, 240);
+  const auto tools = cargo_id("tools");
+  ASSERT_NE(tools, NULL_ENTITY);
+  m_world.destroy_entity(tools);
+  auto* grain = m_world.try_get<UnitComponent>(cargo_id("grain"));
+  ASSERT_NE(grain, nullptr);
+  grain->health -= 100;
+  const auto loss = m_waves.advance(binding, 0.1F, false);
+  EXPECT_TRUE(loss.announcements.join(' ').contains("No more repairs."));
+  EXPECT_FALSE(m_waves.advance(binding, 0.1F, false)
+                   .announcements.join(' ')
+                   .contains("No more repairs."));
+  EXPECT_FALSE(m_waves.convoy_status().value("can_repair").toBool());
+  clear_ambush();
+  advance_convoy(binding, 20);
+  EXPECT_FALSE(m_waves.convoy_status().value("holding").toBool());
+  EXPECT_EQ(grain->health, grain->max_health - 100);
+  EXPECT_EQ(m_waves.convoy_status().value("available").toInt(), 2);
+}
+
+TEST_F(MissionStartupTest, SaltRoadSignalMustBeHeldAndBypassedRaidersSurvive) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = start_convoy(victory);
+  const auto status = [&] {
+    return m_waves.convoy_status();
+  };
+  for (int i = 0; i < 250 && !status().value("holding").toBool(); ++i) {
+    advance_convoy(binding, 1);
+  }
+  ASSERT_TRUE(status().value("signal").toBool());
+  EXPECT_FALSE(status().value("signal_ready").toBool());
+  EXPECT_EQ(status().value("phase").toInt(), 1);
+  const auto stand_by_fire = [&](float offset) {
+    for (auto [id, commander, unit, transform] : m_world.view<const CommanderComponent,
+                                                              const UnitComponent,
+                                                              TransformComponent>()) {
+      (void)id;
+      (void)commander;
+      if (unit.owner_id == k_local_owner) {
+        transform.position.x = status().value("target_x").toFloat() + offset;
+        transform.position.z = status().value("target_z").toFloat();
+        return;
+      }
+    }
+    FAIL() << "missing convoy commander";
+  };
+  stand_by_fire(0);
+  advance_convoy(binding, 25);
+  EXPECT_FLOAT_EQ(status().value("signal_held").toFloat(), 0.0F);
+  advance_convoy(binding, 35);
+  ASSERT_TRUE(status().value("signal_ready").toBool());
+  EXPECT_GT(status().value("signal_held").toFloat(), 0.0F);
+  stand_by_fire(12);
+  advance_convoy(binding, 1);
+  EXPECT_FLOAT_EQ(status().value("signal_held").toFloat(), 0.0F);
+  const auto grain = cargo_id("grain");
+  ASSERT_NE(grain, NULL_ENTITY);
+  m_world.try_get<UnitComponent>(grain)->health -= 200;
+  stand_by_fire(0);
+  advance_convoy(binding, 30);
+  const auto holding = status();
+  ASSERT_NEAR(holding.value("signal_held").toFloat(), 3.0F, 0.01F);
+  const auto state = m_waves.serialize();
+  const auto snapshot = Serialization::serialize_world(&m_world);
+  m_world.clear();
+  Serialization::deserialize_world(&m_world, snapshot);
+  m_waves.restore(binding, state);
+  EXPECT_EQ(status().value("signal_held"), holding.value("signal_held"));
+  advance_convoy(binding, 28);
+  EXPECT_TRUE(status().value("holding").toBool());
+  advance_convoy(binding, 5);
+  EXPECT_FALSE(status().value("holding").toBool());
+  EXPECT_GT(status().value("fraction").toFloat(), holding.value("fraction").toFloat());
+  EXPECT_EQ(m_waves.status().value("live_enemies").toInt(), 2);
+  EXPECT_EQ(m_waves.director().cleared_wave_count(), 0);
+  const auto* wagon = m_world.try_get<UnitComponent>(grain);
+  ASSERT_NE(wagon, nullptr);
+  EXPECT_EQ(wagon->health, wagon->max_health - 200);
+  // A later ambush can still start while the first raiders are in pursuit.
+  advance_convoy(binding, 300);
+  ASSERT_EQ(status().value("phase").toInt(), 2);
+  EXPECT_EQ(status().value("destination").toString(), "Olive Terraces");
+  EXPECT_FALSE(status().value("signal_ready").toBool());
+  advance_convoy(binding, 40);
+  EXPECT_TRUE(status().value("signal_ready").toBool());
+  for (int tick = 0; tick < 1000 && !victory.is_game_over(); ++tick) {
+    if (status().value("holding").toBool()) {
+      stand_by_fire(0);
+    }
+    advance_convoy(binding, 1);
+    victory.update(m_world, 0.1F);
+  }
+  EXPECT_EQ(victory.get_victory_state(), "victory");
+  EXPECT_EQ(status().value("delivered").toInt(), 3);
+  EXPECT_EQ(status().value("report").toString(),
+            m_campaign.current_mission_definition()->convoy->delivery_report);
+  EXPECT_EQ(m_waves.director().cleared_wave_count(), 0);
 }
 
 TEST_F(MissionStartupTest, SaltRoadIsLostWhenTheRaidersDestroyTwoWagons) {

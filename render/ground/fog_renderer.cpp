@@ -41,7 +41,7 @@ void FogRenderer::clear_state() {
   m_target_fog.clear();
   m_seen_amount.clear();
   m_instances.clear();
-  m_mask_texels.clear();
+  m_mask_texels = {};
   m_mask_filter_rows.clear();
   m_instance_block.reset();
   m_mask_texture.reset();
@@ -50,9 +50,18 @@ void FogRenderer::clear_state() {
   m_instances_dirty = false;
   m_patches_dirty = false;
   m_mask_dirty = {};
-  m_fade_region = {};
+  m_dirty_regions = {};
+  m_fading_cells.clear();
+  m_fade_queued.clear();
   m_settled = true;
   m_last_time = -1.0F;
+}
+
+void FogRenderer::mark_mask_dirty(int x, int z) {
+  m_mask_dirty.include(x, z, m_width, m_height);
+  const int column = x * k_regions_per_axis / m_width;
+  const int row = z * k_regions_per_axis / m_height;
+  m_dirty_regions[row * k_regions_per_axis + column].include(x, z, m_width, m_height);
 }
 
 void FogRenderer::update_mask(int width,
@@ -78,6 +87,10 @@ void FogRenderer::update_mask(int width,
   }
 
   if (geometry_changed || m_target_fog.size() != cell_count) {
+    m_dirty_regions = {};
+    m_mask_dirty = {};
+    m_fading_cells.clear();
+    m_fade_queued.assign(cell_count, 0);
     m_target_fog.assign(cell_count, 1.0F);
     m_fog_amount.assign(cell_count, 1.0F);
     m_seen_amount.assign(cell_count, 0.0F);
@@ -103,12 +116,17 @@ void FogRenderer::update_mask(int width,
     if (target_moved) {
       m_target_fog[idx] = target;
       targets_changed = true;
-      m_fade_region.include(x, z, m_width, m_height);
+      if (!geometry_changed && m_fade_queued[idx] == 0) {
+        m_fading_cells.push_back(idx);
+        m_fade_queued[idx] = 1;
+      }
     }
     if (seen_moved) {
       m_seen_amount[idx] = seen;
     }
-    m_mask_dirty.include(x, z, m_width, m_height);
+    if (!geometry_changed) {
+      mark_mask_dirty(x, z);
+    }
   }
 
   if (geometry_changed) {
@@ -117,7 +135,6 @@ void FogRenderer::update_mask(int width,
     m_settled = true;
     m_patches_dirty = true;
     m_mask_dirty = Ground::MaskRegion::whole(m_width, m_height);
-    m_fade_region = {};
     rebuild_patches();
     return;
   }
@@ -138,32 +155,28 @@ void FogRenderer::advance_reveal(float dt_seconds) {
       m_soft_reveal_enabled ? k_soft_reveal_seconds : k_reveal_seconds;
   const float step = std::clamp(dt_seconds / duration, 0.0F, 1.0F);
 
-  const Ground::MaskRegion region = m_fade_region;
-  Ground::MaskRegion still_fading;
-  for (int row = 0; row < region.height; ++row) {
-    const int z = region.z + row;
-    for (int column = 0; column < region.width; ++column) {
-      const int x = region.x + column;
-      const auto idx = static_cast<std::size_t>(z) * static_cast<std::size_t>(m_width) +
-                       static_cast<std::size_t>(x);
-      const float target = m_target_fog[idx];
-      float& current = m_fog_amount[idx];
-      if (current == target) {
-        continue;
-      }
+  std::size_t active = 0;
+  for (const auto idx : m_fading_cells) {
+    const float target = m_target_fog[idx];
+    float& current = m_fog_amount[idx];
+    if (current != target) {
       const float delta = target - current;
       if (std::abs(delta) <= k_fog_epsilon || step >= 1.0F) {
         current = target;
       } else {
         current += delta * step;
-        still_fading.include(x, z, m_width, m_height);
       }
-      m_mask_dirty.include(x, z, m_width, m_height);
+      mark_mask_dirty(static_cast<int>(idx % static_cast<std::size_t>(m_width)),
+                      static_cast<int>(idx / static_cast<std::size_t>(m_width)));
+    }
+    if (current != target) {
+      m_fading_cells[active++] = idx;
+    } else {
+      m_fade_queued[idx] = 0;
     }
   }
-
-  m_fade_region = still_fading;
-  m_settled = still_fading.is_empty();
+  m_fading_cells.resize(active);
+  m_settled = m_fading_cells.empty();
 
   if (m_settled) {
     m_patches_dirty = true;
@@ -265,21 +278,45 @@ void FogRenderer::upload_mask(FrameSubmitter& renderer) {
     return;
   }
 
-  Ground::encode_fog_mask_region(m_fog_amount,
-                                 m_seen_amount,
-                                 m_width,
-                                 m_height,
-                                 m_mask_dirty,
-                                 m_mask_texels,
-                                 m_mask_filter_rows);
-  if (m_mask_texels.empty()) {
-    return;
+  const auto area = [](const Ground::MaskRegion& region) {
+    return static_cast<std::size_t>(region.width) *
+           static_cast<std::size_t>(region.height);
+  };
+  std::size_t sparse_area = 0;
+  for (const auto& region : m_dirty_regions) {
+    sparse_area += area(region);
   }
-
-  m_mask_texture->update_region(
-      {m_mask_dirty.x, m_mask_dirty.z, m_mask_dirty.width, m_mask_dirty.height},
-      m_mask_texels.data());
+  std::array<TextureImage::Patch, k_regions> patches{};
+  std::size_t count = 0;
+  const auto encode = [&](const Ground::MaskRegion& region) {
+    if (region.is_empty()) {
+      return;
+    }
+    auto& texels = m_mask_texels[count];
+    Ground::encode_fog_mask_region(m_fog_amount,
+                                   m_seen_amount,
+                                   m_width,
+                                   m_height,
+                                   region,
+                                   texels,
+                                   m_mask_filter_rows);
+    patches[count++] = {{region.x, region.z, region.width, region.height},
+                        texels.data()};
+  };
+  // Each rectangle includes the blur halo, including across partition seams.
+  // Avoid extra GL calls when the union is small or the front is continuous.
+  const auto full_area = area(m_mask_dirty);
+  if (!size_changed && sparse_area > 0 && full_area > 4096 &&
+      sparse_area * 2 < full_area) {
+    for (const auto& region : m_dirty_regions) {
+      encode(region);
+    }
+  } else {
+    encode(m_mask_dirty);
+  }
+  m_mask_texture->update_regions({patches.data(), count});
   m_mask_dirty = {};
+  m_dirty_regions = {};
 }
 
 auto FogRenderer::prepare_mask(FrameSubmitter& renderer) -> FogMaskResources {

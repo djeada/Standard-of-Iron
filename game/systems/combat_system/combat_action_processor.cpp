@@ -11,6 +11,7 @@
 #include "../combat_actions/combat_action_definition.h"
 #include "../combat_actions/combat_action_events.h"
 #include "../combat_actions/projectile_release.h"
+#include "../combat_rules.h"
 #include "../rpg_combat_system/rpg_bow_draw.h"
 #include "../rpg_combat_system/rpg_bow_shot.h"
 #include "action_contact_damage.h"
@@ -48,9 +49,8 @@ auto update_commander_bow_draw(
   Game::Systems::RpgCombat::BowDrawTick tick;
   tick.allowed_delta = delta_time;
 
-  auto const* commander = entity.get_component<Engine::Core::CommanderComponent>();
   auto* aim = entity.get_component<Engine::Core::RpgCommanderAimComponent>();
-  if (aim == nullptr || commander == nullptr || !commander->fpv_controlled) {
+  if (aim == nullptr || !CombatRules::is_player_driven(&entity)) {
     return tick;
   }
 
@@ -147,7 +147,9 @@ void release_rts_shot(Engine::Core::World& world,
   }
   action.last_hit_target_id = action.active_target_id;
   action.last_damage = std::max(1, action.requested_damage);
-  apply_signature_shot_effects(world, entity, action.active_target_id);
+  if (CA::is_commander_signature(definition.id)) {
+    apply_signature_shot_effects(world, entity, action.active_target_id);
+  }
 }
 
 void loose_commander_arrow(Engine::Core::World& world,
@@ -175,7 +177,7 @@ void handle_projectile_release_event(Engine::Core::World& world,
     return;
   }
   if (definition.weapon_family == CA::WeaponFamily::Bow &&
-      !is_rts_attack_action(action_id) &&
+      !is_rts_attack_action(action_id) && CombatRules::is_player_driven(&entity) &&
       entity.has_component<Engine::Core::RpgCommanderAimComponent>()) {
     loose_commander_arrow(world, entity, action, definition);
     return;
@@ -235,30 +237,15 @@ interrupts_rts_attack(Engine::Core::Entity& entity,
           target->target_id != action.active_target_id);
 }
 
-[[nodiscard]] auto fpv_commander_is_staggered_out(
-    Engine::Core::Entity& entity,
-    const Engine::Core::RpgCommanderActionComponent& action) -> bool {
-  auto const* commander = entity.get_component<Engine::Core::CommanderComponent>();
-  if (commander == nullptr || !commander->fpv_controlled || !action.action_running) {
-    return false;
-  }
-  auto const* stagger = entity.get_component<Engine::Core::StaggerComponent>();
-  return stagger != nullptr && stagger->tier != Engine::Core::StaggerTier::LightFlinch;
-}
-
 void deal_contact_damage_for_tick(
     Engine::Core::World& world,
     Engine::Core::Entity& entity,
     Engine::Core::CombatStateComponent* presentation_state,
     Engine::Core::RpgCommanderActionComponent& action,
-    const CA::CombatActionDefinition& definition,
-    CA::CombatActionId action_id) {
-  auto const* commander = entity.get_component<Engine::Core::CommanderComponent>();
-  bool const attacks_rpg_target =
-      is_rts_melee_action(action_id) &&
-      action_id != CA::CombatActionId::RtsElephantStomp &&
-      target_uses_rpg_combat(world, action.active_target_id);
-  if ((commander != nullptr && commander->fpv_controlled) || attacks_rpg_target) {
+    const CA::CombatActionDefinition& definition) {
+  // Contact selection must agree with handle_rts_melee_contact_event, even
+  // when the AI is playing a full commander move against a player.
+  if (melee_contact_comes_from_the_sweep(world, entity, definition, action)) {
     deal_weapon_trace_damage(world, entity, presentation_state, action, definition);
   }
   deal_mount_body_impact(world, entity, action, definition);
@@ -277,6 +264,19 @@ void process_authored_combat_action(
   auto* action =
       world->try_get<Engine::Core::RpgCommanderActionComponent>(entity.get_id());
   auto* aim = world->try_get<Engine::Core::RpgCommanderAimComponent>(entity.get_id());
+  // The contact resolver finishes reporting a parried blow before this tick.
+  // Stop a live swing and clear any link still waiting after recovery.
+  auto const* stagger = entity.get_component<Engine::Core::StaggerComponent>();
+  auto* interrupted =
+      stagger != nullptr && stagger->tier != Engine::Core::StaggerTier::LightFlinch
+          ? entity.get_component<Engine::Core::CommanderComponent>()
+          : nullptr;
+  if (interrupted != nullptr) {
+    interrupted->break_combo();
+    if (action != nullptr && action->action_running) {
+      cancel_authored_action(*action, presentation_state);
+    }
+  }
   if (action == nullptr || action->combat_action_id == 0U || !action->action_running) {
     if (aim != nullptr) {
       Game::Systems::RpgCombat::clear_bow_draw(*aim);
@@ -289,13 +289,6 @@ void process_authored_combat_action(
     return;
   }
 
-  if (fpv_commander_is_staggered_out(entity, *action)) {
-    cancel_authored_action(*action, presentation_state);
-    if (aim != nullptr) {
-      Game::Systems::RpgCombat::clear_bow_draw(*aim);
-    }
-    return;
-  }
   if (is_rts_attack_action(action_id) &&
       interrupts_rts_attack(entity, *action, action_id)) {
     halt_action(*action);
@@ -318,7 +311,7 @@ void process_authored_combat_action(
   apply_rts_commander_root_motion(*world, entity, *action, *definition, delta_time);
   handle_action_events(*world, entity, *action, *definition, events);
   deal_contact_damage_for_tick(
-      *world, entity, presentation_state, *action, *definition, action_id);
+      *world, entity, presentation_state, *action, *definition);
 }
 
 } // namespace Game::Systems::Combat

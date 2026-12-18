@@ -16,6 +16,8 @@
 #include "game/map/mission_definition.h"
 #include "game/systems/resource_json.h"
 #include "game/systems/resource_types.h"
+#include "game/units/commander_catalog.h"
+#include "game/units/troop_type.h"
 #include "game/util/asset_text.h"
 #include "json_keys.h"
 #include "mission_loader.h"
@@ -109,6 +111,13 @@ void add_to_force(QVariantList& force,
   entry[QStringLiteral("type")] = type;
   entry[QStringLiteral("count")] = count;
   entry[QStringLiteral("is_structure")] = is_structure;
+  Game::Units::TroopType troop{};
+  if (!is_structure && Game::Units::try_parse_troop_type(type, troop)) {
+    if (const auto* commander = Game::Units::commander_definition(troop)) {
+      entry["commander"] = Game::Util::tr_asset(Game::Util::k_commanders_context,
+                                                commander->display_name);
+    }
+  }
   force.append(entry);
 }
 
@@ -280,6 +289,17 @@ auto MissionCatalog::standalone_missions() -> QVariantList {
     QJsonObject map_object;
     QVariantMap entry = build_map_summary(mission.map_path, map_object);
     entry[QStringLiteral("mission_id")] = mission.id;
+    if (mission.teaching_goal) {
+      entry[QStringLiteral("teaching_goal")] =
+          Util::tr_asset(Util::k_missions_context, *mission.teaching_goal);
+    }
+    if (mission.convoy) {
+      QStringList cargo;
+      for (const auto& wagon : mission.convoy->wagons) {
+        cargo << Util::tr_asset(Util::k_missions_context, wagon.name);
+      }
+      entry[QStringLiteral("cargo")] = cargo;
+    }
     entry[QStringLiteral("file_path")] = path;
     entry[QStringLiteral("title")] =
         Util::tr_asset(Util::k_missions_context, mission.title);

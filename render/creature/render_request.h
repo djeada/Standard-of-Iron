@@ -13,6 +13,7 @@
 #include "animation/clip_manifest.h"
 #include "render/creature/pipeline/render_pass_intent.h"
 #include "render/creature/spec.h"
+#include "render/frame/character_motion.h"
 #include "render/frame/role_color_palette.h"
 
 namespace Render::Creature {
@@ -114,7 +115,7 @@ struct CreatureRenderRequest {
   QVector3D base_color{0.5F, 0.5F, 0.5F};
   QVector4D wear_params{0.0F, 0.0F, 0.0F, 0.0F};
   float alpha{1.0F};
-  float team_emphasis{0.0F};
+  CharacterMotion character_motion{};
   float eyelid_closure{0.0F};
   PlaybackLayerRequest full_body_blend{};
   PlaybackLayerRequest upper_body_overlay{};

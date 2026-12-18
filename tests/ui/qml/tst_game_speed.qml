@@ -68,43 +68,35 @@ TestCase {
         wait(50);
         var running = testCase.findSpeedButtons(top);
         verify(running.length === top.speedOptions.length);
-        compare(testCase.activeTone(running, top), "3×");
+        compare(testCase.litSpeed(running), "3×");
         top.game_is_paused = true;
         wait(50);
         var paused = testCase.findSpeedButtons(top);
-        compare(testCase.activeTone(paused, top), "3×");
+        compare(testCase.litSpeed(paused), "3×");
         top.destroy();
     }
 
     function findSpeedButtons(top) {
         var found = [];
-        testCase.collectSpeedButtons(top, top, found);
+        testCase.collectSpeedButtons(top, found);
         return found;
     }
 
-    function collectSpeedButtons(top, item, found) {
+    function collectSpeedButtons(item, found) {
         for (var i = 0; i < item.children.length; ++i) {
             var child = item.children[i];
-            if (child.text !== undefined && child.tone !== undefined && testCase.isSpeedLabel(top, child.text))
+            if (child.objectName === "speedButton")
                 found.push(child);
-            testCase.collectSpeedButtons(top, child, found);
+            testCase.collectSpeedButtons(child, found);
         }
     }
 
-    function isSpeedLabel(top, text) {
-        for (var i = 0; i < top.speedOptions.length; ++i) {
-            if (top.speed_label(top.speedOptions[i]) === text)
-                return true;
-        }
-        return false;
-    }
-
-    function activeTone(buttons, top) {
-        for (var i = 0; i < buttons.length; ++i) {
-            if (buttons[i].tone === "primary")
-                return buttons[i].text;
-        }
-        return "";
+    function litSpeed(buttons) {
+        var lit = buttons.filter(function (button) {
+                return button.lit;
+            });
+        compare(lit.length, 1, "Exactly one speed stays lit");
+        return lit[0].text;
     }
 
     Component {

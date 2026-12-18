@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtTest 1.15
+import StandardOfIron.Core 1.0
 import "../../../ui/qml"
 
 TestCase {
@@ -19,6 +20,34 @@ TestCase {
         property int up: 0
         property int releasedAll: 0
         property bool equipment_open: false
+        property bool locked: false
+        property int switched: 0
+        property int heavy: 0
+        property int dodges: 0
+
+        function lock_active() {
+            return locked;
+        }
+
+        function switch_lock_target(side) {
+            switched += side;
+        }
+
+        function heavy_action() {
+            heavy++;
+        }
+
+        function dodge() {
+            dodges++;
+        }
+
+        function secondary_action_down() {
+            down++;
+        }
+
+        function secondary_action_up() {
+            up++;
+        }
 
         function primary_action_down() {
             down++;
@@ -54,6 +83,14 @@ TestCase {
         commanderStub.up = 0;
         commanderStub.releasedAll = 0;
         commanderStub.equipment_open = false;
+        commanderStub.locked = false;
+        commanderStub.switched = 0;
+        commanderStub.heavy = 0;
+        commanderStub.dodges = 0;
+    }
+
+    function cleanup() {
+        input.release_actions();
     }
 
     function test_modifier_change_does_not_swallow_release() {
@@ -61,6 +98,82 @@ TestCase {
         input.handle_mouse(Qt.LeftButton, Qt.ShiftModifier, false);
         compare(commanderStub.down, 1);
         compare(commanderStub.up, 1);
+    }
+
+    function test_primary_and_alternate_share_the_same_draw() {
+        var key = {
+            "key": Qt.Key_Z,
+            "modifiers": Qt.NoModifier,
+            "isAutoRepeat": false
+        };
+        input.handle_mouse(Qt.LeftButton, Qt.NoModifier, true);
+        verify(input.perform_action("commander.primary_action", key));
+        input.handle_mouse(Qt.LeftButton, Qt.NoModifier, false);
+        compare(commanderStub.down, 1);
+        compare(commanderStub.up, 0);
+        verify(input.handle_key_released(key));
+        compare(commanderStub.up, 1);
+    }
+
+    function test_rebound_guard_and_heavy_obey_press_edges() {
+        var key = {
+            "key": Qt.Key_X,
+            "modifiers": Qt.NoModifier,
+            "isAutoRepeat": false
+        };
+        var repeat = Object.assign({}, key, {
+                "isAutoRepeat": true
+            });
+        verify(input.perform_action("commander.secondary_action", key));
+        verify(input.handle_key_released(repeat));
+        verify(input.perform_action("commander.secondary_action", repeat));
+        compare(commanderStub.down, 1);
+        compare(commanderStub.up, 0);
+        commanderStub.equipment_open = true;
+        compare(commanderStub.up, 1);
+        commanderStub.equipment_open = false;
+        verify(!input.handle_key_released(key));
+        verify(input.perform_action("commander.heavy_action", key));
+        verify(input.perform_action("commander.heavy_action", repeat));
+        compare(commanderStub.heavy, 1);
+    }
+
+    function test_side_button_can_dodge() {
+        var action = "commander.dodge";
+        var original = InputBindings.shortcut_for(action, 1);
+        try {
+            verify(InputBindings.assign(action, "Mouse Back", 1));
+            input.handle_mouse(Qt.BackButton, Qt.NoModifier, true);
+            input.handle_mouse(Qt.BackButton, Qt.NoModifier, false);
+            compare(commanderStub.dodges, 1);
+        } finally {
+            if (original.length)
+                InputBindings.assign(action, original, 1);
+            else
+                InputBindings.clear_binding(action, 1);
+        }
+    }
+
+    function test_held_switch_never_turns_the_camera_after_a_target_dies() {
+        var key = {
+            "key": Qt.Key_Q,
+            "modifiers": Qt.NoModifier,
+            "isAutoRepeat": false
+        };
+        var repeat = Object.assign({}, key, {
+                "isAutoRepeat": true
+            });
+        commanderStub.locked = true;
+        verify(input.perform_action("commander.turn_left", key));
+        verify(input.perform_action("commander.turn_left", repeat));
+        compare(commanderStub.switched, -1);
+        commanderStub.locked = false;
+        verify(input.perform_action("commander.turn_left", repeat));
+        verify(input.handle_key_released(key));
+        compare(commanderStub.down, 0);
+        compare(commanderStub.up, 0);
+        verify(input.perform_action("commander.turn_left", key));
+        compare(commanderStub.down, 1);
     }
 
     function test_auto_repeat_does_not_restart_or_end_movement() {

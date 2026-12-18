@@ -76,6 +76,7 @@ void take_off_current_task(World& world, Entity* entity) {
     return;
   }
   drop_builder_job(world, *entity);
+  Game::Systems::OrderService::clear_patrol(entity);
   leave_army_formation(world, entity->get_id());
 }
 void begin_site_work(const Engine::Core::Entity& worker,
@@ -167,6 +168,7 @@ void apply_auto_gather(World& world, const SetAutoGather& order) {
     }
 
     builder->auto_gather = true;
+    Game::Systems::OrderService::clear_patrol(&entity);
     leave_army_formation(world, entity.get_id());
     builder->auto_gather_priority =
         Game::Systems::is_gather_builder_product(order.priority_product_type)

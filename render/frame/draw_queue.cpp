@@ -23,6 +23,7 @@ void DrawQueue::clear() {
   m_local_lights.clear();
   m_type_counts.fill(0);
   m_static_batch = nullptr;
+  m_loading_draws = {};
 }
 
 void DrawQueue::submit_local_light(const LocalLight& light) {
@@ -395,14 +396,28 @@ void DrawQueue::build_prepared_batches() {
       }
       break;
     }
-    case DrawCmdType::RiggedCreature:
+    case DrawCmdType::RiggedCreature: {
+      // Equipment can share geometry across different animation atlases.
+      // An instanced draw binds only one resident block, though it can mix
+      // any number of streamed poses into the same run.
+      const auto& first = std::get<RiggedCreatureCmdIndex>(get_sorted(i));
+      const auto* resident =
+          first.palette_frames_resident ? first.palette_block : nullptr;
       while (end < count && can_batch_rigged(i, end)) {
+        const auto& next = std::get<RiggedCreatureCmdIndex>(get_sorted(end));
+        if (next.palette_frames_resident) {
+          if (resident != nullptr && resident != next.palette_block) {
+            break;
+          }
+          resident = next.palette_block;
+        }
         ++end;
       }
       if (end - i > 1U) {
         kind = PreparedBatchKind::RiggedCreatureInstanced;
       }
       break;
+    }
     case DrawCmdType::GroundMarker:
       while (end < count && get_sorted(end).index() == GroundMarkerCmdIndex) {
         ++end;
@@ -507,7 +522,7 @@ auto DrawQueue::can_batch_rigged(std::size_t sorted_idx_a,
 
   return rig_a.mesh != nullptr && rig_a.texture == nullptr &&
          rig_b.texture == nullptr && rig_a.mesh == rig_b.mesh &&
-         rig_a.material == rig_b.material;
+         rig_a.material == rig_b.material && rig_a.bone_count == rig_b.bone_count;
 }
 
 auto DrawQueue::can_batch_terrain_surface(std::size_t sorted_idx_a,

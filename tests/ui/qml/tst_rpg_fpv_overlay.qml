@@ -313,15 +313,152 @@ TestCase {
         return visibleDirectChildCount(overlay) - baseline;
     }
 
-    function test_an_attack_fires_a_single_centre_impulse() {
+    function test_only_contact_lights_the_hit_marker() {
         var host = makeOverlay(1280, 720, quietStatus());
         var overlay = host.overlay;
-        var baseline = visibleDirectChildCount(overlay);
+        var marker = findChild(overlay, "rpgHitMarker");
         var swinging = quietStatus();
         swinging["is_attacking"] = true;
         overlay.status = swinging;
-        var lit = settledExtraElements(overlay, baseline, 2, 1);
-        verify(lit <= 2, "an attack lights " + lit + " overlay elements; expected the combat frame plus one impulse");
+        verify(!marker.visible, "a swing can still miss");
+        var contact = quietStatus();
+        contact.hit_confirm_sequence = 1;
+        contact.recent_hit_blocked = true;
+        overlay.status = contact;
+        verify(marker.visible && marker.blocked && !marker.killed);
+        contact = quietStatus();
+        contact.hit_confirm_sequence = 2;
+        contact.recent_hit_killed = true;
+        overlay.status = contact;
+        verify(marker.visible && !marker.blocked && marker.killed);
+        tryVerify(function () {
+                return !marker.visible;
+            }, 1000, "the hit marker fades");
+        overlay.status = Object.assign({}, contact);
+        verify(!marker.visible, "a poll of the same contact must stay quiet");
+        host.destroy();
+    }
+
+    function test_feedback_starts_fresh_when_control_changes() {
+        var initial = struckStatus(8, 2, 0, 1);
+        initial.id = 42;
+        initial.hit_confirm_sequence = 7;
+        var host = makeOverlay(1280, 720, initial);
+        var overlay = host.overlay;
+        var marker = findChild(overlay, "rpgHitMarker");
+        var parry = findChild(overlay, "rpgPerfectGuard");
+        var damage = findChild(overlay, "rpgBlowVignette");
+        verify(!marker.visible && !parry.visible && !damage.visible);
+        overlay.status = Object.assign({}, initial, {
+                "blow_sequence": 9,
+                "hit_confirm_sequence": 8
+            });
+        verify(marker.visible && parry.visible);
+        overlay.status = Object.assign({}, initial, {
+                "id": 43,
+                "health_ratio": 0.6
+            });
+        verify(!marker.visible && !parry.visible && !damage.visible);
+        overlay.visible = false;
+        overlay.visible = true;
+        overlay.status = initial;
+        verify(!marker.visible && !parry.visible && !damage.visible);
+        host.destroy();
+    }
+
+    function test_guard_and_dodge_confirm_only_resolved_defences() {
+        var host = makeOverlay(1280, 720, struckStatus(1, 0, 0, 1));
+        var overlay = host.overlay;
+        var parry = findChild(overlay, "rpgPerfectGuard");
+        var evade = findChild(overlay, "rpgEvade");
+        var broken = findChild(overlay, "rpgGuardBreak");
+        overlay.status = Object.assign(struckStatus(1, 0, 0, 1), {
+                "perfect_guard_active": true,
+                "dodge_active": true
+            });
+        verify(!parry.visible && !evade.visible && !broken.visible);
+        overlay.status = struckStatus(2, 3, 0, 1);
+        verify(evade.visible && !parry.visible && !broken.visible);
+        overlay.status = struckStatus(3, 4, 0, 1);
+        verify(broken.visible && !parry.visible);
+        host.destroy();
+    }
+
+    function test_the_incoming_strike_points_to_danger_and_preempts_a_riposte() {
+        var status = quietStatus();
+        status.punish_active = true;
+        status.punish_window_remaining = 0.5;
+        status.punish_window_duration = 1;
+        var host = makeOverlay(1280, 720, status);
+        var overlay = host.overlay;
+        var tell = findChild(overlay, "rpgIncomingStrike");
+        var label = findChild(overlay, "rpgCombatCalloutLabel");
+        var window = findChild(overlay, "rpgRiposteWindow");
+        verify(!tell.visible && window.visible);
+        compare(window.width, window.parent.width * 0.5);
+        verify(label.text.indexOf(overlay.key_for("commander.primary_action")) >= 0);
+        overlay.status = Object.assign({}, status, {
+                "incoming_tell_intensity": 0.75,
+                "incoming_tell_bearing": -65,
+                "incoming_unblockable": true
+            });
+        verify(tell.visible && !window.visible);
+        compare(tell.rotation, -65);
+        verify(label.text.indexOf(overlay.key_for("commander.dodge")) >= 0);
+        overlay.status = Object.assign({}, status, {
+                "punish_window_remaining": 0.25
+            });
+        verify(!tell.visible && window.visible);
+        compare(window.width, window.parent.width * 0.25);
+        host.destroy();
+    }
+
+    function test_guarded_special_uses_the_shield_bash_cooldown_without_rebuilding_the_bar() {
+        var status = quietStatus();
+        status.shield_bash_ready = false;
+        status.shield_bash_cooldown = 5;
+        status.shield_bash_cooldown_remaining = 3;
+        var host = makeOverlay(1280, 720, status);
+        var overlay = host.overlay;
+        var key = "rpgAbilityTile_commander.special_action";
+        var tile = findChild(overlay, key);
+        verify(tile.isReady && !tile.bash);
+        compare(tile.cdRatio, 0);
+        overlay.status = Object.assign({}, status, {
+                "guard_active": true
+            });
+        verify(findChild(overlay, key) === tile, "polling the guard must preserve the tile");
+        verify(tile.bash && !tile.isReady);
+        compare(tile.cdRatio, 0.6);
+        overlay.status = status;
+        verify(tile.isReady && !tile.bash);
+        host.destroy();
+    }
+
+    function test_lock_on_clears_the_help_and_preserves_a_bow_sight() {
+        var host = makeOverlay(1280, 720, quietStatus());
+        var overlay = host.overlay;
+        overlay.visible = false;
+        overlay.visible = true;
+        var strip = findChild(overlay, "rpgControlsStrip");
+        var sight = findChild(overlay, "rpgCrosshair");
+        tryVerify(function () {
+                return strip.visible;
+            });
+        overlay.status = Object.assign(quietStatus(), {
+                "focus_marker_locked": true
+            });
+        tryVerify(function () {
+                return !strip.visible;
+            }, 500, "the controls clear as combat begins");
+        verify(!sight.visible);
+        overlay.status = Object.assign(quietStatus(), {
+                "focus_marker_locked": true,
+                "weapon_stance": "bow",
+                "bow_spread_degrees": 3.2
+            });
+        verify(sight.visible);
+        compare(sight.tickGap, overlay.bowSpreadPixels);
         host.destroy();
     }
 
@@ -390,6 +527,26 @@ TestCase {
         host.overlay.status = rested;
         wait(30);
         compare(label.text, qsTr("Stamina"), "he has his breath back and is still called winded");
+        host.destroy();
+    }
+
+    function test_too_little_stamina_for_movement_marks_the_meter() {
+        var host = makeOverlay(1280, 720, Object.assign(quietStatus(), {
+                    "refusal_sequence": 0
+                }));
+        var overlay = host.overlay;
+        var label = findChild(overlay, "rpgStaminaDenied");
+        overlay.status = Object.assign(quietStatus(), {
+                "refusal_sequence": 1,
+                "refusal_action": "commander.dodge"
+            });
+        tryCompare(label, "text", qsTr("Winded"));
+        tryCompare(label, "text", qsTr("Stamina"), 1500);
+        overlay.status = Object.assign(quietStatus(), {
+                "refusal_sequence": 2,
+                "refusal_action": "commander.jump"
+            });
+        tryCompare(label, "text", qsTr("Winded"));
         host.destroy();
     }
 
@@ -782,7 +939,7 @@ TestCase {
         status.equipment.count = 12;
         var host = makeOverlay(1920, 1080, status);
         var capacity = findChild(host.overlay, "rpgEquipmentCapacity");
-        verify(capacity.children[0].text.indexOf("12 / 12") >= 0, "the pack count is shown");
+        verify(capacity.text.indexOf("12 / 12") >= 0, "the pack count is shown");
         status = equipmentStatus(true);
         status.equipment.bag = [];
         status.equipment.count = 0;
@@ -1010,6 +1167,66 @@ TestCase {
         host.overlay.status = head;
         compare(figure.struckRegion, 0, "the part just struck flashes");
         tryCompare(figure, "struckRegion", -1, 1500, "and the flash passes");
+        host.destroy();
+    }
+
+    function test_combo_offers_live_branches_with_current_bindings() {
+        var status = quietStatus();
+        status.combo_step = 1;
+        status.combo_remaining = 0.6;
+        status.combo_light = "cut";
+        status.combo_heavy = "launch";
+        status.combo_jump = "air";
+        status.combo_special = "sweep";
+        var host = makeOverlay(800, 600, status);
+        var overlay = host.overlay;
+        var bar = findChild(overlay, "rpgComboIndicator");
+        var timer = findChild(overlay, "rpgComboWindow");
+        verify(bar.visible && timer.visible);
+        fuzzyCompare(timer.width / bar.width, 0.6, 0.01);
+        var choices = ["cut", "launch", "air", "sweep"];
+        for (var i = 0; i < choices.length; ++i) {
+            var choice = findChild(overlay, "rpgComboChoice" + i);
+            compare(choice.move, choices[i]);
+            verify(choice.visible && choice.shortcut.length > 0);
+            var bounds = rectIn(overlay, choice);
+            verify(bounds.left >= 0 && bounds.right <= overlay.width);
+        }
+        var heavy = findChild(overlay, "rpgComboChoice1");
+        var original = InputBindings.shortcut_for(heavy.action);
+        try {
+            verify(InputBindings.assign(heavy.action, "Mouse Forward", 0));
+            tryCompare(heavy, "shortcut", InputBindings.display_shortcut_for(heavy.action, 0));
+        } finally {
+            InputBindings.assign(heavy.action, original, 0);
+            host.destroy();
+        }
+    }
+
+    function test_combo_only_shows_live_moves_and_yields_to_an_unblockable() {
+        var status = quietStatus();
+        status.combo_step = 3;
+        status.combo_remaining = 1;
+        status.combo_light = "finish";
+        status.combo_heavy = "finish";
+        var host = makeOverlay(1280, 720, status);
+        var overlay = host.overlay;
+        var light = findChild(overlay, "rpgComboChoice0");
+        var heavy = findChild(overlay, "rpgComboChoice1");
+        verify(light.visible && light.both && !heavy.visible);
+        overlay.status = Object.assign({}, status, {
+                "combo_light": "",
+                "combo_heavy": "dive"
+            });
+        verify(!light.visible && heavy.visible && heavy.move === "dive");
+        overlay.status = Object.assign({}, status, {
+                "incoming_tell_intensity": 0.9,
+                "incoming_unblockable": true
+            });
+        verify(!light.visible && !heavy.visible);
+        verify(!findChild(overlay, "rpgComboWindow").visible);
+        overlay.status = quietStatus();
+        verify(!findChild(overlay, "rpgComboIndicator").visible);
         host.destroy();
     }
 

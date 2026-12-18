@@ -135,7 +135,9 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
 
     const auto* unit = &unit_component;
     const auto* transform = &transform_component;
-    if (unit->health <= 0 || !Game::Units::is_troop_spawn(unit->spawn_type)) {
+    const bool wagon = unit->spawn_type == Game::Units::SpawnType::SupplyWagon;
+    if (unit->health <= 0 ||
+        (!wagon && !Game::Units::is_troop_spawn(unit->spawn_type))) {
       continue;
     }
 
@@ -151,7 +153,24 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
 
       const float dx = transform->position.x - record.center_x;
       const float dz = transform->position.z - record.center_z;
-      if (!GateService::serves_owner(*world, record.owner_id, unit->owner_id)) {
+      const bool served =
+          GateService::serves_owner(*world, record.owner_id, unit->owner_id);
+      if (wagon) {
+        // The convoy follows a fixed road. Its transform is the cart axle,
+        // several metres behind the horse. Reserve the passage for the
+        // whole team so the doors cannot swing through it during a pursuit.
+        if (served) {
+          const bool spans_x = GateComponent::spans_x_axis(record.rotation_y);
+          const float along = std::abs(spans_x ? dx : dz);
+          const float across = std::abs(spans_x ? dz : dx);
+          if (along <= GateComponent::k_passage_half_width &&
+              across <= record.gate->trigger_radius) {
+            record.occupied = true;
+          }
+        }
+        continue;
+      }
+      if (!served) {
         if (!record.enemy_at_gate && unit->owner_id > 0 &&
             !Game::Units::is_siege_engine_spawn(unit->spawn_type) &&
             owners.are_enemies(record.owner_id, unit->owner_id) &&

@@ -31,10 +31,10 @@ struct StrikeTarget {
 };
 
 auto resolve_strike_target(Engine::Core::World& world,
-                           const Engine::Core::Entity* commander,
+                           const Engine::Core::Entity& commander,
                            const Engine::Core::RpgCommanderActionComponent& action,
-                           const Engine::Core::TransformComponent& transform)
-    -> StrikeTarget {
+                           const Engine::Core::TransformComponent& transform,
+                           bool thrust) -> StrikeTarget {
   auto* target = world.get_entity(action.active_target_id);
   auto const* unit = target != nullptr
                          ? target->get_component<Engine::Core::UnitComponent>()
@@ -44,30 +44,26 @@ auto resolve_strike_target(Engine::Core::World& world,
   }
   auto const sample = Game::Systems::RpgCombat::resolve_soldier_target(
       *target, action.active_target_soldier_slot);
-  auto const* target_transform =
-      target->get_component<Engine::Core::TransformComponent>();
-  float target_x = 0.0F;
-  float target_z = 0.0F;
-  if (sample.has_value()) {
-    target_x = sample->position.x();
-    target_z = sample->position.z();
-  } else if (target_transform != nullptr) {
-    target_x = target_transform->position.x;
-    target_z = target_transform->position.z;
-  } else {
+  if (!sample || (action.active_target_soldier_slot !=
+                      Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot &&
+                  sample->soldier_slot != action.active_target_soldier_slot)) {
     return {};
   }
-  float const to_x = target_x - transform.position.x;
-  float const to_z = target_z - transform.position.z;
+  float const to_x = sample->position.x() - transform.position.x;
+  float const to_z = sample->position.z() - transform.position.z;
   float const distance = std::hypot(to_x, to_z);
   if (distance <= 1.0e-4F) {
     return {};
   }
   float stop_distance = CommanderMotor::body_radius() + k_strike_body_overlap_radius;
-  if (commander != nullptr && Game::Systems::DuelSpacing::is_duel_body(*target)) {
-    stop_distance = std::max(
-        stop_distance,
-        Game::Systems::DuelSpacing::standoff_between(*commander, *target).striking);
+  if (Game::Systems::DuelSpacing::is_duel_body(*target)) {
+    stop_distance =
+        Game::Systems::DuelSpacing::standoff_between(commander, *target).striking;
+  } else if (thrust) {
+    // A thrust has no sideways follow-through. Leave the point in front
+    // of the selected soldier even when he is part of a moving formation.
+    stop_distance =
+        Game::Systems::DuelSpacing::standoff_between(commander, *target).preferred;
   }
   return {.valid = true,
           .dir_x = to_x / distance,
@@ -289,7 +285,15 @@ void CommanderLunge::advance(Engine::Core::World& world,
     return;
   }
 
-  auto target = resolve_strike_target(world, &commander, *action, transform);
+  bool const thrust =
+      definition->attack_direction == Engine::Core::AttackDirection::Thrust;
+  auto target = resolve_strike_target(
+      world,
+      commander,
+      *action,
+      transform,
+      thrust && definition->role !=
+                    Game::Systems::CombatActions::CommanderActionRole::GapCloser);
   if (m_aim_sequence != action->melee_attack_sequence) {
     m_aim_sequence = action->melee_attack_sequence;
     m_aim_offset = 0.0F;
@@ -320,6 +324,9 @@ void CommanderLunge::advance(Engine::Core::World& world,
   // straight through him.
   if (target.valid && !m_carry.on_target &&
       !inside_cone(*definition, transform.rotation.y, target)) {
+    if (thrust && target.distance <= target.stop_distance) {
+      return;
+    }
     target.valid = false;
   }
 
@@ -344,8 +351,7 @@ void CommanderLunge::advance(Engine::Core::World& world,
                        .forward_sign = forward_sign,
                        .dir_x = std::sin(yaw) * forward_sign,
                        .dir_z = std::cos(yaw) * forward_sign,
-                       .steps_round_its_man = definition->attack_direction !=
-                                              Engine::Core::AttackDirection::Thrust,
+                       .steps_round_its_man = !thrust,
                        .progress = progress};
 
   if (progress.advanced <= 0.0F) {

@@ -12,13 +12,11 @@ in vec2 v_smoke_data;
 
 out vec4 frag_color;
 
-uniform vec3 u_dust_color;
-uniform float u_time;
-uniform vec3 u_center;
-uniform float u_radius;
+flat in vec4 v_center_radius;
+flat in vec4 v_color_time;
+flat in float v_span;
 uniform int u_effect_type;
 uniform vec3 u_camera_pos;
-uniform float u_span;
 
 float inv_smoothstep(float edge0, float edge1, float x) {
   float lower_edge = min(edge0, edge1);
@@ -53,10 +51,16 @@ vec3 soi_fire_ramp(float temperature) {
 }
 
 void main() {
+  vec3 effect_center = v_center_radius.xyz;
+  float effect_radius = v_center_radius.w;
+  vec3 dust_color = v_color_time.xyz;
+  float effect_time = v_color_time.w;
+  float effect_span = v_span;
 
   float noise1 = fract(sin(dot(v_texcoord * 10.0, vec2(12.9898, 78.233))) * 43758.5453);
-  float noise2 = fract(
-      sin(dot(v_texcoord * 15.0 + u_time * 0.1, vec2(93.9898, 67.345))) * 23421.631);
+  float noise2 =
+      fract(sin(dot(v_texcoord * 15.0 + effect_time * 0.1, vec2(93.9898, 67.345))) *
+            23421.631);
   float combined_noise = (noise1 + noise2) * 0.5;
 
   vec2 centered_uv = v_texcoord * 2.0 - 1.0;
@@ -65,24 +69,24 @@ void main() {
 
   float final_alpha = v_alpha * particle_alpha * (0.5 + 0.5 * combined_noise);
 
-  vec3 color = u_dust_color;
+  vec3 color = dust_color;
 
   if (u_effect_type == 0) {
     float height_t = clamp(v_texcoord.y, 0.0, 1.0);
 
     float axis_radius = length(v_local_pos.xz);
     vec2 plan = v_local_pos.xz * 3.1;
-    float grain =
-        soi_fbm_23e5ab(plan + vec2(u_time * 0.17, height_t * 2.2 - u_time * 0.2));
-    float fine =
-        soi_fbm_23e5ab(plan * 2.3 + vec2(11.0 - u_time * 0.11, height_t * 6.0 + 5.0));
+    float grain = soi_fbm_23e5ab(
+        plan + vec2(effect_time * 0.17, height_t * 2.2 - effect_time * 0.2));
+    float fine = soi_fbm_23e5ab(plan * 2.3 +
+                                vec2(11.0 - effect_time * 0.11, height_t * 6.0 + 5.0));
     float puff = clamp(((grain * 0.68 + fine * 0.32) - 0.22) * 2.4, 0.0, 1.0);
     float soft_edge = inv_smoothstep(0.46, 1.02, axis_radius);
     float ground_kiss = smoothstep(0.0, 0.10, height_t);
     float carve = 0.18 + 0.82 * puff;
 
-    vec3 lit = u_dust_color * 1.16 + vec3(0.05, 0.04, 0.02);
-    vec3 shade = u_dust_color * 0.42;
+    vec3 lit = dust_color * 1.16 + vec3(0.05, 0.04, 0.02);
+    vec3 shade = dust_color * 0.42;
     color = mix(shade, lit, smoothstep(0.10, 0.90, height_t) * (0.50 + 0.50 * puff));
     color *= 0.86 + 0.28 * fine;
 
@@ -93,17 +97,17 @@ void main() {
     bool unit_flame = (u_effect_type == 4);
     float flame_height = clamp(v_texcoord.y, 0.0, 1.0);
     float axis_radius = length(v_local_pos.xz);
-    float radius_factor = smoothstep(0.18, 2.8, u_radius);
+    float radius_factor = smoothstep(0.18, 2.8, effect_radius);
 
     float body_noise = soi_fbm_23e5ab(
         vec2(v_texcoord.x * 4.6 + 3.0,
-             flame_height * 4.4 - u_time * (1.5 + radius_factor * 0.18)));
-    float curl_noise = soi_fbm_23e5ab(
-        vec2(v_texcoord.x * 9.8 - u_time * 0.75, flame_height * 7.6 - u_time * 2.6));
-    float ember_noise = soi_fbm_23e5ab(
-        vec2(v_texcoord.x * 18.0 + u_time * 0.55, flame_height * 18.0 - u_time * 5.2));
+             flame_height * 4.4 - effect_time * (1.5 + radius_factor * 0.18)));
+    float curl_noise = soi_fbm_23e5ab(vec2(v_texcoord.x * 9.8 - effect_time * 0.75,
+                                           flame_height * 7.6 - effect_time * 2.6));
+    float ember_noise = soi_fbm_23e5ab(vec2(v_texcoord.x * 18.0 + effect_time * 0.55,
+                                            flame_height * 18.0 - effect_time * 5.2));
     float soot_noise = soi_fbm_23e5ab(
-        vec2(v_texcoord.x * 11.0 - u_time * 0.25, flame_height * 13.0 + 6.0));
+        vec2(v_texcoord.x * 11.0 - effect_time * 0.25, flame_height * 13.0 + 6.0));
 
     vec3 white_hot = vec3(2.05, 1.62, 0.92);
     vec3 hot_core = vec3(1.78, 0.74, 0.11);
@@ -160,7 +164,7 @@ void main() {
 
     float height = v_texcoord.y;
     float angle_t = v_texcoord.x;
-    float t = u_time * 0.5;
+    float t = effect_time * 0.5;
 
     float chunk_count = 24.0;
     float chunk_id = floor(angle_t * chunk_count);
@@ -199,7 +203,7 @@ void main() {
 
     color *= 0.9 + 0.2 * combined_noise;
 
-    vec3 debris_tint = max(u_dust_color, vec3(0.03));
+    vec3 debris_tint = max(dust_color, vec3(0.03));
     float debris_luma = dot(debris_tint, vec3(0.30, 0.59, 0.11));
     color *=
         mix(vec3(1.0), clamp(debris_tint / max(debris_luma, 0.05), 0.35, 1.9), 0.75);
@@ -216,7 +220,7 @@ void main() {
         smoothstep(0.0, 0.15, chunk_local) * inv_smoothstep(0.85, 1.0, chunk_local);
     float density = 0.5 + 0.5 * (1.0 - height);
 
-    float radial = length(v_world_pos.xz - u_center.xz) / max(u_radius, 0.01);
+    float radial = length(v_world_pos.xz - effect_center.xz) / max(effect_radius, 0.01);
     float radial_fade = 1.0 - smoothstep(0.8, 2.0, radial);
 
     float impact_alpha =
@@ -234,16 +238,17 @@ void main() {
     float facing = clamp(dot(normalize(v_normal), view_dir), 0.0, 1.0);
     float core = pow(facing, 1.55);
 
-    float detail_scale = mix(1.0, 2.3, smoothstep(0.12, 1.10, u_radius));
-    vec3 roll = shell_dir * 2.7 * detail_scale - vec3(0.0, u_time * 1.15, 0.0);
+    float detail_scale = mix(1.0, 2.3, smoothstep(0.12, 1.10, effect_radius));
+    vec3 roll = shell_dir * 2.7 * detail_scale - vec3(0.0, effect_time * 1.15, 0.0);
     float body = soi_fireball_turbulence(roll);
-    float detail = soi_fireball_turbulence(shell_dir * 6.9 * detail_scale +
-                                           vec3(u_time * 0.7, -u_time * 2.1, 0.0));
-    float soot_noise = soi_fireball_turbulence(shell_dir * 1.9 * detail_scale +
-                                               vec3(-u_time * 0.3, u_time * 0.2, 4.0));
+    float detail =
+        soi_fireball_turbulence(shell_dir * 6.9 * detail_scale +
+                                vec3(effect_time * 0.7, -effect_time * 2.1, 0.0));
+    float soot_noise =
+        soi_fireball_turbulence(shell_dir * 1.9 * detail_scale +
+                                vec3(-effect_time * 0.3, effect_time * 0.2, 4.0));
 
-    float caller_heat =
-        dot(u_dust_color, vec3(0.30, 0.55, 0.15)) + 0.35 * u_dust_color.b;
+    float caller_heat = dot(dust_color, vec3(0.30, 0.55, 0.15)) + 0.35 * dust_color.b;
     float feed = 1.0 - smoothstep(-0.75, 0.55, shell_dir.y);
     float temperature = clamp(core * (0.52 + 0.48 * body) + 0.24 * detail - 0.16 +
                                   (caller_heat - 0.52) * 0.58 + 0.14 * feed,
@@ -263,10 +268,9 @@ void main() {
     float sparks = pow(max(detail - 0.68, 0.0) * 3.4, 2.4);
     color += vec3(2.9, 1.35, 0.34) * sparks * (0.30 + 0.70 * core);
 
-    color *= mix(vec3(1.0),
-                 clamp(u_dust_color * 1.5 + vec3(0.30, 0.24, 0.18), 0.45, 1.55),
-                 0.32);
-    color *= v_intensity * (0.94 + 0.06 * sin(u_time * 17.0 + body * 6.0));
+    color *= mix(
+        vec3(1.0), clamp(dust_color * 1.5 + vec3(0.30, 0.24, 0.18), 0.45, 1.55), 0.32);
+    color *= v_intensity * (0.94 + 0.06 * sin(effect_time * 17.0 + body * 6.0));
 
     float thickness = pow(facing, 1.9);
     float dissolve = smoothstep(0.16, 0.62, body * 0.62 + detail * 0.38);
@@ -293,14 +297,14 @@ void main() {
     float wisps = smoothstep(0.18, 0.72, body * 0.7 + detail * 0.3);
     float alpha = v_alpha * envelope * edge * (0.35 + 0.65 * wisps);
 
-    color = u_dust_color * mix(0.88, 1.08, age);
+    color = dust_color * mix(0.88, 1.08, age);
     frag_color = vec4(color, alpha);
   } else if (u_effect_type == 5) {
     float along = clamp(v_texcoord.x, 0.0, 1.0);
     float across = abs(v_texcoord.y * 2.0 - 1.0);
-    float spark_age = clamp(u_time * 3.0, 0.0, 1.0);
+    float spark_age = clamp(effect_time * 3.0, 0.0, 1.0);
 
-    vec3 accent = max(u_dust_color, vec3(0.02));
+    vec3 accent = max(dust_color, vec3(0.02));
 
     vec3 white_hot = mix(accent * 2.6, vec3(3.0, 2.8, 2.4), 0.42);
     vec3 hot_accent = accent * 2.4;
@@ -311,8 +315,8 @@ void main() {
     color = mix(color, cool_accent, along * spark_age);
 
     float glint = pow(max(0.0,
-                          sin(v_texcoord.x * 40.0 + u_time * 25.0) *
-                              sin(v_texcoord.y * 30.0 - u_time * 18.0)),
+                          sin(v_texcoord.x * 40.0 + effect_time * 25.0) *
+                              sin(v_texcoord.y * 30.0 - effect_time * 18.0)),
                       8.0);
     color += mix(vec3(2.0, 1.8, 1.2), accent * 3.2, 0.5) * glint * (1.0 - spark_age);
 
@@ -324,11 +328,11 @@ void main() {
     float spark_alpha = v_alpha * edge_fade * (0.72 + 0.28 * tip_fade);
     frag_color = vec4(color, clamp(spark_alpha, 0.0, 1.0));
   } else if (u_effect_type == 6) {
-    float t = clamp(u_time, 0.0, 1.0);
+    float t = clamp(effect_time, 0.0, 1.0);
     float across = clamp(v_texcoord.y, 0.0, 1.0);
-    float along = u_span < 0.0 ? 1.0 - v_texcoord.x : v_texcoord.x;
-    bool ring = abs(u_span) >= 0.999;
-    vec3 accent = max(u_dust_color, vec3(0.03));
+    float along = effect_span < 0.0 ? 1.0 - v_texcoord.x : v_texcoord.x;
+    bool ring = abs(effect_span) >= 0.999;
+    vec3 accent = max(dust_color, vec3(0.03));
 
     float head = smoothstep(0.0, 0.36, t);
     float tail = smoothstep(0.22, 1.0, t) * 0.96;
@@ -366,7 +370,7 @@ void main() {
 
   } else {
 
-    color = u_dust_color;
+    color = dust_color;
     frag_color = vec4(color, final_alpha * 0.6);
   }
 }

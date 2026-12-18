@@ -88,6 +88,7 @@ private:
     bool drawing_bow{false};
 
     float stagger_remaining{0.0F};
+    float look_delta_x{0.0F};
 
     [[nodiscard]] auto staggered() const -> bool { return stagger_remaining > 0.0F; }
 
@@ -152,7 +153,7 @@ private:
                         Engine::Core::CombatIntentQueueComponent& intents,
                         Engine::Core::EntityID commander_id,
                         int owner) -> bool;
-  void advance_swing(const CommanderHandles& body, float dt);
+  void advance_swing(const CommanderHandles& body, float look_delta_x, float dt);
   [[nodiscard]] auto advance_motion(Engine::Core::World& world,
                                     const CommanderHandles& body,
                                     const TickFacts& facts,

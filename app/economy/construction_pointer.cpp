@@ -268,6 +268,20 @@ auto resolve_construction_pointer_hit(Engine::Core::World* world,
         world, item_type, owner_id, crew, camera, viewport, screen_point, hit);
   }
 
+  if (item_type == QStringLiteral("wall_gate") ||
+      item_type == QStringLiteral("defense_tower")) {
+    if (const auto wall = Game::Systems::PickingService::pick_own_wall(
+            *world,
+            Game::Session::session_for(*world).terrain(),
+            camera,
+            viewport.width,
+            viewport.height,
+            screen_point,
+            owner_id)) {
+      hit = *wall;
+    }
+  }
+
   return ConstructionPointerHit{
       .world_position =
           resolve_construction_placement_position(world, item_type, owner_id, hit),

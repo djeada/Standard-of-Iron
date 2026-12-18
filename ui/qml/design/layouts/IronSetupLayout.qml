@@ -9,7 +9,6 @@ Item {
     id: root
 
     property url art: ""
-    property string eyebrow: ""
     property string title: ""
     property string subtitle: ""
     property string accessibleName: title
@@ -52,7 +51,6 @@ Item {
 
             Design.IronScreenHeader {
                 Layout.fillWidth: true
-                eyebrow: root.eyebrow
                 title: root.title
                 subtitle: root.subtitle
                 compact: root.shallow
@@ -88,10 +86,8 @@ Item {
                             text: root.listTitle
                             color: Design.Theme.textSecondary
                             font.family: Design.Typography.family
-                            font.pixelSize: Design.Typography.eyebrow
+                            font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
-                            font.capitalization: Font.AllUppercase
-                            font.letterSpacing: Design.Typography.trackingEyebrow
                             elide: Text.ElideRight
                         }
 

@@ -138,18 +138,9 @@ Column {
                     font.pixelSize: Design.Typography.caption
                 }
 
-                Rectangle {
+                Design.IronProgressBar {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 3
-                    radius: 1
-                    color: Design.Theme.borderStrong
-
-                    Rectangle {
-                        width: parent.width * (card.seconds > 0 ? card.remaining / card.seconds : 0)
-                        height: parent.height
-                        radius: parent.radius
-                        color: Design.Theme.accent
-                    }
+                    value: card.seconds > 0 ? card.remaining / card.seconds : 0
                 }
 
                 RowLayout {

@@ -22,7 +22,6 @@ struct LockSteerInput {
   float view_yaw{0.0F};
   bool run{false};
   bool backward{false};
-  bool dodge_pressed{false};
   float dt{0.0F};
 };
 
@@ -104,6 +103,7 @@ private:
 
   [[nodiscard]] auto measure_lock(Engine::Core::World& world,
                                   const Engine::Core::TransformComponent& body,
+                                  int owner,
                                   float view_yaw) -> std::optional<LockGeometry>;
 
   void drop_lock();
@@ -124,6 +124,7 @@ private:
   float m_lock_lost_timer = 0.0F;
   float m_lock_spring_yaw = 0.0F;
   bool m_lock_spring_yaw_valid = false;
+  std::optional<float> m_lock_bearing;
   float m_lock_manual_override_timer = 0.0F;
 };
 

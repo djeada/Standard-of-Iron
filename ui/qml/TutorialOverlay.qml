@@ -70,7 +70,9 @@ Item {
 
     visible: active
     implicitWidth: panelWidth
-    implicitHeight: collapsed ? collapsedBar.implicitHeight : Math.min(card.implicitHeight, max_height)
+    // Keep the action row anchored while a compact card scrolls from the
+    // objective to the completion note.
+    implicitHeight: collapsed ? collapsedBar.implicitHeight : compactHeight ? max_height : Math.min(card.implicitHeight, max_height)
     width: implicitWidth
     height: implicitHeight
 
@@ -101,7 +103,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: root.tutorial ? qsTr("Tutorial %1/%2 · %3").arg(root.tutorial.step_index + 1).arg(root.tutorial.step_count).arg(root.tutorial.title) : ""
+                text: root.tutorial ? qsTr("Tutorial %1/%2: %3").arg(root.tutorial.step_index + 1).arg(root.tutorial.step_count).arg(root.tutorial.title) : ""
                 color: Design.Theme.textPrimary
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
@@ -127,7 +129,7 @@ Item {
         visible: !root.collapsed
         raised: true
         contentPadding: root.compactHeight ? Design.Metrics.space12 : Design.Metrics.space16
-        border.color: root.tutorial && root.tutorial.step_complete ? Design.Theme.success : Design.Theme.borderStrong
+        markColor: root.tutorial && root.tutorial.step_complete ? Design.Theme.success : "transparent"
         implicitHeight: column.implicitHeight + (root.compactHeight ? Design.Metrics.space4 : Design.Metrics.space8) + actions.implicitHeight + card.contentPadding * 2
         accessibleName: qsTr("Tutorial step")
 
@@ -145,7 +147,7 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             interactive: contentHeight > height
 
-            ScrollBar.vertical: ScrollBar {
+            ScrollBar.vertical: Design.IronScrollBar {
                 policy: cardScroller.contentHeight > cardScroller.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
             }
 
@@ -168,12 +170,10 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: root.tutorial ? qsTr("TUTORIAL · STEP %1 OF %2").arg(root.tutorial.step_index + 1).arg(root.tutorial.step_count) : ""
+                        text: root.tutorial ? qsTr("Step %1 of %2").arg(root.tutorial.step_index + 1).arg(root.tutorial.step_count) : ""
                         color: Design.Theme.textSecondary
                         font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
+                        font.pixelSize: Design.Typography.label
                         elide: Text.ElideRight
                     }
 
@@ -225,14 +225,12 @@ Item {
                     progress: root.tutorial ? root.tutorial.progress : -1
                 }
 
-                Rectangle {
+                Design.IronPlate {
                     Layout.fillWidth: true
                     visible: root.tutorial && root.tutorial.hint !== "" && !root.tutorial.step_complete
                     implicitHeight: hintRow.implicitHeight + Design.Metrics.space8 * 2
-                    radius: Design.Metrics.radiusSmall
-                    color: Design.Theme.panelIron
-                    border.width: Design.Metrics.borderThin
-                    border.color: Design.Theme.warning
+                    recessed: true
+                    chamfer: Design.Metrics.chamferSmall
 
                     RowLayout {
                         id: hintRow
@@ -276,6 +274,8 @@ Item {
         Flow {
             id: actions
 
+            readonly property real stepButtonWidth: Math.max(88, Math.max(skipButton.contentItem.implicitWidth, continueButton.contentItem.implicitWidth) + Design.Metrics.space16)
+
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
@@ -307,18 +307,22 @@ Item {
             }
 
             Design.IronButton {
+                id: skipButton
+
                 objectName: "tutorialSkipButton"
                 text: qsTr("Skip step")
-                implicitWidth: Math.max(88, contentItem.implicitWidth + Design.Metrics.space16)
+                implicitWidth: actions.stepButtonWidth
                 visible: !root.confirming_end && root.tutorial && !root.tutorial.step_complete
                 onClicked: root.request_skip()
             }
 
             Design.IronButton {
+                id: continueButton
+
                 objectName: "tutorialContinueButton"
                 text: qsTr("Continue")
                 tone: "primary"
-                implicitWidth: Math.max(88, contentItem.implicitWidth + Design.Metrics.space16)
+                implicitWidth: actions.stepButtonWidth
                 visible: !root.confirming_end && root.tutorial && root.tutorial.step_complete
                 onClicked: root.tutorial.continue_step()
             }

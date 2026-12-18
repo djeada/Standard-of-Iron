@@ -250,6 +250,14 @@ void UndeadAwakeningSystem::apply_wave_multiplier(UndeadRuntimeZone& zone) const
   }
 }
 
+auto UndeadAwakeningSystem::available_squads(
+    const Game::Map::UndeadWaveUnitSpawn& spawn) const -> int {
+  if (!spawn.source_zone.isEmpty() && is_shrine_purified(spawn.source_zone)) {
+    return 0;
+  }
+  return std::max(0, spawn.count);
+}
+
 auto UndeadAwakeningSystem::wave_squad_count(const QString& zone_id,
                                              int wave_index) const -> int {
   const UndeadRuntimeZone* zone = find_zone(zone_id);
@@ -259,7 +267,7 @@ auto UndeadAwakeningSystem::wave_squad_count(const QString& zone_id,
   }
   int total = 0;
   for (const auto& unit_spawn : zone->definition.waves[wave_index].units) {
-    total += std::max(0, unit_spawn.count);
+    total += available_squads(unit_spawn);
   }
   return total;
 }
@@ -580,14 +588,13 @@ void UndeadAwakeningSystem::awaken_zone(Engine::Core::World& world,
 void UndeadAwakeningSystem::spawn_wave_units(Engine::Core::World& world,
                                              UndeadRuntimeZone& zone,
                                              const Game::Map::UndeadWave& wave) {
-  int wave_size = 0;
-  for (const auto& unit_spawn : wave.units) {
-    wave_size += std::max(0, unit_spawn.count);
-  }
-
+  // Resolve the links when the wave rises. Taking a shrine during the
+  // interval cuts off its reinforcements without despawning living enemies.
+  const int wave_size = wave_squad_count(zone.definition.id, zone.next_wave_index);
   int spawn_index = 0;
   for (const auto& unit_spawn : wave.units) {
-    for (int i = 0; i < unit_spawn.count; ++i) {
+    const int count = available_squads(unit_spawn);
+    for (int i = 0; i < count; ++i) {
       Game::Units::SpawnParams params;
       params.position =
           m_guardians.spawn_position_for_index(zone, spawn_index++, wave_size);
@@ -1100,11 +1107,37 @@ auto UndeadAwakeningSystem::shrine_markers() const -> std::vector<ShrineMarker> 
     if (!zone.shrine_placed) {
       continue;
     }
-    markers.push_back(ShrineMarker{zone.definition.id,
-                                   zone.shrine_world,
-                                   zone.awakened,
-                                   is_zone_cleared(zone.definition.id),
-                                   is_shrine_purified(zone.definition.id)});
+    markers.push_back({.zone_id = zone.definition.id,
+                       .world_position = zone.shrine_world,
+                       .awakened = zone.awakened,
+                       .cleared = is_zone_cleared(zone.definition.id),
+                       .purified = is_shrine_purified(zone.definition.id),
+                       .name = zone.definition.name,
+                       .wave = zone.next_wave_index,
+                       .waves = static_cast<int>(zone.definition.waves.size()),
+                       .guardians = static_cast<int>(zone.active_spawn_ids.size()),
+                       .next_rising_seconds = undead_waves_exhausted(zone)
+                                                  ? 0.0F
+                                                  : zone.respawn_delay_remaining});
+  }
+  for (const auto& zone : m_zones) {
+    if (zone.garrison_broken) {
+      continue;
+    }
+    const auto& waves = zone.definition.waves;
+    for (auto i = static_cast<std::size_t>(zone.next_wave_index); i < waves.size();
+         ++i) {
+      for (const auto& group : waves[i].units) {
+        if (group.source_zone.isEmpty() || group.count <= 0) {
+          continue;
+        }
+        auto source =
+            std::ranges::find(markers, group.source_zone, &ShrineMarker::zone_id);
+        if (source != markers.end()) {
+          source->supporting_groups.push_back(group);
+        }
+      }
+    }
   }
   return markers;
 }

@@ -269,8 +269,12 @@ void Renderer::begin_frame() {
 
   m_active_queue = &m_queues[m_fill_queue_index];
   m_active_queue->clear();
+  if (m_loading_overlay_active && has_gpu_backend()) {
+    m_active_queue->enable_loading_draws();
+  }
   m_active_queue->reserve_for_frame();
   m_static_buildings.begin_frame();
+  m_building_focal_length_px = 0.0F;
 
   if (m_camera != nullptr) {
     m_view_proj = m_camera->get_view_projection_matrix();
@@ -340,6 +344,10 @@ void Renderer::end_frame() {
       profile.gpu_shadow_ms = stats.gpu_shadow_ms;
       profile.gpu_color_ms = stats.gpu_color_ms;
       profile.gpu_wait_ms = stats.gpu_wait_ms;
+      profile.gpu_post_ms = stats.gpu_post_ms;
+      profile.gpu_submission_frame = stats.gpu_submission_frame;
+      profile.gpu_sample_frame = stats.gpu_sample_frame;
+      profile.rpg_view = world_render_mode() == WorldRenderMode::Rpg;
       profile.rigged_commands = static_cast<std::uint64_t>(stats.rigged_commands);
       profile.rigged_instanced_draws =
           static_cast<std::uint64_t>(stats.rigged_instanced_draws);
@@ -373,6 +381,7 @@ void Renderer::end_frame() {
 
 void Renderer::set_camera(Camera* camera) {
   m_camera = camera;
+  m_building_focal_length_px = 0.0F;
   m_submission_visibility.reset(m_camera, m_frame_visibility_snapshot.get());
 }
 
@@ -393,6 +402,7 @@ void Renderer::set_clear_color(float r, float g, float b, float a) {
 void Renderer::set_viewport(int width, int height) {
   m_viewport_width = width;
   m_viewport_height = height;
+  m_building_focal_length_px = 0.0F;
   if (m_backend) {
     m_backend->set_viewport(width, height);
   }
@@ -545,6 +555,31 @@ void Renderer::render_instance(const RenderInstance& instance) {
                          : instance.alpha_multiplier < 1.0F
                              ? std::max(instance.alpha_multiplier, 0.0F)
                              : 0.0F;
+  if (instance.archetype != nullptr && instance.archetype->merged_full != nullptr &&
+      instance.archetype->merged_minimal != nullptr && m_camera != nullptr &&
+      Render::GraphicsSettings::instance().quality() == Render::GraphicsQuality::Low) {
+    // Test the nearest surface rather than just the pivot. Walking up to a
+    // large wall or a gate must bring back its trim before it fills the view.
+    const auto& full = *instance.archetype->merged_full;
+    const float scale = std::max({instance.world.column(0).toVector3D().length(),
+                                  instance.world.column(1).toVector3D().length(),
+                                  instance.world.column(2).toVector3D().length()});
+    const float closest =
+        (instance.world.map(full.bounds_center) - m_camera->get_position()).length() -
+        scale * full.bounds_radius;
+    constexpr float k_distant_pixels_per_meter = 12.0F;
+    if (m_building_focal_length_px <= 0.0F) {
+      m_building_focal_length_px = frame_screen_metrics().focal_length_px;
+    }
+    if (m_building_focal_length_px > 0.0F && closest > 24.0F &&
+        m_building_focal_length_px * scale < k_distant_pixels_per_meter * closest) {
+      auto distant = instance;
+      distant.lod = RenderArchetypeLod::Minimal;
+      if (m_static_buildings.place(distant, coverage)) {
+        return;
+      }
+    }
+  }
   if (!m_static_buildings.place(instance, coverage)) {
     submit_render_instance(*this, instance);
   }
@@ -649,6 +684,12 @@ void Renderer::local_light(const Render::LocalLight& light) {
     return;
   }
   m_active_queue->submit_local_light(light);
+}
+
+void Renderer::request_scatter_sample(TerrainScatterCmd::Species species) {
+  if (m_loading_overlay_active && m_active_queue != nullptr) {
+    m_active_queue->request_scatter_sample(species, visibility_mask());
+  }
 }
 
 void Renderer::terrain_scatter(const TerrainScatterCmd& cmd) {

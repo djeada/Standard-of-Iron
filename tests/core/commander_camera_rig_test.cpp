@@ -5,18 +5,21 @@
 #include <limits>
 #include <vector>
 
+#include "animation/locomotion_manifest.h"
 #include "app/commander/commander_camera_rig.h"
 #include "app/commander/commander_control_controller.h"
 #include "app/commander/rts_camera_bookmark.h"
 #include "core/component_commander.h"
 #include "game/accessibility/commander_input_settings.h"
 #include "game/accessibility/motion_settings.h"
+#include "game/commander/commander_heading.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/navigation/gate_service.h"
+#include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "scene/camera.h"
 
 using App::Core::CommanderCameraInputs;
@@ -295,9 +298,35 @@ TEST(CommanderCameraRig, ImpactKickIsOffWhenTheCameraImpulseIsDisabled) {
   float const rest_fov = rig.fov();
 
   rig.add_impact_kick(1.0F);
+  inputs.dodge_fov_kick = 4.5F;
   rig.update(camera, inputs);
   EXPECT_NEAR(rig.fov(), rest_fov, 0.05F);
 
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST(CommanderCameraRig, BothFootfallsSurviveDisablingBobButStopOffTheGround) {
+  for (bool const bob : {true, false}) {
+    Game::Accessibility::CommanderInput::set_head_bob_enabled(bob);
+    CommanderCameraRig rig;
+    Render::GL::Camera camera;
+    auto inputs = default_inputs();
+    inputs.move_speed = Animation::k_humanoid_walk_cycle_distance;
+    int contacts = 0;
+    for (int step = 0; step < 3 * 60; ++step) {
+      contacts += rig.update(camera, inputs) ? 1 : 0;
+    }
+    EXPECT_EQ(contacts, 6);
+    inputs.airborne = true;
+    for (int step = 0; step < 60; ++step) {
+      EXPECT_FALSE(rig.update(camera, inputs));
+    }
+    inputs.airborne = false;
+    inputs.dodge_rolling = true;
+    for (int step = 0; step < 60; ++step) {
+      EXPECT_FALSE(rig.update(camera, inputs));
+    }
+  }
   Game::Accessibility::CommanderInput::reset_to_defaults();
 }
 
@@ -510,6 +539,40 @@ TEST(CommanderCameraRig, MeleeFramingLooksDownAtTheFightButAimingDoesNot) {
       << "the exploring framing does look down; the aiming one does not";
 }
 
+TEST(CommanderCameraRig, ALockedBowConvergesFromTheShoulderAndAllowsManualAim) {
+  for (float const hz : {30.0F, 60.0F, 120.0F}) {
+    for (float const distance : {1.8F, 7.0F, 15.0F}) {
+      CommanderCameraRig rig;
+      Render::GL::Camera camera;
+      auto inputs = default_inputs();
+      inputs.dt = 1.0F / hz;
+      inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
+      inputs.lock_target_active = true;
+      inputs.lock_target_position = QVector3D(0.0F, 0.3F, distance);
+      inputs.lock_target_scale = 0.62F;
+      settle(rig, camera, inputs, static_cast<int>(hz));
+      inputs.aiming_bow = true;
+      settle(rig, camera, inputs, static_cast<int>(0.7F * hz));
+      auto at_range = [&]() {
+        return rig.eye() +
+               rig.forward() * ((distance - rig.eye().z()) / rig.forward().z());
+      };
+      auto const chest = *inputs.lock_target_position +
+                         QVector3D(0.0F,
+                                   Game::Systems::RpgCombat::k_hurt_body_chest_height *
+                                       inputs.lock_target_scale,
+                                   0.0F);
+      EXPECT_LT((at_range() - chest).length(), 0.04F) << hz << " Hz at " << distance;
+      inputs.view_pitch_degrees += 3.0F;
+      settle(rig, camera, inputs, static_cast<int>(0.1F * hz));
+      EXPECT_GT(at_range().y(), chest.y() + 0.12F);
+      inputs.view_yaw_degrees = 7.0F;
+      settle(rig, camera, inputs, static_cast<int>(0.1F * hz));
+      EXPECT_GT(at_range().x(), 0.10F);
+    }
+  }
+}
+
 TEST(CommanderCameraRig, AnEnemyAtArmsLengthDoesNotTipTheLensIntoTheGround) {
   Game::Accessibility::CommanderInput::reset_to_defaults();
   auto forward_y_with_lock_at = [](float distance) {
@@ -530,6 +593,47 @@ TEST(CommanderCameraRig, AnEnemyAtArmsLengthDoesNotTipTheLensIntoTheGround) {
       << "a skeleton a pace away pulled the look point down to the commander's feet";
   EXPECT_GT(point_blank, std::sin(-26.0F * 0.017453292519943295F))
       << "a melee lock framed the fight from above, looking at the ground";
+}
+
+TEST(CommanderCameraRig, CirclingKeepsBothFightersOnEitherSideOfTheCentre) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  for (float const turn : {-3.0F, 3.0F}) {
+    CommanderCameraRig rig;
+    Render::GL::Camera camera;
+    auto inputs = default_inputs();
+    inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
+    inputs.fight_context = FightContext::Duel;
+    inputs.lock_target_active = true;
+    inputs.lock_target_position = QVector3D(0.0F, 0.0F, 1.25F);
+    settle(rig, camera, inputs);
+    for (int step = 0; step <= 120; ++step) {
+      inputs.view_yaw_degrees = turn * static_cast<float>(step);
+      float const bearing =
+          inputs.view_yaw_degrees * Game::Commander::k_degrees_to_radians;
+      inputs.commander_position =
+          *inputs.lock_target_position -
+          QVector3D(std::sin(bearing), 0.0F, std::cos(bearing)) * 1.25F;
+      rig.update(camera, inputs);
+      auto const& trace = rig.trace();
+      auto const forward = rig.forward();
+      auto const right =
+          QVector3D::crossProduct(forward, {0.0F, 1.0F, 0.0F}).normalized();
+      auto const screen_x = [&](const QVector3D& feet) {
+        auto const chest = feet + QVector3D(0.0F, 0.9F, 0.0F) - trace.eye_resolved;
+        float const half_width =
+            QVector3D::dotProduct(chest, forward) *
+            std::tan(trace.fov * 0.5F * Game::Commander::k_degrees_to_radians) *
+            (16.0F / 9.0F);
+        return 0.5F + 0.5F * QVector3D::dotProduct(chest, right) / half_width;
+      };
+      float const player = screen_x(inputs.commander_position);
+      float const enemy = screen_x(*inputs.lock_target_position);
+      ASSERT_LT(player, 0.50F);
+      ASSERT_GT(enemy, 0.50F);
+      ASSERT_GT(enemy - player, 0.055F);
+      ASSERT_NEAR((player + enemy) * 0.5F, 0.50F, 0.035F);
+    }
+  }
 }
 
 TEST(CommanderCameraRig, LookingAwayFromALockedTargetKeepsTheHorizon) {
@@ -1188,6 +1292,26 @@ TEST_F(CommanderCameraCollisionTest, AShutGateBlocksItsWholeDoorwayNotOnlyItsLan
       << "the shut doors only blocked the one-cell nav lane in the middle of the "
          "doorway, so a commander standing beside it was framed from behind the "
          "gate leaves";
+}
+
+TEST_F(CommanderCameraCollisionTest, HoldingTheWaystationKeepsTheCommanderInView) {
+  auto& buildings = Game::Systems::BuildingCollisionRegistry::instance();
+  buildings.register_building(1U, "barracks", 0.0F, 0.0F, 0, 0.0F);
+  ASSERT_FALSE(buildings.get_all_buildings().empty());
+  const auto& post = buildings.get_all_buildings().front();
+  // At the door the commander can stand slightly closer to the facade than
+  // the radius of the camera. The unobstructed view extends out into the yard.
+  const float doorstep = post.body_center_z + post.body_depth * 0.5F + 0.24F;
+  auto inputs = looking_south(QVector3D(post.body_center_x, 0.0F, doorstep), false);
+  const auto outside = settled_trace(inputs);
+  ASSERT_TRUE(outside.valid);
+  EXPECT_FLOAT_EQ(outside.boom_clear_fraction, 1.0F);
+  EXPECT_TRUE(outside.sight_line_clear);
+  EXPECT_GT(outside.boom_resolved, 3.0F);
+  inputs.view_yaw_degrees = 0.0F;
+  const auto inside = settled_trace(inputs);
+  EXPECT_LT(inside.boom_clear_fraction, 0.1F)
+      << "facing back into the yard must not put the camera behind the wall";
 }
 
 TEST_F(CommanderCameraCollisionTest, ABuriedPivotNeverPushesTheLensAwayFromTheBody) {

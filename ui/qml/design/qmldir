@@ -16,14 +16,21 @@ ComponentGallery 1.0 ComponentGallery.qml
 GalleryWindow 1.0 GalleryWindow.qml
 
 IronPanel 1.0 surfaces/IronPanel.qml
+IronPlate 1.0 surfaces/IronPlate.qml
+IronParchment 1.0 surfaces/IronParchment.qml
+IronRowFace 1.0 surfaces/IronRowFace.qml
+IronWell 1.0 surfaces/IronWell.qml
+IronStandard 1.0 surfaces/IronStandard.qml
+IronHeading 1.0 surfaces/IronHeading.qml
+IronStroke 1.0 surfaces/IronStroke.qml
 IronShadow 1.0 surfaces/IronShadow.qml
-IronWreath 1.0 surfaces/IronWreath.qml
 IronInlay 1.0 surfaces/IronInlay.qml
 IronScreenBackdrop 1.0 surfaces/IronScreenBackdrop.qml
 IronScreenFrame 1.0 surfaces/IronScreenFrame.qml
 
 IronButton 1.0 controls/IronButton.qml
 IronIconButton 1.0 controls/IronIconButton.qml
+IronTab 1.0 controls/IronTab.qml
 IronTabBar 1.0 controls/IronTabBar.qml
 IronTooltip 1.0 controls/IronTooltip.qml
 IronCommandTooltip 1.0 controls/IronCommandTooltip.qml
@@ -39,9 +46,12 @@ IronDivider 1.0 controls/IronDivider.qml
 IronEmptyState 1.0 controls/IronEmptyState.qml
 IronNavRow 1.0 controls/IronNavRow.qml
 IronRule 1.0 controls/IronRule.qml
+IronHedera 1.0 controls/IronHedera.qml
 IronSectionHeading 1.0 controls/IronSectionHeading.qml
+IronTextField 1.0 controls/IronTextField.qml
 IronSearchField 1.0 controls/IronSearchField.qml
 IronHotkeyLabel 1.0 controls/IronHotkeyLabel.qml
+IronKeyHint 1.0 controls/IronKeyHint.qml
 IronUnitCard 1.0 controls/IronUnitCard.qml
 IronCommandButton 1.0 controls/IronCommandButton.qml
 IronVectorIcon 1.0 controls/IronVectorIcon.qml

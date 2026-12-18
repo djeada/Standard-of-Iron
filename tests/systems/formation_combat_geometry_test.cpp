@@ -1002,6 +1002,31 @@ TEST_F(FormationCombatGeometry, ChargeLockAtVisibleOverlapTransitionsToMeleeCont
   EXPECT_TRUE(Game::Systems::Combat::is_in_range(cavalry, infantry, 2.5F));
 }
 
+TEST_F(FormationCombatGeometry, CavalryStoppedBySpearsStillClosesIntoTheRanks) {
+  Engine::Core::World world;
+  auto* cavalry = add_spearmen(world, 1, 0.0F, 0.0F);
+  auto* wall = add_spearmen(world, 2, 3.0F, 180.0F);
+  cavalry->get_component<Engine::Core::UnitComponent>()->spawn_type =
+      Game::Units::SpawnType::MountedSwordsman;
+  wall->add_component<Engine::Core::HoldModeComponent>();
+  cavalry->add_component<Engine::Core::MountedChargeComponent>()
+      ->last_impact_target_id = wall->get_id();
+
+  // Within reach of a weapon, but with open ground between the ranks.
+  auto const apart = Game::Systems::FormationCombat::contact_geometry(*cavalry, *wall);
+  wall->get_component<Engine::Core::TransformComponent>()->position.z =
+      apart.contact_center_distance + 0.5F;
+  auto const geometry =
+      Game::Systems::FormationCombat::contact_geometry(*cavalry, *wall);
+  ASSERT_TRUE(geometry.formation_overlap_required);
+  ASSERT_GT(geometry.surface_gap, 0.0F);
+
+  EXPECT_FALSE(
+      Game::Systems::FormationCombat::contact_is_active(*cavalry, *wall, geometry));
+  EXPECT_FALSE(
+      Game::Systems::FormationCombat::contact_is_active(*wall, *cavalry, geometry));
+}
+
 TEST_F(FormationCombatGeometry, RtsMeleeLockSurvivesSeparationUntilTargetDeath) {
   Engine::Core::World world;
   auto* attacker = add_spearmen(world, 1, 0.0F, 0.0F);

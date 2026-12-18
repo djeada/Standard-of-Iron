@@ -1,6 +1,9 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <cstdint>
+#include <optional>
 
 namespace Engine::Core {
 class World;
@@ -11,8 +14,8 @@ using EntityID = std::uint64_t;
 
 namespace Game::Commander {
 
-class CommanderMotor;
 class CommanderTargeting;
+struct CommanderHandles;
 
 struct CommanderAbilityRequest {
   bool shield_bash{false};
@@ -33,11 +36,6 @@ struct CommanderAbilityContext {
   bool dodging{false};
   bool airborne{false};
   const CommanderTargeting* targeting{nullptr};
-  CommanderMotor* motor{nullptr};
-};
-
-struct CommanderAbilityOutcome {
-  bool rescan_primary_target{false};
 };
 
 struct CommanderRefusal {
@@ -47,10 +45,19 @@ struct CommanderRefusal {
 
 class CommanderAbilities {
 public:
-  auto activate(const CommanderAbilityRequest& request,
-                const CommanderAbilityContext& context) -> CommanderAbilityOutcome;
+  void activate(const CommanderAbilityRequest& request,
+                const CommanderAbilityContext& context);
 
-  void reset() {}
+  void reset() { m_rush = {}; }
+  [[nodiscard]] auto rushing() const -> bool { return m_rush.duration > 0.0F; }
+  [[nodiscard]] auto rush_remaining() const -> float {
+    return m_rush.duration - m_rush.elapsed;
+  }
+  [[nodiscard]] auto rush_step(Engine::Core::World& world,
+                               const CommanderHandles& body,
+                               float dt) -> std::optional<QVector3D>;
+  void
+  resolve_rush(Engine::Core::World& world, const CommanderHandles& body, bool blocked);
 
   void refuse(const char* action, int owner = 0);
   [[nodiscard]] auto last_refusal() const -> const CommanderRefusal& {
@@ -58,11 +65,21 @@ public:
   }
 
 private:
+  friend class CommanderRuntime;
+
+  struct Rush {
+    QVector3D travel{};
+    float duration{0.0F};
+    float elapsed{0.0F};
+    Engine::Core::EntityID target_id{0};
+    std::uint16_t target_slot{0};
+  };
   auto try_shield_bash(const CommanderAbilityContext& context) -> bool;
   auto try_vanguard_rush(const CommanderAbilityContext& context) -> bool;
   auto try_second_wind(const CommanderAbilityContext& context) -> bool;
 
   CommanderRefusal m_last_refusal;
+  Rush m_rush;
 };
 
 } // namespace Game::Commander

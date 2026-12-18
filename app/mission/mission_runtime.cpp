@@ -214,7 +214,9 @@ auto MissionRuntime::advance_waves(const MissionBinding& binding,
 }
 
 void MissionRuntime::advance_stages(const MissionBinding& binding, float dt) {
-  if (!m_stages.has_stages() || binding.session == nullptr) {
+  const bool watch_active =
+      m_mission_view_model != nullptr && m_mission_view_model->outposts_limit() > 0;
+  if ((!m_stages.has_stages() && !watch_active) || binding.session == nullptr) {
     return;
   }
 
@@ -224,8 +226,10 @@ void MissionRuntime::advance_stages(const MissionBinding& binding, float dt) {
   }
   m_stage_poll_accumulator = 0.0F;
 
-  if (m_stages.update(*binding.session, stage_facts())) {
+  if (m_stages.has_stages() && m_stages.update(*binding.session, stage_facts())) {
     publish_stages(binding);
+  } else if (watch_active) {
+    publish_watch(binding);
   }
 }
 
@@ -266,6 +270,10 @@ void MissionRuntime::publish_stages(const MissionBinding& binding) {
     return;
   }
   publish_optional_objectives(binding);
+  if (binding.victory_service != nullptr &&
+      binding.victory_service->overrun_status().limit > 0) {
+    publish_watch(binding);
+  }
   if (!m_stages.has_stages()) {
     publish_victory_objectives(binding);
     return;
@@ -417,6 +425,16 @@ void MissionRuntime::publish_convoy(const MissionBinding& binding) {
     return;
   }
   auto status = m_waves.convoy_status();
+  if (binding.campaign != nullptr &&
+      binding.campaign->current_mission_definition().has_value()) {
+    const auto& mission = *binding.campaign->current_mission_definition();
+    for (const auto& goal : mission.victory_conditions) {
+      if (goal.type == QStringLiteral("escort_convoy")) {
+        status.insert("required", goal.min_count.value_or(1));
+        break;
+      }
+    }
+  }
   if (has_minimap(binding)) {
     QVariantList pins;
     const auto add_pin = [&](float x, float z, const QString& title, bool checkpoint) {

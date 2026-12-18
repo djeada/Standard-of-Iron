@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <QVariantList>
 #include <QVariantMap>
 
 #include <cstdint>
@@ -22,6 +23,9 @@ struct CommanderStatusInput {
   std::uint32_t refusal_sequence = 0;
   const char* refusal_action = "";
 };
+
+[[nodiscard]] auto battle_commander_marks(Engine::Core::World* world,
+                                          int local_owner) -> QVariantList;
 
 auto build_controlled_commander_status(const CommanderStatusInput& input)
     -> QVariantMap;

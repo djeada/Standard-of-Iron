@@ -59,6 +59,7 @@ struct CommanderCameraInputs {
   // Where his feet are, in the air or on the ground.
   QVector3D commander_position{};
   std::optional<QVector3D> lock_target_position;
+  float lock_target_scale{1.0F};
   std::optional<QVector3D> soft_focus_position;
   Engine::Core::FightContext fight_context{};
   float threat_side_bias{0.0F};
@@ -73,7 +74,8 @@ class CommanderCameraRig {
 public:
   void reset();
 
-  auto update(Render::GL::Camera& camera, const CommanderCameraInputs& inputs) -> float;
+  // Returns true on a grounded foot contact, even with camera bob disabled.
+  auto update(Render::GL::Camera& camera, const CommanderCameraInputs& inputs) -> bool;
 
   void add_impact_kick(float strength);
 
@@ -140,7 +142,7 @@ private:
   QVector3D m_target_smooth{};
   bool m_smooth_valid{false};
 
-  QVector3D m_focus_point_smooth{};
+  QVector3D m_focus_offset_smooth{};
   bool m_focus_point_valid{false};
   float m_focus_weight_smooth{0.0F};
   float m_focus_side_nudge_smooth{0.0F};

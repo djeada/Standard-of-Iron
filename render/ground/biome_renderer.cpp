@@ -71,6 +71,9 @@ void BiomeRenderer::set_light_direction(const QVector3D& dir) {
 
 void BiomeRenderer::submit(FrameSubmitter& renderer, const DrawResources* resources) {
   Q_UNUSED(resources);
+  if (!m_state.instances.empty()) {
+    renderer.request_scatter_sample(TerrainScatterCmd::Species::Grass);
+  }
   const auto visible_count = Scatter::sync_filtered_state(
       m_state,
       [](const GrassInstanceGpu& instance) -> const QVector4D& {

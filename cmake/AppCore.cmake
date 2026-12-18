@@ -46,6 +46,7 @@ add_library(
     app/mission/tutorial_observation.cpp
     app/mission/commander_message_runtime.cpp
     app/mission/mission_runtime.cpp
+    app/mission/watch_status.cpp
     app/mission/campaign_armoury.cpp
     app/mission/tutorial_runtime.cpp
     # app/session -- bringing one match up: world, renderer, level, skirmish.

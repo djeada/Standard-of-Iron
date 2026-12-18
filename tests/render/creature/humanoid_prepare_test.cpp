@@ -4883,6 +4883,45 @@ auto foot_z_samples(Animation::HumanoidLocomotionPoseInputs inputs,
 
 } // namespace
 
+TEST(AnimationCoreLocomotionManifest, PlantedSolesStayInPlaceAsHipsShift) {
+  for (auto inputs : {walk_pose_inputs(), run_pose_inputs()}) {
+    bool const run = inputs.state == Animation::HumanoidMotionState::Run;
+    float const duty = run ? 0.32F : 0.60F;
+    float const distance = run ? Animation::k_humanoid_run_cycle_distance
+                               : Animation::k_humanoid_walk_cycle_distance;
+    auto const first = Animation::resolve_humanoid_locomotion_pose(inputs);
+    for (int step = 1; step <= 60; ++step) {
+      inputs.cycle_phase = duty * static_cast<float>(step) / 60.0F;
+      auto const sample = Animation::resolve_humanoid_locomotion_pose(inputs);
+      EXPECT_NEAR(
+          sample.foot_l.z + distance * inputs.cycle_phase, first.foot_l.z, 1.e-4F);
+      EXPECT_NEAR(sample.foot_l.x, first.foot_l.x, 1.e-5F);
+      EXPECT_NEAR(sample.foot_l.y -
+                      Animation::humanoid_foot_contact_lift(sample.foot_pitch_l),
+                  inputs.foot_y_offset,
+                  1.e-4F);
+    }
+  }
+}
+
+TEST(AnimationCoreLocomotionManifest, FootVelocityMatchesAtTakeoffAndTouchdown) {
+  for (auto inputs : {walk_pose_inputs(), run_pose_inputs()}) {
+    bool const run = inputs.state == Animation::HumanoidMotionState::Run;
+    for (float const boundary : {0.0F, run ? 0.32F : 0.60F}) {
+      auto foot = [&](float t) {
+        inputs.cycle_phase = t < 0.0F ? t + 1.0F : t;
+        return Animation::resolve_humanoid_locomotion_pose(inputs).foot_l;
+      };
+      constexpr float dt = 0.00025F;
+      auto const before = foot(boundary - dt);
+      auto const at = foot(boundary);
+      auto const after = foot(boundary + dt);
+      EXPECT_NEAR((at.z - before.z) / dt, (after.z - at.z) / dt, 0.012F);
+      EXPECT_NEAR((at.y - before.y) / dt, (after.y - at.y) / dt, 0.028F);
+    }
+  }
+}
+
 TEST(AnimationCoreLocomotionManifest, WalkSwingLeavesTheGroundWithoutAJerk) {
   constexpr int k_steps = 720;
   auto const samples = foot_z_samples(walk_pose_inputs(), k_steps);
@@ -6449,7 +6488,7 @@ TEST(HumanoidPrepare, BothDefensiveDoctrinesUseBakedUpperBodyPosesWhileWalking) 
   EXPECT_NE(*roman, *carthage);
 }
 
-TEST(HumanoidPrepare, HeldSpearCombatKeepsCompleteKneelingWeaponPose) {
+TEST(HumanoidPrepare, HeldSpearCombatPlaysTheKneelingThrustClip) {
   using Render::Creature::AnimationStateId;
   using Render::Creature::ArchetypeRegistry;
   using Render::Creature::CombatVisualTransactionPhase;
@@ -6477,11 +6516,52 @@ TEST(HumanoidPrepare, HeldSpearCombatKeepsCompleteKneelingWeaponPose) {
 
   auto const selection = resolve_humanoid_animation_selection(spec, anim, 41U);
 
-  EXPECT_EQ(selection.state, AnimationStateId::Hold);
-  EXPECT_GE(selection.phase, 0.0F);
-  EXPECT_LT(selection.phase, 1.0F);
-  EXPECT_FALSE(selection.upper_body_overlay.active());
-  EXPECT_FALSE(selection.full_body_blend.active());
+  EXPECT_EQ(selection.state, AnimationStateId::AttackMelee);
+  ASSERT_TRUE(selection.clip_id.has_value());
+  EXPECT_EQ(*selection.clip_id, Animation::k_humanoid_hold_spear_attack_clip);
+  EXPECT_FLOAT_EQ(selection.phase, 0.44F);
+
+  // In a melee the thrust plays over the kneel, legs included.
+  anim.inputs.is_in_melee_lock = true;
+  auto const locked = resolve_humanoid_animation_selection(spec, anim, 41U);
+  EXPECT_EQ(locked.state, AnimationStateId::Hold);
+  ASSERT_TRUE(locked.upper_body_overlay.active());
+  EXPECT_EQ(locked.upper_body_overlay.mode,
+            Render::Creature::PlaybackLayerMode::UpperBodyAndLegsOverlay);
+}
+
+TEST(HumanoidPrepare, KneelingSoldierRisesAndSinksOverHisStride) {
+  using Render::Creature::AnimationStateId;
+  using Render::Creature::ArchetypeRegistry;
+  using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
+  using Render::Creature::Pipeline::UnitVisualSpec;
+
+  UnitVisualSpec spec{};
+  spec.kind = Render::Creature::Pipeline::CreatureKind::Humanoid;
+  spec.debug_name = "tests/held_step";
+  spec.archetype_id = ArchetypeRegistry::k_humanoid_base;
+
+  Render::GL::HumanoidAnimationContext anim{};
+  anim.inputs.is_in_hold_mode = true;
+  anim.inputs.hold_entry_progress = 1.0F;
+  anim.inputs.visual_movement.measured_from_ground = true;
+  anim.gait.locomotion_presence = 0.2F;
+
+  auto const kneeling = resolve_humanoid_animation_selection(spec, anim, 41U);
+  EXPECT_EQ(kneeling.state, AnimationStateId::Hold);
+  EXPECT_EQ(kneeling.full_body_blend.state, AnimationStateId::Walk);
+  EXPECT_FLOAT_EQ(kneeling.full_body_blend.weight, 0.2F);
+
+  anim.inputs.movement_state = Render::Creature::MovementAnimationState::Walk;
+  auto const stepping = resolve_humanoid_animation_selection(spec, anim, 41U);
+  EXPECT_EQ(stepping.state, AnimationStateId::Walk);
+  EXPECT_EQ(stepping.full_body_blend.state, AnimationStateId::Hold);
+  EXPECT_FLOAT_EQ(stepping.full_body_blend.weight, 0.8F);
+
+  anim.inputs.movement_state = Render::Creature::MovementAnimationState::Idle;
+  anim.gait.locomotion_presence = 0.0F;
+  EXPECT_FALSE(
+      resolve_humanoid_animation_selection(spec, anim, 41U).full_body_blend.active());
 }
 
 TEST(HumanoidPrepare, HeldBowCombatPlaysTheKneelingDrawClip) {

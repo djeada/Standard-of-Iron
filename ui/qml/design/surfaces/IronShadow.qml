@@ -4,9 +4,13 @@ import ".." as Design
 Item {
     id: root
 
-    property real cornerRadius: Design.Metrics.radiusMedium
+    // The corner cut of whatever casts the shadow. The shadow is round where
+    // the caster is clipped, so it is given the arc that hides behind the cut.
+    property var chamfer: 0
     property real spread: Design.Metrics.space8
-    property real lift: Design.Metrics.space2
+    property real lift: Design.Metrics.space4
+
+    readonly property real cornerRadius: typeof chamfer === "number" ? chamfer * 1.7 : 0
     property real strength: 1
 
     anchors.fill: parent

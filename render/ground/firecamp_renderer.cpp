@@ -55,6 +55,9 @@ void FireCampRenderer::submit(FrameSubmitter& renderer,
                               const DrawResources* resources) {
   (void)resources;
 
+  if (!m_state.instances.empty()) {
+    renderer.request_scatter_sample(TerrainScatterCmd::Species::FireCamp);
+  }
   const auto visible_count = Scatter::sync_filtered_state(
       m_state,
       [](const FireCampInstanceGpu& instance) -> const QVector4D& {

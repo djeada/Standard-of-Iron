@@ -300,6 +300,14 @@ auto validateMissionFile(const QString& file_path) -> ValidationResult {
                           .arg(file_path, message.id));
     }
 
+    if (message.condition.wave_phase &&
+        (*message.condition.wave_phase <= 0 ||
+         (message.trigger != Game::Mission::CommanderMessageTrigger::WaveIncoming &&
+          message.trigger != Game::Mission::CommanderMessageTrigger::WaveCleared))) {
+      result.addError(QString("Mission %1: commander message '%2' needs a positive "
+                              "phase on a wave trigger")
+                          .arg(file_path, message.id));
+    }
     if (message.text.trimmed().isEmpty()) {
       result.addError(QString("Mission %1: commander message '%2' has no text")
                           .arg(file_path, message.id));
@@ -548,6 +556,20 @@ auto validateMapFile(Game::Session::SessionContext& session,
   for (std::size_t index = 0; index < placements.size(); ++index) {
     const auto& placement = placements[index];
     const auto& zone = map_definition.undead_zones[index];
+
+    for (const auto& wave : zone.waves) {
+      for (const auto& unit : wave.units) {
+        if (!unit.source_zone.isEmpty() &&
+            (unit.source_zone == zone.id ||
+             std::ranges::none_of(map_definition.undead_zones, [&](const auto& source) {
+               return source.id == unit.source_zone;
+             }))) {
+          result.addError(
+              QString("Map %1: zone '%2' names an invalid source shrine '%3'")
+                  .arg(file_path, zone.id, unit.source_zone));
+        }
+      }
+    }
 
     if (!placement.placed) {
       result.addError(QString("Map %1: undead zone '%2' has no clear ground for its "

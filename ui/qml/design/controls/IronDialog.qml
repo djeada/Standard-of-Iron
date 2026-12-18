@@ -31,17 +31,18 @@ Dialog {
         answeredByButton = false;
     }
 
-    background: Rectangle {
-        color: Design.Theme.backgroundRaised
-        radius: Design.Metrics.radiusLarge
-        border.width: Design.Metrics.borderFocus
-        border.color: root.toneColor
+    // The edge is painted only when the answer can cost something.
+    background: Design.IronPlate {
+        fill: Design.Theme.panelIron
+        chamfer: Design.Metrics.chamferLarge
+        edge: root.tone === "info" ? "transparent" : root.toneColor
+        edgeWidth: root.tone === "info" ? 0 : Design.Metrics.borderFocus
         Accessible.role: Accessible.Dialog
         Accessible.name: root.title
         Accessible.description: root.message
 
         Design.IronShadow {
-            cornerRadius: parent.radius
+            chamfer: Design.Metrics.chamferLarge
             spread: Design.Metrics.space24
             lift: Design.Metrics.space8
         }

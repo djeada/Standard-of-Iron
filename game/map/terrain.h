@@ -96,6 +96,11 @@ public:
   [[nodiscard]] auto getTerrainTypes() const -> const std::vector<TerrainType>& {
     return m_terrain_types;
   }
+  // River carving can subsequently remove an entrance, which only leaves
+  // an extra exact check. Both feature builds and restored maps refresh it.
+  [[nodiscard]] auto may_have_navigation_portals() const noexcept -> bool {
+    return m_has_hill_entrances || !m_bridges.empty();
+  }
   [[nodiscard]] auto getHillEntrances() const -> const std::vector<bool>& {
     return m_hill_entrances;
   }
@@ -142,6 +147,7 @@ private:
   int m_width;
   int m_height;
   float m_tile_size;
+  bool m_has_hill_entrances{false};
 
   std::vector<float> m_heights;
   std::vector<TerrainType> m_terrain_types;

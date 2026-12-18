@@ -36,6 +36,14 @@ inline constexpr std::uint8_t k_humanoid_metal_role = 6;
 inline constexpr std::uint8_t k_humanoid_cloth_dark_role = 7;
 inline constexpr std::uint8_t k_humanoid_hair_role = 8;
 
+// Roles 1..32 index the instance palette. The skinned mesh carries a role byte,
+// but no per-primitive RGB. Use fixed materials above the palette and below the
+// weapon glow flag (0x80) for parts that must never inherit skin or team colours.
+// Keep in sync with character_surfaces.glsl.
+inline constexpr std::uint8_t k_skeleton_bone_role = 0x40;
+inline constexpr std::uint8_t k_skeleton_cavity_role = 0x41;
+inline constexpr std::uint8_t k_skeleton_ember_role = 0x42;
+
 [[nodiscard]] auto
 humanoid_creature_spec() noexcept -> const Render::Creature::CreatureSpec&;
 

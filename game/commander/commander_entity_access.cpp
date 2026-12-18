@@ -63,6 +63,9 @@ void cancel_current_attack(Engine::Core::Entity& commander) {
     return;
   }
   auto const id = commander.get_id();
+  if (auto* data = registry->try_get<Engine::Core::CommanderComponent>(id)) {
+    data->break_combo();
+  }
   if (auto* aim = registry->try_get<Engine::Core::RpgCommanderAimComponent>(id)) {
     Game::Systems::RpgCombat::clear_bow_draw(*aim);
   }

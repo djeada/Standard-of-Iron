@@ -9,7 +9,6 @@ namespace Animation {
 
 namespace {
 
-constexpr float k_abs_sine_mean = 0.63662F;
 constexpr float k_torso_lag_phase = 0.06F;
 constexpr float k_shoulder_bob_lag_phase = 0.045F;
 constexpr float k_neck_bob_lag_phase = 0.065F;
@@ -303,14 +302,22 @@ struct LocomotionPoseProfile {
   return t * t * (3.0F - 2.0F * t);
 }
 
-constexpr float k_swing_tangent_ratio = 0.75F;
-
 [[nodiscard]] auto swing_travel(float t, float planted_fraction) noexcept -> float {
-  float const stance_slope = -k_swing_tangent_ratio * (1.0F - planted_fraction) /
-                             std::max(0.05F, planted_fraction);
+  // Match the exact stance velocity at toe-off and at the next contact.
+  // The two halves of the stride have different durations.
+  float const stance_slope =
+      -(1.0F - planted_fraction) / std::max(0.05F, planted_fraction);
   float const t2 = t * t;
   float const t3 = t2 * t;
   return (stance_slope * ((2.0F * t3) - (3.0F * t2) + t)) + ((3.0F * t2) - (2.0F * t3));
+}
+
+[[nodiscard]] auto stride_wave(float angle) noexcept -> float {
+  // Two smooth rebounds per cycle, with the same excursion as |sin| but
+  // no instantaneous reversal at ground contact. Subtract the cycle mean.
+  float const wave = std::sin(angle);
+  float const square = wave * wave;
+  return square * (1.85F - 0.85F * square) - 0.60625F;
 }
 
 [[nodiscard]] auto
@@ -365,12 +372,12 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
                                            float turn_amount,
                                            float turn_abs,
                                            float turn_step_bias,
-                                           float weight_shift,
                                            const TravelShares& travel,
                                            PoseVec3 base_foot,
                                            float& out_pitch) noexcept -> PoseVec3 {
   float z_pos = 0.0F;
   float lateral_unit = 0.0F;
+  float swing_inward = 0.0F;
   float pitch = 0.0F;
   float toe_drop = 0.0F;
   float foot_y = inputs.ground_y + inputs.foot_y_offset;
@@ -385,14 +392,10 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
       std::max(0.85F, std::sqrt(stride_distance_scale_factor));
   if (phase < planted_fraction) {
     float const t = std::clamp(phase / planted_fraction, 0.0F, 1.0F);
-    float const heel_settle = smooth_pulse(t, 0.0F, 0.08F, 0.24F);
-    float const mid_stance = smooth_pulse(t, 0.18F, 0.50F, 0.82F);
-    float const toe_off = smooth_pulse(t, 0.72F, 0.88F, 1.0F);
-    z_pos =
-        foot_stride_length * (profile.stance_forward_fraction - t + mid_stance * 0.03F);
+    // Load the hip over the foot. A planted sole does not follow the sway
+    // of the pelvis and retreats exactly as fast as the root advances.
+    z_pos = foot_stride_length * (profile.stance_forward_fraction - t);
     lateral_unit = 0.5F - t;
-    foot_y += (heel_settle * 0.55F + toe_off) * profile.contact_lift * stride_scale;
-    foot_y -= mid_stance * 0.0018F * stride_scale;
 
     float const heel_roll = 1.0F - smoothstep(std::clamp(t / 0.22F, 0.0F, 1.0F));
 
@@ -408,16 +411,19 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
     float const travel_curve = swing_travel(t, planted_fraction);
 
     float const lift_time = t * (1.0F + profile.swing_lift_advance * (1.0F - t));
-    float const lift_curve = std::sin(lift_time * std::numbers::pi_v<float>);
+    float const clearance = smoothstep(t / 0.10F) * smoothstep((1.0F - t) / 0.12F);
+    float const lift_curve =
+        std::sin(lift_time * std::numbers::pi_v<float>) * clearance;
     float const landing_soften = smooth_pulse(t, 0.72F, 0.90F, 1.0F);
     z_pos = -foot_stride_length * (1.0F - profile.stance_forward_fraction) +
-            (foot_stride_length * 1.00F) * travel_curve;
+            foot_stride_length * travel_curve;
     lateral_unit = -0.5F + travel_curve;
-    foot_y +=
-        smooth_pulse(t, 0.0F, 0.30F, 0.80F) * profile.heel_recovery * step_scale +
-        lift_curve * foot_step_height +
-        std::sin(t * std::numbers::pi_v<float>) * profile.knee_drive * step_scale +
-        landing_soften * profile.contact_lift * 0.25F;
+    swing_inward = smooth_pulse(t, 0.0F, 0.58F, 1.0F);
+    foot_y += smooth_pulse(t, 0.0F, 0.30F, 0.80F) * profile.heel_recovery * step_scale +
+              lift_curve * foot_step_height +
+              std::sin(t * std::numbers::pi_v<float>) * clearance * profile.knee_drive *
+                  step_scale +
+              landing_soften * profile.contact_lift * 0.25F;
 
     float const recover = smoothstep(std::clamp(t / 0.34F, 0.0F, 1.0F));
     float const reach = smoothstep(std::clamp((t - 0.45F) / 0.55F, 0.0F, 1.0F));
@@ -450,9 +456,8 @@ travel_shares_of(const HumanoidLocomotionPoseInputs& inputs) noexcept -> TravelS
   float const track_x = base_foot.x * profile.track_ratio;
   float const target_x =
       track_x -
-      lateral_sign * std::abs(std::sin(phase * 2.0F * std::numbers::pi_v<float>)) *
-          profile.lateral_foot_shift * stride_scale +
-      turn_step_bias * lateral_sign + stance_turn_bias + weight_shift * lateral_sign +
+      lateral_sign * swing_inward * profile.lateral_foot_shift * stride_scale +
+      turn_step_bias * lateral_sign + stance_turn_bias +
       (lateral_unit * lateral_stride * travel.lateral) + lateral_stance_widen;
   float const target_z = z_pos * travel.forward * locomotion_blend +
                          base_foot.z * (1.0F - locomotion_blend);
@@ -862,13 +867,10 @@ auto resolve_humanoid_locomotion_pose(
                  k_max_planted_fraction);
   auto bob_at = [&](float phase_lag) {
     float const phase_lag_radians = phase_lag * 2.0F * std::numbers::pi_v<float>;
-    float const walk_wave =
-        std::abs(std::sin(cycle_radians - phase_lag_radians)) - k_abs_sine_mean;
-    float const run_wave =
-        k_abs_sine_mean -
-        std::abs(std::sin(cycle_radians +
-                          k_run_bob_phase_advance * 2.0F * std::numbers::pi_v<float> -
-                          phase_lag_radians));
+    float const angle = cycle_radians - phase_lag_radians;
+    float const walk_wave = stride_wave(angle);
+    float const run_wave = -stride_wave(angle + k_run_bob_phase_advance * 2.0F *
+                                                    std::numbers::pi_v<float>);
     return lerp(walk_wave, run_wave, run_blend) * profile.vertical_bob * stride_scale;
   };
   float const vertical_bob = bob_at(0.0F);
@@ -957,7 +959,6 @@ auto resolve_humanoid_locomotion_pose(
                                           turn_amount,
                                           turn_abs,
                                           turn_step_bias,
-                                          weight_shift,
                                           travel,
                                           inputs.base_foot_l,
                                           sample.foot_pitch_l);
@@ -976,7 +977,6 @@ auto resolve_humanoid_locomotion_pose(
                                           turn_amount,
                                           turn_abs,
                                           turn_step_bias,
-                                          weight_shift,
                                           travel,
                                           inputs.base_foot_r,
                                           sample.foot_pitch_r);
@@ -1075,9 +1075,13 @@ auto resolve_humanoid_locomotion_pose(
   float const arm_length = std::max(0.20F, inputs.arm_pendulum_length);
   float const arm_swing_travel_scale = lerp(0.35F, 1.0F, travel.forward);
   auto apply_arm_swing = [&](PoseVec3& hand_delta, float phase, float lateral_sign) {
-    float const raw =
-        std::sin((phase - k_arm_swing_phase_shift) * 2.0F * std::numbers::pi_v<float>);
-    float const bias = (raw >= 0.0F) ? k_arm_forward_bias : k_arm_backward_bias;
+    // Let the elbow and wrist follow the shoulder through a change in
+    // direction. Blend the two lever lengths as the arm passes the hip.
+    float const wrist_lag = lerp(0.024F, 0.013F, run_blend);
+    float const raw = std::sin((phase - k_arm_swing_phase_shift - wrist_lag) * 2.0F *
+                               std::numbers::pi_v<float>);
+    float const rising = smoothstep(0.5F + 1.8F * raw);
+    float const bias = lerp(k_arm_backward_bias, k_arm_forward_bias, rising);
     float const forward =
         std::clamp(raw * bias * profile.arm_swing,
                    -profile.max_arm_displacement * k_arm_backward_bias,
@@ -1089,7 +1093,7 @@ auto resolve_humanoid_locomotion_pose(
     float const walk_z = extension * std::sin(angle);
     float const walk_y = arm_length - extension * std::cos(angle);
 
-    float const upper_swing = (raw >= 0.0F) ? 0.60F : 0.85F;
+    float const upper_swing = lerp(0.85F, 0.60F, rising);
     float const upper_angle = raw * upper_swing * inputs.arm_swing_amplitude *
                                   stride_scale * arm_swing_travel_scale -
                               0.20F;

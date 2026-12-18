@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include "render/backend/frame_environment.h"
@@ -45,6 +46,12 @@ public:
     m_blocks = blocks;
   }
 
+  void initialize_buffered_instances();
+  // Returns the number of draws, or zero to use the single-instance path.
+  auto draw_buffered_instances(std::span<const RiggedCreatureCmd* const> commands,
+                               const QMatrix4x4& view_proj,
+                               const QVector3D& camera_position) -> std::size_t;
+
   auto draw(const RiggedCreatureCmd& cmd,
             const QMatrix4x4& view_proj,
             const QVector3D& camera_position = {}) -> bool;
@@ -63,7 +70,7 @@ public:
     GL::Shader::UniformHandle variation_scale{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle color{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle wear_params{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle team_emphasis{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle character_motion{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle eyelid_closure{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle alpha{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle use_texture{GL::Shader::InvalidUniform};
@@ -98,6 +105,13 @@ private:
 
   GL::RiggedMeshGpuTable* m_meshes = nullptr;
   GL::InstanceBufferTable* m_blocks = nullptr;
+  GL::Shader* m_buffered_shader = nullptr;
+  TextureHandle m_instance_texture;
+  BufferHandle m_instance_buffer;
+  std::size_t m_capacity_texels = 0;
+  std::size_t m_cursor_texels = 0;
+  std::vector<std::array<float, 4>> m_instance_texels;
+
   BufferHandle m_palette_ubo;
   std::size_t m_palette_ubo_capacity_bytes = 0;
   std::size_t m_palette_slot_stride_bytes = 0;

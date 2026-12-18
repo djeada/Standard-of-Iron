@@ -111,7 +111,6 @@ Item {
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.label
                     font.weight: Design.Typography.bold
-                    font.letterSpacing: Design.Typography.trackingWide
                 }
 
                 Text {

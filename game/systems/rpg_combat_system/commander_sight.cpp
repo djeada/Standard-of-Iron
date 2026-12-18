@@ -1,10 +1,10 @@
-#include "game/commander/commander_sight.h"
+#include "commander_sight.h"
 
 #include <cmath>
 
+#include "game/core/ambient_session.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
-#include "game/session/session_context.h"
 #include "game/systems/building_line_of_sight.h"
 #include "game/systems/rigid_bodies.h"
 
@@ -50,14 +50,14 @@ auto has_clear_sight(const Engine::Core::World& world,
                      const QVector3D& from,
                      const QVector3D& to,
                      Engine::Core::EntityID ignore) -> bool {
-  auto& session = Game::Session::session_for(world);
+  auto const& services = Game::Session::services_for(world);
   QVector3D const ground_from(from.x(), 0.0F, from.z());
   QVector3D const ground_to(to.x(), 0.0F, to.z());
   return Game::Systems::has_clear_building_los(
-             session.building_collision(), ground_from, ground_to) &&
+             *services.building_collision, ground_from, ground_to) &&
          Game::Systems::first_rigid_body_intersection_fraction(
              &world, ground_from, ground_to, 0.0F, ignore) >= 1.0F &&
-         ground_allows_sight(session.terrain(), from, to);
+         ground_allows_sight(*services.terrain, from, to);
 }
 
 } // namespace Game::Commander

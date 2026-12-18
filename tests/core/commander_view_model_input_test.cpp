@@ -523,15 +523,15 @@ TEST_F(CommanderViewModelInputTest, LandingAHitNeverSlowsTheSimulationClock) {
 
   EXPECT_FLOAT_EQ(m_commander->time_effect_scale(k_tick, false), 1.0F);
 
-  commander_data->just_struck_enemy = true;
+  commander_data->combo_window_remaining = 0.60F;
   m_commander->update_control_mode(k_tick);
 
   for (int tick = 0; tick < 30; ++tick) {
     EXPECT_FLOAT_EQ(m_commander->time_effect_scale(k_tick, false), 1.0F)
         << "a landed hit must not scale the simulation clock at tick " << tick;
   }
-  EXPECT_TRUE(commander_data->just_struck_enemy)
-      << "the hit flag belongs to the combo chain; the view model must not eat it";
+  EXPECT_TRUE(commander_data->has_combo_contact())
+      << "the view model must preserve the window earned on contact";
 }
 
 TEST_F(CommanderViewModelInputTest, TheFightAroundTheCommanderStillShowsItsNumbers) {

@@ -230,6 +230,18 @@ void WaterPipeline::cache_road_uniforms() {
   m_road_uniforms.snow_coverage =
       m_road_shader->optional_uniform_handle("u_snow_coverage");
   m_road_uniforms.snow_color = m_road_shader->optional_uniform_handle("u_snow_color");
+  m_road_uniforms.has_cover_texture = m_road_shader->uniform_handle("u_has_cover_tex");
+  m_road_uniforms.cover_texture = m_road_shader->uniform_handle("u_cover_tex");
+  m_road_uniforms.cover_uv_scale = m_road_shader->uniform_handle("u_cover_uv_scale");
+  m_road_uniforms.cover_uv_offset = m_road_shader->uniform_handle("u_cover_uv_offset");
+  m_road_uniforms.has_corruption_texture =
+      m_road_shader->uniform_handle("u_has_corruption_tex");
+  m_road_uniforms.corruption_texture =
+      m_road_shader->uniform_handle("u_corruption_tex");
+  m_road_uniforms.corruption_uv_scale =
+      m_road_shader->uniform_handle("u_corruption_uv_scale");
+  m_road_uniforms.corruption_uv_offset =
+      m_road_shader->uniform_handle("u_corruption_uv_offset");
 }
 
 } // namespace Render::GL::BackendPipelines

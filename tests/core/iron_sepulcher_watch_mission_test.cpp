@@ -142,6 +142,43 @@ public:
   [[nodiscard]] auto undead() -> Game::Systems::UndeadAwakeningSystem* {
     return m_world.get_system<Game::Systems::UndeadAwakeningSystem>();
   }
+  void stand_at(const QString& zone) {
+    using namespace Engine::Core;
+    const auto spot = undead()->shrine_world_position(zone);
+    for (auto [id, commander, unit, transform] : m_world.view<const CommanderComponent,
+                                                              const UnitComponent,
+                                                              TransformComponent>()) {
+      (void)id;
+      (void)commander;
+      if (unit.owner_id == k_local_owner && unit.health > 0) {
+        transform.position.x = spot.x();
+        transform.position.z = spot.z();
+        return;
+      }
+    }
+    FAIL() << "Fabius must be alive to take a shrine";
+  }
+
+  void put_down_every_rising(const QString& zone_id, int owner) {
+    auto* system = undead();
+    for (int wave = 0; wave < 4 && !system->is_zone_cleared(zone_id); ++wave) {
+      for (auto* entity : m_world.collect_entities_with<UnitComponent>()) {
+        auto* unit = entity->get_component<UnitComponent>();
+        if (unit->owner_id == owner &&
+            !entity->has_component<Engine::Core::BuildingComponent>()) {
+          unit->health = 0;
+        }
+      }
+      for (int tick = 0; tick < 30 * 60 && !system->is_zone_cleared(zone_id); ++tick) {
+        system->update(&m_world, k_tick);
+        if (!system->is_zone_cleared(zone_id) && tick % 60 == 0 &&
+            system->completed_wave_count(zone_id) > wave) {
+          break;
+        }
+      }
+    }
+  }
+
   ~WatchRun() { TestSupport::quiesce_ai(m_world); }
   WatchRun(const WatchRun&) = delete;
   WatchRun(WatchRun&&) = delete;
@@ -352,6 +389,69 @@ TEST_F(IronSepulcherWatchMissionTest, ACrowdedMusterNeverSpillsIntoTheDead) {
   }
 }
 
+TEST_F(IronSepulcherWatchMissionTest, PurifyingSideShrinesCutsSpecificRisings) {
+  WatchRun run{QStringLiteral("normal")};
+  QString error;
+  ASSERT_TRUE(run.run(&error)) << error.toStdString();
+  auto* undead = run.undead();
+  ASSERT_NE(undead, nullptr);
+  auto& world = run.world();
+  const auto final_zone = QStringLiteral("shrine_sentinels");
+  const auto graveyard = QStringLiteral("old_graveyard");
+  const auto tombs = QStringLiteral("sunken_necropolis");
+  const auto marker_for = [&](const QString& zone) {
+    for (const auto& marker : undead->shrine_markers()) {
+      if (marker.zone_id == zone) {
+        return marker;
+      }
+    }
+    ADD_FAILURE() << "Missing shrine " << zone.toStdString();
+    return Game::Systems::UndeadAwakeningSystem::ShrineMarker{};
+  };
+  Game::Systems::CaptureSystem capture;
+  const auto take = [&](const QString& zone, int wave) {
+    const auto marker = marker_for(zone);
+    ASSERT_EQ(marker.supporting_groups.size(), 1U);
+    EXPECT_EQ(marker.supporting_groups.front().count, 2);
+    run.stand_at(zone);
+    undead->update(&world, k_tick);
+    run.put_down_every_rising(zone, 99);
+    ASSERT_TRUE(undead->is_zone_cleared(zone));
+    EXPECT_FALSE(undead->is_shrine_purified(zone));
+    // Winning the fight only exposes the shrine. The standard must go up.
+    EXPECT_EQ(undead->wave_squad_count(final_zone, wave), 6);
+    for (int tick = 0; tick < 100 && !undead->is_shrine_purified(zone); ++tick) {
+      capture.update(&world, 0.25F);
+      undead->update(&world, 0.25F);
+    }
+    ASSERT_TRUE(undead->is_shrine_purified(zone));
+    EXPECT_EQ(undead->wave_squad_count(final_zone, wave), 4);
+  };
+
+  EXPECT_EQ(undead->wave_squad_count(final_zone, 0), 6);
+  EXPECT_EQ(undead->wave_squad_count(final_zone, 1), 6);
+  take(graveyard, 0);
+  EXPECT_EQ(undead->wave_squad_count(final_zone, 1), 6);
+  const auto after_graveyard = undead->serialize_state();
+  undead->restore_state(after_graveyard);
+  EXPECT_EQ(undead->wave_squad_count(final_zone, 0), 4);
+  take(tombs, 1);
+
+  run.stand_at(final_zone);
+  undead->update(&world, k_tick);
+  const auto rising = marker_for(final_zone);
+  EXPECT_EQ(rising.wave, 1);
+  EXPECT_EQ(rising.waves, 2);
+  EXPECT_EQ(rising.guardians, 4);
+  EXPECT_TRUE(marker_for(graveyard).supporting_groups.empty());
+  for (auto [id, unit] : world.view<const UnitComponent>()) {
+    (void)id;
+    if (unit.owner_id == 99 && unit.health > 0) {
+      EXPECT_NE(unit.spawn_type, Game::Units::SpawnType::SkeletonArcher);
+    }
+  }
+}
+
 TEST_F(IronSepulcherWatchMissionTest, HoldingTheSilentShrineWinsTheWatch) {
   WatchRun run{QStringLiteral("normal")};
   QString error;
@@ -368,46 +468,10 @@ TEST_F(IronSepulcherWatchMissionTest, HoldingTheSilentShrineWinsTheWatch) {
   victory.configure(Game::Mission::build_victory_rules(run.mission()), k_local_owner);
   victory.set_undead_zone_query(undead);
 
-  auto commander = [&world]() -> Engine::Core::Entity* {
-    for (auto* entity : world.collect_entities_with<UnitComponent>()) {
-      const auto* unit = entity->get_component<UnitComponent>();
-      if (unit->owner_id == k_local_owner && unit->health > 0 &&
-          entity->has_component<Engine::Core::CommanderComponent>()) {
-        return entity;
-      }
-    }
-    return nullptr;
-  };
-  auto stand_at = [&](const QVector3D& spot) {
-    auto* entity = commander();
-    ASSERT_NE(entity, nullptr);
-    auto* transform = entity->get_component<Engine::Core::TransformComponent>();
-    transform->position.x = spot.x();
-    transform->position.z = spot.z();
-  };
-  auto put_down_every_rising = [&](const QString& zone_id, int owner) {
-    for (int wave = 0; wave < 4 && !undead->is_zone_cleared(zone_id); ++wave) {
-      for (auto* entity : world.collect_entities_with<UnitComponent>()) {
-        auto* unit = entity->get_component<UnitComponent>();
-        if (unit->owner_id == owner &&
-            !entity->has_component<Engine::Core::BuildingComponent>()) {
-          unit->health = 0;
-        }
-      }
-      for (int tick = 0; tick < 30 * 60 && !undead->is_zone_cleared(zone_id); ++tick) {
-        undead->update(&world, k_tick);
-        if (!undead->is_zone_cleared(zone_id) && tick % 60 == 0 &&
-            undead->completed_wave_count(zone_id) > wave) {
-          break;
-        }
-      }
-    }
-  };
-
   for (const auto& zone : run.map().undead_zones) {
-    stand_at(undead->shrine_world_position(zone.id));
+    run.stand_at(zone.id);
     undead->update(&world, k_tick);
-    put_down_every_rising(zone.id, zone.owner_id);
+    run.put_down_every_rising(zone.id, zone.owner_id);
     ASSERT_TRUE(undead->is_zone_cleared(zone.id))
         << zone.id.toStdString() << " never ran out of risings";
   }
@@ -421,7 +485,7 @@ TEST_F(IronSepulcherWatchMissionTest, HoldingTheSilentShrineWinsTheWatch) {
         << " must report exposed, not purified, while its altar still stands";
   }
 
-  stand_at(undead->shrine_world_position(QStringLiteral("shrine_sentinels")));
+  run.stand_at(QStringLiteral("shrine_sentinels"));
   Game::Systems::CaptureSystem capture;
   for (double t = 0.0; t < 20.0 && !victory.is_game_over(); t += 0.25) {
     capture.update(&world, 0.25F);

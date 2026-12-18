@@ -82,7 +82,6 @@ const float k_soi_terrain_shade_amount = 0.40;
 const float k_soi_forest_floor_amount = 0.80;
 const float k_soi_forest_margin_amount = 0.55;
 const float k_soi_wall_foot_amount = 0.68;
-const float k_soi_lamp_ground_gain = 2.6;
 const float k_soi_yard_amount = 0.78;
 const float k_soi_town_ground_amount = 0.95;
 const float k_soi_paving_frequency = 3.1;
@@ -471,10 +470,11 @@ float terrain_sky_openness(vec2 uv, float center_height) {
 #include "ground_readability.glsl"
 #include "ground_shade.glsl"
 
-vec3 unseen_terrain_color() {
-
-  vec3 normal = normalize(v_normal);
-  float cavity = 1.0;
+// Shared by the fog silhouette and Low. These fields are baked once per map.
+// Keep cover, town activity and corruption out of completely unseen terrain.
+vec3 baked_ground(out vec3 normal, out float cavity, out vec4 detail_field) {
+  normal = normalize(v_normal);
+  cavity = 1.0;
   if (u_has_field_tex == 1) {
     vec2 height_uv = v_world_pos.xz * u_height_uv_scale + u_height_uv_offset;
     vec4 fields = texture(u_field_tex, height_uv);
@@ -483,7 +483,7 @@ vec3 unseen_terrain_color() {
   }
 
   vec4 macro_field = vec4(0.5);
-  vec4 detail_field = vec4(0.5);
+  detail_field = vec4(0.5);
   if (HAS_NOISE_ATLAS) {
     vec2 atlas_uv = v_world_pos.xz / max(u_noise_atlas_world_size, vec2(1e-4)) + 0.5;
     macro_field = texture(u_noise_atlas, atlas_uv);
@@ -517,6 +517,14 @@ vec3 unseen_terrain_color() {
   ground = biome_surface_saturation(ground, u_grass_saturation, 0.0);
   ground *= vec3(1.012, 0.992, 0.965) * u_tint;
 
+  return ground;
+}
+
+vec3 unseen_terrain_color() {
+  vec3 normal;
+  float cavity;
+  vec4 detail_field;
+  vec3 ground = baked_ground(normal, cavity, detail_field);
   return unseen_surface_color(ground * soi_surface_lighting(normal) *
                               (u_ambient_boost * cavity));
 }
@@ -630,9 +638,70 @@ RockPattern sample_rock_pattern(RockProjection projection) {
 const vec3 k_blight_vein_color = vec3(0.70, 0.11, 0.05);
 const float k_blight_vein_day = 0.18;
 
-void main() {
+#if SOI_QUALITY_TIER == SOI_TIER_LOW
+vec3 low_ground() {
+  vec3 normal;
+  float cavity;
+  vec4 detail;
+  vec3 ground = baked_ground(normal, cavity, detail);
+  vec2 uv = v_world_pos.xz * u_height_uv_scale + u_height_uv_offset;
+  vec4 cover = u_has_cover_tex == 1 ? texture(u_cover_tex, uv) : vec4(0.0);
+  float exposed = 1.0 - clamp(u_snow_coverage, 0.0, 1.0) * 0.82;
+  float forest = max(cover.r, 0.45 * max(cover.b, 0.0));
+  // These mipmapped samples give the ground texture even where the grass
+  // budget is small, and keep it stable during long camera pans.
+  if (HAS_MICRODETAIL) {
+    vec2 patch_noise = micro_sample(v_world_pos.xz * 0.62).rg;
+    float grain = micro_sample(v_world_pos.xz * 4.5).r;
+    ground = mix(ground,
+                 u_soil_color * u_tint,
+                 0.18 * smoothstep(0.39, 0.72, patch_noise.x) * exposed);
+    ground *= 0.90 + 0.20 * grain + 0.26 * patch_noise.y;
+  }
+  ground *= (1.0 - 0.33 * forest * exposed) * mix(1.0, 0.81, exposed);
+  ground = mix(ground, u_rock_low, clamp(cover.a, 0.0, 1.0) * 0.42 * exposed);
 
+  if (cover.b < 0.0) {
+    FarmPlot plot = soi_farm_plot(v_world_pos.xz);
+    vec3 crop = plot.kind == k_farm_wheat ? vec3(0.77, 0.61, 0.29)
+                                          : u_grass_primary * vec3(0.73, 0.93, 0.72);
+    if (plot.kind == k_farm_ploughed) {
+      crop = u_soil_color;
+    }
+    crop *= 0.83 + 0.34 * plot.tone;
+    vec3 field = mix(u_soil_color, crop, soi_farm_body(plot, 0.25));
+    ground = mix(ground, field, min(-cover.b, 1.0) * exposed);
+  }
+
+  float road = clamp(cover.g, 0.0, 1.0);
+  float town = clamp(cover.g - 2.0, 0.0, 1.0);
+  vec3 paving = mix(k_soi_town_earth, k_soi_paving_stone, town);
+  ground = mix(ground, paving, road * 0.88 * exposed);
+  ground *= (0.87 + 0.26 * detail.g) * (1.0 - 0.22 * max(cover.a - 1.0, 0.0));
+
+  float blight = sample_shrine_corruption(v_world_pos.xz);
+  ground = mix(ground, vec3(0.17, 0.16, 0.17), smoothstep(0.04, 0.83, blight));
+  vec3 light = soi_surface_lighting_scaled(normal, 0.80) * (u_ambient_boost * cavity);
+  vec3 lit = ground * (light + local_lighting(v_world_pos, normal));
+  if (blight > 0.3) {
+    float fissure = 1.0 - smoothstep(0.005, 0.04, abs(detail.b - 0.5));
+    float glow = 0.78 + 0.22 * sin(environment_cloud_time() * 1.3 + detail.r * 9.0);
+    lit += k_blight_vein_color * (fissure * glow * smoothstep(0.3, 0.9, blight));
+  }
+  if (u_horizon_dressing > 0.5) {
+    float fade = smoothstep(25.0, 170.0, length(u_camera_pos - v_world_pos));
+    lit = mix(lit,
+              environment_horizon_haze() * environment_exposure(),
+              (1.0 - v_feature_foot) * (0.18 + 0.48 * fade));
+  }
+  return lit;
+}
+#endif
+
+void main() {
+#if SOI_QUALITY_TIER > SOI_TIER_LOW
   vec3 facet_normal = geom_normal();
+#endif
   VisibilityMask visibility = visibility_mask_fetch(v_world_pos.xz);
   if (u_horizon_dressing > 0.5) {
 
@@ -647,6 +716,9 @@ void main() {
     return;
   }
 
+#if SOI_QUALITY_TIER == SOI_TIER_LOW
+  vec3 lit_color = apply_visibility_memory_mask(low_ground(), visibility);
+#else
   vec3 to_camera = u_camera_pos - v_world_pos;
   float view_distance = max(length(to_camera), 1e-4);
   vec3 view_dir = to_camera / view_distance;
@@ -2130,22 +2202,23 @@ void main() {
   lit_color *= ground_daylight_gain(open_ground_light, lit_color, open_ground_lit);
   lit_color += terrain_color * local_lighting(v_world_pos, detail_normal);
   float lamp_ground =
-      clamp(wall_foot + town_ground * 0.80 + yard_ground * 0.55, 0.0, 1.0);
+      soi_lamp_ground(ground_ecology) * soi_unblighted(shrine_corruption);
   if (lamp_ground > 0.01) {
     lit_color += terrain_color *
                  soi_lamplight(v_world_pos, detail_normal, v_world_pos.y) *
-                 (lamp_ground * k_soi_lamp_ground_gain);
+                 (lamp_ground * k_lamp_ground_gain);
   }
   lit_color += k_blight_vein_color * blight_vein *
                mix(k_blight_vein_day, 1.0, environment_darkness_amount());
   lit_color = apply_visibility_memory_mask(lit_color, visibility);
-
+#endif
   float unseen_blend = visibility_unseen_blend(visibility);
   if (unseen_blend < 1.0) {
 
     lit_color = mix(unseen_terrain_color(), lit_color, unseen_blend);
   }
 
+#if SOI_QUALITY_TIER > SOI_TIER_LOW
   if (u_horizon_dressing > 0.5) {
     // Broad folds carry the sun and sky across the distant ridges. Keep
     // the foreground stone pattern on the foothills where it reads to scale.
@@ -2167,5 +2240,6 @@ void main() {
     lit_color = mix(lit_color, distance_tone, aerial);
   }
 
+#endif
   frag_color = vec4(lit_color, 1.0);
 }

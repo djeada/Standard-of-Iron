@@ -830,6 +830,24 @@ auto select_soldier_animation(const SoldierScope& sc,
   return graph_output;
 }
 
+auto melee_windup_progress(const AnimationInputs& inputs) -> float {
+  using Render::GL::CombatAnimPhase;
+  if (!inputs.has_authored_action_phase || !inputs.is_melee || !inputs.is_attacking ||
+      inputs.is_hit_reacting || inputs.is_dying || inputs.is_dead) {
+    return 0.0F;
+  }
+  switch (inputs.combat_phase) {
+  case CombatAnimPhase::WindUp:
+    return inputs.combat_phase_progress;
+  case CombatAnimPhase::Strike:
+  case CombatAnimPhase::Recover:
+  case CombatAnimPhase::Reposition:
+    return 1.0F;
+  default:
+    return 0.0F;
+  }
+}
+
 void apply_soldier_transition_link(const SoldierScope& sc,
                                    const SoldierPersistentState& persistent,
                                    RCP::CreatureGraphOutput& graph_output,
@@ -846,7 +864,8 @@ void apply_soldier_transition_link(const SoldierScope& sc,
        .dying = anim_ctx.inputs.is_dying || anim_ctx.inputs.is_dead,
        .working =
            anim_ctx.inputs.is_constructing ||
-           anim_ctx.construction_role != Animation::HumanoidConstructionRole::None});
+           anim_ctx.construction_role != Animation::HumanoidConstructionRole::None,
+       .melee_windup_progress = melee_windup_progress(anim_ctx.inputs)});
   if (transition.link_weight > 0.0F) {
     anim_ctx.inputs.action_link_weight = transition.link_weight;
   }

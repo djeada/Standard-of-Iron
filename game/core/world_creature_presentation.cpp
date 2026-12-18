@@ -226,7 +226,7 @@ void apply_action_sample(CreaturePresentationComponent& next,
   if (auto const* body = entity.get_component<CommanderBodyControlComponent>()) {
     next.melee_rest_x = body->rest_dir_x;
     next.melee_rest_y = body->rest_dir_y;
-    next.melee_rest_valid = body->rest_valid;
+    next.melee_rest_valid = body->has_rest();
   }
   next.attack_family =
       combat != nullptr ? combat->attack_family : CombatAttackFamily::None;

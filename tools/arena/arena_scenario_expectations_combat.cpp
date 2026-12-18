@@ -472,16 +472,14 @@ void ArenaScenarioRunner::Impl::check_combat_expectation(
   case ArenaExpectationKind::NoLaunchedCasualtyObserved:
     if (launched_casualties.value(expectation.group, false)) {
       add_issue(QStringLiteral("unexpected_launched_casualty"),
-                QStringLiteral("%1 produced a launched casualty despite its "
-                               "braced hold")
+                QStringLiteral("%1 produced an unexpected launched casualty")
                     .arg(expectation.group));
     }
     break;
   case ArenaExpectationKind::ChargeImpactPrecedesMeleeLock:
     if (!charge_impacts.value(expectation.group, false)) {
       add_issue(QStringLiteral("charge_impact_not_observed"),
-                QStringLiteral("%1 never entered its one-shot mounted charge "
-                               "impact action")
+                QStringLiteral("%1 never landed a mounted charge impact")
                     .arg(expectation.group));
     } else if (!melee_locks_after_charge.value(expectation.group, false)) {
       add_issue(QStringLiteral("melee_did_not_follow_charge"),

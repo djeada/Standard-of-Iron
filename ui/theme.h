@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QObject>
 #include <QQmlEngine>
+#include <QString>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -67,6 +68,11 @@ class Theme : public QObject {
   Q_PROPERTY(QColor panelIron READ panelIron CONSTANT)
   Q_PROPERTY(QColor panelLeather READ panelLeather CONSTANT)
   Q_PROPERTY(QColor parchment READ parchment CONSTANT)
+  Q_PROPERTY(QColor ink READ ink CONSTANT)
+  Q_PROPERTY(QColor inkMuted READ inkMuted CONSTANT)
+  Q_PROPERTY(QColor rubric READ rubric CONSTANT)
+
+  Q_PROPERTY(QString textFamily READ textFamily CONSTANT)
   Q_PROPERTY(QColor textPrimary READ textPrimary CONSTANT)
   Q_PROPERTY(QColor textSecondary READ textSecondary CONSTANT)
   Q_PROPERTY(QColor textDisabled READ textDisabled CONSTANT)
@@ -102,71 +108,90 @@ public:
   static auto instance() -> Theme*;
   static auto create(QQmlEngine* engine, QJSEngine* scriptEngine) -> Theme*;
 
-  [[nodiscard]] static auto bg() -> QColor { return {"#14100C"}; }
-  [[nodiscard]] static auto bgShade() -> QColor { return {"#0D0A08"}; }
+  // The palette. The semantic tokens below hold the values; the older names
+  // further down are kept for the screens that still use them and resolve to
+  // the same colours, so there is one place to change a colour.
+  //
+  // Night sky, charcoal, limestone lettering and red standards. Map ink and
+  // rubric share the same pigments on parchment.
+  [[nodiscard]] static auto backgroundDeep() -> QColor { return {"#101313"}; }
+  [[nodiscard]] static auto backgroundRaised() -> QColor { return {"#181C1C"}; }
+  [[nodiscard]] static auto panelIron() -> QColor { return {"#232827"}; }
+  [[nodiscard]] static auto panelLeather() -> QColor { return {"#392D28"}; }
+  [[nodiscard]] static auto parchment() -> QColor { return {"#D9C59C"}; }
+  [[nodiscard]] static auto ink() -> QColor { return {"#2B2015"}; }
+  [[nodiscard]] static auto inkMuted() -> QColor { return {"#5E4C36"}; }
+  [[nodiscard]] static auto rubric() -> QColor { return {"#8F2A1C"}; }
+
+  // The face everything is read in. main() makes it the application font, so
+  // text that names no family gets it too.
+  [[nodiscard]] static auto textFamily() -> QString {
+    return QStringLiteral("Alegreya Sans");
+  }
+
+  [[nodiscard]] static auto textPrimary() -> QColor { return {"#F7F1DE"}; }
+  [[nodiscard]] static auto textSecondary() -> QColor { return {"#CBC7B8"}; }
+  [[nodiscard]] static auto textDisabled() -> QColor { return {"#918F85"}; }
+  [[nodiscard]] static auto borderSubtle() -> QColor { return {"#393F3C"}; }
+  [[nodiscard]] static auto borderStrong() -> QColor { return {"#696E64"}; }
+  [[nodiscard]] static auto accent() -> QColor { return {"#EACDA0"}; }
+  [[nodiscard]] static auto accentBright() -> QColor { return {"#FFF5D8"}; }
+  [[nodiscard]] static auto selection() -> QColor { return {"#9D3727"}; }
+  [[nodiscard]] static auto disabledBg() -> QColor { return {"#202321"}; }
+  [[nodiscard]] static auto warning() -> QColor { return {"#ECB15E"}; }
+  [[nodiscard]] static auto danger() -> QColor { return {"#F08371"}; }
+  [[nodiscard]] static auto success() -> QColor { return {"#9BD2AC"}; }
   [[nodiscard]] static auto dim() -> QColor { return {0, 0, 0, 150}; }
 
-  [[nodiscard]] static auto panelBase() -> QColor { return {"#231C15"}; }
-  [[nodiscard]] static auto panelBr() -> QColor { return {"#6E5536"}; }
-  [[nodiscard]] static auto panelBorder() -> QColor { return {"#6E5536"}; }
+  [[nodiscard]] static auto bg() -> QColor { return backgroundRaised(); }
+  [[nodiscard]] static auto bgShade() -> QColor { return backgroundDeep(); }
 
-  [[nodiscard]] static auto cardBase() -> QColor { return {"#2B221A"}; }
+  [[nodiscard]] static auto panelBase() -> QColor { return panelLeather(); }
+  [[nodiscard]] static auto panelBr() -> QColor { return borderStrong(); }
+  [[nodiscard]] static auto panelBorder() -> QColor { return borderStrong(); }
 
-  [[nodiscard]] static auto cardBaseA() -> QColor { return {"#CC231C15"}; }
-  [[nodiscard]] static auto cardBaseB() -> QColor { return {"#1A1510"}; }
-  [[nodiscard]] static auto cardBorder() -> QColor { return {"#8F6F42"}; }
+  [[nodiscard]] static auto cardBase() -> QColor { return panelIron(); }
+  [[nodiscard]] static auto cardBaseA() -> QColor {
+    QColor c = panelLeather();
+    c.setAlpha(204);
+    return c;
+  }
+  [[nodiscard]] static auto cardBaseB() -> QColor { return panelIron(); }
+  [[nodiscard]] static auto cardBorder() -> QColor { return borderStrong(); }
 
-  [[nodiscard]] static auto hover() -> QColor { return {"#3A2C1E"}; }
-  [[nodiscard]] static auto hoverBg() -> QColor { return {"#3A2C1E"}; }
-  [[nodiscard]] static auto selected() -> QColor { return {"#8E2520"}; }
-  [[nodiscard]] static auto selectedBg() -> QColor { return {"#8E2520"}; }
-  [[nodiscard]] static auto selectedBr() -> QColor { return {"#C73E37"}; }
+  [[nodiscard]] static auto hover() -> QColor { return {"#333C3A"}; }
+  [[nodiscard]] static auto hoverBg() -> QColor { return hover(); }
+  [[nodiscard]] static auto selected() -> QColor { return selection(); }
+  [[nodiscard]] static auto selectedBg() -> QColor { return selection(); }
+  [[nodiscard]] static auto selectedBr() -> QColor { return selection(); }
 
-  [[nodiscard]] static auto thumbBr() -> QColor { return {"#7D613B"}; }
-  [[nodiscard]] static auto border() -> QColor { return {"#463726"}; }
+  [[nodiscard]] static auto thumbBr() -> QColor { return borderStrong(); }
+  [[nodiscard]] static auto border() -> QColor { return borderSubtle(); }
 
-  [[nodiscard]] static auto textMain() -> QColor { return {"#F6ECD5"}; }
-  [[nodiscard]] static auto textBright() -> QColor { return {"#EDE0C2"}; }
-  [[nodiscard]] static auto textSub() -> QColor { return {"#A68E6B"}; }
-  [[nodiscard]] static auto textSubLite() -> QColor { return {"#B8A280"}; }
-  [[nodiscard]] static auto textDim() -> QColor { return {"#6E5D47"}; }
-  [[nodiscard]] static auto textHint() -> QColor { return {"#594A38"}; }
+  [[nodiscard]] static auto textMain() -> QColor { return textPrimary(); }
+  [[nodiscard]] static auto textBright() -> QColor { return textPrimary(); }
+  [[nodiscard]] static auto textSub() -> QColor { return {"#B2AE9F"}; }
+  [[nodiscard]] static auto textSubLite() -> QColor { return textSecondary(); }
+  [[nodiscard]] static auto textDim() -> QColor { return textDisabled(); }
+  [[nodiscard]] static auto textHint() -> QColor { return {"#837F73"}; }
 
-  [[nodiscard]] static auto accent() -> QColor { return {"#D9A657"}; }
-  [[nodiscard]] static auto accentBright() -> QColor { return {"#F3D69E"}; }
-  [[nodiscard]] static auto accentBr() -> QColor { return {"#BA8B44"}; }
+  [[nodiscard]] static auto accentBr() -> QColor { return {"#A89073"}; }
 
   [[nodiscard]] static auto addColor() -> QColor { return {"#3A9CA8"}; }
-  [[nodiscard]] static auto removeColor() -> QColor { return {"#D04040"}; }
+  [[nodiscard]] static auto removeColor() -> QColor { return danger(); }
 
   [[nodiscard]] static auto dangerBg() -> QColor { return {"#4a1e1e"}; }
   [[nodiscard]] static auto dangerBr() -> QColor { return {"#6b2d2d"}; }
 
   [[nodiscard]] static auto successBg() -> QColor { return {"#1e4a2c"}; }
   [[nodiscard]] static auto successBr() -> QColor { return {"#2d6b3f"}; }
-  [[nodiscard]] static auto successText() -> QColor { return {"#8fdc9f"}; }
-  [[nodiscard]] static auto disabledBg() -> QColor { return {"#2A2119"}; }
+  [[nodiscard]] static auto successText() -> QColor { return success(); }
 
-  [[nodiscard]] static auto infoBg() -> QColor { return {"#3B2E21"}; }
-  [[nodiscard]] static auto infoBr() -> QColor { return {"#A7814A"}; }
+  [[nodiscard]] static auto infoBg() -> QColor { return {"#2E2A25"}; }
+  [[nodiscard]] static auto infoBr() -> QColor { return borderStrong(); }
   [[nodiscard]] static auto infoText() -> QColor { return {"#E8C98B"}; }
 
-  [[nodiscard]] static auto warningText() -> QColor { return {"#f5a623"}; }
-
-  [[nodiscard]] static auto backgroundDeep() -> QColor { return bgShade(); }
-  [[nodiscard]] static auto backgroundRaised() -> QColor { return bg(); }
-  [[nodiscard]] static auto panelIron() -> QColor { return cardBaseB(); }
-  [[nodiscard]] static auto panelLeather() -> QColor { return panelBase(); }
-  [[nodiscard]] static auto parchment() -> QColor { return {"#D8C8A3"}; }
-  [[nodiscard]] static auto textPrimary() -> QColor { return textMain(); }
-  [[nodiscard]] static auto textSecondary() -> QColor { return textSubLite(); }
-  [[nodiscard]] static auto textDisabled() -> QColor { return textDim(); }
-  [[nodiscard]] static auto borderSubtle() -> QColor { return border(); }
-  [[nodiscard]] static auto borderStrong() -> QColor { return cardBorder(); }
-  [[nodiscard]] static auto warning() -> QColor { return warningText(); }
-  [[nodiscard]] static auto danger() -> QColor { return removeColor(); }
-  [[nodiscard]] static auto success() -> QColor { return successText(); }
-  [[nodiscard]] static auto selection() -> QColor { return selectedBr(); }
+  [[nodiscard]] static auto warningText() -> QColor { return warning(); }
 
   [[nodiscard]] static auto scaled(int base) -> int;
 
@@ -176,10 +201,12 @@ public:
   [[nodiscard]] static auto spacingLarge() -> int { return scaled(16); }
   [[nodiscard]] static auto spacingXLarge() -> int { return scaled(20); }
 
-  [[nodiscard]] static auto radiusSmall() -> int { return 4; }
-  [[nodiscard]] static auto radiusMedium() -> int { return 6; }
-  [[nodiscard]] static auto radiusLarge() -> int { return 8; }
-  [[nodiscard]] static auto radiusPanel() -> int { return 14; }
+  // Worked metal has crisp edges: corners are cut (Design.Metrics chamfers),
+  // and the radii only take the pixel edge off small controls.
+  [[nodiscard]] static auto radiusSmall() -> int { return 0; }
+  [[nodiscard]] static auto radiusMedium() -> int { return 0; }
+  [[nodiscard]] static auto radiusLarge() -> int { return 0; }
+  [[nodiscard]] static auto radiusPanel() -> int { return 0; }
 
   [[nodiscard]] static auto animFast() -> int { return 120; }
   [[nodiscard]] static auto animNormal() -> int { return 160; }

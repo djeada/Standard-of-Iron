@@ -8,10 +8,12 @@
 #include <functional>
 #include <gtest/gtest.h>
 
+#include "app/mission/campaign_armoury.h"
 #include "app/session/multiplayer_coordinator.h"
 #include "game/command/command_queue.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
+#include "game/map/mission_context.h"
 #include "game/mission/skirmish_setup.h"
 #include "game/net/guest_session.h"
 #include "game/net/host_session.h"
@@ -417,6 +419,15 @@ TEST(MultiplayerMatch, TwoGamesStayIdenticalOverTheNetwork) {
   Pair pair;
   ASSERT_TRUE(pair.open_lobby());
   ASSERT_TRUE(pair.begin_match());
+  // One side takes the extra equipment setup step of the graphical
+  // client. A different loot origin breaks the very first digest.
+  {
+    const Game::Session::ScopedSession active(pair.host_game.session);
+    App::Mission::CampaignArmoury::bring(pair.host_game.session.world(),
+                                         pair.host.local_owner(),
+                                         App::Mission::CampaignArmoury::origin_for({}),
+                                         {});
+  }
   ASSERT_TRUE(pair.run_to(k_initial_tick));
   EXPECT_EQ(pair.digest_of(pair.host_game), pair.digest_of(pair.guest_game));
 

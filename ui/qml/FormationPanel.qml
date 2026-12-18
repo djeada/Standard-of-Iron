@@ -179,12 +179,18 @@ Item {
     Rectangle {
         id: card
 
-        border.color: Design.Theme.borderStrong
-        border.width: Design.Metrics.borderThin
-        color: Design.Theme.panelIron
+        color: "transparent"
         height: viewport.height + Design.Metrics.space16 * 2
-        radius: Design.Metrics.radiusMedium
         width: viewport.width + Design.Metrics.space16 * 2
+
+        Design.IronShadow {
+        }
+
+        Design.IronPlate {
+            anchors.fill: parent
+            fill: Qt.lighter(Design.Theme.panelIron, 1.1)
+            chamfer: Design.Metrics.chamferMedium
+        }
 
         MouseArea {
             id: pointer_guard
@@ -269,12 +275,16 @@ Item {
                             readonly property bool available: blocked_reason.length === 0
                             readonly property bool selected: formationPanel.active_intent === modelData
 
-                            border.color: !available ? Design.Theme.borderSubtle : choice.selected ? Design.Theme.accent : hover.containsMouse ? Design.Theme.borderStrong : Design.Theme.borderSubtle
-                            border.width: choice.selected ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-                            color: !available ? Design.Theme.surfaceDisabled : choice.selected ? Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.16) : hover.containsMouse ? Design.Theme.panelLeather : Design.Theme.backgroundRaised
+                            color: "transparent"
+                            opacity: available ? 1 : 0.55
                             height: Design.A11y.scaled(50)
-                            radius: Design.Metrics.radiusSmall
                             width: choices.cellWidth
+
+                            Design.IronRowFace {
+                                anchors.fill: parent
+                                selected: choice.selected
+                                hovered: hover.containsMouse && choice.available
+                            }
 
                             Accessible.name: formationPanel.intent_label(modelData)
                             Accessible.description: choice.available ? formationPanel.intent_purpose(modelData) : choice.blocked_reason
@@ -387,14 +397,10 @@ Item {
                     }
                 }
 
-                Rectangle {
-                    border.color: Design.Theme.borderSubtle
-                    border.width: Design.Metrics.borderThin
-                    color: Design.Theme.backgroundRaised
+                Design.IronWell {
                     height: readout.height + Design.Metrics.space8 * 2
                     objectName: "formationReadout"
                     opacity: formationPanel.slot_count > 0 ? 1 : 0.35
-                    radius: Design.Metrics.radiusSmall
                     width: parent.width
 
                     Row {

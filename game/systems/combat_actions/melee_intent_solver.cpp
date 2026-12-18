@@ -245,15 +245,8 @@ void latch_melee_rest(Engine::Core::Entity& fighter) noexcept {
   auto const rest = Engine::Core::melee_intent_resting_direction(combat->intent);
   body->rest_dir_x = rest.x;
   body->rest_dir_y = rest.y;
-  body->rest_valid = true;
   body->steer_x = 0.0F;
   body->steer_y = 0.0F;
-
-  auto const finished = Engine::Core::normalized_melee_intent(combat->intent);
-  body->last_strike_dir_x = finished.strike_dir_x;
-  body->last_strike_dir_y = finished.strike_dir_y;
-  body->chain_window_remaining =
-      Engine::Core::CommanderBodyControlComponent::k_chain_window_seconds;
 }
 
 } // namespace
@@ -293,17 +286,17 @@ void advance_melee_control(Engine::Core::Entity& fighter,
   constexpr float k_filter_hz = 12.0F;
   float const smoothing = dt > 0.0F ? 1.0F - std::exp(-dt * k_filter_hz) : 1.0F;
 
+  // Carry the physical end of even a missed slash into the next windup.
+  // Relax back to guard without granting a combo or running a second timer.
   if (idle && body->swing_in_flight) {
     latch_melee_rest(fighter);
+  } else if (idle && body->has_rest()) {
+    constexpr float k_settle_rate = 2.0F;
+    float const decay = std::exp(-k_settle_rate * dt);
+    body->rest_dir_x *= decay;
+    body->rest_dir_y *= decay;
   }
-  body->swing_in_flight = !idle;
-
-  if (idle) {
-    body->chain_window_remaining = std::max(0.0F, body->chain_window_remaining - dt);
-    if (body->chain_window_remaining <= 0.0F) {
-      body->rest_valid = false;
-    }
-  }
+  body->swing_in_flight = swinging;
 
   constexpr float k_sweep_scale = 1.0F / Body::k_sweep_degrees;
   if (tick.primary_held) {
@@ -329,7 +322,7 @@ void advance_melee_control(Engine::Core::Entity& fighter,
       .held_duration = tick.held_duration,
       .view_pitch_degrees = tick.view_pitch_degrees,
       .reach = melee_reach_of(fighter),
-      .has_rest = body->rest_valid,
+      .has_rest = body->has_rest(),
       .rest_dir_x = body->rest_dir_x,
       .rest_dir_y = body->rest_dir_y,
       .prefer_thrust =

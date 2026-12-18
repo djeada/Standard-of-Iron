@@ -322,13 +322,17 @@ auto MissionWaveDirector::advance() -> Effects {
       }
     }
     if (representative != nullptr) {
-      effects.announcements.append(wave_cleared_announcement(*representative));
+      // The convoy announces its own departure. A party left behind can
+      // fall long after the column has reached a different ambush.
+      if (representative->convoy_checkpoint.isEmpty()) {
+        effects.announcements.append(wave_cleared_announcement(*representative));
+        effects.audio_cues.append(
+            QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
+      }
       effects.cleared_waves.push_back({.owner_id = representative->owner_id,
                                        .phase_index = representative->phase_index,
                                        .phase_count = representative->phase_count,
                                        .final_wave = representative->final_wave});
-      effects.audio_cues.append(
-          QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
     }
     effects.status_changed = true;
   }

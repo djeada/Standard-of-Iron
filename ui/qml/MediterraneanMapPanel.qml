@@ -790,7 +790,7 @@ Rectangle {
             anchors.fill: parent
             z: 2
             color: "transparent"
-            border.color: "#8f6d43"
+            border.color: Qt.rgba(0, 0, 0, 0.7)
             border.width: 1
         }
 
@@ -835,105 +835,33 @@ Rectangle {
             z: 12
             visible: campaign_map_loader.item
 
-            Rectangle {
+            Design.IronButton {
                 id: pitch_down_button
 
-                height: 24
-                width: pitch_down_label.implicitWidth + 12
-                radius: 4
-                color: pitch_down_area.containsMouse ? "#7a1f1d" : "#3b2a1d"
-                border.color: "#c29555"
-                border.width: 1
-                opacity: pitch_down_area.containsMouse ? 1 : 0.9
-
-                Label {
-                    id: pitch_down_label
-
-                    anchors.centerIn: parent
-                    text: qsTr("Tilt -")
-                    color: "#f2dfba"
-                    font.pixelSize: Design.Typography.label
-                    font.bold: true
-                }
-
-                MouseArea {
-                    id: pitch_down_area
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        Design.UiSound.activate();
-                        root.map_orbit_pitch = Math.max(5, root.map_orbit_pitch - 5);
-                    }
+                compact: true
+                text: qsTr("Tilt -")
+                onClicked: {
+                    root.map_orbit_pitch = Math.max(5, root.map_orbit_pitch - 5);
                 }
             }
 
-            Rectangle {
+            Design.IronButton {
                 id: pitch_up_button
 
-                height: 24
-                width: pitch_up_label.implicitWidth + 12
-                radius: 4
-                color: pitch_up_area.containsMouse ? "#7a1f1d" : "#3b2a1d"
-                border.color: "#c29555"
-                border.width: 1
-                opacity: pitch_up_area.containsMouse ? 1 : 0.9
-
-                Label {
-                    id: pitch_up_label
-
-                    anchors.centerIn: parent
-                    text: qsTr("Tilt +")
-                    color: "#f2dfba"
-                    font.pixelSize: Design.Typography.label
-                    font.bold: true
-                }
-
-                MouseArea {
-                    id: pitch_up_area
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        Design.UiSound.activate();
-                        root.map_orbit_pitch = Math.min(90, root.map_orbit_pitch + 5);
-                    }
+                compact: true
+                text: qsTr("Tilt +")
+                onClicked: {
+                    root.map_orbit_pitch = Math.min(90, root.map_orbit_pitch + 5);
                 }
             }
 
-            Rectangle {
+            Design.IronButton {
                 id: reset_view_button
 
-                height: 24
-                width: reset_view_label.implicitWidth + 16
-                radius: 4
-                color: reset_view_area.containsMouse ? "#7a1f1d" : "#3b2a1d"
-                border.color: "#c29555"
-                border.width: 1
-                opacity: reset_view_area.containsMouse ? 1 : 0.9
-
-                Label {
-                    id: reset_view_label
-
-                    anchors.centerIn: parent
-                    text: qsTr("Reset view")
-                    color: "#f2dfba"
-                    font.pixelSize: Design.Typography.label
-                    font.bold: true
-                }
-
-                MouseArea {
-                    id: reset_view_area
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        Design.UiSound.activate();
-                        root.reset_view();
-                    }
+                compact: true
+                text: qsTr("Reset view")
+                onClicked: {
+                    root.reset_view();
                 }
             }
         }
@@ -1024,7 +952,7 @@ Rectangle {
                     width: city_marker.is_capital ? 11 : 7
                     height: width
                     radius: width / 2
-                    color: "#2d241c"
+                    color: Design.Theme.ink
                     x: -width / 2
                     y: -height / 2
 
@@ -1046,7 +974,6 @@ Rectangle {
                     y: Math.round(-height / 2)
                     width: Math.round(label_text.implicitWidth) + (city_marker.is_capital ? root.capital_plate_pad_x : root.town_plate_pad_x) * 2
                     height: Math.round(label_text.implicitHeight) + root.plate_pad_y * 2
-                    radius: 3
                     color: city_marker.is_capital ? "#eef6ecd6" : "#e6f1e6cd"
                     border.color: city_marker.is_capital ? "#b08a5c2b" : "#909a7b53"
                     border.width: 1
@@ -1150,20 +1077,9 @@ Rectangle {
                 height: 44
                 x: -width / 2
                 y: -height / 2
-                radius: 6
-                color: "#2a1f1a"
-                border.color: "#d4a857"
-                border.width: 2
-                opacity: 0.95
-
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    radius: 4
-                    color: "transparent"
-                    border.color: "#6b4423"
-                    border.width: 1
-                }
+                color: Design.Theme.backgroundDeep
+                border.color: Design.Theme.orderFill
+                border.width: Design.Metrics.borderFocus
             }
 
             Image {
@@ -1242,13 +1158,14 @@ Rectangle {
             visible: root.hover_province_id !== "" && root.hover_province_name !== ""
             x: Math.min(parent.width - width - Theme.spacingSmall, Math.max(Theme.spacingSmall, root.hover_mouse_x + 12))
             y: Math.min(parent.height - height - Theme.spacingSmall, Math.max(Theme.spacingSmall, root.hover_mouse_y + 12))
-            width: tooltip_layout.implicitWidth + 16
-            height: tooltip_layout.implicitHeight + 16
-            radius: Design.Metrics.radiusSmall
-            color: "#f5f0e6"
-            border.color: "#8b7355"
-            border.width: Design.Metrics.borderThin
+            width: tooltip_layout.implicitWidth + 24
+            height: tooltip_layout.implicitHeight + 20
+            color: "transparent"
             z: 10
+
+            Design.IronParchment {
+                anchors.fill: parent
+            }
 
             ColumnLayout {
                 id: tooltip_layout
@@ -1258,14 +1175,14 @@ Rectangle {
 
                 Label {
                     text: root.hover_province_name
-                    color: "#2d241c"
+                    color: Design.Theme.ink
                     font.bold: true
                     font.pixelSize: Design.Typography.body
                 }
 
                 Label {
                     text: qsTr("Control: ") + root.owner_display_name(root.hover_province_owner)
-                    color: "#4a3f32"
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.label
                 }
 
@@ -1275,7 +1192,7 @@ Rectangle {
                     objectName: "campaignMapTooltipDifficulty"
                     visible: won_on !== ""
                     text: qsTr("Cleared on %1").arg(DifficultyCatalog.name_for(won_on))
-                    color: "#4a3f32"
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.label
                 }
             }
@@ -1284,69 +1201,85 @@ Rectangle {
         Rectangle {
             id: legend_plate
 
+            readonly property int availableWidth: Math.max(0, map_viewport.width - map_hint_button.width - Theme.spacingSmall * 3)
+            readonly property int sidePadding: Design.Metrics.space12
+
             objectName: "campaignMapLegend"
             anchors.left: parent.left
             anchors.bottom: parent.bottom
             anchors.margins: Theme.spacingSmall
-            width: Math.min(legend_layout.implicitWidth + 16, parent.width - map_hint_button.width - Theme.spacingSmall * 3)
-            height: legend_layout.implicitHeight + 10
-            radius: 4
-            color: "#f5f0e6"
-            border.color: "#8b7355"
-            border.width: 1
-            opacity: 0.95
-            clip: true
+            width: Math.min(legend_layout.implicitWidth + 2 * sidePadding, availableWidth)
+            height: legend_layout.implicitHeight + 14
+            color: "transparent"
             z: 9
 
-            RowLayout {
+            Design.IronParchment {
+                anchors.fill: parent
+            }
+
+            GridLayout {
                 id: legend_layout
 
                 anchors.centerIn: parent
-                spacing: Theme.spacingSmall
+                width: Math.max(0, legend_plate.width - 2 * legend_plate.sidePadding)
+                columns: legend_title.implicitWidth + columnSpacing + legend_keys.implicitWidth <= legend_plate.availableWidth - 2 * legend_plate.sidePadding ? 2 : 1
+                columnSpacing: Theme.spacingSmall
+                rowSpacing: Theme.spacingTiny
 
                 Label {
+                    id: legend_title
+
+                    objectName: "campaignMapLegendTitle"
+                    Layout.alignment: Qt.AlignHCenter
                     text: qsTr("Legend")
-                    color: "#2d241c"
+                    color: Design.Theme.ink
                     font.pixelSize: Design.Typography.label
                     font.bold: true
                 }
 
-                Repeater {
+                RowLayout {
+                    id: legend_keys
 
-                    model: [{
-                            "name": qsTr("Rome"),
-                            "color": "#b4302a"
-                        }, {
-                            "name": qsTr("Carthage"),
-                            "color": "#6b2a5e"
-                        }, {
-                            "name": qsTr("Neutral"),
-                            "color": "#8c8478"
-                        }]
+                    Layout.fillWidth: true
+                    spacing: Theme.spacingSmall
 
-                    delegate: RowLayout {
-                        spacing: Theme.spacingTiny
+                    Repeater {
+                        model: [{
+                                "name": qsTr("Rome"),
+                                "color": "#b4302a"
+                            }, {
+                                "name": qsTr("Carthage"),
+                                "color": "#6b2a5e"
+                            }, {
+                                "name": qsTr("Neutral"),
+                                "color": "#8c8478"
+                            }]
 
-                        Rectangle {
-                            Layout.preferredWidth: 12
-                            Layout.preferredHeight: 12
-                            radius: 2
-                            color: modelData.color
-                            border.color: "#5a4a3a"
-                            border.width: 1
-                        }
+                        delegate: RowLayout {
+                            spacing: Theme.spacingTiny
 
-                        Label {
-                            text: modelData.name
-                            color: "#4a3f32"
-                            font.pixelSize: Design.Typography.label
+                            Rectangle {
+                                Layout.preferredWidth: 12
+                                Layout.preferredHeight: 12
+                                color: modelData.color
+                                border.color: "#5a4a3a"
+                                border.width: 1
+                            }
+
+                            Label {
+                                Layout.minimumWidth: 0
+                                elide: Text.ElideRight
+                                text: modelData.name
+                                color: Design.Theme.inkMuted
+                                font.pixelSize: Design.Typography.label
+                            }
                         }
                     }
                 }
             }
         }
 
-        Rectangle {
+        Design.IronButton {
             id: map_hint_button
 
             property bool expanded: false
@@ -1355,57 +1288,36 @@ Rectangle {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: Theme.spacingSmall
-            width: map_hint_button_label.implicitWidth + 16
-            height: map_hint_button_label.implicitHeight + 10
-            radius: 4
-            color: map_hint_area.containsMouse || expanded ? "#7a1f1d" : "#3b2a1d"
-            border.color: "#c29555"
-            border.width: 1
             z: 9
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Map controls")
-
-            Label {
-                id: map_hint_button_label
-
-                anchors.centerIn: parent
-                text: qsTr("Controls ?")
-                color: "#f2dfba"
-                font.pixelSize: Design.Typography.label
-                font.bold: true
-            }
-
-            MouseArea {
-                id: map_hint_area
-
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: map_hint_button.expanded = !map_hint_button.expanded
-            }
+            compact: true
+            text: qsTr("Controls ?")
+            accessibleName: qsTr("Map controls")
+            lit: expanded
+            onClicked: expanded = !expanded
         }
 
         Rectangle {
             objectName: "campaignMapControlsHint"
-            visible: map_hint_button.expanded || map_hint_area.containsMouse
+            visible: map_hint_button.expanded || map_hint_button.hovered
             anchors.right: parent.right
             anchors.bottom: map_hint_button.top
             anchors.margins: Theme.spacingSmall
             width: Math.min(map_hint_label.implicitWidth + 16, parent.width - Theme.spacingSmall * 2)
-            height: map_hint_label.implicitHeight + 10
-            radius: 3
-            color: "#f0f5f0e6"
-            border.color: "#8b7355"
-            border.width: 1
+            height: map_hint_label.implicitHeight + 16
+            color: "transparent"
             z: 11
+
+            Design.IronParchment {
+                anchors.fill: parent
+            }
 
             Label {
                 id: map_hint_label
 
                 anchors.fill: parent
-                anchors.margins: 5
+                anchors.margins: 8
                 text: qsTr("Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets")
-                color: "#4a3f32"
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.label
                 wrapMode: Text.WordWrap
             }
@@ -1418,21 +1330,21 @@ Rectangle {
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.margins: Theme.spacingMedium
-            width: active_region_label.implicitWidth + 16
-            height: active_region_label.implicitHeight + 12
-            radius: 4
-            color: "#cc8f47"
-            border.color: "#8b6332"
-            border.width: 2
-            opacity: 0.95
+            width: active_region_label.implicitWidth + 24
+            height: active_region_label.implicitHeight + 14
+            color: "transparent"
             z: 10
+
+            Design.IronParchment {
+                anchors.fill: parent
+            }
 
             Label {
                 id: active_region_label
 
                 anchors.centerIn: parent
                 text: Design.Icons.capture + " " + root.active_region_name
-                color: "#2d241c"
+                color: Design.Theme.rubric
                 font.pixelSize: Design.Typography.body
                 font.bold: true
             }

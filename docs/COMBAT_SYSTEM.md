@@ -94,7 +94,11 @@ Damage passes through independent modifiers that multiply together:
   charging a Roman triplex acies looks for an open lane and runs it (see
   [FORMATION_ARCHITECTURE.md](FORMATION_ARCHITECTURE.md)).
 - **Cavalry charges** build speed into impact. A troop standing in a defensive
-  layout cannot start one.
+  layout cannot start one. Spearmen on Hold stop a charge at the first occupied
+  rank. The cavalry lose half their remaining health, rounded up. Fallen mounts
+  collapse in place. The survivors then press in among the spearmen, who fight
+  back from the kneel. To charge the same wall again, pull clear of contact and
+  build up speed on the approach.
 
 ### Choosing and keeping targets
 
@@ -192,11 +196,10 @@ rise in the campaign, and the game is allowed to be funny about all of it.
 
 ## The commander in person
 
-At any moment you can drop from the army view into your commander and fight on
-foot, in third person, with weight and timing that owe a lot to the Souls games.
-The camera dives from where you were looking onto the commander's shoulder
-rather than cutting, and when the battle ends while you are on the ground, the
-camera holds on the final blow for a few seconds before the verdict.
+Press **Enter** to move between the army view and direct control. The camera
+dives onto the commander's shoulder. If the battle ends here it holds on the
+last blow before showing the verdict. The controls below are the defaults.
+The prompts in battle follow your key bindings.
 
 **Movement.** Only what you can see stops you, and only if it is too high to
 step on. You slip between trees a formation would route round, walk over a low
@@ -207,27 +210,63 @@ ramps, walk the low skirts of mountains, and go down any slope on foot or in a
 jump. Water lets you in to the shins.
 [PATHFINDING_ARCHITECTURE.md](PATHFINDING_ARCHITECTURE.md) has the rules.
 
-**The view.** The camera hangs on one spring that follows the height of his
-feet, so steps, jumps and falls reach it smoothed. It stands back and widens
-while you hold the run key, not while he is actually running, so losing his
-breath changes his pace and not the picture. Nothing made for commanding from
-above is drawn down here: no order flags, aura zones, selection or range rings.
-New markers of that kind ask `command_marks_visible()` first. A hit shows as a
-bare number and sparks where the weapon met the body.
+**The view.** The camera follows the height of your feet on a spring and
+widens when you hold the run key. Press **C** to change the view. **T** locks
+onto a visible enemy within 20 m and 70° of the view. While locked on, press
+**Q** or **E** to switch to a target on the left or right. The lock lets go
+beyond 26 m, on death or after a short loss of sight. The target diamond
+turns gold when that individual soldier is in reach.
+Incoming chevrons show the side to watch. Contact flashes distinguish a hit,
+a kill and a shield turning the blow. In army view, crests and pips pick out
+commanders and their current chains among the soldiers.
 
-A dodge is a 2.5 m leap with invulnerability for its first 0.2 seconds,
-in whichever direction you roll. The model flips forward, sideways or backward
-to match.
+**Footwork.** Press **Space** with a direction to dodge 2.5 m. From a run
+(**Shift**), 27 stamina buys a 3.9 m leap. With 18–26 stamina you still get
+the shorter roll. Both protect you for the first 0.20 seconds. **V** jumps.
+**1** starts Vanguard Rush. A wall can cut it short and the target can move
+out of reach before contact. **2** activates Second Wind.
 
-**Fighting.** One press is one attack. Holding the button chains the next one at
-the end of the recovery window, and the blade comes back from where the last
-swing left it. A strike lunges up to 1.2 m to close on its target, and its
-direction is yours to aim during the wind-up but committed once it is thrown.
-A thrust stops where its point reaches the man. A cut that still has travel
-left when it reaches him spends it stepping round him.
-Guarding blocks blows inside its arc. A _perfect_ guard, raised just as the blow
-lands, opens the attacker up. Lock-on reaches 20 m within 70° of the view and
-lets go beyond 26 m.
+**Attacking.** Left click is light, middle click is heavy, and **F** is the
+weapon special. One press starts one attack. Holding light requests the next
+swing as recovery allows. You can steer during wind-up. Once the strike
+starts, the blade follows the committed path. A thrust stops when the point
+reaches the enemy. A cut with travel left can step around them.
+
+### Landing a chain
+
+A clean melee hit earns a follow-up. Watch the pips and the available
+buttons. The 0.60 second link window waits for the current action to finish.
+A miss, dodge or turned blow earns no link. Guarding, changing weapons,
+rolling, a hard interruption or giving back control ends the chain.
+
+| Weapon and aim      | Default inputs                    | Result                                        |
+| ------------------- | --------------------------------- | --------------------------------------------- |
+| Sword, quick finish | Left → Left → Middle              | Two cuts lead into a finisher                 |
+| Sword, crowd        | Left → Left → Left → Left         | The third swing spins through nearby enemies  |
+| Sword, launch       | Left → Middle → V → Middle        | Launch the target, strike in the air, dive    |
+| Spear, crowd        | Left → Middle → Left              | Sweep after a thrust and finish on the ground |
+| Spear, launch       | Left → Left → Middle → V → Middle | Step into the second thrust before launching  |
+
+These routes start in reach with the standard opening blow. A directional
+opener or a gap closer can offer a different next move. A light hit can lead
+into a sweep with **F**. A sweep or dive needs a clean first contact to hit
+nearby bodies. The same swing can hit each soldier only once. Allies and
+enemies behind solid cover stay safe.
+
+The damage factors for consecutive blows are 1.0, 1.1, 1.2 and 1.5, capped at
+the fourth step. The first clean contact refunds 25% of the attack cost, or
+45% for a linked heavy or aerial attack. Hitting a crowd cannot multiply the
+refund. AI commanders choose from the same moves. They can sweep into a
+crowd, launch an exposed rival, follow into the air and dive. Watch for the
+stronger trails as the hits accumulate. Bow commanders take a longer draw
+against a stationary rival, shoot quickly at moving targets and retreat when
+pressed.
+
+**Guard and counter.** Right click guards the covered arc. Raise the guard
+within the 0.16 second perfect window and follow the riposte prompt. The
+counter bonus lasts one second and applies to the attacker you parried. A
+held guard gets a single perfect window. Press **F** while guarding to bash.
+Use a dodge to escape an unblockable attack.
 
 **Where a blow lands.** A weapon is traced through the air, and how it was swung
 and where it met the body decide what happens next. An overhead chop comes down
@@ -283,12 +322,10 @@ recovery of posture. Wounds are shares of whatever health is missing, so healing
 closes them, and the commander's own figure grows bloodier as his health falls.
 Enemy commanders carry wounds by the same rules.
 
-**Stamina.** A light attack costs 12, a heavy 22, a dodge 18, and guarding 8 a
-second, out of at least 180. Regeneration is at least 30 a second after a short
-pause, so a breath of six seconds refills the bar. Run it dry and he is winded: he
-walks, whatever you hold, until 35% of it is back. These were tuned in play:
-with the old generic costs, a commander got six swings and then stood winded for
-most of every fight.
+**Stamina.** Base costs are 12 for a light attack, 22 for a heavy, 10 for a
+jump, 18 for a standing dodge and 8 per second to guard. Equipment can change
+attack costs. The pool holds at least 180 and recovers at least 30 per second
+after a short pause. An exhausted commander walks until 35% has returned.
 
 **Crowds and duels.** When a squad fights a single body (you, or an enemy hero)
 its soldiers form rings round you rather than standing in their marching grid.
@@ -303,10 +340,11 @@ simulation's rules. Input is recorded as intent and applied on the tick, so a
 direct-control fight replays exactly. Settings let you change sensitivity,
 inversion, field of view and the camera distance, and make guard a toggle.
 
-The mode is held to a gate: `tools/arena/rpg_gate_manifest.json` lists the
-`rpg_*` Arena scenarios (lock-on, buffering, stamina refusal and recovery,
-obstacle sliding, crowd pressure), each run through the real renderer with a
-per-frame trace of the commander's pose and camera.
+Run `scripts/run-rpg-gates.sh` for the focused C++ tests and rendered
+scenarios in [the RPG manifest](../tools/arena/rpg_gate_manifest.json).
+Builds with Qt QuickTest also exercise the input layer, combat marks and
+overlay. The [playback routes](../tools/arena/feel/README.md) cover the
+camera, movement, live duels and handoff in the game client.
 
 ## The commander's weapons
 

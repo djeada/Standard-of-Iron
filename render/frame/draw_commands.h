@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "game/accessibility/team_identity.h"
+#include "render/frame/character_motion.h"
 #include "render/frame/decoration_gpu.h"
 #include "render/frame/draw_part.h"
 #include "render/frame/local_lighting.h"
@@ -331,7 +332,7 @@ struct RiggedCreatureCmd {
   std::uint32_t role_color_count = 0;
   QVector3D color{1.0F, 1.0F, 1.0F};
   QVector4D wear_params{0.0F, 0.0F, 0.0F, 0.0F};
-  float team_emphasis = 0.0F;
+  CharacterMotion character_motion{};
   float eyelid_closure = 0.0F;
   float alpha = 1.0F;
   Texture* texture = nullptr;

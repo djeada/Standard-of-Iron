@@ -122,3 +122,19 @@ TEST(GraphicsLightingSettingsTest, GraphicsQualityToggleIsThreadSafe) {
             &Render::graphics_profile_for(Render::GraphicsQuality::Low));
   graphics.set_quality(original);
 }
+
+TEST(GraphicsLightingSettingsTest, LowScalesSceneForSmallAndLargeScreens) {
+  const auto& low = Render::graphics_profile_for(Render::GraphicsQuality::Low);
+  const auto& medium = Render::graphics_profile_for(Render::GraphicsQuality::Medium);
+  EXPECT_EQ(Render::scaled_render_extent(low.render_scale, 1280, 720),
+            (std::array<int, 2>{853, 480}));
+  for (int width : {1920, 3840}) {
+    EXPECT_EQ(Render::scaled_render_extent(low.render_scale, width, width * 9 / 16),
+              (std::array<int, 2>{960, 540}));
+  }
+  EXPECT_LT(low.grass_density, medium.grass_density);
+  EXPECT_LT(low.weather.particle_scale, medium.weather.particle_scale);
+  EXPECT_LT(low.contact_shadows.max_casters, medium.contact_shadows.max_casters);
+  EXPECT_FALSE(low.post_process.ambient_occlusion);
+  EXPECT_FALSE(low.post_process.godrays);
+}

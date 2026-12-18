@@ -12,6 +12,7 @@
 #include "../../core/world.h"
 #include "../combat_actions/body_impact.h"
 #include "../combat_actions/combat_action_events.h"
+#include "../combat_actions/commander_combo.h"
 #include "../combat_actions/weapon_trace.h"
 #include "../combat_rules.h"
 #include "../rpg_combat_system/rpg_targeting.h"
@@ -37,6 +38,11 @@ using ActionRef = Engine::Core::RpgCommanderActionComponent;
 [[nodiscard]] auto
 hit_capacity(const ActionRef& action,
              const CA::CombatActionDefinition& definition) -> std::uint8_t {
+  // A signature fans out from its first contact. The sweep owns its
+  // secondary targets, so a later trace must not hit them a second time.
+  if (CA::is_commander_signature(definition.id)) {
+    return 1U;
+  }
   return std::min<std::uint8_t>(
       action.hit_target_ids.size(),
       static_cast<std::uint8_t>(std::max(0, definition.max_targets)));
@@ -73,8 +79,8 @@ struct SweptWindow {
 };
 
 [[nodiscard]] auto swept_window(const ActionRef& action,
-                                const CA::CombatActionDefinition& definition,
-                                bool sweep_decides) -> std::optional<SweptWindow> {
+                                const CA::CombatActionDefinition& definition)
+    -> std::optional<SweptWindow> {
   using CA::CombatActionEventType;
   float const window_start = CA::action_event_normalized_time(
       definition, CombatActionEventType::WeaponTraceStart, 1.0F);
@@ -82,15 +88,6 @@ struct SweptWindow {
       definition, CombatActionEventType::WeaponTraceEnd, window_start);
   SweptWindow window{action.previous_normalized_action_time,
                      action.normalized_action_time};
-  if (!sweep_decides) {
-    if (!action.weapon_trace_active) {
-      return std::nullopt;
-    }
-    return window;
-  }
-  if (window_end <= window_start) {
-    return std::nullopt;
-  }
   window.from = std::max(window.from, window_start);
   window.to = std::min(window.to, window_end);
   if (window.to <= window.from) {
@@ -157,49 +154,57 @@ resolve_trace_hit(Engine::Core::World& world,
        .bodies_already_struck = action.hit_target_count});
 }
 
-void record_player_swing_contact(Engine::Core::World& world,
-                                 Engine::Core::Entity& attacker,
-                                 const QVector3D& contact_point,
-                                 const CA::CombatActionDefinition& definition,
-                                 const CombatHitResult& result) {
-  auto const* commander =
-      world.try_get<Engine::Core::CommanderComponent>(attacker.get_id());
-  if (!result.applied ||
-      !commander_swings_under_player_control(commander, definition)) {
+void record_commander_contact(Engine::Core::World& world,
+                              Engine::Core::Entity& attacker,
+                              Engine::Core::Entity& target,
+                              const ActionRef& action,
+                              const QVector3D& contact_point,
+                              const CA::CombatActionDefinition& definition) {
+  auto* commander = attacker.get_component<Engine::Core::CommanderComponent>();
+  auto const* transform = attacker.get_component<Engine::Core::TransformComponent>();
+  if (commander == nullptr || transform == nullptr) {
     return;
   }
-  auto const* attacker_transform =
-      world.try_get<Engine::Core::TransformComponent>(attacker.get_id());
-  if (attacker_transform == nullptr) {
+  if (CA::is_commander_signature(definition.id)) {
+    auto const* attack = attacker.get_component<Engine::Core::AttackComponent>();
+    apply_commander_signature_effects(
+        world,
+        attacker,
+        *commander,
+        target,
+        *transform,
+        rts_melee_reach(attack, commander, definition, false),
+        action.requested_damage);
     return;
   }
-  bool const signature_strike = commander->signature_strike_active;
-  record_signature_contact(attacker,
-                           *attacker_transform,
-                           contact_point,
-                           commander_strike_form(definition, commander),
-                           commander_strike_intensity(definition, signature_strike),
-                           std::max(definition.hit_shape.reach, 1.2F));
+  if (definition.commander_only) {
+    record_signature_contact(attacker,
+                             *transform,
+                             contact_point,
+                             commander_strike_form(definition, commander),
+                             commander_strike_intensity(definition),
+                             std::max(definition.hit_shape.reach, 1.2F));
+  }
 }
 
-void refund_connected_blow(Engine::Core::World& world,
-                           Engine::Core::Entity& attacker,
-                           const CA::CombatActionDefinition& definition) {
-  if (!definition.commander_only) {
-    return;
-  }
-  auto* stamina = world.try_get<Engine::Core::StaminaComponent>(attacker.get_id());
-  auto const* commander =
-      world.try_get<Engine::Core::CommanderComponent>(attacker.get_id());
-  if (stamina == nullptr || commander == nullptr) {
+void refund_connected_blow(Engine::Core::Entity& attacker,
+                           const CA::CombatActionDefinition& definition,
+                           bool heavy) {
+  auto* stamina = attacker.get_component<Engine::Core::StaminaComponent>();
+  if (stamina == nullptr || !definition.commander_only ||
+      !CombatRules::is_player_driven(&attacker)) {
     return;
   }
   auto const* weapon = Engine::Core::melee_weapon_effect(&attacker);
-  float const paid = (weapon != nullptr ? weapon->stamina : 1.0F) *
-                     (commander->power_strike_active ? definition.heavy_stamina_cost
-                                                     : definition.light_stamina_cost);
-  stamina->refund(paid *
-                  Engine::Core::CombatStateComponent::k_connected_blow_stamina_refund);
+  float const paid = CA::attack_stamina_cost(definition, weapon, heavy);
+  auto const* commander = attacker.get_component<Engine::Core::CommanderComponent>();
+  bool const earned = commander != nullptr && commander->combo_step > 0 &&
+                      (heavy || definition.role == CA::CommanderActionRole::Aerial);
+  constexpr float k_committed_link_refund = 0.45F;
+  stamina->refund(
+      paid *
+      (earned ? k_committed_link_refund
+              : Engine::Core::CombatStateComponent::k_connected_blow_stamina_refund));
 }
 
 void present_trace_impact(Engine::Core::CombatStateComponent& presentation_state,
@@ -307,7 +312,7 @@ auto strike_structure_in_reach(Engine::Core::World& world,
   if (presentation_state != nullptr) {
     present_trace_impact(*presentation_state, definition, k_structure_contact_speed);
   }
-  action.last_contact_speed = k_structure_contact_speed;
+  action.pending_impact_speed = k_structure_contact_speed;
   record_hit_on_action(action,
                        struck->get_id(),
                        Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot,
@@ -315,80 +320,105 @@ auto strike_structure_in_reach(Engine::Core::World& world,
   return true;
 }
 
-} // namespace
-
-void deal_radial_action_damage(
-    Engine::Core::World& world,
-    Engine::Core::Entity& attacker,
-    Engine::Core::RpgCommanderActionComponent& action,
-    const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    const QVector3D& impact_point,
-    float contact_speed) {
-  if (definition.reaction.radial_radius <= 0.0F) {
+void deal_radial_action_damage(Engine::Core::World& world,
+                               Engine::Core::Entity& attacker,
+                               ActionRef& action,
+                               const CA::CombatActionDefinition& definition,
+                               const CA::WeaponTraceContact& impact) {
+  float const radius = definition.reaction.radial_radius;
+  auto const capacity = hit_capacity(action, definition);
+  auto const* transform = attacker.get_component<Engine::Core::TransformComponent>();
+  if (radius <= 0.0F || transform == nullptr || action.hit_target_count >= capacity) {
     return;
   }
-  auto const* attacker_unit = attacker.get_component<Engine::Core::UnitComponent>();
-  if (attacker_unit == nullptr) {
-    return;
-  }
-  auto const capacity = std::min<std::uint8_t>(
-      action.hit_target_ids.size(),
-      static_cast<std::uint8_t>(std::max(0, definition.max_targets)));
-  float const radius_sq =
-      definition.reaction.radial_radius * definition.reaction.radial_radius;
-
-  for (auto [candidate, candidate_unit] :
-       world.entity_view<Engine::Core::UnitComponent>()) {
-    (void)candidate_unit;
-    if (action.hit_target_count >= capacity || &candidate == &attacker ||
-        !may_attack(attacker_unit,
-                    &candidate,
-                    {.intent = EngagementIntent::Ordered, .allow_buildings = false})) {
+  // A sweep circles the wielder. A downward blow ripples out from its impact.
+  bool const sweep = definition.sweeps_around_wielder();
+  auto const centre = sweep ? QVector3D(transform->position.x,
+                                        transform->position.y,
+                                        transform->position.z)
+                            : impact.contact_point;
+  for (auto const& body :
+       RpgCombat::nearby_melee_foes(world, attacker, centre, radius)) {
+    if (action.hit_target_count >= capacity) {
+      break;
+    }
+    if (action_already_hit(action, body.entity_id, body.soldier_slot)) {
       continue;
     }
-    for (auto const& soldier :
-         Game::Systems::RpgCombat::live_soldier_targets(candidate)) {
-      if (action.hit_target_count >= capacity) {
-        return;
-      }
-      float const dx = soldier.position.x() - impact_point.x();
-      float const dz = soldier.position.z() - impact_point.z();
-      if ((dx * dx) + (dz * dz) > radius_sq ||
-          action_already_hit(action, candidate.get_id(), soldier.soldier_slot)) {
-        continue;
-      }
-
-      auto const result = resolve_commander_action_hit(
-          &world,
-          {.contact = {.attacker_id = attacker.get_id(),
-                       .target_id = candidate.get_id(),
-                       .target_soldier_slot = soldier.soldier_slot,
-                       .action_id = definition.id,
-                       .weapon_family = definition.weapon_family,
-                       .attack_family = definition.attack_family,
-                       .attack_direction = definition.attack_direction,
-                       .contact_point = soldier.position,
-                       .distance = std::hypot(dx, dz),
-                       .relative_speed = contact_speed},
-           .damage_profile = definition.damage,
-           .bodies_already_struck = action.hit_target_count});
-      if (!result.attempted) {
-        continue;
-      }
-      apply_authored_action_reaction(world,
-                                     attacker,
-                                     candidate,
-                                     definition,
-                                     result,
-                                     soldier.position,
-                                     contact_speed);
-      action.last_hit_target_id = candidate.get_id();
-      action.last_hit_soldier_slot = soldier.soldier_slot;
-      action.last_damage = result.damage.effective_damage;
-      action.hit_target_ids[action.hit_target_count] = candidate.get_id();
-      action.hit_target_soldier_slots[action.hit_target_count] = soldier.soldier_slot;
-      ++action.hit_target_count;
+    auto from = centre;
+    from.setY(body.position.y() + body.scale * RpgCombat::k_hurt_body_chest_height);
+    CA::WeaponTraceContact const contact{
+        .attacker_id = attacker.get_id(),
+        .target_id = body.entity_id,
+        .target_soldier_slot = body.soldier_slot,
+        .contact_point = RpgCombat::hurt_body_contact_point(body, from),
+        .distance = RpgCombat::horizontal_distance(body.position, centre),
+        .contact_speed = impact.contact_speed};
+    auto const result = resolve_trace_hit(world, attacker, action, definition, contact);
+    if (!result.attempted) {
+      continue;
     }
+    apply_authored_action_reaction(world,
+                                   attacker,
+                                   *body.entity,
+                                   definition,
+                                   result,
+                                   contact.contact_point,
+                                   contact.contact_speed);
+    record_hit_on_action(
+        action, body.entity_id, body.soldier_slot, result.damage.effective_damage);
+    if (result.damage.perfect_guarded()) {
+      break;
+    }
+  }
+}
+
+} // namespace
+
+void land_weapon_contact(Engine::Core::World& world,
+                         Engine::Core::Entity& attacker,
+                         Engine::Core::CombatStateComponent* presentation_state,
+                         ActionRef& action,
+                         const CA::CombatActionDefinition& definition,
+                         const CA::WeaponTraceContact& contact) {
+  auto const* commander = attacker.get_component<Engine::Core::CommanderComponent>();
+  bool const heavy = commander != nullptr && commander->power_strike_active;
+  auto const result = resolve_trace_hit(world, attacker, action, definition, contact);
+  if (!result.attempted) {
+    return;
+  }
+  bool const first = action.hit_target_count == 0U;
+  record_hit_on_action(action,
+                       contact.target_id,
+                       contact.target_soldier_slot,
+                       result.damage.effective_damage);
+  if (result.damage.dodged()) {
+    return;
+  }
+  float const speed = contact.contact_speed * (result.damage.blocked() ? 0.5F : 1.0F);
+  if (CombatRules::is_player_driven(&attacker)) {
+    action.pending_impact_speed = std::max(action.pending_impact_speed, speed);
+  }
+  if (presentation_state != nullptr) {
+    present_trace_impact(*presentation_state, definition, speed);
+  }
+  if (!result.applied() || result.damage.blocked()) {
+    return;
+  }
+  if (auto* struck = world.get_entity(contact.target_id)) {
+    apply_authored_action_reaction(world,
+                                   attacker,
+                                   *struck,
+                                   definition,
+                                   result,
+                                   contact.contact_point,
+                                   contact.contact_speed);
+    record_commander_contact(
+        world, attacker, *struck, action, contact.contact_point, definition);
+  }
+  if (first) {
+    refund_connected_blow(attacker, definition, heavy);
+    deal_radial_action_damage(world, attacker, action, definition, contact);
   }
 }
 
@@ -398,9 +428,7 @@ void deal_weapon_trace_damage(
     Engine::Core::CombatStateComponent* presentation_state,
     Engine::Core::RpgCommanderActionComponent& action,
     const Game::Systems::CombatActions::CombatActionDefinition& definition) {
-  bool const sweep_decides =
-      melee_contact_comes_from_the_sweep(world, attacker, definition, action);
-  auto const window = swept_window(action, definition, sweep_decides);
+  auto const window = swept_window(action, definition);
   if (!window.has_value()) {
     return;
   }
@@ -429,45 +457,7 @@ void deal_weapon_trace_damage(
     return;
   }
 
-  auto const result = resolve_trace_hit(world, attacker, action, definition, contact);
-  if (!result.attempted) {
-    return;
-  }
-  if (auto* struck = world.get_entity(contact.target_id); struck != nullptr) {
-    apply_authored_action_reaction(world,
-                                   attacker,
-                                   *struck,
-                                   definition,
-                                   result,
-                                   contact.contact_point,
-                                   contact.contact_speed);
-    record_player_swing_contact(
-        world, attacker, contact.contact_point, definition, result);
-  }
-  // A blow turned on a shield or a guard stops short: it lands with half the
-  // weight in the hand and earns no stamina back.
-  bool const turned = result.damage.blocked;
-  float const felt_speed = contact.contact_speed * (turned ? 0.5F : 1.0F);
-  if (presentation_state != nullptr) {
-    present_trace_impact(*presentation_state, definition, felt_speed);
-  }
-  bool const first_hit = action.hit_target_count == 0U;
-  if (first_hit && result.applied && !turned) {
-    refund_connected_blow(world, attacker, definition);
-  }
-  action.last_contact_speed = felt_speed;
-  record_hit_on_action(action,
-                       contact.target_id,
-                       contact.target_soldier_slot,
-                       result.damage.effective_damage);
-  if (first_hit) {
-    deal_radial_action_damage(world,
-                              attacker,
-                              action,
-                              definition,
-                              contact.contact_point,
-                              contact.contact_speed);
-  }
+  land_weapon_contact(world, attacker, presentation_state, action, definition, contact);
 }
 
 void deal_mount_body_impact(
@@ -479,9 +469,7 @@ void deal_mount_body_impact(
       definition.weapon_family != Game::Systems::CombatActions::WeaponFamily::Mount) {
     return;
   }
-  auto const target_capacity = std::min<std::uint8_t>(
-      action.hit_target_ids.size(),
-      static_cast<std::uint8_t>(std::max(0, definition.max_targets)));
+  auto const target_capacity = hit_capacity(action, definition);
   if (target_capacity == 0U || action.hit_target_count >= target_capacity) {
     return;
   }

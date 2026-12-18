@@ -190,6 +190,8 @@ void order_march(Engine::Core::World& world,
 struct Result {
   int units{0};
   int ticks{0};
+  double orders_ms{0.0};
+  double first_ordered_tick_ms{0.0};
   double total_ms{0.0};
   double mean_ms{0.0};
   double min_ms{0.0};
@@ -278,14 +280,25 @@ auto run_scenario(int units_per_side, int ticks, bool per_system) -> Result {
 
   world.update(step);
 
+  // The synchronous path requests and first tick precede the steady-state
+  // samples. Measure both so order latency cannot hide in warm-up.
+  const auto order_start = std::chrono::steady_clock::now();
   order_march(world, left_units, 0U, left_units.size(), centre_z + k_march_depth);
   order_march(world, right_units, 0U, right_units.size(), centre_z - k_march_depth);
+
+  result.orders_ms = std::chrono::duration<double, std::milli>(
+                         std::chrono::steady_clock::now() - order_start)
+                         .count();
 
   profiler.set_enabled(per_system);
   Engine::Core::nav_profile().clear();
   Engine::Core::nav_profile().set_enabled(per_system);
 
+  const auto tick_start = std::chrono::steady_clock::now();
   world.update(step);
+  result.first_ordered_tick_ms = std::chrono::duration<double, std::milli>(
+                                     std::chrono::steady_clock::now() - tick_start)
+                                     .count();
 
   std::vector<double> samples;
   samples.reserve(static_cast<std::size_t>(ticks));
@@ -335,6 +348,9 @@ void print_result(const Result& result) {
               result.units,
               result.entities,
               result.ticks);
+  std::printf("both march orders %.3f ms, first ordered tick %.3f ms\n",
+              result.orders_ms,
+              result.first_ordered_tick_ms);
   std::printf("simulation   min %7.3f   mean %7.3f   p50 %7.3f   p95 %7.3f   "
               "p99 %7.3f   max %7.3f ms\n",
               result.min_ms,
@@ -374,6 +390,8 @@ void write_json(const std::string& path, const std::vector<Result>& results) {
                  "      \"ticks\": %d,\n"
                  "      \"digest\": \"%016" PRIx64 "\",\n"
                  "      \"peak_rss_kb\": %" PRIu64 ",\n"
+                 "      \"orders_ms\": %.6f,\n"
+                 "      \"first_ordered_tick_ms\": %.6f,\n"
                  "      \"tick_ms\": {\"average\": %.6f, \"min\": %.6f, "
                  "\"p50\": %.6f, \"p95\": %.6f, \"p99\": %.6f, \"max\": %.6f},\n"
                  "      \"navigation\": {\n"
@@ -386,6 +404,8 @@ void write_json(const std::string& path, const std::vector<Result>& results) {
                  result.ticks,
                  result.digest,
                  result.peak_rss_kb,
+                 result.orders_ms,
+                 result.first_ordered_tick_ms,
                  result.mean_ms,
                  result.min_ms,
                  result.p50_ms,

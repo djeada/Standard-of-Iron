@@ -5,17 +5,20 @@
 
 #include <array>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include "render/creature/humanoid/asset/bind_skeleton.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/humanoid/schema/skeleton_schema.h"
+#include "render/entity/farm_meshes.h"
 #include "render/equipment/attachment_builder.h"
 #include "render/equipment/generated_equipment.h"
 #include "render/equipment/humanoid_attachment_archetype.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
 #include "render/equipment/render_archetype_registry.h"
+#include "render/frame/render_archetype.h"
 
 namespace Render::GL {
 namespace {
@@ -74,29 +77,10 @@ auto tilted_sun_hat_archetype() -> const RenderArchetype& {
 
 auto wheat_sheaf_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = []() {
-    const std::array<GeneratedEquipmentPrimitive, 5> primitives{{
-        generated_cone(QVector3D(0.0F, -0.19F, 0.0F),
-                       QVector3D(0.0F, 0.02F, 0.0F),
-                       0.086F,
-                       k_straw_slot),
-        generated_cone(QVector3D(0.0F, 0.21F, 0.0F),
-                       QVector3D(0.0F, 0.02F, 0.0F),
-                       0.094F,
-                       k_straw_slot),
-        generated_cylinder(QVector3D(0.0F, -0.01F, 0.0F),
-                           QVector3D(0.0F, 0.03F, 0.0F),
-                           0.052F,
-                           k_straw_shade_slot),
-        generated_cylinder(QVector3D(-0.055F, 0.155F, 0.018F),
-                           QVector3D(0.048F, 0.205F, -0.012F),
-                           0.006F,
-                           k_straw_shade_slot),
-        generated_cylinder(QVector3D(0.041F, 0.148F, -0.026F),
-                           QVector3D(-0.030F, 0.212F, 0.021F),
-                           0.006F,
-                           k_straw_shade_slot),
-    }};
-    return build_generated_equipment_archetype("farm_wheat_sheaf", primitives);
+    RenderArchetypeBuilder builder("farm_wheat_sheaf");
+    const FarmMesh::Sheaf bundle{{0.0F, -0.19F, 0.0F}, {0.0F, 0.21F, 0.0F}, 0.094F};
+    bundle.add_to(builder, k_straw_slot, k_straw_shade_slot);
+    return std::move(builder).build();
   }();
   return archetype;
 }

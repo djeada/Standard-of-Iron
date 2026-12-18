@@ -118,15 +118,27 @@ struct ConvoyWaypoint {
   Position position;
   QString id;
   QString name;
+  // An optional roadside signal lets the commander send the wagons past a
+  // live ambush. The raiders are still free to chase the column.
+  std::optional<Position> signal;
+};
+
+struct ConvoyWagon {
+  QString name;
+  QString cargo;
+  float repair_fraction = 0.0F;
+  QString loss_report;
 };
 
 struct ConvoyDefinition {
-  QStringList wagons;
+  std::vector<ConvoyWagon> wagons;
   std::vector<ConvoyWaypoint> route;
   std::vector<Wave> reinforcements;
   float speed = 1.15F;
   float wagon_spacing = 5.0F;
   int wagon_health = 1400;
+  float signal_seconds = 6.0F;
+  QString delivery_report;
 };
 
 struct AISetup {
@@ -269,6 +281,7 @@ struct CommanderMessageCondition {
   std::optional<QString> nation;
 
   std::optional<bool> final_wave;
+  std::optional<int> wave_phase;
 
   std::optional<QString> reason;
 

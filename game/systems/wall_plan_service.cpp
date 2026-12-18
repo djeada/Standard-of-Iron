@@ -396,6 +396,7 @@ auto WallPlanService::commit(Engine::Core::World& world,
     ProductionTasks::refund_queued_sites(world, builders[index]);
     OrderService::clear_builder_task(world, entity);
     OrderService::clear_builder_gather_order(entity);
+    OrderService::clear_patrol(entity);
     builder->clear_auto_gather();
     builder->product_type = product;
     builder->build_time = build_time;

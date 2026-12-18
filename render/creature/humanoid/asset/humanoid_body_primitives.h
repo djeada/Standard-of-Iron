@@ -321,10 +321,12 @@ constexpr auto make_full_brow() noexcept -> Creature::PrimitiveInstance {
   p.debug_name = "humanoid_full_brow";
   p.shape = Creature::PrimitiveShape::OrientedSphere;
   p.params.anchor_bone = bone(HumanoidBone::Head);
+  // Only the bridge projects beyond the forehead. Leave the sides clear
+  // for the two animated brow strokes on the cranium.
   p.params.head_offset =
-      QVector3D(0.0F, -HP::HEAD_RADIUS * 0.24F, HP::HEAD_RADIUS * 1.37F);
+      QVector3D(0.0F, -HP::HEAD_RADIUS * 0.41F, HP::HEAD_RADIUS * 1.44F);
   p.params.half_extents = QVector3D(
-      HP::HEAD_RADIUS * 0.52F, HP::HEAD_RADIUS * 0.11F, HP::HEAD_RADIUS * 0.21F);
+      HP::HEAD_RADIUS * 0.125F, HP::HEAD_RADIUS * 0.19F, HP::HEAD_RADIUS * 0.145F);
   p.color_role = Skin;
   p.lod_mask = Creature::k_lod_full;
   return p;

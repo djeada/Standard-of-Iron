@@ -142,15 +142,24 @@ reset=$'\033[0m'
 step() { echo "${bold}==> $*${reset}"; }
 fail() { echo "${red}$*${reset}" >&2; }
 
+targets=(arena_app)
+if [[ $skip_tests -eq 0 ]]; then
+  targets+=(app_tests arena_tests combat_balance_tests)
+  # The presentation test binary is optional on builds without Qt QuickTest.
+  if [[ $skip_build -eq 0 ]] && grep -Eq '^Qt[56]QuickTest_DIR:PATH=/' "$build_dir/CMakeCache.txt"; then
+    targets+=(design_system_qml_tests)
+  fi
+fi
+
 if [[ $skip_build -eq 0 ]]; then
-  step "Building arena_app, app_tests and arena_tests (-j$jobs)"
-  if ! cmake --build "$build_dir" -j"$jobs" --target arena_app app_tests arena_tests; then
+  step "Building ${targets[*]} (-j$jobs)"
+  if ! cmake --build "$build_dir" -j"$jobs" --target "${targets[@]}"; then
     fail "build failed"
     exit 2
   fi
 fi
 
-for binary in arena_app app_tests arena_tests; do
+for binary in "${targets[@]}"; do
   if [[ ! -x $build_dir/bin/$binary ]]; then
     fail "missing $build_dir/bin/$binary; run without --skip-build"
     exit 2
@@ -174,6 +183,16 @@ with open(sys.argv[1], encoding="utf-8") as handle:
 for entry in manifest.get("unit_test_filters", []):
     print(entry["binary"] + "\t" + entry["filter"])
 ' "$manifest")
+  if [[ -x $build_dir/bin/design_system_qml_tests ]]; then
+    for fixture in tests/ui/qml/tst_{commander_*,rpg_*}.qml; do
+      if ! QT_QPA_PLATFORM=offscreen "$build_dir/bin/design_system_qml_tests" -input "$fixture"; then
+        fail "  $fixture failed"
+        test_status=2
+      fi
+    done
+  else
+    echo "  Skipping commander UI tests (Qt QuickTest binary unavailable)"
+  fi
 fi
 
 mapfile -t manifest_scenarios < <(python3 -c '

@@ -71,10 +71,29 @@ void expect_rig_holds(const SheepDrive& drive, const char* what) {
 TEST(SheepRigIntegrityTest, NeckHoldsThroughTheGaitCycle) {
   for (int step = 0; step <= 32; ++step) {
     SheepDrive drive;
+    drive.gait = Render::Wildlife::SheepGait::Run;
     drive.stride_phase = static_cast<float>(step) / 32.0F;
     drive.speed_ratio = 1.0F;
     expect_rig_holds(drive, "full-speed flee");
   }
+}
+
+TEST(SheepRigIntegrityTest, RestoringNeckLengthKeepsTheLookAndEarFlick) {
+  auto const rest = rest_pose();
+  SheepDrive drive;
+  drive.head_turn = 0.8F;
+  auto const look = Render::Wildlife::sheep_pose(drive);
+  EXPECT_GT(std::abs((look.muzzle - look.poll).x()), 0.02F);
+  EXPECT_NEAR(
+      (look.muzzle - look.poll).length(), (rest.muzzle - rest.poll).length(), 1.e-5F);
+  drive.ear_flick = 1.0F;
+  auto const flick = Render::Wildlife::sheep_pose(drive);
+  float const left = flick.ear_tip_l.distanceToPoint(look.ear_tip_l);
+  float const right = flick.ear_tip_r.distanceToPoint(look.ear_tip_r);
+  EXPECT_GT(left, 0.04F);
+  EXPECT_GT(left, right * 1.5F);
+  EXPECT_LT(flick.muzzle.distanceToPoint(look.muzzle), 1.e-5F);
+  expect_rig_holds(drive, "listening");
 }
 
 TEST(SheepRigIntegrityTest, NeckHoldsWhileGrazing) {

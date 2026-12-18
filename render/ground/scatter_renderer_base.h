@@ -140,6 +140,9 @@ protected:
                                                     const Params&)) -> std::size_t {
     (void)resources;
 
+    if (!m_state.instances.empty()) {
+      renderer.request_scatter_sample(species);
+    }
     const auto visible_count = Render::Ground::Scatter::sync_filtered_state(
         m_state,
         &instance_position,

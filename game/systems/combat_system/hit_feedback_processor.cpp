@@ -51,12 +51,15 @@ knockback_moves_body(const Engine::Core::Entity& unit,
   if (Game::Systems::CombatRules::uses_rpg_combat_rules(&unit)) {
     return false;
   }
+  // The driver holds the wagon on the road during an ambush. Repeated hits
+  // would otherwise push it metres away before the convoy starts moving again.
   if (const auto* unit_component =
           registry != nullptr
               ? registry->try_get<Engine::Core::UnitComponent>(unit.get_id())
               : nullptr;
       unit_component != nullptr &&
-      Game::Units::is_siege_engine_spawn(unit_component->spawn_type)) {
+      (Game::Units::is_siege_engine_spawn(unit_component->spawn_type) ||
+       unit_component->spawn_type == Game::Units::SpawnType::SupplyWagon)) {
     return false;
   }
   if (FormationCombat::has_formation_slots(unit)) {
@@ -348,33 +351,55 @@ auto spend_poise(Engine::Core::Entity& body, float amount) -> bool {
 }
 
 void add_or_extend_stagger(Engine::Core::Entity* entity, float duration) {
-  if (entity == nullptr || duration <= 0.0F) {
-    return;
-  }
-  bool const was_staggered = entity->has_component<Engine::Core::StaggerComponent>();
-  auto* stagger = Engine::Core::get_or_add_component<Engine::Core::StaggerComponent>(
-      entity, duration);
-  if (stagger != nullptr) {
-    stagger->remaining = std::max(stagger->remaining, duration);
-    announce_new_stagger(entity, was_staggered);
-  }
+  add_or_extend_stagger(entity, duration, Engine::Core::StaggerTier::LightFlinch);
 }
 
 void add_or_extend_stagger(Engine::Core::Entity* entity,
                            float duration,
                            Engine::Core::StaggerTier tier) {
+  using namespace Engine::Core;
   if (entity == nullptr || duration <= 0.0F) {
     return;
   }
-  bool const was_staggered = entity->has_component<Engine::Core::StaggerComponent>();
-  auto* stagger = Engine::Core::get_or_add_component<Engine::Core::StaggerComponent>(
-      entity, duration);
-  if (stagger != nullptr) {
-    stagger->remaining = std::max(stagger->remaining, duration);
-    if (static_cast<std::uint8_t>(tier) > static_cast<std::uint8_t>(stagger->tier)) {
-      stagger->tier = tier;
-    }
-    announce_new_stagger(entity, was_staggered);
+  bool const existing = entity->has_component<StaggerComponent>();
+  auto* stagger = get_or_add_component<StaggerComponent>(entity, duration);
+  if (stagger == nullptr) {
+    return;
+  }
+  stagger->remaining = std::max(stagger->remaining, duration);
+  if (existing && tier <= stagger->tier) {
+    return;
+  }
+  stagger->tier = tier;
+  announce_new_stagger(entity, existing);
+  // Start one reaction at contact. Extending an existing stagger must
+  // not restart it every frame or every time another commander sees it.
+  auto* feedback = get_or_add_component<HitFeedbackComponent>(entity);
+  if (feedback == nullptr ||
+      (feedback->is_reacting && feedback->stagger_tier == tier)) {
+    return;
+  }
+  feedback->is_reacting = true;
+  feedback->reaction_time = 0.0F;
+  feedback->stagger_tier = tier;
+  switch (tier) {
+  case StaggerTier::LightFlinch:
+    feedback->reaction_intensity = 0.4F;
+    break;
+  case StaggerTier::HeavyStagger:
+    feedback->reaction_intensity = 0.75F;
+    break;
+  case StaggerTier::GuardBreak:
+    feedback->reaction_intensity = 0.85F;
+    break;
+  case StaggerTier::Knockback:
+  case StaggerTier::Knockdown: {
+    float const distance = tier == StaggerTier::Knockback ? 0.18F : 0.12F;
+    feedback->reaction_intensity = 1.0F;
+    feedback->knockback_x = feedback->hit_direction_x * distance;
+    feedback->knockback_z = feedback->hit_direction_z * distance;
+    break;
+  }
   }
 }
 

@@ -91,7 +91,6 @@ Item {
 
             Design.IronScreenHeader {
                 Layout.fillWidth: true
-                eyebrow: qsTr("WAR ARCHIVE · RECORD COMMAND")
                 title: qsTr("Save Game")
 
                 StyledButton {
@@ -102,13 +101,13 @@ Item {
                 }
             }
 
-            Rectangle {
+            Design.IronPlate {
                 Layout.fillWidth: true
                 visible: !root.storage_ready
-                radius: Design.Metrics.radiusMedium
-                color: Qt.alpha(Design.Theme.danger, 0.16)
-                border.color: Design.Theme.danger
-                border.width: 1
+                fill: Qt.tint(Design.Theme.panelIron, Qt.alpha(Design.Theme.danger, 0.16))
+                edge: Design.Theme.danger
+                edgeWidth: Design.Metrics.borderThin
+                chamfer: Design.Metrics.chamferSmall
                 implicitHeight: storage_warning.implicitHeight + Theme.spacingMedium * 2
 
                 Label {
@@ -141,28 +140,15 @@ Item {
                         font.pixelSize: Design.Typography.body
                     }
 
-                    TextField {
+                    Design.IronTextField {
                         id: saveNameField
 
                         Layout.fillWidth: true
                         placeholderText: qsTr("Name this save...")
-                        placeholderTextColor: Design.Theme.textDisabled
-                        implicitHeight: Design.Metrics.controlHeight
-                        leftPadding: Design.Metrics.space12
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.body
-                        color: Design.Theme.textPrimary
-                        selectByMouse: true
                         maximumLength: 64
+                        invalid: root.name_problem !== ""
                         onTextChanged: root.refresh_name_state()
                         onAccepted: root.submit()
-
-                        background: Rectangle {
-                            color: Design.Theme.backgroundRaised
-                            border.color: root.name_problem !== "" ? Design.Theme.danger : saveNameField.activeFocus ? Design.Theme.accent : Design.Theme.borderStrong
-                            border.width: 1
-                            radius: Design.Metrics.radiusSmall
-                        }
                     }
 
                     StyledButton {
@@ -197,13 +183,9 @@ Item {
                 }
             }
 
-            Rectangle {
+            Design.IronWell {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                color: Design.Theme.backgroundRaised
-                border.color: Design.Theme.borderSubtle
-                border.width: 1
-                radius: Design.Metrics.radiusMedium
 
                 Design.IronEmptyState {
                     anchors.centerIn: parent

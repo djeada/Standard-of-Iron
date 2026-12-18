@@ -158,7 +158,9 @@ void Backend::collect_frame_slot(FrameGpuTiming& slot) {
       static_cast<double>(ticks[1] - ticks[0]) / 1.0e6;
   m_last_playback_stats.gpu_color_ms = static_cast<double>(ticks[2] - ticks[1]) / 1.0e6;
   if (ticks[3] >= ticks[2]) {
-    m_gpu_breakdown_post_ms += static_cast<double>(ticks[3] - ticks[2]) / 1.0e6;
+    m_last_playback_stats.gpu_post_ms =
+        static_cast<double>(ticks[3] - ticks[2]) / 1.0e6;
+    m_gpu_breakdown_post_ms += m_last_playback_stats.gpu_post_ms;
   }
 
   if (m_gpu_breakdown_enabled && slot.mark_count > 0) {
@@ -204,7 +206,10 @@ void Backend::collect_frame_slot(FrameGpuTiming& slot) {
 }
 
 void Backend::gpu_breakdown_mark(FrameGpuTiming& slot, std::uint8_t type) {
-  if (!m_gpu_breakdown_enabled || slot.mark_count >= k_gpu_breakdown_marks) {
+  // A deferred slot still belongs to the GPU. Its marks must survive until
+  // its fence signals, even with the optional command breakdown enabled.
+  if (!m_frame_timing_active || !m_gpu_breakdown_enabled ||
+      slot.mark_count >= k_gpu_breakdown_marks) {
     return;
   }
   QueryHandle& mark = slot.marks[slot.mark_count];

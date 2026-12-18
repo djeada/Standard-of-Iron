@@ -535,7 +535,8 @@ struct ArenaScenarioRunner::Impl {
   [[nodiscard]] auto group_health(const QString& group) const -> int;
   [[nodiscard]] auto commander_frames() const -> std::vector<const TraceFrame*>;
   [[nodiscard]] auto group_destroyed(const QString& group) const -> bool;
-  [[nodiscard]] auto centroid(const QString& group) const -> std::optional<QVector3D>;
+  [[nodiscard]] auto centroid(const QString& group, float figure_height = 0.0F) const
+      -> std::optional<QVector3D>;
   void track_rpg_aim();
   [[nodiscard]] auto groups_distance(const QString& lhs,
                                      const QString& rhs) const -> float;

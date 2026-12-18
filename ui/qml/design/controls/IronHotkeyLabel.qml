@@ -1,23 +1,31 @@
 import QtQuick 2.15
 import ".." as Design
 
-Rectangle {
+// The key that gives an order, stamped into the plate beside it: a small
+// recess with the letter in gold, rather than a boxed badge.
+Item {
     id: root
 
     property alias text: label.text
+    property alias pixelSize: label.font.pixelSize
     implicitWidth: Math.max(label.implicitWidth + Design.Metrics.space8, label.implicitHeight + Design.Metrics.space2)
     implicitHeight: label.implicitHeight + Design.Metrics.space2
-    color: Qt.rgba(0, 0, 0, 0.38)
-    radius: Design.Metrics.radiusSmall
-    border.width: 1
-    border.color: Qt.alpha(Design.Theme.borderStrong, 0.55)
+
+    Design.IronPlate {
+        anchors.fill: parent
+        fill: Qt.darker(Design.Theme.panelIron, 1.45)
+        recessed: true
+        outlined: false
+        grain: 0
+        chamfer: 2
+    }
 
     Text {
         id: label
         anchors.centerIn: parent
-        color: Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.85)
+        color: root.enabled ? Design.Theme.accent : Design.Theme.textDisabled
         font.family: Design.Typography.family
         font.weight: Design.Typography.bold
-        font.pixelSize: Math.max(10, Math.round(Design.Typography.caption * 0.85))
+        font.pixelSize: Design.Typography.eyebrow
     }
 }

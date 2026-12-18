@@ -62,7 +62,6 @@ FocusScope {
 
             Design.IronScreenHeader {
                 Layout.fillWidth: true
-                eyebrow: qsTr("WAR ARCHIVE · RECORDED BATTLES")
                 title: qsTr("Replays")
                 subtitle: qsTr("Recordings stay on this device. Watching a replay requires the build and game content that recorded it.")
 
@@ -74,13 +73,9 @@ FocusScope {
                 }
             }
 
-            Rectangle {
+            Design.IronWell {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                color: Design.Theme.backgroundRaised
-                border.width: Design.Metrics.borderThin
-                border.color: Design.Theme.borderSubtle
-                radius: Design.Metrics.radiusMedium
 
                 ListView {
                     id: list
@@ -107,10 +102,9 @@ FocusScope {
                         Accessible.name: modelData.title
                         onClicked: list.currentIndex = index
 
-                        background: Rectangle {
-                            color: Design.Theme.rowColor(entry.highlighted, entry.hovered)
-                            border.color: Design.Theme.rowEdge(entry.highlighted, entry.hovered)
-                            radius: Design.Metrics.radiusSmall
+                        background: Design.IronRowFace {
+                            selected: entry.highlighted
+                            hovered: entry.hovered
                         }
 
                         contentItem: ColumnLayout {

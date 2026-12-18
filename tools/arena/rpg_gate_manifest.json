@@ -3,15 +3,15 @@
   "unit_test_filters": [
     {
       "binary": "app_tests",
-      "filter": "CommanderCameraRig*:CommanderMotorTest.*:CommanderControlControllerTest.*:CommanderDirectControlLatencyTest.*:CommanderModeTransitionTest.*:CommanderModeResourcesTest.*:CommanderControlRegressionTest.*:CommanderPresentationTraceTest.*:CommanderDisplacementSourceTest.*:CommanderDefenseWindowsTest.*:CommanderAccessibilityTest.*:CommanderLifecycleSoakTest.*:CommanderBodyFacingTest.*:CommanderInputPortTest.*:CommanderLookTest.*:CommanderSharedTraversalTest.*"
+      "filter": "Commander*:*Rpg*"
     },
     {
       "binary": "arena_tests",
-      "filter": "ArenaRpgGateManifestTest.*:ArenaCommanderMetricsTest.*:ArenaScenariosTest.*"
+      "filter": "ArenaRpgGateManifestTest.*:ArenaCommanderMetricsTest.*:ArenaScenariosTest.*:ArenaRpgHudTest.*"
     },
     {
       "binary": "combat_balance_tests",
-      "filter": "CombatModeTest.*"
+      "filter": "CombatModeTest.*:Rpg*:*MeleeIntent*:*Commander*"
     }
   ],
   "scenario_defaults": {

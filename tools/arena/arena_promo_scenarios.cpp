@@ -212,14 +212,14 @@ auto build_promo_definitions() -> std::vector<ArenaScenarioDefinition> {
   }
 
   {
-    auto s = definition(
-        QString::fromLatin1(k_promo_storm_charge_id),
-        QStringLiteral("Promo: Storm Charge"),
-        QStringLiteral("Storm capture scene. Roman cavalry charges a braced "
-                       "Carthaginian spear wall through driving rain while both "
-                       "infantry lines close behind them."),
-        24.0F,
-        {22.0F, 20.0F, 0.0F});
+    auto s =
+        definition(QString::fromLatin1(k_promo_storm_charge_id),
+                   QStringLiteral("Promo: Storm Charge"),
+                   QStringLiteral("Storm capture scene. Roman cavalry charges a braced "
+                                  "Carthaginian spear wall through driving rain, with "
+                                  "Roman infantry following behind."),
+                   24.0F,
+                   {22.0F, 20.0F, 0.0F});
     s.camera_focus = QVector3D(0.0F, 0.0F, 0.0F);
     s.select_spawned_units = false;
     s.suppress_spawn_anchor = true;
@@ -237,44 +237,54 @@ auto build_promo_definitions() -> std::vector<ArenaScenarioDefinition> {
     s.precipitation.intensity = 0.85F;
     s.precipitation.wind_strength = 0.55F;
     s.precipitation.wind_direction_deg = 205.0F;
+    s.terrain_grid_extent = 96;
+    s.arena_floor_half_extent = 34.0F;
+
+    // Align each wedge with one section of the wall. A shallow echelon
+    // brings the horses to the spears in sequence across the line.
+    constexpr int k_sections = 7;
+    const QVector3D lane{7.0F, 0.0F, 0.0F};
     s.groups = {
         group(QStringLiteral("roman_cavalry"),
               Troop::MountedSwordsman,
               1,
-              8,
-              {-9.1F, 0.0F, -18.0F},
-              6),
+              k_sections,
+              {0.0F, 0.0F, -24.0F},
+              5,
+              {lane.x(), 0.0F, -1.0F}),
         group(QStringLiteral("roman_foot"),
               Troop::Swordsman,
               1,
-              7,
-              {-7.8F, 0.0F, -24.0F},
-              12),
+              k_sections,
+              {0.0F, 0.0F, -31.0F},
+              12,
+              lane),
         group(QStringLiteral("punic_wall"),
               Troop::Spearman,
               2,
-              9,
-              {-10.4F, 0.0F, 6.0F},
-              12),
+              k_sections,
+              {0.0F, 0.0F, 6.0F},
+              12,
+              lane),
         group(QStringLiteral("punic_support"),
-              Troop::Swordsman,
+              Troop::Spearman,
               2,
-              6,
-              {-6.5F, 0.0F, 10.5F},
-              12),
+              k_sections,
+              {0.0F, 0.0F, 9.5F},
+              12,
+              lane),
         group(QStringLiteral("punic_archers"),
               Troop::Archer,
               2,
-              4,
-              {-3.9F, 0.0F, 14.5F},
-              8),
+              k_sections,
+              {0.0F, 0.0F, 13.5F},
+              8,
+              lane),
     };
     s.steps = {
         at(0.3F, Command::Hold, QStringLiteral("punic_wall")),
-        at(0.8F,
-           Command::Attack,
-           QStringLiteral("punic_archers"),
-           QStringLiteral("roman_cavalry")),
+        at(0.3F, Command::Hold, QStringLiteral("punic_archers")),
+        at(0.3F, Command::Hold, QStringLiteral("punic_support")),
         at(1.5F,
            Command::Charge,
            QStringLiteral("roman_cavalry"),
@@ -283,13 +293,13 @@ auto build_promo_definitions() -> std::vector<ArenaScenarioDefinition> {
            Command::AttackMove,
            QStringLiteral("roman_foot"),
            QStringLiteral("punic_wall")),
-        at(8.0F,
-           Command::AttackMove,
-           QStringLiteral("punic_support"),
-           QStringLiteral("roman_foot")),
     };
     s.expectations = {
         expectation(Expect::GroupExists, QStringLiteral("punic_wall")),
+        expectation(Expect::GroupHealthReduced, QStringLiteral("roman_cavalry")),
+        expectation(Expect::NoLaunchedCasualtyObserved,
+                    QStringLiteral("roman_cavalry")),
+        expectation(Expect::MovementIsContinuous, QStringLiteral("roman_cavalry")),
         expectation(Expect::GroupIsRendered, QStringLiteral("roman_cavalry")),
         expectation(Expect::GroupIsRendered, QStringLiteral("punic_wall")),
         expectation(Expect::AttackAnimationObserved, QStringLiteral("punic_wall")),

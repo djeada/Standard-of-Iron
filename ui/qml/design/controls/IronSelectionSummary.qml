@@ -314,6 +314,7 @@ Design.IronPanel {
 
             Item {
                 width: parent.width
+                visible: !root.empty || root.inspecting
                 height: Math.max(headerBlock.implicitHeight, selectionCountBadge.implicitHeight)
 
                 Column {
@@ -323,15 +324,18 @@ Design.IronPanel {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 0
 
+                    // A selection speaks for itself in the line below and an
+                    // empty hand in the hint; the caption is kept only for an
+                    // inspected unit, where it says whose it is.
                     Text {
                         id: header
 
-                        text: root.inspecting ? root.inspectHeader() : root.empty ? qsTr("SELECTION") : root.singleUnit ? qsTr("SELECTED UNIT") : qsTr("SELECTED FORCE")
+                        visible: root.inspecting
+                        text: root.inspectHeader()
                         color: Design.Theme.textSecondary
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
 
                     Text {
@@ -340,7 +344,7 @@ Design.IronPanel {
                         text: root.inspecting ? root.inspected.name : root.singleUnit && root.groups.length > 0 ? root.groups[0].name : root.forceReadyLabel(root.soldierMax > 0 ? root.soldierCount : root.unitCount)
                         color: Design.Theme.textPrimary
                         font.family: Design.Typography.displayFamily
-                        font.pixelSize: Design.Typography.label
+                        font.pixelSize: Design.Typography.subheading
                         font.weight: Design.Typography.bold
                     }
                 }
@@ -366,7 +370,7 @@ Design.IronPanel {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !root.empty || root.inspecting
                     tone: root.inspecting ? root.focusTone(root.inspected) : Design.Theme.accent
-                    text: root.inspecting ? (root.inspected.isEnemy ? qsTr("Enemy") : root.inspected.isOwn ? qsTr("Yours") : root.inspected.isAlly ? qsTr("Ally") : qsTr("Neutral")) : root.singleUnit ? qsTr("1 unit") : root.groups.length === 1 ? qsTr("%1 units").arg(root.unitCount) : qsTr("%1 units  ·  %2 types").arg(root.unitCount).arg(root.groups.length)
+                    text: root.inspecting ? (root.inspected.isEnemy ? qsTr("Enemy") : root.inspected.isOwn ? qsTr("Yours") : root.inspected.isAlly ? qsTr("Ally") : qsTr("Neutral")) : root.singleUnit ? qsTr("1 unit") : root.groups.length === 1 ? qsTr("%1 units").arg(root.unitCount) : qsTr("%1 units, %2 types").arg(root.unitCount).arg(root.groups.length)
                 }
             }
 
@@ -450,7 +454,6 @@ Design.IronPanel {
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.medium
-                            font.letterSpacing: Design.Typography.trackingWide
                         }
 
                         Text {
@@ -467,44 +470,56 @@ Design.IronPanel {
         }
     }
 
+    // A soldier's likeness, set into the plate it belongs to.
+    component Portrait: Design.IronPlate {
+        property alias source: likeness.source
+
+        fill: Design.Theme.panelLeather
+        recessed: true
+        chamfer: Design.Metrics.chamferSmall
+
+        Image {
+            id: likeness
+
+            anchors.fill: parent
+            anchors.margins: Design.Metrics.space4
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: false
+        }
+    }
+
     Component {
         id: inspectView
 
-        Rectangle {
+        Design.IronWell {
             id: inspectCard
+
+            readonly property int minimumHeight: Design.Metrics.space24 * 4
 
             objectName: "selectionInspectCard"
             width: parent.width
-            height: Design.Metrics.space24 * 4 + (root.hasSoldierCount(root.inspected) ? Design.Metrics.space16 : 0) + (allyCallButton.visible ? allyCallButton.implicitHeight + Design.Metrics.space4 : 0) + (captureHintText.visible ? captureHintText.implicitHeight + Design.Metrics.space4 : 0) + (guardText.visible ? guardText.implicitHeight + Design.Metrics.space4 : 0) + (countersText.visible ? countersText.implicitHeight + Design.Metrics.space4 : 0)
-            radius: Design.Metrics.radiusMedium
-            color: Design.Theme.backgroundDeep
-            border.width: Design.Metrics.borderThin
-            border.color: root.focusTone(root.inspected)
+            height: Math.max(inspectCard.minimumHeight, inspectColumn.implicitHeight + Design.Metrics.space16)
+            // Only a foe is ringed; the badge above says whose the rest are.
+            edge: Design.Theme.danger
+            edgeWidth: root.inspected.isEnemy ? Design.Metrics.borderThin : 0
 
-            Rectangle {
+            Portrait {
                 id: inspectPortrait
 
+                // Its own size, never the card's: the card grows with the text
+                // beside it, and that text wraps to what the portrait leaves.
                 anchors.left: parent.left
                 anchors.top: parent.top
-                anchors.bottom: parent.bottom
                 anchors.margins: Design.Metrics.space8
-                width: height
-                radius: Design.Metrics.radiusSmall
-                color: Design.Theme.panelLeather
-                border.width: Design.Metrics.borderThin
-                border.color: root.focusTone(root.inspected)
-
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: Design.Metrics.space4
-                    fillMode: Image.PreserveAspectFit
-                    source: root.iconFor(root.inspected.typeKey, root.inspected.nation, root.inspected.name)
-                    smooth: true
-                    mipmap: false
-                }
+                width: inspectCard.minimumHeight - Design.Metrics.space16
+                height: width
+                source: root.iconFor(root.inspected.typeKey, root.inspected.nation, root.inspected.name)
             }
 
             Column {
+                id: inspectColumn
+
                 anchors.left: inspectPortrait.right
                 anchors.leftMargin: Design.Metrics.space12
                 anchors.right: parent.right
@@ -650,15 +665,12 @@ Design.IronPanel {
             width: parent.width
             height: Math.max(emptyGlyph.implicitHeight, emptyHint.implicitHeight)
 
-            Text {
+            Design.IronStandard {
                 id: emptyGlyph
 
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                text: Design.Icons.commander
-                color: Design.Theme.textDisabled
-                font.family: Design.Typography.family
-                font.pixelSize: Design.Typography.subheading
+                implicitHeight: Design.Metrics.space24
             }
 
             Text {
@@ -669,7 +681,7 @@ Design.IronPanel {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Drag a box over your troops, or click a unit")
-                color: Design.Theme.textDisabled
+                color: Design.Theme.textPrimary
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
                 wrapMode: Text.WordWrap
@@ -682,17 +694,13 @@ Design.IronPanel {
     Component {
         id: singleUnitView
 
-        Rectangle {
+        Design.IronWell {
             id: singleUnitCard
 
             width: parent.width
             height: Design.Metrics.space24 * (root.groupCanRun(root.groups[0]) ? 4 : 3) + Design.Metrics.space8
-            radius: Design.Metrics.radiusMedium
-            color: Design.Theme.backgroundDeep
-            border.width: Design.Metrics.borderThin
-            border.color: Design.Theme.borderSubtle
 
-            Rectangle {
+            Portrait {
                 id: singlePortrait
 
                 anchors.left: parent.left
@@ -700,19 +708,7 @@ Design.IronPanel {
                 anchors.bottom: parent.bottom
                 anchors.margins: Design.Metrics.space8
                 width: height
-                radius: Design.Metrics.radiusSmall
-                color: Design.Theme.panelLeather
-                border.width: Design.Metrics.borderThin
-                border.color: Design.Theme.borderStrong
-
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: Design.Metrics.space4
-                    fillMode: Image.PreserveAspectFit
-                    source: root.iconFor(root.groups[0].typeKey, root.groups[0].nation, root.groups[0].name)
-                    smooth: true
-                    mipmap: false
-                }
+                source: root.iconFor(root.groups[0].typeKey, root.groups[0].nation, root.groups[0].name)
             }
 
             Column {
@@ -868,12 +864,9 @@ Design.IronPanel {
                     Accessible.name: chip.row.name
                     Accessible.description: (chip.showsStrength ? chip.strength + qsTr(" soldiers — ") : Math.round(chip.row.health_ratio * 100) + "% — ") + Design.ActivityIcons.summary(chip.row.activity, chip.row.activity_state)
 
-                    Rectangle {
+                    Design.IronRowFace {
                         anchors.fill: parent
-                        radius: Design.Metrics.radiusSmall
-                        color: chipMouse.containsMouse ? Design.Theme.panelLeather : Design.Theme.backgroundDeep
-                        border.width: chipMouse.containsMouse ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-                        border.color: chipMouse.containsMouse ? Design.Theme.selection : Design.Theme.borderSubtle
+                        hovered: chipMouse.containsMouse
                     }
 
                     Image {
@@ -913,7 +906,6 @@ Design.IronPanel {
 
                             width: parent.width * chip.row.health_ratio
                             height: parent.height
-                            radius: height / 2
                             color: root.healthColor(chip.row.health_ratio)
                         }
                     }
@@ -986,10 +978,19 @@ Design.IronPanel {
 
                     width: groupFlow.cardWidth
                     height: groupFlow.cardHeight
-                    radius: Design.Metrics.radiusMedium
-                    color: (groupCard.subgroupFocused || groupMouse.containsMouse) ? Design.Theme.panelLeather : Design.Theme.backgroundDeep
-                    border.width: (groupCard.subgroupFocused || groupMouse.containsMouse) ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-                    border.color: groupCard.subgroupFocused ? Design.Theme.focus : groupMouse.containsMouse ? Design.Theme.selection : groupCard.row.woundedCount > 0 ? root.healthColor(groupCard.row.health) : Design.Theme.borderSubtle
+                    color: "transparent"
+
+                    // A troop's tile: an iron key, set down when its group is
+                    // the one in focus; a wounded troop's tile is edged in
+                    // the colour of its health.
+                    Design.IronPlate {
+                        anchors.fill: parent
+                        fill: groupCard.subgroupFocused ? Design.Theme.panelLeather : groupMouse.containsMouse ? Qt.lighter(Design.Theme.panelIron, 1.3) : Qt.lighter(Design.Theme.panelIron, 1.08)
+                        recessed: groupCard.subgroupFocused
+                        chamfer: Design.Metrics.chamferSmall
+                        edge: groupCard.subgroupFocused ? Qt.alpha(Design.Theme.accent, 0.55) : groupCard.row.woundedCount > 0 ? root.healthColor(groupCard.row.health) : "transparent"
+                        edgeWidth: groupCard.subgroupFocused || groupCard.row.woundedCount > 0 ? 1 : 0
+                    }
 
                     readonly property string activityText: Design.ActivityIcons.summary(root.groupActivity(groupCard.row), root.groupActivityState(groupCard.row)) + (groupCard.row.mixedActivity ? qsTr(" (mixed)") : "")
 
@@ -1007,7 +1008,7 @@ Design.IronPanel {
                     ToolTip.delay: Design.Metrics.tooltipDelay
                     ToolTip.text: groupCard.row.name + " ×" + groupCard.row.count + (groupCard.showsStrength ? " — " + qsTr("%1 soldiers").arg(groupCard.strength) : "") + "\n" + groupCard.activityText + (groupCard.hidden ? "\n" + groupCard.hiddenText : "")
 
-                    Rectangle {
+                    Portrait {
                         id: portraitFrame
 
                         anchors.left: parent.left
@@ -1016,19 +1017,7 @@ Design.IronPanel {
                         anchors.topMargin: groupFlow.compactCards ? Design.Metrics.space4 : Math.round((groupFlow.cardHeight - portraitFrame.height) / 2)
                         width: Math.min(Design.Metrics.space24 * 2, groupFlow.cardHeight - Design.Metrics.space12)
                         height: width
-                        radius: Design.Metrics.radiusSmall
-                        color: Design.Theme.panelLeather
-                        border.width: Design.Metrics.borderThin
-                        border.color: Design.Theme.borderStrong
-
-                        Image {
-                            anchors.fill: parent
-                            anchors.margins: Design.Metrics.space4
-                            fillMode: Image.PreserveAspectFit
-                            source: root.iconFor(groupCard.row.typeKey, groupCard.row.nation, groupCard.row.name)
-                            smooth: true
-                            mipmap: false
-                        }
+                        source: root.iconFor(groupCard.row.typeKey, groupCard.row.nation, groupCard.row.name)
 
                         Rectangle {
                             anchors.right: parent.right
@@ -1037,10 +1026,7 @@ Design.IronPanel {
                             anchors.topMargin: -Design.Metrics.space4
                             width: Math.max(Design.Metrics.space16, groupCount.implicitWidth + Design.Metrics.space8)
                             height: Design.Metrics.space16
-                            radius: height / 2
-                            color: Design.Theme.panelLeather
-                            border.width: Design.Metrics.borderThin
-                            border.color: Design.Theme.accent
+                            color: Design.Theme.backgroundDeep
 
                             Text {
                                 id: groupCount
@@ -1054,7 +1040,7 @@ Design.IronPanel {
                             }
                         }
 
-                        Rectangle {
+                        Design.IronWell {
                             objectName: "selectionGroupHidden_" + groupCard.row.typeKey
 
                             anchors.right: parent.right
@@ -1062,11 +1048,9 @@ Design.IronPanel {
                             anchors.margins: -Design.Metrics.space2
                             width: Design.Metrics.space12
                             height: width
-                            radius: width / 2
                             visible: groupCard.hidden
-                            color: Design.Theme.backgroundDeep
-                            border.width: Design.Metrics.borderFocus
-                            border.color: Design.Theme.success
+                            edge: Design.Theme.success
+                            edgeWidth: Design.Metrics.borderFocus
 
                             Rectangle {
                                 anchors.centerIn: parent

@@ -117,7 +117,6 @@ Item {
 
             Design.IronScreenHeader {
                 Layout.fillWidth: true
-                eyebrow: qsTr("WAR ARCHIVE · RESUME COMMAND")
                 title: qsTr("Load Game")
 
                 StyledButton {
@@ -128,13 +127,11 @@ Item {
                 }
             }
 
-            Rectangle {
+            Design.IronPlate {
                 Layout.fillWidth: true
                 visible: !root.storage_ready || (root.saves && root.saves.recovered_database_path !== "")
-                radius: Design.Metrics.radiusMedium
-                color: Qt.alpha(Design.Theme.danger, 0.16)
-                border.color: Design.Theme.danger
-                border.width: 1
+                edge: Design.Theme.danger
+                edgeWidth: Design.Metrics.borderFocus
                 implicitHeight: storage_notice.implicitHeight + Theme.spacingMedium * 2
 
                 Label {
@@ -151,14 +148,10 @@ Item {
                 }
             }
 
-            Rectangle {
+            Design.IronWell {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredHeight: Math.max(Design.Metrics.space24 * 9, loadListView.contentHeight + Theme.spacingSmall * 2)
-                color: Design.Theme.backgroundRaised
-                border.color: Design.Theme.borderSubtle
-                border.width: 1
-                radius: Design.Metrics.radiusMedium
 
                 Design.IronEmptyState {
                     anchors.centerIn: parent
@@ -345,23 +338,20 @@ Item {
         primaryAction: qsTr("Close")
     }
 
-    Dialog {
+    Design.IronDialog {
         id: importDialog
 
         anchors.centerIn: parent
         width: Math.min(parent.width * 0.6, 520)
         title: qsTr("Import save")
-        modal: true
-        standardButtons: Dialog.Close
+        primaryAction: qsTr("Close")
         onOpened: importModel.reload()
 
-        contentItem: Rectangle {
-            color: Design.Theme.panelIron
+        contentItem: Item {
             implicitHeight: 260
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: Theme.spacingMedium
                 spacing: Theme.spacingSmall
 
                 Label {

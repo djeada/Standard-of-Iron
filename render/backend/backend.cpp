@@ -55,6 +55,7 @@
 #include "render/frame/material.h"
 #include "render/frame/primitive_batch.h"
 #include "render/frame/rain_gpu.h"
+#include "render/geom/instance_block.h"
 #include "render/geom/mesh.h"
 #include "render/geom/mode_indicator.h"
 #include "render/geom/rigged_mesh.h"
@@ -193,6 +194,7 @@ auto Backend::initialize() -> bool {
                                               &m_context.instances());
   if (!m_rigged_cull_pipeline->initialize()) {
     m_rigged_cull_pipeline.reset();
+    m_rigged_character_pipeline->initialize_buffered_instances();
   }
 
   const unsigned int wear_volume =
@@ -334,6 +336,14 @@ void Backend::apply_graphics_profile(const Render::GraphicsProfile& profile,
                                      bool initial) {
   m_graphics_generation = Render::GraphicsSettings::instance().generation();
   const bool tier_changed = initial || profile.shader_tier != m_shader_tier;
+  if (tier_changed) {
+    // Program specializations belong to the current tier and GL context.
+    m_warmed_scatter = 0U;
+    m_warmed_shadow_scatter = 0U;
+    m_warmed_features = false;
+    m_warmed_effects = false;
+    m_warmed_rigged = false;
+  }
   m_shader_tier = profile.shader_tier;
   m_shadow_settings = profile.directional_shadows;
   Shader::set_global_defines(shader_tier_defines(m_shader_tier));
@@ -529,6 +539,9 @@ void Backend::upload_frame_uniform_buffers(const QMatrix4x4& view_proj,
 }
 
 void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
+  if (m_rigged_cull_pipeline != nullptr) {
+    m_rigged_cull_pipeline->begin_queue();
+  }
   m_last_playback_stats = {};
   m_last_playback_stats.submitted_commands = queue.size();
   m_last_playback_stats.prepared_batches = queue.prepared_batches().size();
@@ -543,7 +556,7 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
 
   FrameGpuTiming& frame_timing = m_frame_timings[m_frame_timing_slot];
   m_frame_timing_slot = (m_frame_timing_slot + 1U) % m_frame_timings.size();
-  ++m_frame_timing_index;
+  m_last_playback_stats.gpu_submission_frame = ++m_frame_timing_index;
   const bool timing_requested = m_frame_timing_active;
   const bool slot_ready = try_collect_frame_slot(frame_timing);
   m_frame_timing_active = timing_requested && slot_ready;
@@ -658,6 +671,10 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
   m_rigged_drawn_this_frame = 0;
   auto& draw_tally = DrawTally::instance();
   draw_tally.reset();
+
+  if (queue.loading_draws().enabled) {
+    prewarm_draws(context, false);
+  }
 
   int breakdown_last_type = -1;
   const auto breakdown_enter = [&](DrawCmdType type) {

@@ -7,11 +7,13 @@
 #include "animation/locomotion_manifest.h"
 #include "game/accessibility/commander_input_settings.h"
 #include "game/accessibility/motion_settings.h"
+#include "game/commander/commander_heading.h"
 #include "game/core/component_commander.h"
 #include "game/core/simulation_timing.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/camera_obstruction.h"
 #include "game/systems/rigid_bodies.h"
+#include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "scene/camera.h"
 
 namespace App::Core {
@@ -61,8 +63,8 @@ constexpr float k_breath_vert_amp = 0.005F;
 constexpr float k_anchor_follow_rate = 24.0F;
 constexpr float k_anchor_max_lag = 0.30F;
 
-constexpr float k_focus_point_follow = 4.5F;
-constexpr float k_focus_min_reach = 4.5F;
+constexpr float k_focus_point_follow = 12.0F;
+constexpr float k_focus_enemy_share = 0.56F;
 constexpr float k_focus_blend_omega = 7.5F;
 constexpr float k_occlusion_follow = 18.0F;
 
@@ -328,11 +330,12 @@ void CommanderCameraRig::add_impact_kick(float strength) {
 }
 
 auto CommanderCameraRig::update(Render::GL::Camera& camera,
-                                const CommanderCameraInputs& inputs) -> float {
+                                const CommanderCameraInputs& inputs) -> bool {
   Engine::Core::Timing::ScopedAccumulator const scope(
       Engine::Core::Timing::commander_camera());
   float const dt = inputs.dt;
-  bool const moving = inputs.move_speed > 0.05F && !inputs.airborne;
+  bool const moving =
+      inputs.move_speed > 0.05F && !inputs.airborne && !inputs.dodge_rolling;
   float const motion_scale = Game::Accessibility::MotionSettings::camera_motion_scale();
   float const bob_scale =
       Game::Accessibility::CommanderInput::head_bob_enabled() ? motion_scale : 0.0F;
@@ -415,13 +418,25 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   // Cadence follows distance. A gait switch alone must not move the lens.
   float const bob_alpha = smooth_alpha(k_bob_decay, dt);
   m_bob_amplitude += ((moving ? bob_scale : 0.0F) - m_bob_amplitude) * bob_alpha;
-  float const previous_bob_phase = m_bob_phase;
+  bool foot_landed = false;
   if (moving) {
     float const pace = std::clamp(
         (inputs.move_speed - k_walk_pace) / (k_run_pace - k_walk_pace), 0.0F, 1.0F);
-    m_bob_phase +=
-        inputs.move_speed * std::lerp(k_walk_bob_freq, k_run_bob_freq, pace) * dt;
-  } else if (m_bob_amplitude < 0.01F) {
+    float const rate =
+        inputs.move_speed * std::lerp(k_walk_bob_freq, k_run_bob_freq, pace);
+    float const cycle_time =
+        std::lerp(Animation::humanoid_walk_cycle_time_for_speed(inputs.move_speed),
+                  Animation::humanoid_run_cycle_time_for_speed(inputs.move_speed),
+                  pace);
+    // Two alternating contacts per animation cycle. Don't play a flurry
+    // of steps from an impulse faster than the legs can move.
+    auto const step = [](float phase) {
+      return std::floor(phase / k_pi + 0.5F);
+    };
+    float const next = m_bob_phase + std::min(rate, 2.0F * k_pi / cycle_time) * dt;
+    foot_landed = step(next) > step(m_bob_phase);
+    m_bob_phase = std::fmod(next, 4.0F * k_pi);
+  } else if (m_idle_presence > 0.99F) {
     m_bob_phase = 0.0F;
   }
   float const bob = m_bob_amplitude * sway_scale;
@@ -452,7 +467,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
 
   float const framing_fov = (m_framing_current.fov * fov_scale) +
                             (k_fov_run_boost * motion_scale * run_share) +
-                            (inputs.dodge_fov_kick * motion_scale);
+                            (inputs.dodge_fov_kick * impulse_scale);
 
   float const yaw_rad = inputs.view_yaw_degrees * k_deg2rad;
   float const pitch_rad = inputs.view_pitch_degrees * k_deg2rad;
@@ -463,7 +478,9 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   QVector3D const flat_forward(std::sin(yaw_rad), 0.0F, std::cos(yaw_rad));
   QVector3D const flat_right(-flat_forward.z(), 0.0F, flat_forward.x());
 
-  float const orbit_pitch = (inputs.view_pitch_degrees + 6.0F) * k_deg2rad;
+  float const orbit_pitch = (inputs.view_pitch_degrees -
+                             Game::Commander::k_commander_rest_view_pitch_degrees) *
+                            k_deg2rad;
   QVector3D const orbit_back = -flat_forward * std::cos(orbit_pitch) -
                                QVector3D(0.0F, std::sin(orbit_pitch), 0.0F);
   QVector3D const orbit_up = QVector3D(0.0F, std::cos(orbit_pitch), 0.0F) -
@@ -508,8 +525,53 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
       .radius = k_camera_body_radius,
       .see_over_below_y = pivot.y() + k_camera_see_over_height};
 
+  // Smooth the opponent relative to the player, in view space. Smoothing a
+  // world point leaves the camera aiming behind a circling or rushing fighter.
+  float focus_target = 0.0F;
+  float const travel = moving ? std::clamp(inputs.move_speed / 3.0F, 0.0F, 1.0F) : 0.0F;
+  float lead = static_cast<float>(inputs.move_right_axis) *
+               (inputs.close_camera_mode ? 0.16F : 0.32F) * travel * motion_scale *
+               (1.0F - aim_blend);
+  if (inputs.lock_target_position.has_value()) {
+    QVector3D const offset = *inputs.lock_target_position - m_state.visual_anchor;
+    QVector3D const local(QVector3D::dotProduct(offset, flat_right),
+                          offset.y(),
+                          QVector3D::dotProduct(offset, flat_forward));
+    float const alignment =
+        local.z() / std::max(0.45F, std::hypot(local.x(), local.z()));
+    float const t = std::clamp((alignment - k_focus_release_cos) /
+                                   (k_focus_full_cos - k_focus_release_cos),
+                               0.0F,
+                               1.0F);
+    focus_target = t * t * (3.0F - 2.0F * t);
+    lead = 0.0F;
+    if (!m_focus_point_valid) {
+      m_focus_offset_smooth = local;
+      m_focus_point_valid = true;
+    } else {
+      m_focus_offset_smooth +=
+          (local - m_focus_offset_smooth) * smooth_alpha(k_focus_point_follow, dt);
+    }
+  }
+  critically_damped_step(m_focus_weight_smooth,
+                         m_focus_weight_velocity,
+                         focus_target,
+                         k_focus_blend_omega,
+                         dt);
+  critically_damped_step(m_focus_side_nudge_smooth,
+                         m_focus_side_nudge_velocity,
+                         lead,
+                         k_focus_blend_omega,
+                         dt);
+  float const lock_weight = std::clamp(m_focus_weight_smooth, 0.0F, 1.0F);
+  float const focus_weight = lock_weight * (1.0F - aim_blend);
+  if (lock_weight <= 0.001F && !inputs.lock_target_position.has_value()) {
+    m_focus_point_valid = false;
+  }
+
+  float const lock_side = (inputs.close_camera_mode ? 0.78F : 1.02F) * focus_weight;
   float const shoulder_side =
-      m_framing_current.side * (1.0F - (k_crowd_side_tuck * crowd));
+      (m_framing_current.side + lock_side) * (1.0F - (k_crowd_side_tuck * crowd));
   if (inputs.terrain != nullptr || inputs.buildings != nullptr ||
       inputs.world != nullptr) {
     auto shoulder_clearance = [&](float shoulder) {
@@ -555,87 +617,28 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
       flat_right * (side_offset + bob_l);
   eye_desired -= flat_forward * (k_hit_kick_dolly * m_hit_kick_dolly_envelope);
 
-  auto const reach_out = [&pivot](QVector3D focus) {
-    QVector3D const flat(focus.x() - pivot.x(), 0.0F, focus.z() - pivot.z());
-    float const reach = flat.length();
-    if (reach > 1.0e-3F && reach < k_focus_min_reach) {
-      focus += flat * ((k_focus_min_reach - reach) / reach);
-    }
-    return focus;
-  };
-  std::optional<QVector3D> focus_world;
-  float focus_weight_target = 0.0F;
-  // Share the framing spring with lock-on. Accepted speed removes the
-  // lead when the player holds a direction against a wall.
-  float const travel =
-      inputs.dodge_rolling ? 0.0F : std::clamp(inputs.move_speed / 3.0F, 0.0F, 1.0F);
-  float focus_side_nudge_target = static_cast<float>(inputs.move_right_axis) *
-                                  (inputs.close_camera_mode ? 0.16F : 0.32F) * travel *
-                                  motion_scale * (1.0F - aim_blend);
-  if (inputs.lock_target_position.has_value()) {
-    focus_world = reach_out(*inputs.lock_target_position + QVector3D(0.0F, 1.1F, 0.0F));
-
-    QVector3D const to_focus(
-        focus_world->x() - pivot.x(), 0.0F, focus_world->z() - pivot.z());
-    float facing = 1.0F;
-    if (to_focus.lengthSquared() > 1.0e-4F) {
-      float const alignment =
-          QVector3D::dotProduct(to_focus.normalized(), flat_forward);
-      float const t = std::clamp((alignment - k_focus_release_cos) /
-                                     (k_focus_full_cos - k_focus_release_cos),
-                                 0.0F,
-                                 1.0F);
-      facing = t * t * (3.0F - (2.0F * t));
-    }
-    focus_weight_target = 0.60F * (1.0F - aim_blend) * facing;
-    focus_side_nudge_target =
-        (inputs.close_camera_mode ? 0.24F : 0.38F) * (1.0F - aim_blend) * facing;
-  }
-
-  if (focus_world.has_value()) {
-    if (!m_focus_point_valid) {
-      m_focus_point_smooth = *focus_world;
-      m_focus_point_valid = true;
-    } else {
-      m_focus_point_smooth += (*focus_world - m_focus_point_smooth) *
-                              smooth_alpha(k_focus_point_follow, dt);
-    }
-  }
-  critically_damped_step(m_focus_weight_smooth,
-                         m_focus_weight_velocity,
-                         focus_weight_target,
-                         k_focus_blend_omega,
-                         dt);
-  critically_damped_step(m_focus_side_nudge_smooth,
-                         m_focus_side_nudge_velocity,
-                         focus_side_nudge_target,
-                         k_focus_blend_omega,
-                         dt);
-  float const focus_weight = std::clamp(m_focus_weight_smooth, 0.0F, 1.0F);
-  if (focus_weight <= 0.001F && !focus_world.has_value()) {
-    m_focus_point_valid = false;
-  }
-
   eye_desired += flat_right * m_focus_side_nudge_smooth;
 
-  QVector3D const free_look_target =
-      eye_desired + forward_vec * m_framing_current.distance;
-  QVector3D target_desired = free_look_target;
-
+  QVector3D const free_ray =
+      forward_vec * m_framing_current.distance -
+      orbit_up * ((m_framing_current.look_drop * (1.0F - aim_blend)) +
+                  (crowd_lift * k_crowd_look_drop_share));
+  QVector3D target_desired = eye_desired + free_ray;
   if (m_focus_point_valid && focus_weight > 0.001F) {
-    QVector3D to_enemy = m_focus_point_smooth - pivot;
-    if (to_enemy.lengthSquared() > 0.0001F) {
-      float const enemy_distance = std::sqrt(to_enemy.lengthSquared());
-      to_enemy /= enemy_distance;
-      target_desired =
-          free_look_target * (1.0F - focus_weight) +
-          (m_focus_point_smooth + to_enemy * std::min(1.2F, enemy_distance * 0.15F)) *
-              focus_weight;
-    }
+    // Look between the two bodies from the actual shoulder. Turn horizontally
+    // without pitching down as the gap closes, even at point blank range.
+    QVector3D const local = m_focus_offset_smooth * k_focus_enemy_share;
+    float const reach = std::max(0.5F, m_framing_current.back + local.z());
+    QVector3D const toward_pair =
+        (flat_forward * reach + flat_right * (local.x() - side_offset)).normalized();
+    float const horizontal = std::hypot(free_ray.x(), free_ray.z());
+    float const elevation = std::clamp(local.y() / reach, -0.20F, 0.20F);
+    float const far = std::clamp((m_focus_offset_smooth.z() - 4.5F) / 9.0F, 0.0F, 1.0F);
+    float const tilt = std::lerp(-0.045F, 0.12F, far) + elevation;
+    QVector3D const duel_ray = toward_pair * horizontal +
+                               QVector3D(0.0F, free_ray.y() + tilt * horizontal, 0.0F);
+    target_desired += (duel_ray - free_ray) * focus_weight;
   }
-
-  target_desired -= orbit_up * ((m_framing_current.look_drop * (1.0F - aim_blend)) +
-                                (crowd_lift * k_crowd_look_drop_share));
 
   QVector3D const eye_unconstrained = eye_desired;
   QVector3D const target_unconstrained = target_desired;
@@ -725,6 +728,28 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   target_desired += eye_desired - eye_unconstrained;
   target_desired = kept_in_frame(pivot, eye_desired, m_eye_lift, target_desired);
 
+  // The lens is beside the bow. At rest, converge on the locked body's chest
+  // from the resolved shoulder. Use the player's heading and pitch offset so
+  // a manual correction still aims above, below or beside that body.
+  float const bow_weight = lock_weight * aim_blend;
+  if (m_focus_point_valid && bow_weight > 0.001F) {
+    auto const& local = m_focus_offset_smooth;
+    float const range = std::max(0.5F, std::hypot(local.x(), local.z()));
+    float const height =
+        Game::Systems::RpgCombat::k_hurt_body_chest_height * inputs.lock_target_scale;
+    QVector3D const chest = m_state.visual_anchor + flat_forward * range +
+                            QVector3D(0.0F, local.y() + height, 0.0F);
+    QVector3D const sight = chest - eye_desired;
+    QVector3D const flat(sight.x(), 0.0F, sight.z());
+    if (flat.lengthSquared() > 0.0001F) {
+      float const angle =
+          std::clamp(std::atan2(sight.y(), flat.length()) + orbit_pitch, -1.45F, 1.45F);
+      QVector3D const direction =
+          flat.normalized() * std::cos(angle) + QVector3D(0.0F, std::sin(angle), 0.0F);
+      target_desired += (direction * free_ray.length() - free_ray) * bow_weight;
+    }
+  }
+
   m_trace.valid = true;
   m_trace.commander_position = commander_position;
   m_trace.visual_anchor = m_state.visual_anchor;
@@ -746,7 +771,6 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   m_trace.sight_line_clear =
       terrain_sight_clear && Game::Systems::camera_boom_clear_fraction(
                                  obstruction, pivot, eye_desired) >= 1.0F;
-  m_trace.fov = m_fov_current;
   m_trace.yaw = m_state.yaw;
   m_trace.pitch = m_state.pitch;
   m_trace.yaw_velocity = m_state.yaw_velocity;
@@ -769,6 +793,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   float const fov_step_limit = k_fov_max_degrees_per_second * std::max(dt, 0.0F);
   fov_step = std::clamp(fov_step, -fov_step_limit, fov_step_limit);
   m_fov_current += fov_step;
+  m_trace.fov = m_fov_current;
   camera.set_perspective(
       m_fov_current, camera.get_aspect(), k_commander_near_plane, camera.get_far());
 
@@ -778,7 +803,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
     m_forward_valid = true;
   }
 
-  return previous_bob_phase;
+  return foot_landed;
 }
 
 } // namespace App::Core

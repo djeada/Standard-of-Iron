@@ -385,7 +385,7 @@ Item {
                 var ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
                 ctx.strokeStyle = Theme.accentBright;
-                ctx.fillStyle = StyleGuide.historical.wax;
+                ctx.fillStyle = Design.Theme.selection;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.arc(16, 16, 11, 0, Math.PI * 2);
@@ -641,7 +641,7 @@ Item {
         gatherHand.requestPaint();
     }
 
-    Rectangle {
+    Design.IronPlate {
         id: chip
 
         property string orderKind: ""
@@ -847,10 +847,11 @@ Item {
         visible: chip.source !== "" && chip.label.length > 0
         opacity: chip.source === "gather" && !root.gatherReady ? 0.78 : 1
         z: 999998
-        radius: 5
-        color: "#C8141414"
-        border.color: chip.negative ? Theme.dangerBr : Theme.panelBr
-        border.width: 1
+        fill: Design.Theme.backgroundRaised
+        fillOpacity: 0.86
+        chamfer: Design.Metrics.chamferSmall
+        edge: Theme.dangerBr
+        edgeWidth: chip.negative ? Design.Metrics.borderThin : 0
         width: chipRow.implicitWidth + 16
         height: chipRow.implicitHeight + 8
         x: root.pointerX + 22 + width > root.width * 0.8 ? Math.max(0, root.pointerX - width - 12) : Math.min(Math.max(0, root.pointerX + 22), root.width - width)

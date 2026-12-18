@@ -16,6 +16,7 @@
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
 #include "game/systems/ai_system.h"
+#include "game/systems/commander_loot_system.h"
 #include "game/systems/default_content.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/match_snapshot.h"
@@ -116,6 +117,12 @@ auto set_up_skirmish(Game::Session::SessionContext& session,
   level.map_path = request.map_path;
   (void)MissionSetupCoordinator{}.apply_skirmish_commander_setup(
       {world, nullptr, level, roster.local_owner}, request.player_configs);
+
+  // The graphical client sets this in CampaignArmoury::bring. The origin
+  // is part of the lockstep digest and of every weapon's persistent key.
+  if (auto* loot = world.get_system<Game::Systems::CommanderLootSystem>()) {
+    loot->set_origin("skirmish");
+  }
 
   Game::Systems::ResourceAmounts stock = definition.starting_resources;
   if (request.starting_gold.has_value() && *request.starting_gold >= 0) {

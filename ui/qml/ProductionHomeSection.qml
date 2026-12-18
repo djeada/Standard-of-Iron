@@ -4,17 +4,14 @@ import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 import StandardOfIron.Core 1.0
 
-Rectangle {
+Design.IronPlate {
     required property var panel
-    readonly property var hs: StyleGuide.historical
     property bool has_home: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("home")))
 
     width: parent.width
     height: homeProductionContent.height + 12
-    color: hs.parchmentLight
-    radius: Design.Metrics.radiusMedium
-    border.color: hs.bronzeDeep
-    border.width: 1
+    fill: Design.Theme.panelLeather
+    chamfer: Design.Metrics.chamferSmall
     visible: has_home
 
     Column {
@@ -31,7 +28,7 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("HOME RECRUITMENT")
-            color: hs.bronze
+            color: Design.Theme.textSecondary
             font.pixelSize: Design.Typography.caption
             font.bold: true
         }
@@ -63,12 +60,13 @@ Rectangle {
             width: 108
             height: 70
             anchors.horizontalCenter: parent.horizontalCenter
-            radius: Design.Metrics.radiusMedium
-            color: panel.recruit_card_color(is_enabled, is_hovered)
-            border.color: panel.recruit_card_border(is_enabled, is_hovered)
-            border.width: is_hovered && is_enabled ? 2 : 1
+            color: "transparent"
             opacity: is_enabled ? 1 : 0.5
-            scale: is_hovered && is_enabled ? 1.025 : 1
+
+            Design.IronRowFace {
+                anchors.fill: parent
+                hovered: parent.is_hovered && parent.is_enabled
+            }
 
             Image {
                 id: civilianRecruitIcon
@@ -107,13 +105,10 @@ Rectangle {
                 Repeater {
                     model: panel.cost_entries(panel.reserve_cost(civilianCard.unit_info), civilianCard.unit_info.resource_costs || {}, true)
 
-                    delegate: Rectangle {
+                    delegate: Design.IronWell {
                         width: civilianCostRow.implicitWidth + 8
                         height: civilianCostRow.implicitHeight + 6
-                        radius: Design.Metrics.radiusLarge
-                        color: civilianCard.is_enabled ? Qt.alpha(Design.Theme.panelLeather, 0.8) : Qt.alpha(Design.Theme.panelIron, 0.6)
-                        border.color: civilianCard.is_enabled ? hs.bronze : Design.Theme.borderSubtle
-                        border.width: 1
+                        fillOpacity: civilianCard.is_enabled ? 0.85 : 0.5
 
                         Row {
                             id: civilianCostRow

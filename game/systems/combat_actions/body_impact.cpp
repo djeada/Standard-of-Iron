@@ -10,6 +10,7 @@
 #include "../../core/world_spatial_index.h"
 #include "../combat_system/combat_utils.h"
 #include "../combat_system/target_rules.h"
+#include "../formation_combat_geometry.h"
 
 namespace Game::Systems::CombatActions {
 
@@ -57,11 +58,25 @@ make_local_body_sample(Engine::Core::Entity& attacker,
 }
 
 [[nodiscard]] auto
-body_contact_score(const LocalBodySample& sample,
+body_contact_score(Engine::Core::Entity& attacker,
+                   const LocalBodySample& sample,
                    const CombatActionDefinition& definition) -> float {
   if (sample.entity == nullptr || !std::isfinite(sample.forward) ||
       !std::isfinite(sample.right) || !std::isfinite(sample.distance)) {
     return std::numeric_limits<float>::infinity();
+  }
+
+  // Test the first occupied rank of a wall, including any gaps left by
+  // casualties. Squad centres can still be several metres apart.
+  if (FormationCombat::holds_spears(*sample.entity) && sample.forward > 0.0F &&
+      std::abs(sample.right) <= sample.forward) {
+    auto const geometry = FormationCombat::contact_geometry(attacker, *sample.entity);
+    if (geometry.uses_formation_slots) {
+      float const reach = definition.hit_shape.reach - Combat::combat_radius(&attacker);
+      return geometry.surface_gap <= reach
+                 ? std::max(0.0F, geometry.surface_gap) + std::abs(sample.right) * 0.35F
+                 : std::numeric_limits<float>::infinity();
+    }
   }
 
   float const sample_radius =
@@ -115,7 +130,8 @@ auto find_body_impact_contact(
       }
       float const dx = candidate_transform->position.x - attacker_transform->position.x;
       float const dz = candidate_transform->position.z - attacker_transform->position.z;
-      if ((dx * dx) + (dz * dz) > reach_squared * 1.0001F + 1.0e-4F) {
+      if ((dx * dx) + (dz * dz) > reach_squared * 1.0001F + 1.0e-4F &&
+          !FormationCombat::holds_spears(*candidate)) {
         return;
       }
     }
@@ -133,17 +149,7 @@ auto find_body_impact_contact(
     }
 
     auto const sample = make_local_body_sample(attacker, *candidate);
-    float const sample_radius =
-        std::isfinite(sample.radius) ? std::max(0.0F, sample.radius) : 0.0F;
-    float const target_radius = std::min(sample_radius, definition.hit_shape.radius);
-    float const reach = definition.hit_shape.reach + target_radius;
-    float const lateral_limit = definition.hit_shape.radius + target_radius;
-    if (sample.entity == nullptr || sample.forward < -target_radius ||
-        sample.forward > reach || std::abs(sample.right) > lateral_limit) {
-      return;
-    }
-
-    float const score = body_contact_score(sample, definition);
+    float const score = body_contact_score(attacker, sample, definition);
     if (!std::isfinite(score) || score >= best_score) {
       return;
     }

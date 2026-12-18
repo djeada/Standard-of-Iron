@@ -140,6 +140,11 @@ const float k_cloud_clear_strength = 0.24;
 const float k_cloud_overcast_strength = 0.46;
 
 float environment_cloud_shadow_amount(vec3 world_position) {
+#if SOI_QUALITY_TIER == SOI_TIER_LOW
+  // The sky and ambient uniforms already follow the weather. Avoid projecting
+  // three octaves of animated cloud noise onto every visible surface.
+  return 0.0;
+#else
   float daylight = 1.0 - environment_night_amount();
   if (daylight <= 0.0) {
     return 0.0;
@@ -154,6 +159,7 @@ float environment_cloud_shadow_amount(vec3 world_position) {
   float mask = smoothstep(threshold, threshold + 0.17, n);
   float strength = mix(k_cloud_clear_strength, k_cloud_overcast_strength, cover);
   return mask * strength * daylight;
+#endif
 }
 
 const float k_soi_sun_bounce_gain = 0.50;

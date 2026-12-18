@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <memory>
 #include <optional>
@@ -410,6 +411,46 @@ TEST_F(ProductionManagerTest,
   ASSERT_NE(transform, nullptr);
   EXPECT_NEAR(transform->position.x, expected_world.x(), 0.0001F);
   EXPECT_NEAR(transform->position.z, expected_world.z(), 0.0001F);
+}
+
+TEST_F(ProductionManagerTest, AGateClickedOnTheFaceOfAWallOpensThatWall) {
+  add_selected_builder();
+  ProductionManager manager(&world, &picking_service, &camera);
+
+  const QVector3D node =
+      Game::Systems::NavGrid::grid_to_world(Game::Systems::Point{16, 16});
+  std::vector<Engine::Core::EntityID> middle;
+  for (int step = -4; step <= 4; ++step) {
+    auto* piece =
+        add_existing_wall(node.x() + 2.0F * static_cast<float>(step), node.z());
+    ASSERT_NE(piece, nullptr);
+    if (std::abs(step) <= 1) {
+      middle.push_back(piece->get_id());
+    }
+  }
+
+  const QPointF face = world_to_screen(node + QVector3D(0.0F, 1.9F, 0.0F));
+  QVector3D ground;
+  ASSERT_TRUE(Game::Systems::PickingService::screen_to_plane(
+      camera, viewport.width, viewport.height, face, ground));
+  ASSERT_GT(std::abs(ground.z() - node.z()), 1.0F)
+      << "the ground behind the wall must lie in another socket";
+
+  manager.start_builder_construction(QStringLiteral("wall_gate"));
+  manager.on_construction_mouse_move(face.x(), face.y(), viewport);
+  EXPECT_TRUE(manager.construction_preview_valid());
+  manager.on_construction_pointer_pressed(face.x(), face.y(), viewport);
+  manager.on_construction_pointer_released(face.x(), face.y(), viewport);
+
+  auto* site = find_wall_construction_site();
+  ASSERT_NE(site, nullptr);
+  const auto* transform = site->get_component<Engine::Core::TransformComponent>();
+  EXPECT_NEAR(transform->position.x, node.x(), 0.0001F);
+  EXPECT_NEAR(transform->position.z, node.z(), 0.0001F);
+  EXPECT_NEAR(std::fmod(std::abs(transform->rotation.y), 180.0F), 0.0F, 0.0001F);
+  EXPECT_THAT(site->get_component<Engine::Core::WallConstructionSiteComponent>()
+                  ->replaced_walls,
+              ::testing::UnorderedElementsAreArray(middle));
 }
 
 TEST_F(ProductionManagerTest, DirectBuildingPlacementUsesGhostPreviewAndRotation) {

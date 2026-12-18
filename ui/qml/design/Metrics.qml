@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick 2.15
+import StandardOfIron.Core 1.0 as Core
 
 QtObject {
     id: root
@@ -14,9 +15,13 @@ QtObject {
     readonly property int space24: A11y.scaled(24)
     readonly property int space32: A11y.scaled(32)
 
-    readonly property int radiusSmall: 3
-    readonly property int radiusMedium: 5
-    readonly property int radiusLarge: 8
+    readonly property int radiusSmall: Core.Theme.radiusSmall
+    readonly property int radiusMedium: Core.Theme.radiusMedium
+    readonly property int radiusLarge: Core.Theme.radiusLarge
+
+    readonly property int chamferSmall: 0
+    readonly property int chamferMedium: 0
+    readonly property int chamferLarge: A11y.scaled(2)
 
     readonly property int borderThin: 1
     readonly property int borderFocus: 2

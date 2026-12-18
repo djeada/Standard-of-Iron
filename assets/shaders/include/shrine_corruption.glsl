@@ -14,3 +14,8 @@ float sample_shrine_corruption(vec2 world_xz) {
                0.0,
                1.0);
 }
+
+// No household keeps a lamp lit on ground the dead have taken.
+float soi_unblighted(float corruption) {
+  return 1.0 - smoothstep(0.10, 0.55, corruption);
+}

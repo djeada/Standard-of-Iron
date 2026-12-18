@@ -121,20 +121,32 @@ public:
   float signature_stagger_seconds{0.0F};
   int signature_max_targets{1};
 
-  bool signature_strike_active{false};
-
   bool wounded{false};
   bool fpv_controlled{false};
   bool advanced_combat_enabled{true};
+  // Links earned before this swing. A clean contact can earn one more,
+  // regardless of the number of bodies this swing crosses.
+  static constexpr float k_combo_window_seconds = 0.60F;
+  static constexpr int k_max_combo_step = 3;
   int combo_step{0};
-  std::uint8_t combo_action_id{0U};
+  // A positive window IS the clean contact. It starts at the hit and only
+  // counts down once recovery is over, including on slow weapons.
   float combo_window_remaining{0.0F};
+
+  [[nodiscard]] auto has_combo_contact() const noexcept -> bool {
+    return combo_window_remaining > 0.0F;
+  }
+
+  void break_combo() noexcept {
+    combo_step = 0;
+    combo_window_remaining = 0.0F;
+    power_strike_active = false;
+  }
+
   bool power_strike_active{false};
   float shield_bash_cooldown_remaining{0.0F};
   float vanguard_rush_cooldown_remaining{0.0F};
   float second_wind_cooldown_remaining{0.0F};
-  bool just_struck_enemy{false};
-  std::uint8_t last_strike_combo_step{0U};
   bool jump_active{false};
   float jump_phase{0.0F};
   float jump_height_offset{0.0F};
@@ -299,17 +311,12 @@ public:
 
   bool swing_in_flight{false};
 
-  float rest_dir_x{0.80F};
-  float rest_dir_y{0.60F};
-  bool rest_valid{false};
-
-  float last_strike_dir_x{0.0F};
-  float last_strike_dir_y{0.0F};
-  float chain_window_remaining{0.0F};
-
-  static constexpr float k_chain_window_seconds = 0.55F;
-
-  static constexpr float k_chain_new_line_dot = 0.82F;
+  float rest_dir_x{0.0F};
+  float rest_dir_y{0.0F};
+  [[nodiscard]] auto has_rest() const noexcept -> bool {
+    constexpr float k_settled = 0.05F;
+    return rest_dir_x * rest_dir_x + rest_dir_y * rest_dir_y > k_settled * k_settled;
+  }
 };
 
 class CommanderGuardComponent {

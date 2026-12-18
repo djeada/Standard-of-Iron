@@ -297,7 +297,8 @@ void FilmRecorder::paint_cursor(QImage& frame) const {
 auto FilmRecorder::eventFilter(QObject* watched, QEvent* event) -> bool {
 
   if (m_config.background && m_started && watched == m_window &&
-      event->type() == QEvent::UpdateRequest) {
+      (event->type() == QEvent::UpdateRequest ||
+       (event->spontaneous() && event->isInputEvent()))) {
     return true;
   }
   return QObject::eventFilter(watched, event);

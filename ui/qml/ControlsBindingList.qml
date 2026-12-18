@@ -150,14 +150,12 @@ Item {
             }
         }
 
-        Rectangle {
+        Design.IronPlate {
             Layout.fillWidth: true
             Layout.preferredHeight: conflictBanner.implicitHeight + Theme.spacingMedium * 2
             visible: root.pending_action !== ""
-            radius: Design.Metrics.radiusMedium
-            color: Design.Theme.panelIron
-            border.width: 1
-            border.color: Theme.warning
+            edge: Design.Theme.warning
+            edgeWidth: Design.Metrics.borderFocus
 
             ColumnLayout {
                 id: conflictBanner

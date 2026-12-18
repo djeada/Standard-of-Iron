@@ -15,6 +15,11 @@
       "argument": ""
     },
     {
+      "at": 0.32,
+      "action": "commander_aim_enemy_commander",
+      "argument": ""
+    },
+    {
       "at": 0.6,
       "action": "commander_key_down",
       "argument": "D"

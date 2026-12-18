@@ -10,7 +10,7 @@ FocusScope {
     property string selected_id: DifficultyCatalog.defaultId
     property bool compact: false
     property bool show_heading: true
-    // One row of names and a line about the chosen one, for a screen's footer.
+    // Show one summary for the chosen preset when there is little room.
     property bool segmented: false
 
     signal chosen(string difficulty_id)
@@ -68,7 +68,7 @@ FocusScope {
         root.select_index(root.index_of(root.selected_id) + delta);
     }
 
-    implicitWidth: root.segmented ? 480 : root.preferred_width
+    implicitWidth: root.segmented && !root.compact ? 480 : root.preferred_width
     implicitHeight: column.implicitHeight
 
     Keys.onLeftPressed: root.step(-1)
@@ -110,23 +110,24 @@ FocusScope {
             }
         }
 
-        Rectangle {
+        Design.IronWell {
             width: parent.width
-            height: Design.Metrics.controlHeight + Design.Metrics.space4
+            height: segments.implicitHeight + Design.Metrics.space2 * 2
             visible: root.segmented
-            radius: Design.Metrics.radiusSmall
-            color: "transparent"
-            border.width: Design.Metrics.borderThin
-            border.color: root.activeFocus ? Design.Theme.borderStrong : Design.Theme.borderSubtle
 
-            Row {
-                anchors.fill: parent
-                anchors.margins: Design.Metrics.borderThin
+            Grid {
+                id: segments
+
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: Design.Metrics.space2
+                columns: root.preferred_columns
 
                 Repeater {
                     model: root.segmented ? root.entries : []
 
-                    delegate: Rectangle {
+                    delegate: Item {
                         id: segment
 
                         required property int index
@@ -134,17 +135,24 @@ FocusScope {
 
                         readonly property bool selected: root.selected_id === segment.modelData.id
 
-                        width: parent.width / root.entries.length
-                        height: parent.height
-                        radius: Design.Metrics.radiusSmall
-                        color: segment.selected ? Qt.alpha(segment.modelData.accent, 0.2) : (segment_mouse.containsMouse ? Design.Theme.rowHoverFill : "transparent")
-                        border.width: segment.selected ? Design.Metrics.borderThin : 0
-                        border.color: segment.modelData.accent
+                        objectName: "difficultySegment_" + modelData.id
+                        width: segments.width / segments.columns
+                        height: Design.Metrics.controlHeight + Design.Metrics.space4 - Design.Metrics.borderThin * 2
 
                         Accessible.role: Accessible.RadioButton
                         Accessible.name: segment.modelData.name
                         Accessible.description: DifficultyCatalog.summary_for(root.presets, segment.modelData.id)
                         Accessible.checked: segment.selected
+
+                        // The one block left proud of the slot is the one chosen.
+                        Design.IronPlate {
+                            anchors.fill: parent
+                            visible: segment.selected || segment_mouse.containsMouse
+                            fill: segment.selected ? Design.Theme.rowSelectedFill : Design.Theme.panelIron
+                            chamfer: Design.Metrics.chamferSmall
+                            edge: segment.selected && root.activeFocus ? Design.Theme.focus : "transparent"
+                            edgeWidth: segment.selected && root.activeFocus ? Design.Metrics.borderFocus : 0
+                        }
 
                         Row {
                             anchors.centerIn: parent
@@ -163,9 +171,9 @@ FocusScope {
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: Math.min(implicitWidth, Math.max(0, segment.width - segment_icon.width - parent.spacing - Design.Metrics.space8))
+                                width: Math.min(implicitWidth, Math.max(0, segment.width - segment_icon.width - Design.Metrics.space8 * 2))
                                 text: segment.modelData.name
-                                color: segment.selected ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                                color: segment.selected ? Design.Theme.accent : Design.Theme.textSecondary
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
                                 font.weight: segment.selected ? Design.Typography.bold : Design.Typography.medium
@@ -234,21 +242,19 @@ FocusScope {
 
                     width: root.card_width
                     height: root.card_height
-                    radius: 8
-                    color: card.selected ? Qt.lighter(Design.Theme.panelIron, 1.35) : Design.Theme.panelIron
-                    border.width: card.selected || card.focused ? 2 : 1
-                    border.color: card.selected ? card.modelData.accent : (hover.containsMouse ? Design.Theme.borderStrong : Design.Theme.borderSubtle)
+                    color: "transparent"
+
+                    Design.IronRowFace {
+                        anchors.fill: parent
+                        selected: card.selected
+                        hovered: hover.containsMouse
+                        focusRing: card.focused
+                    }
 
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: card.modelData.name
                     Accessible.description: card.summary_text
                     Accessible.checked: card.selected
-
-                    Behavior on border.color  {
-                        ColorAnimation {
-                            duration: Design.Motion.fast
-                        }
-                    }
 
                     Column {
                         anchors.fill: parent
@@ -328,23 +334,14 @@ FocusScope {
                         }
                     }
 
-                    Rectangle {
+                    Design.IronHedera {
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.margins: 6
-                        width: 14
-                        height: 14
-                        radius: 7
+                        anchors.margins: Design.Metrics.space8
+                        width: Design.Metrics.iconSmall
+                        height: Math.round(width * 0.74)
                         visible: card.selected
-                        color: card.modelData.accent
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "✓"
-                            color: Design.Theme.backgroundDeep
-                            font.pixelSize: Design.Typography.caption
-                            font.bold: true
-                        }
+                        color: Design.Theme.accent
                     }
 
                     MouseArea {

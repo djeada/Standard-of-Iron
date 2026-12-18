@@ -89,10 +89,6 @@ private:
   void publish_impact(Engine::Core::World* world,
                       const Projectile& projectile,
                       const ImpactResolution& resolution);
-  static void confirm_commander_hit(Engine::Core::World* world,
-                                    Engine::Core::EntityID attacker_id,
-                                    const Engine::Core::Entity& target);
-
   void flush_launch_cues(Engine::Core::World* world);
 
   void record_spent_projectile(Engine::Core::World* world,

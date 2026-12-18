@@ -2,9 +2,15 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 
+#include "../../core/commander_flight.h"
+#include "../../core/world.h"
 #include "../../units/spawn_type.h"
+#include "../combat_actions/combat_action_definition.h"
+#include "../combat_system/target_rules.h"
 #include "../formation_combat_geometry.h"
+#include "commander_sight.h"
 
 namespace Game::Systems::RpgCombat {
 
@@ -56,12 +62,68 @@ auto live_soldier_targets(Engine::Core::Entity& entity) -> std::vector<SoldierTa
   result.push_back({
       .entity = &entity,
       .entity_id = entity.get_id(),
-      .position = {transform->position.x, transform->position.y, transform->position.z},
+      .position = {transform->position.x,
+                   Game::Commander::feet_height(
+                       entity.get_component<Engine::Core::CommanderComponent>(),
+                       *transform),
+                   transform->position.z},
       .yaw_degrees = transform->rotation.y,
       .scale = scale,
       .body_radius = body_radius,
   });
   return result;
+}
+
+auto nearby_melee_foes(Engine::Core::World& world,
+                       const Engine::Core::Entity& attacker,
+                       const QVector3D& origin,
+                       float radius) -> std::vector<SoldierTarget> {
+  std::vector<SoldierTarget> foes;
+  auto const* unit = attacker.get_component<Engine::Core::UnitComponent>();
+  auto const* transform = attacker.get_component<Engine::Core::TransformComponent>();
+  if (unit == nullptr || transform == nullptr || radius <= 0.0F) {
+    return foes;
+  }
+
+  auto const distance_sq = [&](const SoldierTarget& body) {
+    float const dx = body.position.x() - origin.x();
+    float const dz = body.position.z() - origin.z();
+    return dx * dx + dz * dz;
+  };
+  auto& spatial = world.spatial_index();
+  spatial.refresh(world);
+  spatial.for_each_in_radius(
+      origin.x(),
+      origin.z(),
+      radius + k_formation_reach,
+      [&](const Engine::Core::WorldSpatialIndex::Entry& entry) {
+        if (entry.id == attacker.get_id() || entry.health <= 0) {
+          return;
+        }
+        auto* candidate = world.get_entity(entry.id);
+        if (!Combat::may_attack(unit,
+                                candidate,
+                                {.intent = Combat::EngagementIntent::Ordered,
+                                 .allow_buildings = false})) {
+          return;
+        }
+        for (auto const& body : live_soldier_targets(*candidate)) {
+          if (distance_sq(body) <= radius * radius &&
+              std::abs(body.position.y() - transform->position.y) <= 1.5F &&
+              Game::Commander::has_clear_sight(
+                  world, origin, body.position, body.entity_id)) {
+            foes.push_back(body);
+          }
+        }
+      });
+  // Entity iteration order must not decide who takes the last hit of a sweep.
+  std::sort(foes.begin(), foes.end(), [&](const auto& a, const auto& b) {
+    auto const key = [&](const auto& x) {
+      return std::tuple(distance_sq(x), x.entity_id, x.soldier_slot);
+    };
+    return key(a) < key(b);
+  });
+  return foes;
 }
 
 auto resolve_soldier_target(Engine::Core::Entity& entity, std::uint16_t soldier_slot)
@@ -98,7 +160,37 @@ auto resolve_damage_carrier(Engine::Core::Entity& entity,
   if (carrier == presentation->soldiers.end()) {
     return std::nullopt;
   }
-  return resolve_soldier_target(entity, carrier->slot_index);
+  auto const body = resolve_soldier_target(entity, carrier->slot_index);
+  return body && body->soldier_slot == carrier->slot_index ? body : std::nullopt;
+}
+
+auto incoming_strike(Engine::Core::Entity& attacker,
+                     Engine::Core::EntityID defender) -> std::optional<IncomingStrike> {
+  namespace Actions = Game::Systems::CombatActions;
+  auto const* action =
+      attacker.get_component<Engine::Core::RpgCommanderActionComponent>();
+  auto body = resolve_damage_carrier(attacker, defender);
+  if (!body.has_value()) {
+    auto const* aim = attacker.get_component<Engine::Core::AttackTargetComponent>();
+    bool const aimed =
+        action != nullptr && action->action_running && action->active_target_id != 0
+            ? action->active_target_id == defender
+            : aim != nullptr && aim->target_id == defender;
+    if (!aimed) {
+      return std::nullopt;
+    }
+    body = resolve_soldier_target(
+        attacker, Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot);
+  }
+  if (!body.has_value()) {
+    return std::nullopt;
+  }
+  auto const* definition =
+      action != nullptr && action->action_running
+          ? Actions::find_combat_action_definition(
+                static_cast<Actions::CombatActionId>(action->combat_action_id))
+          : nullptr;
+  return IncomingStrike{*body, definition != nullptr && definition->damage.unblockable};
 }
 
 auto hurt_body_contact_point(const SoldierTarget& target,

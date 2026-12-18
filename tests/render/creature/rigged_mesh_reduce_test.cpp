@@ -132,4 +132,66 @@ TEST(ReducedGeometryRule, SwitchesAtTheOnScreenHeight) {
   EXPECT_FALSE(rule.small_on_screen(near_world, 2.0F));
   EXPECT_TRUE(rule.small_on_screen(far_world, 2.0F));
   EXPECT_FALSE(ReducedGeometryRule{}.small_on_screen(far_world, 2.0F));
+  constexpr auto threshold = Render::Creature::Pipeline::k_silhouette_max_height_px;
+  EXPECT_FALSE(rule.small_on_screen(far_world, 2.0F, threshold));
+  far_world.translate(0.0F, 0.0F, 120.0F);
+  EXPECT_TRUE(rule.small_on_screen(far_world, 2.0F, threshold));
+}
+
+TEST(RiggedMeshReduce, DistantCopyCompactsOriginalSkinnedVerticesAndPreservesSeams) {
+  const auto original = two_part_sheet();
+  const auto far = Render::GL::reduce_distant_rigged_mesh(*original);
+  ASSERT_NE(far, nullptr);
+  EXPECT_LT(far->index_count(), original->index_count() / 2U);
+  EXPECT_LT(far->vertex_count(), original->vertex_count() / 2U);
+  EXPECT_EQ(far->index_count() % 3U, 0U);
+  std::set<std::uint32_t> referenced;
+  for (const auto i : far->get_indices()) {
+    ASSERT_LT(i, far->vertex_count());
+    referenced.insert(i);
+  }
+  EXPECT_EQ(referenced.size(), far->vertex_count());
+  std::set<std::uint8_t> roles;
+  for (const auto& v : far->get_vertices()) {
+    const auto x = static_cast<std::size_t>(std::lround(v.tex_coord[0] * k_grid));
+    const auto y = static_cast<std::size_t>(std::lround(v.tex_coord[1] * k_grid));
+    const auto& source = original->get_vertices().at(y * (k_grid + 1U) + x);
+    EXPECT_EQ(v.position_bone_local, source.position_bone_local);
+    EXPECT_EQ(v.bone_indices, source.bone_indices);
+    EXPECT_EQ(v.bone_weights, source.bone_weights);
+    EXPECT_EQ(v.color_role, source.color_role);
+    roles.insert(v.color_role);
+  }
+  EXPECT_EQ(roles.size(), 2U);
+}
+
+TEST(RiggedMeshReduce, SilhouetteKeepsAnimatedPartsAndTeamColorsSeparate) {
+  const auto original = two_part_sheet();
+  const auto tiny = Render::GL::build_rigged_silhouette(*original);
+  ASSERT_NE(tiny, nullptr);
+  EXPECT_LE(tiny->vertex_count(), 16U);
+  EXPECT_LE(tiny->index_count(), 72U);
+  std::set<std::uint8_t> roles;
+  for (std::size_t i = 0; i < tiny->index_count(); i += 3U) {
+    auto const& a = tiny->get_vertices().at(tiny->get_indices()[i]);
+    roles.insert(a.color_role);
+    for (std::size_t k = 1; k < 3; ++k) {
+      auto const& b = tiny->get_vertices().at(tiny->get_indices()[i + k]);
+      EXPECT_EQ(a.color_role, b.color_role);
+      EXPECT_EQ(a.bone_indices, b.bone_indices);
+    }
+  }
+  EXPECT_EQ(roles.size(), 2U);
+}
+
+TEST(RiggedMeshReduce, DistantCopyRejectsBadIndicesAndSmallMeshes) {
+  const auto good = two_part_sheet();
+  auto indices = good->get_indices();
+  indices.back() = static_cast<std::uint32_t>(good->vertex_count());
+  const RiggedMesh invalid(good->get_vertices(), std::move(indices));
+  EXPECT_EQ(Render::GL::reduce_distant_rigged_mesh(invalid), nullptr);
+  EXPECT_EQ(Render::GL::build_rigged_silhouette(invalid), nullptr);
+  const RiggedMesh tiny(good->get_vertices(), {0U, 1U, 2U});
+  EXPECT_EQ(Render::GL::reduce_distant_rigged_mesh(tiny), nullptr);
+  EXPECT_EQ(Render::GL::build_rigged_silhouette(tiny), nullptr);
 }

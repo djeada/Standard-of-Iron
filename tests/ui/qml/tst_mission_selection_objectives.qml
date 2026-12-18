@@ -109,6 +109,50 @@ TestCase {
         verify(briefing.width > preview.width, "the field preview must not swallow the briefing column (" + briefing.width + " vs " + preview.width + ")");
     }
 
+    function test_generated_map_tracks_mission_selection() {
+        var road = mission("Road", ["Bring two wagons home"]);
+        road.map_path = ":/assets/maps/map_salt_road.json";
+        road.map_width = 128;
+        road.map_height = 82;
+        road.teaching_goal = "Keep the tools safe.";
+        road.cargo = ["Grain", "Medicine", "Tools"];
+        var night = mission("Watch", ["Hold the shrine"]);
+        night.map_path = ":/assets/maps/map_iron_sepulcher_watch.json";
+        night.map_width = 224;
+        night.map_height = 224;
+        var screen = create_screen(1280, 720, [road, night]);
+        var map = findChild(screen, "missionReconnaissanceMap");
+        verify_inside_screen(screen, map, "the route map");
+        compare(map.map_path, road.map_path);
+        compare(map.height, Math.round(map.width * 82 / 128));
+        var notes = findChild(screen, "missionFieldNotes");
+        verify_inside_screen(screen, notes, "tactical notes");
+        verify(notes.mapToItem(screen, 0, 0).y >= map.mapToItem(screen, 0, map.height).y);
+        compare(screen.cargo, "Grain  ·  Medicine  ·  Tools");
+        verify_objectives_on_screen(screen, "Bring two wagons home");
+        screen.selected_index = 1;
+        waitForRendering(screen);
+        verify_inside_screen(screen, map, "the watch map");
+        compare(map.map_path, night.map_path);
+        compare(map.width, map.height);
+        verify(!notes.visible);
+        compare(screen.cargo, "");
+        verify_objectives_on_screen(screen, "Hold the shrine");
+    }
+
+    function test_compact_map_keeps_the_shape_of_the_battlefield() {
+        var night = mission("The Watch", ["Clear the barrows", "Purify the shrine"]);
+        night.map_path = ":/assets/maps/map_iron_sepulcher_watch.json";
+        night.map_width = 224;
+        night.map_height = 224;
+        var screen = create_screen(900, 600, [night]);
+        var map = findChild(screen, "missionReconnaissanceMap");
+        verify(screen.compact);
+        verify(map && map.visible && map.width > 0);
+        compare(map.width, map.height);
+        verify_objectives_on_screen(screen, "Clear the barrows");
+    }
+
     function test_selection_follows_the_mission_list() {
         var screen = create_screen(1200, 760, [mission("Only", ["Hold"])]);
         screen.selected_index = 5;

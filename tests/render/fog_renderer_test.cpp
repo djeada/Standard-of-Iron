@@ -1,10 +1,13 @@
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <gtest/gtest.h>
+#include <memory>
 #include <vector>
 
 #include "game/map/visibility_service.h"
 #include "render/ground/fog_renderer.h"
+#include "render/scene/scene_renderer.h"
 
 namespace {
 
@@ -129,4 +132,39 @@ TEST(FogRenderer, UnexploredPatchesAreADarkNeutralShadowNotAHaze) {
          "lowers contrast and blurs the terrain underneath into a featureless smudge";
   EXPECT_LE(patch.alpha, 0.30F)
       << "the veil is a shadow over readable terrain, not a cover that replaces it";
+}
+
+TEST(FogRenderer, SparseFadesAndSeamsMatchOneFullBlurIncludingTheCorners) {
+  constexpr int side = 128;
+  auto renderer = std::make_unique<Render::GL::Renderer>();
+  FogRenderer fog;
+  auto cells = filled_grid(side, side, VisibilityState::Unseen);
+  fog.update_mask(side, side, 1.0F, cells);
+  const auto initial = fog.prepare_mask(*renderer);
+  ASSERT_NE(initial.texture, nullptr);
+  auto version = initial.texture->version();
+  for (const int index : {0, 31 * side + 31, 32 * side + 32, side * side - 1}) {
+    cells[index] = static_cast<std::uint8_t>(VisibilityState::Visible);
+  }
+  fog.update_mask(side, side, 1.0F, cells);
+  fog.advance_reveal(0.055F);
+  cells[0] = static_cast<std::uint8_t>(VisibilityState::Unseen);
+  fog.update_mask(side, side, 1.0F, cells);
+  fog.advance_reveal(0.11F);
+  EXPECT_NEAR(fog.fog_amount_at(0, 0), 0.875F, 0.0001F);
+  EXPECT_NEAR(fog.fog_amount_at(31, 31), 0.375F, 0.0001F);
+  const auto sparse = fog.prepare_mask(*renderer);
+  ASSERT_NE(sparse.texture, nullptr);
+  EXPECT_EQ(sparse.texture->version(), version + 1);
+  EXPECT_GE(sparse.texture->last_patches().size(), 2U);
+  fog.advance_reveal(1.0F);
+  ASSERT_TRUE(fog.is_settled());
+  const auto settled = fog.prepare_mask(*renderer);
+  FogRenderer reference;
+  reference.update_mask(side, side, 1.0F, cells);
+  const auto full = reference.prepare_mask(*renderer);
+  ASSERT_NE(full.texture, nullptr);
+  ASSERT_NE(settled.texture, nullptr);
+  EXPECT_EQ(std::memcmp(full.texture->data(), settled.texture->data(), side * side * 4),
+            0);
 }

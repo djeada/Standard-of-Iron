@@ -37,15 +37,15 @@ Slider {
         onPressed: Design.UiSound.warning()
     }
 
-    background: Rectangle {
+    background: Design.IronPlate {
         x: control.leftPadding
         y: control.topPadding + control.availableHeight / 2 - height / 2
         width: control.availableWidth
         height: Design.Metrics.space4 + Design.Metrics.space2
-        radius: height / 2
-        color: Design.Theme.backgroundDeep
-        border.width: Design.Metrics.borderThin
-        border.color: Design.Theme.borderSubtle
+        fill: Design.Theme.backgroundDeep
+        recessed: true
+        grain: 0
+        chamfer: 0
 
         Rectangle {
             id: sliderFill
@@ -54,7 +54,6 @@ Slider {
 
             width: control.position * parent.width
             height: parent.height
-            radius: parent.radius
 
             gradient: Gradient {
                 GradientStop {
@@ -96,7 +95,6 @@ Slider {
         }
 
         Design.IronShadow {
-            cornerRadius: grip.radius
             spread: Design.Metrics.space4
             lift: 1
         }

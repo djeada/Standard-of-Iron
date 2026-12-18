@@ -130,6 +130,43 @@ TEST(RiggedMeshCache, DifferentAnimationSpeciesDoNotShareSkinAtlases) {
   EXPECT_NE(first->skin_atlas, second->skin_atlas);
 }
 
+TEST(RiggedMeshCache, IdenticalBodiesShareBuffersButKeepSeparatePosesAndLifetimes) {
+  RuntimeBakeGuardReset guard_reset;
+  RiggedMeshCache cache;
+  auto const& spec = Render::Humanoid::humanoid_creature_spec();
+  auto const bind = Render::Humanoid::humanoid_bind_palette();
+  auto const make_variant = [&](std::uint32_t species) {
+    return cache.get_or_bake_prehashed(
+        spec, CreatureLOD::Minimal, bind, 0U, {}, 0x5AU, 7U, species);
+  };
+  auto const* first = make_variant(0xFFFFFF01U);
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(first->mesh, nullptr);
+  const auto bytes = cache.residency().total_bytes();
+  ASSERT_GT(bytes, 0U);
+  auto const* other = make_variant(0xFFFFFF02U);
+  ASSERT_NE(other, nullptr);
+  EXPECT_NE(first, other);
+  EXPECT_NE(first->skin_atlas, other->skin_atlas);
+  EXPECT_EQ(first->mesh, other->mesh);
+  EXPECT_EQ(first->reduced_mesh, other->reduced_mesh);
+  EXPECT_EQ(cache.residency().total_bytes(), bytes);
+  auto pinned = first->mesh;
+  cache.set_residency_budget_bytes(1U);
+  for (int i = 0; i < 250; ++i) {
+    cache.begin_frame();
+  }
+  EXPECT_EQ(cache.size(), 2U);
+  pinned.reset();
+  cache.begin_frame();
+  EXPECT_EQ(cache.size(), 0U);
+  EXPECT_EQ(cache.residency().total_bytes(), 0U);
+  ASSERT_NE(make_variant(0xFFFFFF01U), nullptr);
+  EXPECT_EQ(cache.residency().total_bytes(), bytes);
+  cache.clear();
+  EXPECT_EQ(cache.residency().total_bytes(), 0U);
+}
+
 TEST(RiggedMeshCache, DifferentSpeciesProduceDistinctEntries) {
   RiggedMeshCache cache;
 

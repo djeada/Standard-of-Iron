@@ -5,6 +5,12 @@
              Ui::BrandFonts. Both must resolve, so both listings matter. -->
         <file>assets/fonts/StandardIronDisplay-Bold.ttf</file>
         <file>assets/fonts/EBGaramond12-Bold.ttf</file>
+        <file>assets/fonts/AlegreyaSans-Regular.ttf</file>
+        <file>assets/fonts/AlegreyaSans-Medium.ttf</file>
+        <file>assets/fonts/AlegreyaSans-Bold.ttf</file>
+        <file>assets/fonts/AlegreyaSans-Italic.ttf</file>
+        <file>assets/fonts/Alegreya-Regular.ttf</file>
+        <file>assets/fonts/Alegreya-Bold.ttf</file>
 
         <!-- Generated internal creature packages -->
         <file>assets/creatures/horse/horse.cmesh</file>
@@ -23,12 +29,14 @@
         <file>assets/shaders/include/foliage_bump.glsl</file>
         <file>assets/shaders/include/wind_field.glsl</file>
         <file>assets/shaders/include/cloak_motion.glsl</file>
+        <file>assets/shaders/include/character_motion.glsl</file>
         <file>assets/shaders/include/material_detail.glsl</file>
         <file>assets/shaders/include/biome_palette.glsl</file>
         <file>assets/shaders/include/ground_readability.glsl</file>
         <file>assets/shaders/include/ground_shade.glsl</file>
         <file>assets/shaders/include/character_wear.glsl</file>
         <file>assets/shaders/include/character_shading.glsl</file>
+        <file>assets/shaders/include/character_surfaces.glsl</file>
         <file>assets/shaders/include/terrain_noise.glsl</file>
         <file>assets/shaders/include/frame_data.glsl</file>
         <file>assets/shaders/include/tonemap.glsl</file>
@@ -64,6 +72,7 @@
         <file>assets/shaders/character_skinned_gpu_instanced.frag</file>
         <file>assets/shaders/character_skinned_gpudriven.vert</file>
         <file>assets/shaders/character_skinned_gpu_instanced.vert</file>
+        <file>assets/shaders/character_skinned_buffered.vert</file>
         <file>assets/shaders/directional_shadow_rigged_gpudriven.vert</file>
         <file>assets/shaders/directional_shadow_rigged_gpu_instanced.vert</file>
         <file>assets/shaders/rigged_cull.comp</file>
@@ -474,6 +483,8 @@
         <file>assets/visuals/unit_equipment_loadouts.json</file>
         <file>assets/visuals/emblems/rome.png</file>
         <file>assets/visuals/emblems/cartaghe.png</file>
+        <file>assets/visuals/ui/iron_grain.png</file>
+        <file>assets/visuals/ui/parchment.png</file>
         <file>assets/visuals/load_screen_1.png</file>
         <file>assets/visuals/load_screen_2.png</file>
         <file>assets/visuals/load_screen_3.png</file>

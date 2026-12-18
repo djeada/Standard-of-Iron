@@ -734,6 +734,59 @@ TEST(CommandPipelineTest, StartConstructionAssignsTheCrewAndChargesOnce) {
   EXPECT_EQ(economy.get(1, Game::Systems::ResourceType::Stone), 65);
 }
 
+TEST(CommandPipelineTest, WorkOrdersCallACrewOffItsPatrol) {
+  Match match;
+  auto& world = match.session.world();
+  match.session.economy().add(1, Game::Systems::ResourceType::Wood, 500);
+  match.session.economy().add(1, Game::Systems::ResourceType::Stone, 500);
+  const auto patrolling_builder = [&] {
+    const EntityID id = spawn_builder(match, 1).first;
+    Game::Command::submit(
+        world,
+        Source::LocalPlayer,
+        1,
+        Game::Command::Patrol{.units = {id},
+                              .first_waypoint = QVector3D(-6.0F, 0.0F, 0.0F),
+                              .second_waypoint = QVector3D(6.0F, 0.0F, 0.0F)});
+    drain(match);
+    const auto* patrol = world.try_get<Engine::Core::PatrolComponent>(id);
+    EXPECT_TRUE(patrol != nullptr && patrol->patrolling);
+    return id;
+  };
+  const auto still_patrols = [&](EntityID id) {
+    return world.try_get<Engine::Core::PatrolComponent>(id)->patrolling;
+  };
+  const EntityID mason = patrolling_builder();
+  const EntityID waller = patrolling_builder();
+  const EntityID gatherer = patrolling_builder();
+
+  Game::Command::submit(
+      world,
+      Source::LocalPlayer,
+      1,
+      Game::Command::StartConstruction{.units = {mason},
+                                       .construction_type = "defense_tower",
+                                       .site = QVector3D(12.0F, 0.0F, 12.0F)});
+  Game::Command::submit(world,
+                        Source::LocalPlayer,
+                        1,
+                        Game::Command::PlaceWallPlan{.units = {waller},
+                                                     .anchor_x = 4,
+                                                     .anchor_z = 4,
+                                                     .target_x = 12,
+                                                     .target_z = 4});
+  Game::Command::submit(
+      world,
+      Source::LocalPlayer,
+      1,
+      Game::Command::SetAutoGather{.units = {gatherer}, .active = true});
+  drain(match);
+
+  EXPECT_FALSE(still_patrols(mason));
+  EXPECT_FALSE(still_patrols(waller));
+  EXPECT_FALSE(still_patrols(gatherer));
+}
+
 TEST(CommandPipelineTest, StartConstructionRefusesWhatTheIssuerCannotAfford) {
   Match match;
   auto [builder_id, builder] = spawn_builder(match, 1);

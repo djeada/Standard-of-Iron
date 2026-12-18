@@ -8,6 +8,7 @@
 
 #include "../../../animation/attack_pose_manifest.h"
 #include "../../../animation/melee_swing_manifest.h"
+#include "../../core/commander_flight.h"
 #include "../../core/component_commander.h"
 #include "animation/rig/humanoid_proportions.h"
 #include "animation/rig/issue_weapons.h"
@@ -237,8 +238,11 @@ auto attacker_frame(const Engine::Core::Entity& attacker) -> AttackerFrame {
   float const yaw = transform->rotation.y * (std::numbers::pi_v<float> / 180.0F);
   frame.forward = QVector3D(std::sin(yaw), 0.0F, std::cos(yaw));
   frame.right = QVector3D(frame.forward.z(), 0.0F, -frame.forward.x());
-  frame.origin =
-      QVector3D(transform->position.x, transform->position.y, transform->position.z);
+  frame.origin = QVector3D(
+      transform->position.x,
+      Game::Commander::feet_height(
+          attacker.get_component<Engine::Core::CommanderComponent>(), *transform),
+      transform->position.z);
   frame.scale = std::max(0.05F, transform->scale.y);
   frame.weapon_longer = weapon_longer_than_issue(attacker);
   frame.valid = true;

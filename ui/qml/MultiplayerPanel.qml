@@ -17,6 +17,7 @@ FocusScope {
     readonly property var maps: setup && setup.maps ? setup.maps : []
     readonly property var nations: setup && setup.nations ? setup.nations : []
     readonly property var gold_choices: [-1, 250, 500, 1000, 2000, 5000, 10000]
+    readonly property bool shallow: height < Design.A11y.scaled(820)
     readonly property bool compact: width < Design.A11y.scaled(980)
     readonly property bool narrow: width < Design.A11y.scaled(720)
     readonly property int frame_margin: Math.max(Design.Metrics.space12, Math.min(Design.Metrics.space32, Math.round(Math.min(width, height) * 0.032)))
@@ -251,12 +252,11 @@ FocusScope {
         id: map_thumbnails
     }
 
-    component Eyebrow: Label {
-        color: Design.Theme.accent
-        font.family: Design.Typography.family
-        font.pixelSize: Design.Typography.eyebrow
+    component SectionLabel: Label {
+        color: Design.Theme.textSecondary
+        font.family: Design.Typography.displayFamily
+        font.pixelSize: Design.Typography.body
         font.bold: true
-        font.letterSpacing: Design.Typography.trackingEyebrow
         textFormat: Text.PlainText
     }
 
@@ -284,32 +284,6 @@ FocusScope {
         font.bold: true
     }
 
-    component Field: TextField {
-        id: field
-
-        color: Design.Theme.textPrimary
-        font.family: Design.Typography.family
-        font.pixelSize: Design.Typography.body
-        selectByMouse: true
-        placeholderTextColor: Design.Theme.textDisabled
-        leftPadding: Design.Metrics.space12
-        rightPadding: Design.Metrics.space12
-        implicitHeight: Math.max(Design.Metrics.controlHeight + 2, Design.Metrics.minTouchTarget)
-
-        background: Rectangle {
-            color: Design.Theme.backgroundDeep
-            border.width: field.activeFocus ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-            border.color: field.activeFocus ? Design.Theme.focus : (field.hovered ? Design.Theme.borderStrong : Design.Theme.borderSubtle)
-            radius: Design.Metrics.radiusSmall
-
-            Behavior on border.color  {
-                ColorAnimation {
-                    duration: Design.Motion.fast
-                }
-            }
-        }
-    }
-
     Design.IronScreenBackdrop {
         art: StyleGuide.backdrops[1]
         z: -2
@@ -321,76 +295,32 @@ FocusScope {
         anchors.centerIn: parent
         width: Math.min(parent.width - root.frame_margin * 2, Design.A11y.scaled(1240))
         height: Math.min(parent.height - root.frame_margin * 2, Design.A11y.scaled(860))
+        framePadding: root.shallow ? Design.Metrics.space16 : Design.Metrics.space24
         accessibleName: qsTr("Multiplayer")
 
         ColumnLayout {
             anchors.fill: parent
-            spacing: Design.Metrics.space16
+            spacing: root.shallow ? Design.Metrics.space8 : Design.Metrics.space16
 
-            // ── TOP HEADER BAR ─────────────────────────────────────────
-            RowLayout {
+            Design.IronScreenHeader {
                 Layout.fillWidth: true
-                spacing: Design.Metrics.space16
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Design.Metrics.space4
-
-                    RowLayout {
-                        spacing: Design.Metrics.space8
-
-                        Rectangle {
-                            implicitWidth: 8
-                            implicitHeight: 8
-                            radius: 4
-                            color: root.phase === "lobby" ? Design.Theme.success : (root.phase === "connecting" || root.phase === "starting" ? Design.Theme.warning : Design.Theme.accent)
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-
-                        Eyebrow {
-                            text: {
-                                if (root.phase === "lobby")
-                                    return root.hosting ? qsTr("WAR COUNCIL · HOSTING LOBBY") : qsTr("WAR COUNCIL · JOINED LOBBY");
-                                if (root.phase === "connecting")
-                                    return qsTr("WAR COUNCIL · CONNECTING");
-                                if (root.phase === "starting")
-                                    return qsTr("WAR COUNCIL · DEPLOYING");
-                                return qsTr("WAR COUNCIL · DIRECT MULTIPLAYER");
-                            }
-                        }
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-                        text: root.phase === "lobby" ? root.map_name(root.info.map) : qsTr("Multiplayer")
-                        color: Design.Theme.textPrimary
-                        font.family: Design.Typography.titleFamily
-                        font.pixelSize: root.narrow ? Design.Typography.heading : Design.Typography.title
-                        font.bold: true
-                        font.capitalization: Font.AllUppercase
-                        font.letterSpacing: Design.Typography.trackingTitle
-                        font.hintingPreference: Design.Typography.titleHinting
-                        font.kerning: true
-                        elide: Text.ElideRight
-                    }
-
-                    Caption {
-                        Layout.fillWidth: true
-                        visible: root.phase === "idle"
-                        text: qsTr("Host a war room or join a commander over LAN or direct IP. All players must run the same version and OS.")
-                        font.pixelSize: Design.Typography.label
-                    }
+                title: root.phase === "lobby" ? root.map_name(root.info.map) : qsTr("Multiplayer")
+                subtitle: {
+                    if (root.phase === "lobby")
+                        return root.hosting ? qsTr("You are hosting this battle.") : qsTr("You have joined this battle.");
+                    if (root.phase === "idle")
+                        return qsTr("Host a war room or join a commander over LAN or direct IP. All players must run the same version and OS.");
+                    return "";
                 }
+                compact: root.narrow
+                showSubtitle: true
 
                 // Commander callsign badge in lobby
-                Rectangle {
+                Design.IronWell {
                     visible: root.phase === "lobby" && root.local_seat && root.local_seat.name
                     Layout.alignment: Qt.AlignTop
                     implicitWidth: callsign_row.implicitWidth + Design.Metrics.space16 * 2
                     implicitHeight: Design.Metrics.controlHeight
-                    radius: Design.Metrics.radiusSmall
-                    color: Design.Theme.backgroundDeep
-                    border.color: Design.Theme.borderSubtle
 
                     RowLayout {
                         id: callsign_row
@@ -424,19 +354,13 @@ FocusScope {
                 }
             }
 
-            Design.IronRule {
-                Layout.fillWidth: true
-            }
-
             // ── ERROR ALERT BANNER ─────────────────────────────────────
-            Rectangle {
+            Design.IronPlate {
                 Layout.fillWidth: true
                 visible: (root.info.error || "").length > 0
                 implicitHeight: error_row.implicitHeight + Design.Metrics.space12 * 2
-                radius: Design.Metrics.radiusSmall
-                color: Qt.rgba(Design.Theme.danger.r, Design.Theme.danger.g, Design.Theme.danger.b, 0.14)
-                border.color: Design.Theme.danger
-                border.width: 1
+                edge: Design.Theme.danger
+                edgeWidth: Design.Metrics.borderFocus
 
                 RowLayout {
                     id: error_row
@@ -483,27 +407,19 @@ FocusScope {
                     width: idle_scroll.availableWidth
                     spacing: Design.Metrics.space16
 
-                    // Identity Bar
-                    Rectangle {
+                    Item {
                         Layout.fillWidth: true
-                        implicitHeight: identity_layout.implicitHeight + Design.Metrics.space16 * 2
-                        radius: Design.Metrics.radiusMedium
-                        color: Design.Theme.panelIron
-                        border.color: Design.Theme.borderSubtle
+                        implicitHeight: identity_layout.implicitHeight
 
                         GridLayout {
                             id: identity_layout
                             anchors.fill: parent
-                            anchors.margins: Design.Metrics.space16
                             columns: root.narrow ? 1 : 3
                             columnSpacing: Design.Metrics.space16
                             rowSpacing: Design.Metrics.space8
 
                             ColumnLayout {
                                 spacing: 2
-                                Eyebrow {
-                                    text: qsTr("STEP 1 · IDENTITY")
-                                }
                                 Label {
                                     text: qsTr("Your Commander Name")
                                     color: Design.Theme.textPrimary
@@ -513,7 +429,7 @@ FocusScope {
                                 }
                             }
 
-                            Field {
+                            Design.IronTextField {
                                 id: name_field
 
                                 objectName: "multiplayerName"
@@ -533,59 +449,29 @@ FocusScope {
                         }
                     }
 
-                    // Two-Path Choice: Host vs Join
+                    Design.IronRule {
+                        Layout.fillWidth: true
+                    }
                     GridLayout {
                         Layout.fillWidth: true
                         columns: root.compact ? 1 : 2
-                        columnSpacing: Design.Metrics.space16
+                        columnSpacing: Design.Metrics.space32
                         rowSpacing: Design.Metrics.space16
 
-                        // ── CARD I: HOST A BATTLE ──────────────────────
-                        Rectangle {
+                        Item {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             Layout.alignment: Qt.AlignTop
-                            implicitHeight: host_card_col.implicitHeight + Design.Metrics.space24 * 2
-                            radius: Design.Metrics.radiusMedium
-                            color: Design.Theme.panelIron
-                            border.color: Design.Theme.borderStrong
-
-                            // Burnished gold top accent bar
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                height: 3
-                                radius: 2
-                                color: Design.Theme.accent
-                            }
+                            implicitHeight: host_card_col.implicitHeight
 
                             ColumnLayout {
                                 id: host_card_col
                                 anchors.fill: parent
-                                anchors.margins: Design.Metrics.space24
                                 spacing: Design.Metrics.space12
 
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: Design.Metrics.space12
-
-                                    Rectangle {
-                                        implicitWidth: 34
-                                        implicitHeight: 34
-                                        radius: 17
-                                        color: Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.16)
-                                        border.color: Design.Theme.accent
-
-                                        Label {
-                                            anchors.centerIn: parent
-                                            text: "I"
-                                            color: Design.Theme.focus
-                                            font.family: Design.Typography.displayFamily
-                                            font.pixelSize: Design.Typography.body
-                                            font.bold: true
-                                        }
-                                    }
 
                                     ColumnLayout {
                                         Layout.fillWidth: true
@@ -603,12 +489,9 @@ FocusScope {
                                 }
 
                                 // Live Map Preview
-                                Rectangle {
+                                Design.IronWell {
                                     Layout.fillWidth: true
-                                    Layout.preferredHeight: Design.A11y.scaled(148)
-                                    radius: Design.Metrics.radiusSmall
-                                    color: Design.Theme.backgroundDeep
-                                    border.color: Design.Theme.borderSubtle
+                                    Layout.preferredHeight: Design.A11y.scaled(root.shallow ? 116 : 148)
                                     clip: true
 
                                     Image {
@@ -705,7 +588,7 @@ FocusScope {
                                             text: qsTr("TCP PORT")
                                         }
 
-                                        Field {
+                                        Design.IronTextField {
                                             id: host_port
 
                                             Layout.fillWidth: true
@@ -744,52 +627,20 @@ FocusScope {
                             }
                         }
 
-                        // ── CARD II: JOIN A BATTLE ─────────────────────
-                        Rectangle {
+                        Item {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             Layout.alignment: Qt.AlignTop
-                            implicitHeight: join_card_col.implicitHeight + Design.Metrics.space24 * 2
-                            radius: Design.Metrics.radiusMedium
-                            color: Design.Theme.panelIron
-                            border.color: Design.Theme.borderSubtle
-
-                            // Subtle steel-bronze top accent bar
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                height: 3
-                                radius: 2
-                                color: Design.Theme.borderStrong
-                            }
+                            implicitHeight: join_card_col.implicitHeight
 
                             ColumnLayout {
                                 id: join_card_col
                                 anchors.fill: parent
-                                anchors.margins: Design.Metrics.space24
                                 spacing: Design.Metrics.space12
 
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: Design.Metrics.space12
-
-                                    Rectangle {
-                                        implicitWidth: 34
-                                        implicitHeight: 34
-                                        radius: 17
-                                        color: Qt.rgba(Design.Theme.borderStrong.r, Design.Theme.borderStrong.g, Design.Theme.borderStrong.b, 0.2)
-                                        border.color: Design.Theme.borderStrong
-
-                                        Label {
-                                            anchors.centerIn: parent
-                                            text: "II"
-                                            color: Design.Theme.textPrimary
-                                            font.family: Design.Typography.displayFamily
-                                            font.pixelSize: Design.Typography.body
-                                            font.bold: true
-                                        }
-                                    }
 
                                     ColumnLayout {
                                         Layout.fillWidth: true
@@ -814,7 +665,7 @@ FocusScope {
                                         text: qsTr("HOST ADDRESS")
                                     }
 
-                                    Field {
+                                    Design.IronTextField {
                                         id: join_address
 
                                         objectName: "multiplayerAddress"
@@ -837,7 +688,7 @@ FocusScope {
                                             text: qsTr("TCP PORT")
                                         }
 
-                                        Field {
+                                        Design.IronTextField {
                                             id: join_port
 
                                             Layout.fillWidth: true
@@ -861,12 +712,9 @@ FocusScope {
                                 }
 
                                 // Concise connection tips box
-                                Rectangle {
+                                Design.IronWell {
                                     Layout.fillWidth: true
                                     implicitHeight: tips_col.implicitHeight + Design.Metrics.space12 * 2
-                                    radius: Design.Metrics.radiusSmall
-                                    color: Design.Theme.backgroundDeep
-                                    border.color: Design.Theme.borderSubtle
 
                                     ColumnLayout {
                                         id: tips_col
@@ -874,7 +722,7 @@ FocusScope {
                                         anchors.margins: Design.Metrics.space12
                                         spacing: Design.Metrics.space4
 
-                                        Eyebrow {
+                                        SectionLabel {
                                             text: qsTr("CONNECTION GUIDE")
                                         }
 
@@ -918,13 +766,10 @@ FocusScope {
                 Layout.fillHeight: true
                 visible: root.phase === "connecting" || root.phase === "starting"
 
-                Rectangle {
+                Design.IronPlate {
                     anchors.centerIn: parent
                     width: Math.min(parent.width, Design.A11y.scaled(480))
                     height: status_card_col.implicitHeight + Design.Metrics.space32 * 2
-                    radius: Design.Metrics.radiusMedium
-                    color: Design.Theme.panelIron
-                    border.color: Design.Theme.borderStrong
 
                     ColumnLayout {
                         id: status_card_col
@@ -932,52 +777,29 @@ FocusScope {
                         width: parent.width - Design.Metrics.space32 * 2
                         spacing: Design.Metrics.space16
 
-                        // Animated bronze ring crest
-                        Item {
+                        Label {
                             Layout.alignment: Qt.AlignHCenter
-                            implicitWidth: 56
-                            implicitHeight: 56
+                            text: root.phase === "connecting" ? "◈" : "⚔"
+                            color: Design.Theme.accent
+                            font.pixelSize: Design.Typography.glyph
 
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 28
-                                color: "transparent"
-                                border.width: 2
-                                border.color: Design.Theme.borderSubtle
-                            }
+                            SequentialAnimation on opacity  {
+                                running: (root.phase === "connecting" || root.phase === "starting") && Design.Motion.allowAmbientLoops
+                                loops: Animation.Infinite
 
-                            Rectangle {
-                                id: spinner_arc
-                                anchors.fill: parent
-                                radius: 28
-                                color: "transparent"
-                                border.width: 2
-                                border.color: Design.Theme.accent
-                                opacity: 0.85
-
-                                SequentialAnimation on opacity  {
-                                    running: (root.phase === "connecting" || root.phase === "starting") && Design.Motion.allowAmbientLoops
-                                    loops: Animation.Infinite
-                                    NumberAnimation {
-                                        from: 0.35
-                                        to: 1.0
-                                        duration: 900
-                                        easing.type: Easing.InOutSine
-                                    }
-                                    NumberAnimation {
-                                        from: 1.0
-                                        to: 0.35
-                                        duration: 900
-                                        easing.type: Easing.InOutSine
-                                    }
+                                NumberAnimation {
+                                    from: 0.35
+                                    to: 1.0
+                                    duration: 900
+                                    easing.type: Easing.InOutSine
                                 }
-                            }
 
-                            Label {
-                                anchors.centerIn: parent
-                                text: root.phase === "connecting" ? "◈" : "⚔"
-                                color: Design.Theme.focus
-                                font.pixelSize: Design.Typography.heading
+                                NumberAnimation {
+                                    from: 1.0
+                                    to: 0.35
+                                    duration: 900
+                                    easing.type: Easing.InOutSine
+                                }
                             }
                         }
 
@@ -1054,12 +876,9 @@ FocusScope {
                                 spacing: Design.Metrics.space12
 
                                 // Battlefield & Rules Card
-                                Rectangle {
+                                Design.IronPlate {
                                     Layout.fillWidth: true
                                     implicitHeight: dossier_col.implicitHeight + Design.Metrics.space16 * 2
-                                    radius: Design.Metrics.radiusMedium
-                                    color: Design.Theme.panelIron
-                                    border.color: Design.Theme.borderSubtle
 
                                     ColumnLayout {
                                         id: dossier_col
@@ -1068,7 +887,7 @@ FocusScope {
                                         anchors.margins: Design.Metrics.space16
                                         spacing: Design.Metrics.space12
 
-                                        Eyebrow {
+                                        SectionLabel {
                                             text: qsTr("BATTLEFIELD & RULES")
                                         }
 
@@ -1176,13 +995,10 @@ FocusScope {
                         }
 
                         // MIDDLE: the sides and what each has chosen.
-                        Rectangle {
+                        Design.IronPlate {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             Layout.preferredHeight: root.compact ? Design.A11y.scaled(380) : -1
-                            radius: Design.Metrics.radiusMedium
-                            color: Design.Theme.panelIron
-                            border.color: Design.Theme.borderSubtle
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -1193,7 +1009,7 @@ FocusScope {
                                     Layout.fillWidth: true
                                     spacing: Design.Metrics.space4
 
-                                    Eyebrow {
+                                    SectionLabel {
                                         text: qsTr("COMMAND ROSTER")
                                     }
 
@@ -1279,13 +1095,10 @@ FocusScope {
                     rowSpacing: Design.Metrics.space12
 
                     // Invite / Connection Card
-                    Rectangle {
+                    Design.IronPlate {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                         implicitHeight: invite_col.implicitHeight + Design.Metrics.space16 * 2
-                        radius: Design.Metrics.radiusMedium
-                        color: Design.Theme.panelIron
-                        border.color: root.hosting ? Design.Theme.borderStrong : Design.Theme.borderSubtle
 
                         ColumnLayout {
                             id: invite_col
@@ -1296,7 +1109,7 @@ FocusScope {
                             RowLayout {
                                 Layout.fillWidth: true
 
-                                Eyebrow {
+                                SectionLabel {
                                     Layout.fillWidth: true
                                     text: root.hosting ? qsTr("INVITE COMMANDERS") : qsTr("CONNECTION")
                                 }
@@ -1317,16 +1130,15 @@ FocusScope {
                             Repeater {
                                 model: root.hosting ? (root.info.local_addresses || []) : []
 
-                                delegate: Rectangle {
+                                delegate: Design.IronWell {
                                     required property string modelData
                                     readonly property string full_invite: modelData + ":" + String(root.info.port || 0)
                                     readonly property bool is_copied: root.copied_address === full_invite
 
                                     Layout.fillWidth: true
                                     implicitHeight: Design.Metrics.controlHeight
-                                    radius: Design.Metrics.radiusSmall
-                                    color: Design.Theme.backgroundDeep
-                                    border.color: is_copied ? Design.Theme.success : Design.Theme.borderSubtle
+                                    edge: is_copied ? Design.Theme.success : "transparent"
+                                    edgeWidth: Design.Metrics.borderFocus
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -1363,19 +1175,16 @@ FocusScope {
                         }
                     }
 
-                    Rectangle {
+                    Design.IronPlate {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Design.Metrics.radiusMedium
-                        color: Design.Theme.panelIron
-                        border.color: Design.Theme.borderSubtle
 
                         ColumnLayout {
                             anchors.fill: parent
                             anchors.margins: Design.Metrics.space12
                             spacing: Design.Metrics.space8
 
-                            Eyebrow {
+                            SectionLabel {
                                 text: qsTr("WAR COUNCIL CHAT")
                             }
 

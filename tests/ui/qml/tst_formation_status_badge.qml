@@ -77,64 +77,38 @@ TestCase {
         badge.destroy();
     }
 
-    function test_every_phase_the_simulation_can_report_has_a_label_data() {
+    // Keep these in sync with Formation::phase_to_string, which supplies the
+    // phase shown by the selected formation readout.
+    function test_each_formation_phase_has_a_label_and_tone_data() {
         return [{
                 "tag": "reforming",
-                "phase": "reforming",
-                "label": qsTr("Forming up")
+                "label": qsTr("Forming up"),
+                "tone": Theme.warning
             }, {
                 "tag": "formed",
-                "phase": "formed",
-                "label": qsTr("Formed")
-            }, {
-                "tag": "arrived",
-                "phase": "arrived",
-                "label": qsTr("In position")
-            }, {
-                "tag": "opening",
-                "phase": "opening",
-                "label": qsTr("Opening ranks")
+                "label": qsTr("Formed"),
+                "tone": Theme.success
             }, {
                 "tag": "traversing",
-                "phase": "traversing",
-                "label": qsTr("Filing through")
+                "label": qsTr("Marching"),
+                "tone": Theme.warning
             }, {
                 "tag": "disrupted",
-                "phase": "disrupted",
-                "label": qsTr("Disrupted")
+                "label": qsTr("Disrupted"),
+                "tone": Theme.danger
             }];
     }
 
-    function test_every_phase_the_simulation_can_report_has_a_label(data) {
+    function test_each_formation_phase_has_a_label_and_tone(data) {
         var badge = makeBadge({
                 "active": true,
-                "phase": data.phase,
+                "phase": data.tag,
                 "cohesion": 0.8,
                 "member_count": 6
             });
-        compare(badge.phase_label, data.label, data.tag + " fell through to the default label");
+        compare(badge.phase_label, data.label);
+        compare(badge.phase_tone, data.tone);
         verify(badge.phase_hint.length > 0, data.tag + " has no hint");
-        badge.destroy();
-    }
-
-    function test_a_settled_line_reads_as_healthy_data() {
-        return [{
-                "tag": "formed",
-                "phase": "formed"
-            }, {
-                "tag": "arrived",
-                "phase": "arrived"
-            }];
-    }
-
-    function test_a_settled_line_reads_as_healthy(data) {
-        var badge = makeBadge({
-                "active": true,
-                "phase": data.phase,
-                "cohesion": 0.9,
-                "member_count": 6
-            });
-        compare(badge.phase_tone, Theme.success, data.tag + " was not painted as settled");
         badge.destroy();
     }
 

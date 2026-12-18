@@ -64,6 +64,71 @@ auto humanoid_role_color_cache() -> BatchSupport::RoleColorCache& {
 
 namespace {
 
+// Use the same attack and recoil clocks as the limbs. This is sampled from
+// the published pose, so culling a row or seeking a replay needs no history.
+void apply_character_motion(CreatureRenderRequest& req,
+                            const CreatureGraphOutput& output,
+                            const Render::GL::HumanoidAnimationContext& anim) {
+  auto const& input = anim.inputs;
+  auto const& gait = anim.gait;
+  bool const fighting = input.is_in_melee_lock || input.is_attacking;
+  bool const bone = req.creature_asset_id == k_skeleton_humanoid_asset;
+  bool const full = output.lod == CreatureLOD::Full;
+  bool const falling = input.is_dead || input.is_dying;
+  float const travel =
+      falling ? 0.0F
+              : std::clamp(gait.locomotion_blend * (0.42F + 0.58F * gait.run_blend),
+                           0.0F,
+                           1.0F);
+  FacialExpression expression = FacialExpression::None;
+  float intensity = 0.0F;
+  if (full && !input.has_showcase_clip && falling) {
+    // The same closure channel lets the light die in a skull. Living bones
+    // must never blink, even when standing in a motionless formation.
+    req.eyelid_closure =
+        input.is_dead
+            ? 1.0F
+            : std::clamp(input.death_progress * (bone ? 1.6F : 3.0F), 0.0F, 1.0F);
+  } else if (full && !input.has_showcase_clip && !bone) {
+    auto const seed = output.seed ^ (output.instance_index * 0x85EBCA6BU);
+    req.eyelid_closure = Animation::humanoid_blink(input.time, seed);
+    if (input.is_hit_reacting) {
+      expression = FacialExpression::Flinch;
+      float const t = std::clamp(input.hit_reaction_progress, 0.0F, 1.0F);
+      float const wince =
+          std::min(1.0F, 10.0F * t) * (1.0F - t * t * (3.0F - 2.0F * t));
+      intensity = wince * std::clamp(input.hit_reaction_intensity, 0.55F, 1.0F);
+      req.eyelid_closure =
+          std::max(req.eyelid_closure, std::min(1.0F, intensity * 1.4F));
+    } else if (input.is_routing) {
+      expression = FacialExpression::Alarm;
+      intensity = 0.82F + 0.18F * travel;
+    } else if (input.is_attacking || input.is_casting) {
+      expression = FacialExpression::Effort;
+      float const swing =
+          std::clamp(input.has_authored_action_phase ? input.authored_action_phase
+                                                     : anim.attack_phase,
+                     0.0F,
+                     1.0F);
+      intensity = 0.26F + 0.74F * (4.0F * swing * (1.0F - swing));
+    } else if (input.is_in_melee_lock || input.is_in_hold_mode) {
+      expression = FacialExpression::Focus;
+      intensity = input.is_in_melee_lock ? 1.0F : 0.55F;
+    } else if (input.is_healing) {
+      expression = FacialExpression::Smile;
+      intensity = 0.7F;
+    } else if (travel > 0.02F || input.is_constructing) {
+      expression = FacialExpression::Breath;
+      intensity = std::max(travel, input.is_constructing ? 0.52F : 0.0F);
+    } else {
+      expression = FacialExpression::Rest;
+      intensity = 0.45F;
+    }
+  }
+  req.character_motion = CharacterMotion(
+      fighting, expression, intensity, travel, travel > 0.0F ? gait.cycle_phase : 0.0F);
+}
+
 constexpr std::uint32_t k_skin_variant_count = 6U;
 
 auto soldier_skin_variant(const CreatureGraphOutput& output) noexcept -> float {
@@ -159,17 +224,7 @@ void add_humanoid(CreatureRenderBatch& batch,
                               variant.grime,
                               variant.bloodiness,
                               variant.pattern_seed + soldier_skin_variant(output));
-  req.team_emphasis =
-      anim.inputs.is_in_melee_lock || anim.inputs.is_attacking ? 1.0F : 0.0F;
-  // Scripted portraits already have an expression track. Only field
-  // characters with a full-detail face need procedural eyelids.
-  if (output.lod == CreatureLOD::Full && !anim.inputs.has_showcase_clip) {
-    auto const seed = output.seed ^ (output.instance_index * 0x85EBCA6BU);
-    req.eyelid_closure = anim.inputs.is_dead ? 1.0F
-                         : anim.inputs.is_dying
-                             ? std::clamp(anim.inputs.death_progress * 3.0F, 0.0F, 1.0F)
-                             : Animation::humanoid_blink(anim.inputs.time, seed);
-  }
+  apply_character_motion(req, output, anim);
   req.full_body_blend.archetype = selection.full_body_blend.archetype;
   req.full_body_blend.state = selection.full_body_blend.state;
   req.full_body_blend.phase = selection.full_body_blend.phase;

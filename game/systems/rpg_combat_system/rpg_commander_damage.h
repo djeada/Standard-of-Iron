@@ -19,31 +19,33 @@ inline constexpr float k_riposte_window_seconds = 1.0F;
 struct CommanderDamageResult {
   int effective_damage{0};
   int queued_soldier_casualties{0};
-  bool blocked{false};
-  bool perfect_guarded{false};
-  bool dodged{false};
-  bool guard_broken{false};
+  using Contact = Engine::Core::RpgContactOutcome;
+  Contact contact{Contact::Damage};
+  bool poise_broken{false};
   bool killed{false};
 
-  // The one way the contact ended, or nothing when it never touched. The blow
-  // record, the sparks and the sound all name it from here.
-  [[nodiscard]] auto
-  outcome() const noexcept -> std::optional<Engine::Core::RpgContactOutcome> {
-    using Engine::Core::RpgContactOutcome;
-    if (dodged) {
-      return RpgContactOutcome::Dodge;
+  [[nodiscard]] auto blocked() const noexcept -> bool {
+    return contact == Contact::Block || contact == Contact::PerfectGuard;
+  }
+  [[nodiscard]] auto perfect_guarded() const noexcept -> bool {
+    return contact == Contact::PerfectGuard;
+  }
+  [[nodiscard]] auto guard_broken() const noexcept -> bool {
+    return contact == Contact::GuardBreak;
+  }
+  [[nodiscard]] auto dodged() const noexcept -> bool {
+    return contact == Contact::Dodge;
+  }
+  [[nodiscard]] auto killed_body() const noexcept -> bool {
+    return killed || queued_soldier_casualties > 0;
+  }
+
+  // An ordinary attack that dealt no damage made no reportable contact.
+  [[nodiscard]] auto outcome() const noexcept -> std::optional<Contact> {
+    if (contact == Contact::Damage && effective_damage <= 0) {
+      return std::nullopt;
     }
-    if (perfect_guarded) {
-      return RpgContactOutcome::PerfectGuard;
-    }
-    if (guard_broken) {
-      return RpgContactOutcome::GuardBreak;
-    }
-    if (blocked) {
-      return RpgContactOutcome::Block;
-    }
-    return effective_damage > 0 ? std::optional(RpgContactOutcome::Damage)
-                                : std::nullopt;
+    return contact;
   }
 };
 
@@ -54,6 +56,7 @@ struct CommanderDamageProfile {
   std::optional<Engine::Core::AttackDirection> swing{};
 
   bool unblockable{false};
+  std::optional<QVector3D> projectile_origin{};
 };
 
 CommanderDamageResult deal_commander_attack_damage(

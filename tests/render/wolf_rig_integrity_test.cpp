@@ -82,6 +82,23 @@ TEST(WolfRigIntegrityTest, BonesHoldThroughTheRunCycle) {
   }
 }
 
+TEST(WolfRigIntegrityTest, EarsFollowTheStrideAndReturnToTheirStartingPose) {
+  WolfDrive drive;
+  drive.gait = WolfGait::Run;
+  drive.speed_ratio = 1.0F;
+  auto ear = [&](float phase) {
+    drive.stride_phase = phase;
+    auto const pose = Render::Wildlife::wolf_pose(drive);
+    return pose.ear_tip_l - pose.ear_base_l;
+  };
+  auto const start = ear(0.0F);
+  auto const middle = ear(0.25F);
+  auto const end = ear(1.0F);
+  EXPECT_NEAR(start.length(), middle.length(), 1.e-5F);
+  EXPECT_GT((start - middle).length(), 0.005F);
+  EXPECT_LT((start - end).length(), 1.e-5F);
+}
+
 TEST(WolfRigIntegrityTest, BonesHoldWhileLungingWithOpenJaw) {
   for (int step = 0; step <= 16; ++step) {
     WolfDrive drive;

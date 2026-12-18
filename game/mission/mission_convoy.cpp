@@ -1,5 +1,6 @@
 #include "game/mission/mission_convoy.h"
 
+#include <QCoreApplication>
 #include <QJsonArray>
 #include <QVariantList>
 
@@ -26,6 +27,7 @@ namespace {
 constexpr float k_turn_lookahead = 1.4F;
 constexpr float k_escort_radius = 15.0F;
 constexpr float k_recent_hit_seconds = 2.5F;
+constexpr float k_signal_radius = 4.0F;
 
 auto as_world_position(const Engine::Core::TransformComponent& transform) -> QVector3D {
   return {transform.position.x, transform.position.y, transform.position.z};
@@ -38,7 +40,7 @@ void MissionConvoy::bind(const ConvoyDefinition& definition,
                          const Game::Systems::LevelSnapshot& level,
                          int owner_id) {
   reset();
-  if (definition.route.size() < 2 || definition.wagons.isEmpty()) {
+  if (definition.route.size() < 2 || definition.wagons.empty()) {
     return;
   }
   m_world = &world;
@@ -46,6 +48,9 @@ void MissionConvoy::bind(const ConvoyDefinition& definition,
   m_speed = definition.speed;
   m_spacing = definition.wagon_spacing;
   m_max_health = definition.wagon_health;
+  m_signal_seconds = definition.signal_seconds;
+  m_delivery_report =
+      Game::Util::tr_asset(Game::Util::k_missions_context, definition.delivery_report);
   const auto to_world = make_mission_position_to_world(level);
   for (const auto& point : definition.route) {
     const QVector3D position = to_world(point.position);
@@ -58,10 +63,17 @@ void MissionConvoy::bind(const ConvoyDefinition& definition,
          .id = point.id,
          .name = Game::Util::tr_asset(Game::Util::k_missions_context, point.name),
          .distance = distance});
+    if (point.signal) {
+      m_route.back().signal = to_world(*point.signal);
+    }
   }
-  for (const auto& name : definition.wagons) {
+  for (const auto& wagon : definition.wagons) {
     m_wagons.push_back(
-        {.name = Game::Util::tr_asset(Game::Util::k_missions_context, name)});
+        {.name = Game::Util::tr_asset(Game::Util::k_missions_context, wagon.name),
+         .cargo = wagon.cargo,
+         .repair_fraction = wagon.repair_fraction,
+         .loss_report =
+             Game::Util::tr_asset(Game::Util::k_missions_context, wagon.loss_report)});
   }
   m_departure_distance = m_spacing * static_cast<float>(m_wagons.size() - 1);
   m_distance = m_departure_distance;
@@ -86,7 +98,9 @@ void MissionConvoy::spawn_wagons() {
     wagon.id = entity->get_id();
     wagon.last_health = m_max_health;
     m_world->emplace<TransformComponent>(wagon.id);
-    m_world->emplace<RenderableComponent>(wagon.id)->renderer_id = "supply_wagon";
+    m_world->emplace<RenderableComponent>(wagon.id)->renderer_id =
+        wagon.cargo.isEmpty() ? "supply_wagon"
+                              : "supply_wagon/" + wagon.cargo.toStdString();
     auto* unit = m_world->emplace<UnitComponent>(
         wagon.id, m_max_health, m_max_health, 0.0F, 12.0F);
     unit->owner_id = m_owner_id;
@@ -249,12 +263,75 @@ void MissionConvoy::reassign_stranded_escorts() const {
   }
 }
 
-void MissionConvoy::advance(float dt,
-                            float elapsed,
-                            std::vector<PendingMissionWave>& waves) {
-  if (!active()) {
-    return;
+auto MissionConvoy::commander_at(const QVector3D& signal) const -> bool {
+  using namespace Engine::Core;
+  for (auto [id, commander, unit, position] :
+       m_world->view<const CommanderComponent,
+                     const UnitComponent,
+                     const TransformComponent>()) {
+    (void)commander;
+    if (unit.owner_id != m_owner_id || unit.health <= 0 ||
+        m_world->has<PendingRemovalComponent>(id)) {
+      continue;
+    }
+    const float dx = position.position.x - signal.x();
+    const float dz = position.position.z - signal.z();
+    if (dx * dx + dz * dz <= k_signal_radius * k_signal_radius) {
+      return true;
+    }
   }
+  return false;
+}
+
+auto MissionConvoy::repair_capacity() const -> int {
+  float fraction = 0.0F;
+  for (const auto& wagon : m_wagons) {
+    if (wagon.repair_fraction > fraction && !wagon.delivered &&
+        wagon_health(wagon) > 0) {
+      fraction = wagon.repair_fraction;
+    }
+  }
+  return static_cast<int>(std::lround(static_cast<float>(m_max_health) * fraction));
+}
+
+auto MissionConvoy::repair_after_ambush() const -> QString {
+  const int capacity = repair_capacity();
+  if (capacity <= 0) {
+    return {};
+  }
+  const Wagon* damaged = nullptr;
+  int lowest = m_max_health;
+  for (const auto& wagon : m_wagons) {
+    const int health = wagon_health(wagon);
+    if (!wagon.delivered && health > 0 && health < lowest) {
+      lowest = health;
+      damaged = &wagon;
+    }
+  }
+  if (damaged == nullptr) {
+    return {};
+  }
+  auto* unit = m_world->try_get<Engine::Core::UnitComponent>(damaged->id);
+  unit->health += std::min(capacity, m_max_health - lowest);
+  return QCoreApplication::translate("MissionConvoy", "%1 wagon repaired. Moving out.")
+      .arg(damaged->name);
+}
+
+auto MissionConvoy::route_fraction(float distance) const -> float {
+  // The head starts one column length along the road and stops at the post.
+  const float length = m_route.back().distance - m_departure_distance;
+  return length > 0.0F
+             ? std::clamp((distance - m_departure_distance) / length, 0.0F, 1.0F)
+             : 1.0F;
+}
+
+auto MissionConvoy::advance(float dt,
+                            float elapsed,
+                            std::vector<PendingMissionWave>& waves) -> Update {
+  if (!active()) {
+    return {};
+  }
+  Update update;
   // The road is authored for the convoy. Infantry occupying a tile should never
   // stop the column from leaving a checkpoint after the ambush has been broken.
   float next_distance = std::min(last_travel_distance(), m_distance + m_speed * dt);
@@ -264,14 +341,37 @@ void MissionConvoy::advance(float dt,
     if (point.reached_at < 0.0F) {
       point.reached_at = elapsed;
     }
-    const bool blocked =
-        !point.id.isEmpty() &&
-        std::any_of(waves.begin(), waves.end(), [&point](const auto& w) {
-          return !w.reinforcement && !w.cleared && w.convoy_checkpoint == point.id;
-        });
-    if (blocked) {
-      next_distance = std::max(m_distance, point.distance);
-      break;
+    if (!point.id.isEmpty()) {
+      bool ambush = false;
+      bool blocked = false;
+      bool incoming = false;
+      for (const auto& wave : waves) {
+        if (!wave.reinforcement && wave.convoy_checkpoint == point.id) {
+          ambush = true;
+          blocked |= !wave.cleared;
+          incoming |= !wave.spawned;
+        }
+      }
+      if (blocked) {
+        // The entire ambush must arrive before the officer can wave the teams
+        // through. Bypassed attackers stay alive and keep their assault orders.
+        const bool signalling =
+            !incoming && point.signal && commander_at(*point.signal);
+        m_signal_held = signalling ? m_signal_held + dt : 0.0F;
+        if (m_signal_held < m_signal_seconds) {
+          next_distance = std::max(m_distance, point.distance);
+          break;
+        }
+        update.departure = QCoreApplication::translate(
+            "MissionConvoy", "Signal given. Cover the rear wagon!");
+      } else if (ambush) {
+        update.departure = repair_after_ambush();
+        if (update.departure.isEmpty()) {
+          update.departure = QCoreApplication::translate(
+              "MissionSetupCoordinator", "The road is clear. The wagons are moving.");
+        }
+      }
+      m_signal_held = 0.0F;
     }
     ++m_next_point;
   }
@@ -291,7 +391,16 @@ void MissionConvoy::advance(float dt,
     const int health = wagon_health(wagon);
     if (health < wagon.last_health) {
       wagon.last_hit_at = elapsed;
-      wagon_retired |= health == 0;
+      if (health == 0) {
+        wagon_retired = true;
+        update.losses.append(
+            wagon.repair_fraction > 0.0F && repair_capacity() == 0
+                ? QCoreApplication::translate("MissionConvoy",
+                                              "%1 wagon lost. No more repairs.")
+                      .arg(wagon.name)
+                : QCoreApplication::translate("MissionConvoy", "%1 wagon lost.")
+                      .arg(wagon.name));
+      }
     }
     wagon.last_health = health;
     if (health <= 0) {
@@ -310,6 +419,7 @@ void MissionConvoy::advance(float dt,
     reassign_stranded_escorts();
   }
   update_wave_checkpoints(waves);
+  return update;
 }
 
 void MissionConvoy::update_wave_checkpoints(
@@ -338,6 +448,7 @@ auto MissionConvoy::status(
   for (const auto& wagon : m_wagons) {
     const int health = wagon.delivered ? wagon.last_health : wagon_health(wagon);
     QVariantMap row{{"name", wagon.name},
+                    {"cargo", wagon.cargo},
                     {"health", health / static_cast<double>(m_max_health)},
                     {"state",
                      wagon.delivered ? QStringLiteral("safe")
@@ -362,19 +473,54 @@ auto MissionConvoy::status(
                    [](const Waypoint& point) { return !point.name.isEmpty(); });
   const bool holding =
       m_next_point < m_route.size() && m_route[m_next_point].reached_at >= 0.0F;
-  QVariantMap status{
-      {"wagons", wagons},
-      {"delivered", delivered_wagons()},
-      {"fraction",
-       std::clamp(
-           (m_distance - m_departure_distance) / m_route.back().distance, 0.0F, 1.0F)},
-      {"holding", holding}};
+  QVariantList checkpoints;
+  for (const auto& point : m_route) {
+    if (!point.id.isEmpty()) {
+      checkpoints.append(route_fraction(point.distance));
+    }
+  }
+  QVariantMap status{{"wagons", wagons},
+                     {"checkpoints", checkpoints},
+                     {"available", available_wagons()},
+                     {"delivered", delivered_wagons()},
+                     {"fraction", route_fraction(m_distance)},
+                     {"holding", holding}};
+  if (delivered_wagons() > 0) {
+    QStringList reports;
+    for (const auto& wagon : m_wagons) {
+      if (!wagon.delivered && !wagon.loss_report.isEmpty()) {
+        reports.append(wagon.loss_report);
+      }
+    }
+    status["report"] = delivered_wagons() == static_cast<int>(m_wagons.size())
+                           ? m_delivery_report
+                           : reports.join(' ');
+  }
   const auto& target = named == m_route.end() ? m_route.back() : *named;
   status.insert("target_x", target.world.x());
   status.insert("target_z", target.world.z());
   status.insert("destination", target.name);
 
+  if (holding && target.signal) {
+    const auto& signal = *target.signal;
+    status["target_x"] = signal.x();
+    status["target_y"] = signal.y();
+    status["target_z"] = signal.z();
+    status["signal"] = true;
+    status["signal_ready"] = true;
+    status["signal_seconds"] = m_signal_seconds;
+    status["signal_held"] = m_signal_held;
+    status["can_repair"] = repair_capacity() > 0;
+  }
   for (const auto& wave : waves) {
+    if (holding && !wave.reinforcement && wave.convoy_checkpoint == target.id) {
+      status["phase"] = wave.phase_index;
+      if (!wave.spawned) {
+        status["signal_ready"] = false;
+        const int remaining = static_cast<int>(std::ceil(wave.ready_at - elapsed));
+        status["signal_eta"] = std::max(status.value("signal_eta").toInt(), remaining);
+      }
+    }
     if (!wave.reinforcement || wave.spawned || wave.ready_at < 0.0F) {
       continue;
     }
@@ -404,6 +550,7 @@ auto MissionConvoy::serialize() const -> QJsonObject {
     reached.append(point.reached_at);
   }
   return {{"distance", m_distance},
+          {"signal_held", m_signal_held},
           {"next_point", static_cast<int>(m_next_point)},
           {"reached", reached},
           {"wagons", wagons}};
@@ -418,6 +565,10 @@ void MissionConvoy::restore(const QJsonObject& state) {
                           last_travel_distance());
   m_next_point = static_cast<std::size_t>(
       std::clamp(state["next_point"].toInt(), 0, static_cast<int>(m_route.size())));
+  if (m_next_point < m_route.size() && m_route[m_next_point].signal) {
+    m_signal_held = std::clamp(
+        static_cast<float>(state["signal_held"].toDouble()), 0.0F, m_signal_seconds);
+  }
   const auto reached = state["reached"].toArray();
   for (qsizetype i = 0;
        i < reached.size() && i < static_cast<qsizetype>(m_route.size());

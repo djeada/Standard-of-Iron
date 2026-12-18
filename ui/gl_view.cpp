@@ -224,9 +224,15 @@ GLView::GLRenderer::GLRenderer(QPointer<GLView> view, QPointer<GameEngine> engin
   m_film_fps = qEnvironmentVariableIntValue("SOI_FILM_FPS");
   if (m_benchmark_seconds > 0.0) {
 
+    m_benchmark_use_preset_scale =
+        qEnvironmentVariableIntValue("SOI_BENCHMARK_PRESET_SCALE") != 0;
     const auto capacity = static_cast<std::size_t>(
         std::min((m_benchmark_seconds + 3.0) * 240.0, 1000000.0));
     m_frame_pacing.reserve(capacity);
+    m_benchmark_trace_path = qEnvironmentVariable("SOI_BENCHMARK_TRACE");
+    if (!m_benchmark_trace_path.isEmpty()) {
+      m_benchmark_trace.reserve(capacity);
+    }
     m_benchmark_render_ms.reserve(capacity);
     m_benchmark_update_ms.reserve(capacity);
     m_benchmark_thread_cpu_ms.reserve(capacity);
@@ -452,6 +458,7 @@ void GLView::GLRenderer::warm_commander_portraits() {
 void GLView::GLRenderer::reset_runtime_benchmark_samples() {
   Render::Profiling::set_playable_window_open(false);
   m_frame_pacing.reset();
+  m_benchmark_trace.reset();
   m_pacing_previous_swap_ns = Render::Profiling::frame_swap_clock().latest();
   m_previous_pacing_sample = {};
   m_pacing_upload_bytes = Render::Profiling::asset_counters().total(
@@ -554,6 +561,14 @@ void GLView::GLRenderer::observe_runtime_benchmark(
   m_previous_pacing_sample.asset_work =
       asset_work >= m_pacing_asset_work ? asset_work - m_pacing_asset_work : 0;
   m_pacing_asset_work = asset_work;
+  if (!m_benchmark_trace_path.isEmpty()) {
+    m_benchmark_trace.observe(
+        frame_start,
+        m_pacing_previous_swap_ns,
+        m_previous_pacing_sample,
+        pacing_profile,
+        Render::Profiling::presentation_cycle_progress().actions_executed.load());
+  }
 
   if (m_benchmark_ready_time.time_since_epoch().count() == 0) {
     Render::Profiling::set_playable_window_open(true);
@@ -644,6 +659,10 @@ void GLView::GLRenderer::finish_runtime_benchmark() {
     return;
   }
   m_benchmark_complete = true;
+  if (!m_benchmark_trace_path.isEmpty() &&
+      !m_benchmark_trace.write(m_benchmark_trace_path)) {
+    qWarning() << "Could not write benchmark frame trace:" << m_benchmark_trace_path;
+  }
 
   const QString preset = QString::fromLatin1(
       Render::graphics_quality_key(Render::GraphicsSettings::instance().quality()));
@@ -956,6 +975,10 @@ void GLView::GLRenderer::finish_runtime_benchmark() {
     pacing.insert(QStringLiteral("failures"), failures);
   }
   report.insert(QStringLiteral("frame_pacing"), pacing);
+  report.insert(QStringLiteral("window_pixels"),
+                QJsonObject{{QStringLiteral("width"), m_item_pixel_size.width()},
+                            {QStringLiteral("height"), m_item_pixel_size.height()}});
+  report.insert(QStringLiteral("use_preset_scale"), m_benchmark_use_preset_scale);
   report.insert(QStringLiteral("render_target_pixels"),
                 QJsonObject{{QStringLiteral("width"), m_size.width()},
                             {QStringLiteral("height"), m_size.height()}});
@@ -976,7 +999,7 @@ void GLView::GLRenderer::finish_runtime_benchmark() {
 auto GLView::GLRenderer::scaled_framebuffer_size(const QSize& item_pixels) const
     -> QSize {
 
-  if (m_benchmark_seconds > 0.0 || m_film_fps > 0) {
+  if ((m_benchmark_seconds > 0.0 && !m_benchmark_use_preset_scale) || m_film_fps > 0) {
     return {std::max(1, item_pixels.width()), std::max(1, item_pixels.height())};
   }
   const auto extent =

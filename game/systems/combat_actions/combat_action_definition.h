@@ -47,6 +47,20 @@ enum class CombatActionId : std::uint8_t {
   RtsHeavyOverhead,
 };
 
+// Only the action timeline owns the current strike. Recovery, cancellation
+// and player handoff all end the effect without a separate timer or flag.
+[[nodiscard]] constexpr auto is_commander_signature(CombatActionId id) -> bool {
+  return id == CombatActionId::RtsCommanderThrust ||
+         id == CombatActionId::RtsCommanderCut ||
+         id == CombatActionId::RtsCommanderShot;
+}
+
+[[nodiscard]] inline auto
+running_signature(const Engine::Core::RpgCommanderActionComponent* action) -> bool {
+  return action != nullptr && action->action_running &&
+         is_commander_signature(static_cast<CombatActionId>(action->combat_action_id));
+}
+
 enum class WeaponFamily : std::uint8_t {
   None = 0,
   Sword,
@@ -154,6 +168,18 @@ struct CombatActionDefinition {
   MovementProfile movement{};
   TargetAssistProfile target_assist{};
   ReactionProfile reaction{};
+
+  [[nodiscard]] constexpr auto melee_weapon() const noexcept -> bool {
+    return weapon_family == WeaponFamily::Sword || weapon_family == WeaponFamily::Spear;
+  }
+  [[nodiscard]] constexpr auto sweeps_around_wielder() const noexcept -> bool {
+    return id == CombatActionId::CommanderSwordSpin ||
+           id == CombatActionId::RpgSpearSweep;
+  }
+  [[nodiscard]] constexpr auto has_followup() const noexcept -> bool {
+    return next_light != CombatActionId::None || next_heavy != CombatActionId::None ||
+           next_jump != CombatActionId::None;
+  }
 };
 
 [[nodiscard]] auto
@@ -204,6 +230,7 @@ struct MeleeInterruption {
 
   bool accepts_guard{true};
   bool accepts_dodge{true};
+  float dodge_wait_fraction{0.0F};
 
   float redirect_authority{1.0F};
 };

@@ -120,6 +120,15 @@ TEST(ShrineCorruptionFieldTest,
          "unseen purification";
 }
 
+TEST(ShrineCorruptionFieldTest, CapturedAltarGoesDarkOnTheVictoryFrame) {
+  const std::vector<Render::Ground::ShrinePulseWave> pulses{
+      {.x = 0.0F, .z = 0.0F, .radius = 12.0F, .progress = 0.0F, .purifying = true}};
+  using Render::Ground::evaluate_live_shrine_corruption;
+  EXPECT_FLOAT_EQ(evaluate_live_shrine_corruption(0.0F, 0.0F, {}, pulses), 0.0F);
+  EXPECT_FLOAT_EQ(evaluate_live_shrine_corruption(2.0F, 0.0F, {}, pulses), 0.0F);
+  EXPECT_GT(evaluate_live_shrine_corruption(6.0F, 0.0F, {}, pulses), 0.9F);
+}
+
 TEST(ShrineCorruptionFieldTest,
      PurificationWaveHealsFromCenterOutwardWhileRespectingOverlappingShrine) {
   std::vector<Render::Ground::ShrineCorruptionCircle> active{

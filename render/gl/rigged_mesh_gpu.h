@@ -17,7 +17,7 @@ public:
   [[nodiscard]] auto current_gl_error() -> unsigned int;
 
   void configure_vertex_attributes();
-  void draw_triangles(std::size_t index_count);
+  void draw_triangles(std::size_t index_count, std::size_t instances);
 };
 
 } // namespace Render::GL

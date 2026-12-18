@@ -14,45 +14,38 @@ Rectangle {
     property int contentPadding: Design.Metrics.panelPadding
     default property alias content: contentHost.data
 
-    color: raised ? Design.Theme.panelLeather : Design.Theme.panelIron
-    opacity: translucent ? 0.93 : 1
-    radius: Design.Metrics.radiusMedium
-    border.width: Design.Metrics.borderThin
-    border.color: raised ? Design.Theme.borderStrong : Design.Theme.borderSubtle
+    // A raised panel is a heavier plate than a plain one. The
+    // Rectangle itself draws nothing: the plate does, so the corners are cut
+    // and the edge is a bevel rather than a line.
+    property color plateColor: raised ? Qt.lighter(Design.Theme.panelIron, 1.1) : Design.Theme.panelIron
+    property var chamfer: raised ? Design.Metrics.chamferLarge : Design.Metrics.chamferMedium
+    property bool rivets: false
+    // A state colour painted round the inside of the plate (danger, a nation).
+    property color markColor: "transparent"
+    // A panel can stand bare (letters straight on whatever is behind it) and
+    // take its plate only when it has something to say, like the order banner.
+    property bool plated: true
+
+    color: "transparent"
+    border.width: 0
+    radius: 0
+    opacity: 1
     Accessible.name: accessibleName
 
-    gradient: Gradient {
-        GradientStop {
-            position: 0
-            color: Design.Theme.sheenTop(root.color)
-        }
-
-        GradientStop {
-            position: 0.22
-            color: root.color
-        }
-
-        GradientStop {
-            position: 1
-            color: Design.Theme.sheenBottom(root.color)
-        }
-    }
-
     Design.IronShadow {
-        cornerRadius: root.radius
-        strength: root.castsShadow ? (root.raised ? 1 : 0.72) : 0
+        chamfer: root.chamfer
+        strength: root.castsShadow && root.plated ? (root.raised ? 1 : 0.72) : 0
     }
 
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.leftMargin: root.radius
-        anchors.rightMargin: root.radius
-        anchors.topMargin: Design.Metrics.borderThin
-        height: Design.Metrics.borderThin
-        color: Design.Theme.highContrast ? root.border.color : Design.Theme.focus
-        opacity: root.raised ? 0.34 : 0.16
+    Design.IronPlate {
+        anchors.fill: parent
+        visible: root.plated
+        fill: root.plateColor
+        fillOpacity: root.translucent ? 0.94 : 1
+        chamfer: root.chamfer
+        rivets: root.rivets
+        edge: root.markColor
+        edgeWidth: root.markColor.a > 0 ? Design.Metrics.borderFocus : 0
     }
 
     MouseArea {

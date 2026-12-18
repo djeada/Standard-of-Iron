@@ -222,7 +222,10 @@ auto StaticBuildingBatch::place(const RenderInstance& instance,
   if (instance.archetype == nullptr || instance.archetype->merged_full == nullptr) {
     return false;
   }
-  const MergedBuildingMesh& mesh = *instance.archetype->merged_full;
+  const bool distant = instance.lod == RenderArchetypeLod::Minimal &&
+                       instance.archetype->merged_minimal != nullptr;
+  const MergedBuildingMesh& mesh =
+      distant ? *instance.archetype->merged_minimal : *instance.archetype->merged_full;
   if (!mesh.indices.empty()) {
     m_placed.push_back(Placed{
         .mesh = &mesh,
@@ -230,7 +233,8 @@ auto StaticBuildingBatch::place(const RenderInstance& instance,
         .record = pack_building_instance(instance, coverage),
         .bounds = {instance.world.map(mesh.bounds_center),
                    mesh.bounds_radius * max_axis_scale(instance.world)},
-        .cover = &instance.archetype->cover,
+        .cover =
+            distant ? &instance.archetype->minimal_cover : &instance.archetype->cover,
     });
   }
   return true;

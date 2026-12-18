@@ -59,14 +59,14 @@ auto RiggedMeshGpuTable::ensure(const RiggedMesh& mesh) -> bool {
   return entry != nullptr && entry->vbo != nullptr && entry->ebo != nullptr;
 }
 
-void RiggedMeshGpuTable::draw(const RiggedMesh& mesh) {
+void RiggedMeshGpuTable::draw(const RiggedMesh& mesh, std::size_t instances) {
   Entry* entry = entry_for(mesh);
   if (entry == nullptr || !gl_objects_can_be_released()) {
     return;
   }
   entry->vao->bind();
-  m_gpu.draw_triangles(mesh.index_count());
-  Render::GL::tally_draw(mesh.index_count());
+  m_gpu.draw_triangles(mesh.index_count(), instances);
+  Render::GL::tally_draw(mesh.index_count(), instances);
   entry->vao->unbind();
 
 #ifndef NDEBUG

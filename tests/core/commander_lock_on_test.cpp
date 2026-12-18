@@ -277,6 +277,69 @@ TEST_F(CommanderLockOnTest, AnOverlappingTargetDoesNotSpinTheView) {
       << "the lock itself survives the overlap";
 }
 
+TEST_F(CommanderLockOnTest, TrackingKeepsUpAtSwordReachWithoutSteeringTheShield) {
+  for (int const hz : {30, 60, 120}) {
+    for (float const degrees_per_second : {-185.0F, 185.0F}) {
+      SCOPED_TRACE(hz);
+      SCOPED_TRACE(degrees_per_second);
+      Engine::Core::World world;
+      auto* commander = make_commander(world);
+      auto* enemy = make_unit(world, 0.0F, 1.0F, 2);
+      make_enemies_hostile(world);
+      auto const* body = commander->get_component<Engine::Core::TransformComponent>();
+      auto* target = enemy->get_component<Engine::Core::TransformComponent>();
+      CommanderControlController controller;
+      controller.toggle_lock_on_target(world, commander->get_id(), 1);
+      controller.secondary_action_down();
+      float const dt = 1.0F / static_cast<float>(hz);
+      for (int step = 0; step < 2 * hz; ++step) {
+        float const bearing = static_cast<float>(step) * dt * degrees_per_second;
+        float const angle = bearing * Game::Commander::k_degrees_to_radians;
+        target->position.x = body->position.x + std::sin(angle);
+        target->position.z = body->position.z + std::cos(angle);
+        float const before = controller.view_yaw();
+        ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, dt));
+        ASSERT_EQ(controller.locked_target_id(), enemy->get_id());
+        float const after = controller.view_yaw();
+        ASSERT_LT(std::abs(Game::Commander::signed_angle_delta(bearing, after)), 2.0F);
+        ASSERT_LE(std::abs(Game::Commander::signed_angle_delta(after, before)),
+                  240.0F * dt + 0.001F);
+      }
+      auto const* guard =
+          commander->get_component<Engine::Core::CommanderGuardComponent>();
+      ASSERT_NE(guard, nullptr);
+      EXPECT_NEAR(guard->guard_dir_x, 0.0F, 0.001F);
+    }
+  }
+}
+
+TEST_F(CommanderLockOnTest, BacksteppingKeepsTheDuelAndTurningFriendlyEndsIt) {
+  Engine::Core::World world;
+  auto* commander = make_commander(world);
+  auto* enemy = make_unit(world, 0.0F, 1.5F, 2);
+  make_enemies_hostile(world);
+  CommanderControlController controller;
+  controller.toggle_lock_on_target(world, commander->get_id(), 1);
+  controller.input().backward = true;
+  controller.request_dodge();
+  for (int step = 0; step < 34; ++step) {
+    ASSERT_TRUE(
+        controller.update_simulation(world, commander->get_id(), 1, 1.0F / 60.0F));
+    ASSERT_EQ(controller.locked_target_id(), enemy->get_id());
+  }
+  EXPECT_LT(commander->get_component<Engine::Core::TransformComponent>()->position.z,
+            -2.0F);
+  enemy->get_component<Engine::Core::UnitComponent>()->owner_id = 1;
+  ASSERT_TRUE(
+      controller.update_simulation(world, commander->get_id(), 1, 1.0F / 60.0F));
+  EXPECT_EQ(controller.locked_target_id(), 0U);
+  auto const* targets =
+      commander->get_component<Engine::Core::RpgCommanderTargetComponent>();
+  ASSERT_NE(targets, nullptr);
+  EXPECT_EQ(targets->explicit_lock_target_id, 0U);
+  EXPECT_EQ(targets->aim_candidate_id, 0U);
+}
+
 TEST_F(CommanderLockOnTest, ManualLookOverridesTheLockSpringWithoutDroppingIt) {
   constexpr float k_dt = 1.0F / 60.0F;
   Engine::Core::World world;

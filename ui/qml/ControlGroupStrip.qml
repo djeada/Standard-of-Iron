@@ -2,7 +2,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import StandardOfIron.Design 1.0 as Design
 
-Rectangle {
+Design.IronPlate {
     id: strip
 
     objectName: "controlGroupStrip"
@@ -35,10 +35,8 @@ Rectangle {
     implicitHeight: chips.implicitHeight + Design.Metrics.space8
     width: implicitWidth
     height: implicitHeight
-    radius: Design.Metrics.radiusSmall
-    color: Qt.rgba(Design.Theme.backgroundDeep.r, Design.Theme.backgroundDeep.g, Design.Theme.backgroundDeep.b, 0.82)
-    border.width: Design.Metrics.borderThin
-    border.color: Design.Theme.borderStrong
+    fillOpacity: 0.9
+    chamfer: Design.Metrics.chamferSmall
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Control groups")
 
@@ -59,28 +57,28 @@ Rectangle {
         Repeater {
             model: strip.held
 
-            delegate: Rectangle {
+            // The group's key, stamped, and the troops it holds beside it.
+            delegate: Item {
                 id: chip
 
                 required property var modelData
 
                 objectName: "controlGroupChip_" + modelData.group
-                width: chipLabel.implicitWidth + Design.Metrics.space12
-                height: chipLabel.implicitHeight + Design.Metrics.space4
-                radius: Design.Metrics.radiusSmall
-                color: chipArea.containsMouse ? Design.Theme.panelLeather : "transparent"
-                border.width: Design.Metrics.borderThin
-                border.color: Design.Theme.accent
+                width: chipHint.implicitWidth + Design.Metrics.space8
+                height: chipHint.implicitHeight + Design.Metrics.space4
 
-                Text {
-                    id: chipLabel
+                Design.IronRowFace {
+                    anchors.fill: parent
+                    visible: chipArea.containsMouse
+                    hovered: true
+                }
+
+                Design.IronKeyHint {
+                    id: chipHint
 
                     anchors.centerIn: parent
-                    text: qsTr("%1  ·  %2").arg(chip.modelData.group).arg(chip.modelData.count)
-                    color: Design.Theme.textPrimary
-                    font.family: Design.Typography.family
-                    font.pixelSize: Design.Typography.caption
-                    font.weight: Design.Typography.bold
+                    key: chip.modelData.group
+                    action: Design.Numerals.grouped(chip.modelData.count)
                 }
 
                 MouseArea {

@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFont>
 #include <QGuiApplication>
 #include <QImage>
 #include <QOffscreenSurface>
@@ -15,6 +16,7 @@
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QSGRendererInterface>
+#include <QScreen>
 #include <QSettings>
 #include <QSize>
 #include <QSurfaceFormat>
@@ -281,6 +283,7 @@ auto main(int argc, char* argv[]) -> int {
   qInfo() << "Game version:" << app.applicationVersion();
 
   qInfo() << "Bundled fonts:" << Ui::BrandFonts::register_bundled();
+  QGuiApplication::setFont(QFont(Theme::textFamily()));
   const bool renderer_self_test =
       QCoreApplication::arguments().contains(QStringLiteral("--renderer-self-test"));
   const bool release_self_test =
@@ -428,6 +431,28 @@ auto main(int argc, char* argv[]) -> int {
           : QUrl(QStringLiteral("qrc:/StandardOfIron/ui/qml/Main.qml"));
   qInfo() << "Loading" << root_qml;
   App::Bootstrap::report_startup_stage(QStringLiteral("qml_load"));
+  if (opts.runtime_benchmark_seconds > 0.0 &&
+      qEnvironmentVariableIsSet("SOI_BENCHMARK_BACKGROUND")) {
+    // Keep repeated measurements at a fixed size without taking keyboard
+    // focus or capturing the desktop pointer when entering commander mode.
+    const auto size = qEnvironmentVariable("SOI_BENCHMARK_BACKGROUND").split('x');
+    const int width = size.value(0).toInt();
+    const int height = size.value(1).toInt();
+    if (size.size() != 2 || width < 320 || width > 7680 || height < 240 ||
+        height > 4320 || QGuiApplication::primaryScreen() == nullptr) {
+      qCritical() << "SOI_BENCHMARK_BACKGROUND expects WIDTHxHEIGHT";
+      return 2;
+    }
+    const QRect screen = QGuiApplication::primaryScreen()->geometry();
+    const auto flags = Qt::Window | Qt::FramelessWindowHint |
+                       Qt::BypassWindowManagerHint | Qt::WindowDoesNotAcceptFocus;
+    engine->setInitialProperties({{"flags", QVariant::fromValue(flags)},
+                                  {"visibility", QWindow::Windowed},
+                                  {"x", screen.right() - 7},
+                                  {"y", screen.bottom() - 7},
+                                  {"width", width},
+                                  {"height", height}});
+  }
   engine->load(root_qml);
 
   qInfo() << "Checking if QML loaded...";

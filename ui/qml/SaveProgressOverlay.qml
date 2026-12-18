@@ -55,7 +55,7 @@ Item {
         }
     }
 
-    Rectangle {
+    Design.IronPanel {
         id: card
 
         objectName: "saveProgressCard"
@@ -63,11 +63,8 @@ Item {
         y: root.top_anchored ? root.top_margin + Theme.spacingLarge : root.height - height - Theme.spacingLarge
         width: 320
         height: content.implicitHeight + Theme.spacingLarge * 2
-        radius: Theme.radiusPanel
-        color: Design.Theme.panelLeather
-        border.color: root.notice_is_bad && !root.saving ? Design.Theme.danger : Design.Theme.borderStrong
-        border.width: 1
-        opacity: 0.96
+        contentPadding: 0
+        markColor: root.notice_is_bad && !root.saving ? Design.Theme.danger : "transparent"
 
         ColumnLayout {
             id: content
@@ -94,7 +91,7 @@ Item {
                 visible: text !== ""
             }
 
-            ProgressBar {
+            Design.IronProgressBar {
                 visible: root.saving
                 from: 0
                 to: 100

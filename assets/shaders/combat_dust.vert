@@ -5,14 +5,16 @@ layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec3 a_normal;
 layout(location = 2) in vec2 a_texcoord;
 
-uniform mat4 u_mvp;
-uniform mat4 u_model;
-uniform float u_time;
-uniform vec3 u_center;
-uniform float u_radius;
-uniform float u_intensity;
+layout(location = 3) in mat4 a_mvp;
+layout(location = 7) in mat4 a_model;
+layout(location = 11) in vec4 a_center_radius;
+layout(location = 12) in vec4 a_color_time;
+layout(location = 13) in vec2 a_intensity_span;
+
+flat out vec4 v_center_radius;
+flat out vec4 v_color_time;
+flat out float v_span;
 uniform int u_effect_type;
-uniform float u_span;
 uniform vec3 u_camera_pos;
 
 out vec3 v_world_pos;
@@ -42,14 +44,23 @@ float soi_fbm3_fireball(vec3 p) {
 }
 
 void main() {
+  v_center_radius = a_center_radius;
+  v_color_time = a_color_time;
+  v_span = a_intensity_span.y;
+  vec3 effect_center = a_center_radius.xyz;
+  float effect_radius = a_center_radius.w;
+  float effect_time = a_color_time.w;
+  float effect_intensity = a_intensity_span.x;
+  float effect_span = a_intensity_span.y;
+
   vec3 pos = a_position;
   v_lick = 0.0;
   v_smoke_data = vec2(0.0);
 
-  vec3 world_pos = (u_model * vec4(pos, 1.0)).xyz;
-  vec3 to_center = world_pos - u_center;
+  vec3 world_pos = (a_model * vec4(pos, 1.0)).xyz;
+  vec3 to_center = world_pos - effect_center;
   float dist = length(to_center.xz);
-  float normalized_dist = dist / max(u_radius, 0.001);
+  float normalized_dist = dist / max(effect_radius, 0.001);
 
   if (u_effect_type == 0) {
     float height_t = clamp(a_texcoord.y, 0.0, 1.0);
@@ -58,11 +69,11 @@ void main() {
 
     vec2 ring = vec2(cos(angle), sin(angle));
     float body_noise = soi_fbm_23e5ab(
-        ring * 1.9 + vec2(u_time * 0.13, height_t * 2.4 - u_time * 0.21));
-    float curl_noise =
-        soi_fbm_23e5ab(ring * 3.7 + vec2(7.0 - u_time * 0.09, height_t * 4.6 + 3.0));
+        ring * 1.9 + vec2(effect_time * 0.13, height_t * 2.4 - effect_time * 0.21));
+    float curl_noise = soi_fbm_23e5ab(
+        ring * 3.7 + vec2(7.0 - effect_time * 0.09, height_t * 4.6 + 3.0));
 
-    float swirl = u_time * 0.32 + height_t * 1.35;
+    float swirl = effect_time * 0.32 + height_t * 1.35;
     vec2 dir = vec2(cos(angle + swirl), sin(angle + swirl));
 
     float dome = 0.26 + 0.74 * sqrt(max(0.0, 1.0 - height_t * height_t));
@@ -70,32 +81,34 @@ void main() {
     pos.xz = dir * dome * lobe;
 
     pos.y = height_t * 0.52 * (0.86 + 0.24 * body_noise);
-    pos.y += 0.03 * sin(u_time * 0.9 + angle * 2.0);
+    pos.y += 0.03 * sin(effect_time * 0.9 + angle * 2.0);
 
     float mound = smoothstep(0.0, 0.30, height_t) *
                   (1.0 - 0.62 * smoothstep(0.58, 1.0, height_t));
-    float breathe = 0.86 + 0.14 * sin(u_time * 0.8 + body_noise * 3.1);
-    v_alpha = clamp(mound * breathe * u_intensity * 0.92, 0.0, 1.05);
+    float breathe = 0.86 + 0.14 * sin(effect_time * 0.8 + body_noise * 3.1);
+    v_alpha = clamp(mound * breathe * effect_intensity * 0.92, 0.0, 1.05);
   } else if (u_effect_type == 1 || u_effect_type == 4) {
     bool unit_flame = (u_effect_type == 4);
     float height = clamp(a_texcoord.y, 0.0, 1.0);
     float angle_t = a_texcoord.x;
     float angle = angle_t * 6.28318;
-    float radius_factor = smoothstep(0.18, 2.8, u_radius);
+    float radius_factor = smoothstep(0.18, 2.8, effect_radius);
 
-    float flow_noise = soi_fbm_23e5ab(vec2(
-        angle_t * 3.6 + 4.0, height * 3.8 - u_time * (1.2 + radius_factor * 0.15)));
+    float flow_noise =
+        soi_fbm_23e5ab(vec2(angle_t * 3.6 + 4.0,
+                            height * 3.8 - effect_time * (1.2 + radius_factor * 0.15)));
     float curl_noise =
-        soi_fbm_23e5ab(vec2(angle_t * 7.8 - u_time * 0.65,
-                            height * 6.3 - u_time * (2.2 + radius_factor * 0.25)));
+        soi_fbm_23e5ab(vec2(angle_t * 7.8 - effect_time * 0.65,
+                            height * 6.3 - effect_time * (2.2 + radius_factor * 0.25)));
     float detail_noise = soi_fbm_23e5ab(
-        vec2(angle_t * 14.5 + curl_noise * 0.6, height * 12.0 - u_time * 3.2));
+        vec2(angle_t * 14.5 + curl_noise * 0.6, height * 12.0 - effect_time * 3.2));
 
-    float lobe = 0.78 + 0.27 * sin(angle * 3.0 + u_time * 2.1 + flow_noise * 2.4) +
-                 0.13 * sin(angle * 6.0 - u_time * 3.2 + detail_noise * 3.14159);
+    float lobe = 0.78 + 0.27 * sin(angle * 3.0 + effect_time * 2.1 + flow_noise * 2.4) +
+                 0.13 * sin(angle * 6.0 - effect_time * 3.2 + detail_noise * 3.14159);
 
-    float lick_seed = soi_fbm_23e5ab(vec2(angle_t * 6.5 + 11.0, u_time * 0.85));
-    float lick_fast = soi_fbm_23e5ab(vec2(angle_t * 13.0 - 4.0, u_time * 2.10 + 2.0));
+    float lick_seed = soi_fbm_23e5ab(vec2(angle_t * 6.5 + 11.0, effect_time * 0.85));
+    float lick_fast =
+        soi_fbm_23e5ab(vec2(angle_t * 13.0 - 4.0, effect_time * 2.10 + 2.0));
     float lick = clamp(lick_seed * 0.62 + lick_fast * 0.38, 0.0, 1.0);
     float reach = mix(unit_flame ? 0.28 : 0.55, unit_flame ? 1.75 : 1.42, lick);
 
@@ -115,7 +128,7 @@ void main() {
     vec2 drift_dir = vec2(cos(angle + (curl_noise - 0.5) * 1.1),
                           sin(angle + (curl_noise - 0.5) * 1.1));
     float sway =
-        (sin(u_time * 3.1 + height * 4.8 + flow_noise * 2.5) * 0.11 +
+        (sin(effect_time * 3.1 + height * 4.8 + flow_noise * 2.5) * 0.11 +
          (curl_noise - 0.5) * 0.28) *
         (unit_flame ? (0.06 + height * height * 0.52)
                     : (0.18 + height * height * 0.9)) *
@@ -142,8 +155,9 @@ void main() {
     float side_fade = 1.0 - smoothstep(unit_flame ? 0.18 : 0.62,
                                        unit_flame ? 0.48 : 1.05,
                                        radius_from_axis);
-    float flicker = 0.90 + 0.10 * sin(u_time * 10.5 + angle * 4.0 + detail_noise * 4.5);
-    v_alpha = clamp(base_mask * tip_fade * side_fade * flicker * u_intensity *
+    float flicker =
+        0.90 + 0.10 * sin(effect_time * 10.5 + angle * 4.0 + detail_noise * 4.5);
+    v_alpha = clamp(base_mask * tip_fade * side_fade * flicker * effect_intensity *
                         mix(1.05, 1.35, 1.0 - height),
                     0.0,
                     1.0);
@@ -152,7 +166,7 @@ void main() {
     float height = a_texcoord.y;
     float angle_t = a_texcoord.x;
     float angle = angle_t * 6.28318;
-    float t = u_time;
+    float t = effect_time;
 
     float phase = smoothstep(0.0, 0.15, t);
     float decay = 1.0 - smoothstep(2.5, 5.0, t);
@@ -198,15 +212,15 @@ void main() {
     float flicker = 0.85 + 0.15 * sin(t * 8.0 + chunk_id * 4.0);
 
     v_alpha = clamp(life * radial_fade * height_fade * dust_density * flicker *
-                        u_intensity * 1.2,
+                        effect_intensity * 1.2,
                     0.0,
                     1.0);
   } else if (u_effect_type == 7) {
 
-    vec2 hearth_cell = floor(u_center.xz * 3.0);
+    vec2 hearth_cell = floor(effect_center.xz * 3.0);
     float hearth = soi_hash12_dbdbc1(hearth_cell + vec2(0.37, 0.91));
     float slot = a_normal.x;
-    float clock = u_time * mix(0.085, 0.115, hearth) + slot;
+    float clock = effect_time * mix(0.085, 0.115, hearth) + slot;
     float age = fract(clock);
 
     float seed = soi_hash12_dbdbc1(vec2(slot * 73.0, floor(clock)) + hearth_cell);
@@ -219,7 +233,7 @@ void main() {
     center.xz = wind * travel * mix(1.0, 1.7, hearth) + curl * (0.025 + 0.22 * travel);
 
     float width = mix(0.11, 0.62, pow(age, 0.85)) * mix(0.8, 1.2, seed);
-    vec3 to_eye = normalize(u_camera_pos - u_center + vec3(0.0, 0.0001, 0.0));
+    vec3 to_eye = normalize(u_camera_pos - effect_center + vec3(0.0, 0.0001, 0.0));
     vec3 reference = abs(to_eye.y) > 0.98 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
     vec3 right = normalize(cross(reference, to_eye));
     vec3 up = cross(to_eye, right);
@@ -229,10 +243,10 @@ void main() {
 
     float birth = smoothstep(0.0, 0.10, age);
     float disperse = 1.0 - smoothstep(0.25, 1.0, age);
-    v_alpha = birth * disperse * u_intensity * mix(0.27, 0.36, seed);
+    v_alpha = birth * disperse * effect_intensity * mix(0.27, 0.36, seed);
     v_smoke_data = vec2(age, seed);
   } else if (u_effect_type == 5) {
-    float t = u_time;
+    float t = effect_time;
     float along = clamp(a_texcoord.x, 0.0, 1.0);
     float expansion = mix(0.40, 1.0, smoothstep(0.0, 0.09, t));
     pos *= expansion;
@@ -241,12 +255,12 @@ void main() {
     float life = 1.0 - smoothstep(0.08, 0.28, t);
     float spark_fade = smoothstep(0.0, 0.05, t) * life;
     float flicker = 0.82 + 0.18 * sin(t * 45.0 + along * 11.0);
-    v_alpha = clamp(spark_fade * flicker * u_intensity, 0.0, 1.0);
+    v_alpha = clamp(spark_fade * flicker * effect_intensity, 0.0, 1.0);
   } else if (u_effect_type == 6) {
-    float t = clamp(u_time, 0.0, 1.0);
-    float span = clamp(abs(u_span), 0.02, 1.0);
-    bool ring = abs(u_span) >= 0.999;
-    float along = u_span < 0.0 ? 1.0 - a_texcoord.x : a_texcoord.x;
+    float t = clamp(effect_time, 0.0, 1.0);
+    float span = clamp(abs(effect_span), 0.02, 1.0);
+    bool ring = abs(effect_span) >= 0.999;
+    float along = effect_span < 0.0 ? 1.0 - a_texcoord.x : a_texcoord.x;
     float across = a_texcoord.y;
 
     float angle = (a_texcoord.x - 0.5) * 6.28318530718 * span;
@@ -259,19 +273,19 @@ void main() {
 
     float life =
         ring ? 1.0 - smoothstep(0.12, 0.88, t) : 1.0 - smoothstep(0.48, 1.0, t);
-    v_alpha = clamp(life * u_intensity, 0.0, 1.0);
+    v_alpha = clamp(life * effect_intensity, 0.0, 1.0);
 
   } else {
     vec3 normal_dir = normalize(a_normal);
 
-    vec3 roll = normal_dir * 2.4 - vec3(0.0, u_time * 1.05, 0.0);
+    vec3 roll = normal_dir * 2.4 - vec3(0.0, effect_time * 1.05, 0.0);
     float body_noise = soi_fbm3_fireball(roll);
-    float detail_noise =
-        soi_fbm3_fireball(normal_dir * 5.6 + vec3(u_time * 0.6, -u_time * 1.9, 3.0));
+    float detail_noise = soi_fbm3_fireball(
+        normal_dir * 5.6 + vec3(effect_time * 0.6, -effect_time * 1.9, 3.0));
 
     float lobe_noise =
-        soi_fbm3_fireball(normal_dir * 1.15 + vec3(0.0, -u_time * 0.42, 7.0));
-    float pulse = 0.94 + 0.06 * sin(u_time * 8.0 + body_noise * 3.14159);
+        soi_fbm3_fireball(normal_dir * 1.15 + vec3(0.0, -effect_time * 0.42, 7.0));
+    float pulse = 0.94 + 0.06 * sin(effect_time * 8.0 + body_noise * 3.14159);
 
     float shell_offset = (lobe_noise - 0.5) * 0.46 + (body_noise - 0.5) * 0.26 +
                          (detail_noise - 0.5) * 0.13 - 0.04;
@@ -295,14 +309,14 @@ void main() {
 
     pos.xz += normalize(pos.xz + vec2(1.0e-4)) * crown * (0.06 + 0.10 * lobe_noise);
 
-    v_alpha = clamp((0.55 + 0.45 * body_noise) * u_intensity, 0.0, 1.3);
+    v_alpha = clamp((0.55 + 0.45 * body_noise) * effect_intensity, 0.0, 1.3);
   }
 
   v_local_pos = pos;
-  v_world_pos = (u_model * vec4(pos, 1.0)).xyz;
-  v_normal = normalize(mat3(u_model) * a_normal);
+  v_world_pos = (a_model * vec4(pos, 1.0)).xyz;
+  v_normal = normalize(mat3(a_model) * a_normal);
   v_texcoord = a_texcoord;
-  v_intensity = u_intensity;
+  v_intensity = effect_intensity;
 
-  gl_Position = u_mvp * vec4(pos, 1.0);
+  gl_Position = a_mvp * vec4(pos, 1.0);
 }

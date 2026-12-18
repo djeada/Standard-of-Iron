@@ -57,12 +57,16 @@ Item {
             width: root.glyphSize + Design.Metrics.space8
             height: width
 
-            Rectangle {
+            // A struck socket: the glyph is the colour, the iron around it
+            // only takes the tone when the state is one to notice.
+            Design.IronPlate {
                 anchors.fill: parent
-                radius: Design.Metrics.radiusSmall
-                color: Design.Theme.backgroundDeep
-                border.width: root.stateMeta.decorated ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-                border.color: root.stateTone
+                fill: Design.Theme.backgroundDeep
+                recessed: true
+                grain: 0
+                chamfer: 2
+                edge: root.stateMeta.decorated ? root.stateTone : "transparent"
+                edgeWidth: root.stateMeta.decorated ? 1 : 0
                 opacity: root.state_id === "unavailable" ? 0.85 : 1
             }
 

@@ -4,7 +4,9 @@
 #include <QVector3D>
 #include <QtGui/qopengl.h>
 
+#include <array>
 #include <cstddef>
+#include <vector>
 
 #include "render/backend/mesh_buffers.h"
 #include "render/backend/pipeline_draw_context.h"
@@ -39,46 +41,23 @@ public:
   void cache_uniforms() override;
   [[nodiscard]] auto is_initialized() const -> bool override;
 
-  struct DustInstanceData {
-    QVector3D position;
-    QVector3D color;
-    float radius{2.0F};
-    float intensity{0.6F};
-    float time{0.0F};
-    EffectType effect_type{EffectType::Dust};
-    bool overlay{false};
-
-    QVector3D direction{0.0F, 0.0F, 0.0F};
-    float span{0.0F};
-    float tilt{0.0F};
-  };
-
-  void render_dust_batch(const DustInstanceData* instances,
-                         std::size_t count,
-                         const QMatrix4x4& view_proj);
-
   void set_view_position(const QVector3D& view_position) {
     m_view_position = view_position;
   }
-
-  struct BloodPoolInstanceData {
-    QVector3D position;
-    float radius{0.6F};
-    float alpha_scale{1.0F};
-    float rotation{0.0F};
-    float aspect_ratio{1.0F};
-    float seed{0.0F};
-  };
-
-  void render_blood_pool_batch(const BloodPoolInstanceData* instances,
-                               std::size_t count,
-                               const QMatrix4x4& view_proj);
 
   void draw_dust_effects(const PreparedBatch& prepared, PipelineDrawContext& context);
   void draw_blood_pools(const PreparedBatch& prepared, PipelineDrawContext& context);
 
 private:
-  auto create_dust_geometry() -> bool;
+  auto create_dust_geometry(StaticMeshBuffers& mesh,
+                            int height_levels,
+                            int angle_segments) -> bool;
+  auto bind_instances(StaticMeshBuffers& mesh, bool blood) -> bool;
+  void draw_instances(const StaticMeshBuffers& mesh,
+                      const void* instances,
+                      std::size_t count,
+                      std::size_t stride);
+  auto effect_mesh(EffectType type) -> StaticMeshBuffers&;
   auto create_hearth_smoke_geometry() -> bool;
   auto create_fireball_geometry() -> bool;
   auto create_metal_spark_geometry() -> bool;
@@ -91,6 +70,7 @@ private:
   GL::Shader* m_blood_shader = nullptr;
 
   StaticMeshBuffers m_dust_mesh;
+  StaticMeshBuffers m_coarse_dust_mesh;
   StaticMeshBuffers m_hearth_smoke_mesh;
   StaticMeshBuffers m_fireball_mesh;
   StaticMeshBuffers m_metal_spark_mesh;
@@ -98,30 +78,29 @@ private:
   StaticMeshBuffers m_blood_mesh;
 
   struct DustUniforms {
-    GL::Shader::UniformHandle mvp{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle model{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle time{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle center{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle radius{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle intensity{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle dust_color{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle effect_type{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle camera_pos{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle span{GL::Shader::InvalidUniform};
   };
 
-  struct BloodUniforms {
-    GL::Shader::UniformHandle mvp{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle radius{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle alpha_scale{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle rotation{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle aspect_ratio{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle seed{GL::Shader::InvalidUniform};
+  // Keep the original CPU-composed MVP for coplanar depth consistency.
+  struct DustInstance {
+    std::array<float, 16> mvp;
+    std::array<float, 16> model;
+    std::array<float, 4> center_radius;
+    std::array<float, 4> color_time;
+    std::array<float, 2> intensity_span;
   };
+  struct BloodInstance {
+    std::array<float, 16> mvp;
+    std::array<float, 4> shape;
+    float seed;
+  };
+
+  std::vector<DustInstance> m_dust_instances;
+  std::vector<BloodInstance> m_blood_instances;
 
   QVector3D m_view_position;
   DustUniforms m_uniforms;
-  BloodUniforms m_blood_uniforms;
 };
 
 } // namespace BackendPipelines

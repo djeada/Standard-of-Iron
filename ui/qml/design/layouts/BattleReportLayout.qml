@@ -360,7 +360,6 @@ FocusScope {
                             color: Design.Theme.textDisabled
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
-                            font.letterSpacing: Design.Typography.trackingWide
                             elide: Text.ElideRight
                         }
                     }
@@ -391,7 +390,6 @@ FocusScope {
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
 
                     Row {
@@ -466,7 +464,6 @@ FocusScope {
                                     Rectangle {
                                         width: parent.width
                                         height: Design.Metrics.space4
-                                        radius: height / 2
                                         color: Design.Theme.backgroundDeep
                                         visible: root.armies.length > 1
 
@@ -503,7 +500,6 @@ FocusScope {
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
 
                     Item {
@@ -769,7 +765,6 @@ FocusScope {
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
 
                     Design.IronTabBar {
@@ -802,7 +797,6 @@ FocusScope {
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
 
                     Repeater {
@@ -837,7 +831,6 @@ FocusScope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.max(Design.Metrics.space4, (parent.width - killLabel.width - killFigures.width - Design.Metrics.space8 * 2) * root.share(killRow.modelData.kills, root.localClassEfficiency[0].kills))
                                 height: Design.Metrics.space8
-                                radius: height / 2
                                 color: Design.Theme.success
                                 opacity: 0.75
                             }
@@ -871,7 +864,6 @@ FocusScope {
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
 
                     Repeater {
@@ -904,7 +896,6 @@ FocusScope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.max(Design.Metrics.space4, (parent.width - classLabel.width - classCount.width - Design.Metrics.space8 * 2) * root.share(classRow.modelData.men, root.localClassLosses[0].men))
                                 height: Design.Metrics.space8
-                                radius: height / 2
                                 color: Design.Theme.danger
                                 opacity: 0.75
                             }
@@ -930,10 +921,13 @@ FocusScope {
                     width: parent.width
                     visible: root.localArmy !== null && ((Number(root.localArmy.commanderDamage) || 0) > 0 || (Number(root.localArmy.commanderStructureDamage) || 0) > 0)
                     height: commanderColumn.implicitHeight + Design.Metrics.space12 * 2
-                    radius: Design.Metrics.radiusSmall
-                    color: Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.08)
-                    border.width: Design.Metrics.borderThin
-                    border.color: Design.Theme.accent
+                    color: "transparent"
+
+                    Design.IronPlate {
+                        anchors.fill: parent
+                        fill: Design.Theme.panelLeather
+                        chamfer: Design.Metrics.chamferSmall
+                    }
 
                     Column {
                         id: commanderColumn
@@ -950,7 +944,6 @@ FocusScope {
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
-                            font.letterSpacing: Design.Typography.trackingWide
                         }
 
                         Text {

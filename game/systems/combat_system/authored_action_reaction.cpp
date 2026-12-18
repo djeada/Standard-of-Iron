@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "../../core/commander_flight.h"
 #include "../../core/component_gameplay.h"
 #include "../../core/world.h"
 #include "../formation_combat_geometry.h"
@@ -50,6 +51,16 @@ void launch_target(
     Engine::Core::Entity& attacker,
     Engine::Core::Entity& target,
     const Game::Systems::CombatActions::CombatActionDefinition& definition) {
+  // Commanders already have an airborne motor. Giving them a second
+  // launch component would move the ground anchor and the pose twice.
+  if (auto* commander = target.get_component<Engine::Core::CommanderComponent>()) {
+    if (!commander->jump_active) {
+      float const lift = std::min(k_commander_jump_speed_mps,
+                                  definition.reaction.launch_impulse * 0.4F);
+      Game::Commander::begin_flight(*commander, lift);
+    }
+    return;
+  }
   auto* target_transform = target.get_component<Engine::Core::TransformComponent>();
   auto const* attacker_transform =
       attacker.get_component<Engine::Core::TransformComponent>();
@@ -107,32 +118,38 @@ void apply_authored_action_reaction(
     const CombatHitResult& result,
     const QVector3D& contact_point,
     float contact_speed) {
-  if (!result.applied || is_building(&target)) {
+  if (!result.applied() || result.damage.blocked() || is_building(&target)) {
     return;
+  }
+  auto const& reaction = definition.reaction;
+  if (reaction.launch_impulse > 0.0F && result.damage.queued_soldier_casualties > 0) {
+    launch_new_casualties(target,
+                          attacker,
+                          result.damage.queued_soldier_casualties,
+                          reaction.launch_impulse);
   }
   if (result.contact.target_soldier_slot !=
           Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot &&
       FormationCombat::has_formation_slots(target)) {
-    // Slot reactions and casualty timelines already own this contact.
+    // Only the struck soldier reacts. Never lift or stagger his whole unit.
     return;
   }
   apply_hit_stop(target, definition);
-  // An action that carries no poise damage staggers on contact; the rest have
-  // to spend the target's poise first.
-  bool const poise_broken = definition.damage.posture_damage <= 0.0F ||
-                            spend_poise(target, definition.damage.posture_damage);
-  if (poise_broken && definition.reaction.stagger_seconds > 0.0F) {
+  auto const* fighter = attacker.get_component<Engine::Core::CommanderComponent>();
+  bool const linked_launcher =
+      definition.role == CombatActions::CommanderActionRole::Launcher &&
+      fighter != nullptr && fighter->combo_step > 0;
+  // Damage already tested the defender's poise, including any opening.
+  // A clean launcher earned through a previous hit bypasses that check.
+  if (!linked_launcher && definition.damage.posture_damage > 0.0F &&
+      !result.damage.poise_broken) {
+    return;
+  }
+  if (reaction.stagger_seconds > 0.0F) {
     stagger_target(world, attacker, target, definition, contact_point, contact_speed);
   }
-  if (poise_broken && definition.reaction.launch_impulse > 0.0F) {
+  if (reaction.launch_impulse > 0.0F) {
     launch_target(attacker, target, definition);
-  }
-  if (definition.reaction.launch_impulse > 0.0F &&
-      result.queued_soldier_casualties > 0) {
-    launch_new_casualties(target,
-                          attacker,
-                          result.queued_soldier_casualties,
-                          definition.reaction.launch_impulse);
   }
 }
 

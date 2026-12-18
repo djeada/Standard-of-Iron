@@ -149,13 +149,14 @@ auto build_mesh_nodes(std::uint8_t wanted_lod) -> std::vector<MeshNode> {
   for (std::size_t i = 2U; i + 2U < k_body_rings.size(); i += 3U) {
     auto const& ring = k_body_rings[i];
     for (float sign : {-1.0F, 1.0F}) {
-      nodes.push_back(
-          ellipsoid("sheep.fleece.lock",
-                    Bone::Body,
-                    k_sheep_role_wool,
-                    {sign * ring.half_width * 0.58F, ring.y + ring.top * 0.46F, ring.z},
-                    {0.060F, 0.058F, 0.082F},
-                    k_full));
+      nodes.push_back(ellipsoid("sheep.fleece.lock",
+                                Bone::Body,
+                                k_sheep_role_wool,
+                                {sign * ring.half_width * 0.54F,
+                                 ring.y + ring.top * 0.42F,
+                                 ring.z + sign * 0.014F},
+                                {0.057F, 0.054F, 0.092F},
+                                k_full));
     }
   }
 
@@ -163,13 +164,14 @@ auto build_mesh_nodes(std::uint8_t wanted_lod) -> std::vector<MeshNode> {
     auto const& ring = k_body_rings[i];
     float const swell = 1.0F + (0.12F * std::sin(static_cast<float>(i) * 1.7F));
     for (float sign : {-1.0F, 1.0F}) {
-      nodes.push_back(ellipsoid(
-          "sheep.fleece.flank",
-          Bone::Body,
-          k_sheep_role_wool,
-          {sign * ring.half_width * 0.84F, ring.y - (ring.bottom * 0.26F), ring.z},
-          QVector3D(0.052F, 0.064F, 0.076F) * swell,
-          k_full));
+      nodes.push_back(ellipsoid("sheep.fleece.flank",
+                                Bone::Body,
+                                k_sheep_role_wool,
+                                {sign * ring.half_width * 0.76F,
+                                 ring.y - (ring.bottom * 0.20F),
+                                 ring.z - sign * 0.018F},
+                                QVector3D(0.048F, 0.078F, 0.093F) * swell,
+                                k_full));
     }
   }
   for (std::size_t i = 4U; i + 4U < k_body_rings.size(); i += 3U) {
@@ -296,7 +298,7 @@ auto build_mesh_nodes(std::uint8_t wanted_lod) -> std::vector<MeshNode> {
   for (float sign : {-1.0F, 1.0F}) {
     nodes.push_back(ellipsoid("sheep.nostril",
                               Bone::Head,
-                              k_sheep_role_eye,
+                              k_sheep_role_nose,
                               bind.muzzle + facing * 0.018F + side * (sign * 0.022F) +
                                   head_up * 0.012F,
                               {0.008F, 0.007F, 0.009F},

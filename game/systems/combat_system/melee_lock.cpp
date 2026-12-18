@@ -13,6 +13,7 @@
 #include "attack_control.h"
 #include "combat_types.h"
 #include "combat_utils.h"
+#include "mounted_charge_processor.h"
 #include "structure_combat.h"
 #include "target_assignment.h"
 #include "target_rules.h"
@@ -379,10 +380,8 @@ auto enter_melee_lock(Engine::Core::Entity* attacker,
 
   auto charge_precedes_melee = [](Engine::Core::Entity* entity) {
     auto const* charge = entity->get_component<Engine::Core::MountedChargeComponent>();
-    return charge != nullptr &&
-           (charge->intent_requested ||
-            charge->state == Engine::Core::MountedChargeState::Charging ||
-            charge->state == Engine::Core::MountedChargeState::ImpactActive);
+    return (charge != nullptr && charge->intent_requested) ||
+           mounted_charge_in_progress(*entity);
   };
   if (charge_precedes_melee(attacker) || charge_precedes_melee(target)) {
     return false;

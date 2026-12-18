@@ -90,6 +90,8 @@ set_target_properties(soi_headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_
 # Hosts or joins a lockstep skirmish and takes one-line commands on a local
 # port, so a script or an agent can play against another peer.
 add_executable(soi_netplay netplay/main.cpp netplay/match_view.cpp)
+# Headless melee uses the same baked weapon sockets as graphical clients.
+add_dependencies(soi_netplay bake_creature_assets)
 target_link_libraries(
     soi_netplay
     PRIVATE

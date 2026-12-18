@@ -1,6 +1,7 @@
 #include "picking_service.h"
 
 #include <qglobal.h>
+#include <qmath.h>
 #include <qpoint.h>
 #include <qvectornd.h>
 
@@ -8,6 +9,7 @@
 #include <atomic>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <vector>
 
 #include "../core/component_gameplay.h"
@@ -64,6 +66,34 @@ auto ray_hits_terrain(const Game::Map::TerrainService& terrain_service,
     prev_delta = delta;
   }
   return -1.0F;
+}
+
+auto ray_enters_wall_body(const QVector3D& start,
+                          const QVector3D& direction,
+                          bool runs_x,
+                          float max_t) -> float {
+  float const half_x = runs_x ? 1.0F : k_wall_body_half_width;
+  float const half_z = runs_x ? k_wall_body_half_width : 1.0F;
+  float const lo[3] = {-half_x, 0.0F, -half_z};
+  float const hi[3] = {half_x, WallWalk::k_crest_height, half_z};
+  float enter = 0.0F;
+  float leave = max_t;
+  for (int axis = 0; axis < 3; ++axis) {
+    if (std::abs(direction[axis]) < 1.0e-6F) {
+      if (start[axis] < lo[axis] || start[axis] > hi[axis]) {
+        return -1.0F;
+      }
+      continue;
+    }
+    float const a = (lo[axis] - start[axis]) / direction[axis];
+    float const b = (hi[axis] - start[axis]) / direction[axis];
+    enter = std::max(enter, std::min(a, b));
+    leave = std::min(leave, std::max(a, b));
+    if (enter > leave) {
+      return -1.0F;
+    }
+  }
+  return enter;
 }
 
 } // namespace
@@ -133,28 +163,8 @@ auto PickingService::ray_hits_wall_walk(const Engine::Core::World& world,
     }
   };
   auto try_wall_body = [&](float node_x, float node_z, float base_y, bool runs_x) {
-    QVector3D const start = origin - QVector3D(node_x, base_y, node_z);
-    float const half_x = runs_x ? 1.0F : k_wall_body_half_width;
-    float const half_z = runs_x ? k_wall_body_half_width : 1.0F;
-    float const lo[3] = {-half_x, 0.0F, -half_z};
-    float const hi[3] = {half_x, WW::k_crest_height, half_z};
-    float enter = 0.0F;
-    float leave = max_t;
-    for (int axis = 0; axis < 3; ++axis) {
-      if (std::abs(direction[axis]) < 1.0e-6F) {
-        if (start[axis] < lo[axis] || start[axis] > hi[axis]) {
-          return;
-        }
-        continue;
-      }
-      float const a = (lo[axis] - start[axis]) / direction[axis];
-      float const b = (hi[axis] - start[axis]) / direction[axis];
-      enter = std::max(enter, std::min(a, b));
-      leave = std::min(leave, std::max(a, b));
-      if (enter > leave) {
-        return;
-      }
-    }
+    float const enter = ray_enters_wall_body(
+        origin - QVector3D(node_x, base_y, node_z), direction, runs_x, max_t);
     if (enter > 0.0F && (best < 0.0F || enter < best)) {
       best = enter;
     }
@@ -192,6 +202,52 @@ auto PickingService::ray_hits_wall_walk(const Engine::Core::World& world,
              WW::k_deck_height);
   }
   return best;
+}
+
+auto PickingService::pick_own_wall(const Engine::Core::World& world,
+                                   const Game::Map::TerrainService& terrain,
+                                   const Render::GL::Camera& cam,
+                                   int view_w,
+                                   int view_h,
+                                   const QPointF& screen_pt,
+                                   int owner_id) -> std::optional<QVector3D> {
+  QVector3D origin;
+  QVector3D direction;
+  if (view_w <= 0 || view_h <= 0 ||
+      !cam.screen_to_world_ray(screen_pt.x(),
+                               screen_pt.y(),
+                               qreal(view_w),
+                               qreal(view_h),
+                               origin,
+                               direction)) {
+    return std::nullopt;
+  }
+  float nearest = std::max(cam.get_far(), 1.0F);
+  std::optional<QVector3D> picked;
+  for (auto [id, unit, transform, wall] :
+       const_cast<Engine::Core::World&>(world)
+           .view<const Engine::Core::UnitComponent,
+                 const Engine::Core::TransformComponent,
+                 const Engine::Core::WallSegmentComponent>()) {
+    (void)id;
+    (void)wall;
+    if (unit.owner_id != owner_id || unit.health <= 0 ||
+        unit.spawn_type != Game::Units::SpawnType::WallSegment) {
+      continue;
+    }
+    QVector3D node(transform.position.x, transform.position.y, transform.position.z);
+    if (terrain.is_initialized()) {
+      node.setY(terrain.sample_surface_height(node.x(), node.z(), node.y()).world_y);
+    }
+    bool const runs_x =
+        std::abs(std::cos(qDegreesToRadians(transform.rotation.y))) > 0.5F;
+    float const enter = ray_enters_wall_body(origin - node, direction, runs_x, nearest);
+    if (enter > 0.0F) {
+      nearest = enter;
+      picked = node;
+    }
+  }
+  return picked;
 }
 
 auto PickingService::world_to_screen(const Render::GL::Camera& cam,

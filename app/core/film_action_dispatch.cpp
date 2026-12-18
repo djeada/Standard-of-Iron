@@ -96,6 +96,20 @@ auto base_name(const BenchmarkAction& action) -> QString {
   return name;
 }
 
+void hide_everything_over_the_field(QQuickWindow& window) {
+  const auto* hud = window.findChild<QQuickItem*>(QStringLiteral("gameHud"));
+  if (hud == nullptr || hud->parentItem() == nullptr) {
+    qWarning() << "SOI_FILM: hide_hud found no HUD to hide";
+    return;
+  }
+  for (auto* layer : hud->parentItem()->childItems()) {
+    if (!QString::fromLatin1(layer->metaObject()->className())
+             .startsWith(QLatin1String("GameView"))) {
+      layer->setOpacity(0.0);
+    }
+  }
+}
+
 auto ground_y(float x, float z) -> float {
   return Game::Systems::PickingService::surface_height_at(x, z);
 }
@@ -351,6 +365,18 @@ void apply_benchmark_action(GameEngine* engine,
   } else if (camera != nullptr && name == QLatin1String("camera_follow")) {
     camera->follow_selection(action.argument.trimmed().toLower() !=
                              QLatin1String("off"));
+  } else if (camera != nullptr && name == QLatin1String("camera_pose")) {
+    if (numbers.size() >= 7) {
+      camera->hold_film_pose(QVector3D(numbers[0], numbers[1], numbers[2]),
+                             QVector3D(numbers[3], numbers[4], numbers[5]),
+                             numbers[6]);
+    }
+  } else if (name == QLatin1String("hide_hud")) {
+    hide_everything_over_the_field(*window);
+  } else if (name == QLatin1String("spectate")) {
+    engine->film_spectate();
+  } else if (name == QLatin1String("roll_call")) {
+    engine->film_roll_call(action.at_seconds);
   } else if (name == QLatin1String("game_speed")) {
     if (!numbers.isEmpty()) {
       engine->set_game_speed(numbers[0]);

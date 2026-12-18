@@ -18,8 +18,7 @@ namespace Game::Systems::Combat {
     -> Engine::Core::CommanderSignatureForm;
 
 [[nodiscard]] auto commander_strike_intensity(
-    const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    bool signature_strike) -> float;
+    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> float;
 
 // The near side of a body, for a blow that was not traced to a point on it.
 [[nodiscard]] auto

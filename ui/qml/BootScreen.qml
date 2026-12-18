@@ -8,7 +8,7 @@ Rectangle {
 
     anchors.fill: parent
     clip: true
-    color: "#0B0806"
+    color: Design.Theme.backgroundDeep
 
     Image {
         anchors.fill: parent
@@ -21,7 +21,7 @@ Rectangle {
 
     Rectangle {
         anchors.fill: parent
-        color: "#660B0806"
+        color: Qt.alpha(Design.Theme.backgroundDeep, 0.4)
     }
 
     Text {
@@ -29,7 +29,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Math.max(40, parent.height * 0.1)
         text: qsTranslate("LoadScreen", "Loading...")
-        color: Theme.textMain
+        color: Design.Theme.textPrimary
         font.family: Design.Typography.titleFamily
         font.capitalization: Font.AllUppercase
         font.pixelSize: Design.Typography.hero
@@ -38,7 +38,7 @@ Rectangle {
         font.kerning: true
         font.letterSpacing: Design.Typography.trackingHero
         style: Text.Outline
-        styleColor: "#120D09"
+        styleColor: Design.Theme.backgroundDeep
     }
 
     MouseArea {

@@ -49,6 +49,9 @@ void TerrainHeightMap::build_from_features(
   }
 
   terrain_build::settle_erosion(ctx);
+  m_has_hill_entrances =
+      std::find(m_hill_entrances.begin(), m_hill_entrances.end(), true) !=
+      m_hill_entrances.end();
 }
 
 namespace terrain_build {

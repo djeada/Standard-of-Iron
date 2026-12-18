@@ -13,7 +13,10 @@ Item {
 
     readonly property var selected: (selected_index >= 0 && selected_index < missions.length) ? missions[selected_index] : null
     readonly property var selected_objective_lines: objective_lines(selected)
-    readonly property bool compact: layout.compact
+    readonly property string field_notes: selected && selected.teaching_goal ? selected.teaching_goal : ""
+    readonly property string cargo: selected && selected.cargo ? selected.cargo.join("  ·  ") : ""
+
+    readonly property bool compact: stage.width < Design.A11y.scaled(560)
     readonly property bool shallow: layout.shallow
     // Brass marks what is picked; green is kept for what is already won.
     readonly property color selected_tone: Design.Theme.accent
@@ -41,6 +44,20 @@ Item {
             game.setup.load_missions();
         missions = game.setup.missions || [];
         clamp_selection();
+    }
+
+    Component {
+        id: surveyMap
+
+        MapPreview {
+            objectName: "missionReconnaissanceMap"
+            color: Design.Theme.backgroundDeep
+            border.color: Design.Theme.borderSubtle
+            border.width: Design.Metrics.borderThin
+            legend_text: ""
+            map_path: root.selected && root.selected.map_path ? String(root.selected.map_path) : ""
+            player_configs: root.preview_configs(root.selected)
+        }
     }
 
     function clamp_selection() {
@@ -86,7 +103,14 @@ Item {
             var is_struct = !!unit.is_structure;
             if (want_structures !== undefined && is_struct !== check_structures)
                 continue;
-            parts.push(qsTr("%1 × %2").arg(Design.Numerals.grouped(unit.count)).arg(Design.Icons.humanise(String(unit.type))));
+            if (unit.commander && unit.count === 1) {
+                parts.push(unit.commander);
+                continue;
+            }
+            var label = EconomyGuide.item_label(String(unit.type));
+            if (label === unit.type)
+                label = Design.Icons.humanise(String(unit.type));
+            parts.push(qsTr("%1 × %2").arg(Design.Numerals.grouped(unit.count)).arg(label));
         }
         return parts.join(", ");
     }
@@ -99,7 +123,7 @@ Item {
             var stock = mission.starting_resources[i];
             if (!stock)
                 continue;
-            parts.push(qsTr("%1 %2").arg(Design.Numerals.grouped(stock.amount)).arg(Design.Icons.humanise(String(stock.type))));
+            parts.push(qsTr("%1 %2").arg(Design.Numerals.grouped(stock.amount)).arg(EconomyGuide.resource_label(String(stock.type))));
         }
         return parts.join(", ");
     }
@@ -109,7 +133,7 @@ Item {
             return "";
         if (root.objective_lines(mission).length < 2)
             return qsTr("Orders");
-        return String(mission.victory_mode).toLowerCase() === "any" ? qsTr("Orders — any one of these ends it") : qsTr("Orders — all of them, or none");
+        return String(mission.victory_mode).toLowerCase() === "any" ? qsTr("Complete any one order") : qsTr("Complete all orders");
     }
 
     function field_size(mission) {
@@ -211,9 +235,8 @@ Item {
         id: layout
 
         art: StyleGuide.backdrops[2]
-        eyebrow: qsTr("FIELD ORDERS · SECOND PUNIC WAR")
         title: qsTr("Missions")
-        subtitle: qsTr("One small field, one order to carry out. No campaign to lose, no second army to worry about.")
+        subtitle: qsTr("Choose a standalone battle. Win on a higher difficulty to earn more stars.")
         accessibleName: qsTr("Mission orders")
         listTitle: qsTr("Dispatches")
         listCount: root.missions.length > 0 ? qsTr("%1 / %2").arg(Design.Numerals.grouped(root.completed_count)).arg(Design.Numerals.grouped(root.missions.length)) : ""
@@ -251,7 +274,7 @@ Item {
                     objectName: "missionListScrollBar"
                 }
 
-                delegate: Rectangle {
+                delegate: Item {
                     id: row
 
                     required property int index
@@ -262,21 +285,16 @@ Item {
 
                     width: Math.max(0, mission_list.width - mission_list.gutter)
                     implicitHeight: Math.max(Design.A11y.scaled(56), row_layout.implicitHeight + Design.Metrics.space16)
-                    radius: Design.Metrics.radiusSmall
-                    color: row.is_selected ? Design.Theme.rowSelectedFill : (row_mouse.containsMouse ? Design.Theme.rowHoverFill : "transparent")
                     Accessible.role: Accessible.ListItem
                     Accessible.name: row.modelData ? String(row.modelData.title) : ""
                     Accessible.description: row.is_done ? row_stars.description : root.mission_meta(row.modelData)
                     Accessible.selected: row.is_selected
 
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        width: Design.Metrics.space4
-                        radius: width / 2
-                        color: Design.Theme.accent
-                        visible: row.is_selected
+                    Design.IronRowFace {
+                        anchors.fill: parent
+                        visible: row.is_selected || row_mouse.containsMouse
+                        selected: row.is_selected
+                        hovered: row_mouse.containsMouse
                     }
 
                     RowLayout {
@@ -308,7 +326,7 @@ Item {
                                 objectName: "missionRowTitle"
                                 Layout.fillWidth: true
                                 text: row.modelData ? String(row.modelData.title) : ""
-                                color: Design.Theme.textPrimary
+                                color: row.is_selected ? Design.Theme.accent : Design.Theme.textPrimary
                                 font.family: Design.Typography.displayFamily
                                 font.pixelSize: Design.Typography.body
                                 font.weight: Design.Typography.bold
@@ -361,12 +379,6 @@ Item {
                             root.start_selected();
                         }
                     }
-
-                    Behavior on color  {
-                        ColorAnimation {
-                            duration: Design.Motion.fast
-                        }
-                    }
                 }
             }
         ]
@@ -415,254 +427,279 @@ Item {
             wrapMode: Text.WordWrap
         }
 
-        ColumnLayout {
+        RowLayout {
             id: stage
 
             anchors.fill: parent
             spacing: layout.gap
             visible: root.selected !== null
 
-            RowLayout {
+            ColumnLayout {
                 Layout.fillWidth: true
+                Layout.fillHeight: true
                 spacing: Design.Metrics.space16
 
-                ColumnLayout {
+                RowLayout {
                     Layout.fillWidth: true
-                    spacing: Design.Metrics.space4
+                    spacing: Design.Metrics.space16
 
-                    Text {
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        text: root.selected ? String(root.selected.title) : ""
-                        color: Design.Theme.textPrimary
-                        font.family: Design.Typography.displayFamily
-                        font.pixelSize: root.shallow ? Design.Typography.heading : Design.Typography.title
-                        font.weight: Design.Typography.bold
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Design.Metrics.space8
-
-                        Design.IronBadge {
-                            objectName: "missionPlayerFactionBadge"
-                            visible: root.player_faction_label(root.selected).length > 0
-                            text: root.player_faction_label(root.selected)
-                            tone: Design.Theme.accent
-                        }
+                        spacing: Design.Metrics.space4
 
                         Text {
                             Layout.fillWidth: true
-                            text: root.mission_meta(root.selected)
-                            color: Design.Theme.textSecondary
-                            font.family: Design.Typography.family
-                            font.pixelSize: Design.Typography.label
+                            text: root.selected ? String(root.selected.title) : ""
+                            color: Design.Theme.textPrimary
+                            font.family: Design.Typography.displayFamily
+                            font.pixelSize: root.shallow ? Design.Typography.heading : Design.Typography.title
+                            font.weight: Design.Typography.bold
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
                             elide: Text.ElideRight
                         }
-                    }
-                }
 
-                ColumnLayout {
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: Design.Metrics.space4
-                    visible: !!(root.selected && root.selected.completed)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Design.Metrics.space8
 
-                    DifficultyStars {
-                        id: selected_stars
-
-                        objectName: "missionCompletionStars"
-                        Layout.alignment: Qt.AlignRight
-                        completed: !!(root.selected && root.selected.completed)
-                        difficulty_id: root.selected && root.selected.completed_difficulty ? root.selected.completed_difficulty : ""
-                        star_size: Design.A11y.scaled(22)
-                    }
-
-                    Text {
-                        objectName: "missionCarriedOutNote"
-                        Layout.alignment: Qt.AlignRight
-                        text: selected_stars.description
-                        color: root.status_tone
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        font.weight: Design.Typography.medium
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                spacing: layout.gap
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: Design.Metrics.space16
-
-                    Item {
-                        id: selected_objectives
-
-                        readonly property var lines: root.selected_objective_lines
-                        readonly property int height_cap: Math.min(root.shallow ? Design.A11y.scaled(120) : Design.A11y.scaled(200), Math.round(stage.height * 0.36))
-
-                        objectName: "selectedMissionObjectives"
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Math.min(objectives_list.implicitHeight, selected_objectives.height_cap)
-                        Layout.minimumHeight: Layout.preferredHeight
-                        visible: selected_objectives.lines.length > 0
-                        Accessible.role: Accessible.Pane
-                        Accessible.name: root.orders_heading(root.selected)
-                        Accessible.description: selected_objectives.lines.join(". ")
-
-                        Flickable {
-                            id: objectives_scroll
-
-                            anchors.fill: parent
-                            clip: true
-                            contentWidth: width
-                            contentHeight: objectives_list.implicitHeight
-                            flickableDirection: Flickable.VerticalFlick
-                            boundsBehavior: Flickable.StopAtBounds
-                            interactive: contentHeight > height
-
-                            ScrollBar.vertical: Design.IronScrollBar {
-                                objectName: "selectedMissionObjectivesScrollBar"
+                            Design.IronBadge {
+                                objectName: "missionPlayerFactionBadge"
+                                visible: root.player_faction_label(root.selected).length > 0
+                                text: root.player_faction_label(root.selected)
+                                tone: Design.Theme.accent
                             }
-
-                            MissionOrderList {
-                                id: objectives_list
-
-                                objectName: "selectedMissionObjectivesList"
-                                width: Math.max(0, objectives_scroll.width - briefing_scroll.gutter)
-                                heading: root.orders_heading(root.selected)
-                                heading_color: root.selected_tone
-                                marker: "◆"
-                                lines: selected_objectives.lines
-                            }
-                        }
-                    }
-
-                    Flickable {
-                        id: briefing_scroll
-
-                        objectName: "missionBriefing"
-
-                        readonly property int gutter: Design.Metrics.scrollBarThickness + Design.Metrics.space4
-
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        clip: true
-                        contentWidth: width
-                        contentHeight: briefing_column.implicitHeight
-                        flickableDirection: Flickable.VerticalFlick
-                        boundsBehavior: Flickable.StopAtBounds
-
-                        function scroll_by_wheel(angle_delta) {
-                            var limit = Math.max(0, briefing_scroll.contentHeight - briefing_scroll.height);
-                            var step = (angle_delta / 120) * Design.Metrics.space24 * 2;
-                            briefing_scroll.contentY = Math.max(0, Math.min(limit, briefing_scroll.contentY - step));
-                        }
-
-                        ScrollBar.vertical: Design.IronScrollBar {
-                            objectName: "missionBriefingScrollBar"
-                        }
-
-                        ColumnLayout {
-                            id: briefing_column
-
-                            width: Math.max(0, briefing_scroll.width - briefing_scroll.gutter)
-                            spacing: Design.Metrics.space16
 
                             Text {
                                 Layout.fillWidth: true
-                                visible: text.length > 0
-                                text: root.selected && root.selected.summary ? String(root.selected.summary) : ""
+                                text: root.mission_meta(root.selected)
                                 color: Design.Theme.textSecondary
-                                font.family: Design.Typography.displayFamily
-                                font.pixelSize: Design.Typography.body
-                                lineHeight: 1.15
-                                wrapMode: Text.WordWrap
+                                font.family: Design.Typography.family
+                                font.pixelSize: Design.Typography.label
+                                elide: Text.ElideRight
                             }
+                        }
+                    }
 
-                            MissionOrderList {
-                                Layout.fillWidth: true
-                                heading: qsTr("Worth doing as well")
-                                heading_color: Design.Theme.warning
-                                marker: "◆"
-                                lines: root.bonus_lines(root.selected)
-                            }
+                    ColumnLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: Design.Metrics.space4
+                        visible: !!(root.selected && root.selected.completed)
 
-                            MissionOrderList {
-                                Layout.fillWidth: true
-                                heading: qsTr("You bring")
-                                heading_color: Design.Theme.textSecondary
-                                marker: Design.Icons.formation
-                                lines: root.starting_force_text(root.selected, false).length > 0 ? [root.starting_force_text(root.selected, false)] : []
-                            }
+                        DifficultyStars {
+                            id: selected_stars
 
-                            MissionOrderList {
-                                Layout.fillWidth: true
-                                heading: qsTr("Garrison & works")
-                                heading_color: Design.Theme.textSecondary
-                                marker: Design.Icons.build
-                                lines: root.starting_force_text(root.selected, true).length > 0 ? [root.starting_force_text(root.selected, true)] : []
-                            }
+                            objectName: "missionCompletionStars"
+                            Layout.alignment: Qt.AlignRight
+                            completed: !!(root.selected && root.selected.completed)
+                            difficulty_id: root.selected && root.selected.completed_difficulty ? root.selected.completed_difficulty : ""
+                            star_size: Design.A11y.scaled(22)
+                        }
 
-                            MissionOrderList {
-                                Layout.fillWidth: true
-                                heading: qsTr("You start with")
-                                heading_color: Design.Theme.textSecondary
-                                marker: Design.Icons.collect
-                                lines: root.starting_supplies_text(root.selected).length > 0 ? [root.starting_supplies_text(root.selected)] : [qsTr("Nothing in the stores. Everything you spend, you gather first.")]
-                            }
-
-                            MissionOrderList {
-                                Layout.fillWidth: true
-                                heading: qsTr("Defeat conditions")
-                                heading_color: Design.Theme.danger
-                                marker: Design.Icons.warning
-                                lines: root.failure_lines(root.selected)
-                            }
+                        Text {
+                            objectName: "missionCarriedOutNote"
+                            Layout.alignment: Qt.AlignRight
+                            text: selected_stars.description
+                            color: root.status_tone
+                            font.family: Design.Typography.family
+                            font.pixelSize: Design.Typography.caption
+                            font.weight: Design.Typography.medium
                         }
                     }
                 }
 
                 Item {
-                    id: field_preview_frame
+                    id: selected_objectives
 
-                    readonly property int side: Math.round(Math.min(stage.width * 0.42, Design.A11y.scaled(460)))
-                    // The frame takes the map's own shape, so no bars are drawn beside it.
-                    readonly property real aspect: root.selected && root.selected.map_width > 0 && root.selected.map_height > 0 ? Math.max(0.5, Math.min(1, root.selected.map_height / root.selected.map_width)) : 1
+                    readonly property var lines: root.selected_objective_lines
+                    readonly property int height_cap: Math.min(root.shallow ? Design.A11y.scaled(120) : Design.A11y.scaled(200), Math.round(stage.height * 0.36))
 
-                    objectName: "missionFieldPreviewFrame"
-                    Layout.preferredWidth: side
-                    Layout.maximumWidth: side
-                    Layout.preferredHeight: Math.round(side * aspect)
-                    Layout.maximumHeight: Layout.preferredHeight
-                    Layout.fillHeight: true
-                    Layout.alignment: Qt.AlignTop
-                    visible: !root.compact
+                    objectName: "selectedMissionObjectives"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.min(objectives_list.implicitHeight, selected_objectives.height_cap)
+                    Layout.minimumHeight: Layout.preferredHeight
+                    visible: selected_objectives.lines.length > 0
+                    Accessible.role: Accessible.Pane
+                    Accessible.name: root.orders_heading(root.selected)
+                    Accessible.description: selected_objectives.lines.join(". ")
 
-                    MouseArea {
+                    Flickable {
+                        id: objectives_scroll
+
                         anchors.fill: parent
-                        acceptedButtons: Qt.NoButton
-                        onWheel: function (wheel) {
-                            briefing_scroll.scroll_by_wheel(wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.pixelDelta.y * 4);
-                            wheel.accepted = true;
+                        clip: true
+                        contentWidth: width
+                        contentHeight: objectives_list.implicitHeight
+                        flickableDirection: Flickable.VerticalFlick
+                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: contentHeight > height
+
+                        ScrollBar.vertical: Design.IronScrollBar {
+                            objectName: "selectedMissionObjectivesScrollBar"
+                        }
+
+                        MissionOrderList {
+                            id: objectives_list
+
+                            objectName: "selectedMissionObjectivesList"
+                            width: Math.max(0, objectives_scroll.width - briefing_scroll.gutter)
+                            heading: root.orders_heading(root.selected)
+                            heading_color: root.selected_tone
+                            marker: "◆"
+                            lines: selected_objectives.lines
                         }
                     }
+                }
 
-                    MapPreview {
-                        anchors.fill: parent
-                        color: Design.Theme.backgroundDeep
-                        border.color: Design.Theme.borderSubtle
-                        border.width: Design.Metrics.borderThin
-                        legend_text: ""
-                        map_path: root.selected ? String(root.selected.map_path) : ""
-                        player_configs: root.preview_configs(root.selected)
+                Flickable {
+                    id: briefing_scroll
+
+                    objectName: "missionBriefing"
+
+                    readonly property int gutter: Design.Metrics.scrollBarThickness + Design.Metrics.space4
+
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    contentWidth: width
+                    contentHeight: briefing_column.implicitHeight
+                    flickableDirection: Flickable.VerticalFlick
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    function scroll_by_wheel(angle_delta) {
+                        var limit = Math.max(0, briefing_scroll.contentHeight - briefing_scroll.height);
+                        var step = (angle_delta / 120) * Design.Metrics.space24 * 2;
+                        briefing_scroll.contentY = Math.max(0, Math.min(limit, briefing_scroll.contentY - step));
                     }
+
+                    ScrollBar.vertical: Design.IronScrollBar {
+                        objectName: "missionBriefingScrollBar"
+                    }
+
+                    ColumnLayout {
+                        id: briefing_column
+
+                        width: Math.max(0, briefing_scroll.width - briefing_scroll.gutter)
+                        spacing: Design.Metrics.space16
+
+                        Loader {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: Math.min(briefing_column.width, Math.floor(Design.A11y.scaled(205) / atlas.aspect))
+                            Layout.preferredHeight: active ? Math.round(width * atlas.aspect) : 0
+                            active: root.compact && !!root.selected && !!root.selected.map_path
+                            visible: active
+                            sourceComponent: surveyMap
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            visible: text.length > 0
+                            text: root.selected && root.selected.summary ? String(root.selected.summary) : ""
+                            color: Design.Theme.textPrimary
+                            font.family: Design.Typography.displayFamily
+                            font.pixelSize: Design.Typography.body
+                            lineHeight: 1.15
+                            wrapMode: Text.WordWrap
+                        }
+
+                        MissionOrderList {
+                            Layout.fillWidth: true
+                            visible: root.field_notes.length > 0 && !atlas.showNotes
+                            heading: qsTr("Field notes")
+                            heading_color: Design.Theme.accent
+                            marker: Design.Icons.commander
+                            lines: [root.field_notes]
+                        }
+
+                        MissionOrderList {
+                            Layout.fillWidth: true
+                            heading: qsTr("Optional objectives")
+                            heading_color: Design.Theme.warning
+                            marker: "◆"
+                            lines: root.bonus_lines(root.selected)
+                        }
+
+                        MissionOrderList {
+                            Layout.fillWidth: true
+                            heading: qsTr("Starting force")
+                            heading_color: Design.Theme.textSecondary
+                            marker: Design.Icons.formation
+                            lines: root.starting_force_text(root.selected, false).length > 0 ? [root.starting_force_text(root.selected, false)] : []
+                        }
+
+                        MissionOrderList {
+                            Layout.fillWidth: true
+                            heading: qsTr("Friendly buildings")
+                            heading_color: Design.Theme.textSecondary
+                            marker: Design.Icons.build
+                            lines: root.starting_force_text(root.selected, true).length > 0 ? [root.starting_force_text(root.selected, true)] : []
+                        }
+
+                        MissionOrderList {
+                            Layout.fillWidth: true
+                            heading: root.cargo ? qsTr("Cargo") : qsTr("You start with")
+                            heading_color: Design.Theme.textSecondary
+                            marker: root.cargo ? Design.Icons.deliver : Design.Icons.collect
+                            lines: root.cargo ? [root.cargo] : root.starting_supplies_text(root.selected).length > 0 ? [root.starting_supplies_text(root.selected)] : [qsTr("Nothing in the stores. Everything you spend, you gather first.")]
+                        }
+
+                        MissionOrderList {
+                            Layout.fillWidth: true
+                            heading: qsTr("Defeat conditions")
+                            heading_color: Design.Theme.danger
+                            marker: Design.Icons.warning
+                            lines: root.failure_lines(root.selected)
+                        }
+                    }
+                }
+            }
+
+            // Give the survey its true aspect ratio. When the notes would
+            // squeeze the map, move them into the scrollable dispatch.
+            Item {
+                id: atlas
+
+                readonly property bool showNotes: visible && root.field_notes.length > 0 && notes.implicitHeight + layout.gap < height * 0.50
+                readonly property real availableHeight: Math.max(0, height - (showNotes ? notes.implicitHeight + layout.gap : 0))
+                readonly property real aspect: root.selected && root.selected.map_width > 0 && root.selected.map_height > 0 ? root.selected.map_height / root.selected.map_width : 1
+
+                Layout.preferredWidth: Math.round(Math.min(stage.width * 0.43, Design.A11y.scaled(480)))
+                Layout.maximumWidth: Layout.preferredWidth
+                Layout.fillHeight: true
+                visible: !root.compact
+
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.NoButton
+                    onWheel: function (wheel) {
+                        briefing_scroll.scroll_by_wheel(wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.pixelDelta.y * 4);
+                        wheel.accepted = true;
+                    }
+                }
+
+                Loader {
+                    id: field_preview_frame
+
+                    objectName: "missionFieldPreviewFrame"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: Math.min(parent.width, Math.floor(atlas.availableHeight / atlas.aspect))
+                    height: Math.round(width * atlas.aspect)
+                    active: !root.compact
+                    sourceComponent: surveyMap
+                }
+
+                MissionOrderList {
+                    id: notes
+
+                    objectName: "missionFieldNotes"
+                    anchors.top: field_preview_frame.bottom
+                    anchors.topMargin: layout.gap
+                    width: parent.width
+                    visible: atlas.showNotes
+                    heading: qsTr("Field notes")
+                    heading_color: Design.Theme.accent
+                    marker: Design.Icons.commander
+                    lines: [root.field_notes]
                 }
             }
         }

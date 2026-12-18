@@ -2,20 +2,14 @@
 
 #include <algorithm>
 
-#include "game/commander/commander_sight.h"
 #include "game/commander/commander_targeting.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
 #include "game/systems/combat_system/target_rules.h"
+#include "game/systems/rpg_combat_system/commander_sight.h"
 
 namespace Game::Commander {
-
-namespace {
-
-constexpr float k_commander_attack_cone_dot = 0.45F;
-
-} // namespace
 
 auto PrimaryScan::eligible_samples(Engine::Core::EntityID entity_id) const
     -> std::vector<Game::Systems::RpgCombat::SoldierTarget> {
@@ -37,12 +31,16 @@ auto PrimaryScan::eligible_samples(Engine::Core::EntityID entity_id) const
 
 auto PrimaryScan::choose_sample(Engine::Core::EntityID entity_id,
                                 std::uint16_t preferred_slot,
-                                float minimum_facing) const
+                                float minimum_facing,
+                                bool require_slot) const
     -> std::optional<Game::Systems::RpgCombat::SoldierTarget> {
   auto samples = eligible_samples(entity_id);
   std::optional<Game::Systems::RpgCombat::SoldierTarget> best;
   float best_score = -1000000.0F;
   for (auto const& sample : samples) {
+    if (require_slot && sample.soldier_slot != preferred_slot) {
+      continue;
+    }
     QVector3D to_target = sample.position - origin;
     to_target.setY(0.0F);
     float const distance = to_target.length();
@@ -68,17 +66,24 @@ auto PrimaryScan::choose_sample(Engine::Core::EntityID entity_id,
   return best;
 }
 
-auto PrimaryScan::best_in_world() const
+auto PrimaryScan::best_in_world(float minimum_facing) const
     -> std::optional<Game::Systems::RpgCombat::SoldierTarget> {
   std::optional<Game::Systems::RpgCombat::SoldierTarget> best;
   float best_score = -1000000.0F;
-  for (auto* candidate : world.collect_entities_with<Engine::Core::UnitComponent>()) {
-    if (candidate == nullptr || candidate == commander) {
-      continue;
-    }
-    auto target = choose_sample(candidate->get_id(),
-                                CommanderTargeting::k_no_slot,
-                                k_commander_attack_cone_dot);
+  std::vector<Engine::Core::EntityID> nearby;
+  auto& spatial = world.spatial_index();
+  spatial.refresh(world);
+  spatial.for_each_in_radius(origin.x(),
+                             origin.z(),
+                             max_range + k_formation_reach,
+                             [&](const Engine::Core::WorldSpatialIndex::Entry& entry) {
+                               if (entry.id != commander->get_id() &&
+                                   entry.health > 0) {
+                                 nearby.push_back(entry.id);
+                               }
+                             });
+  for (auto const id : nearby) {
+    auto target = choose_sample(id, CommanderTargeting::k_no_slot, minimum_facing);
     if (!target.has_value()) {
       continue;
     }
@@ -87,7 +92,7 @@ auto PrimaryScan::best_in_world() const
     float const distance = to_target.length();
     to_target /= std::max(distance, 0.0001F);
     float const score = (QVector3D::dotProduct(forward, to_target) * 10.0F) - distance;
-    if (score > best_score) {
+    if (score > best_score || (score == best_score && best && id < best->entity_id)) {
       best_score = score;
       best = *target;
     }
@@ -120,16 +125,13 @@ auto commander_reach(const Engine::Core::Entity& commander,
 auto pick_primary(const PrimaryScan& scan,
                   Engine::Core::Entity& commander,
                   Engine::Core::EntityID locked_id,
-                  std::uint16_t& locked_slot,
+                  std::uint16_t locked_slot,
                   Engine::Core::EntityID soft_id,
                   std::uint16_t soft_slot)
     -> std::optional<Game::Systems::RpgCombat::SoldierTarget> {
   if (locked_id != 0) {
-    auto target = scan.choose_sample(locked_id, locked_slot, -0.05F);
-    if (target.has_value()) {
-      locked_slot = target->soldier_slot;
-    }
-    return target;
+    // Reaching a neighbouring rank mustn't move the player's explicit lock.
+    return scan.choose_sample(locked_id, locked_slot, -0.05F, true);
   }
 
   if (soft_id != 0) {

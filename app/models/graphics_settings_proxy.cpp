@@ -195,8 +195,9 @@ void GraphicsSettingsProxy::set_quality_by_name(const QString& name) {
 QString GraphicsSettingsProxy::get_quality_description() const {
   switch (Render::GraphicsSettings::instance().quality()) {
   case Render::GraphicsQuality::Low:
-    return tr("Playable on weak hardware: no cast shadows or post-processing, "
-              "sparse grass, reduced detail beyond a few metres.");
+    return tr("For older laptops and integrated graphics. Lower battlefield "
+              "resolution, simpler distant troops and sparse grass. The interface "
+              "stays sharp.");
   case Render::GraphicsQuality::Medium:
     return tr("Small cast shadows, lighter shaders, reduced detail at distance. "
               "For integrated graphics.");

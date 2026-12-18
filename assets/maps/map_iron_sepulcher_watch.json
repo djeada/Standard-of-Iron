@@ -1,6 +1,6 @@
 {
-  "name": "Iron Sepulcher Watch",
-  "description": "The shepherds' country beyond the broken gate, by night. A watch camp holds the south-west corner; four abandoned posts, four fields of old graves and the Iron Sepulcher itself lie out in the dark. Whatever post the living do not hold, the dead will take.",
+  "name": "Shepherds' Vale at Midnight",
+  "description": "Four outposts guard the valley below the Iron Sepulcher. The broken gate opens onto the waystation. Beyond it, the road forks between the old graves and Barrow Field.",
   "theme": "The dead do not rest here. Neither will you.",
   "coord_system": "grid",
   "max_troops_per_player": 300,
@@ -32,7 +32,7 @@
     "seed": 61813,
     "patch_density": 3.2,
     "patch_jitter": 0.85,
-    "plant_density": 0.55,
+    "plant_density": 0.63,
     "moisture_level": 0.7,
     "ground_irregularity_enabled": true,
     "irregularity_scale": 0.13,
@@ -795,6 +795,154 @@
           64
         ]
       ]
+    },
+    {
+      "id": "high_road",
+      "start": [
+        100,
+        128
+      ],
+      "end": [
+        109,
+        63.5
+      ],
+      "width": 2.4,
+      "style": "default",
+      "waypoints": [
+        [
+          100,
+          128
+        ],
+        [
+          99,
+          120
+        ],
+        [
+          106,
+          116
+        ],
+        [
+          111,
+          108
+        ],
+        [
+          107,
+          94
+        ],
+        [
+          103,
+          81
+        ],
+        [
+          105,
+          70
+        ],
+        [
+          109,
+          63.5
+        ]
+      ]
+    },
+    {
+      "id": "tomb_avenue",
+      "start": [
+        176,
+        116
+      ],
+      "end": [
+        176,
+        64
+      ],
+      "width": 2.7,
+      "style": "default",
+      "waypoints": [
+        [
+          176,
+          116
+        ],
+        [
+          175,
+          103
+        ],
+        [
+          173,
+          94
+        ],
+        [
+          170,
+          85
+        ],
+        [
+          173,
+          75
+        ],
+        [
+          176,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "iron_way",
+      "start": [
+        176,
+        64
+      ],
+      "end": [
+        176,
+        40
+      ],
+      "width": 3.6,
+      "style": "default",
+      "waypoints": [
+        [
+          176,
+          64
+        ],
+        [
+          176,
+          54
+        ],
+        [
+          176,
+          43
+        ],
+        [
+          176,
+          40
+        ]
+      ]
+    },
+    {
+      "id": "shepherd_path",
+      "start": [
+        52,
+        126
+      ],
+      "end": [
+        94,
+        140
+      ],
+      "width": 2.0,
+      "style": "default",
+      "waypoints": [
+        [
+          52,
+          126
+        ],
+        [
+          63,
+          132
+        ],
+        [
+          76,
+          133
+        ],
+        [
+          94,
+          140
+        ]
+      ]
     }
   ],
   "rivers": [],
@@ -812,11 +960,12 @@
     {
       "id": "p1_commander",
       "type": "roman_legion_organizer",
-      "x": 32,
-      "z": 190,
+      "x": 36,
+      "z": 188,
       "player_id": 1,
       "team_id": 1,
-      "nation": "roman_republic"
+      "nation": "roman_republic",
+      "rotation": 132
     }
   ],
   "structures": [
@@ -879,9 +1028,9 @@
   "firecamps": [
     {
       "id": "camp_fire",
-      "x": 31,
-      "z": 196,
-      "intensity": 1.25,
+      "x": 32,
+      "z": 199,
+      "intensity": 1.08,
       "radius": 4.0
     },
     {
@@ -895,22 +1044,22 @@
       "id": "gate_brazier_west",
       "x": 49.9,
       "z": 179.4,
-      "intensity": 0.8,
-      "radius": 2.4
+      "intensity": 1.45,
+      "radius": 3.4
     },
     {
       "id": "gate_brazier_east",
       "x": 46.1,
       "z": 174.6,
-      "intensity": 0.8,
-      "radius": 2.4
+      "intensity": 1.45,
+      "radius": 3.4
     },
     {
       "id": "hamlet_embers",
       "x": 68.32,
       "z": 165.97,
-      "intensity": 0.6,
-      "radius": 2.2
+      "intensity": 1.1,
+      "radius": 3
     },
     {
       "id": "chapel_lamp",
@@ -932,6 +1081,111 @@
       "z": 40,
       "intensity": 0.8,
       "radius": 2.6
+    },
+    {
+      "id": "gate_watch",
+      "x": 58,
+      "z": 167,
+      "intensity": 1.3,
+      "radius": 3.5
+    },
+    {
+      "id": "waystation_door",
+      "x": 84.88,
+      "z": 159.41,
+      "intensity": 1.4,
+      "radius": 3.2
+    },
+    {
+      "id": "barrow_turn",
+      "x": 91,
+      "z": 151,
+      "intensity": 1.05,
+      "radius": 2.7
+    },
+    {
+      "id": "west_turn",
+      "x": 59,
+      "z": 159,
+      "intensity": 1.1,
+      "radius": 2.7
+    },
+    {
+      "id": "graveyard_vigil",
+      "x": 45,
+      "z": 120,
+      "intensity": 0.8,
+      "radius": 2.4
+    },
+    {
+      "id": "barrow_lamp",
+      "x": 96,
+      "z": 125,
+      "intensity": 1.15,
+      "radius": 2.8
+    },
+    {
+      "id": "patrol_embers",
+      "x": 107,
+      "z": 85,
+      "intensity": 0.75,
+      "radius": 2.5
+    },
+    {
+      "id": "watch_crossing",
+      "x": 111,
+      "z": 60,
+      "intensity": 0.95,
+      "radius": 2.7
+    },
+    {
+      "id": "burial_road",
+      "x": 141,
+      "z": 116,
+      "intensity": 0.85,
+      "radius": 2.4
+    },
+    {
+      "id": "ruined_camp",
+      "x": 171.13,
+      "z": 109.52,
+      "intensity": 1.1,
+      "radius": 3.2
+    },
+    {
+      "id": "last_watch",
+      "x": 157.12,
+      "z": 71.68,
+      "intensity": 1.1,
+      "radius": 3.3
+    },
+    {
+      "id": "west_pyre",
+      "x": 171.5,
+      "z": 53,
+      "intensity": 1.65,
+      "radius": 4.2
+    },
+    {
+      "id": "east_pyre",
+      "x": 180.5,
+      "z": 53,
+      "intensity": 1.65,
+      "radius": 4.2
+    },
+    {
+      "id": "altar_flame_west",
+      "x": 167,
+      "z": 37,
+      "intensity": 0.9,
+      "radius": 3.0
+    },
+    {
+      "id": "altar_flame_east",
+      "x": 185,
+      "z": 37,
+      "intensity": 0.9,
+      "radius": 3.0
     }
   ],
   "world_props": [
@@ -940,7 +1194,7 @@
       "type": "ruins",
       "x": 41.5,
       "z": 168.6,
-      "scale": 1.05,
+      "scale": 1.42,
       "rotation": 0.66
     },
     {
@@ -948,7 +1202,8 @@
       "type": "ruins",
       "x": 54.5,
       "z": 185.4,
-      "rotation": 3.8
+      "rotation": 3.8,
+      "scale": 1.42
     },
     {
       "id": "chapel_nave",
@@ -986,7 +1241,7 @@
       "type": "mausoleum",
       "x": 176,
       "z": 19,
-      "scale": 1.75,
+      "scale": 1.55,
       "rotation": 0.0
     },
     {
@@ -1010,7 +1265,7 @@
       "type": "magic_shrine",
       "x": 176,
       "z": 34,
-      "scale": 1.15,
+      "scale": 1.23,
       "rotation": 0.0
     },
     {
@@ -1150,14 +1405,14 @@
     },
     {
       "type": "supply_cart",
-      "x": 55,
-      "z": 167,
+      "x": 54.78,
+      "z": 167.12,
       "rotation": 4.1
     },
     {
       "type": "graves",
       "x": 87.71,
-      "z": 137.59,
+      "z": 141.09,
       "scale": 0.99,
       "rotation": 0.293
     },
@@ -1184,8 +1439,8 @@
     },
     {
       "type": "dead_tree",
-      "x": 90.91,
-      "z": 152.48,
+      "x": 91.04,
+      "z": 152.96,
       "scale": 0.99,
       "rotation": 0.315
     },
@@ -1647,8 +1902,8 @@
     },
     {
       "type": "boulder",
-      "x": 107.6,
-      "z": 97.34,
+      "x": 105.87,
+      "z": 98.34,
       "scale": 0.93,
       "rotation": 3.309
     },
@@ -1726,49 +1981,49 @@
       "type": "statue",
       "x": 182.5,
       "z": 49.0,
-      "scale": 1.1,
+      "scale": 1.28,
       "rotation": -1.571
     },
     {
       "type": "statue",
       "x": 182.5,
       "z": 55.5,
-      "scale": 1.1,
+      "scale": 1.28,
       "rotation": -1.571
     },
     {
       "type": "statue",
       "x": 182.5,
       "z": 62.0,
-      "scale": 1.1,
+      "scale": 1.28,
       "rotation": -1.571
     },
     {
       "type": "statue",
       "x": 182.5,
       "z": 68.5,
-      "scale": 1.1,
+      "scale": 1.28,
       "rotation": -1.571
     },
     {
       "type": "statue",
       "x": 169.5,
       "z": 49.0,
-      "scale": 1.1,
+      "scale": 1.28,
       "rotation": 1.571
     },
     {
       "type": "statue",
       "x": 169.5,
       "z": 55.5,
-      "scale": 1.1,
+      "scale": 1.28,
       "rotation": 1.571
     },
     {
       "type": "statue",
       "x": 169.5,
       "z": 68.5,
-      "scale": 1.1,
+      "scale": 1.28,
       "rotation": 1.571
     },
     {
@@ -1954,7 +2209,7 @@
     },
     {
       "type": "dead_tree",
-      "x": 91,
+      "x": 90.25,
       "z": 133,
       "rotation": 3.0
     },
@@ -1968,7 +2223,7 @@
     {
       "type": "graves",
       "x": 144.62,
-      "z": 113.46,
+      "z": 114.46,
       "scale": 0.97,
       "rotation": 0.77
     },
@@ -1987,7 +2242,7 @@
     },
     {
       "type": "dead_tree",
-      "x": 109,
+      "x": 109.5,
       "z": 69,
       "rotation": 1.335
     },
@@ -2111,6 +2366,318 @@
       "z": 65.5,
       "scale": 1.0,
       "rotation": 1.48
+    },
+    {
+      "id": "barrow_altar_1",
+      "type": "magic_shrine",
+      "x": 105.91,
+      "z": 106.59,
+      "scale": 1.08,
+      "rotation": 0.244
+    },
+    {
+      "id": "gate_yews_1",
+      "type": "cypress_tree",
+      "x": 38,
+      "z": 176,
+      "scale": 1.35,
+      "rotation": 0.262
+    },
+    {
+      "id": "gate_yews_2",
+      "type": "cypress_tree",
+      "x": 61,
+      "z": 181,
+      "scale": 1.35,
+      "rotation": 2.688
+    },
+    {
+      "id": "gate_yews_3",
+      "type": "cypress_tree",
+      "x": 42,
+      "z": 161,
+      "scale": 1.4,
+      "rotation": 5.114
+    },
+    {
+      "id": "gate_yews_4",
+      "type": "cypress_tree",
+      "x": 54,
+      "z": 153,
+      "scale": 1.12,
+      "rotation": 1.257
+    },
+    {
+      "id": "burnt_grove_1",
+      "type": "dead_tree",
+      "x": 35,
+      "z": 169.73,
+      "scale": 1.4,
+      "rotation": 0.262
+    },
+    {
+      "id": "burnt_grove_2",
+      "type": "dead_tree",
+      "x": 51,
+      "z": 166,
+      "scale": 1.5,
+      "rotation": 2.688
+    },
+    {
+      "id": "burnt_grove_3",
+      "type": "dead_tree",
+      "x": 65.01,
+      "z": 186.01,
+      "scale": 1.48,
+      "rotation": 5.114
+    },
+    {
+      "id": "burnt_grove_4",
+      "type": "dead_tree",
+      "x": 77,
+      "z": 141,
+      "scale": 1.28,
+      "rotation": 1.257
+    },
+    {
+      "id": "burnt_grove_5",
+      "type": "dead_tree",
+      "x": 83,
+      "z": 138.25,
+      "scale": 1.22,
+      "rotation": 3.683
+    },
+    {
+      "id": "burnt_grove_6",
+      "type": "dead_tree",
+      "x": 103,
+      "z": 137,
+      "scale": 1.13,
+      "rotation": 6.109
+    },
+    {
+      "id": "burnt_grove_7",
+      "type": "dead_tree",
+      "x": 138,
+      "z": 56,
+      "scale": 1.32,
+      "rotation": 2.251
+    },
+    {
+      "id": "burnt_grove_8",
+      "type": "dead_tree",
+      "x": 120,
+      "z": 72,
+      "scale": 1.1,
+      "rotation": 4.677
+    },
+    {
+      "id": "lost_train_1",
+      "type": "supply_cart",
+      "x": 71.38,
+      "z": 172.65,
+      "scale": 1.11,
+      "rotation": 0.698
+    },
+    {
+      "id": "lost_train_2",
+      "type": "supply_cart",
+      "x": 98.12,
+      "z": 83.98,
+      "scale": 1.04,
+      "rotation": 5.55
+    },
+    {
+      "id": "lost_train_3",
+      "type": "supply_cart",
+      "x": 132,
+      "z": 114,
+      "scale": 0.98,
+      "rotation": 2.007
+    },
+    {
+      "id": "watch_arms_1",
+      "type": "weapon_rack",
+      "x": 81.76,
+      "z": 150.94,
+      "scale": 1,
+      "rotation": 2.182
+    },
+    {
+      "id": "watch_arms_2",
+      "type": "weapon_rack",
+      "x": 115,
+      "z": 179,
+      "scale": 1.04,
+      "rotation": 1.169
+    },
+    {
+      "id": "garland_1",
+      "type": "cypress_tree",
+      "x": 28,
+      "z": 121,
+      "scale": 1.22,
+      "rotation": 0.262
+    },
+    {
+      "id": "garland_2",
+      "type": "cypress_tree",
+      "x": 50.06,
+      "z": 120.94,
+      "scale": 1.0,
+      "rotation": 2.688
+    },
+    {
+      "id": "garland_3",
+      "type": "cypress_tree",
+      "x": 35.62,
+      "z": 91.62,
+      "scale": 1.27,
+      "rotation": 5.114
+    },
+    {
+      "id": "garland_4",
+      "type": "cypress_tree",
+      "x": 109.48,
+      "z": 131.88,
+      "scale": 1.16,
+      "rotation": 1.257
+    },
+    {
+      "id": "garland_5",
+      "type": "cypress_tree",
+      "x": 95,
+      "z": 130,
+      "scale": 1.3,
+      "rotation": 3.683
+    },
+    {
+      "id": "garland_6",
+      "type": "cypress_tree",
+      "x": 81.76,
+      "z": 94.06,
+      "scale": 1.1,
+      "rotation": 6.109
+    },
+    {
+      "id": "garland_7",
+      "type": "cypress_tree",
+      "x": 101.93,
+      "z": 87.93,
+      "scale": 1.32,
+      "rotation": 2.251
+    },
+    {
+      "id": "garland_8",
+      "type": "cypress_tree",
+      "x": 166.47,
+      "z": 114.47,
+      "scale": 1.42,
+      "rotation": 4.677
+    },
+    {
+      "id": "garland_9",
+      "type": "cypress_tree",
+      "x": 188.7,
+      "z": 116.75,
+      "scale": 1.3,
+      "rotation": 0.82
+    },
+    {
+      "id": "garland_10",
+      "type": "cypress_tree",
+      "x": 159,
+      "z": 77,
+      "scale": 1.14,
+      "rotation": 3.246
+    },
+    {
+      "id": "garland_11",
+      "type": "cypress_tree",
+      "x": 194,
+      "z": 76,
+      "scale": 1.35,
+      "rotation": 5.672
+    },
+    {
+      "id": "garland_12",
+      "type": "cypress_tree",
+      "x": 154.62,
+      "z": 36.35,
+      "scale": 1.2,
+      "rotation": 1.815
+    },
+    {
+      "id": "garland_13",
+      "type": "cypress_tree",
+      "x": 194.62,
+      "z": 36.09,
+      "scale": 1.37,
+      "rotation": 4.241
+    },
+    {
+      "id": "garland_14",
+      "type": "cypress_tree",
+      "x": 164,
+      "z": 23,
+      "scale": 1.42,
+      "rotation": 0.384
+    },
+    {
+      "id": "garland_15",
+      "type": "cypress_tree",
+      "x": 188,
+      "z": 23,
+      "scale": 1.45,
+      "rotation": 2.81
+    },
+    {
+      "id": "garland_16",
+      "type": "cypress_tree",
+      "x": 167.27,
+      "z": 18,
+      "scale": 1.58,
+      "rotation": 5.236
+    },
+    {
+      "id": "garland_17",
+      "type": "cypress_tree",
+      "x": 183.75,
+      "z": 17,
+      "scale": 1.52,
+      "rotation": 1.379
+    },
+    {
+      "id": "lost_road_1",
+      "type": "ruins",
+      "x": 97,
+      "z": 78,
+      "scale": 1.18,
+      "rotation": 1.187
+    },
+    {
+      "id": "lost_road_2",
+      "type": "ruins",
+      "x": 131,
+      "z": 57,
+      "scale": 1.1,
+      "rotation": 1.571
+    },
+    {
+      "id": "lost_road_3",
+      "type": "ruins",
+      "x": 147,
+      "z": 110,
+      "scale": 0.96,
+      "rotation": 1.92
+    },
+    {
+      "type": "magic_shrine",
+      "x": 181.6,
+      "z": 84,
+      "scale": 1.1,
+      "rotation": 0,
+      "id": "crypt_altar"
     }
   ],
   "fog_zones": [
@@ -2148,6 +2715,20 @@
       "width": 32,
       "height": 22,
       "density": 0.28
+    },
+    {
+      "x": 67,
+      "z": 160,
+      "width": 42,
+      "height": 34,
+      "density": 0.17
+    },
+    {
+      "x": 119,
+      "z": 66,
+      "width": 58,
+      "height": 22,
+      "density": 0.23
     }
   ],
   "ambience_zones": [
@@ -2169,7 +2750,7 @@
     },
     {
       "id": "old_graveyard_wind",
-      "bed": "ambient.burning_village_aftermath",
+      "bed": "ambient.mountain_camp_night",
       "x": 40,
       "z": 108,
       "radius": 20,
@@ -2177,7 +2758,7 @@
     },
     {
       "id": "barrow_field_wind",
-      "bed": "ambient.burning_village_aftermath",
+      "bed": "ambient.battlefield_dry_wind_distant_march_02",
       "x": 100,
       "z": 108,
       "radius": 22,
@@ -2198,11 +2779,28 @@
       "z": 34,
       "radius": 28,
       "fade": 16
+    },
+    {
+      "id": "chapel_vigil",
+      "bed": "ambient.temple_precinct",
+      "x": 116,
+      "z": 174,
+      "radius": 16,
+      "fade": 12
+    },
+    {
+      "id": "mountain_wind",
+      "bed": "ambient.alpine_mountain_pass",
+      "x": 117,
+      "z": 65,
+      "radius": 21,
+      "fade": 14
     }
   ],
   "landmarks": [],
   "undead_zones": [
     {
+      "name": "Old Graveyard",
       "id": "old_graveyard",
       "anchor_type": "mausoleum",
       "x": 40,
@@ -2214,20 +2812,13 @@
       "awaken_on": [
         "unit_enters_radius"
       ],
-      "wave_delay": 16.0,
+      "wave_delay": 7,
       "waves": [
         {
           "trigger": "initial",
           "units": {
             "skeleton_swordsman": 2,
-            "skeleton_archer": 1
-          }
-        },
-        {
-          "trigger": "after_clear",
-          "units": {
-            "skeleton_swordsman": 2,
-            "grave_priest": 1
+            "skeleton_archer": 2
           }
         }
       ],
@@ -2237,6 +2828,7 @@
       }
     },
     {
+      "name": "Barrow Field",
       "id": "ruins_guard",
       "anchor_type": "ruins",
       "x": 100,
@@ -2248,7 +2840,7 @@
       "awaken_on": [
         "unit_enters_radius"
       ],
-      "wave_delay": 16.0,
+      "wave_delay": 8,
       "waves": [
         {
           "trigger": "initial",
@@ -2272,24 +2864,25 @@
       }
     },
     {
+      "name": "Sunken Necropolis",
       "id": "sunken_necropolis",
       "anchor_type": "mausoleum",
       "x": 176,
       "z": 84,
-      "radius": 16.0,
-      "leash_radius": 24.0,
+      "radius": 12.0,
+      "leash_radius": 19.0,
       "owner_id": 99,
       "team_id": 99,
       "awaken_on": [
         "unit_enters_radius"
       ],
-      "wave_delay": 16.0,
+      "wave_delay": 6,
       "waves": [
         {
           "trigger": "initial",
           "units": {
             "skeleton_swordsman": 3,
-            "skeleton_archer": 2
+            "grave_priest": 1
           }
         },
         {
@@ -2306,6 +2899,7 @@
       }
     },
     {
+      "name": "Iron Sepulcher",
       "id": "shrine_sentinels",
       "anchor_type": "magic_shrine",
       "x": 176,
@@ -2317,21 +2911,26 @@
       "awaken_on": [
         "unit_enters_radius"
       ],
-      "wave_delay": 20.0,
+      "wave_delay": 8,
       "waves": [
         {
           "trigger": "initial",
           "units": {
-            "skeleton_swordsman": 3,
-            "grave_priest": 1
+            "skeleton_swordsman": 4,
+            "skeleton_archer": {
+              "count": 2,
+              "source_zone": "old_graveyard"
+            }
           }
         },
         {
           "trigger": "after_clear",
           "units": {
-            "skeleton_swordsman": 3,
-            "skeleton_archer": 2,
-            "grave_priest": 1
+            "skeleton_swordsman": 4,
+            "grave_priest": {
+              "count": 2,
+              "source_zone": "sunken_necropolis"
+            }
           }
         }
       ],

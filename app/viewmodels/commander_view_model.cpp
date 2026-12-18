@@ -1471,20 +1471,27 @@ void CommanderViewModel::reset_for_new_match() {
 }
 
 auto CommanderViewModel::status() const -> QVariantMap {
-  const auto snapshot = m_status.read();
-  return snapshot ? *snapshot : QVariantMap{};
+  const auto frame = m_frame.read();
+  return frame ? frame->status : QVariantMap{};
+}
+
+auto CommanderViewModel::battle_marks() const -> QVariantList {
+  const auto frame = m_frame.read();
+  return frame ? frame->battle_marks : QVariantList{};
 }
 
 void CommanderViewModel::publish_frame() {
   if (!active()) {
     set_equipment_bag_open(false);
-    if (!m_status_published_empty) {
-      m_status.publish(QVariantMap{});
-      m_status_published_empty = true;
+    auto marks =
+        App::Core::battle_commander_marks(m_context.world, m_context.local_owner_id);
+    if (marks.isEmpty()) {
+      m_frame.clear();
+    } else {
+      m_frame.publish({{}, std::move(marks)});
     }
     return;
   }
-  m_status_published_empty = false;
   App::Core::CommanderStatusInput input;
   input.world = m_context.world;
   input.controlled_commander_id = m_controlled_commander_id;
@@ -1506,7 +1513,7 @@ void CommanderViewModel::publish_frame() {
           equipment.value(QStringLiteral("newest_serial")).toLongLong()),
       std::memory_order_release);
   published[QStringLiteral("equipment")] = std::move(equipment);
-  m_status.publish(std::move(published));
+  m_frame.publish({std::move(published), {}});
 }
 
 auto CommanderViewModel::classify_hit(const Engine::Core::CombatHitEvent& event) const

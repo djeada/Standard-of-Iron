@@ -671,10 +671,18 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                   {},
                   QStringLiteral("X"),
                   false});
+  catalog.append(
+      {QStringLiteral("commander.next_watch_target"),
+       commander,
+       camera,
+       QObject::tr("Cycle watch targets"),
+       QObject::tr("Point the compass at another shrine or post on the night watch."),
+       QStringLiteral("O"),
+       false});
   catalog.append({QStringLiteral("commander.toggle_camera_mode"),
                   commander,
                   camera,
-                  QObject::tr("Toggle first and third person"),
+                  QObject::tr("Toggle close and chase camera"),
                   {},
                   QStringLiteral("C"),
                   false});

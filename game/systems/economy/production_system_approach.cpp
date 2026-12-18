@@ -28,7 +28,10 @@ namespace {
 
 constexpr float k_work_spot_arrival_distance_sq = 0.05F * 0.05F;
 constexpr float k_site_arrival_distance_sq = 0.3F * 0.3F;
-constexpr float k_footprint_reach_sq = 1.0F * 1.0F;
+constexpr float k_footprint_reach = 1.0F;
+// The ground against a standing wall is closed to a whole crew, so one sent to
+// open that wall for a gate or a tower can come to rest a cell further off.
+constexpr float k_stalled_footprint_reach = 2.0F;
 constexpr float k_site_approach_limit_seconds = 30.0F;
 // A stone or a tree is not worth half a minute of walking into a hillside:
 // another node is usually a few metres away.
@@ -386,7 +389,7 @@ void advance_site_approach(Engine::Core::World& world,
       work_spot ? k_work_spot_arrival_distance_sq : k_site_arrival_distance_sq;
   float const edge =
       distance_to_site_edge(builder, transform.position.x, transform.position.z);
-  bool const reached_footprint = !work_spot && (edge * edge) < k_footprint_reach_sq;
+  bool const reached_footprint = !work_spot && edge < k_footprint_reach;
   bool const within_reach =
       reached_footprint || dist_sq <= site_bypass_radius_sq(builder, actor.movement);
 
@@ -401,7 +404,8 @@ void advance_site_approach(Engine::Core::World& world,
       work_spot && has_work_target && dist_sq <= k_stalled_work_reach_sq &&
       builder.site_approach_seconds > k_stalled_work_seconds;
   bool const stalled_at_footprint =
-      reached_footprint && builder.site_approach_seconds > k_stalled_work_seconds;
+      !work_spot && edge < k_stalled_footprint_reach &&
+      builder.site_approach_seconds > k_stalled_work_seconds;
   if (dist_sq < arrival_sq || stalled_within_reach || stalled_at_footprint) {
     arrive_at_site(actor, builder, work_spot);
     walk_onto_field(world, actor, builder);

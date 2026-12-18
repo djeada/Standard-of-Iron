@@ -25,7 +25,7 @@ struct TickTraceInputs {
   float primary_held_duration{0.0F};
   float view_yaw{0.0F};
   float view_pitch{0.0F};
-  float previous_view_yaw{0.0F};
+  float look_delta_yaw{0.0F};
   float previous_view_pitch{0.0F};
 };
 
