@@ -72,13 +72,6 @@ protected:
     return entity;
   }
 
-  struct ContactResult {
-    bool blocked{false};
-    bool perfect{false};
-    bool dodged{false};
-    int damage{0};
-  };
-
   static auto body_point(Engine::Core::Entity& commander,
                          float forward_offset) -> QVector3D {
     auto const* transform = commander.get_component<Engine::Core::TransformComponent>();
@@ -93,14 +86,10 @@ protected:
 
   static auto strike_the_commander(Engine::Core::World& world,
                                    Engine::Core::Entity& commander,
-                                   Engine::Core::Entity& attacker) -> ContactResult {
-
-    auto const result = Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
+                                   Engine::Core::Entity& attacker)
+      -> Game::Systems::RpgCombat::CommanderDamageResult {
+    return Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
         &world, &commander, 24, attacker.get_id(), {}, body_point(commander, 0.34F));
-    return {.blocked = result.blocked,
-            .perfect = result.perfect_guarded,
-            .dodged = result.dodged,
-            .damage = result.effective_damage};
   }
 };
 
@@ -139,10 +128,10 @@ TEST_F(CommanderDefenseWindowsTest, PerfectGuardOnlyResolvesInsideTheAuthoredWin
     }
 
     auto const contact = strike_the_commander(world, *commander, *attacker);
-    EXPECT_EQ(contact.perfect, scenario.expect_perfect) << scenario.name;
+    EXPECT_EQ(contact.perfect_guarded(), scenario.expect_perfect) << scenario.name;
 
-    EXPECT_TRUE(contact.blocked) << scenario.name;
-    EXPECT_EQ(contact.damage, 0) << scenario.name;
+    EXPECT_TRUE(contact.blocked()) << scenario.name;
+    EXPECT_EQ(contact.effective_damage, 0) << scenario.name;
 
     auto const* rpg = commander->get_component<Engine::Core::RpgHealthComponent>();
     ASSERT_NE(rpg, nullptr) << scenario.name;
@@ -171,9 +160,9 @@ TEST_F(CommanderDefenseWindowsTest, AGuardedCommanderTakesNoDamageFromTheFront) 
   }
 
   auto const contact = strike_the_commander(world, *commander, *attacker);
-  EXPECT_TRUE(contact.blocked);
-  EXPECT_FALSE(contact.perfect);
-  EXPECT_EQ(contact.damage, 0);
+  EXPECT_TRUE(contact.blocked());
+  EXPECT_FALSE(contact.perfect_guarded());
+  EXPECT_EQ(contact.effective_damage, 0);
 }
 
 TEST_F(CommanderDefenseWindowsTest, AGuardDoesNotCoverTheCommandersBack) {
@@ -193,7 +182,7 @@ TEST_F(CommanderDefenseWindowsTest, AGuardDoesNotCoverTheCommandersBack) {
 
   auto const result = Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
       &world, commander, 24, attacker->get_id(), {}, body_point(*commander, -0.34F));
-  EXPECT_FALSE(result.blocked);
+  EXPECT_FALSE(result.blocked());
   EXPECT_GT(result.effective_damage, 0);
 }
 
@@ -235,7 +224,7 @@ TEST_F(CommanderDefenseWindowsTest, DodgeIFramesRejectOnlyContactsInsideTheirWin
       }
 
       auto const contact = strike_the_commander(world, *commander, *attacker);
-      EXPECT_EQ(contact.dodged, scenario.expect_dodged)
+      EXPECT_EQ(contact.dodged(), scenario.expect_dodged)
           << scenario.name << " at " << rate << " Hz";
 
       auto const* rpg = commander->get_component<Engine::Core::RpgHealthComponent>();
@@ -304,7 +293,7 @@ TEST_F(CommanderDefenseWindowsTest, DefenceFeedbackFollowsAResolvedContactNotARe
       << "requesting a dodge is not a successful dodge";
 
   auto const contact = strike_the_commander(world, *commander, *attacker);
-  ASSERT_TRUE(contact.dodged);
+  ASSERT_TRUE(contact.dodged());
   ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, k_dt));
 
   auto const resolved = bus.drain();
@@ -344,7 +333,7 @@ TEST_F(CommanderDefenseWindowsTest, GuardFeedbackWaitsForAContactToBlock) {
       << "raising the guard is not a perfect guard";
 
   auto const contact = strike_the_commander(world, *commander, *attacker);
-  ASSERT_TRUE(contact.perfect);
+  ASSERT_TRUE(contact.perfect_guarded());
   ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, k_dt));
 
   auto const resolved = bus.drain();
@@ -379,9 +368,9 @@ TEST_F(CommanderDefenseWindowsTest, SimultaneousContactsEachResolveOnTheirOwnMer
   auto const back_contact = Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
       &world, commander, 24, behind->get_id(), {}, body_point(*commander, -0.34F));
 
-  EXPECT_TRUE(front_contact.blocked) << "the guarded side blocks";
-  EXPECT_EQ(front_contact.damage, 0);
-  EXPECT_FALSE(back_contact.blocked) << "the unguarded side does not";
+  EXPECT_TRUE(front_contact.blocked()) << "the guarded side blocks";
+  EXPECT_EQ(front_contact.effective_damage, 0);
+  EXPECT_FALSE(back_contact.blocked()) << "the unguarded side does not";
   EXPECT_GT(back_contact.effective_damage, 0);
 
   auto const* rpg = commander->get_component<Engine::Core::RpgHealthComponent>();
@@ -413,7 +402,7 @@ TEST_F(CommanderDefenseWindowsTest, AnUnblockableContactIsNotCountedAsABlock) {
       {.unblockable = true},
       body_point(*commander, 0.34F));
 
-  EXPECT_FALSE(result.blocked);
+  EXPECT_FALSE(result.blocked());
   EXPECT_GT(result.effective_damage, 0);
 
   auto const* rpg = commander->get_component<Engine::Core::RpgHealthComponent>();
@@ -439,12 +428,12 @@ TEST_F(CommanderDefenseWindowsTest, ADodgeRejectsEveryContactInsideItsWindow) {
   ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, k_dt));
 
   auto const rolled_from = strike_the_commander(world, *commander, *front);
-  EXPECT_TRUE(rolled_from.dodged)
+  EXPECT_TRUE(rolled_from.dodged())
       << "the roll carries the commander away from this one";
 
   auto const rolled_into = Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
       &world, commander, 24, behind->get_id(), {}, body_point(*commander, -0.34F));
-  EXPECT_TRUE(rolled_into.dodged)
+  EXPECT_TRUE(rolled_into.dodged())
       << "i-frames hold whichever way the roll goes; inside a crowd every roll is "
          "toward somebody";
 }
@@ -462,9 +451,9 @@ TEST_F(CommanderDefenseWindowsTest, EveryResolvedContactIsCountedExactlyOnce) {
   ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, k_dt));
 
   auto const first = strike_the_commander(world, *commander, *attacker);
-  EXPECT_GT(first.damage, 0);
+  EXPECT_GT(first.effective_damage, 0);
   auto const second = strike_the_commander(world, *commander, *attacker);
-  EXPECT_GT(second.damage, 0);
+  EXPECT_GT(second.effective_damage, 0);
 
   auto const* rpg = commander->get_component<Engine::Core::RpgHealthComponent>();
   ASSERT_NE(rpg, nullptr);

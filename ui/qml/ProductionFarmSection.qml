@@ -4,16 +4,17 @@ import StandardOfIron.Design 1.0 as Design
 
 Rectangle {
     required property var panel
-    readonly property var hs: StyleGuide.historical
     property bool has_farm_selected: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("farm")))
 
     width: parent.width
     height: farmContent.height + 16
-    color: Design.Theme.backgroundRaised
-    radius: Design.Metrics.radiusMedium
-    border.color: hs.bronzeDeep
-    border.width: 1
+    color: "transparent"
     visible: has_farm_selected
+
+    Design.IronInlay {
+        anchors.fill: parent
+        rimWidth: 0
+    }
 
     Column {
         id: farmContent
@@ -53,7 +54,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: farmHeaderIcon.visible ? qsTr("FARM") : Design.Icons.unitGlyph("farm") + " " + qsTr("FARM")
-                color: hs.bronze
+                color: Design.Theme.borderStrong
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
             }
@@ -69,34 +70,12 @@ Rectangle {
             width: parent.width
         }
 
-        Rectangle {
+        Design.IronProgressBar {
             width: parent.width - 20
-            height: Math.max(Design.A11y.scaled(20), Design.Typography.label + 6)
             anchors.horizontalCenter: parent.horizontalCenter
-            radius: 10
-            color: Design.Theme.backgroundDeep
-            border.color: Design.Theme.borderSubtle
-            border.width: 2
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: 2
-                height: parent.height - 4
-                width: Math.max(0, (parent.width - 4) * Math.min(1, Math.max(0, farmContent.farm_state.growth || 0)))
-                color: farmContent.farm_state.ripe ? Design.Theme.accent : panel.workFill
-                radius: Design.Metrics.radiusLarge
-            }
-
-            Text {
-                anchors.centerIn: parent
-                text: farmContent.farm_state.ripe ? qsTr("Ripe") : qsTr("%1% grown \u00b7 %2s").arg(Math.round((farmContent.farm_state.growth || 0) * 100)).arg(Math.ceil(farmContent.farm_state.seconds_to_ripe || 0))
-                color: Design.Theme.textPrimary
-                font.pixelSize: Design.Typography.caption
-                font.bold: true
-                style: Text.Outline
-                styleColor: Design.Theme.backgroundDeep
-            }
+            value: farmContent.farm_state.growth || 0
+            fillColor: farmContent.farm_state.ripe ? Design.Theme.accent : panel.workFill
+            label: farmContent.farm_state.ripe ? qsTr("Ripe") : qsTr("%1% grown \u00b7 %2s").arg(Math.round((farmContent.farm_state.growth || 0) * 100)).arg(Math.ceil(farmContent.farm_state.seconds_to_ripe || 0))
         }
 
         Text {

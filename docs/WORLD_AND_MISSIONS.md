@@ -190,7 +190,8 @@ defensive inside its walls while its reinforcements come for you.
 **Objectives** are declarative: `destroy_all_enemies`, `survive_duration`,
 `survive_waves`, `capture_structures`, `control_structures`,
 `accumulate_resources`, `eliminate_commanders`, `clear_undead_zone`,
-`purify_shrine` and `survive_undead_wave`. They
+`purify_shrine`, `survive_undead_wave`, `escort_convoy`, `lose_convoy` and
+`sepulcher_overrun`. They
 translate into the runtime rules described in
 [COMBAT_SYSTEM.md](COMBAT_SYSTEM.md#winning-and-losing). `victory_mode` says
 whether any rule or all of them must be met. Optional objectives use the same
@@ -207,6 +208,27 @@ presentation only; they never decide an objective.
 The **tutorial** is an ordinary mission with a guide on top: steps whose
 completion is read from the world, saved with the match so a reload resumes
 where you were.
+
+### The Salt Road
+
+Beacon Post has lit both fires in daylight. Fever has reached the garrison.
+Marcellus must get two of three wagons through the gate. The wagons carry
+grain, medicine and tools. Saving all three completes the optional order.
+Losing Marcellus or a second wagon ends the mission.
+
+The column halts at the Broken Arch, the Olive Terraces and Beacon Rise.
+Each stop begins its own ambush. Clear the attackers and the tool crew
+restores up to 30% of maximum health to the most damaged surviving wagon.
+Losing the tools ends repairs. The alternative is to move Marcellus to the
+marked fire once the last group of raiders arrives. Hold for six continuous
+seconds to send the drivers on. Leaving the fire resets the signal. Surviving
+raiders can chase the rear wagon, and there is no repair on departure.
+
+`convoy.route` supplies the stops and their signal positions. Waves and
+reinforcements refer to them by `convoy_checkpoint`. A road patrol, the
+post reserve and the gate watch come to help at successive stops. The gate
+opens for the carts and the delivery point is inside the yard. The verdict
+reports what the garrison received and what it will have to do without.
 
 ## The Iron Sepulcher
 
@@ -243,28 +265,31 @@ Clearing a zone is a strategic choice: a hoard that finances the next push, at
 the price of a fight you did not have to take. Missions can also field the dead
 as an ordinary opponent with waves, as at the Sepulcher Bridge.
 
-### The Iron Sepulcher Watch
+### Iron Sepulcher Watch
 
-A hidden side mission played as a night descent. It opens in commander mode at a
-lit camp, with a small company that follows the commander and no builder.
+The second standalone mission opens at a lantern-lit camp under
+`sepulcher_night`. A man Fabius buried last winter answers the midnight
+roll call. Take the waystation to find out who is behind the door.
 
-- **The dark is the map's.** The `sepulcher_night` lighting profile holds the
-  night and swallows whatever no fire reaches. Your squads carry lanterns.
-- **Four places to find:** the old graveyard, the barrow field, the sunken
-  necropolis and the Sepulcher itself, each an undead zone. Winning needs the
-  barrow field cleared and the Sepulcher's shrine purified; the other two are
-  optional and leave the dead fewer shrines to recruit from.
-- **A race for four empty strongholds.** The shrines muster after a few minutes
-  and march. A stronghold they take becomes a shrine, a bell tolls and the ground
-  around it cracks. When they hold three, the mission is lost.
-- **The company grows by deeds.** Taking a stronghold or breaking a zone brings
-  survivors in to march with you.
+The company follows Fabius. To win, defeat both risings at Barrow Field
+and purify the Iron Sepulcher. The high road leads straight north.
+The detours change the fight at the shrine.
 
-Missions author these pieces as data: a unit with `"behavior":
-"follow_commander"`; `player_setup.reinforcements`, whose groups arrive
-`on_capture` of a position or `on_zone_cleared` of a zone; and the
-`sepulcher_overrun` defeat condition, whose `min_count` is the number of
-strongholds. `graves` and `mausoleum` are the world props that dress a necropolis.
+- Purifying the Old Graveyard cuts two archers from the Sepulcher's forces.
+- Purifying the Sunken Necropolis cuts two priests.
+- Taking one of four outposts or clearing a defended zone can add survivors
+  to the company. If the dead hold three posts at once, the road home falls.
+  Losing Fabius or leaving him alone without a barracks also ends the watch.
+
+The watch display tracks the rising, the remaining defenders, the outposts
+and the distance to the chosen target. The next-target action cycles through
+the orders. Its default key is **O** and can be rebound in Settings.
+
+A squad's `source_zone` links it to a shrine. Purifying the source prevents
+that squad from rising in a future wave. Troops already in the field stay in
+the fight. `player_setup.reinforcements` uses `on_capture` and
+`on_zone_cleared` to add survivors. The `min_count` of `sepulcher_overrun`
+counts simultaneously converted posts.
 
 ## The campaign: the Second Punic War
 

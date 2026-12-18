@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace Render::GL {
@@ -33,6 +34,11 @@ public:
     }
   };
 
+  struct Patch {
+    Region region;
+    const void* texels = nullptr;
+  };
+
   TextureImage();
   ~TextureImage();
 
@@ -50,6 +56,11 @@ public:
   void assign(const void* texels);
 
   void update_region(const Region& region, const void* texels);
+  // One revision for a batch. Each source contains tightly packed rows.
+  void update_regions(std::span<const Patch> patches);
+  [[nodiscard]] auto last_patches() const noexcept -> std::span<const Region> {
+    return m_last_patches;
+  }
 
   [[nodiscard]] auto width() const noexcept -> int { return m_width; }
   [[nodiscard]] auto height() const noexcept -> int { return m_height; }
@@ -87,6 +98,7 @@ private:
   Filter m_filter = Filter::Linear;
   Wrap m_wrap = Wrap::ClampToEdge;
   Region m_last_change;
+  std::vector<Region> m_last_patches;
   std::uint64_t m_id;
   std::uint64_t m_version = 0;
   std::uint64_t m_storage_version = 0;

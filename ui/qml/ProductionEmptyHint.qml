@@ -7,7 +7,6 @@ Item {
     id: emptyHintRoot
 
     required property var panel
-    readonly property var hs: StyleGuide.historical
     property real viewportHeight: 0
     property int owned_barracks: 0
 

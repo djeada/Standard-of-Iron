@@ -183,6 +183,14 @@ private:
 
   void execute_cylinder_commands(const PreparedBatch& prepared,
                                  PipelineDrawContext& context);
+  void prewarm_draws(PipelineDrawContext& context, bool shadow);
+  std::unique_ptr<InstanceBlock> m_scatter_sample;
+  std::uint32_t m_warmed_scatter{0U};
+  std::uint32_t m_warmed_shadow_scatter{0U};
+  bool m_warmed_effects{false};
+  bool m_warmed_features{false};
+  bool m_warmed_rigged{false};
+
   void execute_scatter_commands(const PreparedBatch& prepared,
                                 PipelineDrawContext& context);
   void execute_terrain_commands(const PreparedBatch& prepared,
@@ -277,9 +285,8 @@ private:
                                     const ShadowCascadeCull& cull,
                                     const StaticBuildingBatch* static_batch,
                                     ShadowDepthBinding& binding);
-  void render_shadow_cascade_rigged(const DrawQueue& queue,
-                                    const Camera& cam,
-                                    const ShadowCascadeTarget& target,
+  void collect_rigged_casters(const DrawQueue& queue, const Camera& cam);
+  void render_shadow_cascade_rigged(const ShadowCascadeTarget& target,
                                     const QMatrix4x4& light_view_projection,
                                     const ShadowCascadeRange& range);
   void render_shadow_cascade_scatter(const DrawQueue& queue,
@@ -407,6 +414,12 @@ private:
   std::vector<StaticBatchDraw> m_static_shadow_draws;
   std::size_t m_static_shadow_triangles{0};
 
+  struct RiggedCaster {
+    const RiggedCreatureCmd* command;
+    float distance;
+  };
+  std::vector<RiggedCaster> m_rigged_casters;
+  std::vector<std::size_t> m_rigged_batch_ends;
   std::vector<ShadowStaticCaster> m_shadow_static_casters;
   std::vector<const ShadowStaticCaster*> m_shadow_cascade_casters;
   std::vector<const ShadowStaticCaster*> m_shadow_cascade_terrain_casters;

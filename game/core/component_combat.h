@@ -185,6 +185,16 @@ public:
   std::uint32_t hit_confirm_sequence{0};
 
   bool recent_hit_killed{false};
+  bool recent_hit_blocked{false};
+
+  void confirm_contact(EntityID target, std::uint16_t slot, bool killed, bool blocked) {
+    recent_hit_target_id = target;
+    recent_hit_soldier_slot = slot;
+    recent_hit_timer = 0.28F;
+    recent_hit_killed = killed;
+    recent_hit_blocked = blocked;
+    ++hit_confirm_sequence;
+  }
 };
 
 enum class FpvWeaponStance : std::uint8_t {
@@ -280,7 +290,7 @@ public:
   int last_damage{0};
   int requested_damage{0};
 
-  float last_contact_speed{0.0F};
+  float pending_impact_speed{0.0F};
   float action_elapsed_time{0.0F};
   float action_duration{0.0F};
   float previous_normalized_action_time{0.0F};
@@ -324,7 +334,6 @@ struct CombatActionIntent {
   bool has_swing{false};
 
   float pressed_at{0.0F};
-  float held_duration{0.0F};
 };
 
 class CombatIntentQueueComponent {
@@ -474,6 +483,7 @@ public:
     float span{0.55F};
     CommanderSignatureForm form{CommanderSignatureForm::Cut};
     CommanderStrikeCue cue{CommanderStrikeCue::Impact};
+    std::uint8_t combo_step{0U};
   };
 
   static constexpr std::size_t k_max_entries = 6U;

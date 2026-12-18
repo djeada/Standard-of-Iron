@@ -810,9 +810,27 @@ TEST(HumanoidSpecTest, SkeletonSpecReusesHumanoidTopologyWithBoneGraph) {
   EXPECT_EQ(minimal_rib->shape, Render::Creature::PrimitiveShape::OrientedCylinder);
   EXPECT_EQ(minimal_skull->shape, Render::Creature::PrimitiveShape::OrientedSphere);
   EXPECT_EQ(skull->shape, Render::Creature::PrimitiveShape::OrientedSphere);
-  EXPECT_EQ(eye->color_role, 0U);
-  EXPECT_EQ(nasal_cavity->color_role, 0U);
-  EXPECT_EQ(cheek->color_role, 2U);
+  EXPECT_EQ(eye->color_role, Render::Humanoid::k_skeleton_cavity_role);
+  EXPECT_EQ(nasal_cavity->color_role, Render::Humanoid::k_skeleton_cavity_role);
+  EXPECT_EQ(cheek->color_role, Render::Humanoid::k_skeleton_bone_role);
+  unsigned int sockets = 0;
+  unsigned int embers = 0;
+  for (auto const& part : skeleton.lod_full.primitives) {
+    if (part.color_role == Render::Humanoid::k_skeleton_cavity_role) {
+      ++sockets;
+    } else if (part.color_role == Render::Humanoid::k_skeleton_ember_role) {
+      ++embers;
+    } else {
+      EXPECT_EQ(part.color_role, Render::Humanoid::k_skeleton_bone_role)
+          << part.debug_name;
+    }
+  }
+  EXPECT_EQ(sockets, 4U);
+  EXPECT_EQ(embers, 2U);
+  for (auto const& part : skeleton.lod_minimal.primitives) {
+    EXPECT_EQ(part.color_role, Render::Humanoid::k_skeleton_bone_role)
+        << part.debug_name;
+  }
   EXPECT_LT(thigh->params.radius,
             find_primitive(base.lod_full.primitives, "humanoid_full_thigh_l_bot")
                 ->params.radius);
@@ -892,6 +910,42 @@ TEST(HumanoidSpecTest, MinimalLodRespectsWorldFromUnit) {
       EXPECT_NEAR(moved.y() - base.y(), 0.0F, 1.0e-4F);
       EXPECT_NEAR(moved.z() - base.z(), 0.0F, 1.0e-4F);
     }
+  }
+}
+
+TEST(HumanoidSpecTest, DetailedHandsSurroundTheGripAndMirrorAcrossTheBody) {
+  using Render::Humanoid::skeleton_humanoid_creature_spec;
+  for (auto const* spec :
+       {&humanoid_creature_spec(), &skeleton_humanoid_creature_spec()}) {
+    auto const parts = spec->lod_full.primitives;
+    bool const living = spec == &humanoid_creature_spec();
+    auto const* left =
+        find_primitive(parts, living ? "humanoid_full_hand_l" : "skeleton_hand_l");
+    auto const* right =
+        find_primitive(parts, living ? "humanoid_full_hand_r" : "skeleton_hand_r");
+    ASSERT_NE(left, nullptr);
+    ASSERT_NE(right, nullptr);
+    ASSERT_NE(left->custom_mesh, nullptr);
+    ASSERT_NE(right->custom_mesh, nullptr);
+    auto const& a = left->custom_mesh->get_vertices();
+    auto const& b = right->custom_mesh->get_vertices();
+    ASSERT_EQ(a.size(), b.size());
+    ASSERT_FALSE(a.empty());
+    EXPECT_LT(left->custom_mesh->get_indices().size(), 1500U);
+    std::array<bool, 4> quadrants{};
+    for (std::size_t i = 0; i < a.size(); ++i) {
+      auto const& p = a[i].position;
+      EXPECT_NEAR(p[0], -b[i].position[0], 1.e-6F);
+      EXPECT_NEAR(p[1], b[i].position[1], 1.e-6F);
+      EXPECT_NEAR(p[2], b[i].position[2], 1.e-6F);
+      auto const& n = a[i].normal;
+      EXPECT_NEAR(QVector3D(n[0], n[1], n[2]).length(), 1.0F, 1.e-5F);
+      if (std::abs(p[0]) > 0.25F && std::abs(p[2]) > 0.25F) {
+        quadrants[(p[0] > 0.0F ? 1U : 0U) + (p[2] > 0.0F ? 2U : 0U)] = true;
+      }
+    }
+    EXPECT_TRUE(
+        std::all_of(quadrants.begin(), quadrants.end(), [](bool b) { return b; }));
   }
 }
 

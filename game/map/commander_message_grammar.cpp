@@ -185,6 +185,9 @@ auto parse_commander_message_condition(const QJsonObject& trigger)
   if (trigger.contains("final_wave")) {
     condition.final_wave = trigger["final_wave"].toBool();
   }
+  if (trigger.contains("phase")) {
+    condition.wave_phase = trigger["phase"].toInt();
+  }
   if (trigger.contains("at")) {
     condition.at = parse_position(trigger["at"].toObject());
   }

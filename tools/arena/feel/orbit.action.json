@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "name": "rpg_feel_close_duel",
+  "loop_seconds": 0,
+  "required_coverage": ["selection_change"],
+  "actions": [
+    { "at": 0.1, "action": "select_id", "argument": "1" },
+    { "at": 0.2, "action": "commander_enter", "argument": "" },
+    { "at": 0.32, "action": "commander_aim_enemy_commander", "argument": "" },
+    { "at": 0.8, "action": "commander_lock_toggle", "argument": "" },
+    { "at": 1.0, "action": "commander_vanguard", "argument": "" },
+    { "at": 1.55, "action": "commander_key_down", "argument": "D" },
+    { "at": 2.4, "action": "commander_attack", "argument": "" },
+    { "at": 3.1, "action": "commander_key_up", "argument": "D" },
+    { "at": 3.35, "action": "commander_guard_down", "argument": "" },
+    { "at": 4.0, "action": "commander_special", "argument": "" },
+    { "at": 4.2, "action": "commander_guard_up", "argument": "" },
+    { "at": 4.25, "action": "commander_attack_down", "argument": "" },
+    { "at": 5.85, "action": "commander_attack_up", "argument": "" },
+    { "at": 6.05, "action": "commander_key_down", "argument": "A" },
+    { "at": 6.3, "action": "commander_dodge", "argument": "" },
+    { "at": 6.5, "action": "commander_key_up", "argument": "A" },
+    { "at": 6.9, "action": "commander_heavy", "argument": "" },
+    { "at": 8.3, "action": "commander_key_down", "argument": "S" },
+    { "at": 8.55, "action": "commander_dodge", "argument": "" },
+    { "at": 8.75, "action": "commander_key_up", "argument": "S" },
+    { "at": 9.2, "action": "commander_second_wind", "argument": "" },
+    { "at": 9.65, "action": "commander_vanguard", "argument": "" },
+    { "at": 10.1, "action": "commander_attack", "argument": "" },
+    { "at": 11.0, "action": "commander_exit", "argument": "" }
+  ]
+}

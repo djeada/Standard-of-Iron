@@ -13,6 +13,7 @@ class SnapshotMeshCache;
 namespace Render::Creature::Pipeline {
 
 inline constexpr float k_reduced_geometry_max_height_px = 60.0F;
+inline constexpr float k_silhouette_max_height_px = 20.0F;
 
 class ReducedGeometryRule {
 public:
@@ -24,8 +25,10 @@ public:
             (k_reduced_geometry_max_height_px * k_reduced_geometry_max_height_px))
       , m_enabled(focal_length_px > 0.0F) {}
 
-  [[nodiscard]] auto small_on_screen(const QMatrix4x4& world_from_unit,
-                                     float mesh_height) const noexcept -> bool {
+  [[nodiscard]] auto small_on_screen(
+      const QMatrix4x4& world_from_unit,
+      float mesh_height,
+      float max_pixels = k_reduced_geometry_max_height_px) const noexcept -> bool {
     if (!m_enabled || !(mesh_height > 0.0F)) {
       return false;
     }
@@ -37,7 +40,9 @@ public:
                               (world_from_unit(1, 1) * world_from_unit(1, 1)) +
                               (world_from_unit(2, 1) * world_from_unit(2, 1));
     const float world_height_sq = mesh_height * mesh_height * up_scale_sq;
-    return world_height_sq * m_focal_sq_over_max_height_sq < distance_sq;
+    const float relative_height = max_pixels / k_reduced_geometry_max_height_px;
+    return world_height_sq * m_focal_sq_over_max_height_sq <
+           distance_sq * (relative_height * relative_height);
   }
 
 private:

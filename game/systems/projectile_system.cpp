@@ -92,10 +92,30 @@ auto target_escaped_impact(const Engine::Core::Entity* target,
   return (current_pos - locked_pos).length() > k_projectile_escape_radius;
 }
 
+void confirm_commander_hit(Engine::Core::World& world,
+                           const Combat::CombatHitResult& hit) {
+  auto const* commander =
+      world.try_get<Engine::Core::CommanderComponent>(hit.contact.attacker_id);
+  if (commander == nullptr || !commander->fpv_controlled) {
+    return;
+  }
+  auto* attacker = world.get_entity(hit.contact.attacker_id);
+  auto* targets =
+      Engine::Core::get_or_add_component<Engine::Core::RpgCommanderTargetComponent>(
+          attacker);
+  if (targets != nullptr) {
+    targets->confirm_contact(hit.contact.target_id,
+                             hit.contact.target_soldier_slot,
+                             hit.damage.killed_body(),
+                             hit.damage.blocked());
+  }
+}
+
 [[nodiscard]] auto apply_projectile_damage(Engine::Core::World* world,
                                            Engine::Core::Entity* target,
                                            int damage,
                                            Engine::Core::EntityID attacker_id,
+                                           const QVector3D& start,
                                            const QVector3D& contact_point,
                                            ProjectileKind projectile_kind,
                                            float speed) -> Combat::CombatHitResult {
@@ -113,10 +133,11 @@ auto target_escaped_impact(const Engine::Core::Entity* target,
                    .contact_point = contact_point,
                    .relative_speed = speed,
                    .from_projectile = true,
-                   .projectile_kind = projectile_kind},
+                   .projectile_kind = projectile_kind,
+                   .projectile_origin = start},
        .explicit_raw_damage = damage});
   // An arrow from an enchanted bow carries the bow's magic into the wound.
-  if (hit.applied && projectile_kind == ProjectileKind::Arrow) {
+  if (hit.applied() && projectile_kind == ProjectileKind::Arrow) {
     if (auto const* bow =
             Engine::Core::ranged_weapon_effect(world->get_entity(attacker_id))) {
       Game::Systems::Combat::apply_weapon_magic(
@@ -509,46 +530,18 @@ auto ProjectileSystem::resolve_impact(Engine::Core::World* world,
                                              target,
                                              projectile->get_damage(),
                                              projectile->get_attacker_id(),
+                                             projectile->get_start(),
                                              projectile->get_end(),
                                              projectile->get_kind(),
                                              projectile->get_speed());
-    resolution.damage_applied = hit.applied;
-    resolution.hit_target = !hit.damage.dodged;
-    resolution.shield_contact = hit.damage.blocked || hit.damage.perfect_guarded;
-    if (resolution.damage_applied) {
-      confirm_commander_hit(world, projectile->get_attacker_id(), *target);
+    resolution.damage_applied = hit.applied();
+    resolution.hit_target = !hit.damage.dodged();
+    resolution.shield_contact = hit.damage.blocked();
+    if (resolution.damage_applied || resolution.shield_contact) {
+      confirm_commander_hit(*world, hit);
     }
   }
   return resolution;
-}
-
-void ProjectileSystem::confirm_commander_hit(Engine::Core::World* world,
-                                             Engine::Core::EntityID attacker_id,
-                                             const Engine::Core::Entity& target) {
-  if (world == nullptr || attacker_id == 0) {
-    return;
-  }
-  auto const* commander = world->try_get<Engine::Core::CommanderComponent>(attacker_id);
-  if (commander == nullptr || !commander->fpv_controlled) {
-    return;
-  }
-  auto* attacker = world->get_entity(attacker_id);
-  if (attacker == nullptr) {
-    return;
-  }
-  auto* targets =
-      Engine::Core::get_or_add_component<Engine::Core::RpgCommanderTargetComponent>(
-          attacker);
-  if (targets == nullptr) {
-    return;
-  }
-  auto const* target_unit = target.get_component<Engine::Core::UnitComponent>();
-  targets->recent_hit_target_id = target.get_id();
-  targets->recent_hit_soldier_slot =
-      Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot;
-  targets->recent_hit_timer = 0.28F;
-  targets->recent_hit_killed = target_unit != nullptr && target_unit->health <= 0;
-  ++targets->hit_confirm_sequence;
 }
 
 void ProjectileSystem::publish_impact(Engine::Core::World* world,

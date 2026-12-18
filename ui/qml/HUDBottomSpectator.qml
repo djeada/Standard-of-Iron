@@ -175,7 +175,7 @@ Item {
                     objectName: "spectatorBoardScrollBar"
                 }
 
-                delegate: Rectangle {
+                delegate: Item {
                     objectName: "spectatorArmyRow"
 
                     property var army: modelData
@@ -184,13 +184,19 @@ Item {
                     width: board_view.cellWidth - (board_view.compact ? Design.Metrics.space4 : 0)
                     opacity: army.manpower === 0 && army.holdings === 0 ? 0.45 : 1
                     height: Design.A11y.scaled(34)
-                    radius: Design.Metrics.radiusSmall
-                    color: followed ? Design.Theme.backgroundRaised : "transparent"
-                    border.width: followed ? Design.Metrics.borderThin : 0
-                    border.color: army.accent
+
+                    Design.IronRowFace {
+                        anchors.fill: parent
+                        visible: followed || row_mouse.containsMouse
+                        selected: followed
+                        hovered: row_mouse.containsMouse
+                    }
 
                     MouseArea {
+                        id: row_mouse
+
                         anchors.fill: parent
+                        hoverEnabled: true
                         onClicked: spectatorRoot.follow_requested(army.ownerId)
                     }
 
@@ -203,7 +209,6 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: Design.Metrics.space8
                             Layout.preferredHeight: parent.height - Design.Metrics.space8
-                            radius: 2
                             color: army.accent
                         }
 

@@ -54,6 +54,10 @@ public:
 
   void publish_frame();
 
+  // A pose the player could never reach, for --film: no pitch band, no zoom
+  // limit and no map edge. The rules come back with the next match.
+  void hold_film_pose(const QVector3D& eye, const QVector3D& look, float fov_degrees);
+
   [[nodiscard]] auto distance() const -> float;
   [[nodiscard]] auto world_target() const -> QVector3D;
   [[nodiscard]] auto following_selection() const -> bool {

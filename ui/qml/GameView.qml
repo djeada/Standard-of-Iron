@@ -772,6 +772,10 @@ Item {
             mouseArea.is_selecting = false;
             selectionBox.visible = false;
         }
+        onCycleWatchTarget: {
+            if (typeof hud !== 'undefined' && hud !== null)
+                hud.cycle_watch_target();
+        }
         onEquipmentKey: function (command, dx, dy) {
             if (typeof hud !== 'undefined' && hud !== null)
                 hud.equipment_key(command, dx, dy);

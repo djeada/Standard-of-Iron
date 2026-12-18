@@ -1,5 +1,5 @@
 #version 330 core
-#include "cloak_motion.glsl"
+#include "character_motion.glsl"
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec3 a_normal;
 layout(location = 2) in vec2 a_tex;
@@ -11,6 +11,7 @@ uniform mat4 u_view_proj;
 uniform mat4 u_model;
 uniform vec3 u_variation_scale;
 uniform vec4 u_wear_params;
+uniform float u_character_motion;
 
 layout(std140) uniform BonePalette {
   mat4 bones[64];
@@ -37,7 +38,8 @@ void main() {
   }
 
   vec3 normal = a_normal;
-  vec3 position = cloak_position(a_position, a_tex, u_model[3].xz, normal);
+  vec3 position = character_position(
+      a_position, a_tex, u_model[3].xyz, u_character_motion, u_wear_params.w, normal);
   vec4 pos_local = vec4(position * u_variation_scale, 1.0);
   vec4 skinned_local = skin * pos_local;
   vec4 pos_world = u_model * skinned_local;

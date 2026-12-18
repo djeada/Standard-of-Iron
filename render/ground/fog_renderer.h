@@ -3,6 +3,8 @@
 #include <QMatrix4x4>
 #include <QVector3D>
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -49,6 +51,7 @@ private:
   void upload_mask(FrameSubmitter& renderer);
   void upload_instances();
   void clear_state();
+  void mark_mask_dirty(int x, int z);
 
   using FogInstance = FogInstanceData;
 
@@ -66,7 +69,12 @@ private:
   bool m_patches_dirty = false;
 
   Ground::MaskRegion m_mask_dirty;
-  Ground::MaskRegion m_fade_region;
+  // Split widely separated reveals into a bounded number of uploads.
+  static constexpr int k_regions_per_axis = 4;
+  static constexpr int k_regions = k_regions_per_axis * k_regions_per_axis;
+  std::array<Ground::MaskRegion, k_regions> m_dirty_regions{};
+  std::vector<std::size_t> m_fading_cells;
+  std::vector<std::uint8_t> m_fade_queued;
   float m_last_time = -1.0F;
 
   std::vector<FogInstance> m_instances;
@@ -74,7 +82,7 @@ private:
   bool m_instances_dirty = false;
 
   std::unique_ptr<TextureImage> m_mask_texture;
-  std::vector<unsigned char> m_mask_texels;
+  std::array<std::vector<unsigned char>, k_regions> m_mask_texels;
   std::vector<float> m_mask_filter_rows;
   int m_mask_texture_width = 0;
   int m_mask_texture_height = 0;

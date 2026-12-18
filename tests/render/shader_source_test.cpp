@@ -281,6 +281,32 @@ TEST(ShaderSource, AllCharacterPathsPassIndividualLidClosureToTheFace) {
   EXPECT_NE(batch.find("color_role, v_tex, v_eyelid_closure)"), std::string::npos);
 }
 
+TEST(ShaderSource, CharacterMotionIsSharedAcrossClothShadowsAndPaintedUnits) {
+  const auto shaders = find_repo_root() / "assets" / "shaders";
+  for (const auto* name : {"character_skinned.vert",
+                           "character_skinned_buffered.vert",
+                           "character_skinned_gpu_instanced.vert",
+                           "character_skinned_gpudriven.vert"}) {
+    const auto source = read_text(shaders / name);
+    EXPECT_NE(source.find("character_motion.glsl"), std::string::npos) << name;
+    EXPECT_NE(source.find("character_position("), std::string::npos) << name;
+  }
+  for (const auto* name :
+       {"character_skinned.frag", "character_skinned_gpu_instanced.frag"}) {
+    const auto source = read_text(shaders / name);
+    EXPECT_LT(source.find("shade_skeleton("), source.find("if (color_role > 0"))
+        << name;
+    EXPECT_NE(source.find("finish_close_surface("), std::string::npos) << name;
+  }
+  const auto gpu = read_text(shaders / "include" / "rigged_gpu_skin.glsl");
+  auto const first = gpu.find("rg_instance[stream_instance].role_meta.z");
+  ASSERT_NE(first, std::string::npos);
+  EXPECT_NE(gpu.find("rg_instance[stream_instance].role_meta.z", first + 1),
+            std::string::npos);
+  auto const shadow = read_text(shaders / "directional_shadow_rigged.vert");
+  EXPECT_NE(shadow.find("u_model[3].xz, u_character_motion"), std::string::npos);
+}
+
 TEST(ShaderSource, HealerAuraKeepsTheUnitReadable) {
   const auto root = find_repo_root();
   const auto frag = read_text(root / "assets" / "shaders" / "healing_aura.frag");

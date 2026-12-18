@@ -819,6 +819,16 @@ TEST_F(CommanderMotorTest, LockingOnPreservesLeftAndRightAtEveryHeading) {
   }
 }
 
+TEST_F(CommanderMotorTest, CrossingALockedBodyKeepsThePlayersAxes) {
+  Engine::Core::TransformComponent transform;
+  for (float lateral : {-0.25F, 0.0F, 0.25F}) {
+    auto const basis = Game::Commander::CommanderLocomotion::move_basis(
+        0.0F, 0, 1, transform, QVector3D(lateral, 0.0F, -0.01F));
+    EXPECT_FLOAT_EQ(basis.move.x(), -1.0F);
+    EXPECT_FLOAT_EQ(basis.forward.z(), 1.0F);
+  }
+}
+
 TEST_F(CommanderMotorTest, JumpRequiresItsFullStaminaCostAndConsumesOnlyOnce) {
   Engine::Core::World world;
   auto* entity = create_commander(world, 0.0F, 0.0F);
@@ -835,7 +845,7 @@ TEST_F(CommanderMotorTest, JumpRequiresItsFullStaminaCostAndConsumesOnlyOnce) {
     EXPECT_EQ(result.active, accepted);
     EXPECT_EQ(result.edge,
               accepted ? Game::Commander::EdgeOutcome::Consumed
-                       : Game::Commander::EdgeOutcome::Refused);
+                       : Game::Commander::EdgeOutcome::Exhausted);
     EXPECT_FLOAT_EQ(stamina->stamina, accepted ? available - cost : available);
     if (!accepted) {
       EXPECT_FLOAT_EQ(stamina->regen_delay_remaining, 0.0F);
@@ -868,7 +878,7 @@ TEST_F(CommanderMotorTest, ExhaustedDodgeCannotGrantInvulnerabilityOrCancelAnAct
     bool const accepted = available >= cost;
     EXPECT_EQ(edge,
               accepted ? Game::Commander::EdgeOutcome::Consumed
-                       : Game::Commander::EdgeOutcome::Refused);
+                       : Game::Commander::EdgeOutcome::Exhausted);
     EXPECT_FLOAT_EQ(stamina->stamina, accepted ? available - cost : available);
     if (!accepted) {
       EXPECT_EQ(locomotion.dodge_state(), DodgeState::None);
@@ -954,6 +964,19 @@ TEST_F(CommanderMotorTest, AJumpRisesAndLandsWhereTheGroundIs) {
               0.04F);
   EXPECT_FALSE(body.commander_data->jump_active);
   EXPECT_FLOAT_EQ(body.commander_data->jump_phase, 0.0F);
+}
+
+TEST_F(CommanderMotorTest, LandingOnRaisedGroundStopsAtTheSurfaceOnTheFirstTick) {
+  Engine::Core::World world;
+  auto* entity = create_commander(world, 0.0F, 0.0F);
+  ASSERT_NE(entity, nullptr);
+  auto body = locomotion_handles(*entity);
+  body.commander_data->jump_active = true;
+  body.commander_data->airborne_velocity = -2.0F;
+  auto const heights = settle_for(body, 1.61F, 1.2F, 1.6F, 2);
+  EXPECT_FALSE(body.commander_data->jump_active);
+  EXPECT_FLOAT_EQ(heights.front(), 1.6F);
+  EXPECT_FLOAT_EQ(heights.back(), heights.front());
 }
 
 TEST_F(CommanderMotorTest, AJumpFromALedgeFallsToTheGroundBelowAndDoesNotSnap) {

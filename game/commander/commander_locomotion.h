@@ -9,6 +9,7 @@
 #include "game/commander/commander_latency_probe.h"
 #include "game/commander/commander_motor.h"
 #include "game/commander/commander_presentation_trace.h"
+#include "game/core/commander_flight.h"
 
 enum class DodgeState {
   None,
@@ -23,17 +24,6 @@ inline constexpr float k_commander_air_acceleration_mps2 = 4.0F;
 
 // Out of breath mid-run, or letting go of the run, he eases back to a walk.
 inline constexpr float k_commander_ease_to_walk_mps2 = 7.0F;
-
-// A standing jump: how high it takes his feet and how long he is off the ground.
-inline constexpr float k_commander_jump_height = 0.72F;
-inline constexpr float k_commander_jump_seconds = 0.96F;
-inline constexpr float k_commander_gravity_mps2 =
-    8.0F * k_commander_jump_height /
-    (k_commander_jump_seconds * k_commander_jump_seconds);
-// Past the height he jumped from he drops harder, so a long fall has weight.
-inline constexpr float k_commander_fall_gravity_mps2 = 12.0F;
-inline constexpr float k_commander_jump_speed_mps =
-    4.0F * k_commander_jump_height / k_commander_jump_seconds;
 
 inline constexpr float k_commander_movement_buffer_seconds = 0.20F;
 
@@ -96,15 +86,24 @@ struct DodgeStartInput {
   QVector3D direction{0.0F, 0.0F, 0.0F};
   QVector3D move{0.0F, 0.0F, 0.0F};
   QVector3D forward{0.0F, 0.0F, 1.0F};
+
+  [[nodiscard]] auto resolved_direction() const -> QVector3D {
+    if (has_direction && direction.lengthSquared() > 0.0001F) {
+      return direction.normalized();
+    }
+    return move.lengthSquared() > 0.0001F ? move.normalized() : forward;
+  }
 };
 
 struct MotionTickInput {
   QVector3D move{0.0F, 0.0F, 0.0F};
+  std::optional<QVector3D> rush_step{};
   int forward_axis{0};
   int right_axis{0};
   bool run_held{false};
   bool drawing_bow{false};
   bool jump_active{false};
+  bool jump_started{false};
 
   bool squared_up{false};
 

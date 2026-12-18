@@ -56,7 +56,6 @@ Item {
         id: listFrame
 
         color: "transparent"
-        radius: 10
         border.color: colors.panelBr
         border.width: 1
         clip: true
@@ -106,7 +105,6 @@ Item {
 
             highlight: Rectangle {
                 color: "transparent"
-                radius: 8
                 border.color: colors.selectedBr
                 border.width: 1
             }
@@ -136,7 +134,6 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 8
                     clip: true
                     color: rowMouse.containsPress ? colors.hoverBg : (index === list.currentIndex ? colors.selectedBg : (rowMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.03) : "transparent"))
                     border.width: 1
@@ -147,7 +144,6 @@ Item {
 
                         width: 60
                         height: 42
-                        radius: 6
                         color: "#031314"
                         border.color: colors.thumbBr
                         border.width: 1

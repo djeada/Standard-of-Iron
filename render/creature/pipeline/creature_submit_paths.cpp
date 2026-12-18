@@ -28,7 +28,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                             std::uint32_t entity_id,
                             std::uint16_t instance_index,
                             float alpha,
-                            float team_emphasis,
+                            CharacterMotion character_motion,
                             float eyelid_closure,
                             Render::GL::ISubmitter& out,
                             const CreatureSubmissionContext* submission) {
@@ -79,23 +79,30 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
   }
   QMatrix4x4 const& draw_world = world_from_unit;
 
+  const bool low_minimal =
+      lod == CreatureLOD::Minimal &&
+      Render::GraphicsSettings::instance().quality() == Render::GraphicsQuality::Low;
   const bool small_on_screen =
-      submission != nullptr &&
+      submission != nullptr && (lod == CreatureLOD::Full || low_minimal) &&
       submission->reduced_geometry().small_on_screen(draw_world, entry->height);
-  const bool reduce_body = small_on_screen && entry->reduced_mesh != nullptr;
+  const bool silhouette = small_on_screen && low_minimal &&
+                          submission->reduced_geometry().small_on_screen(
+                              draw_world, entry->height, k_silhouette_max_height_px);
+  auto* reduced_body = silhouette && entry->silhouette ? entry->silhouette.get()
+                                                       : entry->reduced_mesh.get();
+  const bool reduce_body = small_on_screen && reduced_body != nullptr;
 
-  auto cmd =
-      make_rigged_cmd(reduce_body ? entry->reduced_mesh.get() : entry->mesh.get(),
-                      draw_world,
-                      frame_palette,
-                      skin_atlas->bone_count,
-                      std::move(role_colors),
-                      base_color,
-                      wear_params,
-                      material_id_for_species(handle.archetype->species),
-                      alpha,
-                      team_emphasis,
-                      eyelid_closure);
+  auto cmd = make_rigged_cmd(reduce_body ? reduced_body : entry->mesh.get(),
+                             draw_world,
+                             frame_palette,
+                             skin_atlas->bone_count,
+                             std::move(role_colors),
+                             base_color,
+                             wear_params,
+                             material_id_for_species(handle.archetype->species),
+                             alpha,
+                             character_motion,
+                             eyelid_closure);
   if (reduce_body) {
     cmd.shadow_mesh = entry->mesh.get();
   }
@@ -293,6 +300,10 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
         small_on_screen && index < entry->reduced_attachment_meshes.size()
             ? entry->reduced_attachment_meshes[index].get()
             : nullptr;
+    if (silhouette && index < entry->attachment_silhouettes.size() &&
+        entry->attachment_silhouettes[index]) {
+      reduced = entry->attachment_silhouettes[index].get();
+    }
     auto attachment_cmd = cmd;
     attachment_cmd.mesh = reduced != nullptr ? reduced : attachment_mesh.get();
     attachment_cmd.shadow_mesh = reduced != nullptr ? attachment_mesh.get() : nullptr;
@@ -320,7 +331,7 @@ auto submit_snapshot_creature(
     std::uint32_t entity_id,
     std::uint16_t instance_index,
     float alpha,
-    float team_emphasis,
+    CharacterMotion character_motion,
     float eyelid_closure,
     Render::GL::ISubmitter& out,
     const CreatureSubmissionContext* submission,
@@ -384,7 +395,7 @@ auto submit_snapshot_creature(
                                      wear_params,
                                      material_id_for_species(handle.archetype->species),
                                      alpha,
-                                     team_emphasis,
+                                     character_motion,
                                      eyelid_closure);
           cmd.palette_block = nullptr;
           cmd.palette_offset = 0U;
@@ -462,7 +473,7 @@ auto submit_snapshot_creature(
                              wear_params,
                              material_id_for_species(handle.archetype->species),
                              alpha,
-                             team_emphasis,
+                             character_motion,
                              eyelid_closure);
   cmd.palette_block = nullptr;
   cmd.palette_offset = 0U;

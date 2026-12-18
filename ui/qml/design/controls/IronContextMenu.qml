@@ -9,9 +9,11 @@ Menu {
     onOpened: Design.UiSound.panelOpen()
     onClosed: Design.UiSound.panelClose()
 
-    background: Rectangle {
-        color: Design.Theme.backgroundRaised
-        border.color: Design.Theme.borderStrong
-        radius: Design.Metrics.radiusSmall
+    background: Design.IronPlate {
+        fill: Design.Theme.backgroundRaised
+        chamfer: Design.Metrics.chamferSmall
+
+        Design.IronShadow {
+        }
     }
 }

@@ -21,7 +21,9 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <string>
 
+#include "animation/bpat/bpat_registry.h"
 #include "game/command/command_queue.h"
 #include "game/command/command_validator.h"
 #include "game/core/world.h"
@@ -614,7 +616,10 @@ private:
   }
 
   void frame() {
-    const double elapsed = static_cast<double>(m_frame_clock.restart()) / 1000.0;
+    // Retain the fraction of a millisecond between timer events.
+    const auto now_ns = m_frame_clock.nsecsElapsed();
+    const double elapsed = static_cast<double>(now_ns - m_previous_ns) / 1.0e9;
+    m_previous_ns = now_ns;
     if (m_host) {
       while (auto link = m_listener.accept()) {
         m_host->add_link(std::move(link));
@@ -714,6 +719,7 @@ private:
   QTcpServer m_control;
   QTimer m_frame;
   QElapsedTimer m_frame_clock;
+  qint64 m_previous_ns{0};
   QStringList m_rejections;
   std::uint64_t m_heard = 0;
   Throttle m_ready_asked;
@@ -765,6 +771,24 @@ int main(int argc, char** argv) {
   Options options;
   if (!parse(args, options)) {
     usage();
+    return 2;
+  }
+  // Melee hit tests sample the baked weapon sockets even without a renderer.
+  // Load just the two poses used by weapon_trace_baked before joining lockstep.
+  namespace Bpat = Render::Creature::Bpat;
+  auto& poses = Bpat::BpatRegistry::instance();
+  const auto root =
+      Utils::Resources::resolve_resource_path(QStringLiteral(":/assets/creatures"));
+  if (!poses.load_species(
+          Bpat::k_species_humanoid_sword,
+          (root + QStringLiteral("/humanoid_sword.bpat")).toStdString()) ||
+      !poses.load_species(
+          Bpat::k_species_humanoid_spear,
+          (root + QStringLiteral("/humanoid_spear.bpat")).toStdString())) {
+    std::fprintf(stderr,
+                 "soi_netplay: cannot load melee poses from %s: %s\n",
+                 qPrintable(root),
+                 std::string(poses.last_error()).c_str());
     return 2;
   }
   Peer peer(std::move(options));

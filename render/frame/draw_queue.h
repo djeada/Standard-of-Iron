@@ -46,6 +46,23 @@ class DrawQueue {
 public:
   void clear();
 
+  struct LoadingDraws {
+    bool enabled{false};
+    std::uint32_t scatter{0};
+    VisibilityMaskResources visibility{};
+  };
+  void enable_loading_draws() { m_loading_draws.enabled = true; }
+  void request_scatter_sample(TerrainScatterCmd::Species species,
+                              const VisibilityMaskResources& visibility) {
+    if (m_loading_draws.enabled) {
+      m_loading_draws.scatter |= 1U << static_cast<unsigned>(species);
+      m_loading_draws.visibility = visibility;
+    }
+  }
+  [[nodiscard]] auto loading_draws() const noexcept -> const LoadingDraws& {
+    return m_loading_draws;
+  }
+
   void submit_local_light(const LocalLight& light);
 
   void set_static_batch(const StaticBuildingBatch* batch) noexcept {
@@ -244,6 +261,7 @@ private:
   std::vector<LocalLight> m_local_lights;
   TypeCounts m_type_counts{};
   const StaticBuildingBatch* m_static_batch = nullptr;
+  LoadingDraws m_loading_draws;
 };
 
 } // namespace Render::GL

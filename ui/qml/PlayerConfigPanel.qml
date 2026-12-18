@@ -114,7 +114,6 @@ Item {
         Rectangle {
             id: playerListFrame
 
-            radius: 8
             color: colors.cardBaseA
             border.color: colors.panelBr
             border.width: 1
@@ -212,7 +211,6 @@ Item {
             background: Rectangle {
                 implicitWidth: 100
                 implicitHeight: 32
-                radius: 6
                 color: addCPUBtn.allowed ? (addCPUBtn.down ? Qt.darker(colors.addColor, 1.3) : (addHover.containsMouse ? Qt.darker(colors.addColor, 1.1) : colors.cardBaseA)) : colors.cardBaseA
                 border.width: 1
                 border.color: addCPUBtn.allowed ? colors.addColor : colors.thumbBr
@@ -250,7 +248,6 @@ Item {
     Rectangle {
         id: preview
 
-        radius: 8
         color: "#031314"
         border.color: colors.thumbBr
         border.width: 1

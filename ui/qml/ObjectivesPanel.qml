@@ -66,8 +66,9 @@ Item {
     Design.IronScreenFrame {
         id: container
 
-        width: Math.min(parent.width * 0.7, Design.Metrics.space24 * 34)
-        height: Math.min(parent.height * 0.8, Design.Metrics.space24 * 34)
+        width: Math.min(parent.width - Design.Metrics.space32, Design.A11y.scaled(1000))
+        height: Math.min(parent.height - Design.Metrics.space32, Design.A11y.scaled(820))
+        framePadding: parent.height < Design.A11y.scaled(760) ? Design.Metrics.space16 : Design.Metrics.space24
         anchors.centerIn: parent
         accessibleName: qsTr("Mission briefing")
 
@@ -77,7 +78,6 @@ Item {
 
             Design.IronScreenHeader {
                 Layout.fillWidth: true
-                eyebrow: qsTr("FIELD ORDERS · ACTIVE OBJECTIVES")
                 title: qsTr("Mission Briefing")
 
                 Design.IronIconButton {
@@ -93,7 +93,13 @@ Item {
 
                 factionId: root.game_ready() ? game.local_player_nation : ""
                 title: root.mission_objectives && root.mission_objectives.title ? root.mission_objectives.title : ""
-                summary: root.mission_objectives && root.mission_objectives.summary ? root.mission_objectives.summary : ""
+                summary: {
+                    var orders = root.mission_objectives;
+                    if (!orders)
+                        return "";
+                    var story = orders.summary || "";
+                    return orders.teaching_goal ? story + "\n\n" + orders.teaching_goal : story;
+                }
                 victoryConditions: root.objective_list("victory_conditions")
                 defeatConditions: root.objective_list("defeat_conditions")
                 optionalObjectives: root.objective_list("optional_objectives")

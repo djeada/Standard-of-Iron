@@ -273,7 +273,7 @@ void CommanderControlController::update_camera(Engine::Core::World& world,
   auto const pose = m_presentation.advance_pose(commander, *transform, dt);
   auto const inputs = App::Core::build_camera_inputs(world, commander, feed, pose);
 
-  float const previous_bob_phase = m_camera_rig.update(camera, inputs);
+  bool const foot_landed = m_camera_rig.update(camera, inputs);
   if (m_trace_enabled) {
     m_trace.camera = m_camera_rig.trace();
     m_trace.motor.presented_position =
@@ -285,11 +285,10 @@ void CommanderControlController::update_camera(Engine::Core::World& world,
   if (m_latency_probe != nullptr) {
     m_latency_probe->note_camera_response();
   }
-  App::Core::play_footstep_if_stride_landed(m_camera_rig,
-                                            world,
-                                            commander.get_id(),
-                                            m_runtime->locomotion().move_running(),
-                                            previous_bob_phase);
+  if (foot_landed) {
+    App::Core::play_footstep(
+        world, commander.get_id(), m_runtime->locomotion().move_running());
+  }
 }
 
 void CommanderControlController::set_feedback_bus(Game::Core::PlayerFeedbackBus* bus) {

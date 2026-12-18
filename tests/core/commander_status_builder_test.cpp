@@ -1,9 +1,16 @@
+#include <QJsonArray>
+#include <QJsonObject>
+
 #include <cmath>
 #include <gtest/gtest.h>
 
 #include "app/commander/commander_status_builder.h"
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
+#include "game/save/entity_codec.h"
+#include "game/systems/combat_actions/combat_action_definition.h"
+#include "game/systems/rpg_combat_system/body_wounds.h"
+#include "game/systems/rpg_combat_system/rpg_commander_damage.h"
 
 namespace {
 
@@ -21,7 +28,7 @@ auto make_commander(Engine::Core::World& world) -> Engine::Core::Entity* {
   unit->health = 500;
   unit->max_health = 500;
   unit->owner_id = 1;
-  unit->spawn_type = Game::Units::SpawnType::Swordsman;
+  unit->spawn_type = Game::Units::SpawnType::RomanFieldCommander;
   commander->fpv_controlled = true;
   return entity;
 }
@@ -79,4 +86,239 @@ TEST(CommanderStatusBuilder, AnAttackerDeadAheadLightsNeitherPip) {
   auto const status = status_with_attacker_at(0.2F, 3.0F);
   EXPECT_FALSE(status.value("threat_left").toBool());
   EXPECT_FALSE(status.value("threat_right").toBool());
+}
+
+TEST(CommanderStatusBuilder, IncomingBlowsAndThreatsFollowTheViewAcrossTheYawSeam) {
+  Engine::Core::World world;
+  auto* commander = make_commander(world);
+  auto* body = commander->get_component<Engine::Core::TransformComponent>();
+  body->rotation.y = 90.0F;
+  auto* health = commander->add_component<Engine::Core::RpgHealthComponent>();
+  health->last_blow.sequence = 4;
+  health->last_blow.bearing_degrees =
+      Game::Systems::RpgCombat::blow_bearing_degrees(*body, -1.0F, 0.0F);
+  auto* ring = commander->add_component<Engine::Core::RpgEngagementComponent>();
+  auto& slot = ring->engagement_slots.emplace_back();
+  slot.signed_angle_degrees = health->last_blow.bearing_degrees;
+  slot.pressing = true;
+  App::Core::CommanderStatusInput input{.world = &world,
+                                        .controlled_commander_id = commander->get_id(),
+                                        .view_yaw = 355.0F};
+  auto status = App::Core::build_controlled_commander_status(input);
+  EXPECT_NEAR(status.value("blow_screen_bearing").toDouble(), 85.0, 0.01);
+  EXPECT_TRUE(status.value("threat_right").toBool());
+  EXPECT_FALSE(status.value("threat_left").toBool());
+  input.view_yaw = 180.0F;
+  status = App::Core::build_controlled_commander_status(input);
+  EXPECT_NEAR(status.value("blow_screen_bearing").toDouble(), -90.0, 0.01);
+  EXPECT_TRUE(status.value("threat_left").toBool());
+  EXPECT_FALSE(status.value("threat_right").toBool());
+}
+
+TEST(CommanderStatusBuilder, OnlyAnIncomingSwingSignalsAnAttack) {
+  Engine::Core::World world;
+  auto* commander = make_commander(world);
+  auto* enemy = make_commander(world);
+  enemy->get_component<Engine::Core::UnitComponent>()->owner_id = 2;
+  enemy->get_component<Engine::Core::TransformComponent>()->position.x = 2.0F;
+  auto* ring = commander->add_component<Engine::Core::RpgEngagementComponent>();
+  ring->engagement_slots.emplace_back().entity_id = enemy->get_id();
+  auto* state = enemy->add_component<Engine::Core::CombatStateComponent>();
+  state->telegraph_intensity = 0.8F;
+  state->telegraph_cue = Engine::Core::TelegraphCue::Warning;
+  auto* target = enemy->add_component<Engine::Core::AttackTargetComponent>();
+  target->target_id = 9999U;
+  App::Core::CommanderStatusInput input{.world = &world,
+                                        .controlled_commander_id = commander->get_id()};
+  auto status = [&] {
+    return App::Core::build_controlled_commander_status(input);
+  };
+  EXPECT_EQ(status().value("incoming_tell_intensity").toDouble(), 0.0);
+  target->target_id = commander->get_id();
+  EXPECT_GT(status().value("incoming_tell_intensity").toDouble(), 0.7);
+  EXPECT_LT(status().value("incoming_tell_bearing").toDouble(), -30.0);
+  auto* action = enemy->add_component<Engine::Core::RpgCommanderActionComponent>();
+  action->combat_action_id = static_cast<std::uint16_t>(
+      Game::Systems::CombatActions::CombatActionId::RtsHeavyOverhead);
+  EXPECT_FALSE(status().value("incoming_unblockable").toBool());
+  action->action_running = true;
+  EXPECT_TRUE(status().value("incoming_unblockable").toBool());
+  action->active_target_id = 9999U;
+  EXPECT_EQ(status().value("incoming_tell_intensity").toDouble(), 0.0);
+  action->active_target_id = commander->get_id();
+  state->telegraph_cue = Engine::Core::TelegraphCue::Settling;
+  EXPECT_EQ(status().value("incoming_tell_intensity").toDouble(), 0.0);
+}
+
+TEST(CommanderStatusBuilder, OnlyContactAdvancesHitFeedbackAgainstAnotherCommander) {
+  Engine::Core::World world;
+  auto* commander = make_commander(world);
+  auto* enemy = make_commander(world);
+  auto* unit = enemy->get_component<Engine::Core::UnitComponent>();
+  unit->owner_id = 2;
+  enemy->get_component<Engine::Core::TransformComponent>()->position.z = 1.0F;
+  auto* health = enemy->add_component<Engine::Core::RpgHealthComponent>();
+  health->active = true;
+  App::Core::CommanderStatusInput input{.world = &world,
+                                        .controlled_commander_id = commander->get_id()};
+  auto status = [&] {
+    return App::Core::build_controlled_commander_status(input);
+  };
+  EXPECT_EQ(status().value("hit_confirm_sequence").toInt(), 0);
+  auto const hit = Game::Systems::RpgCombat::deal_commander_attack_damage(
+      &world, enemy, 10, commander->get_id());
+  ASSERT_GT(hit.effective_damage, 0);
+  EXPECT_EQ(status().value("hit_confirm_sequence").toInt(), 1);
+  EXPECT_FALSE(status().value("recent_hit_killed").toBool());
+  EXPECT_FALSE(status().value("recent_hit_blocked").toBool());
+  auto* guard = commander->add_component<Engine::Core::CommanderGuardComponent>();
+  guard->perfect_guard_remaining = 0.25F;
+  EXPECT_FALSE(status().value("perfect_guard_active").toBool());
+  guard->active = true;
+  EXPECT_TRUE(status().value("perfect_guard_active").toBool());
+}
+
+TEST(CommanderStatusBuilder, ReachAndChainCuesRequireTheRightBodyAndAnOpenWindow) {
+  using namespace Engine::Core;
+  World world;
+  auto* player = make_commander(world);
+  auto* opponent = make_commander(world);
+  auto* unit = opponent->get_component<UnitComponent>();
+  unit->owner_id = 2;
+  unit->render_individuals_per_unit_override = 4;
+  unit->spawn_type = Game::Units::SpawnType::Swordsman;
+  auto* targets = player->add_component<RpgCommanderTargetComponent>();
+  targets->explicit_lock_target_id = opponent->get_id();
+  targets->explicit_lock_soldier_slot = 1U;
+  targets->aim_candidate_id = opponent->get_id();
+  targets->aim_candidate_soldier_slot = 2U;
+  targets->aim_candidate_in_range = true;
+  auto status = [&] {
+    return App::Core::build_controlled_commander_status(
+        {.world = &world, .controlled_commander_id = player->get_id()});
+  };
+  EXPECT_FALSE(status().value("focus_in_reach").toBool());
+  targets->aim_candidate_soldier_slot = 1U;
+  EXPECT_TRUE(status().value("focus_in_reach").toBool());
+  targets->aim_candidate_in_range = false;
+  EXPECT_FALSE(status().value("focus_in_reach").toBool());
+  auto* fighter = player->get_component<CommanderComponent>();
+  auto* action = player->add_component<RpgCommanderActionComponent>();
+  action->combat_action_id = static_cast<std::uint8_t>(
+      Game::Systems::CombatActions::CombatActionId::CommanderSwordSpin);
+  fighter->combo_step = 2;
+  EXPECT_FALSE(status().value("finisher_ready").toBool());
+  fighter->combo_window_remaining = 0.3F;
+  EXPECT_TRUE(status().value("finisher_ready").toBool());
+  EXPECT_EQ(status().value("combo_light").toString(), "finish");
+  EXPECT_EQ(status().value("combo_step").toInt(), 3);
+  EXPECT_DOUBLE_EQ(status().value("combo_remaining").toDouble(), 0.5);
+  fighter->combo_window_remaining = 0.0F;
+  EXPECT_FALSE(status().value("finisher_ready").toBool());
+}
+
+TEST(CommanderStatusBuilder, OnlyShowsAffordableFollowupsAtTheCurrentHeight) {
+  using namespace Engine::Core;
+  using Id = Game::Systems::CombatActions::CombatActionId;
+  World world;
+  auto* player = make_commander(world);
+  auto* commander = player->get_component<CommanderComponent>();
+  auto* action = player->add_component<RpgCommanderActionComponent>();
+  auto* stamina = player->add_component<StaminaComponent>();
+  auto status = [&] {
+    return App::Core::build_controlled_commander_status(
+        {.world = &world, .controlled_commander_id = player->get_id()});
+  };
+  action->combat_action_id = static_cast<std::uint8_t>(Id::RpgSwordSlashLeft);
+  commander->combo_window_remaining = CommanderComponent::k_combo_window_seconds;
+  stamina->stamina = CombatStateComponent::k_stamina_cost_commander_light_attack;
+  EXPECT_EQ(status().value("combo_light").toString(), "cut");
+  EXPECT_TRUE(status().value("combo_heavy").toString().isEmpty());
+  EXPECT_TRUE(status().value("combo_jump").toString().isEmpty());
+  stamina->stamina += CombatStateComponent::k_stamina_cost_jump;
+  EXPECT_EQ(status().value("combo_jump").toString(), "air");
+  action->combat_action_id = static_cast<std::uint8_t>(Id::CommanderSwordAirLight);
+  commander->jump_active = true;
+  EXPECT_EQ(status().value("combo_heavy").toString(), "dive");
+  commander->jump_active = false;
+  EXPECT_TRUE(status().value("combo_heavy").toString().isEmpty());
+  EXPECT_FALSE(status().contains("combo_remaining"));
+}
+
+TEST(CommanderStatusBuilder, LegacyComboClockOnlySurvivesAConfirmedStrike) {
+  using namespace Engine::Core;
+  World world;
+  auto* source = world.create_entity();
+  auto* fighter = source->add_component<CommanderComponent>();
+  fighter->combo_step = 2;
+  fighter->combo_window_remaining = 0.3F;
+  fighter->jump_active = true;
+  fighter->jump_phase = 0.4F;
+  fighter->riposte_target_id = 43;
+  fighter->close_camera_mode = true;
+  source->add_component<CommanderBodyControlComponent>()->rest_dir_y = 0.7F;
+  QJsonObject data;
+  EntityCodec::write_checkpoint_components(*source, data);
+  auto* restored = world.create_entity();
+  ASSERT_TRUE(EntityCodec::read_checkpoint_components(*restored, data));
+  auto const* loaded = restored->get_component<CommanderComponent>();
+  ASSERT_NE(loaded, nullptr);
+  EXPECT_EQ(loaded->combo_step, 2);
+  EXPECT_FLOAT_EQ(loaded->combo_window_remaining, 0.3F);
+
+  auto parts = data.value("checkpoint_components").toObject();
+  auto row = parts.value("direct_control").toArray();
+  auto body = parts.value("commander_body").toArray();
+  row.insert(7, true);  // Signature strike in progress
+  row.insert(10, 5);    // Previous action
+  row[11] = 1.8;        // Original, longer window
+  row.insert(16, true); // Connected
+  row.insert(17, 1);    // Last strike
+  body.append(true);    // Rest pose valid
+  body.append(0.1);
+  body.append(0.2);
+  body.append(1.9);
+  parts["commander_body"] = body;
+  for (bool const hit : {true, false}) {
+    row[16] = hit;
+    parts["direct_control"] = row;
+    data["checkpoint_components"] = parts;
+    ASSERT_TRUE(EntityCodec::read_checkpoint_components(*restored, data));
+    EXPECT_EQ(loaded->combo_step, hit ? 2 : 0);
+    EXPECT_FLOAT_EQ(loaded->combo_window_remaining,
+                    hit ? CommanderComponent::k_combo_window_seconds : 0.0F);
+    EXPECT_TRUE(loaded->jump_active);
+    EXPECT_FLOAT_EQ(loaded->jump_phase, 0.4F);
+    EXPECT_EQ(loaded->riposte_target_id, 43U);
+    EXPECT_TRUE(loaded->close_camera_mode);
+    EXPECT_FLOAT_EQ(
+        restored->get_component<CommanderBodyControlComponent>()->rest_dir_y, 0.7F);
+  }
+}
+
+TEST(CommanderStatusBuilder, ContactFeedbackSurvivesNewAndLegacyCheckpoints) {
+  using namespace Engine::Core;
+  World world;
+  auto* source = world.create_entity();
+  source->add_component<RpgCommanderTargetComponent>()->confirm_contact(
+      17, 5, false, true);
+  QJsonObject data;
+  EntityCodec::write_checkpoint_components(*source, data);
+  auto* restored = world.create_entity();
+  ASSERT_TRUE(EntityCodec::read_checkpoint_components(*restored, data));
+  auto const* feedback = restored->get_component<RpgCommanderTargetComponent>();
+  ASSERT_NE(feedback, nullptr);
+  EXPECT_EQ(feedback->hit_confirm_sequence, 1U);
+  EXPECT_TRUE(feedback->recent_hit_blocked);
+
+  auto parts = data.value("checkpoint_components").toObject();
+  auto targets = parts.value("commander_targets").toArray();
+  ASSERT_EQ(targets.size(), 11);
+  targets.removeLast();
+  parts["commander_targets"] = targets;
+  data["checkpoint_components"] = parts;
+  ASSERT_TRUE(EntityCodec::read_checkpoint_components(*restored, data));
+  EXPECT_EQ(feedback->recent_hit_target_id, 17U);
+  EXPECT_EQ(feedback->recent_hit_soldier_slot, 5U);
+  EXPECT_FALSE(feedback->recent_hit_blocked);
 }

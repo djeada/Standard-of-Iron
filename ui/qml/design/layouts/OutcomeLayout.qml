@@ -45,10 +45,12 @@ Item {
     Accessible.name: root.headline
     Accessible.description: root.subtitle
 
+    // Leave the field visible behind the report, with the darkest part
+    // of the veil behind the letters and actions.
     Rectangle {
         anchors.fill: parent
         color: Design.Theme.backgroundDeep
-        opacity: 0.92
+        opacity: Design.Theme.highContrast ? 1 : 0.56
     }
 
     Rectangle {
@@ -56,66 +58,31 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: "transparent"
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.2)
             }
-
             GradientStop {
-                position: 0.5
-                color: Qt.rgba(root.tone.r, root.tone.g, root.tone.b, Design.Theme.highContrast ? 0.12 : 0.07)
+                position: 0.32
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.93)
             }
-
+            GradientStop {
+                position: 0.7
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.93)
+            }
             GradientStop {
                 position: 1
-                color: "transparent"
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.24)
             }
         }
-    }
-
-    Rectangle {
-        width: outcomePanel.width
-        height: outcomePanel.height
-        anchors.centerIn: parent
-        anchors.horizontalCenterOffset: Design.Metrics.space8
-        anchors.verticalCenterOffset: Design.Metrics.space8
-        radius: outcomePanel.radius
-        color: Design.Theme.shadow
-        opacity: 0.72
     }
 
     Design.IronPanel {
         id: outcomePanel
 
         anchors.centerIn: parent
-        width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.Metrics.space24 * 30)
+        width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.Metrics.space24 * 32)
         height: content.implicitHeight + Design.Metrics.space24 * 2
-        raised: true
+        plated: false
         contentPadding: 0
-        border.color: root.tone
-        border.width: Design.Metrics.borderFocus
-
-        Rectangle {
-            anchors.fill: parent
-            radius: outcomePanel.radius
-            color: Qt.rgba(root.tone.r, root.tone.g, root.tone.b, Design.Theme.highContrast ? 0.12 : 0.045)
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: Design.Metrics.space4
-            radius: Math.max(Design.Metrics.radiusSmall, outcomePanel.radius - Design.Metrics.space4)
-            color: "transparent"
-            border.color: root.tone
-            border.width: Design.Metrics.borderThin
-            opacity: 0.36
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            height: Design.Metrics.space4
-            color: root.tone
-        }
 
         Column {
             id: content
@@ -125,11 +92,18 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             anchors.leftMargin: Design.Metrics.space24
             anchors.rightMargin: Design.Metrics.space24
-            spacing: Design.Metrics.space16
+            spacing: root.height < 600 ? Design.Metrics.space8 : Design.Metrics.space16
+
+            Design.IronStandard {
+                anchors.horizontalCenter: parent.horizontalCenter
+                height: root.height < 600 ? Design.Metrics.space32 : Design.A11y.scaled(76)
+                cloth: root.triumphant ? Design.Theme.orderFill : Design.Theme.borderStrong
+                visible: root.outcome !== "campaign"
+            }
 
             Text {
                 width: parent.width
-                text: root.eyebrow
+                text: root.outcome === "campaign" ? root.crest + "  ·  " + root.eyebrow : root.eyebrow
                 color: root.tone
                 font.family: Design.Typography.titleFamily
                 font.capitalization: Font.AllUppercase
@@ -137,82 +111,13 @@ Item {
                 font.weight: Design.Typography.bold
                 font.hintingPreference: Design.Typography.titleHinting
                 font.kerning: true
-                font.letterSpacing: Design.Typography.trackingWide
                 horizontalAlignment: Text.AlignHCenter
-            }
-
-            RowLayout {
-                width: parent.width
-                spacing: Design.Metrics.space12
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Design.Metrics.borderThin
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-
-                        GradientStop {
-                            position: 0
-                            color: "transparent"
-                        }
-
-                        GradientStop {
-                            position: 1
-                            color: root.tone
-                        }
-                    }
-                    opacity: 0.72
-                }
-
-                Item {
-                    Layout.preferredWidth: Design.A11y.scaled(64)
-                    Layout.preferredHeight: Layout.preferredWidth
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: Design.A11y.scaled(44)
-                        height: width
-                        rotation: 45
-                        radius: Design.Metrics.radiusSmall
-                        color: Design.Theme.backgroundDeep
-                        border.color: root.tone
-                        border.width: Design.Metrics.borderFocus
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: root.crest
-                        color: root.tone
-                        font.family: Design.Typography.displayFamily
-                        font.pixelSize: Design.Typography.glyphSmall
-                        font.weight: Design.Typography.bold
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Design.Metrics.borderThin
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-
-                        GradientStop {
-                            position: 0
-                            color: root.tone
-                        }
-
-                        GradientStop {
-                            position: 1
-                            color: "transparent"
-                        }
-                    }
-                    opacity: 0.72
-                }
             }
 
             Text {
                 width: parent.width
                 text: root.headline
-                color: root.tone
+                color: Design.Theme.textPrimary
                 font.family: Design.Typography.titleFamily
                 font.capitalization: Font.AllUppercase
                 font.pixelSize: Design.Typography.title

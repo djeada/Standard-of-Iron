@@ -137,13 +137,13 @@ Item {
                 Layout.fillWidth: true
                 spacing: Design.Metrics.space12
 
-                Rectangle {
+                Design.IronPlate {
                     Layout.preferredWidth: Design.Metrics.space24 * 3
                     Layout.preferredHeight: Design.Metrics.space24 * 3
-                    radius: Design.Metrics.radiusSmall
-                    color: Design.Theme.backgroundDeep
-                    border.width: Design.Metrics.borderThin
-                    border.color: Design.Theme.borderStrong
+                    fill: Design.Theme.backgroundDeep
+                    recessed: true
+                    grain: 0
+                    chamfer: 0
 
                     Image {
                         anchors.fill: parent

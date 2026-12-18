@@ -3,6 +3,7 @@ set(RENDER_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/backend.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/backend_frame_timing.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/backend_resources.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend/backend_prewarm.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/banner_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_draw.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_film_draw.cpp

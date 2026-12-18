@@ -10,6 +10,7 @@
 #include "game/commander/commander_strike.h"
 #include "game/core/component_combat.h"
 #include "game/core/entity.h"
+#include "game/systems/combat_actions/combat_action_definition.h"
 
 namespace {
 TEST(CommanderStrikeTest, DeliberateFollowUpTakesPriorityOverHeldLight) {
@@ -26,6 +27,45 @@ TEST(CommanderStrikeTest, DeliberateFollowUpTakesPriorityOverHeldLight) {
     ASSERT_EQ(queue.count, 1U);
     EXPECT_EQ(queue.entries[0].type, type);
   }
+}
+
+TEST(CommanderStrikeTest, HeldAttackSpacesRetriesDuringRecoveryWithoutDelayingAPress) {
+  using namespace Engine::Core;
+  using Game::Systems::CombatActions::CombatActionId;
+  StandaloneEntity commander(1);
+  auto* action = commander.entity().add_component<RpgCommanderActionComponent>();
+  action->action_running = true;
+  action->combat_action_id =
+      static_cast<std::uint16_t>(CombatActionId::RpgSwordSlashLeft);
+  action->normalized_action_time = 0.78F;
+  auto* fighter = commander.entity().add_component<CommanderComponent>();
+  Game::Commander::CommanderStrike strike;
+  CombatIntentQueueComponent queue;
+  CommanderInputSnapshot input{};
+  input.primary_held = true;
+  EXPECT_FALSE(strike.queue_intents(commander.entity(), queue, input, {}));
+  EXPECT_TRUE(queue.empty()) << "a missed swing still owes recovery";
+  fighter->combo_window_remaining = CommanderComponent::k_combo_window_seconds;
+  EXPECT_FALSE(strike.queue_intents(commander.entity(), queue, input, {}));
+  ASSERT_EQ(queue.count, 1U);
+  queue.pop_front();
+
+  strike.advance_hold_timers(true, 0.02F);
+  EXPECT_FALSE(strike.queue_intents(commander.entity(), queue, input, {}));
+  EXPECT_TRUE(queue.empty());
+  input.heavy_pressed = true;
+  EXPECT_TRUE(strike.queue_intents(commander.entity(), queue, input, {}));
+  ASSERT_EQ(queue.count, 1U);
+  EXPECT_EQ(queue.front()->type, CommanderCombatIntentType::Heavy);
+  queue.pop_front();
+
+  input.heavy_pressed = false;
+  fighter->break_combo();
+  action->normalized_action_time = 0.96F;
+  strike.advance_hold_timers(true, 0.11F);
+  EXPECT_FALSE(strike.queue_intents(commander.entity(), queue, input, {}));
+  ASSERT_EQ(queue.count, 1U);
+  EXPECT_EQ(queue.front()->type, CommanderCombatIntentType::Light);
 }
 
 using App::Core::CommanderLook;

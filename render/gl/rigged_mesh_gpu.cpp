@@ -61,9 +61,17 @@ void RiggedMeshGpu::configure_vertex_attributes() {
       5, 1, GL_UNSIGNED_BYTE, k_stride, reinterpret_cast<void*>(role_off));
 }
 
-void RiggedMeshGpu::draw_triangles(std::size_t index_count) {
-  glDrawElements(
-      GL_TRIANGLES, static_cast<GLsizei>(index_count), GL_UNSIGNED_INT, nullptr);
+void RiggedMeshGpu::draw_triangles(std::size_t index_count, std::size_t instances) {
+  if (instances == 1U) {
+    glDrawElements(
+        GL_TRIANGLES, static_cast<GLsizei>(index_count), GL_UNSIGNED_INT, nullptr);
+  } else {
+    glDrawElementsInstanced(GL_TRIANGLES,
+                            static_cast<GLsizei>(index_count),
+                            GL_UNSIGNED_INT,
+                            nullptr,
+                            static_cast<GLsizei>(instances));
+  }
 }
 
 } // namespace Render::GL

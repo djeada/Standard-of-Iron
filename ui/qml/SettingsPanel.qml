@@ -20,7 +20,7 @@ Item {
     property int controls_subpage: 0
     readonly property int rail_width: Math.round(Math.max(Design.A11y.scaled(150), Math.min(Design.A11y.scaled(236), container.width * 0.24)))
     readonly property int value_column: Design.A11y.scaled(72)
-    readonly property int label_column: Math.round(Math.max(Design.A11y.scaled(150), Math.min(Design.A11y.scaled(220), container.width * 0.2)))
+    readonly property int label_column: Math.round(Math.max(Design.A11y.scaled(170), Math.min(Design.A11y.scaled(240), container.width * 0.24)))
     readonly property var pages: [{
             "label": qsTr("Audio"),
             "caption": qsTr("Volumes and listening preset")
@@ -223,7 +223,6 @@ Item {
 
             Design.IronScreenHeader {
                 Layout.fillWidth: true
-                eyebrow: qsTr("COMMAND PREFERENCES · DISPLAY, AUDIO & CONTROLS")
                 title: qsTr("Settings")
                 compact: root.height < Design.A11y.scaled(620)
 
@@ -256,7 +255,6 @@ Item {
 
                             objectName: "settingsSectionTab" + index
                             Layout.fillWidth: true
-                            numeral: Design.Numerals.roman(index + 1)
                             text: modelData.label
                             caption: root.rail_width >= Design.A11y.scaled(200) ? modelData.caption : ""
                             selected: root.current_page === index
@@ -1744,22 +1742,12 @@ Item {
                                 Repeater {
                                     model: support_bundle.entries
 
-                                    delegate: Rectangle {
+                                    delegate: Design.IronRowFace {
                                         required property var modelData
 
                                         Layout.fillWidth: true
                                         implicitHeight: support_entry_name.implicitHeight + Design.Metrics.space8
-                                        radius: Design.Metrics.radiusSmall
-                                        color: support_entries.selected_name === modelData.name ? Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.16) : "transparent"
-
-                                        Rectangle {
-                                            anchors.left: parent.left
-                                            anchors.top: parent.top
-                                            anchors.bottom: parent.bottom
-                                            width: Design.Metrics.borderFocus
-                                            visible: support_entries.selected_name === modelData.name
-                                            color: Design.Theme.accent
-                                        }
+                                        selected: support_entries.selected_name === modelData.name
 
                                         Text {
                                             id: support_entry_name
@@ -1805,13 +1793,9 @@ Item {
                                 }
                             }
 
-                            Rectangle {
+                            Design.IronWell {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Design.A11y.scaled(180)
-                                radius: Design.Metrics.radiusMedium
-                                color: Design.Theme.backgroundDeep
-                                border.width: Design.Metrics.borderThin
-                                border.color: Design.Theme.borderSubtle
                                 visible: support_entries.selected_name.length > 0
 
                                 ScrollView {

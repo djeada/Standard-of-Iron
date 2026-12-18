@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 #include <vector>
 
 #include "render/backend/character_wear_binding.h"
@@ -134,6 +135,171 @@ auto RiggedCharacterPipeline::initialize() -> bool {
   return is_initialized();
 }
 
+// The OpenGL 3.3 floor has no SSBOs. Keep the existing indexed mesh VAO
+// and stream instance constants through a single RGBA32F texture buffer.
+// A batch starts with the shared fragment shader's 32-color palettes.
+void RiggedCharacterPipeline::initialize_buffered_instances() {
+  auto* gl = gl_funcs();
+  if (gl == nullptr || m_shader_cache == nullptr) {
+    return;
+  }
+  GLint limit = 0;
+  gl->glGetIntegerv(GL_MAX_TEXTURE_BUFFER_SIZE, &limit);
+  if (limit < 65536) {
+    return;
+  }
+  auto* shader = m_shader_cache->load(
+      QStringLiteral("character_skinned_buffered"),
+      QStringLiteral(":/assets/shaders/character_skinned_buffered.vert"),
+      QStringLiteral(":/assets/shaders/character_skinned_gpu_instanced.frag"));
+  if (shader == nullptr) {
+    return;
+  }
+  m_instance_texture = TextureHandle::create();
+  m_instance_buffer = BufferHandle::create();
+  if (!m_instance_texture || !m_instance_buffer) {
+    return;
+  }
+  m_capacity_texels =
+      std::min<std::size_t>(static_cast<std::size_t>(limit), 256U * 1024U);
+  const auto bytes = m_capacity_texels * sizeof(m_instance_texels.front());
+  gl->glBindBuffer(GL_TEXTURE_BUFFER, m_instance_buffer.id());
+  gl->glBufferData(
+      GL_TEXTURE_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, GL_STREAM_DRAW);
+  note_buffer_storage(bytes, false);
+  gl->glBindBuffer(GL_TEXTURE_BUFFER, 0);
+  gl->glActiveTexture(GL_TEXTURE0);
+  gl->glBindTexture(GL_TEXTURE_BUFFER, m_instance_texture.id());
+  gl->glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32F, m_instance_buffer.id());
+  gl->glBindTexture(GL_TEXTURE_BUFFER, 0);
+  if (gl->glGetError() != GL_NO_ERROR) {
+    qWarning()
+        << "RiggedCharacterPipeline: unavailable texture buffer, using single draws";
+    return;
+  }
+  m_buffered_shader = shader;
+}
+
+auto RiggedCharacterPipeline::draw_buffered_instances(
+    std::span<const RiggedCreatureCmd* const> commands,
+    const QMatrix4x4& view_proj,
+    const QVector3D& camera_position) -> std::size_t {
+  if (m_buffered_shader == nullptr || commands.empty() || commands.front() == nullptr ||
+      m_meshes == nullptr) {
+    return 0U;
+  }
+  auto* gl = gl_funcs();
+  auto const* mesh = commands.front()->mesh;
+  const std::size_t bones = commands.front()->bone_count;
+  if (gl == nullptr || mesh == nullptr || bones == 0U ||
+      bones > RiggedCreatureCmd::k_max_owned_bones) {
+    return 0U;
+  }
+  // Validate the entire run before drawing the first slice. A failed
+  // fallback must never submit part of an army twice.
+  for (const auto* cmd : commands) {
+    if (cmd == nullptr || cmd->mesh != mesh || cmd->bone_count != bones ||
+        cmd->bone_palette == nullptr || cmd->texture != nullptr) {
+      return 0U;
+    }
+  }
+  if (!m_meshes->ensure(*mesh)) {
+    return 0U;
+  }
+  constexpr auto k_roles = RiggedCreatureCmd::k_max_role_colors;
+  static_assert(k_roles == 32U);
+  constexpr std::size_t k_header_texels = 8U;
+  const auto stride = k_header_texels + 3U * bones;
+  const auto per_slice = m_capacity_texels / (k_roles + stride);
+
+  auto& shader = *m_buffered_shader;
+  shader.use();
+  m_last_bound_shader = &shader;
+  shader.set_uniform("u_view_proj", view_proj);
+  shader.set_uniform("u_camera_position", camera_position);
+  shader.set_uniform("u_bone_count", static_cast<int>(bones));
+  shader.set_uniform("u_role_color_tbo", 0);
+  bind_character_wear_volume(shader,
+                             shader.optional_uniform_handle("u_wear_volume"),
+                             shader.optional_uniform_handle("u_has_wear_volume"),
+                             m_wear_volume);
+  gl->glActiveTexture(GL_TEXTURE0);
+  gl->glBindTexture(GL_TEXTURE_BUFFER, m_instance_texture.id());
+  gl->glBindBuffer(GL_TEXTURE_BUFFER, m_instance_buffer.id());
+  std::size_t draws = 0;
+  while (!commands.empty()) {
+    const auto count = std::min(per_slice, commands.size());
+    const auto header = count * k_roles;
+    const auto texels = header + count * stride;
+    m_instance_texels.resize(texels);
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto& cmd = *commands[i];
+      const auto colors = cmd.role_colors != nullptr ? cmd.role_colors->view()
+                                                     : std::span<const QVector3D>{};
+      const auto roles =
+          std::min<std::size_t>({colors.size(), cmd.role_color_count, k_roles});
+      for (std::size_t r = 0; r < roles; ++r) {
+        const auto& c = colors[r];
+        m_instance_texels[i * k_roles + r] = {c.x(), c.y(), c.z(), 1.0F};
+      }
+      auto* dst = m_instance_texels.data() + header + i * stride;
+      std::memcpy(dst, cmd.world.constData(), 16U * sizeof(float));
+      dst[4] = {cmd.color.x(), cmd.color.y(), cmd.color.z(), cmd.alpha};
+      dst[5] = {cmd.variation_scale.x(),
+                cmd.variation_scale.y(),
+                cmd.variation_scale.z(),
+                static_cast<float>(cmd.material_id)};
+      dst[6] = {cmd.wear_params.x(),
+                cmd.wear_params.y(),
+                cmd.wear_params.z(),
+                cmd.wear_params.w()};
+      dst[7] = {static_cast<float>(roles),
+                0.0F,
+                cmd.character_motion.packed(),
+                cmd.eyelid_closure};
+      const bool interpolate = cmd.palette_frames_resident &&
+                               cmd.bone_palette_next != nullptr &&
+                               cmd.palette_lerp > 1.0e-4F;
+      const float t = std::clamp(cmd.palette_lerp, 0.0F, 1.0F);
+      // Bone palettes are affine. Pack three rows and reconstruct the
+      // constant last row in the vertex shader.
+      for (std::size_t b = 0; b < bones; ++b) {
+        const auto* a = cmd.bone_palette[b].constData();
+        const auto* next = interpolate ? cmd.bone_palette_next[b].constData() : nullptr;
+        for (std::size_t row = 0; row < 3; ++row) {
+          auto& out = dst[k_header_texels + b * 3U + row];
+          for (std::size_t column = 0; column < 4; ++column) {
+            const auto idx = column * 4U + row;
+            out[column] = next != nullptr ? a[idx] + (next[idx] - a[idx]) * t : a[idx];
+          }
+        }
+      }
+    }
+    const auto texel_bytes = sizeof(m_instance_texels.front());
+    if (m_cursor_texels + texels > m_capacity_texels) {
+      const auto bytes = m_capacity_texels * texel_bytes;
+      gl->glBufferData(
+          GL_TEXTURE_BUFFER, static_cast<GLsizeiptr>(bytes), nullptr, GL_STREAM_DRAW);
+      note_buffer_storage(bytes, false);
+      m_cursor_texels = 0U;
+    }
+    gl->glBufferSubData(GL_TEXTURE_BUFFER,
+                        static_cast<GLintptr>(m_cursor_texels * texel_bytes),
+                        static_cast<GLsizeiptr>(texels * texel_bytes),
+                        m_instance_texels.data());
+    note_buffer_transfer(texels * texel_bytes);
+    shader.set_uniform("u_role_color_base", static_cast<int>(m_cursor_texels));
+    shader.set_uniform("u_instance_base", static_cast<int>(m_cursor_texels + header));
+    m_meshes->draw(*mesh, count);
+    ++draws;
+    commands = commands.subspan(count);
+    m_cursor_texels += texels;
+  }
+  gl->glBindBuffer(GL_TEXTURE_BUFFER, 0);
+  gl->glBindTexture(GL_TEXTURE_BUFFER, 0);
+  return draws;
+}
+
 auto RiggedCharacterPipeline::variant_for_material(int material_id) -> std::size_t {
   switch (material_id) {
   case 6:
@@ -154,6 +320,10 @@ void RiggedCharacterPipeline::shutdown() {
   m_variant_uniforms = {};
   m_last_bound_shader = nullptr;
 
+  m_buffered_shader = nullptr;
+  m_instance_texture.reset();
+  m_instance_buffer.reset();
+  m_cursor_texels = m_capacity_texels = 0;
   m_palette_ubo.reset();
   m_palette_ubo_capacity_bytes = 0;
 }
@@ -169,7 +339,7 @@ void RiggedCharacterPipeline::cache_uniforms() {
     uniforms.variation_scale = shader->optional_uniform_handle("u_variation_scale");
     uniforms.color = shader->uniform_handle("u_color");
     uniforms.wear_params = shader->optional_uniform_handle("u_wear_params");
-    uniforms.team_emphasis = shader->optional_uniform_handle("u_team_emphasis");
+    uniforms.character_motion = shader->optional_uniform_handle("u_character_motion");
     uniforms.eyelid_closure = shader->optional_uniform_handle("u_eyelid_closure");
     uniforms.alpha = shader->uniform_handle("u_alpha");
     uniforms.use_texture = shader->optional_uniform_handle("u_use_texture");
@@ -222,8 +392,8 @@ auto RiggedCharacterPipeline::draw(const RiggedCreatureCmd& cmd,
     shader->set_uniform(uniforms.variation_scale, cmd.variation_scale);
   }
   shader->set_uniform(uniforms.color, cmd.color);
-  if (uniforms.team_emphasis != GL::Shader::InvalidUniform) {
-    shader->set_uniform(uniforms.team_emphasis, cmd.team_emphasis);
+  if (uniforms.character_motion != GL::Shader::InvalidUniform) {
+    shader->set_uniform(uniforms.character_motion, cmd.character_motion.packed());
   }
   if (uniforms.eyelid_closure != GL::Shader::InvalidUniform) {
     shader->set_uniform(uniforms.eyelid_closure, cmd.eyelid_closure);

@@ -20,6 +20,7 @@
 #include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_body_primitives.h"
 #include "render/creature/humanoid/asset/humanoid_face_mesh.h"
+#include "render/creature/humanoid/asset/humanoid_hand_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_skeleton_primitives.h"
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/humanoid/runtime/body_frame_resolver.h"
@@ -280,6 +281,7 @@ struct SmoothBodyParts {
     meshes.push_back(make_tunic_body(28, 3));
     parts.front().custom_mesh = meshes.back().get();
     fit_shoes<16>(parts);
+    fit_humanoid_grips(parts, false);
     constexpr auto cranium = make_full_cranium();
     constexpr auto jaw = make_full_jaw();
     meshes.push_back(build_humanoid_face_mesh(cranium.params.head_offset,
@@ -525,6 +527,11 @@ auto humanoid_creature_spec_for_body_variant(std::uint8_t body_variant) noexcept
 }
 
 auto skeleton_humanoid_creature_spec() noexcept -> const Creature::CreatureSpec& {
+  static const auto full_parts = [] {
+    auto parts = k_skeleton_full_parts;
+    fit_humanoid_grips(parts, true);
+    return parts;
+  }();
   static const Creature::CreatureSpec spec = [] {
     Creature::CreatureSpec s;
     s.species_name = "skeleton_humanoid";
@@ -534,8 +541,7 @@ auto skeleton_humanoid_creature_spec() noexcept -> const Creature::CreatureSpec&
                                                      k_skeleton_minimal_parts.size()),
     };
     s.lod_full = Creature::PartGraph{
-        std::span<const Creature::PrimitiveInstance>(k_skeleton_full_parts.data(),
-                                                     k_skeleton_full_parts.size()),
+        std::span<const Creature::PrimitiveInstance>(full_parts),
     };
     return s;
   }();

@@ -40,7 +40,6 @@
 #include "game/units/troop_type.h"
 #include "game/units/unit.h"
 #include "game/wildlife/wildlife_system.h"
-#include "render/creature/humanoid/runtime/runtime_stats.h"
 #include "render/entity/combat_dust_renderer.h"
 #include "render/entity/commander_aura_renderer.h"
 #include "render/entity/healer_aura_renderer.h"
@@ -519,7 +518,9 @@ void ArenaViewport::record_render_profile(
       static_cast<double>(render_profile.bpat_playback_us) / 1000.0;
   timings.layout_generation_ms =
       static_cast<double>(render_profile.soldier_layout_generation_us) / 1000.0;
-  timings.visible_soldiers = Render::GL::get_humanoid_render_stats().soldiers_rendered;
+  // The humanoid runtime counter includes template baking and persists
+  // across frames. Use the same current color-pass count as live gameplay.
+  timings.visible_soldiers = render_profile.visible_soldiers;
   timings.draw_calls = m_renderer->last_draw_command_count();
   auto const playback_stats = m_renderer->last_playback_stats();
   timings.prepared_batches = playback_stats.prepared_batches;

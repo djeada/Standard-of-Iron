@@ -92,6 +92,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/ConvoyTracker.qml
             ui/qml/MissionDeadline.qml
             ui/qml/QuestLog.qml
+            ui/qml/MissionWaymark.qml
             ui/qml/HUDBottom.qml
             ui/qml/HudConsolePlate.qml
             ui/qml/HUDBottomCommander.qml
@@ -106,6 +107,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/RpgEquipmentPanel.qml
             ui/qml/WeaponIcon.qml
             ui/qml/FloatingNumbers.qml
+            ui/qml/CommanderCombatMarks.qml
             ui/qml/WorldProjector.qml
             ui/qml/FormationPanel.qml
             ui/qml/FormationShape.qml

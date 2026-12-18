@@ -118,10 +118,25 @@ float sample_shadow_cascade(vec3 world_position, vec3 normal, int cascade) {
     float blocker = shadow_blocker_depth(projected, cascade, search_texels);
     if (blocker < 0.0) {
 
-      if (shadow_footprint_probe(projected, layer, compare_depth, spread * texel_uv) >=
-          k_shadow_probe_all_lit) {
+      float lit =
+          shadow_footprint_probe(projected, layer, compare_depth, spread * texel_uv);
+      if (lit >= k_shadow_probe_all_lit) {
         return 0.0;
       }
+#if SOI_SHADOW_PCF_RADIUS == 2
+      // The probe already sampled all nine even/even taps of the 5x5 filter.
+      // Keep exactly that footprint, even on a partially covered receiver.
+      float half_step = 0.5 * spread * texel_uv;
+      for (int y = -2; y <= 2; ++y) {
+        for (int x = -2; x <= 2; ++x) {
+          if ((x & 1) != 0 || (y & 1) != 0) {
+            vec2 uv = projected.xy + vec2(x, y) * half_step;
+            lit += texture(u_directional_shadow_map, vec4(uv, layer, compare_depth));
+          }
+        }
+      }
+      return 1.0 - lit / 25.0;
+#endif
     } else {
       float gap_world = max(compare_depth - blocker, 0.0) * depth_span;
       float soft_world = gap_world * k_shadow_pcss_light_size_m /

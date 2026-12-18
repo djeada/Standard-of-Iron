@@ -18,10 +18,8 @@ ColumnLayout {
         text: root.heading
         color: root.heading_color
         font.family: Design.Typography.family
-        font.pixelSize: Design.Typography.eyebrow
+        font.pixelSize: Design.Typography.caption
         font.weight: Design.Typography.bold
-        font.capitalization: Font.AllUppercase
-        font.letterSpacing: Design.Typography.trackingEyebrow
         wrapMode: Text.WordWrap
     }
 

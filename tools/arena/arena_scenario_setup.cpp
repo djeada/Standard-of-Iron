@@ -4,6 +4,7 @@
 #include <numbers>
 
 #include "arena_scenario_internal.h"
+#include "game/systems/rpg_combat_system/rpg_targeting.h"
 
 namespace Arena {
 
@@ -250,8 +251,8 @@ auto ArenaScenarioRunner::Impl::group_destroyed(const QString& group) const -> b
          });
 }
 
-auto ArenaScenarioRunner::Impl::centroid(const QString& group) const
-    -> std::optional<QVector3D> {
+auto ArenaScenarioRunner::Impl::centroid(
+    const QString& group, float figure_height) const -> std::optional<QVector3D> {
   QVector3D total;
   int count = 0;
   for (auto const entity_id : ids(group)) {
@@ -260,6 +261,7 @@ auto ArenaScenarioRunner::Impl::centroid(const QString& group) const
       continue;
     }
     total += vector_from_transform(*transform);
+    total.setY(total.y() + figure_height * std::max(0.05F, transform->scale.y));
     ++count;
   }
   return count > 0 ? std::optional<QVector3D>(total / static_cast<float>(count))
@@ -270,7 +272,9 @@ void ArenaScenarioRunner::Impl::track_rpg_aim() {
   if (rpg_aim_shooter_group.isEmpty() || rpg_aim_target_group.isEmpty()) {
     return;
   }
-  auto const target = centroid(rpg_aim_target_group);
+  // A fixed world-space offset can aim above the helmet of a scaled soldier.
+  auto const target = centroid(rpg_aim_target_group,
+                               Game::Systems::RpgCombat::k_hurt_body_chest_height);
   if (!target.has_value()) {
 
     rpg_aim_shooter_group.clear();
@@ -278,8 +282,7 @@ void ArenaScenarioRunner::Impl::track_rpg_aim() {
     return;
   }
 
-  constexpr float k_chest_height = 1.15F;
-  QVector3D const aim_point = *target + QVector3D(0.0F, k_chest_height, 0.0F);
+  auto const& aim_point = *target;
   for (auto entity_id : ids(rpg_aim_shooter_group)) {
     if (host.aim_rpg_view_at) {
       host.aim_rpg_view_at(entity_id, aim_point);

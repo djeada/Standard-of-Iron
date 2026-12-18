@@ -1,11 +1,36 @@
 pragma Singleton
 import QtQuick 2.15
+import StandardOfIron.Core 1.0 as Core
 
 QtObject {
     id: root
 
-    readonly property string family: "Noto Sans"
-    readonly property string displayFamily: "Noto Serif"
+    // Alegreya Sans for everything read, Alegreya for headings: a humanist pair
+    // drawn from the calligraphic hand, so the interface reads like something
+    // written rather than set by a machine, and it ships with the game.
+    readonly property list<FontLoader> textFaces: [
+        FontLoader {
+            source: "qrc:/assets/fonts/AlegreyaSans-Regular.ttf"
+        },
+        FontLoader {
+            source: "qrc:/assets/fonts/AlegreyaSans-Medium.ttf"
+        },
+        FontLoader {
+            source: "qrc:/assets/fonts/AlegreyaSans-Bold.ttf"
+        },
+        FontLoader {
+            source: "qrc:/assets/fonts/AlegreyaSans-Italic.ttf"
+        },
+        FontLoader {
+            source: "qrc:/assets/fonts/Alegreya-Regular.ttf"
+        },
+        FontLoader {
+            source: "qrc:/assets/fonts/Alegreya-Bold.ttf"
+        }
+    ]
+
+    readonly property string family: Core.Theme.textFamily
+    readonly property string displayFamily: "Alegreya"
 
     readonly property FontLoader brandFont: FontLoader {
         source: "qrc:/assets/fonts/StandardIronDisplay-Bold.ttf"
@@ -13,10 +38,13 @@ QtObject {
 
     readonly property string titleFamily: (root.brandFont.status === FontLoader.Ready && root.brandFont.name.length > 0) ? root.brandFont.name : root.displayFamily
 
-    readonly property int minimumSize: 12
+    readonly property int minimumSize: 13
+    // Alegreya Sans has a short x-height (0.46 em against Noto's 0.54), so the
+    // text scale is set a step larger to read at the same size.
+    readonly property real textFaceScale: 1.12
 
     function scaled(px) {
-        return Math.max(root.minimumSize, A11y.scaledFont(px));
+        return Math.max(root.minimumSize, Math.round(A11y.scaledFont(px) * root.textFaceScale));
     }
 
     function display(px) {
@@ -41,9 +69,8 @@ QtObject {
     readonly property int medium: Font.DemiBold
     readonly property int bold: Font.Bold
     readonly property int titleHinting: Font.PreferVerticalHinting
-
-    readonly property real trackingEyebrow: 1.8
     readonly property real trackingWide: 1.5
+
     readonly property real trackingTitle: 0.6
     readonly property real trackingHero: 1.0
     readonly property real trackingNormal: 0.0

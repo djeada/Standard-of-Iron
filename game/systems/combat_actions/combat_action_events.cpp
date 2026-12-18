@@ -135,6 +135,7 @@ void reset_combat_action_event_runtime(
       Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot);
   action.hit_target_count = 0U;
   action.last_damage = 0;
+  action.pending_impact_speed = 0.0F;
   action.last_hit_target_id = 0U;
   action.last_hit_soldier_slot =
       Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot;

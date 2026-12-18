@@ -15,10 +15,18 @@ nothing in the output saying which face it got.
 | File | Role |
 | --- | --- |
 | `EBGaramond12-Bold.ttf` | The text and fallback face. Covers lowercase, accents and everything the display face has no glyph for. OFL-1.1, Georg Duffner. |
+| `AlegreyaSans-{Regular,Medium,Bold,Italic}.ttf` | The interface's text face (`Typography.family`): menus, HUD, settings, tooltips. OFL-1.1, Juan Pablo del Peral / Huerta Tipográfica. |
+| `Alegreya-{Regular,Bold}.ttf` | The interface's serif (`Typography.displayFamily`): headings, buttons, chosen titles. Static instances cut from the variable font. OFL-1.1, Juan Pablo del Peral / Huerta Tipográfica. |
 | `StandardIronDisplay-Bold.ttf` | The brand face: titles, headings, outcome screens, big numbers, reel captions. **Caps, digits, punctuation, Latin-1 accented capitals, the Turkish `Ğ İ Ş`, the Polish `Ą Ć Ę Ł Ń Ś Ź Ż` and the Russian `А–Я` only — no lowercase.** Generated; see below. |
 
-`OFL-EBGaramond.txt` is the license the bundled EB Garamond is redistributed
-under; it has to travel with the file.
+`OFL-EBGaramond.txt` and `OFL-Alegreya.txt` are the licenses the bundled EB
+Garamond and Alegreya faces are redistributed under; they have to travel with
+the files.
+
+In all six Alegreya files the digits are mapped to the tabular lining figures
+(the `.tf` glyphs the fonts already contain) rather than the default old-style
+ones, so a counter in the HUD keeps its width and baseline as it changes. The
+remapping only edits the `cmap`; no outline was redrawn.
 
 ## How each consumer reaches them
 
@@ -26,8 +34,8 @@ Three paths, and all three must keep working:
 
 - **QML** loads from qrc through `FontLoader` in `ui/qml/design/Typography.qml`,
   which is why the files are listed in `assets.qrc`. `Typography.titleFamily`
-  is the token; `family` and `displayFamily` are unchanged and still carry the
-  interface's symbol glyphs, which the display face does not have.
+  is the display face; `family` and `displayFamily` are Alegreya Sans and
+  Alegreya, and symbols neither has (⚔ ⚑ ⛏) fall back per glyph.
 - **The widget tools** (arena, map editor) register from disk in
   `Ui::BrandFonts::register_bundled()`, called from `UiShell::apply()`. It
   resolves through `Utils::Resources::resolve_resource_path`, so it finds the

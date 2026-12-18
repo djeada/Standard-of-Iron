@@ -613,6 +613,11 @@ void GameEngine::update_active_runtime_simulation(float dt) {
   } else {
     m_world->update(dt);
   }
+  if (profile_simulation) {
+    // The renderer samples this without taking the simulation lock.
+    Render::Profiling::global_profile().simulation_tick.store(
+        m_session->clock().tick(), std::memory_order_relaxed);
+  }
 }
 
 auto GameEngine::world_freeze_refused_message() -> QString {
@@ -691,6 +696,35 @@ void GameEngine::film_step(float dt) {
     end_simulation_tick();
   }
   (void)m_deferred_presentation.drain();
+}
+
+void GameEngine::film_spectate() {
+  const std::lock_guard<std::recursive_mutex> frame_lock(m_lifecycle.frame_mutex());
+  m_level.is_spectator_mode = true;
+  m_victory_service->set_spectator_mode(true);
+  m_visibility_coordinator->reveal_to_spectator();
+  emit spectator_mode_changed();
+}
+
+void GameEngine::film_roll_call(double at_seconds) {
+  const std::lock_guard<std::recursive_mutex> frame_lock(m_lifecycle.frame_mutex());
+  QMap<int, QStringList> roll;
+  for (auto [entity, unit, transform] :
+       m_world->entity_view<Engine::Core::UnitComponent,
+                            Engine::Core::TransformComponent>()) {
+    if (unit.health <= 0) {
+      continue;
+    }
+    roll[unit.owner_id].append(
+        QStringLiteral("%1,%2,%3")
+            .arg(Game::Units::spawn_typeToQString(unit.spawn_type))
+            .arg(transform.position.x, 0, 'f', 1)
+            .arg(transform.position.z, 0, 'f', 1));
+  }
+  for (auto it = roll.cbegin(); it != roll.cend(); ++it) {
+    qInfo().noquote() << "SOI_FILM: roll" << at_seconds << it.key()
+                      << it.value().join(QLatin1Char(';'));
+  }
 }
 
 void GameEngine::simulate(float dt) {

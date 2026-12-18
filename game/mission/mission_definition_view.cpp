@@ -389,6 +389,10 @@ auto build_mission_objectives_map(const Game::Mission::MissionDefinition& missio
   result["title"] = Game::Util::tr_asset(Game::Util::k_missions_context, mission.title);
   result["summary"] =
       Game::Util::tr_asset(Game::Util::k_missions_context, mission.summary);
+  if (mission.teaching_goal) {
+    result["teaching_goal"] =
+        Game::Util::tr_asset(Game::Util::k_missions_context, *mission.teaching_goal);
+  }
   result["victory_mode"] = mission.victory_mode;
   result["victory_conditions"] = build_condition_list(mission.victory_conditions);
   result["defeat_conditions"] = build_condition_list(mission.defeat_conditions);

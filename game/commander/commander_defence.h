@@ -25,8 +25,6 @@ struct GuardTickInput {
 
 class CommanderDefence {
 public:
-  [[nodiscard]] auto guard_was_active() const -> bool { return m_guard_was_active; }
-
   static void
   advance_upkeep(Engine::Core::Entity& commander, bool guard_held, float dt);
 
@@ -47,14 +45,14 @@ public:
                                   Game::Core::PlayerFeedbackBus* bus) -> float;
 
   void reset() {
-    m_guard_was_active = false;
+    m_guard_press_consumed = false;
     m_blows_adopted = false;
   }
 
 private:
   friend class CommanderRuntime;
 
-  bool m_guard_was_active = false;
+  bool m_guard_press_consumed = false;
 
   bool m_blows_adopted = false;
   std::uint32_t m_blow_sequence_seen = 0;

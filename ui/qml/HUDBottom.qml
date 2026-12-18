@@ -23,6 +23,11 @@ Item {
     readonly property bool production_open: productionZone.has_content
     readonly property bool production_shown: productionZone.visible
 
+    // Keep targeting, inspection and teaching prompts open even if the
+    // selected group disappears in the middle of an order.
+    readonly property bool idle: selection_count === 0 && !has_movable_units && !selectionZone.inspecting && !production_open && !contextualCommands.length && !(tutorial && tutorial.active) && current_command_mode === "normal" && recent_order_text.length === 0
+    readonly property int idle_height: idle ? Math.ceil(selectionZone.implicitHeight) + anchors.topMargin + anchors.bottomMargin : 0
+
     readonly property int extra_height: Math.max(bottomRoot.production_open ? Design.Metrics.rtsBottomBarProductionExtra : 0, commandDeck.contextualRows > 1 ? Design.Metrics.commandButtonSize + Design.Metrics.space4 : 0)
 
     function blocks_pointer(px, py) {
@@ -781,7 +786,7 @@ Item {
     anchors.topMargin: Design.Metrics.space12
     anchors.bottomMargin: Design.Metrics.space8
     readonly property int spacing: Design.Metrics.space16
-    readonly property real consoleRight: productionZone.visible ? zones.width : commandDeck.x + commandDeck.width
+    readonly property real consoleRight: productionZone.visible ? zones.width : idle ? selectionZone.x + selectionZone.width : commandDeck.x + commandDeck.width
 
     HudConsolePlate {
         id: consolePlate
@@ -792,7 +797,7 @@ Item {
         width: bottomRoot.consoleRight + Design.Metrics.hudZoneMargin + (productionZone.visible ? Design.Metrics.hudZoneMargin : Design.Metrics.space16)
         height: bottomRoot.height + Design.Metrics.space12 + Design.Metrics.space8
         reachesRightEdge: productionZone.visible
-        dividers: productionZone.visible ? [selectionZone.x + selectionZone.width + bottomRoot.spacing / 2 + Design.Metrics.hudZoneMargin, commandDeck.x + commandDeck.width + bottomRoot.spacing / 2 + Design.Metrics.hudZoneMargin] : [selectionZone.x + selectionZone.width + bottomRoot.spacing / 2 + Design.Metrics.hudZoneMargin]
+        dividers: bottomRoot.idle ? [] : productionZone.visible ? [selectionZone.x + selectionZone.width + bottomRoot.spacing / 2 + Design.Metrics.hudZoneMargin, commandDeck.x + commandDeck.width + bottomRoot.spacing / 2 + Design.Metrics.hudZoneMargin] : [selectionZone.x + selectionZone.width + bottomRoot.spacing / 2 + Design.Metrics.hudZoneMargin]
     }
 
     RowLayout {
@@ -870,15 +875,13 @@ Item {
             id: selectionZone
 
             objectName: "selectionZone"
-            color: "transparent"
-            gradient: null
-            border.width: 0
+            plated: false
             castsShadow: false
             contentPadding: 0
 
             Layout.fillWidth: false
             Layout.fillHeight: true
-            Layout.preferredWidth: bottomRoot.zoneWidth
+            Layout.preferredWidth: bottomRoot.idle ? Math.min(bottomRoot.width, Math.max(bottomRoot.zoneWidth, Design.A11y.scaled(360))) : bottomRoot.zoneWidth
             Layout.minimumWidth: bottomRoot.zoneMinimumWidth
 
             model: bottomRoot.game_ready() ? game.selected_units_model : null
@@ -914,6 +917,8 @@ Item {
         ColumnLayout {
             id: commandDeck
 
+            visible: !bottomRoot.idle
+
             readonly property int commandColumns: Math.max(1, bottomRoot.primaryCommands.length)
             readonly property int commandCardWidth: Math.max(Design.A11y.scaled(24), Math.floor((bottomRoot.zoneWidth - Design.Metrics.space4 * (commandDeck.commandColumns - 1)) / commandDeck.commandColumns))
             readonly property int contextualRows: Math.max(1, Math.ceil(bottomRoot.contextualCommands.length / commandDeck.commandColumns))
@@ -940,10 +945,9 @@ Item {
                 contentPadding: 0
                 raised: bottomRoot.current_command_mode !== "normal"
                 castsShadow: false
-                color: commandBanner.raised || commandBanner.showTarget ? Design.Theme.panelLeather : "transparent"
-                gradient: null
-                border.width: commandBanner.raised || commandBanner.showTarget ? Design.Metrics.borderThin : 0
-                border.color: showTarget ? Design.Theme.danger : bottomRoot.banner_tone()
+                plated: commandBanner.raised || commandBanner.showTarget
+                plateColor: Design.Theme.panelLeather
+                markColor: commandBanner.raised ? bottomRoot.banner_tone() : "transparent"
                 opacity: bottomRoot.has_movable_units || commandBanner.showTarget ? 1 : 0.85
 
                 RowLayout {
@@ -952,21 +956,6 @@ Item {
                     anchors.rightMargin: Design.Metrics.space12
                     visible: !commandBanner.showTarget
                     spacing: Design.Metrics.space8
-
-                    Text {
-                        text: qsTr("ORDERS")
-                        color: bottomRoot.current_command_mode === "normal" ? Design.Theme.textSecondary : bottomRoot.banner_tone()
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
-                    }
-
-                    Rectangle {
-                        Layout.preferredWidth: Design.Metrics.borderThin
-                        Layout.preferredHeight: Design.Metrics.space16
-                        color: bottomRoot.banner_tone()
-                    }
 
                     Item {
                         Layout.preferredWidth: Design.Metrics.iconMedium
@@ -1026,7 +1015,6 @@ Item {
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingWide
                     }
 
                     Text {
@@ -1043,7 +1031,7 @@ Item {
                     Text {
                         objectName: "commandBannerTargetSide"
                         visible: commandBanner.showTarget && (commandBanner.target.isEnemy === true || commandBanner.target.isOwn === true)
-                        text: !commandBanner.showTarget ? "" : "· " + (commandBanner.target.isEnemy === true ? qsTr("Enemy") : qsTr("Yours"))
+                        text: !commandBanner.showTarget ? "" : commandBanner.target.isEnemy === true ? qsTr("Enemy") : qsTr("Yours")
                         color: !commandBanner.showTarget ? Design.Theme.textPrimary : commandBanner.target.isEnemy === true ? Design.Theme.danger : Design.Theme.success
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
@@ -1181,10 +1169,7 @@ Item {
                     visible: bottomRoot.contextualCommands.length === 0
                     width: Math.min(parent.width, emptyHintText.implicitWidth + Design.Metrics.space16 * 2)
                     height: emptyHintText.implicitHeight + Design.Metrics.space8
-                    radius: height / 2
-                    color: Qt.rgba(Design.Theme.backgroundDeep.r, Design.Theme.backgroundDeep.g, Design.Theme.backgroundDeep.b, 0.88)
-                    border.width: Design.Metrics.borderThin
-                    border.color: Design.Theme.borderSubtle
+                    color: Qt.alpha(Design.Theme.backgroundDeep, 0.88)
 
                     Text {
                         id: emptyHintText
@@ -1220,7 +1205,6 @@ Item {
             Design.IronSpotlight {
                 active: bottomRoot.tutorialFocusRegion === "production"
                 inset: -Design.Metrics.space4
-                cornerRadius: Design.Metrics.radiusMedium
             }
             selection_tick: bottomRoot.selection_tick
             build_mode_active: bottomRoot.current_command_mode === "build"

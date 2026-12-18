@@ -1,9 +1,12 @@
 
 
+#include <QTemporaryDir>
+
 #include <gtest/gtest.h>
 #include <limits>
 #include <thread>
 
+#include "render/profiling/benchmark_trace.h"
 #include "render/profiling/frame_pacing.h"
 #include "render/profiling/frame_profile.h"
 #include "render/profiling/frame_swap_clock.h"
@@ -409,4 +412,73 @@ TEST(FrameProfileTest, TwoRenderersHaveIndependentFrameProfiles) {
   EXPECT_EQ(gameplay.draw_calls, 1234U)
       << "the portrait renderer's frame overwrote the gameplay frame's stats";
   gameplay.draw_calls = 0U;
+}
+
+TEST(BenchmarkTraceTest, JoinsDelayedQueriesWithoutFillingMissingFrames) {
+  using namespace std::chrono;
+  Render::Profiling::BenchmarkTrace trace;
+  FrameProfile p;
+  const auto origin = steady_clock::time_point(seconds(2));
+  p.gpu_submission_frame = 10;
+  p.gpu_sample_frame = 7; // Loading, outside this trace.
+  trace.observe(origin, 0, {}, p, 0);
+  p.reset();
+  p.gpu_submission_frame = 11;
+  p.simulation_tick = 19;
+  p.humanoid_preparation_us = 87;
+  Engine::Core::Timing::commander_camera().add(34);
+  trace.observe(origin + milliseconds(16), 2015000000, {}, p, 1);
+  p.reset();
+  p.gpu_submission_frame = 12;
+  p.rpg_view = true;
+  trace.observe(origin + milliseconds(32), 2015000000, {}, p, 2);
+  p.reset();
+  p.gpu_submission_frame = 13;
+  p.gpu_sample_frame = 10;
+  p.gpu_shadow_ms = 1.5;
+  p.gpu_color_ms = 6;
+  p.gpu_post_ms = 0.25;
+  trace.observe(origin + milliseconds(48), 2047000000, {}, p, 3);
+
+  const auto& rows = trace.rows();
+  ASSERT_EQ(rows.size(), 4U);
+  EXPECT_EQ(rows[0].swap_ns, 2015000000);
+  EXPECT_TRUE(rows[0].gpu_timed);
+  EXPECT_DOUBLE_EQ(rows[0].shadow_ms, 1.5);
+  EXPECT_DOUBLE_EQ(rows[0].color_ms, 6);
+  EXPECT_DOUBLE_EQ(rows[0].post_ms, 0.25);
+  EXPECT_FALSE(rows[1].gpu_timed);
+  EXPECT_EQ(rows[1].swap_ns, 0);
+  EXPECT_TRUE(rows[2].rpg);
+  EXPECT_FALSE(rows[3].rpg);
+  EXPECT_FALSE(rows[3].gpu_timed);
+  EXPECT_EQ(rows[3].swap_ns, 0);
+
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  QFile file(directory.filePath("frames.csv"));
+  ASSERT_TRUE(trace.write(file.fileName()));
+  ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+  const auto columns = file.readLine().trimmed().split(',');
+  auto first = file.readLine().trimmed().split(',');
+  auto missing = file.readLine().trimmed().split(',');
+  ASSERT_EQ(first.size(), columns.size());
+  ASSERT_EQ(missing.size(), columns.size());
+  const auto post = columns.indexOf("gpu_post_ms");
+  ASSERT_GE(post, 0);
+  EXPECT_DOUBLE_EQ(first[post].toDouble(), 0.25);
+  EXPECT_TRUE(missing[post].isEmpty());
+  const auto tick = columns.indexOf("simulation_tick");
+  const auto prepare = columns.indexOf("humanoid_preparation_us");
+  const auto camera = columns.indexOf("camera_us");
+  ASSERT_GE(tick, 0);
+  ASSERT_GE(prepare, 0);
+  ASSERT_GE(camera, 0);
+  EXPECT_EQ(missing[tick].toInt(), 19);
+  EXPECT_EQ(missing[prepare].toInt(), 87);
+  EXPECT_TRUE(first[camera].isEmpty());
+  EXPECT_EQ(missing[camera].toInt(), 34);
+  Engine::Core::Timing::commander_camera().reset();
+  trace.reset();
+  EXPECT_TRUE(trace.rows().empty());
 }

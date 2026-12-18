@@ -52,7 +52,8 @@ struct RootMotionBody {
       0.0F,
       (action.normalized_action_time - action.previous_normalized_action_time) *
           std::max(0.001F, action.action_duration));
-  return std::min(profile.distance * (authored_drive(s_now) - authored_drive(s_prev)),
+  return std::min(std::abs(profile.distance) *
+                      (authored_drive(s_now) - authored_drive(s_prev)),
                   k_rts_commander_root_motion_max_speed * elapsed);
 }
 
@@ -160,7 +161,7 @@ void apply_rts_commander_root_motion(
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
     float delta_time) {
   auto const& profile = definition.movement;
-  if (!action.action_running || profile.distance <= 0.0F ||
+  if (!action.action_running || profile.distance == 0.0F ||
       profile.end_normalized <= profile.start_normalized) {
     return;
   }
@@ -188,9 +189,10 @@ void apply_rts_commander_root_motion(
       .own_radius = movement != nullptr ? movement->get_navigation_clearance() : 0.45F,
       .forward_x = std::sin(yaw),
       .forward_z = std::cos(yaw)};
+  bool const retreat = profile.distance < 0.0F;
   float allowed = step;
   auto* target = world.get_entity(action.active_target_id);
-  if (target != nullptr && !is_building(target)) {
+  if (!retreat && target != nullptr && !is_building(target)) {
     allowed =
         allowed_step_toward_target(entity, *target, body, definition, step, delta_time);
   }
@@ -198,9 +200,10 @@ void apply_rts_commander_root_motion(
     return;
   }
 
-  QVector3D const destination(transform->position.x + body.forward_x * allowed,
+  float const travel = retreat ? -allowed : allowed;
+  QVector3D const destination(transform->position.x + body.forward_x * travel,
                               transform->position.y,
-                              transform->position.z + body.forward_z * allowed);
+                              transform->position.z + body.forward_z * travel);
   if (!can_stand_at(body, destination)) {
     return;
   }

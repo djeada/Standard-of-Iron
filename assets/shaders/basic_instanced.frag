@@ -73,7 +73,9 @@ void main() {
   int soi_material = v_material_id % 10;
   int soi_damage_tier = v_material_id / 10;
   vec3 surface_normal = normal;
+#if SOI_QUALITY_TIER > SOI_TIER_LOW
   normal = soi_material_normal(v_world_pos, normal, soi_material);
+#endif
   float tint_luma = dot(color, vec3(0.299, 0.587, 0.114));
   float tint_chroma =
       max(color.r, max(color.g, color.b)) - min(color.r, min(color.g, color.b));
@@ -84,6 +86,9 @@ void main() {
   if (soi_material == k_material_mineral || soi_material == k_material_ceramic) {
     color *= mix(vec3(1.0), v_instance_tint.rgb, plaster);
 
+#if SOI_QUALITY_TIER == SOI_TIER_LOW
+    color *= mix(1.0, v_instance_tint.a, terracotta);
+#else
     float roof_fresh = smoothstep(k_roof_tone_low, 1.0, v_instance_tint.a);
     vec3 roof_tone = mix(k_roof_tone_old, vec3(1.0), roof_fresh) * v_instance_tint.a;
 
@@ -99,13 +104,20 @@ void main() {
       vec3 clay = mix(vec3(0.88, 0.83, 0.80), vec3(1.05, 1.09, 1.12), firing);
       color *= mix(vec3(1.0), clay, terracotta * abs(surface_normal.y));
     }
+#endif
   }
+#if SOI_QUALITY_TIER > SOI_TIER_LOW
   color = soi_material_variation(color, v_world_pos, normal, soi_material, v_tex_coord);
+#endif
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
 
   float wall_face = 1.0 - smoothstep(0.55, 0.90, abs(surface_normal.y));
+#if SOI_QUALITY_TIER == SOI_TIER_LOW
+  const float damp_line = 0.14;
+#else
   float damp_line =
       u_has_material_detail ? soi_detail_coarse(v_world_pos.xz * 1.7) * 0.28 : 0.14;
+#endif
   float plinth =
       1.0 -
       smoothstep(0.0, k_plinth_height, v_world_pos.y - v_ground_height - damp_line);
@@ -123,9 +135,14 @@ void main() {
   }
   if (soi_material == k_material_plant) {
     wrap_amount = 0.28;
+    // FarmMesh stores light at the tips and in the ridges of bound straw in V.
+    if (v_tex_coord.x < 0.0) {
+      color *= mix(vec3(0.65, 0.60, 0.50), vec3(1.09, 1.09, 1.11), v_tex_coord.y);
+    }
   }
   vec3 albedo = color;
   color *= environment_lighting(normal, wrap_amount);
+#if SOI_QUALITY_TIER > SOI_TIER_LOW
   color += soi_material_response(albedo, normal, v_world_pos, soi_material);
   float shadow_amount = directional_shadow_amount(v_world_pos, surface_normal);
   color = mix(color, color * environment_shadow_tint(), shadow_amount);
@@ -133,8 +150,10 @@ void main() {
   float unlit = max(shadow_amount, 1.0 - soi_wrapped_diffuse(normal));
   color += albedo * environment_sun_bounce() *
            (unlit * wall_face * k_street_bounce_gain * environment_exposure());
+#endif
   color += albedo * local_lighting(v_world_pos, normal);
 
+#if SOI_QUALITY_TIER > SOI_TIER_LOW
   float evening = soi_lamp_hour();
   if (evening > 0.0) {
     float storey = v_world_pos.y - v_ground_height;
@@ -162,5 +181,6 @@ void main() {
       color += k_lamplight_spill * (opening * occupied * wake * flame);
     }
   }
+#endif
   frag_color = vec4(color, soi_resolve_ghost_alpha(v_instance_alpha));
 }

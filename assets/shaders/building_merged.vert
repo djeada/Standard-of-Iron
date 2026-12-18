@@ -16,6 +16,7 @@ layout(location = 10) in vec4 a_instance_palette3;
 layout(location = 11) in vec4 a_part_color_alpha;
 layout(location = 12) in vec4 a_part_material;
 
+#include "environment_lighting.glsl"
 #include "frame_data.glsl"
 
 out vec3 v_normal;
@@ -26,6 +27,10 @@ flat out float v_instance_alpha;
 flat out int v_material_id;
 flat out float v_ground_height;
 flat out vec4 v_instance_tint;
+
+// FarmMesh tags flexible blades, stems and ears with U = -1.
+const float k_flexible_plant_u = -1.0;
+const int k_material_plant = 6;
 
 vec3 soi_transform_normal(mat3 m, vec3 n) {
   mat3 cofactor = mat3(cross(m[1], m[2]), cross(m[2], m[0]), cross(m[0], m[1]));
@@ -90,6 +95,13 @@ void main() {
                          : a_part_color_alpha.a;
 
   vec4 world_pos4 = model * vec4(a_position, 1.0);
+  if (base_material == k_material_plant && a_tex_coord.x == k_flexible_plant_u &&
+      !unseen && a_instance_state.z <= 0.0) {
+    float time = environment_cloud_time() * 1.35;
+    float gust = wind_gust(world_pos4.xz, time) - 0.40;
+    float bend = smoothstep(0.072, 0.23, a_position.y);
+    world_pos4.xz += surface_wind_direction() * (0.16 * gust * bend);
+  }
   v_world_pos = world_pos4.xyz;
   v_normal = soi_transform_normal(mat3(model), a_normal);
   v_tex_coord = a_tex_coord;

@@ -1,5 +1,6 @@
 #include <QJsonArray>
 
+#include <algorithm>
 #include <cstddef>
 #include <tuple>
 #include <type_traits>
@@ -30,17 +31,13 @@ auto fields(Component& component) {
                     component.signature_bonus_reach,
                     component.signature_stagger_seconds,
                     component.signature_max_targets,
-                    component.signature_strike_active,
                     component.advanced_combat_enabled,
                     component.combo_step,
-                    component.combo_action_id,
                     component.combo_window_remaining,
                     component.power_strike_active,
                     component.shield_bash_cooldown_remaining,
                     component.vanguard_rush_cooldown_remaining,
                     component.second_wind_cooldown_remaining,
-                    component.just_struck_enemy,
-                    component.last_strike_combo_step,
                     component.jump_active,
                     component.jump_phase,
                     component.jump_height_offset,
@@ -80,11 +77,7 @@ auto fields(Component& component) {
                     component.steer_rate,
                     component.swing_in_flight,
                     component.rest_dir_x,
-                    component.rest_dir_y,
-                    component.rest_valid,
-                    component.last_strike_dir_x,
-                    component.last_strike_dir_y,
-                    component.chain_window_remaining);
+                    component.rest_dir_y);
   } else if constexpr (std::is_same_v<Type, CommanderGuardComponent>) {
     return std::tie(component.guard_dir_x,
                     component.guard_dir_y,
@@ -149,7 +142,8 @@ auto fields(Component& component) {
                     component.recent_hit_soldier_slot,
                     component.recent_hit_timer,
                     component.hit_confirm_sequence,
-                    component.recent_hit_killed);
+                    component.recent_hit_killed,
+                    component.recent_hit_blocked);
   } else if constexpr (std::is_same_v<Type, EngagementSlotComponent>) {
     return std::tie(component.target_id,
                     component.slot_index,
@@ -491,7 +485,44 @@ auto read_component(Entity& entity, const QJsonObject& in, const char* key) -> b
     return true;
   }
   auto* component = get_or_add_component<T>(&entity);
-  return component != nullptr && read_tuple(value, fields(*component));
+  if (component == nullptr) {
+    return false;
+  }
+  auto row = value.toArray();
+  if constexpr (std::is_same_v<T, CommanderComponent>) {
+    if (row.size() == 36) {
+      // Old saves started the timer on a swing, even a miss. Preserve
+      // only time earned by a clean contact. The action owns its own ID.
+      bool const connected = row[16].toBool();
+      row.removeAt(17); // last strike step
+      row.removeAt(16); // hit flag
+      row.removeAt(10); // action ID
+      row[10] =
+          connected
+              ? std::clamp(row[10].toDouble(), 0.0, double(T::k_combo_window_seconds))
+              : 0.0;
+      row[9] = connected ? std::clamp(row[9].toInt(), 0, T::k_max_combo_step) : 0;
+    }
+    if (row.size() == 33) {
+      row.removeAt(7); // Signature activity follows the action timeline.
+    }
+  } else if constexpr (std::is_same_v<T, CommanderBodyControlComponent>) {
+    if (row.size() == 25) {
+      // The end pose relaxes toward zero. It carries its own weight.
+      if (!row[21].toBool()) {
+        row[19] = 0.0;
+        row[20] = 0.0;
+      }
+      while (row.size() > 21) {
+        row.removeLast();
+      }
+    }
+  } else if constexpr (std::is_same_v<T, RpgCommanderTargetComponent>) {
+    if (row.size() == 10) {
+      row.append(false);
+    }
+  }
+  return read_tuple(row, fields(*component));
 }
 
 template <typename Intent>
@@ -526,7 +557,7 @@ auto action_fields(Action& action) {
                   action.hit_target_count,
                   action.last_damage,
                   action.requested_damage,
-                  action.last_contact_speed,
+                  action.pending_impact_speed,
                   action.action_elapsed_time,
                   action.action_duration,
                   action.previous_normalized_action_time,
@@ -566,6 +597,9 @@ auto read_active_action(Entity& entity, const QJsonObject& in) -> bool {
       action->hit_target_count > action->hit_target_ids.size()) {
     return false;
   }
+  if (in.value("direct_control").toArray().size() == 36) {
+    action->pending_impact_speed = 0.0F; // Old saves held the last hit indefinitely.
+  }
   for (std::size_t index = 0; index < action->hit_target_ids.size(); ++index) {
     if (!read(hits.at(static_cast<qsizetype>(index)),
               action->hit_target_ids[index],
@@ -595,9 +629,7 @@ void write_intents(const Entity& entity, QJsonObject& out) {
     for (std::size_t index = 0; index < queue->count; ++index) {
       const auto& intent = queue->entries[index];
       entries.append(QJsonObject{
-          {"intent",
-           write(
-               intent.type, intent.has_swing, intent.pressed_at, intent.held_duration)},
+          {"intent", write(intent.type, intent.has_swing, intent.pressed_at)},
           {"swing", write_tuple(swing_fields(intent.swing))}});
     }
     out["combat_intents"] =
@@ -620,11 +652,11 @@ auto read_intents(Entity& entity, const QJsonObject& in) -> bool {
   for (const auto record : entries) {
     const auto row = record.toObject();
     auto& intent = queue.entries[queue.count++];
-    if (!read(row.value("intent"),
-              intent.type,
-              intent.has_swing,
-              intent.pressed_at,
-              intent.held_duration) ||
+    auto stored = row.value("intent").toArray();
+    if (stored.size() == 4) {
+      stored.removeLast(); // The input port owns how long attack has been held.
+    }
+    if (!read(stored, intent.type, intent.has_swing, intent.pressed_at) ||
         !read_tuple(row.value("swing"), swing_fields(intent.swing))) {
       return false;
     }

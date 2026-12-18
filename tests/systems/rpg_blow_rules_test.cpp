@@ -217,7 +217,7 @@ TEST_F(RpgBlowRulesTest, EveryResolvedBlowLeavesOneRecordOfHowItEnded) {
       0.2F;
   auto const dodged = deal_damage_to_rpg_commander(
       &world, fighter, 30, right->get_id(), {}, at_height(1.05F));
-  EXPECT_TRUE(dodged.dodged);
+  EXPECT_TRUE(dodged.dodged());
   EXPECT_EQ(rpg->last_blow.sequence, 2U);
   EXPECT_EQ(rpg->last_blow.outcome, RpgContactOutcome::Dodge);
   EXPECT_NEAR(rpg->last_blow.bearing_degrees, 90.0F, 0.5F);
@@ -236,8 +236,8 @@ TEST_F(RpgBlowRulesTest, ABrokenGuardIsItsOwnOutcomeAndLetsTheBlowThrough) {
 
   auto const result =
       deal_damage_to_rpg_commander(&world, fighter, 30, attacker->get_id());
-  EXPECT_TRUE(result.guard_broken);
-  EXPECT_FALSE(result.blocked);
+  EXPECT_TRUE(result.guard_broken());
+  EXPECT_FALSE(result.blocked());
   EXPECT_GT(result.effective_damage, 0);
   auto const* rpg = fighter->get_component<Engine::Core::RpgHealthComponent>();
   EXPECT_EQ(rpg->last_blow.outcome, RpgContactOutcome::GuardBreak);
@@ -331,13 +331,53 @@ TEST_F(RpgBlowRulesTest, AShieldTurnsAnOrdinaryBlowFromTheFront) {
                                      100,
                                      striker->get_id(),
                                      {.guard_pressure = scenario.guard_pressure});
-    EXPECT_EQ(result.blocked, scenario.expect_turned) << scenario.name;
+    EXPECT_EQ(result.blocked(), scenario.expect_turned) << scenario.name;
+    auto const* feedback =
+        striker->get_component<Engine::Core::RpgCommanderTargetComponent>();
+    ASSERT_NE(feedback, nullptr);
+    EXPECT_EQ(feedback->recent_hit_blocked, scenario.expect_turned) << scenario.name;
     if (scenario.expect_turned) {
       EXPECT_EQ(result.effective_damage, 40) << scenario.name;
     } else {
       EXPECT_GE(result.effective_damage, 100) << scenario.name;
     }
   }
+}
+
+TEST_F(RpgBlowRulesTest, ShieldAndKillConfirmContactButADodgeDoesNot) {
+  using namespace Engine::Core;
+  World world;
+  auto* target = make_fighter(world);
+  auto* striker =
+      make_unit(world, 0.0F, 1.5F, 2, Game::Units::SpawnType::CarthageSwordCommander);
+  auto* player = striker->add_component<CommanderComponent>();
+  auto* guard = target->add_component<CommanderGuardComponent>();
+  guard->active = true;
+  guard->damage_multiplier = 0.0F;
+  auto strike = [&] {
+    return deal_commander_attack_damage(&world, target, 12, striker->get_id());
+  };
+  auto const blocked = strike();
+  EXPECT_TRUE(blocked.blocked());
+  EXPECT_EQ(blocked.effective_damage, 0);
+  auto const* feedback = striker->get_component<RpgCommanderTargetComponent>();
+  ASSERT_NE(feedback, nullptr);
+  EXPECT_EQ(feedback->hit_confirm_sequence, 1U);
+  EXPECT_TRUE(feedback->recent_hit_blocked);
+  EXPECT_FALSE(feedback->recent_hit_killed);
+  EXPECT_FALSE(player->has_combo_contact());
+
+  auto* health = target->get_component<RpgHealthComponent>();
+  health->dodge_grace_remaining = 0.1F;
+  EXPECT_TRUE(strike().dodged());
+  EXPECT_EQ(feedback->hit_confirm_sequence, 1U);
+  guard->active = false;
+  health->dodge_grace_remaining = 0.0F;
+  target->get_component<UnitComponent>()->health = 1;
+  EXPECT_TRUE(strike().killed);
+  EXPECT_EQ(feedback->hit_confirm_sequence, 2U);
+  EXPECT_FALSE(feedback->recent_hit_blocked);
+  EXPECT_TRUE(feedback->recent_hit_killed);
 }
 
 TEST_F(RpgBlowRulesTest, ACrowdSwingsAtTheCommanderOneBeatAtATime) {

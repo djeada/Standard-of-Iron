@@ -265,11 +265,13 @@ void append_undead_wave_units_from_object(const QJsonObject& obj, UndeadWave& ou
     if (!Game::Units::try_parse_spawn_type(it.key(), spawn_type)) {
       continue;
     }
-    int const count = it.value().toInt(0);
+    const auto entry = it.value().toObject();
+    const int count =
+        it.value().isObject() ? entry["count"].toInt() : it.value().toInt();
     if (count <= 0) {
       continue;
     }
-    out.units.push_back({spawn_type, count});
+    out.units.push_back({spawn_type, count, entry["source_zone"].toString().trimmed()});
   }
 }
 
@@ -363,6 +365,7 @@ void read_undead_zones(const QJsonArray& arr, std::vector<UndeadZone>& out) {
     auto obj = val.toObject();
     UndeadZone zone;
     zone.id = obj.value(ID).toString().trimmed();
+    zone.name = obj.value("name").toString().trimmed();
     if (zone.id.isEmpty()) {
       zone.id = QStringLiteral("undead_zone_%1").arg(next_zone_index++);
     }

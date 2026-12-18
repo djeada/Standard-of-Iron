@@ -103,6 +103,8 @@ struct FormationContactContext {
   ContactGeometry geometry;
 };
 
+[[nodiscard]] auto holds_spears(const Engine::Core::Entity& unit) noexcept -> bool;
+
 [[nodiscard]] auto
 formation_seed(const Engine::Core::Entity& entity) noexcept -> std::uint32_t;
 

@@ -348,6 +348,11 @@ public:
   void simulate(float dt);
 
   void film_step(float dt);
+
+  // Watch the match from outside it: no fog of war and no side of one's own.
+  void film_spectate();
+  // Log who stands where, so a camera can be placed before the next take.
+  void film_roll_call(double at_seconds);
   void update_presentation(float dt);
   void publish_presentation_frame();
   void publish_frame_snapshots();

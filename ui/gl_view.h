@@ -20,6 +20,7 @@ class QOpenGLDebugLogger;
 
 #include "game/core/presentation_coverage.h"
 #include "render/frame/frame_cadence.h"
+#include "render/profiling/benchmark_trace.h"
 #include "render/profiling/frame_pacing.h"
 #include "render/profiling/frame_profile.h"
 
@@ -90,6 +91,8 @@ private:
     std::chrono::steady_clock::time_point m_benchmark_ready_time{};
     std::chrono::steady_clock::time_point m_benchmark_previous_frame_time{};
     Render::Profiling::FramePacing m_frame_pacing;
+    Render::Profiling::BenchmarkTrace m_benchmark_trace;
+    QString m_benchmark_trace_path;
     Render::Profiling::PacingSample m_previous_pacing_sample;
     std::uint64_t m_pacing_upload_bytes = 0;
     std::uint64_t m_pacing_asset_work = 0;
@@ -101,6 +104,7 @@ private:
     double m_benchmark_seconds = 0.0;
     QString m_benchmark_output;
     bool m_benchmark_complete = false;
+    bool m_benchmark_use_preset_scale = false;
     std::vector<double> m_benchmark_render_ms;
     std::vector<double> m_benchmark_update_ms;
     std::vector<double> m_benchmark_thread_cpu_ms;

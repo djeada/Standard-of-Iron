@@ -25,6 +25,10 @@ TestCase {
                 "objectiveState": "failed",
                 "marker": "✕"
             }, {
+                "tag": "risk",
+                "objectiveState": "risk",
+                "marker": "!"
+            }, {
                 "tag": "optional",
                 "objectiveState": "optional",
                 "marker": Icons.objective
@@ -114,6 +118,47 @@ TestCase {
             });
         verify(briefing !== null);
         verify(briefing.hasObjectives);
+        briefing.destroy();
+    }
+
+    function test_briefing_shows_risks_beside_orders_and_stacks_them_at_narrow_widths() {
+        var briefing = briefingComponent.createObject(testCase, {
+                "width": 940,
+                "height": 440,
+                "title": "The Watch",
+                "summary": "The dead are calling the roll. Hold a post to recruit its survivors.",
+                "victoryMode": "all",
+                "victoryConditions": [{
+                        "description": "Clear both risings."
+                    }, {
+                        "description": "Purify the shrine."
+                    }],
+                "optionalObjectives": [{
+                        "description": "Clear the graveyard."
+                    }, {
+                        "description": "Hold the necropolis."
+                    }],
+                "defeatConditions": [{
+                        "description": "Fabius falls."
+                    }, {
+                        "description": "Fabius stands alone."
+                    }, {
+                        "description": "Three posts fall."
+                    }]
+            });
+        var order = findChild(briefing, "briefingOrder_active");
+        var risk = findChild(briefing, "briefingOrder_risk");
+        var optional = findChild(briefing, "briefingOrder_optional");
+        verify(order && risk && optional);
+        compare(risk.marker, "!");
+        tryVerify(function () {
+                return Math.abs(order.mapToItem(briefing, 0, 0).x - risk.mapToItem(briefing, 0, 0).x) >= 400;
+            });
+        verify(briefing.contentHeight <= briefing.height, "the last orders should fit on a 720p display");
+        briefing.width = 360;
+        tryVerify(function () {
+                return risk.mapToItem(briefing, 0, 0).y > optional.mapToItem(briefing, 0, 0).y;
+            });
         briefing.destroy();
     }
 

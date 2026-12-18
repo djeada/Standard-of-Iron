@@ -586,9 +586,32 @@ void Backend::render_shadow_cascade_static(const ShadowCascadeTarget& target,
   glBindFramebuffer(GL_READ_FRAMEBUFFER, m_directional_shadow_fbo.id());
 }
 
-void Backend::render_shadow_cascade_rigged(const DrawQueue& queue,
-                                           const Camera& cam,
-                                           const ShadowCascadeTarget& target,
+void Backend::collect_rigged_casters(const DrawQueue& queue, const Camera& cam) {
+  // The cascades share their camera and draw queue. Keep the original batch
+  // boundaries and order while computing opacity and range once per command.
+  m_rigged_casters.clear();
+  m_rigged_batch_ends.clear();
+  const QVector3D eye = cam.get_position();
+  for (const auto& batch : queue.prepared_batches()) {
+    if (batch.type != DrawCmdType::RiggedCreature) {
+      continue;
+    }
+    const auto start = m_rigged_casters.size();
+    for (auto index = batch.start; index < batch.end(); ++index) {
+      const auto& rigged = std::get<RiggedCreatureCmdIndex>(queue.get_sorted(index));
+      if (rigged.mesh != nullptr && rigged.bone_palette != nullptr &&
+          rigged.alpha >= k_opaque_threshold) {
+        const auto distance = (rigged.world.column(3).toVector3D() - eye).length();
+        m_rigged_casters.push_back({&rigged, distance});
+      }
+    }
+    if (m_rigged_casters.size() > start) {
+      m_rigged_batch_ends.push_back(m_rigged_casters.size());
+    }
+  }
+}
+
+void Backend::render_shadow_cascade_rigged(const ShadowCascadeTarget& target,
                                            const QMatrix4x4& light_view_projection,
                                            const ShadowCascadeRange& range) {
   const Render::DirectionalShadowSettings& settings = m_shadow_settings;
@@ -607,6 +630,8 @@ void Backend::render_shadow_cascade_rigged(const DrawQueue& queue,
     m_directional_shadow_rigged_shader->set_uniform("u_light_vp",
                                                     light_view_projection);
     m_directional_shadow_rigged_shader->set_uniform("u_model", rigged.world);
+    m_directional_shadow_rigged_shader->set_uniform("u_character_motion",
+                                                    rigged.character_motion.packed());
     m_directional_shadow_rigged_shader->set_uniform("u_variation_scale",
                                                     rigged.variation_scale);
     RiggedMesh* const cast_mesh =
@@ -615,15 +640,9 @@ void Backend::render_shadow_cascade_rigged(const DrawQueue& queue,
     ++m_last_playback_stats.shadow_rigged_single_draws;
   };
 
-  const auto rigged_casts_in_cascade = [&](const RiggedCreatureCmd& rigged,
-                                           float camera_distance) {
-    return rigged.mesh != nullptr && rigged.bone_palette != nullptr &&
-           rigged.alpha >= k_opaque_threshold &&
-           camera_distance <= range.far_distance + range.rigged_slack &&
-           camera_distance + range.rigged_slack >= range.near_distance;
-  };
-  const auto rigged_camera_distance = [&](const RiggedCreatureCmd& rigged) {
-    return (rigged.world.column(3).toVector3D() - cam.get_position()).length();
+  const auto in_range = [&](float distance) {
+    return distance <= range.far_distance + range.rigged_slack &&
+           distance + range.rigged_slack >= range.near_distance;
   };
 
   float caster_cutoff = std::numeric_limits<float>::max();
@@ -632,16 +651,9 @@ void Backend::render_shadow_cascade_rigged(const DrawQueue& queue,
         static_cast<std::size_t>(settings.max_rigged_casters_per_cascade);
     thread_local std::vector<float> caster_distances;
     caster_distances.clear();
-    for (const PreparedBatch& prepared : queue.prepared_batches()) {
-      if (prepared.count == 0U || prepared.type != DrawCmdType::RiggedCreature) {
-        continue;
-      }
-      for (std::size_t index = prepared.start; index < prepared.end(); ++index) {
-        const auto& rigged = std::get<RiggedCreatureCmdIndex>(queue.get_sorted(index));
-        const float camera_distance = rigged_camera_distance(rigged);
-        if (rigged_casts_in_cascade(rigged, camera_distance)) {
-          caster_distances.push_back(camera_distance);
-        }
+    for (const auto& caster : m_rigged_casters) {
+      if (in_range(caster.distance)) {
+        caster_distances.push_back(caster.distance);
       }
     }
     if (caster_distances.size() > budget) {
@@ -655,19 +667,14 @@ void Backend::render_shadow_cascade_rigged(const DrawQueue& queue,
   }
 
   thread_local std::vector<const RiggedCreatureCmd*> visible_rigged;
-  for (const PreparedBatch& prepared : queue.prepared_batches()) {
-    if (prepared.count == 0U || prepared.type != DrawCmdType::RiggedCreature) {
-      continue;
-    }
+  std::size_t index = 0U;
+  for (const auto end : m_rigged_batch_ends) {
     visible_rigged.clear();
-    for (std::size_t index = prepared.start; index < prepared.end(); ++index) {
-      const auto& rigged = std::get<RiggedCreatureCmdIndex>(queue.get_sorted(index));
-      const float camera_distance = rigged_camera_distance(rigged);
-      if (!rigged_casts_in_cascade(rigged, camera_distance) ||
-          camera_distance >= caster_cutoff) {
-        continue;
+    for (; index < end; ++index) {
+      const auto& caster = m_rigged_casters[index];
+      if (in_range(caster.distance) && caster.distance < caster_cutoff) {
+        visible_rigged.push_back(caster.command);
       }
-      visible_rigged.push_back(&rigged);
     }
 
     if (m_rigged_cull_pipeline != nullptr &&
@@ -726,6 +733,9 @@ void Backend::render_shadow_cascade_scatter(const DrawQueue& queue,
                                      m_context.textures()};
 
   upload_frame_data(frame.light_view_projection, true);
+  if (queue.loading_draws().enabled) {
+    prewarm_draws(shadow_context, true);
+  }
   for (const PreparedBatch& prepared : queue.prepared_batches()) {
     if (prepared.count == 0) {
       continue;
@@ -758,7 +768,7 @@ void Backend::render_shadow_cascade(const DrawQueue& queue,
                              .light_view_projection = frame.light_view_projection};
   render_shadow_cascade_static(target, cull, static_batch, binding);
   draw_shadow_casters(m_shadow_cascade_casters, binding);
-  render_shadow_cascade_rigged(queue, cam, target, frame.light_view_projection, range);
+  render_shadow_cascade_rigged(target, frame.light_view_projection, range);
   render_shadow_cascade_scatter(queue, cam, frame, cull);
 }
 
@@ -812,6 +822,7 @@ void Backend::render_directional_shadows(const DrawQueue& queue, const Camera& c
 
   const ShadowPassRestore restore = begin_directional_shadow_pass();
   collect_shadow_static_casters(queue);
+  collect_rigged_casters(queue, cam);
   park_directional_shadow_textures();
 
   std::array<float, k_max_shadow_cascades> cascade_texel_world{};

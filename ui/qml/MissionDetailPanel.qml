@@ -11,19 +11,9 @@ Rectangle {
     property var mission_data: null
     property string campaign_id: ""
     property var mission_definition: null
-    property var terrain_colors: ({
-            "mountain": "#8b7355",
-            "plains": "#9db68f",
-            "forest": "#4a7c59",
-            "river": "#4a90b5",
-            "desert": "#d4a574",
-            "hills": "#a89968"
-        })
-    property string player_faction: resolve_player_faction()
-    property bool is_player_carthaginian: player_faction.indexOf("carth") !== -1
-    property string command_glyph: is_player_carthaginian ? StyleGuide.historical.carthageGlyph : StyleGuide.historical.romanGlyph
-    property string commander_title: is_player_carthaginian ? qsTr("Suffete Command") : qsTr("Consular Command")
-    property string command_banner_text: is_player_carthaginian ? qsTr("Carthaginian High Command") : qsTr("Roman High Command")
+    readonly property string player_faction: faction_for_setup(mission_definition && mission_definition.player_setup, campaign_id)
+    readonly property string command_glyph: Design.FactionTheme.glyphFor(player_faction)
+    readonly property string commander_title: player_faction === "carthage" ? qsTr("Suffete Command") : player_faction === "roman_republic" ? qsTr("Consular Command") : Design.FactionTheme.nameFor(player_faction)
     readonly property int base_casualty_forecast: 420
     readonly property int casualty_per_difficulty_step: 95
     readonly property bool compact_height: height > 0 && height < Design.A11y.scaled(640)
@@ -77,35 +67,21 @@ Rectangle {
         return Design.Icons.humanise(key);
     }
 
-    function resolve_player_faction() {
-        if (mission_definition && mission_definition.player_setup) {
-            var player_setup = mission_definition.player_setup;
-            if (player_setup.faction)
-                return player_setup.faction.toLowerCase();
-            if (player_setup.nation)
-                return player_setup.nation.toLowerCase();
-        }
-        if (campaign_id && campaign_id.toLowerCase().indexOf("carth") !== -1)
-            return "carthaginian";
-        return "roman";
+    function faction_for_setup(setup, campaign) {
+        var nation = String((setup && (setup.nation || setup.faction)) || "").toLowerCase();
+        if (!nation)
+            return campaign && campaign.toLowerCase().indexOf("carth") !== -1 ? "carthage" : "roman_republic";
+        if (nation === "carthaginian")
+            return "carthage";
+        return nation === "roman" ? "roman_republic" : nation;
     }
 
-    function resolve_setup_faction(setup) {
-        if (!setup)
-            return "";
-        if (setup.faction)
-            return setup.faction.toLowerCase();
-        if (setup.nation)
-            return setup.nation.toLowerCase();
-        return "";
-    }
-
-    function command_glyph_for_setup(setup) {
-        return resolve_setup_faction(setup).indexOf("carth") !== -1 ? StyleGuide["historical"]["carthageGlyph"] : StyleGuide["historical"]["romanGlyph"];
-    }
-
-    function command_banner_for_setup(setup) {
-        return resolve_setup_faction(setup).indexOf("carth") !== -1 ? qsTr("Carthaginian High Command") : qsTr("Roman High Command");
+    function command_banner(nation) {
+        if (nation === "carthage")
+            return qsTr("Carthaginian High Command");
+        if (nation === "roman_republic")
+            return qsTr("Roman High Command");
+        return Design.FactionTheme.nameFor(nation);
     }
 
     function historical_commanders_text(commanders) {
@@ -186,24 +162,10 @@ Rectangle {
     }
 
     onMission_dataChanged: load_mission_definition()
-    radius: Design.Metrics.radiusMedium
-    gradient: Gradient {
-        GradientStop {
-            position: 0
-            color: Design.Theme.panelIron
-        }
-
-        GradientStop {
-            position: 1
-            color: Design.Theme.backgroundRaised
-        }
-    }
-    border.color: Design.Theme.borderSubtle
-    border.width: 1
+    color: "transparent"
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Theme.spacingMedium
         spacing: Theme.spacingSmall
 
         ScrollView {
@@ -247,7 +209,7 @@ Rectangle {
                         color: Design.Theme.textPrimary
                         font.pixelSize: Design.Typography.heading
                         font.bold: true
-                        font.family: "serif"
+                        font.family: Design.Typography.displayFamily
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         maximumLineCount: 2
@@ -260,10 +222,15 @@ Rectangle {
                         Rectangle {
                             Layout.preferredHeight: 24
                             Layout.preferredWidth: difficulty_badge.implicitWidth + Theme.spacingMedium
-                            radius: Design.Metrics.radiusSmall
-                            color: Design.Theme.backgroundRaised
-                            border.color: DifficultyCatalog.accent_for(root.difficulty_id)
-                            border.width: 1
+                            color: "transparent"
+
+                            Design.IronPlate {
+                                anchors.fill: parent
+                                fill: Qt.darker(Design.Theme.panelIron, 1.4)
+                                chamfer: Design.Metrics.chamferSmall
+                                recessed: true
+                                grain: 0
+                            }
 
                             DifficultyBadge {
                                 id: difficulty_badge
@@ -287,20 +254,21 @@ Rectangle {
                             }
                         }
 
+                        // The side's seal pressed in wax.
                         Rectangle {
-                            Layout.preferredHeight: 24
-                            Layout.preferredWidth: wax_seal_text.implicitWidth + Theme.spacingMedium
-                            radius: 12
-                            color: "#7a1f1d"
-                            border.color: "#c29555"
-                            border.width: 1
+                            Layout.preferredHeight: Math.max(26, wax_seal_text.implicitHeight + 6)
+                            Layout.preferredWidth: Layout.preferredHeight
+                            radius: width / 2
+                            color: Design.Theme.selection
+                            border.color: Qt.darker(Design.Theme.selection, 1.6)
+                            border.width: 2
 
                             Label {
                                 id: wax_seal_text
 
                                 anchors.centerIn: parent
                                 text: command_glyph
-                                color: "#f2dfba"
+                                color: Design.Theme.parchment
                                 font.pixelSize: Design.Typography.label
                                 font.bold: true
                             }
@@ -310,10 +278,15 @@ Rectangle {
                             visible: !!(mission_definition && mission_definition.terrain_type)
                             Layout.preferredWidth: terrain_badge_layout.implicitWidth + 14
                             Layout.preferredHeight: 24
-                            radius: Design.Metrics.radiusSmall
-                            color: Design.Theme.backgroundDeep
-                            border.color: Design.Theme.borderSubtle
-                            border.width: 1
+                            color: "transparent"
+
+                            Design.IronPlate {
+                                anchors.fill: parent
+                                fill: Qt.darker(Design.Theme.panelIron, 1.4)
+                                chamfer: Design.Metrics.chamferSmall
+                                recessed: true
+                                grain: 0
+                            }
 
                             RowLayout {
                                 id: terrain_badge_layout
@@ -353,54 +326,6 @@ Rectangle {
                         Layout.fillWidth: true
                         font.pixelSize: root.compact_height ? Design.Typography.label : Design.Typography.body
                         font.family: Design.Typography.displayFamily
-                    }
-
-                    Rectangle {
-                        visible: !!(mission_definition && mission_definition.historical_context)
-                        Layout.fillWidth: true
-                        implicitHeight: historical_context_text.implicitHeight + Theme.spacingSmall * 2
-                        Layout.preferredHeight: implicitHeight
-                        radius: Design.Metrics.radiusSmall
-                        color: Design.Theme.backgroundDeep
-                        border.color: Design.Theme.borderSubtle
-                        border.width: 1
-
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            width: 3
-                            radius: 1
-                            color: Design.Theme.accent
-                        }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: Theme.spacingMedium
-                            anchors.rightMargin: Theme.spacingSmall
-                            anchors.topMargin: Theme.spacingSmall
-                            anchors.bottomMargin: Theme.spacingSmall
-                            spacing: Theme.spacingSmall
-
-                            Label {
-                                text: Design.Icons.briefing
-                                color: Design.Theme.accent
-                                font.pixelSize: Design.Typography.body
-                                Layout.alignment: Qt.AlignTop
-                            }
-
-                            Label {
-                                id: historical_context_text
-
-                                text: mission_definition && mission_definition.historical_context ? mission_definition.historical_context : ""
-                                color: Design.Theme.textSecondary
-                                wrapMode: Text.WordWrap
-                                Layout.fillWidth: true
-                                font.pixelSize: Design.Typography.caption
-                                font.italic: true
-                                font.family: Design.Typography.displayFamily
-                            }
-                        }
                     }
 
                     ColumnLayout {
@@ -496,6 +421,36 @@ Rectangle {
                         }
                     }
 
+                    Rectangle {
+                        visible: !!(mission_definition && mission_definition.historical_context)
+                        Layout.fillWidth: true
+                        implicitHeight: historical_context_text.implicitHeight + Theme.spacingMedium * 2
+                        Layout.preferredHeight: implicitHeight
+                        color: "transparent"
+
+                        Design.IronParchment {
+                            anchors.fill: parent
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: Theme.spacingMedium
+                            spacing: Theme.spacingSmall
+
+                            Label {
+                                id: historical_context_text
+
+                                text: mission_definition && mission_definition.historical_context ? mission_definition.historical_context : ""
+                                color: Design.Theme.ink
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                                font.pixelSize: Design.Typography.caption
+                                font.italic: true
+                                font.family: Design.Typography.displayFamily
+                            }
+                        }
+                    }
+
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Theme.spacingTiny
@@ -533,22 +488,9 @@ Rectangle {
                                     return result;
                                 }
 
-                                delegate: Rectangle {
-                                    width: unit_label.implicitWidth + 12
-                                    height: 22
-                                    radius: Design.Metrics.radiusSmall
-                                    color: Theme.infoBg
-                                    border.color: Theme.infoBr
-                                    border.width: 1
-
-                                    Label {
-                                        id: unit_label
-
-                                        anchors.centerIn: parent
-                                        text: Design.Numerals.grouped(modelData.count) + "× " + titleize(modelData.type)
-                                        color: Theme.infoText
-                                        font.pixelSize: Design.Typography.label
-                                    }
+                                delegate: Design.IronBadge {
+                                    text: Design.Numerals.grouped(modelData.count) + "× " + titleize(modelData.type)
+                                    tone: Design.Theme.textPrimary
                                 }
                             }
                         }
@@ -578,22 +520,9 @@ Rectangle {
                                         "text": qsTr("Campaign Success: ") + success_estimate
                                     }]
 
-                                delegate: Rectangle {
-                                    width: stat_label.implicitWidth + 16
-                                    height: 24
-                                    radius: Design.Metrics.radiusSmall
-                                    color: "#2f241a"
-                                    border.color: "#8f6d43"
-                                    border.width: 1
-
-                                    Label {
-                                        id: stat_label
-
-                                        anchors.centerIn: parent
-                                        text: modelData.text
-                                        color: Design.Theme.textSecondary
-                                        font.pixelSize: Design.Typography.label
-                                    }
+                                delegate: Design.IronBadge {
+                                    text: modelData.text
+                                    tone: Design.Theme.textSecondary
                                 }
                             }
                         }
@@ -603,10 +532,13 @@ Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: command_panel_layout.implicitHeight + Theme.spacingMedium * 2
                         Layout.preferredHeight: implicitHeight
-                        radius: Design.Metrics.radiusSmall
-                        color: "#281e16"
-                        border.color: "#8f6d43"
-                        border.width: 1
+                        color: "transparent"
+
+                        Design.IronPlate {
+                            anchors.fill: parent
+                            fill: Design.Theme.panelLeather
+                            chamfer: Design.Metrics.chamferSmall
+                        }
 
                         ColumnLayout {
                             id: command_panel_layout
@@ -620,13 +552,13 @@ Rectangle {
                                 color: Design.Theme.textPrimary
                                 font.pixelSize: Design.Typography.body
                                 font.bold: true
-                                font.family: "serif"
+                                font.family: Design.Typography.displayFamily
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                             }
 
                             Label {
-                                text: root.player_commander && root.player_commander.display_name ? root.player_commander.display_name : root.command_banner_text
+                                text: root.player_commander && root.player_commander.display_name ? root.player_commander.display_name : root.command_banner(root.player_faction)
                                 color: Design.Theme.textPrimary
                                 font.pixelSize: Design.Typography.bodyLarge
                                 font.bold: true
@@ -682,13 +614,23 @@ Rectangle {
                                 model: root.opposing_forces
 
                                 delegate: Rectangle {
+                                    id: forceCard
+
+                                    required property var modelData
+                                    readonly property string nation: root.faction_for_setup(modelData)
+
                                     Layout.fillWidth: true
                                     implicitHeight: opposition_force_layout.implicitHeight + Theme.spacingSmall * 2
                                     Layout.preferredHeight: implicitHeight
-                                    radius: Design.Metrics.radiusSmall
-                                    color: "#2f241a"
-                                    border.color: "#8f6d43"
-                                    border.width: 1
+                                    color: "transparent"
+
+                                    Design.IronPlate {
+                                        anchors.fill: parent
+                                        fill: Qt.darker(Design.Theme.panelLeather, 1.2)
+                                        chamfer: Design.Metrics.chamferSmall
+                                        recessed: true
+                                        grain: 0
+                                    }
 
                                     ColumnLayout {
                                         id: opposition_force_layout
@@ -702,8 +644,9 @@ Rectangle {
                                             spacing: Theme.spacingSmall
 
                                             Label {
-                                                text: root.command_glyph_for_setup(modelData)
-                                                color: "#c29555"
+                                                objectName: "opposingCommandGlyph"
+                                                text: Design.FactionTheme.glyphFor(forceCard.nation)
+                                                color: Design.Theme.accent
                                                 font.pixelSize: Design.Typography.body
                                                 font.bold: true
                                             }
@@ -729,7 +672,7 @@ Rectangle {
 
                                         Label {
                                             Layout.fillWidth: true
-                                            text: modelData.commander && modelData.commander.battlefield_role ? modelData.commander.battlefield_role : root.command_banner_for_setup(modelData)
+                                            text: modelData.commander && modelData.commander.battlefield_role ? modelData.commander.battlefield_role : root.command_banner(forceCard.nation)
                                             color: Design.Theme.textSecondary
                                             font.pixelSize: Design.Typography.label
                                             wrapMode: Text.WordWrap
@@ -763,10 +706,15 @@ Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: tempo_row.implicitHeight + Theme.spacingSmall * 2
                         Layout.preferredHeight: implicitHeight
-                        radius: Design.Metrics.radiusSmall
-                        color: "#2f241a"
-                        border.color: "#8f6d43"
-                        border.width: 1
+                        color: "transparent"
+
+                        Design.IronPlate {
+                            anchors.fill: parent
+                            fill: Qt.darker(Design.Theme.panelIron, 1.25)
+                            chamfer: Design.Metrics.chamferSmall
+                            recessed: true
+                            grain: 0
+                        }
 
                         RowLayout {
                             id: tempo_row
@@ -798,10 +746,7 @@ Rectangle {
             Layout.fillWidth: true
             implicitHeight: readiness_text.implicitHeight + Theme.spacingSmall * 2
             Layout.preferredHeight: implicitHeight
-            radius: Design.Metrics.radiusSmall
-            color: "#2f241a"
-            border.color: "#8f6d43"
-            border.width: 1
+            color: "transparent"
 
             Label {
                 id: readiness_text
@@ -812,6 +757,8 @@ Rectangle {
                 color: Design.Theme.textSecondary
                 wrapMode: Text.WordWrap
                 font.pixelSize: Design.Typography.label
+                font.italic: true
+                horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
             }
         }

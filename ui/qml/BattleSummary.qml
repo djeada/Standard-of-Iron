@@ -284,16 +284,12 @@ Item {
         }
     }
 
-    Rectangle {
+    Design.IronPlate {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Design.Metrics.space24
         width: preparingLabel.implicitWidth + Design.Metrics.space24 * 2
         height: Design.Metrics.controlHeight
-        radius: Design.Metrics.radiusSmall
-        color: Design.Theme.panelIron
-        border.width: Design.Metrics.borderThin
-        border.color: Design.Theme.borderStrong
         visible: summaryOverlay.visible && summaryOverlay.preparing && !summaryOverlay.prepared && !summaryOverlay.returning_to_menu
         z: 102
 
@@ -323,10 +319,13 @@ Item {
             anchors.centerIn: parent
             width: returningLabel.implicitWidth + Design.Metrics.space24 * 2
             height: Design.Metrics.controlHeight
-            radius: Design.Metrics.radiusSmall
-            color: Design.Theme.panelIron
-            border.width: Design.Metrics.borderThin
-            border.color: Design.Theme.accent
+            color: "transparent"
+
+            Design.IronPlate {
+                anchors.fill: parent
+                fill: Qt.lighter(Design.Theme.panelIron, 1.1)
+                chamfer: Design.Metrics.chamferSmall
+            }
 
             Text {
                 id: returningLabel

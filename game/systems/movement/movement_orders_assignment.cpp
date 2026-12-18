@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "command_service.h"
+#include "map/terrain_service.h"
 #include "movement_orders_targets.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/route_corridor_planner.h"
@@ -92,7 +93,10 @@ void MovementSystem::Assignment::straighten_path(
     Pathfinding& pathfinder,
     const Engine::Core::TransformComponent& transform,
     Engine::Core::MovementComponent& movement) {
-  auto const cornered = movement.path;
+  if (movement.path.size() < 3U) {
+    return;
+  }
+  auto cornered = movement.path;
   pull_path_taut(pathfinder,
                  transform,
                  passability_for(movement),
@@ -100,7 +104,7 @@ void MovementSystem::Assignment::straighten_path(
                  movement.path);
   if (!path_legs_are_walkable(
           pathfinder, transform, passability_for(movement), movement.path)) {
-    movement.path = cornered;
+    movement.path = std::move(cornered);
   }
 }
 
@@ -139,14 +143,16 @@ auto MovementSystem::Assignment::assign_waypoints_to_movement(
   movement.route_lane_min_scale = 1.0F;
   movement.route_opening_waypoint_index = 0U;
   movement.route_reform_waypoint_index = 0U;
-  movement.path.reserve(waypoints.size());
-
-  std::vector<std::pair<float, float>> plain = plain_waypoints(waypoints);
-  append_aligned_waypoints(waypoints, movement);
-
-  if (!path_legs_are_walkable(
-          pathfinder, transform, passability_for(movement), movement.path)) {
-    movement.path = plain;
+  const auto* map = Game::Map::TerrainService::instance().get_height_map();
+  if (map != nullptr && map->may_have_navigation_portals()) {
+    movement.path.reserve(waypoints.size());
+    append_aligned_waypoints(waypoints, movement);
+    if (!path_legs_are_walkable(
+            pathfinder, transform, passability_for(movement), movement.path)) {
+      movement.path = plain_waypoints(waypoints);
+    }
+  } else {
+    movement.path = plain_waypoints(waypoints);
   }
   straighten_path(pathfinder, transform, movement);
   skip_reached_waypoints(transform, movement);

@@ -110,6 +110,7 @@ public:
 
 private:
   void publish_convoy(const MissionBinding& binding);
+  void publish_watch(const MissionBinding& binding);
   void publish_optional_objectives(const MissionBinding& binding);
   void publish_victory_objectives(const MissionBinding& binding);
   [[nodiscard]] auto

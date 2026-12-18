@@ -41,15 +41,10 @@ ItemDelegate {
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
     }
-    background: Rectangle {
-        color: Design.Theme.rowColor(control.checked, control.hovered)
-        border.width: control.activeFocus ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-        border.color: control.activeFocus ? Design.Theme.focus : Design.Theme.rowEdge(control.checked, control.hovered)
-
-        Behavior on color  {
-            ColorAnimation {
-                duration: Design.Motion.fast
-            }
-        }
+    background: Design.IronRowFace {
+        selected: control.checked
+        hovered: control.hovered
+        pressed: control.down
+        focusRing: control.activeFocus
     }
 }

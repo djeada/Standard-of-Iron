@@ -3,7 +3,6 @@
 #include <QVector3D>
 
 #include <cstdint>
-#include <optional>
 
 #include "game/commander/commander_input_snapshot.h"
 #include "game/commander/commander_latency_probe.h"
@@ -60,10 +59,7 @@ public:
     return m_primary_held_duration;
   }
 
-  void advance_hold_timers(Engine::Core::CommanderComponent* commander_data,
-                           bool primary_held,
-                           bool attack_animation_active,
-                           float dt);
+  void advance_hold_timers(bool primary_held, float dt);
 
   [[nodiscard]] static auto open_queue(Engine::Core::Entity& commander, float dt)
       -> Engine::Core::CombatIntentQueueComponent*;
@@ -75,17 +71,12 @@ public:
 
   [[nodiscard]] auto dispatch_pending(const PrimaryRequestContext& context,
                                       CommanderTargeting& targeting,
-                                      Engine::Core::Entity& commander,
                                       Engine::Core::CombatIntentQueueComponent& intents,
                                       const StrikeSinks& sinks) -> bool;
 
-  [[nodiscard]] auto request_primary(const PrimaryRequestContext& context,
-                                     CommanderTargeting& targeting) -> bool;
-
   void advance_melee(Engine::Core::Entity& commander, const MeleeAdvanceInput& input);
 
-  [[nodiscard]] auto
-  observe_hits(Engine::Core::Entity& commander) -> std::optional<float>;
+  [[nodiscard]] static auto take_impact(Engine::Core::Entity& commander) -> float;
 
   void release_input() { m_primary_held_duration = 0.0F; }
   void reset();
@@ -98,12 +89,8 @@ private:
                                const CommanderInputSnapshot& tick,
                                const IntentGate& gate);
 
-  float m_combo_miss_timer = 0.0F;
   float m_primary_held_duration = 0.0F;
   float m_held_restart_delay = 0.0F;
-
-  bool m_hits_adopted = false;
-  std::uint8_t m_observed_action_hit_count = 0;
 };
 
 } // namespace Game::Commander

@@ -44,40 +44,52 @@ void Backend::execute_rigged_commands(const PreparedBatch& prepared,
 
     std::size_t rig_fallback_start = i;
 
-    if (prepared.kind == PreparedBatchKind::RiggedCreatureInstanced &&
-        m_rigged_cull_pipeline != nullptr && m_rigged_cull_pipeline->is_available()) {
+    if (prepared.kind == PreparedBatchKind::RiggedCreatureInstanced) {
       thread_local std::vector<const RiggedCreatureCmd*> cull_refs;
       cull_refs.clear();
       cull_refs.reserve(prepared.count);
       for (std::size_t k = i; k < batch_end; ++k) {
         cull_refs.push_back(&std::get<RiggedCreatureCmdIndex>(queue.get_sorted(k)));
       }
-      QVector2D const viewport(static_cast<float>(m_viewport_width),
-                               static_cast<float>(m_viewport_height));
-      if (m_rigged_cull_pipeline->draw_full_mesh(
-              cull_refs.data(), cull_refs.size(), view_proj, cam.get_position())) {
-        m_rigged_drawn_this_frame += cull_refs.size();
-        m_last_playback_stats.rigged_instanced_draws +=
-            m_rigged_cull_pipeline->last_stats().draw_calls;
-        m_last_playback_stats.rigged_instanced_instances += cull_refs.size();
-        m_gl_state.bound_shader = m_rigged_cull_pipeline->full_mesh_shader();
-        m_gl_state.bound_texture = nullptr;
-        break;
-      }
-      if (cull_refs.size() >=
-              BackendPipelines::RiggedCullPipeline::minimum_instances() &&
-          viewport.x() > 0.0F && viewport.y() > 0.0F &&
-          m_rigged_cull_pipeline->draw(cull_refs.data(),
-                                       cull_refs.size(),
-                                       view_proj,
-                                       cam.get_position(),
-                                       viewport)) {
-        m_rigged_drawn_this_frame += cull_refs.size();
-        ++m_last_playback_stats.rigged_instanced_draws;
-        m_last_playback_stats.rigged_instanced_instances += cull_refs.size();
-        m_gl_state.bound_shader = m_rigged_cull_pipeline->shader();
-        m_gl_state.bound_texture = nullptr;
-        break;
+      if (!m_rigged_cull_pipeline || !m_rigged_cull_pipeline->is_available()) {
+        const auto draws = m_rigged_character_pipeline->draw_buffered_instances(
+            cull_refs, view_proj, cam.get_position());
+        if (draws != 0U) {
+          m_rigged_drawn_this_frame += cull_refs.size();
+          m_last_playback_stats.rigged_instanced_draws += draws;
+          m_last_playback_stats.rigged_instanced_instances += cull_refs.size();
+          m_gl_state.bound_shader = m_rigged_character_pipeline->last_bound_shader();
+          m_gl_state.bound_texture = nullptr;
+          break;
+        }
+      } else {
+        QVector2D const viewport(static_cast<float>(m_viewport_width),
+                                 static_cast<float>(m_viewport_height));
+        if (m_rigged_cull_pipeline->draw_full_mesh(
+                cull_refs.data(), cull_refs.size(), view_proj, cam.get_position())) {
+          m_rigged_drawn_this_frame += cull_refs.size();
+          m_last_playback_stats.rigged_instanced_draws +=
+              m_rigged_cull_pipeline->last_stats().draw_calls;
+          m_last_playback_stats.rigged_instanced_instances += cull_refs.size();
+          m_gl_state.bound_shader = m_rigged_cull_pipeline->full_mesh_shader();
+          m_gl_state.bound_texture = nullptr;
+          break;
+        }
+        if (cull_refs.size() >=
+                BackendPipelines::RiggedCullPipeline::minimum_instances() &&
+            viewport.x() > 0.0F && viewport.y() > 0.0F &&
+            m_rigged_cull_pipeline->draw(cull_refs.data(),
+                                         cull_refs.size(),
+                                         view_proj,
+                                         cam.get_position(),
+                                         viewport)) {
+          m_rigged_drawn_this_frame += cull_refs.size();
+          ++m_last_playback_stats.rigged_instanced_draws;
+          m_last_playback_stats.rigged_instanced_instances += cull_refs.size();
+          m_gl_state.bound_shader = m_rigged_cull_pipeline->shader();
+          m_gl_state.bound_texture = nullptr;
+          break;
+        }
       }
     }
 

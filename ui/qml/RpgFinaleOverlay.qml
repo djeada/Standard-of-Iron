@@ -6,6 +6,7 @@ Item {
 
     property string kind: ""
     property string commanderName: ""
+    property string victoryTitle: ""
 
     readonly property bool showing: kind !== ""
     readonly property real resolutionScale: Math.max(0.75, Math.min(2.0, height / 1080))
@@ -17,7 +18,7 @@ Item {
 
     function title_text() {
         if (root.shownKind === "victory")
-            return qsTr("The field is yours");
+            return root.victoryTitle || qsTr("The field is yours");
         if (root.shownKind === "fallen")
             return root.shownName !== "" ? qsTr("%1 has fallen").arg(root.shownName) : qsTr("Your commander has fallen");
         return qsTr("The day is lost");
@@ -118,7 +119,7 @@ Item {
             width: Math.min(implicitWidth, root.width * 0.86)
             horizontalAlignment: Text.AlignHCenter
             text: root.title_text()
-            color: Design.Theme.parchment
+            color: Design.Theme.textPrimary
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Design.Typography.display(22 * root.resolutionScale)
             font.family: Design.Typography.titleFamily
@@ -135,7 +136,6 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(titleLabel.width, root.width * 0.5) * titleBlock.titleReveal
             height: Math.max(2, Math.round(3 * root.resolutionScale))
-            radius: height / 2
             color: root.toneColor
         }
     }

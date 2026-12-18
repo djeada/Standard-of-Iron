@@ -40,22 +40,24 @@ CheckBox {
         onPressed: Design.UiSound.warning()
     }
 
-    indicator: Rectangle {
+    indicator: Design.IronPlate {
         x: control.mirrored ? control.width - width - control.rightPadding : control.leftPadding
         y: (control.height - height) / 2
         implicitWidth: Design.Metrics.iconSmall
         implicitHeight: Design.Metrics.iconSmall
-        radius: Design.Metrics.radiusSmall
-        color: control.checked ? Design.Theme.accent : Design.Theme.panelIron
-        border.width: control.showFocusRing ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-        border.color: !control.interactive ? Design.Theme.borderSubtle : control.showFocusRing ? Design.Theme.focus : control.hovered ? Design.Theme.accent : Design.Theme.borderStrong
+        recessed: true
+        grain: 0
+        chamfer: 2
+        fill: control.hovered && control.interactive ? Design.Theme.panelLeather : Design.Theme.backgroundDeep
+        edge: control.showFocusRing ? Design.Theme.focus : Design.Theme.textDisabled
+        edgeWidth: control.showFocusRing ? Design.Metrics.borderFocus : Design.Metrics.borderThin
 
         Text {
             anchors.centerIn: parent
             opacity: control.checked ? 1 : 0
             scale: control.checked ? 1 : 0.4
             text: "✓"
-            color: Design.Theme.backgroundDeep
+            color: control.interactive ? Design.Theme.accent : Design.Theme.textDisabled
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             font.weight: Design.Typography.bold
@@ -71,18 +73,6 @@ CheckBox {
                     duration: Design.Motion.fast
                     easing.type: Design.Motion.emphasizedEasing
                 }
-            }
-        }
-
-        Behavior on border.color  {
-            ColorAnimation {
-                duration: Design.Motion.fast
-            }
-        }
-
-        Behavior on color  {
-            ColorAnimation {
-                duration: Design.Motion.fast
             }
         }
     }

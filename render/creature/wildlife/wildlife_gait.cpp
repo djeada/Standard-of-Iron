@@ -62,10 +62,13 @@ void solve_leg(const LegRest& rest,
     float const swing = eased - tangent * u * (1.0F - u) * (1.0F - 2.0F * u);
     travel = (swing - 0.5F) * plan.stride;
 
-    float const bell = std::sin(u * k_pi);
+    // Clear the ground early, then reach forward and land softly. The
+    // squared envelopes have zero velocity at both ends of the swing.
+    float const lead = u * (1.0F - u);
+    float const bell = std::sin((u + 0.28F * lead) * k_pi);
     lift = plan.lift * bell * bell;
 
-    float const fold = std::sin(std::pow(u, 0.7F) * k_pi);
+    float const fold = std::sin((u + 0.61F * lead) * k_pi);
     flex = plan.paw_flex * fold * fold;
   }
 

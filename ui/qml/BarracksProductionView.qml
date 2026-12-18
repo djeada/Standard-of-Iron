@@ -113,7 +113,6 @@ Item {
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
-                            font.letterSpacing: Design.Typography.trackingWide
                             elide: Text.ElideRight
                         }
 
@@ -186,11 +185,20 @@ Item {
 
                                     width: queueColumn.slotSize
                                     height: width
-                                    radius: Design.Metrics.radiusSmall
-                                    color: queueSlot.occupied ? Design.Theme.panelIron : Design.Theme.backgroundDeep
-                                    border.width: queueSlot.producing ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-                                    border.color: queueSlot.producing ? Design.Theme.accent : (queueSlot.occupied ? Design.Theme.borderStrong : Design.Theme.borderSubtle)
+                                    color: "transparent"
                                     opacity: queueSlot.occupied ? 1 : 0.6
+
+                                    // An empty slot is a socket in the plate; the one in
+                                    // the forge is set down like a chosen row.
+                                    Design.IronPlate {
+                                        anchors.fill: parent
+                                        fill: queueSlot.occupied ? Design.Theme.panelIron : Design.Theme.backgroundDeep
+                                        recessed: !queueSlot.occupied || queueSlot.producing
+                                        grain: queueSlot.occupied ? Design.Theme.grainStrength : 0
+                                        chamfer: Design.Metrics.chamferSmall
+                                        edge: queueSlot.producing ? Qt.alpha(Design.Theme.accent, 0.55) : "transparent"
+                                        edgeWidth: queueSlot.producing ? 1 : 0
+                                    }
 
                                     Image {
                                         id: queueArt

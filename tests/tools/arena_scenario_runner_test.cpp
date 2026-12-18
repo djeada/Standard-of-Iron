@@ -749,11 +749,12 @@ TEST(ArenaScenarioRunnerTest, CancellationPreservesAnAlreadyCompletedReport) {
   EXPECT_EQ(runner.report().summary(), summary);
 }
 
-TEST(ArenaScenarioRunnerTest, HoldProbeDistinguishesKneelingAndStandingBowAttacks) {
+TEST(ArenaScenarioRunnerTest, HoldProbeDistinguishesKneelingAndStandingAttacks) {
   for (auto const clip :
        {std::optional<std::uint16_t>{},
         std::optional<std::uint16_t>{Animation::k_humanoid_attack_bow_clip},
-        std::optional<std::uint16_t>{Animation::k_humanoid_hold_bow_attack_clip}}) {
+        std::optional<std::uint16_t>{Animation::k_humanoid_hold_bow_attack_clip},
+        std::optional<std::uint16_t>{Animation::k_humanoid_hold_spear_attack_clip}}) {
     SCOPED_TRACE(clip.value_or(0));
     Engine::Core::World world;
     auto scenario = minimal_definition();
@@ -779,7 +780,7 @@ TEST(ArenaScenarioRunnerTest, HoldProbeDistinguishesKneelingAndStandingBowAttack
     diagnostics.record_soldier_sample(entity_id, sample);
     runner.observe_rendered_frame(4.0);
     EXPECT_EQ(runner.report().passed(),
-              clip == Animation::k_humanoid_hold_bow_attack_clip);
+              clip.has_value() && Animation::is_humanoid_hold_attack_clip(*clip));
     diagnostics.set_enabled(false);
   }
 }

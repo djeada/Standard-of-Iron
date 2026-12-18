@@ -31,17 +31,62 @@ Item {
     implicitWidth: Design.Metrics.space24 * 20
     implicitHeight: Design.Metrics.space24 * 16
 
+    component OrderSection: Column {
+        id: section
+
+        required property string heading
+        required property string kind
+        required property var entries
+        required property string fallback
+
+        spacing: Design.Metrics.space4
+        visible: entries.length > 0
+
+        Text {
+            width: parent.width
+            text: section.heading
+            color: section.kind === "risk" ? Design.Theme.warning : Design.Theme.textPrimary
+            font.family: Design.Typography.displayFamily
+            font.pixelSize: Design.Typography.bodyLarge
+            font.weight: Design.Typography.bold
+            wrapMode: Text.WordWrap
+        }
+
+        Repeater {
+            model: section.entries
+
+            delegate: Design.IronObjectiveRow {
+                required property var modelData
+
+                objectName: "briefingOrder_" + section.kind
+                width: section.width
+                inlineOrder: true
+                objectiveText: modelData.description || section.fallback
+                objectiveState: modelData.state || section.kind
+                detail: modelData.detail || ""
+                progress: modelData.progress === undefined ? -1 : modelData.progress
+            }
+        }
+    }
+
     ScrollView {
         id: scroller
 
         anchors.fill: parent
         clip: true
         contentWidth: availableWidth
+        contentHeight: root.contentHeight
+
+        ScrollBar.vertical: Design.IronScrollBar {
+            parent: scroller
+            x: scroller.mirrored ? 0 : scroller.width - width
+            height: scroller.availableHeight
+        }
 
         Column {
             id: briefingColumn
 
-            width: scroller.availableWidth
+            width: Math.max(0, scroller.availableWidth - Design.Metrics.scrollBarThickness)
             spacing: Design.Metrics.space16
 
             Row {
@@ -53,18 +98,21 @@ Item {
                     id: factionGlyph
 
                     width: Math.max(Design.Metrics.iconMedium, implicitWidth)
-                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: Math.max(0, missionTitle.baselineOffset - baselineOffset)
                     text: Design.FactionTheme.glyphFor(root.factionId)
-                    color: Design.FactionTheme.accentFor(root.factionId)
+                    color: Design.Theme.textSecondary
                     font.family: Design.Typography.displayFamily
-                    font.pixelSize: Design.Typography.heading
+                    font.pixelSize: Design.Typography.body
                 }
 
                 Column {
-                    width: parent.width - factionGlyph.width - Design.Metrics.space12
+                    width: Math.max(0, parent.width - factionGlyph.width - Design.Metrics.space12)
                     spacing: Design.Metrics.space4
 
                     Text {
+                        id: missionTitle
+
                         width: parent.width
                         text: root.title
                         color: Design.Theme.textPrimary
@@ -92,15 +140,17 @@ Item {
             }
 
             Column {
-                width: scroller.availableWidth
+                width: briefingColumn.width
                 spacing: Design.Metrics.space4
                 visible: root.stages.length > 0
 
                 Text {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
                     text: root.stagesHeading
-                    color: Design.Theme.textSecondary
-                    font.family: Design.Typography.family
-                    font.pixelSize: Design.Typography.caption
+                    color: Design.Theme.textPrimary
+                    font.family: Design.Typography.displayFamily
+                    font.pixelSize: Design.Typography.bodyLarge
                     font.weight: Design.Typography.bold
                 }
 
@@ -115,7 +165,8 @@ Item {
                         readonly property int stageRequired: modelData.required === undefined ? 1 : modelData.required
                         readonly property int stageProgress: modelData.progress === undefined ? 0 : modelData.progress
 
-                        width: scroller.availableWidth
+                        width: briefingColumn.width
+                        inlineOrder: true
                         objectiveText: modelData.title || modelData.description || qsTr("Next step")
                         objectiveState: modelData.complete ? "complete" : (modelData.active ? "current" : "pending")
                         detail: {
@@ -138,55 +189,55 @@ Item {
                 visible: root.stages.length > 0 && ((!root.stagesAreVictoryConditions && root.victoryConditions.length > 0) || root.defeatConditions.length > 0)
             }
 
-            Repeater {
-                model: [{
-                        "heading": root.victoryHeading,
-                        "state": "active",
-                        "entries": root.stagesAreVictoryConditions ? [] : root.victoryConditions,
-                        "fallback": qsTr("Complete the objective")
-                    }, {
-                        "heading": qsTr("Defeat Conditions"),
-                        "state": "failed",
-                        "entries": root.defeatConditions,
-                        "fallback": qsTr("Avoid this condition")
-                    }, {
-                        "heading": qsTr("Optional Objectives"),
-                        "state": "optional",
-                        "entries": root.optionalObjectives,
-                        "fallback": qsTr("Optional objective")
-                    }]
+            // Keep the orders and their risks in view together at normal sizes.
+            // Smaller windows and larger type use a single scrolling column.
+            Grid {
+                id: conditions
 
-                delegate: Column {
-                    id: section
+                readonly property bool split: width >= Design.A11y.scaled(720) && orders.visible && risks.visible
+                readonly property real columnWidth: split ? Math.floor((width - columnSpacing) / 2) : width
 
-                    required property var modelData
+                width: parent.width
+                columns: split ? 2 : 1
+                rowSpacing: Design.Metrics.space16
+                columnSpacing: Design.Metrics.space32
 
-                    width: scroller.availableWidth
-                    spacing: Design.Metrics.space4
-                    visible: section.modelData.entries && section.modelData.entries.length > 0
+                Column {
+                    id: orders
 
-                    Text {
-                        text: section.modelData.heading
-                        color: Design.Theme.textSecondary
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        font.weight: Design.Typography.bold
+                    width: conditions.columnWidth
+                    visible: victory.entries.length > 0 || optional.entries.length > 0
+                    spacing: Design.Metrics.space16
+
+                    OrderSection {
+                        id: victory
+
+                        width: parent.width
+                        heading: root.victoryHeading
+                        kind: "active"
+                        entries: root.stagesAreVictoryConditions ? [] : root.victoryConditions
+                        fallback: qsTr("Complete the objective")
                     }
 
-                    Repeater {
-                        model: section.modelData.entries
+                    OrderSection {
+                        id: optional
 
-                        delegate: Design.IronObjectiveRow {
-                            required property var modelData
-
-                            width: section.width
-                            objectiveText: modelData.description || section.modelData.fallback
-
-                            objectiveState: modelData.state || section.modelData.state
-                            detail: modelData.detail || ""
-                            progress: modelData.progress === undefined ? -1 : modelData.progress
-                        }
+                        width: parent.width
+                        heading: qsTr("Optional Objectives")
+                        kind: "optional"
+                        entries: root.optionalObjectives
+                        fallback: qsTr("Optional objective")
                     }
+                }
+
+                OrderSection {
+                    id: risks
+
+                    width: conditions.columnWidth
+                    heading: qsTr("Defeat Conditions")
+                    kind: "risk"
+                    entries: root.defeatConditions
+                    fallback: qsTr("Avoid this condition")
                 }
             }
 

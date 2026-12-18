@@ -12,10 +12,6 @@ class TransformComponent;
 class World;
 } // namespace Engine::Core
 
-namespace Game::Session {
-class SessionContext;
-}
-
 namespace Game::Commander {
 
 struct CommanderMotorRequest {
@@ -49,20 +45,9 @@ public:
 
   void bind_world(Engine::Core::World* world) { m_world = world; }
 
-  [[nodiscard]] static auto
-  reachable_ground_position(Game::Session::SessionContext& session,
-                            const Engine::Core::Entity& commander,
-                            const QVector3D& start,
-                            const QVector3D& desired,
-                            unsigned int ignore_entity_id = 0) -> QVector3D;
-
   auto advance(const Engine::Core::Entity& commander,
                Engine::Core::TransformComponent& transform,
                const CommanderMotorRequest& request) -> CommanderMotorResult;
-
-  auto teleport(Engine::Core::TransformComponent& transform,
-                const QVector3D& position,
-                CommanderDisplacementSource source) -> CommanderMotorResult;
 
   [[nodiscard]] auto last_result() const -> const CommanderMotorResult& {
     return m_last;

@@ -14,6 +14,7 @@ Item {
     property string factionId: ""
 
     property string outcomeReason: ""
+    property string victoryHeadline: ""
     property string primaryAction: qsTr("Battle Report")
     property string retryAction: ""
     property string menuAction: ""
@@ -52,7 +53,7 @@ Item {
         case "training":
             return qsTr("Training Complete");
         case "victory":
-            return qsTr("Victory Secured");
+            return root.victoryHeadline || qsTr("Victory Secured");
         }
         if (!root.isCampaignMission)
             return qsTr("Army Broken");
@@ -230,7 +231,6 @@ Item {
                 font.capitalization: Font.AllUppercase
                 font.pixelSize: Design.Typography.label
                 font.weight: Design.Typography.bold
-                font.letterSpacing: Design.Typography.trackingWide
             }
 
             Design.IronButton {
@@ -285,10 +285,13 @@ Item {
             anchors.centerIn: parent
             width: transitionLabel.implicitWidth + Design.Metrics.space24 * 2
             height: Design.Metrics.controlHeight
-            radius: Design.Metrics.radiusSmall
-            color: Design.Theme.panelIron
-            border.width: Design.Metrics.borderThin
-            border.color: Design.Theme.accent
+            color: "transparent"
+
+            Design.IronPlate {
+                anchors.fill: parent
+                fill: Qt.lighter(Design.Theme.panelIron, 1.1)
+                chamfer: Design.Metrics.chamferSmall
+            }
 
             Text {
                 id: transitionLabel

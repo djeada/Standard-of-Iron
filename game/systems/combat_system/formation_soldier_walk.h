@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 #include <unordered_map>
 #include <vector>
@@ -60,6 +61,14 @@ struct SlotWalk {
   HillFooting footing;
   float delta_time{0.0F};
   std::vector<QVector3D>* reserved_destinations{nullptr};
+
+  // Valid only during this company's publication. Terrain probes outside
+  // the square and all hill, prop and building constraints remain exact.
+  float open_terrain_half_width{0.0F};
+  [[nodiscard]] auto on_open_terrain(float x, float z) const noexcept -> bool {
+    return std::abs(x - actor.position.x) < open_terrain_half_width &&
+           std::abs(z - actor.position.z) < open_terrain_half_width;
+  }
 };
 
 // Moves one soldier for one tick. The company's transform is the only position

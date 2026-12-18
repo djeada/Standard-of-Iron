@@ -8,7 +8,6 @@ import StandardOfIron.Core 1.0
 RowLayout {
     id: bottomRoot
 
-    readonly property var hs: StyleGuide.historical
     readonly property bool fpv_mode: typeof game !== 'undefined' && game.commander.mode_state === "active"
 
     property var external_status: null
@@ -94,8 +93,8 @@ RowLayout {
         if (ratio > 0.6)
             return Theme.accent;
         if (ratio > 0.3)
-            return hs.bronze;
-        return hs.waxHover;
+            return Design.Theme.borderStrong;
+        return Design.Theme.danger;
     }
 
     function rally_progress() {
@@ -221,10 +220,14 @@ RowLayout {
         Layout.fillWidth: true
         Layout.preferredWidth: Math.max(330, bottomRoot.width * 0.34)
         Layout.fillHeight: true
-        color: bottomRoot.fpv_mode ? "#a6100b07" : hs.parchmentDark
-        border.color: bottomRoot.fpv_mode ? Qt.rgba(0.72, 0.55, 0.30, 0.55) : hs.bronze
-        border.width: bottomRoot.fpv_mode ? 1 : 2
-        radius: 6
+        color: "transparent"
+
+        Design.IronPlate {
+            anchors.fill: parent
+            fill: Design.Theme.panelIron
+            fillOpacity: bottomRoot.fpv_mode ? 0.65 : 0.97
+            chamfer: Design.Metrics.chamferMedium
+        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -240,7 +243,7 @@ RowLayout {
 
                     Text {
                         text: qsTr("COMMANDER")
-                        color: hs.bronze
+                        color: Design.Theme.borderStrong
                         font.pixelSize: Design.Typography.caption
                         font.bold: true
                     }
@@ -263,10 +266,8 @@ RowLayout {
 
                 Rectangle {
                     Layout.alignment: Qt.AlignTop
-                    radius: 12
-                    color: bottomRoot.status_value("aura_active", false) ? hs.wax : hs.parchmentLight
-                    border.color: hs.bronzeDeep
-                    border.width: 1
+                    radius: Design.Metrics.radiusSmall
+                    color: bottomRoot.status_value("aura_active", false) ? Design.Theme.selection : Design.Theme.panelLeather
                     implicitWidth: auraRow.implicitWidth + 18
                     implicitHeight: auraRow.implicitHeight + 8
 
@@ -316,20 +317,11 @@ RowLayout {
                             font.bold: true
                         }
 
-                        Rectangle {
+                        Design.IronProgressBar {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 12
-                            color: Theme.bgShade
-                            radius: 6
-                            border.color: hs.bronzeDeep
-                            border.width: 1
-
-                            Rectangle {
-                                width: parent.width * Number(bottomRoot.status_value("health_ratio", 0))
-                                height: parent.height
-                                radius: 6
-                                color: "#cc3333"
-                            }
+                            value: Number(bottomRoot.status_value("health_ratio", 0))
+                            fillColor: Design.Theme.danger
                         }
                     }
 
@@ -345,20 +337,11 @@ RowLayout {
                             font.bold: true
                         }
 
-                        Rectangle {
+                        Design.IronProgressBar {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 12
-                            color: Theme.bgShade
-                            radius: 6
-                            border.color: hs.bronzeDeep
-                            border.width: 1
-
-                            Rectangle {
-                                width: parent.width * Number(bottomRoot.status_value("stamina_ratio", 1))
-                                height: parent.height
-                                radius: 6
-                                color: "#3a9e3a"
-                            }
+                            value: Number(bottomRoot.status_value("stamina_ratio", 1))
+                            fillColor: Design.Theme.success
                         }
                     }
                 }
@@ -369,20 +352,11 @@ RowLayout {
                     font.pixelSize: Design.Typography.caption
                 }
 
-                Rectangle {
+                Design.IronProgressBar {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 10
-                    color: Theme.bgShade
-                    radius: 5
-                    border.color: hs.bronzeDeep
-                    border.width: 1
-
-                    Rectangle {
-                        width: parent.width * Number(bottomRoot.status_value("posture_ratio", 0))
-                        height: parent.height
-                        radius: 5
-                        color: bottomRoot.status_value("guard_broken", false) ? hs.waxHover : (bottomRoot.status_value("perfect_guard_active", false) ? Theme.accent : hs.bronze)
-                    }
+                    value: Number(bottomRoot.status_value("posture_ratio", 0))
+                    fillColor: bottomRoot.status_value("guard_broken", false) ? Design.Theme.danger : (bottomRoot.status_value("perfect_guard_active", false) ? Theme.accent : Design.Theme.borderStrong)
                 }
             }
 
@@ -411,10 +385,14 @@ RowLayout {
         Layout.fillWidth: true
         Layout.preferredWidth: Math.max(360, bottomRoot.width * 0.4)
         Layout.fillHeight: true
-        color: bottomRoot.fpv_mode ? "#a6100b07" : hs.parchmentDark
-        border.color: bottomRoot.fpv_mode ? Qt.rgba(0.72, 0.55, 0.30, 0.55) : hs.bronze
-        border.width: bottomRoot.fpv_mode ? 1 : 2
-        radius: 6
+        color: "transparent"
+
+        Design.IronPlate {
+            anchors.fill: parent
+            fill: Design.Theme.panelIron
+            fillOpacity: bottomRoot.fpv_mode ? 0.65 : 0.97
+            chamfer: Design.Metrics.chamferMedium
+        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -423,7 +401,7 @@ RowLayout {
 
             Text {
                 text: bottomRoot.fpv_mode ? qsTr("ORDERS") : qsTr("ABILITIES")
-                color: hs.bronze
+                color: Design.Theme.borderStrong
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
             }
@@ -431,10 +409,12 @@ RowLayout {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                color: bottomRoot.fpv_mode ? "#e01b140e" : hs.parchmentLight
-                radius: 6
-                border.color: (bottomRoot.status_value("rally_placing", false) || bottomRoot.status_value("rally_in_progress", false) || bottomRoot.status_value("rally_has_flag", false)) ? hs.bronze : hs.bronzeDeep
-                border.width: 2
+                color: "transparent"
+
+                Design.IronInlay {
+                    anchors.fill: parent
+                    rimWidth: 0
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -456,8 +436,8 @@ RowLayout {
                         }
 
                         Rectangle {
-                            radius: 10
-                            color: (bottomRoot.status_value("rally_placing", false) || bottomRoot.status_value("rally_in_progress", false) || bottomRoot.status_value("rally_has_flag", false)) ? hs.wax : hs.parchmentDark
+                            radius: Design.Metrics.radiusSmall
+                            color: (bottomRoot.status_value("rally_placing", false) || bottomRoot.status_value("rally_in_progress", false) || bottomRoot.status_value("rally_has_flag", false)) ? Design.Theme.selection : Design.Theme.panelIron
                             implicitWidth: rallyStateText.implicitWidth + 16
                             implicitHeight: rallyStateText.implicitHeight + 6
 
@@ -473,20 +453,11 @@ RowLayout {
                         }
                     }
 
-                    Rectangle {
+                    Design.IronProgressBar {
                         Layout.fillWidth: true
                         Layout.preferredHeight: bottomRoot.fpv_mode ? 5 : 10
-                        color: Theme.bgShade
-                        radius: height / 2
-                        border.color: hs.bronzeDeep
-                        border.width: 1
-
-                        Rectangle {
-                            width: parent.width * bottomRoot.rally_progress()
-                            height: parent.height
-                            radius: height / 2
-                            color: (bottomRoot.status_value("rally_in_progress", false) || bottomRoot.status_value("rally_has_flag", false)) ? Theme.accent : hs.bronze
-                        }
+                        value: bottomRoot.rally_progress()
+                        fillColor: (bottomRoot.status_value("rally_in_progress", false) || bottomRoot.status_value("rally_has_flag", false)) ? Theme.accent : Design.Theme.borderStrong
                     }
 
                     Text {
@@ -531,10 +502,14 @@ RowLayout {
                             }
 
                             background: Rectangle {
-                                color: rallyButton.allowed ? (rallyButton.pressed ? hs.waxDark : (rallyButton.hovered ? hs.waxHover : hs.wax)) : hs.parchmentDark
-                                radius: 6
-                                border.color: rallyButton.allowed ? hs.bronze : hs.bronzeDeep
-                                border.width: 2
+                                color: "transparent"
+
+                                Design.IronPlate {
+                                    anchors.fill: parent
+                                    fill: rallyButton.allowed ? (rallyButton.hovered ? Qt.lighter(Design.Theme.selection, 1.2) : Qt.darker(Design.Theme.selection, 1.25)) : Design.Theme.surfaceDisabled
+                                    recessed: rallyButton.pressed
+                                    chamfer: Design.Metrics.chamferSmall
+                                }
                             }
 
                             contentItem: Text {
@@ -570,10 +545,16 @@ RowLayout {
                             }
 
                             background: Rectangle {
-                                color: bottomRoot.status_value("aura_active", false) ? hs.wax : (auraButton.allowed ? (auraButton.pressed ? hs.waxDark : (auraButton.hovered ? hs.waxHover : hs.parchmentLight)) : hs.parchmentDark)
-                                radius: 6
-                                border.color: bottomRoot.status_value("aura_active", false) ? Theme.accent : (auraButton.allowed ? hs.bronze : hs.bronzeDeep)
-                                border.width: 2
+                                color: "transparent"
+
+                                Design.IronPlate {
+                                    anchors.fill: parent
+                                    fill: bottomRoot.status_value("aura_active", false) ? Design.Theme.panelLeather : auraButton.allowed ? (auraButton.hovered ? Qt.lighter(Design.Theme.panelIron, 1.35) : Qt.lighter(Design.Theme.panelIron, 1.16)) : Design.Theme.surfaceDisabled
+                                    recessed: auraButton.pressed || bottomRoot.status_value("aura_active", false)
+                                    chamfer: Design.Metrics.chamferSmall
+                                    edge: bottomRoot.status_value("aura_active", false) ? Qt.alpha(Design.Theme.accent, 0.5) : "transparent"
+                                    edgeWidth: bottomRoot.status_value("aura_active", false) ? 1 : 0
+                                }
                             }
 
                             contentItem: Text {
@@ -593,7 +574,7 @@ RowLayout {
 
                         Text {
                             text: qsTr("Combo")
-                            color: hs.bronze
+                            color: Design.Theme.borderStrong
                             font.pixelSize: Design.Typography.caption
                         }
 
@@ -612,8 +593,8 @@ RowLayout {
                                     width: 14
                                     height: 14
                                     radius: 7
-                                    color: parent.lit ? (parent.is_finisher ? "#ff8800" : Theme.accent) : hs.parchmentDark
-                                    border.color: parent.lit ? (parent.is_finisher ? "#ffcc44" : Theme.accent) : hs.bronze
+                                    color: parent.lit ? (parent.is_finisher ? Design.Theme.warning : Theme.accent) : Design.Theme.panelIron
+                                    border.color: parent.lit ? (parent.is_finisher ? Design.Theme.focus : Theme.accent) : Design.Theme.borderStrong
                                     border.width: parent.lit ? 2 : 1
 
                                     Behavior on color  {
@@ -661,25 +642,16 @@ RowLayout {
 
                             Text {
                                 text: qsTr("%1 [%2]").arg(modelData["title"]).arg(modelData["key"])
-                                color: bottomRoot.status_value(modelData["readyKey"], true) ? hs.bronze : hs.bronzeDeep
+                                color: bottomRoot.status_value(modelData["readyKey"], true) ? Design.Theme.borderStrong : Design.Theme.borderSubtle
                                 font.pixelSize: Design.Typography.caption
                                 font.bold: true
                             }
 
-                            Rectangle {
+                            Design.IronProgressBar {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 8
-                                radius: 4
-                                color: hs.parchmentDark
-                                border.color: hs.bronze
-                                border.width: 1
-
-                                Rectangle {
-                                    width: parent.width * bottomRoot.cooldown_progress(modelData["cooldownKey"], modelData["remainingKey"])
-                                    height: parent.height
-                                    radius: 4
-                                    color: bottomRoot.status_value(modelData["readyKey"], true) ? Theme.accent : hs.bronze
-                                }
+                                value: bottomRoot.cooldown_progress(modelData["cooldownKey"], modelData["remainingKey"])
+                                fillColor: bottomRoot.status_value(modelData["readyKey"], true) ? Theme.accent : Design.Theme.borderStrong
                             }
 
                             Text {
@@ -701,10 +673,14 @@ RowLayout {
         Layout.preferredWidth: Math.max(280, bottomRoot.width * 0.26)
         Layout.fillHeight: true
         visible: !bottomRoot.fpv_mode
-        color: bottomRoot.fpv_mode ? "#a6100b07" : hs.parchmentDark
-        border.color: bottomRoot.fpv_mode ? Qt.rgba(0.72, 0.55, 0.30, 0.55) : hs.bronze
-        border.width: bottomRoot.fpv_mode ? 1 : 2
-        radius: 6
+        color: "transparent"
+
+        Design.IronPlate {
+            anchors.fill: parent
+            fill: Design.Theme.panelIron
+            fillOpacity: bottomRoot.fpv_mode ? 0.65 : 0.97
+            chamfer: Design.Metrics.chamferMedium
+        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -713,7 +689,7 @@ RowLayout {
 
             Text {
                 text: qsTr("COMBAT CONTROLS")
-                color: hs.bronze
+                color: Design.Theme.borderStrong
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
             }

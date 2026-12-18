@@ -157,7 +157,7 @@ TestCase {
                 "qml": "IronScreenFrame {}"
             }, {
                 "tag": "IronScreenHeader",
-                "qml": "IronScreenHeader { eyebrow: \"War table\"; title: \"Skirmish\" }"
+                "qml": "IronScreenHeader { title: \"Skirmish\" }"
             }, {
                 "tag": "IronSetupLayout",
                 "qml": "IronSetupLayout { title: \"Missions\"; listTitle: \"Dispatches\" }"
@@ -169,7 +169,16 @@ TestCase {
                 "qml": "IronRule {}"
             }, {
                 "tag": "IronNavRow",
-                "qml": "IronNavRow { text: \"Audio\"; numeral: \"I\" }"
+                "qml": "IronNavRow { text: \"Audio\" }"
+            }, {
+                "tag": "IronWell",
+                "qml": "IronWell {}"
+            }, {
+                "tag": "IronTextField",
+                "qml": "IronTextField { placeholderText: \"Name\" }"
+            }, {
+                "tag": "IronTab",
+                "qml": "IronTab { text: \"Economy\" }"
             }, {
                 "tag": "IronEmptyState",
                 "qml": "IronEmptyState { text: \"Nothing recorded yet.\" }"
@@ -238,7 +247,7 @@ TestCase {
     }
 
     function test_a_screen_header_drops_its_subtitle_when_compact() {
-        var header = Qt.createQmlObject("import QtQuick 2.15\nimport StandardOfIron.Design 1.0\nIronScreenHeader { width: 600; eyebrow: \"War table\"; title: \"Skirmish\"; subtitle: \"Pick a battlefield.\" }", testCase, "header");
+        var header = Qt.createQmlObject("import QtQuick 2.15\nimport StandardOfIron.Design 1.0\nIronScreenHeader { width: 600; title: \"Skirmish\"; subtitle: \"Pick a battlefield.\" }", testCase, "header");
         var subtitle = findChild(header, "screenHeaderSubtitle");
         var title = findChild(header, "screenHeaderTitle");
         verify(subtitle.visible);
@@ -249,8 +258,7 @@ TestCase {
         header.destroy();
     }
 
-    function test_a_picked_row_is_brass_not_red() {
-        verify(Qt.colorEqual(Theme.rowEdge(true, false), Theme.accent));
+    function test_a_picked_row_is_leather_not_red() {
         verify(!Qt.colorEqual(Theme.rowColor(true, false), Theme.rowColor(false, false)), "a picked row looks like the rest");
         verify(!Qt.colorEqual(Theme.rowColor(false, true), Theme.rowColor(false, false)), "hovering a row shows nothing");
         verify(!Qt.colorEqual(Theme.rowColor(true, false), Theme.selection), "selection borrowed the colour of the order to march");

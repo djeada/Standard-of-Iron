@@ -41,19 +41,19 @@ ToolTip {
 
     delay: Design.Metrics.tooltipDelay
     timeout: -1
-    padding: Design.Metrics.space8
+    padding: Design.Metrics.space12
     implicitWidth: Design.Metrics.tooltipWidth
 
     implicitHeight: body.implicitHeight + control.topPadding + control.bottomPadding
 
-    background: Rectangle {
-        color: Design.Theme.panelLeather
-        radius: Design.Metrics.radiusSmall
-        border.color: Design.Theme.borderStrong
-        border.width: Design.Metrics.borderThin
-
+    // Orders are explained on a parchment slip: the name in red ink, the
+    // explanation in black, a refusal in red.
+    background: Item {
         Design.IronShadow {
-            cornerRadius: parent.radius
+        }
+
+        Design.IronParchment {
+            anchors.fill: parent
         }
     }
 
@@ -76,9 +76,9 @@ ToolTip {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: control.title !== ""
                 text: control.title
-                color: Design.Theme.textPrimary
-                font.family: Design.Typography.family
-                font.pixelSize: Design.Typography.label
+                color: Design.Theme.rubric
+                font.family: Design.Typography.displayFamily
+                font.pixelSize: Design.Typography.body
                 font.weight: Design.Typography.bold
                 elide: Text.ElideRight
             }
@@ -97,7 +97,7 @@ ToolTip {
             width: parent.width
             visible: control.summary !== ""
             text: control.summary
-            color: Design.Theme.textPrimary
+            color: Design.Theme.ink
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
@@ -119,7 +119,7 @@ ToolTip {
                 Text {
                     width: detailRow.termWidth
                     text: control.detail_term(detailRow.modelData)
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                     font.weight: Design.Typography.medium
@@ -129,7 +129,7 @@ ToolTip {
                 Text {
                     width: detailRow.width - detailRow.termWidth - detailRow.spacing
                     text: control.detail_text(detailRow.modelData)
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                     wrapMode: Text.WordWrap
@@ -141,7 +141,7 @@ ToolTip {
             width: parent.width
             visible: control.status !== ""
             text: control.status
-            color: Design.Theme.accent
+            color: Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             font.weight: Design.Typography.medium
@@ -152,7 +152,7 @@ ToolTip {
             width: parent.width
             visible: control.warning !== ""
             text: control.warning
-            color: Design.Theme.warning
+            color: Design.Theme.rubric
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             font.weight: Design.Typography.medium

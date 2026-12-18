@@ -326,6 +326,11 @@ auto apply_humanoid_transition_continuity(HumanoidAnimationSelection& selection,
     float const elapsed = frame.time - link.started_at;
     upper = Animation::humanoid_transition_link_weight(elapsed,
                                                        link.timing.upper_body_seconds);
+    // At the first traced frame the hand belongs wholly to the incoming
+    // weapon clip. A short windup can end before a normal crossfade would.
+    upper = std::min(
+        upper,
+        Animation::humanoid_transition_link_weight(frame.melee_windup_progress, 1.0F));
     lower = Animation::humanoid_transition_link_weight(elapsed,
                                                        link.timing.lower_body_seconds);
   }

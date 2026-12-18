@@ -6,16 +6,17 @@ import StandardOfIron.Core 1.0
 
 Rectangle {
     required property var panel
-    readonly property var hs: StyleGuide.historical
     property bool has_barracks: (panel.selection_tick, (panel.production && panel.production.has_selected_type && (panel.production.has_selected_type("barracks") || panel.production.has_selected_type("temple"))))
 
     width: parent.width
     height: rallyContent.height + 12
-    color: Design.Theme.backgroundRaised
-    radius: Design.Metrics.radiusMedium
-    border.color: hs.bronzeDeep
-    border.width: 1
+    color: "transparent"
     visible: has_barracks
+
+    Design.IronInlay {
+        anchors.fill: parent
+        rimWidth: 0
+    }
 
     Column {
         id: rallyContent
@@ -51,11 +52,10 @@ Rectangle {
             ToolTip.text: allowed ? qsTr("Set where newly recruited units will gather.\nRight-click to cancel.") : qsTr("Select a barracks or temple before setting a rally point.")
             ToolTip.delay: 500
 
-            background: Rectangle {
-                color: rallyButton.allowed ? (rallyButton.down ? hs.bronzeDeep : (rallyButton.hovered ? hs.bronze : hs.parchmentDark)) : Theme.bgShade
-                radius: Design.Metrics.radiusMedium
-                border.color: rallyContent.placing_barracks_rally ? hs.bronze : hs.bronzeDeep
-                border.width: 2
+            background: Design.IronRowFace {
+                selected: rallyContent.placing_barracks_rally
+                hovered: rallyButton.hovered && rallyButton.allowed
+                pressed: rallyButton.down
             }
 
             contentItem: Item {

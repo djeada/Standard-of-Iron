@@ -13,6 +13,7 @@
 #include "../formation_combat_geometry.h"
 #include "../rpg_combat_system/body_wounds.h"
 #include "../rpg_combat_system/rpg_commander_damage.h"
+#include "../rpg_combat_system/rpg_damage_resolver.h"
 #include "../rpg_combat_system/rpg_targeting.h"
 #include "combat_utils.h"
 #include "damage_application.h"
@@ -154,7 +155,38 @@ void launch_casualties_along(
   }
 }
 
-constexpr float k_glancing_blow_share = 0.35F;
+[[nodiscard]] auto unit_damage_result(const DamageApplicationResult& application)
+    -> RpgCombat::CommanderDamageResult {
+  return {.effective_damage = application.applied_damage,
+          .queued_soldier_casualties = application.queued_soldier_casualties,
+          .killed = application.killed};
+}
+
+// Glancing contact stays weak on ordinary slashes. A sweep or dive that
+// the commander earned by landing earlier blows carries through the ranks.
+[[nodiscard]] auto
+contact_profile(const Engine::Core::Entity& attacker,
+                const CombatHitRequest& request) -> CombatActions::DamageProfile {
+  auto profile = request.damage_profile;
+  auto const* commander = attacker.get_component<Engine::Core::CommanderComponent>();
+  int const step = commander != nullptr ? commander->combo_step : 0;
+  if (step > 0 && !request.contact.from_projectile) {
+    // Keep an opening through a passive shield once the lead hit got in.
+    // Against an active guard this feeds posture, still allowing parries.
+    profile.guard_pressure += 10.0F;
+    profile.posture_damage += 4.0F * static_cast<float>(step);
+  }
+  if (request.bodies_already_struck > 0U) {
+    auto const* move =
+        CombatActions::find_combat_action_definition(request.contact.action_id);
+    bool const radial = move != nullptr && move->reaction.radial_radius > 0.0F;
+    float const share = radial && step > 0
+                            ? std::min(1.0F, 0.4F + 0.2F * static_cast<float>(step))
+                            : 0.35F;
+    profile.base_multiplier *= share;
+  }
+  return profile;
+}
 
 // What the weapon in hand does, not what the unit's standing combat mode says:
 // a commander who carries a bow and a sword swung his sword for his arrows'
@@ -181,8 +213,7 @@ weapon_damage(const Engine::Core::AttackComponent& attack,
 [[nodiscard]] auto commander_action_raw_damage(
     Engine::Core::Entity& attacker,
     const Game::Systems::CombatActions::DamageProfile& damage_profile,
-    Game::Systems::CombatActions::WeaponFamily family,
-    std::uint8_t bodies_already_struck) -> int {
+    Game::Systems::CombatActions::WeaponFamily family) -> int {
   auto const* attack = attacker.get_component<Engine::Core::AttackComponent>();
   auto const* stamina = attacker.get_component<Engine::Core::StaminaComponent>();
   bool const winded =
@@ -190,7 +221,6 @@ weapon_damage(const Engine::Core::AttackComponent& attack,
   float const damage =
       static_cast<float>(attack != nullptr ? std::max(1, weapon_damage(*attack, family))
                                            : 10) *
-      (bodies_already_struck > 0U ? k_glancing_blow_share : 1.0F) *
       (winded ? CSC::k_low_stamina_damage_penalty : 1.0F) *
       Game::Systems::RpgCombat::wound_penalty(attacker,
                                               Engine::Core::BodyRegion::Arms) *
@@ -569,6 +599,29 @@ spear_brace_interrupt_speed(const Engine::Core::Entity& attacker) -> float {
   return std::numeric_limits<float>::infinity();
 }
 
+void interrupt_mount(Engine::Core::Entity& entity) {
+  (void)cancel_mounted_charge(entity,
+                              Engine::Core::MountedChargeCancelReason::Interrupted);
+  // The slot walker carries each horse's own velocity across ticks.
+  // Stop that momentum as well as the order on the formation centre.
+  if (auto* ranks =
+          entity.get_component<Engine::Core::FormationPresentationComponent>()) {
+    for (auto& rider : ranks->soldiers) {
+      rider.world_velocity_x = 0.0F;
+      rider.world_velocity_z = 0.0F;
+    }
+  }
+  auto* movement = entity.get_component<Engine::Core::MovementComponent>();
+  if (movement == nullptr) {
+    return;
+  }
+  movement->stop();
+  if (auto const* transform =
+          entity.get_component<Engine::Core::TransformComponent>()) {
+    movement->set_rest_position(transform->position.x, transform->position.z);
+  }
+}
+
 auto apply_cavalry_interrupt_if_needed(const Engine::Core::Entity& attacker,
                                        Engine::Core::Entity& target,
                                        const CombatHitContact& contact) -> bool {
@@ -584,16 +637,7 @@ auto apply_cavalry_interrupt_if_needed(const Engine::Core::Entity& attacker,
           Engine::Core::StaggerTier::Knockdown),
       Engine::Core::StaggerTier::Knockdown);
 
-  auto* movement = target.get_component<Engine::Core::MovementComponent>();
-  auto const* transform = target.get_component<Engine::Core::TransformComponent>();
-  if (movement != nullptr) {
-    movement->stop();
-    if (transform != nullptr) {
-      movement->set_rest_position(transform->position.x, transform->position.z);
-    }
-  }
-  (void)cancel_mounted_charge(target,
-                              Engine::Core::MountedChargeCancelReason::Interrupted);
+  interrupt_mount(target);
   return true;
 }
 
@@ -698,14 +742,13 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
         std::max(result.contact.relative_speed, charge->impact_speed);
   }
   result.attempted = true;
+  auto const profile = contact_profile(*attacker, request);
   result.raw_damage = request.explicit_raw_damage > 0
                           ? request.explicit_raw_damage
-                          : commander_action_raw_damage(*attacker,
-                                                        request.damage_profile,
-                                                        request.contact.weapon_family,
-                                                        request.bodies_already_struck);
-  auto blow_profile = commander_damage_profile(request.damage_profile,
-                                               request.contact.attack_direction);
+                          : commander_action_raw_damage(
+                                *attacker, profile, request.contact.weapon_family);
+  auto blow_profile =
+      commander_damage_profile(profile, request.contact.attack_direction);
   if (!request.contact.from_projectile) {
     result.raw_damage = melee_damage_against(*target, result.raw_damage);
     // The weapon's own character: some finish harder, some batter a guard
@@ -733,9 +776,7 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
           : std::optional<std::uint16_t>(request.contact.target_soldier_slot),
       reported_contact_point(request.contact),
       result.contact.relative_speed);
-  result.queued_soldier_casualties = result.damage.queued_soldier_casualties;
-  result.applied = result.damage.effective_damage > 0;
-  if (result.applied && !request.contact.from_projectile) {
+  if (result.applied() && !request.contact.from_projectile) {
     if (auto const* weapon = Engine::Core::melee_weapon_effect(attacker)) {
       apply_weapon_magic(
           *target, *weapon, result.damage.effective_damage, attacker->get_id());
@@ -774,20 +815,27 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
   result.raw_damage = std::max(1, request.explicit_raw_damage);
 
   if (Game::Systems::CombatRules::uses_rpg_combat_rules(target)) {
+    if (request.contact.unaimed) {
+      // An existing burn or curse has no approaching weapon to parry. Keep
+      // its damage and attribution without replacing the last physical blow.
+      auto const damage = RpgCombat::resolve_rpg_damage(
+          world, target, result.raw_damage, request.contact.attacker_id);
+      result.damage.effective_damage = damage.effective_damage;
+      result.damage.killed = damage.killed;
+      return result;
+    }
+    // A missile arrives point first, at the height it flew in at.
+    auto profile = commander_damage_profile(request.damage_profile,
+                                            Engine::Core::AttackDirection::Thrust);
+    profile.projectile_origin = request.contact.projectile_origin;
     result.damage = Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
         world,
         target,
         result.raw_damage,
         request.contact.attacker_id,
-        // A missile arrives point first, at the height it flew in at.
-        commander_damage_profile(
-            request.damage_profile,
-            request.contact.unaimed
-                ? std::nullopt
-                : std::optional(Engine::Core::AttackDirection::Thrust)),
+        profile,
         reported_contact_point(request.contact),
         result.contact.relative_speed);
-    result.applied = result.damage.effective_damage > 0;
     if (auto const outcome = result.damage.outcome()) {
       queue_melee_contact_burst(*target, result.contact.contact_point, *outcome, 1.0F);
     }
@@ -816,9 +864,10 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
                                              point,
                                              hit_slot,
                                              result.contact.relative_speed);
-  result.damage.effective_damage = application.applied_damage;
-  result.damage.killed = application.killed;
-  result.applied = application.applied_damage > 0;
+  if (hit_slot) {
+    result.contact.target_soldier_slot = *hit_slot;
+  }
+  result.damage = unit_damage_result(application);
   auto const* attacker_unit =
       attacker != nullptr ? attacker->get_component<Engine::Core::UnitComponent>()
                           : nullptr;
@@ -908,7 +957,7 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
     if (hit.attempted) {
       ++result.attempted_hits;
     }
-    if (hit.applied) {
+    if (hit.applied()) {
       ++result.applied_hits;
     }
   }
@@ -978,23 +1027,16 @@ auto resolve_mounted_charge_impact_hit(
       attacker_unit != nullptr && target_unit != nullptr &&
       charges_on_horseback(attacker_unit->spawn_type) &&
       is_infantry_spawn(target_unit->spawn_type);
-  auto const* target_hold = target->get_component<Engine::Core::HoldModeComponent>();
-  bool const braced_spears =
-      rts_cavalry_into_infantry &&
-      target_unit->spawn_type == Game::Units::SpawnType::Spearman &&
-      target_hold != nullptr && target_hold->active;
-  if (braced_spears) {
+  if (rts_cavalry_into_infantry && FormationCombat::holds_spears(*target)) {
     result.raw_damage = proportional_charge_damage(
         *attacker_unit, k_braced_spear_charge_casualty_fraction);
     auto const application = Game::Systems::Combat::apply_unit_damage(
         world, attacker, result.raw_damage, target->get_id());
-    result.damage.effective_damage = application.applied_damage;
-    result.damage.killed = application.killed;
-    result.applied = application.applied_damage > 0;
-    launch_new_casualties(*attacker,
-                          *target,
-                          application.queued_soldier_casualties,
-                          result.contact.relative_speed);
+    result.damage = unit_damage_result(application);
+    // The wall absorbs the charge. Mounted casualties use their grounded
+    // fall and the same charge cannot keep hitting other files of spears.
+    interrupt_mount(*attacker);
+    result.interrupted_charge = true;
     return result;
   }
   result.raw_damage =
@@ -1012,13 +1054,10 @@ auto resolve_mounted_charge_impact_hit(
         result.raw_damage,
         attacker->get_id(),
         commander_damage_profile(request.damage_profile));
-    result.applied = result.damage.effective_damage > 0;
   } else {
     auto const application = Game::Systems::Combat::apply_unit_damage(
         world, target, result.raw_damage, attacker->get_id());
-    result.damage.effective_damage = application.applied_damage;
-    result.damage.killed = application.killed;
-    result.applied = application.applied_damage > 0;
+    result.damage = unit_damage_result(application);
     if (rts_cavalry_into_infantry) {
       launch_new_casualties(*target,
                             *attacker,

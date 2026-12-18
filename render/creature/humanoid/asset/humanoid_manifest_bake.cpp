@@ -1,3 +1,4 @@
+#include "render/creature/humanoid/asset/humanoid_gait_detail.h"
 #include "render/creature/humanoid/asset/humanoid_manifest_internal.h"
 
 namespace Render::Humanoid {
@@ -364,7 +365,8 @@ void bake_humanoid_clip_frame(BakeProfile profile,
 
   Render::GL::HumanoidPose pose{};
   bool grip_oriented_by_stance = false;
-
+  QQuaternion head_turn;
+  bool const skeletal = profile == BakeProfile::Skeleton;
   if (clip.death_collapse != Animation::HumanoidDeathCollapse::None) {
 
     Render::GL::HumanoidGaitDescriptor gait{};
@@ -809,12 +811,13 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       anim_ctx.gait = gait;
       anim_ctx.gait.state = Render::GL::HumanoidMotionState::Idle;
       Render::GL::HumanoidPoseController ctrl(pose, anim_ctx);
-
       grip_oriented_by_stance = apply_ground_stance_for_profile(ctrl, profile);
-
-      ctrl.apply_idle_breath(ambient_phase * clip.cycle_time /
-                                 Animation::k_humanoid_idle_breath_cycle_time,
-                             false);
+      float const idle_phase = ambient_phase * clip.cycle_time /
+                               Animation::k_humanoid_idle_breath_cycle_time;
+      if (!skeletal) {
+        ctrl.apply_idle_breath(idle_phase, false);
+      }
+      head_turn = gait_detail(pose, anim_ctx.gait.state, idle_phase, skeletal);
       ctrl.apply_ambient_idle_explicit(to_ambient_idle_type(clip.ambient_idle_type),
                                        ambient_phase);
     } else {
@@ -842,9 +845,10 @@ void bake_humanoid_clip_frame(BakeProfile profile,
         ctrl.carry_bow();
         grip_oriented_by_stance = true;
       }
-      if (clip.state == Render::GL::HumanoidMotionState::Idle) {
+      if (!skeletal && clip.state == Render::GL::HumanoidMotionState::Idle) {
         ctrl.apply_idle_breath(phase, false);
       }
+      head_turn = gait_detail(pose, clip.state, phase, skeletal);
     }
   }
 
@@ -891,7 +895,7 @@ void bake_humanoid_clip_frame(BakeProfile profile,
 
   Render::Humanoid::BonePalette palette{};
   Render::Humanoid::evaluate_skeleton(pose, QVector3D(1.0F, 0.0F, 0.0F), palette);
-
+  palette[static_cast<std::size_t>(HumanoidBone::Head)].rotate(head_turn);
   for (std::size_t b = 0; b < Render::Humanoid::k_bone_count; ++b) {
     out_palettes.push_back(palette[b]);
   }

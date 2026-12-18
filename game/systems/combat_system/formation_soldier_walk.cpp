@@ -469,7 +469,8 @@ void reserve_slot(const SlotWalk& walk,
   float const taken =
       std::max(0.28F, std::min(walk.spacing * 0.5F, walk.body_radius * 1.25F));
   auto available = [&](const QVector3D& p, float gap) {
-    if ((pathfinder && !soldier_may_stand(*pathfinder, walk.footing, p.x(), p.z())) ||
+    if ((pathfinder && !walk.on_open_terrain(p.x(), p.z()) &&
+         !soldier_may_stand(*pathfinder, walk.footing, p.x(), p.z())) ||
         (walk.props && walk.props->overlaps(p.x(), p.z(), prop_clearance_of(walk)))) {
       return false;
     }
@@ -840,7 +841,7 @@ auto aim_at_slot(const SlotWalk& walk,
   destination.setX(destination.x() + soldier.crowd_offset_x);
   destination.setZ(destination.z() + soldier.crowd_offset_z);
   QVector3D const slot_destination = destination;
-  if (!walk.worker && timing.dt > 0.0F) {
+  if (walk.props != nullptr && !walk.worker && timing.dt > 0.0F) {
     float const turn_rate =
         signed_yaw_delta(walk.formation.motion_root_yaw, walk.actor.rotation.y) *
         std::numbers::pi_v<float> / 180.0F / timing.dt;
@@ -866,12 +867,13 @@ auto aim_at_slot(const SlotWalk& walk,
   {
     float x = destination.x();
     float z = destination.z();
-    if (props.push_out(x, z, prop_clearance_of(walk))) {
+    if (walk.props != nullptr && props.push_out(x, z, prop_clearance_of(walk))) {
       destination.setX(x);
       destination.setZ(z);
     }
   }
-  if (pathfinder != nullptr) {
+  if (pathfinder != nullptr &&
+      !walk.on_open_terrain(destination.x(), destination.z())) {
     pull_onto_terrain(*pathfinder,
                       walk.actor.position.x,
                       walk.actor.position.z,
@@ -915,6 +917,8 @@ auto aim_at_slot(const SlotWalk& walk,
       aim.obstructed = true;
       aim.detoured = true;
     }
+  }
+  if (!walk.worker && walk.props != nullptr) {
     if (auto const corner = props.way_round(soldier.world_x,
                                             soldier.world_z,
                                             destination.x(),
@@ -1229,17 +1233,20 @@ void constrain_step(const SlotWalk& walk,
   // buildings and carts at a soldier's own size. The navigation grid is the
   // company's ground, drawn with a company's berth; holding a single rider's
   // step to it left him creeping at a cell edge short of a place it allowed.
-  if (pathfinder != nullptr && constrain_step_to_terrain(*pathfinder,
-                                                         soldier.world_x,
-                                                         soldier.world_z,
-                                                         plan.x,
-                                                         plan.z,
-                                                         walk.footing)) {
+  if (pathfinder != nullptr &&
+      !walk.on_open_terrain(soldier.world_x + plan.x, soldier.world_z + plan.z) &&
+      constrain_step_to_terrain(*pathfinder,
+                                soldier.world_x,
+                                soldier.world_z,
+                                plan.x,
+                                plan.z,
+                                walk.footing)) {
     soldier.relocation_blocked = true;
   }
   float landing_x = soldier.world_x + plan.x;
   float landing_z = soldier.world_z + plan.z;
-  if (props.push_out(landing_x, landing_z, prop_clearance_of(walk))) {
+  if (walk.props != nullptr &&
+      props.push_out(landing_x, landing_z, prop_clearance_of(walk))) {
     float to_x = landing_x - soldier.world_x;
     float to_z = landing_z - soldier.world_z;
     float const reach = Game::Systems::planar_length(to_x, to_z);
@@ -1386,7 +1393,8 @@ void walk_formation_slot(const SlotWalk& walk,
                          Soldier& soldier) {
   auto* pathfinder = NavGrid::get_pathfinder();
   QVector3D destination = local_to_world(walk.actor, soldier.local_x, soldier.local_z);
-  if (pathfinder != nullptr) {
+  if (pathfinder != nullptr &&
+      !walk.on_open_terrain(destination.x(), destination.z())) {
     pull_onto_terrain(*pathfinder,
                       walk.actor.position.x,
                       walk.actor.position.z,

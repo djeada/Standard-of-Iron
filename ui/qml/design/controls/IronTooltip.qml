@@ -7,26 +7,25 @@ ToolTip {
 
     delay: Design.Metrics.tooltipDelay
     timeout: 8000
-    padding: Design.Metrics.space8
+    padding: Design.Metrics.space12
     implicitWidth: Math.min(tipText.implicitWidth + control.leftPadding + control.rightPadding, Design.Metrics.tooltipWidth)
     implicitHeight: tipText.contentHeight + control.topPadding + control.bottomPadding
     contentItem: Text {
         id: tipText
 
         text: control.text
-        color: Design.Theme.textPrimary
+        color: Design.Theme.ink
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption
         wrapMode: Text.WordWrap
         width: control.availableWidth
     }
-    background: Rectangle {
-        color: Design.Theme.panelLeather
-        radius: Design.Metrics.radiusSmall
-        border.color: Design.Theme.borderStrong
-
+    background: Item {
         Design.IronShadow {
-            cornerRadius: parent.radius
+        }
+
+        Design.IronParchment {
+            anchors.fill: parent
         }
     }
 }

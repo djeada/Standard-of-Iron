@@ -187,6 +187,65 @@ TEST_F(CommanderPresentationTraceTest, DodgeAndJumpRequestsAreCountedAndResolved
   EXPECT_EQ(edges.jump_consumed_sequence + edges.jump_refused_sequence, 1U);
 }
 
+TEST_F(CommanderPresentationTraceTest, CrossingNorthReportsOnlyThePlayersShortTurn) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  CommanderControlController controller;
+  controller.set_presentation_trace_enabled(true);
+  Render::GL::Camera camera;
+  controller.set_view_yaw(359.0F);
+  ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 1.0F / 60.0F));
+  controller.set_view_yaw(1.0F);
+  ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 1.0F / 60.0F));
+  EXPECT_NEAR(controller.presentation_trace().input.look_delta_yaw, 2.0F, 0.01F);
+}
+
+TEST_F(CommanderPresentationTraceTest, ExhaustionReportsTheRequestedMovementOnce) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  auto* stamina = commander->add_component<Engine::Core::StaminaComponent>();
+  stamina->stamina = 0.0F;
+  CommanderControlController controller;
+  Render::GL::Camera camera;
+  controller.request_dodge();
+  ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 1.0F / 60.0F));
+  EXPECT_STREQ(controller.last_refusal().action, "commander.dodge");
+  EXPECT_EQ(controller.last_refusal().sequence, 1U);
+  EXPECT_EQ(controller.input_edges().dodge_refused_sequence, 1U);
+  controller.request_jump();
+  for (int tick = 0; tick < 10; ++tick) {
+    ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, 1.0F / 60.0F));
+  }
+  EXPECT_STREQ(controller.last_refusal().action, "commander.jump");
+  EXPECT_EQ(controller.last_refusal().sequence, 2U);
+  EXPECT_EQ(controller.input_edges().jump_refused_sequence, 1U);
+  EXPECT_FLOAT_EQ(stamina->stamina, 0.0F);
+}
+
+TEST_F(CommanderPresentationTraceTest, AJumpFromRestTakesThePressedDirection) {
+  for (int fps : {30, 60, 120}) {
+    Engine::Core::World world;
+    auto* commander = create_commander(world, 0.0F, 0.0F);
+    CommanderControlController controller;
+    controller.set_presentation_trace_enabled(true);
+    Render::GL::Camera camera;
+    controller.set_view_yaw(0.0F);
+    controller.input().forward = true;
+    controller.request_jump();
+    float const dt = 1.0F / static_cast<float>(fps);
+    ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, dt));
+    ASSERT_FALSE(controller.presentation_trace().motor.grounded);
+    controller.input().forward = false;
+    for (int tick = 1; tick < fps / 2; ++tick) {
+      ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, dt));
+    }
+    auto const& pos =
+        commander->get_component<Engine::Core::TransformComponent>()->position;
+    EXPECT_NEAR(pos.z, 1.0F, 0.08F) << fps;
+    EXPECT_NEAR(pos.x, 0.0F, 0.01F);
+  }
+}
+
 TEST_F(CommanderPresentationTraceTest, CameraTraceCarriesBothTheDesiredAndResolvedEye) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);
@@ -429,6 +488,8 @@ TEST(CommanderDisplacementSourceTest, EverySourceHasAStableName) {
                "dodge_recover");
   EXPECT_STREQ(displacement_source_name(CommanderDisplacementSource::StrikeLunge),
                "strike_lunge");
+  EXPECT_STREQ(displacement_source_name(CommanderDisplacementSource::VanguardRush),
+               "vanguard_rush");
   EXPECT_STREQ(displacement_source_name(CommanderDisplacementSource::BodySeparation),
                "body_separation");
   EXPECT_STREQ(displacement_source_name(CommanderDisplacementSource::JumpRecovery),

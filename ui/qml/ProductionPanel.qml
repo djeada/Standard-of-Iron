@@ -13,7 +13,6 @@ Rectangle {
     property var production: null
     property var placement: null
     property var player_state: null
-    readonly property var hs: StyleGuide.historical
     // Work under way - a levy training, a wall going up, grain growing - is
     // one colour in every section, and follows the theme's colour-vision modes.
     readonly property color workFill: Qt.darker(Design.Theme.success, 1.5)
@@ -419,26 +418,12 @@ Rectangle {
         if (ratio > 0.6)
             return Theme.accent;
         if (ratio > 0.3)
-            return hs.bronze;
-        return hs.waxHover;
+            return Design.Theme.borderStrong;
+        return Design.Theme.danger;
     }
 
-    function recruit_card_color(enabled, hovered) {
-        if (!enabled)
-            return Theme.bgShade;
-        return hovered ? Qt.lighter(hs.parchmentLight, 1.3) : hs.parchmentLight;
-    }
-
-    function recruit_card_border(enabled, hovered) {
-        if (!enabled)
-            return hs.parchmentLight;
-        return hovered ? hs.bronze : hs.bronzeDeep;
-    }
-
-    color: hs.parchmentDark
-    border.color: hs.bronze
-    border.width: 2
-    radius: Design.Metrics.radiusMedium
+    // Sits on the console plate; the plate is its surface.
+    color: "transparent"
     clip: true
 
     BarracksProductionView {

@@ -737,13 +737,13 @@ TEST(MountedPrepare, FallenRiderLeavesTheSaddleForTheGround) {
   cfg.has_cavalry_shield = false;
   Render::GL::MountedSwordsmanRendererBase const renderer(cfg);
 
-  auto rider_offset_from_horse = [&](bool dying) -> QVector3D {
+  auto rider_offset_from_horse = [&](bool dying, float phase) -> QVector3D {
     Render::GL::DrawContext ctx{};
     ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
     ctx.force_single_soldier = true;
     Render::GL::AnimationInputs anim{};
     anim.is_dying = dying;
-    anim.death_progress = dying ? 0.4F : 0.0F;
+    anim.death_progress = phase;
 
     Render::Humanoid::HumanoidPreparation prep;
     Render::Humanoid::prepare_humanoid_instances(
@@ -767,12 +767,20 @@ TEST(MountedPrepare, FallenRiderLeavesTheSaddleForTheGround) {
     return (horse_req->world.inverted() * rider_req->world).column(3).toVector3D();
   };
 
-  QVector3D const seated = rider_offset_from_horse(false);
-  QVector3D const fallen = rider_offset_from_horse(true);
-  EXPECT_LT(std::abs(seated.x()), 0.05F) << "a living rider sits over the spine";
-  EXPECT_NEAR(fallen.y(), 0.0F, 1.0e-3F)
-      << "a dying rider's death clip falls from the ground, not from the saddle";
-  EXPECT_GT(std::abs(fallen.x()), 0.1F) << "and he falls beside the horse, not into it";
+  auto const seated = rider_offset_from_horse(false, 0.0F);
+  auto const hit = rider_offset_from_horse(true, 0.0F);
+  auto const sliding = rider_offset_from_horse(true, 0.2F);
+  auto const fallen = rider_offset_from_horse(true, 0.4F);
+  EXPECT_LT(std::abs(seated.x()), 0.05F);
+  EXPECT_NEAR(hit.x(), seated.x(), 0.05F);
+  EXPECT_GT(hit.y(), sliding.y());
+  EXPECT_GT(sliding.y(), fallen.y());
+  EXPECT_GT(std::abs(sliding.x()), std::abs(hit.x()));
+  EXPECT_LT(std::abs(sliding.x()), std::abs(fallen.x()));
+  EXPECT_NEAR(fallen.y(), 0.0F, 1.0e-3F);
+  EXPECT_GT(std::abs(fallen.x()), 0.1F);
+  auto const resting = rider_offset_from_horse(true, 1.0F);
+  EXPECT_LT((resting - fallen).length(), 0.001F);
 }
 
 TEST(MountedPrepare, MountedUnitGroupsRiderAndHorseBySharedWorldKey) {

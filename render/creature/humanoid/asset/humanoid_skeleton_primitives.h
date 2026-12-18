@@ -4,6 +4,22 @@
 
 namespace Render::Humanoid::humanoid_spec_detail {
 
+// The unbatched material path reads the RGB fallback. The rigged path
+// selects the equivalent surface from the vertex role at both detail levels.
+constexpr void set_bone_surface(Creature::PrimitiveInstance& p) noexcept {
+  p.color = QVector3D(0.74F, 0.69F, 0.57F);
+  p.color_role = k_skeleton_bone_role;
+}
+
+constexpr auto make_skeleton_brow() noexcept -> Creature::PrimitiveInstance {
+  auto p = make_full_brow();
+  p.debug_name = "skeleton_brow";
+  p.params.head_offset = QVector3D(0.0F, -0.27F, 1.34F) * HP::HEAD_RADIUS;
+  p.params.half_extents = QVector3D(0.55F, 0.096F, 0.153F) * HP::HEAD_RADIUS;
+  set_bone_surface(p);
+  return p;
+}
+
 constexpr auto make_skeleton_minimal_bone(
     const char* name,
     HumanoidBone anchor,
@@ -18,7 +34,7 @@ constexpr auto make_skeleton_minimal_bone(
   p.params.tail_bone = bone(tail);
   p.params.radius = radius;
   p.span_skinning = skinning;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_minimal;
   return p;
 }
@@ -39,7 +55,7 @@ constexpr auto make_skeleton_minimal_rib(bool left, bool lower) noexcept
   p.params.tail_offset = QVector3D(side * outer, height - 0.052F, 0.010F);
   p.params.radius = HP::NECK_RADIUS * (lower ? 0.29F : 0.33F);
   p.params.depth_radius = HP::NECK_RADIUS * 0.20F;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_minimal;
   return p;
 }
@@ -54,7 +70,7 @@ make_skeleton_minimal_pelvis(bool left) noexcept -> Creature::PrimitiveInstance 
   p.params.head_offset = QVector3D(side * HP::TORSO_BOT_R * 0.34F, -0.02F, 0.0F);
   p.params.half_extents = QVector3D(
       HP::TORSO_BOT_R * 0.32F, HP::TORSO_BOT_R * 0.22F, HP::TORSO_BOT_R * 0.28F);
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_minimal;
   return p;
 }
@@ -67,7 +83,7 @@ constexpr auto make_skeleton_minimal_skull() noexcept -> Creature::PrimitiveInst
   p.params.head_offset = QVector3D(0.0F, HP::HEAD_RADIUS * 0.06F, 0.0F);
   p.params.half_extents = QVector3D(
       HP::HEAD_RADIUS * 0.74F, HP::HEAD_RADIUS * 0.90F, HP::HEAD_RADIUS * 0.82F);
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_minimal;
   return p;
 }
@@ -143,7 +159,7 @@ constexpr auto make_skeleton_spine() noexcept -> Creature::PrimitiveInstance {
   p.params.tail_bone = bone(HumanoidBone::Chest);
   p.params.tail_offset = QVector3D(0.0F, 0.03F, -0.015F);
   p.params.radius = HP::NECK_RADIUS * 0.42F;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -157,7 +173,7 @@ constexpr auto make_skeleton_upper_spine() noexcept -> Creature::PrimitiveInstan
   p.params.tail_bone = bone(HumanoidBone::Neck);
   p.params.tail_offset = QVector3D(0.0F, -0.015F, -0.01F);
   p.params.radius = HP::NECK_RADIUS * 0.28F;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -171,7 +187,7 @@ constexpr auto make_skeleton_neck() noexcept -> Creature::PrimitiveInstance {
   p.params.tail_bone = bone(HumanoidBone::Head);
   p.params.tail_offset = QVector3D(0.0F, -HP::HEAD_RADIUS * 0.48F, -0.005F);
   p.params.radius = HP::NECK_RADIUS * 0.18F;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -185,7 +201,7 @@ constexpr auto make_skeleton_neck_base() noexcept -> Creature::PrimitiveInstance
   p.params.tail_bone = bone(HumanoidBone::Neck);
   p.params.tail_offset = QVector3D(0.0F, -0.035F, 0.01F);
   p.params.radius = HP::NECK_RADIUS * 0.23F;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -200,7 +216,7 @@ constexpr auto make_skeleton_collar(bool left) noexcept -> Creature::PrimitiveIn
       side * HP::TORSO_TOP_R * 0.12F, HP::TORSO_TOP_R * 0.28F, HP::TORSO_TOP_R * 0.10F);
   p.params.tail_bone = bone(left ? HumanoidBone::ShoulderL : HumanoidBone::ShoulderR);
   p.params.radius = HP::NECK_RADIUS * 0.26F;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -216,7 +232,7 @@ constexpr auto make_skeleton_abdomen_bar(const char* name, float y, float z) noe
   p.params.tail_offset = QVector3D(HP::TORSO_BOT_R * 0.42F, y, z);
   p.params.radius = HP::NECK_RADIUS * 0.20F;
   p.params.depth_radius = HP::NECK_RADIUS * 0.14F;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -230,7 +246,7 @@ constexpr auto make_skeleton_sternum() noexcept -> Creature::PrimitiveInstance {
   p.params.tail_bone = bone(HumanoidBone::Spine);
   p.params.tail_offset = QVector3D(0.0F, -0.18F, 0.022F);
   p.params.radius = HP::NECK_RADIUS * 0.24F;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -263,7 +279,7 @@ constexpr auto make_skeleton_rib(bool left,
   p.params.tail_offset = QVector3D(side * outer * 0.93F, y - 0.044F, 0.047F);
   p.params.radius = HP::NECK_RADIUS * 0.24F;
   p.params.depth_radius = HP::NECK_RADIUS * 0.16F;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -292,7 +308,7 @@ make_skeleton_back_rib(bool left, int index) noexcept -> Creature::PrimitiveInst
   p.params.tail_offset = QVector3D(side * outer, y - 0.030F, -0.025F);
   p.params.radius = HP::NECK_RADIUS * 0.22F;
   p.params.depth_radius = HP::NECK_RADIUS * 0.15F;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -316,7 +332,7 @@ constexpr auto make_skeleton_pelvis(bool left) noexcept -> Creature::PrimitiveIn
       QVector3D(side * HP::TORSO_BOT_R * 0.61F, -0.014F, -HP::TORSO_BOT_R * 0.04F);
   p.params.half_extents = QVector3D(
       HP::TORSO_BOT_R * 0.39F, HP::TORSO_BOT_R * 0.31F, HP::TORSO_BOT_R * 0.29F);
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -333,7 +349,7 @@ make_skeleton_limb(const char* name,
   p.params.tail_bone = bone(tail);
   p.params.radius = radius;
   p.span_skinning = Creature::SpanSkinning::AnchorRigid;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -347,7 +363,7 @@ make_skeleton_joint(const char* name,
   p.shape = Creature::PrimitiveShape::Sphere;
   p.params.anchor_bone = bone(anchor);
   p.params.radius = radius;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -357,7 +373,7 @@ constexpr auto make_skeleton_hand(bool left) noexcept -> Creature::PrimitiveInst
   p.debug_name = left ? "skeleton_hand_l" : "skeleton_hand_r";
   p.params.half_extents = QVector3D(
       HP::HAND_RADIUS * 0.80F, HP::HAND_RADIUS * 1.05F, HP::HAND_RADIUS * 0.34F);
-  p.color_role = Skin;
+  set_bone_surface(p);
   return p;
 }
 
@@ -369,7 +385,7 @@ constexpr auto make_skeleton_foot(bool left) noexcept -> Creature::PrimitiveInst
   p.debug_name = left ? "skeleton_foot_l" : "skeleton_foot_r";
   p.params.half_extents = QVector3D(
       HP::LOWER_LEG_R * 0.50F, HP::LOWER_LEG_R * 0.18F, HP::LOWER_LEG_R * 1.20F);
-  p.color_role = Skin;
+  set_bone_surface(p);
   return p;
 }
 
@@ -379,7 +395,7 @@ constexpr auto make_skeleton_skull() noexcept -> Creature::PrimitiveInstance {
   p.params.head_offset = QVector3D(0.0F, HP::HEAD_RADIUS * 0.10F, 0.0F);
   p.params.half_extents = QVector3D(
       HP::HEAD_RADIUS * 0.74F, HP::HEAD_RADIUS * 0.90F, HP::HEAD_RADIUS * 0.82F);
-  p.color_role = Skin;
+  set_bone_surface(p);
   return p;
 }
 
@@ -390,7 +406,7 @@ constexpr auto make_skeleton_jaw() noexcept -> Creature::PrimitiveInstance {
       QVector3D(0.0F, -HP::HEAD_RADIUS * 1.42F, HP::HEAD_RADIUS * 0.50F);
   p.params.half_extents = QVector3D(
       HP::HEAD_RADIUS * 0.48F, HP::HEAD_RADIUS * 0.25F, HP::HEAD_RADIUS * 0.48F);
-  p.color_role = Skin;
+  set_bone_surface(p);
   return p;
 }
 
@@ -401,11 +417,12 @@ constexpr auto make_skeleton_eye(bool left) noexcept -> Creature::PrimitiveInsta
   p.params.anchor_bone = bone(HumanoidBone::Head);
   float const side = left ? -1.0F : 1.0F;
   p.params.head_offset = QVector3D(side * HP::HEAD_RADIUS * 0.52F,
-                                   -HP::HEAD_RADIUS * 0.42F,
+                                   -HP::HEAD_RADIUS * 0.568F,
                                    HP::HEAD_RADIUS * 1.32F);
   p.params.half_extents = QVector3D(
-      HP::HEAD_RADIUS * 0.19F, HP::HEAD_RADIUS * 0.20F, HP::HEAD_RADIUS * 0.10F);
-  p.color = QVector3D(0.030F, 0.034F, 0.040F);
+      HP::HEAD_RADIUS * 0.238F, HP::HEAD_RADIUS * 0.209F, HP::HEAD_RADIUS * 0.125F);
+  p.color_role = k_skeleton_cavity_role;
+  p.color = QVector3D(0.014F, 0.010F, 0.014F);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -418,11 +435,12 @@ make_skeleton_eye_ember(bool left) noexcept -> Creature::PrimitiveInstance {
   p.params.anchor_bone = bone(HumanoidBone::Head);
   float const side = left ? -1.0F : 1.0F;
   p.params.head_offset = QVector3D(side * HP::HEAD_RADIUS * 0.52F,
-                                   -HP::HEAD_RADIUS * 0.45F,
-                                   HP::HEAD_RADIUS * 1.47F);
+                                   -HP::HEAD_RADIUS * 0.60F,
+                                   HP::HEAD_RADIUS * 1.56F);
   p.params.half_extents = QVector3D(
-      HP::HEAD_RADIUS * 0.045F, HP::HEAD_RADIUS * 0.045F, HP::HEAD_RADIUS * 0.035F);
-  p.color = QVector3D(0.55F, 1.0F, 0.82F);
+      HP::HEAD_RADIUS * 0.073F, HP::HEAD_RADIUS * 0.086F, HP::HEAD_RADIUS * 0.069F);
+  p.color_role = k_skeleton_ember_role;
+  p.color = QVector3D(1.0F, 0.22F, 0.035F);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -437,7 +455,8 @@ constexpr auto make_skeleton_face_cavity(const char* name,
   p.params.anchor_bone = bone(HumanoidBone::Head);
   p.params.head_offset = offset;
   p.params.half_extents = extents;
-  p.color = QVector3D(0.035F, 0.038F, 0.040F);
+  p.color_role = k_skeleton_cavity_role;
+  p.color = QVector3D(0.014F, 0.010F, 0.014F);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -457,12 +476,28 @@ constexpr auto make_skeleton_cheek(bool left) noexcept -> Creature::PrimitiveIns
                                    HP::HEAD_RADIUS * 0.90F);
   p.params.radius = HP::HEAD_RADIUS * 0.10F;
   p.params.depth_radius = HP::HEAD_RADIUS * 0.08F;
-  p.color_role = Skin;
+  set_bone_surface(p);
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
 
-constexpr std::array<Creature::PrimitiveInstance, 72> k_skeleton_full_parts = {
+constexpr auto make_skeleton_tooth(int index) noexcept -> Creature::PrimitiveInstance {
+  Creature::PrimitiveInstance p{};
+  p.debug_name = "skeleton_incisor";
+  p.shape = Creature::PrimitiveShape::OrientedSphere;
+  p.params.anchor_bone = bone(HumanoidBone::Head);
+  float const x = (static_cast<float>(index) - 2.5F) * 0.15F;
+  float const distal = x * x;
+  p.params.head_offset =
+      QVector3D(x, -1.113F + 0.12F * distal, 1.317F - 0.50F * distal) * HP::HEAD_RADIUS;
+  p.params.half_extents =
+      QVector3D(0.040F, 0.064F - 0.067F * distal, 0.082F) * HP::HEAD_RADIUS;
+  set_bone_surface(p);
+  p.lod_mask = Creature::k_lod_full;
+  return p;
+}
+
+constexpr std::array<Creature::PrimitiveInstance, 78> k_skeleton_full_parts = {
     make_skeleton_spine(),
     make_skeleton_upper_spine(),
     make_skeleton_neck_base(),
@@ -558,7 +593,7 @@ constexpr std::array<Creature::PrimitiveInstance, 72> k_skeleton_full_parts = {
     make_skeleton_neck(),
     make_skeleton_skull(),
     make_skeleton_jaw(),
-    make_full_brow(),
+    make_skeleton_brow(),
     make_skeleton_eye(true),
     make_skeleton_eye(false),
     make_skeleton_face_cavity(
@@ -568,10 +603,16 @@ constexpr std::array<Creature::PrimitiveInstance, 72> k_skeleton_full_parts = {
             HP::HEAD_RADIUS * 0.07F, HP::HEAD_RADIUS * 0.12F, HP::HEAD_RADIUS * 0.07F)),
     make_skeleton_face_cavity(
         "skeleton_mouth_cavity",
-        QVector3D(0.0F, -HP::HEAD_RADIUS * 1.24F, HP::HEAD_RADIUS * 1.30F),
-        QVector3D(HP::HEAD_RADIUS * 0.30F,
-                  HP::HEAD_RADIUS * 0.035F,
-                  HP::HEAD_RADIUS * 0.06F)),
+        QVector3D(0.0F, -HP::HEAD_RADIUS * 1.21F, HP::HEAD_RADIUS * 1.305F),
+        QVector3D(HP::HEAD_RADIUS * 0.29F,
+                  HP::HEAD_RADIUS * 0.083F,
+                  HP::HEAD_RADIUS * 0.067F)),
+    make_skeleton_tooth(0),
+    make_skeleton_tooth(1),
+    make_skeleton_tooth(2),
+    make_skeleton_tooth(3),
+    make_skeleton_tooth(4),
+    make_skeleton_tooth(5),
     make_skeleton_cheek(true),
     make_skeleton_cheek(false),
     make_skeleton_eye_ember(true),

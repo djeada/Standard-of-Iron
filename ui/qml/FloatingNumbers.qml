@@ -244,35 +244,20 @@ Item {
                 }
             }
 
+            // A dark slip with its shadow, lettered in the tone of what it counts.
             Rectangle {
                 visible: !tick.struck
                 anchors.fill: parent
                 anchors.topMargin: 2
                 anchors.bottomMargin: -2
-                radius: 5
                 color: "#66000000"
             }
 
             Rectangle {
-                id: pill
-
                 objectName: "floatingNumberPlate"
                 visible: !tick.struck
                 anchors.fill: parent
-                radius: 5
                 color: tick.plate
-                border.width: tick.focused || tick.killingBlow ? 2 : 1
-                border.color: Qt.rgba(tick.accent.r, tick.accent.g, tick.accent.b, tick.killingBlow ? 1.0 : 0.82)
-            }
-
-            Rectangle {
-                visible: !tick.struck
-                x: 1
-                y: 1
-                width: 3
-                height: pill.height - 2
-                radius: 2
-                color: tick.accent
             }
 
             Row {

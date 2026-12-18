@@ -1,7 +1,6 @@
 #include "rpg_bow_aim.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <numbers>
 
@@ -62,31 +61,35 @@ view_direction(const Engine::Core::RpgCommanderAimComponent& aim) -> QVector3D {
   float const ox = ray.origin.x() - base.x();
   float const oz = ray.origin.z() - base.z();
 
-  float const a = (dx * dx) + (dz * dz);
-  if (a <= 1.0e-6F) {
+  // Intersect the horizontal disc and vertical interval. A steep shot
+  // can enter through the top without ever crossing a side at body height.
+  float entry = 0.0F;
+  float exit = max_distance;
+  float const a = dx * dx + dz * dz;
+  float const c = ox * ox + oz * oz - radius * radius;
+  if (a > 1.0e-8F) {
+    float const b = ox * dx + oz * dz;
+    float const discriminant = b * b - a * c;
+    if (discriminant < 0.0F) {
+      return std::nullopt;
+    }
+    float const root = std::sqrt(discriminant);
+    entry = std::max(entry, (-b - root) / a);
+    exit = std::min(exit, (-b + root) / a);
+  } else if (c > 0.0F) {
     return std::nullopt;
   }
-  float const b = 2.0F * ((ox * dx) + (oz * dz));
-  float const c = (ox * ox) + (oz * oz) - (radius * radius);
-  float const discriminant = (b * b) - (4.0F * a * c);
-  if (discriminant < 0.0F) {
+  float const y = ray.origin.y() - base.y();
+  float const dy = ray.direction.y();
+  if (std::abs(dy) > 1.0e-6F) {
+    float const bottom = -y / dy;
+    float const top = (height - y) / dy;
+    entry = std::max(entry, std::min(bottom, top));
+    exit = std::min(exit, std::max(bottom, top));
+  } else if (y < 0.0F || y > height) {
     return std::nullopt;
   }
-
-  float const root = std::sqrt(discriminant);
-  float const inv_denominator = 1.0F / (2.0F * a);
-  std::array<float, 2> const candidates{(-b - root) * inv_denominator,
-                                        (-b + root) * inv_denominator};
-  for (float const distance : candidates) {
-    if (distance < 0.0F || distance > max_distance) {
-      continue;
-    }
-    float const y = ray.origin.y() + (ray.direction.y() * distance);
-    if (y >= base.y() && y <= base.y() + height) {
-      return distance;
-    }
-  }
-  return std::nullopt;
+  return entry <= exit ? std::optional<float>(entry) : std::nullopt;
 }
 
 [[nodiscard]] auto terrain_distance_along(const Engine::Core::World& world,
@@ -107,8 +110,8 @@ view_direction(const Engine::Core::RpgCommanderAimComponent& aim) -> QVector3D {
   }
 
   float previous = 0.0F;
-  for (float distance = k_terrain_probe_step; distance <= max_distance;
-       distance += k_terrain_probe_step) {
+  while (previous < max_distance) {
+    float const distance = std::min(previous + k_terrain_probe_step, max_distance);
     if (height_above_ground(distance) > 0.0F) {
       previous = distance;
       continue;
@@ -203,6 +206,9 @@ auto toggle_weapon_stance(Engine::Core::Entity& commander) -> bool {
                     ? Engine::Core::FpvWeaponStance::Melee
                     : Engine::Core::FpvWeaponStance::Bow;
   aim->stance_resolved = true;
+  if (auto* data = commander.get_component<Engine::Core::CommanderComponent>()) {
+    data->break_combo();
+  }
   clear_bow_draw(*aim);
   return true;
 }
@@ -275,43 +281,52 @@ auto raycast_enemy_bodies(Engine::Core::World& world,
 
   const auto& buildings = *Game::Session::services_for(world).building_collision;
   std::optional<AimHit> best;
-  for (auto [candidate_ref, candidate_unit] :
-       world.entity_view<Engine::Core::UnitComponent>()) {
-    (void)candidate_unit;
-    Engine::Core::Entity* candidate = &candidate_ref;
-    if (candidate == &commander ||
-        !Game::Systems::Combat::may_attack(
-            commander_unit,
-            candidate,
-            {.intent = Game::Systems::Combat::EngagementIntent::Ordered,
-             .allow_buildings = false})) {
-      continue;
-    }
+  auto& spatial = world.spatial_index();
+  spatial.refresh(world);
+  float const half_range = 0.5F * max_range;
+  auto const centre = ray.origin + ray.direction * half_range;
+  spatial.for_each_in_radius(
+      centre.x(),
+      centre.z(),
+      half_range + k_formation_reach,
+      [&](const Engine::Core::WorldSpatialIndex::Entry& entry) {
+        if (entry.id == commander.get_id() || entry.health <= 0) {
+          return;
+        }
+        auto* candidate = world.get_entity(entry.id);
+        if (candidate == nullptr ||
+            !Game::Systems::Combat::may_attack(
+                commander_unit,
+                candidate,
+                {.intent = Game::Systems::Combat::EngagementIntent::Ordered,
+                 .allow_buildings = false})) {
+          return;
+        }
 
-    for (auto const& target : live_soldier_targets(*candidate)) {
-      auto const distance = ray_cylinder_distance(ray,
-                                                  target.position,
-                                                  target.body_radius + forgiveness,
-                                                  k_aim_body_height * target.scale,
-                                                  max_range);
-      if (!distance.has_value()) {
-        continue;
-      }
-      if (best.has_value() && best->distance <= *distance) {
-        continue;
-      }
-      QVector3D const point = ray.origin + (ray.direction * *distance);
-      if (!has_clear_building_los(buildings, ray.origin, point) ||
-          first_rigid_body_intersection_fraction(
-              &world, ray.origin, point, 0.0F, target.entity_id) < 1.0F) {
-        continue;
-      }
-      best = AimHit{.entity_id = target.entity_id,
-                    .soldier_slot = target.soldier_slot,
-                    .point = point,
-                    .distance = *distance};
-    }
-  }
+        for (auto const& target : live_soldier_targets(*candidate)) {
+          auto const distance = ray_cylinder_distance(ray,
+                                                      target.position,
+                                                      target.body_radius + forgiveness,
+                                                      k_aim_body_height * target.scale,
+                                                      max_range);
+          if (!distance.has_value()) {
+            continue;
+          }
+          if (best.has_value() && best->distance <= *distance) {
+            continue;
+          }
+          QVector3D const point = ray.origin + (ray.direction * *distance);
+          if (!has_clear_building_los(buildings, ray.origin, point) ||
+              first_rigid_body_intersection_fraction(
+                  &world, ray.origin, point, 0.0F, target.entity_id) < 1.0F) {
+            continue;
+          }
+          best = AimHit{.entity_id = target.entity_id,
+                        .soldier_slot = target.soldier_slot,
+                        .point = point,
+                        .distance = *distance};
+        }
+      });
   return best;
 }
 
@@ -358,9 +373,6 @@ auto resolve_bow_shot(Engine::Core::World& world,
     shot.hit_body = true;
     travel = hit->distance;
   } else {
-    if (auto const ground = terrain_distance_along(world, sight, max_range)) {
-      travel = std::min(travel, *ground);
-    }
     const auto end = sight.origin + sight.direction * travel;
     const float wall =
         first_building_intersection_fraction(buildings, sight.origin, end);
@@ -369,13 +381,26 @@ auto resolve_bow_shot(Engine::Core::World& world,
     travel *= std::min(wall, wagon);
   }
 
+  if (auto const ground = terrain_distance_along(world, sight, travel)) {
+    travel = *ground;
+    shot.hit_body = false;
+    shot.hit = {};
+  }
   shot.impact = sight.origin + (sight.direction * std::max(travel, 0.25F));
 
   shot.start = bow_muzzle(commander, aim);
-  const float muzzle_clear =
+  float muzzle_clear =
       std::min(first_building_intersection_fraction(buildings, shot.start, shot.impact),
                first_rigid_body_intersection_fraction(
                    &world, shot.start, shot.impact, 0.0F, shot.hit.entity_id));
+  auto const flight = shot.impact - shot.start;
+  float const length = flight.length();
+  if (length > 0.001F) {
+    if (auto const ground =
+            terrain_distance_along(world, {shot.start, flight / length}, length)) {
+      muzzle_clear = std::min(muzzle_clear, *ground / length);
+    }
+  }
   if (muzzle_clear < 1.0F) {
     shot.impact = shot.start + (shot.impact - shot.start) * muzzle_clear;
     shot.hit_body = false;

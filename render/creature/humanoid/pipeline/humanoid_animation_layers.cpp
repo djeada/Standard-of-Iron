@@ -68,6 +68,48 @@ auto is_locomotion_state(Render::Creature::AnimationStateId state) noexcept -> b
          state == Render::Creature::AnimationStateId::Run;
 }
 
+// A kneeling soldier who steps up to a nearer enemy rises over the stride and
+// sinks back as he plants his feet. Both sides of the switch meet at the same
+// mix, so neither takes a single frame.
+auto apply_hold_step_crossfade(HumanoidAnimationSelection& selection,
+                               const Render::GL::HumanoidAnimationContext& anim,
+                               const UnitVisualSpec& spec,
+                               std::uint32_t seed,
+                               const Render::GL::HumanoidVariant* variant) noexcept
+    -> bool {
+  using State = Render::Creature::AnimationStateId;
+  auto const& in = anim.inputs;
+  if (!in.is_in_hold_mode || in.is_exiting_hold || in.is_mounted || in.is_attacking ||
+      in.is_casting || in.is_hit_reacting || in.is_healing || in.is_constructing ||
+      in.is_dying || in.is_dead || in.has_showcase_clip ||
+      in.is_defensive_layout_locked ||
+      Render::GL::hold_transition_amount(in) < 0.999F) {
+    return false;
+  }
+  bool const striding = selection.state == State::Walk || selection.state == State::Run;
+  if (!striding && selection.state != State::Hold) {
+    return false;
+  }
+  float const stride = std::clamp(anim.gait.locomotion_presence, 0.0F, 1.0F);
+  float const weight = striding ? 1.0F - stride : stride;
+  if (weight <= 0.01F) {
+    return false;
+  }
+  auto const other = build_selection_for_pose(
+      spec,
+      anim,
+      Render::Creature::resolve_pose_for_intent(striding ? Animation::PoseIntent::Hold
+                                                         : Animation::PoseIntent::Walk),
+      seed,
+      variant);
+  if (!other.clip_id.has_value() || other.clip_id == selection.clip_id) {
+    return false;
+  }
+  selection.full_body_blend = playback_layer_from_selection(
+      other, weight, Render::Creature::PlaybackLayerMode::FullBodyBlend);
+  return true;
+}
+
 auto apply_locomotion_crossfade(HumanoidAnimationSelection& selection,
                                 const Render::GL::HumanoidAnimationContext& anim,
                                 const UnitVisualSpec& spec,
@@ -465,6 +507,10 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
     return selection;
   }
 
+  if (apply_hold_step_crossfade(selection, anim, spec, seed, variant)) {
+    return selection;
+  }
+
   if (apply_locomotion_crossfade(selection, anim, spec, seed, variant)) {
     if (!apply_wade_overlay(selection)) {
       apply_resource_carry_overlay(selection);
@@ -541,7 +587,8 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
       Render::Creature::is_moving_animation(anim.inputs.movement_state) &&
       base_selection.state != Render::Creature::AnimationStateId::Idle;
   bool const action_keeps_hold_stance =
-      action_selection.clip_id == Animation::k_humanoid_hold_bow_attack_clip;
+      action_selection.clip_id.has_value() &&
+      Animation::is_humanoid_hold_attack_clip(*action_selection.clip_id);
 
   auto const policy = Animation::resolve_combat_playback_layer_policy({
       .has_authoritative_combat = true,
@@ -563,8 +610,9 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
 
   if (policy.use_base_selection) {
     selection = base_selection;
-    if (steps_over_ground(anim) &&
-        policy.full_body_source == Animation::PlaybackLayerSource::None) {
+    if (policy.full_body_source == Animation::PlaybackLayerSource::None &&
+        !apply_hold_step_crossfade(selection, base_anim, spec, seed, variant) &&
+        steps_over_ground(anim)) {
       (void)apply_locomotion_crossfade(selection, base_anim, spec, seed, variant);
     }
   }

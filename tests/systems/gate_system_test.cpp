@@ -200,6 +200,37 @@ TEST_F(GateSystemTest, OpensForAlliedTroopInRange) {
   EXPECT_TRUE(gate_entity->get_component<GateComponent>()->is_passable());
 }
 
+TEST_F(GateSystemTest, ConvoyHoldsPassageForTheTeamDuringAPursuit) {
+  World world;
+  auto* gate =
+      make_gate(world, 0.0F, 0.0F, k_gate_owner)->get_component<GateComponent>();
+  auto* wagon = make_troop(world, 0.0F, -4.8F, k_ally_owner);
+  wagon->get_component<UnitComponent>()->spawn_type =
+      Game::Units::SpawnType::SupplyWagon;
+  make_troop(world, 0.0F, -9.0F, k_enemy_owner);
+
+  tick(world, 0.6F);
+  EXPECT_TRUE(gate->is_passable());
+  wagon->get_component<TransformComponent>()->position.z = 8.0F;
+  tick(world, 1.0F);
+  EXPECT_FALSE(gate->is_passable());
+}
+
+TEST_F(GateSystemTest, OnlyAnAlignedFriendlyWagonCanReserveTheGate) {
+  World world;
+  auto* gate =
+      make_gate(world, 0.0F, 0.0F, k_gate_owner)->get_component<GateComponent>();
+  auto* enemy = make_troop(world, 0.0F, -3.0F, k_enemy_owner);
+  auto* beside = make_troop(world, 4.0F, 0.0F, k_gate_owner);
+  for (auto* wagon : {enemy, beside}) {
+    wagon->get_component<UnitComponent>()->spawn_type =
+        Game::Units::SpawnType::SupplyWagon;
+  }
+
+  tick(world, 1.0F);
+  EXPECT_FLOAT_EQ(gate->open_amount, 0.0F);
+}
+
 TEST_F(GateSystemTest, StaysShutForEnemyTroopInRange) {
   World world;
   auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_gate_owner);

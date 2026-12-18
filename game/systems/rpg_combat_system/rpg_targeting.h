@@ -9,7 +9,14 @@
 #include "../../core/component_combat.h"
 #include "../../core/entity.h"
 
+namespace Engine::Core {
+class World;
+}
+
 namespace Game::Systems::RpgCombat {
+
+// A formation centre can be well behind the nearest soldier in its line.
+inline constexpr float k_formation_reach = 14.0F;
 
 struct SoldierTarget {
   Engine::Core::Entity* entity{nullptr};
@@ -33,6 +40,12 @@ struct SoldierTarget {
 [[nodiscard]] auto
 live_soldier_targets(Engine::Core::Entity& entity) -> std::vector<SoldierTarget>;
 
+// Both tactical choices and area attacks count exposed individual soldiers.
+[[nodiscard]] auto nearby_melee_foes(Engine::Core::World& world,
+                                     const Engine::Core::Entity& attacker,
+                                     const QVector3D& origin,
+                                     float radius) -> std::vector<SoldierTarget>;
+
 [[nodiscard]] auto
 resolve_soldier_target(Engine::Core::Entity& entity,
                        std::uint16_t soldier_slot) -> std::optional<SoldierTarget>;
@@ -40,6 +53,19 @@ resolve_soldier_target(Engine::Core::Entity& entity,
 [[nodiscard]] auto resolve_damage_carrier(Engine::Core::Entity& entity,
                                           Engine::Core::EntityID opponent_id)
     -> std::optional<SoldierTarget>;
+
+inline constexpr float k_telegraph_range = 12.0F;
+
+struct IncomingStrike {
+  SoldierTarget source;
+  bool unblockable{false};
+};
+
+// Shared by the weapon glint and the HUD. A formation fighting someone
+// else beside the player must not signal a strike at the player.
+[[nodiscard]] auto
+incoming_strike(Engine::Core::Entity& attacker,
+                Engine::Core::EntityID defender) -> std::optional<IncomingStrike>;
 
 // Heights and widths on the authored 1.8 m figure. A drawn body is this,
 // times its scale.

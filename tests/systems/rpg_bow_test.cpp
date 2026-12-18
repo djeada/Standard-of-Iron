@@ -5,6 +5,8 @@
 #include "core/component_commander.h"
 #include "core/component_gameplay.h"
 #include "core/world.h"
+#include "map/map_definition.h"
+#include "map/terrain_service.h"
 #include "systems/combat_actions/combat_action_definition.h"
 #include "systems/combat_actions/combat_action_service.h"
 #include "systems/combat_system/combat_action_processor.h"
@@ -366,6 +368,54 @@ TEST_F(RpgBowTest, TheAimRayHitsWhatTheCrosshairCoversAndMissesWhatItDoesNot) {
   EXPECT_FALSE(Game::Systems::RpgCombat::raycast_enemy_bodies(
                    world, *commander, skyward, 20.0F, 0.05F)
                    .has_value());
+}
+
+TEST_F(RpgBowTest, ASteepShotMeetsTheTopOfAScaledBodyFirst) {
+  namespace Bow = Game::Systems::RpgCombat;
+  auto* archer = make_archer_commander(world, 0.0F, 0.0F);
+  auto* target = make_enemy(world, 0.0F, 4.0F);
+  target->get_component<UnitComponent>()->render_individuals_per_unit_override = 1;
+  target->get_component<TransformComponent>()->scale.y = 0.6F;
+  Bow::AimRay sight{{0.0F, 3.0F, 4.0F}, {0.0F, -1.0F, 0.0F}};
+  auto const hit = Bow::raycast_enemy_bodies(world, *archer, sight, 12.0F, 0.0F);
+  ASSERT_TRUE(hit);
+  EXPECT_NEAR(hit->point.y(), 0.6F * Bow::k_aim_body_height, 0.001F);
+  sight.origin.setX(0.30F);
+  EXPECT_FALSE(Bow::raycast_enemy_bodies(world, *archer, sight, 12.0F, 0.0F));
+}
+
+TEST_F(RpgBowTest, AVisibleBodyBeyondARidgeCannotBeHitThroughTheGround) {
+  namespace Bow = Game::Systems::RpgCombat;
+  Game::Map::MapDefinition map;
+  map.coordSystem = Game::Map::CoordSystem::World;
+  map.grid.width = 48;
+  map.grid.height = 48;
+  map.grid.tile_size = 1.0F;
+  map.biome.procedural_boulders_enabled = false;
+  map.biome.procedural_trees_enabled = false;
+  map.biome.procedural_iron_ore_enabled = false;
+  auto& ridge = map.terrain.emplace_back();
+  ridge.type = Game::Map::TerrainType::Hill;
+  ridge.width = 8.0F;
+  ridge.depth = 8.0F;
+  ridge.height = 4.0F;
+  auto& terrain = Game::Map::TerrainService::instance();
+  terrain.initialize(map);
+  auto* archer = make_archer_commander(world, 0.0F, -9.0F);
+  auto* target = make_enemy(world, 0.0F, 9.0F);
+  target->get_component<UnitComponent>()->render_individuals_per_unit_override = 1;
+  auto* aim = Bow::sync_commander_aim(*archer, {});
+  QVector3D const eye(0.0F, 10.0F, -9.0F);
+  QVector3D const chest(0.0F, 1.0F, 9.0F);
+  Bow::AimRay const sight{eye, (chest - eye).normalized()};
+  auto const hit = Bow::raycast_enemy_bodies(world, *archer, sight, 26.0F, 0.04F);
+  auto const shot = Bow::resolve_bow_shot(world, *archer, *aim, sight, 26.0F);
+  terrain.clear();
+  ASSERT_TRUE(hit);
+  EXPECT_EQ(hit->entity_id, target->get_id());
+  EXPECT_FALSE(shot.hit_body);
+  EXPECT_GT(shot.end.z(), -8.0F);
+  EXPECT_LT(shot.end.z(), 0.0F);
 }
 
 TEST_F(RpgBowTest, TheArrowFliesAtWhatTheChaseCameraHasTheCrosshairOn) {

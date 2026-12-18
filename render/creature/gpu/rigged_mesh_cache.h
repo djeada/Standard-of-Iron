@@ -40,6 +40,8 @@ struct RiggedMeshEntry {
   std::shared_ptr<RiggedMesh> mesh;
   std::vector<std::shared_ptr<RiggedMesh>> attachment_meshes;
 
+  std::shared_ptr<RiggedMesh> silhouette;
+  std::vector<std::shared_ptr<RiggedMesh>> attachment_silhouettes;
   std::shared_ptr<RiggedMesh> reduced_mesh;
   std::vector<std::shared_ptr<RiggedMesh>> reduced_attachment_meshes;
 
@@ -179,6 +181,7 @@ public:
     release_skin_atlases();
     m_entries.clear();
     m_skin_atlases.clear();
+    m_geometry.clear();
     m_base_meshes.clear();
     m_attachment_meshes.clear();
     m_reduced_meshes.clear();
@@ -210,8 +213,10 @@ public:
   void for_each_named_attachment_mesh(Fn&& fn) const {
     for (const auto& [pack_key, attachment_key] : m_attachment_pack_keys) {
       const auto it = m_attachment_meshes.find(attachment_key);
-      if (it != m_attachment_meshes.end() && it->second != nullptr) {
-        fn(pack_key, *it->second);
+      if (it != m_attachment_meshes.end()) {
+        if (const auto mesh = it->second.lock()) {
+          fn(pack_key, *mesh);
+        }
       }
     }
   }
@@ -281,20 +286,36 @@ private:
   void release_retired_palette_blocks();
   void recount_residency();
 
-  auto
-  reduced_copy(const std::shared_ptr<RiggedMesh>& mesh) -> std::shared_ptr<RiggedMesh>;
+  // The lookup keys describe an animation or equipment variant. Different
+  // variants can have exactly the same geometry. Keep one strong owner per
+  // distinct buffer so eviction and residency count the actual allocations.
+  struct Geometry {
+    std::shared_ptr<RiggedMesh> mesh;
+    Render::Creature::CreatureLOD lod;
+    bool attachment;
+  };
+  auto share_geometry(std::shared_ptr<RiggedMesh> mesh,
+                      Render::Creature::CreatureLOD lod,
+                      bool attachment) -> std::shared_ptr<RiggedMesh>;
+  std::unordered_multimap<std::size_t, Geometry> m_geometry;
+
+  struct ReducedGeometry {
+    std::shared_ptr<RiggedMesh> reduced;
+    std::shared_ptr<RiggedMesh> silhouette;
+  };
+  auto reduced_copy(const std::shared_ptr<RiggedMesh>& mesh,
+                    Render::Creature::CreatureLOD lod) -> const ReducedGeometry&;
 
   std::unordered_map<Key, RiggedMeshEntry, KeyHash> m_entries;
   std::unordered_map<SkinAtlasKey, std::shared_ptr<RiggedSkinAtlas>, SkinAtlasKeyHash>
       m_skin_atlases;
-  std::unordered_map<BaseMeshKey, std::shared_ptr<RiggedMesh>, BaseMeshKeyHash>
+  std::unordered_map<BaseMeshKey, std::weak_ptr<RiggedMesh>, BaseMeshKeyHash>
       m_base_meshes;
-  std::unordered_map<AttachmentMeshKey,
-                     std::shared_ptr<RiggedMesh>,
-                     AttachmentMeshKeyHash>
-      m_attachment_meshes;
+  std::
+      unordered_map<AttachmentMeshKey, std::weak_ptr<RiggedMesh>, AttachmentMeshKeyHash>
+          m_attachment_meshes;
 
-  std::unordered_map<std::uint64_t, std::shared_ptr<RiggedMesh>> m_reduced_meshes;
+  std::unordered_map<std::uint64_t, ReducedGeometry> m_reduced_meshes;
 
   std::map<std::string, AttachmentMeshKey, std::less<>> m_attachment_pack_keys;
 

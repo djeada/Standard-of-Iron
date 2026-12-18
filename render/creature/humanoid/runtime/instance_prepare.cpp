@@ -5,6 +5,7 @@
 
 #include "render/creature/humanoid/pipeline/humanoid_render_batch.h"
 #include "render/creature/humanoid/runtime/instance_prepare_stages.h"
+#include "render/frame/pipeline/lod_selector.h"
 
 namespace Render::Humanoid {
 
@@ -282,8 +283,11 @@ void prepare_humanoid_instances(const HumanoidRendererBase& owner,
                             casualty);
   };
 
-  for (int const idx : live_slot_indices) {
-    append_soldier(idx, anim);
+  const auto count = static_cast<std::size_t>(visible_count);
+  for (std::size_t sample = 0; sample < count; ++sample) {
+    const auto source =
+        Render::Pipeline::representative_slot(sample, count, live_slot_indices.size());
+    append_soldier(live_slot_indices[source], anim);
   }
 
   if (!ctx.force_single_soldier && casualties_comp != nullptr) {

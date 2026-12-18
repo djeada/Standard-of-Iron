@@ -2,11 +2,10 @@ import QtQuick 2.15
 import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 
-Rectangle {
+Design.IronPlate {
     id: builderSection
 
     required property var panel
-    readonly property var hs: StyleGuide.historical
     readonly property var card_specs: [{
             "item_type": "home",
             "label": qsTr("Home"),
@@ -145,10 +144,8 @@ Rectangle {
 
     width: parent.width
     height: builderProductionContent.height + 8
-    color: Design.Theme.backgroundRaised
-    radius: Design.Metrics.radiusMedium
-    border.color: hs.bronzeDeep
-    border.width: 1
+    fill: Design.Theme.backgroundRaised
+    chamfer: Design.Metrics.chamferSmall
     visible: has_builder
 
     Column {
@@ -167,57 +164,13 @@ Rectangle {
         spacing: 4
         width: parent.width - 8
 
-        Rectangle {
+        Design.IronProgressBar {
             width: parent.width - 20
-            height: Math.max(Design.A11y.scaled(16), Design.Typography.caption + 4)
             anchors.horizontalCenter: parent.horizontalCenter
-            radius: 10
-            color: Design.Theme.backgroundDeep
-            border.color: Design.Theme.borderSubtle
-            border.width: 2
             visible: builderProductionContent.builder_prod.in_progress === true
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: 2
-                height: parent.height - 4
-                width: {
-                    if (!builderProductionContent.builder_prod.in_progress || builderProductionContent.builder_prod.build_time <= 0)
-                        return 0;
-                    var progress = 1 - (Math.max(0, builderProductionContent.builder_prod.time_remaining) / builderProductionContent.builder_prod.build_time);
-                    return Math.max(0, (parent.width - 4) * progress);
-                }
-                color: panel.workFill
-                radius: Design.Metrics.radiusLarge
-
-                SequentialAnimation on opacity  {
-                    running: parent.width > 0 && Design.Motion.allowAmbientLoops
-                    loops: Animation.Infinite
-
-                    NumberAnimation {
-                        from: 0.8
-                        to: 1
-                        duration: 600
-                    }
-
-                    NumberAnimation {
-                        from: 1
-                        to: 0.8
-                        duration: 600
-                    }
-                }
-            }
-
-            Text {
-                anchors.centerIn: parent
-                text: builderProductionContent.builder_prod.in_progress ? qsTr("%1 · %2s").arg(builderStatus.text).arg(Math.max(0, builderProductionContent.builder_prod.time_remaining).toFixed(1)) : qsTr("Idle")
-                color: Design.Theme.textPrimary
-                font.pixelSize: Design.Typography.caption
-                font.bold: true
-                style: Text.Outline
-                styleColor: Design.Theme.backgroundDeep
-            }
+            value: builderProductionContent.builder_prod.build_time > 0 ? 1 - Math.max(0, builderProductionContent.builder_prod.time_remaining) / builderProductionContent.builder_prod.build_time : 0
+            fillColor: panel.workFill
+            label: builderProductionContent.builder_prod.in_progress ? qsTr("%1 · %2s").arg(builderStatus.text).arg(Math.max(0, builderProductionContent.builder_prod.time_remaining).toFixed(1)) : qsTr("Idle")
         }
 
         Text {

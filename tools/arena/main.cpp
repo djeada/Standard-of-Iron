@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QScreen>
 #include <QSize>
 #include <QSurfaceFormat>
 #include <QTextStream>
@@ -539,6 +540,16 @@ auto main(int argc, char** argv) -> int {
       return 2;
     }
     window.viewport()->set_frozen_animation_time(frozen);
+  }
+  if ((parser.isSet(batch_option) || parser.isSet(promo_spec_option)) &&
+      qEnvironmentVariableIntValue("SOI_ARENA_BATCH_BACKGROUND") > 0) {
+    // Both replays and film shoots need an exposed GL surface. Keep a
+    // corner on screen without taking focus as each scenario starts.
+    window.setWindowFlags(Qt::Window | Qt::FramelessWindowHint |
+                          Qt::BypassWindowManagerHint | Qt::WindowDoesNotAcceptFocus);
+    window.setAttribute(Qt::WA_ShowWithoutActivating);
+    auto const screen = window.screen()->geometry();
+    window.move(screen.right() - 7, screen.bottom() - 7);
   }
   window.show();
   window.viewport()->set_time_of_day(*parsed_time_of_day);

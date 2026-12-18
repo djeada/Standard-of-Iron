@@ -5,6 +5,7 @@ Item {
     id: root
 
     property var bearings: []
+    property string focusName: ""
 
     property real viewYaw: 0
     property real unit: 1.0
@@ -15,7 +16,7 @@ Item {
     readonly property real edgeInset: Math.round(14 * unit)
     readonly property color plate: Design.Theme.backgroundDeep
     readonly property color bronze: Design.Theme.accent
-    readonly property color bone: Design.Theme.parchment
+    readonly property color bone: Design.Theme.textPrimary
     readonly property color ember: Design.Theme.danger
 
     readonly property int captionIndex: {
@@ -84,7 +85,7 @@ Item {
         case "convoy":
             return qsTr("Supply convoy") + "  ·  " + metres;
         case "objective":
-            return qsTr("Objective") + "  ·  " + metres;
+            return (entry.label || qsTr("Objective")) + "  ·  " + metres;
         default:
             return qsTr("Enemy") + "  ·  " + metres;
         }
@@ -92,12 +93,12 @@ Item {
 
     implicitHeight: Math.round(36 * unit)
 
-    Rectangle {
+    // A graduated rule laid across the top of the view, as on a groma.
+    Design.IronPlate {
         anchors.fill: parent
-        radius: height / 2
-        color: Qt.rgba(root.plate.r, root.plate.g, root.plate.b, 0.62)
-        border.width: Math.max(1, Math.round(1.5 * root.unit))
-        border.color: Qt.rgba(root.bronze.r, root.bronze.g, root.bronze.b, 0.6)
+        fill: Design.Theme.backgroundRaised
+        fillOpacity: 0.90
+        chamfer: Design.Metrics.chamferSmall
     }
 
     Item {
@@ -119,12 +120,11 @@ Item {
                 readonly property bool major: index % 3 === 0
                 readonly property bool cardinal: index % 6 === 0
 
-                visible: Math.abs(off) <= root.halfSpanDegrees
+                visible: Math.abs(off) <= root.halfSpanDegrees && (!cardinal || Math.abs(off) * root.pixelsPerDegree + root.fontPixels / 2 <= dial.width / 2)
                 x: dial.width * 0.5 + off * root.pixelsPerDegree - width * 0.5
                 y: major ? dial.height * 0.5 - height * 0.5 : dial.height - height - Math.round(5 * root.unit)
-                width: Math.max(2, Math.round(2 * root.unit))
+                width: Math.max(1, Math.round((major ? 2 : 1) * root.unit))
                 height: Math.round((major ? 14 : 8) * root.unit)
-                radius: width / 2
                 color: cardinal ? "transparent" : Qt.rgba(root.bone.r, root.bone.g, root.bone.b, major ? 0.6 : 0.36)
 
                 Text {
@@ -141,22 +141,26 @@ Item {
         }
     }
 
+    // The plumb line: dead ahead.
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: -Math.round(5 * root.unit)
-        width: Math.round(10 * root.unit)
-        height: width
-        rotation: 45
+        width: Math.max(2, Math.round(3 * root.unit))
+        height: Math.round(8 * root.unit)
         color: Design.Theme.focus
     }
 
     Repeater {
-        model: root.bearings
+        // Keep the marks alive as the player turns. The polled list is new
+        // each frame, even when only a bearing changed.
+        model: root.bearings.length
 
         delegate: Item {
-            required property var modelData
             required property int index
+            readonly property var modelData: root.bearings[index] || ({
+                    "bearing": 0,
+                    "kind": ""
+                })
 
             readonly property real off: Number(modelData.bearing)
             readonly property bool beyond: Math.abs(off) > root.halfSpanDegrees
@@ -180,22 +184,14 @@ Item {
                 }
             }
 
-            Rectangle {
-                anchors.centerIn: parent
-                width: parent.width
-                height: width
-                radius: width / 2
-                color: Qt.rgba(root.plate.r, root.plate.g, root.plate.b, 0.9)
-                border.width: Math.max(1, Math.round((chief ? 2 : 1) * root.unit))
-                border.color: root.color_for(modelData.kind)
-            }
-
             Text {
                 anchors.centerIn: parent
                 text: root.glyph_for(modelData.kind)
                 color: root.color_for(modelData.kind)
+                style: Text.Outline
+                styleColor: root.plate
                 font.family: Design.Typography.family
-                font.pixelSize: Math.round(parent.width * 0.62)
+                font.pixelSize: Math.round(parent.width * 0.8)
             }
 
             Text {
@@ -221,9 +217,9 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.bottom
         anchors.topMargin: Math.round(6 * root.unit)
-        width: captionLabel.implicitWidth + Math.round(18 * root.unit)
+        width: Math.min(root.width, captionLabel.implicitWidth + Math.round(18 * root.unit))
         height: captionLabel.implicitHeight + Math.round(6 * root.unit)
-        opacity: entry !== null ? 1.0 : 0.0
+        opacity: entry !== null && (!root.focusName || root.focusName !== entry.label) ? 1.0 : 0.0
         visible: opacity > 0.0
 
         Behavior on opacity  {
@@ -232,10 +228,11 @@ Item {
             }
         }
 
-        Rectangle {
+        Design.IronPlate {
             anchors.fill: parent
-            radius: Design.Metrics.radiusSmall
-            color: Qt.rgba(root.plate.r, root.plate.g, root.plate.b, 0.58)
+            fill: Design.Theme.backgroundRaised
+            fillOpacity: 0.90
+            chamfer: Design.Metrics.chamferSmall
         }
 
         Text {
@@ -244,13 +241,14 @@ Item {
             objectName: "rpgBearingCaptionLabel"
 
             anchors.centerIn: parent
+            width: parent.width - Math.round(18 * root.unit)
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
             text: caption.entry !== null ? root.caption_for(caption.entry) : ""
             color: caption.entry !== null ? Qt.lighter(root.color_for(caption.entry.kind), 1.25) : root.bone
             font.family: Design.Typography.family
             font.pixelSize: root.fontPixels
             font.weight: Design.Typography.bold
-            font.letterSpacing: Design.Typography.trackingWide
-            font.capitalization: Font.AllUppercase
         }
     }
 }

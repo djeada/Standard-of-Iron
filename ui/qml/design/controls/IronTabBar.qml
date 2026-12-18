@@ -7,6 +7,8 @@ TabBar {
 
     property var tabs: []
 
+    padding: Design.Metrics.space2
+
     Connections {
         function onCurrentIndexChanged() {
             Design.UiSound.tabSwitch();
@@ -15,52 +17,19 @@ TabBar {
         target: root
     }
 
-    background: Rectangle {
-        color: Design.Theme.backgroundRaised
-        border.width: Design.Metrics.borderThin
-        border.color: Design.Theme.borderSubtle
+    background: Design.IronPlate {
+        fill: Design.Theme.backgroundRaised
+        recessed: true
+        chamfer: Design.Metrics.chamferSmall
     }
 
     Repeater {
         model: root.tabs
 
-        delegate: TabButton {
-            id: tab
-
+        delegate: Design.IronTab {
             required property var modelData
 
-            readonly property string title: modelData && modelData.text !== undefined ? modelData.text : modelData
-            readonly property bool showFocusRing: visualFocus || (Design.A11y.alwaysShowFocus && activeFocus)
-
-            text: title
-            implicitHeight: Design.Metrics.controlHeight
-            Accessible.name: title
-
-            contentItem: Text {
-                text: tab.title
-                color: tab.checked ? Design.Theme.textPrimary : Design.Theme.textSecondary
-                font.family: Design.Typography.family
-                font.pixelSize: Design.Typography.label
-                font.weight: tab.checked ? Design.Typography.medium : Design.Typography.regular
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
-            }
-
-            background: Rectangle {
-                color: tab.checked ? Design.Theme.panelIron : "transparent"
-                border.width: tab.showFocusRing ? Design.Metrics.borderFocus : 0
-                border.color: Design.Theme.focus
-
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    height: Design.Metrics.borderFocus
-                    color: Design.Theme.accent
-                    visible: tab.checked
-                }
-            }
+            text: modelData && modelData.text !== undefined ? modelData.text : modelData
         }
     }
 }

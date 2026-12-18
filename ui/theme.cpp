@@ -95,12 +95,7 @@ QVariantMap Theme::unitIcons() {
 
 QVariantMap Theme::nationEmblems() {
   QVariantMap emblems;
-  constexpr auto k_resource_prefix =
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-      "qrc:/StandardOfIron/assets/visuals/emblems/";
-#else
-      "qrc:/assets/visuals/emblems/";
-#endif
+  constexpr auto k_resource_prefix = "qrc:/assets/visuals/emblems/";
   emblems["roman_republic"] = QString::fromLatin1(k_resource_prefix) + "rome.png";
   emblems["carthage"] = QString::fromLatin1(k_resource_prefix) + "cartaghe.png";
   return emblems;
@@ -156,7 +151,6 @@ QToolButton, QPushButton {
   background-color: %6;
   color: %2;
   border: 1px solid %4;
-  border-radius: 4px;
   padding: %17 %18;
   min-height: %19;
 }
@@ -200,7 +194,6 @@ QPushButton[destructive="true"]:hover {
 QGroupBox {
   background-color: %3;
   border: 1px solid %4;
-  border-radius: 5px;
   margin-top: %18;
   padding-top: %18;
   font-weight: 600;
@@ -210,7 +203,6 @@ QComboBox, QSpinBox, QDoubleSpinBox, QLineEdit, QPlainTextEdit, QTextEdit {
   background-color: %6;
   color: %2;
   border: 1px solid %4;
-  border-radius: 4px;
   padding: 4px %17;
   min-height: %19;
 }
@@ -229,7 +221,6 @@ QCheckBox::indicator, QRadioButton::indicator {
   border: 1px solid %4;
   background: %6;
 }
-QCheckBox::indicator { border-radius: 3px; }
 QRadioButton::indicator { border-radius: 50%; }
 QCheckBox::indicator:hover, QRadioButton::indicator:hover { border-color: %7; }
 QCheckBox::indicator:checked, QRadioButton::indicator:checked {
@@ -242,7 +233,6 @@ QListWidget, QListView, QTreeWidget, QTreeView, QTableWidget, QTableView {
   alternate-background-color: %3;
   color: %2;
   border: 1px solid %4;
-  border-radius: 4px;
 }
 QListWidget::item, QListView::item, QTreeWidget::item, QTreeView::item {
   padding: 4px %17;
@@ -282,24 +272,21 @@ QSlider::groove:horizontal {
   height: 6px;
   background: %6;
   border: 1px solid %4;
-  border-radius: 3px;
 }
-QSlider::sub-page:horizontal { background: %7; border-radius: 3px; }
+QSlider::sub-page:horizontal { background: %7; }
 QSlider::handle:horizontal {
   width: %19;
   margin: -6px 0;
   background: %13;
   border: 1px solid %8;
-  border-radius: 4px;
 }
 QProgressBar {
   background: %6;
   border: 1px solid %4;
-  border-radius: 4px;
   text-align: center;
   color: %2;
 }
-QProgressBar::chunk { background: %7; border-radius: 3px; }
+QProgressBar::chunk { background: %7; }
 QDockWidget {
   color: %2;
   titlebar-close-icon: none;
@@ -316,7 +303,6 @@ QScrollArea { border: none; background: transparent; }
 QScrollBar:vertical, QScrollBar:horizontal { background: %1; }
 QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
   background: %4;
-  border-radius: 4px;
   min-height: 20px;
   min-width: 20px;
 }
@@ -329,7 +315,6 @@ QLabel#panelIntro, QLabel#panelHint { color: %11; }
 QLabel#toolSummary {
   background: %3;
   border: 1px solid %4;
-  border-radius: 6px;
   color: %13;
   padding: %17 %18;
 }

@@ -25,7 +25,7 @@ void record_input(CommanderInputTrace& out, const TickTraceInputs& in) {
   out.primary_held = in.primary_held;
   out.guard_held = in.guard_held;
   out.primary_held_duration = in.primary_held_duration;
-  out.look_delta_yaw = in.view_yaw - in.previous_view_yaw;
+  out.look_delta_yaw = in.look_delta_yaw;
   out.look_delta_pitch = in.view_pitch - in.previous_view_pitch;
   out.view_yaw = in.view_yaw;
   out.view_pitch = in.view_pitch;

@@ -8,7 +8,6 @@ import StandardOfIron.Core 1.0
 Rectangle {
     id: marketplaceSection
     required property var panel
-    readonly property var hs: StyleGuide.historical
 
     property bool has_marketplace_selected: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("marketplace")))
     readonly property var market_state: (panel.selection_tick, (panel.production && panel.production.selected_marketplace_state) ? panel.production.selected_marketplace_state() : panel.default_marketplace_state())
@@ -20,11 +19,13 @@ Rectangle {
     objectName: "marketplaceSection"
     width: parent.width
     height: marketplaceContent.implicitHeight + Design.Metrics.space8 * 2
-    color: Design.Theme.backgroundRaised
-    radius: Design.Metrics.radiusMedium
-    border.color: hs.bronzeDeep
-    border.width: 1
+    color: "transparent"
     visible: has_marketplace_selected
+
+    Design.IronInlay {
+        anchors.fill: parent
+        rimWidth: 0
+    }
 
     Column {
         id: marketplaceContent
@@ -52,7 +53,7 @@ Rectangle {
 
             Text {
                 text: qsTr("MARKETPLACE")
-                color: hs.bronze
+                color: Design.Theme.borderStrong
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
             }
@@ -114,10 +115,7 @@ Rectangle {
                 objectName: "marketplaceRow_" + resource_key
                 width: marketplaceContent.width
                 height: marketplaceSection.row_height
-                radius: 4
-                color: Design.Theme.panelIron
-                border.color: hs.bronzeDeep
-                border.width: 1
+                color: "transparent"
 
                 RowLayout {
                     anchors.fill: parent
@@ -162,10 +160,14 @@ Rectangle {
                             objectName: (buying ? "marketplaceBuy_" : "marketplaceSell_") + tradeRow.resource_key
                             Layout.fillHeight: true
                             Layout.preferredWidth: Math.max(tradeLabel.implicitWidth + Design.Metrics.space12, Math.round(tradeRow.width * 0.3))
-                            radius: Design.Metrics.radiusSmall
-                            color: !allowed ? Design.Theme.backgroundDeep : tradeMouse.pressed ? Design.Theme.borderSubtle : tradeMouse.containsMouse ? Qt.lighter(Design.Theme.panelLeather, 1.45) : Design.Theme.panelLeather
-                            border.width: 1
-                            border.color: !allowed ? Design.Theme.borderSubtle : tradeMouse.containsMouse ? Theme.accent : hs.bronze
+                            color: "transparent"
+                            opacity: allowed ? 1 : 0.55
+
+                            Design.IronRowFace {
+                                anchors.fill: parent
+                                hovered: tradeMouse.containsMouse && parent.allowed
+                                pressed: tradeMouse.pressed && parent.allowed
+                            }
                             Accessible.role: Accessible.Button
                             Accessible.name: tradeLabel.text
 
@@ -231,7 +233,7 @@ Rectangle {
 
             Text {
                 text: qsTr("ALLIES")
-                color: hs.bronze
+                color: Design.Theme.borderStrong
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
             }
@@ -279,10 +281,12 @@ Rectangle {
                         objectName: "allyResource_" + modelData
                         width: marketplaceSection.row_height
                         height: marketplaceSection.row_height
-                        radius: 4
-                        color: allyExchange.resource_key === modelData ? Qt.alpha(Design.Theme.accent, 0.18) : "transparent"
-                        border.color: allyExchange.resource_key === modelData ? hs.bronze : hs.bronzeDeep
-                        border.width: 1
+                        color: "transparent"
+
+                        Design.IronRowFace {
+                            anchors.fill: parent
+                            selected: allyExchange.resource_key === parent.modelData
+                        }
 
                         Image {
                             anchors.centerIn: parent

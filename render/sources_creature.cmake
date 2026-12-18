@@ -39,6 +39,7 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_capabilities.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_derived_meshes.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_face_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_hand_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_manifest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_manifest_bake.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_manifest_weapon_poses.cpp

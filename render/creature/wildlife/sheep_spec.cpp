@@ -231,9 +231,12 @@ void apply_idle_motion(RigPose& pose, const SheepDrive& drive) {
   QVector3D const neck = pose.withers;
   float const yaw = 0.30F * drive.head_turn;
   float const pitch = 0.17F * drive.head_dip;
-  float const flick = 0.55F * drive.ear_flick;
-  pose.ear_tip_l = rotate_about_y(pose.ear_tip_l, pose.ear_base_l, flick);
-  pose.ear_tip_r = rotate_about_y(pose.ear_tip_r, pose.ear_base_r, -flick);
+  // The ear nearer the sound leads. Both tips stay on their original arcs.
+  float const flick = drive.ear_flick;
+  pose.ear_tip_l = rotate_about_y(
+      pose.ear_tip_l, pose.ear_base_l, flick * (flick > 0.0F ? 0.62F : 0.26F));
+  pose.ear_tip_r = rotate_about_y(
+      pose.ear_tip_r, pose.ear_base_r, -flick * (flick < 0.0F ? 0.62F : 0.26F));
   for (auto* point : head_chain(pose)) {
     *point += swell * 0.85F;
     point->setX(point->x() + (shift * 0.74F));
@@ -459,7 +462,7 @@ auto make_pose(const SheepDrive& drive) -> RigPose {
   pose.tail_base = k_tail_base;
   pose.tail_mid = k_tail_mid;
   pose.tail_tip = k_tail_tip;
-  HeadAttachment const head_attachment = capture_head_attachment(pose);
+  float const neck_length = (pose.poll - pose.withers).length();
   SkeletonLengths const skeleton = capture_skeleton_lengths(pose);
 
   float nod = 0.0F;
@@ -478,17 +481,34 @@ auto make_pose(const SheepDrive& drive) -> RigPose {
   }
 
   float const stream = running ? effort : 0.0F;
-  float const wag = std::sin(drive.stride_phase * k_two_pi * 2.0F) * 0.022F *
-                    (moving ? 0.4F + (effort * 0.6F) : 0.0F);
+  float const wag = moving ? 0.022F * (0.4F + effort * 0.6F) : 0.0F;
+  float const beat = drive.stride_phase * k_two_pi * (running ? 1.0F : 2.0F);
   float const flap =
       std::cos(((drive.stride_phase - motion.hind_mid) * k_two_pi) - 1.4F) * stream;
   QVector3D const tail_ride = shift + QVector3D(0.0F, motion.hind, 0.0F);
   pose.tail_base += tail_ride;
-  pose.tail_mid += tail_ride + QVector3D(wag * 0.5F, 0.010F * flap, -0.016F * stream);
-  pose.tail_tip += tail_ride + QVector3D(wag, 0.026F * flap, -0.050F * stream);
+  pose.tail_mid +=
+      tail_ride +
+      QVector3D(wag * 0.5F * std::sin(beat), 0.010F * flap, -0.016F * stream);
+  pose.tail_tip +=
+      tail_ride +
+      QVector3D(wag * std::sin(beat - 0.85F), 0.026F * flap, -0.050F * stream);
+
+  if (moving) {
+    float const impact = (drive.stride_phase - motion.fore_mid) * k_two_pi;
+    float const drag = running ? 0.37F * effort : 0.13F;
+    pose.ear_tip_l = rotate_about_y(
+        pose.ear_tip_l, pose.ear_base_l, -drag * (0.57F + std::sin(impact - 0.56F)));
+    pose.ear_tip_r = rotate_about_y(
+        pose.ear_tip_r, pose.ear_base_r, drag * (0.57F + std::sin(impact - 0.93F)));
+  }
 
   apply_idle_motion(pose, drive);
   apply_startle(pose, drive);
+  // Preserve the animated muzzle and ears when restoring neck length. The
+  // bind offsets would erase every ear flick, head turn and startle.
+  auto head_attachment = capture_head_attachment(pose);
+  head_attachment.neck_length = neck_length;
   float const collapse_roll = apply_collapse(pose, drive);
   reattach_head(pose, rolled_head(head_attachment, collapse_roll));
   enforce_skeleton_lengths(pose, skeleton);

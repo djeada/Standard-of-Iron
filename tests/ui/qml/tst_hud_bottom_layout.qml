@@ -19,6 +19,7 @@ TestCase {
         Core.UiPreferences.reset_to_defaults();
         panel = hudComponent.createObject(testCase);
         verify(panel !== null, "the bottom HUD was not created");
+        panel.selection_count = 1;
         wait(1);
     }
 
@@ -101,6 +102,28 @@ TestCase {
         }
     }
 
+    function test_empty_hands_leave_the_field_open_until_there_are_orders() {
+        var deck = named("commandDeck");
+        var selection = named("selectionZone");
+        verify(deck.visible);
+        var middle = deck.x + deck.width / 2;
+        panel.selection_count = 0;
+        tryCompare(deck, "visible", false);
+        tryVerify(function () {
+                return panel.idle_height > Metrics.space24 && panel.idle_height < testCase.height / 2;
+            });
+        verify(!panel.blocks_pointer(middle, Metrics.space4));
+        verify(panel.blocks_pointer(selection.width / 2, Metrics.space4));
+        panel.current_command_mode = "attack";
+        tryCompare(deck, "visible", true);
+        compare(panel.idle_height, 0);
+        panel.current_command_mode = "normal";
+        tryCompare(deck, "visible", false);
+        panel.selection_count = 1;
+        tryCompare(deck, "visible", true);
+        compare(panel.idle_height, 0);
+    }
+
     function test_the_selection_and_order_zones_are_equal_thirds_at_720p() {
         var selection = named("selectionZone");
         var commands = named("commandDeck");
@@ -140,7 +163,7 @@ TestCase {
 
     function test_the_empty_specialist_hint_sits_on_its_own_backing() {
         var hint = named("contextualEmptyHint");
-        verify(hint.visible, "with nothing selected the hint explains the empty row");
+        verify(hint.visible, "a unit without special orders still gets the hint");
         verify(hint.color.a >= 0.8, "the hint needs an opaque backing to read over the battlefield");
         verify(hint.width > 0 && hint.height > 0);
     }

@@ -52,6 +52,25 @@ protected:
   Game::Mission::CommanderMessageDirector m_director;
 };
 
+TEST_F(CommanderMessageDirectorTest, AnAmbushLineWaitsForItsOwnWavePhase) {
+  using namespace Game::Mission;
+  MissionDefinition mission;
+  auto warning = make_message("terraces", CommanderMessageTrigger::WaveIncoming);
+  warning.condition.wave_phase = 2;
+  mission.commander_messages.push_back(warning);
+  configure(std::move(mission));
+  auto& events = Engine::Core::EventManager::instance();
+  events.publish(
+      Engine::Core::MissionWaveIncomingEvent(k_hill_fort_owner, 1, 3, false));
+  (void)m_director.update(0.1F);
+  EXPECT_FALSE(m_director.has_active());
+  events.publish(
+      Engine::Core::MissionWaveIncomingEvent(k_hill_fort_owner, 2, 3, false));
+  (void)m_director.update(0.1F);
+  ASSERT_TRUE(m_director.has_active());
+  EXPECT_EQ(m_director.active().id, "terraces");
+}
+
 TEST_F(CommanderMessageDirectorTest, MissionStartLineResolvesItsSpeakerFromTheCatalog) {
   Game::Mission::MissionDefinition mission;
   mission.commander_messages.push_back(make_message(

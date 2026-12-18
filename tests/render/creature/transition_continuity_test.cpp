@@ -212,6 +212,21 @@ TEST(HumanoidTransitionContinuity, AnInterruptedTransitionBlendsFromTheWholeMix)
   EXPECT_TRUE(holds_reaction);
 }
 
+TEST(HumanoidTransitionContinuity, TheStrikingHandReachesItsClipByContact) {
+  using Animation::StateId;
+  HumanoidTransitionMemory memory{};
+  (void)step(single_clip(StateId::Hold, 2U, 0.3F), memory, 0.0F);
+  auto cut = single_clip(StateId::AttackSword, 7U, 0.2F);
+  auto const windup = apply_humanoid_transition_continuity(
+      cut, memory, {.time = k_frame, .melee_windup_progress = 0.5F});
+  EXPECT_NEAR(windup.link_weight, 0.5F, 0.001F);
+  cut.phase = 0.38F;
+  auto const contact = apply_humanoid_transition_continuity(
+      cut, memory, {.time = 2 * k_frame, .melee_windup_progress = 1.0F});
+  EXPECT_FLOAT_EQ(contact.link_weight, 0.0F);
+  EXPECT_GT(contact.lower_body_link_weight, 0.0F);
+}
+
 TEST(HumanoidTransitionContinuity, ALongGapStartsFresh) {
   HumanoidTransitionMemory memory{};
   (void)step(single_clip(AnimationStateId::Run, Animation::k_humanoid_run_clip, 0.2F),

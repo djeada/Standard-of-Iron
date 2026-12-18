@@ -9,6 +9,8 @@ QtObject {
 
     readonly property bool highContrast: variant === "highContrast"
 
+    // The palette lives in Core.Theme (ui/theme.h), shared with the editor
+    // tools; this file only adds the high-contrast and colour-vision variants.
     readonly property color backgroundDeep: highContrast ? "#050505" : Core.Theme.backgroundDeep
     readonly property color backgroundRaised: highContrast ? "#111111" : Core.Theme.backgroundRaised
     readonly property color panelIron: highContrast ? "#181818" : Core.Theme.panelIron
@@ -21,6 +23,16 @@ QtObject {
     readonly property color borderStrong: highContrast ? "#f0c674" : Core.Theme.borderStrong
     readonly property color accent: highContrast ? "#ffb347" : Core.Theme.accent
     readonly property color focus: highContrast ? "#ffffff" : Core.Theme.accentBright
+
+    // Writing on parchment: iron-gall ink, and the red the Romans painted into
+    // the letters of an inscription for anything that heads a passage.
+    readonly property color ink: highContrast ? "#000000" : Core.Theme.ink
+    readonly property color inkMuted: highContrast ? "#1a1a1a" : Core.Theme.inkMuted
+    readonly property color rubric: highContrast ? "#5a0000" : Core.Theme.rubric
+
+    readonly property string grainTexture: "qrc:/assets/visuals/ui/iron_grain.png"
+    readonly property string parchmentTexture: "qrc:/assets/visuals/ui/parchment.png"
+    readonly property real grainStrength: highContrast ? 0 : 0.028
     readonly property color shadow: "#99000000"
 
     readonly property color success: highContrast ? "#7ee39a" : (A11y.redGreenImpaired ? "#56b4e9" : Core.Theme.success)
@@ -31,22 +43,14 @@ QtObject {
     readonly property color surfaceDisabled: highContrast ? "#1a1a1a" : Core.Theme.disabledBg
     readonly property color scrim: Core.Theme.dim
 
-    // One language for anything picked from a list - a battlefield, a mission,
-    // a save, a settings page: iron at rest, lifted on hover, leather and a
-    // brass edge when chosen. Red stays the colour of the order to march.
-    readonly property color rowFill: root.panelIron
-    readonly property color rowHoverFill: highContrast ? "#262626" : Qt.lighter(Core.Theme.panelIron, 1.28)
-    readonly property color rowSelectedFill: highContrast ? "#2b2410" : Qt.lighter(Core.Theme.panelLeather, 1.32)
-    readonly property color rowBorder: root.borderSubtle
-    readonly property color rowHoverBorder: root.borderStrong
-    readonly property color rowSelectedBorder: root.accent
+    // A broad wash marks a selection. The solid pigment marks an order.
+    readonly property color rowFill: highContrast ? panelIron : Qt.alpha(panelIron, 0.36)
+    readonly property color rowHoverFill: highContrast ? "#292929" : Qt.lighter(panelIron, 1.38)
+    readonly property color rowSelectedFill: highContrast ? "#17375a" : Qt.tint(backgroundRaised, Qt.alpha(selection, 0.65))
+    readonly property color orderFill: highContrast || A11y.blueYellowImpaired ? Qt.darker(selection, 2.4) : selection
 
     function rowColor(selected, hovered) {
         return selected ? root.rowSelectedFill : hovered ? root.rowHoverFill : root.rowFill;
-    }
-
-    function rowEdge(selected, hovered) {
-        return selected ? root.rowSelectedBorder : hovered ? root.rowHoverBorder : root.rowBorder;
     }
 
     readonly property color edgeHighlight: highContrast ? "transparent" : Qt.rgba(1, 0.93, 0.78, 0.09)

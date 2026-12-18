@@ -444,12 +444,12 @@ vec3 soi_vary_skin(vec3 base, int material_id, int color_role, float pattern) {
 }
 
 const float k_face_feature_uv = -3.0;
-const vec3 k_face_feature_tones[6] = vec3[6](vec3(0.93, 0.90, 0.84),
-                                             vec3(0.27, 0.15, 0.065),
-                                             vec3(0.025, 0.018, 0.012),
+const vec3 k_face_feature_tones[6] = vec3[6](vec3(0.81, 0.80, 0.76),
+                                             vec3(0.24, 0.118, 0.043),
+                                             vec3(0.011, 0.007, 0.006),
                                              vec3(1.0, 0.97, 0.90),
-                                             vec3(0.42, 0.15, 0.11),
-                                             vec3(0.17, 0.095, 0.060));
+                                             vec3(0.34, 0.10, 0.080),
+                                             vec3(0.095, 0.048, 0.032));
 
 vec3 apply_face_features(
     vec3 base, int material_id, int color_role, vec2 tex, float closure) {
@@ -467,9 +467,13 @@ vec3 apply_face_features(
     return mix(iris, vec3(0.95, 0.85, 0.67), light);
   }
 #endif
-  if (material_id == 0 && color_role == k_humanoid_role_skin &&
-      abs(tex.x + 5.0) < 0.01) {
-    return base * clamp(tex.y, 0.06, 1.0);
+  if (material_id == 0 && color_role == k_humanoid_role_skin) {
+    if (abs(tex.x + 4.0) < 0.01) {
+      return base * mix(vec3(1.0), vec3(1.05, 0.77, 0.72), tex.y);
+    }
+    if (abs(tex.x + 5.0) < 0.01) {
+      return base * clamp(tex.y, 0.06, 1.0);
+    }
   }
   if (material_id != 0 || color_role != k_humanoid_role_skin ||
       abs(tex.x - k_face_feature_uv) > 0.5) {
@@ -477,7 +481,20 @@ vec3 apply_face_features(
   }
   int tone = clamp(int(tex.y + 0.5), 0, 5);
   vec3 feature = k_face_feature_tones[tone];
-  if (tone == 4 || closure <= 0.0) {
+  float across = (tex.y - float(tone)) * 4.0;
+  if (tone == 4) {
+    float lip = smoothstep(0.24, 0.92, abs(height) + 0.38 * across * across);
+    vec3 tint = mix(feature, base * vec3(0.88, 0.51, 0.48), 0.50);
+    return mix(vec3(0.044, 0.009, 0.011), tint, lip);
+  }
+  if (tone < 2) {
+    // The upper lid shades the iris. The lower iris catches a warm bounce.
+    feature *= 1.0 - 0.45 * smoothstep(0.05, 0.94, height);
+    if (tone == 1) {
+      feature += vec3(0.15, 0.079, 0.014) * smoothstep(0.15, 0.83, -height);
+    }
+  }
+  if (closure <= 0.0) {
     return feature;
   }
   // Both lids meet a little below centre. The upper lash follows the
@@ -640,3 +657,21 @@ vec3 apply_pelt_pattern(vec3 base, vec2 tex) {
   vec3 far_pelt = mix(base * 0.92, k_pelt_spot, average);
   return mix(pelt, far_pelt, smoothstep(0.25, 0.60, footprint));
 }
+
+#if SOI_QUALITY_TIER == SOI_TIER_LOW
+// Keep weapons, faces and team colors readable in commander mode. In wide
+// shots the uniform palette already contains the important color boundaries.
+vec3 shade_low_character(
+    vec3 base, vec3 normal, vec3 world_position, bool blade_glow, float zoom) {
+  vec3 sun = environment_direct_light(normal, 0.25);
+  vec3 sky = environment_sky_color() * max(environment_ambient_intensity(), 0.29);
+  vec3 light = sky * (0.90 + normal.y * 0.10) + sun;
+  vec3 local = local_lighting(world_position, normal);
+  vec3 color = base * (light * environment_exposure() + local / (1.0 + local * 0.55));
+  if (blade_glow) {
+    return color +
+           soi_blade_glow(base, normal, normalize(u_camera_position - world_position));
+  }
+  return apply_zoom_readability(color, zoom);
+}
+#endif

@@ -313,14 +313,16 @@ void CommanderMessageDirector::subscribe() {
           [this](const auto& event) {
             notify_fact({.trigger = CommanderMessageTrigger::WaveIncoming,
                          .subject_owner_id = event.owner_id,
-                         .final_wave = event.final_wave});
+                         .final_wave = event.final_wave,
+                         .wave_phase = event.phase_index});
           });
   m_wave_cleared_subscription =
       ScopedEventSubscription<Engine::Core::MissionWaveClearedEvent>(
           [this](const auto& event) {
             notify_fact({.trigger = CommanderMessageTrigger::WaveCleared,
                          .subject_owner_id = event.owner_id,
-                         .final_wave = event.final_wave});
+                         .final_wave = event.final_wave,
+                         .wave_phase = event.phase_index});
           });
   m_undead_awakened_subscription =
       ScopedEventSubscription<Engine::Core::UndeadZoneAwakenedEvent>(
@@ -473,6 +475,9 @@ auto CommanderMessageDirector::rule_matches(
   }
   if (condition.final_wave.has_value() &&
       (!fact.final_wave.has_value() || *condition.final_wave != *fact.final_wave)) {
+    return false;
+  }
+  if (condition.wave_phase.has_value() && condition.wave_phase != fact.wave_phase) {
     return false;
   }
   if (rule.world_target.has_value()) {

@@ -2,6 +2,8 @@
 
 #include <QVector3D>
 
+#include <optional>
+
 #include "../../core/component_combat.h"
 #include "../../core/entity.h"
 #include "../combat_actions/combat_action_definition.h"
@@ -32,14 +34,16 @@ struct CombatHitContact {
   // Damage with no point arriving anywhere, such as a tick of fire: it is not
   // placed on a part of the body.
   bool unaimed{false};
+  // An arrow can still be in the air as the shooter moves or falls.
+  std::optional<QVector3D> projectile_origin{};
 };
 
 struct CombatHitRequest {
   CombatHitContact contact;
   Game::Systems::CombatActions::DamageProfile damage_profile;
   int explicit_raw_damage{0};
-  // Bodies this same swing has already cut. The blade spends itself on the
-  // first: every later one takes a glancing blow.
+  // Bodies already reached by this swing. Linked sweeps and dives carry
+  // more of their force through the second and subsequent targets.
   std::uint8_t bodies_already_struck{0};
 };
 

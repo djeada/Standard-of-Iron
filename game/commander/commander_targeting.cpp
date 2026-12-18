@@ -13,12 +13,12 @@
 #include "game/commander/commander_entity_access.h"
 #include "game/commander/commander_heading.h"
 #include "game/commander/commander_primary_scan.h"
-#include "game/commander/commander_sight.h"
 #include "game/core/component.h"
 #include "game/core/simulation_timing.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
 #include "game/systems/combat_system/target_rules.h"
+#include "game/systems/rpg_combat_system/commander_sight.h"
 #include "game/systems/rpg_combat_system/rpg_bow_aim.h"
 #include "game/systems/rpg_combat_system/rpg_bow_draw.h"
 #include "game/systems/rpg_combat_system/rpg_commander_damage.h"
@@ -33,9 +33,9 @@ constexpr float k_lock_range_sq = k_lock_range * k_lock_range;
 constexpr float k_lock_max_angle_degrees = 70.0F;
 constexpr float k_lock_drop_sq = 26.0F * 26.0F;
 constexpr float k_lock_lost_seconds = 0.35F;
-constexpr float k_lock_minimum_distance = 0.75F;
-constexpr float k_lock_full_authority_distance = 2.0F;
-constexpr float k_lock_max_turn_degrees_per_second = 220.0F;
+// At a sword's reach a sidestep changes the bearing by almost 180° a second.
+constexpr float k_lock_full_authority_distance = 0.88F;
+constexpr float k_lock_max_turn_degrees_per_second = 240.0F;
 constexpr float k_manual_override_seconds = 0.35F;
 constexpr float k_look_away_release_degrees = 75.0F;
 
@@ -90,7 +90,6 @@ void for_each_lockable_unit(Engine::Core::World& world,
                             int local_owner_id,
                             const QVector3D& origin,
                             Visit&& visit) {
-  constexpr float k_formation_reach = 14.0F;
   auto& owners = Game::Session::session_for(world).owners();
   std::vector<Engine::Core::EntityID> nearby;
   world.spatial_index().refresh(world);
@@ -111,7 +110,7 @@ void for_each_lockable_unit(Engine::Core::World& world,
             local_owner_id,
             candidate,
             {.intent = Game::Systems::Combat::EngagementIntent::AutoAcquired,
-             .allow_buildings = true}) != Game::Systems::Combat::TargetRefusal::None) {
+             .allow_buildings = false}) != Game::Systems::Combat::TargetRefusal::None) {
       continue;
     }
     visit(*candidate);
@@ -188,8 +187,6 @@ void clear_published_lock(Engine::Core::Entity& commander) {
 void CommanderTargeting::reset() {
   release_lock();
   m_primary_target_slot = k_no_slot;
-  m_lock_spring_yaw_valid = false;
-  m_lock_manual_override_timer = 0.0F;
 }
 
 auto CommanderTargeting::locked_position(Engine::Core::World& world) const
@@ -205,7 +202,8 @@ auto CommanderTargeting::locked_position(Engine::Core::World& world) const
                                  ? Game::Systems::RpgCombat::resolve_soldier_target(
                                        *target, m_locked_target_slot)
                                  : std::nullopt;
-  if (target_sample.has_value() && target_unit != nullptr && target_unit->health > 0) {
+  if (target_sample && target_sample->soldier_slot == m_locked_target_slot &&
+      target_unit != nullptr && target_unit->health > 0) {
     return target_sample->position;
   }
   return std::nullopt;
@@ -251,6 +249,9 @@ void CommanderTargeting::adopt_lock(Engine::Core::Entity& commander,
   m_soft_target_id = m_locked_target_id;
   m_soft_target_slot = m_locked_target_slot;
   m_lock_lost_timer = 0.0F;
+  m_lock_spring_yaw_valid = false;
+  m_lock_bearing.reset();
+  m_lock_manual_override_timer = 0.0F;
   publish_cue(commander, Game::Audio::Cue::k_combat_lock_on);
 
   if (auto* rpg_targets =
@@ -365,21 +366,24 @@ auto CommanderTargeting::switch_lock(Engine::Core::World& world,
 
 auto CommanderTargeting::measure_lock(Engine::Core::World& world,
                                       const Engine::Core::TransformComponent& body,
+                                      int owner,
                                       float view_yaw) -> std::optional<LockGeometry> {
   auto* target = world.get_entity(m_locked_target_id);
-  auto* target_unit = (target != nullptr)
-                          ? target->get_component<Engine::Core::UnitComponent>()
-                          : nullptr;
-  auto target_sample = target != nullptr
-                           ? Game::Systems::RpgCombat::resolve_soldier_target(
-                                 *target, m_locked_target_slot)
-                           : std::nullopt;
-  if (target_unit == nullptr || target_unit->health <= 0 ||
-      !target_sample.has_value()) {
-    drop_lock();
+  if (target == nullptr ||
+      !Game::Systems::Combat::may_attack(Game::Session::session_for(world).owners(),
+                                         owner,
+                                         target,
+                                         {.allow_buildings = false})) {
+    release_lock();
     return std::nullopt;
   }
-  m_locked_target_slot = target_sample->soldier_slot;
+  auto const target_sample =
+      Game::Systems::RpgCombat::resolve_soldier_target(*target, m_locked_target_slot);
+  if (!target_sample.has_value() ||
+      target_sample->soldier_slot != m_locked_target_slot) {
+    release_lock();
+    return std::nullopt;
+  }
 
   LockGeometry geometry;
   geometry.dx = target_sample->position.x() - body.position.x;
@@ -396,6 +400,9 @@ void CommanderTargeting::drop_lock() {
   m_locked_target_id = 0;
   m_locked_target_slot = k_no_slot;
   m_lock_lost_timer = 0.0F;
+  m_lock_spring_yaw_valid = false;
+  m_lock_bearing.reset();
+  m_lock_manual_override_timer = 0.0F;
 }
 
 void CommanderTargeting::release_lock() {
@@ -424,9 +431,6 @@ auto CommanderTargeting::spring_view(const LockGeometry& geometry,
                                      float dt) -> float {
   float const target_distance =
       std::sqrt((geometry.dx * geometry.dx) + (geometry.dz * geometry.dz));
-  if (target_distance < k_lock_minimum_distance) {
-    return view_yaw;
-  }
   float const close_range_authority =
       std::clamp((target_distance - k_lock_minimum_distance) /
                      (k_lock_full_authority_distance - k_lock_minimum_distance),
@@ -434,9 +438,17 @@ auto CommanderTargeting::spring_view(const LockGeometry& geometry,
                  1.0F);
 
   float const manual_look = std::abs(signed_angle_delta(view_yaw, m_lock_spring_yaw));
+  float const bearing = wrap_angle_degrees(view_yaw + geometry.yaw_error);
+  float const motion = signed_angle_delta(bearing, m_lock_bearing.value_or(bearing));
+  if (geometry.visible && close_range_authority > 0.0F) {
+    m_lock_bearing = bearing;
+  } else {
+    m_lock_bearing.reset();
+  }
   if (m_lock_spring_yaw_valid && manual_look > 0.05F) {
     m_lock_manual_override_timer = k_manual_override_seconds;
-    if (std::abs(geometry.yaw_error) > k_look_away_release_degrees) {
+    if (target_distance > k_lock_minimum_distance &&
+        std::abs(geometry.yaw_error) > k_look_away_release_degrees) {
       release_lock();
       return view_yaw;
     }
@@ -448,10 +460,18 @@ auto CommanderTargeting::spring_view(const LockGeometry& geometry,
     return view_yaw;
   }
 
-  const float k_lock_spring = geometry.visible ? 8.5F : 3.5F;
-  float step = geometry.yaw_error * (1.0F - std::exp(-k_lock_spring * dt)) *
-               close_range_authority;
-  float const step_limit = k_lock_max_turn_degrees_per_second * dt;
+  float const near_weight = std::clamp((4.0F - target_distance) / 3.0F, 0.0F, 1.0F);
+  float const response = geometry.visible ? std::lerp(8.5F, 19.0F, near_weight) : 3.5F;
+  // Follow most of the change in bearing directly. The spring closes the
+  // remaining gap without constantly lagging a sidestep or a running target.
+  // Never carry the view past the target, or chase motion behind cover.
+  float const follow = geometry.visible ? std::clamp(motion * 0.85F,
+                                                     std::min(0.0F, geometry.yaw_error),
+                                                     std::max(0.0F, geometry.yaw_error))
+                                        : 0.0F;
+  float step = std::lerp(follow, geometry.yaw_error, 1.0F - std::exp(-response * dt));
+  float const step_limit =
+      k_lock_max_turn_degrees_per_second * dt * close_range_authority;
   step = std::clamp(step, -step_limit, step_limit);
   view_yaw = wrap_angle_degrees(view_yaw + step);
   m_lock_spring_yaw = view_yaw;
@@ -463,23 +483,21 @@ auto CommanderTargeting::steer_view_toward_lock(Engine::Core::World& world,
                                                 Engine::Core::Entity& commander,
                                                 const LockSteerInput& input) -> float {
   if (m_locked_target_id == 0) {
-    m_lock_spring_yaw_valid = false;
-    m_lock_manual_override_timer = 0.0F;
     return input.view_yaw;
   }
 
   auto* body = commander.get_component<Engine::Core::TransformComponent>();
-  if (body == nullptr) {
+  auto const* unit = commander.get_component<Engine::Core::UnitComponent>();
+  if (body == nullptr || unit == nullptr) {
     return input.view_yaw;
   }
-  auto const geometry = measure_lock(world, *body, input.view_yaw);
+  auto const geometry = measure_lock(world, *body, unit->owner_id, input.view_yaw);
   if (!geometry.has_value()) {
     return input.view_yaw;
   }
 
-  const bool escape_input = (input.run && input.backward) ||
-                            (input.dodge_pressed && (input.backward || input.run));
-  if (escape_input || (input.run && std::abs(geometry->yaw_error) > 95.0F)) {
+  // Backsteps and side rolls make space within a duel. Sprinting away leaves it.
+  if (input.run && (input.backward || std::abs(geometry->yaw_error) > 95.0F)) {
     release_lock();
     return input.view_yaw;
   }
@@ -559,21 +577,16 @@ auto CommanderTargeting::resolve_aim_candidate(
     }
   }
 
-  constexpr float k_crosshair_forgiveness = 0.22F;
-  constexpr float k_aim_overshoot_range = 12.0F;
-  auto const* commander_attack =
-      commander.get_component<Engine::Core::AttackComponent>();
-  float const range = (commander_attack != nullptr ? commander_attack->range : 12.0F) +
-                      k_aim_overshoot_range;
-  auto const hit = Game::Systems::RpgCombat::raycast_enemy_bodies(
-      world,
-      commander,
-      Game::Systems::RpgCombat::commander_aim_ray(commander, *aim),
-      range,
-      k_crosshair_forgiveness);
-  if (hit.has_value()) {
-    m_primary_target_slot = hit->soldier_slot;
-    return hit->entity_id;
+  // Preview the unscattered shot, including cover between hand and reticle.
+  namespace Bow = Game::Systems::RpgCombat;
+  if (auto const* attack = commander.get_component<Engine::Core::AttackComponent>()) {
+    float const range = std::max(1.0F, attack->range) + Bow::k_bow_overshoot_range;
+    auto const shot = Bow::resolve_bow_shot(
+        world, commander, *aim, Bow::commander_aim_ray(commander, *aim), range);
+    if (shot.hit_body) {
+      m_primary_target_slot = shot.hit.soldier_slot;
+      return shot.hit.entity_id;
+    }
   }
   m_primary_target_slot = k_no_slot;
   return 0;

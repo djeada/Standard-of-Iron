@@ -52,7 +52,8 @@ enum class CommanderDisplacementSource : std::uint8_t {
   StrikeLunge,
   BodySeparation,
   JumpRecovery,
-  Airborne
+  Airborne,
+  VanguardRush
 };
 
 [[nodiscard]] inline auto
@@ -74,6 +75,8 @@ displacement_source_name(CommanderDisplacementSource source) -> const char* {
     return "jump_recovery";
   case CommanderDisplacementSource::Airborne:
     return "airborne";
+  case CommanderDisplacementSource::VanguardRush:
+    return "vanguard_rush";
   }
   return "unknown";
 }

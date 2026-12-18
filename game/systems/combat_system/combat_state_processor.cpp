@@ -169,8 +169,13 @@ auto apply_action_timeline_phase(
   combat_state.state_duration = std::max(0.001F, span_end - span_start) * clock;
   combat_state.state_time = std::max(0.0F, t - span_start) * clock;
 
+  bool const linked_threat =
+      definition.commander_only &&
+      (definition.role == Game::Systems::CombatActions::CommanderActionRole::Launcher ||
+       definition.role == Game::Systems::CombatActions::CommanderActionRole::Dive ||
+       definition.role == Game::Systems::CombatActions::CommanderActionRole::Finisher);
   float const weight =
-      definition.damage.unblockable
+      definition.damage.unblockable || linked_threat
           ? 1.0F
           : std::clamp(0.45F + (0.55F * (definition.damage.base_multiplier - 1.0F)),
                        0.25F,
@@ -179,13 +184,14 @@ auto apply_action_timeline_phase(
     float const clamped = std::clamp(value, 0.0F, 1.0F);
     return clamped * clamped * (3.0F - (2.0F * clamped));
   };
-  if (t < windup) {
+  float const tell_start = linked_threat ? 0.0F : windup;
+  if (t < tell_start) {
     combat_state.telegraph_cue = Engine::Core::TelegraphCue::None;
     combat_state.telegraph_intensity = 0.0F;
   } else if (t < strike) {
     combat_state.telegraph_cue = Engine::Core::TelegraphCue::Warning;
     combat_state.telegraph_intensity =
-        weight * ramp((t - windup) / std::max(0.001F, strike - windup));
+        weight * ramp((t - tell_start) / std::max(0.001F, strike - tell_start));
   } else if (t < strike_end) {
     combat_state.telegraph_cue = Engine::Core::TelegraphCue::Flash;
     combat_state.telegraph_intensity = weight;

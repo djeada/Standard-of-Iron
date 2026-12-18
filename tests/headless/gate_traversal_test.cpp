@@ -9,6 +9,7 @@
 #include "game/core/component_gameplay.h"
 #include "game/core/movement_facts.h"
 #include "game/core/world.h"
+#include "game/map/map_transformer.h"
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
 #include "game/systems/building_collision_registry.h"
@@ -18,7 +19,11 @@
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/wall_network_service.h"
 #include "game/systems/owner_registry.h"
+#include "game/systems/player_resource_registry.h"
+#include "game/systems/resource_types.h"
 #include "game/systems/runtime_system_registry.h"
+#include "game/systems/wall_plan_service.h"
+#include "game/units/factory.h"
 #include "game/units/spawn_type.h"
 
 namespace {
@@ -278,6 +283,95 @@ TEST_F(GateTraversalTest, GroupMembersIndividuallyUseTheGateCenterline) {
         << " target " << (movement != nullptr && movement->get_has_target())
         << " goal (" << (movement != nullptr ? movement->get_goal_x() : 0.0F) << ", "
         << (movement != nullptr ? movement->get_goal_y() : 0.0F) << ")";
+  }
+}
+
+// A gate let into a wall that already stands, and the crew that hung it idling
+// wherever it finished, must still let a whole column through.
+TEST_F(GateTraversalTest, ACohortColumnPassesAGateLetIntoAFinishedWall) {
+  for (const bool along_x : {true, false}) {
+    SCOPED_TRACE(along_x ? "wall runs east-west" : "wall runs north-south");
+    auto session = make_match();
+    const ScopedSession scope(*session);
+    auto& world = session->world();
+    const auto registry = std::make_shared<Game::Units::UnitFactoryRegistry>();
+    Game::Units::register_built_in_units(*registry);
+    Game::Map::MapTransformer::setFactoryRegistry(registry);
+    const auto at = [along_x](float along, float across) {
+      return along_x ? QVector3D(along, 0.0F, across) : QVector3D(across, 0.0F, along);
+    };
+    for (float run = -30.0F; run <= 30.0F; run += 2.0F) {
+      const QVector3D spot = at(run, 0.0F);
+      add_wall_piece(*session, Game::Units::SpawnType::WallSegment, spot.x(), spot.z());
+    }
+    Game::Systems::WallNetworkService::refresh_world(world);
+    session->economy().add(k_defender, Game::Systems::ResourceType::Wood, 5000);
+    session->economy().add(k_defender, Game::Systems::ResourceType::Stone, 5000);
+    session->economy().add(k_defender, Game::Systems::ResourceType::Iron, 5000);
+
+    const QVector3D crew_at = at(1.0F, -5.0F);
+    Game::Units::SpawnParams params;
+    params.position = crew_at;
+    params.player_id = k_defender;
+    params.spawn_type = Game::Units::SpawnType::Builder;
+    params.nation_id = Game::Systems::NationID::RomanRepublic;
+    const auto builder_unit = registry->create(params.spawn_type, world, params);
+    ASSERT_NE(builder_unit, nullptr);
+    const EntityID crew = builder_unit->id();
+    const auto socket =
+        Game::Systems::WallNetworkService::snap_world_position(0.0F, 0.0F);
+    const std::vector<EntityID> builders{crew};
+    const auto plan =
+        Game::Systems::WallPlanService::plan(world,
+                                             {.owner_id = k_defender,
+                                              .gate = true,
+                                              .target = socket,
+                                              .rotation_y = along_x ? 0.0F : 90.0F},
+                                             builders);
+    ASSERT_EQ(plan.valid_count, 1);
+    ASSERT_EQ(plan.replaced.size(), 3U);
+    Game::Command::submit(
+        world,
+        Game::Command::Source::Script,
+        k_defender,
+        Game::Command::PlaceWallPlan{.units = {crew},
+                                     .gate = true,
+                                     .anchor_x = socket.x,
+                                     .anchor_z = socket.z,
+                                     .target_x = socket.x,
+                                     .target_z = socket.z,
+                                     .rotation_y = along_x ? 0.0F : 90.0F,
+                                     .replaced_walls = plan.replaced});
+    EntityID gate = Engine::Core::NULL_ENTITY;
+    for (int second = 0; second < 180 && gate == Engine::Core::NULL_ENTITY; ++second) {
+      run_for(*session, 1.0);
+      for (const auto* entity :
+           world.collect_entities_with<Engine::Core::GateComponent>()) {
+        gate = entity->get_id();
+      }
+    }
+    ASSERT_NE(gate, Engine::Core::NULL_ENTITY) << "the gate was never hung";
+
+    const QVector3D gate_position = entity_position(*session, gate);
+    std::vector<EntityID> column;
+    std::vector<QVector3D> targets;
+    for (int index = 0; index < 3; ++index) {
+      const QVector3D from = at((static_cast<float>(index) - 1.0F) * 4.0F, -12.0F);
+      column.push_back(spawn_troop(*session, k_defender, from.x(), from.z()));
+      targets.push_back(at((static_cast<float>(index) - 1.0F) * 4.0F, 14.0F));
+    }
+    Game::Systems::CommandService::move_units(world, column, targets);
+    run_for(*session, 40.0);
+    const auto across = [along_x](const QVector3D& spot) {
+      return along_x ? spot.z() : spot.x();
+    };
+    const QVector3D crew_rest = entity_position(*session, crew);
+    for (const EntityID cohort : column) {
+      const QVector3D end = entity_position(*session, cohort);
+      EXPECT_GT(across(end), across(gate_position) + 8.0F)
+          << "cohort stopped at " << end.x() << ", " << end.z() << "; crew rests at "
+          << crew_rest.x() << ", " << crew_rest.z();
+    }
   }
 }
 

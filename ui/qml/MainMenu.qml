@@ -14,11 +14,10 @@ Item {
     property bool networked: false
     readonly property bool compact: width < 820
     readonly property bool narrow: width < 620
-    readonly property bool short_screen: height < 760
+    readonly property bool short_screen: height < 800
     readonly property int side_margin: Math.max(24, Math.min(72, width * 0.058))
-    readonly property int top_margin: Math.max(20, Math.min(54, height * 0.058))
+    readonly property int top_margin: Math.max(16, Math.min(54, height * (root.short_screen ? 0.034 : 0.054)))
     readonly property int command_width: root.compact ? width - side_margin * 2 : Math.min(600, Math.max(460, width * 0.40))
-    readonly property var hs: StyleGuide.historical
     readonly property var primary_entries: ["resume", "continue", "skirmish", "campaign", "multiplayer", "missions", "tutorial", "objectives"]
     readonly property int primary_count: {
         var c = 0;
@@ -29,77 +28,18 @@ Item {
         return c;
     }
     readonly property int utility_count: Math.max(0, menuModel.count - primary_count)
-    readonly property int command_row_spacing: commandList.height < 560 ? 4 : 7
+    readonly property int command_row_spacing: commandList.height < 560 ? 3 : 6
+    readonly property int section_height: root.short_screen ? 16 : 26
     readonly property real weighted_slots: primary_count + utility_count * 0.68
-    readonly property int available_rows_height: Math.max(200, commandList.height - 54 - command_row_spacing * Math.max(0, menuModel.count - 1))
-    readonly property int command_row_height: Math.max(46, Math.min(root.narrow ? 56 : 62, Math.floor(available_rows_height / Math.max(1, weighted_slots))))
-    readonly property int utility_row_height: Math.max(32, Math.min(40, Math.floor(command_row_height * 0.66)))
-    readonly property int primary_seal_size: root.narrow ? 28 : 36
-    readonly property int utility_seal_size: Math.min(utility_row_height - 4, 30)
-    // Every seal shares the size at which the widest numeral fits the smallest one.
-    readonly property int seal_font_size: {
-        var widest = 1;
-        for (var i = 0; i < menuModel.count; ++i)
-            widest = Math.max(widest, sealMetrics.advanceWidth(Design.Numerals.ordinal(i)));
-        var fitting = Math.floor(sealMetrics.font.pixelSize * (utility_seal_size - 5) / widest);
-        return Math.min(sealMetrics.font.pixelSize, fitting);
-    }
+    readonly property int available_rows_height: Math.max(200, commandList.height - section_height - 4 - command_row_spacing * Math.max(0, menuModel.count - 1))
+    readonly property int command_row_height: Math.max(40, Math.min(root.narrow ? 56 : 64, Math.floor(available_rows_height / Math.max(1, weighted_slots))))
+    readonly property int utility_row_height: Math.max(27, Math.min(42, Math.floor(command_row_height * 0.66)))
     property bool tutorial_started: false
     property bool can_restart: false
     readonly property bool tutorial_pending: !Core.UiPreferences.tutorialCompleted && !root.tutorial_started && !root.game_started
 
     readonly property bool ambient_motion: root.visible && Design.Motion.allowAmbientLoops && Qt.application.state === Qt.ApplicationActive
-    readonly property color ink: "#0B0806"
-    readonly property color bronze: hs.bronze
-
-    FontMetrics {
-        id: sealMetrics
-
-        font.family: Design.Typography.displayFamily
-        font.pixelSize: root.narrow ? Design.Typography.caption : Design.Typography.label
-        font.bold: true
-    }
-
-    component LaurelRule: Canvas {
-        readonly property color metal: Design.Theme.accent
-        readonly property color highlight: Design.Theme.focus
-
-        onMetalChanged: requestPaint()
-        onHighlightChanged: requestPaint()
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-        onPaint: {
-            var ctx = getContext("2d");
-            ctx.reset();
-            var half = Math.floor(width / 2);
-            ctx.translate(half, Math.floor(height / 2) + 0.5);
-            // Mirror a single sprig and taper the engraved rule towards each edge.
-            for (var side = 0; side < 2; ++side) {
-                ctx.scale(-1, 1);
-                var fade = ctx.createLinearGradient(0, 0, half, 0);
-                fade.addColorStop(0, highlight);
-                fade.addColorStop(1, "transparent");
-                ctx.fillStyle = fade;
-                ctx.fillRect(9, -0.5, Math.max(0, half - 9), 1);
-                ctx.fillStyle = metal;
-                for (var leaf = 0; leaf < 5; ++leaf) {
-                    var x = 10 + 9 * leaf;
-                    var tip = 7 - leaf * 0.7;
-                    for (var sign = -1; sign <= 1; sign += 2) {
-                        ctx.beginPath();
-                        ctx.moveTo(x, 0);
-                        ctx.quadraticCurveTo(x + 3, sign * tip, x + 11, sign * tip);
-                        ctx.quadraticCurveTo(x + 6, sign, x, 0);
-                        ctx.fill();
-                    }
-                }
-            }
-            ctx.rotate(Math.PI / 4);
-            ctx.strokeStyle = highlight;
-            ctx.strokeRect(-4, -4, 8, 8);
-            ctx.fillRect(-2, -2, 4, 4);
-        }
-    }
+    readonly property color ink: Design.Theme.backgroundDeep
 
     property bool has_continue_save: false
     property string continue_label: ""
@@ -126,7 +66,6 @@ Item {
                         "subtitle": root.game_started && root.leaves_battle.indexOf(entry.idStr) !== -1 ? (entry.idStr === "exit" ? QT_TR_NOOP("Abandon this battle and close the game") : QT_TR_NOOP("Leaves the battle in progress - you will be asked first")) : entry.subtitle,
                         "detail": entry.detail,
                         "requiresSave": entry.requiresSave,
-                        "accent": entry.accent,
                         "section": root.primary_entries.indexOf(entry.idStr) !== -1 ? "play" : "utility"
                     });
             }
@@ -276,7 +215,6 @@ Item {
             subtitle: QT_TR_NOOP("Close this menu and carry on fighting")
             detail: QT_TR_NOOP("Battle")
             requiresSave: false
-            accent: "#D9A657"
         }
 
         ListElement {
@@ -285,7 +223,6 @@ Item {
             subtitle: QT_TR_NOOP("Return to the most recent save")
             detail: QT_TR_NOOP("Resume")
             requiresSave: true
-            accent: "#D9A657"
         }
 
         ListElement {
@@ -294,7 +231,6 @@ Item {
             subtitle: QT_TR_NOOP("Choose the field and deploy armies")
             detail: QT_TR_NOOP("Battle")
             requiresSave: false
-            accent: "#8E2520"
         }
 
         ListElement {
@@ -303,7 +239,6 @@ Item {
             subtitle: QT_TR_NOOP("One small field, one order to carry out")
             detail: QT_TR_NOOP("Detail")
             requiresSave: false
-            accent: "#BA8B44"
         }
 
         ListElement {
@@ -312,7 +247,6 @@ Item {
             subtitle: QT_TR_NOOP("March through the Second Punic War")
             detail: QT_TR_NOOP("War Map")
             requiresSave: false
-            accent: "#D9A657"
         }
 
         ListElement {
@@ -321,7 +255,6 @@ Item {
             subtitle: QT_TR_NOOP("Play against others over the network")
             detail: QT_TR_NOOP("Network")
             requiresSave: false
-            accent: "#BA8B44"
         }
 
         ListElement {
@@ -330,7 +263,6 @@ Item {
             subtitle: QT_TR_NOOP("Watch your recorded matches")
             detail: QT_TR_NOOP("Library")
             requiresSave: false
-            accent: "#6E5536"
         }
 
         ListElement {
@@ -339,7 +271,6 @@ Item {
             subtitle: QT_TR_NOOP("Learn to command in a guided first battle")
             detail: QT_TR_NOOP("Training")
             requiresSave: false
-            accent: "#D9A657"
         }
 
         ListElement {
@@ -348,7 +279,6 @@ Item {
             subtitle: QT_TR_NOOP("Review active orders")
             detail: QT_TR_NOOP("Orders")
             requiresSave: false
-            accent: "#BA8B44"
         }
 
         ListElement {
@@ -357,7 +287,6 @@ Item {
             subtitle: QT_TR_NOOP("Record the current campaign state")
             detail: QT_TR_NOOP("Archive")
             requiresSave: false
-            accent: "#6E5536"
         }
 
         ListElement {
@@ -366,7 +295,6 @@ Item {
             subtitle: QT_TR_NOOP("Return to a saved command")
             detail: QT_TR_NOOP("Return")
             requiresSave: false
-            accent: "#6E5536"
         }
 
         ListElement {
@@ -375,7 +303,6 @@ Item {
             subtitle: QT_TR_NOOP("Fight this battle again from the start")
             detail: QT_TR_NOOP("Again")
             requiresSave: false
-            accent: "#6E5536"
         }
 
         ListElement {
@@ -384,7 +311,6 @@ Item {
             subtitle: QT_TR_NOOP("Display, audio, and controls")
             detail: QT_TR_NOOP("Options")
             requiresSave: false
-            accent: "#6E5536"
         }
 
         ListElement {
@@ -393,7 +319,6 @@ Item {
             subtitle: QT_TR_NOOP("How selection, economy, buildings and armies work")
             detail: QT_TR_NOOP("Help")
             requiresSave: false
-            accent: "#6E5536"
         }
 
         ListElement {
@@ -402,7 +327,6 @@ Item {
             subtitle: QT_TR_NOOP("Abandon this battle and return to the war table")
             detail: QT_TR_NOOP("Abandon")
             requiresSave: false
-            accent: "#8E2520"
         }
 
         ListElement {
@@ -411,7 +335,6 @@ Item {
             subtitle: QT_TR_NOOP("Leave the war table")
             detail: QT_TR_NOOP("Retire")
             requiresSave: false
-            accent: "#8E2520"
         }
     }
 
@@ -439,7 +362,7 @@ Item {
 
         anchors.fill: parent
         clip: true
-        visible: !root.game_started
+        visible: !root.game_started && !Design.Theme.highContrast
 
         Item {
             id: backdrop
@@ -514,22 +437,22 @@ Item {
 
             GradientStop {
                 position: 0
-                color: "#DB0B0806"
+                color: Qt.alpha(root.ink, 0.86)
             }
 
             GradientStop {
-                position: root.compact ? 0.75 : 0.34
-                color: "#C40B0806"
+                position: root.compact ? 0.75 : 0.29
+                color: Qt.alpha(root.ink, root.game_started || Design.Theme.highContrast ? 0.99 : 0.86)
             }
 
             GradientStop {
-                position: root.compact ? 0.92 : 0.62
-                color: "#570B0806"
+                position: root.compact ? 0.92 : 0.60
+                color: Qt.alpha(root.ink, root.compact || root.game_started ? 0.62 : 0.04)
             }
 
             GradientStop {
                 position: 1
-                color: "#140B0806"
+                color: Qt.alpha(root.ink, 0.08)
             }
         }
     }
@@ -539,22 +462,22 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: "#800B0806"
+                color: Qt.alpha(root.ink, 0.17)
             }
 
             GradientStop {
                 position: 0.34
-                color: "#000B0806"
+                color: Qt.alpha(root.ink, 0.00)
             }
 
             GradientStop {
-                position: 0.76
-                color: "#400B0806"
+                position: 0.62
+                color: Qt.alpha(root.ink, 0.12)
             }
 
             GradientStop {
                 position: 1
-                color: "#D90B0806"
+                color: Qt.alpha(root.ink, 0.97)
             }
         }
     }
@@ -578,82 +501,6 @@ Item {
         onHeightChanged: requestPaint()
     }
 
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        height: 2
-        transform: Scale {
-            origin.x: root.width / 2
-            xScale: root.LayoutMirroring.enabled ? -1 : 1
-        }
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-
-            GradientStop {
-                position: 0
-                color: Theme.accentBright
-            }
-
-            GradientStop {
-                position: 0.55
-                color: root.bronze
-            }
-
-            GradientStop {
-                position: 1
-                color: "#00000000"
-            }
-        }
-        opacity: 0.9
-    }
-
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 1
-        color: root.bronze
-        opacity: 0.35
-    }
-
-    // Keep the command surface fixed while the painted landscape moves behind it.
-    Rectangle {
-        id: commandPanel
-
-        readonly property int overhang: Math.min(24, root.side_margin - 7)
-
-        x: stage.x + commandColumn.x - overhang
-        y: stage.y - Math.min(24, root.top_margin - 5)
-        width: commandColumn.width + 2 * overhang
-        height: root.height - y * 2
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Qt.alpha(Design.Theme.panelLeather, 0.94)
-            }
-
-            GradientStop {
-                position: 0.22
-                color: Qt.alpha(Design.Theme.panelIron, 0.93)
-            }
-
-            GradientStop {
-                position: 0.85
-                color: Qt.alpha(root.ink, 0.94)
-            }
-
-            GradientStop {
-                position: 1
-                color: Qt.alpha(Design.Theme.backgroundRaised, 0.96)
-            }
-        }
-
-        Design.IronInlay {
-            anchors.fill: parent
-        }
-    }
-
     RowLayout {
         id: stage
 
@@ -670,13 +517,13 @@ Item {
             Layout.fillHeight: true
             Layout.preferredWidth: root.compact ? stage.width : root.command_width
             Layout.maximumWidth: root.compact ? stage.width : root.command_width
-            spacing: Math.max(14, Math.min(26, root.height * 0.026))
+            spacing: root.short_screen ? 12 : Math.min(24, root.height * 0.024)
 
             Item {
                 id: titleBlock
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: (root.narrow || root.short_screen) ? 120 : 156
+                Layout.preferredHeight: (root.narrow || root.short_screen) ? 98 : 124
 
                 Column {
                     id: titleStack
@@ -684,7 +531,7 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: root.short_screen || root.narrow ? 3 : 6
+                    spacing: root.short_screen || root.narrow ? 6 : 12
                     opacity: 0
 
                     transform: Translate {
@@ -693,94 +540,23 @@ Item {
                         x: -26
                     }
 
-                    Row {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        height: 30
-                        spacing: root.narrow ? 6 : 11
-
-                        Image {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 28
-                            height: 28
-                            source: "qrc:/StandardOfIron/assets/visuals/emblems/rome.png"
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                            mipmap: false
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: qsTr("SPQR")
-                            color: Theme.accentBright
-                            font.pixelSize: root.narrow ? Design.Typography.caption : Design.Typography.label
-                            font.bold: true
-                            font.family: Design.Typography.displayFamily
-                            font.letterSpacing: root.narrow ? 1.5 : 3.2
-                        }
-
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 1
-                            height: 14
-                            color: root.bronze
-                            opacity: 0.7
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: qsTr("QART-HADAST")
-                            color: Theme.accentBright
-                            font.pixelSize: root.narrow ? Design.Typography.caption : Design.Typography.label
-                            font.bold: true
-                            font.family: Design.Typography.displayFamily
-                            font.letterSpacing: root.narrow ? 1.5 : 3.2
-                        }
-
-                        Image {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 28
-                            height: 28
-                            source: "qrc:/StandardOfIron/assets/visuals/emblems/cartaghe.png"
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                            mipmap: false
-                        }
-                    }
-
-                    Text {
+                    Design.IronHeading {
+                        objectName: "mainMenuTitle"
+                        anchors.left: parent.left
                         width: parent.width
-                        height: (root.narrow || root.short_screen) ? 44 : 62
                         text: qsTr("STANDARD OF IRON")
-                        color: Design.Theme.textPrimary
-                        style: Text.Raised
-                        styleColor: root.ink
-                        font.family: Design.Typography.titleFamily
-                        font.capitalization: Font.AllUppercase
-                        font.pixelSize: Design.Typography.display((root.narrow || root.short_screen) ? 42 : 54)
-                        font.weight: Design.Typography.bold
-                        font.hintingPreference: Design.Typography.titleHinting
-                        font.kerning: true
-                        font.letterSpacing: root.narrow ? Design.Typography.trackingTitle : Design.Typography.trackingHero
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: 16
-                        elide: Text.ElideRight
-                        maximumLineCount: 1
-                    }
-
-                    LaurelRule {
-                        width: parent.width
-                        height: 16
+                        pixelSize: Design.Typography.display((root.narrow || root.short_screen) ? 38 : 48)
+                        padding: Math.round(pixelSize * 0.42)
                     }
 
                     Text {
                         width: parent.width
                         text: qsTr("Rome and Carthage at the edge of empire")
-                        horizontalAlignment: Text.AlignHCenter
-                        color: Theme.textSubLite
-                        font.pixelSize: root.narrow ? Design.Typography.caption : Design.Typography.label
-                        font.letterSpacing: 0.8
+                        horizontalAlignment: Text.AlignLeft
+                        color: Design.Theme.textSecondary
+                        font.family: Design.Typography.family
+                        font.italic: true
+                        font.pixelSize: root.narrow ? Design.Typography.label : Design.Typography.bodyLarge
                         elide: Text.ElideRight
                         maximumLineCount: 1
                     }
@@ -847,30 +623,14 @@ Item {
                     required property string section
 
                     width: commandList.width - commandList.gutter
-                    height: section === "utility" ? 28 : 22
+                    height: section === "utility" ? root.section_height : 0
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.topMargin: section === "utility" ? 8 : 2
-                        anchors.bottomMargin: 2
-                        spacing: 10
-
-                        Text {
-                            text: section === "play" ? (root.game_started ? qsTr("COMMAND") : qsTr("CAMPAIGN & BATTLE")) : qsTr("ARCHIVE & OPTIONS")
-                            color: Design.Theme.textDisabled
-                            font.family: Design.Typography.family
-                            font.pixelSize: Design.Typography.scaled(11)
-                            font.bold: true
-                            font.letterSpacing: 1.8
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            height: 1
-                            color: Design.Theme.borderSubtle
-                            opacity: 0.7
-                        }
+                    Design.IronRule {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: section === "utility"
+                        strong: false
                     }
                 }
 
@@ -892,7 +652,6 @@ Item {
                     required property string subtitle
                     required property string detail
                     required property bool requiresSave
-                    required property string accent
                     required property string section
 
                     readonly property bool is_primary_tier: section === "play"
@@ -904,12 +663,12 @@ Item {
                     readonly property bool hovered: menuMouse.containsMouse && item_enabled
                     readonly property bool pressed: menuMouse.pressed && item_enabled
                     readonly property bool recommends_tutorial: idStr === "tutorial" && root.tutorial_pending
-                    readonly property bool show_description: is_primary_tier ? (height >= Design.Typography.bodyLarge + Design.Typography.caption + 12) : (commandItem.selected && height >= Design.Typography.body + Design.Typography.caption + 8)
+                    readonly property bool show_description: commandItem.selected && is_primary_tier && height >= 44
                     readonly property bool tight_description: show_description && height < 52
 
                     width: commandList.width - commandList.gutter
                     height: is_primary_tier ? root.command_row_height : root.utility_row_height
-                    opacity: item_enabled ? 1 : 0.36
+                    opacity: item_enabled ? 1 : 0.52
 
                     Behavior on height  {
                         NumberAnimation {
@@ -937,133 +696,33 @@ Item {
                             x: 30
                         }
 
-                        Rectangle {
+                        Design.IronRowFace {
                             anchors.fill: parent
-                            radius: Design.Metrics.radiusSmall
-                            border.width: 1
-                            border.color: commandItem.selected ? Design.Theme.focus : (commandItem.hovered ? Design.Theme.borderStrong : (commandItem.is_primary_tier ? Design.Theme.borderSubtle : Qt.alpha(Design.Theme.borderSubtle, 0.55)))
-
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-
-                                GradientStop {
-                                    position: 0
-                                    color: commandItem.selected ? Qt.darker(Design.Theme.selection, 1.32) : (commandItem.is_primary_tier ? Design.Theme.panelLeather : Qt.alpha(Design.Theme.panelIron, 0.72))
-                                }
-
-                                GradientStop {
-                                    position: 0.55
-                                    color: commandItem.selected ? Qt.darker(Design.Theme.selection, 2.7) : (commandItem.is_primary_tier ? Qt.alpha(Design.Theme.panelIron, 0.92) : Qt.alpha(Design.Theme.backgroundDeep, 0.62))
-                                }
-
-                                GradientStop {
-                                    position: 1
-                                    color: Qt.alpha(root.ink, commandItem.is_primary_tier ? 0.84 : 0.55)
-                                }
-                            }
-
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: 3
-                                visible: commandItem.selected
-                                color: "transparent"
-                                border.color: Qt.alpha(Design.Theme.focus, 0.42)
-                            }
-
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: 1
-                                gradient: Gradient {
-                                    GradientStop {
-                                        position: 0
-                                        color: Qt.alpha(Design.Theme.focus, commandItem.pressed ? 0 : 0.13)
-                                    }
-
-                                    GradientStop {
-                                        position: 0.45
-                                        color: "transparent"
-                                    }
-
-                                    GradientStop {
-                                        position: 1
-                                        color: Qt.alpha(root.ink, commandItem.pressed ? 0.7 : 0.34)
-                                    }
-                                }
-                            }
-
-                            // Enamel at the spine ties the wax seal to its command.
-                            Rectangle {
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                anchors.left: parent.left
-                                anchors.margins: 3
-                                width: commandItem.selected ? 5 : 3
-                                color: commandItem.selected ? Design.Theme.focus : commandItem.accent
-
-                                Behavior on width  {
-                                    NumberAnimation {
-                                        duration: Design.Motion.fast
-                                    }
-                                }
-                            }
-
-                            Behavior on border.color  {
-                                ColorAnimation {
-                                    duration: Design.Motion.normal
-                                }
-                            }
+                            visible: commandItem.selected || commandItem.hovered
+                            selected: commandItem.selected
+                            hovered: commandItem.hovered
+                            pressed: commandItem.pressed
                         }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 14
+                            anchors.leftMargin: 10
                             anchors.rightMargin: 16
                             anchors.topMargin: 2
                             anchors.bottomMargin: 2
-                            spacing: 13
+                            spacing: 10
 
-                            Rectangle {
-                                readonly property int diameter: commandItem.is_primary_tier ? Math.min(commandItem.height - 10, root.primary_seal_size) : root.utility_seal_size
-
-                                Layout.preferredWidth: diameter
-                                Layout.preferredHeight: diameter
+                            Item {
+                                Layout.preferredWidth: commandItem.is_primary_tier ? 22 : 18
+                                Layout.preferredHeight: 16
                                 Layout.alignment: Qt.AlignVCenter
-                                radius: diameter / 2
-                                opacity: commandItem.is_primary_tier || commandItem.selected ? 1.0 : 0.72
-                                gradient: Gradient {
-                                    GradientStop {
-                                        position: 0
-                                        color: commandItem.selected ? Design.Theme.textPrimary : Qt.darker(commandItem.accent, 1.25)
-                                    }
 
-                                    GradientStop {
-                                        position: 0.6
-                                        color: commandItem.selected ? Design.Theme.focus : Qt.darker(commandItem.accent, 2.8)
-                                    }
-
-                                    GradientStop {
-                                        position: 1
-                                        color: commandItem.selected ? root.bronze : root.ink
-                                    }
-                                }
-                                border.color: commandItem.selected ? root.ink : root.bronze
-                                visible: !root.narrow || commandItem.width > 330
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    anchors.margins: 3
-                                    radius: width / 2
-                                    color: "transparent"
-                                    border.color: commandItem.selected ? root.bronze : Qt.alpha(root.bronze, 0.42)
-                                }
-
-                                Text {
+                                Design.IronHedera {
                                     anchors.centerIn: parent
-                                    text: Design.Numerals.ordinal(commandItem.index)
-                                    color: commandItem.selected ? root.ink : Design.Theme.textSecondary
-                                    font.family: sealMetrics.font.family
-                                    font.pixelSize: root.seal_font_size
-                                    font.bold: true
+                                    width: parent.width
+                                    height: Math.round(width * 0.74)
+                                    visible: commandItem.selected
+                                    color: Design.Theme.accent
                                 }
                             }
 
@@ -1072,14 +731,19 @@ Item {
                                 Layout.fillHeight: true
                                 spacing: 0
 
+                                Item {
+                                    Layout.fillHeight: true
+                                }
+
                                 Text {
                                     Layout.fillWidth: true
                                     text: qsTr(commandItem.title)
-                                    color: commandItem.selected ? Design.Theme.textPrimary : Theme.textBright
+                                    color: commandItem.selected ? Design.Theme.focus : (commandItem.is_primary_tier ? Design.Theme.textPrimary : Design.Theme.textSecondary)
+                                    style: commandItem.selected ? Text.Sunken : Text.Normal
+                                    styleColor: Qt.rgba(0, 0, 0, 0.85)
                                     font.family: Design.Typography.displayFamily
-                                    font.pixelSize: commandItem.tight_description ? Design.Typography.scaled(17) : (root.narrow || root.command_row_height < 56 ? Design.Typography.bodyLarge : Design.Typography.subheading)
+                                    font.pixelSize: commandItem.is_primary_tier ? (root.narrow || root.command_row_height < 56 ? Design.Typography.bodyLarge : Design.Typography.subheading) : Design.Typography.body
                                     font.bold: true
-                                    font.letterSpacing: Design.Typography.trackingTitle
                                     elide: Text.ElideRight
                                     maximumLineCount: 1
                                 }
@@ -1089,70 +753,30 @@ Item {
                                     objectName: "menuCommandDescription"
                                     visible: commandItem.show_description
                                     text: commandItem.idStr === "continue" && root.continue_label !== "" ? root.continue_label : qsTr(commandItem.subtitle)
-                                    color: commandItem.selected ? Design.Theme.focus : Design.Theme.textSecondary
+                                    color: commandItem.selected ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                                    font.family: Design.Typography.family
+                                    font.italic: true
                                     font.pixelSize: root.narrow || commandItem.height < 56 ? Design.Typography.caption : Design.Typography.label
                                     elide: Text.ElideRight
                                     maximumLineCount: 1
                                 }
-                            }
 
-                            Rectangle {
-                                Layout.alignment: Qt.AlignVCenter
-                                Layout.preferredWidth: detailLabel.implicitWidth + 16
-                                Layout.maximumWidth: commandItem.width * 0.3
-                                Layout.preferredHeight: detailLabel.implicitHeight + 5
-                                visible: commandItem.width > 400
-                                radius: 2
-                                color: commandItem.recommends_tutorial ? Qt.darker(commandItem.accent, 1.9) : Qt.alpha(root.ink, 0.4)
-                                border.color: commandItem.recommends_tutorial || commandItem.selected ? Design.Theme.focus : Qt.alpha(root.bronze, 0.6)
-
-                                Text {
-                                    id: detailLabel
-
-                                    anchors.centerIn: parent
-                                    width: parent.width - 12
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: (commandItem.recommends_tutorial ? qsTr("Start here") : qsTr(commandItem.detail)).toUpperCase()
-                                    color: commandItem.recommends_tutorial || commandItem.selected ? Design.Theme.focus : Design.Theme.textSecondary
-                                    font.pixelSize: Design.Typography.caption
-                                    font.bold: commandItem.recommends_tutorial
-                                    font.letterSpacing: Design.Typography.trackingTitle
-                                    elide: Text.ElideRight
+                                Item {
+                                    Layout.fillHeight: true
                                 }
                             }
 
-                            Item {
-                                objectName: "mainMenuRowChevron"
+                            // Only the advice that matters gets a word at the end of
+                            // the line; the rest of the commands need no tag.
+                            Text {
                                 Layout.alignment: Qt.AlignVCenter
-                                Layout.preferredWidth: 12
-                                Layout.preferredHeight: 16
-                                opacity: commandItem.selected ? 1 : 0.65
-                                transform: Scale {
-                                    origin.x: 6
-                                    xScale: root.LayoutMirroring.enabled ? -1 : 1
-                                }
-
-                                Repeater {
-                                    model: 2
-
-                                    Rectangle {
-                                        required property int index
-
-                                        x: commandItem.selected ? 5 : 2
-                                        y: index === 0 ? 5 : 10
-                                        width: 9
-                                        height: 2
-                                        rotation: index === 0 ? 40 : -40
-                                        color: commandItem.selected ? Design.Theme.focus : root.bronze
-
-                                        Behavior on x  {
-                                            NumberAnimation {
-                                                duration: Design.Motion.normal
-                                                easing.type: Easing.OutCubic
-                                            }
-                                        }
-                                    }
-                                }
+                                visible: commandItem.recommends_tutorial
+                                text: qsTr("Start here")
+                                color: Design.Theme.accent
+                                font.family: Design.Typography.displayFamily
+                                font.italic: false
+                                font.bold: true
+                                font.pixelSize: Design.Typography.label
                             }
                         }
                     }
@@ -1229,45 +853,13 @@ Item {
                 Repeater {
                     model: root.game_started ? ["navigate", "confirm", "resume"] : ["navigate", "confirm"]
 
-                    delegate: GridLayout {
+                    delegate: Design.IronKeyHint {
                         required property string modelData
 
-                        Layout.minimumWidth: hintKey.implicitWidth + 12
                         Layout.maximumWidth: implicitWidth
-                        columns: hintRow.stacked ? 1 : 2
-                        columnSpacing: 7
-                        rowSpacing: 2
-
-                        Rectangle {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: hintKey.implicitWidth + 12
-                            Layout.preferredHeight: 18
-                            radius: 2
-                            color: "#99120D09"
-                            border.width: 1
-                            border.color: Qt.rgba(0.65, 0.49, 0.28, 0.45)
-
-                            Text {
-                                id: hintKey
-
-                                anchors.centerIn: parent
-                                text: modelData === "navigate" ? "↑ ↓" : (modelData === "confirm" ? qsTr("Enter") : qsTr("Esc"))
-                                color: Theme.textSubLite
-                                font.pixelSize: Design.Typography.caption
-                                font.bold: true
-                                font.letterSpacing: 1
-                            }
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            text: modelData === "navigate" ? qsTr("Navigate") : (modelData === "confirm" ? qsTr("Confirm") : qsTr("Resume battle"))
-                            color: Design.Theme.textSecondary
-                            font.pixelSize: Design.Typography.caption
-                            font.letterSpacing: 0.6
-                        }
+                        stacked: hintRow.stacked
+                        key: modelData === "navigate" ? "↑ ↓" : (modelData === "confirm" ? qsTr("Enter") : qsTr("Esc"))
+                        action: modelData === "navigate" ? qsTr("Navigate") : (modelData === "confirm" ? qsTr("Confirm") : qsTr("Resume battle"))
                     }
                 }
 
@@ -1289,107 +881,10 @@ Item {
                 spacing: 0
                 opacity: 0
 
+                // Leave the battlefield visible above the two commanders.
                 Item {
-                    id: crestFrame
-
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-
-                    readonly property real crest_size: Math.min(parent.width * 0.8, crestFrame.height * 0.8, 385)
-
-                    Canvas {
-                        id: crestGlow
-
-                        anchors.centerIn: crest
-                        width: crestFrame.crest_size * 1.75
-                        height: crestFrame.crest_size * 1.75
-                        onPaint: {
-                            var ctx = getContext("2d");
-                            ctx.clearRect(0, 0, width, height);
-                            var grad = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, width / 2);
-                            grad.addColorStop(0, "rgba(226,168,88,0.30)");
-                            grad.addColorStop(0.42, "rgba(178,116,54,0.14)");
-                            grad.addColorStop(1, "rgba(178,116,54,0)");
-                            ctx.fillStyle = grad;
-                            ctx.beginPath();
-                            ctx.arc(width / 2, height / 2, width / 2, 0, Math.PI * 2);
-                            ctx.fill();
-                        }
-                        Component.onCompleted: requestPaint()
-                        onWidthChanged: requestPaint()
-                        onHeightChanged: requestPaint()
-
-                        SequentialAnimation on opacity  {
-                            running: root.ambient_motion
-                            loops: Animation.Infinite
-
-                            NumberAnimation {
-                                from: 0.72
-                                to: 1
-                                duration: 3200
-                                easing.type: Easing.InOutSine
-                            }
-
-                            NumberAnimation {
-                                from: 1
-                                to: 0.72
-                                duration: 3200
-                                easing.type: Easing.InOutSine
-                            }
-                        }
-                    }
-
-                    Design.IronWreath {
-                        anchors.centerIn: parent
-                        width: Math.min(crestFrame.width, crestFrame.height, 510)
-                        height: width
-                    }
-
-                    Image {
-                        id: crest
-
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: crestFrame.crest_size
-                        height: crestFrame.crest_size
-                        source: "qrc:/StandardOfIron/assets/visuals/standard_of_iron.png"
-                        fillMode: Image.PreserveAspectFit
-                        asynchronous: true
-                        smooth: true
-                        mipmap: false
-
-                        transform: Translate {
-                            id: crestBob
-                        }
-
-                        SequentialAnimation {
-                            running: root.ambient_motion
-                            loops: Animation.Infinite
-
-                            NumberAnimation {
-                                target: crestBob
-                                property: "y"
-                                from: -5
-                                to: 5
-                                duration: 5200
-                                easing.type: Easing.InOutSine
-                            }
-
-                            NumberAnimation {
-                                target: crestBob
-                                property: "y"
-                                from: 5
-                                to: -5
-                                duration: 5200
-                                easing.type: Easing.InOutSine
-                            }
-                        }
-                    }
-                }
-
-                LaurelRule {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 26
                 }
 
                 Text {
@@ -1403,9 +898,9 @@ Item {
                     font.capitalization: Font.AllUppercase
                     font.hintingPreference: Design.Typography.titleHinting
                     font.kerning: true
-                    font.pixelSize: Design.Typography.bodyLarge
+                    font.pixelSize: Design.Typography.heading
                     font.bold: true
-                    font.letterSpacing: 3
+                    font.letterSpacing: Design.Typography.trackingTitle
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: Design.Typography.caption
                     horizontalAlignment: Text.AlignHCenter
@@ -1421,12 +916,9 @@ Item {
                     Rectangle {
                         objectName: "mainMenuTaglineScrim"
                         anchors.centerIn: parent
-                        width: Math.min(parent.width, taglineText.contentWidth + 28)
+                        width: Math.min(parent.width, taglineText.contentWidth + 48)
                         height: parent.height
-                        radius: 2
-                        color: Qt.alpha(root.ink, 0.8)
-                        border.width: 1
-                        border.color: Qt.rgba(root.bronze.r, root.bronze.g, root.bronze.b, 0.25)
+                        color: Qt.alpha(root.ink, 0.74)
                     }
 
                     Text {
@@ -1439,11 +931,10 @@ Item {
                         anchors.leftMargin: 14
                         anchors.rightMargin: 14
                         text: qsTr("Legions, war elephants, walled towns, and contested supply lines")
-                        color: Theme.textSubLite
-                        style: Text.Raised
-                        styleColor: root.ink
-                        font.pixelSize: Design.Typography.caption
-                        font.letterSpacing: 0.4
+                        color: Design.Theme.textPrimary
+                        font.family: Design.Typography.family
+                        font.italic: true
+                        font.pixelSize: Design.Typography.label
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
                         maximumLineCount: 3
@@ -1475,10 +966,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 268
                             Layout.preferredHeight: 82
-                            radius: 2
-                            color: plaque.hovered ? "#F0221710" : "#E0140E09"
-                            border.width: 1
-                            border.color: Qt.rgba(root.bronze.r, root.bronze.g, root.bronze.b, plaque.hovered ? 0.95 : 0.55)
+                            color: "transparent"
                             Accessible.role: Accessible.Button
                             Accessible.name: plaque.carthaginian ? qsTr("March with Hannibal Barca on The Barcid Road") : qsTr("Command Scipio's legions in a skirmish")
 
@@ -1505,29 +993,15 @@ Item {
                             ToolTip.delay: 450
                             ToolTip.text: plaque.Accessible.name
 
-                            Behavior on color  {
-                                ColorAnimation {
-                                    duration: Design.Motion.fast
-                                }
-                            }
-
                             Rectangle {
                                 anchors.fill: parent
-                                anchors.margins: 4
-                                border.color: Qt.alpha(root.bronze, 0.46)
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
+                                color: Qt.alpha(root.ink, 0.73)
+                            }
 
-                                    GradientStop {
-                                        position: 0
-                                        color: Qt.alpha(Design.FactionTheme.accentFor(plaque.carthaginian ? "carthage" : "roman_republic"), 0.38)
-                                    }
-
-                                    GradientStop {
-                                        position: 1
-                                        color: "transparent"
-                                    }
-                                }
+                            Design.IronRowFace {
+                                anchors.fill: parent
+                                hovered: plaque.hovered
+                                pressed: plaqueMouse.pressed
                             }
 
                             RowLayout {
@@ -1539,41 +1013,16 @@ Item {
                                     Layout.preferredWidth: Math.max(40, Math.min(58, plaque.width - 150))
                                     Layout.preferredHeight: Layout.preferredWidth
                                     visible: plaque.width >= 190
-                                    radius: 1
-                                    color: "#0C0806"
-                                    border.width: 1
-                                    border.color: root.bronze
+                                    color: root.ink
 
                                     Image {
                                         id: portrait
 
                                         anchors.fill: parent
-                                        anchors.margins: 2
-                                        source: "qrc:/StandardOfIron/assets/visuals/" + plaque.modelData + ".png"
+                                        source: "qrc:/assets/visuals/" + plaque.modelData + ".png"
                                         fillMode: Image.PreserveAspectCrop
                                         smooth: true
                                         mipmap: false
-                                    }
-
-                                    Rectangle {
-                                        anchors.fill: portrait
-                                        color: "#4A2A12"
-                                        opacity: 0.3
-                                    }
-
-                                    Rectangle {
-                                        anchors.fill: portrait
-                                        gradient: Gradient {
-                                            GradientStop {
-                                                position: 0
-                                                color: "#000C0806"
-                                            }
-
-                                            GradientStop {
-                                                position: 1
-                                                color: "#990C0806"
-                                            }
-                                        }
                                     }
                                 }
 
@@ -1584,27 +1033,21 @@ Item {
                                     Text {
                                         width: parent.width
                                         text: plaque.carthaginian ? qsTr("Hannibal Barca") : qsTr("Scipio Africanus")
-                                        color: Theme.textBright
+                                        color: Design.Theme.textPrimary
                                         font.family: Design.Typography.displayFamily
-                                        font.pixelSize: Design.Typography.caption
+                                        font.pixelSize: Design.Typography.body
                                         font.bold: true
                                         elide: Text.ElideRight
                                         maximumLineCount: 1
                                     }
 
-                                    Rectangle {
-                                        width: 26
-                                        height: 1
-                                        color: root.bronze
-                                        opacity: 0.7
-                                    }
-
                                     Text {
                                         width: parent.width
-                                        text: plaque.carthaginian ? (plaque.hovered ? qsTr("March Campaign  ›") : qsTr("CARTHAGE · Campaign  ›")) : (plaque.hovered ? qsTr("Play Skirmish  ›") : qsTr("ROME · Skirmish  ›"))
-                                        color: plaque.hovered ? Design.Theme.focus : Design.Theme.textSecondary
-                                        font.pixelSize: Design.Typography.caption
-                                        font.letterSpacing: 0.9
+                                        text: plaque.carthaginian ? qsTr("March the campaign") : qsTr("Fight a skirmish")
+                                        color: plaque.hovered ? Design.Theme.accent : Design.Theme.textSecondary
+                                        font.family: Design.Typography.family
+                                        font.italic: true
+                                        font.pixelSize: Design.Typography.label
                                         elide: Text.ElideRight
                                         maximumLineCount: 1
                                     }
@@ -1614,7 +1057,7 @@ Item {
                                     Layout.preferredWidth: 24
                                     Layout.preferredHeight: 24
                                     visible: plaque.width >= 250
-                                    source: plaque.carthaginian ? "qrc:/StandardOfIron/assets/visuals/emblems/cartaghe.png" : "qrc:/StandardOfIron/assets/visuals/emblems/rome.png"
+                                    source: plaque.carthaginian ? "qrc:/assets/visuals/emblems/cartaghe.png" : "qrc:/assets/visuals/emblems/rome.png"
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
                                     mipmap: false
@@ -1647,7 +1090,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: root.compact ? root.side_margin : 14
-        anchors.bottomMargin: root.compact ? commandPanel.y + 16 : 8
+        anchors.bottomMargin: root.compact ? root.top_margin : 8
         text: "v" + Qt.application.version
         color: Theme.textDim
         font.pixelSize: Design.Typography.caption

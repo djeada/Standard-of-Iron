@@ -99,7 +99,7 @@ auto segment_traverses_navigation_portal(const QVector3D& from,
                                          const QVector3D& to) -> bool {
   auto& terrain = Game::Map::TerrainService::instance();
   auto const* height_map = terrain.get_height_map();
-  if (height_map == nullptr) {
+  if (height_map == nullptr || !height_map->may_have_navigation_portals()) {
     return false;
   }
 
@@ -190,8 +190,8 @@ void pull_path_taut(Pathfinding& pathfinder,
            !segment_traverses_navigation_portal(from, to);
   };
 
-  std::vector<std::pair<float, float>> taut;
-  taut.reserve(path.size());
+  // Every chosen waypoint is at or ahead of the write cursor.
+  std::size_t written = 0U;
   QVector3D anchor(transform.position.x, 0.0F, transform.position.z);
   std::size_t index = 0;
   while (index < path.size()) {
@@ -203,11 +203,11 @@ void pull_path_taut(Pathfinding& pathfinder,
       }
       ++reach;
     }
-    taut.push_back(path[reach]);
+    path[written++] = path[reach];
     anchor = QVector3D(path[reach].first, 0.0F, path[reach].second);
     index = reach + 1U;
   }
-  path = std::move(taut);
+  path.resize(written);
 }
 
 } // namespace Game::Systems::MovementTargeting

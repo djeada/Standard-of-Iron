@@ -401,12 +401,9 @@ TEST(CommanderControlRegressionTest, CommanderCameraUsesChaseOffsetView) {
   EXPECT_TRUE(contains(source, "QVector3D const flat_forward("));
   EXPECT_TRUE(contains(source, "pivot + orbit_back * m_framing_current.back"));
 
-  EXPECT_TRUE(
-      contains(source,
-               "QVector3D const free_look_target =\n"
-               "      eye_desired + forward_vec * m_framing_current.distance;"));
-
-  EXPECT_TRUE(contains(source, "target_desired -= orbit_up *"));
+  EXPECT_TRUE(contains(source, "forward_vec * m_framing_current.distance -"));
+  EXPECT_TRUE(contains(source, "orbit_up * ((m_framing_current.look_drop"));
+  EXPECT_TRUE(contains(source, "target_desired = eye_desired + free_ray"));
   EXPECT_FALSE(contains(source, "target_desired = pivot + forward_vec"));
 
   EXPECT_TRUE(contains(
@@ -631,24 +628,24 @@ TEST(CommanderControlRegressionTest,
   ASSERT_FALSE(fpv_overlay_source.empty());
   ASSERT_FALSE(damage_numbers_source.empty());
 
-  EXPECT_TRUE(contains(fpv_overlay_source, "id: lockBrackets"));
-  EXPECT_TRUE(contains(fpv_overlay_source, "id: combatFrame"));
+  EXPECT_TRUE(contains(fpv_overlay_source, "id: focusMarker"));
+  EXPECT_TRUE(contains(fpv_overlay_source, "id: incomingStrike"));
 
   EXPECT_FALSE(contains(fpv_overlay_source, "id: punishPulseRing"));
   EXPECT_FALSE(contains(fpv_overlay_source, "id: finisherBurst"));
-  EXPECT_TRUE(contains(fpv_overlay_source, "id: attackSweep"));
+  EXPECT_TRUE(contains(fpv_overlay_source, "id: hitMarker"));
   EXPECT_TRUE(contains(fpv_overlay_source, "id: dodgeTrail"));
   EXPECT_TRUE(contains(fpv_overlay_source, "id: guardBreakShock"));
   EXPECT_TRUE(contains(fpv_overlay_source,
                        "id: perfectGuardFlash\n        anchors.centerIn: parent"));
   EXPECT_TRUE(contains(fpv_overlay_source,
-                       "id: combatEntryFlash\n        anchors.centerIn: parent"));
+                       "id: combatEntryFlash\n            anchors.centerIn: parent"));
   EXPECT_TRUE(contains(fpv_overlay_source,
                        "id: guardBreakShock\n        anchors.centerIn: parent"));
   EXPECT_FALSE(contains(fpv_overlay_source,
                         "id: perfectGuardFlash\n        anchors.fill: parent"));
   EXPECT_FALSE(contains(fpv_overlay_source,
-                        "id: combatEntryFlash\n        anchors.fill: parent"));
+                        "id: combatEntryFlash\n            anchors.fill: parent"));
   EXPECT_FALSE(contains(fpv_overlay_source,
                         "id: guardBreakShock\n        anchors.fill: parent"));
   EXPECT_TRUE(contains(fpv_overlay_source, "\"action\": \"commander.special_action\""));
@@ -677,12 +674,15 @@ TEST(CommanderControlRegressionTest, WorldAnchoredOverlaysShareOneProjectionCloc
   ASSERT_FALSE(projector_source.empty());
 
   EXPECT_TRUE(contains(hud_source, "id: worldProjector"));
-  EXPECT_EQ(3, occurrences(hud_source, "projector: worldProjector"))
-      << "the numbers layer, the FPV overlay and the tutorial markers all hang "
-         "off the one clock";
+  constexpr const char* overlays[] = {"FloatingNumbers.qml",
+                                      "RpgFpvOverlay.qml",
+                                      "TutorialFocusOverlay.qml",
+                                      "MissionWaymark.qml",
+                                      "CommanderCombatMarks.qml"};
+  EXPECT_EQ(std::size(overlays), occurrences(hud_source, "projector: worldProjector"))
+      << "each world overlay must share the projector clock";
 
-  for (const char* overlay :
-       {"FloatingNumbers.qml", "RpgFpvOverlay.qml", "TutorialFocusOverlay.qml"}) {
+  for (const char* overlay : overlays) {
     const auto source = read_text(qml / overlay);
     ASSERT_FALSE(source.empty()) << overlay;
     EXPECT_FALSE(contains(source, "project_world"))
@@ -734,12 +734,8 @@ TEST(CommanderControlRegressionTest, FpvAttackAlwaysTriggersAnimationEvenWithNoT
   EXPECT_TRUE(contains(action_service,
                        "combat_state->animation_state = "
                        "Engine::Core::CombatAnimationState::Advance;"));
-  EXPECT_TRUE(contains(
-      source,
-      "if (attack_result.outcome == Engine::Core::CombatIntentOutcome::Accepted) {"))
-      << "a refused swing must not drop direct control; the reason belongs on "
-         "the intent queue";
-
+  EXPECT_TRUE(contains(action_service, "record_outcome(*attacker, result.outcome);"))
+      << "a refusal must be visible to the input queue";
   EXPECT_TRUE(
       contains(action_service, "combat_state->damage_dealt_this_swing = false;"));
   EXPECT_FALSE(contains(source, "target_comp->target_id = target_id;"));

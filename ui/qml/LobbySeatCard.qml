@@ -72,11 +72,15 @@ Rectangle {
 
     objectName: "lobbySeatCard"
     implicitHeight: content.implicitHeight + Design.Metrics.space12 * 2
-    radius: Design.Metrics.radiusSmall
-    color: seat.local ? Design.Theme.panelLeather : (is_closed ? Design.Theme.backgroundDeep : Design.Theme.backgroundRaised)
-    border.width: focused ? 2 : 1
-    border.color: focused ? Design.Theme.focus : (seat.local ? Design.Theme.accent : Design.Theme.borderSubtle)
+    color: "transparent"
     opacity: is_closed ? 0.52 : 1.0
+
+    // Your own seat is the chosen one; the seat in focus carries the ring.
+    Design.IronRowFace {
+        anchors.fill: parent
+        selected: seat.local
+        focusRing: focused
+    }
 
     MouseArea {
         anchors.fill: parent
@@ -109,12 +113,11 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Design.Metrics.space8
 
-            Rectangle {
+            Design.IronWell {
                 implicitWidth: 34
                 implicitHeight: 34
-                radius: 17
-                color: Design.Theme.backgroundDeep
-                border.color: root.faction_accent
+                edge: root.faction_accent
+                edgeWidth: Design.Metrics.borderFocus
                 visible: !root.is_closed
 
                 Image {

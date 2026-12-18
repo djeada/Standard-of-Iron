@@ -69,9 +69,8 @@ HintCard {
                 required property var modelData
                 required property int index
 
-                width: Design.Metrics.space8
-                height: Design.Metrics.space8
-                radius: height / 2
+                width: Design.Metrics.space16
+                height: Design.Metrics.space4
                 color: modelData.done ? Design.Theme.success : (index === root.stepIndex ? Design.Theme.accent : Design.Theme.borderStrong)
             }
         }

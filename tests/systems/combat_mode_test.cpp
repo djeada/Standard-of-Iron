@@ -2044,8 +2044,7 @@ TEST_F(CombatModeTest, RtsCommanderUsesTheSameAdvancedActionCatalog) {
   ASSERT_NE(definition, nullptr);
   EXPECT_TRUE(definition->commander_only);
   EXPECT_EQ(id, Game::Systems::CombatActions::CombatActionId::RpgSwordSlashLeft);
-  EXPECT_EQ(commander->combo_action_id, action->combat_action_id);
-  EXPECT_GT(commander->combo_window_remaining, 0.0F);
+  EXPECT_FALSE(commander->has_combo_contact());
 
   attack->melee_range = 0.25F;
   enemy->get_component<TransformComponent>()->position.z = 1.8F;
@@ -2809,7 +2808,7 @@ TEST_F(CombatModeTest, PerfectGuardNegatesDamageAndDoesNotConsumeCommanderComboS
   EXPECT_TRUE(attacker->has_component<StaggerComponent>());
   EXPECT_EQ(attacker_cmd->combo_step, 2);
   EXPECT_TRUE(attacker_cmd->power_strike_active);
-  EXPECT_FALSE(attacker_cmd->just_struck_enemy);
+  EXPECT_FALSE(attacker_cmd->has_combo_contact());
   EXPECT_GT(target_cmd->riposte_window_remaining, 0.0F);
   EXPECT_EQ(target_cmd->riposte_target_id, attacker->get_id());
   EXPECT_FLOAT_EQ(target_cmd->punish_window_remaining, 0.0F)
@@ -2896,7 +2895,7 @@ TEST_F(CombatModeTest, RtsDamageDoesNotReadCommanderGuardOrComboState) {
   EXPECT_FLOAT_EQ(target_cmd->posture, 95.0F);
   EXPECT_EQ(attacker_cmd->combo_step, 3);
   EXPECT_TRUE(attacker_cmd->power_strike_active);
-  EXPECT_FALSE(attacker_cmd->just_struck_enemy);
+  EXPECT_FALSE(attacker_cmd->has_combo_contact());
 }
 
 TEST_F(CombatModeTest, RpgCommanderAttackUsesCommanderComboOnFormationDamage) {
@@ -2914,13 +2913,16 @@ TEST_F(CombatModeTest, RpgCommanderAttackUsesCommanderComboOnFormationDamage) {
   target_unit->owner_id = 2;
 
   Game::Systems::RpgCombat::deal_commander_attack_damage(
-      world.get(), target, 20, attacker->get_id());
+      world.get(),
+      target,
+      20,
+      attacker->get_id(),
+      {.swing = AttackDirection::Overhead});
 
   EXPECT_EQ(target_unit->health, 46);
 
-  EXPECT_TRUE(attacker_cmd->just_struck_enemy);
+  EXPECT_TRUE(attacker_cmd->has_combo_contact());
   EXPECT_FALSE(attacker_cmd->power_strike_active);
-  EXPECT_TRUE(attacker_cmd->just_struck_enemy);
 }
 
 TEST_F(CombatModeTest, GuardBreakDropsGuardAndLetsTheBreakingHitThrough) {
@@ -4290,7 +4292,7 @@ TEST_F(CombatModeTest, AnUnblockableHeavyGoesStraightThroughARaisedGuard) {
        .damage_profile = heavy->damage});
 
   ASSERT_TRUE(result.attempted);
-  EXPECT_FALSE(result.damage.blocked)
+  EXPECT_FALSE(result.damage.blocked())
       << "a red-telegraphed heavy has to beat a raised guard, or the tell means "
          "nothing";
   EXPECT_LT(commander->get_component<UnitComponent>()->health, 100);
@@ -4324,7 +4326,7 @@ TEST_F(CombatModeTest, ARollAwayFromAnUnblockableHeavyStillBeatsIt) {
        .damage_profile = heavy->damage});
 
   ASSERT_TRUE(result.attempted);
-  EXPECT_TRUE(result.damage.dodged);
+  EXPECT_TRUE(result.damage.dodged());
   EXPECT_EQ(commander->get_component<UnitComponent>()->health, 100)
       << "the answer to an unblockable is the dodge; i-frames must still work";
 }
@@ -4376,7 +4378,7 @@ TEST_F(CombatModeTest, ARollThroughTheAttackerStillBeatsItsBlade) {
        .damage_profile = heavy->damage});
 
   ASSERT_TRUE(result.attempted);
-  EXPECT_TRUE(result.damage.dodged)
+  EXPECT_TRUE(result.damage.dodged())
       << "inside a crowd every roll is toward somebody; the i-frames have to hold "
          "whichever way the commander rolls";
   EXPECT_EQ(commander->get_component<UnitComponent>()->health, 100);
@@ -4409,7 +4411,7 @@ TEST_F(CombatModeTest, AnOrdinaryStrikeIsStillStoppedByTheGuard) {
        .damage_profile = light->damage});
 
   ASSERT_TRUE(result.attempted);
-  EXPECT_TRUE(result.damage.blocked);
+  EXPECT_TRUE(result.damage.blocked());
 }
 
 TEST_F(CombatModeTest, ContactSparksAreNeverStrandedAwayFromTheBodyTheyLandOn) {
@@ -4513,7 +4515,11 @@ TEST_F(CombatModeTest, SpearFinisherComboStepSelectsTheSpearFinisher) {
   auto* commander = make_fpv_spear_commander(*world, 0.0F, 0.0F);
   auto* commander_data = commander->get_component<CommanderComponent>();
   ASSERT_NE(commander_data, nullptr);
-  commander_data->combo_step = 3;
+  commander_data->combo_step = 2;
+  commander_data->combo_window_remaining = 0.3F;
+  auto* sweep = get_or_add_component<RpgCommanderActionComponent>(commander);
+  sweep->combat_action_id = static_cast<std::uint8_t>(
+      Game::Systems::CombatActions::CombatActionId::RpgSpearSweep);
   auto* enemy = make_enemy_soldier(*world, 0.0F, 2.0F);
 
   auto const result = Game::Systems::CombatActions::CombatActionService::request_attack(
@@ -4911,6 +4917,48 @@ TEST_F(CombatModeTest, TimedTraceFollowsVisibleFormationDamageCarrier) {
   EXPECT_EQ(contact.attacker_soldier_slot, 0U);
 }
 
+TEST_F(CombatModeTest, WarningGuardAndImpactUseTheSoldierSwingingAtTheCommander) {
+  namespace Combat = Game::Systems::RpgCombat;
+  auto* commander = make_fpv_commander(*world, 0.0F, 0.0F);
+  auto* health = commander->add_component<RpgHealthComponent>();
+  health->active = true;
+  auto* guard = commander->add_component<CommanderGuardComponent>();
+  guard->active = true;
+  guard->damage_multiplier = 0.0F;
+  auto* attacker = make_enemy_soldier(*world, 0.0F, -2.5F);
+  attacker->get_component<UnitComponent>()->render_individuals_per_unit_override = 6;
+  auto* ranks = attacker->add_component<FormationPresentationComponent>();
+  ranks->soldiers.resize(6);
+  for (std::uint16_t i = 0; i < ranks->soldiers.size(); ++i) {
+    ranks->soldiers[i].slot_index = i;
+    ranks->soldiers[i].alive = true;
+  }
+  auto& carrier = ranks->soldiers[2];
+  carrier.damage_carrier = true;
+  carrier.opponent_id = commander->get_id();
+  carrier.local_z = 4.0F;
+
+  auto const front = Combat::incoming_strike(*attacker, commander->get_id());
+  ASSERT_TRUE(front);
+  EXPECT_EQ(front->source.soldier_slot, 2U);
+  EXPECT_GT(front->source.position.z(), 0.0F);
+  auto const block = Combat::deal_damage_to_rpg_commander(
+      world.get(), commander, 12, attacker->get_id(), {}, QVector3D(0.0F, 1.0F, 0.2F));
+  EXPECT_TRUE(block.blocked());
+  EXPECT_NEAR(health->last_blow.bearing_degrees, 0.0F, 0.01F);
+
+  attacker->get_component<TransformComponent>()->position.z = 2.5F;
+  carrier.local_z = -4.0F;
+  auto const rear = Combat::incoming_strike(*attacker, commander->get_id());
+  ASSERT_TRUE(rear);
+  EXPECT_LT(rear->source.position.z(), 0.0F);
+  auto const hit = Combat::deal_damage_to_rpg_commander(
+      world.get(), commander, 12, attacker->get_id());
+  EXPECT_GT(hit.effective_damage, 0);
+  EXPECT_FALSE(hit.blocked());
+  EXPECT_NEAR(std::abs(health->last_blow.bearing_degrees), 180.0F, 0.01F);
+}
+
 TEST_F(CombatModeTest, CombatHitResolverRoutesCommanderActionContactToUnitDamage) {
   auto* commander = make_fpv_commander(*world, 0.0F, 0.0F);
   auto* attack = commander->get_component<AttackComponent>();
@@ -4933,7 +4981,7 @@ TEST_F(CombatModeTest, CombatHitResolverRoutesCommanderActionContactToUnitDamage
        .damage_profile = {}});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_EQ(result.raw_damage, 14);
   EXPECT_FLOAT_EQ(result.contact.relative_speed, 0.0F);
   EXPECT_EQ(result.contact.action_id,
@@ -4968,7 +5016,7 @@ TEST_F(CombatModeTest, CombatHitResolverAppliesAuthoredDamageMultiplier) {
        .damage_profile = definition->damage});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_EQ(result.raw_damage, 21);
   EXPECT_EQ(enemy->get_component<UnitComponent>()->health, 79);
 }
@@ -5031,7 +5079,7 @@ TEST_F(CombatModeTest, SpearThrustInterruptsFastMountedTarget) {
        .damage_profile = {}});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_TRUE(result.interrupted_charge);
   EXPECT_GE(result.contact.relative_speed, 5.5F);
   EXPECT_FALSE(movement->get_has_target());
@@ -5069,7 +5117,7 @@ TEST_F(CombatModeTest, UnbracedSpearThrustDoesNotInterruptFastMountedTarget) {
        .damage_profile = {}});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_FALSE(result.interrupted_charge);
   EXPECT_GE(result.contact.relative_speed, 5.5F);
   EXPECT_TRUE(movement->get_has_target());
@@ -5110,7 +5158,7 @@ TEST_F(CombatModeTest, HoldModeSpearBraceInterruptsFastMountedTarget) {
        .damage_profile = {}});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_TRUE(result.interrupted_charge);
   EXPECT_FALSE(movement->get_has_target());
   auto* stagger = cavalry->get_component<StaggerComponent>();
@@ -5185,7 +5233,7 @@ TEST_F(CombatModeTest, SpearThrustDoesNotInterruptSlowMountedTarget) {
        .damage_profile = {}});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_FALSE(result.interrupted_charge);
   EXPECT_TRUE(movement->get_has_target());
   EXPECT_EQ(cavalry->get_component<StaggerComponent>(), nullptr);
@@ -5253,7 +5301,7 @@ TEST_F(CombatModeTest, MountedChargeImpactKnocksDownAtHighSpeed) {
        .explicit_raw_damage = 20});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_TRUE(result.interrupted_charge);
   EXPECT_EQ(result.raw_damage, 25);
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 75);
@@ -5286,7 +5334,7 @@ TEST_F(CombatModeTest, MountedChargeImpactAtLowSpeedDoesNotStagger) {
        .explicit_raw_damage = 20});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_FALSE(result.interrupted_charge);
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 75);
   EXPECT_EQ(target->get_component<StaggerComponent>(), nullptr);
@@ -5311,7 +5359,7 @@ TEST_F(CombatModeTest, RunningRtsCavalryChargeKillsAndLaunchesInfantryOnce) {
        .damage_profile = definition->damage,
        .explicit_raw_damage = 18});
 
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_EQ(target_unit->health, 75);
   auto* casualties = target->get_component<SoldierCasualtyAnimationComponent>();
   ASSERT_NE(casualties, nullptr);
@@ -5349,7 +5397,7 @@ TEST_F(CombatModeTest, CatapultStoneLaunchesInfantryCasualties) {
                    .projectile_kind = Game::Systems::ProjectileKind::Stone},
        .explicit_raw_damage = 25});
 
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   auto* casualties = target->get_component<SoldierCasualtyAnimationComponent>();
   ASSERT_NE(casualties, nullptr);
   ASSERT_EQ(casualties->entries.size(), 2U);
@@ -5407,15 +5455,107 @@ TEST_F(CombatModeTest, HeldSpearsBraceAndKillHalfOfChargingCavalry) {
        .damage_profile = definition->damage,
        .explicit_raw_damage = 18});
 
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_EQ(attacker_unit->health, 50);
   EXPECT_EQ(target_unit->health, 100);
   auto* casualties = attacker->get_component<SoldierCasualtyAnimationComponent>();
   ASSERT_NE(casualties, nullptr);
   ASSERT_EQ(casualties->entries.size(), 5U);
-  EXPECT_TRUE(std::all_of(casualties->entries.begin(),
-                          casualties->entries.end(),
-                          [](auto const& entry) { return entry.launched; }));
+  EXPECT_TRUE(result.interrupted_charge);
+  EXPECT_TRUE(std::none_of(casualties->entries.begin(),
+                           casualties->entries.end(),
+                           [](auto const& entry) { return entry.launched; }));
+}
+
+TEST_F(CombatModeTest, HeldSpearsCheckAnOrderedChargeAtTheFirstOccupiedRank) {
+  auto* riders = make_mounted_attacker(*world, 0.0F, 0.0F);
+  auto* mounted_unit = riders->get_component<UnitComponent>();
+  mounted_unit->render_individuals_per_unit_override = 6;
+  auto* movement = riders->add_component<MovementComponent>();
+  movement->engage_manual_move(0.0F, 10.0F);
+  movement->set_manual_velocity(0.0F, 6.5F);
+  auto* ranks = riders->add_component<FormationPresentationComponent>();
+  ranks->soldiers.resize(6);
+  ranks->soldiers.back().world_velocity_z = 6.5F;
+  auto* wall = make_enemy_soldier(*world, 0.0F, 3.2F);
+  auto* defenders = wall->get_component<UnitComponent>();
+  defenders->spawn_type = Game::Units::SpawnType::Spearman;
+  defenders->render_individuals_per_unit_override = 12;
+  wall->get_component<TransformComponent>()->rotation.y = 180.0F;
+  auto* order = riders->add_component<AttackTargetComponent>();
+  order->target_id = wall->get_id();
+  order->should_chase = true;
+
+  // Without set spears the ordinary body hit is still out of reach.
+  auto const* impact = CombatActions::find_combat_action_definition(
+      CombatActions::CombatActionId::MountedChargeImpact);
+  ASSERT_NE(impact, nullptr);
+  EXPECT_EQ(CombatActions::find_body_impact_contact(*world, *riders, *impact).target_id,
+            0U);
+  wall->add_component<HoldModeComponent>();
+  auto const geometry = FormationCombat::contact_geometry(*riders, *wall);
+  ASSERT_TRUE(geometry.uses_formation_slots);
+  ASSERT_GT(geometry.surface_gap, 0.0F);
+  ASSERT_GT(geometry.center_distance,
+            impact->hit_shape.reach + impact->hit_shape.radius);
+  ASSERT_TRUE(
+      Combat::request_mounted_charge(*riders, MountedChargeIntentSource::Player));
+
+  Combat::process_combat_state(world.get(), 1.0F / 60.0F);
+
+  auto const* charge = riders->get_component<MountedChargeComponent>();
+  ASSERT_NE(charge, nullptr);
+  EXPECT_EQ(charge->state, MountedChargeState::Cooldown) << geometry.surface_gap;
+  EXPECT_EQ(charge->last_cancel_reason, MountedChargeCancelReason::Interrupted);
+  EXPECT_EQ(charge->last_impact_target_id, wall->get_id());
+  EXPECT_FALSE(movement->get_has_target());
+  EXPECT_FLOAT_EQ(movement->get_vz(), 0.0F);
+  EXPECT_FLOAT_EQ(ranks->soldiers.back().world_velocity_z, 0.0F);
+  EXPECT_FLOAT_EQ(movement->get_goal_y(), 0.0F);
+  EXPECT_EQ(mounted_unit->health, 50);
+  EXPECT_EQ(defenders->health, 100);
+
+  auto const query_context = Combat::build_combat_query_context(world.get());
+  Combat::process_attacks(world.get(), query_context, 1.0F / 60.0F);
+  // The survivors press on into the ranks, without a second impact.
+  EXPECT_TRUE(movement->get_has_target());
+  Combat::process_combat_state(world.get(), 0.35F);
+  EXPECT_EQ(mounted_unit->health, 50);
+  EXPECT_EQ(defenders->health, 100);
+}
+
+TEST_F(CombatModeTest, SameSpearWallRequiresAFreshRunUpAfterACheckedCharge) {
+  auto* riders = make_mounted_attacker(*world, 0.0F, 0.0F);
+  auto* unit = riders->get_component<UnitComponent>();
+  unit->render_individuals_per_unit_override = 8;
+  auto* movement = riders->add_component<MovementComponent>();
+  auto* wall = make_enemy_soldier(*world, 0.0F, 1.2F);
+  wall->get_component<UnitComponent>()->spawn_type = Game::Units::SpawnType::Spearman;
+  wall->add_component<HoldModeComponent>();
+  auto gallop = [&] {
+    movement->set_manual_velocity(0.0F, 6.5F);
+    Combat::process_combat_state(world.get(), 1.0F / 60.0F);
+  };
+  gallop();
+  ASSERT_EQ(unit->health, 50);
+  auto const* charge = riders->get_component<MountedChargeComponent>();
+  ASSERT_NE(charge, nullptr);
+  Combat::process_combat_state(world.get(), charge->cooldown_duration + 0.05F);
+  ASSERT_EQ(charge->state, MountedChargeState::Ready);
+
+  // The melee pursuit can reissue a fast move without a new approach.
+  gallop();
+  EXPECT_EQ(unit->health, 50);
+  EXPECT_EQ(charge->state, MountedChargeState::Ready);
+
+  EXPECT_FALSE(charge->intent_requested);
+  auto* position = riders->get_component<TransformComponent>();
+  position->position.z = -9.0F;
+  gallop();
+  position->position.z = 0.0F;
+  gallop();
+  EXPECT_EQ(unit->health, 25);
+  EXPECT_EQ(charge->state, MountedChargeState::Cooldown);
 }
 
 TEST_F(CombatModeTest, HorseArchersCannotEnterMountedChargeImpact) {
@@ -5668,8 +5808,8 @@ TEST_F(CombatModeTest, CombatHitResolverUsesCommanderGuardForCommanderTarget) {
        .damage_profile = {}});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_FALSE(result.applied);
-  EXPECT_TRUE(result.damage.perfect_guarded);
+  EXPECT_FALSE(result.applied());
+  EXPECT_TRUE(result.damage.perfect_guarded());
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 100);
   EXPECT_TRUE(attacker->has_component<StaggerComponent>());
   EXPECT_EQ(attacker_cmd->combo_step, 2);
@@ -5706,9 +5846,9 @@ TEST_F(CombatModeTest, NormalCommanderBlockPreventsHealthDamageAtWeaponContact) 
        .explicit_raw_damage = 18});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_FALSE(result.applied);
-  EXPECT_TRUE(result.damage.blocked);
-  EXPECT_FALSE(result.damage.guard_broken);
+  EXPECT_FALSE(result.applied());
+  EXPECT_TRUE(result.damage.blocked());
+  EXPECT_FALSE(result.damage.guard_broken());
   EXPECT_EQ(result.damage.effective_damage, 0);
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 100);
   EXPECT_GT(target_cmd->posture, 0.0F);
@@ -5748,7 +5888,7 @@ TEST_F(CombatModeTest, CombatHitResolverAppliesAuthoredPostureDamageToCommander)
        .damage_profile = definition->damage});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_EQ(result.raw_damage, 15);
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 85);
   EXPECT_FLOAT_EQ(target_cmd->posture, definition->damage.posture_damage);
@@ -5786,9 +5926,9 @@ TEST_F(CombatModeTest, CombatHitResolverAppliesAuthoredGuardPressure) {
        .damage_profile = definition->damage});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
-  EXPECT_TRUE(result.damage.guard_broken);
-  EXPECT_FALSE(result.damage.blocked);
+  EXPECT_TRUE(result.applied());
+  EXPECT_TRUE(result.damage.guard_broken());
+  EXPECT_FALSE(result.damage.blocked());
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 85);
   EXPECT_FALSE(guard->active);
   EXPECT_TRUE(guard->rearm_requires_release);
@@ -5821,8 +5961,8 @@ TEST_F(CombatModeTest, CommanderActionContactMissesABodyRollingAwayFromIt) {
        .damage_profile = definition->damage});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_FALSE(result.applied);
-  EXPECT_TRUE(result.damage.dodged);
+  EXPECT_FALSE(result.applied());
+  EXPECT_TRUE(result.damage.dodged());
   EXPECT_EQ(result.damage.effective_damage, 0);
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 100);
   auto const* presentation = target->get_component<RpgContactPresentationComponent>();
@@ -5856,11 +5996,11 @@ TEST_F(CombatModeTest, CommanderFinisherUsesPunishOpeningThroughSharedResolver) 
                    .attack_direction = definition->attack_direction},
        .damage_profile = definition->damage});
 
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_EQ(result.raw_damage, 15);
   EXPECT_EQ(result.damage.effective_damage, 31);
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 69);
-  EXPECT_TRUE(attacker_commander->just_struck_enemy);
+  EXPECT_TRUE(attacker_commander->has_combo_contact());
 }
 
 TEST_F(CombatModeTest, APerfectGuardDoesNotExposeTheDefenderToTheNextHit) {
@@ -5876,7 +6016,7 @@ TEST_F(CombatModeTest, APerfectGuardDoesNotExposeTheDefenderToTheNextHit) {
 
   auto const turned = Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
       world.get(), defender, 40, attacker->get_id());
-  ASSERT_TRUE(turned.perfect_guarded);
+  ASSERT_TRUE(turned.perfect_guarded());
   EXPECT_EQ(defender_cmd->riposte_target_id, attacker->get_id());
 
   guard->active = false;
@@ -5950,7 +6090,7 @@ TEST_F(CombatModeTest, CombatHitResolverRoutesProjectileImpactWithExplicitDamage
        .explicit_raw_damage = 17});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_EQ(result.raw_damage, 17);
   EXPECT_TRUE(result.contact.from_projectile);
   EXPECT_EQ(result.contact.projectile_kind, Game::Systems::ProjectileKind::CursedArrow);
@@ -5990,7 +6130,7 @@ TEST_F(CombatModeTest, CombatHitResolverCursedProjectileSkipsUndeadTarget) {
        .explicit_raw_damage = 17});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 83);
   EXPECT_EQ(target->get_component<CursedStatusComponent>(), nullptr);
   EXPECT_FLOAT_EQ(morale->morale, 70.0F);
@@ -6021,7 +6161,7 @@ TEST_F(CombatModeTest, CombatHitResolverFireballAppliesBurningStatus) {
        .explicit_raw_damage = 17});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 83);
   auto* burning = target->get_component<BurningStatusComponent>();
   ASSERT_NE(burning, nullptr);
@@ -6066,7 +6206,7 @@ TEST_F(CombatModeTest, CombatHitResolverFireballRefreshesExistingBurningStatus) 
        .explicit_raw_damage = 17});
 
   EXPECT_TRUE(result.attempted);
-  EXPECT_TRUE(result.applied);
+  EXPECT_TRUE(result.applied());
   EXPECT_FLOAT_EQ(burning->duration, 1.4F);
   EXPECT_FLOAT_EQ(burning->remaining_duration, 1.4F);
   EXPECT_FLOAT_EQ(burning->ignition_elapsed, 0.5F);
@@ -6245,6 +6385,65 @@ TEST_F(CombatModeTest, ProjectileSystemImpactRoutesThroughRpgResolver) {
 
   EXPECT_TRUE(projectile_system->projectiles().empty());
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 89);
+  auto const* feedback = attacker->get_component<RpgCommanderTargetComponent>();
+  ASSERT_NE(feedback, nullptr);
+  EXPECT_EQ(feedback->hit_confirm_sequence, 1U);
+  EXPECT_EQ(feedback->recent_hit_target_id, target->get_id());
+  EXPECT_FALSE(feedback->recent_hit_blocked);
+}
+
+TEST_F(CombatModeTest, GuardUsesTheShotDirectionEvenIfTheArcherHasMoved) {
+  world->add_system(std::make_unique<Game::Systems::ProjectileSystem>());
+  auto* attacker = make_fpv_bow_commander(*world, 0.0F, 4.0F);
+  auto* target = make_enemy_soldier(*world, 0.0F, 0.0F);
+  target->add_component<CommanderComponent>();
+  auto* health = target->add_component<RpgHealthComponent>();
+  health->active = true;
+  auto* guard = target->add_component<CommanderGuardComponent>();
+  guard->active = true;
+  guard->damage_multiplier = 0.0F;
+  auto* projectiles = world->get_system<Game::Systems::ProjectileSystem>();
+  projectiles->spawn_arrow({0.0F, 1.0F, 4.0F},
+                           {0.0F, 1.0F, 0.21F},
+                           {1.0F, 1.0F, 1.0F},
+                           30.0F,
+                           false,
+                           Game::Systems::ProjectileKind::Arrow,
+                           true,
+                           11,
+                           attacker->get_id(),
+                           target->get_id());
+  attacker->get_component<TransformComponent>()->position.z = -4.0F;
+  advance_projectiles(*world, 0.6F, 0.05F);
+  EXPECT_EQ(target->get_component<UnitComponent>()->health, 100);
+  EXPECT_EQ(health->last_blow.outcome, RpgContactOutcome::Block);
+  EXPECT_NEAR(health->last_blow.bearing_degrees, 0.0F, 0.01F);
+  auto const* feedback = attacker->get_component<RpgCommanderTargetComponent>();
+  ASSERT_NE(feedback, nullptr);
+  EXPECT_EQ(feedback->hit_confirm_sequence, 1U);
+  EXPECT_TRUE(feedback->recent_hit_blocked);
+}
+
+TEST_F(CombatModeTest, AnOngoingBurnCannotBeParriedOrReplaceAnImpactCue) {
+  auto* target = make_fpv_commander(*world, 0.0F, 0.0F);
+  auto* attacker = make_enemy_soldier(*world, 0.0F, 1.0F);
+  auto* health = target->add_component<RpgHealthComponent>();
+  health->active = true;
+  health->dodge_grace_remaining = 0.1F;
+  health->last_blow.sequence = 4;
+  auto* guard = target->add_component<CommanderGuardComponent>();
+  guard->active = true;
+  guard->perfect_guard_remaining = 0.2F;
+  auto const tick = Game::Systems::Combat::resolve_projectile_impact_hit(
+      world.get(),
+      {.contact = {.attacker_id = attacker->get_id(),
+                   .target_id = target->get_id(),
+                   .unaimed = true},
+       .explicit_raw_damage = 5});
+  EXPECT_EQ(tick.damage.effective_damage, 5);
+  EXPECT_EQ(target->get_component<UnitComponent>()->health, 95);
+  EXPECT_EQ(health->last_blow.sequence, 4U);
+  EXPECT_FLOAT_EQ(guard->perfect_guard_remaining, 0.2F);
 }
 
 TEST_F(CombatModeTest, ProjectileDamageAndVisibleImpactPublishOnTheSameArrivalTick) {

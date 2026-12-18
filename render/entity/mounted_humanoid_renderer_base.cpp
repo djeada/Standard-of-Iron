@@ -1,5 +1,6 @@
 #include "render/entity/mounted_humanoid_renderer_base.h"
 
+#include <QQuaternion>
 #include <QVector3D>
 
 #include <algorithm>
@@ -96,6 +97,44 @@ auto rider_local_world_from_mount(
   bool invertible = false;
   QMatrix4x4 const root_inverse = root->inverted(&invertible);
   return invertible ? seat_frame * root_inverse : seat_frame;
+}
+
+auto rider_transform(const MountedAttachmentFrame& mount,
+                     const HorseProfile& profile,
+                     const Render::Creature::Pipeline::UnitVisualSpec& spec,
+                     const HumanoidAnimationContext& anim,
+                     float riding_weight) noexcept -> QMatrix4x4 {
+  if (!anim.inputs.is_dying && !anim.inputs.is_dead) {
+    return rider_local_world_from_mount(mount, spec, anim);
+  }
+
+  // The unseat clip already rolls the rider onto his side. Transfer the
+  // pelvis from the saddle to that clip over the first half second, then
+  // leave the body where it landed, independent of the horse's idle motion.
+  auto const rest = compute_mount_frame(profile);
+  QVector3D landing =
+      rest.seat_position + rest.seat_right * (profile.dims.body_width * 1.15F);
+  landing.setY(0.0F);
+  constexpr float k_landing_phase = 0.40F;
+  float const t =
+      anim.inputs.is_dead
+          ? 1.0F
+          : std::clamp(anim.inputs.death_progress / k_landing_phase, 0.0F, 1.0F);
+  QMatrix4x4 local;
+  if (t >= 1.0F) {
+    local.translate(landing);
+    return local;
+  }
+  auto const saddle = rider_local_world_from_mount(mount, spec, anim);
+  QVector3D const from = saddle.column(3).toVector3D();
+  float const slide = t * (2.0F - t);
+  QVector3D offset = from + (landing - from) * slide;
+  // The outgoing riding pose still includes the saddle height.
+  offset.setY(from.y() * (1.0F - t * t) * (1.0F - riding_weight));
+  local.translate(offset);
+  local.rotate(QQuaternion::slerp(
+      QQuaternion::fromRotationMatrix(saddle.normalMatrix()), QQuaternion(), slide));
+  return local;
 }
 
 } // namespace
@@ -285,7 +324,7 @@ void MountedHumanoidRendererBase::append_companion_preparation(
   resolve_mount_render_state(
       ctx, seed, variant, anim_ctx, true, profile, dims, mount, motion);
   QMatrix4x4 const grounded_horse_world =
-      Render::Horse::grounded_horse_world(ctx, motion);
+      Render::Horse::grounded_horse_world(ctx, anim_ctx.inputs, motion);
 
   Render::Horse::prepare_horse_render(mounted_visual_spec().mount,
                                       ctx,
@@ -329,23 +368,18 @@ void MountedHumanoidRendererBase::append_companion_preparation(
       Render::Creature::is_moving_animation(anim_ctx.inputs.movement_state));
   rider_output.seed = seed;
   rider_output.world_already_grounded = true;
-  if (anim_ctx.inputs.is_dying || anim_ctx.inputs.is_dead) {
-
-    QVector3D const beside =
-        mount.seat_position + mount.seat_right * (dims.body_width * 1.15F);
-    QMatrix4x4 ground;
-    ground.translate(beside.x(), 0.0F, beside.z());
-    rider_output.world_matrix = rider_ctx.model * ground;
-  } else {
-    rider_output.world_matrix =
-        rider_ctx.model *
-        rider_local_world_from_mount(mount, rider_output.spec, anim_ctx);
-  }
   rider_output.humanoid_selection =
       resolved_selection != nullptr
           ? *resolved_selection
           : RCP::resolve_humanoid_animation_selection(
                 rider_output.spec, anim_ctx, rider_output.seed, &variant);
+  rider_output.world_matrix =
+      rider_ctx.model *
+      rider_transform(mount,
+                      profile,
+                      rider_output.spec,
+                      anim_ctx,
+                      rider_output.humanoid_selection->transition.lower_body_weight);
   add_humanoid(out.bodies, rider_output, pose, variant, anim_ctx);
 }
 

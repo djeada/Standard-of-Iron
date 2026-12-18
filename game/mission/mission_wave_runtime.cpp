@@ -145,8 +145,19 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
 
   m_elapsed += static_cast<double>(delta_seconds);
   effects.announcements = fire_due_events(*binding.world);
-  m_convoy.advance(delta_seconds, static_cast<float>(m_elapsed), m_waves);
+  const int delivered = m_convoy.delivered_wagons();
+  const auto convoy =
+      m_convoy.advance(delta_seconds, static_cast<float>(m_elapsed), m_waves);
+  effects.announcements.append(convoy.losses);
+  if (!convoy.departure.isEmpty()) {
+    effects.announcements.append(convoy.departure);
+    effects.audio_cues.append(
+        QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
+  }
 
+  effects.wave_status_changed = !convoy.departure.isEmpty() ||
+                                !convoy.losses.isEmpty() ||
+                                delivered != m_convoy.delivered_wagons();
   if (m_waves.empty()) {
     return effects;
   }
@@ -191,7 +202,7 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
     effects.reward_granted = true;
   }
 
-  effects.wave_status_changed = director_effects.status_changed || spawned_any;
+  effects.wave_status_changed |= director_effects.status_changed || spawned_any;
   effects.owner_info_changed = spawned_any;
   return effects;
 }

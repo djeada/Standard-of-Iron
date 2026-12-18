@@ -17,8 +17,6 @@ namespace {
 
 constexpr float k_aimed_arc_scale = 0.10F;
 
-constexpr float k_overshoot_range = 12.0F;
-
 } // namespace
 
 auto loose_aimed_arrow(Engine::Core::World& world,
@@ -39,7 +37,7 @@ auto loose_aimed_arrow(Engine::Core::World& world,
   float const power = aim->shot_power > 0.0F
                           ? aim->shot_power
                           : Engine::Core::RpgCommanderAimComponent::k_min_shot_power;
-  float const range = std::max(1.0F, attack->range) + k_overshoot_range;
+  float const range = std::max(1.0F, attack->range) + k_bow_overshoot_range;
   auto const sight = scatter_ray(
       commander_aim_ray(commander, *aim), aim->spread_degrees, ++aim->shot_sequence);
   auto const shot = resolve_bow_shot(world, commander, *aim, sight, range);

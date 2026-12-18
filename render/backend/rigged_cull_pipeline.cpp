@@ -212,6 +212,7 @@ auto RiggedCullPipeline::initialize() -> bool {
 
 void RiggedCullPipeline::shutdown() {
   m_vao.reset();
+  m_palette_stream.reset();
   m_palette_ssbo.reset();
   m_instance_ssbo.reset();
   m_out_index_buffer.reset();
@@ -235,6 +236,7 @@ void RiggedCullPipeline::begin_frame() {
   if (!m_available) {
     return;
   }
+  m_palette_stream.reset();
   m_role_color_palette_indices.clear();
   orphan_stream(GL_SHADER_STORAGE_BUFFER,
                 m_palette_ssbo.id(),
@@ -356,64 +358,55 @@ auto RiggedCullPipeline::upload_instances(const RiggedCreatureCmd* const* cmds,
                                           std::size_t count,
                                           std::size_t bone_count,
                                           bool depth_only) -> bool {
-  m_owned_palette_slots.clear();
+  constexpr std::size_t k_matrix_bytes = sizeof(float) * k_matrix_floats;
   m_owned_palette_by_cmd.resize(count);
-  std::size_t owned_instances = 0;
-  std::size_t distinct_owned = 0;
-  for (std::size_t k = 0; k < count; ++k) {
-    const RiggedCreatureCmd& cmd = *cmds[k];
-    if (cmd.palette_frames_resident) {
-      continue;
-    }
-    if (cmd.bone_palette == nullptr) {
-      return false;
-    }
-    ++owned_instances;
-    auto const [it, inserted] =
-        m_owned_palette_slots.try_emplace(cmd.bone_palette, distinct_owned);
-    if (inserted) {
-      ++distinct_owned;
-    }
-    m_owned_palette_by_cmd[k] = it->second;
-  }
-  m_palette_scratch.resize(distinct_owned * bone_count * k_matrix_floats);
   m_instance_scratch.resize(count * k_floats_per_instance);
-  m_stats.resident_instances = static_cast<std::uint32_t>(count - owned_instances);
-
-  for (auto const& [palette, slot] : m_owned_palette_slots) {
-    float* palette_dst =
-        m_palette_scratch.data() + (slot * bone_count * k_matrix_floats);
-    for (std::size_t b = 0; b < bone_count; ++b) {
-      std::memcpy(palette_dst + (b * k_matrix_floats),
-                  palette[b].constData(),
-                  sizeof(float) * k_matrix_floats);
+  const auto collect_palettes = [&]() {
+    m_palette_stream.begin_batch(m_palette_stream_cursor_bytes / k_matrix_bytes,
+                                 bone_count);
+    m_stats.resident_instances = 0U;
+    for (std::size_t k = 0; k < count; ++k) {
+      const auto& cmd = *cmds[k];
+      if (cmd.palette_frames_resident) {
+        ++m_stats.resident_instances;
+      } else {
+        // Both draw paths validate every nonresident palette first.
+        m_owned_palette_by_cmd[k] = m_palette_stream.reference(cmd.bone_palette);
+      }
     }
-  }
-
-  std::size_t palette_matrix_base = 0U;
-  bool streamed_palette = false;
-  if (!m_palette_scratch.empty()) {
-    const std::size_t bytes = m_palette_scratch.size() * sizeof(float);
+    return m_palette_stream.pending().size() * bone_count * k_matrix_bytes;
+  };
+  auto bytes = collect_palettes();
+  if (m_palette_stream_cursor_bytes + bytes > m_palette_capacity_bytes) {
+    // Growing or wrapping discards every previous offset, even those already
+    // selected in this batch. Rebuild the batch from zero including all hits.
+    m_palette_stream.reset();
     if (!ensure_stream_capacity(m_palette_ssbo.id(),
                                 m_palette_capacity_bytes,
                                 m_palette_stream_cursor_bytes,
-                                bytes)) {
+                                count * bone_count * k_matrix_bytes)) {
       return false;
+    }
+    bytes = collect_palettes();
+  }
+  if (bytes != 0U) {
+    m_palette_scratch.resize(bytes / sizeof(float));
+    auto* out = m_palette_scratch.data();
+    for (const auto* palette : m_palette_stream.pending()) {
+      for (std::size_t b = 0; b < bone_count; ++b) {
+        std::memcpy(out, palette[b].constData(), k_matrix_bytes);
+        out += k_matrix_floats;
+      }
     }
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, m_palette_ssbo.id());
     glBufferSubData(GL_SHADER_STORAGE_BUFFER,
                     static_cast<GLintptr>(m_palette_stream_cursor_bytes),
                     static_cast<GLsizeiptr>(bytes),
                     m_palette_scratch.data());
-    note_buffer_transfer(static_cast<std::size_t>(bytes));
-    palette_matrix_base =
-        m_palette_stream_cursor_bytes / (k_matrix_floats * sizeof(float));
+    note_buffer_transfer(bytes);
     m_palette_stream_cursor_bytes += bytes;
-    streamed_palette = true;
   }
 
-  constexpr auto k_matrix_bytes =
-      static_cast<std::uint32_t>(sizeof(float) * k_matrix_floats);
   for (std::size_t k = 0; k < count; ++k) {
     const RiggedCreatureCmd& cmd = *cmds[k];
 
@@ -425,9 +418,7 @@ auto RiggedCullPipeline::upload_instances(const RiggedCreatureCmd* const* cmds,
       palette_ref[2] = cmd.palette_next_offset / k_matrix_bytes;
       blend = cmd.palette_lerp;
     } else {
-      palette_ref[1] =
-          static_cast<std::uint32_t>((streamed_palette ? palette_matrix_base : 0U) +
-                                     m_owned_palette_by_cmd[k] * bone_count);
+      palette_ref[1] = m_owned_palette_by_cmd[k];
     }
 
     float* dst = m_instance_scratch.data() + k * k_floats_per_instance;
@@ -451,7 +442,7 @@ auto RiggedCullPipeline::upload_instances(const RiggedCreatureCmd* const* cmds,
     dst[27] = cmd.wear_params.w();
     dst[28] = static_cast<float>(cmd.role_color_count);
     dst[29] = static_cast<float>(role_color_palette_index(cmd));
-    dst[30] = cmd.team_emphasis;
+    dst[30] = cmd.character_motion.packed();
     dst[31] = cmd.eyelid_closure;
   }
 

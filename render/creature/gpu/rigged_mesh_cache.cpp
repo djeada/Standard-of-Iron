@@ -216,11 +216,12 @@ auto RiggedMeshCache::create_rigged_asset(
 
   {
     auto [base_it, inserted] = m_base_meshes.try_emplace(base_key);
-    if (inserted || base_it->second == nullptr) {
+    entry.mesh = base_it->second.lock();
+    if (inserted || entry.mesh == nullptr) {
       if (prebaked != nullptr) {
         auto const vertices = prebaked->vertices_view();
         auto const indices = prebaked->indices_view();
-        base_it->second = std::make_shared<RiggedMesh>(
+        entry.mesh = std::make_shared<RiggedMesh>(
             std::vector<RiggedVertex>(vertices.begin(), vertices.end()),
             std::vector<std::uint32_t>(indices.begin(), indices.end()));
       } else {
@@ -228,39 +229,49 @@ auto RiggedMeshCache::create_rigged_asset(
         input.graph = &Render::Creature::part_graph_for(spec, lod);
         input.bind_pose = rest_palette;
         input.lod = lod;
-        base_it->second = std::shared_ptr<RiggedMesh>(
+        entry.mesh = std::shared_ptr<RiggedMesh>(
             Render::Creature::bake_rigged_mesh(input).release());
       }
+      entry.mesh = share_geometry(std::move(entry.mesh), lod, false);
+      base_it->second = entry.mesh;
     }
-    entry.mesh = base_it->second;
     if (!attachments.empty()) {
       auto [attachment_it, attachment_inserted] =
           m_attachment_meshes.try_emplace(attachment_key);
+      auto attachment = attachment_it->second.lock();
       if (baked_attachments != nullptr) {
-        attachment_it->second = std::make_shared<RiggedMesh>(
-            baked_attachments->vertices, baked_attachments->indices);
-      } else if (attachment_inserted || attachment_it->second == nullptr) {
+        attachment = std::make_shared<RiggedMesh>(baked_attachments->vertices,
+                                                  baked_attachments->indices);
+      } else if (attachment_inserted || attachment == nullptr) {
         ++m_runtime_attachment_bakes;
         Render::Creature::BakeInput input{};
         input.bind_pose = rest_palette;
         input.attachments = attachments;
         input.lod = lod;
-        attachment_it->second = std::shared_ptr<RiggedMesh>(
+        attachment = std::shared_ptr<RiggedMesh>(
             Render::Creature::bake_rigged_mesh(input).release());
       }
-      if (attachment_it->second != nullptr &&
-          attachment_it->second->index_count() != 0U) {
-        entry.attachment_meshes.push_back(attachment_it->second);
+      if (attachment_inserted || attachment_it->second.expired()) {
+        attachment = share_geometry(std::move(attachment), lod, true);
+        attachment_it->second = attachment;
+      }
+      if (attachment != nullptr && attachment->index_count() != 0U) {
+        entry.attachment_meshes.push_back(std::move(attachment));
       }
     }
   }
 
-  if (lod == Render::Creature::CreatureLOD::Full && entry.mesh != nullptr) {
+  if (entry.mesh != nullptr) {
     entry.height = rigged_mesh_height(*entry.mesh);
-    entry.reduced_mesh = reduced_copy(entry.mesh);
+    const auto& body = reduced_copy(entry.mesh, lod);
+    entry.reduced_mesh = body.reduced;
+    entry.silhouette = body.silhouette;
     entry.reduced_attachment_meshes.reserve(entry.attachment_meshes.size());
+    entry.attachment_silhouettes.reserve(entry.attachment_meshes.size());
     for (const auto& attachment : entry.attachment_meshes) {
-      entry.reduced_attachment_meshes.push_back(reduced_copy(attachment));
+      const auto& copies = reduced_copy(attachment, lod);
+      entry.reduced_attachment_meshes.push_back(copies.reduced);
+      entry.attachment_silhouettes.push_back(copies.silhouette);
     }
   }
 
@@ -278,14 +289,51 @@ auto RiggedMeshCache::create_rigged_asset(
   return &it->second;
 }
 
-auto RiggedMeshCache::reduced_copy(const std::shared_ptr<RiggedMesh>& mesh)
-    -> std::shared_ptr<RiggedMesh> {
-  if (mesh == nullptr) {
+auto RiggedMeshCache::share_geometry(std::shared_ptr<RiggedMesh> mesh,
+                                     Render::Creature::CreatureLOD lod,
+                                     bool attachment) -> std::shared_ptr<RiggedMesh> {
+  if (!mesh) {
     return nullptr;
   }
+  // Match the final rigid/blended triangle ordering too. Vertex count only
+  // selects candidates. The bytes include bone weights, roles, UVs and normals.
+  const auto [first, last] = m_geometry.equal_range(mesh->vertex_count());
+  for (auto it = first; it != last; ++it) {
+    const auto& candidate = it->second;
+    if (candidate.lod != lod || candidate.attachment != attachment ||
+        candidate.mesh->index_count() != mesh->index_count()) {
+      continue;
+    }
+    if ((mesh->vertex_count() == 0U ||
+         std::memcmp(mesh->get_vertices().data(),
+                     candidate.mesh->get_vertices().data(),
+                     mesh->vertex_count() * sizeof(RiggedVertex)) == 0) &&
+        mesh->get_indices() == candidate.mesh->get_indices()) {
+      return candidate.mesh;
+    }
+  }
+  m_geometry.emplace(mesh->vertex_count(), Geometry{mesh, lod, attachment});
+  return mesh;
+}
+
+auto RiggedMeshCache::reduced_copy(const std::shared_ptr<RiggedMesh>& mesh,
+                                   Render::Creature::CreatureLOD lod)
+    -> const ReducedGeometry& {
   auto [it, inserted] = m_reduced_meshes.try_emplace(mesh->id());
   if (inserted) {
-    it->second = reduce_rigged_mesh(*mesh, k_reduced_geometry_max_error);
+    // Preload both ranges. Changing quality or crossing a threshold during
+    // combat must not run mesh simplification on a playable frame.
+    auto& copies = it->second;
+    if (lod == Render::Creature::CreatureLOD::Minimal) {
+      copies.reduced = reduce_distant_rigged_mesh(*mesh);
+      copies.silhouette = build_rigged_silhouette(*mesh);
+      if (copies.reduced && copies.silhouette &&
+          copies.silhouette->index_count() >= copies.reduced->index_count()) {
+        copies.silhouette.reset();
+      }
+    } else {
+      copies.reduced = reduce_rigged_mesh(*mesh, k_reduced_geometry_max_error);
+    }
   }
   return it->second;
 }
@@ -303,20 +351,16 @@ auto mesh_bytes(const RiggedMesh& mesh) -> std::uint64_t {
 
 void RiggedMeshCache::recount_residency() {
   std::uint64_t base = 0;
-  for (const auto& [_, mesh] : m_base_meshes) {
-    if (mesh != nullptr) {
-      base += mesh_bytes(*mesh);
-    }
-  }
-  for (const auto& [_, mesh] : m_reduced_meshes) {
-    if (mesh != nullptr) {
-      base += mesh_bytes(*mesh);
-    }
-  }
   std::uint64_t attachments = 0;
-  for (const auto& [_, mesh] : m_attachment_meshes) {
-    if (mesh != nullptr) {
-      attachments += mesh_bytes(*mesh);
+  for (const auto& [_, geometry] : m_geometry) {
+    (geometry.attachment ? attachments : base) += mesh_bytes(*geometry.mesh);
+  }
+  for (const auto& [_, copies] : m_reduced_meshes) {
+    if (copies.reduced) {
+      base += mesh_bytes(*copies.reduced);
+    }
+    if (copies.silhouette) {
+      base += mesh_bytes(*copies.silhouette);
     }
   }
   std::uint64_t atlases = 0;
@@ -360,12 +404,18 @@ auto RiggedMeshCache::evict_unused_over_budget() -> std::uint64_t {
   }
   const std::uint64_t before = m_residency.total_bytes();
 
+  // Many cold entries may refer to a single body. Only external owners pin it.
+  std::unordered_map<const RiggedMesh*, long> users;
+  for (const auto& [_, entry] : m_entries) {
+    ++users[entry.mesh.get()];
+  }
   std::vector<Key> cold;
   for (const auto& [key, entry] : m_entries) {
     if (m_frame_index - entry.last_used_frame < k_min_idle_frames) {
       continue;
     }
-    if (entry.mesh != nullptr && entry.mesh.use_count() > 2) {
+    if (entry.mesh != nullptr &&
+        entry.mesh.use_count() > users.at(entry.mesh.get()) + 1) {
       continue;
     }
     cold.push_back(key);
@@ -380,22 +430,18 @@ auto RiggedMeshCache::evict_unused_over_budget() -> std::uint64_t {
     }
     m_entries.erase(key);
     ++m_frame_stats.evictions;
-    for (auto it = m_base_meshes.begin(); it != m_base_meshes.end();) {
-      it = (it->second != nullptr && it->second.use_count() == 1)
-               ? m_base_meshes.erase(it)
-               : std::next(it);
-    }
-    for (auto it = m_attachment_meshes.begin(); it != m_attachment_meshes.end();) {
-      it = (it->second != nullptr && it->second.use_count() == 1)
-               ? m_attachment_meshes.erase(it)
-               : std::next(it);
-    }
+    std::erase_if(m_geometry,
+                  [](const auto& item) { return item.second.mesh.use_count() == 1; });
+    const auto expired = [](const auto& item) {
+      return item.second.expired();
+    };
+    std::erase_if(m_base_meshes, expired);
+    std::erase_if(m_attachment_meshes, expired);
 
-    for (auto it = m_reduced_meshes.begin(); it != m_reduced_meshes.end();) {
-      it = (it->second != nullptr && it->second.use_count() == 1)
-               ? m_reduced_meshes.erase(it)
-               : std::next(it);
-    }
+    std::erase_if(m_reduced_meshes, [](const auto& item) {
+      return item.second.reduced.use_count() <= 1 &&
+             item.second.silhouette.use_count() <= 1;
+    });
     recount_residency();
   }
 
@@ -454,22 +500,17 @@ auto RiggedMeshCache::prepare_gpu_data() -> bool {
 
 void RiggedMeshCache::for_each_mesh(
     const std::function<void(const RiggedMesh&)>& visit) const {
-  for (const auto& [_, entry] : m_entries) {
-    if (entry.mesh != nullptr) {
-      visit(*entry.mesh);
+  for (const auto& [_, geometry] : m_geometry) {
+    if (geometry.mesh->index_count() != 0U) {
+      visit(*geometry.mesh);
     }
-    for (const auto& attachment : entry.attachment_meshes) {
-      if (attachment != nullptr) {
-        visit(*attachment);
-      }
+  }
+  for (const auto& [_, copies] : m_reduced_meshes) {
+    if (copies.reduced) {
+      visit(*copies.reduced);
     }
-    if (entry.reduced_mesh != nullptr) {
-      visit(*entry.reduced_mesh);
-    }
-    for (const auto& attachment : entry.reduced_attachment_meshes) {
-      if (attachment != nullptr) {
-        visit(*attachment);
-      }
+    if (copies.silhouette) {
+      visit(*copies.silhouette);
     }
   }
 }

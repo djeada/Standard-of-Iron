@@ -14,7 +14,20 @@ Rectangle {
     property string stage_text: qsTr("Loading...")
     property bool use_real_progress: true
     property int bg_index: Math.floor(Math.random() * StyleGuide.backdrops.length)
-    readonly property var hs: StyleGuide.historical
+
+    property var dispatch: null
+    readonly property bool hasDispatch: !!(dispatch && dispatch.title && dispatch.teaching_goal)
+
+    Connections {
+        target: typeof game !== "undefined" && game ? game.setup : null
+        ignoreUnknownSignals: true
+        function onCurrent_mission_changed() {
+            if (load_screen.is_loading && game.setup.current_mission_objectives) {
+                load_screen.dispatch = game.setup.current_mission_objectives();
+                tip_plate.draw_tip();
+            }
+        }
+    }
 
     function complete_loading() {
         load_screen.target_progress = 1;
@@ -23,7 +36,7 @@ Rectangle {
 
     anchors.fill: parent
     clip: true
-    color: "#0B0806"
+    color: Design.Theme.backgroundDeep
     visible: is_loading
 
     MouseArea {
@@ -41,6 +54,7 @@ Rectangle {
             display_progress = 0;
             tip_plate.draw_tip();
         } else {
+            dispatch = null;
             target_progress = 1;
             display_progress = 1;
         }
@@ -70,15 +84,11 @@ Rectangle {
     }
 
     Image {
-        id: background_image
-
         anchors.fill: parent
+        visible: !Design.Theme.highContrast
         source: StyleGuide.backdrops[load_screen.bg_index]
-        cache: true
-        asynchronous: false
         fillMode: Image.PreserveAspectCrop
-        horizontalAlignment: Image.AlignHCenter
-        verticalAlignment: Image.AlignVCenter
+        asynchronous: true
     }
 
     Rectangle {
@@ -86,233 +96,73 @@ Rectangle {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: "#800B0806"
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.06)
             }
-
             GradientStop {
-                position: 0.34
-                color: "#000B0806"
+                position: 0.42
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.22)
             }
-
             GradientStop {
-                position: 0.72
-                color: "#660B0806"
+                position: 0.70
+                color: Qt.alpha(Design.Theme.backgroundDeep, 0.89)
             }
-
             GradientStop {
                 position: 1
-                color: "#EE0B0806"
+                color: Design.Theme.backgroundDeep
             }
         }
-    }
-
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        height: 2
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-
-            GradientStop {
-                position: 0
-                color: Theme.accentBright
-            }
-
-            GradientStop {
-                position: 0.55
-                color: load_screen.hs.bronze
-            }
-
-            GradientStop {
-                position: 1
-                color: "#00000000"
-            }
-        }
-        opacity: 0.9
-    }
-
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 1
-        color: load_screen.hs.bronze
-        opacity: 0.35
     }
 
     Column {
         id: loading_content
-        objectName: "loading_content"
 
+        objectName: "loading_content"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: tip_plate.top
-        anchors.bottomMargin: Math.max(24, parent.height * 0.04)
-        spacing: 18
-        width: Math.min(parent.width * 0.6, 620)
+        anchors.bottomMargin: Design.Metrics.space16
+        spacing: Design.Metrics.space12
+        width: tip_plate.width
 
-        Text {
+        Design.IronHeading {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("Loading...")
-            color: Theme.textMain
-            font.family: Design.Typography.titleFamily
-            font.capitalization: Font.AllUppercase
-            font.pixelSize: Design.Typography.hero
-            font.weight: Design.Typography.bold
-            font.hintingPreference: Design.Typography.titleHinting
-            font.kerning: true
-            font.letterSpacing: Design.Typography.trackingHero
-            style: Text.Outline
-            styleColor: "#120D09"
+            width: Math.min(implicitWidth, parent.width)
+            text: load_screen.hasDispatch ? load_screen.dispatch.title : qsTr("Loading...")
+            pixelSize: load_screen.height < 500 ? Design.Typography.heading : Design.Typography.title
+        }
+
+        Design.IronProgressBar {
+            width: parent.width
+            height: Design.Metrics.space8
+            value: Math.max(0, Math.min(1, load_screen.display_progress))
+            fillColor: Design.Theme.accent
         }
 
         Item {
             width: parent.width
-            height: 10
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.left: parent.left
-                anchors.right: parent.horizontalCenter
-                anchors.rightMargin: 14
-                height: 1
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-
-                    GradientStop {
-                        position: 0
-                        color: Qt.rgba(load_screen.hs.bronze.r, load_screen.hs.bronze.g, load_screen.hs.bronze.b, 0)
-                    }
-
-                    GradientStop {
-                        position: 1
-                        color: Qt.rgba(load_screen.hs.bronze.r, load_screen.hs.bronze.g, load_screen.hs.bronze.b, 0.8)
-                    }
-                }
-            }
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: 7
-                height: 7
-                rotation: 45
-                color: load_screen.hs.bronze
-                opacity: 0.9
-            }
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.left: parent.horizontalCenter
-                anchors.right: parent.right
-                anchors.leftMargin: 14
-                height: 1
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-
-                    GradientStop {
-                        position: 0
-                        color: Qt.rgba(load_screen.hs.bronze.r, load_screen.hs.bronze.g, load_screen.hs.bronze.b, 0.8)
-                    }
-
-                    GradientStop {
-                        position: 1
-                        color: Qt.rgba(load_screen.hs.bronze.r, load_screen.hs.bronze.g, load_screen.hs.bronze.b, 0)
-                    }
-                }
-            }
-        }
-
-        Rectangle {
-            width: parent.width
-            height: 28
-            color: "#CC120D09"
-            border.color: load_screen.hs.bronze
-            border.width: 1
-            radius: 4
-
-            Rectangle {
-                id: progress_fill
-
-                readonly property real available_width: parent.width - 6
-
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                anchors.margins: 3
-                width: Math.max(0, Math.min(available_width, available_width * load_screen.display_progress))
-                radius: 2
-
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-
-                    GradientStop {
-                        position: 0
-                        color: "#8F2F2A"
-                    }
-
-                    GradientStop {
-                        position: 1
-                        color: Theme.accent
-                    }
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: parent.radius
-
-                    gradient: Gradient {
-                        GradientStop {
-                            position: 0
-                            color: "#40ffffff"
-                        }
-
-                        GradientStop {
-                            position: 0.5
-                            color: "#00ffffff"
-                        }
-
-                        GradientStop {
-                            position: 1
-                            color: "#40ffffff"
-                        }
-                    }
-                }
-            }
-
-            Text {
-                anchors.centerIn: parent
-                text: qsTr("%1%").arg(Math.floor(load_screen.display_progress * 100))
-                color: Theme.textMain
-                font.pixelSize: Design.Typography.label
-                font.bold: true
-                font.letterSpacing: 1.2
-                style: Text.Outline
-                styleColor: "#120D09"
-            }
-        }
-
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(parent.width, stage_label.implicitWidth + 28)
-            height: stage_label.implicitHeight + 10
-            radius: 4
-            color: "#CC120D09"
-            border.color: Qt.rgba(load_screen.hs.bronze.r, load_screen.hs.bronze.g, load_screen.hs.bronze.b, 0.45)
-            border.width: 1
+            height: Math.max(stage_label.implicitHeight, percentage.implicitHeight)
 
             Text {
                 id: stage_label
 
-                anchors.centerIn: parent
-                width: Math.min(parent.width - 20, implicitWidth)
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
+                anchors.left: parent.left
+                anchors.right: percentage.left
+                anchors.rightMargin: Design.Metrics.space16
                 text: load_screen.stage_text
-                color: Theme.textMain
+                color: Design.Theme.textPrimary
+                font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
-                font.letterSpacing: 0.6
-                style: Text.Outline
-                styleColor: "#120D09"
+                elide: Text.ElideRight
+            }
+
+            Text {
+                id: percentage
+
+                anchors.right: parent.right
+                text: qsTr("%1%").arg(Math.floor(load_screen.display_progress * 100))
+                color: Design.Theme.textPrimary
+                font.family: Design.Typography.family
+                font.pixelSize: Design.Typography.label
+                font.weight: Design.Typography.bold
             }
         }
     }
@@ -322,6 +172,10 @@ Rectangle {
         objectName: "tip_plate"
 
         function draw_tip() {
+            if (load_screen.hasDispatch && load_screen.dispatch.teaching_goal) {
+                tip_text.text = load_screen.dispatch.teaching_goal;
+                return;
+            }
             if (typeof LoadingTips === "undefined")
                 return;
             var drawn = LoadingTips.next();
@@ -365,7 +219,7 @@ Rectangle {
 
         Timer {
             interval: 7000
-            running: load_screen.is_loading && tip_plate.visible
+            running: load_screen.is_loading && tip_plate.visible && !load_screen.hasDispatch
             repeat: true
             onTriggered: {
                 if (!tip_turn.running)
@@ -379,15 +233,6 @@ Rectangle {
             width: parent.width
             spacing: 10
 
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 5
-                height: 5
-                rotation: 45
-                color: load_screen.hs.bronze
-                opacity: 0.85
-            }
-
             Text {
                 id: tip_text
 
@@ -395,12 +240,13 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 text: ""
-                color: Theme.textSubLite
+                color: Design.Theme.textSecondary
+                font.family: Design.Typography.displayFamily
                 font.pixelSize: Design.Typography.body
                 font.italic: true
                 font.letterSpacing: 0.4
-                style: Text.Outline
-                styleColor: "#120D09"
+                style: Text.Raised
+                styleColor: Design.Theme.backgroundDeep
             }
         }
     }

@@ -10,7 +10,6 @@
 #include "../formation_combat_geometry.h"
 #include "../rpg_combat_system/rpg_targeting.h"
 #include "action_contact_damage.h"
-#include "authored_action_reaction.h"
 #include "combat_action_predicates.h"
 #include "combat_hit_resolver.h"
 #include "combat_utils.h"
@@ -85,47 +84,41 @@ void record_melee_hit_on_action(Engine::Core::RpgCommanderActionComponent& actio
   }
 }
 
-void apply_advanced_commander_hit(
+void land_commander_blow(
     Engine::Core::World& world,
     Engine::Core::Entity& attacker,
     Engine::Core::Entity& target,
     Engine::Core::RpgCommanderActionComponent& action,
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    const Engine::Core::TransformComponent& attacker_transform,
-    const Engine::Core::TransformComponent& target_transform,
-    const Engine::Core::CommanderComponent* commander,
-    bool signature_strike,
-    bool first_hit,
-    float reach,
-    int damage) {
-  float const dx = target_transform.position.x - attacker_transform.position.x;
-  float const dz = target_transform.position.z - attacker_transform.position.z;
-  QVector3D const impact_point(attacker_transform.position.x + dx * 0.62F,
-                               attacker_transform.position.y + 1.0F,
-                               attacker_transform.position.z + dz * 0.62F);
-  if (!signature_strike) {
-    record_signature_contact(attacker,
-                             attacker_transform,
-                             near_side_of(attacker_transform, target_transform),
-                             commander_strike_form(definition, commander),
-                             commander_strike_intensity(definition, false),
-                             reach);
+    const Engine::Core::TransformComponent& from) {
+  // Army combat can select the nearest live soldier at the authored contact
+  // event. The actual damage, reaction, collateral and hit confirmation all
+  // follow the same path as a weapon traced frame by frame on the ground.
+  auto const targets = RpgCombat::live_soldier_targets(target);
+  if (targets.empty()) {
+    return;
   }
-  CombatHitResult authored_result;
-  authored_result.attempted = true;
-  authored_result.applied = true;
-  authored_result.raw_damage = damage;
-  apply_authored_action_reaction(world,
-                                 attacker,
-                                 target,
-                                 definition,
-                                 authored_result,
-                                 impact_point,
-                                 k_reference_weapon_speed);
-  if (first_hit) {
-    deal_radial_action_damage(
-        world, attacker, action, definition, impact_point, k_reference_weapon_speed);
-  }
+  QVector3D const origin(from.position.x,
+                         from.position.y +
+                             from.scale.y * RpgCombat::k_hurt_body_chest_height,
+                         from.position.z);
+  auto const& body = *std::min_element(
+      targets.begin(), targets.end(), [&](const auto& a, const auto& b) {
+        return (a.position - origin).lengthSquared() <
+               (b.position - origin).lengthSquared();
+      });
+  land_weapon_contact(
+      world,
+      attacker,
+      nullptr,
+      action,
+      definition,
+      {.attacker_id = attacker.get_id(),
+       .target_id = body.entity_id,
+       .target_soldier_slot = body.soldier_slot,
+       .contact_point = RpgCombat::hurt_body_contact_point(body, origin),
+       .distance = RpgCombat::horizontal_distance(origin, body.position),
+       .contact_speed = k_reference_weapon_speed});
 }
 
 struct SwingOrigin {
@@ -235,9 +228,15 @@ void resolve_rts_melee_contact(
   auto const* attack = attacker.get_component<Engine::Core::AttackComponent>();
   auto* commander = attacker.get_component<Engine::Core::CommanderComponent>();
   bool const signature_strike =
-      commander != nullptr && commander->signature_strike_active;
+      commander != nullptr && CombatActions::is_commander_signature(definition.id);
   bool const advanced = is_advanced_rts_commander_melee(attacker, definition);
   float const reach = rts_melee_reach(attack, commander, definition, advanced);
+
+  if ((advanced || signature_strike) && !is_building(&target)) {
+    land_commander_blow(
+        world, attacker, target, action, definition, *attacker_transform);
+    return;
+  }
 
   auto const beat =
       signature_strike
@@ -248,26 +247,10 @@ void resolve_rts_melee_contact(
   int const strike_damage =
       signature_strike ? base_damage : melee_exchange_damage(base_damage, beat);
   int const damage = melee_damage_against(target, strike_damage);
-  bool const first_hit = action.hit_target_count == 0U;
   if (damage > 0) {
     deal_damage(&world, &target, damage, attacker.get_id());
   }
   record_melee_hit_on_action(action, target.get_id(), damage);
-
-  if (damage > 0 && advanced) {
-    apply_advanced_commander_hit(world,
-                                 attacker,
-                                 target,
-                                 action,
-                                 definition,
-                                 *attacker_transform,
-                                 *target_transform,
-                                 commander,
-                                 signature_strike,
-                                 first_hit,
-                                 reach,
-                                 damage);
-  }
 
   if (!signature_strike) {
     present_melee_exchange(
@@ -276,7 +259,6 @@ void resolve_rts_melee_contact(
   }
   apply_commander_signature_effects(
       world, attacker, *commander, target, *attacker_transform, reach, strike_damage);
-  commander->signature_strike_active = false;
 }
 
 void deal_rts_melee_contact_damage(

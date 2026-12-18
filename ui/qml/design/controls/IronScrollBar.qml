@@ -12,18 +12,17 @@ ScrollBar {
     implicitWidth: control.thickness
     implicitHeight: control.thickness
     minimumSize: 0.15
-    padding: 0
+    // Keep the full drag target while the visible track stays fine.
+    horizontalPadding: orientation === Qt.Vertical ? Math.floor(thickness * 0.28) : 0
+    verticalPadding: orientation === Qt.Horizontal ? Math.floor(thickness * 0.28) : 0
     visible: control.overflowing
     policy: control.overflowing ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
 
     contentItem: Rectangle {
         implicitWidth: control.thickness
         implicitHeight: control.thickness
-        radius: Math.min(width, height) / 2
         color: (control.pressed || control.hovered) ? Design.Theme.accent : Qt.lighter(Design.Theme.borderStrong, 1.35)
-        border.width: 1
-        border.color: Qt.alpha(Design.Theme.accent, 0.38)
-        opacity: control.lit ? 1 : 0.92
+        opacity: control.lit ? 1 : 0.76
 
         Behavior on opacity  {
             NumberAnimation {
@@ -39,7 +38,6 @@ ScrollBar {
     }
 
     background: Rectangle {
-        radius: Math.min(width, height) / 2
         color: Design.Theme.backgroundDeep
         opacity: control.lit ? 0.85 : 0.6
     }

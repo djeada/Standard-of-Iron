@@ -9,6 +9,12 @@ import StandardOfIron.Core 1.0
 ApplicationWindow {
     id: mainWindow
 
+    // Every control inherits the interface face from here, and every plain
+    // tooltip the parchment and ink the design tooltips are written on.
+    font.family: Design.Typography.family
+    palette.toolTipBase: Design.Theme.parchment
+    palette.toolTipText: Design.Theme.ink
+
     property alias game_view: gameViewItem
     property bool menu_visible: true
     property bool game_started: false
@@ -32,10 +38,7 @@ ApplicationWindow {
     Component {
         id: sharedTooltipBackground
 
-        Rectangle {
-            color: Design.Theme.panelLeather
-            radius: Design.Metrics.radiusSmall
-            border.color: Design.Theme.borderStrong
+        Design.IronParchment {
         }
     }
 
@@ -43,7 +46,7 @@ ApplicationWindow {
         id: sharedTooltipText
 
         Text {
-            color: Design.Theme.textPrimary
+            color: Design.Theme.ink
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
@@ -538,7 +541,7 @@ ApplicationWindow {
         }
     }
 
-    Rectangle {
+    Design.IronPlate {
         id: pause_overlay
 
         objectName: "pauseBanner"
@@ -549,11 +552,8 @@ ApplicationWindow {
         visible: mainWindow.game_paused && game_started && mainWindow.network_phase === "idle" && !mainWindow.watching_replay && !mainWindow.overlay_active && !hud.modal_panel_open
         width: pauseRow.implicitWidth + Design.Metrics.space24 * 2
         height: pauseRow.implicitHeight + Design.Metrics.space12
-        radius: height / 2
-        color: Theme.panelBase
-        opacity: 0.94
-        border.color: Theme.panelBr
-        border.width: 1
+        chamfer: Design.Metrics.chamferMedium
+        fillOpacity: 0.94
 
         Row {
             id: pauseRow
@@ -567,7 +567,6 @@ ApplicationWindow {
                 color: Theme.textMain
                 font.pixelSize: Design.Typography.label
                 font.bold: true
-                font.letterSpacing: 1.5
             }
 
             Text {
@@ -848,6 +847,7 @@ ApplicationWindow {
             if (typeof game === 'undefined' || !game.setup.start_mission_file)
                 return;
             mainWindow.confirm_leaving_battle(function () {
+                    load_screen.dispatch = missions_screen.selected;
                     game.setup.start_mission_file(file_path, difficulty, true, missions_screen.record_replay, missions_screen.record_replay_view);
                     missions_screen.visible = false;
                     mainWindow.menu_visible = false;

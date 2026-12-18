@@ -10,6 +10,8 @@
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/building_state.h"
+#include "render/entity/farm_meshes.h"
+#include "render/entity/market_goods.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/roman/building_architecture.h"
 #include "render/entity/nations/roman/building_palette.h"
@@ -37,7 +39,7 @@ struct RomanFarmPalette {
   QVector3D cloth{0.46F, 0.11F, 0.08F};
   QVector3D clay{0.62F, 0.39F, 0.23F};
   QVector3D clay_band{0.36F, 0.16F, 0.10F};
-  QVector3D grain{0.80F, 0.71F, 0.46F};
+  QVector3D grain{0.87F, 0.64F, 0.27F};
 };
 
 void add_stone_boundary(BuildingArchetypeDesc& desc, const RomanFarmPalette& c) {
@@ -128,14 +130,8 @@ void add_granary_shed(BuildingArchetypeDesc& desc, const RomanFarmPalette& c) {
                  k_building_state_mask_intact);
   }
 
-  desc.add_box(centre + QVector3D(0.0F, 0.11F + 0.11F, -k_half_z - 0.004F),
-               QVector3D(0.075F, 0.11F, 0.006F),
-               c.cedar_dark,
-               k_building_state_mask_intact);
-  desc.add_box(centre + QVector3D(0.0F, 0.11F + 0.11F, -k_half_z - 0.010F),
-               QVector3D(0.010F, 0.11F, 0.004F),
-               c.cedar_light,
-               k_building_state_mask_intact);
+  add_granary_front(
+      desc, centre + QVector3D(0.0F, 0.110F, -k_half_z), c.cedar_light, c.cedar_dark);
 
   float const eave_y = 0.11F + k_wall_h;
   desc.add_box(centre + QVector3D(0.0F, eave_y + 0.01F, 0.0F),
@@ -151,30 +147,11 @@ void add_granary_shed(BuildingArchetypeDesc& desc, const RomanFarmPalette& c) {
                  k_building_state_mask_intact,
                  true);
 
+  // Store the jars on the exposed ledge beside the granary.
   for (int i = 0; i < 3; ++i) {
-    BuildingPartMaterial const pottery(desc, k_building_material_ceramic);
-    float const x = centre.x() - k_half_x + 0.08F + static_cast<float>(i) * 0.11F;
-    QVector3D const base(x, 0.11F, centre.z() + k_half_z + 0.10F);
-    desc.add_cylinder(base,
-                      base + QVector3D(0.0F, 0.03F, 0.0F),
-                      0.03F,
-                      c.clay_band,
-                      k_building_state_mask_intact);
-    desc.add_cylinder(base + QVector3D(0.0F, 0.03F, 0.0F),
-                      base + QVector3D(0.0F, 0.12F, 0.0F),
-                      0.055F,
-                      c.clay,
-                      k_building_state_mask_intact);
-    desc.add_cone(base + QVector3D(0.0F, 0.11F, 0.0F),
-                  base + QVector3D(0.0F, 0.17F, 0.0F),
-                  0.056F,
-                  c.clay,
-                  k_building_state_mask_intact);
-    desc.add_cylinder(base + QVector3D(0.0F, 0.16F, 0.0F),
-                      base + QVector3D(0.0F, 0.20F, 0.0F),
-                      0.022F,
-                      c.clay_band,
-                      k_building_state_mask_intact);
+    const auto base =
+        centre + QVector3D(0.35F, 0.070F, static_cast<float>(i - 1) * 0.10F);
+    add_market_amphora(desc, base, c.clay, c.clay_band, i == 1 ? 0.48F : 0.56F);
   }
 
   add_ruin_dressing(desc,
@@ -222,6 +199,7 @@ void add_ox_cart(BuildingArchetypeDesc& desc, const RomanFarmPalette& c) {
                     0.014F,
                     c.iron,
                     k_building_state_mask_intact);
+  BuildingPartMaterial const timber(desc, k_building_material_wood);
   desc.add_box(centre + QVector3D(0.02F, k_wheel_r + 0.05F, 0.0F),
                QVector3D(0.17F, 0.028F, 0.13F),
                c.cedar,
@@ -232,27 +210,18 @@ void add_ox_cart(BuildingArchetypeDesc& desc, const RomanFarmPalette& c) {
                  c.cedar_light,
                  k_building_state_mask_intact);
   }
-  for (int sheaf = 0; sheaf < 7; ++sheaf) {
-    float const t = (static_cast<float>(sheaf) + 0.5F) / 7.0F;
-    float const along = -0.12F + t * 0.24F;
-    float const across = (decay_hash(601 + sheaf * 17) - 0.5F) * 0.14F;
-    float const rise = 0.055F - std::abs(along) * 0.16F;
-    QVector3D const butt(
-        centre.x() + 0.02F + along, k_wheel_r + 0.075F, centre.z() + across);
-    QVector3D const ear(butt.x() + (decay_hash(607 + sheaf * 13) - 0.5F) * 0.05F,
-                        butt.y() + rise + decay_hash(613 + sheaf * 11) * 0.022F,
-                        butt.z() + (decay_hash(619 + sheaf * 7) - 0.5F) * 0.09F);
-    float const tint = 0.90F + decay_hash(631 + sheaf * 5) * 0.20F;
-    desc.add_cylinder(
-        butt, ear, 0.026F, c.grain * tint * 0.88F, k_building_state_mask_intact);
-    desc.add_cone(ear,
-                  ear + (ear - butt) * 0.55F,
-                  0.022F,
-                  c.grain * tint,
-                  k_building_state_mask_intact);
+  // Alternate the cut ends and nest the top row between the lower bundles.
+  for (int i = 0; i < 5; ++i) {
+    const float z =
+        i < 3 ? static_cast<float>(i - 1) * 0.079F : (i == 3 ? -0.039F : 0.039F);
+    const auto middle = centre + QVector3D(0.02F, i < 3 ? 0.20F : 0.262F, z);
+    const float length = i % 2 == 0 ? 0.16F : -0.15F;
+    const auto axis = QVector3D(length, 0.004F, 0.018F * (decay_hash(611 + i) - 0.5F));
+    const FarmMesh::Sheaf bundle{middle - axis, middle + axis, 0.045F};
+    bundle.add_to(desc, c.grain * (0.90F + 0.18F * decay_hash(631 + i)), c.cedar_dark);
   }
   desc.add_cylinder(centre + QVector3D(-0.16F, k_wheel_r + 0.04F, 0.0F),
-                    centre + QVector3D(-0.44F, 0.05F, 0.0F),
+                    centre + QVector3D(-0.34F, 0.015F, 0.0F),
                     0.014F,
                     c.cedar,
                     k_building_state_mask_intact);
@@ -264,17 +233,15 @@ void add_ox_cart(BuildingArchetypeDesc& desc, const RomanFarmPalette& c) {
 }
 
 void add_haystack(BuildingArchetypeDesc& desc, const RomanFarmPalette& c) {
-  QVector3D const base(0.02F, 0.0F, 0.74F);
-  desc.add_cylinder(base,
-                    base + QVector3D(0.0F, 0.12F, 0.0F),
-                    0.12F,
-                    c.straw * 0.9F,
-                    k_building_state_mask_intact);
-  desc.add_cone(base + QVector3D(0.0F, 0.11F, 0.0F),
-                base + QVector3D(0.0F, 0.30F, 0.0F),
-                0.125F,
-                c.straw,
-                k_building_state_mask_intact);
+  QVector3D const base(-0.015F, 0.0F, 0.74F);
+  for (int i = 0; i < 9; ++i) {
+    const float angle = static_cast<float>(i) * 6.2831853F / 9.0F;
+    const QVector3D out(std::cos(angle), 0.0F, std::sin(angle));
+    const float height = 0.253F + 0.052F * decay_hash(687 + i);
+    const FarmMesh::Sheaf bundle{
+        base + out * 0.091F, base + out * 0.032F + QVector3D(0, height, 0), 0.046F};
+    bundle.add_to(desc, c.grain * (0.86F + 0.22F * decay_hash(701 + i)), c.cedar_dark);
+  }
   desc.add_cylinder(base + QVector3D(0.0F, 0.02F, 0.0F),
                     base + QVector3D(0.0F, 0.34F, 0.0F),
                     0.012F,
@@ -291,6 +258,8 @@ auto build_farm_desc_impl(BuildingState state, int stage) -> BuildingArchetypeDe
   RomanFarmPalette const c;
   BuildingArchetypeDesc desc("roman_farm_stage_" + std::to_string(stage));
 
+  constexpr QVector3D k_scarecrow(0.60F, 0.03F, -0.60F);
+  constexpr std::array<FarmFieldClearing, 1> k_clearings{{{k_scarecrow, 0.071F}}};
   FarmFieldPalette field_palette;
   add_farm_field(desc,
                  FarmFieldSpec{.center = QVector3D(-0.08F, 0.0F, -0.22F),
@@ -301,7 +270,8 @@ auto build_farm_desc_impl(BuildingState state, int stage) -> BuildingArchetypeDe
                                .stalks_per_row = 36,
                                .seed = 7,
                                .rows_along_x = true,
-                               .worker_clearings = true},
+                               .worker_clearings = true,
+                               .clearings = k_clearings},
                  field_palette,
                  stage);
 
@@ -309,8 +279,7 @@ auto build_farm_desc_impl(BuildingState state, int stage) -> BuildingArchetypeDe
   add_granary_shed(desc, c);
   add_ox_cart(desc, c);
   add_haystack(desc, c);
-  add_farm_scarecrow(
-      desc, QVector3D(0.60F, 0.03F, -0.60F), c.cedar_dark, c.cloth, c.straw);
+  add_farm_scarecrow(desc, k_scarecrow, c.cedar_dark, c.cloth, c.straw);
 
   add_scorch_patch(desc,
                    ScorchPatch{.center = QVector3D(-0.08F, 0.0F, -0.2F),
@@ -331,7 +300,7 @@ auto build_farm_desc_impl(BuildingState state, int stage) -> BuildingArchetypeDe
   {
 
     const Motif::Setter set(desc, state);
-    Motif::add_roman_tripod_fire(desc, set.at(0.04F, 0.72F, 0.1F), 0.26F);
+    Motif::add_roman_tripod_fire(desc, set.at(-0.26F, 0.81F, 0.1F), 0.26F);
     Motif::add_roman_raven(desc, set.at(0.5F, 0.70F), 60.0F, 0.30F);
   }
   return desc;

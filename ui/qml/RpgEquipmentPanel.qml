@@ -243,33 +243,64 @@ Item {
         }
     }
 
-    Rectangle {
-        id: frame
-        anchors.fill: parent
-        radius: s(6)
-        color: alpha(panel.plate, 0.94)
-        border.width: Math.max(1, s(2))
-        border.color: alpha(panel.bronze, 0.75)
+    // Enchanted steel glows through the plate it lies on.
+    component MagicGlow: Rectangle {
+        property string magic: ""
 
-        gradient: Gradient {
-            GradientStop {
-                position: 0.0
-                color: Qt.rgba(0.11, 0.09, 0.07, 0.96)
-            }
-            GradientStop {
-                position: 1.0
-                color: Qt.rgba(0.05, 0.045, 0.04, 0.96)
-            }
+        visible: magic.length > 0
+        height: width
+        radius: width / 2
+        color: visible ? alpha(Qt.color(magic), 0.12 + 0.06 * (host ? host.slowPulse : 0)) : "transparent"
+    }
+
+    // A slot for a weapon: the picked one is pressed in on leather, the rest are
+    // sockets, and the grade is a band of colour along the foot.
+    component WeaponSlot: Item {
+        property bool filled: false
+        property bool selected: false
+        property bool hovered: false
+        property color grade: "transparent"
+
+        anchors.fill: parent
+
+        Design.IronWell {
+            anchors.fill: parent
+            visible: !parent.filled
+            fillOpacity: 0.6
+            chamfer: s(5)
+        }
+
+        Design.IronRowFace {
+            anchors.fill: parent
+            visible: parent.filled
+            selected: parent.selected
+            hovered: parent.hovered
+        }
+
+        Rectangle {
+            visible: parent.filled
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: s(6)
+            anchors.rightMargin: s(6)
+            anchors.bottomMargin: 2
+            height: s(parent.selected ? 4 : 3)
+            color: parent.grade
         }
     }
 
-    Rectangle {
-        anchors.fill: frame
-        anchors.margins: s(5)
-        radius: s(4)
-        color: "transparent"
-        border.width: 1
-        border.color: alpha(panel.bronze, 0.22)
+    Design.IronPlate {
+        id: frame
+        anchors.fill: parent
+        fillOpacity: 0.97
+        chamfer: s(14)
+        rivets: true
+
+        Design.IronShadow {
+            chamfer: s(14)
+            spread: s(16)
+        }
     }
 
     // Header: title, pack count, close hint.
@@ -296,27 +327,14 @@ Item {
             font.kerning: true
         }
 
-        Rectangle {
+        Design.IronBadge {
             objectName: "rpgEquipmentCapacity"
             anchors.left: title.right
             anchors.leftMargin: s(18)
             anchors.verticalCenter: parent.verticalCenter
-            height: s(26)
-            width: capacityLabel.implicitWidth + s(20)
-            radius: height / 2
-            color: panel.full ? alpha(Design.Theme.warning, 0.18) : alpha(panel.bronze, 0.12)
-            border.width: 1
-            border.color: panel.full ? Design.Theme.warning : alpha(panel.bronze, 0.5)
-
-            Text {
-                id: capacityLabel
-                anchors.centerIn: parent
-                text: panel.full ? qsTr("Pack full %1 / %2").arg(panel.count).arg(panel.capacity) : qsTr("Pack %1 / %2").arg(panel.count).arg(panel.capacity)
-                color: panel.full ? Design.Theme.warning : panel.bone
-                font.family: Design.Typography.family
-                font.pixelSize: panel.fs(Design.Typography.caption)
-                font.weight: Design.Typography.bold
-            }
+            text: panel.full ? qsTr("Pack full %1 / %2").arg(panel.count).arg(panel.capacity) : qsTr("Pack %1 / %2").arg(panel.count).arg(panel.capacity)
+            tone: panel.full ? Design.Theme.warning : panel.bone
+            pixelSize: panel.fs(Design.Typography.caption)
         }
 
         Text {
@@ -329,17 +347,20 @@ Item {
             font.pixelSize: panel.fs(Design.Typography.caption)
         }
 
-        Rectangle {
+        Item {
             id: closeButton
             objectName: "rpgEquipmentClose"
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             width: s(30)
             height: s(30)
-            radius: s(4)
-            color: closeArea.containsMouse ? alpha(panel.bronze, 0.3) : "transparent"
-            border.width: 1
-            border.color: alpha(panel.bronze, 0.6)
+
+            Design.IronPlate {
+                anchors.fill: parent
+                fill: Qt.lighter(Design.Theme.panelIron, closeArea.containsMouse ? 1.5 : 1.16)
+                recessed: closeArea.pressed
+                chamfer: s(3)
+            }
 
             Text {
                 anchors.centerIn: parent
@@ -358,7 +379,7 @@ Item {
         }
     }
 
-    Rectangle {
+    Design.IronDivider {
         id: headerRule
         anchors.top: header.bottom
         anchors.topMargin: s(10)
@@ -366,8 +387,6 @@ Item {
         anchors.right: parent.right
         anchors.leftMargin: s(18)
         anchors.rightMargin: s(18)
-        height: 1
-        color: alpha(panel.bronze, 0.4)
     }
 
     // ── Hands ────────────────────────────────────────────────────────────
@@ -385,15 +404,14 @@ Item {
             text: qsTr("IN HAND")
             color: alpha(panel.bone, 0.7)
             font.family: Design.Typography.family
-            font.pixelSize: panel.fs(Design.Typography.eyebrow)
+            font.pixelSize: panel.fs(Design.Typography.label)
             font.weight: Design.Typography.bold
-            font.letterSpacing: Design.Typography.trackingEyebrow
         }
 
         Repeater {
             model: panel.hands
 
-            Rectangle {
+            Item {
                 id: handCard
                 objectName: "rpgEquipmentHand_" + modelData.slot
                 readonly property var item: modelData.filled ? modelData.item : null
@@ -402,19 +420,18 @@ Item {
 
                 width: handsColumn.width
                 height: s(150)
-                radius: s(5)
-                color: selected ? alpha(tierColor, 0.16) : (handArea.containsMouse ? alpha(panel.bone, 0.06) : alpha(panel.bone, 0.03))
-                border.width: selected ? Math.max(2, s(2)) : 1
-                border.color: item !== null ? alpha(tierColor, selected ? 1.0 : 0.65) : alpha(panel.bone, 0.18)
 
-                // A glow behind enchanted steel.
-                Rectangle {
-                    visible: handCard.item !== null && String(handCard.item.magic_color).length > 0
+                WeaponSlot {
+                    filled: handCard.item !== null
+                    selected: handCard.selected
+                    hovered: handArea.containsMouse
+                    grade: handCard.tierColor
+                }
+
+                MagicGlow {
                     anchors.centerIn: handIcon
                     width: handIcon.width * 0.8
-                    height: width
-                    radius: width / 2
-                    color: visible ? alpha(Qt.color(handCard.item.magic_color), 0.12 + 0.06 * (host ? host.slowPulse : 0)) : "transparent"
+                    magic: handCard.item !== null ? String(handCard.item.magic_color) : ""
                 }
 
                 WeaponIcon {
@@ -439,12 +456,10 @@ Item {
                     spacing: s(4)
 
                     Text {
-                        text: String(modelData.slot_label).toUpperCase()
+                        text: String(modelData.slot_label)
                         color: alpha(panel.bone, 0.55)
                         font.family: Design.Typography.family
                         font.pixelSize: panel.fs(Design.Typography.eyebrow)
-                        font.weight: Design.Typography.bold
-                        font.letterSpacing: Design.Typography.trackingEyebrow
                     }
 
                     Text {
@@ -461,7 +476,7 @@ Item {
 
                     Text {
                         visible: handCard.item !== null
-                        text: handCard.item !== null ? handCard.item.tier_label + (String(handCard.item.magic_label).length > 0 ? " · " + handCard.item.magic_label : "") : ""
+                        text: handCard.item !== null ? [handCard.item.tier_label, handCard.item.magic_label].filter(part => String(part).length > 0).join(", ") : ""
                         color: handCard.tierColor
                         font.family: Design.Typography.family
                         font.pixelSize: panel.fs(Design.Typography.caption)
@@ -501,7 +516,7 @@ Item {
     }
 
     // ── Details ──────────────────────────────────────────────────────────
-    Rectangle {
+    Design.IronWell {
         id: details
         objectName: "rpgEquipmentDetails"
         readonly property var item: panel.selectedItem
@@ -514,10 +529,7 @@ Item {
         anchors.bottom: footer.top
         anchors.bottomMargin: s(10)
         width: panel.narrow ? s(300) : s(370)
-        radius: s(5)
-        color: alpha(panel.bone, 0.035)
-        border.width: 1
-        border.color: alpha(tierColor, 0.55)
+        chamfer: s(8)
 
         Text {
             visible: details.item === null
@@ -550,23 +562,10 @@ Item {
                     width: parent.width
                     height: s(92)
 
-                    Rectangle {
+                    MagicGlow {
                         anchors.centerIn: bigIcon
-                        width: bigIcon.width * 0.9
-                        height: width
-                        radius: width / 2
-                        color: "transparent"
-                        border.width: s(2)
-                        border.color: alpha(details.tierColor, 0.25)
-                    }
-
-                    Rectangle {
-                        visible: details.item !== null && String(details.item.magic_color).length > 0
-                        anchors.centerIn: bigIcon
-                        width: bigIcon.width * 0.75
-                        height: width
-                        radius: width / 2
-                        color: visible ? alpha(Qt.color(details.item.magic_color), 0.10 + 0.08 * (host ? host.slowPulse : 0)) : "transparent"
+                        width: bigIcon.width * 0.85
+                        magic: details.item !== null ? String(details.item.magic_color) : ""
                     }
 
                     WeaponIcon {
@@ -617,24 +616,10 @@ Item {
                                     "color": details.item.equipped ? panel.bronzeBright : alpha(panel.bone, 0.7)
                                 }])
 
-                        Rectangle {
-                            height: s(22)
-                            width: chipLabel.implicitWidth + s(16)
-                            radius: s(3)
-                            color: alpha(modelData.color, 0.14)
-                            border.width: 1
-                            border.color: alpha(modelData.color, 0.7)
-
-                            Text {
-                                id: chipLabel
-                                anchors.centerIn: parent
-                                text: String(modelData.text).toUpperCase()
-                                color: modelData.color
-                                font.family: Design.Typography.family
-                                font.pixelSize: panel.fs(Design.Typography.eyebrow)
-                                font.weight: Design.Typography.bold
-                                font.letterSpacing: Design.Typography.trackingWide
-                            }
+                        Design.IronBadge {
+                            text: String(modelData.text)
+                            tone: modelData.color
+                            pixelSize: panel.fs(Design.Typography.caption)
                         }
                     }
                 }
@@ -703,40 +688,25 @@ Item {
                             font.weight: Design.Typography.bold
                         }
 
-                        Rectangle {
+                        RpgMeter {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
-                            anchors.bottomMargin: s(3)
-                            height: s(5)
-                            radius: height / 2
-                            color: alpha(panel.bone, 0.1)
-
-                            Rectangle {
-                                width: parent.width * Math.max(0.04, Math.min(1.0, Number(modelData.bar)))
-                                height: parent.height
-                                radius: parent.radius
-                                color: modelData.trend > 0 ? Design.Theme.success : (modelData.trend < 0 ? Design.Theme.danger : details.tierColor)
-                                opacity: 0.85
-
-                                Behavior on width  {
-                                    NumberAnimation {
-                                        duration: Design.Motion.fast
-                                    }
-                                }
-                            }
+                            anchors.bottomMargin: s(2)
+                            height: Math.max(6, s(7))
+                            value: Math.max(0.04, Number(modelData.bar))
+                            fillColor: modelData.trend > 0 ? Design.Theme.success : (modelData.trend < 0 ? Design.Theme.danger : details.tierColor)
+                            crest: false
                         }
                     }
                 }
 
-                Rectangle {
+                Design.IronPlate {
                     visible: details.item !== null && String(details.item.magic_text).length > 0
                     width: parent.width
                     height: magicText.implicitHeight + s(16)
-                    radius: s(4)
-                    color: visible ? alpha(Qt.color(details.item.magic_color), 0.10) : "transparent"
-                    border.width: 1
-                    border.color: visible ? alpha(Qt.color(details.item.magic_color), 0.6) : "transparent"
+                    fill: visible ? Qt.tint(Design.Theme.panelIron, alpha(Qt.color(details.item.magic_color), 0.14)) : Design.Theme.panelIron
+                    chamfer: s(4)
 
                     Text {
                         id: magicText
@@ -805,8 +775,7 @@ Item {
             y: detailScroll.y + detailScroll.visibleArea.yPosition * detailScroll.height
             width: s(3)
             height: Math.max(s(18), detailScroll.visibleArea.heightRatio * detailScroll.height)
-            radius: width / 2
-            color: alpha(details.tierColor, 0.6)
+            color: Design.Theme.borderStrong
         }
 
         Row {
@@ -819,25 +788,30 @@ Item {
             height: s(40)
             spacing: s(10)
 
-            Rectangle {
+            Item {
                 id: equipButton
                 objectName: "rpgEquipmentEquip"
                 readonly property bool blocked: details.item === null || details.item.equipped === true || details.item.can_wield !== true
                 width: details.item !== null && details.item.equipped !== true ? (actions.width - s(10)) * 0.62 : actions.width
                 height: parent.height
-                radius: s(4)
-                color: blocked ? alpha(panel.bone, 0.06) : (equipArea.pressed ? Qt.darker(panel.bronze, 1.2) : (equipArea.containsMouse ? Qt.lighter(panel.bronze, 1.15) : panel.bronze))
-                border.width: 1
-                border.color: blocked ? alpha(panel.bone, 0.2) : panel.bronzeBright
+
+                Design.IronPlate {
+                    readonly property color order: Qt.darker(Design.Theme.selection, Design.Theme.highContrast ? 2.4 : 1.25)
+
+                    anchors.fill: parent
+                    fill: equipButton.blocked ? Design.Theme.surfaceDisabled : equipArea.containsMouse && !equipArea.pressed ? Qt.lighter(order, 1.22) : order
+                    bevel: equipButton.blocked ? 0.4 : 1
+                    recessed: equipArea.pressed && !equipButton.blocked
+                    chamfer: s(4)
+                }
 
                 Text {
                     anchors.centerIn: parent
                     text: details.item !== null && details.item.equipped === true ? qsTr("IN HAND") : qsTr("EQUIP")
-                    color: equipButton.blocked ? alpha(panel.bone, 0.45) : Design.Theme.backgroundDeep
-                    font.family: Design.Typography.family
+                    color: equipButton.blocked ? alpha(panel.bone, 0.45) : panel.bronzeBright
+                    font.family: Design.Typography.displayFamily
                     font.pixelSize: panel.fs(Design.Typography.label)
                     font.weight: Design.Typography.bold
-                    font.letterSpacing: Design.Typography.trackingWide
                 }
 
                 MouseArea {
@@ -849,25 +823,27 @@ Item {
                 }
             }
 
-            Rectangle {
+            Item {
                 id: dropButton
                 objectName: "rpgEquipmentDrop"
                 visible: details.item !== null && details.item.equipped !== true
                 width: (actions.width - s(10)) * 0.38
                 height: parent.height
-                radius: s(4)
-                color: dropArea.containsMouse ? alpha(Design.Theme.danger, 0.22) : "transparent"
-                border.width: 1
-                border.color: alpha(Design.Theme.danger, 0.7)
+
+                Design.IronPlate {
+                    anchors.fill: parent
+                    fill: dropArea.containsMouse ? Qt.darker(Design.Theme.danger, 3.2) : Qt.lighter(Design.Theme.panelIron, 1.16)
+                    recessed: dropArea.pressed
+                    chamfer: s(4)
+                }
 
                 Text {
                     anchors.centerIn: parent
                     text: qsTr("DROP")
-                    color: Qt.lighter(Design.Theme.danger, 1.3)
-                    font.family: Design.Typography.family
+                    color: dropArea.containsMouse ? Qt.lighter(Design.Theme.danger, 1.8) : panel.bone
+                    font.family: Design.Typography.displayFamily
                     font.pixelSize: panel.fs(Design.Typography.label)
                     font.weight: Design.Typography.bold
-                    font.letterSpacing: Design.Typography.trackingWide
                 }
 
                 MouseArea {
@@ -898,9 +874,8 @@ Item {
             text: qsTr("PACK")
             color: alpha(panel.bone, 0.7)
             font.family: Design.Typography.family
-            font.pixelSize: panel.fs(Design.Typography.eyebrow)
+            font.pixelSize: panel.fs(Design.Typography.label)
             font.weight: Design.Typography.bold
-            font.letterSpacing: Design.Typography.trackingEyebrow
         }
 
         GridView {
@@ -915,7 +890,9 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             readonly property int columns: Math.max(1, Math.floor(width / s(128)))
             cellWidth: Math.floor(width / columns)
-            cellHeight: s(156)
+            // Shrunk a little when that shows every slot without scrolling.
+            readonly property int fittedHeight: Math.floor(height / Math.max(1, Math.ceil(count / columns)))
+            cellHeight: fittedHeight >= s(136) ? Math.min(s(156), fittedHeight) : s(156)
             model: Math.max(panel.capacity, panel.bag.length)
 
             delegate: Item {
@@ -923,7 +900,7 @@ Item {
                 height: packGrid.cellHeight
                 readonly property var item: index < panel.bag.length ? panel.bag[index] : null
 
-                Rectangle {
+                Item {
                     id: card
                     objectName: item !== null ? "rpgEquipmentCard_" + index : "rpgEquipmentEmpty_" + index
                     readonly property bool selected: parent.item !== null && parent.item.key === panel.selectedKey
@@ -931,31 +908,18 @@ Item {
 
                     anchors.fill: parent
                     anchors.margins: s(4)
-                    radius: s(5)
-                    color: parent.item === null ? alpha(panel.bone, 0.02) : (selected ? alpha(tierColor, 0.18) : (cardArea.containsMouse ? alpha(panel.bone, 0.08) : alpha(panel.bone, 0.04)))
-                    border.width: selected ? Math.max(2, s(2)) : 1
-                    border.color: parent.item === null ? alpha(panel.bone, 0.1) : alpha(tierColor, selected ? 1.0 : (cardArea.containsMouse ? 0.85 : 0.55))
 
-                    // Tier band across the top.
-                    Rectangle {
-                        visible: parent.parent.item !== null
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.margins: 1
-                        height: s(4)
-                        radius: s(2)
-                        color: card.tierColor
-                        opacity: 0.85
+                    WeaponSlot {
+                        filled: card.parent.item !== null
+                        selected: card.selected
+                        hovered: cardArea.containsMouse
+                        grade: card.tierColor
                     }
 
-                    Rectangle {
-                        visible: card.parent.item !== null && String(card.parent.item.magic_color).length > 0
+                    MagicGlow {
                         anchors.centerIn: cardIcon
                         width: cardIcon.width * 0.78
-                        height: width
-                        radius: width / 2
-                        color: visible ? alpha(Qt.color(card.parent.item.magic_color), 0.12 + 0.06 * (host ? host.slowPulse : 0)) : "transparent"
+                        magic: card.parent.item !== null ? String(card.parent.item.magic_color) : ""
                     }
 
                     WeaponIcon {
@@ -988,27 +952,15 @@ Item {
                     }
 
                     // New since the pack was last opened.
-                    Rectangle {
+                    Design.IronBadge {
                         objectName: "rpgEquipmentNewBadge"
                         visible: card.parent.item !== null && card.parent.item.is_new === true
                         anchors.top: parent.top
                         anchors.right: parent.right
                         anchors.margins: s(6)
-                        height: s(18)
-                        width: newLabel.implicitWidth + s(10)
-                        radius: height / 2
-                        color: panel.bronzeBright
-                        opacity: 0.75 + 0.25 * (host ? host.slowPulse : 1)
-
-                        Text {
-                            id: newLabel
-                            anchors.centerIn: parent
-                            text: qsTr("NEW")
-                            color: Design.Theme.backgroundDeep
-                            font.family: Design.Typography.family
-                            font.pixelSize: Math.max(Design.Typography.minimumSize, panel.fs(Design.Typography.eyebrow) - 1)
-                            font.weight: Design.Typography.bold
-                        }
+                        text: qsTr("NEW")
+                        tone: panel.bronzeBright
+                        pixelSize: Math.max(Design.Typography.minimumSize, panel.fs(Design.Typography.eyebrow) - 1)
                     }
 
                     // The magic's colour as a gem in the corner.
@@ -1022,7 +974,7 @@ Item {
                         rotation: 45
                         color: visible ? Qt.color(card.parent.item.magic_color) : "transparent"
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.6)
+                        border.color: panel.plate
                     }
 
                     Text {
@@ -1057,7 +1009,7 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    Item {
                         objectName: "rpgEquipmentCardDrop"
                         visible: card.parent.item !== null && (card.selected || cardArea.containsMouse || cardDropArea.containsMouse)
                         anchors.top: parent.top
@@ -1066,10 +1018,12 @@ Item {
                         anchors.topMargin: s(28)
                         width: s(22)
                         height: s(22)
-                        radius: s(4)
-                        color: cardDropArea.containsMouse ? alpha(Design.Theme.danger, 0.55) : alpha(Design.Theme.backgroundDeep, 0.8)
-                        border.width: 1
-                        border.color: alpha(Design.Theme.danger, 0.8)
+
+                        Design.IronPlate {
+                            anchors.fill: parent
+                            fill: cardDropArea.containsMouse ? Qt.darker(Design.Theme.danger, 1.8) : Qt.lighter(Design.Theme.panelIron, 1.16)
+                            chamfer: s(3)
+                        }
 
                         Text {
                             anchors.centerIn: parent
@@ -1099,11 +1053,16 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             text: qsTr("The pack is empty. Fallen commanders leave their weapons where they fall, and broken shrines give up what they guarded.")
-            color: alpha(panel.bone, 0.6)
+            color: alpha(panel.bone, 0.75)
             font.family: Design.Typography.family
             font.pixelSize: panel.fs(Design.Typography.body)
-            style: Text.Outline
-            styleColor: alpha(panel.plate, 0.8)
+
+            Design.IronPlate {
+                z: -1
+                anchors.fill: parent
+                anchors.margins: -s(14)
+                chamfer: s(6)
+            }
         }
     }
 

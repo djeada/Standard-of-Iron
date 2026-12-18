@@ -5,13 +5,17 @@
 #include <cstdint>
 #include <optional>
 
+#include "../../core/commander_flight.h"
 #include "../../core/component.h"
 #include "../../core/world.h"
 #include "../../units/commander_catalog.h"
 #include "../combat_actions/combat_action_definition.h"
 #include "../combat_actions/combat_action_events.h"
+#include "../combat_actions/commander_combo.h"
 #include "../combat_rules.h"
+#include "../rpg_combat_system/rpg_targeting.h"
 #include "attack_control.h"
+#include "combat_action_predicates.h"
 #include "combat_types.h"
 #include "melee_exchange.h"
 #include "target_rules.h"
@@ -19,6 +23,11 @@
 namespace Game::Systems::Combat {
 
 namespace {
+
+namespace CA = Game::Systems::CombatActions;
+using Intent = Engine::Core::CommanderCombatIntentType;
+using Role = CA::CommanderActionRole;
+using Id = CA::CombatActionId;
 
 [[nodiscard]] auto
 throws_telegraphed_heavy(Engine::Core::Entity& attacker,
@@ -74,7 +83,6 @@ auto claim_commander_signature(Engine::Core::Entity* attacker, int& damage)
   }
 
   commander->signature_cooldown_remaining = commander->signature_cooldown;
-  commander->signature_strike_active = true;
   damage = std::max(
       1,
       static_cast<int>(static_cast<float>(damage) *
@@ -82,145 +90,100 @@ auto claim_commander_signature(Engine::Core::Entity* attacker, int& damage)
   return action_id;
 }
 
-auto commander_weapon_family(Engine::Core::CombatAttackFamily family)
-    -> Game::Systems::CombatActions::WeaponFamily {
-  using Game::Systems::CombatActions::WeaponFamily;
-  switch (family) {
-  case Engine::Core::CombatAttackFamily::Sword:
-    return WeaponFamily::Sword;
-  case Engine::Core::CombatAttackFamily::Spear:
-    return WeaponFamily::Spear;
-  case Engine::Core::CombatAttackFamily::Bow:
-    return WeaponFamily::Bow;
-  case Engine::Core::CombatAttackFamily::None:
-    break;
+auto choose_commander_intent(Engine::Core::World& world,
+                             Engine::Core::Entity& attacker,
+                             Engine::Core::Entity& target,
+                             const Engine::Core::CommanderComponent& commander,
+                             const CA::CombatActionDefinition* previous,
+                             const QVector3D& origin,
+                             bool outside_reach) -> Intent {
+  if (commander.jump_active) {
+    return previous != nullptr && previous->role == Role::Aerial ? Intent::Heavy
+                                                                 : Intent::Light;
   }
-  return WeaponFamily::None;
+  if (previous != nullptr && previous->role == Role::Launcher) {
+    return Intent::Jump;
+  }
+  auto const* guard = target.get_component<Engine::Core::CommanderGuardComponent>();
+  auto const* opponent = target.get_component<Engine::Core::CommanderComponent>();
+  bool const punish = opponent != nullptr && opponent->punish_window_remaining > 0.0F;
+  if (outside_reach || punish || (guard != nullptr && guard->active)) {
+    return Intent::Heavy;
+  }
+  if (previous == nullptr) {
+    return Intent::Light;
+  }
+  auto const* heavy = CA::find_combat_action_definition(previous->next_heavy);
+  // A clean hit gives a choice. Clear space in a press, drive a lone
+  // opponent up, or commit to the closing blow once the route reaches it.
+  if (previous->next_light == previous->next_heavy && heavy != nullptr) {
+    return Intent::Heavy;
+  }
+  if (RpgCombat::nearby_melee_foes(world, attacker, origin, 3.2F).size() >= 3U) {
+    return Intent::Special;
+  }
+  if (heavy != nullptr && heavy->role == Role::Finisher) {
+    return Intent::Heavy;
+  }
+  if (heavy != nullptr && heavy->role == Role::Launcher && opponent != nullptr &&
+      !target.has_component<Engine::Core::StaggerComponent>()) {
+    return Intent::Heavy;
+  }
+  return Intent::Light;
 }
 
-auto planar_distance(const Engine::Core::TransformComponent& a,
-                     const Engine::Core::TransformComponent& b) -> float {
-  return std::hypot(b.position.x - a.position.x, b.position.z - a.position.z);
+auto choose_bow_intent(const Engine::Core::Entity& target,
+                       float distance,
+                       float melee_reach) -> Intent {
+  // Make space before a pursuer can lock the bow in melee. Reserve a
+  // long draw for a target unlikely to move before the shot arrives.
+  if (distance < melee_reach + 1.8F) {
+    return Intent::Special;
+  }
+  auto const* motion = target.get_component<Engine::Core::MovementComponent>();
+  auto const* fighter = target.get_component<Engine::Core::CommanderComponent>();
+  bool const moving =
+      (motion != nullptr && motion->get_has_target()) ||
+      (fighter != nullptr && (fighter->fpv_motion_requested || fighter->jump_active ||
+                              fighter->dodge_active));
+  return !moving && (fighter != nullptr ||
+                     target.has_component<Engine::Core::StaggerComponent>())
+             ? Intent::Heavy
+             : Intent::Light;
 }
 
-auto count_enemies_in_crowd_radius(Engine::Core::World& world,
-                                   Engine::Core::Entity& attacker,
-                                   const Engine::Core::TransformComponent& origin)
-    -> int {
-  constexpr float k_crowd_radius_sq = 12.25F;
-  auto const* attacker_unit = attacker.get_component<Engine::Core::UnitComponent>();
-  if (attacker_unit == nullptr) {
-    return 0;
-  }
-  int nearby_enemies = 0;
-  for (auto [candidate_ref, candidate_unit, candidate_transform] :
-       world.entity_view<Engine::Core::UnitComponent,
-                         Engine::Core::TransformComponent>()) {
-    if (!may_attack(
-            attacker_unit,
-            &candidate_ref,
-            {.intent = EngagementIntent::AutoAcquired, .allow_buildings = false})) {
-      continue;
-    }
-    float const dx = candidate_transform.position.x - origin.position.x;
-    float const dz = candidate_transform.position.z - origin.position.z;
-    if ((dx * dx) + (dz * dz) <= k_crowd_radius_sq) {
-      ++nearby_enemies;
-    }
-  }
-  return nearby_enemies;
-}
-
-auto pick_grounded_intent(Engine::Core::World& world,
-                          Engine::Core::Entity& attacker,
-                          const Engine::Core::TransformComponent& attacker_transform,
-                          const Engine::Core::TransformComponent& target_transform)
-    -> Engine::Core::CommanderCombatIntentType {
+auto rts_commander_blow(Engine::Core::World& world,
+                        Engine::Core::Entity& attacker,
+                        Engine::Core::Entity& target,
+                        Engine::Core::CombatAttackFamily family) -> CA::CommanderBlow {
+  auto const* commander = attacker.get_component<Engine::Core::CommanderComponent>();
+  auto const* from = attacker.get_component<Engine::Core::TransformComponent>();
+  auto const* to = target.get_component<Engine::Core::TransformComponent>();
   auto const* attack = attacker.get_component<Engine::Core::AttackComponent>();
-  int const nearby_enemies =
-      count_enemies_in_crowd_radius(world, attacker, attacker_transform);
+  if (commander == nullptr || commander->fpv_controlled ||
+      !commander->advanced_combat_enabled || from == nullptr || to == nullptr ||
+      family == Engine::Core::CombatAttackFamily::None) {
+    return {};
+  }
   auto const* action =
       attacker.get_component<Engine::Core::RpgCommanderActionComponent>();
-  std::uint8_t const sequence = action != nullptr ? action->melee_attack_sequence : 0U;
-  float const distance = planar_distance(attacker_transform, target_transform);
-  float const normal_reach = attack != nullptr ? attack->melee_range : 2.0F;
-  if (nearby_enemies >= 3 && (sequence % 3U) == 2U) {
-    return Engine::Core::CommanderCombatIntentType::Special;
-  }
-  if (distance > normal_reach * 1.05F || (sequence % 4U) == 3U) {
-    return Engine::Core::CommanderCombatIntentType::Heavy;
-  }
-  return Engine::Core::CommanderCombatIntentType::Light;
-}
-
-auto rts_commander_action(Engine::Core::World& world,
-                          Engine::Core::Entity& attacker,
-                          Engine::Core::Entity& target,
-                          Engine::Core::CombatAttackFamily family)
-    -> Game::Systems::CombatActions::CombatActionId {
-  using Game::Systems::CombatActions::CombatActionId;
-  using Game::Systems::CombatActions::CommanderActionRole;
-  auto* commander = attacker.get_component<Engine::Core::CommanderComponent>();
-  auto const* attack = attacker.get_component<Engine::Core::AttackComponent>();
-  auto const* attacker_transform =
-      attacker.get_component<Engine::Core::TransformComponent>();
-  auto const* target_transform =
-      target.get_component<Engine::Core::TransformComponent>();
-  if (commander == nullptr || !commander->advanced_combat_enabled ||
-      attacker_transform == nullptr || target_transform == nullptr ||
-      family == Engine::Core::CombatAttackFamily::None) {
-    return CombatActionId::None;
-  }
-
-  auto const current_id = commander->combo_window_remaining > 0.0F
-                              ? static_cast<CombatActionId>(commander->combo_action_id)
-                              : CombatActionId::None;
-  auto const* current =
-      Game::Systems::CombatActions::find_combat_action_definition(current_id);
-  Engine::Core::CommanderCombatIntentType intent =
-      Engine::Core::CommanderCombatIntentType::Light;
-
-  if (current != nullptr && current->role == CommanderActionRole::Launcher) {
-    intent = Engine::Core::CommanderCombatIntentType::Jump;
-    commander->jump_active = true;
-    commander->jump_phase = 0.0F;
-    commander->airborne_velocity = 5.8F;
-  } else if (commander->jump_active) {
-    intent = current != nullptr && current->role == CommanderActionRole::Aerial
-                 ? Engine::Core::CommanderCombatIntentType::Heavy
-                 : Engine::Core::CommanderCombatIntentType::Light;
-  } else {
-    intent =
-        pick_grounded_intent(world, attacker, *attacker_transform, *target_transform);
-  }
-
-  float const distance = planar_distance(*attacker_transform, *target_transform);
-  float const normal_reach = attack != nullptr ? attack->melee_range : 2.0F;
-  return Game::Systems::CombatActions::resolve_commander_action(
-      current_id,
-      intent,
-      commander_weapon_family(family),
-      commander->jump_active,
-      distance > normal_reach * 1.05F);
-}
-
-void record_commander_combo(
-    Engine::Core::Entity* attacker,
-    Game::Systems::CombatActions::CombatActionId id,
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) {
-  auto* commander = attacker->get_component<Engine::Core::CommanderComponent>();
-  if (commander == nullptr || !definition.commander_only) {
-    return;
-  }
-  commander->combo_action_id = static_cast<std::uint8_t>(id);
-  commander->combo_window_remaining =
-      definition.duration_seconds +
-      Engine::Core::CommanderBodyControlComponent::k_chain_window_seconds;
-  commander->dive_attack_active =
-      definition.role == Game::Systems::CombatActions::CommanderActionRole::Dive;
-  if (commander->dive_attack_active) {
-    commander->airborne_velocity = -11.0F;
-  }
+  auto const weapon = CA::weapon_family_of(family);
+  bool const ranged = weapon == CA::WeaponFamily::Bow;
+  float const reach = attack != nullptr ? attack->melee_range : 2.0F;
+  float const distance =
+      std::hypot(to->position.x - from->position.x, to->position.z - from->position.z);
+  bool const outside = !ranged && distance > reach * 1.05F;
+  auto const intent = ranged
+                          ? choose_bow_intent(target, distance, reach)
+                          : choose_commander_intent(
+                                world,
+                                attacker,
+                                target,
+                                *commander,
+                                CA::combo_source(*commander, action),
+                                {from->position.x, from->position.y, from->position.z},
+                                outside);
+  return CA::plan_commander_blow(*commander, action, weapon, intent, outside);
 }
 
 auto routine_melee_action(Engine::Core::Entity* attacker,
@@ -240,15 +203,14 @@ auto routine_melee_action(Engine::Core::Entity* attacker,
              : Game::Systems::CombatActions::opening_blow(WeaponFamily::Sword, false);
 }
 
-auto is_chaining_from_commander_link(
-    const Engine::Core::RpgCommanderActionComponent& action) -> bool {
-  if (!action.action_running || action.combat_action_id == 0U) {
-    return false;
+auto running_commander_move(const Engine::Core::RpgCommanderActionComponent& action)
+    -> const CA::CombatActionDefinition* {
+  if (!action.action_running) {
+    return nullptr;
   }
-  auto const* running = Game::Systems::CombatActions::find_combat_action_definition(
-      static_cast<Game::Systems::CombatActions::CombatActionId>(
-          action.combat_action_id));
-  return running != nullptr && running->commander_only;
+  auto const* move =
+      CA::find_combat_action_definition(static_cast<Id>(action.combat_action_id));
+  return move != nullptr && move->commander_only ? move : nullptr;
 }
 
 } // namespace
@@ -258,28 +220,22 @@ auto commander_link_still_swinging(Engine::Core::Entity* attacker) -> bool {
   auto const* action =
       attacker->get_component<Engine::Core::RpgCommanderActionComponent>();
   if (commander == nullptr || commander->fpv_controlled ||
-      !commander->advanced_combat_enabled || action == nullptr ||
-      !action->action_running || action->combat_action_id == 0U) {
+      !commander->advanced_combat_enabled || action == nullptr) {
     return false;
   }
-  auto const* definition = Game::Systems::CombatActions::find_combat_action_definition(
-      static_cast<Game::Systems::CombatActions::CombatActionId>(
-          action->combat_action_id));
-  if (definition == nullptr || !definition->commander_only) {
+  auto const* move = running_commander_move(*action);
+  if (move == nullptr) {
     return false;
   }
-  float const exit_safe = Game::Systems::CombatActions::action_event_normalized_time(
-      *definition,
-      Game::Systems::CombatActions::CombatActionEventType::ExitSafe,
-      0.92F);
-  return action->normalized_action_time < exit_safe;
+  return action->normalized_action_time <
+         CA::action_event_normalized_time(
+             *move, CA::CombatActionEventType::ExitSafe, 0.92F);
 }
 
 void begin_rts_melee_action(Engine::Core::World& world,
                             Engine::Core::Entity* attacker,
                             Engine::Core::Entity* target,
                             int damage) {
-  using Game::Systems::CombatActions::CombatActionId;
   auto* unit = attacker->get_component<Engine::Core::UnitComponent>();
   auto* action =
       Engine::Core::get_or_add_component<Engine::Core::RpgCommanderActionComponent>(
@@ -289,14 +245,19 @@ void begin_rts_melee_action(Engine::Core::World& world,
   }
   auto const family = Engine::Core::attack_family_of(
       *attacker, unit->spawn_type, Engine::Core::AttackComponent::CombatMode::Melee);
-  bool const chaining_from_link = is_chaining_from_commander_link(*action);
-  auto const signature = claim_commander_signature(attacker, damage);
-  auto const routine_id = routine_melee_action(attacker, target, family);
-  auto const commander_id = rts_commander_action(world, *attacker, *target, family);
+  auto* commander = attacker->get_component<Engine::Core::CommanderComponent>();
+  bool const continuing =
+      commander != nullptr && CA::combo_source(*commander, action) != nullptr;
+  bool const chaining_from_link =
+      continuing && running_commander_move(*action) != nullptr;
+  // A signature may open an exchange. Never replace a live follow-up or
+  // start jump motion while a different attack is being played.
+  auto const signature =
+      continuing ? std::nullopt : claim_commander_signature(attacker, damage);
+  auto const blow = signature ? CA::CommanderBlow{.id = *signature}
+                              : rts_commander_blow(world, *attacker, *target, family);
   auto const id =
-      signature.has_value()
-          ? *signature
-          : (commander_id != CombatActionId::None ? commander_id : routine_id);
+      blow.id == Id::None ? routine_melee_action(attacker, target, family) : blow.id;
   action->phase = Engine::Core::RpgCommanderActionPhase::Strike;
   action->combat_action_id = static_cast<std::uint8_t>(id);
   action->active_target_id = target->get_id();
@@ -309,12 +270,15 @@ void begin_rts_melee_action(Engine::Core::World& world,
       definition != nullptr ? std::max(0.001F, definition->duration_seconds) : 1.0F;
   action->melee_attack_sequence =
       static_cast<std::uint8_t>((action->melee_attack_sequence + 1U) % 250U);
-  if (definition != nullptr) {
-    record_commander_combo(attacker, id, *definition);
+  if (commander != nullptr && definition != nullptr) {
+    CA::commit_commander_blow(*commander, blow, *definition);
+    if (definition->role == Role::Aerial && !commander->jump_active) {
+      Game::Commander::begin_flight(*commander);
+    }
   }
 
   bool const exchange_applies =
-      !signature.has_value() && commander_id == CombatActionId::None &&
+      blow.id == Id::None &&
       !attacker->has_component<Engine::Core::ElephantComponent>();
   auto const beat =
       exchange_applies
@@ -361,25 +325,25 @@ auto resolve_melee_swing_cadence(Engine::Core::Entity* attacker,
   // overhead into a quick cut half way down.
   float const thrown_by = blow_time_at(CombatActionEventType::WeaponTraceEnd, 0.0F);
 
+  if (definition != nullptr &&
+      is_advanced_rts_commander_melee(*attacker, *definition)) {
+    // Match the authored recovery. The swing slot in a crowd still belongs
+    // to the engagement ring. Terminal moves leave a punishable opening.
+    float const delay = definition->has_followup()
+                            ? blow_time_at(CombatActionEventType::ExitSafe, 0.92F)
+                            : action->action_duration + 0.45F;
+    return cooldown - std::max(delay, thrown_by);
+  }
   float until_next = cooldown + base_delay;
   if (!attacker->has_component<Engine::Core::ElephantComponent>() &&
       melee_target_can_defend(attacker, target)) {
-    auto const* commander = attacker->get_component<Engine::Core::CommanderComponent>();
-    bool const links_a_chain = commander != nullptr && !commander->fpv_controlled &&
-                               commander->advanced_combat_enabled &&
-                               definition != nullptr && definition->commander_only;
-    float const link_length =
-        links_a_chain
-            ? std::max(0.05F, blow_time_at(CombatActionEventType::ExitSafe, 0.92F))
-            : 0.0F;
     auto const next_beat = resolve_melee_exchange_beat(
         attacker->get_id(),
         target->get_id(),
         static_cast<std::uint8_t>((action->melee_attack_sequence + 1U) % 250U),
         true);
-    until_next = std::max((cooldown * next_beat.interval_weight) +
-                              (base_delay * next_beat.delay_weight),
-                          link_length);
+    until_next =
+        cooldown * next_beat.interval_weight + base_delay * next_beat.delay_weight;
   }
   return cooldown - std::max(until_next, thrown_by);
 }
@@ -396,16 +360,13 @@ void begin_rts_bow_action(Engine::Core::World& world,
     return;
   }
   action->phase = Engine::Core::RpgCommanderActionPhase::Strike;
-  auto const advanced = rts_commander_action(
-      world, *attacker, *target, Engine::Core::CombatAttackFamily::Bow);
   int authored_damage = damage;
   auto const signature = claim_commander_signature(attacker, authored_damage);
-  auto const id =
-      signature.has_value()
-          ? *signature
-          : (advanced != Game::Systems::CombatActions::CombatActionId::None
-                 ? advanced
-                 : Game::Systems::CombatActions::CombatActionId::RtsBowShot);
+  auto const blow =
+      signature ? CA::CommanderBlow{.id = *signature}
+                : rts_commander_blow(
+                      world, *attacker, *target, Engine::Core::CombatAttackFamily::Bow);
+  auto const id = blow.id == Id::None ? Id::RtsBowShot : blow.id;
   action->combat_action_id = static_cast<std::uint8_t>(id);
   action->active_target_id = target->get_id();
   action->active_target_soldier_slot =
@@ -417,11 +378,8 @@ void begin_rts_bow_action(Engine::Core::World& world,
                                 ? std::max(0.001F, definition->duration_seconds)
                                 : std::max(0.001F, duration);
   if (auto* commander = attacker->get_component<Engine::Core::CommanderComponent>();
-      commander != nullptr && definition != nullptr && definition->commander_only) {
-    commander->combo_action_id = static_cast<std::uint8_t>(id);
-    commander->combo_window_remaining =
-        definition->duration_seconds +
-        Engine::Core::CommanderBodyControlComponent::k_chain_window_seconds;
+      commander != nullptr && definition != nullptr) {
+    CA::commit_commander_blow(*commander, blow, *definition);
   }
   Game::Systems::CombatActions::reset_combat_action_event_runtime(*action);
 }

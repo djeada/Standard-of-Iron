@@ -40,7 +40,8 @@ struct CommanderHeldInput {
 enum class EdgeOutcome : std::uint8_t {
   None,
   Consumed,
-  Refused
+  Refused,
+  Exhausted
 };
 
 class CommanderInputPort {
@@ -80,7 +81,7 @@ public:
   void clear_dodge_edge();
 
   void carry_jump_edge();
-  void carry_dodge_edge();
+  void carry_dodge_edge(const QVector3D& direction);
   void clear_ability_edges();
   void release_for_rally();
   void release_all();

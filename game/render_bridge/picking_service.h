@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <optional>
 #include <vector>
 
 namespace Engine::Core {
@@ -58,6 +59,16 @@ public:
                                  const QVector3D& origin,
                                  const QVector3D& direction,
                                  float max_t) -> float;
+
+  // The spot of the player's own wall piece whose body is under the pointer.
+  // The ground behind a wall shows through no wall, so a click on its face means it.
+  static auto pick_own_wall(const Engine::Core::World& world,
+                            const Game::Map::TerrainService& terrain,
+                            const Render::GL::Camera& camera,
+                            int view_w,
+                            int view_h,
+                            const QPointF& screen_pt,
+                            int owner_id) -> std::optional<QVector3D>;
   static auto screen_to_ground(const QPointF& screen_pt,
                                const Render::GL::Camera& camera,
                                int view_w,

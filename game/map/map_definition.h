@@ -137,6 +137,8 @@ struct Landmark {
 struct UndeadWaveUnitSpawn {
   Game::Units::SpawnType type = Game::Units::SpawnType::SkeletonSwordsman;
   int count = 1;
+  // A distant shrine can supply part of a rising until it is purified.
+  QString source_zone;
 };
 
 struct UndeadWave {
@@ -170,6 +172,7 @@ inline constexpr float k_undead_zone_default_wave_delay = 1.5F;
 
 struct UndeadZone {
   QString id;
+  QString name;
   WorldProp::Type anchor_type = WorldProp::Type::Ruins;
   float x = 0.0F;
   float z = 0.0F;

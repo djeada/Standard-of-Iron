@@ -159,10 +159,15 @@ auto building_material(const BuildingPartDesc& part) -> int {
 
 void add_part_to_builder(RenderArchetypeBuilder& builder,
                          const BuildingPartDesc& part,
-                         const QVector3D& color) {
+                         const QVector3D& color,
+                         bool distant) {
+  const auto box = [&] {
+    return distant ? get_unit_cube()
+                   : building_box_mesh(part.point_b, part.material_id);
+  };
   switch (part.kind) {
   case BuildingPartKind::Box:
-    builder.add_mesh(building_box_mesh(part.point_b, part.material_id),
+    builder.add_mesh(box(),
                      box_local_model(part.point_a, part.point_b),
                      color,
                      part.texture,
@@ -171,7 +176,7 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
                      part.material);
     break;
   case BuildingPartKind::PaletteBox:
-    builder.add_palette_mesh(building_box_mesh(part.point_b, part.material_id),
+    builder.add_palette_mesh(box(),
                              box_local_model(part.point_a, part.point_b),
                              part.palette_slot,
                              part.texture,
@@ -188,7 +193,7 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
     model.rotate(part.euler_deg.x(), 1.0F, 0.0F, 0.0F);
     model.scale(part.point_b);
     if (part.kind == BuildingPartKind::PaletteRotatedBox) {
-      builder.add_palette_mesh(building_box_mesh(part.point_b, part.material_id),
+      builder.add_palette_mesh(box(),
                                model,
                                part.palette_slot,
                                part.texture,
@@ -196,7 +201,7 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
                                part.material_id,
                                part.material);
     } else {
-      builder.add_mesh(building_box_mesh(part.point_b, part.material_id),
+      builder.add_mesh(box(),
                        model,
                        color,
                        part.texture,
@@ -206,6 +211,15 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
     }
     break;
   }
+  case BuildingPartKind::AxialMesh:
+    builder.add_mesh(part.mesh_source(),
+                     cylinder_local_model(part.point_a, part.point_b, part.radius),
+                     color,
+                     part.texture,
+                     part.alpha,
+                     part.material_id,
+                     part.material);
+    break;
   case BuildingPartKind::Cylinder:
     builder.add_cylinder(part.point_a,
                          part.point_b,
@@ -369,6 +383,27 @@ void BuildingArchetypeDesc::add_cone(const QVector3D& base,
   m_parts.push_back(std::move(part));
 }
 
+void BuildingArchetypeDesc::add_axial_mesh(BuildingMeshSource& source,
+                                           const QVector3D& start,
+                                           const QVector3D& end,
+                                           float radius,
+                                           const QVector3D& color,
+                                           BuildingStateMask states,
+                                           std::source_location origin) {
+  BuildingPartDesc part;
+  part.kind = BuildingPartKind::AxialMesh;
+  part.mesh_source = &source;
+  part.name = m_label;
+  part.material_id = m_material;
+  part.origin = origin;
+  part.point_a = start;
+  part.point_b = end;
+  part.color = color;
+  part.radius = radius;
+  part.states = states;
+  m_parts.push_back(std::move(part));
+}
+
 void BuildingArchetypeDesc::add_palette_cylinder(const QVector3D& start,
                                                  const QVector3D& end,
                                                  float radius,
@@ -396,25 +431,60 @@ void BuildingArchetypeDesc::scale_uniformly(float factor) {
   }
 }
 
+auto keep_distant_building_part(const BuildingPartDesc& part) -> bool {
+  // At 12 pixels per metre most of the fine trim and pegs fall below
+  // a pixel. Keep structural faces (including thin walls), painted panels
+  // and team colors. Dimensions on boxes are half-extents.
+  if (part.palette_slot != k_render_archetype_fixed_color_slot) {
+    return true;
+  }
+  switch (part.kind) {
+  case BuildingPartKind::Box:
+  case BuildingPartKind::RotatedBox: {
+    const auto& d = part.point_b;
+    const auto face = 4.0F * std::max({d.x() * d.y(), d.y() * d.z(), d.z() * d.x()});
+    const int wide_axes = static_cast<int>(d.x() >= 0.055F) +
+                          static_cast<int>(d.y() >= 0.055F) +
+                          static_cast<int>(d.z() >= 0.055F);
+    return wide_axes >= 2 && face >= 0.065F;
+  }
+  case BuildingPartKind::PaletteBox:
+  case BuildingPartKind::PaletteRotatedBox:
+  case BuildingPartKind::PaletteCylinder:
+    return true;
+  case BuildingPartKind::Cylinder:
+  case BuildingPartKind::Cone:
+  case BuildingPartKind::AxialMesh:
+    return part.radius >= 0.065F &&
+           (part.radius >= 0.18F ||
+            (part.point_a - part.point_b).lengthSquared() >= 0.12F);
+  }
+  return true;
+}
+
 auto build_building_archetype(const BuildingArchetypeDesc& desc,
-                              BuildingState state) -> RenderArchetype {
+                              BuildingState state,
+                              RenderArchetypeLod lod) -> RenderArchetype {
   RenderArchetypeBuilder builder(desc.name());
+  const bool distant = lod == RenderArchetypeLod::Minimal;
 
   const auto emit_parts = [&]() {
     int seed = 0;
     for (const auto& part : desc.parts()) {
       ++seed;
-      if (!supports_state(part.states, state)) {
+      if (!supports_state(part.states, state) ||
+          (distant && !keep_distant_building_part(part))) {
         continue;
       }
       auto surfaced = part;
       surfaced.material_id = building_material(part);
       builder.set_timber(part.material_id % 10 == k_building_material_wood);
-      add_part_to_builder(builder, surfaced, decayed_color(part.color, state, seed));
+      add_part_to_builder(
+          builder, surfaced, decayed_color(part.color, state, seed), distant);
     }
   };
 
-  builder.use_lod(RenderArchetypeLod::Full);
+  builder.use_lod(lod);
   builder.set_max_distance(std::numeric_limits<float>::infinity());
   emit_parts();
 

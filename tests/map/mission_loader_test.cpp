@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <gtest/gtest.h>
+#include <ranges>
 
 #include "game/map/mission_definition.h"
 #include "game/map/mission_loader.h"
@@ -644,6 +645,67 @@ TEST_F(MissionLoaderTest, ParsesAuthoredUnitPatrolBehavior) {
   ASSERT_EQ(unit.patrol_waypoints.size(), 2U);
   EXPECT_FLOAT_EQ(unit.patrol_waypoints[0].x, 56.0F);
   EXPECT_FLOAT_EQ(unit.patrol_waypoints[1].z, 48.0F);
+}
+
+TEST_F(MissionLoaderTest, ConvoyAcceptsPlainNamesAndValidatesSignalSitesAndCargo) {
+  QFile source(assetMissionPath(QStringLiteral("the_salt_road.json")));
+  ASSERT_TRUE(source.open(QIODevice::ReadOnly));
+  auto root = QJsonDocument::fromJson(source.readAll()).object();
+  MissionDefinition mission;
+  QString error;
+  const auto load = [&](QJsonObject convoy) {
+    QTemporaryFile file;
+    if (!file.open()) {
+      return false;
+    }
+    root["convoy"] = convoy;
+    file.write(QJsonDocument(root).toJson());
+    file.close();
+    return MissionLoader::load_from_json_file(file.fileName(), mission, &error);
+  };
+  auto convoy = root["convoy"].toObject();
+  ASSERT_TRUE(load(convoy)) << error.toStdString();
+  ASSERT_TRUE(mission.convoy);
+  ASSERT_EQ(mission.convoy->wagons.size(), 3U);
+  EXPECT_EQ(mission.convoy->wagons.back().cargo, "tools");
+  EXPECT_FLOAT_EQ(mission.convoy->wagons.back().repair_fraction, 0.3F);
+  EXPECT_FALSE(mission.convoy->delivery_report.isEmpty());
+  EXPECT_FALSE(mission.convoy->wagons[1].loss_report.isEmpty());
+  EXPECT_EQ(
+      std::ranges::count_if(mission.convoy->route,
+                            [](const auto& point) { return point.signal.has_value(); }),
+      3);
+  for (const auto& line : mission.commander_messages) {
+    if (line.id == "salt_road_terraces") {
+      EXPECT_EQ(line.condition.wave_phase, 2);
+    }
+  }
+
+  convoy["wagons"] = QJsonArray{"First", "Second", "Third"};
+  ASSERT_TRUE(load(convoy)) << error.toStdString();
+  EXPECT_EQ(mission.convoy->wagons.front().name, "First");
+  EXPECT_TRUE(mission.convoy->wagons.front().cargo.isEmpty());
+  EXPECT_FLOAT_EQ(mission.convoy->wagons.front().repair_fraction, 0.0F);
+
+  auto invalid = convoy;
+  invalid["signal_seconds"] = 0;
+  EXPECT_FALSE(load(invalid));
+  invalid = convoy;
+  invalid["wagons"] = QJsonArray{
+      "One", "Two", QJsonObject{{"name", "Three"}, {"repair_fraction", 1.5}}};
+  EXPECT_FALSE(load(invalid));
+  invalid["wagons"] =
+      QJsonArray{"One", "Two", QJsonObject{{"name", "Three"}, {"cargo", "unknown"}}};
+  EXPECT_FALSE(load(invalid));
+
+  auto route = convoy["route"].toArray();
+  auto last = route.last().toObject();
+  last["signal"] = QJsonObject{{"x", 101}, {"z", 36}};
+  last["id"] = "no_attack";
+  route.replace(route.size() - 1, last);
+  convoy["route"] = route;
+  EXPECT_FALSE(load(convoy));
+  EXPECT_TRUE(error.contains("ambush")) << error.toStdString();
 }
 
 TEST_F(MissionLoaderTest, ShippedMissionsDoNotAuthorCommanders) {

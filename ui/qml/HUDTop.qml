@@ -14,8 +14,9 @@ Item {
     // A match shared with others runs at one speed for everybody.
     property bool speed_locked: false
     property bool commander_rpg_mode: false
+    property bool directControl: false
 
-    readonly property bool compact: width < 1000
+    readonly property bool compact: width < 1000 || directControl
     readonly property bool ultraCompact: width < 620
     readonly property var speedOptions: GameSpeeds.options
     readonly property var tutorial: (typeof game !== 'undefined' && game && game.tutorial) ? game.tutorial : null
@@ -23,6 +24,7 @@ Item {
     readonly property var tutorialFocusPoints: (topRoot.tutorial && topRoot.tutorial.active) ? topRoot.tutorial.focus_points : []
 
     readonly property real barHeight: bar.height
+    readonly property real barRight: bar.x + bar.width
     readonly property rect minimapZone: minimap.visible ? Qt.rect(minimap.x, minimap.y, minimap.width, minimap.height + topRoot.minimapLegendHeight) : Qt.rect(0, 0, 0, 0)
 
     readonly property real minimapLegendHeight: fogLegend.visible ? Design.Metrics.space4 + fogLegend.implicitHeight + Design.Metrics.space8 : 0
@@ -54,6 +56,7 @@ Item {
         return GameSpeeds.labels();
     }
 
+    property string watchTarget: ""
     readonly property bool missionStaged: game_ready() && game.mission && game.mission.staged
     readonly property var convoyStatus: game_ready() && game.mission && game.mission.convoy ? game.mission.convoy : ({})
     readonly property bool convoyEscort: (convoyStatus.wagons || []).length > 0
@@ -219,17 +222,21 @@ Item {
         id: bar
 
         anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.leftMargin: topRoot.directControl ? Design.Metrics.hudZoneMargin : 0
         anchors.top: parent.top
-        height: Math.max(Design.Metrics.controlHeight + Design.Metrics.space16, Design.Metrics.space24 * 2 + Design.Metrics.space12)
+        anchors.topMargin: topRoot.directControl ? Design.Metrics.space8 : 0
+        width: topRoot.directControl ? Math.min(parent.width - anchors.leftMargin, barContent.implicitWidth + Design.Metrics.space16) : parent.width
+        height: topRoot.directControl ? Design.Metrics.controlHeight + Design.Metrics.space8 : Math.max(Design.Metrics.controlHeight + Design.Metrics.space16, Design.Metrics.space24 * 2 + Design.Metrics.space12)
+        contentPadding: topRoot.directControl ? Design.Metrics.space4 : Design.Metrics.panelPadding
         raised: false
         translucent: true
-        radius: 0
-
-        border.color: Design.FactionTheme.activeFaction === "" ? Design.Theme.borderStrong : Design.FactionTheme.accentDeep
+        chamfer: topRoot.directControl ? Design.Metrics.chamferSmall : 0
 
         RowLayout {
+            id: barContent
             anchors.fill: parent
+            anchors.leftMargin: topRoot.directControl ? Design.Metrics.space4 : 0
+            anchors.rightMargin: anchors.leftMargin
             spacing: Design.Metrics.space12
 
             RowLayout {
@@ -261,39 +268,50 @@ Item {
                             visible: !topRoot.ultraCompact && !topRoot.speed_locked
                         }
 
-                        Repeater {
-                            model: topRoot.speedOptions
+                        // The speeds sit in one slot cut into the bar; the one in
+                        // force stands up out of it as a block, lettered in gold.
+                        Item {
+                            visible: !topRoot.compact && !topRoot.speed_locked
+                            Layout.alignment: Qt.AlignVCenter
+                            implicitWidth: speedRail.implicitWidth + Design.Metrics.space4 * 2
+                            implicitHeight: Design.Metrics.controlHeight + Design.Metrics.space4
 
-                            delegate: Design.IronButton {
-                                id: speedButton
+                            Design.IronPlate {
+                                anchors.fill: parent
+                                fill: Qt.darker(Design.Theme.panelIron, 1.5)
+                                recessed: true
+                                outlined: false
+                                chamfer: Design.Metrics.chamferSmall
+                            }
 
-                                required property var modelData
-                                readonly property bool isCurrent: topRoot.current_speed === speedButton.modelData
+                            RowLayout {
+                                id: speedRail
 
-                                objectName: "speedButton"
-                                visible: !topRoot.compact && !topRoot.speed_locked
-                                Layout.preferredWidth: Design.Metrics.space24 * 2
-                                implicitWidth: Design.Metrics.space24 * 2
-                                text: topRoot.speed_label(modelData)
-                                tone: speedButton.isCurrent ? "primary" : "secondary"
-                                accessibleName: qsTr("Battle speed %1").arg(topRoot.speed_label(modelData))
-                                ToolTip.text: qsTr("Battle speed %1").arg(topRoot.speed_label(modelData)) + "\n" + qsTr("Speed up %1, slow down %2").arg(InputBindings.display_shortcut_for("rts.speed_up")).arg(InputBindings.display_shortcut_for("rts.speed_down"))
-                                ToolTip.visible: speedButton.hovered
-                                ToolTip.delay: Design.Metrics.tooltipDelay
-                                onClicked: topRoot.speed_changed(modelData)
+                                anchors.centerIn: parent
+                                spacing: Design.Metrics.space2
 
-                                Rectangle {
-                                    objectName: "speedActiveMark"
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.bottom: parent.bottom
-                                    anchors.leftMargin: Design.Metrics.space8
-                                    anchors.rightMargin: Design.Metrics.space8
-                                    anchors.bottomMargin: Design.Metrics.space2
-                                    height: Design.Metrics.space2
-                                    radius: height / 2
-                                    color: Design.Theme.accent
-                                    visible: speedButton.isCurrent
+                                Repeater {
+                                    model: topRoot.speedOptions
+
+                                    delegate: Design.IronButton {
+                                        id: speedButton
+
+                                        required property var modelData
+                                        readonly property bool isCurrent: topRoot.current_speed === speedButton.modelData
+
+                                        objectName: "speedButton"
+                                        Layout.preferredWidth: Design.Metrics.space24 * 2
+                                        Layout.preferredHeight: Design.Metrics.controlHeight - Design.Metrics.space4
+                                        implicitWidth: Design.Metrics.space24 * 2
+                                        text: topRoot.speed_label(modelData)
+                                        flat: true
+                                        lit: speedButton.isCurrent
+                                        accessibleName: qsTr("Battle speed %1").arg(topRoot.speed_label(modelData))
+                                        ToolTip.text: qsTr("Battle speed %1").arg(topRoot.speed_label(modelData)) + "\n" + qsTr("Speed up %1, slow down %2").arg(InputBindings.display_shortcut_for("rts.speed_up")).arg(InputBindings.display_shortcut_for("rts.speed_down"))
+                                        ToolTip.visible: speedButton.hovered
+                                        ToolTip.delay: Design.Metrics.tooltipDelay
+                                        onClicked: topRoot.speed_changed(modelData)
+                                    }
                                 }
                             }
                         }
@@ -393,6 +411,7 @@ Item {
             Item {
                 id: objectiveZone
 
+                visible: !topRoot.directControl
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -502,7 +521,6 @@ Item {
                 Design.IronSpotlight {
                     target: objectiveRow.visible ? objectiveRow : objectivesButton
                     active: topRoot.tutorialFocusRegion === "objective" && (objectiveRow.visible || objectiveButtonProgress.visible)
-                    cornerRadius: Design.Metrics.radiusSmall
                 }
 
                 Design.IronIconButton {
@@ -576,12 +594,13 @@ Item {
             }
 
             RowLayout {
+                visible: !topRoot.directControl
                 spacing: Design.Metrics.space12
                 Layout.alignment: Qt.AlignVCenter
                 Layout.rightMargin: Design.Metrics.space8
 
                 Repeater {
-                    model: topRoot.convoyEscort ? [] : topRoot.resource_entries
+                    model: topRoot.directControl || topRoot.convoyEscort ? [] : topRoot.resource_entries
 
                     delegate: Design.IronResourceCounter {
                         required property var modelData
@@ -693,11 +712,12 @@ Item {
         id: minimap
 
         visible: !topRoot.ultraCompact
-        width: Math.max(Design.Metrics.space24 * 8, Math.min(Design.Metrics.space24 * 10, (topRoot.Window.height > 0 ? topRoot.Window.height : 900) * 0.28))
+        readonly property real screenHeight: topRoot.Window.height > 0 ? topRoot.Window.height : 900
+        width: topRoot.directControl ? Math.max(Design.Metrics.space24 * 5, Math.min(Design.Metrics.space24 * 8, screenHeight * 0.19)) : Math.max(Design.Metrics.space24 * 8, Math.min(Design.Metrics.space24 * 10, screenHeight * 0.28))
         height: width
         anchors.right: parent.right
 
-        anchors.top: bar.bottom
+        anchors.top: topRoot.directControl ? parent.top : bar.bottom
         anchors.rightMargin: Design.Metrics.hudZoneMargin
         anchors.topMargin: Design.Metrics.space8
         z: 100
@@ -798,7 +818,10 @@ Item {
                     if (!topRoot.game_ready() || !game.mission)
                         return [];
                     var pins = topRoot.convoyStatus.pins;
-                    return pins || game.mission.markers;
+                    if (pins)
+                        return pins;
+                    var watch = game.mission.watch;
+                    return watch && watch.pins ? watch.pins : game.mission.markers;
                 }
 
                 delegate: Item {
@@ -808,7 +831,8 @@ Item {
 
                     readonly property real paintedW: minimapImage.paintedWidth
                     readonly property real paintedH: minimapImage.paintedHeight
-                    readonly property bool current: modelData.active !== false
+                    readonly property bool current: modelData.id ? modelData.id === topRoot.watchTarget : modelData.active !== false
+                    readonly property color tint: modelData.lost ? Design.Theme.danger : (modelData.post ? Design.Theme.success : (modelData.optional ? Design.Theme.parchment : Design.Theme.accent))
 
                     property real pulse: 1
 
@@ -840,11 +864,11 @@ Item {
                         anchors.centerIn: parent
                         width: objectivePin.current ? Design.Metrics.space12 : Design.Metrics.space8
                         height: width
-                        radius: modelData.wagon ? 0 : width / 2
+                        radius: modelData.wagon || modelData.post ? 0 : width / 2
                         rotation: modelData.wagon ? 45 : 0
                         color: "transparent"
                         border.width: Design.Metrics.borderThin
-                        border.color: Design.Theme.accent
+                        border.color: objectivePin.tint
                         opacity: objectivePin.current ? objectivePin.pulse : 1
                     }
 
@@ -852,8 +876,8 @@ Item {
                         anchors.centerIn: parent
                         width: objectivePin.current ? Design.Metrics.space4 : Design.Metrics.space2
                         height: width
-                        radius: modelData.wagon ? 0 : width / 2
-                        color: Design.Theme.accent
+                        radius: modelData.wagon || modelData.post ? 0 : width / 2
+                        color: objectivePin.tint
                     }
                 }
             }
@@ -1094,7 +1118,7 @@ Item {
         }
     }
 
-    Rectangle {
+    Design.IronPlate {
         visible: fogLegend.visible
         anchors.fill: fogLegend
         anchors.leftMargin: -Design.Metrics.space8
@@ -1102,10 +1126,6 @@ Item {
         anchors.topMargin: -Design.Metrics.space2
         anchors.bottomMargin: -Design.Metrics.space2
         z: 99
-        radius: Design.Metrics.radiusSmall
-        color: Design.Theme.panelIron
         opacity: 0.86
-        border.width: Design.Metrics.borderThin
-        border.color: Design.Theme.borderSubtle
     }
 }

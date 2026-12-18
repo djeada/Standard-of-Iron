@@ -110,18 +110,14 @@ struct TracedWeaponHand {
 auto traced_weapon_hand(const Engine::Core::Entity* fighter,
                         const Render::Profiling::SoldierAnimationDebugSample& drawn)
     -> std::optional<TracedWeaponHand> {
-  auto const* transform =
-      fighter != nullptr ? fighter->get_component<Engine::Core::TransformComponent>()
-                         : nullptr;
-  if (transform == nullptr || !drawn.joint_sample_valid) {
+  if (fighter == nullptr || !drawn.joint_sample_valid) {
     return std::nullopt;
   }
   auto const traced = Game::Systems::CombatActions::weapon_being_swung(*fighter);
   if (!traced.valid) {
     return std::nullopt;
   }
-  QVector3D const body(
-      transform->position.x, transform->position.y, transform->position.z);
+  auto const body = Game::Systems::CombatActions::attacker_frame(*fighter).origin;
   return TracedWeaponHand{.from = drawn.root_position + (traced.previous_grip - body),
                           .to = drawn.root_position + (traced.current_grip - body)};
 }
@@ -822,7 +818,9 @@ void ArenaScenarioRunner::Impl::observe_entity(Engine::Core::EntityID entity_id,
       combat_action->combat_action_id ==
           static_cast<std::uint8_t>(
               Game::Systems::CombatActions::CombatActionId::MountedChargeImpact);
-  if (mounted_charge_impact) {
+  // Braced spears end the impact action on the tick it lands. Record the
+  // resolved contact, which also excludes charges that missed during windup.
+  if (mounted_charge != nullptr && mounted_charge->last_impact_target_id != 0U) {
     charge_impacts[group] = true;
   }
   if (charge_impacts.value(group, false) && attack != nullptr &&
@@ -2196,13 +2194,12 @@ void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_i
       }
       if (expectation.kind == ArenaExpectationKind::HoldPoseMaintained && !culled) {
         auto const* hold = world.try_get<Engine::Core::HoldModeComponent>(entity_id);
-        bool const kneeling_bow_attack =
-            soldier.animation_state ==
-                Render::Creature::AnimationStateId::AttackRanged &&
-            soldier.animation_clip == Animation::k_humanoid_hold_bow_attack_clip;
+        bool const kneeling_attack =
+            soldier.animation_clip.has_value() &&
+            Animation::is_humanoid_hold_attack_clip(*soldier.animation_clip);
         if (hold != nullptr && hold->active && hold->kneel_entry_progress >= 0.999F &&
             soldier.animation_state != Render::Creature::AnimationStateId::Hold &&
-            !kneeling_bow_attack) {
+            !kneeling_attack) {
           add_issue(
               QStringLiteral("hold_pose_replaced"),
               QStringLiteral("%1 entity %2 soldier %3 rendered %4 while Hold was "

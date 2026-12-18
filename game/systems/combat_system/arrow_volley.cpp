@@ -10,6 +10,7 @@
 #include "../../units/commander_catalog.h"
 #include "../../units/troop_config.h"
 #include "../../visuals/team_colors.h"
+#include "../combat_actions/combat_action_definition.h"
 #include "../combat_rules.h"
 #include "../projectile_system.h"
 #include "../rpg_combat_system/rpg_commander_damage.h"
@@ -152,7 +153,8 @@ auto resolve_volley_style(const Engine::Core::Entity* attacker,
   if (auto const* commander =
           attacker->get_component<Engine::Core::CommanderComponent>();
       commander != nullptr && !commander->fpv_controlled) {
-    bool const signature_shot = commander->signature_strike_active;
+    bool const signature_shot = CombatActions::running_signature(
+        attacker->get_component<Engine::Core::RpgCommanderActionComponent>());
     bool const volley_signature =
         signature_shot &&
         commander->signature_move ==

@@ -445,6 +445,7 @@ public:
   void terrain_surface(const TerrainSurfaceCmd& cmd) override;
   void terrain_feature(const TerrainFeatureCmd& cmd) override;
   void terrain_scatter(const TerrainScatterCmd& cmd) override;
+  void request_scatter_sample(TerrainScatterCmd::Species species) override;
 
   void local_light(const Render::LocalLight& light) override;
 
@@ -568,7 +569,8 @@ private:
                               Engine::Core::UnitComponent* unit_comp,
                               bool selected,
                               bool hovered,
-                              bool sheltered = false);
+                              bool sheltered = false,
+                              int individual_limit = 0);
   void enqueue_activity_indicator(Engine::Core::EntityID entity_id,
                                   Engine::Core::TransformComponent* transform,
                                   const Game::Systems::UnitActivity& activity,
@@ -626,6 +628,7 @@ private:
 
   int m_viewport_width = 0;
   int m_viewport_height = 0;
+  float m_building_focal_length_px = 0.0F;
   GridParams m_grid_params;
   float m_accumulated_time = 0.0F;
   float m_last_frame_delta = 0.0F;

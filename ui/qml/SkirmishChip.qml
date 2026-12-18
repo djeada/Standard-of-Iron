@@ -26,13 +26,27 @@ Rectangle {
 
     implicitWidth: Design.Metrics.space24 * 4
     implicitHeight: Math.max(Design.Metrics.controlHeight + Design.Metrics.space8, text_column.implicitHeight + Design.Metrics.space8)
-    radius: Design.Metrics.radiusSmall
-    color: engaged ? Qt.lighter(Design.Theme.backgroundRaised, 1.18) : Design.Theme.backgroundRaised
-    border.color: engaged ? Design.Theme.selection : outline
-    border.width: engaged ? 2 : 1
+    color: "transparent"
     opacity: dimmed ? 0.45 : 1
+
+    // A chip you can change is an iron key; a fact about the map is lettered
+    // straight onto the board. Either one carries an edge only when the edge
+    // means something: a seat's colour, a problem, the seat in focus.
+    readonly property bool marked: !Qt.colorEqual(chip.outline, Design.Theme.borderStrong)
+
+    Design.IronPlate {
+        anchors.fill: parent
+        visible: chip.interactive || chip.marked
+        fill: chip.engaged ? Qt.lighter(Design.Theme.panelIron, 1.35) : Qt.lighter(Design.Theme.panelIron, 1.12)
+        fillOpacity: chip.interactive ? 1 : 0
+        bevel: chip.interactive ? 1 : 0
+        outlined: chip.interactive
+        chamfer: Design.Metrics.chamferSmall
+        edge: chip.marked ? chip.outline : "transparent"
+        edgeWidth: chip.marked ? Design.Metrics.borderFocus : 0
+    }
     ToolTip.visible: chip_mouse.containsMouse && tooltip_text !== ""
-    ToolTip.text: tooltip_text
+    ToolTip.text: chip.value_fits ? tooltip_text : chip.value + "\n" + tooltip_text
     ToolTip.delay: Design.Metrics.tooltipDelay
 
     Image {
@@ -77,8 +91,8 @@ Rectangle {
             right: parent.right
             top: parent.top
             bottom: parent.bottom
-            leftMargin: Theme.spacingSmall
-            rightMargin: Theme.spacingSmall
+            leftMargin: chip.roomy ? Theme.spacingSmall : Design.Metrics.space4
+            rightMargin: chip.roomy ? Theme.spacingSmall : Design.Metrics.space4
         }
 
         Column {
@@ -134,24 +148,6 @@ Rectangle {
         onClicked: {
             Design.UiSound.toggle();
             chip.activated();
-        }
-    }
-
-    Behavior on color  {
-        ColorAnimation {
-            duration: Theme.animFast
-        }
-    }
-
-    Behavior on border.color  {
-        ColorAnimation {
-            duration: Theme.animFast
-        }
-    }
-
-    Behavior on border.width  {
-        NumberAnimation {
-            duration: Theme.animFast
         }
     }
 }

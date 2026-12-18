@@ -1118,7 +1118,7 @@ auto melee_interruption_at(const CombatActionDefinition& definition,
 
     bool const settling_into_windup = t < windup;
     return {.phase = settling_into_windup ? MeleePhase::Ready : MeleePhase::Windup,
-            .accepts_attack = settling_into_windup,
+            .accepts_attack = false,
             .accepts_guard = true,
             .accepts_dodge = true,
             .redirect_authority = 1.0F};
@@ -1139,6 +1139,7 @@ auto melee_interruption_at(const CombatActionDefinition& definition,
             .accepts_attack = false,
             .accepts_guard = false,
             .accepts_dodge = false,
+            .dodge_wait_fraction = strike_end - t,
             .redirect_authority = 0.0F};
   }
 

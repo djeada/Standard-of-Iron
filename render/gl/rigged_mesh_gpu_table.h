@@ -25,7 +25,7 @@ public:
 
   auto ensure(const RiggedMesh& mesh) -> bool;
 
-  void draw(const RiggedMesh& mesh);
+  void draw(const RiggedMesh& mesh, std::size_t instances = 1U);
 
   [[nodiscard]] auto vertex_buffer(const RiggedMesh& mesh) -> Buffer*;
   [[nodiscard]] auto index_buffer(const RiggedMesh& mesh) -> Buffer*;

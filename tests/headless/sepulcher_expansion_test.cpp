@@ -17,6 +17,7 @@
 #include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/component_structures.h"
+#include "game/core/ownership_constants.h"
 #include "game/core/world.h"
 #include "game/game_config.h"
 #include "game/map/map_definition.h"
@@ -278,7 +279,7 @@ TEST_F(SepulcherExpansionTest,
   const QVector3D neutral_pos = grid_to_world(36.0F, 20.0F);
   const EntityID target_barracks = spawn_unit(session,
                                               Game::Units::SpawnType::Barracks,
-                                              0,
+                                              Game::Core::NEUTRAL_OWNER_ID,
                                               Game::Systems::NationID::RomanRepublic,
                                               neutral_pos,
                                               false,
@@ -353,14 +354,14 @@ TEST_F(SepulcherExpansionTest,
 
   const EntityID north_barracks = spawn_unit(session,
                                              Game::Units::SpawnType::Barracks,
-                                             0,
+                                             Game::Core::NEUTRAL_OWNER_ID,
                                              Game::Systems::NationID::RomanRepublic,
                                              grid_to_world(34.0F, 18.0F),
                                              false,
                                              false);
   const EntityID south_barracks = spawn_unit(session,
                                              Game::Units::SpawnType::Barracks,
-                                             0,
+                                             Game::Core::NEUTRAL_OWNER_ID,
                                              Game::Systems::NationID::Carthage,
                                              grid_to_world(34.0F, 52.0F),
                                              false,
@@ -442,7 +443,7 @@ TEST_F(
   const QVector3D second_pos = grid_to_world(34.0F, 36.0F);
   const EntityID converted_barracks = spawn_unit(session,
                                                  Game::Units::SpawnType::Barracks,
-                                                 0,
+                                                 Game::Core::NEUTRAL_OWNER_ID,
                                                  Game::Systems::NationID::RomanRepublic,
                                                  second_pos,
                                                  false,
@@ -558,14 +559,14 @@ TEST_F(SepulcherExpansionTest, SaveLoadAndReplayCheckpointPreserveExpansionState
   auto& source = make_session(map, 5150U);
   const EntityID converted_id = spawn_unit(source,
                                            Game::Units::SpawnType::Barracks,
-                                           0,
+                                           Game::Core::NEUTRAL_OWNER_ID,
                                            Game::Systems::NationID::RomanRepublic,
                                            grid_to_world(34.0F, 20.0F),
                                            false,
                                            false);
   const EntityID second_target = spawn_unit(source,
                                             Game::Units::SpawnType::Barracks,
-                                            0,
+                                            Game::Core::NEUTRAL_OWNER_ID,
                                             Game::Systems::NationID::RomanRepublic,
                                             grid_to_world(52.0F, 20.0F),
                                             false,

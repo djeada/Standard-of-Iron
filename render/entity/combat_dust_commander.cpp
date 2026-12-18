@@ -4,6 +4,7 @@
 #include <cmath>
 #include <numbers>
 
+#include "game/accessibility/motion_settings.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
@@ -44,12 +45,30 @@ void draw_commander_swing(
   // ends where the weapon does, so the light never cuts what the blade cannot.
   float const reach = entry.reach;
   float const arc = reach * (1.0F - Engine::Core::k_swing_cue_lead);
-  float const arc_alpha = entry.intensity * 0.90F;
+  bool const restrained = Game::Accessibility::MotionSettings::reduced_motion();
+  float const arc_alpha =
+      restrained ? std::min(0.75F, entry.intensity) : entry.intensity * 0.90F;
+  float const charge =
+      restrained ? 0.0F : std::clamp(entry.combo_step / 3.0F, 0.0F, 1.0F);
   QVector3D const hot = accent * 0.65F + QVector3D(0.35F, 0.37F, 0.40F);
   QVector3D const across(-forward.z(), 0.0F, forward.x());
 
   auto cutting_wake =
       [&](const QVector3D& origin, float radius, float span, float tilt) {
+        if (restrained) {
+          return;
+        }
+        // Progressively hotter inner edges stay inside the true reach.
+        if (charge > 0.0F && progress > 0.12F) {
+          renderer->weapon_arc(origin + QVector3D(0.0F, 0.10F, 0.0F),
+                               accent,
+                               radius * (0.84F - charge * 0.10F),
+                               (0.38F + charge * 0.48F) * arc_alpha,
+                               (progress - 0.12F) / 0.88F,
+                               forward,
+                               span,
+                               tilt);
+        }
         if (progress > 0.075F) {
           renderer->weapon_arc(origin - forward * 0.055F +
                                    QVector3D(0.0F, -0.045F, 0.0F),
@@ -74,7 +93,7 @@ void draw_commander_swing(
               (cut_side * std::cos(angle) - forward * std::sin(angle)) * sign;
           renderer->metal_spark(origin + ray * radius * 0.96F,
                                 hot,
-                                0.16F,
+                                0.16F + 0.10F * charge,
                                 arc_alpha * (1.0F - progress) * 0.85F,
                                 0.045F + progress * 0.13F,
                                 tangent);
@@ -115,7 +134,7 @@ void draw_commander_swing(
                  std::abs(entry.span) * 0.8F,
                  k_slam_tilt);
     constexpr float k_shock_start = 0.34F;
-    if (progress >= k_shock_start) {
+    if (!restrained && progress >= k_shock_start) {
       float const shock =
           std::clamp((progress - k_shock_start) / (1.0F - k_shock_start), 0.0F, 1.0F);
       QVector3D const ground(contact.x(), contact.y() - 0.90F, contact.z());
@@ -133,7 +152,7 @@ void draw_commander_swing(
     QVector3D const tip = contact + forward * (arc * (0.15F + 0.85F * drive));
     float const flash = (1.0F - progress) * arc_alpha;
 
-    for (int streak = 0; streak < 4; ++streak) {
+    for (int streak = 0; streak < (restrained ? 1 : 4); ++streak) {
       const float lag = static_cast<float>(streak);
       const float delay = lag * 0.018F;
       if (entry.age < delay) {
@@ -141,7 +160,7 @@ void draw_commander_swing(
       }
       renderer->metal_spark(tip - forward * (reach * lag * 0.11F),
                             streak == 0 ? QVector3D(0.82F, 0.94F, 1.0F) : hot,
-                            0.23F - lag * 0.033F,
+                            0.23F + charge * 0.11F - lag * 0.033F,
                             flash * (1.65F - lag * 0.28F),
                             std::max(0.0F, entry.age - delay),
                             forward);
@@ -156,8 +175,8 @@ void draw_commander_swing(
   swing_light.position = contact + forward * (reach * 0.3F);
   swing_light.color = accent * 0.25F + QVector3D(0.48F, 0.50F, 0.52F);
   swing_light.radius = 1.4F + reach * 0.35F;
-  swing_light.intensity =
-      0.38F * arc_alpha * (1.0F - progress) * std::clamp(progress * 9.0F, 0.0F, 1.0F);
+  swing_light.intensity = (0.38F + charge * 0.32F) * arc_alpha * (1.0F - progress) *
+                          std::clamp(progress * 9.0F, 0.0F, 1.0F);
   renderer->local_light(swing_light);
 }
 

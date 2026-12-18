@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 
+#include "animation/clip_manifest.h"
 #include "game/core/component.h"
 #include "game/core/entity.h"
 #include "render/creature/horse/horse_body_state.h"
@@ -50,26 +51,33 @@ auto default_full_horse_request_seed(const Render::GL::DrawContext& ctx) noexcep
   return Render::Creature::stable_entity_seed(ctx.entity->get_id());
 }
 
-auto horse_state_for_motion(const Render::GL::HorseMotionSample& motion,
-                            const Render::GL::AnimationInputs& presentation) noexcept
-    -> Render::Creature::AnimationStateId {
-  if (presentation.is_dying) {
-    return Render::Creature::AnimationStateId::Die;
-  }
-  if (presentation.is_dead) {
-    return Render::Creature::AnimationStateId::Dead;
-  }
-  if (motion.is_fighting) {
-    return Render::Creature::AnimationStateId::AttackMelee;
-  }
-  return Render::Creature::animation_state_for_movement(
-      Render::GL::movement_animation_for_horse_gait(motion.playback_gait_type));
-}
+// The ground sample and the visible body must use the same clip and
+// clock, including when a galloping horse begins to fall.
+struct HorsePlayback {
+  Render::Creature::AnimationStateId state;
+  std::uint16_t clip;
+  float phase;
+};
 
-auto horse_clip_for_motion(const Render::GL::HorseMotionSample& motion) noexcept
-    -> std::uint16_t {
-  return Render::Creature::Quadruped::clip_for_motion(
-      k_horse_clips, motion.playback_gait_type, motion.is_fighting);
+auto horse_playback(const Render::GL::AnimationInputs& anim,
+                    const Render::GL::HorseMotionSample& motion) noexcept
+    -> HorsePlayback {
+  using State = Render::Creature::AnimationStateId;
+  if (anim.is_dying) {
+    return {State::Die, Animation::k_horse_die_clip, anim.death_progress};
+  }
+  if (anim.is_dead) {
+    return {State::Dead, Animation::k_horse_dead_clip, 1.0F};
+  }
+  auto const gait = motion.playback_gait_type;
+  auto const state = motion.is_fighting
+                         ? State::AttackMelee
+                         : Render::Creature::animation_state_for_movement(
+                               Render::GL::movement_animation_for_horse_gait(gait));
+  return {state,
+          Render::Creature::Quadruped::clip_for_motion(
+              k_horse_clips, gait, motion.is_fighting),
+          motion.phase};
 }
 
 void ground_horse_model(const Game::Map::TerrainService& terrain,
@@ -89,13 +97,13 @@ void ground_horse_model(const Game::Map::TerrainService& terrain,
 } // namespace
 
 auto grounded_horse_world(const Render::GL::DrawContext& ctx,
+                          const Render::GL::AnimationInputs& anim,
                           const Render::GL::HorseMotionSample& motion) noexcept
     -> QMatrix4x4 {
   QMatrix4x4 world = ctx.model;
-  ground_horse_model(ctx.world_view.terrain_or_empty(),
-                     world,
-                     horse_clip_for_motion(motion),
-                     motion.phase);
+  auto const playback = horse_playback(anim, motion);
+  ground_horse_model(
+      ctx.world_view.terrain_or_empty(), world, playback.clip, playback.phase);
 
   Render::pitch_model_to_ground(
       world, ctx.world_view.terrain_or_empty(), k_horse_max_ground_pitch_degrees);
@@ -213,7 +221,7 @@ void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec
   Render::GL::DrawContext horse_ctx = ctx;
   horse_ctx.model = (shared_grounded_world != nullptr)
                         ? *shared_grounded_world
-                        : grounded_horse_world(ctx, motion);
+                        : grounded_horse_world(ctx, anim, motion);
 
   namespace RCP = Render::Creature::Pipeline;
   namespace RCQ = Render::Creature::Quadruped;
@@ -230,9 +238,9 @@ void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec
   QVector3D const horse_world_pos = RCP::model_world_origin(horse_ctx.model);
   const float horse_y_scale =
       horse_ctx.model.mapVector(QVector3D(0.0F, 1.0F, 0.0F)).length();
+  auto const playback = horse_playback(anim, motion);
   const float horse_contact_y =
-      RCP::horse_clip_contact_y(horse_clip_for_motion(motion), motion.phase)
-          .value_or(0.0F);
+      RCP::horse_clip_contact_y(playback.clip, playback.phase).value_or(0.0F);
 
   RCQ::QuadrupedRuntimeInput input{};
   input.ctx = &horse_ctx;
@@ -240,8 +248,8 @@ void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec
   input.spec = &spec;
   input.kind = RCP::CreatureKind::Horse;
   input.lod = lod;
-  input.animation = horse_state_for_motion(motion, anim);
-  input.phase = (anim.is_dying || anim.is_dead) ? anim.death_progress : motion.phase;
+  input.animation = playback.state;
+  input.phase = playback.phase;
   input.world = horse_ctx.model;
   input.seed = request_seed.value_or(default_full_horse_request_seed(ctx));
   input.surface_world_y = horse_world_pos.y() - k_ground_clearance_epsilon +

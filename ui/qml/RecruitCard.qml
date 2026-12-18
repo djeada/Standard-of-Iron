@@ -47,12 +47,15 @@ Rectangle {
 
     width: Design.A11y.scaled(200)
     height: Math.max(Design.A11y.scaled(48), Design.Typography.caption * 3 + Design.Metrics.space8)
-    radius: Design.Metrics.radiusMedium
     clip: true
-    color: card.panel ? card.panel.recruit_card_color(card.is_enabled, card.is_hovered) : "transparent"
-    border.color: card.is_active ? Design.Theme.accent : (card.panel ? card.panel.recruit_card_border(card.is_enabled, false) : "transparent")
-    border.width: card.is_active ? Design.Metrics.borderFocus : Design.Metrics.borderThin
+    color: "transparent"
     opacity: card.is_enabled ? 1 : 0.55
+
+    Design.IronRowFace {
+        anchors.fill: parent
+        selected: card.is_active
+        hovered: card.is_hovered && card.is_enabled
+    }
 
     Accessible.role: Accessible.Button
     Accessible.name: qsTr("Recruit %1").arg(card.display_name)
@@ -66,11 +69,8 @@ Rectangle {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.margins: card.pad
-        width: height
-        radius: Design.Metrics.radiusSmall
-        color: Design.Theme.backgroundDeep
-        border.width: Design.Metrics.borderThin
-        border.color: Design.Theme.borderSubtle
+        width: hotkeyBadge.visible ? Math.max(height, hotkeyBadge.implicitWidth) : height
+        color: Qt.rgba(0, 0, 0, 0.35)
 
         Image {
             id: recruitIcon
@@ -95,31 +95,15 @@ Rectangle {
             opacity: card.is_enabled ? 0.9 : 0.4
         }
 
-        Rectangle {
+        Design.IronHotkeyLabel {
             id: hotkeyBadge
 
             objectName: "recruitHotkeyBadge"
             visible: card.hotkey_text !== ""
             anchors.left: parent.left
             anchors.top: parent.top
-            anchors.margins: 1
-            width: Math.min(parent.width - 2, Math.max(height, hotkeyBadgeLabel.implicitWidth + 4))
-            height: Math.max(Design.A11y.scaled(12), hotkeyBadgeLabel.implicitHeight + 2)
-            radius: Design.Metrics.radiusSmall
-            color: Qt.rgba(0, 0, 0, 0.72)
-            border.width: 1
-            border.color: Qt.alpha(Design.Theme.borderStrong, 0.75)
-
-            Text {
-                id: hotkeyBadgeLabel
-
-                anchors.centerIn: parent
-                text: card.hotkey_text
-                color: card.is_enabled ? Design.Theme.accent : Design.Theme.textDisabled
-                font.family: Design.Typography.family
-                font.weight: Design.Typography.bold
-                font.pixelSize: Math.max(8, Math.round(Design.Typography.caption * 0.78))
-            }
+            enabled: card.is_enabled
+            text: card.hotkey_text
         }
     }
 
@@ -133,7 +117,6 @@ Rectangle {
         anchors.bottom: portraitFrame.bottom
         width: repeatIcon.width + Design.Metrics.space4
         height: repeatIcon.height + Design.Metrics.space2
-        radius: Design.Metrics.radiusSmall
         color: Design.Theme.accent
 
         Design.IronVectorIcon {
@@ -247,16 +230,14 @@ Rectangle {
             width: card.infoSize
             height: width
             radius: width / 2
-            color: detailsMouse.containsMouse ? Design.Theme.panelLeather : "transparent"
-            border.width: Design.Metrics.borderThin
-            border.color: detailsMouse.containsMouse ? Design.Theme.accent : Design.Theme.borderSubtle
+            color: detailsMouse.containsMouse ? Design.Theme.panelLeather : Qt.rgba(0, 0, 0, 0.35)
 
             Text {
                 id: detailsLabel
 
                 anchors.centerIn: parent
                 text: "i"
-                color: detailsMouse.containsMouse ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                color: detailsMouse.containsMouse ? Design.Theme.accent : Design.Theme.textSecondary
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
                 font.bold: true

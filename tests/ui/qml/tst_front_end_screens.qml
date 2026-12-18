@@ -270,24 +270,16 @@ TestCase {
                 "props": {}
             }];
         var family = "";
-        var eyebrow_size = 0;
         for (var i = 0; i < screens.length; ++i) {
             var host = make(screens[i].component, screens[i].props);
             var title = findChild(host, "screenHeaderTitle");
-            var eyebrow = findChild(host, "screenHeaderEyebrow");
-            verify(title !== null && eyebrow !== null, screens[i].name + " builds its own header");
+            verify(title !== null, screens[i].name + " builds its own header");
             verify(title.text.length > 0 && !title.truncated, screens[i].name + ": the title is cut off");
-            // The campaign gives its eyebrow's line to the war table on a short screen.
-            if (eyebrow.text.length > 0)
-                verify(eyebrow.visible && !eyebrow.truncated, screens[i].name + ": the eyebrow is cut off");
-            else
-                compare(screens[i].name, "campaign", "only the campaign may drop its eyebrow");
-            if (i === 0) {
+            // The title plaque says where you are; nothing repeats it above.
+            compare(findChild(host, "screenHeaderEyebrow"), null, screens[i].name + " still draws an eyebrow over its title");
+            if (i === 0)
                 family = title.font.family;
-                eyebrow_size = eyebrow.font.pixelSize;
-            }
             compare(title.font.family, family, screens[i].name + " titles itself in another face");
-            compare(eyebrow.font.pixelSize, eyebrow_size, screens[i].name + " sizes its eyebrow differently");
             host.destroy();
         }
     }
@@ -388,6 +380,47 @@ TestCase {
         host.destroy();
     }
 
+    function test_mission_command_glyphs_follow_both_armies_data() {
+        return [{
+                "tag": "rome",
+                "player": "carthage",
+                "opponent": {
+                    "faction": "roman"
+                },
+                "expected": "roman_republic"
+            }, {
+                "tag": "carthage",
+                "player": "roman_republic",
+                "opponent": {
+                    "faction": "carthaginian"
+                },
+                "expected": "carthage"
+            }, {
+                "tag": "nation",
+                "player": "iron_sepulcher",
+                "opponent": {
+                    "nation": "iberians"
+                },
+                "expected": "iberians"
+            }];
+    }
+
+    function test_mission_command_glyphs_follow_both_armies(data) {
+        var detail = createTemporaryObject(missionDetailComponent, testCase, {
+                "mission_definition": {
+                    "player_setup": {
+                        "nation": data.player
+                    },
+                    "ai_setups": [data.opponent]
+                }
+            });
+        verify(detail !== null);
+        compare(detail.command_glyph, Design.FactionTheme.glyphFor(data.player));
+        var opponent = findChild(detail, "opposingCommandGlyph");
+        verify(opponent !== null);
+        compare(opponent.text, Design.FactionTheme.glyphFor(data.expected));
+    }
+
     function test_campaign_war_table_fits_720p() {
         var host = make(campaignComponent, {
                 "campaigns": [testCase.campaign],
@@ -401,8 +434,21 @@ TestCase {
         verify(!description.truncated, "the campaign description is cut off");
         var map = findChild(host, "campaignMapPanel");
         verify(map.height >= 240, "the war table map is a strip: " + map.height);
+        var selector = findChild(host, "campaignDifficultySelector");
+        verify(selector.mapToItem(host, 0, selector.height).y <= host.height, "the difficulty summary spills below the campaign");
+        for (var preset of selector.entries) {
+            var choice = findChild(selector, "difficultySegment_" + preset.id);
+            verify(choice && choice.visible, preset.id + " is unavailable at 720p");
+            var at = choice.mapToItem(host, 0, 0);
+            verify(at.y >= map.mapToItem(host, 0, map.height).y && at.y + choice.height <= host.height, preset.id + " is outside the space below the map");
+        }
         var legend = findChild(host, "campaignMapLegend");
         verify(legend.mapToItem(map, 0, 0).y >= 0, "the legend is clipped at the top of the map");
+        var legendTitle = findChild(legend, "campaignMapLegendTitle");
+        legendTitle.text = "Long translated legend heading";
+        wait(50);
+        var titleLeft = legendTitle.mapToItem(legend, 0, 0).x;
+        verify(titleLeft >= 0 && titleLeft + legendTitle.width <= legend.width, "the translated heading spills off its backing");
         var hint = findChild(host, "campaignMapControlsHint");
         verify(!hint.visible, "the controls hint covers the map until asked for");
         var list = findChild(host, "campaignMissionList");
@@ -512,7 +558,7 @@ TestCase {
         var states = [false, true];
         for (var i = 0; i < states.length; ++i) {
             row.selected = states[i];
-            var background = over(row.color, card);
+            var background = over(Design.Theme.rowColor(row.selected, false), card);
             var saved = findChild(row, "saveSlotSavedAt");
             verify(contrast(saved.color, background) >= 4.5, "the saved-at line is unreadable (selected=" + states[i] + "): " + contrast(saved.color, background).toFixed(2));
         }
@@ -609,6 +655,15 @@ TestCase {
         id: missionsComponent
 
         MissionsScreen {
+        }
+    }
+
+    Component {
+        id: missionDetailComponent
+
+        MissionDetailPanel {
+            width: 420
+            height: 640
         }
     }
 

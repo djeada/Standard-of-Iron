@@ -76,6 +76,23 @@ TestCase {
         overlay.destroy();
     }
 
+    function test_the_mission_headline_only_appears_for_a_won_battle() {
+        var overlay = makeOverlay({
+                "victoryHeadline": "The road is open",
+                "victoryState": "victory",
+                "isCampaignMission": true,
+                "outcomeReason": "Two wagons reached the gate."
+            });
+        compare(overlay.headline, overlay.victoryHeadline);
+        compare(overlay.subtitle, overlay.outcomeReason);
+        overlay.victoryState = "defeat";
+        verify(overlay.headline !== overlay.victoryHeadline);
+        overlay.victoryState = "victory";
+        overlay.campaignCompleted = true;
+        verify(overlay.headline !== overlay.victoryHeadline);
+        overlay.destroy();
+    }
+
     function test_every_outcome_names_itself() {
         var kinds = ["victory", "defeat", "campaign", "training"];
         var headlines = [];

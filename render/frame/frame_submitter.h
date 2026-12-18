@@ -58,6 +58,7 @@ public:
   virtual void terrain_surface(const TerrainSurfaceCmd& cmd) = 0;
   virtual void terrain_feature(const TerrainFeatureCmd& cmd) = 0;
   virtual void terrain_scatter(const TerrainScatterCmd& cmd) = 0;
+  virtual void request_scatter_sample(TerrainScatterCmd::Species) {}
   virtual void
   set_terrain_height_resources(const TerrainSurfaceCmd::HeightResources& height) = 0;
   virtual void set_ground_fog(const Render::GroundFogSettings& fog) = 0;

@@ -20,8 +20,11 @@ Button {
 
     readonly property bool showFocusRing: visualFocus || (Design.A11y.alwaysShowFocus && activeFocus)
 
-    implicitHeight: Design.Metrics.controlHeight
-    implicitWidth: Math.max(112, contentItem.implicitWidth + Design.Metrics.space24 * 2)
+    // A small key set into another surface (a map, a rail): sized to its word.
+    property bool compact: false
+
+    implicitHeight: compact ? Math.round(Design.Metrics.controlHeight * 0.78) : Design.Metrics.controlHeight
+    implicitWidth: compact ? contentItem.implicitWidth + Design.Metrics.space12 * 2 : Math.max(112, contentItem.implicitWidth + Design.Metrics.space24 * 2)
     hoverEnabled: true
 
     focusPolicy: Qt.TabFocus
@@ -55,111 +58,52 @@ Button {
 
     contentItem: Text {
         text: control.text
-        color: !control.interactive ? Design.Theme.textDisabled : control.destructive && !Design.Theme.highContrast ? Qt.lighter(Design.Theme.danger, 1.8) : Design.Theme.textPrimary
-        font.family: control.primary ? Design.Typography.displayFamily : Design.Typography.family
-        font.letterSpacing: control.primary ? Design.Typography.trackingTitle : Design.Typography.trackingNormal
-        style: control.primary && control.interactive && !Design.Theme.highContrast ? Text.Raised : Text.Normal
-        styleColor: Design.Theme.backgroundDeep
+        color: !control.interactive ? Design.Theme.textDisabled : control.destructive && !Design.Theme.highContrast ? Qt.lighter(Design.Theme.danger, 1.8) : control.primary ? Design.Theme.textPrimary : (control.hovered || control.lit) ? Design.Theme.accent : Design.Theme.textPrimary
+        font.family: Design.Typography.displayFamily
+        font.letterSpacing: Design.Typography.trackingNormal
+        style: control.interactive && !Design.Theme.highContrast ? Text.Sunken : Text.Normal
+        styleColor: Qt.rgba(0, 0, 0, 0.8)
         font.pixelSize: Design.Typography.label
-        font.weight: Design.Typography.medium
+        font.weight: Design.Typography.bold
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
     }
 
-    background: Rectangle {
+    // A lit choice stays picked when the pointer leaves the group.
+    property bool lit: false
+
+    background: Item {
         id: face
 
-        readonly property color primaryFill: Qt.darker(Design.Theme.selection, Design.Theme.highContrast ? 2.4 : 1.48)
-        readonly property bool decorated: control.primary && control.interactive && !Design.Theme.highContrast
+        readonly property bool chosen: control.lit || control.checked
+        readonly property color restFill: control.primary ? Design.Theme.orderFill : control.destructive ? Qt.darker(Design.Theme.danger, 3.2) : face.chosen ? Design.Theme.rowSelectedFill : Qt.lighter(Design.Theme.panelIron, 1.23)
+        readonly property color fill: !control.interactive ? Design.Theme.surfaceDisabled : control.down ? Qt.darker(face.restFill, 1.27) : control.hovered ? Qt.lighter(face.restFill, 1.18) : face.restFill
 
-        color: {
-            if (!control.interactive)
-                return Design.Theme.panelIron;
-            if (control.primary) {
-                if (control.down)
-                    return Qt.darker(face.primaryFill, 1.35);
-                return control.hovered ? Qt.lighter(face.primaryFill, 1.28) : face.primaryFill;
-            }
-            if (control.down)
-                return Qt.darker(Design.Theme.panelLeather, 1.35);
-            return control.hovered ? Design.Theme.panelLeather : Design.Theme.panelIron;
-        }
-        radius: Design.Metrics.radiusSmall
-        border.width: control.showFocusRing ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-        border.color: !control.interactive ? Design.Theme.borderSubtle : control.showFocusRing ? Design.Theme.focus : control.destructive ? Design.Theme.danger : control.primary ? (control.hovered ? Design.Theme.focus : Design.Theme.accent) : (control.hovered ? Design.Theme.accent : Design.Theme.borderStrong)
+        implicitHeight: Design.Metrics.controlHeight
 
-        Behavior on color  {
-            ColorAnimation {
-                duration: Design.Motion.fast
-            }
+        Design.IronPlate {
+            anchors.fill: parent
+            visible: !control.primary && !face.chosen && (!control.flat || control.hovered || control.down)
+            fill: face.fill
+            chamfer: Design.Metrics.chamferSmall
+            recessed: control.down
+            bevel: control.interactive ? 0.56 : 0
         }
 
-        Behavior on border.color  {
-            ColorAnimation {
-                duration: Design.Motion.fast
-            }
-        }
-
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: control.down ? Design.Theme.sheenBottom(face.color) : Design.Theme.sheenTop(face.color)
-            }
-
-            GradientStop {
-                position: 1
-                color: control.down ? face.color : Design.Theme.sheenBottom(face.color)
-            }
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.leftMargin: face.radius + face.border.width
-            anchors.rightMargin: face.radius + face.border.width
-            anchors.topMargin: face.border.width
-            height: Design.Metrics.borderThin
-            color: Design.Theme.edgeHighlight
-            visible: control.interactive && !control.down
+        Design.IronStroke {
+            anchors.fill: parent
+            visible: control.primary || face.chosen
+            color: face.fill
+            taper: !control.primary
         }
 
         Rectangle {
             anchors.fill: parent
-            anchors.margins: Design.Metrics.space4
-            visible: face.decorated
+            visible: control.showFocusRing
             color: "transparent"
-            border.color: control.down ? Design.Theme.backgroundDeep : Design.Theme.focus
-            opacity: control.hovered ? 0.7 : 0.36
-        }
-
-        // Leave both ends clear when the caption needs the full button width.
-        Repeater {
-            model: face.decorated && control.width >= control.contentItem.implicitWidth + Design.Metrics.space24 * 2 ? 2 : 0
-
-            Rectangle {
-                required property int index
-
-                anchors.verticalCenter: parent.verticalCenter
-                x: index === 0 ? Design.Metrics.space12 : parent.width - Design.Metrics.space12 - width
-                width: Design.Metrics.space4
-                height: width
-                rotation: 45
-                color: control.down ? Design.Theme.borderStrong : Design.Theme.focus
-            }
-        }
-
-        Behavior on color  {
-            ColorAnimation {
-                duration: Design.Motion.fast
-            }
-        }
-
-        Behavior on border.color  {
-            ColorAnimation {
-                duration: Design.Motion.fast
-            }
+            border.width: Design.Metrics.borderFocus
+            border.color: Design.Theme.focus
         }
     }
 }

@@ -4,7 +4,9 @@
 #include "environment_lighting.glsl"
 #include "ground_readability.glsl"
 #include "ground_shade.glsl"
+#include "lamplight.glsl"
 #include "local_lighting.glsl"
+#include "shrine_corruption.glsl"
 #include "visibility_mask.glsl"
 
 in vec3 v_normal;
@@ -20,6 +22,10 @@ uniform vec3 u_verge_soil;
 uniform vec3 u_camera_pos;
 uniform float u_snow_coverage;
 uniform vec3 u_snow_color;
+uniform sampler2D u_cover_tex;
+uniform int u_has_cover_tex;
+uniform vec2 u_cover_uv_scale;
+uniform vec2 u_cover_uv_offset;
 
 out vec4 frag_color;
 
@@ -296,6 +302,13 @@ void main() {
 
   float spec = ggx_specular(n_wet, view_dir, light_dir, roughness, f0);
 
+  float corruption = sample_shrine_corruption(v_world_pos.xz);
+  if (corruption > 0.004) {
+    float stone = dot(base_color, vec3(0.299, 0.587, 0.114));
+    vec3 ashen = mix(vec3(0.088, 0.082, 0.096), vec3(0.200, 0.192, 0.186), stone * 1.4);
+    base_color = mix(base_color, ashen, smoothstep(0.06, 0.82, corruption) * 0.88);
+  }
+
   vec3 lit_color = base_color * soi_surface_lighting_scaled(n_final, 0.65) * ao;
   lit_color += environment_primary_color() * environment_primary_intensity() * spec *
                (0.20 + damp * 0.45 + puddle * 0.9);
@@ -310,5 +323,21 @@ void main() {
   lit_color = apply_directional_shadow(lit_color, v_world_pos, v_normal);
   lit_color *= ground_daylight_gain(ground_open_light());
   lit_color += base_color * ao * local_lighting(v_world_pos, normalize(v_normal));
+  // A street takes the same lamps as the paving on either side of it.
+  if (u_has_cover_tex == 1 && soi_lamp_hour() > 0.0) {
+    float lamp_ground = soi_lamp_ground(
+        texture(u_cover_tex, v_world_pos.xz * u_cover_uv_scale + u_cover_uv_offset));
+    lamp_ground *= soi_unblighted(corruption);
+    if (lamp_ground > 0.01) {
+      vec3 lamps = soi_lamplight(v_world_pos, n_final, v_world_pos.y);
+      lamps *= base_color * ao * (lamp_ground * k_lamp_ground_gain);
+      VisibilityMask mask = visibility_mask_fetch(v_world_pos.xz);
+      lamps *= mix(k_visibility_unseen_shade, vec3(1.0), visibility_unseen_blend(mask));
+      if (visibility_mask_active()) {
+        lamps *= mix(u_explored_alpha, 1.0, visibility_live_weight(mask));
+      }
+      lit_color += lamps;
+    }
+  }
   frag_color = vec4(lit_color, u_alpha * edge_alpha);
 }

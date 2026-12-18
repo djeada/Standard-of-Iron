@@ -73,7 +73,7 @@ HintCard {
 
     implicitWidth: content_width + Design.Metrics.space12 * 2
 
-    border.color: phase_tone
+    markColor: phase_tone
 
     Component.onCompleted: refresh()
 

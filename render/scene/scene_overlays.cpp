@@ -169,7 +169,8 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
                                       Engine::Core::UnitComponent* unit_comp,
                                       bool selected,
                                       bool hovered,
-                                      bool sheltered) {
+                                      bool sheltered,
+                                      int individual_limit) {
   if ((!selected && !hovered && !sheltered) || (transform == nullptr) ||
       !command_marks_visible()) {
     return;
@@ -266,7 +267,13 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
                            !Game::Units::is_building_spawn(unit_comp->spawn_type) &&
                            non_local_unit_visibility_filter_enabled();
   const auto& terrain_service = world_view().terrain_or_empty();
-  for (const SelectionRingPlacement& placement : placements) {
+  const auto count =
+      individual_limit > 0
+          ? std::min(placements.size(), static_cast<std::size_t>(individual_limit))
+          : placements.size();
+  for (std::size_t sample = 0; sample < count; ++sample) {
+    const auto& placement = placements[Render::Pipeline::representative_slot(
+        sample, count, placements.size())];
     QVector3D const grounded_center = terrain_service.resolve_surface_world_position(
         placement.world_x,
         placement.world_z,

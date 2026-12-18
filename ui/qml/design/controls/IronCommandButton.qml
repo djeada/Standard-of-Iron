@@ -115,7 +115,6 @@ AbstractButton {
 
     Design.IronSpotlight {
         active: control.spotlit
-        cornerRadius: Design.Metrics.radiusMedium
     }
 
     Design.IronCommandTooltip {
@@ -149,55 +148,23 @@ AbstractButton {
         onPressed: Design.UiSound.warning()
     }
 
-    readonly property color giltLine: Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 1)
-
-    background: Rectangle {
+    // An order is a lever on the console: an iron key at rest, set down into
+    // the plate while it is in force, ringed in its state colour (gold for an
+    // order the troops are carrying out, amber while it waits for a target).
+    background: Item {
         id: face
 
-        radius: Design.Metrics.radiusMedium + 1
-        color: !control.interactive ? Qt.rgba(1, 1, 1, 0.025) : control.down ? Qt.rgba(0, 0, 0, 0.35) : control.highlighted ? Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.20) : control.hovered ? Qt.rgba(1, 0.9, 0.7, 0.10) : Qt.rgba(1, 0.92, 0.78, 0.055)
-        border.width: control.showFocusRing ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-        border.color: control.showFocusRing ? Design.Theme.focus : !control.interactive ? Qt.rgba(1, 1, 1, 0.05) : control.highlighted ? control.stateColor : control.hovered ? Qt.rgba(Design.Theme.accent.r, Design.Theme.accent.g, Design.Theme.accent.b, 0.55) : Qt.rgba(1, 0.9, 0.7, 0.11)
+        readonly property color restFill: Qt.lighter(Design.Theme.panelIron, 1.12)
 
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 1
-            height: parent.height * 0.5
-            radius: face.radius
-            color: Qt.rgba(1, 1, 1, control.interactive && !control.down ? 0.035 : 0)
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.leftMargin: face.radius
-            anchors.rightMargin: face.radius
-            height: control.highlighted ? Design.A11y.scaled(3) : Design.A11y.scaled(2)
-            radius: height / 2
-            color: control.highlighted ? control.stateColor : control.giltLine
-            opacity: control.highlighted ? 1 : control.hovered && control.interactive ? 0.75 : 0
-            visible: opacity > 0
-
-            Behavior on opacity  {
-                NumberAnimation {
-                    duration: Design.Motion.fast
-                }
-            }
-        }
-
-        Behavior on color  {
-            ColorAnimation {
-                duration: Design.Motion.fast
-            }
-        }
-
-        Behavior on border.color  {
-            ColorAnimation {
-                duration: Design.Motion.fast
-            }
+        Design.IronPlate {
+            anchors.fill: parent
+            fill: !control.interactive ? Design.Theme.surfaceDisabled : control.highlighted ? Qt.darker(Design.Theme.panelLeather, 1.1) : control.hovered && !control.down ? Qt.lighter(face.restFill, 1.2) : face.restFill
+            fillOpacity: control.interactive ? 1 : 0.6
+            chamfer: Design.Metrics.chamferSmall
+            recessed: control.down || control.highlighted
+            bevel: control.interactive ? 1 : 0.3
+            edge: control.showFocusRing ? Design.Theme.focus : control.highlighted ? Qt.alpha(control.stateColor, 0.45) : "transparent"
+            edgeWidth: control.showFocusRing ? Design.Metrics.borderFocus : control.highlighted ? 1 : 0
         }
     }
 
@@ -264,7 +231,7 @@ AbstractButton {
                 objectName: "commandButtonLabel"
                 width: parent.width
                 text: control.displayLabel
-                color: control.interactive ? Design.Theme.textPrimary : Design.Theme.textDisabled
+                color: !control.interactive ? Design.Theme.textDisabled : control.highlighted && (control.active || control.placing) ? control.stateColor : Design.Theme.textPrimary
                 font.family: Design.Typography.family
                 font.pixelSize: control.tightLabel ? Design.Typography.caption : Design.Typography.label
                 font.weight: control.labelWeight

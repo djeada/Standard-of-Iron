@@ -89,8 +89,8 @@ Design.IronPanel {
                 onClicked: root.seek_requested(0)
             }
 
-            ComboBox {
-                Accessible.name: qsTr("Playback speed")
+            Design.IronDropdown {
+                accessibleName: qsTr("Playback speed")
                 model: GameSpeeds.labels()
                 currentIndex: GameSpeeds.index_of(root.engine.time_scale)
                 onActivated: function (index) {

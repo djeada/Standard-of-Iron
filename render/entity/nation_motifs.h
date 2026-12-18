@@ -103,6 +103,7 @@ surface_top(const BuildingArchetypeDesc& desc,
     }
     case BuildingPartKind::Cylinder:
     case BuildingPartKind::PaletteCylinder:
+    case BuildingPartKind::AxialMesh:
     case BuildingPartKind::Cone: {
       const QVector3D axis = part.point_b - part.point_a;
       const float flat = (axis.x() * axis.x()) + (axis.z() * axis.z());

@@ -84,7 +84,7 @@ auto make_rigged_cmd(Render::GL::RiggedMesh* mesh,
                      const QVector4D& wear_params,
                      std::int32_t material_id,
                      float alpha,
-                     float team_emphasis,
+                     CharacterMotion character_motion,
                      float eyelid_closure) -> Render::GL::RiggedCreatureCmd;
 
 struct ResolvedRequestPlayback {
@@ -430,7 +430,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                             std::uint32_t entity_id,
                             std::uint16_t instance_index,
                             float alpha,
-                            float team_emphasis,
+                            CharacterMotion character_motion,
                             float eyelid_closure,
                             Render::GL::ISubmitter& out,
                             const CreatureSubmissionContext* submission);
@@ -454,7 +454,7 @@ auto submit_snapshot_creature(
     std::uint32_t entity_id,
     std::uint16_t instance_index,
     float alpha,
-    float team_emphasis,
+    CharacterMotion character_motion,
     float eyelid_closure,
     Render::GL::ISubmitter& out,
     const CreatureSubmissionContext* submission,

@@ -137,25 +137,58 @@ auto sample_local_pose(const Render::Creature::Bpat::BpatBlob& blob,
                        const ResolvedRequestPlayback& playback,
                        std::uint32_t bone_count,
                        LocalPose& out) noexcept -> bool {
-  auto const current = blob.frame_local_pose_view(playback.global_frame);
-  if (current.size() < bone_count) {
+  const auto current = blob.frame_local_pose_view(playback.global_frame);
+  if (bone_count > out.size() || current.size() < bone_count) {
     return false;
   }
-  std::copy_n(current.begin(), bone_count, out.begin());
-  std::uint32_t const bucket = blend_weight_bucket(playback.frame_lerp);
+  const auto bucket = blend_weight_bucket(playback.frame_lerp);
   if (bucket == 0U || playback.next_global_frame == playback.global_frame) {
+    std::copy_n(current.begin(), bone_count, out.begin());
     return true;
   }
-  auto const next = blob.frame_local_pose_view(playback.next_global_frame);
+  const auto next = blob.frame_local_pose_view(playback.next_global_frame);
   if (next.size() < bone_count) {
+    std::copy_n(current.begin(), bone_count, out.begin());
     return true;
   }
-  lerp_local_pose(out,
-                  next,
-                  bone_count,
-                  blend_bucket_weight(bucket),
-                  nullptr,
-                  shortest_path_flips(out, next, bone_count));
+
+  // Cache only the clip sample. Overlay masks, per-soldier rotation continuity
+  // and transitions still run on the caller's independent copy.
+  struct SampleKey {
+    const Render::Creature::Bpat::BpatBlob* blob{};
+    const Render::Creature::Bpat::LocalBonePose* current{};
+    const Render::Creature::Bpat::LocalBonePose* next{};
+    std::uint32_t frame{};
+    std::uint32_t count{};
+    std::uint32_t bucket{};
+    auto operator==(const SampleKey&) const -> bool = default;
+  };
+  struct Sample {
+    SampleKey key;
+    LocalPose pose;
+  };
+  constexpr std::size_t k_slots = 128U;
+  thread_local std::array<Sample, k_slots> samples{};
+  const SampleKey key{&blob,
+                      current.data(),
+                      next.data(),
+                      Render::Creature::creature_frame_serial(),
+                      bone_count,
+                      bucket};
+  const auto hash = (reinterpret_cast<std::uintptr_t>(current.data()) >> 5U) ^
+                    (playback.global_frame * 0x9E3779B9U) ^ (bucket * 0x85EBCA77U);
+  auto& slot = samples[hash % k_slots];
+  if (slot.key != key) {
+    std::copy_n(current.begin(), bone_count, slot.pose.begin());
+    lerp_local_pose(slot.pose,
+                    next,
+                    bone_count,
+                    blend_bucket_weight(bucket),
+                    nullptr,
+                    shortest_path_flips(slot.pose, next, bone_count));
+    slot.key = key;
+  }
+  std::copy_n(slot.pose.begin(), bone_count, out.begin());
   return true;
 }
 

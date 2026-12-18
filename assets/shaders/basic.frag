@@ -52,6 +52,10 @@ void main() {
   vec3 normal = normalize(v_normal);
   int soi_material = u_material_id % 10;
   int soi_damage_tier = u_material_id / 10;
+#if SOI_QUALITY_TIER == SOI_TIER_LOW
+  color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
+  color *= soi_surface_lighting(normal) + local_lighting(v_world_pos, normal);
+#else
   vec3 surface_normal = normal;
   normal = soi_material_normal(v_world_pos, normal, soi_material);
   color = soi_material_variation(color, v_world_pos, normal, soi_material, vec2(0.0));
@@ -67,5 +71,6 @@ void main() {
   color += soi_material_response(albedo, normal, v_world_pos, soi_material);
   color = apply_directional_shadow(color, v_world_pos, surface_normal);
   color += albedo * local_lighting(v_world_pos, normal);
+#endif
   frag_color = vec4(color, soi_resolve_ghost_alpha(u_alpha));
 }

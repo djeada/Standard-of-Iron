@@ -4,16 +4,17 @@ import StandardOfIron.Design 1.0 as Design
 
 Rectangle {
     required property var panel
-    readonly property var hs: StyleGuide.historical
     property bool has_barracks: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("barracks")))
 
     width: parent.width
     height: productionContent.height + 12
-    color: hs.parchmentLight
-    radius: Design.Metrics.radiusMedium
-    border.color: hs.bronzeDeep
-    border.width: 1
+    color: "transparent"
     visible: has_barracks
+
+    Design.IronInlay {
+        anchors.fill: parent
+        rimWidth: 0
+    }
 
     Column {
         id: productionContent
@@ -40,7 +41,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("QUEUE")
-                    color: hs.bronze
+                    color: Design.Theme.textSecondary
                     font.pixelSize: Design.Typography.caption
                     font.bold: true
                 }
@@ -61,7 +62,7 @@ Rectangle {
                 Repeater {
                     model: 5
 
-                    Rectangle {
+                    Design.IronPlate {
                         property int queue_total: (productionContent.prod.in_progress ? 1 : 0) + (productionContent.prod.queue_size || 0)
                         property bool is_occupied: index < queue_total
                         property bool is_producing: index === 0 && productionContent.prod.in_progress === true
@@ -78,10 +79,10 @@ Rectangle {
 
                         width: Design.A11y.scaled(32)
                         height: Design.A11y.scaled(32)
-                        radius: Design.Metrics.radiusMedium
-                        color: is_producing ? panel.workFill : (is_occupied ? Design.Theme.panelLeather : Design.Theme.backgroundRaised)
-                        border.color: is_producing ? Design.Theme.success : (is_occupied ? Design.Theme.borderStrong : Design.Theme.borderSubtle)
-                        border.width: 2
+                        fill: is_producing ? panel.workFill : (is_occupied ? Design.Theme.panelLeather : Design.Theme.backgroundDeep)
+                        recessed: !is_occupied
+                        grain: is_occupied ? Design.Theme.grainStrength : 0
+                        chamfer: Design.Metrics.chamferSmall
 
                         Image {
                             id: queueIconImage
@@ -144,56 +145,12 @@ Rectangle {
             }
         }
 
-        Rectangle {
+        Design.IronProgressBar {
             width: parent.width
-            height: Math.max(Design.A11y.scaled(14), Design.Typography.caption + 2)
-            radius: Design.Metrics.radiusLarge
-            color: Design.Theme.backgroundDeep
-            border.color: Design.Theme.borderSubtle
-            border.width: 1
             visible: productionContent.prod.in_progress === true
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: 2
-                height: parent.height - 4
-                width: {
-                    if (!productionContent.prod.in_progress || productionContent.prod.build_time <= 0)
-                        return 0;
-                    var progress = 1 - (Math.max(0, productionContent.prod.time_remaining) / productionContent.prod.build_time);
-                    return Math.max(0, (parent.width - 4) * progress);
-                }
-                color: panel.workFill
-                radius: Design.Metrics.radiusLarge
-
-                SequentialAnimation on opacity  {
-                    running: parent.width > 0 && Design.Motion.allowAmbientLoops
-                    loops: Animation.Infinite
-
-                    NumberAnimation {
-                        from: 0.8
-                        to: 1
-                        duration: 600
-                    }
-
-                    NumberAnimation {
-                        from: 1
-                        to: 0.8
-                        duration: 600
-                    }
-                }
-            }
-
-            Text {
-                anchors.centerIn: parent
-                text: productionContent.prod.in_progress ? qsTr("%1s").arg(Math.max(0, productionContent.prod.time_remaining).toFixed(1)) : qsTr("Idle")
-                color: Design.Theme.textPrimary
-                font.pixelSize: Design.Typography.caption
-                font.bold: true
-                style: Text.Outline
-                styleColor: Design.Theme.backgroundDeep
-            }
+            value: productionContent.prod.build_time > 0 ? 1 - Math.max(0, productionContent.prod.time_remaining) / productionContent.prod.build_time : 0
+            fillColor: panel.workFill
+            label: productionContent.prod.in_progress ? qsTr("%1s").arg(Math.max(0, productionContent.prod.time_remaining).toFixed(1)) : qsTr("Idle")
         }
     }
 }

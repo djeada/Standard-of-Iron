@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace Render::Pipeline {
@@ -71,6 +72,31 @@ compute_full_detail_max_distance_sq(float batching_ratio,
   }
   const float d = 30.0F * (1.0F - batching_ratio * 0.7F);
   return d * d;
+}
+
+// Bodies and their rings must choose the same living slots, including after
+// a casualty leaves a hole in the formation.
+[[nodiscard]] constexpr auto representative_slot(
+    std::size_t sample, std::size_t count, std::size_t living) noexcept -> std::size_t {
+  if (count >= living) {
+    return sample;
+  }
+  return count == 1U ? living / 2U : sample * (living - 1U) / (count - 1U);
+}
+
+// Limit the visual formation only. Sampling both endpoints at 3, 5 and 9
+// figures keeps existing slots as a squad gets closer. Zero draws every slot.
+[[nodiscard]] constexpr auto low_individual_limit(float soldier_height_px,
+                                                  float distance_sq) noexcept -> int {
+  constexpr float k_close_range = 24.0F;
+  if (!(distance_sq > k_close_range * k_close_range) || !(soldier_height_px > 0.0F) ||
+      soldier_height_px >= 32.0F) {
+    return 0;
+  }
+  if (soldier_height_px >= 21.0F) {
+    return 9;
+  }
+  return soldier_height_px >= 12.0F ? 5 : 3;
 }
 
 inline constexpr int k_default_minimal_tier_individuals = 8;

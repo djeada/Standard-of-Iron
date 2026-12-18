@@ -508,9 +508,11 @@ void apply_idle_motion(RigPose& pose, const WolfDrive& drive) {
     *point = rotate_about_x(*point, neck, pitch);
   }
 
-  float const swivel = 0.62F * drive.ear_swivel;
-  pose.ear_tip_l = rotate_about_y(pose.ear_tip_l, pose.ear_base_l, swivel);
-  pose.ear_tip_r = rotate_about_y(pose.ear_tip_r, pose.ear_base_r, -swivel);
+  float const swivel = drive.ear_swivel * (1.0F - drive.ear_pin);
+  pose.ear_tip_l = rotate_about_y(
+      pose.ear_tip_l, pose.ear_base_l, swivel * (swivel > 0.0F ? 0.76F : 0.35F));
+  pose.ear_tip_r = rotate_about_y(
+      pose.ear_tip_r, pose.ear_base_r, -swivel * (swivel < 0.0F ? 0.76F : 0.35F));
 
   ride(pose.tail_base, 0.55F, 1.0F);
   pose.tail_mid += swell * 0.4F;
@@ -574,6 +576,21 @@ auto make_pose(const WolfDrive& drive) -> RigPose {
       QVector3D(wag_mid, (0.034F * stream) - (tuck * 0.035F) + bounce_mid, 0.0F);
   pose.tail_tip +=
       QVector3D(wag_tip, (0.150F * stream) - (tuck * 0.070F) + bounce_tip, 0.0F);
+
+  if (moving) {
+    // Let the ears follow the impact of the forepaws while the muzzle
+    // stays aimed ahead. A stalk keeps the nearer ear pricked.
+    float const beat = (drive.stride_phase - motion.fore_mid) * k_two_pi;
+    float const lag = running ? 0.21F * effort : 0.065F;
+    pose.ear_tip_l =
+        rotate_about_x(pose.ear_tip_l, pose.ear_base_l, lag * std::sin(beat - 0.54F));
+    pose.ear_tip_r =
+        rotate_about_x(pose.ear_tip_r, pose.ear_base_r, lag * std::sin(beat - 0.89F));
+    float const yaw = -0.058F * std::sin(beat - 0.27F) * (1.0F - 0.52F * stream);
+    for (auto* point : head_chain(pose)) {
+      *point = rotate_about_y(*point, pose.withers, yaw);
+    }
+  }
 
   apply_idle_motion(pose, drive);
   auto const planted_legs = pose.legs;

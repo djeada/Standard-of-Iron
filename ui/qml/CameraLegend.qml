@@ -16,6 +16,8 @@ HintCard {
     closeTooltip: qsTr("Hide the camera legend")
 
     implicitWidth: Design.Metrics.space24 * 17
+    // Docked in a scrolling slot that would cut its shadow off square.
+    castsShadow: false
 
     Repeater {
         model: root.entries

@@ -7,16 +7,17 @@ Rectangle {
     id: section
 
     required property var panel
-    readonly property var hs: StyleGuide.historical
     property bool has_temple_selected: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("temple")))
 
     width: parent.width
     height: templeContent.height + 16
-    color: Design.Theme.backgroundRaised
-    radius: Design.Metrics.radiusMedium
-    border.color: hs.bronzeDeep
-    border.width: 1
+    color: "transparent"
     visible: has_temple_selected
+
+    Design.IronInlay {
+        anchors.fill: parent
+        rimWidth: 0
+    }
 
     Column {
         id: templeContent
@@ -47,7 +48,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: templeHeaderIcon.visible ? qsTr("TEMPLE") : Design.Icons.unitGlyph("temple") + " " + qsTr("TEMPLE")
-                color: hs.bronze
+                color: Design.Theme.borderStrong
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
             }
@@ -82,7 +83,7 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("TAKE VOWS")
-            color: hs.bronze
+            color: Design.Theme.textSecondary
             font.pixelSize: Design.Typography.caption
             font.bold: true
         }
@@ -99,40 +100,13 @@ Rectangle {
             width: parent.width
         }
 
-        Rectangle {
+        Design.IronProgressBar {
             width: parent.width - 20
-            height: Math.max(Design.A11y.scaled(20), Design.Typography.label + 6)
             anchors.horizontalCenter: parent.horizontalCenter
-            radius: 10
-            color: Design.Theme.backgroundDeep
-            border.color: Design.Theme.borderSubtle
-            border.width: 2
             visible: templeContent.prod.in_progress === true
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: 2
-                height: parent.height - 4
-                width: {
-                    if (!templeContent.prod.in_progress || templeContent.prod.build_time <= 0)
-                        return 0;
-                    var progress = 1 - (Math.max(0, templeContent.prod.time_remaining) / templeContent.prod.build_time);
-                    return Math.max(0, (parent.width - 4) * progress);
-                }
-                color: panel.workFill
-                radius: Design.Metrics.radiusLarge
-            }
-
-            Text {
-                anchors.centerIn: parent
-                text: qsTr("%1s").arg(Math.max(0, templeContent.prod.time_remaining).toFixed(1))
-                color: Design.Theme.textPrimary
-                font.pixelSize: Design.Typography.caption
-                font.bold: true
-                style: Text.Outline
-                styleColor: Design.Theme.backgroundDeep
-            }
+            value: templeContent.prod.build_time > 0 ? 1 - Math.max(0, templeContent.prod.time_remaining) / templeContent.prod.build_time : 0
+            fillColor: panel.workFill
+            label: qsTr("%1s").arg(Math.max(0, templeContent.prod.time_remaining).toFixed(1))
         }
 
         Grid {

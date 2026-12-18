@@ -16,9 +16,6 @@ is_rts_melee_action(Game::Systems::CombatActions::CombatActionId id) -> bool;
 [[nodiscard]] auto
 is_rts_attack_action(Game::Systems::CombatActions::CombatActionId id) -> bool;
 
-[[nodiscard]] auto action_swings_a_traced_weapon(
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> bool;
-
 [[nodiscard]] auto is_advanced_rts_commander_melee(
     const Engine::Core::Entity& attacker,
     const Game::Systems::CombatActions::CombatActionDefinition& definition) -> bool;

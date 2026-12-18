@@ -81,17 +81,7 @@ Item {
         raised: true
         translucent: true
         contentPadding: 0
-        border.color: root.has_warning ? Design.Theme.warning : Design.Theme.borderStrong
-
-        // Left status accent stripe
-        Rectangle {
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: 4
-            radius: 2
-            color: root.ended ? Design.Theme.danger : (root.has_warning ? Design.Theme.warning : Design.Theme.accent)
-        }
+        markColor: root.ended ? Design.Theme.danger : root.has_warning ? Design.Theme.warning : "transparent"
 
         ColumnLayout {
             id: column
@@ -99,31 +89,18 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.leftMargin: Design.Metrics.space24
+            anchors.leftMargin: Design.Metrics.space16
             anchors.rightMargin: Design.Metrics.space16
             anchors.topMargin: Design.Metrics.space16
             spacing: Design.Metrics.space8
 
-            RowLayout {
+            Label {
                 Layout.fillWidth: true
-                spacing: Design.Metrics.space8
-
-                Rectangle {
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: root.ended ? Design.Theme.danger : (root.has_warning ? Design.Theme.warning : Design.Theme.accent)
-                }
-
-                Label {
-                    Layout.fillWidth: true
-                    text: root.headline.toUpperCase()
-                    color: root.ended ? Design.Theme.danger : (root.has_warning ? Design.Theme.warning : Design.Theme.focus)
-                    font.family: Design.Typography.family
-                    font.pixelSize: Design.Typography.scaled(11)
-                    font.bold: true
-                    font.letterSpacing: 1.6
-                }
+                text: root.headline
+                color: root.ended ? Design.Theme.danger : (root.has_warning ? Design.Theme.warning : Design.Theme.accent)
+                font.family: Design.Typography.displayFamily
+                font.pixelSize: Design.Typography.bodyLarge
+                font.bold: true
             }
 
             Repeater {

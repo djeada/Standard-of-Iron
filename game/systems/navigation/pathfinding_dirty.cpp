@@ -267,6 +267,7 @@ auto Pathfinding::restore_checkpoint(const QJsonObject& state) -> bool {
   const std::unique_lock grid_lock(m_navigation_mutex);
   const std::scoped_lock pending_lock(m_dirty_mutex, m_nav_change_mutex);
   m_navigation_grid.m_cells.assign(cells.decoded.begin(), cells.decoded.end());
+  m_navigation_grid.rebuild_occupancy();
   m_clearance_penalty.assign(clearance.decoded.begin(), clearance.decoded.end());
   m_dirty_regions = std::move(dirty_regions);
   m_full_update_required = full_update;

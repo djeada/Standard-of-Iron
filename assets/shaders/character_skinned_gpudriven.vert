@@ -1,5 +1,6 @@
 #version 430 core
 
+#include "character_motion.glsl"
 #include "rigged_gpu_skin.glsl"
 
 out vec3 v_normal_ws;
@@ -27,7 +28,12 @@ void main() {
   vec3 variation_scale = data.variation_material.xyz;
   vec3 normal = rg_normal(v);
   v_tex = rg_texcoord(v);
-  vec3 position = cloak_position(rg_position(v), v_tex, data.world[3].xz, normal);
+  vec3 position = character_position(rg_position(v),
+                                     v_tex,
+                                     data.world[3].xyz,
+                                     data.role_meta.z,
+                                     data.wear_params.w,
+                                     normal);
   vec4 pos_local = vec4(position * variation_scale, 1.0);
   vec4 skinned_local = skin * pos_local;
   vec4 pos_world = data.world * skinned_local;
@@ -45,6 +51,6 @@ void main() {
   v_instance_id = int(data.role_meta.y);
   v_role_color_count = int(data.role_meta.x);
   v_wear_params = data.wear_params;
-  v_team_emphasis = data.role_meta.z;
+  v_team_emphasis = float(int(data.role_meta.z) & 1);
   v_eyelid_closure = data.role_meta.w;
 }

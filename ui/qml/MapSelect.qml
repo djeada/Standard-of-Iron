@@ -8,6 +8,10 @@ import StandardOfIron.Core 1.0
 Item {
     id: root
 
+    readonly property bool short_screen: height < Design.A11y.scaled(820)
+    readonly property bool narrow: width < Design.A11y.scaled(1210)
+    readonly property bool stack_seat_controls: width < Design.A11y.scaled(950)
+    readonly property int seat_height: Design.A11y.scaled(stack_seat_controls ? 116 : short_screen ? 68 : 78)
     property var maps_model: (typeof game !== "undefined" && game.setup.maps) ? game.setup.maps : []
     property bool maps_loading: (typeof game !== "undefined" && game.setup.maps_loading) ? game.setup.maps_loading : false
     property int selected_map_index: -1
@@ -1152,16 +1156,17 @@ Item {
         width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(1560))
         height: Math.min(parent.height - Design.Metrics.space24 * 2, Design.A11y.scaled(980))
         anchors.centerIn: parent
+        framePadding: root.short_screen ? Design.Metrics.space16 : Design.Metrics.space24
         accessibleName: qsTr("Skirmish")
 
         ColumnLayout {
             anchors.fill: parent
-            spacing: Design.Metrics.space16
+            spacing: root.short_screen ? Design.Metrics.space8 : Design.Metrics.space16
 
             Design.IronScreenHeader {
                 Layout.fillWidth: true
-                eyebrow: qsTr("WAR TABLE · CUSTOM BATTLE")
                 title: qsTr("Skirmish")
+                compact: root.height < Design.A11y.scaled(700)
                 subtitle: qsTr("Pick a battlefield, then set the colours, nations and commanders that take the field.")
 
                 StyledButton {
@@ -1177,19 +1182,14 @@ Item {
                 Layout.fillHeight: true
                 spacing: Theme.spacingLarge
 
-                Rectangle {
+                Item {
                     id: maps_panel
 
-                    Layout.preferredWidth: Math.max(360, container.width * 0.285)
+                    Layout.preferredWidth: Math.max(Design.A11y.scaled(220), Math.round(container.width * (root.narrow ? 0.267 : 0.285)))
                     Layout.fillHeight: true
-                    radius: Design.Metrics.radiusMedium
-                    color: Design.Theme.panelIron
-                    border.color: Design.Theme.borderSubtle
-                    border.width: 1
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: Theme.spacingMedium
                         spacing: Theme.spacingSmall
 
                         RowLayout {
@@ -1221,22 +1221,17 @@ Item {
                             }
                         }
 
-                        Rectangle {
+                        Item {
                             id: list_frame
 
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            color: Design.Theme.backgroundRaised
-                            radius: Design.Metrics.radiusSmall
-                            border.color: Design.Theme.borderSubtle
-                            border.width: 1
                             clip: true
 
                             ListView {
                                 id: list
 
                                 anchors.fill: parent
-                                anchors.margins: Theme.spacingSmall
                                 model: maps_model
                                 spacing: Theme.spacingSmall
                                 currentIndex: (count > 0 ? 0 : -1)
@@ -1261,35 +1256,21 @@ Item {
 
                                     width: list.width - (map_list_scroll_bar.overflowing ? map_list_scroll_bar.thickness + Theme.spacingTiny : 0)
                                     height: 84
-                                    radius: Design.Metrics.radiusSmall
                                     clip: true
-                                    color: Design.Theme.rowColor(map_card.current, map_mouse.containsMouse)
-                                    border.width: 1
-                                    border.color: Design.Theme.rowEdge(map_card.current, map_mouse.containsMouse)
+                                    color: "transparent"
 
-                                    Rectangle {
-                                        width: map_card.current ? 4 : 2
-                                        anchors.left: parent.left
-                                        anchors.top: parent.top
-                                        anchors.bottom: parent.bottom
-                                        color: map_card.current ? Design.Theme.accent : "transparent"
-
-                                        Behavior on width  {
-                                            NumberAnimation {
-                                                duration: Theme.animFast
-                                            }
-                                        }
+                                    Design.IronRowFace {
+                                        anchors.fill: parent
+                                        selected: map_card.current
+                                        hovered: map_mouse.containsMouse
                                     }
 
                                     Rectangle {
                                         id: thumb_wrap
 
-                                        width: 92
-                                        height: 64
-                                        radius: Design.Metrics.radiusSmall
-                                        color: Design.Theme.panelIron
-                                        border.color: Design.Theme.borderStrong
-                                        border.width: 1
+                                        width: root.narrow ? 64 : 92
+                                        height: root.narrow ? 48 : 64
+                                        color: Design.Theme.backgroundDeep
                                         clip: true
 
                                         anchors {
@@ -1456,26 +1437,21 @@ Item {
                     Layout.fillHeight: true
                     spacing: Theme.spacingMedium
 
-                    Rectangle {
+                    Item {
                         id: briefing_panel
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.min(340, Math.max(190, right_column.height - 270))
-                        radius: Design.Metrics.radiusMedium
-                        color: Design.Theme.panelIron
-                        border.color: Design.Theme.borderSubtle
-                        border.width: 1
+                        Layout.preferredHeight: Math.min(Design.A11y.scaled(320), Math.max(Design.A11y.scaled(168), right_column.height - root.seat_height * 2 - Design.A11y.scaled(108)))
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.margins: Theme.spacingMedium
                             spacing: Theme.spacingMedium
                             visible: root.has_selection
 
                             MapPreview {
                                 id: map_preview
 
-                                Layout.preferredWidth: Math.min(320, Math.max(200, briefing_panel.height - Theme.spacingMedium * 2))
+                                Layout.preferredWidth: Math.min(320, briefing_panel.width * 0.35, Math.max(192, briefing_panel.height))
                                 Layout.fillHeight: true
                                 map_path: selected_map_path
                                 player_configs: get_player_configs()
@@ -1507,28 +1483,28 @@ Item {
                                     color: Design.Theme.textSecondary
                                     font.pixelSize: Design.Typography.label
                                     wrapMode: Text.WordWrap
-                                    maximumLineCount: 4
+                                    maximumLineCount: briefing_panel.height < Design.A11y.scaled(212) ? 2 : 4
                                     elide: Text.ElideRight
                                     lineHeight: 1.25
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                 }
 
-                                Row {
-                                    spacing: Theme.spacingSmall
+                                RowLayout {
+                                    spacing: root.narrow ? Design.Metrics.space2 : Theme.spacingSmall
                                     Layout.fillWidth: true
 
                                     SkirmishChip {
-                                        width: 92
-                                        height: implicitHeight
+                                        Layout.preferredWidth: 58
+                                        Layout.fillWidth: true
                                         caption: qsTr("Slots")
                                         value: Design.Numerals.grouped(map_slots.length)
                                         tooltip_text: qsTr("Player slots this battlefield was authored for")
                                     }
 
                                     SkirmishChip {
-                                        width: 92
-                                        height: implicitHeight
+                                        Layout.preferredWidth: 58
+                                        Layout.fillWidth: true
                                         caption: qsTr("In play")
                                         value: Design.Numerals.grouped(roster_revision >= 0 ? enabled_player_count() : 0)
                                         outline: validation_error === "" ? Design.Theme.borderStrong : Design.Theme.danger
@@ -1538,8 +1514,8 @@ Item {
                                     SkirmishChip {
                                         readonly property int sides: roster_revision >= 0 ? distinct_team_count() : 0
 
-                                        width: 92
-                                        height: implicitHeight
+                                        Layout.preferredWidth: 58
+                                        Layout.fillWidth: true
                                         caption: qsTr("Sides")
                                         value: Design.Numerals.grouped(sides)
                                         outline: (sides >= 2 || map_is_solo_playable(selected_map_data)) ? Design.Theme.borderStrong : Design.Theme.danger
@@ -1547,16 +1523,16 @@ Item {
                                     }
 
                                     SkirmishChip {
-                                        width: 132
-                                        height: implicitHeight
+                                        Layout.preferredWidth: 110
+                                        Layout.fillWidth: true
                                         caption: qsTr("Opposition")
                                         value: map_is_solo_playable(selected_map_data) ? qsTr("Built-in foes") : qsTr("Needs a rival")
                                         tooltip_text: map_is_solo_playable(selected_map_data) ? qsTr("This battlefield brings its own enemies, so you can start alone") : qsTr("This battlefield needs at least two opposing players")
                                     }
 
                                     SkirmishChip {
-                                        width: 116
-                                        height: implicitHeight
+                                        Layout.preferredWidth: 98
+                                        Layout.fillWidth: true
                                         caption: qsTr("Treasury")
                                         value: root.treasury_label(root.starting_gold)
                                         interactive: true
@@ -1589,20 +1565,21 @@ Item {
                         }
                     }
 
-                    Rectangle {
+                    Design.IronRule {
+                        Layout.fillWidth: true
+                        visible: root.has_selection
+                    }
+
+                    Item {
                         id: roster_panel
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Design.Metrics.radiusMedium
-                        color: Design.Theme.panelIron
-                        border.color: Design.Theme.borderSubtle
-                        border.width: 1
-                        visible: root.has_selection
+                        Layout.preferredHeight: root.seat_height * 2 + Design.A11y.scaled(60)
 
                         ColumnLayout {
+                            visible: root.has_selection
                             anchors.fill: parent
-                            anchors.margins: Theme.spacingMedium
                             spacing: Theme.spacingSmall
 
                             RowLayout {
@@ -1645,6 +1622,7 @@ Item {
                             ListView {
                                 id: players_list
 
+                                objectName: "skirmishRoster"
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 model: players_model
@@ -1652,8 +1630,8 @@ Item {
                                 clip: true
                                 boundsBehavior: Flickable.StopAtBounds
 
-                                ScrollBar.vertical: ScrollBar {
-                                    policy: players_list.contentHeight > players_list.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                                ScrollBar.vertical: Design.IronScrollBar {
+                                    id: roster_scroll
                                 }
 
                                 delegate: Rectangle {
@@ -1662,14 +1640,17 @@ Item {
                                     readonly property bool focused: (roster_revision >= 0) && root.focused_player_index === index && model.isEnabled
 
                                     objectName: "rosterSeatCard"
-                                    width: players_list.width - (players_list.ScrollBar.vertical.visible ? Theme.spacingMedium : 0)
-                                    height: 84
-                                    radius: Design.Metrics.radiusSmall
-                                    color: Design.Theme.rowColor(player_card.focused, false)
-                                    border.color: player_card.focused ? Design.Theme.accent : (model.isEnabled ? Design.Theme.borderStrong : Design.Theme.borderSubtle)
-                                    border.width: player_card.focused ? 2 : 1
+                                    width: players_list.width - (roster_scroll.overflowing ? roster_scroll.thickness + Theme.spacingTiny : 0)
+                                    height: root.seat_height
+                                    color: "transparent"
                                     opacity: model.isEnabled ? 1 : 0.55
                                     enabled: true
+
+                                    Design.IronRowFace {
+                                        objectName: "rosterSeatFace"
+                                        anchors.fill: parent
+                                        selected: player_card.focused
+                                    }
 
                                     MouseArea {
                                         anchors.fill: parent
@@ -1679,8 +1660,8 @@ Item {
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.margins: Theme.spacingSmall
-                                        spacing: Theme.spacingSmall
+                                        anchors.margins: root.narrow ? Design.Metrics.space4 : Theme.spacingSmall
+                                        spacing: root.narrow ? Design.Metrics.space4 : Theme.spacingSmall
 
                                         Design.IronCheckBox {
                                             checked: model.isEnabled
@@ -1691,9 +1672,9 @@ Item {
                                         }
 
                                         Rectangle {
-                                            Layout.preferredWidth: 8
+                                            Layout.preferredWidth: Design.Metrics.space4
+                                            visible: !root.narrow
                                             Layout.preferredHeight: player_card.height - Theme.spacingMedium
-                                            radius: 4
                                             color: model.colorHex || Design.Theme.textDisabled
                                         }
 
@@ -1703,14 +1684,14 @@ Item {
                                             color: Design.Theme.focus
                                             font.pixelSize: Design.Typography.body
                                             font.bold: true
-                                            visible: root.map_bases.length > 1
+                                            visible: !root.narrow && root.map_bases.length > 1
                                             horizontalAlignment: Text.AlignHCenter
                                         }
 
                                         ColumnLayout {
                                             Layout.fillWidth: true
-                                            Layout.preferredWidth: 146
-                                            Layout.minimumWidth: 92
+                                            Layout.preferredWidth: root.narrow ? 86 : 146
+                                            Layout.minimumWidth: root.narrow ? 64 : 92
                                             spacing: 0
 
                                             Label {
@@ -1746,83 +1727,91 @@ Item {
                                             }
                                         }
 
-                                        SkirmishChip {
+                                        GridLayout {
                                             Layout.fillWidth: true
-                                            Layout.preferredWidth: 84
-                                            Layout.minimumWidth: 64
-                                            caption: qsTr("Colour")
-                                            value: model.colorName || qsTr("Colour")
-                                            value_color: model.colorHex || Design.Theme.textPrimary
-                                            outline: model.colorHex || Design.Theme.borderStrong
-                                            interactive: true
-                                            tooltip_text: qsTr("Player colour — click to change")
-                                            onActivated: cycle_player_color(index)
-                                        }
+                                            columns: root.stack_seat_controls ? 3 : 6
+                                            columnSpacing: root.narrow ? Design.Metrics.space4 : Theme.spacingSmall
+                                            rowSpacing: Design.Metrics.space4
 
-                                        SkirmishChip {
-                                            Layout.fillWidth: true
-                                            Layout.preferredWidth: 118
-                                            Layout.minimumWidth: 72
-                                            caption: qsTr("Base")
-                                            value: model.baseName || qsTr("None")
-                                            value_color: model.baseName ? Design.Theme.textPrimary : Design.Theme.danger
-                                            outline: player_card.focused ? Design.Theme.focus : Design.Theme.borderStrong
-                                            interactive: root.map_bases.length > 1
-                                            visible: root.map_bases.length > 0
-                                            tooltip_text: qsTr("Starting base — click for the next free one, or pick it on the map")
-                                            onActivated: {
-                                                root.focus_player(index);
-                                                cycle_player_base(index);
+                                            SkirmishChip {
+                                                Layout.fillWidth: true
+                                                Layout.preferredWidth: 84
+                                                Layout.minimumWidth: root.narrow ? 48 : 64
+                                                caption: qsTr("Colour")
+                                                value: model.colorName || qsTr("Colour")
+                                                value_color: model.colorHex || Design.Theme.textPrimary
+                                                outline: model.colorHex || Design.Theme.borderStrong
+                                                interactive: true
+                                                tooltip_text: qsTr("Player colour — click to change")
+                                                onActivated: cycle_player_color(index)
                                             }
-                                        }
 
-                                        SkirmishChip {
-                                            Layout.fillWidth: true
-                                            Layout.preferredWidth: 168
-                                            Layout.minimumWidth: 100
-                                            caption: qsTr("Nation")
-                                            value: model.nationName || qsTr("Nation")
-                                            emblem_source: root.nation_emblem_for(model.nationId)
-                                            interactive: root.city_nation_for(model.player_id) === ""
-                                            tooltip_text: interactive ? qsTr("Nation — click to change") : qsTr("This side holds the map's city, so it always plays %1").arg(model.nationName)
-                                            onActivated: cycle_player_nation(index)
-                                        }
+                                            SkirmishChip {
+                                                Layout.fillWidth: true
+                                                Layout.preferredWidth: 118
+                                                Layout.minimumWidth: root.narrow ? 48 : 72
+                                                caption: qsTr("Base")
+                                                value: model.baseName || qsTr("None")
+                                                value_color: model.baseName ? Design.Theme.textPrimary : Design.Theme.danger
+                                                outline: player_card.focused ? Design.Theme.focus : Design.Theme.borderStrong
+                                                interactive: root.map_bases.length > 1
+                                                visible: root.map_bases.length > 0
+                                                tooltip_text: qsTr("Starting base — click for the next free one, or pick it on the map")
+                                                onActivated: {
+                                                    root.focus_player(index);
+                                                    cycle_player_base(index);
+                                                }
+                                            }
 
-                                        SkirmishChip {
-                                            Layout.fillWidth: true
-                                            Layout.preferredWidth: 204
-                                            Layout.minimumWidth: 116
-                                            caption: qsTr("Commander")
-                                            value: model.commanderName || qsTr("Commander")
-                                            interactive: true
-                                            tooltip_text: model.commanderRole !== "" ? qsTr("%1 — click to change commander").arg(model.commanderRole) : qsTr("Commander — click to change")
-                                            onActivated: cycle_player_commander(index)
-                                        }
+                                            SkirmishChip {
+                                                Layout.fillWidth: true
+                                                Layout.preferredWidth: 168
+                                                Layout.minimumWidth: root.narrow ? 70 : 100
+                                                caption: qsTr("Nation")
+                                                value: model.nationName || qsTr("Nation")
+                                                emblem_source: root.nation_emblem_for(model.nationId)
+                                                interactive: root.city_nation_for(model.player_id) === ""
+                                                tooltip_text: interactive ? qsTr("Nation — click to change") : qsTr("This side holds the map's city, so it always plays %1").arg(model.nationName)
+                                                onActivated: cycle_player_nation(index)
+                                            }
 
-                                        SkirmishChip {
-                                            Layout.fillWidth: true
-                                            Layout.preferredWidth: 158
-                                            Layout.minimumWidth: 92
-                                            visible: !model.isHuman
-                                            caption: DifficultyCatalog.label
-                                            value: DifficultyCatalog.name_for(model.difficulty)
-                                            value_color: DifficultyCatalog.accent_for(model.difficulty)
-                                            vector_icon: DifficultyCatalog.icon_for(model.difficulty)
-                                            vector_accent: DifficultyCatalog.accent_for(model.difficulty)
-                                            interactive: true
-                                            tooltip_text: DifficultyCatalog.quip_for(model.difficulty) + "\n" + DifficultyCatalog.summary_for(root.difficulty_presets, model.difficulty) + "\n" + qsTr("Click to change this opponent's difficulty")
-                                            onActivated: cycle_player_difficulty(index)
-                                        }
+                                            SkirmishChip {
+                                                Layout.fillWidth: true
+                                                Layout.preferredWidth: 204
+                                                Layout.minimumWidth: root.narrow ? 86 : 116
+                                                caption: qsTr("Commander")
+                                                value: model.commanderName || qsTr("Commander")
+                                                interactive: true
+                                                tooltip_text: model.commanderRole !== "" ? qsTr("%1 — click to change commander").arg(model.commanderRole) : qsTr("Commander — click to change")
+                                                onActivated: cycle_player_commander(index)
+                                            }
 
-                                        SkirmishChip {
-                                            Layout.fillWidth: true
-                                            Layout.preferredWidth: 86
-                                            Layout.minimumWidth: 66
-                                            caption: model.teamIcon || Theme.teamIcons[1]
-                                            value: qsTr("Team %1").arg(Design.Numerals.roman(model.team_id + 1))
-                                            interactive: true
-                                            tooltip_text: qsTr("Team — click to change sides")
-                                            onActivated: cycle_player_team(index)
+                                            SkirmishChip {
+                                                Layout.fillWidth: true
+                                                Layout.preferredWidth: 158
+                                                Layout.minimumWidth: root.narrow ? 60 : 92
+                                                visible: !model.isHuman
+                                                caption: DifficultyCatalog.label
+                                                value: DifficultyCatalog.name_for(model.difficulty)
+                                                value_color: DifficultyCatalog.accent_for(model.difficulty)
+                                                vector_icon: DifficultyCatalog.icon_for(model.difficulty)
+                                                vector_accent: DifficultyCatalog.accent_for(model.difficulty)
+                                                interactive: true
+                                                tooltip_text: DifficultyCatalog.quip_for(model.difficulty) + "\n" + DifficultyCatalog.summary_for(root.difficulty_presets, model.difficulty) + "\n" + qsTr("Click to change this opponent's difficulty")
+                                                onActivated: cycle_player_difficulty(index)
+                                            }
+
+                                            SkirmishChip {
+                                                Layout.fillWidth: true
+                                                Layout.preferredWidth: 86
+                                                Layout.minimumWidth: root.narrow ? 52 : 66
+                                                objectName: "skirmishTeam"
+                                                caption: model.teamIcon || Theme.teamIcons[1]
+                                                value: qsTr("Team %1").arg(Design.Numerals.roman(model.team_id + 1))
+                                                interactive: true
+                                                tooltip_text: qsTr("Team — click to change sides")
+                                                onActivated: cycle_player_team(index)
+                                            }
                                         }
 
                                         Design.IronIconButton {
@@ -1842,16 +1831,12 @@ Item {
                                 }
                             }
 
-                            Rectangle {
+                            Design.IronWell {
                                 id: dossier
 
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: dossier_column.implicitHeight + Theme.spacingMedium * 2
-                                radius: Design.Metrics.radiusSmall
-                                color: Design.Theme.backgroundRaised
-                                border.color: Design.Theme.borderSubtle
-                                border.width: 1
-                                visible: human_commander_name !== "" && roster_panel.height >= dossier_column.implicitHeight + Theme.spacingMedium * 2 + 68 * 2 + 96
+                                visible: human_commander_name !== "" && roster_panel.height >= Layout.preferredHeight + root.seat_height * 2 + Design.A11y.scaled(96)
 
                                 ColumnLayout {
                                     id: dossier_column
@@ -1945,19 +1930,22 @@ Item {
                 spacing: Theme.spacingMedium
 
                 Row {
-                    spacing: Theme.spacingSmall
+                    spacing: Theme.spacingMedium
                     layoutDirection: root.LayoutMirroring.enabled ? Qt.RightToLeft : Qt.LeftToRight
 
-                    Design.IronHotkeyLabel {
-                        text: qsTr("↑ ↓ Choose")
+                    Design.IronKeyHint {
+                        key: "↑ ↓"
+                        action: qsTr("Choose")
                     }
 
-                    Design.IronHotkeyLabel {
-                        text: qsTr("Enter Start")
+                    Design.IronKeyHint {
+                        key: qsTr("Enter")
+                        action: qsTr("Start")
                     }
 
-                    Design.IronHotkeyLabel {
-                        text: qsTr("Esc Back")
+                    Design.IronKeyHint {
+                        key: qsTr("Esc")
+                        action: qsTr("Back")
                     }
                 }
 

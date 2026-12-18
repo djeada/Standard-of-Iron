@@ -269,10 +269,21 @@ auto Renderer::plan_unit_entry(UnitRenderEntry& entry,
     const auto tier = ctx.full_creature_detail ? Render::Pipeline::LodTier::Full
                                                : Render::Pipeline::select_lod(lod_in);
 
-    if (!entry.combat_active && !entry.selected && !entry.hovered &&
-        !ctx.full_creature_detail && tier == Render::Pipeline::LodTier::Minimal) {
-      draw_ctx.max_rendered_individuals =
-          Render::Pipeline::representative_individual_count(projected_radius_px);
+    if (!ctx.full_creature_detail && !entry.hovered) {
+      if (ctx.low_detail) {
+        // Select All must not turn every tiny figure into a close-up. The
+        // actual selection, orders, markers and hit tests retain every unit.
+        constexpr float k_soldier_height = 1.8F;
+        const float soldier_height_px =
+            ctx.screen_metrics.projected_radius_px_from_distance_sq(
+                entry.view_distance_sq, k_soldier_height);
+        draw_ctx.max_rendered_individuals = Render::Pipeline::low_individual_limit(
+            soldier_height_px, entry.view_distance_sq);
+      } else if (!entry.selected && !entry.combat_active &&
+                 tier == Render::Pipeline::LodTier::Minimal) {
+        draw_ctx.max_rendered_individuals =
+            Render::Pipeline::representative_individual_count(projected_radius_px);
+      }
     }
 
     if (ctx.full_creature_detail) {
@@ -280,8 +291,12 @@ auto Renderer::plan_unit_entry(UnitRenderEntry& entry,
       draw_ctx.forced_humanoid_lod = HumanoidLOD::Full;
       draw_ctx.force_quadruped_lod = true;
       draw_ctx.forced_quadruped_lod = Render::Creature::CreatureLOD::Full;
-    } else if (entry.combat_active) {
-      auto const stable_lod = stable_combat_creature_lod(entry.unit, entry.distance_sq);
+    } else if (entry.combat_active ||
+               (ctx.low_detail && draw_ctx.max_rendered_individuals > 0)) {
+      // The centre of a wide shot can be 80 m below the camera even at
+      // zero horizontal distance. Do not select close-up assets for it.
+      auto const stable_lod = stable_combat_creature_lod(
+          entry.unit, ctx.low_detail ? entry.view_distance_sq : entry.distance_sq);
       draw_ctx.force_humanoid_lod = true;
       draw_ctx.forced_humanoid_lod = stable_lod;
       draw_ctx.force_quadruped_lod = true;
@@ -428,7 +443,8 @@ void Renderer::submit_unit_entry(
                              entry.unit,
                              entry.selected,
                              entry.hovered,
-                             entry.sheltered);
+                             entry.sheltered,
+                             plan.draw_ctx.max_rendered_individuals);
     }
 
     enqueue_activity_indicator(entry.entity_id,

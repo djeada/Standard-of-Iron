@@ -2,13 +2,9 @@ import QtQuick 2.15
 import QtQuick.Layouts 1.15
 import ".." as Design
 
-// The head of a screen: where you are (eyebrow), what it is (title), what to
-// do here (subtitle), and the way out on the right. Every screen says these in
-// the same voice and the same place, so the eye finds them without looking.
 ColumnLayout {
     id: root
 
-    property string eyebrow: ""
     property string title: ""
     property string subtitle: ""
     property bool compact: false
@@ -30,41 +26,25 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Design.Metrics.space2
 
-            Text {
-                objectName: "screenHeaderEyebrow"
+            Item {
                 Layout.fillWidth: true
-                visible: root.eyebrow.length > 0
-                text: root.eyebrow
-                color: Design.Theme.accent
-                font.family: Design.Typography.family
-                font.pixelSize: Design.Typography.eyebrow
-                font.weight: Design.Typography.bold
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: Design.Typography.trackingEyebrow
-                elide: Text.ElideRight
-            }
+                implicitHeight: heading.implicitHeight
 
-            Text {
-                objectName: "screenHeaderTitle"
-                Layout.fillWidth: true
-                text: root.title
-                color: Design.Theme.textPrimary
-                font.family: Design.Typography.titleFamily
-                font.pixelSize: root.compact ? Design.Typography.heading : Design.Typography.title
-                font.weight: Design.Typography.bold
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: Design.Typography.trackingTitle
-                font.hintingPreference: Design.Typography.titleHinting
-                font.kerning: true
-                elide: Text.ElideRight
-                Accessible.role: Accessible.Heading
-                Accessible.name: root.title
+                Design.IronHeading {
+                    id: heading
+
+                    captionObjectName: "screenHeaderTitle"
+                    width: Math.min(implicitWidth, parent.width)
+                    height: implicitHeight
+                    text: root.title
+                    pixelSize: root.compact ? Design.Typography.heading : Design.Typography.title
+                }
             }
 
             Text {
                 objectName: root.subtitleObjectName
                 Layout.fillWidth: true
-                Layout.topMargin: Design.Metrics.space2
+                Layout.topMargin: Design.Metrics.space8
                 visible: root.subtitle.length > 0 && root.showSubtitle
                 text: root.subtitle
                 color: Design.Theme.textSecondary

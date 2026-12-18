@@ -7,9 +7,12 @@ ProgressBar {
 
     property color fillColor: Design.Theme.accent
 
+    // What the bar is counting, lettered over the metal when the bar is tall enough to carry it.
+    property string label: ""
+
     property real animatedPosition: control.visualPosition
 
-    implicitHeight: Math.max(8, Design.Metrics.space8)
+    implicitHeight: control.label.length > 0 ? Design.Typography.caption + Design.Metrics.space8 : Math.max(8, Design.Metrics.space8)
 
     Behavior on animatedPosition  {
         NumberAnimation {
@@ -18,18 +21,18 @@ ProgressBar {
         }
     }
 
-    background: Rectangle {
-        color: Design.Theme.backgroundDeep
-        radius: height / 2
-        border.width: Design.Metrics.borderThin
-        border.color: Design.Theme.borderSubtle
+    // A channel cut into the plate, filled like poured metal.
+    background: Design.IronPlate {
+        fill: Design.Theme.backgroundDeep
+        recessed: true
+        grain: 0
+        chamfer: 0
     }
 
     contentItem: Item {
         Rectangle {
             width: control.animatedPosition * parent.width
             height: parent.height
-            radius: height / 2
             visible: width > 0
 
             gradient: Gradient {
@@ -43,6 +46,18 @@ ProgressBar {
                     color: Design.Theme.sheenBottom(control.fillColor)
                 }
             }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            visible: control.label.length > 0
+            text: control.label
+            color: Design.Theme.textPrimary
+            font.family: Design.Typography.family
+            font.pixelSize: Design.Typography.caption
+            font.weight: Design.Typography.bold
+            style: Text.Outline
+            styleColor: Design.Theme.backgroundDeep
         }
     }
 }

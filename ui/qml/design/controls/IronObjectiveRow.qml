@@ -9,23 +9,26 @@ Item {
     property string detail: ""
 
     property real progress: -1
+    property bool inlineOrder: false
 
-    readonly property string marker: objectiveState === "complete" ? "✓" : objectiveState === "failed" ? "✕" : objectiveState === "current" ? "▶" : objectiveState === "optional" ? Design.Icons.objective : "◇"
-    readonly property color tone: objectiveState === "complete" ? Design.Theme.success : objectiveState === "failed" ? Design.Theme.danger : objectiveState === "current" || objectiveState === "optional" ? Design.Theme.accent : Design.Theme.textSecondary
+    readonly property string marker: objectiveState === "complete" ? "✓" : objectiveState === "failed" ? "✕" : objectiveState === "current" ? "▶" : objectiveState === "optional" ? Design.Icons.objective : objectiveState === "risk" ? "!" : "◇"
+    readonly property color tone: objectiveState === "complete" ? Design.Theme.success : objectiveState === "failed" ? Design.Theme.danger : objectiveState === "risk" ? Design.Theme.warning : objectiveState === "current" || objectiveState === "optional" ? Design.Theme.accent : Design.Theme.textSecondary
 
-    implicitHeight: body.implicitHeight + Design.Metrics.space16
+    implicitHeight: body.implicitHeight + (inlineOrder ? Design.Metrics.space8 : Design.Metrics.space16)
     implicitWidth: Design.Metrics.space24 * 10
 
     Accessible.role: Accessible.StaticText
     Accessible.name: root.objectiveText
     Accessible.description: root.objectiveState
 
-    Rectangle {
+    Design.IronPlate {
         anchors.fill: parent
-        radius: Design.Metrics.radiusSmall
-        color: Design.Theme.panelIron
-        border.width: root.objectiveState === "current" ? Design.Metrics.borderFocus : Design.Metrics.borderThin
-        border.color: root.tone
+        visible: !root.inlineOrder
+        fill: Design.Theme.panelIron
+        chamfer: Design.Metrics.chamferSmall
+        recessed: root.objectiveState === "complete"
+        edge: root.objectiveState === "current" || root.objectiveState === "failed" ? Qt.alpha(root.tone, 0.6) : "transparent"
+        edgeWidth: root.objectiveState === "current" || root.objectiveState === "failed" ? 1 : 0
         opacity: root.objectiveState === "complete" ? 0.7 : 1
     }
 
@@ -35,12 +38,13 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: Design.Metrics.space8
-        anchors.rightMargin: Design.Metrics.space8
+        anchors.leftMargin: root.inlineOrder ? 0 : Design.Metrics.space8
+        anchors.rightMargin: root.inlineOrder ? 0 : Design.Metrics.space8
         spacing: Design.Metrics.space8
 
         Text {
             width: Design.Metrics.iconSmall
+            horizontalAlignment: Text.AlignHCenter
             text: root.marker
             color: root.tone
             font.family: Design.Typography.family

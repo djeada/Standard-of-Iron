@@ -72,6 +72,7 @@ struct FrameProfile {
   std::atomic<std::uint64_t> victory_update_us{0};
   std::atomic<std::uint64_t> view_model_sync_us{0};
   std::atomic<std::uint64_t> dropped_sim_ticks{0};
+  std::atomic<std::uint64_t> simulation_tick{0};
   std::atomic<std::uint64_t> animation_input_sampling_us{0};
   std::atomic<std::uint64_t> humanoid_preparation_us{0};
   std::atomic<std::uint64_t> bpat_playback_us{0};
@@ -111,6 +112,10 @@ struct FrameProfile {
   double gpu_shadow_ms{0.0};
   double gpu_color_ms{0.0};
   double gpu_wait_ms{0.0};
+  double gpu_post_ms{0.0};
+  std::uint64_t gpu_submission_frame{0};
+  std::uint64_t gpu_sample_frame{0};
+  bool rpg_view{false};
 
   double budget_headroom_ms{16.67};
   double average_frame_ms{0.0};
@@ -180,6 +185,10 @@ struct FrameProfile {
     gpu_shadow_ms = 0.0;
     gpu_color_ms = 0.0;
     gpu_wait_ms = 0.0;
+    gpu_post_ms = 0.0;
+    gpu_submission_frame = 0;
+    gpu_sample_frame = 0;
+    rpg_view = false;
     budget_headroom_ms = 16.67;
   }
 

@@ -74,6 +74,7 @@ struct CommanderMessageFact {
   QString nation;
   std::optional<Engine::Core::EntityID> structure_id;
   std::optional<bool> final_wave;
+  std::optional<int> wave_phase;
   std::optional<QString> reason;
 
   int amount = 0;

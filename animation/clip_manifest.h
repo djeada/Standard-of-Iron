@@ -184,6 +184,14 @@ inline constexpr std::uint16_t k_humanoid_rpg_sword_finisher_clip = 35U;
 inline constexpr std::uint16_t k_humanoid_archer_melee_clip = 36U;
 inline constexpr std::uint16_t k_humanoid_hold_spear_attack_clip = 37U;
 inline constexpr std::uint16_t k_humanoid_hold_bow_attack_clip = 38U;
+
+// Attacks delivered from the kneel, which keep a holding soldier in his stance.
+[[nodiscard]] constexpr auto
+is_humanoid_hold_attack_clip(std::uint16_t clip) noexcept -> bool {
+  return clip == k_humanoid_hold_spear_attack_clip ||
+         clip == k_humanoid_hold_bow_attack_clip;
+}
+
 inline constexpr std::uint16_t k_humanoid_showcase_first_clip = 39U;
 inline constexpr std::uint16_t k_humanoid_showcase_jump_clip = 39U;
 inline constexpr std::uint16_t k_humanoid_showcase_front_flip_clip = 40U;

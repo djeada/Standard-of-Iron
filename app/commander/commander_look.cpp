@@ -105,7 +105,10 @@ void CommanderLook::poll_pointer(PointerDevice& device,
 }
 
 void CommanderLook::poll_mouse(QQuickWindow* window, float sensitivity_scale) {
-  if (window == nullptr || !window->isActive()) {
+  // An off-screen film window can still briefly have the active surface
+  // on a focus change. The desktop pointer must never drive that camera.
+  if (window == nullptr || !window->isActive() ||
+      window->flags().testFlag(Qt::WindowDoesNotAcceptFocus)) {
     m_pointer.suspend();
     return;
   }
