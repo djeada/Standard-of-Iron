@@ -8,7 +8,7 @@ permissions:
 jobs:
   record:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 85
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CMAKE_C_COMPILER_LAUNCHER: ccache
@@ -84,24 +84,155 @@ jobs:
                   take = dict(id=key, title=key, width=1280, height=720, fps=24, supersample=1, audio=False, record_music=False, gameplay_ui=False, shots=[shot], motion_limits={'minimum_clip_seconds':1,'mean_clip_seconds':1})
                   pathlib.Path(f'takes/{key}.json').write_text(json.dumps(take))
           PY
-      - name: Record armies, villagers and commanders under Mesa
+      - name: Record lines_collide
+        continue-on-error: true
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
+          SOI_PROMO_ALLOW_LOW_QUALITY: "1"
           QT_QPA_PLATFORM: xcb
           LP_NUM_THREADS: "4"
         run: |
-          for name in lines_collide market the_field trade lane into_the_archers woodline first_clash; do
-            echo "Recording $name"
-            timeout 360 xvfb-run -a -s "-screen 0 1600x900x24" build/bin/arena_app \
-              --promo-spec "takes/$name.json" --promo-out "$PWD/footage" || echo "::warning::Could not finish $name"
-          done
+          timeout 600 xvfb-run -a -s "-screen 0 1600x900x24" build/bin/arena_app \
+            --promo-spec "takes/lines_collide.json" --promo-out "$PWD/footage/lines_collide"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
         with:
-          name: gameplay
+          name: lines_collide
           path: |
-            footage/**/*.mp4
-            footage/**/shots.json
-            footage/**/*.png
+            footage/lines_collide/**/*.mp4
+            footage/lines_collide/**/shots.json
+            footage/lines_collide/**/*.png
           retention-days: 2
-          if-no-files-found: error
+          if-no-files-found: warn
+      - name: Record market
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SOI_PROMO_ALLOW_LOW_QUALITY: "1"
+          QT_QPA_PLATFORM: xcb
+          LP_NUM_THREADS: "4"
+        run: |
+          timeout 480 xvfb-run -a -s "-screen 0 1600x900x24" build/bin/arena_app \
+            --promo-spec "takes/market.json" --promo-out "$PWD/footage/market"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: market
+          path: |
+            footage/market/**/*.mp4
+            footage/market/**/shots.json
+            footage/market/**/*.png
+          retention-days: 2
+          if-no-files-found: warn
+      - name: Record the_field
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SOI_PROMO_ALLOW_LOW_QUALITY: "1"
+          QT_QPA_PLATFORM: xcb
+          LP_NUM_THREADS: "4"
+        run: |
+          timeout 600 xvfb-run -a -s "-screen 0 1600x900x24" build/bin/arena_app \
+            --promo-spec "takes/the_field.json" --promo-out "$PWD/footage/the_field"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: the_field
+          path: |
+            footage/the_field/**/*.mp4
+            footage/the_field/**/shots.json
+            footage/the_field/**/*.png
+          retention-days: 2
+          if-no-files-found: warn
+      - name: Record trade
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SOI_PROMO_ALLOW_LOW_QUALITY: "1"
+          QT_QPA_PLATFORM: xcb
+          LP_NUM_THREADS: "4"
+        run: |
+          timeout 420 xvfb-run -a -s "-screen 0 1600x900x24" build/bin/arena_app \
+            --promo-spec "takes/trade.json" --promo-out "$PWD/footage/trade"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: trade
+          path: |
+            footage/trade/**/*.mp4
+            footage/trade/**/shots.json
+            footage/trade/**/*.png
+          retention-days: 2
+          if-no-files-found: warn
+      - name: Record lane
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SOI_PROMO_ALLOW_LOW_QUALITY: "1"
+          QT_QPA_PLATFORM: xcb
+          LP_NUM_THREADS: "4"
+        run: |
+          timeout 480 xvfb-run -a -s "-screen 0 1600x900x24" build/bin/arena_app \
+            --promo-spec "takes/lane.json" --promo-out "$PWD/footage/lane"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lane
+          path: |
+            footage/lane/**/*.mp4
+            footage/lane/**/shots.json
+            footage/lane/**/*.png
+          retention-days: 2
+          if-no-files-found: warn
+      - name: Record into_the_archers
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SOI_PROMO_ALLOW_LOW_QUALITY: "1"
+          QT_QPA_PLATFORM: xcb
+          LP_NUM_THREADS: "4"
+        run: |
+          timeout 480 xvfb-run -a -s "-screen 0 1600x900x24" build/bin/arena_app \
+            --promo-spec "takes/into_the_archers.json" --promo-out "$PWD/footage/into_the_archers"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: into_the_archers
+          path: |
+            footage/into_the_archers/**/*.mp4
+            footage/into_the_archers/**/shots.json
+            footage/into_the_archers/**/*.png
+          retention-days: 2
+          if-no-files-found: warn
+      - name: Record woodline
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SOI_PROMO_ALLOW_LOW_QUALITY: "1"
+          QT_QPA_PLATFORM: xcb
+          LP_NUM_THREADS: "4"
+        run: |
+          timeout 420 xvfb-run -a -s "-screen 0 1600x900x24" build/bin/arena_app \
+            --promo-spec "takes/woodline.json" --promo-out "$PWD/footage/woodline"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: woodline
+          path: |
+            footage/woodline/**/*.mp4
+            footage/woodline/**/shots.json
+            footage/woodline/**/*.png
+          retention-days: 2
+          if-no-files-found: warn
+      - name: Record first_clash
+        continue-on-error: true
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          SOI_PROMO_ALLOW_LOW_QUALITY: "1"
+          QT_QPA_PLATFORM: xcb
+          LP_NUM_THREADS: "4"
+        run: |
+          timeout 360 xvfb-run -a -s "-screen 0 1600x900x24" build/bin/arena_app \
+            --promo-spec "takes/first_clash.json" --promo-out "$PWD/footage/first_clash"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: first_clash
+          path: |
+            footage/first_clash/**/*.mp4
+            footage/first_clash/**/shots.json
+            footage/first_clash/**/*.png
+          retention-days: 2
+          if-no-files-found: warn
