@@ -2008,6 +2008,104 @@
       ]
     }
   ],
+  "farmland": [
+    {
+      "id": "press_rows_1",
+      "x": 109,
+      "z": 48,
+      "width": 24,
+      "depth": 13,
+      "rotation": 7
+    },
+    {
+      "id": "press_rows_2",
+      "x": 276,
+      "z": 109,
+      "width": 24,
+      "depth": 13,
+      "rotation": 97
+    },
+    {
+      "id": "press_rows_3",
+      "x": 215,
+      "z": 276,
+      "width": 24,
+      "depth": 13,
+      "rotation": 7
+    },
+    {
+      "id": "press_rows_4",
+      "x": 48,
+      "z": 215,
+      "width": 24,
+      "depth": 13,
+      "rotation": 97
+    },
+    {
+      "id": "press_vines_1",
+      "x": 123,
+      "z": 64,
+      "width": 19,
+      "depth": 10,
+      "rotation": 7
+    },
+    {
+      "id": "press_vines_2",
+      "x": 260,
+      "z": 123,
+      "width": 19,
+      "depth": 10,
+      "rotation": 97
+    },
+    {
+      "id": "press_vines_3",
+      "x": 201,
+      "z": 260,
+      "width": 19,
+      "depth": 10,
+      "rotation": 7
+    },
+    {
+      "id": "press_vines_4",
+      "x": 64,
+      "z": 201,
+      "width": 19,
+      "depth": 10,
+      "rotation": 97
+    },
+    {
+      "id": "press_slope_1",
+      "x": 125,
+      "z": 81,
+      "width": 15,
+      "depth": 8,
+      "rotation": -45
+    },
+    {
+      "id": "press_slope_2",
+      "x": 243,
+      "z": 125,
+      "width": 15,
+      "depth": 8,
+      "rotation": 45
+    },
+    {
+      "id": "press_slope_3",
+      "x": 199,
+      "z": 243,
+      "width": 15,
+      "depth": 8,
+      "rotation": -45
+    },
+    {
+      "id": "press_slope_4",
+      "x": 81,
+      "z": 199,
+      "width": 15,
+      "depth": 8,
+      "rotation": 45
+    }
+  ],
   "landmarks": [
     {
       "id": "grove_sanctuary",
@@ -2780,24 +2878,31 @@
     },
     {
       "type": "cursed_gold_vein",
-      "x": 47.42,
-      "z": 231.03,
+      "x": 43,
+      "z": 239,
       "scale": 1.0,
       "rotation": 5.56
     },
     {
       "type": "cursed_gold_vein",
-      "x": 279.62,
-      "z": 96.02,
+      "x": 281,
+      "z": 85,
       "scale": 1.0,
       "rotation": 4.88
     },
     {
       "type": "cursed_gold_vein",
-      "x": 102.02,
-      "z": 42.02,
+      "x": 85,
+      "z": 43,
       "scale": 1.0,
       "rotation": 2.72
+    },
+    {
+      "type": "cursed_gold_vein",
+      "x": 239,
+      "z": 281,
+      "scale": 1.0,
+      "rotation": 3.02
     },
     {
       "type": "boulder",

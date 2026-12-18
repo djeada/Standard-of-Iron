@@ -152,6 +152,7 @@ protected:
 
 TEST_F(MapCrossingTraversalTest, ASquadOrderedOverEveryShippedFordReachesTheFarBank) {
   const QStringList maps = {QStringLiteral("map_rivers.json"),
+                            QStringLiteral("map_battle_ticino.json"),
                             QStringLiteral("map_mountain.json"),
                             QStringLiteral("map_copper_canyons.json"),
                             QStringLiteral("map_amber_delta.json")};

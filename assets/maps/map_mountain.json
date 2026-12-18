@@ -3436,24 +3436,31 @@
     },
     {
       "type": "cursed_gold_vein",
-      "x": 182.43,
-      "z": 285.02,
+      "x": 155,
+      "z": 283,
       "scale": 1.0,
       "rotation": 5.48
     },
     {
       "type": "cursed_gold_vein",
-      "x": 279.62,
-      "z": 139.22,
+      "x": 283,
+      "z": 169,
       "scale": 1.0,
       "rotation": 2.76
     },
     {
       "type": "cursed_gold_vein",
-      "x": 139.22,
-      "z": 42.02,
+      "x": 169,
+      "z": 41,
       "scale": 1.0,
       "rotation": 4.96
+    },
+    {
+      "type": "cursed_gold_vein",
+      "x": 41,
+      "z": 155,
+      "scale": 1.0,
+      "rotation": 4.18
     },
     {
       "type": "boulder",

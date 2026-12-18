@@ -5091,22 +5091,22 @@
     },
     {
       "type": "cursed_gold_vein",
-      "x": 309.32,
-      "z": 120.32,
+      "x": 198,
+      "z": 159,
       "scale": 1.0,
       "rotation": 2.48
     },
     {
       "type": "cursed_gold_vein",
-      "x": 187.82,
-      "z": 66.32,
+      "x": 167,
+      "z": 228,
       "scale": 1.0,
       "rotation": 3.54
     },
     {
       "type": "cursed_gold_vein",
-      "x": 322.82,
-      "z": 248.57,
+      "x": 243,
+      "z": 221,
       "scale": 1.0,
       "rotation": 2.97
     },

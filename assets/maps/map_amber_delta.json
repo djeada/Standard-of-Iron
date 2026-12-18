@@ -2273,6 +2273,104 @@
       ]
     }
   ],
+  "farmland": [
+    {
+      "id": "ferry_north_1",
+      "x": 134,
+      "z": 51,
+      "width": 31,
+      "depth": 13,
+      "rotation": -3
+    },
+    {
+      "id": "ferry_north_2",
+      "x": 271,
+      "z": 51,
+      "width": 31,
+      "depth": 13,
+      "rotation": 3
+    },
+    {
+      "id": "ferry_north_row_1",
+      "x": 163,
+      "z": 54,
+      "width": 20,
+      "depth": 10,
+      "rotation": -3
+    },
+    {
+      "id": "ferry_north_row_2",
+      "x": 242,
+      "z": 54,
+      "width": 20,
+      "depth": 10,
+      "rotation": 3
+    },
+    {
+      "id": "ferry_south_1",
+      "x": 135,
+      "z": 351,
+      "width": 32,
+      "depth": 14,
+      "rotation": 6
+    },
+    {
+      "id": "ferry_south_2",
+      "x": 270,
+      "z": 351,
+      "width": 32,
+      "depth": 14,
+      "rotation": -6
+    },
+    {
+      "id": "ferry_south_row_1",
+      "x": 162,
+      "z": 353,
+      "width": 18,
+      "depth": 9,
+      "rotation": 6
+    },
+    {
+      "id": "ferry_south_row_2",
+      "x": 243,
+      "z": 353,
+      "width": 18,
+      "depth": 9,
+      "rotation": -6
+    },
+    {
+      "id": "ferry_flats_1",
+      "x": 98,
+      "z": 182,
+      "width": 19,
+      "depth": 13,
+      "rotation": 6
+    },
+    {
+      "id": "ferry_flats_2",
+      "x": 307,
+      "z": 182,
+      "width": 19,
+      "depth": 13,
+      "rotation": -6
+    },
+    {
+      "id": "ferry_barley_1",
+      "x": 107,
+      "z": 246,
+      "width": 21,
+      "depth": 13,
+      "rotation": 4
+    },
+    {
+      "id": "ferry_barley_2",
+      "x": 298,
+      "z": 246,
+      "width": 21,
+      "depth": 13,
+      "rotation": -4
+    }
+  ],
   "landmarks": [
     {
       "id": "west_sanctuary",
@@ -3306,24 +3404,31 @@
     },
     {
       "type": "cursed_gold_vein",
-      "x": 174.32,
-      "z": 241.82,
+      "x": 146,
+      "z": 250,
       "scale": 1.0,
       "rotation": 0.9
     },
     {
       "type": "cursed_gold_vein",
-      "x": 241.82,
-      "z": 167.57,
+      "x": 286,
+      "z": 134,
       "scale": 1.0,
       "rotation": 3.53
     },
     {
       "type": "cursed_gold_vein",
-      "x": 289.07,
-      "z": 302.57,
+      "x": 259,
+      "z": 262,
       "scale": 1.0,
       "rotation": 0.14
+    },
+    {
+      "type": "cursed_gold_vein",
+      "x": 148,
+      "z": 145,
+      "scale": 1.0,
+      "rotation": 4.09
     },
     {
       "type": "boulder",

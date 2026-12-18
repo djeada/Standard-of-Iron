@@ -1217,6 +1217,72 @@
       ]
     }
   ],
+  "farmland": [
+    {
+      "id": "toll_bank_1",
+      "x": 97,
+      "z": 64,
+      "width": 13,
+      "depth": 16,
+      "rotation": 6
+    },
+    {
+      "id": "toll_bank_2",
+      "x": 141,
+      "z": 174,
+      "width": 13,
+      "depth": 16,
+      "rotation": 6
+    },
+    {
+      "id": "toll_meadow_1",
+      "x": 71,
+      "z": 65,
+      "width": 13,
+      "depth": 14,
+      "rotation": -4
+    },
+    {
+      "id": "toll_meadow_2",
+      "x": 167,
+      "z": 173,
+      "width": 13,
+      "depth": 14,
+      "rotation": -4
+    },
+    {
+      "id": "toll_strip_1",
+      "x": 107,
+      "z": 109,
+      "width": 12,
+      "depth": 10,
+      "rotation": -7
+    },
+    {
+      "id": "toll_strip_2",
+      "x": 131,
+      "z": 129,
+      "width": 12,
+      "depth": 10,
+      "rotation": -7
+    },
+    {
+      "id": "toll_rows_1",
+      "x": 97,
+      "z": 135,
+      "width": 23,
+      "depth": 10,
+      "rotation": -32
+    },
+    {
+      "id": "toll_rows_2",
+      "x": 141,
+      "z": 103,
+      "width": 23,
+      "depth": 10,
+      "rotation": -32
+    }
+  ],
   "landmarks": [
     {
       "id": "upper_sanctuary",
@@ -1822,15 +1888,15 @@
     },
     {
       "type": "cursed_gold_vein",
-      "x": 132.68,
-      "z": 108.38,
+      "x": 132,
+      "z": 143,
       "scale": 1.0,
       "rotation": 4.7
     },
     {
       "type": "cursed_gold_vein",
-      "x": 105.67,
-      "z": 173.18,
+      "x": 106,
+      "z": 95,
       "scale": 1.0,
       "rotation": 3.26
     },
