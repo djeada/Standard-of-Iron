@@ -19,7 +19,7 @@ auto baked_spear_direction() -> QVector3D {
 void aim_held_weapon(HumanoidPose& pose,
                      const QVector3D& wanted_direction,
                      const QVector3D& baked_direction) {
-  pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
+  pose.weapon_grip = Render::Humanoid::grip_for_weapon_direction(
       wanted_direction, baked_direction, true);
 }
 
@@ -267,6 +267,12 @@ void apply_weapon_attack_sample(
     HumanoidPose& pose,
     const Animation::HumanoidWeaponAttackPoseSample& sample) {
   apply_weapon_attack_body_deltas(pose, sample);
+  if (sample.spear_grip.active()) {
+    controller.place_spear_grip(to_qvec(sample.right_hand),
+                                to_qvec(sample.spear_grip.direction),
+                                sample.spear_grip.spacing);
+    return;
+  }
   auto clamp_to_attack_reach = [](const QVector3D& shoulder, const QVector3D& target) {
     return Render::Humanoid::PosePrimitives::clamp_to_reach(
         shoulder,
@@ -284,85 +290,20 @@ void apply_weapon_attack_sample(
   }
 }
 
-void apply_spear_attack_sample(
-    HumanoidPoseController& controller,
-    HumanoidPose& pose,
-    const Animation::HumanoidWeaponAttackPoseSample& sample) {
-  apply_weapon_attack_body_deltas(pose, sample);
-  if (sample.use_offhand_spear_grip) {
-    pose.shoulder_l.setX(pose.shoulder_l.x() + 0.075F);
-    pose.shoulder_l.setZ(pose.shoulder_l.z() + 0.055F);
-  }
-
-  auto clamp_to_arm_reach = [](const QVector3D& shoulder, const QVector3D& target) {
-    return Render::Humanoid::PosePrimitives::clamp_to_reach(
-        shoulder,
-        target,
-        Render::Humanoid::PosePrimitives::humanoid_arm_reach_limit(
-            1.0F, Render::Humanoid::PosePrimitives::k_braced_arm_reach_fraction));
-  };
-
-  QVector3D const hand_r_target =
-      clamp_to_arm_reach(pose.shoulder_r, to_qvec(sample.right_hand));
-  QVector3D hand_l_target = to_qvec(sample.left_hand);
-  if (sample.use_offhand_spear_grip) {
-    hand_l_target = compute_offhand_spear_grip(pose,
-                                               sample.offhand_spear_direction,
-                                               hand_r_target,
-                                               Side::Right,
-                                               sample.offhand_along_offset,
-                                               sample.offhand_y_drop,
-                                               sample.offhand_lateral_offset);
-  }
-  hand_l_target = clamp_to_arm_reach(pose.shoulder_l, hand_l_target);
-  controller.place_hand_at(Side::Right, hand_r_target);
-  controller.place_hand_at(Side::Left, hand_l_target);
-}
-
 void apply_held_pose_sample(HumanoidPoseController& controller,
                             HumanoidPose& pose,
                             const Animation::HumanoidHeldPoseSample& sample) {
   apply_held_pose_body_deltas(pose, sample);
-  if (sample.use_offhand_spear_grip) {
-    pose.shoulder_l.setX(pose.shoulder_l.x() + 0.075F);
-    pose.shoulder_l.setZ(pose.shoulder_l.z() + 0.055F);
+  if (sample.spear_grip.active()) {
+    controller.place_spear_grip(to_qvec(sample.right_hand),
+                                to_qvec(sample.spear_grip.direction),
+                                sample.spear_grip.spacing);
+  } else {
+    controller.place_hand_at(Side::Right, to_qvec(sample.right_hand));
+    controller.place_hand_at(Side::Left, to_qvec(sample.left_hand));
   }
-
-  QVector3D const hand_r_target = to_qvec(sample.right_hand);
-  QVector3D hand_l_target = to_qvec(sample.left_hand);
-  if (sample.use_offhand_spear_grip) {
-    float const effective_along =
-        sample.offhand_along_offset + sample.left_hand_z_delta * 0.90F;
-    hand_l_target = compute_offhand_spear_grip(pose,
-                                               sample.offhand_spear_direction,
-                                               hand_r_target,
-                                               Side::Right,
-                                               effective_along,
-                                               sample.offhand_y_drop,
-                                               sample.offhand_lateral_offset);
-    if (sample.clamp_left_hand_x_min) {
-      hand_l_target.setX(std::max(sample.left_hand_x_min, hand_l_target.x()));
-    }
-    if (sample.clamp_left_hand_y_max) {
-      hand_l_target.setY(std::min(sample.left_hand_y_max, hand_l_target.y()));
-    }
-    hand_l_target = Render::Humanoid::PosePrimitives::clamp_to_reach(
-        pose.shoulder_l,
-        hand_l_target,
-        Render::Humanoid::PosePrimitives::humanoid_arm_reach_limit(
-            1.0F, Render::Humanoid::PosePrimitives::k_braced_arm_reach_fraction));
-  }
-
-  controller.place_hand_at(Side::Right, hand_r_target);
-  controller.place_hand_at(Side::Left, hand_l_target);
   if (sample.has_blade_direction) {
     aim_held_weapon(pose, to_qvec(sample.blade_direction), baked_sword_direction());
-  }
-  if (sample.use_offhand_spear_grip) {
-
-    aim_held_weapon(pose,
-                    spear_qvec_from_pose(sample.offhand_spear_direction),
-                    baked_spear_direction());
   }
   if (sample.has_offhand_axis) {
     pose.grip_axis_l = to_qvec(sample.offhand_axis).normalized();
@@ -438,7 +379,7 @@ void HumanoidPoseController::apply_showcase_move(Animation::HumanoidShowcaseMove
   m_pose.foot_r = to_qvec(sample.foot_r);
   m_pose.foot_y_offset = 0.0F;
   if (sample.has_grip_axis) {
-    m_pose.grip_axis_r = to_qvec(sample.grip_axis_r).normalized();
+    m_pose.weapon_grip = {.up = to_qvec(sample.grip_axis_r).normalized(), .right = {}};
   }
 }
 
@@ -699,6 +640,70 @@ void HumanoidPoseController::steer_melee_swing(float attack_phase,
   apply_melee_body_solve(*this, m_pose, solved, weight, baked_weapon_axis);
 }
 
+namespace {
+
+// The rear hand lies in the intersection of two reach spheres. The second
+// shoulder is translated by the required space between the fists.
+[[nodiscard]] auto reachable_grip(const QVector3D& requested,
+                                  const QVector3D& rear,
+                                  const QVector3D& front,
+                                  float reach) -> QVector3D {
+  using Render::Humanoid::PosePrimitives::clamp_to_reach;
+  auto const from_rear = clamp_to_reach(rear, requested, reach);
+  if ((from_rear - front).lengthSquared() <= reach * reach) {
+    return from_rear;
+  }
+  auto const from_front = clamp_to_reach(front, requested, reach);
+  if ((from_front - rear).lengthSquared() <= reach * reach) {
+    return from_front;
+  }
+  // Both arms are extended. Project onto the circle shared by the spheres.
+  QVector3D const between = front - rear;
+  QVector3D const normal = between.normalized();
+  QVector3D const mid = (front + rear) * 0.5F;
+  float const radius =
+      std::sqrt(std::max(0.0F, reach * reach - 0.25F * between.lengthSquared()));
+  QVector3D const radial = requested - mid;
+  return mid + (radial - normal * QVector3D::dotProduct(radial, normal)).normalized() *
+                   radius;
+}
+
+auto spear_palm_offset(const HumanoidPose& pose) -> QVector3D {
+  return -0.014F * Render::Humanoid::PosePrimitives::compute_right_axis(pose);
+}
+
+} // namespace
+
+void HumanoidPoseController::place_spear_grip(const QVector3D& right_hand,
+                                              const QVector3D& direction,
+                                              float offhand_along) {
+  namespace Ik = Render::Humanoid::PosePrimitives;
+  float const reach =
+      Ik::humanoid_arm_reach_limit(1.0F, Ik::k_braced_arm_reach_fraction);
+  QVector3D const axis = direction.normalized();
+  QVector3D const slide = offhand_along < 0.0F ? -axis : axis;
+  float const spacing = std::min(
+      std::abs(offhand_along),
+      offhand_along < 0.0F ? Animation::Rig::IssueWeapon::spear_butt_behind_grip - 0.02F
+                           : 1.05F);
+  float const closest = std::min(spacing, 0.16F);
+  m_pose.shoulder_l += QVector3D(0.075F, 0.0F, 0.055F);
+  QVector3D const palm = spear_palm_offset(m_pose);
+
+  QVector3D const grip = reachable_grip(
+      right_hand, m_pose.shoulder_r, m_pose.shoulder_l - palm - slide * closest, reach);
+  // Slide the supporting hand along the shaft as far as the arm can reach.
+  QVector3D const rel = grip + palm - m_pose.shoulder_l;
+  float const b = QVector3D::dotProduct(rel, slide);
+  float const available =
+      std::sqrt(std::max(0.0F, b * b + reach * reach - rel.lengthSquared())) - b;
+  place_hand_at(Side::Right, grip);
+  place_hand_at(Side::Left,
+                grip + palm + slide * std::clamp(available, closest, spacing));
+  aim_held_weapon(m_pose, axis, baked_spear_direction());
+  m_pose.grip_axis_l = axis;
+}
+
 void HumanoidPoseController::spear_thrust_variant(float attack_phase,
                                                   std::uint8_t variant) {
   auto const sample = Animation::resolve_humanoid_weapon_attack_pose(
@@ -707,10 +712,7 @@ void HumanoidPoseController::spear_thrust_variant(float attack_phase,
                                 attack_phase,
                                 variant,
                                 1.0F));
-  apply_spear_attack_sample(*this, m_pose, sample);
-  aim_held_weapon(m_pose,
-                  spear_qvec_from_pose(sample.offhand_spear_direction),
-                  baked_spear_direction());
+  apply_weapon_attack_sample(*this, m_pose, sample);
 
   constexpr float k_spear_leading_hand_reach = 0.34F;
   steer_melee_swing(
@@ -747,6 +749,38 @@ void HumanoidPoseController::crouch(float depth) {
 }
 
 namespace {
+
+void turn_carried_weapon(HumanoidPose& pose, float twist) {
+  if (std::abs(twist) <= 1.0e-5F) {
+    return;
+  }
+  QVector3D const spine(pose.pelvis_pos.x(), 0.0F, pose.pelvis_pos.z());
+  for (auto* joint : {&pose.shoulder_l,
+                      &pose.shoulder_r,
+                      &pose.neck_base,
+                      &pose.head_pos,
+                      &pose.hand_l,
+                      &pose.hand_r}) {
+    *joint = rotate_about_spine(*joint, spine, twist);
+  }
+  for (auto* axis : {&pose.weapon_grip.up,
+                     &pose.weapon_grip.right,
+                     &pose.grip_axis_l,
+                     &pose.shield_right_l}) {
+    *axis = rotate_about_spine(*axis, {}, twist);
+  }
+}
+
+void align_carried_spear(HumanoidPose& pose, Animation::HumanoidReadyWeapon weapon) {
+  if (weapon != Animation::HumanoidReadyWeapon::Spear) {
+    return;
+  }
+  // The supporting hand moves independently when struck. Rebuild the
+  // weapon frame through both palms after crouching and clamping reach.
+  auto const shaft = (pose.hand_l - pose.hand_r - spear_palm_offset(pose)).normalized();
+  aim_held_weapon(pose, shaft, baked_spear_direction());
+  pose.grip_axis_l = shaft;
+}
 
 void apply_ready_weapon_carriage(HumanoidPoseController& controller,
                                  Animation::HumanoidReadyWeapon weapon,
@@ -800,17 +834,7 @@ void HumanoidPoseController::combat_ready_stance(float phase,
       sample.shield_raise > 0.0F) {
     raise_shield_guard(sample.shield_raise);
   }
-  QVector3D const spine(m_pose.pelvis_pos.x(), 0.0F, m_pose.pelvis_pos.z());
-  if (std::abs(sample.torso_twist) > 1.0e-5F) {
-    for (QVector3D* joint : {&m_pose.shoulder_l,
-                             &m_pose.shoulder_r,
-                             &m_pose.neck_base,
-                             &m_pose.head_pos,
-                             &m_pose.hand_l,
-                             &m_pose.hand_r}) {
-      *joint = rotate_about_spine(*joint, spine, sample.torso_twist);
-    }
-  }
+  turn_carried_weapon(m_pose, sample.torso_twist);
   apply_hip_yaw_twist(m_pose, sample.hip_twist);
   m_pose.foot_l += to_qvec(sample.foot_l_delta);
   m_pose.foot_r += to_qvec(sample.foot_r_delta);
@@ -820,9 +844,10 @@ void HumanoidPoseController::combat_ready_stance(float phase,
   place_hand_at(Side::Left, m_pose.hand_l);
   place_hand_at(Side::Right, m_pose.hand_r);
   crouch(sample.crouch);
+  align_carried_spear(m_pose, weapon);
 }
 
-void HumanoidPoseController::melee_reaction(Animation::HumanoidReactionKind kind,
+void HumanoidPoseController::melee_reaction(Animation::HitReactionKind kind,
                                             float phase,
                                             Animation::HumanoidReadyWeapon weapon,
                                             float reach_scale) {
@@ -865,18 +890,7 @@ void HumanoidPoseController::melee_reaction(Animation::HumanoidReactionKind kind
   m_pose.foot_pitch_r += sample.foot_pitch_r;
   apply_hip_yaw_twist(m_pose, sample.hip_twist);
 
-  if (std::abs(sample.torso_twist) > 1.0e-5F) {
-    QVector3D const spine(m_pose.pelvis_pos.x(), 0.0F, m_pose.pelvis_pos.z());
-    for (QVector3D* joint : {&m_pose.shoulder_l,
-                             &m_pose.shoulder_r,
-                             &m_pose.neck_base,
-                             &m_pose.head_pos,
-                             &m_pose.hand_l,
-                             &m_pose.hand_r}) {
-      *joint = rotate_about_spine(*joint, spine, sample.torso_twist);
-    }
-  }
-
+  turn_carried_weapon(m_pose, sample.torso_twist);
   tilt_torso(sample.torso_side, sample.torso_forward);
   if (std::abs(sample.head_back) > 1.0e-5F) {
     Animation::HumanoidPostureDeltaSample head{};
@@ -890,6 +904,7 @@ void HumanoidPoseController::melee_reaction(Animation::HumanoidReactionKind kind
   place_hand_at(Side::Left, hand_l);
   place_hand_at(Side::Right, hand_r);
   crouch(sample.crouch);
+  align_carried_spear(m_pose, weapon);
 }
 
 void HumanoidPoseController::tilt_torso(float side_tilt, float forward_tilt) {

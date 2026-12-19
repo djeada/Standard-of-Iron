@@ -1,9 +1,5 @@
 #pragma once
 
-#include <QVector3D>
-
-#include <optional>
-
 #include "../../core/component.h"
 #include "../combat_system/damage_application.h"
 
@@ -24,8 +20,6 @@ resolve_rpg_damage(Engine::Core::World* world,
                    int raw_damage,
                    Engine::Core::EntityID attacker_id,
                    Engine::Core::BodyRegion struck = Engine::Core::BodyRegion::Torso,
-                   std::optional<QVector3D> contact_point = std::nullopt,
-                   float impact_speed = 0.0F,
-                   Combat::HitManner manner = {});
+                   const Combat::HitManner& manner = {});
 
 } // namespace Game::Systems::RpgCombat

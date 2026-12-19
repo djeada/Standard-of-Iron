@@ -676,11 +676,9 @@ auto resolve_soldier_root_motion(const SoldierScope& sc,
       .phase = a.combat_visual.phase,
       .attack_phase = a.combat_visual.attack_phase,
       .attack_family = a.combat_visual.attack_family,
-      .swing_outcome =
-          static_cast<Animation::MeleeSwingOutcome>(a.attack_exchange_outcome),
+      .swing_outcome = a.attack_exchange_outcome,
       .hit_reacting = a.is_hit_reacting || reaction.swing_recoil_active,
-      .reaction = Animation::hit_reaction_form_from_kind(
-          static_cast<std::uint8_t>(a.hit_reaction_kind)),
+      .reaction = a.hit_reaction_kind,
       .reaction_progress = a.hit_reaction_progress,
       .reaction_intensity = reaction.hit_reaction_base_intensity,
       .recoil_dir_x = recoil_dir_x,
@@ -840,6 +838,7 @@ auto melee_windup_progress(const AnimationInputs& inputs) -> float {
   case CombatAnimPhase::WindUp:
     return inputs.combat_phase_progress;
   case CombatAnimPhase::Strike:
+  case CombatAnimPhase::Impact:
   case CombatAnimPhase::Recover:
   case CombatAnimPhase::Reposition:
     return 1.0F;
@@ -919,10 +918,11 @@ void advance_soldier_overlay(const SoldierScope& sc,
   }
   auto const& in = anim_ctx.inputs;
   bool const combat_pose = in.is_attacking || in.is_guarding || in.is_hit_reacting;
-  bool const owns_full_body =
-      in.is_dying || in.is_dead || in.is_hit_reacting || in.is_attacking ||
-      in.is_guarding || in.is_exiting_guard || in.is_in_hold_mode ||
-      Render::GL::in_defensive_shell(in) || dodging || sc.animation.commander_jump.active;
+  bool const owns_full_body = in.is_dying || in.is_dead || in.is_hit_reacting ||
+                              in.is_attacking || in.is_guarding ||
+                              in.is_exiting_guard || in.is_in_hold_mode ||
+                              Render::GL::in_defensive_shell(in) || dodging ||
+                              sc.animation.commander_jump.active;
   auto const shown = RCP::advance_humanoid_overlay(
       target,
       persistent.animation->overlay,
@@ -930,7 +930,8 @@ void advance_soldier_overlay(const SoldierScope& sc,
        .persist = sc.formation.allow_animation_persistence,
        .combat_pose = combat_pose,
        .full_body_takeover = owns_full_body && !target.active(),
-       .formation_fight = sc.animation.formation_fight_active});
+       .formation_fight = sc.animation.formation_fight_active,
+       .timed_melee_gesture = in.timed_melee_gesture()});
   overlay = {};
   if (shown.active()) {
     overlay.archetype = shown.archetype;

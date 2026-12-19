@@ -5,7 +5,6 @@
 #include "animation/locomotion_manifest.h"
 #include "animation/micro_variation_manifest.h"
 #include "game/core/entity.h"
-#include "render/creature/animation_core_bridge.h"
 #include "render/creature/humanoid/animation/animation_inputs.h"
 #include "render/creature/humanoid/humanoid_animation_state.h"
 #include "render/creature/humanoid/humanoid_constants.h"
@@ -34,20 +33,7 @@ void sync_combat_visual_inputs(
   inputs.is_mounted = visual.is_mounted;
   inputs.is_casting = visual.is_casting;
   inputs.finisher_attack = visual.finisher_attack;
-  switch (visual.attack_family) {
-  case Animation::CombatAttackFamily::Sword:
-    inputs.attack_family = Engine::Core::CombatAttackFamily::Sword;
-    break;
-  case Animation::CombatAttackFamily::Spear:
-    inputs.attack_family = Engine::Core::CombatAttackFamily::Spear;
-    break;
-  case Animation::CombatAttackFamily::Bow:
-    inputs.attack_family = Engine::Core::CombatAttackFamily::Bow;
-    break;
-  case Animation::CombatAttackFamily::None:
-    inputs.attack_family = Engine::Core::CombatAttackFamily::None;
-    break;
-  }
+  inputs.attack_family = visual.attack_family;
   inputs.attack_variant = visual.attack_variant;
 
   if (!visual.active) {

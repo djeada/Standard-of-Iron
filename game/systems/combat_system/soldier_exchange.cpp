@@ -5,6 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "../../../animation/pose_curve.h"
 #include "../../core/component_combat.h"
 #include "../../core/component_commander.h"
 #include "../../core/component_core.h"
@@ -26,7 +27,8 @@ using Engine::Core::HitReactionKind;
 constexpr float k_tempo_spread = 0.24F;
 constexpr float k_block_share = 0.34F;
 constexpr float k_evade_share = 0.12F;
-constexpr float k_attacker_recoil_seconds = 0.28F;
+constexpr float k_attacker_recoil_seconds =
+    Engine::Core::hit_reaction_duration(Engine::Core::HitReactionKind::Recoil);
 
 enum Salt : std::uint32_t {
   Tempo = 0x51A7U,
@@ -148,11 +150,6 @@ auto tempo_of(std::uint32_t seed, const StrikeTiming& timing) noexcept -> Soldie
   return {timing.swing_seconds * tempo, beat, roll(seed, Desync) * beat};
 }
 
-auto smoothstep(float t) noexcept -> float {
-  t = std::clamp(t, 0.0F, 1.0F);
-  return t * t * (3.0F - 2.0F * t);
-}
-
 auto fights_in_the_exchange(const FormationSoldierPresentation& soldier) noexcept
     -> bool {
   if (!soldier.alive || soldier.opponent_id == 0U || soldier.damage_carrier) {
@@ -176,6 +173,7 @@ struct Fighter {
   Engine::Core::EntityID id{0};
   Engine::Core::FormationPresentationComponent* presentation{nullptr};
   StrikeTiming timing;
+  Engine::Core::CombatAttackFamily family;
   DefenseProfile defense;
 };
 
@@ -293,41 +291,22 @@ auto strike_in_beat(std::uint32_t formation_seed,
                          .sequence = static_cast<std::uint32_t>(beat)};
 }
 
-auto strike_outcome(std::uint32_t formation_seed,
-                    std::uint16_t slot,
-                    std::uint32_t sequence,
-                    const StrikeTiming& timing,
-                    bool target_can_block) noexcept -> HitReactionKind {
-  float const r = roll(soldier_seed(formation_seed, slot), Outcome, sequence);
-  float const block = target_can_block ? k_block_share : 0.0F;
-  if (r < block) {
-    return HitReactionKind::Block;
-  }
-  if (r < block + k_evade_share) {
-    return HitReactionKind::Evade;
-  }
-  if (r >= 1.0F - timing.stagger_share) {
-    return HitReactionKind::Stagger;
-  }
-  return HitReactionKind::Flinch;
-}
-
-auto strike_phase_at(float swing_fraction) noexcept -> float {
-  constexpr float k_wind_up_end = 0.42F;
-  constexpr float k_impact_end = 0.56F;
-  constexpr float k_cocked_phase = 0.34F;
-  constexpr float k_impact_phase = 0.60F;
-  float const u = std::clamp(swing_fraction, 0.0F, 1.0F);
-  if (u < k_wind_up_end) {
-    return k_cocked_phase * smoothstep(u / k_wind_up_end);
-  }
-  if (u < k_impact_end) {
-    float const t = (u - k_wind_up_end) / (k_impact_end - k_wind_up_end);
-    return k_cocked_phase +
-           (k_impact_phase - k_cocked_phase) * (1.0F - (1.0F - t) * (1.0F - t));
-  }
-  float const t = (u - k_impact_end) / (1.0F - k_impact_end);
-  return std::min(0.995F, k_impact_phase + (0.995F - k_impact_phase) * smoothstep(t));
+auto strike_phase_at(float swing_fraction,
+                     Engine::Core::CombatAttackFamily family) noexcept -> float {
+  struct Key {
+    float phase;
+    float pose;
+  };
+  std::array const keys{
+      Key{0.0F, 0.0F},
+      Key{0.22F, 0.19F},
+      Key{0.42F, 0.34F},
+      Key{k_strike_impact_fraction, Animation::weapon_contact_phase(family)},
+      Key{0.56F, 0.60F},
+      Key{0.74F, 0.80F},
+      Key{1.0F, 0.995F}};
+  return Animation::sample_pose_channel(
+      keys, swing_fraction, [](const Key& key) { return key.pose; });
 }
 
 void exchange_soldier_blows(Engine::Core::World& world) {
@@ -340,6 +319,7 @@ void exchange_soldier_blows(Engine::Core::World& world) {
        world.view<Engine::Core::FormationPresentationComponent>()) {
     for (auto& soldier : presentation.soldiers) {
       soldier.strike_phase = -1.0F;
+      soldier.strike_variant = 0U;
       soldier.incoming_progress = -1.0F;
     }
     auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
@@ -356,6 +336,7 @@ void exchange_soldier_blows(Engine::Core::World& world) {
     fighters.push_back({.id = id,
                         .presentation = &presentation,
                         .timing = strike_timing_for(*unit, family),
+                        .family = family,
                         .defense = defense_profile_for(world, id, *unit)});
   }
 
@@ -369,8 +350,13 @@ void exchange_soldier_blows(Engine::Core::World& world) {
       }
       if (auto const strike = current_strike(fighter, soldier)) {
         float const now = fighter.presentation->combat_motion_time;
-        soldier.strike_phase =
-            strike_phase_at((now - strike->start_time) / strike->swing_seconds);
+        soldier.strike_phase = strike_phase_at(
+            (now - strike->start_time) / strike->swing_seconds, fighter.family);
+        // Use the fighter's beat, independent of how often the renderer samples
+        // it. A neighbouring soldier's blow must never change this one's grip.
+        auto const seed =
+            soldier_seed(fighter.presentation->formation_seed, soldier.slot_index);
+        soldier.strike_variant = Animation::swing_variant(seed, strike->sequence);
       }
     }
   }

@@ -5,6 +5,7 @@
 #include "formation/army_formation_registry.h"
 #include "game/systems/combat_actions/weapon_trace.h"
 #include "game/systems/combat_actions/weapon_trace_sampling.h"
+#include "game/systems/movement/command_service.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 
 namespace Arena {
@@ -673,9 +674,7 @@ void ArenaScenarioRunner::Impl::observe_entity(Engine::Core::EntityID entity_id,
       }
     }
   }
-  if (Game::Systems::DefensiveUnitLayoutService::is_formed(*entity)) {
-    defensive_layout_locked[group] = true;
-  }
+  QVector3D const position = vector_from_transform(*transform);
   if (auto const* movement_facts =
           world.try_get<Engine::Core::MovementFactsComponent>(entity_id)) {
     auto const& stall = movement_facts->progress.stall;
@@ -699,7 +698,6 @@ void ArenaScenarioRunner::Impl::observe_entity(Engine::Core::EntityID entity_id,
     observation.recovery_seen = observation.recovery_seen ||
                                 stall.rung != Engine::Core::MovementRecoveryRung::None;
   }
-  QVector3D const position = vector_from_transform(*transform);
   if (!initial_elevation.contains(group)) {
     initial_elevation[group] = position.y();
     maximum_elevation[group] = position.y();
@@ -790,6 +788,26 @@ void ArenaScenarioRunner::Impl::observe_entity(Engine::Core::EntityID entity_id,
       world.try_get<Engine::Core::FormationContactComponent>(entity_id);
   auto const* attack = world.try_get<Engine::Core::AttackComponent>(entity_id);
   auto const* movement = world.try_get<Engine::Core::MovementComponent>(entity_id);
+  if (!defensive_layout_locked.value(group, false) &&
+      Game::Systems::DefensiveUnitLayoutService::is_formed(*entity)) {
+    for (auto const& expectation : scenario.expectations) {
+      if (expectation.kind != ArenaExpectationKind::DefensiveUnitLayoutLocked ||
+          expectation.group != group || !expectation_active(expectation)) {
+        continue;
+      }
+      if (!expectation.position.isNull()) {
+        auto const post = world_origin + expectation.position;
+        auto const radius =
+            Game::Systems::CommandService::arrival_radius(world, entity_id);
+        if (movement == nullptr || movement->get_has_target() ||
+            horizontal_distance(position, post) > radius) {
+          continue;
+        }
+      }
+      defensive_layout_locked[group] = true;
+      break;
+    }
+  }
   auto const* mounted_charge =
       world.try_get<Engine::Core::MountedChargeComponent>(entity_id);
   auto const* combat_action =

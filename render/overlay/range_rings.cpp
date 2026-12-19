@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "game/visuals/tactical_palette.h"
 #include "render/frame/frame_submitter.h"
 
 namespace Render::GL {
@@ -17,7 +18,8 @@ constexpr float k_minimum_phase = 1.6F;
 
 constexpr float k_occluded_alpha = 0.34F;
 
-const QVector3D k_max_range_color(0.90F, 0.82F, 0.46F);
+constexpr auto k_max_range_color =
+    Game::Visuals::overlay_color(Game::Visuals::k_command_gold);
 const QVector3D k_min_range_color(0.86F, 0.34F, 0.24F);
 
 auto marker_pattern(RangeRingPattern pattern) -> Game::Accessibility::TeamPattern {

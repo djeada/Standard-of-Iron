@@ -175,22 +175,14 @@ guard_shield_attachment_pose(ShieldFormationPose pose) noexcept -> ShieldFormati
   case ShieldFormationPose::RomanRear:
     break;
   case ShieldFormationPose::CarthageFront:
-    profile.yaw_degrees = 180.0F;
-    profile.pitch_degrees = -40.0F;
-    profile.translate_y = 0.14F;
-    profile.translate_z = 0.03F;
-    break;
   case ShieldFormationPose::CarthageLeft:
-    profile.yaw_degrees = 125.0F;
-    profile.pitch_degrees = -30.0F;
-    profile.translate_y = 0.12F;
-    profile.translate_z = 0.02F;
-    break;
   case ShieldFormationPose::CarthageRight:
-    profile.yaw_degrees = 235.0F;
-    profile.pitch_degrees = -30.0F;
-    profile.translate_y = 0.12F;
-    profile.translate_z = 0.02F;
+    profile.yaw_degrees = pose == ShieldFormationPose::CarthageLeft    ? 132.0F
+                          : pose == ShieldFormationPose::CarthageRight ? 228.0F
+                                                                       : 180.0F;
+    profile.pitch_degrees = -12.0F;
+    profile.translate_y = -0.06F;
+    profile.translate_z = 0.06F;
     break;
   case ShieldFormationPose::None:
     break;

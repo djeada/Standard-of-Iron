@@ -67,6 +67,7 @@ struct HumanoidOverlayFrame {
 
   bool full_body_takeover{false};
   bool formation_fight{false};
+  bool timed_melee_gesture{false};
 };
 
 // The whole-body blend (the stance under a strike, the idle under a stopping

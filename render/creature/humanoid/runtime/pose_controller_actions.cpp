@@ -177,13 +177,7 @@ void HumanoidPoseController::construction_chisel(float work_phase, bool kneeling
 }
 
 void HumanoidPoseController::spear_thrust(float attack_phase) {
-  auto const sample = Animation::resolve_humanoid_weapon_attack_pose(
-      weapon_attack_pose_inputs(Animation::HumanoidWeaponAttackKind::SpearThrustClassic,
-                                m_anim_ctx,
-                                attack_phase,
-                                0U,
-                                1.0F));
-  apply_spear_attack_sample(*this, m_pose, sample);
+  spear_thrust_variant(attack_phase, 0U);
 }
 
 void HumanoidPoseController::spear_thrust_from_hold(float attack_phase,
@@ -196,10 +190,7 @@ void HumanoidPoseController::spear_thrust_from_hold(float attack_phase,
           0U,
           1.0F,
           hold_depth));
-  apply_spear_attack_sample(*this, m_pose, sample);
-  aim_held_weapon(m_pose,
-                  spear_qvec_from_pose(sample.offhand_spear_direction),
-                  baked_spear_direction());
+  apply_weapon_attack_sample(*this, m_pose, sample);
 }
 
 void HumanoidPoseController::sword_slash(float attack_phase) {
@@ -299,9 +290,6 @@ void HumanoidPoseController::brace_spear_for_hold() {
       .sample_time = m_anim_ctx.inputs.time,
   });
   apply_held_pose_sample(*this, m_pose, sample);
-  aim_held_weapon(m_pose,
-                  spear_qvec_from_pose(sample.offhand_spear_direction),
-                  baked_spear_direction());
 }
 
 void HumanoidPoseController::hold_bow_ready() {

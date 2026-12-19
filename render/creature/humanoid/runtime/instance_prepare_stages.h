@@ -25,7 +25,6 @@
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/formation_combat_geometry.h"
 #include "game/units/spawn_type.h"
-#include "render/creature/animation_core_bridge.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/combat_animation_diagnostics.h"
 #include "render/creature/humanoid/animation/animation_inputs.h"

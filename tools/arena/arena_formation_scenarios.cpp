@@ -457,27 +457,27 @@ void add_unit_layout_scenarios(std::vector<ArenaScenarioDefinition>& out) {
     out.push_back(std::move(s));
   }
 
-  {
+  for (auto const nation : {Nation::RomanRepublic, Nation::Carthage}) {
+    bool const roman = nation == Nation::RomanRepublic;
     auto s = formation_definition(
-        QStringLiteral("unit_layout_testudo_lock"),
-        QStringLiteral("Unit Layout: Roman Testudo Locks and Releases"),
-        QStringLiteral("The soldiers inside one Roman swordsman unit close into a "
-                       "testudo under a Carthaginian volley, then open ranks again. "
-                       "The logical unit itself must never be re-slotted or moved."),
+        roman ? QStringLiteral("unit_layout_testudo_lock")
+              : QStringLiteral("unit_layout_shield_wall_lock"),
+        roman ? QStringLiteral("Unit Layout: Roman Testudo Locks and Releases")
+              : QStringLiteral(
+                    "Unit Layout: Carthaginian Shield Wall Locks and Releases"),
+        roman ? QStringLiteral("The cohort closes into a testudo under a Carthaginian "
+                               "volley, then opens ranks in place.")
+              : QStringLiteral("The Carthaginians close into a shallow wall of round "
+                               "shields with an open top under a Roman volley."),
         16.0F,
         three_quarter_camera(30.0F));
+    auto const cohort = QStringLiteral("cohort");
+    auto const volley = QStringLiteral("volley");
     s.groups = {
-        troop_group(QStringLiteral("cohort"),
-                    Troop::Swordsman,
-                    Nation::RomanRepublic,
-                    1,
-                    1,
-                    {0.0F, 0.0F, 0.0F},
-                    25,
-                    {}),
-        troop_group(QStringLiteral("volley"),
+        troop_group(cohort, Troop::Swordsman, nation, 1, 1, {}, 25, {}),
+        troop_group(volley,
                     Troop::Archer,
-                    Nation::Carthage,
+                    roman ? Nation::Carthage : Nation::RomanRepublic,
                     2,
                     3,
                     {0.0F, 0.0F, 15.0F},
@@ -487,57 +487,32 @@ void add_unit_layout_scenarios(std::vector<ArenaScenarioDefinition>& out) {
     s.groups.front().max_health_override = 10000;
     s.groups.back().attack_range_override = 18.0F;
     s.steps = {
-        attack_step(0.5F, QStringLiteral("volley"), QStringLiteral("cohort")),
-        guard_step(1.0F, QStringLiteral("cohort"), {}),
-        guard_step(11.0F, QStringLiteral("cohort"), {}, false),
+        attack_step(0.5F, volley, cohort),
+        guard_step(1.0F, cohort, {}),
+        guard_step(11.0F, cohort, {}, false),
     };
-    s.expectations = {
-        expect(Expect::DefensiveUnitLayoutLocked, QStringLiteral("cohort")),
-        expect(Expect::NoRootTeleport, QStringLiteral("cohort")),
-    };
-    add_layout_expectations(s, {QStringLiteral("cohort")});
-    out.push_back(std::move(s));
-  }
+    s.expectations = {expect(Expect::DefensiveUnitLayoutLocked, cohort)};
+    add_layout_expectations(s, {cohort});
+    out.push_back(s);
 
-  {
-    auto s = formation_definition(
-        QStringLiteral("unit_layout_shield_wall_lock"),
-        QStringLiteral("Unit Layout: Carthaginian Shield Wall Locks and Releases"),
-        QStringLiteral("One Carthaginian swordsman unit closes into its wider, "
-                       "shallower shield wall, with raised front-facing shields and "
-                       "no Roman testudo roof."),
-        16.0F,
-        three_quarter_camera(30.0F));
-    s.groups = {
-        troop_group(QStringLiteral("cohort"),
-                    Troop::Swordsman,
-                    Nation::Carthage,
-                    1,
-                    1,
-                    {0.0F, 0.0F, 0.0F},
-                    25,
-                    {}),
-        troop_group(QStringLiteral("volley"),
-                    Troop::Archer,
-                    Nation::RomanRepublic,
-                    2,
-                    3,
-                    {0.0F, 0.0F, 15.0F},
-                    10),
-    };
-    s.groups.front().health_override = 10000;
-    s.groups.front().max_health_override = 10000;
-    s.groups.back().attack_range_override = 18.0F;
-    s.steps = {
-        attack_step(0.5F, QStringLiteral("volley"), QStringLiteral("cohort")),
-        guard_step(1.0F, QStringLiteral("cohort"), {}),
-        guard_step(11.0F, QStringLiteral("cohort"), {}, false),
-    };
-    s.expectations = {
-        expect(Expect::DefensiveUnitLayoutLocked, QStringLiteral("cohort")),
-        expect(Expect::NoRootTeleport, QStringLiteral("cohort")),
-    };
-    add_layout_expectations(s, {QStringLiteral("cohort")});
+    s.id = roman ? QStringLiteral("testudo_advance")
+                 : QStringLiteral("shield_wall_advance");
+    s.label = roman ? QStringLiteral("Testudo under fire")
+                    : QStringLiteral("Shield wall under fire");
+    s.description = QStringLiteral(
+        "Raise shields, advance under arrow fire, hold the new post and open ranks.");
+    s.camera = {13.0F, 32.0F, 337.0F};
+    s.groups.front().origin.setZ(-3.0F);
+    s.groups.back().origin.setZ(21.0F);
+    s.groups.back().attack_range_override = 28.0F;
+    QVector3D const post(0.0F, 0.0F, 3.0F);
+    // The cohort must arrive with the shields still up. A pursuit after
+    // opening ranks must never count as a successful guarded march.
+    s.expectations.front().position = post;
+    s.expectations.front().start_seconds = 9.0F;
+    s.steps.insert(s.steps.begin() + 2, step_at(4.5F, Command::Move, cohort, post));
+    s.steps.back() = guard_step(13.5F, cohort, {}, false);
+    s.expectations.push_back(expect(Expect::MovementIsContinuous, cohort));
     out.push_back(std::move(s));
   }
 

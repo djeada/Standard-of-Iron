@@ -1,9 +1,11 @@
 #include "render/creature/humanoid/animation/animation_inputs.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "animation/action_manifest.h"
+#include "animation/pose_curve.h"
 #include "animation/state_manifest.h"
 #include "game/core/component.h"
 #include "game/core/entity.h"
@@ -187,149 +189,111 @@ void apply_presentation_sample(
   anim.death_sink_progress = presentation.death_sink_progress;
 }
 
-void apply_authored_action_sample(
-    AnimationInputs& anim,
-    const Engine::Core::RpgCommanderActionComponent* action) noexcept;
+namespace Actions = Game::Systems::CombatActions;
+
+// In an army exchange, damage is dealt at ActiveStart and the next blow
+// may start as soon as the trace closes. Lead with the body, accelerate
+// the weapon into contact, then get it back to guard within that short beat.
+// Longer beats leave room for the wrist and shoulders to settle.
+[[nodiscard]] auto army_swing_phase(const Actions::CombatActionTiming& timing,
+                                    Animation::CombatAttackFamily family,
+                                    float time) noexcept -> float {
+  float const hit = timing.active;
+  float const end = timing.strike_end;
+  float const follow = end - hit;
+  if (hit <= 0.0F || follow <= 0.0F || end >= 1.0F) {
+    return time;
+  }
+  float const contact = Animation::weapon_contact_phase(family);
+  struct Key {
+    float phase;
+    float pose;
+  };
+  std::array const keys{
+      Key{0.0F, 0.0F},
+      Key{hit * 0.46F, 0.20F},
+      Key{hit * 0.73F, 0.31F},
+      Key{hit, contact},
+      Key{hit + follow * 0.24F, 0.57F},
+      Key{hit + follow * 0.54F, 0.69F},
+      Key{end, 0.92F},
+      Key{std::lerp(end, 1.0F, 0.34F), 0.985F},
+      Key{1.0F, 1.0F},
+  };
+  return Animation::sample_pose_channel(
+      keys, time, [](const Key& key) { return key.pose; });
+}
+
+[[nodiscard]] auto bow_draw_phase(const Actions::CombatActionDefinition& action,
+                                  float time) noexcept -> float {
+  // The string reaches its anchor halfway through the bow clip.
+  constexpr float k_anchor = 0.5F;
+  float const release = Actions::action_event_normalized_time(
+      action, Actions::CombatActionEventType::ProjectileRelease, k_anchor);
+  if (release <= 0.0F || release >= 1.0F) {
+    return time;
+  }
+  return time <= release
+             ? k_anchor * time / release
+             : std::lerp(k_anchor, 1.0F, (time - release) / (1.0F - release));
+}
 
 void apply_authored_action_presentation(
     AnimationInputs& anim,
     const Engine::Core::CreaturePresentationComponent& presentation) noexcept {
-  Engine::Core::RpgCommanderActionComponent authored;
-  authored.combat_action_id = presentation.authored_action_id;
-  authored.action_running = presentation.authored_action_running;
-  authored.action_completed = presentation.authored_action_completed;
-  authored.normalized_action_time = presentation.authored_action_phase;
-  apply_authored_action_sample(anim, &authored);
-}
-
-[[nodiscard]] auto action_event_time(
-    const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    Game::Systems::CombatActions::CombatActionEventType type,
-    float fallback) noexcept -> float {
-  for (auto const& event : definition.events) {
-    if (event.type == type) {
-      return event.normalized_time;
-    }
-  }
-  return fallback;
-}
-
-// The action a body is throwing, as the simulation runs it. A blow that is
-// seen from the ground is drawn on the action's own clock with the action's
-// own clip, which are the clock and the clip the blow is traced with.
-void follow_authored_action(
-    AnimationInputs& anim,
-    const Engine::Core::CreaturePresentationComponent& presentation) noexcept {
-  namespace Actions = Game::Systems::CombatActions;
-  auto const* definition = Actions::find_combat_action_definition(
-      static_cast<Actions::CombatActionId>(presentation.authored_action_id));
-  if (definition == nullptr) {
+  using Id = Actions::CombatActionId;
+  auto const id = static_cast<Id>(presentation.authored_action_id);
+  if (id == Id::None) {
     return;
   }
-  bool const follows_the_action =
-      presentation.fpv_controlled || definition->commander_only ||
-      definition->id == Actions::CombatActionId::RtsCommanderCut ||
-      definition->id == Actions::CombatActionId::RtsCommanderThrust ||
-      presentation.authored_action_seen_from_the_ground;
+  auto const* action = Actions::find_combat_action_definition(id);
+  if (action == nullptr) {
+    return;
+  }
 
-  if (follows_the_action && anim.is_melee &&
-      anim.attack_family == Engine::Core::CombatAttackFamily::Sword) {
+  // A traced weapon uses the exact clip and clock used by collision.
+  // Army gestures keep their equipment, hold stance and mounted variants.
+  bool const traced = presentation.fpv_controlled || action->commander_only ||
+                      (action->melee_weapon() && Actions::is_commander_signature(id)) ||
+                      presentation.authored_action_seen_from_the_ground;
+  if (traced && action->weapon_family == Actions::WeaponFamily::Sword) {
     anim.has_sword_attack_animation = true;
-    anim.sword_attack_animation = definition->sword_clip;
+    anim.sword_attack_animation = action->sword_clip;
+  }
+  // The strike can be published before its timer starts. Select the correct
+  // weapon clip immediately, but leave the current combat phase intact.
+  if (!presentation.authored_action_running && anim.is_attacking) {
+    return;
   }
 
-  anim.authored_action_phase =
-      std::clamp(presentation.authored_action_phase, 0.0F, 1.0F);
-  if (presentation.fpv_controlled &&
-      definition->weapon_family == Actions::WeaponFamily::Bow) {
-    // The bow pose reaches the string anchor halfway through its clip.
-    constexpr float k_bow_pose_release_phase = 0.5F;
-    const float release =
-        action_event_time(*definition,
-                          Actions::CombatActionEventType::ProjectileRelease,
-                          k_bow_pose_release_phase);
-    const float phase = anim.authored_action_phase;
-    if (release > 0.0F && release < 1.0F) {
-      anim.authored_action_phase =
-          phase <= release ? k_bow_pose_release_phase * phase / release
-                           : std::lerp(k_bow_pose_release_phase,
-                                       1.0F,
-                                       (phase - release) / (1.0F - release));
-    }
+  float const time = std::clamp(presentation.authored_action_phase, 0.0F, 1.0F);
+  auto const timing = Actions::action_timing(*action);
+  auto const phase = timing.phase_at(time);
+  anim.combat_phase = phase.state;
+  anim.combat_phase_progress = phase.progress(time);
+  anim.is_attacking = presentation.authored_action_running;
+  anim.is_melee = action->weapon_family != Actions::WeaponFamily::Bow;
+  anim.attack_family = action->attack_family;
+  anim.finisher_attack = id == Id::RpgSwordFinisher;
+  anim.authored_action_phase = time;
+
+  if (!traced && anim.is_attacking && Actions::is_army_weapon_action(id)) {
+    anim.has_authored_action_phase = true;
+    anim.authored_action_phase = army_swing_phase(timing, action->attack_family, time);
+    return;
   }
+
   anim.has_authored_action_phase =
-      follows_the_action &&
-      (presentation.authored_action_running ||
-       presentation.combat_phase != Engine::Core::CombatAnimationState::Idle);
-
-  std::uint16_t const clip = follows_the_action ? Actions::drawn_clip(*definition)
-                                                : definition->authored_clip_id;
-  if (clip != Animation::k_unmapped_clip) {
-    anim.has_authored_action_clip = true;
-    anim.authored_action_clip = clip;
+      traced &&
+      (anim.is_attacking || presentation.combat_phase != CombatAnimPhase::Idle);
+  if (presentation.fpv_controlled &&
+      action->weapon_family == Actions::WeaponFamily::Bow) {
+    anim.authored_action_phase = bow_draw_phase(*action, time);
   }
-}
-
-void apply_authored_action_sample(
-    AnimationInputs& anim,
-    const Engine::Core::RpgCommanderActionComponent* action) noexcept {
-  if (action == nullptr || action->combat_action_id == 0U ||
-      (!action->action_running && !action->action_completed)) {
-    return;
-  }
-  auto const action_id = static_cast<Game::Systems::CombatActions::CombatActionId>(
-      action->combat_action_id);
-  auto const* definition =
-      Game::Systems::CombatActions::find_combat_action_definition(action_id);
-  if (definition == nullptr) {
-    return;
-  }
-
-  float const time = std::clamp(action->normalized_action_time, 0.0F, 1.0F);
-  float const windup = action_event_time(
-      *definition,
-      Game::Systems::CombatActions::CombatActionEventType::WindupStart,
-      0.08F);
-  float const active_start = action_event_time(
-      *definition,
-      Game::Systems::CombatActions::CombatActionEventType::ActiveStart,
-      0.35F);
-  float const active = action_event_time(
-      *definition,
-      Game::Systems::CombatActions::CombatActionEventType::WeaponTraceStart,
-      active_start);
-  float const recovery = action_event_time(
-      *definition,
-      Game::Systems::CombatActions::CombatActionEventType::RecoveryStart,
-      0.75F);
-  float const exit =
-      action_event_time(*definition,
-                        Game::Systems::CombatActions::CombatActionEventType::ExitSafe,
-                        0.92F);
-
-  auto set_phase = [&](CombatAnimPhase phase, float start, float end) {
-    anim.combat_phase = phase;
-    anim.combat_phase_progress =
-        std::clamp((time - start) / std::max(1.0e-4F, end - start), 0.0F, 1.0F);
-  };
-  if (time < windup) {
-    set_phase(CombatAnimPhase::Advance, 0.0F, windup);
-  } else if (time < active) {
-    set_phase(CombatAnimPhase::WindUp, windup, active);
-  } else if (time < recovery) {
-    set_phase(CombatAnimPhase::Strike, active, recovery);
-  } else if (time < exit) {
-    set_phase(CombatAnimPhase::Recover, recovery, exit);
-  } else {
-    set_phase(CombatAnimPhase::Reposition, exit, 1.0F);
-  }
-
-  anim.is_attacking = action->action_running;
-  anim.is_melee =
-      definition->weapon_family != Game::Systems::CombatActions::WeaponFamily::Bow;
-  anim.attack_family = definition->attack_family;
-  anim.finisher_attack =
-      action_id == Game::Systems::CombatActions::CombatActionId::RpgSwordFinisher;
+  anim.authored_action_clip =
+      traced ? Actions::drawn_clip(*action) : action->authored_clip_id;
+  anim.has_authored_action_clip =
+      anim.authored_action_clip != Animation::k_unmapped_clip;
 }
 
 void apply_persistent_stance(
@@ -451,6 +415,9 @@ auto visual_movement_for_animation_inputs(
 }
 
 auto approximate_attack_phase(const AnimationInputs& anim) noexcept -> float {
+  if (anim.has_authored_action_phase) {
+    return anim.authored_action_phase;
+  }
   return Animation::approximate_humanoid_attack_phase({
       .is_attacking = anim.is_attacking,
       .combat_phase = anim.combat_phase,
@@ -467,8 +434,6 @@ auto sample_anim_state(const DrawContext& ctx) -> AnimationInputs {
   Render::Profiling::AccumulatorScope const scope(
       ctx.template_prewarm ? nullptr : &profile.animation_input_sampling_us);
 
-  bool attack_from_combat_state = false;
-  bool attack_from_melee_lock = false;
   auto finalize_sample = [&](const AnimationInputs& sampled_anim) {
     if (!ctx.template_prewarm && ctx.entity != nullptr) {
       Render::Profiling::UnitAnimationDebugSample debug_sample{};
@@ -481,12 +446,12 @@ auto sample_anim_state(const DrawContext& ctx) -> AnimationInputs {
       debug_sample.is_attacking = sampled_anim.is_attacking;
       debug_sample.is_in_melee_lock = sampled_anim.is_in_melee_lock;
       debug_sample.locomotion_state = sampled_anim.movement_state;
-      debug_sample.attack_from_combat_state = attack_from_combat_state;
-      debug_sample.attack_from_melee_lock = attack_from_melee_lock;
+      debug_sample.attack_from_melee_lock = sampled_anim.attack_from_melee_lock;
       if (auto const* presentation =
               ctx.entity->get_component<Engine::Core::CreaturePresentationComponent>();
           presentation != nullptr && presentation->snapshot_valid) {
         debug_sample.attack_target_id = presentation->target_id;
+        debug_sample.attack_from_combat_state = presentation->attack_from_combat_state;
       }
       Render::Profiling::CombatAnimationDiagnostics::instance().record_unit_sample(
           debug_sample);
@@ -502,34 +467,6 @@ auto sample_anim_state(const DrawContext& ctx) -> AnimationInputs {
   }
   AnimationInputs anim{};
   anim.time = ctx.animation_time;
-  anim.movement_state = Render::Creature::MovementAnimationState::Idle;
-  anim.is_attacking = false;
-  anim.is_melee = false;
-  anim.is_in_hold_mode = false;
-  anim.is_exiting_hold = false;
-  anim.hold_exit_progress = 0.0F;
-  anim.hold_entry_progress = 0.0F;
-  anim.combat_phase = CombatAnimPhase::Idle;
-  anim.combat_phase_progress = 0.0F;
-  anim.attack_family = Engine::Core::CombatAttackFamily::None;
-  anim.attack_variant = 0;
-  anim.has_sword_attack_animation = false;
-  anim.sword_attack_animation = Animation::SwordAttackAnimation::InfantrySlashA;
-  anim.attack_offset = 0.0F;
-  anim.has_attack_offset = false;
-  anim.is_in_melee_lock = false;
-  anim.is_casting = false;
-  anim.cast_kind = CastVisualKind::None;
-  anim.is_hit_reacting = false;
-  anim.hit_reaction_intensity = 0.0F;
-  anim.hit_recoil_x = 0.0F;
-  anim.hit_recoil_z = 0.0F;
-  anim.is_dying = false;
-  anim.is_dead = false;
-  anim.death_progress = 0.0F;
-  anim.death_variant = 0;
-  anim.death_sink_progress = 0.0F;
-
   if (ctx.entity == nullptr) {
     anim.visual_movement = visual_movement_for_animation_inputs(ctx, anim);
     anim.movement_state = anim.visual_movement.movement_state;
@@ -565,60 +502,53 @@ auto sample_anim_state(const DrawContext& ctx) -> AnimationInputs {
 
     presentation = Engine::Core::publish_creature_presentation(ctx.entity, ctx.world);
   }
-  if (presentation != nullptr && presentation->snapshot_valid) {
-    anim.visual_movement = resolve_visual_movement_state(ctx);
-    anim.movement_state = anim.visual_movement.movement_state;
-    apply_presentation_sample(anim, *presentation);
-    bool const stands_for_melee =
-        fights_standing_in_melee &&
-        (anim.is_in_melee_lock || (anim.is_attacking && anim.is_melee));
-    if (stands_for_melee) {
-      anim.hold_attack_preserves_pose = false;
-    }
-    if (anim.hold_attack_preserves_pose && presentation->hold_requested) {
-      anim.is_hit_reacting = false;
-      anim.hit_reaction_intensity = 0.0F;
-      anim.hit_recoil_x = 0.0F;
-      anim.hit_recoil_z = 0.0F;
-    }
-    attack_from_combat_state = presentation->attack_from_combat_state;
-    attack_from_melee_lock = presentation->attack_from_melee_lock;
-
-    if (anim.is_dying || anim.is_dead) {
-      if (humanoid_state != nullptr && should_persist_animation_state(ctx)) {
-        reset_humanoid_animation_state(*humanoid_state);
-      }
-      anim.movement_state = Render::Creature::MovementAnimationState::Idle;
-      return finalize_sample(anim);
-    }
-
-    if (presentation->showcase_active) {
-      auto const clip = Animation::humanoid_showcase_clip(presentation->showcase_move);
-      if (clip != Animation::k_unmapped_clip) {
-        anim.has_showcase_clip = true;
-        anim.showcase_clip = clip;
-        anim.showcase_phase = std::clamp(presentation->showcase_phase, 0.0F, 1.0F);
-      }
-    }
-
-    apply_authored_action_presentation(anim, *presentation);
-
-    anim.simulation_owns_root_motion = presentation->fpv_controlled;
-
-    follow_authored_action(anim, *presentation);
-
-    auto const stance =
-        resolve_stance_targets(*presentation, humanoid_state, anim, stands_for_melee);
-    apply_persistent_stance(ctx,
-                            humanoid_state,
-                            stance,
-                            presentation->hold_enter_duration,
-                            presentation->hold_exit_duration,
-                            anim);
+  anim.visual_movement = resolve_visual_movement_state(ctx);
+  anim.movement_state = anim.visual_movement.movement_state;
+  if (presentation == nullptr || !presentation->snapshot_valid) {
     return finalize_sample(anim);
   }
-  anim.visual_movement = visual_movement_for_animation_inputs(ctx, anim);
-  anim.movement_state = anim.visual_movement.movement_state;
+  apply_presentation_sample(anim, *presentation);
+  bool const stands_for_melee =
+      fights_standing_in_melee &&
+      (anim.is_in_melee_lock || (anim.is_attacking && anim.is_melee));
+  if (stands_for_melee) {
+    anim.hold_attack_preserves_pose = false;
+  }
+  if (anim.hold_attack_preserves_pose && presentation->hold_requested) {
+    anim.is_hit_reacting = false;
+    anim.hit_reaction_intensity = 0.0F;
+    anim.hit_recoil_x = 0.0F;
+    anim.hit_recoil_z = 0.0F;
+  }
+
+  if (anim.is_dying || anim.is_dead) {
+    if (humanoid_state != nullptr && should_persist_animation_state(ctx)) {
+      reset_humanoid_animation_state(*humanoid_state);
+    }
+    anim.movement_state = Render::Creature::MovementAnimationState::Idle;
+    return finalize_sample(anim);
+  }
+
+  if (presentation->showcase_active) {
+    auto const clip = Animation::humanoid_showcase_clip(presentation->showcase_move);
+    if (clip != Animation::k_unmapped_clip) {
+      anim.has_showcase_clip = true;
+      anim.showcase_clip = clip;
+      anim.showcase_phase = std::clamp(presentation->showcase_phase, 0.0F, 1.0F);
+    }
+  }
+
+  apply_authored_action_presentation(anim, *presentation);
+  anim.simulation_owns_root_motion = presentation->fpv_controlled;
+
+  auto const stance =
+      resolve_stance_targets(*presentation, humanoid_state, anim, stands_for_melee);
+  apply_persistent_stance(ctx,
+                          humanoid_state,
+                          stance,
+                          presentation->hold_enter_duration,
+                          presentation->hold_exit_duration,
+                          anim);
   return finalize_sample(anim);
 }
 

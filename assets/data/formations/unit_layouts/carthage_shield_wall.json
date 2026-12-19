@@ -1,17 +1,13 @@
 {
   "id": "carthage.shield_wall",
   "shape": "arc",
-  "lateral_spacing_scale": 0.96,
-  "depth_spacing_scale": 0.88,
-  "rank_stagger": 0.2,
-  "rank_echelon": 0.0,
-  "rank_arc": 0.4,
-  "front_rank_tightening": 0.1,
-  "file_grouping": 2.0,
-  "group_gap": 0.2,
-  "group_depth_stagger": 0.1,
-  "lateral_jitter": 0.045,
-  "depth_jitter": 0.04,
-  "facing_jitter_degrees": 3.0,
-  "min_separation_scale": 0.62
+  "lateral_spacing_scale": 0.59,
+  "depth_spacing_scale": 0.64,
+  "rank_stagger": 0.4,
+  "rank_arc": 0.62,
+  "front_rank_tightening": 0.045,
+  "lateral_jitter": 0.008,
+  "depth_jitter": 0.012,
+  "facing_jitter_degrees": 1.5,
+  "min_separation_scale": 0.46
 }

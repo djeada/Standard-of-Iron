@@ -46,7 +46,7 @@ const vec3 k_ao_tint = vec3(0.54, 0.59, 0.67);
 
 const float k_fog_horizon_weight = 0.46;
 const float k_fog_horizon_gain = 0.48;
-const float k_fog_desaturation = 0.22;
+const float k_fog_desaturation = 0.16;
 const float k_fog_inscatter_power = 5.0;
 const float k_fog_inscatter_gain = 0.42;
 const vec3 k_fog_haze_tone = vec3(0.86, 0.84, 0.82);
@@ -176,7 +176,7 @@ const float k_aerial_onset = 1.7;
 const float k_aerial_scale_height = 55.0;
 const float k_aerial_max = 0.93;
 const float k_aerial_horizon_match = 1.22;
-const float k_aerial_desaturation = 0.40;
+const float k_aerial_desaturation = 0.32;
 const float k_aerial_night_share = 0.45;
 const float k_aerial_haze_neutral = 0.50;
 const vec3 k_aerial_haze_warmth = vec3(1.05, 1.02, 0.95);

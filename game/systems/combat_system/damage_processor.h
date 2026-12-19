@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../../core/entity.h"
+#include "damage_application.h"
 
 namespace Engine::Core {
 class World;
@@ -14,6 +14,7 @@ namespace Game::Systems::Combat {
 void deal_damage(Engine::Core::World* world,
                  Engine::Core::Entity* target,
                  int damage,
-                 Engine::Core::EntityID attacker_id = 0);
+                 Engine::Core::EntityID attacker_id = 0,
+                 const HitManner& manner = {});
 
 } // namespace Game::Systems::Combat

@@ -2836,7 +2836,7 @@ TEST(WeaponPoseContinuity, InfantryCutsAndThrustsJoinWithoutHandOrBodyPops) {
   for (auto kind : {Kind::SwordSlash,
                     Kind::CombatSwordSlash,
                     Kind::SpearThrust,
-                    Kind::SpearThrustClassic}) {
+                    Kind::SpearThrustFromHold}) {
     for (std::uint8_t variant = 0; variant < 3; ++variant) {
       SCOPED_TRACE(static_cast<int>(kind));
       SCOPED_TRACE(static_cast<int>(variant));
@@ -3053,15 +3053,17 @@ TEST(AnimationCoreAttackPoseManifest, SpearVariantExposesOffhandGripPolicy) {
       .waist_y = 0.75F,
   });
 
-  EXPECT_TRUE(thrust.use_offhand_spear_grip);
+  EXPECT_TRUE(thrust.spear_grip.active());
 
   EXPECT_GT(thrust.right_hand.y, 0.75F);
   EXPECT_LT(thrust.right_hand.y, 1.20F);
   EXPECT_GT(thrust.right_hand.z, 0.40F);
   EXPECT_LT(thrust.right_hand.z, 0.55F);
   EXPECT_GT(thrust.foot_r_z_delta, 0.0F);
-  EXPECT_GT(thrust.offhand_along_offset, 0.25F);
-  EXPECT_FLOAT_EQ(thrust.offhand_lateral_offset, 0.0F);
+  EXPECT_GT(thrust.spear_grip.spacing, 0.25F);
+  EXPECT_NEAR(thrust.left_hand.x - thrust.right_hand.x,
+              thrust.spear_grip.direction.x * thrust.spear_grip.spacing,
+              1e-5F);
 }
 
 TEST(AnimationCoreAttackPoseManifest, ArcherMeleeUsesTwoHandedBowDrive) {
@@ -3082,7 +3084,7 @@ TEST(AnimationCoreAttackPoseManifest, ArcherMeleeUsesTwoHandedBowDrive) {
   EXPECT_GT(contact.left_hand.z, chamber.left_hand.z + 0.35F);
   EXPECT_LT(std::abs(contact.right_hand.x - contact.left_hand.x), 0.45F);
   EXPECT_GT(contact.foot_r_z_delta, 0.0F);
-  EXPECT_FALSE(contact.use_offhand_spear_grip);
+  EXPECT_FALSE(contact.spear_grip.active());
 }
 
 TEST(AnimationCoreClipManifest, InfantryAndMountedSpearClipsAreNotCrossWired) {
@@ -3106,9 +3108,9 @@ TEST(AnimationCoreAttackPoseManifest, SpearVariantOwnsOffhandDirectionDuringStri
       .waist_y = 0.75F,
   });
 
-  EXPECT_TRUE(sample.use_offhand_spear_grip);
-  EXPECT_LT(std::abs(sample.offhand_spear_direction.y), 0.20F);
-  EXPECT_GT(sample.offhand_spear_direction.z, 0.98F);
+  EXPECT_TRUE(sample.spear_grip.active());
+  EXPECT_LT(std::abs(sample.spear_grip.direction.y), 0.20F);
+  EXPECT_GT(sample.spear_grip.direction.z, 0.98F);
 }
 
 TEST(AnimationCoreAttackPoseManifest, SpearDirectionBlendsHoldAndStrikePolicy) {
@@ -3185,26 +3187,28 @@ TEST(AnimationCoreAttackPoseManifest, InfantryAndMountedSpearsUseDifferentHeight
 
 TEST(AnimationCoreAttackPoseManifest, ClassicSpearThrustOwnsBodyDrive) {
   auto const sample = Animation::resolve_humanoid_weapon_attack_pose({
-      .kind = Animation::HumanoidWeaponAttackKind::SpearThrustClassic,
+      .kind = Animation::HumanoidWeaponAttackKind::SpearThrust,
       .attack_phase = 0.52F,
       .shoulder_y = 1.20F,
       .waist_y = 0.75F,
   });
 
-  EXPECT_TRUE(sample.use_offhand_spear_grip);
+  EXPECT_TRUE(sample.spear_grip.active());
   EXPECT_GT(sample.right_hand.z, 0.40F);
   EXPECT_LT(sample.right_hand.z, 0.55F);
   EXPECT_GT(sample.shoulder_r_z_delta, 0.0F);
   EXPECT_GT(sample.foot_r_z_delta, 0.0F);
-  EXPECT_GT(sample.offhand_along_offset, 0.25F);
-  EXPECT_FLOAT_EQ(sample.offhand_lateral_offset, 0.0F);
-  EXPECT_GT(sample.offhand_spear_direction.z, 0.98F);
+  EXPECT_GT(sample.spear_grip.spacing, 0.25F);
+  EXPECT_NEAR(sample.left_hand.y - sample.right_hand.y,
+              sample.spear_grip.direction.y * sample.spear_grip.spacing,
+              1e-5F);
+  EXPECT_GT(sample.spear_grip.direction.z, 0.98F);
 }
 
 TEST(AnimationCoreAttackPoseManifest, InfantrySpearChambersAtTheHipThenDrivesThrough) {
   auto sample_at = [](float phase) {
     return Animation::resolve_humanoid_weapon_attack_pose({
-        .kind = Animation::HumanoidWeaponAttackKind::SpearThrustClassic,
+        .kind = Animation::HumanoidWeaponAttackKind::SpearThrust,
         .attack_phase = phase,
         .shoulder_y = 1.20F,
         .waist_y = 0.75F,
@@ -3224,10 +3228,9 @@ TEST(AnimationCoreAttackPoseManifest, InfantrySpearChambersAtTheHipThenDrivesThr
   EXPECT_LT(recovery.right_hand.z, contact.right_hand.z);
   EXPECT_LT(recovery.left_hand.z, contact.left_hand.z);
   EXPECT_GT(contact.foot_r_z_delta, chamber.foot_r_z_delta);
-  EXPECT_GT(contact.offhand_spear_direction.y, 0.05F);
-  EXPECT_LT(
-      std::abs(contact.offhand_spear_direction.y - guard.offhand_spear_direction.y),
-      0.001F);
+  EXPECT_GT(contact.spear_grip.direction.y, 0.05F);
+  EXPECT_LT(std::abs(contact.spear_grip.direction.y - guard.spear_grip.direction.y),
+            0.001F);
 }
 
 TEST(AnimationCoreAttackPoseManifest, SpearVariantsShareTheInfantryThrustContract) {
@@ -3241,7 +3244,7 @@ TEST(AnimationCoreAttackPoseManifest, SpearVariantsShareTheInfantryThrustContrac
     });
     EXPECT_GT(sample.right_hand.z, 0.40F);
     EXPECT_GT(sample.left_hand.z, sample.right_hand.z);
-    EXPECT_GT(sample.offhand_spear_direction.y, 0.05F);
+    EXPECT_GT(sample.spear_grip.direction.y, 0.05F);
   }
 }
 
@@ -3261,12 +3264,13 @@ TEST(AnimationCoreAttackPoseManifest, HoldSpearThrustAppliesHoldDepth) {
       .waist_y = 0.75F,
   });
 
-  EXPECT_TRUE(crouched.use_offhand_spear_grip);
+  EXPECT_TRUE(crouched.spear_grip.active());
   EXPECT_LT(crouched.right_hand.y, upright.right_hand.y);
   EXPECT_GT(crouched.right_hand.z, 0.55F);
   EXPECT_LT(crouched.right_hand.z, 0.70F);
   EXPECT_GT(crouched.shoulder_r_z_delta, 0.0F);
-  EXPECT_FLOAT_EQ(crouched.offhand_lateral_offset, -0.05F);
+  EXPECT_LT(crouched.spear_grip.spacing, -0.20F);
+  EXPECT_LT(crouched.left_hand.z, crouched.right_hand.z);
 }
 
 TEST(HumanoidPoseController, SpearAttackStaysWithinReachAndKeepsBodyPlanted) {
@@ -3453,7 +3457,7 @@ TEST(AnimationCoreAttackPoseManifest, ArcherMeleeVariantsAreDistinctBowStrikes) 
   for (std::uint8_t variant = 0U; variant < 3U; ++variant) {
     auto const strike = sample(variant, 0.50F);
     EXPECT_TRUE(strike.has_blade_direction) << int(variant);
-    EXPECT_FALSE(strike.use_offhand_spear_grip) << int(variant);
+    EXPECT_FALSE(strike.spear_grip.active()) << int(variant);
   }
 
   auto const sweep_chamber = sample(1U, 0.30F);
@@ -3557,21 +3561,21 @@ TEST(AnimationCoreHoldPoseManifest, SpearIdleExposesOffhandGripContract) {
       .shoulder_y = 1.20F,
   });
 
-  EXPECT_TRUE(sample.use_offhand_spear_grip);
+  EXPECT_TRUE(sample.spear_grip.active());
 
   EXPECT_FLOAT_EQ(sample.right_hand.x, 0.26F);
   EXPECT_FLOAT_EQ(sample.right_hand.y, 0.84F);
   EXPECT_FLOAT_EQ(sample.right_hand.z, 0.10F);
-  EXPECT_FLOAT_EQ(sample.offhand_along_offset, 0.44F);
-  EXPECT_FLOAT_EQ(sample.offhand_y_drop, 0.0F);
-  EXPECT_FLOAT_EQ(sample.offhand_lateral_offset, -0.04F);
-  EXPECT_NEAR(sample.offhand_spear_direction.x, 0.040F, 0.0001F);
-  EXPECT_NEAR(sample.offhand_spear_direction.y, 0.616F, 0.0001F);
-  EXPECT_NEAR(sample.offhand_spear_direction.z, 0.787F, 0.0001F);
-  EXPECT_TRUE(sample.clamp_left_hand_x_min);
-  EXPECT_FLOAT_EQ(sample.left_hand_x_min, 0.10F);
-  EXPECT_TRUE(sample.clamp_left_hand_y_max);
-  EXPECT_FLOAT_EQ(sample.left_hand_y_max, 1.32F);
+  EXPECT_FLOAT_EQ(sample.spear_grip.spacing, 0.44F);
+  EXPECT_NEAR(sample.spear_grip.direction.x, 0.040F, 0.0001F);
+  EXPECT_NEAR(sample.spear_grip.direction.y, 0.616F, 0.0001F);
+  EXPECT_NEAR(sample.spear_grip.direction.z, 0.787F, 0.0001F);
+  EXPECT_GT(sample.right_hand.x +
+                sample.spear_grip.spacing * sample.spear_grip.direction.x,
+            0.10F);
+  EXPECT_LT(sample.right_hand.y +
+                sample.spear_grip.spacing * sample.spear_grip.direction.y,
+            1.32F);
   EXPECT_FLOAT_EQ(sample.shoulder_r_x_delta, 0.025F);
   EXPECT_FLOAT_EQ(sample.shoulder_l_z_delta, 0.020F);
 }
@@ -3582,17 +3586,17 @@ TEST(AnimationCoreHoldPoseManifest, SpearBraceOwnsBodyReadinessDeltas) {
       .shoulder_y = 1.20F,
   });
 
-  EXPECT_TRUE(sample.use_offhand_spear_grip);
+  EXPECT_TRUE(sample.spear_grip.active());
   EXPECT_FLOAT_EQ(sample.right_hand.x, 0.30F);
   EXPECT_FLOAT_EQ(sample.right_hand.y, 0.90F);
   EXPECT_FLOAT_EQ(sample.right_hand.z, 0.46F);
-  EXPECT_FLOAT_EQ(sample.offhand_along_offset, -0.24F);
-  EXPECT_NEAR(sample.offhand_spear_direction.x, 0.0453777F, 0.0001F);
-  EXPECT_NEAR(sample.offhand_spear_direction.y, 0.4174751F, 0.0001F);
-  EXPECT_NEAR(sample.offhand_spear_direction.z, 0.9075546F, 0.0001F);
-  EXPECT_GT(sample.offhand_spear_direction.y, 0.30F);
-  EXPECT_LT(sample.offhand_spear_direction.y, 0.55F);
-  EXPECT_FLOAT_EQ(sample.left_hand_z_delta, 0.03F);
+  EXPECT_FLOAT_EQ(sample.spear_grip.spacing, -0.24F);
+  EXPECT_NEAR(sample.spear_grip.direction.x, 0.0453777F, 0.0001F);
+  EXPECT_NEAR(sample.spear_grip.direction.y, 0.4174751F, 0.0001F);
+  EXPECT_NEAR(sample.spear_grip.direction.z, 0.9075546F, 0.0001F);
+  EXPECT_GT(sample.spear_grip.direction.y, 0.30F);
+  EXPECT_LT(sample.spear_grip.direction.y, 0.55F);
+  EXPECT_LT(sample.spear_grip.spacing, 0.0F);
   EXPECT_FLOAT_EQ(sample.shoulder_r_y_delta, -0.05F);
   EXPECT_FLOAT_EQ(sample.shoulder_r_z_delta, 0.08F);
   EXPECT_FLOAT_EQ(sample.neck_z_delta, 0.07F);
@@ -3616,7 +3620,7 @@ TEST(AnimationCoreHoldPoseManifest, BowReadyAndSwordShieldCarryExposeStableTarge
       .running = true,
   });
 
-  EXPECT_FALSE(bow.use_offhand_spear_grip);
+  EXPECT_FALSE(bow.spear_grip.active());
   EXPECT_FLOAT_EQ(bow.right_hand.z, 0.62F);
   EXPECT_FLOAT_EQ(bow.left_hand.y, 1.17F);
   EXPECT_FLOAT_EQ(bow.shoulder_r_z_delta, 0.11F);
@@ -5953,12 +5957,13 @@ TEST(AnimationCoreStateManifest, TheShellRisesAndFallsAtItsOwnPace) {
       .defensive_layout_amount = 1.4F,
   });
   EXPECT_FLOAT_EQ(shell_targets.shell, 1.0F);
-  EXPECT_FLOAT_EQ(Animation::resolve_humanoid_stance_targets({
-                                                                 .defensive_layout_amount = 1.0F,
-                                                                 .action = {.is_dying = true},
-                                                             })
-                      .shell,
-                  0.0F)
+  EXPECT_FLOAT_EQ(
+      Animation::resolve_humanoid_stance_targets({
+                                                     .defensive_layout_amount = 1.0F,
+                                                     .action = {.is_dying = true},
+                                                 })
+          .shell,
+      0.0F)
       << "a dying man lets his shield go";
 
   auto const first_seen = Animation::resolve_humanoid_persistent_stance_state({

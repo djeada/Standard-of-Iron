@@ -11,8 +11,10 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <set>
 
 #include "game/visuals/skirmish_colors.h"
+#include "game/visuals/tactical_palette.h"
 #include "preferences.h"
 
 Theme* Theme::m_instance = nullptr;
@@ -47,23 +49,11 @@ auto Theme::create(QQmlEngine* engine, QJSEngine* scriptEngine) -> Theme* {
 }
 
 QVariantList Theme::playerColors() {
-  static constexpr std::array names{
-      QT_TRANSLATE_NOOP("Theme", "Red"),
-      QT_TRANSLATE_NOOP("Theme", "Blue"),
-      QT_TRANSLATE_NOOP("Theme", "Brown"),
-      QT_TRANSLATE_NOOP("Theme", "Green"),
-      QT_TRANSLATE_NOOP("Theme", "Yellow"),
-      QT_TRANSLATE_NOOP("Theme", "Orange"),
-      QT_TRANSLATE_NOOP("Theme", "Purple"),
-      QT_TRANSLATE_NOOP("Theme", "Cyan"),
-      QT_TRANSLATE_NOOP("Theme", "Pink"),
-  };
-  static_assert(names.size() == Game::Visuals::k_skirmish_colors.size());
-
+  auto const& swatches = Game::Visuals::k_skirmish_colors;
   QVariantList colors;
-  for (std::size_t index = 0; index < names.size(); ++index) {
+  for (std::size_t index = 0; index < swatches.size(); ++index) {
     colors.append(QVariantMap{
-        {"name", QCoreApplication::translate("Theme", names[index])},
+        {"name", QCoreApplication::translate("Theme", swatches[index].name)},
         {"hex", QColor::fromRgb(Game::Visuals::skirmish_color(index)).name()}});
   }
   return colors;
@@ -73,19 +63,40 @@ auto Theme::playerColorHex(int index) const -> QString {
   return QColor::fromRgb(Game::Visuals::skirmish_color(std::max(0, index))).name();
 }
 
+auto Theme::preferredPlayerColor(const QString& nation,
+                                 const QVariantList& used) const -> int {
+  std::set<int> indices;
+  for (auto const& color : used) {
+    indices.insert(color.toInt());
+  }
+  return Game::Visuals::preferred_player_color_index(nation, indices);
+}
+
 QVariantList Theme::teamIcons() {
   QVariantList icons;
   icons << "⚪" << "①" << "②" << "③" << "④" << "⑤" << "⑥" << "⑦" << "⑧";
   return icons;
 }
 
-QVariantList Theme::factions() {
-  QVariantList factions_data;
-  factions_data.append(QVariantMap{{"id", 0}, {"name", "Standard"}});
-  factions_data.append(QVariantMap{{"id", 1}, {"name", "Romans"}});
-  factions_data.append(QVariantMap{{"id", 2}, {"name", "Egyptians"}});
-  factions_data.append(QVariantMap{{"id", 3}, {"name", "Barbarians"}});
-  return factions_data;
+auto Theme::backgroundDeep() -> QColor {
+  return QColor::fromRgb(Game::Visuals::k_charcoal);
+}
+
+auto Theme::accent() -> QColor {
+  return QColor::fromRgb(Game::Visuals::k_command_gold);
+}
+
+auto Theme::accentBright() -> QColor {
+  return QColor::fromRgb(Game::Visuals::k_parchment_light);
+}
+
+auto Theme::factionAccent(const QString& nation, bool deep) const -> QColor {
+  Game::Systems::NationID id{};
+  if (!Game::Systems::try_parse_nation_id(nation, id)) {
+    return deep ? borderStrong() : accent();
+  }
+  auto const colors = Game::Visuals::faction_accent(id);
+  return QColor::fromRgb(deep ? colors.deep : colors.light);
 }
 
 QVariantMap Theme::unitIcons() {

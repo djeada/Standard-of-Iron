@@ -92,7 +92,8 @@ auto OwnerRegistry::register_owner(OwnerType type, const std::string& name) -> i
   info.type = type;
   info.name = name.empty() ? ("Owner" + std::to_string(owner_id)) : name;
 
-  info.color = Game::Accessibility::TeamIdentity::color_for_slot(owner_id);
+  info.color = Game::Accessibility::TeamIdentity::color_for_slot(
+      owner_id, Game::Accessibility::PaletteVariant::Standard);
   info.color_is_default = true;
 
   size_t const index = m_owners.size();
@@ -115,7 +116,8 @@ void OwnerRegistry::register_owner_with_id(int owner_id,
   info.type = type;
   info.name = name.empty() ? ("Owner" + std::to_string(owner_id)) : name;
 
-  info.color = Game::Accessibility::TeamIdentity::color_for_slot(owner_id);
+  info.color = Game::Accessibility::TeamIdentity::color_for_slot(
+      owner_id, Game::Accessibility::PaletteVariant::Standard);
   info.color_is_default = true;
 
   size_t const index = m_owners.size();
@@ -289,6 +291,15 @@ void OwnerRegistry::set_owner_color(int owner_id, float r, float g, float b) {
   }
 }
 
+void OwnerRegistry::set_default_owner_color(int owner_id,
+                                            const Game::Accessibility::TeamColor& rgb) {
+  if (auto it = m_owner_id_to_index.find(owner_id); it != m_owner_id_to_index.end()) {
+    auto& owner = m_owners[it->second];
+    owner.color = rgb;
+    owner.color_is_default = true;
+  }
+}
+
 auto OwnerRegistry::get_owner_color(int owner_id) const -> std::array<float, 3> {
   auto it = m_owner_id_to_index.find(owner_id);
   if (it == m_owner_id_to_index.end()) {
@@ -296,8 +307,10 @@ auto OwnerRegistry::get_owner_color(int owner_id) const -> std::array<float, 3> 
   }
 
   const auto& owner = m_owners[it->second];
-  if (owner.color_is_default) {
-    return Game::Accessibility::TeamIdentity::color_for_slot(owner_id);
+  using namespace Game::Accessibility;
+  if (owner.color_is_default &&
+      TeamIdentity::palette_variant() != PaletteVariant::Standard) {
+    return TeamIdentity::color_for_slot(owner_id);
   }
   return owner.color;
 }
@@ -352,6 +365,8 @@ void OwnerRegistry::from_json(const QJsonObject& json) {
     info.type = owner_type_from_string(owner_obj["type"].toString());
     info.name = owner_obj["name"].toString().toStdString();
     info.team_id = owner_obj["team_id"].toInt(0);
+    info.color = Game::Accessibility::TeamIdentity::color_for_slot(
+        info.owner_id, Game::Accessibility::PaletteVariant::Standard);
     if (owner_obj.contains("color")) {
       info.color = color_from_json(owner_obj["color"].toArray());
 

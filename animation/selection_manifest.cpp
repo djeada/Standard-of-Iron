@@ -149,6 +149,13 @@ auto resolve_combat_playback_layer_policy(
                      emphasis,
                  0.0F,
                  1.0F);
+  if (inputs.melee_gesture_phase >= 0.0F) {
+    // Let the weapon own the hands throughout the cut. Ease into the
+    // chamber and leave the follow-through for guard before the next beat.
+    float const phase = inputs.melee_gesture_phase;
+    policy.combat_weight =
+        smooth01(phase / 0.30F) * (1.0F - smooth01((phase - 0.63F) / 0.32F));
+  }
 
   if (inputs.phase == CombatTransactionPhase::ExitBlend &&
       policy.combat_weight <= 0.01F) {

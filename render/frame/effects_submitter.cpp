@@ -188,6 +188,10 @@ void EffectsSubmitter::metal_spark(DrawQueue* queue,
                                    float intensity,
                                    float time,
                                    const QVector3D& direction) const {
+  // Delayed rays have not been emitted yet. Age zero is the impact frame.
+  if (time < 0.0F) {
+    return;
+  }
   EffectBatchCmd cmd;
   cmd.kind = EffectBatchCmd::Kind::MetalSpark;
   cmd.position = position;

@@ -42,6 +42,9 @@ public:
   void melee_strike(float strike_phase);
   void unarmed_strike(float strike_phase, std::uint8_t variant);
   void grasp_two_handed(const QVector3D& grip_center, float hand_separation);
+  void place_spear_grip(const QVector3D& right_hand,
+                        const QVector3D& direction,
+                        float offhand_along);
   void spear_thrust(float attack_phase);
   void spear_thrust_from_hold(float attack_phase, float hold_depth);
   void construction_saw(float work_phase);
@@ -95,7 +98,7 @@ public:
                            Animation::HumanoidReadyWeapon weapon,
                            float reach_scale = 1.0F);
 
-  void melee_reaction(Animation::HumanoidReactionKind kind,
+  void melee_reaction(Animation::HitReactionKind kind,
                       float phase,
                       Animation::HumanoidReadyWeapon weapon,
                       float reach_scale = 1.0F);

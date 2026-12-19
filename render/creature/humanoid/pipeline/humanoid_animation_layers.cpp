@@ -395,8 +395,7 @@ void apply_hit_reaction_while_moving_or_mounted(
   if (!anim.inputs.is_mounted && !steps_over_ground(anim)) {
     return;
   }
-  auto const clip = Animation::humanoid_reaction_clip(
-      static_cast<std::uint8_t>(anim.inputs.hit_reaction_kind));
+  auto const clip = Animation::humanoid_reaction_clip(anim.inputs.hit_reaction_kind);
   if (clip == Animation::k_unmapped_clip || selection.clip_id == clip) {
     return;
   }
@@ -582,10 +581,10 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
 
   bool const action_owns_the_body = anim.inputs.action_owns_the_body();
   if (action_owns_the_body && selection.clip_id == anim.inputs.authored_action_clip) {
+    // The traced edge already returns to guard at the end of the clip.
+    // Blending to a second guard pose between cuts rolls the wrist twice.
     selection.upper_body_overlay = combat_stride(selection, anim);
-    if (selection.upper_body_overlay.active()) {
-      return selection;
-    }
+    return selection;
   }
 
   auto const base_anim = locomotion_only_context(anim);
@@ -624,6 +623,8 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
       .action_state_differs_from_base = action_selection.state != base_selection.state,
       .selection_state_differs_from_base = selection.state != base_selection.state,
       .action_state_differs_from_selection = action_selection.state != selection.state,
+      .melee_gesture_phase =
+          anim.inputs.timed_melee_gesture() ? anim.inputs.authored_action_phase : -1.0F,
   });
 
   if (policy.use_base_selection) {

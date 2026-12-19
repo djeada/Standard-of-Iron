@@ -4,6 +4,8 @@
 #include <cmath>
 #include <numbers>
 
+#include "pose_curve.h"
+
 namespace Animation {
 
 namespace {
@@ -22,25 +24,11 @@ namespace {
   return t * t;
 }
 
-[[nodiscard]] auto ease_out(float t) noexcept -> float {
-  t = clamp01(t);
-  return 1.0F - (1.0F - t) * (1.0F - t);
-}
-
 [[nodiscard]] auto segment(float value, float start, float end) noexcept -> float {
   if (end <= start) {
     return value >= end ? 1.0F : 0.0F;
   }
   return clamp01((value - start) / (end - start));
-}
-
-[[nodiscard]] auto out_and_back(float progress, float out_fraction) noexcept -> float {
-  float const q = clamp01(progress);
-  float const out = std::clamp(out_fraction, 0.05F, 0.95F);
-  if (q < out) {
-    return ease_out(q / out);
-  }
-  return 1.0F - smooth01((q - out) / (1.0F - out));
 }
 
 [[nodiscard]] auto lunge_amplitude(CombatAttackFamily family) noexcept -> float {
@@ -78,24 +66,30 @@ constexpr float k_reaction_root_share = 0.25F;
 
 } // namespace
 
-auto hit_reaction_form_from_kind(std::uint8_t kind) noexcept -> HitReactionForm {
-  switch (kind) {
-  case 1U:
-    return HitReactionForm::Block;
-  case 2U:
-    return HitReactionForm::Evade;
-  case 3U:
-    return HitReactionForm::Stagger;
-  case 4U:
-    return HitReactionForm::Recoil;
-  default:
-    return HitReactionForm::Flinch;
+auto deflected_swing_phase(CombatAttackFamily family, float phase) noexcept -> float {
+  bool const thrust = family == CombatAttackFamily::Spear;
+  struct Key {
+    float phase;
+    float pose;
+  };
+  constexpr float start = 0.34F;
+  if (phase <= start) {
+    return phase;
   }
+  std::array const keys{Key{0.0F, 0.0F},
+                        Key{start, start},
+                        Key{0.42F, 0.414F},
+                        Key{weapon_contact_phase(family), thrust ? 0.444F : 0.469F},
+                        Key{0.61F, thrust ? 0.332F : 0.407F},
+                        Key{0.69F, thrust ? 0.344F : 0.416F},
+                        Key{0.96F, 0.12F},
+                        Key{1.0F, 0.10F}};
+  return sample_pose_channel(keys, phase, [](const Key& key) { return key.pose; });
 }
 
 auto melee_lunge_offset(CombatAttackFamily family,
                         float attack_phase,
-                        MeleeSwingOutcome outcome,
+                        MeleeExchangeOutcome outcome,
                         bool formation_member) noexcept -> float {
   float const p = clamp01(attack_phase);
   float amplitude = lunge_amplitude(family);
@@ -104,16 +98,18 @@ auto melee_lunge_offset(CombatAttackFamily family,
   }
   float return_end = 0.95F;
   switch (outcome) {
-  case MeleeSwingOutcome::Evaded:
+  case MeleeExchangeOutcome::Evaded:
     amplitude *= 1.40F;
     return_end = 1.0F;
     break;
-  case MeleeSwingOutcome::Heavy:
+  case MeleeExchangeOutcome::Heavy:
     amplitude *= 1.15F;
     break;
-  case MeleeSwingOutcome::Blocked:
-  case MeleeSwingOutcome::Clean:
-  case MeleeSwingOutcome::Plain:
+  case MeleeExchangeOutcome::Blocked:
+    amplitude *= 0.74F;
+    break;
+  case MeleeExchangeOutcome::Clean:
+  case MeleeExchangeOutcome::Plain:
     break;
   }
 
@@ -123,6 +119,14 @@ auto melee_lunge_offset(CombatAttackFamily family,
   }
   if (p < 0.30F) {
     return k_load_back - 0.01F * smooth01((p - 0.14F) / 0.16F);
+  }
+  if (outcome == MeleeExchangeOutcome::Blocked) {
+    if (p < 0.50F) {
+      return std::lerp(
+          k_load_back - 0.01F, amplitude, ease_in(segment(p, 0.30F, 0.50F)));
+    }
+    return amplitude * (1.0F - smooth01(segment(p, 0.50F, 0.72F))) -
+           0.035F * impact_response(HitReactionKind::Recoil, segment(p, 0.54F, 0.94F));
   }
   if (p < 0.55F) {
     float const t = ease_in(segment(p, 0.30F, 0.55F));
@@ -155,10 +159,14 @@ auto resolve_combat_root_motion(const CombatRootMotionInputs& inputs) noexcept
     float const drive = smooth01(segment(p, 0.34F, 0.58F)) *
                         (1.0F - smooth01(segment(p, 0.66F, 0.94F)));
     float lean = 8.0F;
-    if (inputs.swing_outcome == MeleeSwingOutcome::Heavy) {
+    if (inputs.swing_outcome == MeleeExchangeOutcome::Heavy) {
       lean = 11.0F;
-    } else if (inputs.swing_outcome == MeleeSwingOutcome::Evaded) {
+    } else if (inputs.swing_outcome == MeleeExchangeOutcome::Evaded) {
       lean = 12.0F;
+    }
+    if (inputs.swing_outcome == MeleeExchangeOutcome::Blocked) {
+      lean = 6.0F -
+             11.0F * impact_response(HitReactionKind::Recoil, segment(p, 0.50F, 0.92F));
     }
     if (inputs.formation_member) {
       lean *= 0.7F;
@@ -182,10 +190,10 @@ auto resolve_combat_root_motion(const CombatRootMotionInputs& inputs) noexcept
     float squash = 0.0F;
 
     float stumble = 0.0F;
+    float const env = impact_response(inputs.reaction, q);
     switch (inputs.reaction) {
 
-    case HitReactionForm::Flinch: {
-      float const env = out_and_back(q, 0.30F);
+    case HitReactionKind::Flinch: {
       back = 0.30F * env;
       pitch = -8.0F * env;
       squash = 0.04F * env;
@@ -193,8 +201,7 @@ auto resolve_combat_root_motion(const CombatRootMotionInputs& inputs) noexcept
       stumble = 0.06F * settle(q, 0.30F);
       break;
     }
-    case HitReactionForm::Block: {
-      float const env = out_and_back(q, 0.26F);
+    case HitReactionKind::Block: {
       back = 0.17F * env;
       pitch = 5.0F * env;
       roll = -4.0F * env;
@@ -202,16 +209,14 @@ auto resolve_combat_root_motion(const CombatRootMotionInputs& inputs) noexcept
       stumble = 0.05F * settle(q, 0.26F);
       break;
     }
-    case HitReactionForm::Evade: {
-      float const env = out_and_back(q, 0.36F);
+    case HitReactionKind::Evade: {
       back = 0.34F * env;
       lateral = 0.30F * sign * env;
       pitch = -6.0F * env;
       roll = -5.0F * sign * env;
       break;
     }
-    case HitReactionForm::Stagger: {
-      float const env = out_and_back(q, 0.42F);
+    case HitReactionKind::Stagger: {
       float const overshoot =
           std::sin(std::numbers::pi_v<float> * segment(q, 0.62F, 1.0F));
       back = 0.58F * env;
@@ -222,8 +227,7 @@ auto resolve_combat_root_motion(const CombatRootMotionInputs& inputs) noexcept
       stumble = 0.22F * settle(q, 0.42F);
       break;
     }
-    case HitReactionForm::Recoil: {
-      float const env = out_and_back(q, 0.30F);
+    case HitReactionKind::Recoil: {
       back = 0.22F * env;
       pitch = -6.0F * env;
       squash = 0.03F * env;

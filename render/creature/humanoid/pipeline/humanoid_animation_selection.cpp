@@ -3,6 +3,7 @@
 #include <mutex>
 #include <unordered_map>
 
+#include "animation/combat_root_motion_manifest.h"
 #include "render/creature/humanoid/pipeline/humanoid_animation_selection_internal.h"
 
 namespace Render::Creature::Pipeline {
@@ -92,8 +93,7 @@ void apply_melee_reaction_clip(
   if (selection.state != Render::Creature::AnimationStateId::Idle) {
     return;
   }
-  auto const clip = Animation::humanoid_reaction_clip(
-      static_cast<std::uint8_t>(anim.inputs.hit_reaction_kind));
+  auto const clip = Animation::humanoid_reaction_clip(anim.inputs.hit_reaction_kind);
   if (clip == Animation::k_unmapped_clip) {
     return;
   }
@@ -432,6 +432,11 @@ auto build_selection_for_pose(const UnitVisualSpec& spec,
   apply_construction_clip(selection, anim);
   apply_authored_action_clip(selection, anim);
   apply_role_specific_combat_clip(selection, spec, anim);
+  if (anim.inputs.timed_melee_gesture() &&
+      anim.inputs.attack_exchange_outcome == Animation::MeleeExchangeOutcome::Blocked) {
+    selection.phase =
+        Animation::deflected_swing_phase(anim.inputs.attack_family, selection.phase);
+  }
   apply_showcase_clip(selection, anim);
   return selection;
 }
@@ -542,9 +547,8 @@ auto finalize_visible_humanoid_spec(UnitVisualSpec spec,
   // A man in a defensive shell keeps his shield to the front while he closes
   // up, holds, and steps back out; anyone else only while he stands on guard.
   bool const in_shell = anim.defensive_layout_amount > 0.0F;
-  bool const guarding =
-      in_shell || (Render::GL::guard_pose_amount(anim) > 0.0F && !has_locomotion &&
-                   !anim.is_attacking);
+  bool const guarding = in_shell || (Render::GL::guard_pose_amount(anim) > 0.0F &&
+                                     !has_locomotion && !anim.is_attacking);
   if ((guarding &&
        (anim.shield_formation_pose != Render::GL::ShieldFormationPose::None ||
         spec.capabilities.contains(

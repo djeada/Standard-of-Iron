@@ -6,16 +6,16 @@
 
 namespace Render::GL::Carthage::BuildingPalette {
 
-inline constexpr QVector3D k_sandstone{0.86F, 0.80F, 0.68F};
-inline constexpr QVector3D k_sandstone_light{0.94F, 0.90F, 0.80F};
+inline constexpr QVector3D k_sandstone{0.87F, 0.753F, 0.57F};
+inline constexpr QVector3D k_sandstone_light = Nation::k_punic_ivory;
 inline constexpr QVector3D k_sandstone_dark{0.25F, 0.23F, 0.24F};
-inline constexpr QVector3D k_sandstone_shade{0.70F, 0.64F, 0.54F};
+inline constexpr QVector3D k_sandstone_shade{0.65F, 0.55F, 0.419F};
 inline constexpr QVector3D k_plaster{0.95F, 0.92F, 0.84F};
 inline constexpr QVector3D k_plaster_shade{0.81F, 0.77F, 0.69F};
 inline constexpr QVector3D k_brick{0.60F, 0.41F, 0.30F};
 inline constexpr QVector3D k_brick_dark{0.40F, 0.28F, 0.21F};
-inline constexpr QVector3D k_tile_red{0.56F, 0.32F, 0.24F};
-inline constexpr QVector3D k_tile_dark{0.40F, 0.24F, 0.19F};
+inline constexpr QVector3D k_tile_red{0.585F, 0.281F, 0.174F};
+inline constexpr QVector3D k_tile_dark{0.342F, 0.148F, 0.138F};
 inline constexpr QVector3D k_wood = Nation::k_carthage_materials.timber;
 inline constexpr QVector3D k_wood_dark{0.26F, 0.21F, 0.17F};
 inline constexpr QVector3D k_wood_light{0.53F, 0.44F, 0.33F};

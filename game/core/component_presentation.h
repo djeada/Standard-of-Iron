@@ -205,6 +205,7 @@ struct FormationSoldierPresentation {
   // reaction it is (below zero when none), what kind, and where it came from.
   float incoming_progress{-1.0F};
   HitReactionKind incoming_kind{HitReactionKind::Flinch};
+  std::uint8_t strike_variant{0};
   float incoming_dir_x{0.0F};
   float incoming_dir_z{0.0F};
 
@@ -238,6 +239,7 @@ public:
 class FormationHitPresentationComponent {
 public:
   struct SlotHit {
+    EntityID attacker_id{0};
     std::uint16_t soldier_slot{0};
     float remaining{0.0F};
     float duration{0.0F};
@@ -248,20 +250,34 @@ public:
   };
 
   static constexpr std::size_t k_max_slot_hits = 8U;
-
-  FormationHitPresentationComponent() = default;
-
-  EntityID attacker_id{0};
-  std::uint16_t soldier_slot{0};
-  float remaining{0.0F};
-  float duration{0.0F};
-  float intensity{0.0F};
-  HitReactionKind reaction_kind{HitReactionKind::Flinch};
-  float hit_direction_x{0.0F};
-  float hit_direction_z{0.0F};
-  std::uint32_t revision{0};
-  std::uint8_t slot_hit_count{0};
   std::array<SlotHit, k_max_slot_hits> slot_hits{};
+  std::uint32_t revision{0};
+
+  [[nodiscard]] auto for_slot(std::uint16_t slot) const -> const SlotHit* {
+    for (auto const& hit : slot_hits) {
+      if (hit.remaining > 0.0F && hit.soldier_slot == slot) {
+        return &hit;
+      }
+    }
+    return nullptr;
+  }
+
+  void record(SlotHit incoming) {
+    // Replace a repeat on the same soldier, then prefer an empty slot or
+    // the reaction closest to finishing. The fixed pool never allocates.
+    auto* replace = &slot_hits.front();
+    for (auto& hit : slot_hits) {
+      if (hit.remaining > 0.0F && hit.soldier_slot == incoming.soldier_slot) {
+        replace = &hit;
+        break;
+      }
+      if (hit.remaining < replace->remaining) {
+        replace = &hit;
+      }
+    }
+    *replace = incoming;
+    ++revision;
+  }
 };
 
 class FormationPresentationComponent {
@@ -443,12 +459,12 @@ public:
   float flag_rally_cost{0.0F};
   std::uint8_t authored_action_id{0};
   bool authored_action_running{false};
-  bool authored_action_completed{false};
   float authored_action_phase{0.0F};
   // The blow this action throws is seen from the ground by a player: the
   // picture follows the action's own clock and clip.
   bool authored_action_seen_from_the_ground{false};
-  std::uint8_t authored_action_exchange_outcome{0};
+  Animation::MeleeExchangeOutcome authored_action_exchange_outcome{
+      Animation::MeleeExchangeOutcome::Clean};
 
   bool showcase_active{false};
   std::uint8_t showcase_move{0};

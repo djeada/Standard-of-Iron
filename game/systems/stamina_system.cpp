@@ -7,6 +7,7 @@
 #include "../core/world.h"
 #include "../units/spawn_type.h"
 #include "../units/troop_type.h"
+#include "defensive_unit_layout_service.h"
 #include "rpg_combat_system/body_wounds.h"
 #include "troop_profile_service.h"
 
@@ -69,33 +70,26 @@ void StaminaSystem::run(Engine::Core::SystemContext& context) {
     const auto* movement = entity.get_component<Engine::Core::MovementComponent>();
     const bool is_moving = has_locomotion_intent(motion, movement);
 
-    if (stamina->run_requested && is_moving) {
-      if (!stamina->is_running && stamina->can_start_running()) {
-        stamina->is_running = true;
-      }
-      if (stamina->is_running) {
-        stamina->drain(stamina->depletion_rate * delta_time);
-        if (!stamina->has_stamina()) {
-          stamina->is_running = false;
-        }
-      } else if (stamina->regen_delay_remaining <= 0.0F) {
-
-        regenerate_stamina(entity, *stamina, delta_time);
-      }
-    } else {
-      stamina->is_running = false;
-      if (stamina->regen_delay_remaining <= 0.0F) {
-        regenerate_stamina(entity, *stamina, delta_time);
-      }
+    bool const wants_run = stamina->run_requested && is_moving &&
+                           !DefensiveUnitLayoutService::is_active(entity);
+    stamina->is_running =
+        wants_run && (stamina->is_running || stamina->can_start_running());
+    if (stamina->is_running) {
+      stamina->drain(stamina->depletion_rate * delta_time);
+      stamina->is_running = stamina->has_stamina();
+    } else if (stamina->regen_delay_remaining <= 0.0F) {
+      regenerate_stamina(entity, *stamina, delta_time);
     }
   }
 }
 
 auto StaminaSystem::access() const -> Engine::Core::SystemAccess {
   using namespace Engine::Core;
-  return SystemAccess::declare(
-      Reads<UnitComponent, MotionPresentationComponent, MovementComponent>{},
-      Writes<StaminaComponent>{});
+  return SystemAccess::declare(Reads<UnitComponent,
+                                     MotionPresentationComponent,
+                                     MovementComponent,
+                                     UnitLayoutStateComponent>{},
+                               Writes<StaminaComponent>{});
 }
 
 } // namespace Game::Systems

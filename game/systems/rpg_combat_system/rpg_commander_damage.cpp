@@ -69,15 +69,14 @@ auto blow_origin(Engine::Core::Entity* attacker,
 
 auto contact_enters_guard_arc(const Engine::Core::TransformComponent& target,
                               const QVector3D& from,
-                              const Engine::Core::CommanderGuardComponent& guard,
+                              float frontal_arc_dot,
                               std::optional<QVector3D> contact_point) -> bool {
   float const yaw = target.rotation.y * k_degrees_to_radians;
   QVector3D const forward(std::sin(yaw), 0.0F, std::cos(yaw));
   QVector3D const to_attacker(
       from.x() - target.position.x, 0.0F, from.z() - target.position.z);
   if (to_attacker.lengthSquared() <= 0.0001F ||
-      QVector3D::dotProduct(forward, to_attacker.normalized()) <
-          guard.frontal_arc_dot) {
+      QVector3D::dotProduct(forward, to_attacker.normalized()) < frontal_arc_dot) {
     return false;
   }
   if (!contact_point.has_value()) {
@@ -206,8 +205,9 @@ auto resolve_perfect_guard(Engine::Core::World* world,
       attacker,
       target->get_id(),
       world,
-      Engine::Core::HitReactionKind::Recoil,
-      {.contact_point = contact_point, .weapon_speed = 6.5F});
+      {.contact_point = contact_point,
+       .weapon_speed = 6.5F,
+       .reaction = Engine::Core::HitReactionKind::Recoil});
   if (auto const parried_slot =
           Game::Systems::Combat::preferred_formation_hit_slot(attacker, target);
       parried_slot.has_value()) {
@@ -298,7 +298,8 @@ auto shield_turns_blow(Engine::Core::World& world,
                        Engine::Core::Entity& target,
                        Engine::Core::EntityID attacker_id,
                        const CommanderDamageProfile& profile,
-                       const std::optional<SoldierTarget>& soldier) -> bool {
+                       const std::optional<SoldierTarget>& soldier,
+                       std::optional<QVector3D> contact_point) -> bool {
   auto const* unit = target.get_component<Engine::Core::UnitComponent>();
   auto const* body = target.get_component<Engine::Core::TransformComponent>();
   auto const* from = world.try_get<Engine::Core::TransformComponent>(attacker_id);
@@ -311,6 +312,7 @@ auto shield_turns_blow(Engine::Core::World& world,
   auto defender = *body;
   if (soldier) {
     defender.position.x = soldier->position.x();
+    defender.position.y = soldier->position.y();
     defender.position.z = soldier->position.z();
     defender.rotation.y = soldier->yaw_degrees;
   }
@@ -319,8 +321,11 @@ auto shield_turns_blow(Engine::Core::World& world,
          Game::Formation::has_role(
              Game::Formation::TroopRoleRegistry::instance().roles(*troop),
              Game::Formation::RoleTag::Shielded) &&
-         std::abs(blow_bearing_degrees(defender, from->position.x, from->position.z)) <=
-             k_shield_cover_degrees;
+         contact_enters_guard_arc(
+             defender,
+             {from->position.x, from->position.y, from->position.z},
+             std::cos(k_shield_cover_degrees * k_degrees_to_radians),
+             contact_point);
 }
 
 } // namespace
@@ -417,7 +422,8 @@ deal_commander_attack_damage(Engine::Core::World* world,
       individual_contact ? resolve_soldier_target(*target, *target_soldier_slot)
                          : std::nullopt;
   if (!caught_open &&
-      shield_turns_blow(*world, *target, commander_id, profile, struck_soldier)) {
+      shield_turns_blow(
+          *world, *target, commander_id, profile, struck_soldier, contact_point)) {
     result.contact = Engine::Core::RpgContactOutcome::Block;
   }
   auto const struck = struck_soldier.has_value()
@@ -443,10 +449,12 @@ deal_commander_attack_damage(Engine::Core::World* world,
       target,
       damage,
       commander_id,
-      contact_point,
-      target_soldier_slot,
-      impact_speed,
-      {.on_shield = result.blocked(), .direct_attack = true});
+      {.contact_point = contact_point,
+       .soldier_slot = target_soldier_slot,
+       .weapon_speed = impact_speed,
+       .reaction = result.blocked() ? Engine::Core::HitReactionKind::Block
+                                    : Engine::Core::HitReactionKind::Flinch,
+       .direct_attack = true});
   result.effective_damage = application.applied_damage;
   result.queued_soldier_casualties = application.queued_soldier_casualties;
   result.killed = application.killed;
@@ -526,10 +534,11 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
   }
 
   auto* shield = commander->get_component<Engine::Core::CommanderGuardComponent>();
-  bool const covered =
-      shield != nullptr && shield->active && shield->guard_break_remaining <= 0.0F &&
-      transform != nullptr && origin &&
-      contact_enters_guard_arc(*transform, *origin, *shield, contact_point);
+  bool const covered = shield != nullptr && shield->active &&
+                       shield->guard_break_remaining <= 0.0F && transform != nullptr &&
+                       origin &&
+                       contact_enters_guard_arc(
+                           *transform, *origin, shield->frontal_arc_dot, contact_point);
   if (covered && !profile.unblockable &&
       resolve_perfect_guard(world, commander, attacker, *shield, contact_point)) {
     result.contact = RpgContactOutcome::PerfectGuard;
@@ -554,9 +563,11 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
       guard.damage,
       attacker_id,
       struck,
-      contact_point,
-      impact_speed,
-      {.on_shield = result.blocked(), .direct_attack = profile.direct_attack});
+      {.contact_point = contact_point,
+       .weapon_speed = impact_speed,
+       .reaction = result.blocked() ? Engine::Core::HitReactionKind::Block
+                                    : Engine::Core::HitReactionKind::Flinch,
+       .direct_attack = profile.direct_attack});
   result.effective_damage = rpg_result.effective_damage;
   result.killed = rpg_result.killed;
   if (auto const outcome = result.outcome()) {

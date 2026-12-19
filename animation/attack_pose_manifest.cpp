@@ -1,6 +1,7 @@
 #include "attack_pose_manifest.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 
@@ -67,8 +68,14 @@ void plant_lead_foot(HumanoidWeaponAttackPoseSample& sample,
 
 [[nodiscard]] auto spear_direction_for_thrust(float attack_phase) noexcept -> PoseVec3 {
 
-  (void)attack_phase;
-  return normalize({0.02F, 0.18F, 1.0F});
+  // Tip the point up as the grip draws back, then lower it onto the
+  // attack line before contact. Keep it steady until the shaft retracts.
+  float const lift =
+      smoothstep(attack_phase / 0.20F) - smoothstep((attack_phase - 0.23F) / 0.16F);
+  float const recoil = smoothstep((attack_phase - 0.65F) / 0.11F) -
+                       smoothstep((attack_phase - 0.76F) / 0.24F);
+  return normalize(
+      {0.02F - 0.06F * lift, 0.165F + 0.205F * lift + 0.08F * recoil, 1.0F});
 }
 
 [[nodiscard]] auto spear_braced_direction() noexcept -> PoseVec3 {
@@ -77,28 +84,8 @@ void plant_lead_foot(HumanoidWeaponAttackPoseSample& sample,
 
 [[nodiscard]] auto
 mounted_spear_direction_for_thrust(float attack_phase) noexcept -> PoseVec3 {
-  PoseVec3 const couch = normalize({0.03F, 0.02F, 1.0F});
-  PoseVec3 const pierce = normalize({0.02F, -0.28F, 1.0F});
-  attack_phase = std::clamp(attack_phase, 0.0F, 1.0F);
-  float const commit =
-      smoothstep(std::clamp((attack_phase - 0.20F) / 0.28F, 0.0F, 1.0F));
-  float const recover =
-      smoothstep(std::clamp((attack_phase - 0.68F) / 0.25F, 0.0F, 1.0F));
-  return normalize(lerp(lerp(couch, pierce, commit), couch, recover));
-}
-
-[[nodiscard]] auto spear_grip_extension(float attack_phase) noexcept -> float {
-  attack_phase = std::clamp(attack_phase, 0.0F, 1.0F);
-  if (attack_phase < 0.20F) {
-    return 0.0F;
-  }
-  if (attack_phase < 0.50F) {
-    return smoothstep((attack_phase - 0.20F) / 0.30F);
-  }
-  if (attack_phase < 0.68F) {
-    return 1.0F;
-  }
-  return 1.0F - smoothstep((attack_phase - 0.68F) / 0.32F);
+  auto const dir = resolve_mounted_spear_thrust_pose({attack_phase}).spear_direction;
+  return normalize({dir.right, dir.up, dir.forward});
 }
 
 [[nodiscard]] auto
@@ -111,111 +98,97 @@ lerp(MountedSeatOffset a, MountedSeatOffset b, float t) noexcept -> MountedSeatO
   return 1.0F - (1.0F - t) * (1.0F - t);
 }
 
-[[nodiscard]] auto ease_in_out_cubic(float t) noexcept -> float {
-  t = std::clamp(t, 0.0F, 1.0F);
-  return t < 0.5F ? 4.0F * t * t * t : 1.0F - std::pow(-2.0F * t + 2.0F, 3.0F) / 2.0F;
-}
-
 [[nodiscard]] auto clamp_attack_reach_scale(float reach_scale) noexcept -> float {
   return std::clamp(reach_scale, 0.70F, 1.35F);
 }
 
-[[nodiscard]] auto resolve_infantry_spear_thrust_pose(
-    const HumanoidWeaponAttackPoseInputs& inputs) noexcept
+struct ThrustKey {
+  float phase;
+  float chamber;
+  float drive;
+  float reach;
+};
+
+// The body starts before the rear hand. The point carries through the
+// impact, then the shaft slides back before the weight leaves the front foot.
+constexpr std::array<ThrustKey, 8> k_thrust{{
+    {0.00F, 0.00F, 0.00F, 0.00F},
+    {0.22F, 1.00F, 0.00F, 0.00F},
+    {0.32F, 0.79F, 0.28F, 0.08F},
+    {0.44F, 0.00F, 0.95F, 0.88F},
+    {0.52F, 0.00F, 1.00F, 1.00F},
+    {0.61F, 0.00F, 0.94F, 0.87F},
+    {0.78F, 0.14F, 0.39F, 0.18F},
+    {1.00F, 0.00F, 0.00F, 0.00F},
+}};
+
+[[nodiscard]] auto
+resolve_spear_thrust_pose(const HumanoidWeaponAttackPoseInputs& inputs) noexcept
     -> HumanoidWeaponAttackPoseSample {
   float const phase = std::clamp(inputs.attack_phase, 0.0F, 1.0F);
-  float const shoulder_y = inputs.shoulder_y;
-
-  float height_bias = 0.0F;
-  float crouch = 0.0F;
-  float pitch = 0.0F;
-  float reach_bias = 0.0F;
-  switch (inputs.variant % 3U) {
-  case 1U:
-
-    height_bias = -0.130F;
-    crouch = 0.045F;
-    pitch = -0.09F;
-    reach_bias = 0.02F;
-    break;
-  case 2U:
-
-    height_bias = 0.160F;
-    crouch = -0.008F;
-    pitch = 0.13F;
-    reach_bias = 0.02F;
-    break;
-  default:
-    break;
-  }
-
-  PoseVec3 const start_rear{0.26F, shoulder_y - 0.12F + height_bias * 0.5F, 0.22F};
-  PoseVec3 const chamber_rear{0.22F, shoulder_y - 0.38F + height_bias, -0.04F};
-  PoseVec3 const contact_rear{
-      0.14F, shoulder_y - 0.22F + height_bias, 0.44F + reach_bias};
-
+  auto channel = [&](float ThrustKey::*member) {
+    return sample_pose_channel(
+        k_thrust, phase, [member](const ThrustKey& key) { return key.*member; });
+  };
+  float const chamber = channel(&ThrustKey::chamber);
+  float const drive = channel(&ThrustKey::drive);
+  float const extension = channel(&ThrustKey::reach);
+  float const shoulder = inputs.shoulder_y;
   HumanoidWeaponAttackPoseSample sample{};
-  float drive = 0.0F;
-  float chamber = 0.0F;
-  if (phase < 0.20F) {
-    chamber = smoothstep(phase / 0.20F);
-    sample.right_hand = lerp(start_rear, chamber_rear, chamber);
-  } else if (phase < 0.44F) {
-    float const t = (phase - 0.20F) / 0.24F;
-    drive = t * t * (3.0F - 2.0F * t);
-    chamber = 1.0F - drive;
-    sample.right_hand = lerp(chamber_rear, contact_rear, drive);
-  } else if (phase < 0.60F) {
-    drive = 1.0F;
-    sample.right_hand = lerp(contact_rear,
-                             add(contact_rear, {0.0F, 0.01F, 0.04F}),
-                             smoothstep((phase - 0.44F) / 0.16F));
-  } else {
-    float const recover = smoothstep((phase - 0.60F) / 0.40F);
-    drive = 1.0F - recover;
-    sample.right_hand =
-        lerp(add(contact_rear, {0.0F, 0.01F, 0.04F}), start_rear, recover);
+  if (inputs.kind == HumanoidWeaponAttackKind::SpearThrustFromHold) {
+    float const level = shoulder - 0.35F * std::clamp(inputs.hold_depth, 0.0F, 1.0F);
+    PoseVec3 const start{0.25F, level + 0.03F, 0.30F};
+    PoseVec3 const drawn{0.27F, level + 0.05F, 0.055F};
+    PoseVec3 const through{0.18F, level - 0.02F, 0.635F};
+    sample.right_hand = lerp(lerp(start, drawn, chamber), through, extension);
+    sample.shoulder_r_z_delta = 0.15F * drive - 0.05F * chamber;
+    sample.shoulder_l_z_delta = 0.035F * drive + 0.018F * chamber;
+    sample.shoulder_r_y_delta = -0.023F * drive;
+    sample.neck_z_delta = 0.055F * drive;
+    sample.head_z_delta = 0.044F * drive;
+    sample.spear_grip = {
+        normalize(
+            lerp(spear_braced_direction(), spear_direction_for_thrust(phase), drive)),
+        -0.16F - 0.095F * extension};
+    return sample;
   }
 
-  float const forward_commit = 0.15F * drive - 0.05F * chamber;
-  float const rear_shoulder_drive = 0.100F * drive - 0.055F * chamber;
-  sample.shoulder_r_z_delta += forward_commit + rear_shoulder_drive;
-  sample.shoulder_l_z_delta += forward_commit - rear_shoulder_drive * 0.60F;
-  sample.shoulder_r_x_delta -= 0.028F * drive - 0.018F * chamber;
-  sample.shoulder_l_x_delta -= 0.020F * drive;
-  sample.neck_z_delta += forward_commit * 0.82F;
-  sample.head_z_delta += forward_commit * 0.74F;
-  sample.pelvis_z_delta += forward_commit * 0.74F;
-  sample.pelvis_x_delta -= 0.022F * drive - 0.014F * chamber;
-  sample.pelvis_y_delta -= 0.050F * drive + 0.020F * chamber;
-  sample.hip_twist = 0.16F * drive - 0.10F * chamber;
+  struct Line {
+    float height;
+    float pitch;
+    float sink;
+  };
+  constexpr std::array lines{Line{0.0F, 0.0F, 0.0F},
+                             Line{-0.12F, -0.09F, 0.045F},
+                             Line{0.12F, 0.075F, -0.008F}};
+  auto const line = lines[inputs.variant % lines.size()];
+  PoseVec3 const start{0.27F, shoulder - 0.15F + line.height * 0.45F, 0.20F};
+  PoseVec3 const drawn{0.22F, shoulder - 0.39F + line.height, -0.075F};
+  PoseVec3 const through{0.10F, shoulder - 0.21F + line.height, 0.495F};
+  sample.right_hand = lerp(lerp(start, drawn, chamber), through, extension);
+
+  float const lean = 0.17F * drive - 0.055F * chamber;
+  float const turn = 0.13F * drive - 0.052F * chamber;
+  float const sink = line.sink * drive;
+  sample.shoulder_r_z_delta = lean + turn;
+  sample.shoulder_l_z_delta = lean - turn * 0.35F;
+  sample.shoulder_r_x_delta = 0.018F * chamber - 0.035F * drive;
+  sample.shoulder_l_x_delta = 0.025F * drive;
+  sample.shoulder_l_y_delta = -sink * 0.6F;
+  sample.shoulder_r_y_delta = -sink * 0.6F;
+  sample.neck_z_delta = lean * 0.82F;
+  sample.neck_y_delta = -sink * 0.5F;
+  sample.head_z_delta = lean * 0.74F;
+  sample.head_y_delta = -sink * 0.4F;
+  sample.pelvis_z_delta = lean * 0.74F;
+  sample.pelvis_x_delta = 0.014F * chamber - 0.022F * drive;
+  sample.pelvis_y_delta = -0.058F * drive - 0.025F * chamber - sink;
+  sample.hip_twist = 0.19F * drive - 0.10F * chamber;
   plant_lead_foot(sample, phase, 0.18F, 0.42F, 0.66F, 0.035F, 0.20F);
-  sample.foot_pitch_l_delta -= 0.18F * drive;
-
-  if (crouch > 0.001F || crouch < -0.001F) {
-    float const sink = crouch * drive;
-    sample.pelvis_y_delta -= sink;
-    sample.shoulder_l_y_delta -= sink * 0.6F;
-    sample.shoulder_r_y_delta -= sink * 0.6F;
-    sample.neck_y_delta -= sink * 0.5F;
-    sample.head_y_delta -= sink * 0.4F;
-  }
-
-  sample.use_offhand_spear_grip = true;
-  PoseVec3 shaft = resolve_humanoid_spear_direction({
-      .is_attacking = true,
-      .is_melee = true,
-      .attack_phase = phase,
-  });
-
-  shaft = normalize({shaft.x, shaft.y + pitch, shaft.z});
-  sample.offhand_spear_direction = shaft;
-
-  sample.offhand_along_offset = 0.36F;
-  sample.offhand_y_drop = 0.0F;
-  sample.offhand_lateral_offset = 0.0F;
-
-  sample.left_hand = add(sample.right_hand, scale(shaft, sample.offhand_along_offset));
+  sample.foot_pitch_l_delta = -0.18F * drive;
+  PoseVec3 shaft = spear_direction_for_thrust(phase);
+  shaft.y += line.pitch;
+  sample.spear_grip = {normalize(shaft), 0.36F};
   return sample;
 }
 
@@ -305,555 +278,105 @@ void apply_sword_body_drive(HumanoidWeaponAttackPoseSample& sample,
   sample.knee_r_z_delta += 0.24F * weight_shift;
 }
 
+struct SwordKey {
+  float phase;
+  // Offsets from the shoulder line and a direction in body space.
+  PoseVec3 grip;
+  PoseVec3 blade;
+};
+
+// The elbow leads the point out of the chamber. Each edge passes through
+// the centre line at contact, then travels past it before the wrist turns.
+constexpr std::array<SwordKey, 8> k_forehand{{
+    {0.00F, {0.24F, -0.02F, 0.21F}, {0.12F, 0.87F, 0.48F}},
+    {0.18F, {0.43F, 0.10F, -0.11F}, {0.50F, 0.75F, -0.43F}},
+    {0.32F, {0.50F, 0.22F, 0.02F}, {0.72F, 0.65F, -0.25F}},
+    {0.42F, {0.26F, 0.11F, 0.32F}, {0.16F, 0.79F, 0.52F}},
+    {0.50F, {0.15F, -0.13F, 0.70F}, {-0.20F, -0.05F, 0.98F}},
+    {0.64F, {-0.07F, -0.36F, 0.62F}, {-0.77F, -0.42F, 0.48F}},
+    {0.84F, {0.15F, -0.26F, 0.36F}, {-0.24F, 0.22F, 0.94F}},
+    {1.00F, {0.24F, -0.02F, 0.21F}, {0.12F, 0.87F, 0.48F}},
+}};
+
+// A backhand starts in front of the chest so the hilt clears the shield.
+constexpr std::array<SwordKey, 8> k_backhand{{
+    k_forehand.front(),
+    {0.16F, {0.09F, -0.14F, 0.32F}, {-0.58F, 0.69F, 0.44F}},
+    {0.29F, {-0.05F, -0.08F, 0.39F}, {-0.88F, 0.13F, 0.47F}},
+    {0.41F, {-0.02F, -0.16F, 0.54F}, {-0.69F, -0.04F, 0.72F}},
+    {0.50F, {0.12F, -0.11F, 0.59F}, {-0.12F, 0.08F, 0.99F}},
+    {0.63F, {0.53F, 0.05F, 0.43F}, {0.80F, 0.31F, 0.52F}},
+    {0.81F, {0.40F, 0.01F, 0.17F}, {0.58F, 0.75F, 0.32F}},
+    k_forehand.back(),
+}};
+
+constexpr std::array<SwordKey, 8> k_overhand{{
+    k_forehand.front(),
+    {0.20F, {0.34F, 0.26F, -0.10F}, {0.38F, 0.83F, -0.41F}},
+    {0.34F, {0.30F, 0.48F, 0.04F}, {0.10F, 0.62F, -0.78F}},
+    {0.43F, {0.22F, 0.31F, 0.50F}, {0.02F, 0.88F, 0.46F}},
+    {0.50F, {0.15F, -0.06F, 0.73F}, {-0.14F, -0.04F, 0.99F}},
+    {0.62F, {0.12F, -0.44F, 0.62F}, {-0.29F, -0.65F, 0.71F}},
+    {0.86F, {0.24F, -0.25F, 0.29F}, {-0.09F, 0.06F, 0.99F}},
+    k_forehand.back(),
+}};
+
 [[nodiscard]] auto
 resolve_sword_pose(const HumanoidWeaponAttackPoseInputs& inputs,
                    bool combat_variant) noexcept -> HumanoidWeaponAttackPoseSample {
-  float const attack_phase = std::clamp(inputs.attack_phase, 0.0F, 1.0F);
-  float const reach_scale = clamp_attack_reach_scale(inputs.reach_scale);
-  float const shoulder_y = inputs.shoulder_y;
-  float const waist_y = inputs.waist_y;
-  constexpr float k_strike_right_to_left = 1.0F;
-  constexpr float k_strike_left_to_right = -1.0F;
-
-  PoseVec3 rest_pos = combat_variant ? PoseVec3{0.23F, shoulder_y + 0.02F, 0.20F}
-                                     : PoseVec3{0.21F, shoulder_y + 0.03F, 0.16F};
-  PoseVec3 chamber_pos = combat_variant ? PoseVec3{0.43F, shoulder_y + 0.22F, -0.18F}
-                                        : PoseVec3{0.35F, shoulder_y + 0.18F, -0.10F};
-  PoseVec3 apex_pos = combat_variant ? PoseVec3{0.50F, shoulder_y + 0.34F, -0.06F}
-                                     : PoseVec3{0.39F, shoulder_y + 0.27F, 0.00F};
-  PoseVec3 strike_pos = combat_variant ? PoseVec3{-0.06F, shoulder_y - 0.32F, 1.07F}
-                                       : PoseVec3{0.08F, shoulder_y - 0.30F, 0.90F};
-  PoseVec3 followthrough_pos = combat_variant
-                                   ? PoseVec3{-0.46F, waist_y - 0.14F, 0.98F}
-                                   : PoseVec3{-0.12F, waist_y - 0.08F, 0.74F};
-  PoseVec3 recover_pos =
-      combat_variant ? PoseVec3{0.18F, shoulder_y - 0.01F, 0.30F} : rest_pos;
-
-  PoseVec3 rest_blade{0.12F, 0.86F, 0.50F};
-  PoseVec3 chamber_blade{0.44F, 0.76F, -0.48F};
-  PoseVec3 apex_blade{0.30F, 0.90F, -0.32F};
-  PoseVec3 strike_blade{-0.54F, -0.30F, 0.78F};
-  PoseVec3 followthrough_blade{-0.86F, -0.40F, 0.30F};
-  PoseVec3 recover_blade{0.10F, 0.80F, 0.58F};
-
-  float strike_direction = k_strike_right_to_left;
-  switch (inputs.variant % 3U) {
-  case 1U:
-    chamber_pos = combat_variant ? PoseVec3{-0.28F, shoulder_y + 0.23F, -0.17F}
-                                 : PoseVec3{-0.18F, shoulder_y + 0.20F, -0.10F};
-    apex_pos = combat_variant ? PoseVec3{-0.25F, shoulder_y + 0.35F, -0.05F}
-                              : PoseVec3{-0.16F, shoulder_y + 0.29F, 0.00F};
-    strike_pos = combat_variant ? PoseVec3{0.58F, shoulder_y - 0.30F, 1.04F}
-                                : PoseVec3{0.44F, shoulder_y - 0.28F, 0.86F};
-    followthrough_pos = combat_variant ? PoseVec3{0.79F, waist_y - 0.12F, 0.97F}
-                                       : PoseVec3{0.54F, waist_y - 0.06F, 0.72F};
-    if (combat_variant) {
-      recover_pos = {0.28F, shoulder_y - 0.02F, 0.32F};
-    }
-    chamber_blade = {-0.44F, 0.76F, -0.48F};
-    apex_blade = {-0.30F, 0.90F, -0.32F};
-    strike_blade = {0.54F, -0.30F, 0.78F};
-    followthrough_blade = {0.86F, -0.40F, 0.30F};
-    strike_direction = k_strike_left_to_right;
-    break;
-  case 2U:
-    chamber_pos = combat_variant ? PoseVec3{0.36F, shoulder_y + 0.33F, -0.20F}
-                                 : PoseVec3{0.42F, shoulder_y + 0.10F, -0.12F};
-    apex_pos = combat_variant ? PoseVec3{0.41F, shoulder_y + 0.39F, -0.06F}
-                              : PoseVec3{0.46F, shoulder_y + 0.12F, -0.02F};
-    strike_pos = combat_variant ? PoseVec3{-0.12F, waist_y - 0.14F, 1.12F}
-                                : PoseVec3{-0.02F, shoulder_y - 0.24F, 0.94F};
-    followthrough_pos = combat_variant ? PoseVec3{-0.40F, waist_y - 0.22F, 1.01F}
-                                       : PoseVec3{-0.22F, shoulder_y - 0.30F, 0.80F};
-    if (combat_variant) {
-      recover_pos = {0.14F, shoulder_y - 0.04F, 0.34F};
-    }
-    chamber_blade = {0.10F, 0.96F, -0.26F};
-    apex_blade = {0.04F, 0.99F, -0.12F};
-    strike_blade = {-0.06F, -0.46F, 0.89F};
-    followthrough_blade = {-0.12F, -0.74F, 0.66F};
-    break;
-  default:
-    break;
-  }
-
-  float const emphasis = std::max(1.0F, inputs.attack_emphasis);
-  float const amplified_weight = emphasis - 1.0F;
-  float const finisher_bonus = inputs.finisher_attack ? 1.0F : 0.0F;
-  if (amplified_weight > 0.001F || finisher_bonus > 0.0F) {
-    float const chamber_pull = (combat_variant ? 0.08F : 0.06F) +
-                               (combat_variant ? 0.08F : 0.06F) * amplified_weight +
-                               (combat_variant ? 0.05F : 0.04F) * finisher_bonus;
-    float const apex_lift = (combat_variant ? 0.08F : 0.06F) +
-                            (combat_variant ? 0.10F : 0.08F) * amplified_weight +
-                            (combat_variant ? 0.06F : 0.05F) * finisher_bonus;
-    float const strike_drive = (combat_variant ? 0.14F : 0.10F) +
-                               (combat_variant ? 0.16F : 0.12F) * amplified_weight +
-                               (combat_variant ? 0.12F : 0.10F) * finisher_bonus;
-    float const followthrough_drive =
-        (combat_variant ? 0.12F : 0.08F) +
-        (combat_variant ? 0.14F : 0.12F) * amplified_weight +
-        (combat_variant ? 0.12F : 0.10F) * finisher_bonus;
-
-    rest_pos = add(rest_pos,
-                   {0.00F, 0.00F, (combat_variant ? 0.03F : 0.02F) * amplified_weight});
-    chamber_pos =
-        add(chamber_pos,
-            {0.10F * strike_direction * chamber_pull +
-                 (combat_variant ? 0.02F * strike_direction * chamber_pull : 0.0F),
-             (combat_variant ? 0.08F : 0.06F) * chamber_pull,
-             (combat_variant ? -0.64F : -0.55F) * chamber_pull});
-    apex_pos = add(apex_pos,
-                   {(combat_variant ? 0.08F : 0.06F) * strike_direction * chamber_pull,
-                    (combat_variant ? 0.10F : 0.08F) * apex_lift,
-                    (combat_variant ? -0.22F : -0.18F) * chamber_pull});
-    strike_pos =
-        add(strike_pos,
-            {(combat_variant ? -0.24F : -0.20F) * strike_direction * strike_drive,
-             (combat_variant ? -0.14F : -0.12F) * strike_drive,
-             (combat_variant ? 0.62F : 0.55F) * strike_drive});
-    followthrough_pos = add(
-        followthrough_pos,
-        {(combat_variant ? -0.30F : -0.26F) * strike_direction * followthrough_drive,
-         (combat_variant ? -0.12F : -0.08F) * followthrough_drive,
-         (combat_variant ? 0.48F : 0.44F) * followthrough_drive});
-  }
-
-  strike_pos.z *= reach_scale;
-  followthrough_pos.z *= reach_scale;
-  if (combat_variant) {
-    recover_pos.z = std::lerp(rest_pos.z, recover_pos.z, reach_scale);
-  }
-
-  struct Key {
-    float phase;
-    PoseVec3 hand, offhand, blade;
-    float twist, lean, shoulder, step;
+  constexpr std::array strokes{&k_forehand, &k_backhand, &k_overhand};
+  auto const variant = inputs.variant % strokes.size();
+  auto const& keys = *strokes[variant];
+  float const phase = std::clamp(inputs.attack_phase, 0.0F, 1.0F);
+  auto vector = [&](PoseVec3 SwordKey::*member) {
+    auto channel = [&](float PoseVec3::*axis) {
+      return sample_pose_channel(
+          keys, phase, [&](const SwordKey& key) { return (key.*member).*axis; });
+    };
+    return PoseVec3{
+        channel(&PoseVec3::x), channel(&PoseVec3::y), channel(&PoseVec3::z)};
   };
 
-  PoseVec3 const offhand_guard{-0.29F, shoulder_y - 0.15F, 0.30F};
-  PoseVec3 const offhand_loaded = strike_direction > 0.0F
-                                      ? PoseVec3{-0.23F, shoulder_y - 0.11F, 0.37F}
-                                      : PoseVec3{-0.34F, shoulder_y - 0.14F, 0.27F};
-  PoseVec3 const offhand_contact = strike_direction > 0.0F
-                                       ? PoseVec3{-0.34F, shoulder_y - 0.18F, 0.31F}
-                                       : PoseVec3{-0.23F, shoulder_y - 0.12F, 0.38F};
-  PoseVec3 const offhand_follow = strike_direction > 0.0F
-                                      ? PoseVec3{-0.35F, shoulder_y - 0.19F, 0.29F}
-                                      : PoseVec3{-0.25F, shoulder_y - 0.13F, 0.36F};
-  float const drive = combat_variant ? 1.0F : 0.85F;
+  bool const reverse = variant == 1U;
+  float const direction = reverse ? -1.0F : 1.0F;
+  float const drive = combat_variant ? 1.0F : 0.80F;
+  float const emphasis = std::max(0.0F, inputs.attack_emphasis - 1.0F);
+  float const finish = inputs.finisher_attack ? 1.0F : 0.0F;
+  float const coil = smoothstep(phase / 0.23F) - smoothstep((phase - 0.27F) / 0.18F);
+  float const cut =
+      smoothstep((phase - 0.30F) / 0.19F) - smoothstep((phase - 0.59F) / 0.32F);
+  float const step =
+      smoothstep((phase - 0.25F) / 0.22F) - smoothstep((phase - 0.61F) / 0.34F);
+  float const power = 0.12F * emphasis + 0.06F * finish;
+  PoseVec3 hand = lerp(keys.front().grip, vector(&SwordKey::grip), drive);
+  hand.y += inputs.shoulder_y + power * (coil - cut * 0.35F);
+  hand.z = hand.z * clamp_attack_reach_scale(inputs.reach_scale) + power * (cut - coil);
 
-  std::array const keys{Key{0.00F, rest_pos, offhand_guard, rest_blade, 0, 0, 0, 0},
-                        Key{0.18F,
-                            chamber_pos,
-                            offhand_loaded,
-                            chamber_blade,
-                            -0.12F,
-                            -0.03F,
-                            0.07F,
-                            0.0F},
-                        Key{combat_variant ? 0.32F : 0.34F,
-                            apex_pos,
-                            offhand_loaded,
-                            apex_blade,
-                            -0.14F,
-                            0.02F,
-                            0.11F,
-                            0.0F},
-                        Key{0.54F,
-                            strike_pos,
-                            offhand_contact,
-                            strike_blade,
-                            0.19F,
-                            0.14F,
-                            -0.12F,
-                            0.20F},
-                        Key{0.70F,
-                            followthrough_pos,
-                            offhand_follow,
-                            followthrough_blade,
-                            0.14F,
-                            0.11F,
-                            -0.06F,
-                            0.20F},
-                        Key{0.90F,
-                            recover_pos,
-                            offhand_guard,
-                            recover_blade,
-                            0.04F,
-                            0.04F,
-                            -0.02F,
-                            0.04F},
-                        Key{1.00F, rest_pos, offhand_guard, rest_blade, 0, 0, 0, 0}};
-  auto channel = [&](auto member) {
-    return sample_pose_channel(keys, attack_phase, member);
-  };
-  auto vector = [&](PoseVec3 Key::*member) {
-    return PoseVec3{channel([&](auto const& key) { return (key.*member).x; }),
-                    channel([&](auto const& key) { return (key.*member).y; }),
-                    channel([&](auto const& key) { return (key.*member).z; })};
-  };
+  // The shield leads while the sword loads, then covers the exposed side.
+  PoseVec3 const guard{-0.30F, inputs.shoulder_y - 0.15F, 0.33F};
+  PoseVec3 const loaded = reverse ? PoseVec3{-0.40F, inputs.shoulder_y - 0.19F, 0.26F}
+                                  : PoseVec3{-0.24F, inputs.shoulder_y - 0.11F, 0.39F};
+  PoseVec3 const cover = reverse ? PoseVec3{-0.27F, inputs.shoulder_y - 0.13F, 0.38F}
+                                 : PoseVec3{-0.38F, inputs.shoulder_y - 0.18F, 0.28F};
   HumanoidWeaponAttackPoseSample sample{};
-  sample.right_hand = vector(&Key::hand);
-  sample.left_hand = vector(&Key::offhand);
-  sample.blade_direction = normalize(vector(&Key::blade));
-  float const torso_twist =
-      channel([](auto const& k) { return k.twist; }) * strike_direction * drive;
-  float const forward_lean = channel([](auto const& k) { return k.lean; }) * drive;
-  float const shoulder_rotation =
-      channel([](auto const& k) { return k.shoulder; }) * drive;
-  float const weight_shift = channel([](auto const& k) { return k.step; }) * drive;
+  sample.right_hand = hand;
+  auto const ready = lerp(guard, loaded, smoothstep(phase / 0.23F));
+  auto const braced = lerp(ready, cover, smoothstep((phase - 0.24F) / 0.25F));
+  sample.left_hand = lerp(braced, guard, smoothstep((phase - 0.60F) / 0.32F));
+  sample.blade_direction = normalize(vector(&SwordKey::blade));
   sample.has_blade_direction = true;
+
+  float const turn = reverse ? 0.10F : 0.16F;
   apply_sword_body_drive(sample,
-                         attack_phase,
-                         torso_twist,
-                         forward_lean,
-                         shoulder_rotation,
-                         weight_shift,
-                         strike_direction,
-                         amplified_weight,
-                         finisher_bonus,
+                         phase,
+                         direction * drive * (turn * cut - 0.128F * coil),
+                         drive * (0.15F * step - 0.026F * coil),
+                         drive * (0.055F * cut - 0.07F * coil),
+                         drive * 0.20F * step,
+                         direction,
+                         emphasis,
+                         finish,
                          combat_variant);
-  return sample;
-}
-
-[[maybe_unused, nodiscard]] auto
-resolve_spear_pose(const HumanoidWeaponAttackPoseInputs& inputs) noexcept
-    -> HumanoidWeaponAttackPoseSample {
-  float const attack_phase = std::clamp(inputs.attack_phase, 0.0F, 1.0F);
-  float const shoulder_y = inputs.shoulder_y;
-  constexpr float k_thrust_high = 1.0F;
-  constexpr float k_thrust_middle = 0.0F;
-  constexpr float k_thrust_low = -1.0F;
-
-  PoseVec3 const guard_pos{0.30F, shoulder_y + 0.02F, 0.30F};
-  PoseVec3 chamber_pos{0.32F, shoulder_y + 0.05F, 0.02F};
-  PoseVec3 thrust_pos{0.27F, shoulder_y + 0.01F, 0.64F};
-  PoseVec3 extended_pos{0.24F, shoulder_y + 0.03F, 0.72F};
-  PoseVec3 recover_pos{0.29F, shoulder_y + 0.01F, 0.40F};
-  float thrust_height = k_thrust_middle;
-  float crouch_amount = 0.0F;
-
-  switch (inputs.variant % 3U) {
-  case 1U:
-    chamber_pos = {0.31F, shoulder_y + 0.04F, 0.03F};
-    thrust_pos = {0.25F, shoulder_y - 0.05F, 0.62F};
-    extended_pos = {0.22F, shoulder_y - 0.03F, 0.70F};
-    recover_pos = {0.28F, shoulder_y - 0.04F, 0.38F};
-    thrust_height = k_thrust_low;
-    crouch_amount = 0.03F;
-    break;
-  case 2U:
-    chamber_pos = {0.33F, shoulder_y + 0.04F, 0.04F};
-    thrust_pos = {0.28F, shoulder_y + 0.06F, 0.62F};
-    extended_pos = {0.25F, shoulder_y + 0.09F, 0.70F};
-    thrust_height = k_thrust_high;
-    break;
-  default:
-    break;
-  }
-
-  HumanoidWeaponAttackPoseSample sample{};
-  float forward_lean = 0.0F;
-  float torso_twist = 0.0F;
-  float shoulder_drop = 0.0F;
-  float step_forward = 0.0F;
-  float hip_rotation = 0.0F;
-  float crouch_factor = 0.0F;
-
-  if (attack_phase < 0.20F) {
-    float const t = ease_in_out_cubic(attack_phase / 0.20F);
-    sample.right_hand = lerp(guard_pos, chamber_pos, t);
-    sample.left_hand = {-0.08F, shoulder_y - 0.04F, 0.22F * (1.0F - t) + 0.06F * t};
-    torso_twist = -0.04F * t;
-    hip_rotation = -0.02F * t;
-    forward_lean = -0.015F * t;
-    crouch_factor = crouch_amount * t;
-  } else if (attack_phase < 0.30F) {
-    sample.right_hand = chamber_pos;
-    sample.left_hand = {-0.08F, shoulder_y - 0.04F, 0.06F};
-    torso_twist = -0.04F;
-    hip_rotation = -0.02F;
-    forward_lean = -0.015F;
-    crouch_factor = crouch_amount;
-  } else if (attack_phase < 0.50F) {
-    float const t = (attack_phase - 0.30F) / 0.20F;
-    float const power_t = t * t * t;
-    sample.right_hand = lerp(chamber_pos, thrust_pos, power_t);
-    sample.left_hand = {-0.08F + 0.06F * power_t,
-                        shoulder_y - 0.04F + 0.02F * power_t,
-                        0.06F + 0.50F * power_t};
-    torso_twist = -0.04F + 0.09F * power_t;
-    hip_rotation = -0.02F + 0.05F * power_t;
-    forward_lean = -0.015F + 0.065F * power_t;
-    shoulder_drop = 0.02F * power_t;
-    step_forward = 0.04F * power_t;
-    crouch_factor = crouch_amount * (1.0F - power_t * 0.3F);
-    if (thrust_height < 0.0F) {
-      crouch_factor += 0.025F * power_t;
-    } else if (thrust_height > 0.0F) {
-      crouch_factor += 0.01F * power_t;
-    }
-  } else if (attack_phase < 0.66F) {
-    float const t = smoothstep((attack_phase - 0.50F) / 0.16F);
-    sample.right_hand = lerp(thrust_pos, extended_pos, t);
-    sample.left_hand = {-0.02F, shoulder_y - 0.02F, 0.56F + 0.10F * t};
-    torso_twist = 0.05F;
-    hip_rotation = 0.03F;
-    forward_lean = 0.05F + 0.01F * t;
-    shoulder_drop = 0.02F;
-    step_forward = 0.04F + 0.01F * t;
-    crouch_factor = crouch_amount * 0.7F;
-  } else if (attack_phase < 0.84F) {
-    float const t = ease_in_out_cubic((attack_phase - 0.66F) / 0.18F);
-    sample.right_hand = lerp(extended_pos, recover_pos, t);
-    sample.left_hand = {-0.02F * (1.0F - t) - 0.08F * t,
-                        shoulder_y - 0.02F * (1.0F - t) - 0.05F * t,
-                        0.66F * (1.0F - t) + 0.38F * t};
-    torso_twist = 0.05F * (1.0F - t);
-    hip_rotation = 0.03F * (1.0F - t);
-    forward_lean = 0.06F * (1.0F - t) + 0.015F * t;
-    shoulder_drop = 0.02F * (1.0F - t);
-    step_forward = 0.05F * (1.0F - t * 0.5F);
-    crouch_factor = crouch_amount * 0.7F * (1.0F - t);
-  } else {
-    float const t = ease_out((attack_phase - 0.84F) / 0.16F);
-    sample.right_hand = lerp(recover_pos, guard_pos, t);
-    sample.left_hand = {-0.08F,
-                        shoulder_y - 0.05F * (1.0F - t) - 0.02F * t,
-                        0.38F * (1.0F - t) + 0.22F * t};
-    forward_lean = 0.015F * (1.0F - t);
-    step_forward = 0.025F * (1.0F - t);
-  }
-
-  sample.shoulder_r_z_delta += torso_twist;
-  sample.shoulder_l_z_delta -= torso_twist * 0.4F;
-  sample.pelvis_z_delta += hip_rotation * 0.5F;
-  sample.shoulder_l_z_delta += forward_lean;
-  sample.shoulder_r_z_delta += forward_lean;
-  sample.neck_z_delta += forward_lean * 0.85F;
-  sample.head_z_delta += forward_lean * 0.7F;
-  sample.shoulder_r_y_delta -= shoulder_drop;
-  sample.shoulder_l_y_delta -= shoulder_drop * 0.3F;
-  sample.foot_r_z_delta += step_forward;
-  sample.knee_r_z_delta += step_forward * 0.6F;
-  sample.foot_l_z_delta -= step_forward * 0.15F;
-
-  if (crouch_factor > 0.001F) {
-    sample.pelvis_y_delta -= crouch_factor;
-    sample.shoulder_l_y_delta -= crouch_factor * 0.6F;
-    sample.shoulder_r_y_delta -= crouch_factor * 0.6F;
-    sample.neck_y_delta -= crouch_factor * 0.5F;
-    sample.head_y_delta -= crouch_factor * 0.4F;
-  }
-
-  float const thrust_drive =
-      std::sin(std::clamp((attack_phase - 0.22F) / 0.64F, 0.0F, 1.0F) *
-               std::numbers::pi_v<float>);
-  float const height_abs = std::abs(thrust_height);
-  float const pelvis_drop =
-      thrust_drive * (0.006F + 0.008F * height_abs + 0.012F * crouch_amount);
-  float const pelvis_drive =
-      thrust_drive * (0.010F + 0.012F * height_abs + 0.015F * crouch_amount);
-  float const head_drive =
-      thrust_drive * (0.006F + 0.008F * height_abs + 0.008F * crouch_amount);
-  sample.pelvis_y_delta -= pelvis_drop;
-  sample.pelvis_z_delta += pelvis_drive;
-  sample.neck_y_delta -= pelvis_drop * 0.18F;
-  sample.neck_z_delta += head_drive * 0.42F;
-  sample.head_y_delta -= pelvis_drop * 0.28F;
-  sample.head_z_delta += head_drive;
-
-  float const thrust_extent = spear_grip_extension(attack_phase);
-  sample.use_offhand_spear_grip = true;
-  sample.offhand_spear_direction = resolve_humanoid_spear_direction({
-      .is_attacking = true,
-      .is_melee = true,
-      .attack_phase = attack_phase,
-  });
-  sample.offhand_along_offset = -0.08F - 0.20F * thrust_extent;
-  sample.offhand_y_drop = 0.005F + 0.045F * thrust_extent;
-  sample.offhand_lateral_offset = -0.05F;
-  return sample;
-}
-
-[[nodiscard]] auto
-resolve_classic_spear_pose(const HumanoidWeaponAttackPoseInputs& inputs,
-                           bool from_hold) noexcept -> HumanoidWeaponAttackPoseSample {
-  if (!from_hold) {
-    return resolve_infantry_spear_thrust_pose(inputs);
-  }
-  float const attack_phase = std::clamp(inputs.attack_phase, 0.0F, 1.0F);
-  float const hold_depth = std::clamp(inputs.hold_depth, 0.0F, 1.0F);
-  float const shoulder_y = inputs.shoulder_y;
-  float const height_offset = from_hold ? -hold_depth * 0.35F : 0.0F;
-
-  PoseVec3 const guard_pos =
-      from_hold ? PoseVec3{0.22F, shoulder_y + height_offset + 0.03F, 0.30F}
-                : PoseVec3{0.30F, shoulder_y + 0.03F, 0.30F};
-  PoseVec3 const chamber_pos =
-      from_hold ? PoseVec3{0.28F, shoulder_y + height_offset + 0.05F, 0.06F}
-                : PoseVec3{0.32F, shoulder_y + 0.05F, 0.04F};
-  PoseVec3 const thrust_pos =
-      from_hold ? PoseVec3{0.24F, shoulder_y + height_offset - 0.02F, 0.58F}
-                : PoseVec3{0.28F, shoulder_y + 0.03F, 0.60F};
-  PoseVec3 const extended_pos =
-      from_hold ? PoseVec3{0.22F, shoulder_y + height_offset + 0.01F, 0.64F}
-                : PoseVec3{0.25F, shoulder_y + 0.07F, 0.66F};
-  PoseVec3 const recover_pos =
-      from_hold ? PoseVec3{0.24F, shoulder_y + height_offset + 0.01F, 0.40F}
-                : PoseVec3{0.30F, shoulder_y + 0.02F, 0.40F};
-
-  HumanoidWeaponAttackPoseSample sample{};
-  float forward_lean = 0.0F;
-  float torso_twist = 0.0F;
-  float shoulder_drop = 0.0F;
-  float shoulder_extension = 0.0F;
-  float step_forward = 0.0F;
-  float hip_rotation = 0.0F;
-
-  if (from_hold) {
-    if (attack_phase < 0.15F) {
-      float const t = attack_phase / 0.15F;
-      float const ease_t = t * t;
-      sample.right_hand = lerp(guard_pos, chamber_pos, ease_t);
-      sample.left_hand = {-0.06F,
-                          shoulder_y + height_offset - 0.03F,
-                          0.28F * (1.0F - ease_t) + 0.10F * ease_t};
-      torso_twist = -0.04F * ease_t;
-    } else if (attack_phase < 0.22F) {
-      sample.right_hand = chamber_pos;
-      sample.left_hand = {-0.06F, shoulder_y + height_offset - 0.03F, 0.10F};
-      torso_twist = -0.04F;
-    } else if (attack_phase < 0.42F) {
-      float const t = (attack_phase - 0.22F) / 0.20F;
-      float const power_t = t * t * t;
-      sample.right_hand = lerp(chamber_pos, thrust_pos, power_t);
-      sample.left_hand = {-0.06F + 0.05F * power_t,
-                          shoulder_y + height_offset - 0.03F + 0.01F * power_t,
-                          0.10F + 0.48F * power_t};
-      torso_twist = -0.04F + 0.10F * power_t;
-      forward_lean = 0.04F * power_t;
-      shoulder_extension = 0.025F * power_t;
-    } else if (attack_phase < 0.55F) {
-      float const t = smoothstep((attack_phase - 0.42F) / 0.13F);
-      sample.right_hand = lerp(thrust_pos, extended_pos, t);
-      sample.left_hand = {
-          -0.01F, shoulder_y + height_offset - 0.02F, 0.58F + 0.08F * t};
-      torso_twist = 0.06F;
-      forward_lean = 0.04F + 0.01F * t;
-      shoulder_extension = 0.025F + 0.01F * t;
-    } else if (attack_phase < 0.75F) {
-      float const t = smoothstep((attack_phase - 0.55F) / 0.20F);
-      sample.right_hand = lerp(extended_pos, recover_pos, t);
-      sample.left_hand = {-0.01F * (1.0F - t) - 0.05F * t,
-                          shoulder_y + height_offset - 0.02F * (1.0F - t) - 0.04F * t,
-                          0.66F * (1.0F - t) + 0.40F * t};
-      torso_twist = 0.06F * (1.0F - t);
-      forward_lean = 0.05F * (1.0F - t) + 0.015F * t;
-      shoulder_extension = 0.035F * (1.0F - t);
-    } else {
-      float const t = ease_out((attack_phase - 0.75F) / 0.25F);
-      sample.right_hand = lerp(recover_pos, guard_pos, t);
-      sample.left_hand = {-0.05F - 0.01F * t,
-                          shoulder_y + height_offset - 0.04F * (1.0F - t) - 0.03F * t,
-                          0.40F * (1.0F - t) + 0.28F * t};
-      forward_lean = 0.015F * (1.0F - t);
-    }
-
-    sample.shoulder_r_z_delta += torso_twist + shoulder_extension;
-    sample.shoulder_l_z_delta -= torso_twist * 0.3F;
-    sample.shoulder_r_y_delta -= shoulder_extension * 0.3F;
-    sample.shoulder_l_z_delta += forward_lean;
-    sample.shoulder_r_z_delta += forward_lean;
-    sample.neck_z_delta += forward_lean * 0.9F;
-    sample.head_z_delta += forward_lean * 0.75F;
-
-    float const thrust_extent = spear_grip_extension(attack_phase);
-    sample.offhand_along_offset = -0.08F - 0.18F * thrust_extent;
-    sample.offhand_y_drop = 0.005F + 0.045F * thrust_extent;
-  } else {
-    if (attack_phase < 0.18F) {
-      float const t = ease_in_out_cubic(attack_phase / 0.18F);
-      sample.right_hand = lerp(guard_pos, chamber_pos, t);
-      sample.left_hand = {-0.08F, shoulder_y - 0.04F, 0.22F * (1.0F - t) + 0.06F * t};
-      torso_twist = -0.04F * t;
-      hip_rotation = -0.02F * t;
-      forward_lean = -0.015F * t;
-    } else if (attack_phase < 0.28F) {
-      float const t = (attack_phase - 0.18F) / 0.10F;
-      sample.right_hand = chamber_pos;
-      sample.left_hand = {-0.08F, shoulder_y - 0.04F, 0.06F};
-      torso_twist = -0.04F;
-      hip_rotation = -0.02F;
-      forward_lean = -0.015F - 0.005F * t;
-    } else if (attack_phase < 0.48F) {
-      float const t = (attack_phase - 0.28F) / 0.20F;
-      float const power_t = t * t * t;
-      sample.right_hand = lerp(chamber_pos, thrust_pos, power_t);
-      sample.left_hand = {-0.08F + 0.06F * power_t,
-                          shoulder_y - 0.04F + 0.02F * power_t,
-                          0.06F + 0.50F * power_t};
-      torso_twist = -0.04F + 0.09F * power_t;
-      hip_rotation = -0.02F + 0.05F * power_t;
-      forward_lean = -0.02F + 0.07F * power_t;
-      shoulder_drop = 0.02F * power_t;
-      step_forward = 0.04F * power_t;
-    } else if (attack_phase < 0.60F) {
-      float const t = ease_out((attack_phase - 0.48F) / 0.12F);
-      sample.right_hand = lerp(thrust_pos, extended_pos, t);
-      sample.left_hand = {-0.02F, shoulder_y - 0.02F, 0.56F + 0.10F * t};
-      torso_twist = 0.05F;
-      hip_rotation = 0.03F;
-      forward_lean = 0.05F + 0.01F * t;
-      shoulder_drop = 0.02F;
-      step_forward = 0.04F + 0.01F * t;
-    } else if (attack_phase < 0.78F) {
-      float const t = ease_out((attack_phase - 0.60F) / 0.18F);
-      sample.right_hand = lerp(extended_pos, recover_pos, t);
-      sample.left_hand = {-0.02F * (1.0F - t) - 0.08F * t,
-                          shoulder_y - 0.02F * (1.0F - t) - 0.05F * t,
-                          0.66F * (1.0F - t) + 0.38F * t};
-      torso_twist = 0.05F * (1.0F - t);
-      hip_rotation = 0.03F * (1.0F - t);
-      forward_lean = 0.06F * (1.0F - t) + 0.015F * t;
-      shoulder_drop = 0.02F * (1.0F - t);
-      step_forward = 0.05F * (1.0F - t * 0.5F);
-    } else {
-      float const t = ease_out((attack_phase - 0.78F) / 0.22F);
-      sample.right_hand = lerp(recover_pos, guard_pos, t);
-      sample.left_hand = {-0.08F,
-                          shoulder_y - 0.05F * (1.0F - t) - 0.02F * t,
-                          0.38F * (1.0F - t) + 0.22F * t};
-      forward_lean = 0.015F * (1.0F - t);
-      step_forward = 0.025F * (1.0F - t);
-    }
-
-    sample.shoulder_r_z_delta += torso_twist;
-    sample.shoulder_l_z_delta -= torso_twist * 0.4F;
-    sample.pelvis_z_delta += hip_rotation * 0.5F;
-    sample.shoulder_l_z_delta += forward_lean;
-    sample.shoulder_r_z_delta += forward_lean;
-    sample.neck_z_delta += forward_lean * 0.85F;
-    sample.head_z_delta += forward_lean * 0.7F;
-    sample.shoulder_r_y_delta -= shoulder_drop;
-    sample.shoulder_l_y_delta -= shoulder_drop * 0.3F;
-    sample.foot_r_z_delta += step_forward;
-    sample.knee_r_z_delta += step_forward * 0.6F;
-    sample.foot_l_z_delta -= step_forward * 0.15F;
-
-    float const thrust_extent = spear_grip_extension(attack_phase);
-    sample.offhand_along_offset = -0.08F - 0.20F * thrust_extent;
-    sample.offhand_y_drop = 0.005F + 0.045F * thrust_extent;
-  }
-
-  sample.use_offhand_spear_grip = true;
-  sample.offhand_spear_direction = resolve_humanoid_spear_direction({
-      .is_attacking = true,
-      .is_melee = true,
-      .attack_phase = attack_phase,
-  });
-  sample.offhand_lateral_offset = -0.05F;
   return sample;
 }
 
@@ -1133,12 +656,14 @@ auto resolve_humanoid_weapon_attack_pose(
     return resolve_bow_melee_pose(inputs);
   case HumanoidWeaponAttackKind::CombatSwordSlash:
     return resolve_sword_pose(inputs, true);
-  case HumanoidWeaponAttackKind::SpearThrustClassic:
-    return resolve_classic_spear_pose(inputs, false);
   case HumanoidWeaponAttackKind::SpearThrustFromHold:
-    return resolve_classic_spear_pose(inputs, true);
-  case HumanoidWeaponAttackKind::SpearThrust:
-    return resolve_infantry_spear_thrust_pose(inputs);
+  case HumanoidWeaponAttackKind::SpearThrust: {
+    auto sample = resolve_spear_thrust_pose(inputs);
+    sample.left_hand =
+        add(sample.right_hand,
+            scale(sample.spear_grip.direction, sample.spear_grip.spacing));
+    return sample;
+  }
   case HumanoidWeaponAttackKind::BasicMeleeStrike:
     return resolve_basic_melee_pose(inputs);
   case HumanoidWeaponAttackKind::SwordSlash:
@@ -1154,18 +679,16 @@ auto resolve_humanoid_spear_direction(
   if (hold_blend > 0.0F) {
     return normalize(lerp(rest, spear_braced_direction(), hold_blend));
   }
-  if (inputs.is_attacking && inputs.is_melee) {
-    if (inputs.authored_move != CommanderSpearMove::None) {
-      return normalize(
-          resolve_commander_spear_pose(inputs.authored_move, inputs.authored_phase)
-              .spear_dir);
-    }
-    if (inputs.is_mounted) {
-      return mounted_spear_direction_for_thrust(inputs.attack_phase);
-    }
-    return spear_direction_for_thrust(inputs.attack_phase);
+  if (!inputs.is_attacking || !inputs.is_melee) {
+    return rest;
   }
-  return rest;
+  if (inputs.authored_move != CommanderSpearMove::None) {
+    return normalize(
+        resolve_commander_spear_pose(inputs.authored_move, inputs.authored_phase)
+            .spear_dir);
+  }
+  return inputs.is_mounted ? mounted_spear_direction_for_thrust(inputs.attack_phase)
+                           : spear_direction_for_thrust(inputs.attack_phase);
 }
 
 auto resolve_humanoid_bow_draw_pose(const HumanoidBowDrawPoseInputs& inputs) noexcept
@@ -1693,15 +1216,17 @@ auto resolve_mounted_spear_thrust_pose(
 
   constexpr MountedSeatOffset guard_pos{0.12F, 0.24F, 0.15F};
   constexpr MountedSeatOffset couch_pos{0.02F, 0.24F, 0.10F};
-  constexpr MountedSeatOffset thrust_pos{0.46F, 0.22F, 0.04F};
+  constexpr MountedSeatOffset thrust_pos{0.49F, 0.22F, 0.04F};
   constexpr MountedSeatOffset extended_pos{0.52F, 0.21F, -0.02F};
   constexpr MountedSeatOffset left_rein{0.26F, -0.08F, 0.02F};
 
-  constexpr MountedSeatOffset guard_dir{1.0F, 0.12F, 0.02F};
-  constexpr MountedSeatOffset couch_dir{1.0F, 0.13F, -0.06F};
-  constexpr MountedSeatOffset thrust_dir{1.0F, 0.10F, -0.30F};
-  constexpr MountedSeatOffset extended_dir{1.0F, 0.09F, -0.38F};
+  constexpr MountedSeatOffset guard_dir{1.0F, 0.055F, 0.02F};
+  constexpr MountedSeatOffset couch_dir{1.0F, 0.055F, -0.06F};
+  constexpr MountedSeatOffset thrust_dir{1.0F, 0.012F, -0.30F};
+  constexpr MountedSeatOffset extended_dir{1.0F, 0.006F, -0.38F};
 
+  // Level the point and commit the shoulder before the active window closes.
+  constexpr float contact = 0.44F;
   MountedSpearThrustPoseSample sample{};
   sample.left_hand = left_rein;
 
@@ -1720,8 +1245,8 @@ auto resolve_mounted_spear_thrust_pose(
     sample.forward_lean = 0.04F;
     sample.head_forward_tilt = 0.1F;
     sample.debug_label = "spear_tension";
-  } else if (attack_phase < 0.50F) {
-    float const power_t = smoothstep((attack_phase - 0.30F) / 0.20F);
+  } else if (attack_phase < contact) {
+    float const power_t = smoothstep((attack_phase - 0.30F) / (contact - 0.30F));
     sample.right_hand = lerp(couch_pos, thrust_pos, power_t);
     sample.spear_direction = lerp(couch_dir, thrust_dir, power_t);
     sample.forward_lean = 0.04F + 0.10F * power_t;
@@ -1731,7 +1256,7 @@ auto resolve_mounted_spear_thrust_pose(
     sample.head_forward_tilt = 0.10F + 0.20F * power_t;
     sample.debug_label = "spear_thrust";
   } else if (attack_phase < 0.65F) {
-    float const ease_t = smoothstep((attack_phase - 0.50F) / 0.15F);
+    float const ease_t = smoothstep((attack_phase - contact) / (0.65F - contact));
     sample.right_hand = lerp(thrust_pos, extended_pos, ease_t);
     sample.spear_direction = lerp(thrust_dir, extended_dir, ease_t);
     sample.forward_lean = 0.14F;

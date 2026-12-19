@@ -14,8 +14,14 @@
 #include "game/command/command.h"
 #include "game/command/command_dispatcher.h"
 #include "save/serialization.h"
+#include "systems/combat_system/combat_hit_resolver.h"
+#include "systems/combat_system/combat_utils.h"
+#include "systems/combat_system/damage_application.h"
 #include "systems/combat_system/formation_soldier_walk.h"
+#include "systems/combat_system/threat_alert.h"
 #include "systems/defensive_unit_layout_service.h"
+#include "systems/movement/order_service.h"
+#include "systems/movement/route_follow_system_gate.h"
 #include "systems/nation_loader.h"
 #include "systems/nation_registry.h"
 #include "systems/owner_registry.h"
@@ -180,6 +186,185 @@ TEST_F(DefensiveUnitLayoutTest, TheShellIsPublishedByDegreesAndWholeOnceFormed) 
   EXPECT_FLOAT_EQ(published(), 0.0F)
       << "the order ends at once; the renderer brings the shields down in its "
          "own time, so the simulation keeps no second clock for it";
+}
+
+TEST_F(DefensiveUnitLayoutTest, AReversedOrderRetracesOnlyTheWorkAlreadyDone) {
+  auto* cohort = spawn(NationID::RomanRepublic);
+  initialize_layouts();
+  issue_guard({cohort});
+  advance(1.0F);
+  float const raised = layouts.formed_ratio(*cohort);
+  ASSERT_NEAR(raised, 0.33F, 0.02F);
+  issue_guard({cohort}, false);
+  layouts.update(world.get(), 0.0F);
+  EXPECT_NEAR(layouts.formed_ratio(*cohort), raised, 0.001F);
+  advance(0.14F);
+  float const lowered = layouts.formed_ratio(*cohort);
+  EXPECT_LT(lowered, raised);
+  issue_guard({cohort});
+  layouts.update(world.get(), 0.0F);
+  EXPECT_NEAR(layouts.formed_ratio(*cohort), lowered, 0.001F);
+  EXPECT_FALSE(DefensiveUnitLayoutService::is_formed(*cohort));
+  advance(2.5F);
+  EXPECT_TRUE(DefensiveUnitLayoutService::is_formed(*cohort));
+}
+
+TEST_F(DefensiveUnitLayoutTest, ManualMarchKeepsShieldsUpAndStopsAtTheNewPost) {
+  for (auto nation : {NationID::RomanRepublic, NationID::Carthage}) {
+    auto* cohort = spawn(nation);
+    initialize_layouts();
+    const auto* unit = cohort->get_component<UnitComponent>();
+    float const pace = formation_navigation_speed(*cohort, *unit, nullptr);
+    issue_guard({cohort});
+    advance(3.2F);
+    auto* guard = cohort->get_component<GuardModeComponent>();
+    ASSERT_NE(guard, nullptr);
+    auto const* profile = DefensiveUnitLayoutService::profile_for(*cohort);
+    ASSERT_NE(profile, nullptr);
+    ASSERT_LT(profile->move_speed_multiplier, 0.65F);
+    for (auto kind : {MoveOrderKind::PlayerMove, MoveOrderKind::FormationMove}) {
+      OrderService::prepare_for_move(cohort, kind, false);
+      advance(0.05F);
+      EXPECT_TRUE(guard->active);
+      EXPECT_TRUE(DefensiveUnitLayoutService::is_formed(*cohort));
+      EXPECT_FLOAT_EQ(formation_navigation_speed(*cohort, *unit, nullptr),
+                      pace * profile->move_speed_multiplier);
+      auto* transform = cohort->get_component<TransformComponent>();
+      transform->position.z += 5.0F;
+      Combat::send_guard_home(*world, cohort);
+      EXPECT_FALSE(guard->returning_to_guard_position);
+      OrderService::apply_stop(cohort);
+      Combat::send_guard_home(*world, cohort);
+      EXPECT_FLOAT_EQ(guard->guard_position_z, transform->position.z);
+      EXPECT_FALSE(cohort->get_component<MovementComponent>()->get_has_target());
+    }
+    OrderService::prepare_for_move(cohort, MoveOrderKind::AttackMove, false);
+    advance(0.05F);
+    EXPECT_FALSE(guard->active);
+    EXPECT_FLOAT_EQ(formation_navigation_speed(*cohort, *unit, nullptr), pace);
+  }
+}
+
+TEST_F(DefensiveUnitLayoutTest, AVolleyCannotTurnABracedMarchIntoRetaliation) {
+  auto* cohort = spawn(NationID::RomanRepublic);
+  auto* archers =
+      spawn(NationID::Carthage, Game::Units::SpawnType::Archer, 0.0F, 14.0F);
+  archers->get_component<UnitComponent>()->owner_id = 2;
+  archers->get_component<AttackComponent>()->range = 18.0F;
+  initialize_layouts();
+  issue_guard({cohort});
+  advance(3.2F);
+  OrderService::prepare_for_move(cohort, MoveOrderKind::PlayerMove, false);
+  Combat::answer_attacker(
+      world.get(), cohort, archers, Combat::AnswerPolicy::KeepCurrentFight);
+  auto const* intent = cohort->get_component<PlayerOrderIntentComponent>();
+  ASSERT_NE(intent, nullptr);
+  EXPECT_EQ(intent->kind, PlayerOrderIntentKind::ManualMove);
+  EXPECT_FALSE(cohort->has_component<AttackTargetComponent>());
+  archers->get_component<TransformComponent>()->position.z = 0.6F;
+  EXPECT_TRUE(
+      Combat::may_engage(cohort, archers, Combat::EngagementTrigger::Retaliation));
+}
+
+TEST_F(DefensiveUnitLayoutTest, AnEscortAndOrdinaryGuardStillLeaveOnMove) {
+  auto* escort = spawn(NationID::RomanRepublic);
+  auto* archers = spawn(NationID::RomanRepublic, Game::Units::SpawnType::Archer);
+  issue_guard({escort, archers});
+  escort->get_component<GuardModeComponent>()->guarded_entity_id = archers->get_id();
+  for (auto* moving : {escort, archers}) {
+    OrderService::prepare_for_move(moving, MoveOrderKind::PlayerMove, false);
+    EXPECT_FALSE(moving->get_component<GuardModeComponent>()->active);
+  }
+}
+
+TEST_F(DefensiveUnitLayoutTest, ArrowsUseTheLaunchSideEvenIfTheShooterMovesOrDies) {
+  auto* cohort = spawn(NationID::RomanRepublic);
+  auto* wall = spawn(NationID::Carthage);
+  auto* attacker =
+      spawn(NationID::Carthage, Game::Units::SpawnType::Archer, 0.0F, -10.0F);
+  attacker->get_component<UnitComponent>()->owner_id = 2;
+  attacker->get_component<AttackComponent>()->current_mode =
+      AttackComponent::CombatMode::Melee;
+  initialize_layouts();
+  issue_guard({cohort, wall});
+  advance(3.2F);
+  auto shoot = [&](Entity& target, EntityID shooter, float z) {
+    auto hit = Combat::resolve_projectile_impact_hit(
+        world.get(),
+        {.contact = {.attacker_id = shooter,
+                     .target_id = target.get_id(),
+                     .from_projectile = true,
+                     .projectile_kind = ProjectileKind::Arrow,
+                     .projectile_origin = QVector3D(0.0F, 2.0F, z)},
+         .explicit_raw_damage = 100});
+    return hit.damage.effective_damage;
+  };
+  auto const front = shoot(*cohort, attacker->get_id(), 10.0F);
+  EXPECT_LT(front, 25);
+  EXPECT_EQ(shoot(*cohort, 0, 10.0F), front);
+  auto const roof = shoot(*cohort, 0, -10.0F);
+  EXPECT_GT(roof, front);
+  EXPECT_LT(roof, 50);
+  EXPECT_GT(shoot(*wall, 0, 10.0F), front);
+  EXPECT_GE(shoot(*wall, 0, -10.0F), 100);
+  issue_guard({cohort}, false);
+  advance(0.05F);
+  EXPECT_EQ(shoot(*cohort, attacker->get_id(), 10.0F), 100);
+}
+
+TEST_F(DefensiveUnitLayoutTest, OnlyAnIncomingMissileRingsAgainstTheShield) {
+  auto* cohort = spawn(NationID::RomanRepublic);
+  auto* attacker =
+      spawn(NationID::Carthage, Game::Units::SpawnType::Archer, 0.0F, -10.0F);
+  attacker->get_component<UnitComponent>()->owner_id = 2;
+  initialize_layouts();
+  issue_guard({cohort});
+  advance(3.2F);
+  auto impact = [&](ProjectileKind kind, bool unaimed = false) {
+    return Combat::resolve_projectile_impact_hit(
+        world.get(),
+        {.contact = {.attacker_id = attacker->get_id(),
+                     .target_id = cohort->get_id(),
+                     .contact_point = QVector3D(0.1F, 0.3F, 0.0F),
+                     .from_projectile = true,
+                     .projectile_kind = kind,
+                     .unaimed = unaimed,
+                     .projectile_origin = QVector3D(0.0F, 2.0F, 10.0F)},
+         .explicit_raw_damage = 100});
+  };
+  auto const arrow = impact(ProjectileKind::Arrow);
+  EXPECT_TRUE(arrow.damage.blocked());
+  EXPECT_EQ(arrow.contact.contact_point.y(),
+            DefensiveUnitLayoutService::shield_surface_y(*cohort));
+  EXPECT_FALSE(impact(ProjectileKind::CursedArrow, true).damage.blocked());
+  auto const stone = impact(ProjectileKind::Stone);
+  EXPECT_FALSE(stone.damage.blocked());
+  EXPECT_EQ(stone.damage.effective_damage, 100);
+  auto const* contact = cohort->get_component<RpgContactPresentationComponent>();
+  ASSERT_NE(contact, nullptr);
+  ASSERT_EQ(contact->entries.size(), 1U);
+  EXPECT_EQ(contact->entries.front().outcome, RpgContactOutcome::Block);
+}
+
+TEST_F(DefensiveUnitLayoutTest, UnderTheRoofSwordsHaveLittleRoomToStrike) {
+  auto* cohort = spawn(NationID::RomanRepublic);
+  auto* enemy =
+      spawn(NationID::Carthage, Game::Units::SpawnType::Swordsman, 0.0F, 3.0F);
+  enemy->get_component<UnitComponent>()->owner_id = 2;
+  initialize_layouts();
+  issue_guard({cohort});
+  advance(3.2F);
+  auto const strike = [&](Entity* from, Entity* to) {
+    return Combat::apply_unit_damage(world.get(), to, 100, from->get_id())
+        .applied_damage;
+  };
+  EXPECT_LT(strike(cohort, enemy), 50);
+  EXPECT_GE(strike(enemy, cohort), 90);
+  enemy->get_component<TransformComponent>()->position.z = -3.0F;
+  EXPECT_GT(strike(enemy, cohort), 125);
+  issue_guard({cohort}, false);
+  advance(0.05F);
+  EXPECT_EQ(strike(cohort, enemy), 100);
 }
 
 TEST_F(DefensiveUnitLayoutTest, ASelectedSingleUnitCanFormTestudoByItself) {

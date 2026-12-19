@@ -59,7 +59,7 @@
 #include "game/systems/troop_count_registry.h"
 #include "game/units/spawn_type.h"
 #include "game/units/troop_type.h"
-#include "game/visuals/skirmish_colors.h"
+#include "game/visuals/faction_colors.h"
 #include "render/frame/mist_volume.h"
 #include "render/ground/ambient_fog_renderer.h"
 #include "render/ground/biome_renderer.h"
@@ -103,50 +103,38 @@ void set_owner_color(Game::Systems::OwnerRegistry& owners,
 
 void assign_unused_player_colors(Game::Systems::OwnerRegistry& owners,
                                  std::set<QRgb>& used_colors,
-                                 const std::set<int>& assigned_players,
-                                 bool keep_default_colors) {
-  using Game::Systems::OwnerType;
+                                 const std::set<int>& assigned_players) {
   using namespace Game::Accessibility;
   std::vector<int> need_color;
   for (const auto& owner : owners.get_all_owners()) {
-    if (owner.type == OwnerType::Neutral || assigned_players.contains(owner.owner_id)) {
+    if (owner.type == Game::Systems::OwnerType::Neutral ||
+        assigned_players.contains(owner.owner_id)) {
       continue;
     }
-    if (keep_default_colors && owner.color_is_default) {
-      const std::array defaults{
-          owner_color(
-              TeamIdentity::color_for_slot(owner.owner_id, PaletteVariant::Standard))
-              .rgb(),
-          owner_color(TeamIdentity::color_for_slot(owner.owner_id,
-                                                   PaletteVariant::Deuteranopia))
-              .rgb(),
-          owner_color(
-              TeamIdentity::color_for_slot(owner.owner_id, PaletteVariant::Tritanopia))
-              .rgb(),
-      };
-      // Keep automatic colors responsive to color vision settings. Reserve them
-      // across all modes so switching modes cannot introduce a duplicate.
-      if (std::ranges::none_of(
-              defaults, [&](QRgb color) { return used_colors.contains(color); })) {
-        used_colors.insert(defaults.begin(), defaults.end());
-        continue;
-      }
+    const std::array defaults{
+        owner_color(owner.color).rgb(),
+        owner_color(
+            TeamIdentity::color_for_slot(owner.owner_id, PaletteVariant::Deuteranopia))
+            .rgb(),
+        owner_color(
+            TeamIdentity::color_for_slot(owner.owner_id, PaletteVariant::Tritanopia))
+            .rgb()};
+    // A vision preset has four seats. Reserve all its alternatives before
+    // assigning the extra seats so changing presets cannot merge two armies.
+    if (!owner.color_is_default || std::ranges::any_of(defaults, [&](QRgb color) {
+          return used_colors.contains(color);
+        })) {
+      need_color.push_back(owner.owner_id);
+      continue;
     }
-    need_color.push_back(owner.owner_id);
+    used_colors.insert(defaults.begin(), defaults.end());
   }
 
-  constexpr std::size_t palette_size = Game::Visuals::k_skirmish_colors.size();
-  constexpr std::size_t purple_index = 6;
-  std::size_t candidate = 0;
-  for (const int player_id : need_color) {
+  std::size_t next = 0;
+  for (int const player_id : need_color) {
     QColor color;
     do {
-      // Purple and cyan extend the four automatic colors with different hues.
-      const std::size_t index = keep_default_colors && candidate < palette_size
-                                    ? (purple_index + candidate) % palette_size
-                                    : candidate;
-      color = QColor::fromRgb(Game::Visuals::skirmish_color(index));
-      ++candidate;
+      color = QColor::fromRgb(Game::Visuals::skirmish_color(next++));
     } while (!used_colors.insert(color.rgb()).second);
     set_owner_color(owners, player_id, color);
   }
@@ -166,6 +154,11 @@ void apply_player_colors(Game::Systems::OwnerRegistry& owners,
     if (!color.isValid() || player_id < 0) {
       continue;
     }
+    if (skirmish && !config.value("colorPicked", true).toBool()) {
+      owners.set_default_owner_color(player_id,
+                                     {color.redF(), color.greenF(), color.blueF()});
+      continue;
+    }
     if (!skirmish || (owners.get_owner_type(player_id) != OwnerType::Neutral &&
                       used_colors.insert(color.rgb()).second)) {
       set_owner_color(owners, player_id, color);
@@ -176,8 +169,7 @@ void apply_player_colors(Game::Systems::OwnerRegistry& owners,
     return;
   }
 
-  assign_unused_player_colors(
-      owners, used_colors, assigned_players, assigned_players.empty());
+  assign_unused_player_colors(owners, used_colors, assigned_players);
 
   for (auto& entry : configs) {
     auto config = entry.toMap();
@@ -201,7 +193,7 @@ void restore_skirmish_player_colors(Game::Systems::OwnerRegistry& owners) {
       assigned_players.insert(owner.owner_id);
     }
   }
-  assign_unused_player_colors(owners, used_colors, assigned_players, true);
+  assign_unused_player_colors(owners, used_colors, assigned_players);
 }
 
 SkirmishLoader::SkirmishLoader(Engine::Core::World& world,
@@ -319,6 +311,9 @@ auto SkirmishLoader::start(const QString& map_path,
     return result;
   }
 
+  if (allow_default_player_barracks) {
+    Game::Visuals::assign_faction_colors(owner_registry, session.nations());
+  }
   apply_player_colors(
       owner_registry, saved_player_configs, allow_default_player_barracks);
   result.resolved_player_configs = std::move(saved_player_configs);

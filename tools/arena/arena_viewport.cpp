@@ -39,6 +39,7 @@
 #include "game/units/factory.h"
 #include "game/units/troop_type.h"
 #include "game/units/unit.h"
+#include "game/visuals/faction_colors.h"
 #include "game/wildlife/wildlife_system.h"
 #include "render/entity/combat_dust_renderer.h"
 #include "render/entity/commander_aura_renderer.h"
@@ -195,6 +196,7 @@ void ArenaViewport::setup_default_players() {
   nations.clear_player_assignments();
   nations.set_player_nation(k_local_owner_id, Game::Systems::NationID::RomanRepublic);
   nations.set_player_nation(k_enemy_owner_id, Game::Systems::NationID::Carthage);
+  Game::Visuals::assign_faction_colors(owners, nations);
 
   if (m_world != nullptr) {
     if (auto* ai_system = m_world->get_system<Game::Systems::AISystem>()) {

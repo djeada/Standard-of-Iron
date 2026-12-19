@@ -1046,77 +1046,95 @@ auto action_event_normalized_time(const CombatActionDefinition& definition,
   return fallback;
 }
 
+auto action_timing(const CombatActionDefinition& definition) noexcept
+    -> CombatActionTiming {
+  float const windup = action_event_normalized_time(
+      definition, CombatActionEventType::WindupStart, 0.08F);
+  float const active = action_event_normalized_time(
+      definition, CombatActionEventType::ActiveStart, 0.35F);
+  float const strike = action_event_normalized_time(
+      definition, CombatActionEventType::WeaponTraceStart, active);
+  float const strike_end = action_event_normalized_time(
+      definition, CombatActionEventType::WeaponTraceEnd, strike);
+  float const recovery = action_event_normalized_time(
+      definition, CombatActionEventType::RecoveryStart, 0.75F);
+  float const exit_safe =
+      action_event_normalized_time(definition, CombatActionEventType::ExitSafe, 0.92F);
+
+  return {windup, active, strike, strike_end, recovery, exit_safe};
+}
+
+auto ActionPhaseWindow::progress(float normalized_time) const noexcept -> float {
+  return std::clamp(
+      (normalized_time - start) / std::max(1.0e-4F, end - start), 0.0F, 1.0F);
+}
+
+auto CombatActionTiming::window(Engine::Core::CombatAnimationState state) const noexcept
+    -> ActionPhaseWindow {
+  using State = Engine::Core::CombatAnimationState;
+  switch (state) {
+  case State::Advance:
+    return {state, 0.0F, windup};
+  case State::WindUp:
+    return {state, windup, strike};
+  case State::Strike:
+    return {state, strike, strike_end};
+  case State::Impact:
+    return {state, strike_end, recovery};
+  case State::Recover:
+    return {state, recovery, exit_safe};
+  case State::Reposition:
+    return {state, exit_safe, 1.0F};
+  case State::Idle:
+    break;
+  }
+  return {State::Idle, 0.0F, 0.0F};
+}
+
+auto CombatActionTiming::phase_at(float normalized_time) const noexcept
+    -> ActionPhaseWindow {
+  using State = Engine::Core::CombatAnimationState;
+  for (auto state :
+       {State::Advance, State::WindUp, State::Strike, State::Impact, State::Recover}) {
+    auto phase = window(state);
+    if (normalized_time < phase.end) {
+      // A projectile release has no swept interval. Its gesture stays in
+      // the strike until recovery instead of entering a melee impact.
+      if (state == State::Impact && !has_trace()) {
+        phase.state = State::Strike;
+      }
+      return phase;
+    }
+  }
+  return window(State::Reposition);
+}
+
 auto authored_phase_duration(const CombatActionDefinition& definition,
                              Engine::Core::CombatAnimationState state) -> float {
   if (definition.duration_seconds <= 0.0F || definition.events.empty()) {
     return 0.0F;
   }
 
-  float const windup = action_event_normalized_time(
-      definition, CombatActionEventType::WindupStart, 0.08F);
-  float const active = action_event_normalized_time(
-      definition, CombatActionEventType::ActiveStart, 0.35F);
-  float const strike = action_event_normalized_time(
-      definition, CombatActionEventType::WeaponTraceStart, active);
-  float const strike_end = action_event_normalized_time(
-      definition, CombatActionEventType::WeaponTraceEnd, strike);
-  float const recovery = action_event_normalized_time(
-      definition, CombatActionEventType::RecoveryStart, 0.75F);
-  float const exit_safe =
-      action_event_normalized_time(definition, CombatActionEventType::ExitSafe, 0.92F);
-
-  float span = 0.0F;
-  switch (state) {
-  case Engine::Core::CombatAnimationState::Advance:
-    span = windup;
-    break;
-  case Engine::Core::CombatAnimationState::WindUp:
-    span = strike - windup;
-    break;
-  case Engine::Core::CombatAnimationState::Strike:
-    span = strike_end - strike;
-    break;
-  case Engine::Core::CombatAnimationState::Impact:
-    span = recovery - strike_end;
-    break;
-  case Engine::Core::CombatAnimationState::Recover:
-    span = exit_safe - recovery;
-    break;
-  case Engine::Core::CombatAnimationState::Reposition:
-    span = 1.0F - exit_safe;
-    break;
-  case Engine::Core::CombatAnimationState::Idle:
-  default:
+  auto const phase = action_timing(definition).window(state);
+  if (phase.state == Engine::Core::CombatAnimationState::Idle) {
     return 0.0F;
   }
-
   constexpr float k_min_phase_span = 0.01F;
-  return std::max(span, k_min_phase_span) * definition.duration_seconds;
+  return std::max(phase.end - phase.start, k_min_phase_span) *
+         definition.duration_seconds;
 }
 
 auto melee_interruption_at(const CombatActionDefinition& definition,
                            float normalized_time) noexcept -> MeleeInterruption {
-  float const windup = action_event_normalized_time(
-      definition, CombatActionEventType::WindupStart, 0.08F);
-  float const active = action_event_normalized_time(
-      definition, CombatActionEventType::ActiveStart, 0.35F);
-  float const strike = action_event_normalized_time(
-      definition, CombatActionEventType::WeaponTraceStart, active);
-  float const strike_end = action_event_normalized_time(
-      definition, CombatActionEventType::WeaponTraceEnd, strike);
-  float const recovery = action_event_normalized_time(
-      definition, CombatActionEventType::RecoveryStart, 0.75F);
-  float const exit_safe =
-      action_event_normalized_time(definition, CombatActionEventType::ExitSafe, 0.92F);
-
+  auto const timing = action_timing(definition);
   float const t = std::clamp(normalized_time, 0.0F, 1.0F);
-  if (t >= exit_safe) {
+  if (t >= timing.exit_safe) {
     return {.phase = MeleePhase::Ready};
   }
 
-  if (t < strike) {
+  if (t < timing.strike) {
 
-    bool const settling_into_windup = t < windup;
+    bool const settling_into_windup = t < timing.windup;
     return {.phase = settling_into_windup ? MeleePhase::Ready : MeleePhase::Windup,
             .accepts_attack = false,
             .accepts_guard = true,
@@ -1124,7 +1142,8 @@ auto melee_interruption_at(const CombatActionDefinition& definition,
             .redirect_authority = 1.0F};
   }
 
-  float const recall_end = strike + ((strike_end - strike) * k_melee_recall_share);
+  float const recall_end =
+      timing.strike + ((timing.strike_end - timing.strike) * k_melee_recall_share);
   if (t < recall_end) {
 
     return {.phase = MeleePhase::EarlyStrike,
@@ -1134,16 +1153,16 @@ auto melee_interruption_at(const CombatActionDefinition& definition,
             .redirect_authority = 0.35F};
   }
 
-  if (t < strike_end) {
+  if (t < timing.strike_end) {
     return {.phase = MeleePhase::CommittedStrike,
             .accepts_attack = false,
             .accepts_guard = false,
             .accepts_dodge = false,
-            .dodge_wait_fraction = strike_end - t,
+            .dodge_wait_fraction = timing.strike_end - t,
             .redirect_authority = 0.0F};
   }
 
-  bool const settled = t >= recovery;
+  bool const settled = t >= timing.recovery;
   return {.phase = MeleePhase::FollowThrough,
           .accepts_attack = settled,
           .accepts_guard = settled,

@@ -14,6 +14,7 @@
 #include "../map/terrain_service.h"
 #include "arrow_projectile.h"
 #include "combat_system/combat_hit_resolver.h"
+#include "defensive_unit_layout_service.h"
 #include "stone_projectile.h"
 
 namespace Game::Systems {
@@ -528,24 +529,35 @@ auto ProjectileSystem::resolve_impact(Engine::Core::World* world,
 
   auto* target = valid_direct_target(world, projectile);
   resolution.hit_target = target != nullptr;
-  if (target != nullptr && projectile->should_apply_damage()) {
-    const bool aimed = arrow_projectile != nullptr &&
-                       arrow_projectile->visual_style() == ArrowVisualStyle::Aimed;
-    auto const hit = apply_projectile_damage(world,
-                                             target,
-                                             projectile->get_damage(),
-                                             projectile->get_attacker_id(),
-                                             projectile->get_start(),
-                                             projectile->get_end(),
-                                             projectile->get_kind(),
-                                             projectile->get_speed(),
-                                             aimed);
-    resolution.damage_applied = hit.applied();
-    resolution.hit_target = !hit.damage.dodged();
-    resolution.shield_contact = hit.damage.blocked();
-    if (resolution.damage_applied || resolution.shield_contact) {
-      confirm_commander_hit(*world, hit);
-    }
+  if (target == nullptr) {
+    return resolution;
+  }
+  if (!projectile->should_apply_damage()) {
+    // The other arrows in a volley are visual companions to one hit.
+    // They, too, should stop at the roof instead of sticking in the ground.
+    resolution.shield_contact =
+        is_shieldable_missile(projectile->get_kind()) &&
+        DefensiveUnitLayoutService::damage_multiplier(
+            *target, {.is_missile = true, .attack_origin = projectile->get_start()}) <
+            1.0F;
+    return resolution;
+  }
+  const bool aimed = arrow_projectile != nullptr &&
+                     arrow_projectile->visual_style() == ArrowVisualStyle::Aimed;
+  auto const hit = apply_projectile_damage(world,
+                                           target,
+                                           projectile->get_damage(),
+                                           projectile->get_attacker_id(),
+                                           projectile->get_start(),
+                                           projectile->get_end(),
+                                           projectile->get_kind(),
+                                           projectile->get_speed(),
+                                           aimed);
+  resolution.damage_applied = hit.applied();
+  resolution.hit_target = !hit.damage.dodged();
+  resolution.shield_contact = hit.damage.blocked();
+  if (resolution.damage_applied || resolution.shield_contact) {
+    confirm_commander_hit(*world, hit);
   }
   return resolution;
 }
@@ -553,6 +565,10 @@ auto ProjectileSystem::resolve_impact(Engine::Core::World* world,
 void ProjectileSystem::publish_impact(Engine::Core::World* world,
                                       const Projectile& projectile,
                                       const ImpactResolution& resolution) {
+  // Shield contact already produced its sound and a burst at the shield.
+  if (resolution.shield_contact) {
+    return;
+  }
   bool ballista_bolt = false;
   bool aimed_shot = false;
   if (auto const* arrow = dynamic_cast<const ArrowProjectile*>(&projectile)) {
@@ -585,13 +601,11 @@ void ProjectileSystem::publish_impact(Engine::Core::World* world,
       .target_id = projectile.get_target_id(),
   });
 
-  if (const char* impact_cue = resolution.shield_contact
-                                   ? nullptr
-                                   : impact_cue_for(projectile.get_kind(),
-                                                    ballista_bolt,
-                                                    aimed_shot,
-                                                    resolution.hit_target,
-                                                    resolution.damage_applied)) {
+  if (const char* impact_cue = impact_cue_for(projectile.get_kind(),
+                                              ballista_bolt,
+                                              aimed_shot,
+                                              resolution.hit_target,
+                                              resolution.damage_applied)) {
     Engine::Core::AudioCueEvent cue(impact_cue);
     QVector3D const where = projectile.get_end();
     cue.at(where.x(), where.y(), where.z());

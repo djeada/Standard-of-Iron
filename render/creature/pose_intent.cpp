@@ -1,7 +1,6 @@
 #include "render/creature/pose_intent.h"
 
 #include "animation/intent_manifest.h"
-#include "render/creature/animation_core_bridge.h"
 
 namespace Render::Creature {
 
@@ -43,7 +42,7 @@ auto intent_inputs(const Render::GL::AnimationInputs& inputs) noexcept
       .is_in_melee_lock = inputs.is_in_melee_lock,
       .is_casting = inputs.is_casting,
       .combat_phase = inputs.combat_phase,
-      .attack_family = animation_attack_family(inputs.attack_family),
+      .attack_family = inputs.attack_family,
       .has_authoritative_combat = combat != nullptr,
       .combat_active = combat != nullptr ? combat->active : false,
       .combat_is_melee = combat != nullptr ? combat->is_melee : false,
@@ -80,7 +79,7 @@ auto resolve_animation_intent(const Render::GL::AnimationInputs& inputs) noexcep
   intent.stance = resolution.semantic.stance;
   intent.prioritize_action_over_locomotion =
       resolution.semantic.prioritize_action_over_locomotion;
-  intent.attack_family = engine_attack_family(resolution.attack_family);
+  intent.attack_family = resolution.attack_family;
   if (inputs.is_casting) {
     intent.cast_kind = inputs.cast_kind;
   }

@@ -13,6 +13,11 @@ enum class CombatAttackFamily : std::uint8_t {
   Bow,
 };
 
+[[nodiscard]] constexpr auto
+weapon_contact_phase(CombatAttackFamily family) noexcept -> float {
+  return family == CombatAttackFamily::Spear ? 0.48F : 0.50F;
+}
+
 enum class SoldierCombatLane : std::uint8_t {
   None = 0,
   LeadStrike,
@@ -217,6 +222,11 @@ struct CombatStateResolution {
 };
 
 inline constexpr std::uint8_t k_attack_variant_seed_slots = 8U;
+
+[[nodiscard]] constexpr auto
+swing_variant(std::uint32_t seed, std::uint32_t sequence) noexcept -> std::uint8_t {
+  return static_cast<std::uint8_t>((seed + sequence) % k_attack_variant_seed_slots);
+}
 
 [[nodiscard]] constexpr auto
 combat_pressure_bucket(float local_enemy_pressure) noexcept -> std::uint8_t {

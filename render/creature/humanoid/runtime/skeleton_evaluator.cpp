@@ -185,6 +185,7 @@ auto humanoid_provider(void* user,
     r.head = p->hand_r;
     r.tail = p->hand_r +
              resolved_hand_axis(*p, Render::GL::Side::Right, ctx->body_up) * 0.10F;
+    r.right_hint = p->weapon_grip.right;
     break;
   case HumanoidBone::HipL:
     r.kind = Creature::BoneBasisKind::FromHeadTail;

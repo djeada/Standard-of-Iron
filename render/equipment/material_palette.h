@@ -15,19 +15,21 @@ struct MaterialPalette {
   QVector3D timber;
 };
 
+inline constexpr QVector3D k_punic_ivory{0.995F, 0.915F, 0.706F};
+
 inline constexpr MaterialPalette k_roman_materials{
-    .cloth = {0.72F, 0.16F, 0.18F},
-    .accent = {0.73F, 0.61F, 0.34F},
+    .cloth = {0.715F, 0.048F, 0.126F},
+    .accent = {0.935F, 0.631F, 0.229F},
     .leather = {0.36F, 0.21F, 0.12F},
     .dark_leather = {0.24F, 0.15F, 0.09F},
-    .metal = {0.74F, 0.72F, 0.68F},
+    .metal = {0.728F, 0.607F, 0.457F},
     .timber = {0.46F, 0.32F, 0.20F}};
 inline constexpr MaterialPalette k_carthage_materials{
-    .cloth = {0.16F, 0.29F, 0.65F},
-    .accent = {0.70F, 0.49F, 0.21F},
+    .cloth = {0.365F, 0.054F, 0.458F},
+    .accent = {0.97F, 0.677F, 0.193F},
     .leather = {0.39F, 0.25F, 0.14F},
     .dark_leather = {0.27F, 0.17F, 0.10F},
-    .metal = {0.72F, 0.58F, 0.35F},
+    .metal = {0.829F, 0.608F, 0.290F},
     .timber = {0.41F, 0.33F, 0.25F}};
 inline constexpr MaterialPalette k_gallic_materials{
     .cloth = {0.66F, 0.47F, 0.25F},

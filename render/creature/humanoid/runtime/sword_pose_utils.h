@@ -1,6 +1,8 @@
 #pragma once
 
+#include <QMatrix4x4>
 #include <QVector3D>
+#include <QVector4D>
 
 #include "animation/rig/issue_weapons.h"
 
@@ -31,5 +33,34 @@ struct SwordRenderConfig {
 };
 
 inline constexpr QVector3D k_sword_blade_axis_in_grip{0.02F, 0.97F, 0.0F};
+
+[[nodiscard]] inline auto
+sword_local_pose(const QVector3D& blade_axis_local) -> QMatrix4x4 {
+  QVector3D blade_dir = blade_axis_local;
+  if (blade_dir.lengthSquared() <= 1e-6F) {
+    blade_dir = QVector3D(0.0F, 1.0F, 0.0F);
+  } else {
+    blade_dir.normalize();
+  }
+
+  QVector3D guard_right(0.0F, 0.0F, 1.0F);
+  guard_right -= blade_dir * QVector3D::dotProduct(guard_right, blade_dir);
+  if (guard_right.lengthSquared() <= 1e-6F) {
+    guard_right = QVector3D(1.0F, 0.0F, 0.0F);
+    guard_right -= blade_dir * QVector3D::dotProduct(guard_right, blade_dir);
+  }
+  guard_right.normalize();
+
+  QVector3D const z_axis = QVector3D::crossProduct(guard_right, blade_dir).normalized();
+
+  QMatrix4x4 pose;
+  pose.setColumn(0, QVector4D(guard_right, 0.0F));
+  pose.setColumn(1, QVector4D(blade_dir, 0.0F));
+  pose.setColumn(2, QVector4D(z_axis, 0.0F));
+  pose.setColumn(
+      3,
+      QVector4D(blade_dir * Animation::Rig::IssueWeapon::sword_blade_from_grip, 1.0F));
+  return pose;
+}
 
 } // namespace Render::GL

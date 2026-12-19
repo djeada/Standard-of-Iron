@@ -7,14 +7,7 @@
 
 namespace Game::Systems::Combat {
 
-enum class MeleeExchangeOutcome : std::uint8_t {
-  Clean = 0,
-  Blocked = 1,
-  Evaded = 2,
-  Heavy = 3,
-
-  Plain = 4,
-};
+using Animation::MeleeExchangeOutcome;
 
 struct MeleeExchangeBeat {
   MeleeExchangeOutcome outcome{MeleeExchangeOutcome::Plain};

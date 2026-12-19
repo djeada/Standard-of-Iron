@@ -57,7 +57,7 @@
       "id": "carthage_river_army",
       "nation": "carthage",
       "faction": "carthaginian",
-      "color": "brown",
+      "color": "purple",
       "team_id": 2,
       "difficulty": "medium",
       "strategy": "aggressive",

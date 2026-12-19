@@ -794,9 +794,17 @@ Item {
         id: selectionBox
 
         visible: false
-        border.color: "white"
-        border.width: 1
-        color: "transparent"
+        readonly property color stroke: Design.Theme.highContrast ? Design.Theme.focus : Design.Theme.accent
+        border.color: stroke
+        border.width: 2
+        color: Qt.alpha(stroke, 0.09)
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -1
+            color: "transparent"
+            border.color: Design.Theme.backgroundDeep
+        }
     }
 
     Item {

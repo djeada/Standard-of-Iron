@@ -100,7 +100,6 @@ class Theme : public QObject {
 
   Q_PROPERTY(QVariantList playerColors READ playerColors NOTIFY player_colors_changed)
   Q_PROPERTY(QVariantList teamIcons READ teamIcons CONSTANT)
-  Q_PROPERTY(QVariantList factions READ factions CONSTANT)
   Q_PROPERTY(QVariantMap unitIcons READ unitIcons CONSTANT)
   Q_PROPERTY(QVariantMap nationEmblems READ nationEmblems CONSTANT)
 
@@ -114,14 +113,14 @@ public:
   //
   // Night sky, charcoal, limestone lettering and red standards. Map ink and
   // rubric share the same pigments on parchment.
-  [[nodiscard]] static auto backgroundDeep() -> QColor { return {"#101313"}; }
-  [[nodiscard]] static auto backgroundRaised() -> QColor { return {"#181C1C"}; }
-  [[nodiscard]] static auto panelIron() -> QColor { return {"#232827"}; }
-  [[nodiscard]] static auto panelLeather() -> QColor { return {"#392D28"}; }
-  [[nodiscard]] static auto parchment() -> QColor { return {"#D9C59C"}; }
-  [[nodiscard]] static auto ink() -> QColor { return {"#2B2015"}; }
-  [[nodiscard]] static auto inkMuted() -> QColor { return {"#5E4C36"}; }
-  [[nodiscard]] static auto rubric() -> QColor { return {"#8F2A1C"}; }
+  [[nodiscard]] static auto backgroundDeep() -> QColor;
+  [[nodiscard]] static auto backgroundRaised() -> QColor { return {"#191A1E"}; }
+  [[nodiscard]] static auto panelIron() -> QColor { return {"#232429"}; }
+  [[nodiscard]] static auto panelLeather() -> QColor { return {"#392A24"}; }
+  [[nodiscard]] static auto parchment() -> QColor { return {"#E4CA96"}; }
+  [[nodiscard]] static auto ink() -> QColor { return {"#271B13"}; }
+  [[nodiscard]] static auto inkMuted() -> QColor { return {"#56412A"}; }
+  [[nodiscard]] static auto rubric() -> QColor { return {"#92231F"}; }
 
   // The face everything is read in. main() makes it the application font, so
   // text that names no family gets it too.
@@ -129,18 +128,18 @@ public:
     return QStringLiteral("Alegreya Sans");
   }
 
-  [[nodiscard]] static auto textPrimary() -> QColor { return {"#F7F1DE"}; }
-  [[nodiscard]] static auto textSecondary() -> QColor { return {"#CBC7B8"}; }
-  [[nodiscard]] static auto textDisabled() -> QColor { return {"#918F85"}; }
-  [[nodiscard]] static auto borderSubtle() -> QColor { return {"#393F3C"}; }
-  [[nodiscard]] static auto borderStrong() -> QColor { return {"#696E64"}; }
-  [[nodiscard]] static auto accent() -> QColor { return {"#EACDA0"}; }
-  [[nodiscard]] static auto accentBright() -> QColor { return {"#FFF5D8"}; }
-  [[nodiscard]] static auto selection() -> QColor { return {"#9D3727"}; }
-  [[nodiscard]] static auto disabledBg() -> QColor { return {"#202321"}; }
-  [[nodiscard]] static auto warning() -> QColor { return {"#ECB15E"}; }
-  [[nodiscard]] static auto danger() -> QColor { return {"#F08371"}; }
-  [[nodiscard]] static auto success() -> QColor { return {"#9BD2AC"}; }
+  [[nodiscard]] static auto textPrimary() -> QColor { return {"#FFF3D8"}; }
+  [[nodiscard]] static auto textSecondary() -> QColor { return {"#D7CBB4"}; }
+  [[nodiscard]] static auto textDisabled() -> QColor { return {"#9D998E"}; }
+  [[nodiscard]] static auto borderSubtle() -> QColor { return {"#49453E"}; }
+  [[nodiscard]] static auto borderStrong() -> QColor { return {"#8E7651"}; }
+  [[nodiscard]] static auto accent() -> QColor;
+  [[nodiscard]] static auto accentBright() -> QColor;
+  [[nodiscard]] static auto selection() -> QColor { return {"#852B28"}; }
+  [[nodiscard]] static auto disabledBg() -> QColor { return {"#202126"}; }
+  [[nodiscard]] static auto warning() -> QColor { return {"#FFA955"}; }
+  [[nodiscard]] static auto danger() -> QColor { return {"#FF8674"}; }
+  [[nodiscard]] static auto success() -> QColor { return {"#9DDAAB"}; }
   [[nodiscard]] static auto dim() -> QColor { return {0, 0, 0, 150}; }
 
   [[nodiscard]] static auto bg() -> QColor { return backgroundRaised(); }
@@ -159,7 +158,7 @@ public:
   [[nodiscard]] static auto cardBaseB() -> QColor { return panelIron(); }
   [[nodiscard]] static auto cardBorder() -> QColor { return borderStrong(); }
 
-  [[nodiscard]] static auto hover() -> QColor { return {"#333C3A"}; }
+  [[nodiscard]] static auto hover() -> QColor { return {"#37353A"}; }
   [[nodiscard]] static auto hoverBg() -> QColor { return hover(); }
   [[nodiscard]] static auto selected() -> QColor { return selection(); }
   [[nodiscard]] static auto selectedBg() -> QColor { return selection(); }
@@ -170,12 +169,12 @@ public:
 
   [[nodiscard]] static auto textMain() -> QColor { return textPrimary(); }
   [[nodiscard]] static auto textBright() -> QColor { return textPrimary(); }
-  [[nodiscard]] static auto textSub() -> QColor { return {"#B2AE9F"}; }
+  [[nodiscard]] static auto textSub() -> QColor { return {"#BFB29B"}; }
   [[nodiscard]] static auto textSubLite() -> QColor { return textSecondary(); }
   [[nodiscard]] static auto textDim() -> QColor { return textDisabled(); }
-  [[nodiscard]] static auto textHint() -> QColor { return {"#837F73"}; }
+  [[nodiscard]] static auto textHint() -> QColor { return {"#A29A87"}; }
 
-  [[nodiscard]] static auto accentBr() -> QColor { return {"#A89073"}; }
+  [[nodiscard]] static auto accentBr() -> QColor { return {"#B88B43"}; }
 
   [[nodiscard]] static auto addColor() -> QColor { return {"#3A9CA8"}; }
   [[nodiscard]] static auto removeColor() -> QColor { return danger(); }
@@ -187,9 +186,9 @@ public:
   [[nodiscard]] static auto successBr() -> QColor { return {"#2d6b3f"}; }
   [[nodiscard]] static auto successText() -> QColor { return success(); }
 
-  [[nodiscard]] static auto infoBg() -> QColor { return {"#2E2A25"}; }
+  [[nodiscard]] static auto infoBg() -> QColor { return {"#30291F"}; }
   [[nodiscard]] static auto infoBr() -> QColor { return borderStrong(); }
-  [[nodiscard]] static auto infoText() -> QColor { return {"#E8C98B"}; }
+  [[nodiscard]] static auto infoText() -> QColor { return {"#F5D394"}; }
 
   [[nodiscard]] static auto warningText() -> QColor { return warning(); }
 
@@ -214,8 +213,10 @@ public:
 
   [[nodiscard]] static auto playerColors() -> QVariantList;
   Q_INVOKABLE QString playerColorHex(int index) const;
+  Q_INVOKABLE int preferredPlayerColor(const QString& nation,
+                                       const QVariantList& used) const;
   [[nodiscard]] static auto teamIcons() -> QVariantList;
-  [[nodiscard]] static auto factions() -> QVariantList;
+  Q_INVOKABLE QColor factionAccent(const QString& nation, bool deep) const;
   [[nodiscard]] static auto unitIcons() -> QVariantMap;
   [[nodiscard]] static auto nationEmblems() -> QVariantMap;
 

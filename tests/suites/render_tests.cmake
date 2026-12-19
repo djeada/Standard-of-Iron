@@ -140,6 +140,7 @@ add_executable(
     render/creature/soldier_turn_smoothing_test.cpp
     render/creature/soldier_ground_motion_test.cpp
     render/creature/humanoid_prepare_test.cpp
+    render/creature/weapon_handling_test.cpp
     render/creature/humanoid_golden_parity_test.cpp
     render/creature/humanoid_asset_key_test.cpp
     render/creature/humanoid_asset_prewarm_test.cpp

@@ -14,6 +14,7 @@
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/pipeline/creature_prepared_state.h"
 #include "render/entity/registry.h"
+#include "render/equipment/material_palette.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
 #include "render/frame/frame_submitter.h"
@@ -65,8 +66,8 @@ void register_elephant_renderer(EntityRendererRegistry& registry) {
 
         uint32_t const seed = elephant_anatomy_seed(*p.entity);
 
-        QVector3D const fabric_base(0.45F, 0.18F, 0.55F);
-        QVector3D const metal_base(0.70F, 0.50F, 0.28F);
+        auto const& fabric_base = Nation::k_carthage_materials.cloth;
+        auto const& metal_base = Nation::k_carthage_materials.metal;
 
         ElephantProfile& profile = Render::Creature::get_or_bake_elephant_anatomy(
                                        p.entity, seed, fabric_base, metal_base)

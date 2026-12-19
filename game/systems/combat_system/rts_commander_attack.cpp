@@ -287,7 +287,7 @@ void begin_rts_melee_action(Engine::Core::World& world,
                                         action->melee_attack_sequence,
                                         melee_target_can_defend(attacker, target))
           : MeleeExchangeBeat{};
-  action->exchange_outcome = static_cast<std::uint8_t>(beat.outcome);
+  action->exchange_outcome = beat.outcome;
   float entry_time = 0.0F;
   if (chaining_from_link && definition != nullptr && definition->commander_only) {
     entry_time = Game::Systems::CombatActions::action_event_normalized_time(

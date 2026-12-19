@@ -83,8 +83,6 @@ auto oriented_box_between(const QVector3D& start,
 auto hand_basis_transform(const QMatrix4x4& parent,
                           const AttachmentFrame& hand) -> QMatrix4x4;
 
-auto sword_local_pose(const QVector3D& blade_axis_local) -> QMatrix4x4;
-
 [[nodiscard]] auto
 uses_authored_rpg_sword_blade(const HumanoidAnimationContext& anim) noexcept -> bool;
 

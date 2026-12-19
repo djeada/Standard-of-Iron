@@ -87,39 +87,6 @@ auto hand_basis_transform(const QMatrix4x4& parent,
   return parent * local;
 }
 
-auto sword_local_pose(const QVector3D& blade_axis_local) -> QMatrix4x4 {
-  QVector3D blade_dir = blade_axis_local;
-  if (blade_dir.lengthSquared() <= 1e-6F) {
-    blade_dir = QVector3D(0.0F, 1.0F, 0.0F);
-  } else {
-    blade_dir.normalize();
-  }
-
-  QVector3D guard_right(0.0F, 0.0F, 1.0F);
-  guard_right -= blade_dir * QVector3D::dotProduct(guard_right, blade_dir);
-  if (guard_right.lengthSquared() <= 1e-6F) {
-    guard_right = QVector3D(0.0F, 0.0F, 1.0F);
-    guard_right -= blade_dir * QVector3D::dotProduct(guard_right, blade_dir);
-  }
-  guard_right.normalize();
-
-  QVector3D z_axis = QVector3D::crossProduct(guard_right, blade_dir);
-  if (z_axis.lengthSquared() <= 1e-6F) {
-    z_axis = QVector3D(0.0F, 0.0F, 1.0F);
-  } else {
-    z_axis.normalize();
-  }
-
-  QMatrix4x4 pose;
-  pose.setColumn(0, QVector4D(guard_right, 0.0F));
-  pose.setColumn(1, QVector4D(blade_dir, 0.0F));
-  pose.setColumn(2, QVector4D(z_axis, 0.0F));
-  pose.setColumn(
-      3,
-      QVector4D(blade_dir * Animation::Rig::IssueWeapon::sword_blade_from_grip, 1.0F));
-  return pose;
-}
-
 [[nodiscard]] auto
 uses_authored_rpg_sword_blade(const HumanoidAnimationContext& anim) noexcept -> bool {
   return anim.inputs.has_sword_attack_animation && anim.inputs.is_attacking &&

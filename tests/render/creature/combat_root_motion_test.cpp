@@ -10,10 +10,43 @@ namespace {
 using Animation::CombatAttackFamily;
 using Animation::CombatRootMotionInputs;
 using Animation::CombatTransactionPhase;
-using Animation::HitReactionForm;
+using Animation::HitReactionKind;
 using Animation::melee_lunge_offset;
-using Animation::MeleeSwingOutcome;
+using Animation::MeleeExchangeOutcome;
 using Animation::resolve_combat_root_motion;
+
+TEST(CombatRootMotion, ABlockStopsTheWeaponAndTransfersWeightBack) {
+  for (auto family : {CombatAttackFamily::Sword, CombatAttackFamily::Spear}) {
+    float const hit = family == CombatAttackFamily::Spear ? 0.48F : 0.50F;
+    float const stop = Animation::deflected_swing_phase(family, hit);
+    EXPECT_LT(stop, hit);
+    EXPECT_GT(stop, 0.43F);
+    EXPECT_LT(Animation::deflected_swing_phase(family, 0.61F), stop - 0.05F);
+    EXPECT_FLOAT_EQ(Animation::deflected_swing_phase(family, 0.30F), 0.30F);
+    EXPECT_LT(melee_lunge_offset(family, 0.72F, MeleeExchangeOutcome::Blocked, false),
+              0.0F);
+    EXPECT_GT(melee_lunge_offset(family, 0.72F, MeleeExchangeOutcome::Clean, false),
+              0.10F);
+  }
+}
+
+TEST(CombatRootMotion, HitReactionsLeadWithTheArmsAndSettleOntoTheFeet) {
+  for (auto kind :
+       {HitReactionKind::Block, HitReactionKind::Flinch, HitReactionKind::Stagger}) {
+    auto const sample = [kind](float q) {
+      return Animation::resolve_humanoid_reaction_pose(
+          {.kind = kind,
+           .phase = q,
+           .weapon = Animation::HumanoidReadyWeapon::SwordAndShield});
+    };
+    float const peak = Animation::impact_peak(kind);
+    EXPECT_FLOAT_EQ(sample(0.0F).envelope, 0.0F);
+    EXPECT_FLOAT_EQ(sample(1.0F).envelope, 0.0F);
+    EXPECT_GT(sample(peak * 0.5F).envelope, 0.75F);
+    EXPECT_LT(sample(peak).crouch, sample(0.32F).crouch);
+    EXPECT_NEAR(sample(1.0F).pelvis_delta.z, 0.0F, 1.e-6F);
+  }
+}
 
 TEST(CombatRootMotion, ASwordCutCarriesTheBodyForwardAndBringsItBack) {
   float peak = 0.0F;
@@ -21,7 +54,7 @@ TEST(CombatRootMotion, ASwordCutCarriesTheBodyForwardAndBringsItBack) {
   for (int i = 0; i <= 100; ++i) {
     float const phase = static_cast<float>(i) / 100.0F;
     float const offset = melee_lunge_offset(
-        CombatAttackFamily::Sword, phase, MeleeSwingOutcome::Clean, false);
+        CombatAttackFamily::Sword, phase, MeleeExchangeOutcome::Clean, false);
     if (offset > peak) {
       peak = offset;
       peak_phase = phase;
@@ -32,48 +65,48 @@ TEST(CombatRootMotion, ASwordCutCarriesTheBodyForwardAndBringsItBack) {
   EXPECT_GT(peak_phase, 0.45F);
   EXPECT_LT(peak_phase, 0.70F);
   EXPECT_NEAR(melee_lunge_offset(
-                  CombatAttackFamily::Sword, 0.0F, MeleeSwingOutcome::Clean, false),
+                  CombatAttackFamily::Sword, 0.0F, MeleeExchangeOutcome::Clean, false),
               0.0F,
               1.0e-4F);
   EXPECT_NEAR(melee_lunge_offset(
-                  CombatAttackFamily::Sword, 1.0F, MeleeSwingOutcome::Clean, false),
+                  CombatAttackFamily::Sword, 1.0F, MeleeExchangeOutcome::Clean, false),
               0.0F,
               1.0e-4F);
   EXPECT_LT(melee_lunge_offset(
-                CombatAttackFamily::Sword, 0.12F, MeleeSwingOutcome::Clean, false),
+                CombatAttackFamily::Sword, 0.12F, MeleeExchangeOutcome::Clean, false),
             0.0F)
       << "the weight loads onto the rear foot before the drive";
 }
 
 TEST(CombatRootMotion, AWhiffOverextendsAndFormationRanksStepShorter) {
   float const clean = melee_lunge_offset(
-      CombatAttackFamily::Spear, 0.6F, MeleeSwingOutcome::Clean, false);
+      CombatAttackFamily::Spear, 0.6F, MeleeExchangeOutcome::Clean, false);
   float const whiff = melee_lunge_offset(
-      CombatAttackFamily::Spear, 0.6F, MeleeSwingOutcome::Evaded, false);
+      CombatAttackFamily::Spear, 0.6F, MeleeExchangeOutcome::Evaded, false);
   float const ranked = melee_lunge_offset(
-      CombatAttackFamily::Spear, 0.6F, MeleeSwingOutcome::Clean, true);
+      CombatAttackFamily::Spear, 0.6F, MeleeExchangeOutcome::Clean, true);
   EXPECT_GT(whiff, clean);
   EXPECT_LT(ranked, clean);
 }
 
 TEST(CombatRootMotion, LungeIsContinuousAcrossThePhase) {
   float previous = melee_lunge_offset(
-      CombatAttackFamily::Sword, 0.0F, MeleeSwingOutcome::Heavy, false);
+      CombatAttackFamily::Sword, 0.0F, MeleeExchangeOutcome::Heavy, false);
   for (int i = 1; i <= 400; ++i) {
     float const phase = static_cast<float>(i) / 400.0F;
     float const offset = melee_lunge_offset(
-        CombatAttackFamily::Sword, phase, MeleeSwingOutcome::Heavy, false);
+        CombatAttackFamily::Sword, phase, MeleeExchangeOutcome::Heavy, false);
     EXPECT_LT(std::abs(offset - previous), 0.02F) << "step at phase " << phase;
     previous = offset;
   }
 }
 
 TEST(CombatRootMotion, ReactionsRecoilAlongTheBlowAndNeverTopple) {
-  for (auto const form : {HitReactionForm::Flinch,
-                          HitReactionForm::Block,
-                          HitReactionForm::Evade,
-                          HitReactionForm::Stagger,
-                          HitReactionForm::Recoil}) {
+  for (auto const form : {HitReactionKind::Flinch,
+                          HitReactionKind::Block,
+                          HitReactionKind::Evade,
+                          HitReactionKind::Stagger,
+                          HitReactionKind::Recoil}) {
     float peak_back = 0.0F;
     float peak_tilt = 0.0F;
     for (int i = 0; i <= 40; ++i) {
@@ -89,7 +122,7 @@ TEST(CombatRootMotion, ReactionsRecoilAlongTheBlowAndNeverTopple) {
       EXPECT_LE(sample.world_offset_z, 1.0e-5F) << "recoil must travel with the blow";
       EXPECT_NEAR(sample.world_offset_x,
                   0.0F,
-                  form == HitReactionForm::Evade || form == HitReactionForm::Stagger
+                  form == HitReactionKind::Evade || form == HitReactionKind::Stagger
                       ? 0.55F
                       : 1.0e-5F);
       peak_back = std::max(peak_back, -sample.world_offset_z);
@@ -116,7 +149,7 @@ TEST(CombatRootMotion, ReactionsRecoilAlongTheBlowAndNeverTopple) {
 TEST(CombatRootMotion, SimulationDisplacementShrinksTheVisualRecoil) {
   CombatRootMotionInputs visual{};
   visual.hit_reacting = true;
-  visual.reaction = HitReactionForm::Flinch;
+  visual.reaction = HitReactionKind::Flinch;
   visual.reaction_progress = 0.3F;
   visual.recoil_dir_z = -1.0F;
   auto displaced = visual;
@@ -152,10 +185,10 @@ TEST(ReactionPose, ReadyStanceLoopsSeamlesslyAndCrouches) {
 }
 
 TEST(ReactionPose, ReactionsStartAndEndAtRest) {
-  for (auto const kind : {Animation::HumanoidReactionKind::Flinch,
-                          Animation::HumanoidReactionKind::Block,
-                          Animation::HumanoidReactionKind::Evade,
-                          Animation::HumanoidReactionKind::Stagger}) {
+  for (auto const kind : {Animation::HitReactionKind::Flinch,
+                          Animation::HitReactionKind::Block,
+                          Animation::HitReactionKind::Evade,
+                          Animation::HitReactionKind::Stagger}) {
     auto const first = Animation::resolve_humanoid_reaction_pose(
         {.kind = kind, .phase = 0.0F, .weapon = Animation::HumanoidReadyWeapon::Spear});
     auto const last = Animation::resolve_humanoid_reaction_pose(
@@ -171,12 +204,12 @@ TEST(ReactionPose, ReactionsStartAndEndAtRest) {
   // Sampled at each reaction's peak: the block goes out over 30% of its clip,
   // the evade over 38%.
   auto const block = Animation::resolve_humanoid_reaction_pose(
-      {.kind = Animation::HumanoidReactionKind::Block,
+      {.kind = Animation::HitReactionKind::Block,
        .phase = 0.30F,
        .weapon = Animation::HumanoidReadyWeapon::SwordAndShield});
   EXPECT_GT(block.shield_raise, 0.9F) << "a shielded block raises the shield";
   auto const evade = Animation::resolve_humanoid_reaction_pose(
-      {.kind = Animation::HumanoidReactionKind::Evade,
+      {.kind = Animation::HitReactionKind::Evade,
        .phase = 0.38F,
        .weapon = Animation::HumanoidReadyWeapon::Spear});
   EXPECT_GT(evade.crouch, 0.32F) << "a roll needs a compact silhouette, not a fall";

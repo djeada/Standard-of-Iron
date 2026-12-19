@@ -112,6 +112,10 @@ public:
   static auto get_unit_radius(Engine::Core::World& world,
                               Engine::Core::EntityID entity_id) -> float;
 
+  // A normal move ends when the troop's footprint covers the post.
+  [[nodiscard]] static auto arrival_radius(Engine::Core::World& world,
+                                           Engine::Core::EntityID entity_id) -> float;
+
   static auto structure_work_position(const QVector3D& worker_position,
                                       const QVector3D& structure_position,
                                       const std::string& structure_key,

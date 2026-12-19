@@ -47,6 +47,11 @@ enum class CombatActionId : std::uint8_t {
   RtsHeavyOverhead,
 };
 
+[[nodiscard]] constexpr auto is_army_weapon_action(CombatActionId id) -> bool {
+  return id == CombatActionId::RtsSwordStrike || id == CombatActionId::RtsSpearThrust ||
+         id == CombatActionId::RtsHeavyOverhead;
+}
+
 // Only the action timeline owns the current strike. Recovery, cancellation
 // and player handoff all end the effect without a separate timer or flag.
 [[nodiscard]] constexpr auto is_commander_signature(CombatActionId id) -> bool {
@@ -210,6 +215,34 @@ drawn_clip(const CombatActionDefinition& definition) -> std::uint16_t;
 action_event_normalized_time(const CombatActionDefinition& definition,
                              CombatActionEventType type,
                              float fallback) -> float;
+
+struct ActionPhaseWindow {
+  Engine::Core::CombatAnimationState state;
+  float start;
+  float end;
+
+  [[nodiscard]] auto progress(float normalized_time) const noexcept -> float;
+};
+
+// Derived from the authored events. Combat, interruption rules and pose
+// sampling must agree on which side of a contact boundary a frame lies.
+struct CombatActionTiming {
+  float windup;
+  float active;
+  float strike;
+  float strike_end;
+  float recovery;
+  float exit_safe;
+
+  [[nodiscard]] auto has_trace() const noexcept -> bool { return strike_end > strike; }
+  [[nodiscard]] auto
+  phase_at(float normalized_time) const noexcept -> ActionPhaseWindow;
+  [[nodiscard]] auto
+  window(Engine::Core::CombatAnimationState state) const noexcept -> ActionPhaseWindow;
+};
+
+[[nodiscard]] auto
+action_timing(const CombatActionDefinition& definition) noexcept -> CombatActionTiming;
 
 [[nodiscard]] auto
 authored_phase_duration(const CombatActionDefinition& definition,

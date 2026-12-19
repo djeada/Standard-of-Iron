@@ -229,6 +229,46 @@ TEST_F(CommanderControlControllerTest, ScriptedDodgeUsesRequestedWorldDirection)
   EXPECT_LT(rpg->dodge_dir_z, -0.5F);
 }
 
+TEST_F(CommanderControlControllerTest, TheFollowUpCanTurnAsSoonAsTheRollLands) {
+  for (int const hz : {30, 60, 120}) {
+    SCOPED_TRACE(hz);
+    Engine::Core::World world;
+    auto* fighter = create_commander(world, 0.0F, 0.0F);
+    ASSERT_NE(fighter, nullptr);
+    fighter->get_component<Engine::Core::CommanderComponent>()->fpv_controlled = true;
+    fighter->add_component<Engine::Core::RpgHealthComponent>()->active = true;
+    auto* attack = fighter->add_component<Engine::Core::AttackComponent>();
+    attack->can_melee = true;
+    attack->can_ranged = false;
+    attack->current_mode = Engine::Core::AttackComponent::CombatMode::Melee;
+    auto const* pose = fighter->get_component<Engine::Core::TransformComponent>();
+    CommanderControlController controller;
+    auto const tick = [&]() {
+      return controller.update_simulation(world, fighter->get_id(), 1, 1.0F / hz);
+    };
+    controller.set_view_yaw(0.0F);
+    controller.request_dodge({-1.0F, 0.0F, 0.0F});
+    ASSERT_TRUE(tick());
+    ASSERT_TRUE(controller.is_dodge_rolling());
+    controller.set_view_yaw(35.0F);
+    for (int i = 0; i < hz && controller.is_dodge_rolling(); ++i) {
+      ASSERT_TRUE(tick());
+    }
+    ASSERT_FALSE(controller.is_dodge_rolling());
+    controller.primary_action_down();
+    ASSERT_TRUE(tick());
+    controller.primary_action_up();
+    auto const* action =
+        fighter->get_component<Engine::Core::RpgCommanderActionComponent>();
+    ASSERT_NE(action, nullptr);
+    ASSERT_TRUE(action->action_running);
+    for (int i = 0; i < hz / 15; ++i) {
+      ASSERT_TRUE(tick());
+    }
+    EXPECT_NEAR(pose->rotation.y, controller.view_yaw(), 0.1F);
+  }
+}
+
 TEST_F(CommanderControlControllerTest, JumpTowardAnObstacleLandsOnWalkableGround) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);

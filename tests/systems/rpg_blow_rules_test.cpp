@@ -460,6 +460,24 @@ TEST_F(RpgBlowRulesTest, AShieldTurnsAnOrdinaryBlowFromTheFront) {
   }
 }
 
+TEST_F(RpgBlowRulesTest, AFrontFacingShieldCannotTurnACutBehindTheBody) {
+  for (float const side : {1.0F, -1.0F}) {
+    Engine::Core::World world;
+    auto* target = make_unit(world, 0.0F, 0.0F, 2, Game::Units::SpawnType::Swordsman);
+    auto* striker = make_fighter(world);
+    striker->get_component<Engine::Core::TransformComponent>()->position.z = 1.5F;
+    auto const result =
+        deal_commander_attack_damage(&world,
+                                     target,
+                                     100,
+                                     striker->get_id(),
+                                     {.guard_pressure = 12.0F},
+                                     std::nullopt,
+                                     QVector3D(0.10F, 1.15F, side * 0.22F));
+    EXPECT_EQ(result.blocked(), side > 0.0F);
+  }
+}
+
 TEST_F(RpgBlowRulesTest, ShieldAndKillConfirmContactButADodgeDoesNot) {
   using namespace Engine::Core;
   World world;

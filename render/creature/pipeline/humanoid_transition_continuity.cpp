@@ -113,7 +113,20 @@ auto advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requ
       phase_delta = std::fmod(phase_delta, 1.0F);
       phase_delta = std::min(phase_delta, 1.0F - phase_delta);
     }
-    if (frame.full_body_takeover && next.active() && !memory.shown_combat) {
+    if (frame.timed_melee_gesture) {
+      // This weight is already eased on the strike's clock. A second
+      // spring can hold a previous clip through the next point of impact.
+      // A hit pause can also leave the old swing mid-cut when a new one
+      // starts. Clear that pose during the beginning of the windup.
+      bool const restarted = !same_clip || next.phase - target.phase > k_phase_jump;
+      if (next.active() && restarted && (!target.active() || target.phase < 0.16F)) {
+        constexpr float k_release_seconds = 0.105F;
+        next.weight = std::max(0.0F, next.weight - elapsed / k_release_seconds);
+      } else {
+        next = target;
+      }
+      velocity = 0.0F;
+    } else if (frame.full_body_takeover && next.active() && !memory.shown_combat) {
       next.weight =
           std::max(0.0F, next.weight - elapsed / k_overlay_takeover_release_seconds);
       velocity = 0.0F;

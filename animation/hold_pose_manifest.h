@@ -47,16 +47,7 @@ struct HumanoidHeldPoseSample {
 
   bool has_offhand_axis{false};
   PoseVec3 offhand_axis{};
-  bool use_offhand_spear_grip{false};
-  PoseVec3 offhand_spear_direction{0.05F, 0.55F, 0.85F};
-  float offhand_along_offset{0.0F};
-  float offhand_y_drop{0.0F};
-  float offhand_lateral_offset{0.0F};
-  bool clamp_left_hand_x_min{false};
-  float left_hand_x_min{0.0F};
-  bool clamp_left_hand_y_max{false};
-  float left_hand_y_max{0.0F};
-  float left_hand_z_delta{0.0F};
+  SpearGripSample spear_grip{};
 
   float shoulder_l_x_delta{0.0F};
   float shoulder_r_x_delta{0.0F};

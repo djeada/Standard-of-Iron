@@ -183,6 +183,7 @@ parse_doctrine_id(const QJsonObject& obj) -> std::optional<FormationDoctrineId> 
   profile.frontal_missile_multiplier =
       read_float_opt(damage, "frontal_missile")
           .value_or(profile.frontal_missile_multiplier);
+  profile.roof_missile_multiplier = read_float_opt(damage, "roof_missile");
   profile.frontal_melee_multiplier = read_float_opt(damage, "frontal_melee")
                                          .value_or(profile.frontal_melee_multiplier);
   profile.flank_multiplier =

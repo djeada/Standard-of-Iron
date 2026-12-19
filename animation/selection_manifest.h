@@ -76,6 +76,7 @@ struct CombatPlaybackLayerPolicyInputs {
   bool action_state_differs_from_base{false};
   bool selection_state_differs_from_base{false};
   bool action_state_differs_from_selection{false};
+  float melee_gesture_phase{-1.0F};
 };
 
 struct CombatPlaybackLayerPolicy {

@@ -159,42 +159,27 @@ void queue_structure_impact(Engine::Core::Entity& target,
   });
 }
 
-[[nodiscard]] auto apply_defensive_unit_layout_damage_scaling(
-    const Engine::Core::Entity& target,
-    const Engine::Core::Entity* attacker,
-    const std::optional<QVector3D>& contact_point,
-    int damage) -> int {
-  if (damage <= 0) {
-    return damage;
-  }
-
-  Game::Systems::DefensiveUnitLayoutDamageContext context{};
-  if (attacker != nullptr) {
-    if (const auto* attacker_unit =
-            attacker->get_component<Engine::Core::UnitComponent>()) {
-      context.is_cavalry_impact = Game::Units::is_cavalry(attacker_unit->spawn_type);
-    }
-    if (const auto* attack = attacker->get_component<Engine::Core::AttackComponent>()) {
-      context.is_missile =
-          attack->current_mode == Engine::Core::AttackComponent::CombatMode::Ranged;
-    }
-    if (const auto* attacker_transform =
-            attacker->get_component<Engine::Core::TransformComponent>()) {
-      context.attack_origin = QVector3D(attacker_transform->position.x,
-                                        attacker_transform->position.y,
-                                        attacker_transform->position.z);
-    }
-  }
-  if (contact_point.has_value() && attacker == nullptr) {
-    context.attack_origin = *contact_point;
-  }
-
+[[nodiscard]] auto
+apply_defensive_unit_layout_damage_scaling(const Engine::Core::Entity& target,
+                                           const Engine::Core::Entity* attacker,
+                                           const HitManner& manner,
+                                           int damage) -> int {
   float multiplier =
-      Game::Systems::DefensiveUnitLayoutService::damage_multiplier(target, context);
-  multiplier *= Game::Formation::ArmyFormationRuntime::damage_taken_multiplier(target);
-  if (attacker != nullptr) {
-    multiplier *=
-        Game::Systems::DefensiveUnitLayoutService::attack_output_multiplier(*attacker);
+      Game::Formation::ArmyFormationRuntime::damage_taken_multiplier(target);
+  if (manner.projectile_multiplier) {
+    multiplier *= *manner.projectile_multiplier;
+  } else if (attacker != nullptr) {
+    const auto* transform = attacker->get_component<Engine::Core::TransformComponent>();
+    const auto* unit = attacker->get_component<Engine::Core::UnitComponent>();
+    if (transform != nullptr) {
+      auto const& pos = transform->position;
+      multiplier *= DefensiveUnitLayoutService::damage_multiplier(
+          target,
+          {.is_cavalry_impact =
+               unit != nullptr && Game::Units::is_cavalry(unit->spawn_type),
+           .attack_origin = QVector3D(pos.x, pos.y, pos.z)});
+    }
+    multiplier *= DefensiveUnitLayoutService::attack_output_multiplier(*attacker);
   }
 
   if (multiplier >= 0.999F && multiplier <= 1.001F) {
@@ -312,23 +297,17 @@ struct HitContext {
   Engine::Core::UnitComponent* unit{nullptr};
   Engine::Core::EntityID attacker_id{0};
   AttackerInfo attacker;
-  std::optional<QVector3D> contact_point;
-  HitManner manner;
+  const HitManner& manner;
   bool structure{false};
   int effective_damage{0};
   bool killing_blow{false};
   int men_felled{0};
-
-  [[nodiscard]] auto reaction() const -> Engine::Core::HitReactionKind {
-    return manner.on_shield ? Engine::Core::HitReactionKind::Block
-                            : Engine::Core::HitReactionKind::Flinch;
-  }
 };
 
 void present_formation_hit(const HitContext& hit,
                            DamageApplicationResult& result,
-                           std::optional<std::uint16_t> preferred_soldier_slot,
                            const FormationCombat::FormationLayout& previous_layout) {
+  auto preferred_soldier_slot = hit.manner.soldier_slot;
   drop_dead_preferred_slot(preferred_soldier_slot, previous_layout);
   auto const preferred_hit_slot =
       preferred_soldier_slot.has_value()
@@ -337,9 +316,9 @@ void present_formation_hit(const HitContext& hit,
   publish_formation_hit(*hit.target,
                         hit.attacker_id,
                         preferred_hit_slot,
-                        hit.reaction(),
+                        hit.manner.reaction,
                         hit.world,
-                        hit.contact_point);
+                        hit.manner.contact_point);
   result.queued_soldier_casualties = begin_soldier_casualties(hit.target,
                                                               hit.attacker.entity,
                                                               result.previous_health,
@@ -347,14 +326,14 @@ void present_formation_hit(const HitContext& hit,
                                                               preferred_hit_slot,
                                                               previous_layout);
   if (result.queued_soldier_casualties > 0 && !hit.killing_blow && !hit.structure) {
-    spawn_blood_stain(hit.world, hit.target, 0.0F, 0U, hit.contact_point);
+    spawn_blood_stain(hit.world, hit.target, 0.0F, 0U, hit.manner.contact_point);
   }
 }
 
 // This is the one place that knows the health actually lost to either a
 // swing or an arrow. Count the men lost, not the death of the formation too.
 void award_experience(const HitContext& hit) {
-  if (!hit.manner.direct_attack || hit.manner.on_shield ||
+  if (!hit.manner.direct_attack || hit.manner.on_shield() ||
       hit.attacker.entity == nullptr || hit.structure ||
       !Game::Units::is_combatant_spawn(hit.unit->spawn_type)) {
     return;
@@ -375,29 +354,23 @@ void award_experience(const HitContext& hit) {
 void publish_hit_event(const HitContext& hit) {
   Game::Units::SpawnType const attacker_type = hit.attacker.spawn_type.value_or(
       hit.manner.sourceless_as.value_or(Game::Units::SpawnType::Swordsman));
-  Engine::Core::EventManager::instance().publish(
-      Engine::Core::CombatHitEvent(hit.attacker_id,
-                                   hit.target->get_id(),
-                                   hit.effective_damage,
-                                   attacker_type,
-                                   hit.killing_blow,
-                                   hit.attacker.owner_id,
-                                   hit.unit->owner_id,
-                                   hit.structure,
-                                   hit.men_felled,
-                                   hit.manner.on_shield,
-                                   hit.contact_point));
+  Engine::Core::EventManager::instance().publish(Engine::Core::CombatHitEvent(
+      hit.attacker_id,
+      hit.target->get_id(),
+      hit.effective_damage,
+      attacker_type,
+      hit.killing_blow,
+      hit.attacker.owner_id,
+      hit.unit->owner_id,
+      hit.structure,
+      hit.men_felled,
+      hit.manner.on_shield(),
+      hit.manner.contact_point));
 }
 
-void react_to_survived_hit(const HitContext& hit,
-                           const std::optional<QVector3D>& contact_point,
-                           float impact_speed) {
+void react_to_survived_hit(const HitContext& hit) {
   react_wildlife_to_hit(*hit.target, hit.unit->health);
-  apply_hit_feedback(hit.target,
-                     hit.attacker_id,
-                     hit.world,
-                     hit.reaction(),
-                     {.contact_point = contact_point, .weapon_speed = impact_speed});
+  apply_hit_feedback(hit.target, hit.attacker_id, hit.world, hit.manner);
   assign_retaliation_target_if_needed(hit.world, hit.target, hit.attacker.entity);
 }
 
@@ -438,22 +411,18 @@ void resolve_death(const HitContext& hit) {
     target_selector->should_chase = false;
   }
   if (!hit.structure && hit.killing_blow) {
-    spawn_blood_stain(world, target, 0.0F, 0U, hit.contact_point);
+    spawn_blood_stain(world, target, 0.0F, 0U, hit.manner.contact_point);
   }
   begin_death_sequence(target, hit.attacker.entity);
 }
 
 } // namespace
 
-DamageApplicationResult
-apply_unit_damage(Engine::Core::World* world,
-                  Engine::Core::Entity* target,
-                  int damage,
-                  Engine::Core::EntityID attacker_id,
-                  std::optional<QVector3D> contact_point,
-                  std::optional<std::uint16_t> preferred_soldier_slot,
-                  float impact_speed,
-                  HitManner manner) {
+DamageApplicationResult apply_unit_damage(Engine::Core::World* world,
+                                          Engine::Core::Entity* target,
+                                          int damage,
+                                          Engine::Core::EntityID attacker_id,
+                                          const HitManner& manner) {
   DamageApplicationResult result;
   if (target == nullptr || damage <= 0) {
     return result;
@@ -468,15 +437,14 @@ apply_unit_damage(Engine::Core::World* world,
                  .unit = unit,
                  .attacker_id = attacker_id,
                  .attacker = resolve_attacker(world, attacker_id),
-                 .contact_point = contact_point,
                  .manner = manner};
   hit.structure = is_building(target);
   int const raw_damage =
       hit.structure ? resolve_structure_damage(hit.attacker.entity, damage) : damage;
-  hit.effective_damage =
-      hit.structure ? raw_damage
-                    : apply_defensive_unit_layout_damage_scaling(
-                          *target, hit.attacker.entity, contact_point, raw_damage);
+  hit.effective_damage = hit.structure
+                             ? raw_damage
+                             : apply_defensive_unit_layout_damage_scaling(
+                                   *target, hit.attacker.entity, manner, raw_damage);
   hit.effective_damage =
       apply_roof_cover(*unit, hit.attacker.entity, hit.effective_damage);
   result.previous_health = unit->health;
@@ -505,14 +473,14 @@ apply_unit_damage(Engine::Core::World* world,
     hit.men_felled = std::max(0, men_before - men_after);
   }
 
-  present_formation_hit(hit, result, preferred_soldier_slot, previous_layout);
+  present_formation_hit(hit, result, previous_layout);
   award_experience(hit);
   publish_hit_event(hit);
   if (hit.structure) {
-    queue_structure_impact(*target, hit.attacker.entity, contact_point);
+    queue_structure_impact(*target, hit.attacker.entity, manner.contact_point);
   }
   if (unit->health > 0) {
-    react_to_survived_hit(hit, contact_point, impact_speed);
+    react_to_survived_hit(hit);
     if (hit.structure) {
       Engine::Core::EventManager::instance().publish(
           Engine::Core::BuildingAttackedEvent(target->get_id(),

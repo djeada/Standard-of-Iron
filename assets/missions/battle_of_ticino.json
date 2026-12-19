@@ -10,7 +10,7 @@
   "player_setup": {
     "nation": "carthage",
     "faction": "carthaginian",
-    "color": "brown",
+    "color": "purple",
     "historical_commanders": [
       "carthage_maharbal"
     ],

@@ -110,10 +110,10 @@ const float k_soi_mosaic_bare_edge = 0.610;
 const float k_soi_mosaic_straw_amount = 0.50;
 const float k_soi_mosaic_deep_amount = 0.85;
 const float k_soi_mosaic_bare_amount = 0.65;
-const vec3 k_soi_mosaic_straw_tone = vec3(0.94, 1.02, 1.22);
-const vec3 k_soi_mosaic_deep_tone = vec3(0.52, 0.79, 0.81);
+const vec3 k_soi_mosaic_straw_tone = vec3(1.01, 0.97, 0.90);
+const vec3 k_soi_mosaic_deep_tone = vec3(0.64, 0.78, 0.85);
 const float k_soi_mosaic_deep_green = 0.76;
-const vec3 k_soi_mosaic_bare_tone = vec3(1.03, 1.04, 1.08);
+const vec3 k_soi_mosaic_bare_tone = vec3(1.01, 0.97, 0.91);
 
 uniform float u_snow_coverage;
 uniform float u_moisture_level;
@@ -496,9 +496,11 @@ vec3 baked_ground(out vec3 normal, out float cavity, out vec4 detail_field) {
   vec3 ground = mix(u_grass_primary, u_grass_secondary, macro_field.r);
   ground = mix(ground, u_grass_dry, smoothstep(0.46, 0.90, macro_field.a) * 0.62);
   ground = biome_grass_color(ground, u_ground_type, macro_field.a, 1.0);
-  ground = mix(ground, u_soil_color, smoothstep(0.60, 0.96, macro_field.g) * 0.70);
   ground = mix(ground,
-               mix(u_rock_low, u_rock_high, detail_field.g),
+               biome_earth(u_soil_color, macro_field.g),
+               smoothstep(0.60, 0.96, macro_field.g) * 0.70);
+  ground = mix(ground,
+               biome_slate(mix(u_rock_low, u_rock_high, detail_field.g)),
                smoothstep(rock_threshold, rock_threshold + 0.20, slope));
   ground = mix(ground,
                u_snow_color,
@@ -510,12 +512,13 @@ vec3 baked_ground(out vec3 normal, out float cavity, out vec4 detail_field) {
   ground *= mix(vec3(1.0), hue_shift, k_soi_terrain_hue_amount);
   float worn_ground = smoothstep(0.16, 0.52, detail_field.a) * (1.0 - slope * 1.5) *
                       (1.0 - u_snow_coverage);
-  vec3 worn_color = mix(u_grass_dry, u_soil_color, 0.42) * 0.92;
+  vec3 worn_color =
+      biome_earth(mix(u_grass_dry, u_soil_color, 0.42), detail_field.b) * 0.92;
   ground = mix(ground, worn_color, worn_ground * k_soi_terrain_earth_amount);
   ground *= 0.94 + 0.12 * detail_field.r;
 
   ground = biome_surface_saturation(ground, u_grass_saturation, 0.0);
-  ground *= vec3(1.012, 0.992, 0.965) * u_tint;
+  ground *= u_tint;
 
   return ground;
 }
@@ -635,8 +638,24 @@ RockPattern sample_rock_pattern(RockProjection projection) {
   return pattern;
 }
 
-const vec3 k_blight_vein_color = vec3(0.70, 0.11, 0.05);
-const float k_blight_vein_day = 0.18;
+const vec3 k_blight_vein_color = vec3(0.125, 0.78, 0.685);
+const float k_blight_vein_day = 0.36;
+
+vec3 blighted_ground(vec3 ground, float blight, float fissure) {
+  float value = dot(ground, k_sward_luma);
+  vec3 ash = mix(vec3(0.058, 0.085, 0.109),
+                 vec3(0.205, 0.272, 0.285),
+                 clamp(value * 1.4, 0.0, 1.0));
+  ash = mix(ash, vec3(0.029, 0.046, 0.058), fissure * 0.70);
+  float fringe = clamp(blight * (1.0 - blight) * 3.8, 0.0, 1.0);
+  vec3 dust = mix(vec3(value * 0.84), vec3(0.245, 0.297, 0.306), 0.54);
+  return mix(mix(ground, dust, fringe * 0.68), ash, smoothstep(0.06, 0.82, blight));
+}
+
+vec3 blight_glow(float vein) {
+  return k_blight_vein_color * vein *
+         mix(k_blight_vein_day, 1.0, environment_darkness_amount());
+}
 
 #if SOI_QUALITY_TIER == SOI_TIER_LOW
 vec3 low_ground() {
@@ -659,7 +678,8 @@ vec3 low_ground() {
     ground *= 0.90 + 0.20 * grain + 0.26 * patch_noise.y;
   }
   ground *= (1.0 - 0.33 * forest * exposed) * mix(1.0, 0.81, exposed);
-  ground = mix(ground, u_rock_low, clamp(cover.a, 0.0, 1.0) * 0.42 * exposed);
+  ground =
+      mix(ground, biome_slate(u_rock_low), clamp(cover.a, 0.0, 1.0) * 0.42 * exposed);
 
   if (cover.b < 0.0) {
     FarmPlot plot = soi_farm_plot(v_world_pos.xz);
@@ -680,13 +700,13 @@ vec3 low_ground() {
   ground *= (0.87 + 0.26 * detail.g) * (1.0 - 0.22 * max(cover.a - 1.0, 0.0));
 
   float blight = sample_shrine_corruption(v_world_pos.xz);
-  ground = mix(ground, vec3(0.17, 0.16, 0.17), smoothstep(0.04, 0.83, blight));
+  float fissure = 1.0 - smoothstep(0.005, 0.04, abs(detail.b - 0.5));
+  ground = blighted_ground(ground, blight, fissure);
   vec3 light = soi_surface_lighting_scaled(normal, 0.80) * (u_ambient_boost * cavity);
   vec3 lit = ground * (light + local_lighting(v_world_pos, normal));
   if (blight > 0.3) {
-    float fissure = 1.0 - smoothstep(0.005, 0.04, abs(detail.b - 0.5));
     float glow = 0.78 + 0.22 * sin(environment_cloud_time() * 1.3 + detail.r * 9.0);
-    lit += k_blight_vein_color * (fissure * glow * smoothstep(0.3, 0.9, blight));
+    lit += blight_glow(fissure * glow * smoothstep(0.3, 0.9, blight));
   }
   if (u_horizon_dressing > 0.5) {
     float fade = smoothstep(25.0, 170.0, length(u_camera_pos - v_world_pos));
@@ -1314,7 +1334,8 @@ void main() {
   soil_mix = clamp(soil_mix, 0.0, 0.78);
   float dry_soil_share =
       level_ground * (0.30 - 0.22 * max(biome_fertile, biome_forest));
-  vec3 ground_soil = mix(u_soil_color, u_grass_dry, dry_soil_share);
+  vec3 ground_soil = biome_earth(mix(u_soil_color, u_grass_dry, dry_soil_share),
+                                 0.5 + slope_soil_breakup);
   vec3 varied_soil =
       ground_soil * (1.0 + surface_detail * 0.055 + surface_grain * 0.070 +
                      granular * 0.055 + speckle * 0.030);
@@ -1521,7 +1542,7 @@ void main() {
     rock_color = mix(rock_color, lichen, scrub * 0.34 * (1.0 - u_snow_coverage * 0.6));
   }
 
-  vec3 terrain_color = mix(soil_blend, rock_color, rock_mask);
+  vec3 terrain_color = mix(soil_blend, biome_slate(rock_color), rock_mask);
 
   float talus_weight = talus_apron * (1.0 - rock_mask * 0.6) *
                        (1.0 - 0.6 * clamp(u_snow_coverage, 0.0, 1.0)) *
@@ -1775,7 +1796,8 @@ void main() {
                       scuffed_earth,
                       bare_patch_edge * grass_cover * k_soi_mosaic_bare_amount);
 
-  vec3 worn_color = mix(u_grass_dry, u_soil_color, 0.48) * 0.94;
+  vec3 worn_color =
+      biome_earth(mix(u_grass_dry, u_soil_color, 0.48), 0.5 + worn_breakup) * 0.94;
   terrain_color =
       mix(terrain_color, worn_color, worn_ground * k_soi_terrain_earth_amount);
   float open_ground = (1.0 - rock_mask) * (1.0 - 0.55 * u_snow_coverage);
@@ -1894,7 +1916,8 @@ void main() {
       // Pasture: left to the sward, grazed short and a little lusher.
       crop_color = terrain_color * vec3(0.94, 1.04, 0.90);
     }
-    vec3 rut = mix(u_soil_color, vec3(0.62, 0.53, 0.39), 0.62) * (0.92 + 0.14 * mottle);
+    vec3 rut =
+        mix(u_soil_color, vec3(0.65, 0.455, 0.275), 0.62) * (0.92 + 0.14 * mottle);
     float wheel = 1.0 - smoothstep(0.10, 0.24, abs(abs(plot.track - 0.1) - 0.55));
     rut *= 1.0 - 0.14 * wheel * (1.0 - smoothstep(0.30, 0.85, farm_px / 0.5));
     // Baulks between plots keep the wild sward, a shade darker for its length.
@@ -2024,7 +2047,6 @@ void main() {
           shade_slope * k_soi_terrain_shade_amount * (1.0 - rock_mask * 0.5));
 
   terrain_color = biome_surface_saturation(terrain_color, u_grass_saturation, tactical);
-  terrain_color *= vec3(1.012, 0.992, 0.965);
   terrain_color = ground_vegetation_chroma(terrain_color);
 
   float wet_surface =
@@ -2124,18 +2146,9 @@ void main() {
   float blight_vein = 0.0;
   if (shrine_corruption > 0.004) {
     float blight = clamp(shrine_corruption * (0.85 + 0.30 * worn_breakup), 0.0, 1.0);
-    float terrain_luma = dot(terrain_color, vec3(0.299, 0.587, 0.114));
-    vec3 ash_soil = mix(vec3(0.135, 0.132, 0.142),
-                        vec3(0.215, 0.205, 0.188),
-                        clamp(terrain_luma * 1.4, 0.0, 1.0));
     float fissure =
         smoothstep(0.56, 0.86, verge_breakup) * smoothstep(0.25, 0.85, blight);
-    ash_soil = mix(ash_soil, vec3(0.088, 0.078, 0.108), fissure * 0.62);
-    float scorch_fringe =
-        clamp(shrine_corruption * (1.0 - shrine_corruption) * 3.8, 0.0, 1.0);
-    vec3 dead_fringe = mix(vec3(terrain_luma * 0.82), vec3(0.24, 0.22, 0.15), 0.58);
-    terrain_color = mix(terrain_color, dead_fringe, scorch_fringe * 0.65);
-    terrain_color = mix(terrain_color, ash_soil, smoothstep(0.06, 0.82, blight));
+    terrain_color = blighted_ground(terrain_color, blight, fissure);
     wet_glint *= (1.0 - 0.78 * blight);
     sheen *= (1.0 - 0.88 * blight);
 
@@ -2208,8 +2221,7 @@ void main() {
                  soi_lamplight(v_world_pos, detail_normal, v_world_pos.y) *
                  (lamp_ground * k_lamp_ground_gain);
   }
-  lit_color += k_blight_vein_color * blight_vein *
-               mix(k_blight_vein_day, 1.0, environment_darkness_amount());
+  lit_color += blight_glow(blight_vein);
   lit_color = apply_visibility_memory_mask(lit_color, visibility);
 #endif
   float unseen_blend = visibility_unseen_blend(visibility);

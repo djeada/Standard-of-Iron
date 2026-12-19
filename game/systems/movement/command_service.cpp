@@ -589,6 +589,11 @@ auto CommandService::get_unit_radius(Engine::Core::World& world,
   return get_unit_radii(world, entity_id).envelope;
 }
 
+auto CommandService::arrival_radius(Engine::Core::World& world,
+                                    Engine::Core::EntityID entity_id) -> float {
+  return std::clamp(get_unit_radius(world, entity_id) * 1.1F, 0.25F, 0.9F);
+}
+
 void CommandService::move_unit(Engine::Core::World& world,
                                Engine::Core::EntityID unit_id,
                                const QVector3D& target) {

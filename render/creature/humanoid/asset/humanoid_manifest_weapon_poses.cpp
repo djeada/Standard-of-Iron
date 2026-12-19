@@ -32,80 +32,50 @@ auto attachment_frame_matrix(const Render::GL::AttachmentFrame& frame) -> QMatri
   return out;
 }
 
-auto sword_local_pose(const QVector3D& blade_axis_local) -> QMatrix4x4 {
-  QVector3D const blade_dir =
-      normalized_or(blade_axis_local, QVector3D(0.0F, 1.0F, 0.0F));
+// Use the very same bind pose and offsets as the equipment meshes. The
+// animated hand already includes the aim of the blade, thrust or sweep.
+auto weapon_socket_in_hand(HumanoidSocketSpec::Kind kind) -> QMatrix4x4 {
+  using Kind = HumanoidSocketSpec::Kind;
+  namespace Weapon = Animation::Rig::IssueWeapon;
+  static auto const inverse_hand =
+      humanoid_bind_palette()[static_cast<std::size_t>(HumanoidBone::HandR)].inverted();
+  static auto const& grip = humanoid_bind_body_frames().grip_r;
+  static auto const blade =
+      inverse_hand * attachment_frame_matrix(grip) *
+      Render::GL::sword_local_pose(Render::GL::k_sword_blade_axis_in_grip);
+  static auto const shaft = [] {
+    QVector3D const axis =
+        Render::GL::resolve_spear_direction(Render::GL::AnimationInputs{});
+    QVector3D const right =
+        (grip.right - axis * QVector3D::dotProduct(grip.right, axis)).normalized();
+    QMatrix4x4 frame;
+    frame.setColumn(0, QVector4D(right, 0.0F));
+    frame.setColumn(1, QVector4D(axis, 0.0F));
+    frame.setColumn(2, QVector4D(QVector3D::crossProduct(right, axis), 0.0F));
+    frame.setColumn(3, QVector4D(grip.origin, 1.0F));
+    return inverse_hand * frame;
+  }();
 
-  QVector3D guard_right(0.0F, 0.0F, 1.0F);
-  guard_right -= blade_dir * QVector3D::dotProduct(guard_right, blade_dir);
-  guard_right = normalized_or(guard_right, QVector3D(1.0F, 0.0F, 0.0F));
-
-  QVector3D const z_axis = normalized_or(
-      QVector3D::crossProduct(guard_right, blade_dir), QVector3D(0.0F, 0.0F, 1.0F));
-
-  QMatrix4x4 pose;
-  pose.setColumn(0, QVector4D(guard_right, 0.0F));
-  pose.setColumn(1, QVector4D(blade_dir, 0.0F));
-  pose.setColumn(2, QVector4D(z_axis, 0.0F));
-  pose.setColumn(
-      3,
-      QVector4D(blade_dir * Animation::Rig::IssueWeapon::sword_blade_from_grip, 1.0F));
-  return pose;
-}
-
-auto baked_sword_blade_socket_matrix(const Render::GL::AttachmentFrame& grip,
-                                     bool tip) -> QMatrix4x4 {
-  Render::GL::SwordRenderConfig const config{};
-  QVector3D const blade_axis_local(0.02F, 0.97F, 0.0F);
-  QMatrix4x4 socket =
-      attachment_frame_matrix(grip) * sword_local_pose(blade_axis_local);
-  if (tip) {
-    QVector3D const tip_origin =
-        (socket * QVector4D(0.0F, config.sword_length, 0.0F, 1.0F)).toVector3D();
-    socket.setColumn(3, QVector4D(tip_origin, 1.0F));
-  }
-  return socket;
-}
-
-auto spear_endpoint_distance(HumanoidSocketSpec::Kind kind,
-                             const Render::GL::SpearRenderConfig& config) -> float {
+  auto along = [](QMatrix4x4 frame, float distance) {
+    frame.translate(0.0F, distance, 0.0F);
+    return frame;
+  };
   switch (kind) {
-  case HumanoidSocketSpec::Kind::SpearShaftBase:
-    return -Animation::Rig::IssueWeapon::spear_butt_behind_grip;
-  case HumanoidSocketSpec::Kind::SpearShaftTip:
-    return config.spear_length;
-  case HumanoidSocketSpec::Kind::SpearHeadTip:
-    return config.spear_length + config.spearhead_length;
-  case HumanoidSocketSpec::Kind::TopologySocket:
-  case HumanoidSocketSpec::Kind::GripFrame:
-  case HumanoidSocketSpec::Kind::SwordBladeBase:
-  case HumanoidSocketSpec::Kind::SwordBladeTip:
+  case Kind::SwordBladeBase:
+    return blade;
+  case Kind::SwordBladeTip:
+    return along(blade, Weapon::sword_blade_length);
+  case Kind::SpearShaftBase:
+    return along(shaft, -Weapon::spear_butt_behind_grip);
+  case Kind::SpearShaftTip:
+    return along(shaft, Weapon::spear_shaft_length);
+  case Kind::SpearHeadTip:
+    return along(shaft, Weapon::spear_length);
+  case Kind::TopologySocket:
+  case Kind::GripFrame:
     break;
   }
-  return 0.0F;
-}
-
-auto baked_spear_socket_matrix(const Render::GL::AttachmentFrame& grip,
-                               const Render::GL::AnimationInputs& inputs,
-                               float attack_phase,
-                               HumanoidSocketSpec::Kind kind) -> QMatrix4x4 {
-  Render::GL::SpearRenderConfig const config{};
-  QVector3D const spear_dir = Render::GL::resolve_spear_direction(inputs, attack_phase);
-
-  QVector3D right =
-      grip.right - spear_dir * QVector3D::dotProduct(grip.right, spear_dir);
-  right = normalized_or(right, QVector3D(1.0F, 0.0F, 0.0F));
-  QVector3D const forward = normalized_or(QVector3D::crossProduct(right, spear_dir),
-                                          QVector3D(0.0F, 0.0F, 1.0F));
-
-  QMatrix4x4 socket;
-  socket.setColumn(0, QVector4D(right, 0.0F));
-  socket.setColumn(1, QVector4D(spear_dir, 0.0F));
-  socket.setColumn(2, QVector4D(forward, 0.0F));
-  socket.setColumn(
-      3,
-      QVector4D(grip.origin + spear_dir * spear_endpoint_distance(kind, config), 1.0F));
-  return socket;
+  return {};
 }
 
 auto transition_phase(std::uint32_t frame_index, std::uint32_t frame_count) -> float {
@@ -575,7 +545,7 @@ void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
 
   ctrl.place_hand_at(Render::GL::Side::Right, sample.right_hand);
   ctrl.place_hand_at(Render::GL::Side::Left, sample.left_hand);
-  pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
+  pose.weapon_grip = Render::Humanoid::grip_for_weapon_direction(
       sample.blade_dir, Render::GL::baked_sword_direction(), true);
 }
 
@@ -622,12 +592,7 @@ void apply_authored_rpg_spear_pose(Render::GL::HumanoidPoseController& ctrl,
                                 0.0F,
                                 -spear_half_hip * std::sin(spear_hip_yaw));
 
-  ctrl.place_hand_at(Render::GL::Side::Right, q(sample.right_hand));
-  ctrl.place_hand_at(Render::GL::Side::Left, q(sample.left_hand));
-  pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
-      q(sample.spear_dir).normalized(),
-      Render::GL::resolve_spear_direction(Render::GL::AnimationInputs{}),
-      true);
+  ctrl.place_spear_grip(q(sample.right_hand), q(sample.spear_dir), 0.44F);
 }
 
 } // namespace humanoid_manifest_detail

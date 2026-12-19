@@ -246,16 +246,26 @@ void main() {
     v_alpha = birth * disperse * effect_intensity * mix(0.27, 0.36, seed);
     v_smoke_data = vec2(age, seed);
   } else if (u_effect_type == 5) {
-    float t = effect_time;
-    float along = clamp(a_texcoord.x, 0.0, 1.0);
-    float expansion = mix(0.40, 1.0, smoothstep(0.0, 0.09, t));
-    pos *= expansion;
-    pos.y += t * (0.08 + 0.15 * along) - 0.5 * 1.4 * t * t * along;
-
-    float life = 1.0 - smoothstep(0.08, 0.28, t);
-    float spark_fade = smoothstep(0.0, 0.05, t) * life;
-    float flicker = 0.82 + 0.18 * sin(t * 45.0 + along * 11.0);
-    v_alpha = clamp(spark_fade * flicker * effect_intensity, 0.0, 1.0);
+    // Each ray is a hot fleck with a short, cooling tail. All four vertices
+    // share a_normal, so their launch speed and lifetime agree.
+    float seed = soi_hash12_dbdbc1(a_normal.xz * 61.7);
+    float duration = mix(0.135, 0.24, seed);
+    float age = clamp(effect_time / duration, 0.0, 1.0);
+    float flight = age * (2.0 - age);
+    float along = a_texcoord.x;
+    float head = mix(0.32, 1.28, flight) * mix(0.74, 1.06, seed);
+    float streak = min(head, mix(0.42, 0.055, flight));
+    float distance_along = head - (1.0 - along) * streak;
+    vec3 axis = a_normal;
+    vec3 eye = transpose(mat3(a_model)) * (u_camera_pos - effect_center);
+    vec3 side = cross(axis, eye);
+    side *= inversesqrt(max(dot(side, side), 1.0e-8));
+    float width = length(a_position - axis * dot(axis, a_position));
+    width *= mix(1.38, 0.58, flight);
+    pos = axis * distance_along + side * (a_texcoord.y * 2.0 - 1.0) * width;
+    float seconds = max(0.0, effect_time - (1.0 - along) * 0.022);
+    pos.y -= 4.905 * seconds * seconds / max(0.12, effect_radius);
+    v_alpha = (1.0 - smoothstep(0.14, 1.0, age)) * effect_intensity;
   } else if (u_effect_type == 6) {
     float t = clamp(effect_time, 0.0, 1.0);
     float span = clamp(abs(effect_span), 0.02, 1.0);

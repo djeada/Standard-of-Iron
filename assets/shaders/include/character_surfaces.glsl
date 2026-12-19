@@ -20,14 +20,14 @@ vec3 shade_skeleton(int role, vec2 uv, vec3 world, vec3 normal, float extinguish
   if (role == k_skeleton_ember_role) {
     float hot = facing * facing;
     hot *= hot;
-    vec3 coal = vec3(1.45, 0.021, 0.003) + vec3(5.2, 0.56, 0.032) * hot;
+    vec3 coal = vec3(1.66, 0.036, 0.004) + vec3(5.20, 0.95, 0.062) * hot;
     return mix(coal, cavity, smoothstep(0.0, 1.0, extinguish));
   }
 
   float night = environment_night_amount();
   float up = normal.y * 0.5 + 0.5;
   float zoom = readable_zoom(world);
-  vec3 ivory = mix(vec3(0.73, 0.64, 0.49), vec3(0.62, 0.63, 0.68), night);
+  vec3 ivory = mix(vec3(0.63, 0.69, 0.73), vec3(0.53, 0.73, 0.82), night);
   vec3 ambient = mix(environment_ground_bounce_color(), environment_sky_color(), up);
   ambient *= max(environment_ambient_intensity(), 0.29);
   vec3 direct = environment_direct_light(normal, 0.16);
@@ -47,9 +47,9 @@ vec3 shade_skeleton(int role, vec2 uv, vec3 world, vec3 normal, float extinguish
   light = apply_directional_shadow(light, world, normal);
 #endif
   light += local / (1.0 + local * 0.61);
-  vec3 floor_light = mix(vec3(0.205, 0.191, 0.179), vec3(0.036, 0.048, 0.086), night);
+  vec3 floor_light = mix(vec3(0.125, 0.192, 0.206), vec3(0.036, 0.098, 0.110), night);
   vec3 color = ivory * max(light, floor_light * (0.64 + up * 0.85 + zoom * 0.38));
-  vec3 rim = mix(vec3(0.091, 0.074, 0.053), vec3(0.066, 0.090, 0.159), night);
+  vec3 rim = mix(vec3(0.030, 0.144, 0.135), vec3(0.058, 0.254, 0.269), night);
   return color + rim * edge * edge * edge * (0.42 + 0.58 * up);
 }
 #endif

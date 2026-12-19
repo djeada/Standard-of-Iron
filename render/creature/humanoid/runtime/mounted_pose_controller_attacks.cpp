@@ -115,7 +115,7 @@ void MountedPoseController::apply_sword_strike(const MountedAttachmentFrame& mou
         (slash_axis * 0.70F + swing_axis * 0.30F).normalized();
     grip_dir = (follow_axis * (1.0F - t) + ready_axis * t).normalized();
   }
-  m_pose.grip_axis_r = grip_dir;
+  m_pose.weapon_grip = {.up = grip_dir, .right = {}};
 }
 
 void MountedPoseController::apply_spear_thrust(const MountedAttachmentFrame& mount,
@@ -246,7 +246,7 @@ void MountedPoseController::apply_bow_draw(const MountedAttachmentFrame& mount,
   QVector3D const bow_wanted =
       mount.seat_up * 0.95F + mount.seat_right * 0.18F + mount.seat_forward * 0.22F;
   if (bow_wanted.lengthSquared() > 1.0e-6F) {
-    m_pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
+    m_pose.weapon_grip = Render::Humanoid::grip_for_weapon_direction(
         bow_wanted.normalized(), QVector3D(0.0F, 1.0F, 0.0F), true);
   }
 

@@ -9,9 +9,7 @@
 namespace Game::Systems::Combat {
 
 auto is_rts_melee_action(Game::Systems::CombatActions::CombatActionId id) -> bool {
-  return id == Game::Systems::CombatActions::CombatActionId::RtsSwordStrike ||
-         id == Game::Systems::CombatActions::CombatActionId::RtsHeavyOverhead ||
-         id == Game::Systems::CombatActions::CombatActionId::RtsSpearThrust ||
+  return Game::Systems::CombatActions::is_army_weapon_action(id) ||
          id == Game::Systems::CombatActions::CombatActionId::RtsElephantStomp ||
          id == Game::Systems::CombatActions::CombatActionId::RtsCommanderThrust ||
          id == Game::Systems::CombatActions::CombatActionId::RtsCommanderCut;

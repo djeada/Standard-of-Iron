@@ -82,8 +82,7 @@ auto CommanderRuntime::checkpoint_fields(Runtime& runtime) {
                   lunge.m_carry.requested,
                   lunge.m_carry.delivered,
                   lunge.m_carry.on_target,
-                  lunge.m_aim_offset,
-                  lunge.m_aim_sequence,
+                  lunge.m_carry.aim_offset,
                   targets.m_locked_target_id,
                   targets.m_locked_target_slot,
                   targets.m_soft_target_id,
@@ -173,6 +172,9 @@ auto CommanderRuntime::restore_checkpoint(const QJsonObject& state) -> bool {
     row.removeAt(41); // Contact speed is consumed directly now.
     row.removeAt(40);
     row.removeAt(37); // Older runtimes also measured time since the last press.
+  }
+  if (row.size() == 43) {
+    row.removeAt(24); // Travel and aim now share the same strike sequence.
   }
   return Game::CheckpointValues::read_tuple(row, checkpoint_fields(*this)) &&
          vector(state.value("velocity"), m_locomotion.m_planar_velocity) &&
@@ -474,7 +476,7 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
                     body.entity,
                     body.transform,
                     m_motor,
-                    m_locomotion.dodge_state() != DodgeState::None,
+                    m_locomotion.dodge_state() == DodgeState::Rolling,
                     body.commander_data != nullptr && body.commander_data->jump_active,
                     m_view_yaw,
                     dt);
@@ -528,9 +530,11 @@ void CommanderRuntime::face_body(const CommanderHandles& body,
     }
   }
 
-  bool const dodging = m_locomotion.dodge_state() != DodgeState::None;
+  // The roll owns the body until the feet land. A follow-up can already
+  // start during recovery, so its windup must also be free to turn.
+  bool const rolling = m_locomotion.dodge_state() == DodgeState::Rolling;
   std::optional<float> travel_yaw;
-  if (!dodging && !motion.jump_active && motion.report.move.lengthSquared() > 1.0e-4F) {
+  if (!rolling && !motion.jump_active && motion.report.move.lengthSquared() > 1.0e-4F) {
     travel_yaw = std::atan2(motion.report.move.x(), motion.report.move.z()) *
                  k_radians_to_degrees;
   }
@@ -540,8 +544,8 @@ void CommanderRuntime::face_body(const CommanderHandles& body,
                              .attack_animation_active = facts.attack_animation_active,
                              .action_redirect_authority = action_redirect_authority,
                              .strike_aim_offset = m_lunge.aim_offset(),
-                             .must_face_view = !dodging && squared_up(facts),
-                             .snap_to_view = !dodging && tick.primary_held,
+                             .must_face_view = !rolling && squared_up(facts),
+                             .snap_to_view = !rolling && tick.primary_held,
                              .travel_yaw = travel_yaw,
                              .dt = dt});
   body.transform.rotation.y = body_yaw;

@@ -310,7 +310,7 @@ Item {
             "binding": "rts.order_guard",
             "needsTroops": true,
             "mode": "guard",
-            "hint": qsTr("Anchor troops to a spot. They step out to meet what comes near, then walk back."),
+            "hint": qsTr("Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage."),
             "unavailable": qsTr("Guard is not available for the current selection")
         }, {
             "id": "patrol",

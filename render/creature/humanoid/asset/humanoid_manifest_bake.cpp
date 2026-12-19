@@ -341,7 +341,7 @@ void bake_sling_throw(Render::GL::HumanoidPoseController& ctrl,
   if (direction.lengthSquared() < 1.0e-4F) {
     direction = resting_sling;
   }
-  pose.grip_axis_r = -direction.normalized();
+  pose.weapon_grip = {.up = -direction.normalized(), .right = {}};
 }
 
 } // namespace
@@ -466,7 +466,7 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       QVector3D const jav_dir =
           QVector3D(-0.04F * release, 0.26F - 0.22F * release - 0.18F * follow, 1.0F)
               .normalized();
-      pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
+      pose.weapon_grip = Render::Humanoid::grip_for_weapon_direction(
           jav_dir,
           Render::GL::resolve_spear_direction(Render::GL::AnimationInputs{}),
           true);
@@ -522,28 +522,20 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       ctrl.combat_ready_stance(pose_phase, weapon, sword_reach_scale);
       break;
     case BakerCombatPoseType::ReactFlinch:
-      ctrl.melee_reaction(Animation::HumanoidReactionKind::Flinch,
-                          pose_phase,
-                          weapon,
-                          sword_reach_scale);
+      ctrl.melee_reaction(
+          Animation::HitReactionKind::Flinch, pose_phase, weapon, sword_reach_scale);
       break;
     case BakerCombatPoseType::ReactBlock:
-      ctrl.melee_reaction(Animation::HumanoidReactionKind::Block,
-                          pose_phase,
-                          weapon,
-                          sword_reach_scale);
+      ctrl.melee_reaction(
+          Animation::HitReactionKind::Block, pose_phase, weapon, sword_reach_scale);
       break;
     case BakerCombatPoseType::ReactEvade:
-      ctrl.melee_reaction(Animation::HumanoidReactionKind::Evade,
-                          pose_phase,
-                          weapon,
-                          sword_reach_scale);
+      ctrl.melee_reaction(
+          Animation::HitReactionKind::Evade, pose_phase, weapon, sword_reach_scale);
       break;
     case BakerCombatPoseType::ReactStagger:
-      ctrl.melee_reaction(Animation::HumanoidReactionKind::Stagger,
-                          pose_phase,
-                          weapon,
-                          sword_reach_scale);
+      ctrl.melee_reaction(
+          Animation::HitReactionKind::Stagger, pose_phase, weapon, sword_reach_scale);
       break;
     case BakerCombatPoseType::None:
       break;
@@ -684,7 +676,7 @@ void bake_humanoid_clip_frame(BakeProfile profile,
         QVector3D const bow_dir = (mount.seat_up * 0.82F + mount.seat_forward * 0.48F -
                                    mount.seat_right * 0.30F)
                                       .normalized();
-        pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
+        pose.weapon_grip = Render::Humanoid::grip_for_weapon_direction(
             bow_dir, QVector3D(0.0F, 1.0F, 0.0F), true);
         grip_oriented_by_stance = true;
       } else if (profile == BakeProfile::SpearReady) {
@@ -904,29 +896,6 @@ void bake_humanoid_clip_frame(BakeProfile profile,
     out_palettes.push_back(palette[b]);
   }
 
-  Render::GL::AnimationInputs socket_inputs{};
-  if (clip.attack_type != BakerAttackType::None) {
-    socket_inputs.is_attacking = true;
-    socket_inputs.is_melee = !is_ranged_attack_type(clip.attack_type);
-    socket_inputs.attack_variant = clip.attack_variant;
-  }
-  if (clip.combat_pose_type != BakerCombatPoseType::None &&
-      ready_weapon_for_profile(profile) != Animation::HumanoidReadyWeapon::None) {
-    socket_inputs.is_attacking = true;
-    socket_inputs.is_melee = true;
-    socket_inputs.attack_variant = 0U;
-  }
-  if (clip.riding_type == BakerRidingType::SpearThrust) {
-
-    socket_inputs.is_mounted = true;
-    socket_inputs.is_attacking = true;
-    socket_inputs.is_melee = true;
-  }
-  if (clip.hold_type != BakerHoldType::None) {
-    socket_inputs.is_in_hold_mode = true;
-    socket_inputs.hold_entry_progress = 1.0F;
-  }
-
   for (auto const& spec : k_humanoid_sockets) {
     switch (spec.kind) {
     case HumanoidSocketSpec::Kind::GripFrame:
@@ -942,31 +911,13 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       }
       break;
     case HumanoidSocketSpec::Kind::SwordBladeBase:
-      if (pose.body_frames.grip_r.radius > 0.0F) {
-        out_sockets.push_back(
-            baked_sword_blade_socket_matrix(pose.body_frames.grip_r, false));
-        continue;
-      }
-      break;
     case HumanoidSocketSpec::Kind::SwordBladeTip:
-      if (pose.body_frames.grip_r.radius > 0.0F) {
-        out_sockets.push_back(
-            baked_sword_blade_socket_matrix(pose.body_frames.grip_r, true));
-        continue;
-      }
-      break;
     case HumanoidSocketSpec::Kind::SpearShaftBase:
     case HumanoidSocketSpec::Kind::SpearShaftTip:
     case HumanoidSocketSpec::Kind::SpearHeadTip:
-      if (pose.body_frames.grip_r.radius > 0.0F) {
-        out_sockets.push_back(baked_spear_socket_matrix(
-            pose.body_frames.grip_r,
-            socket_inputs,
-            clip.combat_pose_type != BakerCombatPoseType::None ? 0.03F : phase,
-            spec.kind));
-        continue;
-      }
-      break;
+      out_sockets.push_back(palette[static_cast<std::size_t>(HumanoidBone::HandR)] *
+                            weapon_socket_in_hand(spec.kind));
+      continue;
     case HumanoidSocketSpec::Kind::TopologySocket:
       break;
     }

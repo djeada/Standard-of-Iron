@@ -35,6 +35,7 @@
 #include "game/systems/player_resource_registry.h"
 #include "game/units/spawn_type.h"
 #include "game/units/troop_type.h"
+#include "game/visuals/faction_colors.h"
 #include "render/creature/combat_animation_diagnostics.h"
 #include "render/ground/mist_volume_builder.h"
 #include "render/ground/rain_renderer.h"
@@ -743,7 +744,6 @@ auto ArenaViewport::register_scenario_owners(
         Game::Systems::OwnerType::AI,
         QStringLiteral("Arena Economy AI %1").arg(group.owner_id).toStdString());
     owners.set_owner_team(group.owner_id, group.owner_id);
-    nations.set_player_nation(group.owner_id, group.nation_id);
     resources.ensure_owner(group.owner_id);
     const auto& stock = scenario.ai_starting_resources;
     resources.set(group.owner_id, Game::Systems::ResourceType::Gold, stock.gold);
@@ -752,6 +752,7 @@ auto ArenaViewport::register_scenario_owners(
     resources.set(group.owner_id, Game::Systems::ResourceType::Stone, stock.stone);
     resources.set(group.owner_id, Game::Systems::ResourceType::Iron, stock.iron);
   }
+  Game::Visuals::assign_faction_colors(owners, nations);
   return has_scenario_ai;
 }
 

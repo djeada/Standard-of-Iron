@@ -94,12 +94,20 @@ struct AnimationInputs {
   [[nodiscard]] auto action_owns_the_body() const noexcept -> bool {
     return is_attacking && has_authored_action_phase && has_authored_action_clip;
   }
+
+  // The simulation supplies this soldier's beat. The equipment and stance
+  // still choose the motion that plays over the feet.
+  [[nodiscard]] auto timed_melee_gesture() const noexcept -> bool {
+    return is_attacking && is_melee && has_authored_action_phase &&
+           !has_authored_action_clip;
+  }
   bool finisher_attack{false};
   float attack_offset{0.0F};
   bool has_attack_offset{false};
   bool is_in_melee_lock{false};
   bool attack_from_melee_lock{false};
-  std::uint8_t attack_exchange_outcome{0};
+  Animation::MeleeExchangeOutcome attack_exchange_outcome{
+      Animation::MeleeExchangeOutcome::Clean};
   bool is_casting{false};
   CastVisualKind cast_kind{CastVisualKind::None};
   bool is_hit_reacting{false};

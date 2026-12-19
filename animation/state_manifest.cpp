@@ -82,15 +82,13 @@ auto resolve_humanoid_persistent_stance_state(
       std::clamp(inputs.previous_shell_pose_progress, 0.0F, 1.0F);
   state.shell_pose_progress = shell_target;
   if (initialized && shell_target > previous_shell) {
-    state.shell_pose_progress =
-        std::min(shell_target,
-                 previous_shell +
-                     delta_time / positive_duration(inputs.shell_raise_duration));
+    state.shell_pose_progress = std::min(
+        shell_target,
+        previous_shell + delta_time / positive_duration(inputs.shell_raise_duration));
   } else if (initialized) {
-    state.shell_pose_progress =
-        std::max(shell_target,
-                 previous_shell -
-                     delta_time / positive_duration(inputs.shell_lower_duration));
+    state.shell_pose_progress = std::max(
+        shell_target,
+        previous_shell - delta_time / positive_duration(inputs.shell_lower_duration));
   }
 
   if (!initialized) {
