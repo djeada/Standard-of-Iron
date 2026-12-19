@@ -1,6 +1,7 @@
 #include "threat_alert.h"
 
 #include <algorithm>
+#include <tuple>
 #include <vector>
 
 #include "../../core/component_gameplay.h"
@@ -22,23 +23,24 @@ auto responder_budget(Engine::Core::ThreatAlertComponent::Kind kind) -> int {
              : Constants::k_sight_responders_per_aggressor;
 }
 
-auto answers_alerts(Engine::Core::Entity* ally) -> bool {
-  return answers_threat_alerts(ally);
-}
-
 auto is_committed_to(Engine::Core::Entity* ally,
                      Engine::Core::EntityID aggressor_id) -> bool {
   auto const* target = ally->get_component<Engine::Core::AttackTargetComponent>();
   return (target != nullptr) && target->target_id == aggressor_id;
 }
 
-auto already_sees(const Engine::Core::TransformComponent& ally_transform,
-                  const Engine::Core::UnitComponent& ally_unit,
-                  const Engine::Core::TransformComponent& enemy_transform) -> bool {
-  float const dx = enemy_transform.position.x - ally_transform.position.x;
-  float const dz = enemy_transform.position.z - ally_transform.position.z;
-  return (dx * dx) + (dz * dz) <= ally_unit.vision_range * ally_unit.vision_range;
-}
+struct Responder {
+  Engine::Core::Entity* ally;
+  float distance_squared;
+  float x;
+  float z;
+
+  // Mirror-image ranks often reach the same enemy together. Break ties by
+  // position so recycling entity IDs cannot change which flank answers.
+  [[nodiscard]] auto priority() const {
+    return std::tuple{distance_squared, x, z, ally->get_id()};
+  }
+};
 
 auto trigger_for(Engine::Core::ThreatAlertComponent::Kind kind) -> EngagementTrigger {
   return kind == Engine::Core::ThreatAlertComponent::Kind::UnderAttack
@@ -73,7 +75,7 @@ auto alert_nearby_allies(Engine::Core::World* world,
                         radius,
                         nearby);
 
-  std::vector<Engine::Core::Entity*> candidates;
+  std::vector<Responder> candidates;
   candidates.reserve(nearby.size());
   int committed = !informing_only && is_committed_to(origin, aggressor_id) ? 1 : 0;
 
@@ -102,42 +104,33 @@ auto alert_nearby_allies(Engine::Core::World* world,
       ++committed;
       continue;
     }
-    if (!answers_alerts(ally)) {
+    if (!answers_threat_alerts(ally)) {
       continue;
     }
+    auto const& position = ally_transform->position;
+    float const to_x = position.x - aggressor_transform->position.x;
+    float const to_z = position.z - aggressor_transform->position.z;
+    float const distance_squared = to_x * to_x + to_z * to_z;
     if (informing_only &&
-        already_sees(*ally_transform, *ally_unit, *aggressor_transform)) {
+        distance_squared <= ally_unit->vision_range * ally_unit->vision_range) {
       continue;
     }
-    if (!may_engage(ally, aggressor, trigger)) {
+    if (!may_engage(ally, aggressor, trigger) ||
+        has_active_engagement(world, ally, ally_unit)) {
       continue;
     }
-    if (has_active_engagement(world, ally, ally_unit)) {
-      continue;
-    }
-    candidates.push_back(ally);
+    candidates.push_back({ally, distance_squared, position.x, position.z});
   }
 
-  std::sort(
-      candidates.begin(),
-      candidates.end(),
-      [aggressor_transform](Engine::Core::Entity* lhs, Engine::Core::Entity* rhs) {
-        auto const to_aggressor = [aggressor_transform](Engine::Core::Entity* entity) {
-          auto const& position =
-              entity->get_component<Engine::Core::TransformComponent>()->position;
-          float const dx = position.x - aggressor_transform->position.x;
-          float const dz = position.z - aggressor_transform->position.z;
-          return (dx * dx) + (dz * dz);
-        };
-        return to_aggressor(lhs) < to_aggressor(rhs);
-      });
-
-  int const budget = responder_budget(kind) - committed;
-  int alerted = 0;
-  for (auto* ally : candidates) {
-    if (alerted >= budget || alerted >= Constants::k_max_squad_alert_allies) {
-      break;
-    }
+  int const budget =
+      std::min(responder_budget(kind) - committed, static_cast<int>(candidates.size()));
+  if (budget <= 0) {
+    return 0;
+  }
+  std::ranges::partial_sort(
+      candidates, candidates.begin() + budget, {}, &Responder::priority);
+  for (int i = 0; i < budget; ++i) {
+    auto* ally = candidates[i].ally;
     engage_threat_target(ally, aggressor_id);
     note_engagement(ally,
                     {.candidate_id = aggressor_id,
@@ -145,9 +138,8 @@ auto alert_nearby_allies(Engine::Core::World* world,
                      .acquisition_range = radius,
                      .outcome = EngagementOutcome::AssistedAlly,
                      .source = CommandSource::Auto});
-    ++alerted;
   }
-  return alerted;
+  return budget;
 }
 
 } // namespace
@@ -219,7 +211,7 @@ auto note_threat(Engine::Core::World* world,
 
 auto ally_fight_to_join(Engine::Core::World* world,
                         Engine::Core::Entity* unit) -> Engine::Core::Entity* {
-  if ((world == nullptr) || (unit == nullptr) || !answers_alerts(unit)) {
+  if ((world == nullptr) || (unit == nullptr) || !answers_threat_alerts(unit)) {
     return nullptr;
   }
   auto const* own_unit = world->try_get<Engine::Core::UnitComponent>(unit->get_id());
