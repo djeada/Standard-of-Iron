@@ -222,13 +222,6 @@ void MovementSystem::Motor::record_motion(Mover& mover,
   auto const& step = facts.motor;
   movement.travelled += planar_length(step.accepted_dx, step.accepted_dz);
 
-  // A formation's destination advances with it, so distance left can stay
-  // constant for the entire march. Count the step along the slot's route.
-  if (movement.get_following_formation_slot() && facts.desired.valid) {
-    facts.progress.route_advance = step.accepted_dx * facts.desired.tangent_x +
-                                   step.accepted_dz * facts.desired.tangent_z;
-  }
-
   constexpr float k_travelled_wrap = 4096.0F;
   if (movement.travelled >= k_travelled_wrap) {
     movement.travelled -= k_travelled_wrap;
