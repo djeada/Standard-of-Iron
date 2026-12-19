@@ -2,6 +2,8 @@
 
 Open **Skirmish → Editor** in Standard of Iron. Press **F1** for the short guide and the location of your exported maps.
 
+The editor opens in **Blueprint** so you can edit immediately. Use **F6** to switch to **Painted** for a terrain preview. Press **F6** again to resume editing while a preview is rendering.
+
 1. Choose **File → New** or **File → Open** and pick a battlefield JSON file. Use **Edit → Resize Map** before placing units if you want to change the size.
 2. In **Tools**, set **Place for** to **Player 1**. Choose a troop or building and click to place it. Do the same for **Player 2**, leaving space between the two sides. Neutral objects do not count as opponents. If you place barracks, provide a starting barracks for each player.
 3. Add terrain. Click twice to draw a path. Scroll to zoom, drag to pan, and double-click an object to edit it. Use **Problems** to find invalid placements.

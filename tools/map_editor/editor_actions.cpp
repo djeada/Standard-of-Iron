@@ -79,6 +79,7 @@ void EditorWindow::setup_menus() {
   connect(save_as_action, &QAction::triggered, this, &EditorWindow::save_map_as);
   file_menu->addAction(save_as_action);
   auto* export_action = new QAction(tr("&Export to My Maps…"), this);
+  export_action->setObjectName(QStringLiteral("exportPlayerMap"));
   export_action->setToolTip(tr("Validate and copy this battlefield to Skirmish"));
   connect(export_action, &QAction::triggered, this, &EditorWindow::export_player_map);
   file_menu->addAction(export_action);
@@ -270,6 +271,7 @@ void EditorWindow::setup_menus() {
   toolbar->addAction(new_action);
   toolbar->addAction(open_action);
   toolbar->addAction(save_action);
+  toolbar->addAction(export_action);
   toolbar->addSeparator();
   toolbar->addAction(m_undo_action);
   toolbar->addAction(m_redo_action);
@@ -283,6 +285,7 @@ void EditorWindow::setup_menus() {
   toolbar->addAction(playtest_action);
   toolbar->addAction(m_objects_action);
   toolbar->addAction(m_problems_action);
+  toolbar->addAction(m_inspect_path_action);
 
   auto* go_menu = menuBar()->addMenu("&Go");
   const auto add_go = [&](const QString& text, const QKeySequence& key, auto&& slot) {

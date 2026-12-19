@@ -9,6 +9,7 @@
 #include <QListWidget>
 #include <QTemporaryDir>
 #include <QTextBrowser>
+#include <QToolBar>
 #include <QTreeWidget>
 
 #include <gtest/gtest.h>
@@ -132,7 +133,16 @@ TEST(EditorWorkspace, ShortcutsAndUndoFollowTheActiveDocument) {
   auto* canvas = window.findChild<MapCanvas*>();
   ASSERT_NE(map, nullptr);
   ASSERT_NE(canvas, nullptr);
-  canvas->set_world_view(false);
+  EXPECT_FALSE(canvas->world_view());
+  EXPECT_FALSE(canvas->edits_paused());
+  auto* toolbar = window.findChild<QToolBar*>(QStringLiteral("battlefieldDocument"));
+  ASSERT_NE(toolbar, nullptr);
+  for (const auto& name :
+       {QStringLiteral("inspectPath"), QStringLiteral("exportPlayerMap")}) {
+    auto* action = window.findChild<QAction*>(name);
+    ASSERT_NE(action, nullptr);
+    EXPECT_TRUE(toolbar->actions().contains(action));
+  }
   auto* undo = action_for(window, QKeySequence::Undo);
   auto* redo = action_for(window, QKeySequence::Redo);
   auto* campaign = action_for(window, QKeySequence(Qt::CTRL | Qt::Key_1));
@@ -149,6 +159,13 @@ TEST(EditorWorkspace, ShortcutsAndUndoFollowTheActiveDocument) {
   QString error;
   ASSERT_TRUE(fixture.save_to_json(path, &error)) << error.toStdString();
   ASSERT_TRUE(window.load_file(path));
+  EXPECT_FALSE(canvas->preview_pending());
+  auto* preview = action_for(window, QKeySequence(Qt::Key_F6));
+  ASSERT_NE(preview, nullptr);
+  preview->trigger();
+  EXPECT_TRUE(canvas->world_view());
+  preview->trigger();
+  EXPECT_FALSE(canvas->edits_paused());
   auto* context = window.findChild<QTextBrowser*>(QStringLiteral("campaignContext"));
   ASSERT_NE(context, nullptr);
   EXPECT_TRUE(context->document()->isEmpty());

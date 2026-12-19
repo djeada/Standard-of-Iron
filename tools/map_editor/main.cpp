@@ -154,6 +154,7 @@ auto main(int argc, char* argv[]) -> int {
   MapEditor::EditorWindow window;
   UiShell::prepare_tool_window(window);
   if (parser.isSet(screenshot_opt)) {
+    window.show_painted_preview();
     const QStringList size = parser.value(screenshot_size_opt).split(QLatin1Char('x'));
     const int width = size.value(0).toInt();
     const int height = size.value(1).toInt();

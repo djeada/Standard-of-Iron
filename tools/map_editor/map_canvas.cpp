@@ -119,7 +119,6 @@ MapCanvas::MapCanvas(QWidget* parent)
       update();
     }
   });
-  m_ambient_timer.start();
 }
 
 void MapCanvas::set_world_view(bool enabled) {
@@ -128,6 +127,11 @@ void MapCanvas::set_world_view(bool enabled) {
   }
   cancel_pointer_gesture();
   m_world_view = enabled;
+  if (m_world_view && m_living_world) {
+    m_ambient_timer.start();
+  } else {
+    m_ambient_timer.stop();
+  }
   if (preview_pending()) {
     m_backdrop_debounce.start();
   } else {
@@ -139,6 +143,11 @@ void MapCanvas::set_world_view(bool enabled) {
 
 void MapCanvas::set_living_world(bool enabled) {
   m_living_world = enabled;
+  if (m_world_view && enabled) {
+    m_ambient_timer.start();
+  } else {
+    m_ambient_timer.stop();
+  }
   update();
 }
 

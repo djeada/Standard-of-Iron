@@ -379,7 +379,7 @@ private:
 
   std::array<bool, LayerCount> m_layer_visible{};
 
-  bool m_world_view = true;
+  bool m_world_view = false;
   bool m_living_world = true;
   WorldBackdrop m_backdrop;
   QTimer m_backdrop_debounce;

@@ -470,12 +470,12 @@ auto EditorWindow::build_viewport(QWidget* parent) -> QWidget* {
     });
     return button;
   };
-  m_painted_button = view_mode(QStringLiteral("Painted"),
-                               QStringLiteral("Preview the terrain and scenery (F6)"),
-                               true);
   m_blueprint_button = view_mode(QStringLiteral("Blueprint"),
                                  QStringLiteral("Edit with a live schematic view (F6)"),
                                  false);
+  m_painted_button = view_mode(QStringLiteral("Painted"),
+                               QStringLiteral("Preview the terrain and scenery (F6)"),
+                               true);
   view_controls->addStretch();
   m_preview_progress = new QProgressBar(viewport);
   m_preview_progress->setRange(0, 0);

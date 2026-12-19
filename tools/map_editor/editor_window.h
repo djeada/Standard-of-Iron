@@ -61,6 +61,7 @@ public:
   [[nodiscard]] auto workspace() const -> Workspace { return m_workspace; }
   void open_command_palette();
   void select_sidebar_tab(const QString& title);
+  void show_painted_preview() { m_canvas->set_world_view(true); }
   // Crash recovery (#1649): keep a copy of unsaved work in the per-user
   // recovery folder. main() switches it on; tests and screenshots leave it off.
   void enable_recovery();
