@@ -44,6 +44,7 @@ class StallDetector {
 public:
   void on_new_order();
   void observe(const SampleFrame& frame, const DetectorEnv& env);
+  [[nodiscard]] auto stalled() const -> bool { return m_run.open; }
 
 private:
   OpenFinding m_run;

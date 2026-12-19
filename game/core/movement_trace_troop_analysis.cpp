@@ -57,11 +57,9 @@ void record_summary(MovementEntitySummary& summary, const MovementTroopSample& s
 
 void finish_entity(MovementEntitySummary& summary,
                    const MovementGateThresholds& thresholds,
+                   const StallDetector& stall,
                    FindingSink& sink) {
-  bool const ended_while_stalled =
-      summary.max_stall_seconds > thresholds.progress_stall_window_seconds;
-  if (thresholds.require_terminal_outcomes &&
-      is_active_movement_state(summary.final_state) && ended_while_stalled) {
+  if (thresholds.require_terminal_outcomes && stall.stalled()) {
     sink.add(MovementFindingKind::MissingTerminalOutcome,
              summary.entity_id,
              0,
@@ -118,7 +116,7 @@ void walk_entity(EntityID entity_id,
     has_previous = true;
   }
 
-  finish_entity(summary, thresholds, sink);
+  finish_entity(summary, thresholds, detectors.stall, sink);
   summary.findings = static_cast<std::uint32_t>(sink.finding_count() - findings_before);
   analysis.entities.push_back(summary);
 }

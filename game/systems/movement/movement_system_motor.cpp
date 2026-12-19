@@ -218,18 +218,23 @@ void MovementSystem::Motor::record_motion(Mover& mover,
   auto& transform = mover.transform;
   auto& facts = mover.facts;
 
-  float const stepped_x = transform.position.x - old_x;
-  float const stepped_z = transform.position.z - old_z;
-  movement.travelled += std::sqrt((stepped_x * stepped_x) + (stepped_z * stepped_z));
+  publish_displacement(facts, transform, old_x, old_z, mover.delta_time);
+  auto const& step = facts.motor;
+  movement.travelled += planar_length(step.accepted_dx, step.accepted_dz);
+
+  // A formation's destination advances with it, so distance left can stay
+  // constant for the entire march. Count the step along the slot's route.
+  if (movement.get_following_formation_slot() && facts.desired.valid) {
+    facts.progress.route_advance = step.accepted_dx * facts.desired.tangent_x +
+                                   step.accepted_dz * facts.desired.tangent_z;
+  }
 
   constexpr float k_travelled_wrap = 4096.0F;
   if (movement.travelled >= k_travelled_wrap) {
     movement.travelled -= k_travelled_wrap;
   }
 
-  publish_displacement(facts, transform, old_x, old_z, mover.delta_time);
-  facts.last_accepted_speed =
-      Game::Systems::planar_length(facts.motor.accepted_vx, facts.motor.accepted_vz);
+  facts.last_accepted_speed = planar_length(step.accepted_vx, step.accepted_vz);
   facts.motor.rejected_dx = sweep.rejected_dx;
   facts.motor.rejected_dz = sweep.rejected_dz;
   facts.motor.accepted_fraction = sweep.accepted_fraction;
