@@ -26,10 +26,13 @@
 #include "game/command/command_system.h"
 #include "game/commander/commander_entity_access.h"
 #include "game/commander/commander_handoff.h"
+#include "game/commander/commander_trace_json.h"
 #include "game/core/component_combat.h"
 #include "game/core/component_commander.h"
+#include "game/core/component_gameplay.h"
 #include "game/core/event_manager.h"
 #include "game/core/world.h"
+#include "game/map/terrain_service.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/session/selection_service.h"
 #include "game/session/session_context.h"
@@ -1191,6 +1194,35 @@ void CommanderViewModel::publish_commander_tick(float dt) {
   if (active() && m_context.world != nullptr) {
     m_control.publish_runtime_tick(*m_context.world, m_controlled_commander_id, dt);
   }
+}
+
+auto CommanderViewModel::film_trace_sample() const -> QJsonObject {
+  const auto frame_lock = m_host.lock_frame();
+  const auto* session = m_context.world != nullptr
+                            ? Game::Session::SessionContext::for_world(*m_context.world)
+                            : nullptr;
+  if (session == nullptr) {
+    return {};
+  }
+  QJsonObject sample{
+      {QStringLiteral("tick"), static_cast<qint64>(session->clock().tick())},
+      {QStringLiteral("seed"), QString::number(session->rng_seed(), 16)},
+      {QStringLiteral("active"), active()}};
+  const auto& trace = m_control.presentation_trace();
+  if (active() && trace.valid) {
+    const auto& terrain = session->terrain();
+    const auto& pos = trace.motor.position;
+    const auto* walker = m_context.world->try_get<Engine::Core::WallWalkerComponent>(
+        m_controlled_commander_id);
+    sample.insert(QStringLiteral("wall_elevation"),
+                  walker != nullptr ? walker->elevation : 0.0F);
+    sample.insert(QStringLiteral("commander"),
+                  Game::Commander::commander_trace_json(trace));
+    sample.insert(QStringLiteral("on_bridge"), terrain.is_on_bridge(pos.x(), pos.z()));
+    sample.insert(QStringLiteral("ford_depth"),
+                  terrain.ford_water_depth_at(pos.x(), pos.z()));
+  }
+  return sample;
 }
 
 void CommanderViewModel::update_camera_presentation(float dt) {

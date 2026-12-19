@@ -24,5 +24,4 @@ signals:
   void lighting_profile_changed(const QString& profile);
   void time_mode_changed(const QString& mode);
   void day_length_changed(float seconds);
-  void shadow_quality_changed(const QString& quality);
 };

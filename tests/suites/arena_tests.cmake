@@ -9,6 +9,8 @@ add_executable(
     tools/arena_interactive_takeover_test.cpp
     tools/arena_rpg_gate_manifest_test.cpp
     tools/arena_commander_metrics_test.cpp
+    tools/arena_presentation_clock_test.cpp
+    tools/arena_commander_course_test.cpp
     tools/arena_scenario_runner_test.cpp
     tools/arena_frame_continuity_test.cpp
     tools/arena_panel_population_test.cpp

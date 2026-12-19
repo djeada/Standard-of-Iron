@@ -64,6 +64,9 @@ MINIMUM_DEPOT_BYTES = 40_000_000
 REQUIRED = {
     "windows": [
         "standard_of_iron.exe",
+        "map_editor.exe",
+        "MAP_EDITOR.md",
+        "Qt6Widgets.dll",
         "qt.conf",
         "Qt6Core.dll",
         "Qt6Gui.dll",
@@ -82,6 +85,8 @@ REQUIRED = {
     ],
     "linux": [
         "usr/bin/standard_of_iron",
+        "usr/bin/map_editor",
+        "usr/bin/MAP_EDITOR.md",
         "usr/bin/qt.conf",
         "usr/plugins/platforms/libqxcb.so",
         "usr/plugins/sqldrivers/libqsqlite.so",
@@ -96,6 +101,9 @@ REQUIRED = {
     "macos": [
         "standard_of_iron.app/Contents/Info.plist",
         "standard_of_iron.app/Contents/MacOS/standard_of_iron",
+        "standard_of_iron.app/Contents/MacOS/map_editor",
+        "standard_of_iron.app/Contents/Resources/MAP_EDITOR.md",
+        "standard_of_iron.app/Contents/Frameworks/QtWidgets.framework",
         "standard_of_iron.app/Contents/Frameworks/QtCore.framework",
         "standard_of_iron.app/Contents/PlugIns/platforms/libqcocoa.dylib",
         "standard_of_iron.app/Contents/PlugIns/sqldrivers/libqsqlite.dylib",
@@ -112,10 +120,14 @@ REQUIRED = {
 MACOS_STAPLED_TICKET = "standard_of_iron.app/Contents/CodeResources"
 
 
-LINUX_REQUIRED_GLOBS = ["usr/lib/libQt6Core.so*", "usr/lib/libQt6Quick.so*"]
+LINUX_REQUIRED_GLOBS = [
+    "usr/lib/libQt6Core.so*",
+    "usr/lib/libQt6Quick.so*",
+    "usr/lib/libQt6Widgets.so*",
+]
 
 
-WINDOWS_EXECUTABLES = {"standard_of_iron.exe"}
+WINDOWS_EXECUTABLES = {"standard_of_iron.exe", "map_editor.exe"}
 
 
 WINDOWS_STEAM_OMITTED = {"vc_redist.x64.exe"}
@@ -309,6 +321,14 @@ def verify(
                 report.error(f"missing bundled library: {pattern}")
 
     verify_launch(platform, stage_dir, depot, report)
+    if platform != "windows":
+        editor = stage_dir / (
+            "usr/bin/map_editor"
+            if platform == "linux"
+            else "standard_of_iron.app/Contents/MacOS/map_editor"
+        )
+        if editor.exists() and (not editor.is_file() or not is_executable(editor)):
+            report.error("map_editor must be an executable file")
 
     if platform == "macos":
         verify_macos_bundle(stage_dir, report, allow_unsigned=allow_unsigned)

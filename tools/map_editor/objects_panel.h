@@ -12,6 +12,7 @@ class QLabel;
 class QLineEdit;
 class QTimer;
 class QTreeWidget;
+class QTreeWidgetItem;
 
 namespace MapEditor {
 
@@ -34,6 +35,7 @@ public:
 
   void rebuild();
   void schedule_rebuild();
+  void refresh_layers();
   void focus_search();
   [[nodiscard]] auto shown_count() const -> int { return m_shown; }
 
@@ -46,12 +48,19 @@ protected:
 
 private:
   void refill_owner_choices();
-  [[nodiscard]] auto current_filter() const -> ObjectFilter;
+  [[nodiscard]] auto current_filter() -> ObjectFilter;
+  void build_rows();
   void populate();
   void emit_selection(bool frame);
 
   MapData* m_map = nullptr;
   QVector<ObjectEntry> m_entries;
+  struct Row {
+    QTreeWidgetItem* item;
+    QString search_text;
+  };
+  QVector<Row> m_rows;
+  std::optional<QSet<ElementRef>> m_problem_refs;
   std::function<QSet<ElementRef>()> m_problem_source;
   std::function<bool(int)> m_layer_visible;
   QLineEdit* m_search = nullptr;

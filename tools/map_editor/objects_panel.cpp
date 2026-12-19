@@ -12,6 +12,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <map>
 #include <set>
@@ -76,6 +77,7 @@ ObjectsPanel::ObjectsPanel(MapData* map, QWidget* parent)
   m_owner = new QComboBox(this);
   m_nation = new QComboBox(this);
   m_provenance = new QComboBox(this);
+  m_provenance->setObjectName(QStringLiteral("objectsProvenance"));
   m_provenance->addItem(QStringLiteral("Generated and authored"), AnyProvenance);
   m_provenance->addItem(QStringLiteral("Generated only"), GeneratedOnly);
   m_provenance->addItem(QStringLiteral("Authored only"), AuthoredOnly);
@@ -106,7 +108,11 @@ ObjectsPanel::ObjectsPanel(MapData* map, QWidget* parent)
   m_rebuild_timer = new QTimer(this);
   m_rebuild_timer->setSingleShot(true);
   m_rebuild_timer->setInterval(k_rebuild_delay_ms);
-  connect(m_rebuild_timer, &QTimer::timeout, this, &ObjectsPanel::rebuild);
+  connect(m_rebuild_timer, &QTimer::timeout, this, [this]() {
+    if (isVisible()) {
+      rebuild();
+    }
+  });
 
   connect(m_search, &QLineEdit::textChanged, this, &ObjectsPanel::populate);
   for (QComboBox* box : {m_kind, m_owner, m_nation, m_provenance}) {
@@ -133,6 +139,7 @@ ObjectsPanel::ObjectsPanel(MapData* map, QWidget* parent)
 
 void ObjectsPanel::set_problem_source(std::function<QSet<ElementRef>()> source) {
   m_problem_source = std::move(source);
+  m_problem_refs.reset();
 }
 
 void ObjectsPanel::set_layer_visibility(std::function<bool(int)> visible) {
@@ -162,7 +169,9 @@ void ObjectsPanel::rebuild() {
   m_rebuild_timer->stop();
   m_dirty = false;
   m_entries = m_map != nullptr ? index_objects(*m_map) : QVector<ObjectEntry>{};
+  m_problem_refs.reset();
   refill_owner_choices();
+  build_rows();
   populate();
 }
 
@@ -195,7 +204,7 @@ void ObjectsPanel::refill_owner_choices() {
   m_populating = false;
 }
 
-auto ObjectsPanel::current_filter() const -> ObjectFilter {
+auto ObjectsPanel::current_filter() -> ObjectFilter {
   ObjectFilter filter;
   filter.text = m_search->text();
   filter.kind = m_kind->currentData().toInt();
@@ -212,7 +221,10 @@ auto ObjectsPanel::current_filter() const -> ObjectFilter {
     filter.provenance = Provenance::Authored;
     break;
   case WithProblems:
-    filter.only = m_problem_source ? m_problem_source() : QSet<ElementRef>{};
+    if (!m_problem_refs) {
+      m_problem_refs = m_problem_source ? m_problem_source() : QSet<ElementRef>{};
+    }
+    filter.only = *m_problem_refs;
     break;
   default:
     break;
@@ -220,11 +232,7 @@ auto ObjectsPanel::current_filter() const -> ObjectFilter {
   return filter;
 }
 
-void ObjectsPanel::populate() {
-  if (m_dirty && isVisible()) {
-    rebuild();
-    return;
-  }
+void ObjectsPanel::build_rows() {
   QSet<ElementRef> selected;
   for (const QTreeWidgetItem* item : m_tree->selectedItems()) {
     if (item->data(0, k_index_role).isValid()) {
@@ -233,24 +241,23 @@ void ObjectsPanel::populate() {
     }
   }
 
-  const QVector<ObjectEntry> shown = filter_objects(m_entries, current_filter());
-  m_shown = static_cast<int>(shown.size());
   m_populating = true;
   m_tree->setUpdatesEnabled(false);
   m_tree->clear();
+  m_rows.clear();
+  m_rows.reserve(m_entries.size());
   std::map<int, QTreeWidgetItem*> groups;
-  std::map<int, int> group_counts;
-  for (const ObjectEntry& entry : shown) {
+  for (const auto& entry : std::as_const(m_entries)) {
     auto group = groups.find(entry.ref.kind);
     if (group == groups.end()) {
       auto* heading = new QTreeWidgetItem(m_tree, {entry.category});
       heading->setFlags(Qt::ItemIsEnabled);
+      heading->setData(0, k_kind_role, entry.ref.kind);
       QFont font = heading->font(0);
       font.setBold(true);
       heading->setFont(0, font);
       group = groups.emplace(entry.ref.kind, heading).first;
     }
-    ++group_counts[entry.ref.kind];
     const QString name = entry.id.isEmpty() || entry.id == entry.name
                              ? entry.name
                              : QStringLiteral("%1  (%2)").arg(entry.name, entry.id);
@@ -265,19 +272,67 @@ void ObjectsPanel::populate() {
          entry.stage});
     item->setData(0, k_kind_role, entry.ref.kind);
     item->setData(0, k_index_role, entry.ref.index);
-    if (m_layer_visible && !m_layer_visible(entry.ref.kind)) {
-      item->setDisabled(true);
-      item->setToolTip(0, QStringLiteral("On a hidden layer; show it to select this."));
-    }
+    m_rows.append({item, entry.search_text()});
     if (selected.contains(entry.ref)) {
       item->setSelected(true);
     }
   }
-  for (auto& [kind, heading] : groups) {
+  refresh_layers();
+  m_tree->setUpdatesEnabled(true);
+  m_populating = false;
+}
+
+void ObjectsPanel::refresh_layers() {
+  for (int i = 0; i < m_tree->topLevelItemCount(); ++i) {
+    auto* heading = m_tree->topLevelItem(i);
+    const int kind = heading->data(0, k_kind_role).toInt();
+    const bool disabled = m_layer_visible && !m_layer_visible(kind);
+    // Qt propagates the disabled state to every child in the layer.
+    heading->setDisabled(disabled);
+    heading->setToolTip(0,
+                        disabled
+                            ? QStringLiteral("Show this layer to select its objects.")
+                            : QString());
+  }
+}
+
+void ObjectsPanel::populate() {
+  if (m_dirty && isVisible()) {
+    rebuild();
+    return;
+  }
+  const ObjectMatcher matcher(current_filter());
+  std::array<int, k_element_kind_count> counts{};
+  m_shown = 0;
+  int groups = 0;
+  m_populating = true;
+  m_tree->setUpdatesEnabled(false);
+  for (qsizetype i = 0; i < m_entries.size(); ++i) {
+    const auto& entry = m_entries.at(i);
+    const auto& row = m_rows.at(i);
+    const bool visible = matcher.matches(entry, row.search_text);
+    if (visible) {
+      ++m_shown;
+      if (++counts[entry.ref.kind] == 1) {
+        ++groups;
+      }
+    }
+    if (row.item->isHidden() == visible) {
+      if (!visible && row.item->isSelected()) {
+        row.item->setSelected(false);
+      }
+      row.item->setHidden(!visible);
+    }
+  }
+  for (int i = 0; i < m_tree->topLevelItemCount(); ++i) {
+    auto* heading = m_tree->topLevelItem(i);
+    const int kind = heading->data(0, k_kind_role).toInt();
+    const int count = counts[kind];
+    heading->setHidden(count == 0);
     heading->setText(
-        0, QStringLiteral("%1  (%2)").arg(heading->text(0)).arg(group_counts[kind]));
+        0, QStringLiteral("%1  (%2)").arg(ElementOps::category_label(kind)).arg(count));
     // Small groups open; a thousand props stay folded until asked for.
-    heading->setExpanded(group_counts[kind] <= 200 || groups.size() == 1);
+    heading->setExpanded(count <= 200 || groups == 1);
   }
   m_tree->setUpdatesEnabled(true);
   m_populating = false;
@@ -288,9 +343,14 @@ void ObjectsPanel::populate() {
 }
 
 void ObjectsPanel::emit_selection(bool frame) {
+  // A deletion or undo may have shifted indices before our timer fired.
+  if (m_dirty) {
+    return;
+  }
   QVector<ElementRef> refs;
   for (const QTreeWidgetItem* item : m_tree->selectedItems()) {
-    if (item->data(0, k_index_role).isValid()) {
+    if (!item->isDisabled() && !item->isHidden() &&
+        item->data(0, k_index_role).isValid()) {
       refs.append(
           {item->data(0, k_kind_role).toInt(), item->data(0, k_index_role).toInt()});
     }

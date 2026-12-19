@@ -35,7 +35,7 @@ class GeneratorPanel;
 class CampaignWorkspace;
 class ProblemsPanel;
 class ObjectsPanel;
-struct WalkabilityGrid;
+class WalkabilityPanel;
 struct BattlefieldProblem;
 namespace Playtest {
 class Launcher;
@@ -61,6 +61,7 @@ public:
   [[nodiscard]] auto workspace() const -> Workspace { return m_workspace; }
   void open_command_palette();
   void select_sidebar_tab(const QString& title);
+  void show_painted_preview() { m_canvas->set_world_view(true); }
   // Crash recovery (#1649): keep a copy of unsaved work in the per-user
   // recovery folder. main() switches it on; tests and screenshots leave it off.
   void enable_recovery();
@@ -77,6 +78,8 @@ private slots:
   void open_map();
   void save_map();
   void save_map_as();
+  void export_player_map();
+  void show_player_guide();
   void resize_map();
   void edit_biome();
   void undo();
@@ -105,8 +108,7 @@ private:
   void run_placement_audit();
   void finish_placement_audit(int document_revision);
   void setup_objects();
-  void setup_walkability();
-  void refresh_walkability();
+  auto build_walkability_panel(QWidget* parent) -> QWidget*;
   void check_route_between_selection();
   void run_problem_checks();
   void go_to_problem(const BattlefieldProblem& problem);
@@ -120,7 +122,7 @@ private:
   auto build_inspector(QWidget* parent) -> QWidget*;
   auto build_workspace_bar() -> QWidget*;
   void refresh_workspace_bar();
-  void refresh_campaign_context(const QString& site);
+  void refresh_campaign_context();
   void ensure_campaign();
   void ensure_campaign_context_world();
   void open_battlefield_from_campaign(const QString& map_path,
@@ -180,9 +182,8 @@ private:
   QAction* m_objects_action = nullptr;
   bool m_objects_open_before_campaign = false;
   QAction* m_walkability_action = nullptr;
-  QTimer* m_walkability_timer = nullptr;
-  std::unique_ptr<WalkabilityGrid> m_walkability;
-  bool m_walkability_stale = true;
+  QAction* m_inspect_path_action = nullptr;
+  WalkabilityPanel* m_walkability_panel = nullptr;
   QStackedWidget* m_stack = nullptr;
   QWidget* m_battlefield_page = nullptr;
   QToolBar* m_main_toolbar = nullptr;
@@ -192,6 +193,8 @@ private:
   QLabel* m_breadcrumb = nullptr;
   QToolButton* m_problem_badge = nullptr;
   QTextBrowser* m_campaign_context = nullptr;
+  QString m_context_site;
+  bool m_context_dirty = true;
   QAction* m_save_action = nullptr;
   QString m_anchor_site;
   Workspace m_workspace = Workspace::Battlefield;

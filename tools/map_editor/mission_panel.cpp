@@ -560,8 +560,6 @@ void MissionPanel::setup_ui() {
                                      {},
                                      QStringLiteral("JSON (*.json)"));
     if (!path.isEmpty()) {
-      m_map_path_edit->setText(path);
-      sync_identity();
       emit map_path_changed(path);
     }
   });
@@ -573,7 +571,6 @@ void MissionPanel::setup_ui() {
   connect(
       m_intro_edit, &QPlainTextEdit::textChanged, this, &MissionPanel::sync_identity);
   connect(m_map_path_edit, &QLineEdit::editingFinished, this, [this]() {
-    sync_identity();
     emit map_path_changed(m_map_path_edit->text().trimmed());
   });
 
@@ -777,6 +774,7 @@ void MissionPanel::setup_ui() {
   launch_game->setProperty("primary", true);
   action_layout->addWidget(validate);
   action_layout->addWidget(launch_game);
+  m_launch_arena = launch_arena;
   action_layout->addWidget(launch_arena);
   root_layout->addWidget(actions);
   connect(validate, &QPushButton::clicked, this, &MissionPanel::validate_requested);
@@ -785,6 +783,10 @@ void MissionPanel::setup_ui() {
   connect(
       launch_arena, &QPushButton::clicked, this, &MissionPanel::launch_arena_requested);
   root_layout->addStretch(1);
+}
+
+void MissionPanel::set_arena_available(bool available) {
+  m_launch_arena->setVisible(available);
 }
 
 void MissionPanel::refresh() {
@@ -849,7 +851,7 @@ void MissionPanel::sync_identity() {
   root["title"] = m_title_edit->text().trimmed();
   root["summary"] = m_summary_edit->toPlainText().trimmed();
   root["narrative_intent"] = m_intro_edit->toPlainText().trimmed();
-  root["map_path"] = m_map_path_edit->text().trimmed();
+  // EditorWindow commits map_path only after the new battlefield loads.
   m_mission_data->set_root(root);
 }
 

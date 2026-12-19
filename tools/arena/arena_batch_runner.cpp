@@ -223,6 +223,8 @@ auto build_run_config(const QString& scenario_id,
       {QStringLiteral("cloud_cover"), lighting.cloud_cover},
       {QStringLiteral("wetness"), lighting.wetness},
       {QStringLiteral("fixed_fps"), settings.fps},
+      {QStringLiteral("presentation_fps"), settings.fps},
+      {QStringLiteral("simulation_hz"), k_simulation_hz},
       {QStringLiteral("duration_override"), settings.duration},
       {QStringLiteral("capture_interval_seconds"), settings.capture_interval},
       {QStringLiteral("detailed_profiling"), settings.detailed_profiling},
@@ -546,7 +548,7 @@ void start_scenario_batch(ArenaViewport& viewport_ref,
 
   auto* viewport = &viewport_ref;
   viewport->set_terrain_seed(settings.seed);
-  viewport->set_batch_fixed_step(1.0F / static_cast<float>(settings.fps));
+  viewport->set_batch_presentation_fps(settings.fps);
   viewport->set_scenario_duration_override(settings.duration);
 
   QObject::connect(

@@ -46,6 +46,8 @@ def linux_tree(root: Path) -> None:
     for relative in steam.REQUIRED["linux"]:
         touch(root, relative)
     touch(root, "usr/bin/standard_of_iron", b"\x7fELF" + b"\0" * 64, executable=True)
+    touch(root, "usr/bin/map_editor", executable=True)
+    touch(root, "usr/lib/libQt6Widgets.so.6")
     touch(root, "usr/lib/libQt6Core.so.6")
     touch(root, "usr/lib/libQt6Quick.so.6")
     os.symlink("usr/bin/standard_of_iron", root / "AppRun.wrapped")
@@ -58,6 +60,8 @@ def macos_tree(root: Path, identifier="io.github.djeada.standardofiron") -> None
         touch(root, relative)
     app = root / "standard_of_iron.app"
     touch(app, "Contents/MacOS/standard_of_iron", b"\xcf\xfa\xed\xfe", executable=True)
+    touch(app, "Contents/MacOS/map_editor", executable=True)
+    touch(app, "Contents/Frameworks/QtWidgets.framework/Versions/A/QtWidgets")
     with open(app / "Contents/Info.plist", "wb") as handle:
         plistlib.dump(
             {
@@ -86,6 +90,14 @@ class SteamStageTest(unittest.TestCase):
 
     def verify(self, platform, **kwargs):
         return steam.verify(platform, self.root, config(), **kwargs)
+
+    def test_editor_and_widgets_must_ship(self):
+        windows_tree(self.root)
+        (self.root / "map_editor.exe").unlink()
+        (self.root / "Qt6Widgets.dll").unlink()
+        errors = self.verify("windows").errors
+        self.assertIn("missing required file: map_editor.exe", errors)
+        self.assertIn("missing required file: Qt6Widgets.dll", errors)
 
     def test_complete_trees_pass(self):
         for platform, build in (

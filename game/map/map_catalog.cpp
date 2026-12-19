@@ -32,6 +32,7 @@
 #include "game/util/asset_text.h"
 #include "json_keys.h"
 #include "mission_catalog.h"
+#include "player_maps.h"
 #include "utils/resource_utils.h"
 
 namespace Game::Map {
@@ -88,33 +89,36 @@ auto MapCatalog::available_maps() -> QVariantList {
 }
 
 void MapCatalog::load_maps_async() {
+  begin_loading(maps_dir().path(), false);
+}
+
+void MapCatalog::load_player_maps_async(const QString& directory) {
+  begin_loading(directory, true);
+}
+
+void MapCatalog::begin_loading(const QString& directory, bool player_maps) {
   if (m_loading) {
     return;
   }
-
   m_maps.clear();
   m_pending_files.clear();
-  ensure_mission_map_paths_loaded();
+  m_directory = directory;
+  m_player_maps = player_maps;
   m_loading = true;
   emit loading_changed(true);
 
-  QDir const dir = maps_dir();
-  if (!dir.exists()) {
-    m_loading = false;
-    emit loading_changed(false);
-    emit all_maps_loaded();
-    return;
+  if (!player_maps) {
+    ensure_mission_map_paths_loaded();
   }
-
-  m_pending_files = dir.entryList(QStringList() << "*.json", QDir::Files, QDir::Name);
-
-  if (m_pending_files.isEmpty()) {
-    m_loading = false;
-    emit loading_changed(false);
-    emit all_maps_loaded();
-    return;
+  if (!player_maps ||
+      (QDir::isAbsolutePath(directory) && !QFileInfo(directory).isSymLink())) {
+    QDir::Filters filters = QDir::Files;
+    if (player_maps) {
+      filters |= QDir::NoSymLinks;
+    }
+    m_pending_files =
+        QDir(directory).entryList({QStringLiteral("*.json")}, filters, QDir::Name);
   }
-
   QTimer::singleShot(0, this, &MapCatalog::load_next_map);
 }
 
@@ -126,39 +130,37 @@ void MapCatalog::load_next_map() {
     return;
   }
 
-  QString const file_name = m_pending_files.takeFirst();
-  QString const path =
-      Utils::Resources::resolve_resource_path(maps_dir().filePath(file_name));
-
-  bool is_mission_map = m_mission_map_paths.contains(path);
-  if (!is_mission_map) {
-    for (const QString& mp : m_mission_map_paths) {
-      if (QFileInfo(mp).fileName() == file_name) {
-        is_mission_map = true;
-        break;
-      }
-    }
-  }
-
-  if (!is_mission_map) {
-    QVariantMap const entry = load_single_map(path);
+  const auto file_name = m_pending_files.takeFirst();
+  const auto file_path = QDir(m_directory).filePath(file_name);
+  const auto path =
+      m_player_maps ? file_path : Utils::Resources::resolve_resource_path(file_path);
+  const bool skip =
+      !m_player_maps && (m_mission_map_paths.contains(path) ||
+                         std::any_of(m_mission_map_paths.cbegin(),
+                                     m_mission_map_paths.cend(),
+                                     [&](const QString& mp) {
+                                       return QFileInfo(mp).fileName() == file_name;
+                                     }));
+  if (!skip) {
+    const auto entry = load_single_map(path, m_player_maps);
     if (!entry.isEmpty()) {
       m_maps.append(entry);
       emit map_loaded(entry);
     }
   }
 
-  if (!m_pending_files.isEmpty()) {
-    QTimer::singleShot(10, this, &MapCatalog::load_next_map);
-  } else {
-    m_loading = false;
-    emit loading_changed(false);
-    emit all_maps_loaded();
-  }
+  // Yield between files, even for large collections of local exports.
+  QTimer::singleShot(m_player_maps || m_pending_files.isEmpty() ? 0 : 10,
+                     this,
+                     &MapCatalog::load_next_map);
 }
 
-auto MapCatalog::load_single_map(const QString& path) -> QVariantMap {
-  const QString resolved_path = Utils::Resources::resolve_resource_path(path);
+auto MapCatalog::load_single_map(const QString& path, bool player_map) -> QVariantMap {
+  if (player_map && QFileInfo(path).isSymLink()) {
+    return {};
+  }
+  const QString resolved_path =
+      player_map ? path : Utils::Resources::resolve_resource_path(path);
   QFile file(resolved_path);
   QString name = QFileInfo(resolved_path).fileName();
   QString desc;
@@ -168,7 +170,11 @@ auto MapCatalog::load_single_map(const QString& path) -> QVariantMap {
   QString thumbnail;
 
   if (file.open(QIODevice::ReadOnly)) {
-    QByteArray const data = file.readAll();
+    const auto data =
+        player_map ? file.read(PlayerMaps::k_max_bytes + 1) : file.readAll();
+    if (player_map && data.size() > PlayerMaps::k_max_bytes) {
+      return {};
+    }
     file.close();
     QJsonParseError err;
     QJsonDocument const doc = QJsonDocument::fromJson(data, &err);
@@ -177,13 +183,16 @@ auto MapCatalog::load_single_map(const QString& path) -> QVariantMap {
       if (is_hidden_from_skirmish(obj)) {
         return {};
       }
+      if (player_map && !PlayerMaps::validation_error(obj, data).isEmpty()) {
+        return {};
+      }
       if (obj.contains(NAME) && obj[NAME].isString()) {
         name = obj[NAME].toString();
       }
       if (obj.contains(DESCRIPTION) && obj[DESCRIPTION].isString()) {
         desc = obj[DESCRIPTION].toString();
       }
-      if (obj.contains(THUMBNAIL) && obj[THUMBNAIL].isString()) {
+      if (!player_map && obj.contains(THUMBNAIL) && obj[THUMBNAIL].isString()) {
         thumbnail = obj[THUMBNAIL].toString();
       }
       solo_playable = has_scripted_opposition(obj);
@@ -212,13 +221,13 @@ auto MapCatalog::load_single_map(const QString& path) -> QVariantMap {
     }
   }
 
-  if (player_ids.size() < 2 && !solo_playable) {
+  if (player_ids.size() < 2 && (player_map || !solo_playable)) {
     return {};
   }
 
   QVariantMap entry;
-  entry[NAME] = Util::tr_asset(Util::k_maps_context, name);
-  entry[DESCRIPTION] = Util::tr_asset(Util::k_maps_context, desc);
+  entry[NAME] = player_map ? name : Util::tr_asset(Util::k_maps_context, name);
+  entry[DESCRIPTION] = player_map ? desc : Util::tr_asset(Util::k_maps_context, desc);
   entry["path"] = resolved_path;
   entry["playerCount"] = player_ids.size();
   entry["soloPlayable"] = solo_playable;
@@ -237,7 +246,7 @@ auto MapCatalog::load_single_map(const QString& path) -> QVariantMap {
   }
   entry["city_nations"] = city_nations;
 
-  if (thumbnail.isEmpty()) {
+  if (!player_map && thumbnail.isEmpty()) {
     QString const base_name = QFileInfo(resolved_path).baseName();
     QString const thumb_candidate = Utils::Resources::resolve_resource_path(
         QString(":/assets/maps/%1_thumb.png").arg(base_name));

@@ -21,6 +21,7 @@
 
 #include "arena_casting.h"
 #include "arena_feedback.h"
+#include "arena_presentation_clock.h"
 #include "arena_scenario.h"
 #include "arena_weather.h"
 #include "game/core/component_combat.h"
@@ -121,6 +122,7 @@ public:
 
 public slots:
   void regenerate_terrain();
+  void set_sandbox_quality(Render::GraphicsQuality quality);
   void set_terrain_seed(int seed);
   void set_terrain_height_scale(float value);
   void set_terrain_octaves(int value);
@@ -137,7 +139,6 @@ public slots:
   void set_lighting_profile(const QString& profile);
   void set_time_mode(const QString& mode);
   void set_day_length(float seconds);
-  void set_shadow_quality(const QString& quality);
 
   [[nodiscard]] auto time_of_day() const noexcept -> Game::Map::TimeOfDay {
     return m_time_of_day;
@@ -227,6 +228,7 @@ public slots:
   [[nodiscard]] auto fog_of_war_enabled() const -> bool { return m_fog_of_war_enabled; }
 
   void set_batch_fixed_step(float seconds);
+  void set_batch_presentation_fps(int fps);
 
   void set_frozen_animation_time(std::optional<float> seconds) {
     m_frozen_animation_time = seconds;
@@ -350,6 +352,7 @@ public:
 
 signals:
   void paused_changed(bool paused);
+  void quality_changed(Render::GraphicsQuality quality, bool scenario);
   void selection_summary_changed(const QString& summary);
   void scenario_issue_detected(const QString& scenario_id,
                                const QString& issue_summary);
@@ -402,8 +405,7 @@ private:
   retain_zone_shrine_props(const Game::Systems::UndeadAwakeningSystem& undead_system);
   void clear_undead_zones();
   void sanitize_selection();
-  void update_selected_entities();
-  void sync_selection_summary();
+  void sync_selection();
   auto build_selection_summary() const -> QString;
   void update_hover(const QPoint& pos);
   void drag_pan_ground(const QPoint& from, const QPoint& to);
@@ -449,7 +451,9 @@ private:
                                Game::Units::TroopType preferred) const
       -> Game::Units::TroopType;
   auto find_unit_handle(Engine::Core::EntityID entity_id) const -> Game::Units::Unit*;
-  void reconfigure_terrain_from_state();
+  void clear_arena_state();
+  void prepare_procedural_terrain();
+  void finish_terrain_refresh();
   void apply_initial_visibility();
   void update_fog_of_war(float dt);
   auto
@@ -496,7 +500,7 @@ private:
   [[nodiscard]] auto ensure_flame_card_program() -> bool;
   void render_flame_card(int width, int height);
 
-  void step_world(float simulation_dt);
+  void step_world(float simulation_dt, Arena::ArenaRenderedFrameTimings& timings);
   void submit_terrain_layers();
   void submit_world_effects(const Render::GL::DrawResources* res);
   void record_render_profile(Arena::ArenaRenderedFrameTimings& timings) const;
@@ -599,6 +603,8 @@ private:
   std::vector<Game::Map::TerrainFeature> m_arena_terrain_features;
   float m_arena_floor_half_extent = 18.0F;
   int m_terrain_grid_extent = 128;
+  int m_terrain_builds = 0;
+  int m_terrain_render_configurations = 0;
   bool m_suppress_boundary_mountains = false;
   bool m_suppress_procedural_props = false;
   std::vector<Game::Map::UndeadZone> m_arena_undead_zones;
@@ -609,6 +615,10 @@ private:
   float m_spawn_fire_camp_intensity = 1.0F;
   float m_spawn_fire_camp_radius = 3.0F;
 
+  // Coalesce mouse motion and entity removals until the next paint.
+  std::optional<QPoint> m_pending_hover;
+  std::uint64_t m_removal_observer = 0;
+  bool m_prune_units = false;
   QPoint m_last_mouse_pos;
   bool m_last_mouse_pos_valid = false;
   QVector3D m_spawn_anchor_world;
@@ -632,10 +642,11 @@ private:
   QElapsedTimer m_stats_overlay_clock;
   bool m_stats_overlay_paused = false;
 
-  bool m_force_full_creature_lod = true;
+  Render::GraphicsQuality m_sandbox_quality = Render::k_default_graphics_quality;
   bool m_force_animation_diagnostics = false;
   bool m_fog_of_war_enabled = false;
   float m_visibility_accumulator = 0.0F;
+  std::uint64_t m_fog_version = 0;
   bool m_terrain_review_mode = false;
   bool m_terrain_review_content_enabled = false;
   bool m_terrain_review_live = false;
@@ -716,6 +727,7 @@ private:
   std::unique_ptr<Render::Profiling::FrameContinuityAnalyzer>
       m_frame_continuity_analyzer;
   float m_batch_fixed_step = 0.0F;
+  std::optional<Arena::Batch::PresentationClock> m_batch_clock;
   std::optional<float> m_frozen_animation_time;
   float m_scenario_duration_override = 0.0F;
   std::size_t m_last_scenario_issue_revision = 0U;

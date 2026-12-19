@@ -183,6 +183,8 @@ if [ "${MODE}" = "app" ]; then
     sign "${plugin}"
   done < <(find "${APP}/Contents/Resources" -type f -name '*.dylib' -print0 2>/dev/null)
 
+  sign "${APP}/Contents/MacOS/map_editor"
+
   # The entitlements go on the executable and the bundle, the code the Steam
   # overlay is injected into, and nowhere else.
   executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "${APP}/Contents/Info.plist")"

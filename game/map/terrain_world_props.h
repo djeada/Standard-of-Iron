@@ -8,6 +8,15 @@ namespace Game::Map {
 
 class TerrainHeightMap;
 
+// Ground kept clear of generated props around an authored troop spawn.
+[[nodiscard]] inline auto spawn_clearance_radius(Game::Units::SpawnType type) -> float {
+  const auto troop_type = Game::Units::spawn_typeToTroopType(type);
+  const bool solo_unit =
+      (troop_type.has_value() && Game::Units::is_commander_troop(*troop_type)) ||
+      type == Game::Units::SpawnType::Builder || type == Game::Units::SpawnType::Healer;
+  return solo_unit ? 3.5F : 6.2F;
+}
+
 [[nodiscard]] auto build_runtime_world_props(
     const TerrainHeightMap& height_map,
     const BiomeSettings& biome_settings,

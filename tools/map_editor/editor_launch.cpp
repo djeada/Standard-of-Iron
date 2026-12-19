@@ -101,8 +101,9 @@ void EditorWindow::launch_mission_game() {
   if (game.isEmpty()) {
     QMessageBox::warning(
         this,
-        QStringLiteral("Game Not Built"),
-        QStringLiteral("Build standard_of_iron before launching a mission preview."));
+        QStringLiteral("Game Not Found"),
+        QStringLiteral(
+            "Verify your game installation before launching a mission preview."));
     return;
   }
   if (!QProcess::startDetached(game,

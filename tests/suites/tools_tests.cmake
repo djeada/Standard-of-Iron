@@ -8,6 +8,7 @@ add_executable(
     tools/map_editor_mission_data_test.cpp
     tools/map_editor_canvas_transform_test.cpp
     tools/map_editor_canvas_input_test.cpp
+    tools/map_editor_canvas_geometry_test.cpp
     tools/map_editor_wall_geometry_test.cpp
     tools/map_editor_element_ops_test.cpp
     tools/map_editor_wildlife_test.cpp
@@ -22,8 +23,10 @@ add_executable(
     tools/balance_sim_test.cpp
     tools/campaign_film_spec_test.cpp
     tools/map_editor_world_document_test.cpp
+    tools/map_editor_workspace_test.cpp
     tools/map_editor_road_network_test.cpp
     tools/map_editor_playtest_test.cpp
+    tools/map_editor_player_export_test.cpp
     tools/map_editor_recovery_test.cpp
     tools/map_editor_problems_test.cpp
     tools/map_editor_objects_test.cpp

@@ -28,6 +28,7 @@ public:
   [[nodiscard]] auto summary() const -> QString;
   // Greys the placement button while its audit is running.
   void set_placement_running(bool running);
+  void set_placement_available(bool available);
 
 signals:
   void problem_activated(const MapEditor::BattlefieldProblem& problem);

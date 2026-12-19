@@ -1,7 +1,20 @@
 # What a player receives. `cmake --install` with no component argument
-# produces exactly the game and the content it loads at runtime -- notably the
+# produces the game, its map editor and the content they load -- notably the
 # music and ambience, which are deliberately not embedded in the executable.
 install(TARGETS standard_of_iron RUNTIME DESTINATION . BUNDLE DESTINATION . COMPONENT runtime)
+if(APPLE)
+    set(_soi_tools_destination "standard_of_iron.app/Contents/MacOS")
+    set(_soi_help_destination "standard_of_iron.app/Contents/Resources")
+else()
+    set(_soi_tools_destination ".")
+    set(_soi_help_destination ".")
+endif()
+install(TARGETS map_editor RUNTIME DESTINATION "${_soi_tools_destination}" COMPONENT runtime)
+install(
+    FILES LICENSE THIRD_PARTY_LICENSES.md docs/MAP_EDITOR.md
+    DESTINATION "${_soi_help_destination}"
+    COMPONENT runtime
+)
 install(DIRECTORY assets/ DESTINATION assets COMPONENT runtime)
 
 if(TARGET bake_creature_assets)
@@ -51,6 +64,7 @@ add_custom_command(
 )
 add_custom_target(stage_runtime_assets DEPENDS "${CMAKE_BINARY_DIR}/bin/assets/.stamp")
 add_dependencies(standard_of_iron stage_runtime_assets)
+add_dependencies(map_editor stage_runtime_assets)
 if(TARGET arena_app)
     # The arena reads the staged copy too -- it is the same runtime -- so
     # without this an asset edited since the last full build is invisible to

@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "fps": 60,
+  "seconds": 5,
+  "outputs": { "wide": [1920, 1080], "vertical": [1080, 1920] },
+  "overlays": ["clean", "gameplay"],
+  "audio": "none",
+  "hooks": [
+    {
+      "name": "bridge",
+      "caption": "HOLD THE BRIDGE",
+      "scenario": "trailer_bridge_defense",
+      "seed": 6605,
+      "start": 10,
+      "focus": {
+        "mode": "group_pair",
+        "group": "bridge_shields",
+        "second_group": "bridge_storm",
+        "smoothing": 0.3
+      },
+      "camera": [
+        {
+          "time": 0,
+          "distance": 26,
+          "pitch": 23,
+          "yaw": 198,
+          "fov": 48,
+          "height": 1.5
+        },
+        {
+          "time": 5,
+          "distance": 18,
+          "pitch": 16,
+          "yaw": 215,
+          "fov": 48,
+          "height": 1.5
+        }
+      ]
+    },
+    {
+      "name": "commander",
+      "caption": "TAKE COMMAND",
+      "mission": "river.mission.json",
+      "actions": "river.action.json",
+      "map": "river.map.json",
+      "seed": 40217,
+      "start": 12
+    },
+    {
+      "name": "elephants",
+      "caption": "OPEN THE LANES",
+      "scenario": "battle_order_zama",
+      "seed": 202,
+      "start": 6,
+      "focus": { "mode": "group", "group": "elephants", "smoothing": 0.3 },
+      "camera": [
+        {
+          "time": 0,
+          "distance": 29,
+          "pitch": 16,
+          "yaw": 12,
+          "fov": 50,
+          "height": 2.4
+        },
+        {
+          "time": 5,
+          "distance": 22,
+          "pitch": 10,
+          "yaw": 32,
+          "fov": 50,
+          "height": 2.4
+        }
+      ]
+    },
+    {
+      "name": "settlement",
+      "caption": "BUILD A HOME",
+      "mission": "build.mission.json",
+      "actions": "build.action.json",
+      "map": "meadow.map.json",
+      "seed": 4471,
+      "start": 0
+    },
+    {
+      "name": "sepulcher",
+      "caption": "WAKE THE DEAD",
+      "scenario": "trailer_sepulcher_winter",
+      "seed": 9931,
+      "start": 1.5,
+      "focus": { "mode": "point", "point": [0.0, 2.5, -10.0] },
+      "camera": [
+        {
+          "time": 0,
+          "distance": 36,
+          "pitch": 16,
+          "yaw": 356,
+          "fov": 48,
+          "height": 0
+        },
+        {
+          "time": 5,
+          "distance": 29,
+          "pitch": 15,
+          "yaw": 6,
+          "fov": 48,
+          "height": 0
+        }
+      ]
+    }
+  ]
+}

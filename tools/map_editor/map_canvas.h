@@ -20,6 +20,7 @@
 #include "map_data.h"
 #include "mission_data.h"
 #include "tool_type.h"
+#include "walkability_preview.h"
 #include "world_backdrop.h"
 
 namespace MapEditor {
@@ -83,7 +84,10 @@ public:
 
   // A translucent image laid over the map, one pixel per cell of
   // `document_rect` (the walkability overlay); a null image clears it.
-  void set_overlay_image(QImage image, QRectF document_rect);
+  void set_overlay_image(QImage image,
+                         QRectF document_rect,
+                         QVector<SpawnFootprint> spawns = {});
+  void set_inspecting_path(bool enabled);
   // A route drawn over the map: solid when reachable, dashed to the target
   // when not. An empty route clears it.
   void set_route_preview(QVector<QPointF> route, bool reachable);
@@ -141,6 +145,8 @@ signals:
   void status_hint_changed(const QString& hint);
   void zoom_changed(float zoom);
   void selection_changed(int element_type, int index);
+  void path_point_requested(QPointF at);
+  void path_inspection_cancelled();
   void cursor_moved(int grid_x, int grid_z);
   void layers_changed();
   void action_feedback(const QString& message, bool success = true);
@@ -187,7 +193,8 @@ private:
   draw_troop_spawn_element(QPainter& painter, int index, const TroopSpawnElement& elem);
   void draw_linear_element(QPainter& painter, int index, const LinearElement& elem);
   [[nodiscard]] float linear_width_px(const LinearElement& elem) const;
-  [[nodiscard]] QPolygonF linear_polyline_px(const LinearElement& elem) const;
+  [[nodiscard]] QPolygonF linear_polyline_px(int index,
+                                             const LinearElement& elem) const;
   [[nodiscard]] QRectF ford_marker_bounds(const LinearElement& elem) const;
   void draw_crossing_markers(QPainter& painter);
   void draw_problem_markers(QPainter& painter);
@@ -207,7 +214,29 @@ private:
   void draw_selection_overlay(QPainter& painter);
   void finish_rubber_band();
 
-  [[nodiscard]] QVector<int> category_draw_order(int kind) const;
+  // Document coordinates survive pan, zoom and layer toggles. Only the
+  // integer-rounded path projection belongs to a particular view.
+  struct CachedPath {
+    QVector<QPointF> points;
+    QPolygonF pixels;
+    ViewState view;
+  };
+  using Candidates = std::array<QVector<int>, k_element_kind_count>;
+  struct Geometry {
+    bool ready = false;
+    QHash<QPoint, QVector<ElementRef>> buckets;
+    QVector<ElementRef> oversized;
+    std::array<QVector<QRectF>, k_element_kind_count> bounds;
+    QVector<int> terrain_order;
+    QVector<float> terrain_radii;
+    QVector<int> crossings;
+    QVector<CachedPath> paths;
+  };
+  mutable Geometry m_geometry;
+  QRectF m_paint_region;
+  void prepare_geometry() const;
+  [[nodiscard]] Candidates pick_candidates(const QPoint& pos) const;
+  [[nodiscard]] bool in_paint_region(const ElementRef& ref) const;
   [[nodiscard]] QVector<ElementSnapshot>
   without_duplicate_commanders(const QVector<ElementSnapshot>& snaps,
                                int* rejected_count) const;
@@ -235,8 +264,6 @@ private:
   terrain_shape(const TerrainElement& elem) const;
   [[nodiscard]] static QVector<QPoint> terrain_mask_cells(const TerrainElement& elem);
   [[nodiscard]] QSizeF terrain_ellipse_px(const TerrainElement& elem) const;
-  [[nodiscard]] int terrain_marker_radius_px(const TerrainElement& elem) const;
-  [[nodiscard]] float terrain_hit_radius_px(const TerrainElement& elem) const;
 
   [[nodiscard]] int marker_radius_px() const;
   [[nodiscard]] bool labels_visible() const;
@@ -291,8 +318,7 @@ private:
       std::function<std::optional<ElementSnapshot>(const ElementSnapshot&)>;
   void apply_to_selection(const SelectionTransform& transform,
                           const QString& description);
-  [[nodiscard]] QPointF clamp_group_delta(const QVector<ElementSnapshot>& snaps,
-                                          const QPointF& delta) const;
+  [[nodiscard]] QRectF group_delta_limits(const QVector<ElementSnapshot>& snaps) const;
 
   MapData* m_map_data = nullptr;
   MissionData* m_mission_data = nullptr;
@@ -322,6 +348,8 @@ private:
 
   QVector<ElementRef> m_selection;
   QVector<ProblemMarker> m_problem_markers;
+  bool m_inspecting_path = false;
+  QVector<SpawnFootprint> m_overlay_spawns;
   QImage m_overlay_image;
   QRectF m_overlay_rect;
   QVector<QPointF> m_route_preview;
@@ -334,7 +362,10 @@ private:
   bool m_drag_changes_terrain = false;
   QHash<ElementRef, qsizetype> m_drag_indices;
   QVector<ElementSnapshot> m_drag_before;
-  QVector<ElementSnapshot> m_drag_after;
+  QPointF m_drag_delta;
+  QRectF m_drag_limits;
+  mutable QVector<QPointF> m_preview_offsets;
+  mutable QVector<ElementSnapshot> m_drag_after;
   QVector<ElementSnapshot> m_clipboard;
 
   bool m_band_active = false;
@@ -343,11 +374,12 @@ private:
 
   QVector<ElementRef> m_front_order;
   QVector<ElementRef> m_back_order;
+  QSet<ElementRef> m_order_overrides;
   std::array<int, k_element_kind_count> m_element_counts{};
 
   std::array<bool, LayerCount> m_layer_visible{};
 
-  bool m_world_view = true;
+  bool m_world_view = false;
   bool m_living_world = true;
   WorldBackdrop m_backdrop;
   QTimer m_backdrop_debounce;

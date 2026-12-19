@@ -14,7 +14,11 @@ Item {
     readonly property int seat_height: Design.A11y.scaled(stack_seat_controls ? 116 : short_screen ? 68 : 78)
     readonly property int roster_height: seat_height * (economy_only ? 1 : 2)
     property var maps_model: (typeof game !== "undefined" && game.setup.maps) ? game.setup.maps : []
-    property bool maps_loading: (typeof game !== "undefined" && game.setup.maps_loading) ? game.setup.maps_loading : false
+    property bool show_player_maps: false
+    property var player_maps: (typeof game !== "undefined" && game.setup.player_maps) ? game.setup.player_maps : []
+    property string editor_error: ""
+    readonly property var catalog: show_player_maps ? player_maps : maps_model
+    property bool maps_loading: typeof game !== "undefined" && (show_player_maps ? !!game.setup.player_maps_loading : !!game.setup.maps_loading)
     property int selected_map_index: -1
     property var selected_map_data: null
     property string selected_map_path: ""
@@ -45,8 +49,23 @@ Item {
         id: map_thumbnails
     }
 
-    onMaps_modelChanged: Qt.callLater(function () {
-            if (selected_map_data !== null || !maps_model || (maps_model.length || 0) <= 0)
+    function choose_catalog(local) {
+        select_map(-1);
+        map_thumbnails.cache = ({});
+        map_thumbnails.queue = [];
+        editor_error = "";
+        show_player_maps = local;
+        list.currentIndex = catalog && catalog.length ? 0 : -1;
+        select_map(list.currentIndex);
+    }
+
+    function refresh_player_maps() {
+        game.setup.refresh_player_maps();
+        choose_catalog(true);
+    }
+
+    onCatalogChanged: Qt.callLater(function () {
+            if (selected_map_data !== null || !catalog || (catalog.length || 0) <= 0)
                 return;
             list.currentIndex = 0;
             select_map(0);
@@ -248,9 +267,9 @@ Item {
     }
 
     function get_map_data(index) {
-        if (!maps_model || index < 0 || index >= (maps_model.length || list.count))
+        if (!catalog || index < 0 || index >= (catalog.length || list.count))
             return null;
-        let m = (maps_model.length !== undefined) ? maps_model[index] : null;
+        let m = (catalog.length !== undefined) ? catalog[index] : null;
         if (m && m.get)
             return m.get(index);
         return m;
@@ -1014,6 +1033,8 @@ Item {
             root.focus = true;
             select_map(-1);
             refresh_available_nations();
+            if (show_player_maps)
+                refresh_player_maps();
             if (typeof game !== "undefined" && game.setup.start_loading_maps)
                 game.setup.start_loading_maps();
         }
@@ -1093,20 +1114,18 @@ Item {
                             spacing: Theme.spacingSmall
 
                             Label {
-                                text: qsTr("Battlefields")
+                                text: root.show_player_maps ? qsTr("My Maps") : qsTr("Battlefields")
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
                                 color: Design.Theme.textPrimary
                                 font.pixelSize: Design.Typography.subheading
                                 font.bold: true
                                 font.family: Design.Typography.displayFamily
                             }
 
-                            Item {
-                                Layout.fillWidth: true
-                            }
-
                             Text {
                                 text: qsTr("Loading maps...")
-                                visible: maps_loading && list.count > 0
+                                visible: !root.narrow && maps_loading && list.count > 0
                                 color: Design.Theme.textSecondary
                                 font.pixelSize: Design.Typography.caption
                             }
@@ -1115,6 +1134,37 @@ Item {
                                 text: Design.Numerals.grouped(list.count)
                                 visible: list.count > 0
                             }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Theme.spacingSmall
+                            visible: typeof game !== "undefined" && !!game.setup.refresh_player_maps
+
+                            StyledButton {
+                                objectName: "skirmishCatalog"
+                                button_style: "small"
+                                Layout.fillWidth: true
+                                text: root.show_player_maps ? qsTr("Built-in") : qsTr("My Maps")
+                                onClicked: root.show_player_maps ? root.choose_catalog(false) : root.refresh_player_maps()
+                            }
+
+                            StyledButton {
+                                objectName: "skirmishEditor"
+                                button_style: "small"
+                                Layout.fillWidth: true
+                                text: qsTr("Editor")
+                                onClicked: root.editor_error = game.setup.open_map_editor() ? "" : qsTr("Could not start the editor. Verify your game installation.")
+                            }
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            visible: root.editor_error !== ""
+                            text: root.editor_error
+                            wrapMode: Text.WordWrap
+                            color: Design.Theme.textSecondary
+                            font.pixelSize: Design.Typography.label
                         }
 
                         Item {
@@ -1128,7 +1178,7 @@ Item {
                                 id: list
 
                                 anchors.fill: parent
-                                model: maps_model
+                                model: root.catalog
                                 spacing: Theme.spacingSmall
                                 currentIndex: (count > 0 ? 0 : -1)
                                 keyNavigationWraps: false
@@ -1177,6 +1227,7 @@ Item {
 
                                         Image {
                                             id: thumb_image
+                                            cache: !root.show_player_maps
 
                                             anchors.fill: parent
                                             source: map_thumbnails.source_for((typeof thumbnail !== "undefined") ? thumbnail : ((modelData && modelData.thumbnail) ? modelData.thumbnail : ""), (typeof path !== "undefined") ? String(path) : ((modelData && modelData.path) ? String(modelData.path) : ""))
@@ -1210,6 +1261,7 @@ Item {
                                             id: map_name
 
                                             text: (typeof name !== "undefined") ? String(name) : (typeof modelData === "string" ? modelData : (modelData && modelData.name ? String(modelData.name) : ""))
+                                            textFormat: Text.PlainText
                                             color: map_card.current ? Design.Theme.textPrimary : Design.Theme.textPrimary
                                             font.pixelSize: Design.Typography.body
                                             font.bold: true
@@ -1239,6 +1291,7 @@ Item {
 
                                         Text {
                                             text: (typeof description !== "undefined") ? String(description) : (modelData && modelData.description ? String(modelData.description) : "")
+                                            textFormat: Text.PlainText
                                             color: map_card.current ? Design.Theme.textSecondary : Design.Theme.textSecondary
                                             font.pixelSize: Design.Typography.caption
                                             wrapMode: Text.WordWrap
@@ -1318,10 +1371,22 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 visible: !maps_loading && list.count === 0
-                                text: qsTr("No maps available")
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                text: root.show_player_maps ? qsTr("No playable maps yet. In the editor, choose File → Export to My Maps, then refresh.") : qsTr("No maps available")
                                 color: Design.Theme.textSecondary
                                 font.pixelSize: Design.Typography.label
                             }
+                        }
+
+                        StyledButton {
+                            button_style: "small"
+                            visible: root.show_player_maps
+                            enabled: !root.maps_loading
+                            Layout.fillWidth: true
+                            text: qsTr("Refresh")
+                            onClicked: root.refresh_player_maps()
                         }
                     }
                 }
@@ -1366,6 +1431,7 @@ Item {
 
                                 Label {
                                     text: field(selected_map_data, "name")
+                                    textFormat: Text.PlainText
                                     color: Design.Theme.textPrimary
                                     font.pixelSize: Design.Typography.heading
                                     font.bold: true
@@ -1376,6 +1442,7 @@ Item {
 
                                 Label {
                                     text: field(selected_map_data, "description")
+                                    textFormat: Text.PlainText
                                     color: Design.Theme.textSecondary
                                     font.pixelSize: Design.Typography.label
                                     wrapMode: Text.WordWrap

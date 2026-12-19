@@ -115,6 +115,10 @@ void ProblemsPanel::set_problems(const QVector<BattlefieldProblem>& problems) {
   m_summary->setText(summary());
 }
 
+void ProblemsPanel::set_placement_available(bool available) {
+  m_placement->setVisible(available);
+}
+
 void ProblemsPanel::set_placement_running(bool running) {
   m_placement->setEnabled(!running);
   m_placement->setText(running ? QStringLiteral("Checking placement…")

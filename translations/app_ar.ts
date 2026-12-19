@@ -9290,6 +9290,30 @@ to see preview</source>
         <source>Start the settlement (Enter)</source>
         <translation>ابدأ بناء المستوطنة (Enter)</translation>
     </message>
+    <message>
+        <source>My Maps</source>
+        <translation>خرائطي</translation>
+    </message>
+    <message>
+        <source>Built-in</source>
+        <translation>المدمجة</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>المحرر</translation>
+    </message>
+    <message>
+        <source>Could not start the editor. Verify your game installation.</source>
+        <translation>تعذّر تشغيل المحرر. تحقق من تثبيت اللعبة.</translation>
+    </message>
+    <message>
+        <source>No playable maps yet. In the editor, choose File → Export to My Maps, then refresh.</source>
+        <translation>لا توجد خرائط قابلة للعب بعد. اختر «File → Export to My Maps» في المحرر، ثم حدّث القائمة.</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>تحديث</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>

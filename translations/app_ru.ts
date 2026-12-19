@@ -9272,6 +9272,30 @@ to see preview</source>
         <source>Start the settlement (Enter)</source>
         <translation>Основать поселение (Enter)</translation>
     </message>
+    <message>
+        <source>My Maps</source>
+        <translation>Мои карты</translation>
+    </message>
+    <message>
+        <source>Built-in</source>
+        <translation>Встроенные</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Редактор</translation>
+    </message>
+    <message>
+        <source>Could not start the editor. Verify your game installation.</source>
+        <translation>Не удалось запустить редактор. Проверьте установку игры.</translation>
+    </message>
+    <message>
+        <source>No playable maps yet. In the editor, choose File → Export to My Maps, then refresh.</source>
+        <translation>Пока нет доступных карт. В редакторе выберите «File → Export to My Maps», затем обновите список.</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Обновить</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>

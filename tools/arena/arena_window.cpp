@@ -1,10 +1,12 @@
 #include "arena_window.h"
 
 #include <QAction>
+#include <QComboBox>
 #include <QHBoxLayout>
 #include <QKeySequence>
 #include <QLabel>
 #include <QScrollArea>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QStyle>
@@ -44,6 +46,13 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
   reset_camera_action->setShortcut(QKeySequence(QStringLiteral("Home")));
   reset_camera_action->setToolTip("Reset camera to default position (Home)");
 
+  auto* quality = new QComboBox(toolbar);
+  quality->setAccessibleName(tr("Graphics quality"));
+  quality->addItems(
+      {tr("Low"), tr("Medium"), tr("High · Full detail"), tr("Ultra · Full detail")});
+  toolbar->addSeparator();
+  toolbar->addWidget(quality);
+
   auto* central = new QWidget(this);
   auto* main_layout = new QHBoxLayout(central);
   main_layout->setContentsMargins(0, 0, 0, 0);
@@ -55,7 +64,23 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
   m_viewport = new ArenaViewport(session, splitter);
   m_viewport->setMinimumSize(480, 400);
   splitter->addWidget(m_viewport);
-
+  connect(quality, &QComboBox::currentIndexChanged, this, [this](int index) {
+    m_viewport->set_sandbox_quality(static_cast<Render::GraphicsQuality>(index));
+  });
+  connect(m_viewport,
+          &ArenaViewport::quality_changed,
+          quality,
+          [quality](Render::GraphicsQuality preset, bool scenario) {
+            const QSignalBlocker guard(quality);
+            quality->setCurrentIndex(static_cast<int>(preset));
+            quality->setEnabled(!scenario);
+            quality->setToolTip(scenario
+                                    ? tr("This scenario controls graphics quality. "
+                                         "Reset the arena to return to the sandbox.")
+                                    : tr("Low and Medium simplify distant troops. Use "
+                                         "High or Ultra to inspect full detail."));
+          });
+  m_viewport->set_sandbox_quality(Render::k_default_graphics_quality);
   auto* tab_widget = new QTabWidget(splitter);
   tab_widget->setMinimumWidth(340);
   tab_widget->setMaximumWidth(640);
@@ -98,7 +123,7 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
       new QLabel(QStringLiteral("Time: %1").arg(m_viewport->lighting_summary()), this);
   m_lighting_label->setProperty("status", "warning");
   statusBar()->addPermanentWidget(m_lighting_label);
-  auto* version_label = new QLabel("Standard of Iron Arena v1.0", this);
+  auto* version_label = new QLabel(tr("Arena"), this);
   version_label->setProperty("status", "muted");
   statusBar()->addPermanentWidget(version_label);
 
@@ -125,9 +150,13 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
           &ArenaViewport::paused_changed,
           m_unit_panel,
           &UnitPanel::set_animation_paused);
-  connect(m_viewport, &ArenaViewport::paused_changed, this, [this](bool paused) {
-    m_status_label->setText(paused ? "Paused" : "Running");
-  });
+  connect(m_viewport,
+          &ArenaViewport::paused_changed,
+          this,
+          [this, pause_action](bool paused) {
+            pause_action->setText(paused ? tr("▶  Resume") : tr("⏸  Pause"));
+            m_status_label->setText(paused ? tr("Paused") : tr("Running"));
+          });
 
   connect(m_terrain_panel,
           &TerrainPanel::seed_changed,
@@ -185,10 +214,6 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
           &TerrainPanel::day_length_changed,
           m_viewport,
           &ArenaViewport::set_day_length);
-  connect(m_terrain_panel,
-          &TerrainPanel::shadow_quality_changed,
-          m_viewport,
-          &ArenaViewport::set_shadow_quality);
 
   connect(m_unit_panel,
           &UnitPanel::spawn_units_requested,

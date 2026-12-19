@@ -78,6 +78,8 @@ struct ArenaScenarioRunner::Impl {
   struct StepRuntime {
     bool executed{false};
     float executed_at{0.0F};
+    std::uint64_t executed_tick{0};
+    QString command;
   };
   struct CommandResponse {
     float issued_at{0.0F};
@@ -266,15 +268,18 @@ struct ArenaScenarioRunner::Impl {
     float stall_timer{0.0F};
     bool staggered{false};
   };
-  struct TraceFrame {
+  struct CommanderSample {
+    std::uint64_t simulation_tick{0};
     float time_seconds{0.0F};
+    Game::Commander::CommanderPresentationTrace commander;
+  };
+  struct TraceFrame : CommanderSample {
     float animation_time{0.0F};
     double frame_time_ms{0.0};
     ArenaRenderedFrameTimings timings;
     std::vector<TraceUnit> units;
     std::vector<TraceSoldier> soldiers;
     std::vector<TraceAnimal> animals;
-    Game::Commander::CommanderPresentationTrace commander;
   };
   struct TravelObservation {
     bool has_start{false};
@@ -509,6 +514,7 @@ struct ArenaScenarioRunner::Impl {
   QHash<QString, std::vector<float>> initial_formation_projection;
   QSet<QString> issue_keys;
   std::vector<TraceFrame> trace;
+  std::vector<CommanderSample> commander_ticks;
   Game::Commander::CommanderPresentationTrace commander_trace;
   float animation_time{0.0F};
   ArenaScenarioReport report;
@@ -534,6 +540,7 @@ struct ArenaScenarioRunner::Impl {
   [[nodiscard]] auto entity_alive(Engine::Core::EntityID entity_id) const -> bool;
   [[nodiscard]] auto group_health(const QString& group) const -> int;
   [[nodiscard]] auto commander_frames() const -> std::vector<const TraceFrame*>;
+  [[nodiscard]] auto simulation_frames() const -> std::vector<const CommanderSample*>;
   [[nodiscard]] auto group_destroyed(const QString& group) const -> bool;
   [[nodiscard]] auto centroid(const QString& group, float figure_height = 0.0F) const
       -> std::optional<QVector3D>;

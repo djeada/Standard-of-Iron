@@ -244,16 +244,40 @@ void CommanderControlController::update_camera_presentation(
   if (commander == nullptr) {
     return;
   }
-  update_camera(world, *commander, camera, dt);
+  const bool foot_landed =
+      advance_camera(world, *commander, camera, m_camera_rig, m_presentation, dt);
+  if (m_latency_probe != nullptr) {
+    m_latency_probe->note_camera_response();
+  }
+  if (foot_landed) {
+    App::Core::play_footstep(
+        world, commander_id, m_runtime->locomotion().move_running());
+  }
 }
 
-void CommanderControlController::update_camera(Engine::Core::World& world,
-                                               Engine::Core::Entity& commander,
-                                               Render::GL::Camera& camera,
-                                               float dt) {
+void CommanderControlController::preview_camera(Engine::Core::World& world,
+                                                Engine::Core::EntityID commander_id,
+                                                Render::GL::Camera& camera,
+                                                float residual_seconds) {
+  if (auto* commander = world.get_entity(commander_id)) {
+    // Every preview starts from the same authoritative tick. Never replay a
+    // footstep or advance the input ray, pose clock or camera springs here.
+    auto rig = m_camera_rig;
+    auto presentation = m_presentation;
+    advance_camera(world, *commander, camera, rig, presentation, residual_seconds);
+  }
+}
+
+auto CommanderControlController::advance_camera(
+    Engine::Core::World& world,
+    Engine::Core::Entity& commander,
+    Render::GL::Camera& camera,
+    App::Core::CommanderCameraRig& rig,
+    App::Core::CommanderPresentation& presentation,
+    float dt) -> bool {
   auto* transform = commander.get_component<Engine::Core::TransformComponent>();
   if (transform == nullptr) {
-    return;
+    return false;
   }
 
   App::Core::CameraFeed feed;
@@ -270,25 +294,19 @@ void CommanderControlController::update_camera(Engine::Core::World& world,
   feed.dodge_direction = m_runtime->locomotion().dodge_direction();
   feed.lock_target_position = m_runtime->targeting().locked_position(world);
 
-  auto const pose = m_presentation.advance_pose(commander, *transform, dt);
+  auto const pose = presentation.advance_pose(commander, *transform, dt);
   auto const inputs = App::Core::build_camera_inputs(world, commander, feed, pose);
 
-  bool const foot_landed = m_camera_rig.update(camera, inputs);
+  bool const foot_landed = rig.update(camera, inputs);
   if (m_trace_enabled) {
-    m_trace.camera = m_camera_rig.trace();
+    m_trace.camera = rig.trace();
     m_trace.motor.presented_position =
         QVector3D(pose.position.x, pose.position.y, pose.position.z);
     m_trace.motor.presented_yaw = pose.yaw;
     m_trace.motor.presentation_alpha = pose.alpha;
     m_trace.motor.presentation_extrapolated = pose.extrapolated;
   }
-  if (m_latency_probe != nullptr) {
-    m_latency_probe->note_camera_response();
-  }
-  if (foot_landed) {
-    App::Core::play_footstep(
-        world, commander.get_id(), m_runtime->locomotion().move_running());
-  }
+  return foot_landed;
 }
 
 void CommanderControlController::set_feedback_bus(Game::Core::PlayerFeedbackBus* bus) {

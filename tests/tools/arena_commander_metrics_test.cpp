@@ -8,6 +8,7 @@
 #include "game/core/world.h"
 #include "game/units/spawn_type.h"
 #include "game/units/troop_type.h"
+#include "tools/arena/arena_presentation_clock.h"
 #include "tools/arena/arena_scenario.h"
 
 namespace {
@@ -410,4 +411,97 @@ TEST(ArenaCommanderMetricsTest, AJumpMustLandOnGroundItCanStandOn) {
       });
   EXPECT_FALSE(has_code(walked_in, QStringLiteral("commander_jump_entered_obstacle")))
       << "grounded penetration is the ground motor's, not the jump's";
+}
+
+TEST(ArenaCommanderMetricsTest, FixedTickInputsSurviveHitchesAndDifferentRenderRates) {
+  std::optional<std::uint64_t> expected_digest;
+  for (int const fps : {30, 60, 72, 100, 120, 144, 165}) {
+    SCOPED_TRACE(fps);
+    Engine::Core::World world;
+    auto scenario =
+        commander_definition({metric(Expect::CommanderInputEdgesAllConsumed)});
+    Arena::ArenaScenarioStep move;
+    move.group = scenario.rpg_commander_group;
+    move.command = Arena::ScenarioCommandKind::RpgMove;
+    move.destination = QVector3D(1.0F, 0.0F, 0.0F);
+    move.trigger = {Arena::ScenarioTriggerKind::AtTime, 0.1F};
+    auto stop = move;
+    stop.trigger.time_seconds = 0.8F;
+    stop.destination = {};
+    auto attack = move;
+    attack.trigger.time_seconds = 0.21F;
+    attack.command = Arena::ScenarioCommandKind::RpgPrimaryAttack;
+    scenario.steps = {move, attack, stop};
+
+    auto host = make_host(world);
+    int tick = 0;
+    int motion = 0;
+    std::vector<int> commands;
+    Game::Commander::CommanderPresentationTrace trace;
+    trace.valid = true;
+    host.set_rpg_move_input = [&](auto, const QVector3D& axes, bool) {
+      commands.push_back(tick);
+      motion = static_cast<int>(axes.x());
+    };
+    host.rpg_primary_attack = [&](auto) {
+      commands.push_back(tick);
+      ++trace.input.primary_press_sequence;
+      return true;
+    };
+    Arena::ArenaScenarioRunner runner(world, std::move(host), scenario);
+    ASSERT_TRUE(runner.start());
+    const auto id = runner.group_entities(scenario.rpg_commander_group).front();
+    auto* transform = world.try_get<Engine::Core::TransformComponent>(id);
+    auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    Arena::Batch::PresentationClock schedule(fps);
+    for (int frame = 0; frame < 2 * fps && !runner.finished(); ++frame) {
+      const auto sample = schedule.advance(frame == 3 ? 100.0F : 0.0F);
+      while (static_cast<std::uint64_t>(tick) < sample.through_tick &&
+             !runner.finished()) {
+        ++tick;
+        trace.motor.accepted_displacement = motion * 0.125F;
+        transform->position.x += trace.motor.accepted_displacement;
+        if (trace.input.primary_press_sequence >
+            trace.input.primary_consumed_sequence) {
+          ++trace.input.primary_consumed_sequence;
+          ++trace.combat.damaging_contacts;
+          --unit->health;
+        }
+        runner.update_fixed_tick(&trace);
+      }
+      runner.observe_commander_presentation(trace);
+      runner.observe_rendered_frame(1.0);
+    }
+    ASSERT_TRUE(runner.finished());
+    EXPECT_TRUE(runner.report().passed());
+    EXPECT_EQ(tick, 60);
+    EXPECT_EQ(commands, (std::vector<int>{6, 13, 48}));
+    EXPECT_FLOAT_EQ(transform->position.x, 42 * 0.125F);
+    EXPECT_EQ(unit->health, 99);
+    EXPECT_EQ(trace.combat.damaging_contacts, 1U);
+    if (!expected_digest) {
+      expected_digest = runner.report().world_digest;
+    }
+    EXPECT_EQ(runner.report().world_digest, *expected_digest);
+  }
+}
+
+TEST(ArenaCommanderMetricsTest, CorrectionHiddenBetweenTwoRendersStillFails) {
+  Engine::Core::World world;
+  auto scenario =
+      commander_definition({metric(Expect::CommanderMotorCorrectionWithin)});
+  Arena::ArenaScenarioRunner runner(world, make_host(world), scenario);
+  ASSERT_TRUE(runner.start());
+  Game::Commander::CommanderPresentationTrace trace;
+  trace.valid = true;
+  trace.motor.dt = 1.0F / 60.0F;
+  for (int tick = 1; tick <= 60; ++tick) {
+    trace.motor.snap_back_distance = tick == 17 ? 1.0F : 0.0F;
+    runner.update_fixed_tick(&trace);
+    if (tick % 2 == 0) {
+      runner.observe_commander_presentation(trace);
+      runner.observe_rendered_frame(1.0);
+    }
+  }
+  EXPECT_TRUE(has_code(runner.report(), QStringLiteral("commander_motor_correction")));
 }

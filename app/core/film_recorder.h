@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QFile>
 #include <QImage>
 #include <QObject>
 #include <QPointF>
@@ -36,6 +37,7 @@ struct FilmConfig {
   bool draw_cursor{false};
 
   bool audio{false};
+  bool commander_trace{false};
 };
 
 class FilmRecorder : public QObject {
@@ -68,6 +70,7 @@ private:
   FilmConfig m_config;
   std::unique_ptr<BenchmarkActionFixture> m_fixture;
   QTimer* m_timer{nullptr};
+  QFile m_commander_trace;
   double m_clock{0.0};
   double m_previous_clock{0.0};
   int m_frames_written{0};

@@ -730,6 +730,7 @@ struct ArenaScenarioReport {
   QString scenario_id;
   bool cancelled{false};
   float elapsed_seconds{0.0F};
+  std::uint64_t simulation_ticks{0};
   std::uint64_t rendered_frames{0};
   std::uint64_t rendered_soldier_samples{0};
   std::uint64_t frame_time_samples{0};
@@ -774,6 +775,8 @@ struct ArenaScenarioReport {
 
 struct ArenaEnvironmentSnapshot {
   bool valid{false};
+  int terrain_builds{0};
+  int terrain_render_configurations{0};
   float hour{0.0F};
   QString time_of_day;
   QString time_mode;
@@ -844,6 +847,10 @@ struct ArenaScenarioHost {
 };
 
 struct ArenaRenderedFrameTimings {
+  int presentation_fps{0};
+  double presentation_seconds{0.0};
+  double presentation_delta{0.0};
+  float hitch_ms{0.0F};
   double total_ms{0.0};
   double simulation_ms{0.0};
   double terrain_submit_ms{0.0};
@@ -885,6 +892,8 @@ public:
 
   void cancel();
   void update(float simulation_dt);
+  void update_fixed_tick(
+      const Game::Commander::CommanderPresentationTrace* commander = nullptr);
   void observe_rendered_frame(double frame_time_ms);
   void observe_rendered_frame(const ArenaRenderedFrameTimings& timings);
   void observe_commander_presentation(
@@ -917,6 +926,7 @@ public:
                                      QString* error = nullptr) const -> bool;
 
 private:
+  void update_at(float elapsed);
   struct Impl;
   std::unique_ptr<Impl> m_impl;
 };

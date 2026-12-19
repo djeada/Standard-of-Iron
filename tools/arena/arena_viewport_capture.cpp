@@ -578,7 +578,6 @@ void ArenaViewport::present_capture_preview() {
 }
 
 void ArenaViewport::set_force_full_creature_lod(bool enabled) {
-  m_force_full_creature_lod = enabled;
   if (m_renderer != nullptr) {
     m_renderer->set_force_full_creature_lod(enabled);
   }

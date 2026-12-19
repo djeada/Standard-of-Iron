@@ -25,6 +25,7 @@
 #include "app/core/benchmark_action_fixture.h"
 #include "app/core/film_action_dispatch.h"
 #include "app/core/game_engine.h"
+#include "app/viewmodels/commander_view_model.h"
 #include "game/audio/audio_system.h"
 
 namespace App::Core {
@@ -126,6 +127,21 @@ void FilmRecorder::start() {
     return;
   }
   QDir().mkpath(m_config.directory);
+  if (m_config.commander_trace) {
+    auto* commander = qobject_cast<App::ViewModels::CommanderViewModel*>(
+        m_engine->commander_view_model());
+    m_commander_trace.setFileName(
+        QDir(m_config.directory).filePath(QStringLiteral("commander.jsonl")));
+    if (commander == nullptr ||
+        !m_commander_trace.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+      qCritical() << "SOI_FILM: FAIL - cannot start commander trace"
+                  << m_commander_trace.errorString();
+      // start() runs before the GUI event loop can accept an exit request.
+      QTimer::singleShot(0, this, [this]() { finish(21); });
+      return;
+    }
+    commander->enable_film_trace();
+  }
   m_window->setWindowState(Qt::WindowNoState);
   m_window->setWidth(m_config.width);
   m_window->setHeight(m_config.height);
@@ -170,6 +186,20 @@ auto FilmRecorder::grab_frame() -> bool {
     if (m_save_failed) {
       qCritical() << "SOI_FILM: FAIL - a frame could not be written under"
                   << m_config.directory;
+      return false;
+    }
+  }
+  if (m_commander_trace.isOpen()) {
+    const auto* commander = qobject_cast<App::ViewModels::CommanderViewModel*>(
+        m_engine->commander_view_model());
+    QJsonObject sample =
+        commander != nullptr ? commander->film_trace_sample() : QJsonObject{};
+    sample.insert(QStringLiteral("frame"), m_frames_written);
+    sample.insert(QStringLiteral("film_seconds"), m_clock);
+    const auto line = QJsonDocument(sample).toJson(QJsonDocument::Compact) + '\n';
+    if (!sample.contains(QStringLiteral("tick")) ||
+        m_commander_trace.write(line) != line.size()) {
+      qCritical() << "SOI_FILM: FAIL - missing or unwritable commander sample";
       return false;
     }
   }
@@ -440,6 +470,10 @@ auto FilmRecorder::write_audio() const -> bool {
 void FilmRecorder::finish(int exit_code) {
   m_timer->stop();
   drain_saves();
+  if (m_commander_trace.isOpen() && !m_commander_trace.flush()) {
+    qCritical() << "SOI_FILM: FAIL - could not flush commander trace";
+    exit_code = 21;
+  }
   if (m_config.audio && !write_audio() && exit_code == 0) {
     qCritical() << "SOI_FILM: FAIL - the soundtrack could not be written";
     exit_code = 21;

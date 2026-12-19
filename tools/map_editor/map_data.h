@@ -193,6 +193,8 @@ public:
   [[nodiscard]] QString to_json_string() const;
   [[nodiscard]] QByteArray to_json_bytes() const;
 
+  // Snapshot of the authored model for previews, without applying source formatting.
+  [[nodiscard]] QJsonObject build_root_json() const;
   [[nodiscard]] QByteArray to_canonical_json_bytes() const;
   bool save_canonical_json(const QString& file_path,
                            QString* out_error = nullptr) const;
@@ -387,7 +389,6 @@ private:
   [[nodiscard]] QJsonArray bridges_to_json() const;
   [[nodiscard]] QJsonArray fords_to_json() const;
   [[nodiscard]] QJsonArray structures_to_json() const;
-  [[nodiscard]] QJsonObject build_root_json() const;
   [[nodiscard]] QJsonObject troop_to_spawn_json(const TroopSpawnElement& elem) const;
   [[nodiscard]] QJsonArray undead_zones_to_json() const;
   [[nodiscard]] QJsonArray fog_zones_to_json() const;

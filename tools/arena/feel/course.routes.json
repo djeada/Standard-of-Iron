@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "routes": {
+    "gate": { "start": [30, 15], "fixture": "gate", "seconds": 13 },
+    "stairs": { "start": [26, 30], "fixture": "approach", "seconds": 7 },
+    "ford": { "start": [52, 50], "fixture": "ford", "seconds": 13 },
+    "bridge": { "start": [84, 50], "fixture": "ford", "seconds": 13 },
+    "deep": { "start": [68, 55], "fixture": "approach", "seconds": 7 },
+    "bank": { "start": [110, 71], "fixture": "approach", "seconds": 7 },
+    "formation": { "start": [50, 18], "fixture": "approach", "seconds": 7 },
+    "target": { "start": [114, 44], "fixture": "strike", "seconds": 6 },
+    "duel": { "start": [106, 25], "fixture": "orbit", "seconds": 12 },
+    "pressure": { "start": [74, 17], "fixture": "pressure", "seconds": 10 }
+  }
+}

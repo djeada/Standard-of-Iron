@@ -243,6 +243,21 @@ auto ArenaScenarioRunner::Impl::commander_frames() const
   return frames;
 }
 
+auto ArenaScenarioRunner::Impl::simulation_frames() const
+    -> std::vector<const CommanderSample*> {
+  // Synthetic tests and interactive runs can supply presentation traces alone.
+  if (commander_ticks.empty()) {
+    const auto rendered = commander_frames();
+    return {rendered.begin(), rendered.end()};
+  }
+  std::vector<const CommanderSample*> frames;
+  frames.reserve(commander_ticks.size());
+  for (auto const& frame : commander_ticks) {
+    frames.push_back(&frame);
+  }
+  return frames;
+}
+
 auto ArenaScenarioRunner::Impl::group_destroyed(const QString& group) const -> bool {
   auto const& group_ids = ids(group);
   return !group_ids.empty() &&
@@ -761,6 +776,8 @@ void ArenaScenarioRunner::Impl::execute_step(std::size_t index,
   auto& runtime = steps[index];
   runtime.executed = true;
   runtime.executed_at = elapsed;
+  runtime.executed_tick = report.simulation_ticks;
+  runtime.command = command_name(step.command);
   if (!step.event.isEmpty()) {
     report.events.push_back({step.event, elapsed});
   }

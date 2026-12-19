@@ -22,6 +22,7 @@ public:
   MissionPanel(MissionData* mission_data, MapData* map_data, QWidget* parent = nullptr);
 
   void refresh();
+  void set_arena_available(bool available);
 
 signals:
   void map_path_changed(const QString& map_path);
@@ -30,6 +31,7 @@ signals:
   void launch_arena_requested();
 
 private:
+  QWidget* m_launch_arena = nullptr;
   void setup_ui();
   void sync_identity();
   void sync_player();

@@ -10,6 +10,7 @@ add_library(
     map_editor_core
     STATIC
     map_data.cpp
+    document_files.cpp
     mission_data.cpp
     commander_preview.cpp
     tool_catalog.cpp
@@ -48,6 +49,11 @@ add_library(
     map_editor_widgets
     STATIC
     editor_window.cpp
+    editor_actions.cpp
+    editor_files.cpp
+    player_export.cpp
+    editor_workspaces.cpp
+    environment_panel.cpp
     editor_playtest.cpp
     editor_launch.cpp
     editor_recovery.cpp
@@ -60,6 +66,7 @@ add_library(
     generator_panel.cpp
     generation_preview_dialog.cpp
     map_canvas.cpp
+    map_canvas_geometry.cpp
     map_canvas_paint.cpp
     spawn_icon_library.cpp
     tool_panel.cpp
@@ -70,6 +77,13 @@ add_library(
     resize_dialog.cpp
     world_canvas.cpp
     campaign_workspace.cpp
+    campaign_actions.cpp
+    campaign_explorer.cpp
+    campaign_inspector.cpp
+    campaign_problems.cpp
+    campaign_properties.cpp
+    campaign_timeline.cpp
+    campaign_ui.cpp
     command_palette.cpp
 )
 target_link_libraries(
@@ -113,4 +127,19 @@ set_target_properties(
         RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/bin"
         RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_BINARY_DIR}/bin"
         RUNTIME_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_BINARY_DIR}/bin"
+)
+
+# Opt-in offscreen benchmark, deliberately excluded from normal builds.
+add_executable(map_editor_benchmark EXCLUDE_FROM_ALL map_editor_benchmark.cpp)
+target_link_libraries(map_editor_benchmark PRIVATE map_editor_widgets)
+set_target_properties(
+    map_editor_benchmark
+    PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+)
+
+add_executable(map_editor_objects_benchmark EXCLUDE_FROM_ALL map_editor_objects_benchmark.cpp)
+target_link_libraries(map_editor_objects_benchmark PRIVATE map_editor_widgets)
+set_target_properties(
+    map_editor_objects_benchmark
+    PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )

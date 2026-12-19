@@ -233,7 +233,7 @@ void ArenaScenarioRunner::Impl::check_commander_expectation(
   }
   case ArenaExpectationKind::CommanderMotorCorrectionWithin: {
     float const budget = expectation.threshold > 0.0F ? expectation.threshold : 0.08F;
-    for (auto const* frame : commander_frames()) {
+    for (auto const* frame : simulation_frames()) {
       auto const& motor = frame->commander.motor;
       float const correction =
           std::max(motor.snap_back_distance, motor.separation_push);
@@ -258,7 +258,7 @@ void ArenaScenarioRunner::Impl::check_commander_expectation(
     float const allowed = expectation.threshold > 0.0F ? expectation.threshold : 4.0F;
     float previous_speed = 0.0F;
     bool have_previous = false;
-    for (auto const* frame : commander_frames()) {
+    for (auto const* frame : simulation_frames()) {
       auto const& motor = frame->commander.motor;
       float const speed = motor.actual_velocity.length();
       if (have_previous && motor.dt > 0.0F) {
@@ -287,7 +287,7 @@ void ArenaScenarioRunner::Impl::check_commander_expectation(
     int landings = 0;
     float airborne_seconds = 0.0F;
     bool was_airborne = false;
-    for (auto const* frame : commander_frames()) {
+    for (auto const* frame : simulation_frames()) {
       auto const& motor = frame->commander.motor;
       bool const airborne = !motor.grounded;
       if ((airborne || was_airborne) && !motor.static_walkable) {
@@ -315,7 +315,7 @@ void ArenaScenarioRunner::Impl::check_commander_expectation(
     break;
   }
   case ArenaExpectationKind::CommanderInputEdgesAllConsumed: {
-    auto const frames = commander_frames();
+    auto const frames = simulation_frames();
     if (frames.empty()) {
       add_issue(QStringLiteral("commander_input_not_traced"),
                 QStringLiteral("no commander presentation trace was recorded, so "
@@ -352,7 +352,7 @@ void ArenaScenarioRunner::Impl::check_commander_expectation(
     break;
   }
   case ArenaExpectationKind::CommanderCombatCounterWithin: {
-    auto const frames = commander_frames();
+    auto const frames = simulation_frames();
     if (frames.empty()) {
       add_issue(QStringLiteral("commander_combat_not_traced"),
                 QStringLiteral("no commander presentation trace was recorded, so "
@@ -456,7 +456,7 @@ void ArenaScenarioRunner::Impl::check_commander_expectation(
     break;
   }
   case ArenaExpectationKind::CommanderLockStateWithin: {
-    auto const frames = commander_frames();
+    auto const frames = simulation_frames();
     if (frames.empty()) {
       add_issue(QStringLiteral("commander_lock_not_traced"),
                 QStringLiteral("no commander presentation trace was recorded, so "
@@ -545,7 +545,7 @@ void ArenaScenarioRunner::Impl::check_commander_expectation(
     break;
   }
   case ArenaExpectationKind::CommanderActionObserved: {
-    auto const frames = commander_frames();
+    auto const frames = simulation_frames();
     if (frames.empty()) {
       add_issue(QStringLiteral("commander_action_not_traced"),
                 QStringLiteral("no commander presentation trace was recorded, so "
