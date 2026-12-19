@@ -79,17 +79,7 @@ private:
     QVector3D position;
   };
 
-  struct ImpactResolution {
-    bool hit_target{false};
-    bool damage_applied{false};
-    bool shield_contact{false};
-  };
-
-  [[nodiscard]] auto resolve_impact(Engine::Core::World* world,
-                                    Projectile* projectile) -> ImpactResolution;
-  void publish_impact(Engine::Core::World* world,
-                      const Projectile& projectile,
-                      const ImpactResolution& resolution);
+  void publish_impact(Engine::Core::World* world, const Projectile& projectile);
   void flush_launch_cues(Engine::Core::World* world);
   void discard_effects();
 

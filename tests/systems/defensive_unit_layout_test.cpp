@@ -25,6 +25,7 @@
 #include "systems/nation_loader.h"
 #include "systems/nation_registry.h"
 #include "systems/owner_registry.h"
+#include "systems/projectile_system.h"
 #include "units/spawn_type.h"
 
 using namespace Engine::Core;
@@ -310,6 +311,42 @@ TEST_F(DefensiveUnitLayoutTest, ArrowsUseTheLaunchSideEvenIfTheShooterMovesOrDie
   issue_guard({cohort}, false);
   advance(0.05F);
   EXPECT_EQ(shoot(*cohort, attacker->get_id(), 10.0F), 100);
+}
+
+TEST_F(DefensiveUnitLayoutTest,
+       AVolleyReportsTheBlockWithoutAnotherBurstOrSpentArrows) {
+  auto* cohort = spawn(NationID::RomanRepublic);
+  auto* archer = spawn(NationID::Carthage, Game::Units::SpawnType::Archer, 0.0F, 10.0F);
+  archer->get_component<UnitComponent>()->owner_id = 2;
+  initialize_layouts();
+  issue_guard({cohort});
+  advance(3.2F);
+  ProjectileSystem shots;
+  for (bool const damaging : {true, false}) {
+    shots.spawn_arrow({0.0F, 1.5F, 10.0F},
+                      {0.0F, 0.5F, 0.0F},
+                      {},
+                      20.0F,
+                      false,
+                      ProjectileKind::Arrow,
+                      damaging,
+                      100,
+                      archer->get_id(),
+                      cohort->get_id());
+  }
+  shots.update(world.get(), 1.0F);
+  ASSERT_EQ(shots.impacts().size(), 2U);
+  for (auto const& impact : shots.impacts()) {
+    EXPECT_TRUE(impact.hit_target);
+    EXPECT_TRUE(impact.shield_contact);
+    EXPECT_EQ(impact.target_id, cohort->get_id());
+  }
+  EXPECT_TRUE(shots.impacts().front().damage_applied);
+  EXPECT_EQ(shots.impacts().front().position.y(),
+            DefensiveUnitLayoutService::shield_surface_y(*cohort));
+  EXPECT_FALSE(shots.impacts().back().damage_applied);
+  EXPECT_TRUE(shots.spent_projectiles().empty());
+  EXPECT_TRUE(world->render_effects_frame().projectile_impacts.empty());
 }
 
 TEST_F(DefensiveUnitLayoutTest, OnlyAnIncomingMissileRingsAgainstTheShield) {

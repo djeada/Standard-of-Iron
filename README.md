@@ -12,10 +12,10 @@ Choose **Tutorial** from the [main menu](docs/screenshots/main-menu.webp) or sta
 
 Under arrow fire, select your swordsmen, press **G** and click the ground. Once the shields lock, right-click ahead to march under cover. Press **G** again to open ranks and fight at full strength.
 
-| Rome · Testudo | Carthage · Shield wall |
-| :---: | :---: |
+|                                             Rome · Testudo                                             |                                                    Carthage · Shield wall                                                    |
+| :----------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------: |
 | ![Legionaries fold their shields into a roof and advance under a volley](docs/screenshots/testudo.gif) | ![Carthaginian swordsmen bring their round shields forward and advance in staggered ranks](docs/screenshots/shield-wall.gif) |
-| The roof catches arrows from every direction. | The wall moves faster. Keep it facing the enemy. |
+|                             The roof catches arrows from every direction.                              |                                       The wall moves faster. Keep it facing the enemy.                                       |
 
 When you see cavalry coming, select your spearmen and press **H** to hold. The first rank stops the riders. Send your own cavalry around the flank while the enemy archers are exposed.
 

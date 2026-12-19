@@ -21,6 +21,7 @@ struct ProjectileImpactEvent {
   bool aimed_shot{false};
   bool hit_target{false};
   bool damage_applied{false};
+  bool shield_contact{false};
   std::uint64_t attacker_id{0};
   std::uint64_t target_id{0};
 };
