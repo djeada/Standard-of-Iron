@@ -109,19 +109,19 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
 
   desc.add_box(QVector3D(0.0F, cornice_y, -0.88F),
                QVector3D(0.78F, 0.05F, 0.10F),
-               c.limestone_shade,
+               c.blue_accent,
                k_building_state_mask_intact);
   desc.add_box(QVector3D(0.0F, cornice_y, 0.88F),
                QVector3D(0.78F, 0.05F, 0.10F),
-               c.limestone_shade,
+               c.blue_accent,
                k_building_state_mask_intact);
   desc.add_box(QVector3D(-0.88F, cornice_y, 0.0F),
-               QVector3D(0.10F, 0.05F, 0.98F),
-               c.limestone_shade,
+               QVector3D(0.103F, 0.05F, 0.98F),
+               c.blue_accent,
                k_building_state_mask_intact);
   desc.add_box(QVector3D(0.88F, cornice_y, 0.0F),
-               QVector3D(0.10F, 0.05F, 0.98F),
-               c.limestone_shade,
+               QVector3D(0.103F, 0.05F, 0.98F),
+               c.blue_accent,
                k_building_state_mask_intact);
 
   desc.add_box(QVector3D(0.0F, cornice_y - 0.06F, -0.88F),
@@ -143,6 +143,17 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
   }
 
   for (float const xw : {-0.968F, 0.968F}) {
+    for (float z : {-0.30F, 0.30F}) {
+      const float outside = std::copysign(0.989F, xw);
+      desc.add_box({outside, 0.58F, z},
+                   {0.012F, 0.188F, 0.014F},
+                   BuildingPalette::k_cedar_light,
+                   k_building_state_mask_intact);
+      desc.add_box({outside, 0.63F, z},
+                   {0.016F, 0.015F, 0.151F},
+                   BuildingPalette::k_cedar,
+                   k_building_state_mask_intact);
+    }
     desc.add_box(QVector3D(xw, 0.58F, -0.30F),
                  QVector3D(0.015F, 0.20F, 0.16F),
                  c.cedar_dark,
@@ -205,8 +216,8 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                k_building_state_mask_intact);
 
   desc.add_box(QVector3D(0.0F, entab_y + 0.06F, 0.92F),
-               QVector3D(0.80F, 0.03F, 0.054F),
-               c.blue_accent,
+               QVector3D(0.80F, 0.031F, 0.088F),
+               c.blue_light,
                k_building_state_mask_intact);
 
   desc.add_box(
@@ -259,7 +270,7 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
 
   float const eave_y = cornice_y + 0.02F;
 
-  if (traits.upper_windows) {
+  if (traits.upper_windows && state == BuildingState::Normal) {
     BuildingPartLabel const label(desc, "upper_windows");
     float const sill_y = 0.16F + (wall_height - 0.28F) * height_multiplier;
     auto const window = [&](const QVector3D& at, bool along_x) {
@@ -436,6 +447,21 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                        k_home_team_slot,
                        BuildingStateMask::All);
 
+  // The gilt trim frames the household banner above the double doors.
+  for (const float side : {-1.0F, 1.0F}) {
+    desc.add_box({side * 0.137F, 0.419F, 0.973F},
+                 {0.124F, 0.206F, 0.009F},
+                 BuildingPalette::k_cedar,
+                 k_building_state_mask_intact);
+    desc.add_box({side * 0.257F, 0.76F, 0.99F},
+                 {0.017F, 0.118F, 0.011F},
+                 BuildingPalette::k_gold,
+                 k_building_state_mask_intact);
+  }
+  desc.add_box({0, 0.642F, 0.992F},
+               {0.282F, 0.014F, 0.014F},
+               BuildingPalette::k_gold,
+               k_building_state_mask_intact);
   add_home_yard(desc,
                 HomeYardStyle{.plinth_half = 1.18F,
                               .wall_half = 0.96F,
@@ -448,7 +474,6 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                               .clay_dark = c.terracotta_dark,
                               .chimney = c.limestone_shade,
                               .seed = 3 + variant * 17,
-                              .variant = variant,
                               .wall_foot_y = 0.16F,
                               .wall_face = 0.96F,
                               .wall_foot_door_gap = 0.30F,
@@ -471,13 +496,6 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
 
     Motif::add_roman_tripod_fire(
         desc, set.at((variant % 2 == 0 ? 0.64F : -0.64F), 1.06F, 0.4F), 1.0F);
-    for (const float side : {-1.0F, 1.0F}) {
-      for (const float depth : {-1.0F, 1.0F}) {
-        Motif::add_roman_acroterion(
-            desc, set.at(side * 0.99F, depth * 0.99F), 1.7F, false);
-      }
-    }
-    Motif::add_roman_raven(desc, set.highest(-0.6F, 0.6F, -0.6F, 0.6F), 35.0F, 1.5F);
   }
   return desc;
 }

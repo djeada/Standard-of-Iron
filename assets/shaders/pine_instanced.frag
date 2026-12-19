@@ -29,17 +29,17 @@ const float k_trunk_base_cut = 0.028;
 #ifdef SOI_CYPRESS
 const vec3 k_needle_grain = vec3(36.0, 9.0, 36.0);
 const vec3 k_needle_clump = vec3(15.0, 5.5, 15.0);
-const vec3 k_needle_deep = vec3(0.032, 0.076, 0.044);
-const vec3 k_needle_mid = vec3(0.090, 0.180, 0.090);
-const vec3 k_needle_light = vec3(0.205, 0.318, 0.140);
-const vec3 k_needle_sun = vec3(0.305, 0.420, 0.190);
+const vec3 k_needle_deep = vec3(0.017, 0.074, 0.046);
+const vec3 k_needle_mid = vec3(0.045, 0.165, 0.085);
+const vec3 k_needle_light = vec3(0.128, 0.305, 0.106);
+const vec3 k_needle_sun = vec3(0.225, 0.393, 0.115);
 #else
 const vec3 k_needle_grain = vec3(30.0, 13.0, 30.0);
 const vec3 k_needle_clump = vec3(11.0);
-const vec3 k_needle_deep = vec3(0.050, 0.112, 0.087);
-const vec3 k_needle_mid = vec3(0.140, 0.254, 0.174);
-const vec3 k_needle_light = vec3(0.285, 0.420, 0.258);
-const vec3 k_needle_sun = vec3(0.345, 0.505, 0.252);
+const vec3 k_needle_deep = vec3(0.026, 0.112, 0.079);
+const vec3 k_needle_mid = vec3(0.056, 0.211, 0.123);
+const vec3 k_needle_light = vec3(0.141, 0.346, 0.155);
+const vec3 k_needle_sun = vec3(0.243, 0.426, 0.144);
 #endif
 
 const float PI = 3.14159265359;
@@ -90,7 +90,7 @@ void main() {
   needle_color =
       mix(needle_color, needle_light, smoothstep(0.48, 0.92, needle_tuft) * 0.45);
 
-  needle_color = mix(needle_color, v_color, 0.32);
+  needle_color = mix(needle_color, v_color, 0.23);
   needle_color *= mix(vec3(0.94, 1.0, 1.07), vec3(1.06, 1.01, 0.92), v_needle_seed);
 
   float bump_height = needle_clump + needle_tuft * 0.55;
@@ -140,9 +140,9 @@ void main() {
   float bark_noise = soi_hash_15a407(vec2(v_tex_coord.x * 18.0 + v_bark_seed * 4.3,
                                           v_tex_coord.y * 10.0 + v_bark_seed * 7.7));
 
-  vec3 bark_grey = vec3(0.36, 0.32, 0.28);
-  vec3 bark_red = vec3(0.48, 0.32, 0.21);
-  vec3 trunk_base = mix(bark_grey, bark_red, v_bark_seed) * bark_stripe;
+  vec3 bark_umber = vec3(0.214, 0.120, 0.074);
+  vec3 bark_red = vec3(0.373, 0.182, 0.087);
+  vec3 trunk_base = mix(bark_umber, bark_red, v_bark_seed) * bark_stripe;
   vec3 trunk_color = trunk_base * (0.82 + bark_noise * 0.40);
   float trunk_moss = (1.0 - smoothstep(0.02, 0.24, v_local_pos.y)) *
                      smoothstep(0.55, 0.86, bark_noise);
@@ -166,7 +166,7 @@ void main() {
   base_color =
       mix(base_color, vec3(0.86, 0.89, 0.94), clamp(snow_dust * 0.85, 0.0, 0.80));
   vec3 dome = environment_ambient_light(vec3(0.0, 1.0, 0.0));
-  illumination += dome * (0.18 * v_foliage_mask + 0.56 * tips);
+  illumination += dome * (0.14 * v_foliage_mask + 0.40 * tips);
   vec3 color = base_color * illumination * ao * environment_exposure();
 
   float translucency =
@@ -178,7 +178,7 @@ void main() {
   float needle_spec =
       pow(max(dot(shading_normal, half_dir), 0.0), 20.0) * v_foliage_mask * 0.045;
   float rim = pow(1.0 - max(dot(geometric_normal, view_dir), 0.0), 4.0) *
-              mix(0.055, 0.085, v_foliage_mask);
+              mix(0.030, 0.047, v_foliage_mask);
   color += sun * needle_spec;
   color += sky * rim;
 

@@ -31,10 +31,10 @@ namespace {
 
 constexpr std::array<QVector3D, 5> k_roof_finishes{
     BuildingPalette::k_tile_red,
-    QVector3D(0.80F, 0.76F, 0.66F),
-    QVector3D(0.70F, 0.52F, 0.33F),
-    QVector3D(0.47F, 0.29F, 0.22F),
-    QVector3D(0.73F, 0.52F, 0.43F),
+    BuildingPalette::k_sandstone,
+    BuildingPalette::k_sandstone_shade,
+    BuildingPalette::k_brick_dark,
+    BuildingPalette::k_brick,
 };
 
 auto home_palette_slots(const QVector3D& team, std::uint32_t seed, BuildingState state)

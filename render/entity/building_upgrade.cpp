@@ -45,7 +45,6 @@ constexpr std::uint8_t k_masonry = 1;
 constexpr std::uint8_t k_trim = 2;
 constexpr QVector3D k_recess{0.12F, 0.095F, 0.085F};
 constexpr QVector3D k_lamplight{1.0F, 0.66F, 0.27F};
-constexpr QVector3D k_turquoise{0.07F, 0.39F, 0.39F};
 constexpr float k_floor = 1.06F;
 constexpr float k_storey = 1.38F;
 constexpr float k_roman_flue = 0.52F;
@@ -195,7 +194,7 @@ auto roof_terrace() -> Parts {
   const BuildingPartMaterial cloth(parts, k_building_material_cloth);
   for (int i = 0; i < 7; ++i) {
     const float x = -0.771F + static_cast<float>(i) * 0.171F;
-    const auto color = i % 2 == 0 ? k_turquoise : Punic::k_sandstone_light;
+    const auto color = i % 2 == 0 ? Punic::k_teal : Punic::k_sandstone_light;
     parts.add_box({x, 0.812F, 0}, {0.086F, 0.022F, 0.688F}, color);
     parts.add_box({x, 0.721F, 0.677F}, {0.086F, 0.082F, 0.015F}, color);
     parts.add_box({x, 0.637F, 0.684F}, {0.086F, 0.014F, 0.014F}, k_gilt);
@@ -620,7 +619,7 @@ void submit_building_upgrade(const DrawContext& ctx,
   const std::array<QVector3D, 3> palette{team_color(unit.owner_id),
                                          punic ? Punic::k_sandstone_light
                                                : Rome::k_limestone,
-                                         punic ? k_turquoise : Rome::k_blue_accent};
+                                         punic ? Punic::k_teal : Rome::k_blue_accent};
   const auto place = [&](const BuildingArchetypeSet& model, const QMatrix4x4& world) {
     out.render_instance(RenderInstance{
         .archetype = &model.for_state(state),

@@ -203,12 +203,12 @@ void add_stake_bindings(BuildingArchetypeDesc& desc,
                         float along,
                         float radius,
                         BuildingStateMask states) {
-  const float lateral_half = rail_offset(geometry) + (geometry.rail_radius * 0.9F);
+  const float lateral_half = rail_offset(geometry) + (geometry.rail_radius * 1.14F);
   BuildingPartLabel const label(desc, "stake_binding");
   BuildingPartMaterial const binding(desc, wall_binding_material(geometry));
   for (const float height : {geometry.lower_rail_y, geometry.upper_rail_y}) {
     desc.add_box(point_at(dir, along, 0.0F, height),
-                 extents_at(dir, radius * 0.95F, 0.042F, lateral_half),
+                 extents_at(dir, radius * 0.50F, 0.082F, lateral_half),
                  binding_color(palette, geometry),
                  states);
   }
@@ -312,7 +312,7 @@ void add_span_stakes(BuildingArchetypeDesc& desc,
     desc.add_cone(point_at(dir, along, lean, top - 0.01F),
                   point_at(dir, along, lean, top + geometry.tip_height),
                   radius * 1.02F,
-                  alternating_stake_color(palette, i) * 0.94F,
+                  palette.wood_light * (0.98F + 0.09F * roll),
                   upright_states);
     add_stake_bindings(desc, palette, geometry, dir, along, radius, upright_states);
 
@@ -353,7 +353,7 @@ void add_span_stakes(BuildingArchetypeDesc& desc,
   desc.add_cone(point_at(dir, along, 0.0F, top - 0.01F),
                 point_at(dir, along, 0.0F, top + geometry.tip_height),
                 radius * 1.02F,
-                palette.wood_mid * 0.94F,
+                palette.wood_light,
                 BuildingStateMask::Normal);
   add_snapped_stake(desc,
                     palette,
@@ -395,7 +395,7 @@ void add_rails(BuildingArchetypeDesc& desc,
         const bool upper = height > geometry.lower_rail_y;
         desc.add_cylinder(point_at(axis.positive, low, lateral, height),
                           point_at(axis.positive, high, lateral, height),
-                          geometry.rail_radius,
+                          geometry.rail_radius * 1.10F,
                           palette.wood_dark,
                           upper ? BuildingStateMask::Normal : k_mask_intact);
       }
@@ -488,7 +488,7 @@ void add_junction_post(BuildingArchetypeDesc& desc,
   desc.add_cone(QVector3D(0.0F, top - 0.01F, 0.0F),
                 QVector3D(0.0F, top + (geometry.tip_height * 1.1F), 0.0F),
                 geometry.post_radius * 1.02F,
-                palette.wood_mid * 0.94F,
+                palette.wood_light,
                 BuildingStateMask::Normal);
 
   desc.add_cylinder(QVector3D(0.0F, 0.02F, 0.0F),
@@ -585,6 +585,15 @@ void add_masonry(BuildingArchetypeDesc& desc,
   const float center_y = (top - k_footing_depth) * 0.5F;
   const float coping_y = top + 0.07F;
 
+  // Buttresses sit on a flared footing. Leave the coping height and the
+  // wall walk clear so adjoining segments meet on every orientation.
+  desc.add_box({0, 0.12F, 0},
+               {half_width + 0.045F, 0.17F, half_width + 0.045F},
+               palette.earth_dark);
+  desc.add_box({0, top - 0.12F, 0},
+               {half_width + 0.022F, 0.08F, half_width + 0.022F},
+               palette.masonry_accent,
+               k_mask_intact);
   const float ruin_scale = 0.58F;
   desc.add_box(QVector3D(0.0F, center_y + 0.06F, 0.0F),
                QVector3D(half_width, half_height + 0.06F, half_width),
@@ -605,7 +614,7 @@ void add_masonry(BuildingArchetypeDesc& desc,
                  BuildingStateMask::Normal);
   }
 
-  constexpr int k_merlons = 3;
+  constexpr int k_merlons = 2;
   for (std::size_t dir = 0; dir < k_dir_count; ++dir) {
     if (!is_present(layout, dir)) {
       continue;
@@ -618,6 +627,16 @@ void add_masonry(BuildingArchetypeDesc& desc,
 
     const float along_half = (length - half_width) * 0.5F;
     const float along_center = half_width + along_half;
+    // Recess the trim at the span end to expose a joint instead of sharing
+    // the end face with the main wall.
+    const float trim_half = along_half - 0.008F;
+    desc.add_box(point_at(dir, half_width + trim_half, 0.0F, 0.10F),
+                 extents_at(dir, trim_half, 0.15F, half_width * 0.91F),
+                 palette.wood_dark);
+    desc.add_box(point_at(dir, half_width + trim_half, 0.0F, top - 0.115F),
+                 extents_at(dir, trim_half, 0.045F, half_width * 0.88F),
+                 palette.wood_dark,
+                 k_mask_intact);
     desc.add_box(point_at(dir, along_center, 0.0F, center_y),
                  extents_at(dir, along_half, half_height, half_width * 0.82F),
                  palette.wood_mid,
@@ -638,7 +657,7 @@ void add_masonry(BuildingArchetypeDesc& desc,
       const float roll = decay_hash(span_seed(dir, i) + 41);
       const bool survives_damage = roll > 0.45F;
       desc.add_box(point_at(dir, along, 0.0F, coping_y + 0.19F),
-                   extents_at(dir, 0.09F, 0.13F, half_width * 0.86F),
+                   extents_at(dir, 0.085F, 0.13F, half_width * 0.86F),
                    (i % 2 == 0) ? palette.masonry_accent : palette.wood_light,
                    survives_damage ? k_mask_intact : BuildingStateMask::Normal);
       if (!survives_damage) {
@@ -857,22 +876,22 @@ auto build_wall_ladder_desc(std::string_view name_prefix,
 
   for (float side : {-1.0F, 1.0F}) {
     const QVector3D offset(side * half_width, 0.0F, 0.0F);
-    desc.add_cylinder(foot + offset + QVector3D(0.0F, 0.0F, -0.04F),
-                      head + offset,
-                      0.042F,
-                      palette.wood_dark,
-                      k_standing);
-
+    const QVector3D axis = (head - foot).normalized();
+    desc.add_cylinder(
+        foot + offset, head + offset, 0.061F, palette.wood_mid, k_standing);
     {
-      BuildingPartMaterial const lashing(desc, k_building_material_cloth);
-      desc.add_box(lip + offset + QVector3D(0.0F, 0.02F, 0.0F),
-                   QVector3D(0.055F, 0.03F, 0.055F),
-                   palette.rope,
-                   k_standing);
+      BuildingPartMaterial const binding(desc, k_building_material_metal);
+      for (const QVector3D& anchor : {foot + 0.115F * axis, lip, head - 0.06F * axis}) {
+        desc.add_cylinder(anchor + offset - 0.055F * axis,
+                          anchor + offset + 0.055F * axis,
+                          0.071F,
+                          palette.iron,
+                          k_standing);
+      }
     }
     {
       BuildingPartMaterial const earth(desc, k_building_material_stone);
-      desc.add_box(foot + offset + QVector3D(0.0F, 0.015F, -0.04F),
+      desc.add_box(foot + offset + QVector3D(0, 0.015F, 0),
                    QVector3D(0.07F, 0.015F, 0.07F),
                    palette.earth_dark,
                    k_standing);
@@ -882,12 +901,8 @@ auto build_wall_ladder_desc(std::string_view name_prefix,
   for (int i = 0; i < rungs; ++i) {
     const float t = (static_cast<float>(i) + 0.75F) / static_cast<float>(rungs);
     const QVector3D at = foot + (lip - foot) * t;
-    const QVector3D tone = (i % 2 == 0) ? palette.wood_light : palette.wood_mid;
-    desc.add_cylinder(at + QVector3D(-half_width, 0.0F, 0.0F),
-                      at + QVector3D(half_width, 0.0F, 0.0F),
-                      0.026F,
-                      tone,
-                      k_standing);
+    const QVector3D tone = alternating_stake_color(palette, i);
+    desc.add_box(at, {half_width, 0.035F, 0.052F}, tone, k_standing);
   }
 
   desc.add_rotated_box(QVector3D(-0.12F, 0.04F, -0.1F),

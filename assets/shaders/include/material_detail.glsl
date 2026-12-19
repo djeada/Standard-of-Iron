@@ -94,10 +94,10 @@ vec3 soi_wood_variation(
   float grain = sin(height * 22.0 + grain_field * 3.5) * 0.5 + 0.5;
   float fine = soi_detail_micro(uv * 48.0) * 0.10;
   float knot = step(0.93, soi_detail_mid(uv * 2.2)) * 0.16;
-  float wood_noise = grain * 0.13 + fine - knot;
+  float wood_noise = (grain - 0.5) * 0.18 + (fine - 0.05) - knot;
   float view_angle = abs(dot(normal, view_dir));
-  float sheen = pow(1.0 - view_angle, 4.0) * 0.06;
-  return base_color * (1.0 + wood_noise) + vec3(sheen);
+  float sheen = pow(1.0 - view_angle, 4.0) * 0.085;
+  return base_color * (1.0 + wood_noise + sheen);
 }
 
 const float k_grain_frame_offset = 4096.0;
@@ -145,14 +145,16 @@ vec3 soi_wood_grain(
   float micro = 1.0 - tactical * 0.6;
 
   float luma = dot(base_color, vec3(0.299, 0.587, 0.114));
-  vec3 silver = vec3(luma) * vec3(1.00, 0.98, 0.94);
-  vec3 warm = base_color * vec3(1.16, 0.99, 0.80);
+  // The sun bleaches the tops of boards to straw. Keep the end grain and
+  // shaded faces close to the timber chosen by the building artist.
+  vec3 weathered = vec3(luma) * vec3(1.23, 0.95, 0.68);
+  vec3 warm = base_color * vec3(1.045, 0.98, 0.90);
 
   float chroma = max(base_color.r, max(base_color.g, base_color.b)) -
                  min(base_color.r, min(base_color.g, base_color.b));
-  float weathering = (0.05 + 0.20 * seed_b + 0.18 * max(normal.y, 0.0)) *
+  float weathering = (0.04 + 0.11 * seed_b + 0.14 * max(normal.y, 0.0)) *
                      (1.0 - smoothstep(0.25, 0.36, chroma));
-  vec3 tone = mix(warm, silver, weathering) * (0.80 + 0.30 * seed);
+  vec3 tone = mix(warm, weathered, weathering) * (0.80 + 0.33 * seed);
 
   float streak = soi_detail_mid(vec2(across * 7.0 + phase, along * 0.45)) - 0.5;
   float fibre = soi_detail_fine(vec2(across * 34.0 + phase, along * 1.6)) - 0.5;
@@ -217,7 +219,7 @@ vec3 soi_wood_grain(
   }
 
   float view_angle = abs(dot(normal, view_dir));
-  return color + vec3(pow(1.0 - view_angle, 4.0) * 0.035);
+  return color * (1.0 + pow(1.0 - view_angle, 4.0) * 0.085);
 }
 
 vec3 soi_metal_variation(vec3 base_color, vec2 uv, vec3 normal, vec3 view_dir) {
@@ -289,9 +291,9 @@ vec3 soi_material_variation(
   }
   vec3 view_dir = normalize(u_camera_pos - world_pos);
 
-  bool timber_colour = base_color.g > base_color.r * 0.66;
-  if (material_id == k_material_wood && timber_colour &&
-      soi_has_grain_frame(grain_frame)) {
+  // A grain frame identifies a timber member even on dark cedar. Inferring
+  // the material from its tint used to drop the grain with distance.
+  if (material_id == k_material_wood && soi_has_grain_frame(grain_frame)) {
     return clamp(
         soi_wood_grain(base_color, grain_frame, normal, view_dir, tactical), 0.0, 1.0);
   }

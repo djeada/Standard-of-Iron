@@ -32,8 +32,8 @@ constexpr QVector3D k_void{0.105F, 0.090F, 0.080F};
 constexpr QVector3D k_interior{0.52F, 0.45F, 0.35F};
 constexpr QVector3D k_deck{0.74F, 0.66F, 0.52F};
 constexpr QVector3D k_reed{0.72F, 0.62F, 0.36F};
-constexpr QVector3D k_leaf{0.26F, 0.43F, 0.18F};
-constexpr QVector3D k_leaf_light{0.38F, 0.52F, 0.22F};
+constexpr QVector3D k_leaf{0.165F, 0.481F, 0.124F};
+constexpr QVector3D k_leaf_light{0.308F, 0.598F, 0.151F};
 constexpr QVector3D k_charred{0.15F, 0.12F, 0.10F};
 constexpr QVector3D k_paving{0.70F, 0.63F, 0.50F};
 constexpr QVector3D k_paving_edge{0.55F, 0.49F, 0.39F};
@@ -870,13 +870,6 @@ auto build_tenement_desc(BuildingState state, int variant) -> BuildingArchetypeD
     }
   }
 
-  const Motif::Setter set(desc, state);
-  for (const float side : {-1.0F, 1.0F}) {
-    for (const float z : {TenementLot::k_front - 0.11F, TenementLot::k_rear + 0.11F}) {
-      Motif::add_punic_horns(
-          desc, set.at(side * (TenementLot::k_half_width - 0.17F), z), 1.25F);
-    }
-  }
   Motif::add_punic_beam_ends(desc,
                              -TenementLot::k_half_width + 0.12F,
                              TenementLot::k_half_width - 0.12F,

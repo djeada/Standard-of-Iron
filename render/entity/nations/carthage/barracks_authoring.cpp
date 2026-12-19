@@ -32,6 +32,8 @@ constexpr auto k_mask_intact = k_building_state_mask_intact;
 constexpr auto k_mask_normal = BuildingStateMask::Normal;
 
 constexpr float k_pi = 3.14159265F;
+const QVector3D k_tyrian_cloth =
+    (BuildingPalette::k_indigo + BuildingPalette::k_oxblood) * 0.30F;
 
 constexpr float k_keep_hx = 1.28F;
 constexpr float k_keep_z0 = -1.42F;
@@ -213,7 +215,7 @@ void add_keep(BuildingArchetypeDesc& desc, const CarthagePalette& c, const Heigh
       k_mask_intact);
   desc.add_box(QVector3D(0.0F, k_keep_ashlar_top + 0.05F, cz),
                QVector3D(k_keep_hx + 0.008F, 0.022F, hz + 0.008F),
-               c.indigo,
+               BuildingPalette::k_teal,
                k_mask_intact);
   desc.add_box(QVector3D(0.0F, k_keep_ashlar_top + 0.012F, cz),
                QVector3D(k_keep_hx + 0.02F, 0.012F, hz + 0.02F),
@@ -372,11 +374,11 @@ void add_towers(BuildingArchetypeDesc& desc,
                  k_mask_intact);
     desc.add_box(QVector3D(x, k_keep_ashlar_top + 0.085F, z),
                  QVector3D(upper_half + 0.012F, 0.025F, upper_half + 0.012F),
-                 c.indigo,
+                 BuildingPalette::k_teal,
                  k_mask_intact);
     desc.add_box(QVector3D(x, top - 0.065F, z),
                  QVector3D(upper_half + 0.03F, 0.025F, upper_half + 0.03F),
-                 c.oxblood,
+                 c.saffron,
                  k_mask_intact);
     desc.add_box(QVector3D(x, top + 0.005F, z),
                  QVector3D(upper_half + 0.07F, 0.045F, upper_half + 0.07F),
@@ -466,7 +468,7 @@ void add_donjon(BuildingArchetypeDesc& desc,
                k_mask_intact);
   desc.add_box(QVector3D(0.0F, band_y + 0.03F, cz),
                QVector3D(k_donjon_hx + 0.012F, 0.025F, hz + 0.012F),
-               c.indigo,
+               BuildingPalette::k_teal,
                k_mask_intact);
   for (const float qx : {-k_donjon_hx, k_donjon_hx}) {
     for (const float qz : {k_donjon_z0, k_donjon_z1}) {
@@ -622,7 +624,7 @@ void add_gatehouse(BuildingArchetypeDesc& desc,
                k_mask_intact);
   desc.add_box(QVector3D(0.0F, k_keep_ashlar_top + 0.05F, cz),
                QVector3D(k_gate_hx + 0.012F, 0.03F, hz + 0.012F),
-               c.indigo,
+               BuildingPalette::k_teal,
                k_mask_intact);
 
   add_punic_tanit_relief(desc,
@@ -667,7 +669,7 @@ void add_gatehouse(BuildingArchetypeDesc& desc,
       QVector3D(0.0F, mid(awn_top_y, awn_low_y), mid(awn_top_z, awn_low_z)),
       QVector3D(0.52F, 0.012F, len * 0.5F),
       QVector3D(tilt_deg, 0.0F, 0.0F),
-      c.oxblood,
+      k_tyrian_cloth,
       k_mask_normal);
   for (const float stripe_x : {-0.36F, 0.0F, 0.36F}) {
     desc.add_rotated_box(QVector3D(stripe_x,
@@ -851,7 +853,7 @@ void add_roof_canopy(BuildingArchetypeDesc& desc,
   }
   desc.add_box(QVector3D(cx, post_top + 0.01F, cz),
                QVector3D(hx + 0.05F, 0.010F, hz + 0.05F),
-               c.oxblood,
+               k_tyrian_cloth,
                k_mask_normal);
   for (const float sz : {-0.22F, 0.0F, 0.22F}) {
     desc.add_box(QVector3D(cx, post_top + 0.022F, cz + sz),
@@ -917,11 +919,7 @@ auto build_barracks_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   {
 
     const Motif::Setter set(desc, state);
-    Motif::add_punic_tusks(
-        desc, QVector3D(0.0F, set.at(0.0F, 1.46F).y(), 1.50F), 1.10F, 1.7F);
     for (const float side : {-1.0F, 1.0F}) {
-      Motif::add_punic_stele(
-          desc, set.at(side * 0.98F, 1.68F, 0.4F), 2.0F, 1.0F, side > 0.0F ? 1 : 4);
       Motif::add_punic_incense_stand(desc, set.at(side * 0.45F, 1.74F, 0.4F), 1.05F);
     }
   }

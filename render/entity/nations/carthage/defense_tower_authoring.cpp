@@ -41,27 +41,7 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   desc.add_box(
       QVector3D(0.0F, 0.22F, 0.0F), QVector3D(1.06F, 0.10F, 1.06F), c.stone_base);
 
-  for (float x = -0.92F; x <= 0.92F; x += 0.46F) {
-    desc.add_box(QVector3D(x, 0.38F, -0.90F),
-                 QVector3D(0.14F, 0.08F, 0.10F),
-                 c.brick_dark,
-                 BuildingStateMask::All);
-    desc.add_box(QVector3D(x, 0.38F, 0.90F),
-                 QVector3D(0.14F, 0.08F, 0.10F),
-                 c.brick_dark,
-                 BuildingStateMask::All);
-  }
-
-  for (float z = -0.65F; z <= 0.65F; z += 0.325F) {
-    desc.add_box(QVector3D(-0.90F, 0.38F, z),
-                 QVector3D(0.10F, 0.08F, 0.14F),
-                 c.brick_dark,
-                 BuildingStateMask::All);
-    desc.add_box(QVector3D(0.90F, 0.38F, z),
-                 QVector3D(0.10F, 0.08F, 0.14F),
-                 c.brick_dark,
-                 BuildingStateMask::All);
-  }
+  desc.add_box({0, 0.37F, 0}, {1.0F, 0.075F, 1.0F}, c.brick_dark);
 
   desc.add_box(
       QVector3D(0.0F, 0.52F, 0.0F), QVector3D(0.92F, 0.10F, 0.92F), c.stone_light);
@@ -113,69 +93,27 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                  BuildingStateMask::All);
   }
 
-  const std::array<int, 4> corner_indices =
-      damaged ? std::array<int, 4>{0, 1, 3, -1} : std::array<int, 4>{0, 1, 2, 3};
-  for (int const index : corner_indices) {
-    if (index < 0) {
-      continue;
-    }
-    const float angle = static_cast<float>(index) * 1.57F;
-    const float ox = std::sin(angle) * 0.68F;
-    const float oz = std::cos(angle) * 0.68F;
-    desc.add_cylinder(QVector3D(ox, 0.4F, oz),
-                      QVector3D(ox, damaged ? 2.26F : 2.58F, oz),
-                      damaged ? 0.14F : 0.16F,
-                      c.stone_dark);
-
-    desc.add_box(QVector3D(ox, damaged ? 2.32F : 2.64F, oz),
-                 QVector3D(damaged ? 0.18F : 0.22F, 0.08F, damaged ? 0.18F : 0.22F),
-                 c.stone_light,
-                 BuildingStateMask::All);
-
-    if (!destroyed && !damaged) {
-      desc.add_box(QVector3D(ox, 2.76F, oz),
-                   QVector3D(0.10F, 0.08F, 0.10F),
-                   c.brick,
-                   BuildingStateMask::All);
-    }
-  }
-
+  // The face centres are reserved for the arrow slits and the Tanit relief.
+  // Keep the posts under the corners of the gallery even in the damaged mesh.
   if (!destroyed) {
-    const int buttress_count = damaged ? 2 : 4;
-    for (int i = 0; i < buttress_count; ++i) {
-      const float angle =
-          static_cast<float>(i) * (damaged ? std::numbers::pi_v<float> : 1.57F) +
-          0.785F;
-      const float ox = std::sin(angle) * 0.64F;
-      const float oz = std::cos(angle) * 0.64F;
-
-      desc.add_box(QVector3D(ox, damaged ? 0.64F : 0.72F, oz),
-                   QVector3D(0.14F, damaged ? 0.22F : 0.30F, 0.14F),
-                   c.brick,
-                   BuildingStateMask::All);
-
-      desc.add_box(QVector3D(ox, damaged ? 0.92F : 1.08F, oz),
-                   QVector3D(0.10F, damaged ? 0.14F : 0.20F, 0.10F),
-                   c.brick_dark,
-                   BuildingStateMask::All);
+    for (float x : {-0.706F, 0.706F}) {
+      for (float z : {-0.706F, 0.706F}) {
+        if (damaged && x < 0 && z < 0) {
+          continue;
+        }
+        desc.add_cylinder({x, 0.45F, z}, {x, deck_y - 0.10F, z}, 0.147F, c.stone_base);
+        desc.add_box({x, 0.68F, z}, {0.179F, 0.16F, 0.179F}, c.stone_base);
+        desc.add_box({x, deck_y - 0.13F, z}, {0.18F, 0.095F, 0.18F}, c.stone_light);
+      }
     }
-
     desc.add_box(QVector3D(0.0F, upper_drum_y, 0.0F),
-                 QVector3D(damaged ? 0.74F : 0.83F, 0.08F, damaged ? 0.74F : 0.83F),
-                 c.brick_dark);
+                 QVector3D(0.872F, 0.095F, 0.872F),
+                 BuildingPalette::k_teal);
+    desc.add_box({0, upper_drum_y + 0.104F, 0},
+                 {0.88F, 0.026F, 0.88F},
+                 BuildingPalette::k_saffron);
 
-    for (int i = 0; i < (damaged ? 2 : 4); ++i) {
-      const float angle =
-          static_cast<float>(i) * (damaged ? std::numbers::pi_v<float> : 1.57F);
-      const float sx = std::sin(angle) * (damaged ? 0.72F : 0.80F);
-      const float sz = std::cos(angle) * (damaged ? 0.72F : 0.80F);
-      desc.add_box(QVector3D(sx, upper_drum_y - 0.12F, sz),
-                   QVector3D(0.02F, 0.10F, 0.04F),
-                   c.wood_dark,
-                   BuildingStateMask::All);
-    }
-
-    desc.add_box(QVector3D(0.0F, damaged ? 2.30F : 2.46F, 0.0F),
+    desc.add_box(QVector3D(0.0F, deck_y - 0.07F, 0.0F),
                  QVector3D(damaged ? 0.94F : 1.04F, 0.04F, damaged ? 0.94F : 1.04F),
                  c.stone_dark,
                  BuildingStateMask::All);
@@ -184,6 +122,10 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
       desc.add_box(QVector3D(0.0F, deck_y, 0.0F),
                    QVector3D(damaged ? 0.90F : 1.00F, 0.05F, damaged ? 0.90F : 1.00F),
                    c.wood);
+      const float pole_y = damaged ? 2.50F : 2.94F;
+      desc.add_box({0, deck_y + 0.10F, 0}, {0.19F, 0.09F, 0.19F}, c.wood_dark);
+      desc.add_cylinder(
+          {0, deck_y + 0.16F, 0}, {0, pole_y + 0.03F, 0}, 0.085F, c.wood_dark);
     }
 
     const float parapet_half = damaged ? 0.755F : 0.855F;
@@ -205,22 +147,13 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                        parapet_half,
                        damaged ? 3 : 4,
                        QVector3D(0.135F, 0.03F, 0.135F),
-                       c.brick_dark,
+                       BuildingPalette::k_teal_dark,
                        23);
-    add_square_parapet(add_part,
-                       merlon_y + (damaged ? 0.26F : 0.30F),
-                       parapet_half,
-                       damaged ? 3 : 4,
-                       QVector3D(0.066F, 0.06F, 0.066F),
-                       c.stone_light,
-                       23);
-
     if (!damaged) {
-
       for (const float ox : {-parapet_half, parapet_half}) {
         for (const float oz : {-parapet_half, parapet_half}) {
           add_part(
-              QVector3D(ox, 2.94F, oz), QVector3D(0.08F, 0.06F, 0.08F), c.brick_dark);
+              {ox, 3.01F, oz}, {0.113F, 0.068F, 0.113F}, BuildingPalette::k_saffron);
         }
       }
     }
@@ -257,12 +190,11 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
 
   if (!destroyed) {
     add_punic_tanit_relief(desc,
-
                            QVector3D(0.0F, damaged ? 1.36F : 1.52F, 0.82F),
                            BuildingFacadePlane::XY,
                            damaged ? 0.58F : 0.72F,
-                           c.brick,
-                           c.stone_dark);
+                           BuildingPalette::k_saffron,
+                           BuildingPalette::k_teal_dark);
   }
 
   add_broken_rim(desc,
@@ -284,11 +216,11 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                                  .scale = 0.95F,
                                  .seed = 397});
 
-  {
-
+  if (!destroyed) {
     const Motif::Setter set(desc, state);
-    Motif::add_punic_stele(desc, set.at(-0.52F, 1.04F, 0.8F), 0.95F, 1.0F, 6);
-    Motif::add_punic_incense_stand(desc, set.at(0.52F, 1.04F, 0.8F), 0.80F);
+    for (float x : {-0.47F, 0.47F}) {
+      Motif::add_punic_incense_stand(desc, set.at(x, 1.02F, 0.8F), 0.94F);
+    }
   }
   return desc;
 }

@@ -39,11 +39,11 @@ struct RomanMarketPalette {
   QVector3D cedar = BuildingPalette::k_cedar;
   QVector3D cedar_light = BuildingPalette::k_cedar_light;
   QVector3D cedar_dark = BuildingPalette::k_cedar_dark;
-  QVector3D cloth_red{0.53F, 0.075F, 0.052F};
+  QVector3D cloth_red = BuildingPalette::k_blue_light;
   QVector3D cloth_red_faded{0.68F, 0.16F, 0.10F};
-  QVector3D cloth_gold{0.72F, 0.52F, 0.16F};
-  QVector3D cloth_cream{0.84F, 0.79F, 0.66F};
-  QVector3D pompeian_red{0.56F, 0.13F, 0.09F};
+  QVector3D cloth_gold = BuildingPalette::k_gold;
+  QVector3D cloth_cream = BuildingPalette::k_marble;
+  QVector3D pompeian_red = BuildingPalette::k_blue_accent;
   QVector3D dado_black{0.14F, 0.12F, 0.10F};
   QVector3D wall_ochre{0.72F, 0.52F, 0.22F};
   QVector3D terracotta = BuildingPalette::k_terracotta;
@@ -735,7 +735,6 @@ auto build_marketplace_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
     for (const float side : {-1.0F, 1.0F}) {
       Motif::add_roman_tripod_fire(desc, set.at(side * 1.30F, 1.30F, 0.4F), 0.95F);
     }
-    Motif::add_roman_raven(desc, set.at(-1.14F, 0.05F), 90.0F, 1.1F);
   }
   return desc;
 }

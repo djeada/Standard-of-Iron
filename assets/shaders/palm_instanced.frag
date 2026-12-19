@@ -61,14 +61,14 @@ void main() {
   leaflet_gap *= mid_detail;
   float midrib = (1.0 - smoothstep(0.0, 0.16, across)) * fine_detail;
 
-  vec3 frond_dark = vec3(0.080, 0.130, 0.058);
-  vec3 frond_mid = vec3(0.160, 0.292, 0.137);
-  vec3 frond_light = vec3(0.325, 0.452, 0.214);
-  vec3 frond_sun = vec3(0.520, 0.580, 0.250);
-  vec3 frond_rib = vec3(0.560, 0.540, 0.300);
+  vec3 frond_dark = vec3(0.031, 0.105, 0.043);
+  vec3 frond_mid = vec3(0.068, 0.268, 0.084);
+  vec3 frond_light = vec3(0.197, 0.420, 0.107);
+  vec3 frond_sun = vec3(0.402, 0.539, 0.134);
+  vec3 frond_rib = vec3(0.453, 0.464, 0.161);
 
   vec3 leaf_color = mix(frond_mid, frond_light, frond_hue * 0.45 + along * 0.25);
-  leaf_color = mix(leaf_color, v_color * 1.25, 0.30);
+  leaf_color = mix(leaf_color, v_color, 0.24);
   leaf_color *= mix(vec3(0.84, 0.90, 1.0), vec3(1.06, 1.0, 0.86), tree_hue);
   leaf_color = mix(leaf_color, frond_dark, leaflet_gap * 0.23);
   leaf_color = mix(leaf_color, frond_dark, (1.0 - along) * 0.35);
@@ -79,8 +79,8 @@ void main() {
 
   float straw_grain = soi_hash_15a407(
       vec2(across * 9.0 + frond_id * 13.0, along * 40.0 + v_local_pos.y * 30.0));
-  vec3 straw_dark = vec3(0.230, 0.170, 0.105);
-  vec3 straw_light = vec3(0.470, 0.365, 0.215);
+  vec3 straw_dark = vec3(0.191, 0.103, 0.042);
+  vec3 straw_light = vec3(0.456, 0.274, 0.091);
   vec3 dead_color = mix(straw_dark, straw_light, straw_grain * 0.6 + along * 0.4);
 
   float bark_u = v_tex_coord.x * TWO_PI;
@@ -90,11 +90,11 @@ void main() {
   float scars = smoothstep(0.55, 0.92, max(scar_a, scar_b)) * mid_detail;
   float bark_noise =
       soi_hash_15a407(vec2(bark_u * 4.0 + v_bark_seed * 9.0, v_local_pos.y * 22.0));
-  vec3 bark_dark = vec3(0.200, 0.160, 0.120);
-  vec3 bark_mid = vec3(0.400, 0.340, 0.260);
+  vec3 bark_dark = vec3(0.158, 0.086, 0.041);
+  vec3 bark_mid = vec3(0.332, 0.192, 0.092);
   vec3 bark_color = mix(bark_mid, bark_dark, scars * 0.70);
   bark_color *= 0.86 + bark_noise * 0.24;
-  bark_color = mix(bark_color, vec3(0.40, 0.33, 0.24), v_bark_seed * 0.35);
+  bark_color = mix(bark_color, vec3(0.40, 0.235, 0.128), v_bark_seed * 0.35);
   bark_color *= mix(0.78, 1.0, smoothstep(0.0, 0.10, v_local_pos.y));
 
   vec3 fibre_color = mix(straw_dark * 1.2, straw_light, straw_grain * 0.7);
@@ -135,8 +135,8 @@ void main() {
 
   vec3 half_dir = normalize(l + view_dir);
   float waxy = pow(max(dot(geometric_normal, half_dir), 0.0), 24.0) * live * 0.10;
-  float rim = pow(1.0 - max(dot(geometric_normal, view_dir), 0.0), 4.0) *
-              mix(0.05, 0.10, frond);
+  float rim = pow(1.0 - min(abs(dot(geometric_normal, view_dir)), 1.0), 4.0) *
+              mix(0.029, 0.059, frond);
   color += sun * waxy;
   color += sky * rim;
 

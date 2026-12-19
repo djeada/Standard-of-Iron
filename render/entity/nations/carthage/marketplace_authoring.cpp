@@ -40,10 +40,10 @@ struct CarthageMarketPalette {
   QVector3D wood_light = BuildingPalette::k_wood_light;
   QVector3D cloth_oxblood = BuildingPalette::k_oxblood;
   QVector3D cloth_oxblood_faded{0.64F, 0.17F, 0.13F};
-  QVector3D cloth_gold{0.66F, 0.38F, 0.085F};
-  QVector3D murex{0.36F, 0.08F, 0.26F};
+  QVector3D cloth_gold = BuildingPalette::k_saffron;
+  QVector3D murex = BuildingPalette::k_indigo;
   QVector3D murex_deep{0.22F, 0.04F, 0.17F};
-  QVector3D wool{0.86F, 0.82F, 0.72F};
+  QVector3D wool = BuildingPalette::k_sandstone_light;
   QVector3D indigo = BuildingPalette::k_indigo;
   QVector3D brick = BuildingPalette::k_brick;
   QVector3D brick_dark = BuildingPalette::k_brick_dark;
@@ -172,7 +172,7 @@ void add_shop_bays(BuildingArchetypeDesc& desc,
                    k_building_state_mask_intact);
       desc.add_box(QVector3D(1.0845F, 0.30F, zc),
                    QVector3D(0.0045F, 0.006F, 0.34F),
-                   (bay % 2 == 0) ? c.cloth_oxblood : c.indigo,
+                   (bay % 2 == 0) ? c.cloth_oxblood : BuildingPalette::k_teal,
                    k_building_state_mask_intact);
       desc.add_box(QVector3D(1.0845F, 0.20F, zc),
                    QVector3D(0.0045F, 0.006F, 0.34F),
@@ -209,7 +209,7 @@ void add_shop_bays(BuildingArchetypeDesc& desc,
       BuildingPartMaterial paint(desc, k_building_material_stone);
       desc.add_box(QVector3D(0.5965F, 0.240F, zc),
                    QVector3D(0.0035F, 0.055F, 0.25F),
-                   (bay % 2 == 0) ? c.murex : c.indigo,
+                   (bay % 2 == 0) ? c.murex : BuildingPalette::k_teal,
                    k_building_state_mask_intact);
     }
     ++bay;
@@ -227,7 +227,8 @@ void add_shop_bays(BuildingArchetypeDesc& desc,
 
   {
     BuildingPartMaterial cloth(desc, k_building_material_cloth);
-    const std::array<QVector3D, 4> dyes{c.murex, c.indigo, c.cloth_gold, c.wool};
+    const std::array<QVector3D, 4> dyes{
+        c.murex, BuildingPalette::k_teal, c.cloth_gold, c.wool};
     int fold = 0;
     for (float const z : {0.60F, 1.00F}) {
       for (int layer = 0; layer < 4; ++layer) {
@@ -417,7 +418,7 @@ void add_dye_works(BuildingArchetypeDesc& desc, const CarthageMarketPalette& c) 
       desc.add_cylinder(QVector3D(x, k_slab_top, -1.02F),
                         QVector3D(x, 0.287F, -1.02F),
                         0.095F,
-                        (vat == 0) ? c.murex : c.indigo,
+                        (vat == 0) ? c.murex : BuildingPalette::k_teal,
                         BuildingStateMask::Normal);
       ++vat;
     }
@@ -709,7 +710,7 @@ auto build_marketplace_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                                .front_post_top = 0.735F,
                                .board = c.wood_light,
                                .apron = c.wood_medium,
-                               .apron_panel = c.cloth_oxblood},
+                               .apron_panel = BuildingPalette::k_teal_dark},
                    goods);
   add_stall_goods(desc, c, goods);
 

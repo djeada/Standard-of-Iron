@@ -34,7 +34,7 @@ struct CarthageHomeTraits {
   bool light_well{false};
   bool roof_planters{false};
   bool cistern{false};
-  QVector3D awning{BuildingPalette::k_indigo};
+  QVector3D awning{BuildingPalette::k_teal};
   float awning_center_z{-0.08F};
   float awning_half_z{0.43F};
 };
@@ -45,7 +45,7 @@ auto carthage_home_traits(int variant) -> CarthageHomeTraits {
     return {.wall_height = 1.0F,
             .stepped_parapet = true,
             .cistern = true,
-            .awning = BuildingPalette::k_oxblood,
+            .awning = BuildingPalette::k_indigo,
             .awning_center_z = 0.04F,
             .awning_half_z = 0.31F};
   case 4:
@@ -112,13 +112,13 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
 
   const float stringcourse_y = 0.20F + wall_height * height_multiplier - 0.12F;
   for (const float side : {-1.0F, 1.0F}) {
-    desc.add_box(QVector3D(0.0F, stringcourse_y, side * 1.03F),
-                 QVector3D(0.90F, 0.025F, 0.025F),
-                 c.stone_base,
+    desc.add_box(QVector3D(0.0F, stringcourse_y, side * k_front_wall_face),
+                 QVector3D(0.90F, 0.036F, BuildingDepth::k_inlay),
+                 BuildingPalette::k_teal,
                  k_building_state_mask_intact);
-    desc.add_box(QVector3D(side * 1.03F, stringcourse_y, 0.0F),
-                 QVector3D(0.025F, 0.025F, 0.90F),
-                 c.stone_base,
+    desc.add_box(QVector3D(side * k_front_wall_face, stringcourse_y, 0.0F),
+                 QVector3D(BuildingDepth::k_inlay, 0.036F, 0.90F),
+                 BuildingPalette::k_teal,
                  k_building_state_mask_intact);
   }
 
@@ -323,14 +323,21 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                QVector3D(0.075F, 0.14F, 0.008F),
                c.wood_dark,
                k_building_state_mask_intact);
-  for (const float x : {-0.70F, 0.0F}) {
-    for (const float z : {-0.46F, 0.30F}) {
-      float const post_z = traits.light_well ? (z < 0.0F ? 0.02F : 0.40F) : z;
-      desc.add_cylinder(QVector3D(x, roof_y + 0.05F, post_z),
-                        QVector3D(x, roof_y + 0.48F, post_z),
-                        0.025F,
-                        c.wood,
-                        BuildingStateMask::Normal);
+  // Keep the frame within the cloth, even on a half-terrace or a light well.
+  const float canopy_z = variant == 2 ? 0.17F : traits.awning_center_z;
+  const float canopy_half = variant == 2 ? 0.18F : traits.awning_half_z;
+  {
+    BuildingPartLabel const label(desc, "terrace_posts");
+    BuildingPartMaterial const timber(desc, k_building_material_wood);
+    for (const float x : {-0.70F, 0.0F}) {
+      for (const float side : {-1.0F, 1.0F}) {
+        float const post_z = canopy_z + side * (canopy_half - 0.036F);
+        desc.add_cylinder(QVector3D(x, roof_y + 0.05F, post_z),
+                          QVector3D(x, roof_y + 0.48F, post_z),
+                          0.025F,
+                          c.wood,
+                          BuildingStateMask::Normal);
+      }
     }
   }
   if (traits.stepped_parapet) {
@@ -416,15 +423,25 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                  QVector3D(0.12F, 0.21F, 0.012F),
                  c.wood_dark,
                  k_building_state_mask_intact);
-    desc.add_box(QVector3D(-0.35F, roof_y + 0.49F, 0.17F),
-                 QVector3D(0.40F, 0.012F, 0.18F),
-                 c.indigo * 0.85F,
-                 BuildingStateMask::Normal);
-  } else {
-    BuildingPartMaterial const cloth(desc, k_building_material_cloth);
-    desc.add_box(QVector3D(-0.35F, roof_y + 0.49F, traits.awning_center_z),
-                 QVector3D(0.40F, 0.012F, traits.awning_half_z),
-                 traits.awning,
+  }
+  if (variant != 1) {
+    BuildingPartLabel const label(desc, "terrace_awning");
+    const BuildingPartMaterial cloth(desc, k_building_material_cloth);
+    for (int i = -2; i <= 2; ++i) {
+      const float x = -0.35F + static_cast<float>(i) * 0.16F;
+      const auto tint = i % 2 == 0 ? traits.awning : BuildingPalette::k_sandstone_light;
+      desc.add_box({x, roof_y + 0.49F, canopy_z},
+                   {0.08F, 0.017F, canopy_half},
+                   tint,
+                   BuildingStateMask::Normal);
+      desc.add_box({x, roof_y + 0.439F, canopy_z + canopy_half - 0.01F},
+                   {0.08F, 0.037F, 0.013F},
+                   tint,
+                   BuildingStateMask::Normal);
+    }
+    desc.add_box({-0.35F, roof_y + 0.402F, canopy_z + canopy_half - 0.01F},
+                 {0.404F, 0.012F, 0.017F},
+                 BuildingPalette::k_saffron,
                  BuildingStateMask::Normal);
   }
 
@@ -451,6 +468,20 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                            BuildingStateMask::All);
   }
 
+  for (float side : {-1.0F, 1.0F}) {
+    desc.add_box({side * 0.147F, 0.417F, 1.035F},
+                 {0.135F, 0.229F, 0.009F},
+                 c.wood,
+                 k_building_state_mask_intact);
+    desc.add_box({side * 0.34F, 0.816F, 1.066F},
+                 {0.048F, 0.05F, 0.016F},
+                 BuildingPalette::k_teal,
+                 k_building_state_mask_intact);
+  }
+  desc.add_box({0, 0.666F, 1.05F},
+               {0.304F, 0.014F, 0.012F},
+               c.bronze,
+               k_building_state_mask_intact);
   add_punic_tanit_relief(desc,
                          QVector3D(1.025F, 0.80F, 0.0F),
                          BuildingFacadePlane::ZY,
@@ -461,15 +492,14 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                 HomeYardStyle{.plinth_half = 1.14F,
                               .wall_half = 1.04F,
                               .door_half_width = 0.40F,
-                              .vent = QVector3D(0.48F, 1.70F, -0.46F),
-                              .chimney_base_y = roof_y + 0.04F,
+                              .vent = QVector3D(0.48F, roof_y + 0.58F, -0.46F),
+                              .chimney_base_y = roof_y + 0.42F,
                               .clay_oven_chimney = true,
                               .stone = c.stone_base,
-                              .clay = QVector3D(0.68F, 0.43F, 0.26F),
-                              .clay_dark = c.indigo,
+                              .clay = BuildingPalette::k_tile_red,
+                              .clay_dark = BuildingPalette::k_tile_dark,
                               .chimney = c.stone_light,
                               .seed = 7 + variant * 19,
-                              .variant = variant,
                               .wall_foot_y = 0.20F,
                               .wall_face = 1.04F,
                               .wall_foot_door_gap = 0.36F,
@@ -491,11 +521,6 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
         desc, -1.04F, 1.04F, -1.04F, 1.04F, 0.10F, 0.13F, Motif::Carthage::k_basalt);
     Motif::add_punic_incense_stand(
         desc, set.at((variant % 2 == 0 ? 0.64F : -0.64F), 1.10F, 0.4F), 1.05F);
-    for (const float side : {-1.0F, 1.0F}) {
-      for (const float depth : {-1.0F, 1.0F}) {
-        Motif::add_punic_horns(desc, set.at(side * 0.93F, depth * 0.93F), 1.5F);
-      }
-    }
   }
   return desc;
 }
