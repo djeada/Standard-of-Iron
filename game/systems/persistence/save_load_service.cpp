@@ -756,7 +756,7 @@ auto SaveLoadService::load_campaign_training(const QString& campaign_id,
     -> std::optional<CampaignTraining> {
   if (!m_storage) {
     if (out_error != nullptr) {
-      *out_error = tr("Save storage unavailable");
+      *out_error = SaveLoadService::tr("Save storage unavailable");
     }
     return std::nullopt;
   }
