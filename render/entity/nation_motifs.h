@@ -25,9 +25,7 @@ inline constexpr QVector3D k_verdigris{0.30F, 0.44F, 0.38F};
 inline constexpr QVector3D k_ember{0.96F, 0.44F, 0.10F};
 inline constexpr QVector3D k_soot{0.13F, 0.11F, 0.10F};
 inline constexpr QVector3D k_bone{0.84F, 0.80F, 0.70F};
-inline constexpr QVector3D k_raven{0.07F, 0.07F, 0.09F};
 inline constexpr QVector3D k_terracotta{0.56F, 0.27F, 0.18F};
-inline constexpr QVector3D k_travertine{0.90F, 0.86F, 0.76F};
 } // namespace Rome
 
 namespace Carthage {
@@ -101,6 +99,13 @@ surface_top(const BuildingArchetypeDesc& desc,
       }
       break;
     }
+    case BuildingPartKind::TaperedBox:
+      // Only a flat top that still covers the point can carry an ornament.
+      if (std::abs(x - part.point_a.x()) <= part.point_b.x() * part.taper.top_x &&
+          std::abs(z - part.point_a.z()) <= part.point_b.z() * part.taper.top_z) {
+        consider(part.point_a.y() + part.point_b.y());
+      }
+      break;
     case BuildingPartKind::Cylinder:
     case BuildingPartKind::PaletteCylinder:
     case BuildingPartKind::AxialMesh:
@@ -318,67 +323,6 @@ inline void add_roman_trophy(BuildingArchetypeDesc& desc,
                k_intact);
 }
 
-inline void add_roman_acroterion(BuildingArchetypeDesc& desc,
-                                 const QVector3D& base,
-                                 float scale = 1.0F,
-                                 bool along_x = true) {
-  BuildingPartMaterial const stone(desc, k_building_material_stone);
-  const float s = scale;
-  desc.add_box(base + QVector3D(0.0F, 0.020F * s, 0.0F),
-               QVector3D(0.050F, 0.020F, 0.050F) * s,
-               Rome::k_tufa,
-               k_intact);
-  const auto leaf = [&](float lean, float height, const QVector3D& colour) {
-    const QVector3D across =
-        along_x ? QVector3D(0.0F, 0.0F, 1.0F) : QVector3D(1.0F, 0.0F, 0.0F);
-    const float rad = lean * 0.0174533F;
-    desc.add_rotated_box(
-        base + (across * (std::sin(rad) * height * 0.5F * s)) +
-            QVector3D(0.0F, (0.04F + (std::cos(rad) * height * 0.5F)) * s, 0.0F),
-        (along_x ? QVector3D(0.014F, height * 0.5F, 0.030F)
-                 : QVector3D(0.030F, height * 0.5F, 0.014F)) *
-            s,
-        along_x ? QVector3D(lean, 0.0F, 0.0F) : QVector3D(0.0F, 0.0F, -lean),
-        colour,
-        k_intact);
-  };
-  leaf(0.0F, 0.20F, Rome::k_travertine);
-  leaf(32.0F, 0.15F, Rome::k_travertine * 0.93F);
-  leaf(-32.0F, 0.15F, Rome::k_travertine * 0.93F);
-  desc.add_box(base + QVector3D(0.0F, 0.075F * s, 0.0F),
-               QVector3D(0.026F, 0.026F, 0.026F) * s,
-               Rome::k_oxblood,
-               k_intact);
-}
-
-inline void add_roman_raven(BuildingArchetypeDesc& desc,
-                            const QVector3D& base,
-                            float yaw_degrees = 0.0F,
-                            float scale = 1.0F) {
-  const float s = scale;
-  const float rad = yaw_degrees * 0.0174533F;
-  const QVector3D fwd(std::sin(rad), 0.0F, std::cos(rad));
-  desc.add_rotated_box(base + QVector3D(0.0F, 0.050F * s, 0.0F),
-                       QVector3D(0.026F, 0.030F, 0.052F) * s,
-                       QVector3D(-18.0F, yaw_degrees, 0.0F),
-                       Rome::k_raven,
-                       k_intact);
-  desc.add_box(base + (fwd * (0.050F * s)) + QVector3D(0.0F, 0.088F * s, 0.0F),
-               QVector3D(0.020F, 0.020F, 0.022F) * s,
-               Rome::k_raven,
-               k_intact);
-  desc.add_cone(base + (fwd * (0.068F * s)) + QVector3D(0.0F, 0.086F * s, 0.0F),
-                base + (fwd * (0.110F * s)) + QVector3D(0.0F, 0.078F * s, 0.0F),
-                0.010F * s,
-                Rome::k_tufa_dark,
-                k_intact);
-  desc.add_rotated_box(base - (fwd * (0.062F * s)) + QVector3D(0.0F, 0.040F * s, 0.0F),
-                       QVector3D(0.016F, 0.008F, 0.038F) * s,
-                       QVector3D(14.0F, yaw_degrees, 0.0F),
-                       Rome::k_raven,
-                       k_intact);
-}
-
 inline void add_roman_bucranium(BuildingArchetypeDesc& desc,
                                 const QVector3D& center,
                                 float scale = 1.0F,
@@ -416,29 +360,6 @@ inline void dress_roman_barracks(BuildingArchetypeDesc& desc, BuildingState stat
   const Setter set(desc, state);
   for (const float side : {-1.0F, 1.0F}) {
     add_roman_tripod_fire(desc, set.at(side * 0.42F, 1.74F, 0.4F), 1.05F);
-  }
-}
-
-inline void add_punic_horns(BuildingArchetypeDesc& desc,
-                            const QVector3D& base,
-                            float scale = 1.0F,
-                            const QVector3D& wash = Carthage::k_whitewash) {
-  BuildingPartMaterial const stone(desc, k_building_material_stone);
-  const float s = scale;
-  desc.add_box(base + QVector3D(0.0F, 0.035F * s, 0.0F),
-               QVector3D(0.085F, 0.035F, 0.085F) * s,
-               wash,
-               k_intact);
-  desc.add_box(base + QVector3D(0.0F, 0.083F * s, 0.0F),
-               QVector3D(0.094F, 0.016F, 0.094F) * s,
-               Carthage::k_blue,
-               k_intact);
-  // Two tapered shoulders, seated on one continuous glazed cornice.
-  for (const float side : {-1.0F, 1.0F}) {
-    desc.add_box(base + QVector3D(side * 0.064F * s, 0.126F * s, 0),
-                 QVector3D(0.024F, 0.03F, 0.072F) * s,
-                 wash,
-                 k_intact);
   }
 }
 

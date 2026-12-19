@@ -661,7 +661,7 @@ auto build_marketplace_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                k_building_state_mask_intact);
   desc.add_box(QVector3D(0.89F, wall_top + 0.085F, 0.0F),
                QVector3D(0.35F, 0.012F, 1.25F),
-               c.sandstone_dark,
+               BuildingPalette::k_plaster_shade,
                k_building_state_mask_intact);
   {
     BuildingPartMaterial wood(desc, k_building_material_wood);
@@ -717,12 +717,8 @@ auto build_marketplace_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   add_well(desc, hm, c);
   add_dye_works(desc, c);
   add_gateway(desc, hm, c);
-  add_punic_horned_crown(desc,
-                         QVector3D(0.89F, wall_top + 0.10F, 0.0F),
-                         0.50F,
-                         c.wood_dark,
-                         c.cloth_gold,
-                         c.ember);
+  add_punic_horned_crown(
+      desc, QVector3D(0.89F, wall_top + 0.10F, 0.0F), 0.50F, c.wood_dark, c.cloth_gold);
   add_yard_goods(desc, c, goods);
 
   add_ruin_dressing(desc,

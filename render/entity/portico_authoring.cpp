@@ -542,25 +542,6 @@ private:
                  front,
                  front + 0.012F,
                  k_lot_accent_slot);
-    for (const float x : {-k_half + 0.09F, -0.47F, 0.47F, k_half - 0.09F}) {
-      if (x > right) {
-        continue;
-      }
-      m_parts.slot(x - 0.075F,
-                   x + 0.075F,
-                   parapet,
-                   parapet + 0.055F,
-                   front - 0.07F,
-                   front,
-                   k_lot_wall_slot);
-      m_parts.slot(x - 0.04F,
-                   x + 0.04F,
-                   parapet + 0.055F,
-                   parapet + 0.105F,
-                   front - 0.07F,
-                   front,
-                   k_lot_wall_slot);
-    }
     if (intact() && !aisle && !m_basilica) {
       add_market_amphora(
           m_desc, QVector3D(0.70F, deck, -0.50F), m_look.tile, m_look.tile_dark);

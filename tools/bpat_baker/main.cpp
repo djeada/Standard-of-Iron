@@ -32,10 +32,12 @@
 #include "game/units/spawn_type.h"
 #include "render/creature/bake/creature_bake_recipe.h"
 #include "render/creature/elephant/elephant_bake_recipe.h"
+#include "render/creature/elephant/elephant_spec.h"
 #include "render/creature/gpu/attachment_mesh_library.h"
 #include "render/creature/gpu/rigged_mesh_bake.h"
 #include "render/creature/gpu/snapshot_mesh_bake.h"
 #include "render/creature/horse/horse_bake_recipe.h"
+#include "render/creature/horse/horse_spec.h"
 #include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_manifest.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
@@ -48,7 +50,9 @@
 #include "render/creature/skeleton.h"
 #include "render/creature/snapshot_mesh_asset.h"
 #include "render/creature/wildlife/sheep_manifest.h"
+#include "render/creature/wildlife/sheep_spec.h"
 #include "render/creature/wildlife/wolf_manifest.h"
+#include "render/creature/wildlife/wolf_spec.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/frame/world_view.h"
 #include "render/scene/scene_renderer.h"
@@ -502,6 +506,11 @@ int main(int argc, char** argv) {
   }
   AssetWriter const assets{.release_compression = compression == "release",
                            .metadata_dir = argc >= 5 ? argv[4] : ""};
+
+  Render::Horse::initialize_horse_asset();
+  Render::Elephant::initialize_elephant_asset();
+  Render::Wildlife::initialize_sheep_asset();
+  Render::Wildlife::initialize_wolf_asset();
 
   bool ok = true;
   for (auto const profile : Render::Humanoid::humanoid_bake_profiles()) {

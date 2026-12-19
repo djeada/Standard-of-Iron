@@ -633,13 +633,12 @@ void add_watchtower(BuildingArchetypeDesc& desc,
                        k_team_slot,
                        k_mask_normal);
 
-  add_tiled_roof(desc,
-                 QVector3D(k_tower_x, k_tower_eave_y, k_tower_z),
-                 k_tower_half + 0.18F,
-                 k_tower_half + 0.18F,
-                 0.26F,
-                 false,
-                 k_mask_normal);
+  add_tiled_hip_roof(desc,
+                     QVector3D(k_tower_x, k_tower_eave_y, k_tower_z),
+                     k_tower_half + 0.18F,
+                     k_tower_half + 0.18F,
+                     0.26F,
+                     k_mask_normal);
 
   desc.add_box(QVector3D(k_tower_x, k_tower_eave_y - 0.01F, k_tower_z),
                QVector3D(k_tower_half + 0.075F, 0.025F, k_tower_half + 0.075F),
@@ -647,11 +646,9 @@ void add_watchtower(BuildingArchetypeDesc& desc,
                k_mask_intact);
 }
 
-void add_rampart(BuildingArchetypeDesc& desc,
-                 const RomanPalette& c,
-                 BuildingState state) {
-  const bool destroyed = state == BuildingState::Destroyed;
-
+// A low turf bank on the three closed sides, all that is left of the camp
+// rampart now the barracks stands in stone.
+void add_turf_bank(BuildingArchetypeDesc& desc, const RomanPalette& c) {
   desc.add_box(QVector3D(0.0F, 0.09F, -1.66F), QVector3D(1.72F, 0.07F, 0.15F), c.earth);
   desc.add_box(QVector3D(0.0F, 0.17F, -1.66F), QVector3D(1.68F, 0.012F, 0.11F), c.turf);
 
@@ -668,46 +665,6 @@ void add_rampart(BuildingArchetypeDesc& desc,
       QVector3D(0.0F, 0.006F, -1.86F), QVector3D(1.78F, 0.006F, 0.06F), c.earth_dark);
   desc.add_box(
       QVector3D(-1.86F, 0.006F, -0.16F), QVector3D(0.06F, 0.006F, 1.58F), c.earth_dark);
-
-  if (destroyed) {
-    return;
-  }
-  int index = 0;
-  const auto stake = [&](float x, float z) {
-    const BuildingStateMask states = (index % 3 == 1) ? k_mask_normal : k_mask_intact;
-    const float jitter = std::sin(static_cast<float>(index) * 7.31F) * 0.015F;
-    const float top = 0.92F + jitter;
-    const QVector3D timber = weathered(c.oak, index, 0.03F);
-    desc.add_cylinder(
-        QVector3D(x, 0.12F, z), QVector3D(x, top, z), 0.034F, timber, states);
-    desc.add_cone(QVector3D(x, top, z),
-                  QVector3D(x, top + 0.16F, z),
-                  0.036F,
-                  timber * 1.12F,
-                  states);
-    ++index;
-  };
-  for (float x = -1.60F; x <= 1.62F; x += 0.175F) {
-    stake(x, -1.66F);
-  }
-  for (float z = -1.50F; z <= 1.30F; z += 0.175F) {
-    stake(-1.66F, z);
-  }
-  for (float z = -0.95F; z <= 0.85F; z += 0.18F) {
-    stake(1.74F, z);
-  }
-  desc.add_box(QVector3D(0.0F, 0.66F, -1.66F),
-               QVector3D(1.64F, 0.02F, 0.02F),
-               c.cedar_dark,
-               k_mask_intact);
-  desc.add_box(QVector3D(-1.66F, 0.66F, -0.10F),
-               QVector3D(0.02F, 0.02F, 1.42F),
-               c.cedar_dark,
-               k_mask_intact);
-  desc.add_box(QVector3D(1.74F, 0.66F, -0.05F),
-               QVector3D(0.02F, 0.02F, 0.94F),
-               c.cedar_dark,
-               k_mask_intact);
 }
 
 void add_drill_yard(BuildingArchetypeDesc& desc,
@@ -934,7 +891,7 @@ auto build_barracks_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   add_quarters(desc, c, state);
   add_imbrex_lines(desc, c, state);
   add_watchtower(desc, c, state);
-  add_rampart(desc, c, state);
+  add_turf_bank(desc, c);
   add_drill_yard(desc, c, state);
   if (state == BuildingState::Normal) {
     desc.add_box(QVector3D(k_cookhouse_vent.x(),

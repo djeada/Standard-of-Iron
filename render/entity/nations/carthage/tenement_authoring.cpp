@@ -685,23 +685,6 @@ private:
     }
   }
 
-  void stepped_merlon(float x, float z, float base) {
-    slot_box(x - 0.075F,
-             x + 0.075F,
-             base,
-             base + 0.055F,
-             z - 0.035F,
-             z + 0.035F,
-             k_tenement_wall_slot);
-    slot_box(x - 0.040F,
-             x + 0.040F,
-             base + 0.055F,
-             base + 0.105F,
-             z - 0.035F,
-             z + 0.035F,
-             k_tenement_wall_slot);
-  }
-
   void add_roof() {
     BuildingPartLabel const label(m_desc, "roof_terrace");
     const float deck = m_top + 0.022F;
@@ -720,13 +703,6 @@ private:
 
     accent(
         Side::Front, -k_half_width, right, m_top - 0.06F, m_top - 0.02F, 0.012F, 0.04F);
-    for (const float x : {-k_half_width + 0.08F, 0.0F, k_half_width - 0.08F}) {
-      if (x > right) {
-        continue;
-      }
-      stepped_merlon(x, k_front - 0.035F, parapet);
-      stepped_merlon(x, k_rear + 0.035F, parapet);
-    }
     if (!intact()) {
       BuildingPartMaterial const timber(m_desc, k_building_material_wood);
       for (int beam = 0; beam < 4; ++beam) {

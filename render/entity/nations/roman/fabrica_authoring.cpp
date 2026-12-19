@@ -372,33 +372,17 @@ void add_fabrica_hall(Author& a, BuildingState state) {
            Pal::k_terracotta_dark,
            k_intact);
 
-    // Gable infill on left & right ends with limestone raking cornice.
+    // Plastered gables close both ends under the tiles.
+    BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
     for (const float side : {-1.0F, 1.0F}) {
-      for (int step = 0; step < 4; ++step) {
-        const float y0 =
-            k_hall_eave + (ridge - k_hall_eave) * static_cast<float>(step) / 4.0F;
-        const float y1 =
-            k_hall_eave + (ridge - k_hall_eave) * static_cast<float>(step + 1) / 4.0F;
-        const float half =
-            (half_depth - 0.34F) * (1.0F - static_cast<float>(step) / 4.0F);
-        a.span(side * hx - 0.16F,
-               side * hx + 0.16F,
-               y0,
-               y1,
-               mid_z - half,
-               mid_z + half,
-               weathered(Pal::k_plaster, 11 + step, 0.04F),
-               k_intact);
-      }
+      a.desc().add_tapered_box(QVector3D(side * hx, k_hall_eave + rise * 0.5F, mid_z),
+                               QVector3D(0.16F, rise * 0.5F, half_depth - 0.34F),
+                               BuildingTaper{.top_z = 0.0F},
+                               Pal::k_plaster,
+                               k_intact);
     }
   }
 
-  for (const float side : {-1.0F, 1.0F}) {
-    Motif::add_roman_acroterion(
-        a.desc(), QVector3D(side * (hx + 0.12F), ridge + 0.09F, mid_z), 2.4F, false);
-  }
-  Motif::add_roman_acroterion(
-      a.desc(), QVector3D(0.0F, ridge + 0.72F, mid_z), 2.0F, true);
   Motif::add_roman_bucranium(
       a.desc(),
       QVector3D(0.0F, k_hall_eave - 0.20F, k_hall_front_z + 0.06F),

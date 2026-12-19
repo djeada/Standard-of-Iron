@@ -29,32 +29,6 @@ weathered(const QVector3D& color, int seed, float amount = 0.06F) -> QVector3D {
 }
 
 template <typename AddBox>
-void add_square_parapet(AddBox&& add_box,
-                        float y,
-                        float half_extent,
-                        int per_side,
-                        const QVector3D& merlon_half,
-                        const QVector3D& color,
-                        int seed = 0) {
-
-  const int steps = std::max(per_side, 2);
-  const float span = half_extent * 2.0F;
-  const float spacing = span / static_cast<float>(steps - 1);
-  int index = seed;
-  for (int i = 0; i < steps; ++i) {
-    const float along = -half_extent + spacing * static_cast<float>(i);
-    add_box(QVector3D(along, y, -half_extent), merlon_half, weathered(color, index++));
-    add_box(QVector3D(along, y, half_extent), merlon_half, weathered(color, index++));
-  }
-
-  for (int i = 1; i < steps - 1; ++i) {
-    const float along = -half_extent + spacing * static_cast<float>(i);
-    add_box(QVector3D(-half_extent, y, along), merlon_half, weathered(color, index++));
-    add_box(QVector3D(half_extent, y, along), merlon_half, weathered(color, index++));
-  }
-}
-
-template <typename AddBox>
 void add_embrasures(AddBox&& add_box,
                     float y,
                     float face_offset,
@@ -172,10 +146,12 @@ inline void add_eagle_silhouette(BuildingArchetypeDesc& desc,
                                  float depth,
                                  const QVector3D& bronze,
                                  const QVector3D& shade,
-                                 BuildingStateMask states) {
+                                 BuildingStateMask states,
+                                 float outward = 1.0F) {
   BuildingPartMaterial const metal(desc, k_building_material_metal);
   const auto point = [&](float horizontal, float vertical, float normal) {
-    return facade_point(center, plane, horizontal * scale, vertical * scale, normal);
+    return facade_point(
+        center, plane, horizontal * scale, vertical * scale, normal, outward);
   };
   const auto size = [&](float horizontal, float vertical, float thickness) {
     return facade_scale(plane, horizontal * scale, vertical * scale, thickness);
@@ -456,40 +432,23 @@ add_punic_horned_crown(BuildingArchetypeDesc& desc,
                        float scale,
                        const QVector3D& obsidian,
                        const QVector3D& bronze,
-                       const QVector3D& ember,
                        BuildingStateMask states = k_building_state_mask_intact) {
-
+  // The sign of Tanit's sky: a disc under a crescent, raised on a plain staff.
   desc.add_box(base + QVector3D(0.0F, 0.030F * scale, 0.0F),
-               QVector3D(0.170F, 0.028F, 0.140F) * scale,
+               QVector3D(0.130F, 0.030F, 0.110F) * scale,
                obsidian,
                states);
-  desc.add_box(base + QVector3D(0.0F, 0.078F * scale, 0.0F),
-               QVector3D(0.118F, 0.026F, 0.098F) * scale,
-               bronze,
-               states);
-  desc.add_box(base + QVector3D(0.0F, 0.128F * scale, 0.0F),
-               QVector3D(0.076F, 0.032F, 0.070F) * scale,
-               obsidian,
-               states);
-
-  desc.add_cylinder(base + QVector3D(0.0F, 0.150F * scale, 0.0F),
-                    base + QVector3D(0.0F, 0.620F * scale, 0.0F),
-                    0.040F * scale,
-                    obsidian,
+  BuildingPartMaterial const metal(desc, k_building_material_metal);
+  desc.add_cylinder(base + QVector3D(0.0F, 0.060F * scale, 0.0F),
+                    base + QVector3D(0.0F, 0.600F * scale, 0.0F),
+                    0.034F * scale,
+                    bronze,
                     states);
-  desc.add_box(base + QVector3D(0.0F, 0.370F * scale, 0.0F),
-               QVector3D(0.058F, 0.090F, 0.058F) * scale,
-               ember,
-               states);
-
-  desc.add_box(base + QVector3D(0.0F, 0.690F * scale, 0.0F),
-               QVector3D(0.105F, 0.100F, 0.105F) * scale,
-               bronze,
-               states);
-  desc.add_box(base + QVector3D(0.0F, 0.690F * scale, 0.0F),
-               QVector3D(0.128F, 0.038F, 0.128F) * scale,
-               ember,
-               states);
+  desc.add_cylinder(base + QVector3D(0.0F, 0.720F * scale, -0.030F * scale),
+                    base + QVector3D(0.0F, 0.720F * scale, 0.030F * scale),
+                    0.135F * scale,
+                    bronze,
+                    states);
 
   constexpr int k_crescent_steps = 9;
   constexpr float k_crescent_span = 0.74F;

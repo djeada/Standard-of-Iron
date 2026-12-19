@@ -125,10 +125,10 @@ void draw_tower_banner_for_team(const DrawContext& p,
 }
 
 const std::array<TorchMount, 2> k_torches{{
-    TorchMount{.at = QVector3D(-0.375F, 1.10F, 0.803F),
-               .outward = QVector3D(-0.423F, 0.0F, 0.906F)},
-    TorchMount{.at = QVector3D(0.375F, 1.10F, 0.803F),
-               .outward = QVector3D(0.423F, 0.0F, 0.906F)},
+    TorchMount{.at = QVector3D(-0.46F, 1.10F, 0.75F),
+               .outward = QVector3D(0.0F, 0.0F, 1.0F)},
+    TorchMount{.at = QVector3D(0.46F, 1.10F, 0.75F),
+               .outward = QVector3D(0.0F, 0.0F, 1.0F)},
 }};
 
 } // namespace

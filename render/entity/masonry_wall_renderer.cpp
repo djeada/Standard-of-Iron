@@ -27,17 +27,21 @@ const WallPalette k_roman_palette{.wood_light = Rome::k_marble,
                                   .earth_light = Rome::k_limestone_shade,
                                   .earth_dark = Rome::k_limestone_dark,
                                   .rubble = Rome::k_limestone_dark,
-                                  .alternate_starts_light = true};
+                                  .alternate_starts_light = true,
+                                  .crenel = Battlement::Crenel::Capped};
 
 const WallPalette k_carthage_palette{.wood_light = Punic::k_sandstone_light,
                                      .wood_mid = Punic::k_sandstone,
                                      .wood_dark = Punic::k_sandstone_shade,
                                      .rope = Punic::k_rope,
-                                     .masonry_accent = Punic::k_sandstone_light,
+                                     .masonry_accent = Punic::k_plaster_shade,
                                      .earth_light = Punic::k_sandstone_shade,
                                      .earth_dark = Punic::k_sandstone_dark,
                                      .rubble = Punic::k_sandstone_shade,
-                                     .alternate_starts_light = false};
+                                     .alternate_starts_light = false,
+                                     .crenel = Battlement::Crenel::Rounded,
+                                     .painted_band = true,
+                                     .band = Punic::k_teal};
 
 const WallGeometry k_geometry{.solid_masonry = true,
                               .earthwork_base = false,

@@ -143,6 +143,85 @@ auto building_box_mesh(const QVector3D& half, int material) -> Mesh* {
       });
 }
 
+auto tapered_box_mesh(const BuildingTaper& taper) -> Mesh* {
+  constexpr float k_steps = 64.0F;
+  const std::array<float, 4> wanted{
+      taper.bottom_x, taper.bottom_z, taper.top_x, taper.top_z};
+  std::array<float, 4> reach{};
+  std::uint64_t variant = 0;
+  for (std::size_t i = 0; i < wanted.size(); ++i) {
+    const float level = std::round(std::clamp(wanted[i], 0.0F, 1.0F) * k_steps);
+    reach[i] = level / k_steps;
+    variant = variant * 65U + static_cast<std::uint64_t>(level);
+  }
+  return SharedGeometryCache::instance().get_or_build(
+      geometry_key("building/tapered_box", variant), [reach] {
+        std::vector<Vertex> vertices;
+        std::vector<unsigned int> indices;
+        const auto corner = [&](float sx, float sy, float sz) {
+          const bool top = sy > 0.0F;
+          return QVector3D(sx * reach[top ? 2 : 0], sy, sz * reach[top ? 3 : 1]);
+        };
+        // Where a face has closed into a ridge or a point, its coincident
+        // corners are dropped.
+        const auto face = [&](std::initializer_list<QVector3D> points) {
+          std::vector<QVector3D> polygon;
+          for (const QVector3D& point : points) {
+            const bool repeated =
+                std::any_of(polygon.begin(), polygon.end(), [&](const QVector3D& seen) {
+                  return (seen - point).lengthSquared() < 1.0e-10F;
+                });
+            if (!repeated) {
+              polygon.push_back(point);
+            }
+          }
+          if (polygon.size() < 3) {
+            return;
+          }
+          QVector3D normal =
+              QVector3D::crossProduct(polygon[1] - polygon[0], polygon[2] - polygon[0])
+                  .normalized();
+          if (normal.lengthSquared() < 0.5F) {
+            return;
+          }
+          QVector3D center;
+          for (const QVector3D& point : polygon) {
+            center += point;
+          }
+          if (QVector3D::dotProduct(normal, center) < 0.0F) {
+            std::reverse(polygon.begin(), polygon.end());
+            normal = -normal;
+          }
+          const auto base = static_cast<unsigned int>(vertices.size());
+          for (const QVector3D& point : polygon) {
+            vertices.push_back(
+                {{point.x(), point.y(), point.z()},
+                 {normal.x(), normal.y(), normal.z()},
+                 {(point.x() + 1.0F) * 0.5F, (point.z() + 1.0F) * 0.5F}});
+          }
+          for (unsigned int i = 1; i + 1 < polygon.size(); ++i) {
+            indices.insert(indices.end(), {base, base + i, base + i + 1});
+          }
+        };
+        face({corner(-1, 1, -1), corner(-1, 1, 1), corner(1, 1, 1), corner(1, 1, -1)});
+        face({corner(-1, -1, -1),
+              corner(1, -1, -1),
+              corner(1, -1, 1),
+              corner(-1, -1, 1)});
+        face({corner(-1, -1, 1), corner(1, -1, 1), corner(1, 1, 1), corner(-1, 1, 1)});
+        face({corner(1, -1, -1),
+              corner(-1, -1, -1),
+              corner(-1, 1, -1),
+              corner(1, 1, -1)});
+        face({corner(1, -1, 1), corner(1, -1, -1), corner(1, 1, -1), corner(1, 1, 1)});
+        face({corner(-1, -1, -1),
+              corner(-1, -1, 1),
+              corner(-1, 1, 1),
+              corner(-1, 1, -1)});
+        return std::make_unique<Mesh>(vertices, indices);
+      });
+}
+
 auto building_material(const BuildingPartDesc& part) -> int {
   if (part.material_id != 0) {
     return part.material_id;
@@ -209,6 +288,22 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
                        part.material_id,
                        part.material);
     }
+    break;
+  }
+  case BuildingPartKind::TaperedBox: {
+    QMatrix4x4 model;
+    model.translate(part.point_a);
+    model.rotate(part.euler_deg.z(), 0.0F, 0.0F, 1.0F);
+    model.rotate(part.euler_deg.y(), 0.0F, 1.0F, 0.0F);
+    model.rotate(part.euler_deg.x(), 1.0F, 0.0F, 0.0F);
+    model.scale(part.point_b);
+    builder.add_mesh(tapered_box_mesh(part.taper),
+                     model,
+                     color,
+                     part.texture,
+                     part.alpha,
+                     part.material_id,
+                     part.material);
     break;
   }
   case BuildingPartKind::AxialMesh:
@@ -345,6 +440,27 @@ void BuildingArchetypeDesc::add_rotated_box(const QVector3D& center,
   m_parts.push_back(std::move(part));
 }
 
+void BuildingArchetypeDesc::add_tapered_box(const QVector3D& center,
+                                            const QVector3D& scale,
+                                            const BuildingTaper& taper,
+                                            const QVector3D& color,
+                                            BuildingStateMask states,
+                                            const QVector3D& euler_deg,
+                                            std::source_location origin) {
+  BuildingPartDesc part;
+  part.kind = BuildingPartKind::TaperedBox;
+  part.name = m_label;
+  part.material_id = m_material;
+  part.origin = origin;
+  part.point_a = center;
+  part.point_b = scale;
+  part.euler_deg = euler_deg;
+  part.taper = taper;
+  part.color = color;
+  part.states = states;
+  m_parts.push_back(std::move(part));
+}
+
 void BuildingArchetypeDesc::add_cylinder(const QVector3D& start,
                                          const QVector3D& end,
                                          float radius,
@@ -440,7 +556,8 @@ auto keep_distant_building_part(const BuildingPartDesc& part) -> bool {
   }
   switch (part.kind) {
   case BuildingPartKind::Box:
-  case BuildingPartKind::RotatedBox: {
+  case BuildingPartKind::RotatedBox:
+  case BuildingPartKind::TaperedBox: {
     const auto& d = part.point_b;
     const auto face = 4.0F * std::max({d.x() * d.y(), d.y() * d.z(), d.z() * d.x()});
     const int wide_axes = static_cast<int>(d.x() >= 0.055F) +
