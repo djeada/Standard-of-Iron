@@ -1,22 +1,41 @@
 # Standard of Iron
 
-![Infantry clash in the centre as cavalry ride around the flanks in a 2,000-soldier battle](docs/screenshots/battle.webp)
-
-Standard of Iron is an open-source real-time strategy game set during the Second Punic War. Lead Rome or Carthage. In single-player, order a cavalry charge from above, then press **Enter** to join the fight as your commander. Your troops keep following your orders.
+Command Rome or Carthage in an open-source real-time strategy game set during the Second Punic War. In single-player, order a cavalry charge from above, then press **Enter** to fight alongside your troops. They’ll keep following your orders.
 
 [Download](https://github.com/djeada/Standard-of-Iron/releases) · [Steam demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/) · [Trailer](https://www.youtube.com/watch?v=Yp4H5qeMjlE) · [Build](#building-from-source)
+
+![Carthaginian war elephants tower over Roman infantry as arrows fly across the valley](docs/screenshots/battle.webp)
 
 ## Your first battle
 
 Choose **Tutorial** from the [main menu](docs/screenshots/main-menu.webp) or start a skirmish. Drag to select troops, right-click to move or attack, and press **V** to choose a [formation](docs/FORMATION_ARCHITECTURE.md#battle-orders).
 
+Under arrow fire, select your swordsmen, press **G** and click the ground. Once the shields lock, right-click ahead to march under cover. Press **G** again to open ranks and fight at full strength.
+
+| Rome · Testudo | Carthage · Shield wall |
+| :---: | :---: |
+| ![Legionaries fold their shields into a roof and advance under a volley](docs/screenshots/testudo.gif) | ![Carthaginian swordsmen bring their round shields forward and advance in staggered ranks](docs/screenshots/shield-wall.gif) |
+| The roof catches arrows from every direction. | The wall moves faster. Keep it facing the enemy. |
+
 When you see cavalry coming, select your spearmen and press **H** to hold. The first rank stops the riders. Send your own cavalry around the flank while the enemy archers are exposed.
 
-On foot, use **T** to lock onto an enemy. A gold diamond means they’re in reach. With a sword, land two left-click attacks, then middle-click to [finish the combo](docs/COMBAT_SYSTEM.md#the-commander-in-person). Right-click to guard or press **Enter** to return to your army.
+## Fight as the commander
+
+Press **Enter** to take control, then **T** to lock onto an enemy. A gold diamond means they’re in reach. With a sword, land two left-click attacks, then middle-click to [finish the combo](docs/COMBAT_SYSTEM.md#the-commander-in-person). Right-click to guard or press **Enter** to return to your army.
+
+<p align="center">
+  <img src="docs/screenshots/commander-duel.gif" alt="Scipio and Hannibal trade sword blows and launch each other into the air">
+</p>
 
 In [The Barcid Road](docs/BARCID_SCENARIOS.md), you lead Hannibal through eight battles. At the Rhône, you can push across the pontoon, send rafts south or wait for reinforcements to appear behind the guards.
 
+For a fight against the dead, try [Iron Sepulcher Watch](docs/WORLD_AND_MISSIONS.md#iron-sepulcher-watch). Lead Fabius to Barrow Field, survive two risings and purify the shrine.
+
+![Roman shields face the undead on a snowy shore lit by the fires of the Iron Sepulcher](docs/screenshots/iron-sepulcher.webp)
+
 ## Walking the city
+
+![A Roman column enters a terracotta-roofed city through the main gate](docs/screenshots/village.webp)
 
 Start a single-player skirmish on **Rome** or **Carthage** from the city side. Press **Enter** to take control, walk with **WASD** and hold **Shift** to run. Watch the compass for district names and the diamond that points to your nearest market.
 
@@ -25,8 +44,6 @@ Within six metres of your market, press **Tab** and choose **Merchant**. Lucius 
 Fight enemy troops in person to earn XP. Your first 40 XP earn a skill point. Open **Tab → Skills** to train in close combat, shield drill or archery and unlock the next technique in that branch. Training stays in your save and carries forward after a campaign victory. A new skirmish starts at level one.
 
 ## Building a settlement
-
-![Villagers walk between the houses and the market](docs/screenshots/village.webp)
 
 For a peaceful settlement, choose **Skirmish** and tick **Economy only**. Pick a base and build, farm and trade for as long as you like. There are no opponents or victory conditions.
 
@@ -57,7 +74,7 @@ make run
 
 Run `make editor` for the map editor or `make test` for the [test suite](tests/README.md).
 
-We recorded the clips above in the game’s [Arena](tools/arena/README.md). Run `make arena` and choose `massed_battle_1000` or `village_day_life` to try them yourself.
+We captured these scenes in the game’s [Arena](tools/arena/README.md). Run `make arena` and choose `testudo_advance`, `shield_wall_advance` or `promo_commander_duel` to watch the moves from any angle.
 
 [Contributing](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Rendering](docs/RENDERING_ARCHITECTURE.md) · [Pathfinding](docs/PATHFINDING_ARCHITECTURE.md) · [AI](docs/AI_ARCHITECTURE.md) · [Missions](docs/WORLD_AND_MISSIONS.md) · [Interface](docs/UI_DESIGN_SYSTEM.md) · [Audio](docs/AUDIO_SYSTEM.md)
 

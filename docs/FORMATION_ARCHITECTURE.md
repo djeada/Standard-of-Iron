@@ -73,13 +73,24 @@ the default roster without per-squad count overrides.
 
 ### Defence Mode
 
-Defence Mode changes how soldiers stand inside a troop and nothing else: the
-troop keeps its position, its orders and its place in the army. Rome forms a
-closed **testudo** (a `Shell`, with shields raised front, back, flanks and
-overhead). Carthage forms an open **shield wall** (an `Arc`). Each nation's data
-picks the eligible troops, the layout, the time to form and break, and the
-directional combat modifiers. The bonus applies only once the layout has fully
-formed.
+Give swordsmen a Guard order on the ground (**G**, then click). Each rank
+raises its shields in turn. Right-click a destination to move the post with
+the troop. The soldiers keep their places and only strike enemies in reach.
+Guard again or order an attack to open ranks. Reversing the order partway
+through the transition picks up from the current pose.
+
+- [Rome](../assets/data/nations/roman_republic.json) forms a **testudo**
+  (`Shell`). The front rank faces incoming fire and the inner ranks make a
+  roof. Even shots from the flank or rear meet shields. This is the slower
+  formation and leaves little room for sword work.
+- [Carthage](../assets/data/nations/carthage.json) forms a **shield wall**
+  (`Arc`). Staggered files hold round shields forward. The wall forms and
+  moves faster and resists frontal melee, but its flanks and rear are exposed.
+
+The `defensive_unit_layout` in each nation's data sets eligibility, formation
+and release times, movement, turning and damage multipliers. Protection and
+reduced attack output apply once the shields lock. A missile's launch point
+and the troop's facing on impact determine which side takes the hit.
 
 ### Squeezing through gaps
 
