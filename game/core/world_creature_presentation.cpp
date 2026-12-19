@@ -8,7 +8,7 @@
 #include "../../animation/clip_manifest.h"
 #include "../formation/unit_layout_state.h"
 #include "../systems/builder_product_types.h"
-#include "../systems/combat_actions/combat_action_definition.h"
+#include "../systems/combat_actions/combat_action_id.h"
 #include "../systems/combat_rules.h"
 #include "../systems/unit_activity.h"
 #include "component.h"

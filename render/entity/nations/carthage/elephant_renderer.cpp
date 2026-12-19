@@ -1,34 +1,17 @@
 #include "render/entity/nations/carthage/elephant_renderer.h"
 
-#include <QMatrix4x4>
-#include <QVector3D>
-
-#include <cmath>
-
-#include "game/core/component_core.h"
 #include "game/core/entity.h"
-#include "game/visuals/team_colors.h"
 #include "render/creature/elephant/elephant_anatomy_bake.h"
 #include "render/creature/elephant/elephant_renderer_base.h"
 #include "render/creature/humanoid/animation/animation_inputs.h"
-#include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/pipeline/creature_prepared_state.h"
 #include "render/entity/registry.h"
-#include "render/equipment/material_palette.h"
-#include "render/frame/draw_resources.h"
-#include "render/frame/entity_appearance.h"
-#include "render/frame/frame_submitter.h"
-#include "render/frame/submitter.h"
-#include "render/geom/primitives.h"
-#include "render/geom/transforms.h"
+#include "render/frame/draw_context.h"
+#include "render/frame/nation_materials.h"
 #include "render/math/creature_math_utils.h"
-#include "render/math/math_utils.h"
 
 namespace Render::GL::Carthage {
 namespace {
-
-using Render::Geom::clamp01;
-using Render::Geom::clamp_vec_01;
 
 class CarthageElephantRenderer : public ElephantRendererBase {
 public:
@@ -59,12 +42,7 @@ void register_elephant_renderer(EntityRendererRegistry& registry) {
           return;
         }
 
-        QVector3D team_color{0.4F, 0.2F, 0.6F};
-        if (p.entity->get_component<Engine::Core::RenderableComponent>() != nullptr) {
-          team_color = Render::entity_color(*p.entity);
-        }
-
-        uint32_t const seed = elephant_anatomy_seed(*p.entity);
+        auto const seed = elephant_anatomy_seed(*p.entity);
 
         auto const& fabric_base = Nation::k_carthage_materials.cloth;
         auto const& metal_base = Nation::k_carthage_materials.metal;

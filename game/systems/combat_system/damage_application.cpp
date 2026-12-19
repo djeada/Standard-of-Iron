@@ -354,18 +354,18 @@ void award_experience(const HitContext& hit) {
 void publish_hit_event(const HitContext& hit) {
   Game::Units::SpawnType const attacker_type = hit.attacker.spawn_type.value_or(
       hit.manner.sourceless_as.value_or(Game::Units::SpawnType::Swordsman));
-  Engine::Core::EventManager::instance().publish(Engine::Core::CombatHitEvent(
-      hit.attacker_id,
-      hit.target->get_id(),
-      hit.effective_damage,
-      attacker_type,
-      hit.killing_blow,
-      hit.attacker.owner_id,
-      hit.unit->owner_id,
-      hit.structure,
-      hit.men_felled,
-      hit.manner.on_shield(),
-      hit.manner.contact_point));
+  Engine::Core::EventManager::instance().publish(
+      Engine::Core::CombatHitEvent(hit.attacker_id,
+                                   hit.target->get_id(),
+                                   hit.effective_damage,
+                                   attacker_type,
+                                   hit.killing_blow,
+                                   hit.attacker.owner_id,
+                                   hit.unit->owner_id,
+                                   hit.structure,
+                                   hit.men_felled,
+                                   hit.manner.on_shield(),
+                                   hit.manner.contact_point));
 }
 
 void react_to_survived_hit(const HitContext& hit) {
