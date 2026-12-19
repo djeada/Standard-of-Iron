@@ -175,50 +175,34 @@ earn.
 
 ## Continuous Integration
 
-CI runs in three tiers of increasing thoroughness. Pull requests stay cheap so
-review is not blocked for an hour; release tags are exhaustive, because that is
-the point at which every supported platform must actually ship.
+**Pull requests** run source policy, formatting, lint and portability checks
+before the Linux build. The build compiles the game, content validator and
+all test suites. It runs the fast profile, a replay, localized startup checks
+and software OpenGL tests. Pushes to `main` refresh the shared compiler and
+baked asset caches.
 
-**Pull requests** (`.github/workflows/pr.yml`) run two jobs in parallel:
+**Reading a run** starts with the job summary for suite timings and the
+slowest tests. The console shows test counts, skips, release checks and
+compiler diagnostics. When a job fails, download its `diagnostics-*` artifact
+for full logs and any GoogleTest reports. These expire after seven days.
+Re-run with debug logging to stream all output from `scripts/ci-run.py`.
+Local test commands keep their usual output.
 
-- `quality` - formatting, linting, quality markers and the static content
-  validators, plus the compiler-free half of the portability gate (GLSL,
-  Windows and includes). No compiler, fails in about a minute.
-- `test` - Linux configure and build of the test targets only
-  (`soi_test_binaries`, `content_validator`), then unit tests, content
-  validation, the validator integration tests, and advisory clang-tidy over
-  the changed files. The game binary, map editor, arena and preview tools are
-  not built here.
+**Weekly** runs the Clang and libc++ portability pass, sanitizers, coverage
+and packaging checks on Linux, macOS and Windows. **Extended Validation**
+runs simulation budgets, terrain checks and the full test profile. The AI
+matches and campaign playthroughs run in separate jobs. Both workflows also
+support manual runs.
 
-**Weekly** (`.github/workflows/weekly.yml`, Mondays at 01:00 UTC) runs the
-whole-project clang-tidy pass and the `apple` portability pass, AddressSanitizer
-and UndefinedBehaviorSanitizer lanes, a coverage report, and a full build,
-renderer self-test and packaging dry run on Linux, macOS and Windows. This is what catches platform-specific
-breakage between releases. Run the same clang-tidy pass locally with
-`make lint-deep`.
+**Releases** start with the pull request checks. Each platform builds the
+game, exercises its packaged renderer and verifies the Steam payload. The
+job summary reports the executable and package sizes separately. All three
+packages and their SHA-256 checksums must pass verification before publishing.
+Debug symbols stay in separate workflow artifacts.
 
-**Releases** (`.github/workflows/release.yml`) are fully gated:
-
-```
-preflight -> build (linux | macos | windows) -> verify -> publish
-```
-
-`preflight` is the same quality gate pull requests run, so no packaging time
-is spent on a tag that cannot pass it. Each platform build compiles
-everything, runs the tests, runs the packaged renderer self-test, produces its
-installer and records a SHA-256 checksum. `verify` then asserts that every
-supported OS is represented by exactly one package, that each package has a
-checksum, and that every checksum matches. Only then does `publish` create the
-release - and it re-reads the published release afterwards to confirm all
-three downloads are attached. A single broken platform fails the whole
-release rather than leaving a tag with a missing download.
-
-`workflow_dispatch` on the release workflow builds and verifies release
-candidates without publishing (`dry-run`, on by default).
-
-All third-party actions are pinned to commit SHAs, workflows default to
-`permissions: contents: read`, and only the `publish` job is granted write
-access.
+Use the release workflow's default `dry-run` option to check candidates
+without publishing. Only the publish job has write access to releases.
+Third-party actions are pinned to commit SHAs.
 
 ## Building the Project
 

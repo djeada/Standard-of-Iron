@@ -76,8 +76,8 @@ jobs:
 
       - name: Install build deps
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
             ninja-build patchelf file rsync xvfb ffmpeg
 
       - name: ccache
@@ -89,13 +89,6 @@ jobs:
           # evicts main's from the repository's 10 GB. Tags restore main's.
           save: ${{ github.ref_type != 'tag' }}
 
-      - name: Cache CMake FetchContent dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/_deps
-          key: deps-ubuntu-22.04-${{ hashFiles('CMakeLists.txt', '**/CMakeLists.txt') }}
-          restore-keys: deps-ubuntu-22.04-
-
       - name: Cache campaign map source datasets
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -104,19 +97,19 @@ jobs:
 
       - name: Generate campaign map runtime assets
         run: |
-          python -m pip install -r tools/map_pipeline/requirements.txt
+          python -m pip install -q -r tools/map_pipeline/requirements.txt
           python scripts/generate-campaign-map.py
 
       - name: Build
         run: |
           cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
+            -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=ON \
             -DSOI_RELEASE_ASSET_COMPRESSION=ON \
             -DSOI_RELEASE_DEBUG_INFO=${{ inputs.debug-symbols && 'ON' || 'OFF' }} \
             -DBUILD_TESTING=OFF
-          cmake --build build --config ${BUILD_TYPE} --target standard_of_iron
+          python scripts/ci-run.py build cmake --build build --config "${BUILD_TYPE}" --target standard_of_iron
 
       # The debug information leaves the binary before linuxdeploy copies it
       # into the AppDir. The GNU debuglink and the build ID are what let a
@@ -142,14 +135,19 @@ jobs:
         id: package
         run: |
           set -euo pipefail
-          ./scripts/package-appimage.sh "${APP_NAME}" "${APP_DIR}" ui/qml
+          python scripts/ci-run.py appimage ./scripts/package-appimage.sh "${APP_NAME}" "${APP_DIR}" ui/qml
 
           # linuxdeploy names the output after the .desktop entry, which knows
           # nothing about versions. Two releases would otherwise arrive in a
           # player's downloads folder under the same file name.
-          built="$(ls ./*.AppImage | head -1)"
+          shopt -s nullglob
+          images=(./*.AppImage)
+          if [ "${#images[@]}" -ne 1 ]; then
+            echo "::error::Expected one AppImage, found ${#images[@]}"
+            exit 1
+          fi
           versioned="standard_of_iron-${SOI_VERSION}-linux-x86_64.AppImage"
-          mv "${built}" "${versioned}"
+          mv "${images[0]}" "${versioned}"
           echo "name=${versioned}" >> "$GITHUB_OUTPUT"
 
       - name: Verify packaged gameplay renderer (Mesa software OpenGL)
@@ -167,16 +165,15 @@ jobs:
           export QT_OPENGL=desktop
           export QT_LOGGING_RULES="qt.rhi.*=false"
 
-          timeout 1560s xvfb-run --auto-servernum -- \
-            "$appimage_path" --release-self-test \
-            2>&1 | tee renderer_self_test.log
-          grep -q "SOI_RENDERER_SELF_TEST: PASS" renderer_self_test.log
-          grep -q "SOI_MISSION_SELF_TEST: PASS" renderer_self_test.log
-          grep -q "SOI_GRAPHICS_DEFAULT_SELF_TEST: PASS" renderer_self_test.log
-          grep -q "SOI_CAMPAIGN_MAP_SELF_TEST: PASS" renderer_self_test.log
-          grep -q "SOI_CREATURE_ASSET_SELF_TEST: PASS" renderer_self_test.log
-          grep -q "SOI_GL_FLOOR: PASS" renderer_self_test.log
-          grep -q "SOI_GL_TIER_45: PASS" renderer_self_test.log
+          python scripts/ci-run.py renderer_self_test timeout 1560s xvfb-run --auto-servernum -- \
+            "$appimage_path" --release-self-test
+          grep -q "SOI_RENDERER_SELF_TEST: PASS" ci-logs/renderer_self_test.log
+          grep -q "SOI_MISSION_SELF_TEST: PASS" ci-logs/renderer_self_test.log
+          grep -q "SOI_GRAPHICS_DEFAULT_SELF_TEST: PASS" ci-logs/renderer_self_test.log
+          grep -q "SOI_CAMPAIGN_MAP_SELF_TEST: PASS" ci-logs/renderer_self_test.log
+          grep -q "SOI_CREATURE_ASSET_SELF_TEST: PASS" ci-logs/renderer_self_test.log
+          grep -q "SOI_GL_FLOOR: PASS" ci-logs/renderer_self_test.log
+          grep -q "SOI_GL_TIER_45: PASS" ci-logs/renderer_self_test.log
 
           # GPU crowd culling needs compute shaders, SSBOs and indirect draw.
           # OpenGL 3.3 Core stays the floor, so the renderer must present the
@@ -184,13 +181,13 @@ jobs:
           # driver below 4.3 lands on, including Apple's 4.1 cap. Forcing the
           # context down to 3.3 exercises the same fallback the pipeline takes
           # when RiggedCullPipeline reports itself unavailable.
-          MESA_GL_VERSION_OVERRIDE=3.3 xvfb-run --auto-servernum -- \
-            "$appimage_path" --renderer-self-test 2>&1 | tee renderer_fallback.log
-          grep -q "SOI_RENDERER_SELF_TEST: PASS" renderer_fallback.log
+          MESA_GL_VERSION_OVERRIDE=3.3 python scripts/ci-run.py renderer_fallback xvfb-run --auto-servernum -- \
+            "$appimage_path" --renderer-self-test
+          grep -q "SOI_RENDERER_SELF_TEST: PASS" ci-logs/renderer_fallback.log
           # Music and ambience are read from assets/ rather than embedded in
           # the binary, so a package that loses that directory renders fine and
           # is simply mute. The self-test reports on it; fail the release here.
-          grep -q "SOI_AUDIO_SELF_TEST: PASS" renderer_self_test.log
+          grep -q "SOI_AUDIO_SELF_TEST: PASS" ci-logs/renderer_self_test.log
 
       - name: Verify localized startup in the packaged app
         env:
@@ -234,7 +231,16 @@ jobs:
           # A truncated or asset-less AppImage is a few MB; a real one is far
           # larger. Catch broken packaging before it reaches a release.
           size=$(stat -c%s "$APPIMAGE")
+          binary_size=$(stat -c%s "AppDir/usr/bin/${APP_NAME}")
           echo "AppImage size: $size bytes"
+          {
+            echo "### Linux build"
+            echo
+            echo "| File | Bytes |"
+            echo "| --- | ---: |"
+            echo "| Game executable | $binary_size |"
+            echo "| AppImage | $size |"
+          } >> "$GITHUB_STEP_SUMMARY"
           test "$size" -gt 20000000
           # Bare file name so the release `verify` job can check it from the
           # flattened artifact directory.
@@ -244,6 +250,7 @@ jobs:
         if: inputs.upload-artifacts
         with:
           name: ${{ inputs.artifact-name }}
+          compression-level: 0
           path: |
             ${{ steps.package.outputs.name }}
             ${{ steps.package.outputs.name }}.sha256
@@ -257,3 +264,9 @@ jobs:
           path: symbols-linux/
           retention-days: 90
           if-no-files-found: error
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: build-linux

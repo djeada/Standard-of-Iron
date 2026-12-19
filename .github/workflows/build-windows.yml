@@ -99,8 +99,8 @@ jobs:
         if: ${{ steps.fastqt.outcome != 'success' }}
         shell: pwsh
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install "aqtinstall==3.3.0" "py7zr==1.0.*"
+          python -m pip install -q --upgrade pip
+          python -m pip install -q "aqtinstall==3.3.0" "py7zr==1.0.*"
 
           $qtDir = Join-Path $env:QT_ROOT "$env:QT_VERSION\$env:QT_ARCH"
           New-Item -ItemType Directory -Force -Path $qtDir | Out-Null
@@ -162,13 +162,6 @@ jobs:
             exit 1
           }
 
-      - name: Cache CMake FetchContent dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/_deps
-          key: deps-windows-${{ hashFiles('CMakeLists.txt', '**/CMakeLists.txt') }}
-          restore-keys: deps-windows-
-
       - name: Cache campaign map source datasets
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -178,7 +171,7 @@ jobs:
       - name: Generate campaign map runtime assets
         shell: pwsh
         run: |
-          python -m pip install -r tools/map_pipeline/requirements.txt
+          python -m pip install -q -r tools/map_pipeline/requirements.txt
           python scripts/generate-campaign-map.py
 
       - name: Configure (CMake + Ninja)
@@ -194,7 +187,7 @@ jobs:
             -DBUILD_TESTING=OFF
 
       - name: Build
-        run: cmake --build build --target standard_of_iron
+        run: python scripts/ci-run.py build cmake --build build --target standard_of_iron
 
       # The PDB describes exactly this executable, so it is taken now and kept
       # out of build\bin: everything left there is zipped for players.
@@ -580,10 +573,10 @@ jobs:
           Remove-Item Env:QT_OPENGL -ErrorAction SilentlyContinue
           Remove-Item Env:GALLIUM_DRIVER -ErrorAction SilentlyContinue
           $env:QT_QPA_PLATFORM = 'windows'
-          $startupLog = Join-Path $env:RUNNER_TEMP "default_launch_startup.log"
+          $startupLog = Join-Path "$env:GITHUB_WORKSPACE/ci-logs" "default_launch_startup.log"
           $env:SOI_STARTUP_LOG_PATH = $startupLog
-          $stdoutLog = Join-Path $env:RUNNER_TEMP "default_launch_out.log"
-          $stderrLog = Join-Path $env:RUNNER_TEMP "default_launch_err.log"
+          $stdoutLog = Join-Path "$env:GITHUB_WORKSPACE/ci-logs" "default_launch_out.log"
+          $stderrLog = Join-Path "$env:GITHUB_WORKSPACE/ci-logs" "default_launch_err.log"
 
           Push-Location "$env:APP_DIR"
           try {
@@ -602,7 +595,6 @@ jobs:
             Pop-Location
           }
 
-          if (Test-Path $startupLog) { Get-Content $startupLog | Write-Host }
           if ($process.ExitCode -ne 0) {
             Write-Error "Default launch failed with exit code $($process.ExitCode)"
           }
@@ -623,11 +615,9 @@ jobs:
           $env:QT_LOGGING_RULES = 'qt.rhi.*=false'
           $env:GALLIUM_DRIVER = 'llvmpipe'
 
-          # The logs go to the runner's temp directory, not the working
-          # directory. APP_DIR is zipped as-is, and v0.1.0 shipped these two CI
-          # logs to every player.
-          $stdoutLog = Join-Path $env:RUNNER_TEMP "renderer_self_test_out.log"
-          $stderrLog = Join-Path $env:RUNNER_TEMP "renderer_self_test_err.log"
+          # Keep diagnostic logs outside APP_DIR, which is zipped as-is.
+          $stdoutLog = Join-Path "$env:GITHUB_WORKSPACE/ci-logs" "renderer_self_test_out.log"
+          $stderrLog = Join-Path "$env:GITHUB_WORKSPACE/ci-logs" "renderer_self_test_err.log"
 
           Push-Location "$env:APP_DIR"
           try {
@@ -652,7 +642,7 @@ jobs:
             if (Test-Path $stderrLog) {
               $output += Get-Content $stderrLog
             }
-            $output | Write-Host
+            $output | Select-String "SOI_[A-Z0-9_]+: (PASS|FAIL)" | Write-Host
 
             if ($process.ExitCode -ne 0) {
               Write-Error "Gameplay renderer self-test failed with exit code $($process.ExitCode)"
@@ -807,7 +797,15 @@ jobs:
         run: |
           $zip = "${{ steps.package.outputs.name }}"
           $size = (Get-Item $zip).Length
+          $binarySize = (Get-Item (Join-Path $env:APP_DIR "$env:APP_NAME.exe")).Length
           Write-Host "ZIP size: $size bytes"
+          @(
+            ""
+            "| File | Bytes |"
+            "| --- | ---: |"
+            "| Game executable | $binarySize |"
+            "| ZIP | $size |"
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           if ($size -lt 20000000) {
             Write-Error "Packaged ZIP is implausibly small ($size bytes); packaging likely failed."
             exit 1
@@ -864,6 +862,7 @@ jobs:
         if: inputs.upload-artifacts
         with:
           name: ${{ inputs.artifact-name }}
+          compression-level: 0
           path: |
             standard_of_iron-*-win-x64.zip
             standard_of_iron-*-win-x64.zip.sha256
@@ -877,3 +876,9 @@ jobs:
           path: ${{ env.SYMBOLS_DIR }}
           retention-days: 90
           if-no-files-found: error
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: build-windows

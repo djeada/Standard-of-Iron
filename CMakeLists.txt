@@ -77,6 +77,13 @@ target_link_libraries(render_gl PUBLIC game_sim)
 
 add_subdirectory(ui)
 add_subdirectory(tools)
+
+# Compile the two large Qt resource collections once for the game and QuickTest.
+# Linking the objects directly keeps their resource registration initializers.
+add_library(soi_resources OBJECT assets.qrc design_resources.qrc)
+target_link_libraries(soi_resources PRIVATE Qt6::Core)
+set_target_properties(soi_resources PROPERTIES AUTOMOC OFF)
+
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()

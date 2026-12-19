@@ -80,8 +80,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
             ninja-build libgl1-mesa-dev libegl1 ffmpeg mold \
             xvfb libgl1-mesa-dri
 
@@ -114,8 +114,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/_deps
-          key: deps-ubuntu-24.04-${{ hashFiles('CMakeLists.txt', '**/CMakeLists.txt') }}
-          restore-keys: deps-ubuntu-24.04-
+          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
 
       - name: Restore baked assets
         id: baked-assets
@@ -138,7 +137,7 @@ jobs:
       - name: Configure
         run: |
           cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
+            -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
             -DDEFAULT_LANG=en \
             -DSOI_DEBUG_INFO=lines \
             -DSOI_LINKER=mold \
@@ -150,7 +149,7 @@ jobs:
       # cost a pull request its only check on four of the nine domains.
       - name: Build the test binaries
         run: |
-          cmake --build build --parallel \
+          python scripts/ci-run.py build cmake --build build --parallel \
             --target soi_test_binaries content_validator standard_of_iron
 
       # The shared precompiled headers (cmake/PrecompiledHeaders.cmake) are
@@ -182,15 +181,16 @@ jobs:
       - name: Placement audit of changed maps
         if: github.event_name == 'pull_request'
         run: |
-          changed=$(git diff --name-only --diff-filter=AMR HEAD^1 HEAD \
-            -- 'assets/maps/map_*.json')
-          if [ -z "$changed" ]; then
+          git diff --name-only -z --diff-filter=AMR HEAD^1 HEAD \
+            -- 'assets/maps/map_*.json' > "$RUNNER_TEMP/changed-maps"
+          mapfile -d '' -t changed < "$RUNNER_TEMP/changed-maps"
+          if [ "${#changed[@]}" -eq 0 ]; then
             echo "No map changed."
             exit 0
           fi
-          cmake --build build --parallel --target terrain_probe
+          python scripts/ci-run.py terrain cmake --build build --parallel --target terrain_probe
           python3 scripts/fix-map-prop-overlaps.py \
-            --check --report --surface require $changed
+            --check --report --surface require "${changed[@]}"
 
       - name: Polish startup regression
         run: bash scripts/verify-polish-startup.sh build/bin/standard_of_iron
@@ -208,11 +208,12 @@ jobs:
       # acceptance and short replay task runs beside them, once. A speed
       # regression from contention shows up in the per-test budget below.
       - name: Fast PR tests
+        id: fast-tests
         env:
           QT_QPA_PLATFORM: offscreen
           SOI_TEST_REPORT_DIR: artifacts/test-reports
           SOI_TEST_JOBS: "3"
-        run: bash scripts/run-tests.sh build --gtest_brief=1
+        run: python scripts/ci-run.py fast-tests bash scripts/run-tests.sh build --gtest_brief=1
 
       # The fast lane has no display, so every test that needs a GL context
       # skips there. These run on Mesa's software rasteriser under Xvfb, and
@@ -223,7 +224,7 @@ jobs:
           SOI_REQUIRE_GL: "1"
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
-          xvfb-run -a -s "-screen 0 640x480x24" \
+          python scripts/ci-run.py gl-tests xvfb-run -a -s "-screen 0 640x480x24" \
             build/bin/render_tests --gtest_brief=1 \
             --gtest_filter='GlOwnership*:GlContextLifetime*:GlDeferredDelete*'
 
@@ -233,7 +234,7 @@ jobs:
       # manifest has stopped matching anything, which would silently retire
       # the gate it names.
       - name: Fast profile stays fast
-        if: always()
+        if: ${{ !cancelled() && steps.fast-tests.outcome != 'skipped' }}
         run: |
           python scripts/check-test-speed.py \
             --build-dir build \
@@ -245,11 +246,17 @@ jobs:
       # so they run together; a failure of one does not hide the others.
       - name: Translations, audio, content and promo checks
         run: |
-          bash scripts/run-parallel.sh --jobs 4 --title "Content checks" \
+          python scripts/ci-run.py content bash scripts/run-parallel.sh --jobs 4 --title "Content checks" \
             "Translation coverage::make translations-check" \
             "Audio wiring::make audio-check" \
             "Content validator integration (validates assets/)::bash tests/validator_integration_test.sh" \
             "Promo first-frame tests::bash tests/promo_first_frame_test.sh"
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: pr
 
   readiness:
     name: PR diagnostics complete

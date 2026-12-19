@@ -79,8 +79,8 @@ jobs:
 
       - name: Install Clang and libc++
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
             ninja-build libgl1-mesa-dev libegl1 ffmpeg mold \
             clang libc++-dev libc++abi-dev
 
@@ -110,12 +110,18 @@ jobs:
       # Built exactly as the pull-request lane builds, so its cache is warm;
       # the build only has to leave the generated headers behind.
       - name: Build the compile database's targets
-        run: cmake --build build --parallel --target soi_test_binaries
+        run: python scripts/ci-run.py build cmake --build build --parallel --target soi_test_binaries
 
       - name: Portability (Clang + libc++)
         run: |
           python scripts/check-portability.py --only apple \
             --build-dir build --require-all
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: portability
 
   # ---------------------------------------------------------------------
   # Sanitizer lanes. Tests only - the renderer needs a GPU context that a
@@ -150,8 +156,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
             ninja-build libgl1-mesa-dev libegl1 mesa-utils ffmpeg mold
 
       - name: ccache
@@ -177,7 +183,7 @@ jobs:
       # step executes; the game binary, map editor, arena and preview tools are
       # not tested here and are the bulk of a sanitized Debug link.
       - name: Build the test binaries
-        run: cmake --build build --parallel --target soi_test_binaries
+        run: python scripts/ci-run.py build cmake --build build --parallel --target soi_test_binaries
 
       # scripts/run-tests.sh is the single answer to "what does running the
       # tests mean"; the Makefile, the pull request lane and the release lane
@@ -205,7 +211,13 @@ jobs:
           LSAN_OPTIONS: suppressions=${{ github.workspace }}/tools/lsan-suppressions.txt
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
           QT_QPA_PLATFORM: offscreen
-        run: bash scripts/run-tests.sh build --gtest_brief=1
+        run: python scripts/ci-run.py tests bash scripts/run-tests.sh build --gtest_brief=1
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: sanitizer-${{ matrix.sanitizer }}
 
   # ---------------------------------------------------------------------
   # Coverage report over the unit test suite.
@@ -232,8 +244,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
             ninja-build libgl1-mesa-dev libegl1 ffmpeg mold
 
       # Not Ubuntu's gcovr 7.0: it cannot parse gcov's block lines once a file
@@ -241,7 +253,7 @@ jobs:
       # exits 64. tools/arena/arena_scenario_catalog.cpp crossed that on
       # 28 Sep 2026 and the report step died with every test green.
       - name: Install gcovr
-        run: python -m pip install gcovr==8.6
+        run: python -m pip install -q gcovr==8.6
 
       - name: Configure
         run: |
@@ -256,7 +268,7 @@ jobs:
       # tools do not need building; gcovr reports on the instrumented sources
       # that ran either way.
       - name: Build the test binaries
-        run: cmake --build build --parallel --target soi_test_binaries
+        run: python scripts/ci-run.py build cmake --build build --parallel --target soi_test_binaries
 
       # The pr profile for the same reason as the sanitizer lanes: the extended
       # battles ran this job into its two-hour limit before gcovr ever ran.
@@ -264,7 +276,13 @@ jobs:
         env:
           SOI_TEST_PROFILE: pr
           QT_QPA_PLATFORM: offscreen
-        run: bash scripts/run-tests.sh build --gtest_brief=1
+        run: python scripts/ci-run.py tests bash scripts/run-tests.sh build --gtest_brief=1
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: coverage
 
       # Steps run under `bash -e` but not `-o pipefail`, so without this a
       # gcovr that dies still exits 0 through tee and the job publishes an

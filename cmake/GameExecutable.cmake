@@ -18,17 +18,10 @@ target_include_directories(standard_of_iron PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/
 
 # ---- QML module ----
 if(QT_VERSION_MAJOR EQUAL 6)
-    # Compile the complete resource collections into the executable. Listing a
-    # .qrc file under qt_add_qml_module(RESOURCES) only embeds the XML file; it
-    # does not register the files referenced by that collection at runtime.
-    target_sources(
-        standard_of_iron
-        PRIVATE
-            assets.qrc
-            design_resources.qrc
-            ${SOI_TRANSLATIONS_QRC}
-            ${GENERATED_CAMPAIGN_MAP_QRC}
-    )
+    # The generated collections are specific to the game. Shared artwork,
+    # including the loading screens and emblems, lives at :/assets/ in
+    # soi_resources. Listing it again under RESOURCES embeds a second copy.
+    target_sources(standard_of_iron PRIVATE ${SOI_TRANSLATIONS_QRC} ${GENERATED_CAMPAIGN_MAP_QRC})
 
     # qt6_add_qml_module writes the module's qmldir itself, and a `pragma
     # Singleton` file only becomes a singleton there when the source file carries
@@ -217,14 +210,8 @@ if(QT_VERSION_MAJOR EQUAL 6)
             assets/campaigns/second_punic_war.json
             assets/campaign_map/campaign_state.json
             assets/visuals/unit_equipment_loadouts.json
-            assets/visuals/emblems/rome.png
-            assets/visuals/emblems/cartaghe.png
-            assets/visuals/load_screen_1.png
-            assets/visuals/load_screen_2.png
-            assets/visuals/load_screen_3.png
             assets/visuals/hannibal.png
             assets/visuals/scipio.png
-            assets/visuals/standard_of_iron.png
             ${SOI_UNIT_ICON_RESOURCES}
         DEPENDENCIES
             Qt6::QuickControls2
@@ -244,6 +231,7 @@ target_link_libraries(
         Qt${QT_VERSION_MAJOR}::Sql
         $<$<TARGET_EXISTS:Qt${QT_VERSION_MAJOR}::Multimedia>:Qt${QT_VERSION_MAJOR}::Multimedia>
         ${OPENGL_LIBRARIES}
+        soi_resources
         engine_core
         render_gl
         game_systems
