@@ -26,6 +26,7 @@ namespace Game::Systems {
 class MovementSystem;
 class RouteFollowSystem;
 } // namespace Game::Systems
+#include "commander_progression.h"
 #include "component_structures.h"
 
 namespace Engine::Core {
@@ -81,6 +82,7 @@ public:
     return true;
   }
 
+  Game::Commander::Progression progression;
   std::string commander_id;
   std::string display_name;
   std::string strategic_identity;

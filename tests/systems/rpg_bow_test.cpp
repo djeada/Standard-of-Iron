@@ -677,6 +677,84 @@ TEST_F(RpgBowTest, AnArrowFliesEvenWhenTheShotHitsNothing) {
   EXPECT_GT(aimed_shot.damage, 0);
 }
 
+TEST_F(RpgBowTest, ArcheryAppliesToAimedArrowsWithoutChangingBaseDamage) {
+  world.add_system(std::make_unique<Game::Systems::ProjectileSystem>());
+  auto* commander = make_archer_commander(world, 0.0F, 0.0F);
+  auto* aim = Game::Systems::RpgCombat::sync_commander_aim(*commander, {});
+  ASSERT_NE(aim, nullptr);
+  aim->spread_degrees = 0.0F;
+  aim->shot_power = 1.0F;
+  make_enemy(world, 0.0F, 6.0F);
+  const auto shoot = [&]() {
+    return Game::Systems::RpgCombat::loose_aimed_arrow(
+               world, *commander, bow_definition())
+        .damage;
+  };
+  const int base = shoot();
+  ASSERT_GT(base, 0);
+  auto* data = commander->get_component<CommanderComponent>();
+  auto& training = data->progression;
+  training.earn(40);
+  ASSERT_TRUE(training.learn("archery"));
+  const int trained = shoot();
+  EXPECT_GT(trained, base);
+  EXPECT_EQ(shoot(), trained);
+  EXPECT_EQ(commander->get_component<AttackComponent>()->damage, 40);
+  data->fpv_controlled = false;
+  EXPECT_EQ(shoot(), base);
+}
+
+TEST_F(RpgBowTest, OnlyAimedShotsThatDealDamageEarnExperienceOnImpact) {
+  world.add_system(std::make_unique<Game::Systems::ProjectileSystem>());
+  auto* projectiles = world.get_system<Game::Systems::ProjectileSystem>();
+  auto* commander = make_archer_commander(world, 0.0F, 0.0F);
+  auto* enemy = make_enemy(world, 0.0F, 6.0F);
+  auto* unit = enemy->get_component<UnitComponent>();
+  unit->health = unit->max_health = 1200;
+  auto* data = commander->get_component<CommanderComponent>();
+  // Taking control while an RTS arrow is in flight must not claim its damage.
+  data->fpv_controlled = false;
+  projectiles->spawn_arrow({0, 1, 0},
+                           {0, 1, 6},
+                           {},
+                           20.0F,
+                           false,
+                           Game::Systems::ProjectileKind::Arrow,
+                           true,
+                           10,
+                           commander->get_id(),
+                           enemy->get_id());
+  data->fpv_controlled = true;
+  projectiles->update(&world, 1.0F);
+  EXPECT_LT(unit->health, unit->max_health);
+  EXPECT_EQ(data->progression.experience(), 0);
+
+  auto* aim = Game::Systems::RpgCombat::sync_commander_aim(*commander, {});
+  ASSERT_NE(aim, nullptr);
+  aim->spread_degrees = 0.0F;
+  aim->shot_power = 1.0F;
+  const auto shoot = [&](int damage) {
+    commander->get_component<AttackComponent>()->damage = damage;
+    const auto shot = Game::Systems::RpgCombat::loose_aimed_arrow(
+        world, *commander, bow_definition());
+    EXPECT_EQ(shot.target_id, enemy->get_id());
+    return shot.damage;
+  };
+  EXPECT_EQ(shoot(0), 0);
+  projectiles->update(&world, 1.0F);
+  EXPECT_EQ(data->progression.experience(), 0);
+  EXPECT_GT(shoot(10), 0);
+  EXPECT_EQ(data->progression.experience(), 0);
+  projectiles->update(&world, 1.0F);
+  EXPECT_EQ(data->progression.experience(), 4);
+
+  enemy->add_component<CommanderComponent>();
+  enemy->add_component<RpgHealthComponent>()->active = true;
+  EXPECT_GT(shoot(10), 0);
+  projectiles->update(&world, 1.0F);
+  EXPECT_EQ(data->progression.experience(), 8);
+}
+
 TEST_F(RpgBowTest, TheShotWaitsOnTheHeldButtonAndLeavesOnTheRelease) {
   world.add_system(std::make_unique<Game::Systems::ProjectileSystem>());
   auto* projectiles = world.get_system<Game::Systems::ProjectileSystem>();

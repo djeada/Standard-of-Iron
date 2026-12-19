@@ -4,6 +4,7 @@
 #include <cmath>
 #include <optional>
 
+#include "../../core/component_commander.h"
 #include "../../core/world.h"
 #include "../../visuals/team_colors.h"
 #include "../combat_actions/combat_action_definition.h"
@@ -38,14 +39,21 @@ auto loose_aimed_arrow(Engine::Core::World& world,
                           ? aim->shot_power
                           : Engine::Core::RpgCommanderAimComponent::k_min_shot_power;
   float const range = std::max(1.0F, attack->range) + k_bow_overshoot_range;
-  auto const sight = scatter_ray(
-      commander_aim_ray(commander, *aim), aim->spread_degrees, ++aim->shot_sequence);
+  const auto* data =
+      world.try_get<Engine::Core::CommanderComponent>(commander.get_id());
+  const auto* training =
+      data != nullptr && data->fpv_controlled ? &data->progression : nullptr;
+  const float spread = training != nullptr ? training->bow_spread(aim->spread_degrees)
+                                           : aim->spread_degrees;
+  auto const sight =
+      scatter_ray(commander_aim_ray(commander, *aim), spread, ++aim->shot_sequence);
   auto const shot = resolve_bow_shot(world, commander, *aim, sight, range);
 
-  int const damage = std::max(
-      1,
-      static_cast<int>(std::lround(static_cast<float>(attack->damage) *
-                                   definition.damage.base_multiplier * power)));
+  const float multiplier = training != nullptr ? training->archery_multiplier() : 1.0F;
+  const float scaled = static_cast<float>(attack->damage) *
+                       definition.damage.base_multiplier * power * multiplier;
+  int const damage =
+      scaled > 0.0F ? std::max(1, static_cast<int>(std::lround(scaled))) : 0;
 
   std::optional<QVector3D> target_origin;
   if (shot.hit_body) {

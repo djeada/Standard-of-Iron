@@ -80,7 +80,8 @@ auto required_shape() -> const std::vector<TableShape>& {
         "item_id",
         "mission_id",
         "equipped_slot",
-        "acquired_order"}}};
+        "acquired_order"}},
+      {"campaign_training", {"campaign_id", "experience", "learned_mask"}}};
   return shape;
 }
 // The weapons a campaign has won, one row per weapon. The key names where a
@@ -94,6 +95,13 @@ auto armoury_table_statement() -> QString {
                         "equipped_slot TEXT NOT NULL DEFAULT '', "
                         "acquired_order INTEGER NOT NULL, "
                         "PRIMARY KEY (campaign_id, item_key))");
+}
+
+auto training_table_statement() -> QString {
+  return QStringLiteral("CREATE TABLE campaign_training ("
+                        "campaign_id TEXT PRIMARY KEY NOT NULL, "
+                        "experience INTEGER NOT NULL, "
+                        "learned_mask INTEGER NOT NULL)");
 }
 
 auto schema_statements() -> QStringList {
@@ -149,7 +157,8 @@ auto schema_statements() -> QStringList {
                      "updated_at TEXT NOT NULL, "
                      "best_difficulty_rank INTEGER, "
                      "PRIMARY KEY (mission_id, mode, campaign_id))"),
-      armoury_table_statement()};
+      armoury_table_statement(),
+      training_table_statement()};
 }
 
 } // namespace
@@ -474,6 +483,17 @@ auto SaveStorage::migrate_schema(int from_version, QString* out_error) const -> 
       return false;
     }
     version = 6;
+  }
+
+  if (version < 7) {
+    QSqlQuery create_table(m_database);
+    if (!create_table.exec(training_table_statement())) {
+      return fail(out_error,
+                  QCoreApplication::translate("SaveStorage",
+                                              "Failed to add commander training"),
+                  create_table.lastError());
+    }
+    version = 7;
   }
 
   QSqlQuery set_version(m_database);

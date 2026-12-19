@@ -26,7 +26,7 @@ Item {
 
     signal inputCaptured
     signal cycleWatchTarget
-    // The open equipment panel's keys: "navigate" with a step, "equip", "drop".
+    // The open equipment panel's keys: "tab", "navigate", "equip", "drop".
     signal equipmentKey(string command, int dx, int dy)
 
     // While the equipment panel is open the keyboard is the panel's: the
@@ -35,7 +35,17 @@ Item {
     function handle_bag_key(event) {
         if (!root.pointer_owned || !root.bag_open)
             return false;
+        // A rebound bag or pickup key still belongs to the commander. In
+        // particular, it must never buy or discard the selected weapon.
+        var actions = InputBindings.actions_for_key(event.key, event.modifiers, "commander");
+        if (actions.indexOf("commander.equipment_bag") >= 0 || actions.indexOf("commander.take_weapon") >= 0)
+            return false;
         switch (event.key) {
+        case Qt.Key_PageUp:
+        case Qt.Key_PageDown:
+            if (!event.isAutoRepeat)
+                root.equipmentKey("tab", event.key === Qt.Key_PageUp ? -1 : 1, 0);
+            return true;
         case Qt.Key_Up:
             root.equipmentKey("navigate", 0, -1);
             return true;
@@ -63,7 +73,6 @@ Item {
             root.commander.close_equipment_bag();
             return true;
         }
-        var actions = InputBindings.actions_for_key(event.key, event.modifiers, "commander");
         for (var i = 0; i < actions.length; ++i) {
             switch (actions[i]) {
             case "commander.move_forward":
@@ -366,7 +375,7 @@ Item {
         }
         onWheel: function (w) {
             var notches = w.angleDelta.y / 120;
-            if (notches !== 0)
+            if (!root.bag_open && notches !== 0)
                 UiPreferences.commanderCameraDistance = UiPreferences.commanderCameraDistance - notches * root.zoom_step;
             w.accepted = true;
         }

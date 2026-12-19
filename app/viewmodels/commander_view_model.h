@@ -127,6 +127,8 @@ public:
   // goes into the pack in its place. Throws one down on the ground.
   Q_INVOKABLE void equip_item(const QString& key);
   Q_INVOKABLE void drop_item(const QString& key);
+  Q_INVOKABLE void learn_skill(const QString& id);
+  Q_INVOKABLE void buy_weapon(const QString& id);
   // Takes up the weapon lying nearest, within reach.
   Q_INVOKABLE void take_weapon();
 
@@ -237,6 +239,7 @@ private:
   [[nodiscard]] auto ignores_player_input() const -> bool;
   auto queue_action(Game::Command::CommanderAction action,
                     const QString& item_key = QString()) -> bool;
+  void queue_panel_action(Game::Command::CommanderAction action, const QString& id);
   void apply_logged_action(const Game::Command::CommanderActionRecord& record);
   void release_for_rally();
 

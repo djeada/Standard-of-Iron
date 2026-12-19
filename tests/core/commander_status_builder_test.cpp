@@ -3,12 +3,16 @@
 
 #include <cmath>
 #include <gtest/gtest.h>
+#include <memory>
 
+#include "app/commander/commander_equipment_status.h"
 #include "app/commander/commander_status_builder.h"
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
 #include "game/save/entity_codec.h"
+#include "game/session/session_context.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
+#include "game/systems/commander_loot_system.h"
 #include "game/systems/rpg_combat_system/body_wounds.h"
 #include "game/systems/rpg_combat_system/rpg_commander_damage.h"
 
@@ -67,6 +71,85 @@ auto status_with_attacker_at(float x, float z) -> QVariantMap {
 }
 
 } // namespace
+
+TEST(CommanderStatusBuilder, SkillCardsFollowTheCommandersTraining) {
+  Engine::Core::World world;
+  auto* hero = make_commander(world);
+  auto& training = hero->get_component<Engine::Core::CommanderComponent>()->progression;
+  training.earn(110);
+  const auto progress = [&](bool open) {
+    return App::Core::build_commander_equipment_status(
+               {.world = &world, .commander_id = hero->get_id(), .panel_open = open})
+        .value("progress")
+        .toMap();
+  };
+  const auto hud = progress(false);
+  EXPECT_EQ(hud.value("level").toInt(), 3);
+  EXPECT_EQ(hud.value("xp").toInt(), 10);
+  EXPECT_EQ(hud.value("total_xp").toInt(), 110);
+  EXPECT_EQ(hud.value("next_xp").toInt(), 80);
+  EXPECT_TRUE(hud.value("skills").toList().isEmpty());
+  auto skills = progress(true).value("skills").toList();
+  ASSERT_EQ(skills.size(), 6);
+  EXPECT_FALSE(skills.at(3).toMap().value("available").toBool());
+  EXPECT_EQ(skills.at(3).toMap().value("requires"), skills.at(0).toMap().value("name"));
+  ASSERT_TRUE(training.learn("blade"));
+  skills = progress(true).value("skills").toList();
+  EXPECT_TRUE(skills.at(0).toMap().value("learned").toBool());
+  EXPECT_TRUE(skills.at(3).toMap().value("available").toBool());
+  EXPECT_TRUE(skills.at(3).toMap().value("requires").toString().isEmpty());
+}
+
+TEST(CommanderStatusBuilder, ClosedPackSkipsComparisonsAndShopMatchesThePack) {
+  using Game::Systems::CommanderLootSystem;
+  Game::Session::SessionContext session;
+  Game::Session::ScopedSession active{session};
+  auto& world = session.world();
+  auto* hero = make_commander(world);
+  const auto id = hero->get_id();
+  world.add_system(std::make_unique<CommanderLootSystem>(
+      CommanderLootSystem::Services{.owners = session.owners(), .match_seed = {}}));
+  auto* loot = world.get_system<CommanderLootSystem>();
+  ASSERT_TRUE(loot->grant(world, 1, "gallic_longsword", "test/sword"));
+  auto* stall = world.create_entity();
+  auto* seller = stall->add_component<Engine::Core::UnitComponent>();
+  seller->owner_id = 1;
+  seller->spawn_type = Game::Units::SpawnType::Marketplace;
+  stall->add_component<Engine::Core::BuildingComponent>();
+  stall->add_component<Engine::Core::TransformComponent>(4.0F, 0.0F, 0.0F);
+  const auto status = [&](bool open) {
+    return App::Core::build_commander_equipment_status(
+        {.world = &world, .commander_id = id, .panel_open = open});
+  };
+  const auto hud = status(false);
+  EXPECT_TRUE(hud.value("slots").toList().isEmpty());
+  EXPECT_TRUE(hud.value("bag").toList().isEmpty());
+  EXPECT_EQ(hud.value("unseen").toInt(), 1);
+  EXPECT_EQ(hud.value("count").toInt(), 1);
+  EXPECT_TRUE(hud.value("market").toMap().value("in_reach").toBool());
+  EXPECT_TRUE(hud.value("market").toMap().value("offers").toList().isEmpty());
+
+  const auto panel = status(true);
+  ASSERT_EQ(panel.value("bag").toList().size(), 1);
+  const auto offers = panel.value("market").toMap().value("offers").toList();
+  ASSERT_EQ(offers.size(), 3);
+  const auto sword = offers.first().toMap();
+  EXPECT_TRUE(sword.value("owned").toBool());
+  const auto stats = sword.value("stats").toList();
+  ASSERT_GE(stats.size(), 3);
+  EXPECT_EQ(stats, panel.value("bag").toList().first().toMap().value("stats").toList());
+  EXPECT_EQ(stats.first().toMap().value("key").toString(), QStringLiteral("damage"));
+  auto& training = hero->get_component<Engine::Core::CommanderComponent>()->progression;
+  training.earn(40);
+  ASSERT_TRUE(training.learn("blade"));
+  const auto trained =
+      status(true).value("bag").toList().first().toMap().value("stats").toList();
+  ASSERT_GE(trained.size(), 3);
+  EXPECT_EQ(
+      trained.first().toMap().value("value").toInt(),
+      std::lround(static_cast<float>(stats.first().toMap().value("value").toInt()) *
+                  1.1F));
+}
 
 TEST(CommanderStatusBuilder, AnAttackerOnTheRightLightsTheRightHandPip) {
   auto const status = status_with_attacker_at(-3.0F, 1.5F);

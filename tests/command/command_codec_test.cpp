@@ -577,6 +577,7 @@ TEST(ReplayTest, SeeksWithTwoCommandersUnderIndependentDirectControl) {
     commander->add_component<MovementComponent>();
   }
 
+  session.world().try_get<CommanderComponent>(first)->progression.earn(40);
   QTemporaryDir temp;
   ASSERT_TRUE(temp.isValid());
   const auto path = temp.filePath("commander-checkpoint.soireplay");
@@ -602,6 +603,11 @@ TEST(ReplayTest, SeeksWithTwoCommandersUnderIndependentDirectControl) {
   };
   action(1, 1, CommanderAction::EnterControl);
   action(1, 3, CommanderAction::EnterControl);
+  log.append(1,
+             Source::LocalPlayer,
+             1,
+             CommanderActionRecord{.action = CommanderAction::LearnSkill,
+                                   .item_key = "guard"});
   frame(1, 1, second, true);
   frame(1, 1, first, false);
   frame(1, 3, second, false);
@@ -618,6 +624,8 @@ TEST(ReplayTest, SeeksWithTwoCommandersUnderIndependentDirectControl) {
   };
   ASSERT_EQ(advance(), 1);
   EXPECT_TRUE(session.world().try_get<CommanderComponent>(first)->fpv_controlled);
+  EXPECT_TRUE(session.world().try_get<CommanderComponent>(first)->progression.knows(
+      Game::Commander::Skill::Guard));
   EXPECT_TRUE(session.world().try_get<CommanderComponent>(second)->fpv_controlled);
   EXPECT_FALSE(session.world().try_get<CommanderComponent>(second)->dodge_active);
   ASSERT_EQ(advance(), 1);
@@ -638,6 +646,9 @@ TEST(ReplayTest, SeeksWithTwoCommandersUnderIndependentDirectControl) {
   ASSERT_EQ(Game::Save::seek_replay(restored.session, 3), 2U);
   EXPECT_FALSE(restored.session.local_owner());
   EXPECT_EQ(restored.session.human_owners(), (std::vector<int>{1, 3}));
+  EXPECT_TRUE(
+      restored.session.world().try_get<CommanderComponent>(first)->progression.knows(
+          Game::Commander::Skill::Guard));
   EXPECT_FALSE(
       restored.session.world().try_get<CommanderComponent>(second)->fpv_controlled);
   ASSERT_EQ(restored.session.advance_from_log(10), 1);
@@ -989,6 +1000,19 @@ TEST(ReplayTest, RefusesAnOlderReplayFormat) {
   QString error;
   EXPECT_FALSE(Game::Command::ReplayFile::load(path, &error).has_value());
   EXPECT_FALSE(error.isEmpty());
+}
+
+TEST(CommanderInputRecordTest, TrainingAndTradingRequireAnId) {
+  using namespace Game::Command;
+  for (auto action : {CommanderAction::LearnSkill, CommanderAction::BuyWeapon}) {
+    CommanderActionRecord record{.action = action};
+    EXPECT_FALSE(commander_action_from_json(to_json(record)));
+    record.item_key = action == CommanderAction::LearnSkill ? "guard" : "gallic_gaesum";
+    const auto decoded = commander_action_from_json(to_json(record));
+    ASSERT_TRUE(decoded);
+    EXPECT_EQ(decoded->action, action);
+    EXPECT_EQ(decoded->item_key, record.item_key);
+  }
 }
 
 TEST(CommanderInputRecordTest, WeaponActionsCarryTheirKeyAndTakeMayLeaveItOut) {

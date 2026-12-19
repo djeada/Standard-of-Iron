@@ -5,11 +5,13 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSqlDatabase>
 #include <QStandardPaths>
 #include <QString>
 #include <QTemporaryDir>
 
 #include <gtest/gtest.h>
+#include <thread>
 
 #include "core/component_core.h"
 #include "core/entity.h"
@@ -103,6 +105,33 @@ protected:
 };
 
 QString SaveLoadServiceTest::s_saved_application_name;
+
+TEST_F(SaveLoadServiceTest, SimulationVictoryBanksTrainingOnItsOwnConnection) {
+  // Keep the UI connection in a transaction. The simulation should still
+  // be able to commit a victory, independent of that transaction's fate.
+  QSqlDatabase ui;
+  for (const auto& name : QSqlDatabase::connectionNames()) {
+    const auto connection = QSqlDatabase::database(name, false);
+    if (connection.databaseName() == SaveLoadService::database_path()) {
+      ui = connection;
+      break;
+    }
+  }
+  ASSERT_TRUE(ui.transaction());
+  const QString campaign = QStringLiteral("second_punic_war");
+  QString error;
+  bool banked = false;
+  std::thread simulation([&] {
+    banked = service->bank_campaign_weapons(campaign, {}, {}, &error, {}, {100, 9});
+  });
+  simulation.join();
+  ASSERT_TRUE(ui.rollback());
+  ASSERT_TRUE(banked) << error.toStdString();
+  const auto saved = service->load_campaign_training(campaign, &error);
+  ASSERT_TRUE(saved.has_value()) << error.toStdString();
+  EXPECT_EQ(saved->experience, 100);
+  EXPECT_EQ(saved->learned_mask, 9);
+}
 
 TEST_F(SaveLoadServiceTest, BackgroundSaveReportsProgressAndCompletes) {
   int progress_events = 0;

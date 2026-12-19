@@ -5,6 +5,8 @@
 #include <QString>
 #include <QVariant>
 
+#include <bit>
+#include <optional>
 #include <vector>
 
 #include "save_sql.h"
@@ -17,7 +19,39 @@ namespace {
 using SaveSql::fail;
 using SaveSql::TransactionGuard;
 
+// Two saves can spend the same point differently. Keep one valid build intact.
+auto improves(CampaignTraining next, CampaignTraining banked) -> bool {
+  if (next.experience != banked.experience) {
+    return next.experience > banked.experience;
+  }
+  return std::popcount(static_cast<unsigned>(next.learned_mask)) >
+         std::popcount(static_cast<unsigned>(banked.learned_mask));
+}
+
 } // namespace
+
+auto SaveStorage::load_campaign_training(const QString& campaign_id, QString* out_error)
+    const -> std::optional<CampaignTraining> {
+  if (campaign_id.isEmpty() || !initialize(out_error)) {
+    return std::nullopt;
+  }
+  QSqlQuery query(m_database);
+  query.prepare(QStringLiteral("SELECT experience, learned_mask FROM campaign_training "
+                               "WHERE campaign_id = :campaign_id"));
+  query.bindValue(QStringLiteral(":campaign_id"), campaign_id);
+  if (!query.exec()) {
+    fail(
+        out_error,
+        QCoreApplication::translate("SaveStorage", "Failed to read commander training"),
+        query.lastError());
+    return std::nullopt;
+  }
+  if (!query.next()) {
+    return CampaignTraining{};
+  }
+  return CampaignTraining{.experience = query.value(0).toInt(),
+                          .learned_mask = query.value(1).toInt()};
+}
 
 auto SaveStorage::load_campaign_armoury(const QString& campaign_id, QString* out_error)
     const -> std::vector<CampaignWeapon> {
@@ -50,7 +84,8 @@ auto SaveStorage::bank_campaign_weapons(const QString& campaign_id,
                                         const std::vector<CampaignWeapon>& won,
                                         const std::vector<CampaignWeapon>& held,
                                         QString* out_error,
-                                        const QStringList& dropped) -> bool {
+                                        const QStringList& dropped,
+                                        CampaignTraining training) -> bool {
   if (campaign_id.isEmpty()) {
     return false;
   }
@@ -60,6 +95,30 @@ auto SaveStorage::bank_campaign_weapons(const QString& campaign_id,
   TransactionGuard transaction(m_database);
   if (!transaction.begin(out_error)) {
     return false;
+  }
+
+  if (training.experience > 0) {
+    const auto banked = load_campaign_training(campaign_id, out_error);
+    if (!banked) {
+      return false;
+    }
+    if (improves(training, *banked)) {
+      QSqlQuery update(m_database);
+      update.prepare(QStringLiteral(
+          "INSERT INTO campaign_training (campaign_id, experience, learned_mask) "
+          "VALUES (:campaign_id, :experience, :learned_mask) "
+          "ON CONFLICT(campaign_id) DO UPDATE SET "
+          "experience = excluded.experience, learned_mask = excluded.learned_mask"));
+      update.bindValue(QStringLiteral(":campaign_id"), campaign_id);
+      update.bindValue(QStringLiteral(":experience"), training.experience);
+      update.bindValue(QStringLiteral(":learned_mask"), training.learned_mask);
+      if (!update.exec()) {
+        return fail(out_error,
+                    QCoreApplication::translate("SaveStorage",
+                                                "Failed to bank commander training"),
+                    update.lastError());
+      }
+    }
   }
 
   int next_order = 0;

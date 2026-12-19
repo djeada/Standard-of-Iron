@@ -1105,6 +1105,70 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Not their favoured weapon: no %1% mastery bonus.</source>
         <translation>ليس السلاح المفضَّل: دون مكافأة الإتقان %1%.</translation>
     </message>
+    <message>
+        <source>Close combat</source>
+        <translation>القتال القريب</translation>
+    </message>
+    <message>
+        <source>Shield drill</source>
+        <translation>تدريب الترس</translation>
+    </message>
+    <message>
+        <source>Archery</source>
+        <translation>الرماية</translation>
+    </message>
+    <message>
+        <source>Riposte</source>
+        <translation>الضربة المضادة</translation>
+    </message>
+    <message>
+        <source>Endurance</source>
+        <translation>التحمّل</translation>
+    </message>
+    <message>
+        <source>Steady aim</source>
+        <translation>ثبات التصويب</translation>
+    </message>
+    <message>
+        <source>Melee strikes deal 10% more damage.</source>
+        <translation>تزداد أضرار ضربات القتال القريب بنسبة 10%.</translation>
+    </message>
+    <message>
+        <source>Blocking adds 20% less posture.</source>
+        <translation>يقلّ تراكم إجهاد الوقفة عند الصدّ بنسبة 20%.</translation>
+    </message>
+    <message>
+        <source>Aimed arrows deal 10% more damage.</source>
+        <translation>تزداد أضرار السهام المصوّبة بنسبة 10%.</translation>
+    </message>
+    <message>
+        <source>After a perfect guard, gain 0.5 s to counter.</source>
+        <translation>يمنحك الصدّ المتقن نصف ثانية إضافية للردّ.</translation>
+    </message>
+    <message>
+        <source>Second Wind restores 20 extra stamina.</source>
+        <translation>تستعيد 20 نقطة تحمّل إضافية عند استخدام «النَّفَس الثاني».</translation>
+    </message>
+    <message>
+        <source>Reduce arrow spread by 35%.</source>
+        <translation>يقلّ تشتّت السهام بنسبة 35%.</translation>
+    </message>
+    <message>
+        <source>Hanno the outfitter</source>
+        <translation>حنّون تاجر العتاد</translation>
+    </message>
+    <message>
+        <source>Lucius the armourer</source>
+        <translation>لوسيوس صانع السلاح</translation>
+    </message>
+    <message>
+        <source>The last ship from Iberia brought these blades. Feel the weight at the tip.</source>
+        <translation>حملت آخر سفينة من إيبيريا هذه النصال. تحسّس ثقل النصل عند طرفه.</translation>
+    </message>
+    <message>
+        <source>Try the balance, commander. The Gauls put their reach to good use.</source>
+        <translation>جرّب توازنه يا قائد. يُحسن الغاليّون استغلال طول سيوفهم.</translation>
+    </message>
 </context>
 <context>
     <name>CommanderInputLayer</name>
@@ -15089,6 +15153,134 @@ Right-click to cancel.</source>
         <source>Objective</source>
         <translation>الهدف</translation>
     </message>
+    <message>
+        <source>Emporium quay</source>
+        <translation>رصيف الإمبوريوم</translation>
+    </message>
+    <message>
+        <source>Porta Navalis</source>
+        <translation>بورتا نافاليس</translation>
+    </message>
+    <message>
+        <source>Forum Boarium</source>
+        <translation>فوروم بواريوم</translation>
+    </message>
+    <message>
+        <source>Forum Romanum</source>
+        <translation>المنتدى الروماني</translation>
+    </message>
+    <message>
+        <source>Imperial Fora</source>
+        <translation>المنتديات الإمبراطورية</translation>
+    </message>
+    <message>
+        <source>Colosseum · West tunnel</source>
+        <translation>الكولوسيوم · النفق الغربي</translation>
+    </message>
+    <message>
+        <source>Colosseum · East tunnel</source>
+        <translation>الكولوسيوم · النفق الشرقي</translation>
+    </message>
+    <message>
+        <source>Colosseum · North tunnel</source>
+        <translation>الكولوسيوم · النفق الشمالي</translation>
+    </message>
+    <message>
+        <source>Colosseum · South tunnel</source>
+        <translation>الكولوسيوم · النفق الجنوبي</translation>
+    </message>
+    <message>
+        <source>Colosseum</source>
+        <translation>الكولوسيوم</translation>
+    </message>
+    <message>
+        <source>Capitoline precinct</source>
+        <translation>حيّ الكابيتول</translation>
+    </message>
+    <message>
+        <source>Circus drill ground</source>
+        <translation>ساحة التدريب في ميدان السباق</translation>
+    </message>
+    <message>
+        <source>Legion camp</source>
+        <translation>معسكر الفيلق</translation>
+    </message>
+    <message>
+        <source>Castra garrison</source>
+        <translation>حامية كاسترا</translation>
+    </message>
+    <message>
+        <source>Gardens of Sallust</source>
+        <translation>حدائق سالوست</translation>
+    </message>
+    <message>
+        <source>Gardens of Maecenas</source>
+        <translation>حدائق مايكيناس</translation>
+    </message>
+    <message>
+        <source>Gardens of Lucullus</source>
+        <translation>حدائق لوكولوس</translation>
+    </message>
+    <message>
+        <source>Palatine gardens</source>
+        <translation>حدائق البالاتين</translation>
+    </message>
+    <message>
+        <source>Gardens of Caesar</source>
+        <translation>حدائق قيصر</translation>
+    </message>
+    <message>
+        <source>Port of Ostia</source>
+        <translation>ميناء أوستيا</translation>
+    </message>
+    <message>
+        <source>Merchant harbour</source>
+        <translation>الميناء التجاري</translation>
+    </message>
+    <message>
+        <source>Cothon harbour</source>
+        <translation>ميناء الكوثون</translation>
+    </message>
+    <message>
+        <source>Agora of Carthage</source>
+        <translation>ساحة قرطاج</translation>
+    </message>
+    <message>
+        <source>Bazaar of Carthage</source>
+        <translation>سوق قرطاج</translation>
+    </message>
+    <message>
+        <source>Elephant yard</source>
+        <translation>حظيرة الفيلة</translation>
+    </message>
+    <message>
+        <source>Byrsa</source>
+        <translation>بيرصا</translation>
+    </message>
+    <message>
+        <source>Tophet</source>
+        <translation>التوفِت</translation>
+    </message>
+    <message>
+        <source>Megara oasis</source>
+        <translation>واحة ميغارا</translation>
+    </message>
+    <message>
+        <source>Garden of Tanit</source>
+        <translation>حديقة تانيت</translation>
+    </message>
+    <message>
+        <source>Water gardens of Megara</source>
+        <translation>حدائق ميغارا المائية</translation>
+    </message>
+    <message>
+        <source>Isthmus garrison</source>
+        <translation>حامية البرزخ</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>التاجر</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>
@@ -15103,10 +15295,6 @@ Right-click to cancel.</source>
     <message>
         <source>Left on the ground: %1</source>
         <translation>تُرك على الأرض: %1</translation>
-    </message>
-    <message>
-        <source>EQUIPMENT</source>
-        <translation>العتاد</translation>
     </message>
     <message>
         <source>Pack full %1 / %2</source>
@@ -15179,6 +15367,38 @@ Right-click to cancel.</source>
     <message>
         <source>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</source>
         <translation>‏Enter للتجهيز · Del أو النقر الأيمن أو ✕ للإسقاط · [%1] للالتقاط من الأرض</translation>
+    </message>
+    <message>
+        <source>Added to pack · %1</source>
+        <translation>أُضيف إلى الحقيبة · %1</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>العتاد</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>التاجر</translation>
+    </message>
+    <message>
+        <source>Skills +%1</source>
+        <translation>المهارات +%1</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation>المهارات</translation>
+    </message>
+    <message>
+        <source>PgUp / PgDn switch pages</source>
+        <translation>PgUp / PgDn لتبديل الصفحات</translation>
+    </message>
+    <message>
+        <source>Arrows select · Enter spends one skill point</source>
+        <translation>الأسهم للاختيار · Enter لإنفاق نقطة مهارة</translation>
+    </message>
+    <message>
+        <source>Arrows select · Enter buys a weapon for your pack</source>
+        <translation>الأسهم للاختيار · Enter لشراء سلاح ووضعه في الحقيبة</translation>
     </message>
 </context>
 <context>
@@ -15417,6 +15637,93 @@ Right-click to cancel.</source>
     <message>
         <source>Ready</source>
         <translation>جاهز</translation>
+    </message>
+    <message>
+        <source>[%1] Merchant  ·  %2</source>
+        <translation>[%1] التاجر  ·  %2</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation>المستوى %1</translation>
+    </message>
+    <message>
+        <source>[%1] Skills +%2</source>
+        <translation>[%1] المهارات +%2</translation>
+    </message>
+    <message>
+        <source>LEVEL %1  ·  SKILL POINT EARNED</source>
+        <translation>المستوى %1  ·  حصلت على نقطة مهارة</translation>
+    </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 خبرة</translation>
+    </message>
+</context>
+<context>
+    <name>RpgSkillsAndMarket</name>
+    <message>
+        <source>Learned</source>
+        <translation>تمّ التعلّم</translation>
+    </message>
+    <message>
+        <source>Learn · 1 point</source>
+        <translation>تعلّم · نقطة واحدة</translation>
+    </message>
+    <message>
+        <source>Requires %1</source>
+        <translation>يتطلّب %1</translation>
+    </message>
+    <message>
+        <source>Need 1 point</source>
+        <translation>تحتاج إلى نقطة</translation>
+    </message>
+    <message>
+        <source>Claimed</source>
+        <translation>تمّ الحصول عليه</translation>
+    </message>
+    <message>
+        <source>Pack full · %1 gold</source>
+        <translation>الحقيبة ممتلئة · %1 ذهب</translation>
+    </message>
+    <message>
+        <source>Buy · %1 gold</source>
+        <translation>شراء · %1 ذهب</translation>
+    </message>
+    <message>
+        <source>Need %1 gold</source>
+        <translation>تحتاج إلى %1 ذهب</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>التاجر</translation>
+    </message>
+    <message>
+        <source>Level %1  ·  %2 / %3 XP</source>
+        <translation>المستوى %1  ·  %2 / %3 خبرة</translation>
+    </message>
+    <message>
+        <source>Level %1  ·  Mastery</source>
+        <translation>المستوى %1  ·  إتقان</translation>
+    </message>
+    <message>
+        <source>Treasury  ·  %1 gold</source>
+        <translation>الخزينة  ·  %1 ذهب</translation>
+    </message>
+    <message>
+        <source>Skill points  ·  %1</source>
+        <translation>نقاط المهارة  ·  %1</translation>
+    </message>
+    <message>
+        <source>Earn XP in combat. Each level gives one point. Learn the first skill in a branch to unlock the second.</source>
+        <translation>اكتسب الخبرة في القتال. يمنحك كل مستوى نقطة مهارة. تعلّم المهارة الأولى في أي فرع لتفتح الثانية.</translation>
+    </message>
+    <message>
+        <source>Walk closer to trade  ·  %1 m away</source>
+        <translation>اقترب للتجارة  ·  المسافة %1 م</translation>
+    </message>
+    <message>
+        <source>You need a marketplace on your side to trade.</source>
+        <translation>تحتاج إلى سوق يملكه جيشك لتتمكّن من التجارة.</translation>
     </message>
 </context>
 <context>
@@ -15918,6 +16225,18 @@ Right-click to cancel.</source>
     <message>
         <source>Failed to remove a weapon from the campaign armoury</source>
         <translation>تعذّرت إزالة سلاح من مستودع أسلحة الحملة</translation>
+    </message>
+    <message>
+        <source>Failed to read commander training</source>
+        <translation>تعذّرت قراءة بيانات تدريب القائد</translation>
+    </message>
+    <message>
+        <source>Failed to bank commander training</source>
+        <translation>تعذّر حفظ بيانات تدريب القائد</translation>
+    </message>
+    <message>
+        <source>Failed to add commander training</source>
+        <translation>تعذّرت إضافة بيانات تدريب القائد</translation>
     </message>
 </context>
 <context>

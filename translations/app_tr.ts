@@ -1105,6 +1105,70 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Not their favoured weapon: no %1% mastery bonus.</source>
         <translation>Gözde silahı değil: ustalık bonusu (%1%) yok.</translation>
     </message>
+    <message>
+        <source>Close combat</source>
+        <translation>Yakın dövüş</translation>
+    </message>
+    <message>
+        <source>Shield drill</source>
+        <translation>Kalkan talimi</translation>
+    </message>
+    <message>
+        <source>Archery</source>
+        <translation>Okçuluk</translation>
+    </message>
+    <message>
+        <source>Riposte</source>
+        <translation>Karşı vuruş</translation>
+    </message>
+    <message>
+        <source>Endurance</source>
+        <translation>Dayanıklılık</translation>
+    </message>
+    <message>
+        <source>Steady aim</source>
+        <translation>Sabit nişan</translation>
+    </message>
+    <message>
+        <source>Melee strikes deal 10% more damage.</source>
+        <translation>Yakın dövüş vuruşları yüzde 10 daha fazla hasar verir.</translation>
+    </message>
+    <message>
+        <source>Blocking adds 20% less posture.</source>
+        <translation>Blok sırasında duruş yükü yüzde 20 daha az artar.</translation>
+    </message>
+    <message>
+        <source>Aimed arrows deal 10% more damage.</source>
+        <translation>Nişan alarak attığın oklar yüzde 10 daha fazla hasar verir.</translation>
+    </message>
+    <message>
+        <source>After a perfect guard, gain 0.5 s to counter.</source>
+        <translation>Kusursuz bloktan sonra karşı saldırı için 0,5 sn ek süre kazanırsın.</translation>
+    </message>
+    <message>
+        <source>Second Wind restores 20 extra stamina.</source>
+        <translation>İkinci Nefes fazladan 20 dayanıklılık yeniler.</translation>
+    </message>
+    <message>
+        <source>Reduce arrow spread by 35%.</source>
+        <translation>Okların saçılması yüzde 35 azalır.</translation>
+    </message>
+    <message>
+        <source>Hanno the outfitter</source>
+        <translation>Teçhizatçı Hanno</translation>
+    </message>
+    <message>
+        <source>Lucius the armourer</source>
+        <translation>Silah ustası Lucius</translation>
+    </message>
+    <message>
+        <source>The last ship from Iberia brought these blades. Feel the weight at the tip.</source>
+        <translation>İberya&apos;dan gelen son gemi bu kılıçları getirdi. Uçlarındaki ağırlığı hisset.</translation>
+    </message>
+    <message>
+        <source>Try the balance, commander. The Gauls put their reach to good use.</source>
+        <translation>Dengesini dene komutanım. Galyalılar kılıçlarının uzunluğunu iyi kullanır.</translation>
+    </message>
 </context>
 <context>
     <name>CommanderInputLayer</name>
@@ -15054,6 +15118,134 @@ Right-click to cancel.</source>
         <source>Objective</source>
         <translation>Hedef</translation>
     </message>
+    <message>
+        <source>Emporium quay</source>
+        <translation>Emporium Rıhtımı</translation>
+    </message>
+    <message>
+        <source>Porta Navalis</source>
+        <translation>Porta Navalis</translation>
+    </message>
+    <message>
+        <source>Forum Boarium</source>
+        <translation>Forum Boarium</translation>
+    </message>
+    <message>
+        <source>Forum Romanum</source>
+        <translation>Roma Forumu</translation>
+    </message>
+    <message>
+        <source>Imperial Fora</source>
+        <translation>İmparatorluk Forumları</translation>
+    </message>
+    <message>
+        <source>Colosseum · West tunnel</source>
+        <translation>Kolezyum · Batı tüneli</translation>
+    </message>
+    <message>
+        <source>Colosseum · East tunnel</source>
+        <translation>Kolezyum · Doğu tüneli</translation>
+    </message>
+    <message>
+        <source>Colosseum · North tunnel</source>
+        <translation>Kolezyum · Kuzey tüneli</translation>
+    </message>
+    <message>
+        <source>Colosseum · South tunnel</source>
+        <translation>Kolezyum · Güney tüneli</translation>
+    </message>
+    <message>
+        <source>Colosseum</source>
+        <translation>Kolezyum</translation>
+    </message>
+    <message>
+        <source>Capitoline precinct</source>
+        <translation>Capitolium Bölgesi</translation>
+    </message>
+    <message>
+        <source>Circus drill ground</source>
+        <translation>Hipodrom talim alanı</translation>
+    </message>
+    <message>
+        <source>Legion camp</source>
+        <translation>Lejyon ordugâhı</translation>
+    </message>
+    <message>
+        <source>Castra garrison</source>
+        <translation>Castra garnizonu</translation>
+    </message>
+    <message>
+        <source>Gardens of Sallust</source>
+        <translation>Sallustius Bahçeleri</translation>
+    </message>
+    <message>
+        <source>Gardens of Maecenas</source>
+        <translation>Maecenas Bahçeleri</translation>
+    </message>
+    <message>
+        <source>Gardens of Lucullus</source>
+        <translation>Lucullus Bahçeleri</translation>
+    </message>
+    <message>
+        <source>Palatine gardens</source>
+        <translation>Palatin Bahçeleri</translation>
+    </message>
+    <message>
+        <source>Gardens of Caesar</source>
+        <translation>Sezar&apos;ın Bahçeleri</translation>
+    </message>
+    <message>
+        <source>Port of Ostia</source>
+        <translation>Ostia Limanı</translation>
+    </message>
+    <message>
+        <source>Merchant harbour</source>
+        <translation>Ticaret limanı</translation>
+    </message>
+    <message>
+        <source>Cothon harbour</source>
+        <translation>Kothon Limanı</translation>
+    </message>
+    <message>
+        <source>Agora of Carthage</source>
+        <translation>Kartaca Agorası</translation>
+    </message>
+    <message>
+        <source>Bazaar of Carthage</source>
+        <translation>Kartaca Çarşısı</translation>
+    </message>
+    <message>
+        <source>Elephant yard</source>
+        <translation>Fil avlusu</translation>
+    </message>
+    <message>
+        <source>Byrsa</source>
+        <translation>Byrsa</translation>
+    </message>
+    <message>
+        <source>Tophet</source>
+        <translation>Tofet</translation>
+    </message>
+    <message>
+        <source>Megara oasis</source>
+        <translation>Megara Vahası</translation>
+    </message>
+    <message>
+        <source>Garden of Tanit</source>
+        <translation>Tanit Bahçesi</translation>
+    </message>
+    <message>
+        <source>Water gardens of Megara</source>
+        <translation>Megara Su Bahçeleri</translation>
+    </message>
+    <message>
+        <source>Isthmus garrison</source>
+        <translation>Kıstak garnizonu</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Tüccar</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>
@@ -15068,10 +15260,6 @@ Right-click to cancel.</source>
     <message>
         <source>Left on the ground: %1</source>
         <translation>Yere bırakıldı: %1</translation>
-    </message>
-    <message>
-        <source>EQUIPMENT</source>
-        <translation>TEÇHİZAT</translation>
     </message>
     <message>
         <source>Pack full %1 / %2</source>
@@ -15144,6 +15332,38 @@ Right-click to cancel.</source>
     <message>
         <source>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</source>
         <translation>Enter kuşanır · Del, sağ tık veya ✕ bırakır · [%1] yerden alır</translation>
+    </message>
+    <message>
+        <source>Added to pack · %1</source>
+        <translation>Çantaya eklendi · %1</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Teçhizat</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Tüccar</translation>
+    </message>
+    <message>
+        <source>Skills +%1</source>
+        <translation>Beceriler +%1</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation>Beceriler</translation>
+    </message>
+    <message>
+        <source>PgUp / PgDn switch pages</source>
+        <translation>PgUp / PgDn ile sayfa değiştir</translation>
+    </message>
+    <message>
+        <source>Arrows select · Enter spends one skill point</source>
+        <translation>Ok tuşlarıyla seç · Enter ile bir beceri puanı harca</translation>
+    </message>
+    <message>
+        <source>Arrows select · Enter buys a weapon for your pack</source>
+        <translation>Ok tuşlarıyla seç · Enter ile çantana silah satın al</translation>
     </message>
 </context>
 <context>
@@ -15382,6 +15602,93 @@ Right-click to cancel.</source>
     <message>
         <source>Ready</source>
         <translation>Hazır</translation>
+    </message>
+    <message>
+        <source>[%1] Merchant  ·  %2</source>
+        <translation>[%1] Tüccar  ·  %2</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation>Seviye %1</translation>
+    </message>
+    <message>
+        <source>[%1] Skills +%2</source>
+        <translation>[%1] Beceriler +%2</translation>
+    </message>
+    <message>
+        <source>LEVEL %1  ·  SKILL POINT EARNED</source>
+        <translation>SEVİYE %1  ·  BECERİ PUANI KAZANDIN</translation>
+    </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 TP</translation>
+    </message>
+</context>
+<context>
+    <name>RpgSkillsAndMarket</name>
+    <message>
+        <source>Learned</source>
+        <translation>Öğrenildi</translation>
+    </message>
+    <message>
+        <source>Learn · 1 point</source>
+        <translation>Öğren · 1 puan</translation>
+    </message>
+    <message>
+        <source>Requires %1</source>
+        <translation>Gereken beceri · %1</translation>
+    </message>
+    <message>
+        <source>Need 1 point</source>
+        <translation>1 puan gerekli</translation>
+    </message>
+    <message>
+        <source>Claimed</source>
+        <translation>Alındı</translation>
+    </message>
+    <message>
+        <source>Pack full · %1 gold</source>
+        <translation>Çanta dolu · %1 altın</translation>
+    </message>
+    <message>
+        <source>Buy · %1 gold</source>
+        <translation>Satın al · %1 altın</translation>
+    </message>
+    <message>
+        <source>Need %1 gold</source>
+        <translation>%1 altın gerekli</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Tüccar</translation>
+    </message>
+    <message>
+        <source>Level %1  ·  %2 / %3 XP</source>
+        <translation>Seviye %1  ·  %2 / %3 TP</translation>
+    </message>
+    <message>
+        <source>Level %1  ·  Mastery</source>
+        <translation>Seviye %1  ·  Ustalık</translation>
+    </message>
+    <message>
+        <source>Treasury  ·  %1 gold</source>
+        <translation>Hazine  ·  %1 altın</translation>
+    </message>
+    <message>
+        <source>Skill points  ·  %1</source>
+        <translation>Beceri puanı  ·  %1</translation>
+    </message>
+    <message>
+        <source>Earn XP in combat. Each level gives one point. Learn the first skill in a branch to unlock the second.</source>
+        <translation>Savaşarak tecrübe puanı kazan. Her seviyede bir beceri puanı alırsın. Bir dalın ikinci becerisini açmak için önce ilkini öğren.</translation>
+    </message>
+    <message>
+        <source>Walk closer to trade  ·  %1 m away</source>
+        <translation>Ticaret için yaklaş  ·  %1 m uzakta</translation>
+    </message>
+    <message>
+        <source>You need a marketplace on your side to trade.</source>
+        <translation>Ticaret için tarafına ait bir pazar yeri gerekli.</translation>
     </message>
 </context>
 <context>
@@ -15878,6 +16185,18 @@ Right-click to cancel.</source>
     <message>
         <source>Failed to remove a weapon from the campaign armoury</source>
         <translation>Sefer cephaneliğinden bir silah çıkarılamadı</translation>
+    </message>
+    <message>
+        <source>Failed to read commander training</source>
+        <translation>Komutanın eğitim bilgileri okunamadı</translation>
+    </message>
+    <message>
+        <source>Failed to bank commander training</source>
+        <translation>Komutanın eğitim bilgileri kaydedilemedi</translation>
+    </message>
+    <message>
+        <source>Failed to add commander training</source>
+        <translation>Komutanın eğitim bilgileri eklenemedi</translation>
     </message>
 </context>
 <context>

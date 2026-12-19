@@ -9,6 +9,7 @@
 #include <QJsonParseError>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QThread>
 
 #include <algorithm>
 #include <chrono>
@@ -751,18 +752,40 @@ auto SaveLoadService::load_campaign_armoury(const QString& campaign_id,
   return m_storage->load_campaign_armoury(campaign_id, out_error);
 }
 
+auto SaveLoadService::load_campaign_training(const QString& campaign_id,
+                                             QString* out_error) const
+    -> std::optional<CampaignTraining> {
+  if (!m_storage) {
+    if (out_error != nullptr) {
+      *out_error = SaveLoadService::tr("Save storage unavailable");
+    }
+    return std::nullopt;
+  }
+  return m_storage->load_campaign_training(campaign_id, out_error);
+}
+
 auto SaveLoadService::bank_campaign_weapons(const QString& campaign_id,
                                             const std::vector<CampaignWeapon>& won,
                                             const std::vector<CampaignWeapon>& held,
                                             QString* out_error,
-                                            const QStringList& dropped) -> bool {
+                                            const QStringList& dropped,
+                                            CampaignTraining training) -> bool {
   if (!m_storage) {
     if (out_error != nullptr) {
       *out_error = SaveLoadService::tr("Save storage unavailable");
     }
     return false;
   }
-  return m_storage->bank_campaign_weapons(campaign_id, won, held, out_error, dropped);
+  // The victory callback runs on the simulation thread. A Qt SQL connection
+  // belongs to the thread that opened it, so bank synchronously on a separate
+  // connection before the player can launch the next mission.
+  if (QThread::currentThread() != thread()) {
+    SaveStorage storage(database_path());
+    return storage.bank_campaign_weapons(
+        campaign_id, won, held, out_error, dropped, training);
+  }
+  return m_storage->bank_campaign_weapons(
+      campaign_id, won, held, out_error, dropped, training);
 }
 
 } // namespace Game::Systems

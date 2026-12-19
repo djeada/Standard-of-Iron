@@ -18,7 +18,7 @@ struct CommanderActionName {
   const char* name;
 };
 
-constexpr std::array<CommanderActionName, 14> k_commander_action_names{{
+constexpr std::array<CommanderActionName, 16> k_commander_action_names{{
     {CommanderAction::EnterControl, "enter_control"},
     {CommanderAction::ExitControl, "exit_control"},
     {CommanderAction::ToggleControl, "toggle_control"},
@@ -33,11 +33,14 @@ constexpr std::array<CommanderActionName, 14> k_commander_action_names{{
     {CommanderAction::EquipItem, "equip_item"},
     {CommanderAction::DropItem, "drop_item"},
     {CommanderAction::TakeItem, "take_item"},
+    {CommanderAction::LearnSkill, "learn_skill"},
+    {CommanderAction::BuyWeapon, "buy_weapon"},
 }};
 
 [[nodiscard]] auto names_an_item(CommanderAction action) -> bool {
   return action == CommanderAction::EquipItem || action == CommanderAction::DropItem ||
-         action == CommanderAction::TakeItem;
+         action == CommanderAction::TakeItem || action == CommanderAction::LearnSkill ||
+         action == CommanderAction::BuyWeapon;
 }
 
 // Taking up a weapon may name the one meant, or leave it to the nearest.

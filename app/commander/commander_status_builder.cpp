@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "app/audio/city_soundscape.h"
 #include "app/commander/commander_bearings.h"
 #include "app/world/unit_queries.h"
 #include "game/commander/commander_heading.h"
@@ -291,6 +292,8 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["id"] = static_cast<int>(self_id);
   auto const* own_transform = world->try_get<Engine::Core::TransformComponent>(self_id);
   if (own_transform != nullptr) {
+    result["district"] = Game::Audio::CitySoundscape::instance().district_at(
+        own_transform->position.x, own_transform->position.z);
     result["self_valid"] = true;
     result["self_x"] = static_cast<double>(own_transform->position.x);
     result["self_y"] = static_cast<double>(own_transform->position.y);
@@ -485,7 +488,8 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
       result["bow_draw_progress"] = static_cast<double>(aim->draw_progress);
       result["bow_full_draw"] =
           bow && aim->draw_stage == Engine::Core::BowDrawStage::FullDraw;
-      result["bow_spread_degrees"] = static_cast<double>(aim->spread_degrees);
+      result["bow_spread_degrees"] =
+          static_cast<double>(commander->progression.bow_spread(aim->spread_degrees));
       result["bow_hold_seconds"] = static_cast<double>(aim->full_draw_hold);
       result["bow_hold_strained"] =
           aim->full_draw_hold >=

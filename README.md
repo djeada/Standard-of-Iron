@@ -16,6 +16,14 @@ On foot, use **T** to lock onto an enemy. A gold diamond means they’re in reac
 
 In [The Barcid Road](docs/BARCID_SCENARIOS.md), you lead Hannibal through eight battles. At the Rhône, you can push across the pontoon, send rafts south or wait for reinforcements to appear behind the guards.
 
+## Walking the city
+
+Start a single-player skirmish on **Rome** or **Carthage** from the city side. Press **Enter** to take control, walk with **WASD** and hold **Shift** to run. Watch the compass for district names and the diamond that points to your nearest market.
+
+Within six metres of your market, press **Tab** and choose **Merchant**. Lucius and Hanno each sell a different sword, spear and bow. Purchases use your army’s gold. Switch to **Equipment** to put a weapon in your hand.
+
+Fight enemy troops in person to earn XP. Your first 40 XP earn a skill point. Open **Tab → Skills** to train in close combat, shield drill or archery and unlock the next technique in that branch. Training stays in your save and carries forward after a campaign victory. A new skirmish starts at level one.
+
 ## Building a settlement
 
 ![Villagers walk between the houses and the market](docs/screenshots/village.webp)

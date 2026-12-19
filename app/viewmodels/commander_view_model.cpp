@@ -899,25 +899,35 @@ void CommanderViewModel::reconcile_pointer() {
   }
 }
 
-void CommanderViewModel::equip_item(const QString& key) {
-  if (ignores_player_input() || !active() || key.isEmpty()) {
-    return;
+void CommanderViewModel::queue_panel_action(Game::Command::CommanderAction action,
+                                            const QString& id) {
+  const auto frame_lock = m_host.lock_frame();
+  if (active() && equipment_bag_open() && !ignores_player_input() && !id.isEmpty()) {
+    (void)queue_action(action, id);
   }
-  (void)queue_action(Game::Command::CommanderAction::EquipItem, key);
 }
 
-void CommanderViewModel::take_weapon() {
-  if (ignores_player_input() || !active()) {
-    return;
-  }
-  (void)queue_action(Game::Command::CommanderAction::TakeItem);
+void CommanderViewModel::equip_item(const QString& key) {
+  queue_panel_action(Game::Command::CommanderAction::EquipItem, key);
 }
 
 void CommanderViewModel::drop_item(const QString& key) {
-  if (ignores_player_input() || !active() || key.isEmpty()) {
-    return;
+  queue_panel_action(Game::Command::CommanderAction::DropItem, key);
+}
+
+void CommanderViewModel::learn_skill(const QString& id) {
+  queue_panel_action(Game::Command::CommanderAction::LearnSkill, id);
+}
+
+void CommanderViewModel::buy_weapon(const QString& id) {
+  queue_panel_action(Game::Command::CommanderAction::BuyWeapon, id);
+}
+
+void CommanderViewModel::take_weapon() {
+  const auto frame_lock = m_host.lock_frame();
+  if (active() && !ignores_player_input()) {
+    (void)queue_action(Game::Command::CommanderAction::TakeItem);
   }
-  (void)queue_action(Game::Command::CommanderAction::DropItem, key);
 }
 
 auto CommanderViewModel::equipment_bag_open() const -> bool {
@@ -1507,7 +1517,8 @@ void CommanderViewModel::publish_frame() {
   auto equipment = App::Core::build_commander_equipment_status(
       {.world = m_context.world,
        .commander_id = m_controlled_commander_id,
-       .seen_serial = m_seen_weapon_serial.load(std::memory_order_acquire)});
+       .seen_serial = m_seen_weapon_serial.load(std::memory_order_acquire),
+       .panel_open = equipment_bag_open()});
   m_newest_weapon_serial.store(
       static_cast<std::uint32_t>(
           equipment.value(QStringLiteral("newest_serial")).toLongLong()),

@@ -215,16 +215,18 @@ weapon_damage(const Engine::Core::AttackComponent& attack,
     const Game::Systems::CombatActions::DamageProfile& damage_profile,
     Game::Systems::CombatActions::WeaponFamily family) -> int {
   auto const* attack = attacker.get_component<Engine::Core::AttackComponent>();
+  const int base = attack != nullptr ? weapon_damage(*attack, family) : 10;
+  if (base <= 0 || damage_profile.base_multiplier <= 0.0F) {
+    return 0;
+  }
   auto const* stamina = attacker.get_component<Engine::Core::StaminaComponent>();
   bool const winded =
       stamina != nullptr && stamina->stamina < CSC::k_low_stamina_threshold;
   float const damage =
-      static_cast<float>(attack != nullptr ? std::max(1, weapon_damage(*attack, family))
-                                           : 10) *
-      (winded ? CSC::k_low_stamina_damage_penalty : 1.0F) *
+      static_cast<float>(base) * (winded ? CSC::k_low_stamina_damage_penalty : 1.0F) *
       Game::Systems::RpgCombat::wound_penalty(attacker,
                                               Engine::Core::BodyRegion::Arms) *
-      std::max(0.0F, damage_profile.base_multiplier);
+      damage_profile.base_multiplier;
   return std::max(1, static_cast<int>(std::round(damage)));
 }
 
@@ -747,9 +749,14 @@ auto resolve_commander_action_hit(Engine::Core::World* world,
                           ? request.explicit_raw_damage
                           : commander_action_raw_damage(
                                 *attacker, profile, request.contact.weapon_family);
+  if (result.raw_damage <= 0) {
+    return result;
+  }
   auto blow_profile =
       commander_damage_profile(profile, request.contact.attack_direction);
-  if (!request.contact.from_projectile) {
+  if (request.contact.from_projectile) {
+    blow_profile.swing.reset();
+  } else {
     result.raw_damage = melee_damage_against(*target, result.raw_damage);
     // The weapon's own character: some finish harder, some batter a guard
     // down faster than they cut.
@@ -813,6 +820,9 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
   }
   result.attempted = true;
   result.raw_damage = std::max(1, request.explicit_raw_damage);
+  const bool aimed_shot =
+      !request.contact.unaimed &&
+      request.contact.action_id == CombatActions::CombatActionId::RpgBowShot;
 
   if (Game::Systems::CombatRules::uses_rpg_combat_rules(target)) {
     if (request.contact.unaimed) {
@@ -828,6 +838,7 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
     auto profile = commander_damage_profile(request.damage_profile,
                                             Engine::Core::AttackDirection::Thrust);
     profile.projectile_origin = request.contact.projectile_origin;
+    profile.direct_attack = aimed_shot;
     result.damage = Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
         world,
         target,
@@ -863,7 +874,8 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
                                              request.contact.attacker_id,
                                              point,
                                              hit_slot,
-                                             result.contact.relative_speed);
+                                             result.contact.relative_speed,
+                                             {.direct_attack = aimed_shot});
   if (hit_slot) {
     result.contact.target_soldier_slot = *hit_slot;
   }
